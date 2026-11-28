@@ -1,3 +1,7 @@
+## 8.7.78
+
+- Purple-pink text polish. (1) Launcher Text Color = purple to pink now also covers the next-prayer countdown, the prayer card texts (since line, prayer names and times, weather line, Tasks label) and the number in the Mihrab countdown ring; the next prayer keeps its green highlight. (2) Choosing Default removes every gradient colour at once, with no restart. (3) The wisdom widget keeps its own separate colour setting, independent of the launcher text colour. (4) The purple-pink wisdom glass is now transparent and heavily frosted instead of dark. Untested on the TV: checked in a desktop browser only. 
+
 ## 8.7.77
 
 - Ramadan widget placement and purple-pink text. (1) The Ramadan widget card now measures the real top of the apps row and the prayer card and always stays clear of both: 16 px above the row, beside or under the prayer card, shrinking to a compact form when space is tight. (2) New Settings > Appearance > Launcher Text Color: Default or a purple-to-pink gradient for the main texts (clock card, date, greeting, app name) and the Mihrab screen saver texts. (3) With the purple-pink colour, the glass behind the wisdom widget is darker and more frosted, also in Mihrab. Untested on the TV: checked in a desktop browser only. 
