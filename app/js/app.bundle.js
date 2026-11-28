@@ -3732,6 +3732,7 @@ window.APL_CATALOG = [
         prayerWidgetScale: 0,       // v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100
         radioHandoff: true,         // v7.2.0: if the AVPlay radio is cut while another app/HDMI is in front, the background player carries it on
         radioBackground: true,      // v7.0.8: on by default: the AVPlay radio keeps going when another app or an HDMI input is in front (Settings > Accessibility)
+        mushafNightColor: "default", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
         uiTextColor: "default",     // v8.7.77: "default" | "violetpink" (the purple-pink gradient for the main launcher texts)
         uiFont: "default",          // v7.0.8: "default" | "tahoma" | "naskh" | "kufi" | "serif" | "apl" (css/custom.css, js/safe-mode.js)
         radioDuringAlert: true,     // pause the radio while a prayer alert plays, then resume
@@ -19258,6 +19259,10 @@ window.APL_KEYS = {
                         if (typeof APL.prayerPage.openAdhkar === "function") APL.prayerPage.openAdhkar();
                     }
                 }, APL.t("Read authentic morning and evening adhkar with counters."), "book"),
+                choice(APL.lang === "ar" ? "لون نص المصحف في الوضع الليلي" : "Mushaf Night Text Color", "mushafNightColor",
+                    [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["mauve", APL.lang === "ar" ? "موف (بنفسجي وردي)" : "Mauve (purple-pink)"]],
+                    APL.lang === "ar" ? "لون كلام القرآن في شكل الصفحة الليلي بس. الافتراضي زي ما كان. نص القرآن نفسه ما بيتغيّرش، والتشكيل وعلامات الآيات بتفضل واضحة." :
+                        "The Quran text colour in the Night page look only. Default is unchanged. The Quran text itself is never changed, and the tashkeel and ayah markers stay clear."),
                 action("المصحف والختمة", function () { if (APL.khatma) APL.khatma.panel(); },
                     "افتح المصحف، سجّل اللي قرأته، هدف يومي، أيام متتالية، وسورة الكهف يوم الجمعة.", "book"),
                 action("وضع رمضان", function () { if (APL.ramadan) APL.ramadan.panel(); },
@@ -27266,10 +27271,11 @@ window.APL_DEVICES = [
         if (f !== "system" && NAMES.indexOf(f) < 0) f = "default";
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
+        b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "default") === "mauve");
         b.classList.toggle("txt-mauve", String(sys.pref("uiTextColor") || "default") === "violetpink");
     }
     apply();
-    ["bigText", "highContrast", "uiFont", "uiTextColor"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor"].forEach(function (k) { sys.onPref(k, apply); });
 
     if (global.APL_SAFE && document.body) {
         document.body.classList.add("perf", "reduce-motion", "auto-perf");
@@ -27281,6 +27287,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.79: خيار جديد: لون نص المصحف في الوضع الليلي (الافتراضي أو موف بنفسجي-وردي) من الإعدادات › الصلاة والقرآن. نص القرآن نفسه ما اتغيّرش. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.78: تدرّج الخط البنفسجي-وردي بقى يشمل عدّاد الصلاة وكلام كارت الصلاة وعدّاد الميحراب، واختيار الافتراضي بيشيل كل ألوان التدرّج فورًا، وويدجت الحكمة ليه لونه المنفصل، وزجاج التدرّج بقى شفاف وضبابي. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.77: كارت ويدجت رمضان بقى دايمًا فوق صف التطبيقات وتحت كارت الصلاة بدون تداخل، وخيار جديد في المظهر: لون نص اللانشر (تدرّج بنفسجي-وردي) بما فيه شاشة الميحراب، وزجاج أغمق للتدرّج. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.76: تحديث وضع رمضان والعيد: زينة حمراء وفوانيس ونجوم بتلمع، التهنئة جوّه كارت الساعة، ألعاب نارية أكتر واقعية، وخيارين جداد في الإعدادات لإيقاف الزينة وإيقاف الألعاب النارية، ولون حكمة بنفسجي-وردي. الوضع بيتبدّل عند المغرب. متجرّب على متصفح بس مش على الشاشة.",
@@ -27350,6 +27357,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.79: New setting: Mushaf Night Text Color (Default or Mauve) in Settings > Prayer and Quran. The Quran text itself is unchanged. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.78: The purple-to-pink text colour now covers the prayer countdown, the prayer card texts and the Mihrab countdown; Default removes every gradient at once; the wisdom widget keeps its own separate colour; the gradient wisdom glass is now transparent and frosted. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.77: The Ramadan widget card now stays clear of the apps row and the prayer card, a new Appearance setting Launcher Text Color (purple-to-pink gradient, also in Mihrab), and darker glass for the gradient. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.76: Ramadan and Eid mode update: blinking red bunting with lanterns and stars, the greeting inside the clock card, more realistic fireworks, two new settings to turn the decorations and the fireworks off, and a purple-to-pink wisdom colour. The mode switches at Maghrib. Checked in a desktop browser only, not on the TV.",

@@ -1,3 +1,7 @@
+## 8.7.79
+
+- Mushaf night text colour. New Settings > Prayer and Quran > Mushaf Night Text Color: Default (as before) or Mauve, a purple-pink colour for the Quran text in the Night page look. The Quran text itself is not changed, and the diacritics and ayah numbers stay clear. Untested on the TV: checked in a desktop browser only. 
+
 ## 8.7.78
 
 - Purple-pink text polish. (1) Launcher Text Color = purple to pink now also covers the next-prayer countdown, the prayer card texts (since line, prayer names and times, weather line, Tasks label) and the number in the Mihrab countdown ring; the next prayer keeps its green highlight. (2) Choosing Default removes every gradient colour at once, with no restart. (3) The wisdom widget keeps its own separate colour setting, independent of the launcher text colour. (4) The purple-pink wisdom glass is now transparent and heavily frosted instead of dark. Untested on the TV: checked in a desktop browser only. 

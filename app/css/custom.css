@@ -4149,3 +4149,7 @@ body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text {
     -webkit-filter: drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 2px 7px rgba(0,0,0,.9)); filter: drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 2px 7px rgba(0,0,0,.9));
     font-weight: 800;
 }
+/* v8.7.79: Mushaf Night look with Mushaf Night Text Color = Mauve: a solid light mauve for the Quran text (solid, not a gradient, so every tashkeel mark stays crisp); ayah numbers keep their gold */
+body.mq-night-mauve .mq__paper.is-night { color: #e3b6ff; }
+body.mq-night-mauve .mq__paper.is-night .mq__basmala { color: #e3b6ff; }
+body.mq-night-mauve .mq__paper.is-night .mq__surah-title { color: #f0c9ff; }

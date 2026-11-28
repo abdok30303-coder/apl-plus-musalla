@@ -690,6 +690,10 @@
                         if (typeof APL.prayerPage.openAdhkar === "function") APL.prayerPage.openAdhkar();
                     }
                 }, APL.t("Read authentic morning and evening adhkar with counters."), "book"),
+                choice(APL.lang === "ar" ? "لون نص المصحف في الوضع الليلي" : "Mushaf Night Text Color", "mushafNightColor",
+                    [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["mauve", APL.lang === "ar" ? "موف (بنفسجي وردي)" : "Mauve (purple-pink)"]],
+                    APL.lang === "ar" ? "لون كلام القرآن في شكل الصفحة الليلي بس. الافتراضي زي ما كان. نص القرآن نفسه ما بيتغيّرش، والتشكيل وعلامات الآيات بتفضل واضحة." :
+                        "The Quran text colour in the Night page look only. Default is unchanged. The Quran text itself is never changed, and the tashkeel and ayah markers stay clear."),
                 action("المصحف والختمة", function () { if (APL.khatma) APL.khatma.panel(); },
                     "افتح المصحف، سجّل اللي قرأته، هدف يومي، أيام متتالية، وسورة الكهف يوم الجمعة.", "book"),
                 action("وضع رمضان", function () { if (APL.ramadan) APL.ramadan.panel(); },
