@@ -3849,15 +3849,14 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(0, 0, 0, 0.62); }
 .theme-light .stn__cairo.is-focused, .theme-light .stn__key.is-focused { background: #fff; }
 .theme-light .stn__cat { color: rgba(0, 0, 0, 0.55); }
 
-/* Home Screen search: one glass bar with big keys */
-.search__keys { top: 214px; flex-wrap: wrap; gap: 10px; padding: 14px; border-radius: 32px; box-sizing: border-box;
-    background: rgba(255, 255, 255, 0.10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
-.search__key { flex: 0 0 auto; width: 88px; height: 84px; border-radius: 22px; font-size: 42px; font-weight: 600; background: rgba(255, 255, 255, 0.12); }
-.search__key--wide { width: auto; min-width: 150px; padding: 0 26px; font-size: 32px; }
-.search__key.is-focused { transform: scale(1.06); }
-.search__tool { height: 84px; width: 190px; border-radius: 22px; }
-.search__results { top: 410px; }
-.search__empty { top: 340px; font-size: 30px; }
+/* Home Screen search, v8.7.69: the light look of the earlier versions (plain keys on a dark page, white focus, no blur), with
+   the new features kept: one row that never wraps (the keys shrink), All first, and a scrolling result list. */
+.search__dim, .perf .search__dim, body:not(.rich-fx) .search__dim { background: rgba(6, 8, 14, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.search__keys { flex-wrap: nowrap; }
+.search__key { min-width: 0; }
+.search__key.is-picked { background: rgba(255, 255, 255, 0.22); }
+.search__key.is-picked.is-focused { background: #fff; color: #111; }
+.search__results { top: 400px; }
 
 /* v8.7.67: the search results scroll (All lists every app): the focused app is always brought fully into view */
 .search__results { bottom: 0; right: 85px; overflow-y: auto; overflow-x: hidden; padding: 24px 0 90px; box-sizing: border-box; scrollbar-width: none; -ms-overflow-style: none; align-content: start; }
@@ -3872,3 +3871,78 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(0, 0, 0, 0.62); }
 }
 .stn__list { padding: 4px 34px 40px; }
 .stn__list .aplx-row.is-focused, .aplpage--glass .stn__list .aplx-row.is-focused { transform: scale(1.02); }
+
+/* v8.7.69: no animation when focus moves between the station rows (instant, no scale / slide / fade) */
+.stn__list .aplx-row, .stn__list .aplx-row.is-focused, .aplpage--glass .stn__list .aplx-row, .aplpage--glass .stn__list .aplx-row.is-focused { transition: none !important; animation: none !important; transform: none !important; }
+
+/* v8.7.68: smaller station names and tighter rows: many more stations on one screen */
+.stn__list { gap: 6px; }
+.stn__list .aplx-row { padding: 7px 24px; min-height: 0; border-radius: 26px; }
+.stn__list .aplx-row__label { font-size: 25px; font-weight: 600; }
+.stn__list .aplx-badge { font-size: 20px; }
+.search__keys--dense2 .search__key { font-size: 26px; border-radius: 14px; }
+.search__keys--dense2 .search__key--wide { font-size: 24px; padding: 0 12px; }
+
+/* v8.7.69: the radio screen in the same light look as the Home Screen search: plain keys in one row (no panel), white focus */
+.stn__bar { padding: 0; gap: 6px; border-radius: 0; background: none; box-shadow: none; }
+.stn__key { max-width: none; height: 64px; border-radius: 14px; font-size: 30px; font-weight: 500; color: rgba(255, 255, 255, 0.85); background: none; box-shadow: none; transition: none; }
+.stn__key--all { padding: 0 22px; font-size: 24px; }
+.stn__key.is-on { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.stn__key.is-focused { background: #fff; color: #111; transform: none; }
+.stn__cairo { height: 64px; border-radius: 14px; font-size: 26px; background: rgba(255, 255, 255, 0.12); box-shadow: none; transition: none; }
+.stn__cairo.is-on { background: rgba(255, 255, 255, 0.22); }
+.stn__cairo.is-focused { background: #fff; color: #111; transform: none; }
+
+/* v8.7.69: the original radio and the non-Arabic stations button side by side; the language headers of the grouped list */
+.stn__top { flex: none; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; }
+.stn__top > * + * { margin-inline-start: 14px; }
+.stn__lang { flex: none; align-self: auto; }
+.stn__list .stn__cat { padding: 12px 12px 0; font-size: 24px; color: rgba(255, 255, 255, 0.7); }
+
+/* v8.7.69: Tasbih screen, flat and light for the TV */
+.ts { margin: 6px auto; max-width: 1100px; padding: 14px 30px; border-radius: 36px; background: rgba(255,255,255,.08); border: 3px solid #ffd36b; display: flex; align-items: center; justify-content: center; direction: ltr; }
+.ts__ring { flex: 0 0 340px; height: 410px; }
+.ts__svg { display: block; }
+.ts__b { fill: url(#tsU); stroke: #7a5320; stroke-width: 1.5; }
+.ts__b--on { fill: url(#tsD); stroke: #ffd36b; }
+.ts__b--act { fill: url(#tsA); stroke: #fff; stroke-width: 3; }
+.ts__imam { fill: url(#tsI); stroke: #ffd36b; stroke-width: 2; }
+.ts__ring2 { fill: none; stroke: #ffd36b; stroke-width: 2; }
+.ts__cord { stroke: #d9a441; stroke-width: 3; fill: none; stroke-linecap: round; }
+.ts__knot { fill: url(#tsD); stroke: #7d4f12; stroke-width: 1.5; }
+.ts__tassel { fill: #c58a2b; stroke: #ffd36b; stroke-width: 1.5; }
+.ts__fringe { stroke: #ffe2a0; stroke-width: 1.5; fill: none; }
+.ts__side { flex: 1 1 auto; text-align: center; padding-left: 24px; }
+.ts__text { font-size: 34px; line-height: 1.7; color: #fff; direction: rtl; margin: 0 0 12px; }
+.ts__count { font-size: 30px; color: #ffd36b; }
+.ts__count b { font-size: 84px; font-weight: 700; }
+.ts__lbl { font-size: 24px; color: rgba(255,255,255,.75); margin-top: 4px; }
+
+.ts__text--s, .ts__en--s { font-size: 24px; line-height: 1.5; }
+.ts__text--xs, .ts__en--xs { font-size: 17px; line-height: 1.4; margin-bottom: 6px; }
+.ts__en { font-size: 24px; line-height: 1.45; color: #d9d9e0; direction: ltr; text-align: left; margin: 0 0 12px; }
+.adhkar__en { font-size: 20px; line-height: 1.4; color: #c8c8d0; direction: ltr; text-align: left; margin-top: 6px; }
+.di { margin: 8px auto; max-width: 1100px; padding: 22px 34px; border-radius: 30px; background: rgba(255,255,255,.08); border: 3px solid #ffd36b; }
+.di__dhikr { font-size: 24px; color: #ffd36b; direction: rtl; margin-bottom: 14px; }
+.di__lbl { font-size: 20px; color: #ffd36b; margin-top: 10px; }
+.di__txt { font-size: 30px; line-height: 1.7; color: #fff; direction: rtl; }
+.di__txt--en { font-size: 26px; line-height: 1.5; direction: ltr; }
+.di__txt--none { font-size: 24px; color: rgba(255,255,255,.7); }
+.di__ref { font-size: 22px; color: rgba(255,255,255,.8); }
+.adhkar__text--s, .adhkar__en--s { font-size: 22px; }
+.adhkar__text--xs, .adhkar__en--xs { font-size: 18px; }
+.ts__count b { font-size: 64px; }
+.ts { padding-top: 10px; padding-bottom: 10px; }
+.ts__text.ts__text--s, .ts__en.ts__en--s { font-size: 24px; line-height: 1.5; }
+.ts__text.ts__text--xs, .ts__en.ts__en--xs { font-size: 17px; line-height: 1.4; margin-bottom: 6px; }
+
+/* v8.7.69: Tasbih card, Muse design (gradient card, 2px gold border, no blur) */
+.ts { max-width: 1280px; padding: 30px 44px; gap: 44px; background: linear-gradient(180deg, #1E2128 0%, #14161C 100%); border: 2px solid #C9A24B; border-radius: 28px; box-shadow: inset 0 0 0 1px rgba(233,196,106,.35); direction: ltr; }
+.ts__ring { flex: 0 0 361px; height: 400px; }
+.ts__text { color: #F5EFE3; font-size: 36px; line-height: 1.9; font-weight: 500; text-align: right; }
+.ts__en { color: #B9B3A4; }
+.ts__side { text-align: right; padding-left: 0; }
+.ts__lbl { display: inline-block; margin-top: 16px; padding: 8px 20px; border: 1.5px solid #C9A24B; border-radius: 999px; color: #F2C14E; font-size: 24px; font-weight: 600; line-height: 1; }
+.ts__text.ts__text--s, .ts__en.ts__en--s { font-size: 26px; line-height: 1.6; }
+.ts__text.ts__text--xs, .ts__en.ts__en--xs { font-size: 18px; line-height: 1.45; margin-bottom: 6px; }
+.ts { margin-top: 16px; }

@@ -6286,7 +6286,7 @@ window.APL_CATALOG = [
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
         if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive) {
             updateHekamWidget();
-            if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", 300000, rotateHekam);
+            if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", document.body.classList.contains("mihrab-active") ? 120000 : 300000, rotateHekam);   /* v8.7.69: the Living Mihrab changes the wisdom every 2 minutes */
         } else {
             if (APL.timers && APL.timers.cancel) APL.timers.cancel("hekamWidget");
             if (rows.hekam) { delete rows.hekam; lastSig = null; paint(); }
@@ -7699,11 +7699,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["translation", "translation_quran_albanian", "ترجمة معاني القرآن باللغة الألبانية", "Translation of the meanings of the Noble Qur’an in the albanian language"],
         ["translation", "translation_quran_german", "ترجمة معاني القرآن باللغة الألمانية", "Translation of the meanings of the Noble Qur’an in the german language"],
         ["translation", "translation_quran_tamazight", "ترجمة معاني القرآن باللغة الأمازيغية", "Translation of the meanings of the Noble Qur’an in the tamazight language"],
-        ["translation", "translation_quran_urdu_sds_shur", "ترجمة معاني القرآن باللغة الأوردية - القارئ عبدالرحمن السديس و سعود الشريم", "Translation of the meanings of the Noble Qur’an in the urdu language - Abdulrahman Alsudais and Saud"],
+        ["translation", "translation_quran_urdu_sds_shur", "ترجمة معاني القرآن باللغة الأوردية - القارئ عبدالرحمن السديس و سعود الشريم", "Translation of the meanings of the Noble Qur’an in the urdu language - Abdulrahman Alsudais and Saud Alshuraim"],
         ["translation", "translation_quran_urdu_minsh", "ترجمة معاني القرآن باللغة الأوردية - القارئ محمد المنشاوي", "Translation of the meanings of the Noble Qur’an in the urdu language - Mohammad alminshawi"],
         ["translation", "translation_quran_english_basit", "ترجمة معاني القرآن باللغة الإنجليزية -  القارئ عبدالباسط عبدالصمد", "Translation of the meanings of the Noble Qur’an in the english language - Abdulbasit Abdulsamad"],
         ["translation", "translation_quran_english_bsfr", "ترجمة معاني القرآن باللغة الإنجليزية -  القارئ عبدالله صفر", "Translation of the meanings of the Noble Qur’an in the english language - Abdullah Basfr"],
-        ["translation", "translation_quran_english_walk_basit", "ترجمة معاني القرآن باللغة الإنجليزية - ترجمة والك-  القارئ عبدالباسط عبدالصمد", "Translation of the meanings of the Noble Qur’an in the english - walk translation - Abdulbasit Abdul"],
+        ["translation", "translation_quran_english_walk_basit", "ترجمة معاني القرآن باللغة الإنجليزية - ترجمة والك-  القارئ عبدالباسط عبدالصمد", "Translation of the meanings of the Noble Qur’an in the english - walk translation - Abdulbasit Abdulsamad"],
         ["translation", "translation_quran_portuguese", "ترجمة معاني القرآن باللغة البرتغالية", "Translation of the meanings of the Noble Qur’an in the portuguese language"],
         ["translation", "translation_quran_bosnia", "ترجمة معاني القرآن باللغة البوسنية", "Translation of the meanings of the Noble Qur’an in the Bosnian language"],
         ["translation", "translation_quran_turkish", "ترجمة معاني القرآن باللغة التركية", "Translation of the meanings of the Noble Qur’an in the turkish language"],
@@ -7716,6 +7716,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["translation", "translation_quran_Russia", "ترجمة معاني القرآن باللغة الروسية", "Translation of the meanings of the Noble Qur'an in the Russian language"],
         ["translation", "translation_quran_Korean", "ترجمة معاني القرآن باللغة الكورية", "Translation of the meanings of the Noble Qur'an in the Korean language"],
         ["translation", "Translation_Quran_Hausa", "ترجمة معاني القرآن باللغة الهوسا", "Translation of the meanings of the Noble Qur'an in the Hausa language"],
+        ["translation", "mokhtasr-english", "المختصر في تفسير القرآن الكريم - الإنجليزية", "The Concise Interpretation in English"],
+        ["translation", "mokhtasr-urdo", "المختصر في تفسير القرآن الكريم - الأردية", "A Concise Interpretation of the Holy Qur'an in the Urdu Language"],
+        ["translation", "mokhtasr-husa", "المختصر في تفسير القرآن الكريم - الهوسا", "A Concise Interpretation of the Holy Qur'an in the Hausa Language"],
+        ["translation", "mokhtasr-grgstan", "المختصر في تفسير القرآن الكريم - القرغيزية", "A Concise Interpretation of the Holy Qur'an in the Kyrgyz Language"],
         ["tafseer", "tafseer", "تفسير القرآن الكريم", "Quran Tafseer"],
         ["tafseer", "mukhtasartafsir", "المختصر في تفسير القرآن الكريم", "Tafseer - Short Version"],
         ["tafseer", "tabri", "تفسير القرآن الكريم - الخلاصة من تفسير الطبري", "Quran Tafseer Summary - Tabari"],
@@ -7737,9 +7741,27 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["others", "alanbiya", "قصص الأنبياء", "Stories of the Prophets"],
         ["others", "riyad", "رياض الصالحين", "Riyad Al-Salihin"],
         ["others", "eid", "تكبيرات العيد", "EID's TAKBEER"],
-        ["others", "alaikhtiarat_alfiqhayh_bin_baz", "كتاب الاختيارات الفقهية في مسائل العبادات والمعاملات من فتاوى الشيخ الإمام ابن باز -رحمه لله", "The Book of Jurisprudential Choices in Issues of Worship and Transactions from the Fftwas of Sheikh"],
+        ["others", "alaikhtiarat_alfiqhayh_bin_baz", "كتاب الاختيارات الفقهية في مسائل العبادات والمعاملات من فتاوى الشيخ الإمام ابن باز -رحمه لله", "The Book of Jurisprudential Choices in Issues of Worship and Transactions from the Fatwas of Sheikh Ibn Baz"],
         ["others", "ramadan", "شهر رمضان المبارك", "Ramadan"]
     ];
+    /* v8.7.69: the language of each non-Arabic station, taken from what MP3Quran itself says in the station's name
+       ("... in the Urdu language", "... in Hausa", ...). Nothing is guessed: a station whose name states no language is not listed. */
+    var LANGS = [
+        ["en", "الإنجليزية", "English"], ["fr", "الفرنسية", "French"], ["ur", "الأردية", "Urdu"], ["tr", "التركية", "Turkish"],
+        ["fa", "الفارسية", "Persian"], ["es", "الإسبانية", "Spanish"], ["pt", "البرتغالية", "Portuguese"], ["de", "الألمانية", "German"],
+        ["ru", "الروسية", "Russian"], ["sq", "الألبانية", "Albanian"], ["bs", "البوسنية", "Bosnian"], ["el", "اليونانية", "Greek"],
+        ["hu", "المجرية", "Hungarian"], ["ku", "الكردية", "Kurdish"], ["zh", "الصينية", "Chinese"], ["ko", "الكورية", "Korean"],
+        ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
+    ];
+    var LANG_OF = {
+        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        translation_quran_french: "fr",
+        translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
+        translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
+        translation_quran_german: "de", translation_quran_Russia: "ru", translation_quran_albanian: "sq", translation_quran_bosnia: "bs",
+        translation_quran_greek: "el", translation_quran_hungarian: "hu", translation_quran_kurdish: "ku", translation_quran_chinese: "zh",
+        translation_quran_Korean: "ko", Translation_Quran_Hausa: "ha", "mokhtasr-husa": "ha", translation_quran_tamazight: "tz", "mokhtasr-grgstan": "ky"
+    };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
         r = ROWS[i];
@@ -7750,6 +7772,17 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     APL.radioStations = {
         cats: CATS,
         list: list,
+        /* the non-Arabic stations grouped by language, in the LANGS order: [{ key, ar, en, items: [station, ...] }] */
+        isForeign: function (id) { return LANG_OF.hasOwnProperty(id); },
+        langGroups: function () {
+            var out = [], k, j;
+            for (k = 0; k < LANGS.length; k++) {
+                var g = { key: LANGS[k][0], ar: LANGS[k][1], en: LANGS[k][2], items: [] };
+                for (j = 0; j < list.length; j++) if (LANG_OF[list[j].id] === g.key) g.items.push(list[j]);
+                if (g.items.length) out.push(g);
+            }
+            return out;
+        },
         get: function (id) { return id && byId.hasOwnProperty(id) ? byId[id] : null; },
         urls: function (id) {
             if (!this.get(id)) return [];
@@ -10886,6 +10919,106 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         morning: MORNING,
         evening: EVENING
     };
+})(window);
+
+/* === js/adhkar-info.js === */
+/* adhkar-info.js - English text, virtue and source of each morning/evening dhikr (v8.7.69).
+   The Arabic texts stay in adhkar.js. The virtues below are only ones that a named hadith states; a dhikr with none gets no virtue line. */
+(function (global) {
+    "use strict";
+    var APL = global.APL = global.APL || {};
+
+    var EN = {
+        kursi: "Allah! There is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is there that can intercede with Him except by His permission? He knows what is before them and what will be after them, and they encompass nothing of His knowledge except for what He wills. His Kursi extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High, the Most Great. (Al-Baqarah 2:255)",
+        fitraM: "We have reached the morning upon the natural religion of Islam, the word of sincere devotion, the religion of our Prophet Muhammad (peace be upon him) and the creed of our father Ibrahim, upright and Muslim, and he was not of the polytheists.",
+        fitraE: "We have reached the evening upon the natural religion of Islam, the word of sincere devotion, the religion of our Prophet Muhammad (peace be upon him) and the creed of our father Ibrahim, upright and Muslim, and he was not of the polytheists.",
+        rida: "I am pleased with Allah as my Lord, with Islam as my religion, and with Muhammad (peace be upon him) as my Prophet.",
+        ilm: "O Allah, I ask You for beneficial knowledge, good provision, and accepted deeds.",
+        bikaM: "O Allah, by You we have reached the morning, and by You we reach the evening; by You we live and by You we die, and to You is the resurrection.",
+        bikaE: "O Allah, by You we have reached the evening, and by You we reach the morning; by You we live and by You we die, and to You is the final return.",
+        lailaha1: "There is no deity but Allah alone, with no partner. His is the dominion and His is the praise, and He is able to do all things.",
+        yahayy: "O Ever-Living, O Sustainer, in Your mercy I seek relief. Set right all my affairs, and do not leave me to myself even for the blink of an eye.",
+        sayyid: "O Allah, You are my Lord; there is no deity but You. You created me and I am Your servant, and I keep Your covenant and promise as best I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favor upon me and I acknowledge my sin, so forgive me, for none forgives sins but You.",
+        fatir: "O Allah, Originator of the heavens and the earth, Knower of the unseen and the seen, Lord and Sovereign of all things: I bear witness that there is no deity but You. I seek refuge in You from the evil of my soul, from the evil of Satan and his polytheism, and from bringing harm upon myself or bringing it upon a Muslim.",
+        asbahnaM: "We have reached the morning and the dominion belongs to Allah. Praise is to Allah; there is no deity but Allah alone, with no partner. His is the dominion and His is the praise, and He is able to do all things. I ask You for the good of this day and the good of what follows it, and I seek refuge in You from the evil of this day and the evil of what follows it. I seek refuge in You from laziness and the evil of old age, and from the punishment of the Fire and the punishment of the grave.",
+        asbahnaE: "We have reached the evening and the dominion belongs to Allah. Praise is to Allah; there is no deity but Allah alone, with no partner. O Allah, I ask You for the good of this night and the good of what follows it, and I seek refuge in You from the evil of this night and the evil of what follows it. O Allah, I seek refuge in You from laziness and the evil of old age, and from punishment in the Fire and punishment in the grave.",
+        afw: "O Allah, I ask You for pardon and well-being in this world and the Hereafter. O Allah, I ask You for pardon and well-being in my religion, my worldly affairs, my family and my wealth. O Allah, conceal my faults and calm my fears. O Allah, protect me from before me and behind me, from my right and my left, and from above me, and I seek refuge in Your greatness from being struck down from beneath me.",
+        bismillah: "In the name of Allah, with whose name nothing on the earth or in the heavens can cause harm, and He is the All-Hearing, the All-Knowing. (three times)",
+        adad: "Glory be to Allah as many times as His creation, Glory be to Allah as much as pleases Him, Glory be to Allah as much as the weight of His Throne, Glory be to Allah as much as the ink of His words. (three times)",
+        audhu: "I seek refuge in the perfect words of Allah from the evil of what He has created. (three times)",
+        afini: "O Allah, grant me health in my body. O Allah, grant me health in my hearing. O Allah, grant me health in my sight. There is no deity but You. O Allah, I seek refuge in You from disbelief and poverty. O Allah, I seek refuge in You from the punishment of the grave. There is no deity but You. (three times)",
+        quls: "Recite the surahs Al-Ikhlas, Al-Falaq and An-Nas. (three times)",
+        hasbi: "Sufficient for me is Allah; there is no deity except Him. On Him I have relied, and He is the Lord of the Great Throne. (At-Tawbah 9:129) (seven times)",
+        ushM: "O Allah, I have reached the morning calling You to witness, and calling to witness the bearers of Your Throne, Your angels and all Your creation, that You are Allah, there is no deity but You alone, with no partner, and that Muhammad is Your servant and Messenger. (four times)",
+        ushE: "O Allah, I have reached the evening calling You to witness, and calling to witness the bearers of Your Throne, Your angels and all Your creation, that You are Allah, there is no deity but You alone, with no partner, and that Muhammad is Your servant and Messenger. (four times)",
+        lailaha10: "There is no deity but Allah alone, with no partner. His is the dominion and His is the praise; He gives life and causes death, and He is able to do all things. (ten times)",
+        subhan100: "Glory be to Allah and praise Him. Or: Glory be to Allah the Magnificent and praise Him. (one hundred times or more)",
+        istighfar: "I seek the forgiveness of Allah. (one hundred times)",
+        tasbih100: "Glory be to Allah, praise be to Allah, Allah is the Greatest. There is no deity but Allah alone, with no partner. His is the dominion and His is the praise, and He is able to do all things. (one hundred times or more)"
+    };
+
+    /* virtue: [Arabic, English, reference Arabic, reference English] - only what the cited hadith itself says */
+    var V = {
+        kursi: ["من قرأها إذا أوى إلى فراشه ليلاً لم يزل عليه من الله حافظ، ولا يقربه شيطان حتى يصبح.", "Whoever recites it at night: a guardian from Allah stays with him, and no devil comes near him until morning.", "صحيح البخاري 2311", "Sahih al-Bukhari 2311"],
+        rida: ["من رضي بالله رباً وبالإسلام ديناً وبمحمد صلى الله عليه وسلم رسولاً وجبت له الجنة.", "Whoever is pleased with Allah as Lord, Islam as religion and Muhammad (peace be upon him) as Messenger, Paradise becomes due for him.", "صحيح مسلم 1884", "Sahih Muslim 1884"],
+        lailaha1: ["كان له مثل أجر من أعتق رقبة من ولد إسماعيل، وكُتبت له عشر حسنات، وحُطّت عنه عشر سيئات، ورُفع عشر درجات، وكان في حرز من الشيطان حتى يمسي. ومن قالها إذا أمسى فمثل ذلك حتى يصبح.", "He gets the reward of freeing a slave from the descendants of Isma'il, ten good deeds are written for him, ten sins are removed, he is raised ten degrees, and he is guarded from Satan until evening. Whoever says it in the evening gets the same until morning.", "سنن أبي داود 5077 (صححه الألباني)", "Sunan Abi Dawud 5077 (graded Sahih by al-Albani)"],
+        yahayy: ["أوصى بها النبي صلى الله عليه وسلم ابنته فاطمة رضي الله عنها أن تقولها إذا أصبحت وإذا أمست.", "The Prophet (peace be upon him) advised his daughter Fatimah to say it every morning and evening.", "السنن الكبرى للنسائي (حسّنه الألباني في الصحيحة 227)", "An-Nasa'i, as-Sunan al-Kubra (graded Hasan by al-Albani, as-Sahihah 227)"],
+        sayyid: ["من قالها من النهار موقناً بها فمات من يومه قبل أن يمسي فهو من أهل الجنة، ومن قالها من الليل وهو موقن بها فمات قبل أن يصبح فهو من أهل الجنة.", "Whoever says it during the day with firm faith and dies that day before evening is among the people of Paradise; and whoever says it at night with firm faith and dies before morning is among the people of Paradise.", "صحيح البخاري 6306", "Sahih al-Bukhari 6306"],
+        fatir: ["أمر النبي صلى الله عليه وسلم أبا بكر رضي الله عنه أن يقولها إذا أصبح وإذا أمسى وإذا أخذ مضجعه.", "The Prophet (peace be upon him) told Abu Bakr to say it in the morning, in the evening and when going to bed.", "سنن أبي داود 5067 (صححه الألباني)، وجامع الترمذي 3392", "Sunan Abi Dawud 5067 (graded Sahih by al-Albani) and Jami' at-Tirmidhi 3392"],
+        asbahna: ["كان النبي صلى الله عليه وسلم يقولها إذا أمسى، وكان يقولها أيضاً إذا أصبح.", "The Prophet (peace be upon him) used to say it in the evening, and he used to say it in the morning as well.", "صحيح مسلم 2723", "Sahih Muslim 2723"],
+        afw: ["قال ابن عمر: لم يكن رسول الله صلى الله عليه وسلم يدع هؤلاء الكلمات حين يمسي وحين يصبح.", "Ibn Umar said: the Messenger of Allah (peace be upon him) never gave up these words, in the evening and in the morning.", "سنن أبي داود 5074 (صححه الألباني)، وسنن ابن ماجه 3871", "Sunan Abi Dawud 5074 (graded Sahih by al-Albani) and Sunan Ibn Majah 3871"],
+        bismillah: ["من قالها ثلاثاً حين يمسي لم تصبه فجأة بلاء حتى يصبح، ومن قالها ثلاثاً حين يصبح لم تصبه فجأة بلاء حتى يمسي.", "Whoever says it three times in the evening, no sudden affliction will strike him until morning; and whoever says it three times in the morning, none will strike him until evening.", "سنن أبي داود 5088 (صححه الألباني)", "Sunan Abi Dawud 5088 (graded Sahih by al-Albani)"],
+        adad: ["قال النبي صلى الله عليه وسلم لجويرية رضي الله عنها: لقد قلتُ بعدك أربع كلمات ثلاث مرات، لو وُزنت بما قلتِ منذ اليوم لوزنتهن.", "The Prophet (peace be upon him) told Juwayriyah: I said four words three times after I left you; if they were weighed against what you have said since this morning, they would outweigh it.", "صحيح مسلم 2726", "Sahih Muslim 2726"],
+        audhu: ["قال النبي صلى الله عليه وسلم لمن لدغته عقرب ليلاً: أما لو قلتَ حين أمسيتَ: أعوذ بكلمات الله التامات من شر ما خلق، لم تضرك.", "The Prophet (peace be upon him) said to a man who was stung by a scorpion at night: had you said, when evening came, 'I seek refuge in the perfect words of Allah from the evil of what He has created', it would not have harmed you.", "صحيح مسلم 2709", "Sahih Muslim 2709"],
+        quls: ["قال النبي صلى الله عليه وسلم: اقرأ قل هو الله أحد والمعوذتين حين تمسي وحين تصبح ثلاث مرات تكفيك من كل شيء.", "The Prophet (peace be upon him) said: recite Qul huwa Allahu ahad and the two Mu'awwidhat three times in the evening and in the morning; they will suffice you against everything.", "سنن أبي داود 5082 (حسّنه الألباني)", "Sunan Abi Dawud 5082 (graded Hasan by al-Albani)"],
+        lailaha10: ["من قالها عشر مرات كان كمن أعتق أربعة أنفس من ولد إسماعيل.", "Whoever says it ten times is like one who freed four people from the descendants of Isma'il.", "صحيح مسلم 2693", "Sahih Muslim 2693"],
+        subhan100: ["من قالها حين يصبح وحين يمسي مائة مرة لم يأتِ أحد يوم القيامة بأفضل مما جاء به إلا أحد قال مثل ما قال أو زاد عليه. ومن قالها في اليوم مائة مرة حُطّت خطاياه وإن كانت مثل زبد البحر.", "Whoever says it a hundred times in the morning and in the evening, no one will come on the Day of Resurrection with anything better, except one who said the same or more. Whoever says it a hundred times in a day, his sins are wiped away even if they are like the foam of the sea.", "صحيح مسلم 2692، وصحيح البخاري 6405", "Sahih Muslim 2692 and Sahih al-Bukhari 6405"],
+        istighfar: ["قال النبي صلى الله عليه وسلم: يا أيها الناس توبوا إلى الله، فإني أتوب إلى الله في اليوم مائة مرة.", "The Prophet (peace be upon him) said: O people, repent to Allah, for I repent to Him a hundred times a day.", "صحيح مسلم 2702", "Sahih Muslim 2702"]
+    };
+
+    /* the order of each list in adhkar.js: [English text id, virtue id] */
+    var MORNING = [["kursi","kursi"],["fitraM"],["rida","rida"],["ilm"],["bikaM"],["lailaha1","lailaha1"],["yahayy","yahayy"],["sayyid","sayyid"],["fatir","fatir"],["asbahnaM","asbahna"],["afw","afw"],["bismillah","bismillah"],["adad","adad"],["afini"],["quls","quls"],["hasbi"],["ushM"],["lailaha10","lailaha10"],["subhan100","subhan100"],["istighfar","istighfar"],["tasbih100"]];
+    var EVENING = [["kursi","kursi"],["fitraE"],["rida","rida"],["bikaE"],["lailaha1","lailaha1"],["yahayy","yahayy"],["sayyid","sayyid"],["fatir","fatir"],["asbahnaE","asbahna"],["afw","afw"],["bismillah","bismillah"],["audhu","audhu"],["afini"],["quls","quls"],["hasbi"],["ushE"],["lailaha10","lailaha10"],["subhan100","subhan100"],["istighfar","istighfar"],["tasbih100"]];
+
+    var NAMES = [
+        ["أصحاب السنن عدا النسائي", "the Sunan compilers except An-Nasa'i"], ["أصحاب السنن", "the four Sunan compilers"],
+        [/والطبراني في ["“]?الدعاء["”]?/, "and At-Tabarani in ad-Du'a"],
+        ["وابن أبي شيبة", "and Ibn Abi Shayba"], ["ابن أبي شيبة", "Ibn Abi Shayba"],
+        ["وابن ماجه", "and Ibn Majah"], ["وابن حبان", "and Ibn Hibban"], ["والترمذي", "and At-Tirmidhi"],
+        ["أبو داود", "Abu Dawud"], ["الترمذي", "At-Tirmidhi"], ["ابن ماجه", "Ibn Majah"], ["ابن حبان", "Ibn Hibban"],
+        ["الحاكم", "Al-Hakim"], ["البزار", "Al-Bazzar"], ["البخاري", "Al-Bukhari"], ["مسلم", "Muslim"], ["أحمد", "Ahmad"], ["النسائي", "An-Nasa'i"]
+    ];
+
+    /* the Arabic text without the narrator tail and the repeat count (those show in the long-press view and the counter) */
+    function clean(t) {
+        var s = String(t || "");
+        s = s.replace(/[،\s]*رواه[^.]*\.?\s*$/, "").replace(/\s*أبو داود والترمذي\.\s*$/, "");
+        s = s.replace(/\s*\([^)]*(?:مرات|مرة|مرّات|مرّةٍ)[^)]*\)\.?/g, "").replace(/\s*ثلاث مرّات\.?/g, "");
+        return s.replace(/\s+$/, "");
+    }
+    /* the narrator tail in Arabic and in English */
+    function srcAr(t) {
+        var m = String(t || "").match(/(رواه[^.]*|أبو داود والترمذي)\.?\s*$/);
+        if (!m) return "";
+        return m[1].indexOf("رواه") === 0 ? m[1] : "رواه " + m[1];
+    }
+    function srcEn(t) {
+        var a = srcAr(t), i, n;
+        if (!a) return "";
+        a = a.replace(/^رواه\s*/, "");
+        for (i = 0; i < NAMES.length; i++) {
+            n = NAMES[i];
+            a = typeof n[0] === "string" ? a.split(n[0]).join(n[1]) : a.replace(n[0], n[1]);
+        }
+        return "Narrated by " + a;
+    }
+    function get(tab, idx) {
+        var list = tab === "evening" ? EVENING : MORNING, row = list[idx], src = (APL.adhkar && APL.adhkar[tab] && APL.adhkar[tab][idx]) ? APL.adhkar[tab][idx].text : "";
+        if (!row) return { ar: clean(src), en: "", srcAr: srcAr(src), srcEn: srcEn(src), v: null };
+        var v = row[1] ? V[row[1]] : null;
+        return { ar: clean(src), en: (EN[row[0]] || "").replace(/\s*\((?:one|two|three|four|seven|ten)[^)]*\)\s*$/, ""), srcAr: srcAr(src), srcEn: srcEn(src), v: v ? { ar: v[0], en: v[1], refAr: v[2], refEn: v[3] } : null };
+    }
+    APL.adhkarInfo = { get: get, clean: clean };
 })(window);
 
 /* === js/home-clock.js === */
@@ -14336,6 +14469,156 @@ window.APL_KEYS = {
         render();
     }
 
+
+    /* ---------- v8.7.69: Tasbih, one dhikr at a time from the morning or evening adhkar ---------- */
+    var tsIdx = 0;
+    function openTasbih() {
+        if (!root) buildDom();
+        mainReturn = focusIndex;
+        var h = new Date().getHours();
+        adhkarTab = (h >= 4 && h < 15) ? "morning" : "evening";
+        tsIdx = 0;
+        mode = "tasbih";
+        focusIndex = 0;
+        render();
+    }
+    function tsList() { return (APL.adhkar && APL.adhkar[adhkarTab]) || []; }
+    function tsMove(d) {
+        var n = tsList().length;
+        if (!n) return;
+        tsIdx = (tsIdx + d + n) % n;
+        if (APL.sound) APL.sound.tick();
+        render();
+    }
+    function tsCount() {
+        var list = tsList(), it = list[tsIdx];
+        if (!it) return;
+        var tgt = it.count || 1;
+        var before = getAdhkarRemaining(adhkarTab, tsIdx, tgt);
+        if (before <= 0) { tsMove(1); return; }
+        var after = decrementAdhkar(adhkarTab, tsIdx, tgt);
+        if (APL.sound) APL.sound.tick();
+        if (after === 0) {
+            if (tsIdx < list.length - 1) { tsIdx++; }
+            else if (APL.toast) APL.toast(APL.lang === "ar" ? "تم الانتهاء من الأذكار" : "All adhkar completed", true);
+        }
+        render();
+    }
+    function buildTasbih() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        var list = tsList(), n = list.length;
+        if (tsIdx >= n) tsIdx = 0;
+        var it = list[tsIdx] || { text: "", count: 1 };
+        var tgt = it.count || 1;
+        var rem = n ? getAdhkarRemaining(adhkarTab, tsIdx, tgt) : 0;
+        var doneN = tgt - rem;
+        titleEl.textContent = ar ? "السبحة" : "Tasbih";
+        subEl.textContent = (adhkarTab === "morning" ? (ar ? "أذكار الصباح" : "Morning adhkar") : (ar ? "أذكار المساء" : "Evening adhkar")) +
+            " · " + dg(tsIdx + 1) + " / " + dg(n);
+        /* the misbaha (design by Muse): 33 amber beads with a 40 degree gap at the bottom, a teardrop imam bead, a tassel, and the counter and a progress arc in the ring */
+        var act = doneN > 0 ? (doneN - 1) % 33 : -1;                 /* one bead per OK press, wrapping around the 33 beads */
+        var round = doneN > 0 ? Math.floor((doneN - 1) / 33) + 1 : 0;
+        var arc = (tgt > 0 ? doneN / tgt : 0) * 804.3;
+        var bi, ang, bx, by, bsv = "";
+        for (bi = 0; bi < 33; bi++) {
+            ang = (110 + bi * 10) * Math.PI / 180;
+            bx = 280 + 185 * Math.cos(ang); by = 245 + 185 * Math.sin(ang);
+            bsv += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="14.5" fill="url(#' + (bi === act ? "tsBA" : "tsBG") + ')"' + (bi === act ? ' stroke="#FFD97A" stroke-width="2"' : "") + '/>' +
+                '<ellipse cx="' + (bx - 5).toFixed(1) + '" cy="' + (by - 6).toFixed(1) + '" rx="4.5" ry="3" fill="#FFF6DB" opacity="0.8" transform="rotate(-30 ' + (bx - 5).toFixed(1) + ' ' + (by - 6).toFixed(1) + ')"/>';
+        }
+        var actRing = "";
+        if (act >= 0) {
+            ang = (110 + act * 10) * Math.PI / 180;
+            actRing = '<circle cx="' + (280 + 185 * Math.cos(ang)).toFixed(1) + '" cy="' + (245 + 185 * Math.sin(ang)).toFixed(1) + '" r="18" fill="none" stroke="#E9B949" stroke-width="1.5" opacity="0.6"/>';
+        }
+        var rg = function (id, a1, a2, a3, a4, a5) {
+            return '<radialGradient id="' + id + '" cx="35%" cy="30%" r="78%"><stop offset="0" stop-color="' + a1 + '"/><stop offset=".3" stop-color="' + a2 + '"/><stop offset=".6" stop-color="' + a3 + '"/><stop offset=".85" stop-color="' + a4 + '"/><stop offset="1" stop-color="' + a5 + '"/></radialGradient>';
+        };
+        var lg = function (id, a1, a2, a3) {
+            return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a1 + '"/><stop offset=".5" stop-color="' + a2 + '"/><stop offset="1" stop-color="' + a3 + '"/></linearGradient>';
+        };
+        var svg = '<svg class="ts__svg" viewBox="0 0 560 620" width="361" height="400" direction="ltr"><defs>' +
+            rg("tsBG", "#F7D78E", "#DDA14E", "#A96F2E", "#77471C", "#54320F") + rg("tsBA", "#FFE9A8", "#F2C25E", "#C98A2E", "#8A5A1A", "#8A5A1A") +
+            lg("tsIm", "#E0A950", "#B07A2E", "#6E4218") + lg("tsTs", "#D9A94F", "#B07F2E", "#8A5E1C") +
+            '<radialGradient id="tsGd" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#F6DC8A"/><stop offset=".55" stop-color="#D9A441"/><stop offset="1" stop-color="#9A741E"/></radialGradient></defs>' +
+            '<circle cx="280" cy="245" r="128" fill="none" stroke="#2E3138" stroke-width="5"/>' +
+            '<circle cx="280" cy="245" r="128" fill="none" stroke="#D9A441" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + arc.toFixed(1) + ' 804.3" transform="rotate(-90 280 245)"/>' +
+            '<circle cx="280" cy="245" r="185" fill="none" stroke="#3A2210" stroke-width="4.5"/>' +
+            '<path d="M216.7,418.8 Q250,444 280,446" fill="none" stroke="#3A2210" stroke-width="5" stroke-linecap="round"/>' +
+            '<path d="M343.3,418.8 Q310,444 280,446" fill="none" stroke="#3A2210" stroke-width="5" stroke-linecap="round"/>' +
+            '<path d="M280,505 L280,520" fill="none" stroke="#3A2210" stroke-width="5" stroke-linecap="round"/>' +
+            bsv + actRing +
+            '<path d="M280,444 C297,460 305,476 297,491 C289,505 271,505 263,491 C255,476 263,460 280,444 Z" fill="url(#tsIm)"/>' +
+            '<ellipse cx="272" cy="462" rx="6" ry="10" fill="#F7D78E" opacity="0.55" transform="rotate(-20 272 462)"/>' +
+            '<ellipse cx="280" cy="447" rx="11" ry="4.5" fill="url(#tsGd)"/>' +
+            '<circle cx="280" cy="518" r="7" fill="url(#tsGd)"/>' +
+            '<path d="M273,524 C270,552 266,575 262,596 Q280,606 298,596 C294,575 290,552 287,524 Z" fill="url(#tsTs)"/>' +
+            '<path d="M274,526 C273,552 268,574 270,594 M278,526 C277,552 274,574 276,594 M282,526 C281,552 282,574 284,594 M286,526 C285,552 288,574 290,594" fill="none" stroke="#6E4218" stroke-width="1.6" opacity="0.55"/>' +
+            '<path d="M264,594 Q280,603 296,594" fill="none" stroke="#E9C46A" stroke-width="1.5" opacity="0.6"/>' +
+            '<text x="288" y="288" text-anchor="end" font-family="Roboto, Arial, sans-serif" font-size="96" font-weight="700" fill="#F2C14E">' + dg(doneN) + '</text>' +
+            '<text x="296" y="288" text-anchor="start" font-family="Roboto, Arial, sans-serif" font-size="44" font-weight="700" fill="#C9A24B">/ ' + dg(tgt) + '</text>' +
+            (tgt > 33 && round > 0 ? '<text x="280" y="345" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="30" font-weight="600" fill="#B9B3A4">' + (ar ? "الدورة " : "Round ") + dg(round) + '</text>' : '') +
+            '</svg>';
+        var box = el("div", "ts",
+            '<div class="ts__ring">' + svg + '</div>' +
+            '<div class="ts__side">' + dhikrHtml(adhkarTab, tsIdx, "ts") +
+            '<div class="ts__lbl">' + (rem === 0 ? (ar ? "تم" : "Done") : (ar ? "المتبقي " : "Remaining ") + dg(rem)) + '</div></div>');
+        bodyEl.appendChild(box);
+        tiles.push({ el: box, run: tsCount, hold: function () { openDhikrInfo("tasbih", adhkarTab, tsIdx); } });
+        box.addEventListener("click", tsCount);
+        hintEl.textContent = ar ? "موافق: عدّ · موافق مطوّلاً: فائدة الذكر · ◄ ► التالي والسابق · رجوع" : "OK: count · Hold OK: virtue · ◄ ► next / previous · Back";
+    }
+
+
+    /* ---------- v8.7.69: the dhikr text (Arabic without the narrator; English under it in English mode) and its virtue view ---------- */
+    function dhikrHtml(tab, idx, pre) {
+        var inf = APL.adhkarInfo ? APL.adhkarInfo.get(tab, idx) : null;
+        if (!inf) return "";
+        var en = APL.lang !== "ar" && inf.en;
+        var len = inf.ar.length + (en ? inf.en.length : 0);
+        var sz = len > 520 ? "--xs" : (len > 260 ? "--s" : "");
+        return '<div class="' + pre + '__text' + (sz ? " " + pre + "__text" + sz : "") + '">' + inf.ar + '</div>' + (en ? '<div class="' + pre + '__en' + (sz ? " " + pre + "__en" + sz : "") + '">' + inf.en + '</div>' : "");
+    }
+    var infoFrom = "tasbih", infoTab = "morning", infoIdx = 0, infoFocus = 0;
+    function openDhikrInfo(from, tab, idx) {
+        if (!(APL.adhkarInfo)) return;
+        infoFrom = from; infoTab = tab; infoIdx = idx; infoFocus = focusIndex;
+        mode = "dhikr-info";
+        focusIndex = 0;
+        render();
+    }
+    function buildDhikrInfo() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        var inf = APL.adhkarInfo.get(infoTab, infoIdx);
+        titleEl.textContent = ar ? "فائدة الذكر" : "Virtue of this dhikr";
+        subEl.textContent = (infoTab === "morning" ? (ar ? "أذكار الصباح" : "Morning adhkar") : (ar ? "أذكار المساء" : "Evening adhkar")) + " · " + dg(infoIdx + 1);
+        var short = inf.ar.length > 110 ? inf.ar.slice(0, 110) + "…" : inf.ar;
+        var html = '<div class="di__dhikr">' + short + '</div>';
+        if (inf.v) {
+            html += '<div class="di__lbl">' + (ar ? "الفائدة" : "Virtue") + '</div><div class="di__txt' + (ar ? "" : " di__txt--en") + '">' + (ar ? inf.v.ar : inf.v.en) + '</div>' +
+                '<div class="di__lbl">' + (ar ? "المرجع" : "Reference") + '</div><div class="di__ref">' + (ar ? inf.v.refAr : inf.v.refEn) + '</div>';
+        } else {
+            html += '<div class="di__txt di__txt--none">' + (ar ? "لا يوجد فضل خاص موثّق لهذا الذكر في مصادر التطبيق." : "No specific virtue is recorded for this dhikr.") + '</div>';
+        }
+        if (inf.srcAr) {
+            html += '<div class="di__lbl">' + (ar ? "الراوي" : "Narrator / source") + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
+        }
+        var box = el("div", "di", html);
+        bodyEl.appendChild(box);
+        tiles.push({ el: box, run: function () { dhikrInfoBack(); } });
+        box.addEventListener("click", dhikrInfoBack);
+        hintEl.textContent = ar ? "رجوع أو موافق للعودة" : "Back or OK to return";
+    }
+    function dhikrInfoBack() {
+        mode = infoFrom === "tasbih" ? "tasbih" : "adhkar";
+        focusIndex = infoFocus;
+        render();
+    }
+
     function buildAdhkar() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -14404,7 +14687,7 @@ window.APL_KEYS = {
             var row = el("div", "aplx-row adhkar-row" + (isDone ? " is-done" : ""),
                 '<div class="adhkar__chip' + (isDone ? " is-done" : "") + '">' + chipHtml + '</div>' +
                 '<div class="aplx-row__main adhkar__main">' +
-                    '<div class="adhkar__text">' + item.text + '</div>' +
+                    dhikrHtml(adhkarTab, idx, "adhkar") +
                     (metaHtml ? '<div class="adhkar__meta">' + metaHtml + '</div>' : '') +
                 '</div>'
             );
@@ -14429,17 +14712,74 @@ window.APL_KEYS = {
                     render();
                 };
                 rowEl.addEventListener("click", run);
-                tiles.push({ el: rowEl, run: run });
+                tiles.push({ el: rowEl, run: run, hold: function () { openDhikrInfo("adhkar", adhkarTab, index); } });
             })(idx, target, row);
 
             list.appendChild(row);
         });
 
         bodyEl.appendChild(list);
-        hintEl.textContent = APL.t("OK: count dhikr") + " · " + APL.t("◄ / ► switch Morning / Evening") + " · " + APL.t("Back to return");
+        hintEl.textContent = APL.t("OK: count dhikr") + " · " + (APL.lang === "ar" ? "موافق مطوّلاً: فائدة الذكر" : "Hold OK: virtue") + " · " + APL.t("◄ / ► switch Morning / Evening") + " · " + APL.t("Back to return");
     }
 
     /* ---------- Hekam & Mawaez - Kalem Tayeb (v8.5.0) ---------- */
+    /* v8.7.69: English names for the wisdom sections (the texts inside are the Arabic library as it is); Arabic keeps the original names */
+    var HEKAM_EN = {
+        "فوائد من كتب ابن ابى الدنيا": "Benefits from the books of Ibn Abi al-Dunya",
+        "درر من أقوال العلماء والدعاة المعاصرين": "Gems from the sayings of contemporary scholars and preachers",
+        "الزهد والرقائق": "Asceticism and heart-softening reminders",
+        "حكم ومواعظ وأقوال مأثورة": "Wisdom, sermons and well-known sayings",
+        "الآداب والفضائل": "Manners and virtues",
+        "حياة السلف بين القول والعمل": "The lives of the early generations: words and deeds",
+        "التربية والتزكية": "Education and self-purification",
+        "تحصيل أسباب السعادة والنجاح": "Ways to happiness and success",
+        "فوائد من كتب ابن القيم": "Benefits from the books of Ibn al-Qayyim",
+        "مختصر صفة الصفوة": "Summary of Safwat al-Safwa",
+        "فوائد منتقاة من كتب متنوعة": "Selected benefits from various books",
+        "السمو وعلو الهمة": "Lofty aims and high ambition",
+        "فوائد من كتب ابن رجب الحنبلى": "Benefits from the books of Ibn Rajab al-Hanbali",
+        "فوائد متنوعة من أقوال العلماء": "Various benefits from the sayings of scholars",
+        "درر من أقوال أئمة السلف": "Gems from the sayings of the early imams",
+        "فوائد من كتب ابن الجوزى": "Benefits from the books of Ibn al-Jawzi",
+        "الزواجر عن اقتراف الكبائر": "Al-Zawajir: warnings against committing major sins",
+        "فوائد من كتب ابن تيمية": "Benefits from the books of Ibn Taymiyyah",
+        "فوائد من كتب ابن عثيمين": "Benefits from the books of Ibn Uthaymeen",
+        "من أقوال العلماء في العلم": "Sayings of the scholars on knowledge",
+        "تعظيم قدر الصلاة - محمد بن نصر المروزي": "Honouring the status of prayer - Muhammad ibn Nasr al-Marwazi",
+        "ترتيب أحداث السيرة النبوية": "The order of the events of the Prophet's biography",
+        "فوائد من سير اعلام النبلاء": "Benefits from Siyar A'lam al-Nubala",
+        "فوائد من كتاب سير السلف للأصبهانى": "Benefits from Siyar al-Salaf by al-Asbahani",
+        "فوائد من كتب الامام الغزالى": "Benefits from the books of Imam al-Ghazali",
+        "فوائد ومقالات من جامع بيان العلم وفضله لابن عبد البر": "Benefits and articles from Jami' Bayan al-Ilm wa Fadlih by Ibn Abd al-Barr",
+        "تهذيب الأخلاق وتطهير الأعراق - لابن مسكويه": "Tahdhib al-Akhlaq by Ibn Miskawayh",
+        "فوائد من كتب إبراهيم بن عمر السكران": "Benefits from the books of Ibrahim ibn Umar al-Sakran",
+        "فوائد من كتب الشيخ محمد إسماعيل المقدم": "Benefits from the books of Sheikh Muhammad Ismail al-Muqaddam",
+        "من أقوال الإمام ابن حزم": "From the sayings of Imam Ibn Hazm",
+        "فوائد من كتب الألباني": "Benefits from the books of al-Albani",
+        "فوائد مختارة من كتاب \"المُصنف\" لابن أبي شيبة .": "Selected benefits from al-Musannaf by Ibn Abi Shaybah",
+        "إمتاع الشيوخ بالملح والنوادر من معجمي الذهبي المختص بالمحدثين والشيوخ": "Imta' al-Shuyukh: wit and anecdotes from al-Dhahabi's two Mu'jams",
+        "فوائد من كتاب الأمثال": "Benefits from the book of proverbs",
+        "فوائد من كتب ابن حبان": "Benefits from the books of Ibn Hibban",
+        "فوائد من كتاب الهشاشة النفسية": "Benefits from the book Psychological Fragility",
+        "فوائد من كتاب لماذا تشكو النساء ولا يستمع الرجال": "Benefits from the book Why Women Complain and Men Do Not Listen",
+        "فوائد من كتاب الخطب المنبرية": "Benefits from the book of pulpit sermons",
+        "فوائد من كتاب معجم النواهي اللفظية": "Benefits from the book Mu'jam of verbal prohibitions",
+        "فوائد من كتاب محاور الذكاء": "Benefits from the book Axes of Intelligence",
+        "53 فائدة من كتاب \" 1000 طريقة للصبر \"": "53 benefits from the book 1000 Ways to Patience",
+        "فوائد منتقاة من شرح «كتاب التوحيد» لفضيلة الشيخ : خالد بن إبراهيم الفليج": "Selected benefits from the explanation of Kitab al-Tawhid by Sheikh Khalid ibn Ibrahim al-Fulayj",
+        "فوائد من كتاب الاستدراك على معجم المناهي اللفظية": "Benefits from the book al-Istidrak on the Mu'jam of verbal prohibitions",
+        "١٣١ فائدة من كتاب \" نعم أستطيع \"": "131 benefits from the book Yes, I Can",
+        "فوائد من كتاب \" حفز نفسك \"": "Benefits from the book Motivate Yourself",
+        "فوائد من كتاب هجر السنة": "Benefits from the book Abandoning the Sunnah",
+        "فَوَائِد من كتاب الغرباء للآجري": "Benefits from the book al-Ghuraba by al-Ajurri",
+        "فوائد من كتاب \" طبقات الحنابلة ج 1 \"": "Benefits from the book Tabaqat al-Hanabilah, part 1",
+        "‏أدركنا الناس للشيخ عبدالكريم الخضير حفظه الله": "Adraknan-Nas by Sheikh Abdulkarim al-Khudair",
+        "فوائد من من كتاب التراتيب الإدارية": "Benefits from the book al-Taratib al-Idariyyah",
+        "مختارات من كتاب الأدب من المصنف لأبي بكر بن أبي شيبة": "Selections from the Book of Manners in al-Musannaf by Abu Bakr ibn Abi Shaybah",
+        "فوائد من كتاب دُرَرُ الحِكَمِ لأبي منصور الثعالبي عبد الملك بن محمد بن إسماعيل": "Benefits from Durar al-Hikam by Abu Mansur al-Tha'alibi",
+        "من أسباب حسن الخاتمة قِصر الأمل والتَّفكُّر في حقارة الدنيا": "One cause of a good ending: a short hope and reflecting on how small this world is"
+    };
+    function secName(sec) { return APL.lang === "ar" ? sec.name : (HEKAM_EN.hasOwnProperty(sec.name) ? HEKAM_EN[sec.name] : sec.name); }
     var hekamSectionsData = null, hekamSecCache = {}, hekamCurSec = null, hekamPage = 0;
     var hekamReturn = 0, hekamRandomList = null, hekamRandomCur = null;
     /* v8.6.5: at most 3 opened sections stay in memory (a section file is up to 1.8 MB of JSON); the oldest one is dropped */
@@ -14515,7 +14855,7 @@ window.APL_KEYS = {
         hekamSectionsData.forEach(function (sec, idx) {
             var row = el("div", "aplx-row",
                 '<div class="aplx-row__main">' +
-                    '<span class="aplx-row__label">' + sec.name + '</span>' +
+                    '<span class="aplx-row__label">' + secName(sec) + '</span>' +
                     '<span class="aplx-row__sub num">' + dg(sec.count) + " " + HK("مادة وفائدة") + " · " + dg(sec.subs) + " " + HK("باب") + '</span>' +
                 '</div>' +
                 '<span class="aplx-badge aplx-badge--on num">‹</span>');
@@ -14544,7 +14884,7 @@ window.APL_KEYS = {
         var sid = hekamCurSec.id;
         var cached = hekamSecCache[sid];
 
-        titleEl.textContent = hekamCurSec.name;
+        titleEl.textContent = secName(hekamCurSec);
 
         var navRow = el("div", "pw-btns");
         var backBtn = pwBtn(HK("◄ رجوع للأقسام"), "back", false, false, function () {
@@ -14576,7 +14916,7 @@ window.APL_KEYS = {
         var start = hekamPage * pageSize;
         var pageItems = items.slice(start, start + pageSize);
 
-        subEl.textContent = hekamCurSec.name + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : "items · page") + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
+        subEl.textContent = secName(hekamCurSec) + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : "items · page") + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
 
         if (hekamPage > 0) {
             var prevBtn = pwBtn(HK("السابقة ►"), "prev", false, false, function () {
@@ -14598,7 +14938,7 @@ window.APL_KEYS = {
 
         var list = el("div", "aplx-list");
         pageItems.forEach(function (it) {
-            var badgeText = it.ref || it.title || hekamCurSec.name;
+            var badgeText = it.ref || it.title || secName(hekamCurSec);
             var row = el("div", "aplx-row hekam-row",
                 '<div class="hekam__head">' +
                     '<span class="hekam__badge">' + badgeText + '</span>' +
@@ -14900,6 +15240,10 @@ window.APL_KEYS = {
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
 
+        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openTasbih(); });
+        tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
+        row.appendChild(tasbihEntry);
+
         var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : "Hekam", "sparkle", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
@@ -15088,7 +15432,15 @@ window.APL_KEYS = {
     function badge() {
         try {
             var s = p().source ? p().source() : null; if (!s) return "";
-            var t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: AlAdhan (\u0645\u062D\u0641\u0648\u0638\u0629)"
+            var en = APL.lang !== "ar", t;
+            if (en) {                                    /* v8.7.69: the English page has no Arabic words */
+                t = s.kind === "aladhan" ? "\u25CF Source: AlAdhan (saved)"
+                  : s.kind === "calc" ? "\u2248 Source: calculated on the TV" + (s.calibrated ? " (calibrated)" : "")
+                  : "Source: not available";
+                if (s.adjusted) t += " \u00B7 with manual / Summer Time shift";
+                return "\n" + t;
+            }
+            t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: AlAdhan (\u0645\u062D\u0641\u0648\u0638\u0629)"
                   : s.kind === "calc" ? "\u2248 \u0627\u0644\u0645\u0635\u062F\u0631: \u0645\u062D\u0633\u0648\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629" + (s.calibrated ? " (\u0645\u0639\u0627\u064A\u064E\u0631\u0629 \u0639\u0644\u0649 " + APL.digits(String(s.n)) + " \u064A\u0648\u0645)" : " (\u0628\u062F\u0648\u0646 \u0645\u0639\u0627\u064A\u0631\u0629)")
                   : "\u0627\u0644\u0645\u0635\u062F\u0631: \u063A\u064A\u0631 \u0645\u062A\u0627\u062D";
             if (s.adjusted) t += " \u00B7 \u0645\u0639 \u062A\u0639\u062F\u064A\u0644 \u064A\u062F\u0648\u064A/\u062A\u0648\u0642\u064A\u062A \u0635\u064A\u0641\u064A";
@@ -15110,9 +15462,10 @@ window.APL_KEYS = {
         var rs = radioState(), alertsOn = p().alertsOn(), pauseOn = sys.pref("radioDuringAlert") !== false, sl = sleepOn();
         icons.appendChild(actBtn("radio", APL.t("Radio") + (rs.playing ? " · LIVE" : (rs.starting ? " …" : "")), rs.playing || rs.starting, function () { toggleRadio(); }, openStations, APL.lang === "ar" ? "اضغط OK مطولاً لعرض الإذاعات واختيار إذاعة" : "Hold OK to choose a radio station"));
         /* v1.2.116: Surat Al-Kahf and the Eid takbeer, played from the APL-Audio folder on the TV (not inside the package) */
+        /* v8.7.68: the Black Screen button comes before Al-Kahf */
+        icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));
         icons.appendChild(audioBtn("kahf", "kahf", APL.t("Al-Kahf")));
         icons.appendChild(kahfMini());      /* v7.2.0: Resume / Restart, two small buttons stacked beside the Al-Kahf tile */
-        icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));
         icons.appendChild(actBtn(alertsOn ? "bell" : "bellOff", APL.t("Alerts"), alertsOn, function () { p().setAlerts(!p().alertsOn()); render(); }));
         icons.appendChild(actBtn("pause", APL.t("Pause on alert"), pauseOn, function () { sys.setPref("radioDuringAlert", sys.pref("radioDuringAlert") === false); render(); }));
         icons.appendChild(actBtn("test", APL.t("Test Alert"), false, function () { if (APL.prayerAlert) APL.prayerAlert.test(); }));
@@ -15451,6 +15804,13 @@ window.APL_KEYS = {
             else if (tl && tl.iqama) { p().setIqama(tl.iqama, p().iqamaOf(tl.iqama) + (code === APL.KEY.RIGHT ? 1 : -1)); if (APL.sound) APL.sound.tick(); }
             return true;
         }
+        if (mode === "dhikr-info") return code === APL.KEY.LEFT || code === APL.KEY.RIGHT || code === APL.KEY.UP || code === APL.KEY.DOWN;
+        if (mode === "tasbih") {
+            var fwd = APL.lang === "ar" ? APL.KEY.LEFT : APL.KEY.RIGHT, bwd = APL.lang === "ar" ? APL.KEY.RIGHT : APL.KEY.LEFT;
+            if (code === fwd || code === APL.KEY.DOWN) { tsMove(1); return true; }
+            if (code === bwd || code === APL.KEY.UP) { tsMove(-1); return true; }
+            return false;
+        }
         if (mode === "adhkar" && nav && tiles.length) {
             if (code === APL.KEY.LEFT || code === APL.KEY.RIGHT) {
                 if (nav.index < 3) {
@@ -15666,7 +16026,7 @@ window.APL_KEYS = {
     }
 
     /* v8.7.65: long OK on the Radio tile opens the list of Quran radio stations (js/radio-stations.js) */
-    var stationReturn = 0, mainHint = "", stFilter = "", stRowStart = 1, stActiveChip = 1, stChipsEl = null, stListEl = null;
+    var stationReturn = 0, mainHint = "", stFilter = "", stLang = false, stQuiet = false, stRowStart = 2, stActiveChip = 2, stChipsEl = null, stListEl = null;
     var AR_ORDER = "ابتثجحخدذرزسشصضطظعغفقكلمنهوىي";
     function arNorm(c) { return /[\u0623\u0625\u0622\u0671]/.test(c) ? "\u0627" : (c === "\u0629" ? "\u0647" : c); }
     function stLetter(o, ar) {
@@ -15687,19 +16047,27 @@ window.APL_KEYS = {
         stationReturn = focusIndex;
         mode = "stations";
         stFilter = "";
+        stLang = false;
         focusIndex = 0;
         render();
-        /* the playing station is focused (row 0 is Cairo) */
-        var cur = sys.pref("radioStation") || "", L = APL.radioStations.list, k, at = 0;
-        for (k = 0; k < L.length; k++) if (L[k].id === cur) { at = stRowStart + k; break; }
-        nav.focus(at ? at : 0);
+        /* v8.7.68: the list always opens on the original radio button (the playing station is marked with a tick) */
+        nav.focus(0);
     }
     function pickStation(id) {
         var r = APL.radio;
         sys.setPref("radioStation", id || "");
         var o = id ? APL.radioStations.get(id) : null;
         var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : "Qur'an Cairo");
-        mode = "main"; focusIndex = stationReturn; render();
+        /* v8.7.69: stay in the stations screen: the station starts, the focus stays, and the tick moves to the chosen one */
+        var k, t, b;
+        for (k = 0; k < tiles.length; k++) {
+            t = tiles[k];
+            if (t.cairo) t.el.classList.toggle("is-on", !id);
+            if (t.sid === undefined) continue;
+            b = t.el.querySelector(".aplx-badge");
+            if (b) t.el.removeChild(b);
+            if (id && t.sid === id) { b = el("span", "aplx-badge aplx-badge--on", "✓"); t.el.appendChild(b); }
+        }
         if (!r) return;
         try { r.stop(); } catch (e) {}
         if (APL.toast) APL.toast((APL.lang === "ar" ? "جاري تشغيل: " : "Playing: ") + name + " …", true);
@@ -15711,7 +16079,7 @@ window.APL_KEYS = {
         }, 400);
     }
     function stRowsFill(list) {
-        var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", lastCat = "", i, o, h, n = 0;
+        var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", i, o, h, n = 0;
         list.innerHTML = "";
         function row(label, sub, on, id) {
             var r = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span>' + (sub ? '<span class="aplx-row__sub"></span>' : "") + "</div>" + (on ? '<span class="aplx-badge aplx-badge--on">✓</span>' : ""));
@@ -15719,19 +16087,30 @@ window.APL_KEYS = {
             if (sub) r.querySelector(".aplx-row__sub").textContent = sub;
             var run = function () { pickStation(id); };
             r.addEventListener("click", run);
-            tiles.push({ el: r, run: run });
+            tiles.push({ el: r, run: run, sid: id });
             list.appendChild(r);
             n++;
         }
+        if (stLang) {                                   /* v8.7.69: the non-Arabic stations, grouped by language (English first) */
+            var G = S.langGroups(), g, q, nm, at;
+            for (g = 0; g < G.length; g++) {
+                h = el("div", "stn__cat");
+                h.textContent = ar ? G[g].ar : G[g].en;
+                list.appendChild(h);
+                for (q = 0; q < G[g].items.length; q++) {
+                    o = G[g].items[q];
+                    nm = ar ? o.ar : (o.en || o.ar);
+                    at = nm.indexOf(" - ");                   /* the part after the dash (reciter or version), else the kind of station */
+                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : "Concise interpretation") : (ar ? "ترجمة معاني القرآن" : "Translation of the meanings"));
+                    row(nm, "", o.id === cur, o.id);
+                }
+            }
+            return;
+        }
         for (i = 0; i < S.list.length; i++) {
             o = S.list[i];
+            if (S.isForeign(o.id)) continue;                  /* v8.7.69: the non-Arabic stations live under their own button */
             if (stFilter && stLetter(o, ar) !== stFilter) continue;
-            if (o.cat !== lastCat) {
-                lastCat = o.cat;
-                h = el("div", "stn__cat");
-                h.textContent = (S.cats[o.cat] || [o.cat, o.cat])[ar ? 0 : 1];
-                list.appendChild(h);
-            }
             row(ar ? o.ar : (o.en || o.ar), "", o.id === cur, o.id);
         }
         if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : "No stations for this letter"; list.appendChild(h); }
@@ -15739,7 +16118,7 @@ window.APL_KEYS = {
     /* v8.7.66: focusing a letter filters the stations at once (no OK needed) */
     function stationsFocus(i) {
         var t = tiles[i];
-        if (!t || !t.chip || t.letter === stFilter) return;
+        if (stQuiet || !t || !t.chip || t.letter === stFilter) return;
         stFilter = t.letter;
         stActiveChip = i;
         var k;
@@ -15755,12 +16134,13 @@ window.APL_KEYS = {
         tiles = [];
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "";
         titleEl.textContent = ar ? "إذاعات القرآن الكريم" : "Quran radio stations";
-        subEl.textContent = ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : "Move onto a letter to filter, then pick a station and press OK";
+        subEl.textContent = stLang ? (ar ? "إذاعات القرآن بلغات أخرى، مرتبة حسب اللغة" : "Quran stations in other languages, grouped by language") : (ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : "Move onto a letter to filter, then pick a station and press OK");
         subEl.style.fontSize = "26px";
         hintEl.style.fontSize = "24px"; hintEl.style.color = ""; hintEl.style.fontWeight = "";
         /* the first letters that really exist among the names, nothing else */
         var seen = {}, letters = [], i, c;
         for (i = 0; i < S.list.length; i++) {
+            if (S.isForeign(S.list[i].id)) continue;
             c = stLetter(S.list[i], ar);
             if (c && !seen[c]) { seen[c] = 1; letters.push(c); }
         }
@@ -15772,7 +16152,19 @@ window.APL_KEYS = {
         var cairoRun = function () { pickStation(""); };
         cairo.addEventListener("click", cairoRun);
         tiles.push({ el: cairo, run: cairoRun, cairo: true });
-        wrap.appendChild(cairo);
+        var top = el("div", "stn__top");
+        top.appendChild(cairo);
+        /* v8.7.69: next to the original radio: the non-Arabic stations, grouped by language */
+        var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
+        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
+        var langRun = function () {
+            if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
+            stLang = true; focusIndex = 2; render();
+        };
+        langBtn.addEventListener("click", langRun);
+        tiles.push({ el: langBtn, run: langRun, lang: true });
+        top.appendChild(langBtn);
+        wrap.appendChild(top);
         var chips = el("div", "stn__bar");
         stChipsEl = chips;
         function chip(label, letter) {
@@ -15784,15 +16176,18 @@ window.APL_KEYS = {
             tiles.push({ el: t, run: run, chip: true, letter: letter });
             chips.appendChild(t);
         }
-        chip(ar ? "الجميع" : "All", "");
-        for (i = 0; i < letters.length; i++) chip(letters[i], letters[i]);
+        if (!stLang) {
+            chip(ar ? "الجميع" : "All", "");
+            for (i = 0; i < letters.length; i++) chip(letters[i], letters[i]);
+            wrap.appendChild(chips);
+        } else stActiveChip = 1;
         stRowStart = tiles.length;
-        wrap.appendChild(chips);
         stListEl = el("div", "stn__list");
         stRowsFill(stListEl);
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
-        hintEl.textContent = ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · Back to cancel";
+        hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · Back to cancel");
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -15806,7 +16201,7 @@ window.APL_KEYS = {
             else if (down) go(idx + 1 < tiles.length ? idx + 1 : idx);
             else {                                                     /* v8.7.67: left/right on a station = the next/previous letter (by position, so RTL follows) */
                 var from = tiles[stActiveChip] ? stCenter(tiles[stActiveChip].el).x : 0, cand = -1, cd = 1e9;
-                for (k = 1; k < stRowStart; k++) {
+                for (k = 2; k < stRowStart; k++) {
                     dx = stCenter(tiles[k].el).x - from;
                     if (left ? dx >= -1 : dx <= 1) continue;
                     if (Math.abs(dx) < cd) { cd = Math.abs(dx); cand = k; }
@@ -15819,14 +16214,18 @@ window.APL_KEYS = {
             }
             return true;
         }
-        if (idx === 0) {                                               /* the original-radio button */
+        if (idx <= 1) {                                                /* the two buttons side by side: the original radio and the non-Arabic stations */
             if (down) go(stActiveChip);
+            else if (left || right) {
+                var other = idx === 0 ? 1 : 0, ox = stCenter(tiles[other].el).x - stCenter(tiles[idx].el).x;
+                if (left ? ox < 0 : ox > 0) go(other);
+            }
             return true;
         }
         if (up) { go(0); return true; }                                /* a letter */
         if (down) { if (tiles.length > stRowStart) go(stRowStart); return true; }
         var me = stCenter(tiles[idx].el).x;
-        for (k = 1; k < stRowStart; k++) {                             /* the nearest letter on that side, by position */
+        for (k = 2; k < stRowStart; k++) {                             /* the nearest letter on that side, by position */
             if (k === idx) continue;
             dx = stCenter(tiles[k].el).x - me;
             if (left ? dx >= -1 : dx <= 1) continue;
@@ -15886,13 +16285,15 @@ window.APL_KEYS = {
             /* The main Prayer grid has its own visible-row routing. */
             rawArrowKeys: true,
             onBack: function () {
+                if (mode === "dhikr-info") { dhikrInfoBack(); return; }
                 if (mode === "wxday") { mode = "weather"; focusIndex = wxReturn; render(); return; }
                 if (mode === "hekam-items") { mode = "hekam"; focusIndex = hekamReturn; render(); return; }
                 if (mode === "hekam-random") { mode = "hekam"; focusIndex = 0; render(); return; }
-                if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
+                if (mode === "stations" && stLang) { stLang = false; focusIndex = 1; render(); return; }      /* v8.7.69: back from the languages to the normal list */
+        if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hekam") { focusIndex = mainReturn; mode = "main"; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
-                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar") {
+                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "tasbih") {
                     focusIndex = mainReturn;
                     mode = "main";
                     render();
@@ -15914,12 +16315,16 @@ window.APL_KEYS = {
         else if (mode === "wxday") buildWxDay();
         else if (mode === "adjust") buildAdjust();
         else if (mode === "adhkar") buildAdhkar();
+        else if (mode === "tasbih") buildTasbih();
+        else if (mode === "dhikr-info") buildDhikrInfo();
         else if (mode === "hekam") buildHekamSections();
         else if (mode === "hekam-items") buildHekamItems();
         else if (mode === "hekam-random") buildHekamRandom();
         else buildMain();
+        stQuiet = true;                      /* v8.7.69: rebuilding the stations screen must not re-filter by the old focus */
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);
         nav.focus(tiles.length ? Math.min(keep, tiles.length - 1) : 0);
+        stQuiet = false;
     }
 
     function open() {
@@ -21374,6 +21779,7 @@ window.APL_DEVICES = [
         if (style === "aerial") style = "wallpaper";
         if (style === "mihrab") document.body.classList.add("mihrab-active");
         if (APL.updateHekam) APL.updateHekam();
+        if (style === "mihrab" && APL.armHekam) APL.armHekam();      /* v8.7.69: in the Living Mihrab the wisdom changes every 2 minutes */
         root.classList.toggle("no-motion", !!sys.pref("reduceMotion"));
         root.classList.add("is-active");
         clock();
@@ -26065,6 +26471,8 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.69: زر سبحة جديد (سبحة بحبات وشرّابة، ذكر واحد في كل مرة)، الأذكار بالإنجليزي، والضغط المطوّل على الذكر يعرض فائدته ومصدره، والشروق وتغيير الحكمة كل دقيقتين وشاشة ميحراب إنجليزية، زر إذاعات بلغات أخرى (مرتبة حسب اللغة)، اختيار الإذاعة يبقيك في القائمة، شكل خفيف بسيط للبحث وحروف الإذاعات، وصفوف أضيق، ونص إنجليزي كامل في صفحة الصلاة والقرآن. لم تُجرَّب على التلفزيون.",
+        "✔ 8.7.68: زر الشاشة السوداء قبل زر الكهف، وقائمة الإذاعات تفتح على الإذاعة الأصلية، بدون عناوين الأقسام، بأسماء أصغر وصفوف أضيق، وشريط حروف بحث الشاشة الرئيسية في صف واحد. لم تُجرَّب على التلفزيون.",
         "✔ 8.7.67: شريط حروف زجاجي طويل بمفاتيح كبيرة لقائمة الإذاعات ولبحث الشاشة الرئيسية، زر الإذاعة الأصلية كبير فوق الشريط وقائمة الإذاعات بعرض الشاشة تحته، والعنصر المحدد يظهر كاملاً دائماً حتى أسفل القائمة، ولا يظهر حرف ليس تحته تطبيق أو إذاعة. لم تُجرَّب على التلفزيون.",
         "✔ 8.7.66: قائمة الإذاعات والبحث والإطفاء التلقائي وأشكال المصحف. أيقونة الراديو تعرض «اضغط OK مطولاً لاختيار إذاعة». قائمة الإذاعات فيها زر الإذاعة الأصلية (القاهرة) وصف حروف (الموجودة فعلاً فقط، و«الجميع» أولاً) والتصفية فورية بمجرد الوقوف على الحرف؛ وبحث الشاشة الرئيسية بنفس الطريقة. الإذاعات اللي كانت بتقطع: في مراقب جديد بيعيد الاتصال وبيجرب العنوان الاحتياطي (السبب مش مؤكد على التلفزيون). زرّي الشاشة السوداء وتكبير العيد اتبدلوا. الإطفاء التلقائي: اتقوّى بخطّ دفاع تاني من التطبيق نفسه بيوقف الصوت وبيبعت زر الطاقة. المصحف: الشكل الورقي هو الأساسي، والأخضر لسه موجود، وزر الشكل بيدوّر: ورقي، سيبيا، هادئ، ليلي، أخضر. غير مجرّب على التلفزيون.",
         "✔ 8.7.65: إذاعات القرآن الكريم. اضغط مطولاً على OK على أيقونة الراديو في صفحة الصلاة والقرآن تظهر قائمة بـ ١٧٢ إذاعة قرآنية (تلاوات لقراء كثيرين، وترجمات المعاني، والتفسير، والأذكار، والسيرة النبوية، والرقية، والفتاوى وغيرها) مقسمة حسب النوع، واختر منها. الإذاعة المختارة تتحفظ وتشتغل من أيقونة الراديو ومن صفحة الاستماع للقرآن ومركز التحكم وشاشة التوقف؛ وإذاعة القاهرة تفضل أول صف والإذاعة الأساسية. كل إذاعة ليها عنوان احتياطي. الإذاعات من القائمة العامة لموقع MP3Quran.net. غير مجرّب على التلفزيون: اتفحص في Chrome بدون شاشة على التطبيق الحقيقي، ولسه محتاج تجربة على التلفزيون.",
@@ -26123,6 +26531,8 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.69: a new Tasbih button (a misbaha with a tassel, one dhikr at a time), English adhkar with a long-press virtue and source view, sunrise and a 2-minute wisdom on the Living Mihrab (fully English in English mode), a Non-Arabic stations button (grouped by language), picking a station keeps you in the list, the plain light look for the search and radio letters, tighter rows, and English-only text on the Prayer and Quran page. Untested on the TV.",
+        "✔ 8.7.68: Black Screen before Al-Kahf, the radio list opens on the original radio, no category headings, smaller names and tighter rows, and a Home Screen search bar that stays on one row. Untested on the TV.",
         "✔ 8.7.67: one long glass letter bar with big keys for the radio list and the Home Screen search, the original radio as a big button above it and a full-width station list below, the focused item always fully visible (also at the bottom), and no letter without an app or station. Untested on the TV.",
         "✔ 8.7.66: Radio list with letters and the original-radio button, instant letter filter (also in the Home search), a reconnecting radio watchdog, Auto Off backed up by the launcher, and Mushaf looks: Paper (default), Sepia, Soft, Night, Green. Untested on the TV.",
         "✔ 8.7.65: Quran radio stations: long-press OK on the Radio tile to pick from 172 stations (reciters, translations, tafsir, adhkar and more). Cairo stays the default. Source: MP3Quran.net. Untested on the TV.",
@@ -26440,6 +26850,10 @@ window.APL_DEVICES = [
         ["images/wallpapers/wp21-masjid-haram.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u062d\u0631\u0627\u0645"],
         ["images/wallpapers/wp22-masjid-aqsa.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0623\u0642\u0635\u0649"]
     ];
+    /* v8.7.69: the Living Mihrab follows the launcher language: English names for the picture, the days and the labels */
+    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque"];
+    var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    function isAr() { return String(APL.lang || "en").indexOf("ar") === 0; }
     var DAYS = ["\u0627\u0644\u0623\u062d\u062f", "\u0627\u0644\u0627\u062b\u0646\u064a\u0646", "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062e\u0645\u064a\u0633", "\u0627\u0644\u062c\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062a"];
 
     /* top colour, bottom colour per phase of the day (a tint over the picture) */
@@ -26462,6 +26876,7 @@ window.APL_DEVICES = [
         fajr:    sv('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v3M5.2 9.2l1.8 1.8M18.8 9.2L17 11"/>'),
         dhuhr:   sv('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'),
         asr:     sv('<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/>'),
+        sunrise: sv('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4.5v4M10 6.5l2-2 2 2"/>'),
         maghrib: sv('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4.5v4M10 7l2 2 2-2"/>'),
         isha:    sv('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')
     };
@@ -26510,7 +26925,7 @@ window.APL_DEVICES = [
         void nextLayer.offsetWidth;
         nextLayer.classList.add("is-on", pi % 2 === 0 ? "is-pan-a" : "is-pan-b");
         oldLayer.classList.remove("is-on");
-        elP.textContent = p[1];
+        elP.textContent = isAr() ? p[1] : (PICS_EN[(pi % PICS.length)] || p[1]);
         pcur = 1 - pcur; pi++;
         try { var pre = new Image(); pre.src = PICS[pi % PICS.length][0]; } catch (e) {}   // the next one is ready before the fade
     }
@@ -26542,11 +26957,11 @@ window.APL_DEVICES = [
     /* the five prayers along the bottom; rebuilt only when the list or the next prayer changes */
     function paintRow(L, nextKey, now) {
         var i, key = nextKey + "|", html = "";
-        for (i = 0; i < L.length; i++) if (L[i].key !== "sunrise" && L[i].at) key += L[i].key + L[i].at.getTime() + (L[i].at.getTime() <= now ? "p" : "f") + ";";
+        for (i = 0; i < L.length; i++) if (L[i].at) key += L[i].key + L[i].at.getTime() + (L[i].at.getTime() <= now ? "p" : "f") + ";";
         if (key === rowKey) return;
         rowKey = key;
         for (i = 0; i < L.length; i++) {
-            if (L[i].key === "sunrise" || !L[i].at) continue;
+            if (!L[i].at) continue;                      /* v8.7.69: the sunrise shows with the prayers */
             var a = L[i].at, f = hm(a), nx = L[i].key === nextKey, past = !nx && a.getTime() <= now;
             html += "<div class=\"amb__pr" + (nx ? " is-next" : "") + (past ? " is-past" : "") + "\"><span class=\"amb__pi\">" + (ICO[L[i].key] || "") + "</span>" +
                 "<span class=\"amb__pn\">" + L[i].name + "</span><span class=\"amb__pt\"><b>" + f.t + "</b>" + (f.ap ? "<i>" + f.ap + "</i>" : "") + "</span></div>";
@@ -26560,7 +26975,7 @@ window.APL_DEVICES = [
         elT.innerHTML = "<span class=\"amb__tn\">" + c.t + "</span>" + (c.ap ? "<span class=\"amb__ap\">" + c.ap + "</span>" : "");
         var hj = "";
         try { hj = (APL.prayer && APL.prayer.hijri && APL.prayer.hijri()) || ""; } catch (e) { hj = ""; }
-        elD.textContent = DAYS[d.getDay()] + (hj ? "  \u00B7  " + hj : "");
+        elD.textContent = (isAr() ? DAYS[d.getDay()] : DAYS_EN[d.getDay()]) + (hj ? "  \u00B7  " + hj : "");
         try {
             n = APL.prayer && APL.prayer.next ? APL.prayer.next() : null;
             L = APL.prayer && APL.prayer.list ? APL.prayer.list() : [];
@@ -26571,11 +26986,11 @@ window.APL_DEVICES = [
             }
         } catch (e) {}
         if (adhan) {
-            elN.innerHTML = "<span class=\"amb__nk\">\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646</span><span class=\"amb__nm\">" + adhan + "</span>";
-            elC.textContent = "\u0627\u0644\u0623\u0630\u0627\u0646"; elRing.style.strokeDashoffset = "0";
+            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>";
+            elC.textContent = isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"; elRing.style.strokeDashoffset = "0";
         } else if (n) {
             var s = Math.max(0, Math.floor(n.ms / 1000)), nt = n.at ? hm(n.at) : { t: dg(n.time), ap: "" };
-            elN.innerHTML = "<span class=\"amb__nk\">\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629</span><span class=\"amb__nm\">" + n.name + "</span>" +
+            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
                 "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>";
             elC.textContent = dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60));
             /* the ring fills between the previous prayer (or sunrise) and the next one */

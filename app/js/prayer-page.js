@@ -183,6 +183,156 @@
         render();
     }
 
+
+    /* ---------- v8.7.69: Tasbih, one dhikr at a time from the morning or evening adhkar ---------- */
+    var tsIdx = 0;
+    function openTasbih() {
+        if (!root) buildDom();
+        mainReturn = focusIndex;
+        var h = new Date().getHours();
+        adhkarTab = (h >= 4 && h < 15) ? "morning" : "evening";
+        tsIdx = 0;
+        mode = "tasbih";
+        focusIndex = 0;
+        render();
+    }
+    function tsList() { return (APL.adhkar && APL.adhkar[adhkarTab]) || []; }
+    function tsMove(d) {
+        var n = tsList().length;
+        if (!n) return;
+        tsIdx = (tsIdx + d + n) % n;
+        if (APL.sound) APL.sound.tick();
+        render();
+    }
+    function tsCount() {
+        var list = tsList(), it = list[tsIdx];
+        if (!it) return;
+        var tgt = it.count || 1;
+        var before = getAdhkarRemaining(adhkarTab, tsIdx, tgt);
+        if (before <= 0) { tsMove(1); return; }
+        var after = decrementAdhkar(adhkarTab, tsIdx, tgt);
+        if (APL.sound) APL.sound.tick();
+        if (after === 0) {
+            if (tsIdx < list.length - 1) { tsIdx++; }
+            else if (APL.toast) APL.toast(APL.lang === "ar" ? "تم الانتهاء من الأذكار" : "All adhkar completed", true);
+        }
+        render();
+    }
+    function buildTasbih() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        var list = tsList(), n = list.length;
+        if (tsIdx >= n) tsIdx = 0;
+        var it = list[tsIdx] || { text: "", count: 1 };
+        var tgt = it.count || 1;
+        var rem = n ? getAdhkarRemaining(adhkarTab, tsIdx, tgt) : 0;
+        var doneN = tgt - rem;
+        titleEl.textContent = ar ? "السبحة" : "Tasbih";
+        subEl.textContent = (adhkarTab === "morning" ? (ar ? "أذكار الصباح" : "Morning adhkar") : (ar ? "أذكار المساء" : "Evening adhkar")) +
+            " · " + dg(tsIdx + 1) + " / " + dg(n);
+        /* the misbaha (design by Muse): 33 amber beads with a 40 degree gap at the bottom, a teardrop imam bead, a tassel, and the counter and a progress arc in the ring */
+        var act = doneN > 0 ? (doneN - 1) % 33 : -1;                 /* one bead per OK press, wrapping around the 33 beads */
+        var round = doneN > 0 ? Math.floor((doneN - 1) / 33) + 1 : 0;
+        var arc = (tgt > 0 ? doneN / tgt : 0) * 804.3;
+        var bi, ang, bx, by, bsv = "";
+        for (bi = 0; bi < 33; bi++) {
+            ang = (110 + bi * 10) * Math.PI / 180;
+            bx = 280 + 185 * Math.cos(ang); by = 245 + 185 * Math.sin(ang);
+            bsv += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="14.5" fill="url(#' + (bi === act ? "tsBA" : "tsBG") + ')"' + (bi === act ? ' stroke="#FFD97A" stroke-width="2"' : "") + '/>' +
+                '<ellipse cx="' + (bx - 5).toFixed(1) + '" cy="' + (by - 6).toFixed(1) + '" rx="4.5" ry="3" fill="#FFF6DB" opacity="0.8" transform="rotate(-30 ' + (bx - 5).toFixed(1) + ' ' + (by - 6).toFixed(1) + ')"/>';
+        }
+        var actRing = "";
+        if (act >= 0) {
+            ang = (110 + act * 10) * Math.PI / 180;
+            actRing = '<circle cx="' + (280 + 185 * Math.cos(ang)).toFixed(1) + '" cy="' + (245 + 185 * Math.sin(ang)).toFixed(1) + '" r="18" fill="none" stroke="#E9B949" stroke-width="1.5" opacity="0.6"/>';
+        }
+        var rg = function (id, a1, a2, a3, a4, a5) {
+            return '<radialGradient id="' + id + '" cx="35%" cy="30%" r="78%"><stop offset="0" stop-color="' + a1 + '"/><stop offset=".3" stop-color="' + a2 + '"/><stop offset=".6" stop-color="' + a3 + '"/><stop offset=".85" stop-color="' + a4 + '"/><stop offset="1" stop-color="' + a5 + '"/></radialGradient>';
+        };
+        var lg = function (id, a1, a2, a3) {
+            return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a1 + '"/><stop offset=".5" stop-color="' + a2 + '"/><stop offset="1" stop-color="' + a3 + '"/></linearGradient>';
+        };
+        var svg = '<svg class="ts__svg" viewBox="0 0 560 620" width="361" height="400" direction="ltr"><defs>' +
+            rg("tsBG", "#F7D78E", "#DDA14E", "#A96F2E", "#77471C", "#54320F") + rg("tsBA", "#FFE9A8", "#F2C25E", "#C98A2E", "#8A5A1A", "#8A5A1A") +
+            lg("tsIm", "#E0A950", "#B07A2E", "#6E4218") + lg("tsTs", "#D9A94F", "#B07F2E", "#8A5E1C") +
+            '<radialGradient id="tsGd" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#F6DC8A"/><stop offset=".55" stop-color="#D9A441"/><stop offset="1" stop-color="#9A741E"/></radialGradient></defs>' +
+            '<circle cx="280" cy="245" r="128" fill="none" stroke="#2E3138" stroke-width="5"/>' +
+            '<circle cx="280" cy="245" r="128" fill="none" stroke="#D9A441" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + arc.toFixed(1) + ' 804.3" transform="rotate(-90 280 245)"/>' +
+            '<circle cx="280" cy="245" r="185" fill="none" stroke="#3A2210" stroke-width="4.5"/>' +
+            '<path d="M216.7,418.8 Q250,444 280,446" fill="none" stroke="#3A2210" stroke-width="5" stroke-linecap="round"/>' +
+            '<path d="M343.3,418.8 Q310,444 280,446" fill="none" stroke="#3A2210" stroke-width="5" stroke-linecap="round"/>' +
+            '<path d="M280,505 L280,520" fill="none" stroke="#3A2210" stroke-width="5" stroke-linecap="round"/>' +
+            bsv + actRing +
+            '<path d="M280,444 C297,460 305,476 297,491 C289,505 271,505 263,491 C255,476 263,460 280,444 Z" fill="url(#tsIm)"/>' +
+            '<ellipse cx="272" cy="462" rx="6" ry="10" fill="#F7D78E" opacity="0.55" transform="rotate(-20 272 462)"/>' +
+            '<ellipse cx="280" cy="447" rx="11" ry="4.5" fill="url(#tsGd)"/>' +
+            '<circle cx="280" cy="518" r="7" fill="url(#tsGd)"/>' +
+            '<path d="M273,524 C270,552 266,575 262,596 Q280,606 298,596 C294,575 290,552 287,524 Z" fill="url(#tsTs)"/>' +
+            '<path d="M274,526 C273,552 268,574 270,594 M278,526 C277,552 274,574 276,594 M282,526 C281,552 282,574 284,594 M286,526 C285,552 288,574 290,594" fill="none" stroke="#6E4218" stroke-width="1.6" opacity="0.55"/>' +
+            '<path d="M264,594 Q280,603 296,594" fill="none" stroke="#E9C46A" stroke-width="1.5" opacity="0.6"/>' +
+            '<text x="288" y="288" text-anchor="end" font-family="Roboto, Arial, sans-serif" font-size="96" font-weight="700" fill="#F2C14E">' + dg(doneN) + '</text>' +
+            '<text x="296" y="288" text-anchor="start" font-family="Roboto, Arial, sans-serif" font-size="44" font-weight="700" fill="#C9A24B">/ ' + dg(tgt) + '</text>' +
+            (tgt > 33 && round > 0 ? '<text x="280" y="345" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="30" font-weight="600" fill="#B9B3A4">' + (ar ? "الدورة " : "Round ") + dg(round) + '</text>' : '') +
+            '</svg>';
+        var box = el("div", "ts",
+            '<div class="ts__ring">' + svg + '</div>' +
+            '<div class="ts__side">' + dhikrHtml(adhkarTab, tsIdx, "ts") +
+            '<div class="ts__lbl">' + (rem === 0 ? (ar ? "تم" : "Done") : (ar ? "المتبقي " : "Remaining ") + dg(rem)) + '</div></div>');
+        bodyEl.appendChild(box);
+        tiles.push({ el: box, run: tsCount, hold: function () { openDhikrInfo("tasbih", adhkarTab, tsIdx); } });
+        box.addEventListener("click", tsCount);
+        hintEl.textContent = ar ? "موافق: عدّ · موافق مطوّلاً: فائدة الذكر · ◄ ► التالي والسابق · رجوع" : "OK: count · Hold OK: virtue · ◄ ► next / previous · Back";
+    }
+
+
+    /* ---------- v8.7.69: the dhikr text (Arabic without the narrator; English under it in English mode) and its virtue view ---------- */
+    function dhikrHtml(tab, idx, pre) {
+        var inf = APL.adhkarInfo ? APL.adhkarInfo.get(tab, idx) : null;
+        if (!inf) return "";
+        var en = APL.lang !== "ar" && inf.en;
+        var len = inf.ar.length + (en ? inf.en.length : 0);
+        var sz = len > 520 ? "--xs" : (len > 260 ? "--s" : "");
+        return '<div class="' + pre + '__text' + (sz ? " " + pre + "__text" + sz : "") + '">' + inf.ar + '</div>' + (en ? '<div class="' + pre + '__en' + (sz ? " " + pre + "__en" + sz : "") + '">' + inf.en + '</div>' : "");
+    }
+    var infoFrom = "tasbih", infoTab = "morning", infoIdx = 0, infoFocus = 0;
+    function openDhikrInfo(from, tab, idx) {
+        if (!(APL.adhkarInfo)) return;
+        infoFrom = from; infoTab = tab; infoIdx = idx; infoFocus = focusIndex;
+        mode = "dhikr-info";
+        focusIndex = 0;
+        render();
+    }
+    function buildDhikrInfo() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        var inf = APL.adhkarInfo.get(infoTab, infoIdx);
+        titleEl.textContent = ar ? "فائدة الذكر" : "Virtue of this dhikr";
+        subEl.textContent = (infoTab === "morning" ? (ar ? "أذكار الصباح" : "Morning adhkar") : (ar ? "أذكار المساء" : "Evening adhkar")) + " · " + dg(infoIdx + 1);
+        var short = inf.ar.length > 110 ? inf.ar.slice(0, 110) + "…" : inf.ar;
+        var html = '<div class="di__dhikr">' + short + '</div>';
+        if (inf.v) {
+            html += '<div class="di__lbl">' + (ar ? "الفائدة" : "Virtue") + '</div><div class="di__txt' + (ar ? "" : " di__txt--en") + '">' + (ar ? inf.v.ar : inf.v.en) + '</div>' +
+                '<div class="di__lbl">' + (ar ? "المرجع" : "Reference") + '</div><div class="di__ref">' + (ar ? inf.v.refAr : inf.v.refEn) + '</div>';
+        } else {
+            html += '<div class="di__txt di__txt--none">' + (ar ? "لا يوجد فضل خاص موثّق لهذا الذكر في مصادر التطبيق." : "No specific virtue is recorded for this dhikr.") + '</div>';
+        }
+        if (inf.srcAr) {
+            html += '<div class="di__lbl">' + (ar ? "الراوي" : "Narrator / source") + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
+        }
+        var box = el("div", "di", html);
+        bodyEl.appendChild(box);
+        tiles.push({ el: box, run: function () { dhikrInfoBack(); } });
+        box.addEventListener("click", dhikrInfoBack);
+        hintEl.textContent = ar ? "رجوع أو موافق للعودة" : "Back or OK to return";
+    }
+    function dhikrInfoBack() {
+        mode = infoFrom === "tasbih" ? "tasbih" : "adhkar";
+        focusIndex = infoFocus;
+        render();
+    }
+
     function buildAdhkar() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -251,7 +401,7 @@
             var row = el("div", "aplx-row adhkar-row" + (isDone ? " is-done" : ""),
                 '<div class="adhkar__chip' + (isDone ? " is-done" : "") + '">' + chipHtml + '</div>' +
                 '<div class="aplx-row__main adhkar__main">' +
-                    '<div class="adhkar__text">' + item.text + '</div>' +
+                    dhikrHtml(adhkarTab, idx, "adhkar") +
                     (metaHtml ? '<div class="adhkar__meta">' + metaHtml + '</div>' : '') +
                 '</div>'
             );
@@ -276,17 +426,74 @@
                     render();
                 };
                 rowEl.addEventListener("click", run);
-                tiles.push({ el: rowEl, run: run });
+                tiles.push({ el: rowEl, run: run, hold: function () { openDhikrInfo("adhkar", adhkarTab, index); } });
             })(idx, target, row);
 
             list.appendChild(row);
         });
 
         bodyEl.appendChild(list);
-        hintEl.textContent = APL.t("OK: count dhikr") + " · " + APL.t("◄ / ► switch Morning / Evening") + " · " + APL.t("Back to return");
+        hintEl.textContent = APL.t("OK: count dhikr") + " · " + (APL.lang === "ar" ? "موافق مطوّلاً: فائدة الذكر" : "Hold OK: virtue") + " · " + APL.t("◄ / ► switch Morning / Evening") + " · " + APL.t("Back to return");
     }
 
     /* ---------- Hekam & Mawaez - Kalem Tayeb (v8.5.0) ---------- */
+    /* v8.7.69: English names for the wisdom sections (the texts inside are the Arabic library as it is); Arabic keeps the original names */
+    var HEKAM_EN = {
+        "فوائد من كتب ابن ابى الدنيا": "Benefits from the books of Ibn Abi al-Dunya",
+        "درر من أقوال العلماء والدعاة المعاصرين": "Gems from the sayings of contemporary scholars and preachers",
+        "الزهد والرقائق": "Asceticism and heart-softening reminders",
+        "حكم ومواعظ وأقوال مأثورة": "Wisdom, sermons and well-known sayings",
+        "الآداب والفضائل": "Manners and virtues",
+        "حياة السلف بين القول والعمل": "The lives of the early generations: words and deeds",
+        "التربية والتزكية": "Education and self-purification",
+        "تحصيل أسباب السعادة والنجاح": "Ways to happiness and success",
+        "فوائد من كتب ابن القيم": "Benefits from the books of Ibn al-Qayyim",
+        "مختصر صفة الصفوة": "Summary of Safwat al-Safwa",
+        "فوائد منتقاة من كتب متنوعة": "Selected benefits from various books",
+        "السمو وعلو الهمة": "Lofty aims and high ambition",
+        "فوائد من كتب ابن رجب الحنبلى": "Benefits from the books of Ibn Rajab al-Hanbali",
+        "فوائد متنوعة من أقوال العلماء": "Various benefits from the sayings of scholars",
+        "درر من أقوال أئمة السلف": "Gems from the sayings of the early imams",
+        "فوائد من كتب ابن الجوزى": "Benefits from the books of Ibn al-Jawzi",
+        "الزواجر عن اقتراف الكبائر": "Al-Zawajir: warnings against committing major sins",
+        "فوائد من كتب ابن تيمية": "Benefits from the books of Ibn Taymiyyah",
+        "فوائد من كتب ابن عثيمين": "Benefits from the books of Ibn Uthaymeen",
+        "من أقوال العلماء في العلم": "Sayings of the scholars on knowledge",
+        "تعظيم قدر الصلاة - محمد بن نصر المروزي": "Honouring the status of prayer - Muhammad ibn Nasr al-Marwazi",
+        "ترتيب أحداث السيرة النبوية": "The order of the events of the Prophet's biography",
+        "فوائد من سير اعلام النبلاء": "Benefits from Siyar A'lam al-Nubala",
+        "فوائد من كتاب سير السلف للأصبهانى": "Benefits from Siyar al-Salaf by al-Asbahani",
+        "فوائد من كتب الامام الغزالى": "Benefits from the books of Imam al-Ghazali",
+        "فوائد ومقالات من جامع بيان العلم وفضله لابن عبد البر": "Benefits and articles from Jami' Bayan al-Ilm wa Fadlih by Ibn Abd al-Barr",
+        "تهذيب الأخلاق وتطهير الأعراق - لابن مسكويه": "Tahdhib al-Akhlaq by Ibn Miskawayh",
+        "فوائد من كتب إبراهيم بن عمر السكران": "Benefits from the books of Ibrahim ibn Umar al-Sakran",
+        "فوائد من كتب الشيخ محمد إسماعيل المقدم": "Benefits from the books of Sheikh Muhammad Ismail al-Muqaddam",
+        "من أقوال الإمام ابن حزم": "From the sayings of Imam Ibn Hazm",
+        "فوائد من كتب الألباني": "Benefits from the books of al-Albani",
+        "فوائد مختارة من كتاب \"المُصنف\" لابن أبي شيبة .": "Selected benefits from al-Musannaf by Ibn Abi Shaybah",
+        "إمتاع الشيوخ بالملح والنوادر من معجمي الذهبي المختص بالمحدثين والشيوخ": "Imta' al-Shuyukh: wit and anecdotes from al-Dhahabi's two Mu'jams",
+        "فوائد من كتاب الأمثال": "Benefits from the book of proverbs",
+        "فوائد من كتب ابن حبان": "Benefits from the books of Ibn Hibban",
+        "فوائد من كتاب الهشاشة النفسية": "Benefits from the book Psychological Fragility",
+        "فوائد من كتاب لماذا تشكو النساء ولا يستمع الرجال": "Benefits from the book Why Women Complain and Men Do Not Listen",
+        "فوائد من كتاب الخطب المنبرية": "Benefits from the book of pulpit sermons",
+        "فوائد من كتاب معجم النواهي اللفظية": "Benefits from the book Mu'jam of verbal prohibitions",
+        "فوائد من كتاب محاور الذكاء": "Benefits from the book Axes of Intelligence",
+        "53 فائدة من كتاب \" 1000 طريقة للصبر \"": "53 benefits from the book 1000 Ways to Patience",
+        "فوائد منتقاة من شرح «كتاب التوحيد» لفضيلة الشيخ : خالد بن إبراهيم الفليج": "Selected benefits from the explanation of Kitab al-Tawhid by Sheikh Khalid ibn Ibrahim al-Fulayj",
+        "فوائد من كتاب الاستدراك على معجم المناهي اللفظية": "Benefits from the book al-Istidrak on the Mu'jam of verbal prohibitions",
+        "١٣١ فائدة من كتاب \" نعم أستطيع \"": "131 benefits from the book Yes, I Can",
+        "فوائد من كتاب \" حفز نفسك \"": "Benefits from the book Motivate Yourself",
+        "فوائد من كتاب هجر السنة": "Benefits from the book Abandoning the Sunnah",
+        "فَوَائِد من كتاب الغرباء للآجري": "Benefits from the book al-Ghuraba by al-Ajurri",
+        "فوائد من كتاب \" طبقات الحنابلة ج 1 \"": "Benefits from the book Tabaqat al-Hanabilah, part 1",
+        "‏أدركنا الناس للشيخ عبدالكريم الخضير حفظه الله": "Adraknan-Nas by Sheikh Abdulkarim al-Khudair",
+        "فوائد من من كتاب التراتيب الإدارية": "Benefits from the book al-Taratib al-Idariyyah",
+        "مختارات من كتاب الأدب من المصنف لأبي بكر بن أبي شيبة": "Selections from the Book of Manners in al-Musannaf by Abu Bakr ibn Abi Shaybah",
+        "فوائد من كتاب دُرَرُ الحِكَمِ لأبي منصور الثعالبي عبد الملك بن محمد بن إسماعيل": "Benefits from Durar al-Hikam by Abu Mansur al-Tha'alibi",
+        "من أسباب حسن الخاتمة قِصر الأمل والتَّفكُّر في حقارة الدنيا": "One cause of a good ending: a short hope and reflecting on how small this world is"
+    };
+    function secName(sec) { return APL.lang === "ar" ? sec.name : (HEKAM_EN.hasOwnProperty(sec.name) ? HEKAM_EN[sec.name] : sec.name); }
     var hekamSectionsData = null, hekamSecCache = {}, hekamCurSec = null, hekamPage = 0;
     var hekamReturn = 0, hekamRandomList = null, hekamRandomCur = null;
     /* v8.6.5: at most 3 opened sections stay in memory (a section file is up to 1.8 MB of JSON); the oldest one is dropped */
@@ -362,7 +569,7 @@
         hekamSectionsData.forEach(function (sec, idx) {
             var row = el("div", "aplx-row",
                 '<div class="aplx-row__main">' +
-                    '<span class="aplx-row__label">' + sec.name + '</span>' +
+                    '<span class="aplx-row__label">' + secName(sec) + '</span>' +
                     '<span class="aplx-row__sub num">' + dg(sec.count) + " " + HK("مادة وفائدة") + " · " + dg(sec.subs) + " " + HK("باب") + '</span>' +
                 '</div>' +
                 '<span class="aplx-badge aplx-badge--on num">‹</span>');
@@ -391,7 +598,7 @@
         var sid = hekamCurSec.id;
         var cached = hekamSecCache[sid];
 
-        titleEl.textContent = hekamCurSec.name;
+        titleEl.textContent = secName(hekamCurSec);
 
         var navRow = el("div", "pw-btns");
         var backBtn = pwBtn(HK("◄ رجوع للأقسام"), "back", false, false, function () {
@@ -423,7 +630,7 @@
         var start = hekamPage * pageSize;
         var pageItems = items.slice(start, start + pageSize);
 
-        subEl.textContent = hekamCurSec.name + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : "items · page") + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
+        subEl.textContent = secName(hekamCurSec) + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : "items · page") + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
 
         if (hekamPage > 0) {
             var prevBtn = pwBtn(HK("السابقة ►"), "prev", false, false, function () {
@@ -445,7 +652,7 @@
 
         var list = el("div", "aplx-list");
         pageItems.forEach(function (it) {
-            var badgeText = it.ref || it.title || hekamCurSec.name;
+            var badgeText = it.ref || it.title || secName(hekamCurSec);
             var row = el("div", "aplx-row hekam-row",
                 '<div class="hekam__head">' +
                     '<span class="hekam__badge">' + badgeText + '</span>' +
@@ -747,6 +954,10 @@
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
 
+        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openTasbih(); });
+        tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
+        row.appendChild(tasbihEntry);
+
         var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : "Hekam", "sparkle", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
@@ -935,7 +1146,15 @@
     function badge() {
         try {
             var s = p().source ? p().source() : null; if (!s) return "";
-            var t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: AlAdhan (\u0645\u062D\u0641\u0648\u0638\u0629)"
+            var en = APL.lang !== "ar", t;
+            if (en) {                                    /* v8.7.69: the English page has no Arabic words */
+                t = s.kind === "aladhan" ? "\u25CF Source: AlAdhan (saved)"
+                  : s.kind === "calc" ? "\u2248 Source: calculated on the TV" + (s.calibrated ? " (calibrated)" : "")
+                  : "Source: not available";
+                if (s.adjusted) t += " \u00B7 with manual / Summer Time shift";
+                return "\n" + t;
+            }
+            t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: AlAdhan (\u0645\u062D\u0641\u0648\u0638\u0629)"
                   : s.kind === "calc" ? "\u2248 \u0627\u0644\u0645\u0635\u062F\u0631: \u0645\u062D\u0633\u0648\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629" + (s.calibrated ? " (\u0645\u0639\u0627\u064A\u064E\u0631\u0629 \u0639\u0644\u0649 " + APL.digits(String(s.n)) + " \u064A\u0648\u0645)" : " (\u0628\u062F\u0648\u0646 \u0645\u0639\u0627\u064A\u0631\u0629)")
                   : "\u0627\u0644\u0645\u0635\u062F\u0631: \u063A\u064A\u0631 \u0645\u062A\u0627\u062D";
             if (s.adjusted) t += " \u00B7 \u0645\u0639 \u062A\u0639\u062F\u064A\u0644 \u064A\u062F\u0648\u064A/\u062A\u0648\u0642\u064A\u062A \u0635\u064A\u0641\u064A";
@@ -957,9 +1176,10 @@
         var rs = radioState(), alertsOn = p().alertsOn(), pauseOn = sys.pref("radioDuringAlert") !== false, sl = sleepOn();
         icons.appendChild(actBtn("radio", APL.t("Radio") + (rs.playing ? " · LIVE" : (rs.starting ? " …" : "")), rs.playing || rs.starting, function () { toggleRadio(); }, openStations, APL.lang === "ar" ? "اضغط OK مطولاً لعرض الإذاعات واختيار إذاعة" : "Hold OK to choose a radio station"));
         /* v1.2.116: Surat Al-Kahf and the Eid takbeer, played from the APL-Audio folder on the TV (not inside the package) */
+        /* v8.7.68: the Black Screen button comes before Al-Kahf */
+        icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));
         icons.appendChild(audioBtn("kahf", "kahf", APL.t("Al-Kahf")));
         icons.appendChild(kahfMini());      /* v7.2.0: Resume / Restart, two small buttons stacked beside the Al-Kahf tile */
-        icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));
         icons.appendChild(actBtn(alertsOn ? "bell" : "bellOff", APL.t("Alerts"), alertsOn, function () { p().setAlerts(!p().alertsOn()); render(); }));
         icons.appendChild(actBtn("pause", APL.t("Pause on alert"), pauseOn, function () { sys.setPref("radioDuringAlert", sys.pref("radioDuringAlert") === false); render(); }));
         icons.appendChild(actBtn("test", APL.t("Test Alert"), false, function () { if (APL.prayerAlert) APL.prayerAlert.test(); }));
@@ -1298,6 +1518,13 @@
             else if (tl && tl.iqama) { p().setIqama(tl.iqama, p().iqamaOf(tl.iqama) + (code === APL.KEY.RIGHT ? 1 : -1)); if (APL.sound) APL.sound.tick(); }
             return true;
         }
+        if (mode === "dhikr-info") return code === APL.KEY.LEFT || code === APL.KEY.RIGHT || code === APL.KEY.UP || code === APL.KEY.DOWN;
+        if (mode === "tasbih") {
+            var fwd = APL.lang === "ar" ? APL.KEY.LEFT : APL.KEY.RIGHT, bwd = APL.lang === "ar" ? APL.KEY.RIGHT : APL.KEY.LEFT;
+            if (code === fwd || code === APL.KEY.DOWN) { tsMove(1); return true; }
+            if (code === bwd || code === APL.KEY.UP) { tsMove(-1); return true; }
+            return false;
+        }
         if (mode === "adhkar" && nav && tiles.length) {
             if (code === APL.KEY.LEFT || code === APL.KEY.RIGHT) {
                 if (nav.index < 3) {
@@ -1513,7 +1740,7 @@
     }
 
     /* v8.7.65: long OK on the Radio tile opens the list of Quran radio stations (js/radio-stations.js) */
-    var stationReturn = 0, mainHint = "", stFilter = "", stRowStart = 1, stActiveChip = 1, stChipsEl = null, stListEl = null;
+    var stationReturn = 0, mainHint = "", stFilter = "", stLang = false, stQuiet = false, stRowStart = 2, stActiveChip = 2, stChipsEl = null, stListEl = null;
     var AR_ORDER = "ابتثجحخدذرزسشصضطظعغفقكلمنهوىي";
     function arNorm(c) { return /[\u0623\u0625\u0622\u0671]/.test(c) ? "\u0627" : (c === "\u0629" ? "\u0647" : c); }
     function stLetter(o, ar) {
@@ -1534,19 +1761,27 @@
         stationReturn = focusIndex;
         mode = "stations";
         stFilter = "";
+        stLang = false;
         focusIndex = 0;
         render();
-        /* the playing station is focused (row 0 is Cairo) */
-        var cur = sys.pref("radioStation") || "", L = APL.radioStations.list, k, at = 0;
-        for (k = 0; k < L.length; k++) if (L[k].id === cur) { at = stRowStart + k; break; }
-        nav.focus(at ? at : 0);
+        /* v8.7.68: the list always opens on the original radio button (the playing station is marked with a tick) */
+        nav.focus(0);
     }
     function pickStation(id) {
         var r = APL.radio;
         sys.setPref("radioStation", id || "");
         var o = id ? APL.radioStations.get(id) : null;
         var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : "Qur'an Cairo");
-        mode = "main"; focusIndex = stationReturn; render();
+        /* v8.7.69: stay in the stations screen: the station starts, the focus stays, and the tick moves to the chosen one */
+        var k, t, b;
+        for (k = 0; k < tiles.length; k++) {
+            t = tiles[k];
+            if (t.cairo) t.el.classList.toggle("is-on", !id);
+            if (t.sid === undefined) continue;
+            b = t.el.querySelector(".aplx-badge");
+            if (b) t.el.removeChild(b);
+            if (id && t.sid === id) { b = el("span", "aplx-badge aplx-badge--on", "✓"); t.el.appendChild(b); }
+        }
         if (!r) return;
         try { r.stop(); } catch (e) {}
         if (APL.toast) APL.toast((APL.lang === "ar" ? "جاري تشغيل: " : "Playing: ") + name + " …", true);
@@ -1558,7 +1793,7 @@
         }, 400);
     }
     function stRowsFill(list) {
-        var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", lastCat = "", i, o, h, n = 0;
+        var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", i, o, h, n = 0;
         list.innerHTML = "";
         function row(label, sub, on, id) {
             var r = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span>' + (sub ? '<span class="aplx-row__sub"></span>' : "") + "</div>" + (on ? '<span class="aplx-badge aplx-badge--on">✓</span>' : ""));
@@ -1566,19 +1801,30 @@
             if (sub) r.querySelector(".aplx-row__sub").textContent = sub;
             var run = function () { pickStation(id); };
             r.addEventListener("click", run);
-            tiles.push({ el: r, run: run });
+            tiles.push({ el: r, run: run, sid: id });
             list.appendChild(r);
             n++;
         }
+        if (stLang) {                                   /* v8.7.69: the non-Arabic stations, grouped by language (English first) */
+            var G = S.langGroups(), g, q, nm, at;
+            for (g = 0; g < G.length; g++) {
+                h = el("div", "stn__cat");
+                h.textContent = ar ? G[g].ar : G[g].en;
+                list.appendChild(h);
+                for (q = 0; q < G[g].items.length; q++) {
+                    o = G[g].items[q];
+                    nm = ar ? o.ar : (o.en || o.ar);
+                    at = nm.indexOf(" - ");                   /* the part after the dash (reciter or version), else the kind of station */
+                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : "Concise interpretation") : (ar ? "ترجمة معاني القرآن" : "Translation of the meanings"));
+                    row(nm, "", o.id === cur, o.id);
+                }
+            }
+            return;
+        }
         for (i = 0; i < S.list.length; i++) {
             o = S.list[i];
+            if (S.isForeign(o.id)) continue;                  /* v8.7.69: the non-Arabic stations live under their own button */
             if (stFilter && stLetter(o, ar) !== stFilter) continue;
-            if (o.cat !== lastCat) {
-                lastCat = o.cat;
-                h = el("div", "stn__cat");
-                h.textContent = (S.cats[o.cat] || [o.cat, o.cat])[ar ? 0 : 1];
-                list.appendChild(h);
-            }
             row(ar ? o.ar : (o.en || o.ar), "", o.id === cur, o.id);
         }
         if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : "No stations for this letter"; list.appendChild(h); }
@@ -1586,7 +1832,7 @@
     /* v8.7.66: focusing a letter filters the stations at once (no OK needed) */
     function stationsFocus(i) {
         var t = tiles[i];
-        if (!t || !t.chip || t.letter === stFilter) return;
+        if (stQuiet || !t || !t.chip || t.letter === stFilter) return;
         stFilter = t.letter;
         stActiveChip = i;
         var k;
@@ -1602,12 +1848,13 @@
         tiles = [];
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "";
         titleEl.textContent = ar ? "إذاعات القرآن الكريم" : "Quran radio stations";
-        subEl.textContent = ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : "Move onto a letter to filter, then pick a station and press OK";
+        subEl.textContent = stLang ? (ar ? "إذاعات القرآن بلغات أخرى، مرتبة حسب اللغة" : "Quran stations in other languages, grouped by language") : (ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : "Move onto a letter to filter, then pick a station and press OK");
         subEl.style.fontSize = "26px";
         hintEl.style.fontSize = "24px"; hintEl.style.color = ""; hintEl.style.fontWeight = "";
         /* the first letters that really exist among the names, nothing else */
         var seen = {}, letters = [], i, c;
         for (i = 0; i < S.list.length; i++) {
+            if (S.isForeign(S.list[i].id)) continue;
             c = stLetter(S.list[i], ar);
             if (c && !seen[c]) { seen[c] = 1; letters.push(c); }
         }
@@ -1619,7 +1866,19 @@
         var cairoRun = function () { pickStation(""); };
         cairo.addEventListener("click", cairoRun);
         tiles.push({ el: cairo, run: cairoRun, cairo: true });
-        wrap.appendChild(cairo);
+        var top = el("div", "stn__top");
+        top.appendChild(cairo);
+        /* v8.7.69: next to the original radio: the non-Arabic stations, grouped by language */
+        var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
+        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
+        var langRun = function () {
+            if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
+            stLang = true; focusIndex = 2; render();
+        };
+        langBtn.addEventListener("click", langRun);
+        tiles.push({ el: langBtn, run: langRun, lang: true });
+        top.appendChild(langBtn);
+        wrap.appendChild(top);
         var chips = el("div", "stn__bar");
         stChipsEl = chips;
         function chip(label, letter) {
@@ -1631,15 +1890,18 @@
             tiles.push({ el: t, run: run, chip: true, letter: letter });
             chips.appendChild(t);
         }
-        chip(ar ? "الجميع" : "All", "");
-        for (i = 0; i < letters.length; i++) chip(letters[i], letters[i]);
+        if (!stLang) {
+            chip(ar ? "الجميع" : "All", "");
+            for (i = 0; i < letters.length; i++) chip(letters[i], letters[i]);
+            wrap.appendChild(chips);
+        } else stActiveChip = 1;
         stRowStart = tiles.length;
-        wrap.appendChild(chips);
         stListEl = el("div", "stn__list");
         stRowsFill(stListEl);
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
-        hintEl.textContent = ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · Back to cancel";
+        hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · Back to cancel");
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -1653,7 +1915,7 @@
             else if (down) go(idx + 1 < tiles.length ? idx + 1 : idx);
             else {                                                     /* v8.7.67: left/right on a station = the next/previous letter (by position, so RTL follows) */
                 var from = tiles[stActiveChip] ? stCenter(tiles[stActiveChip].el).x : 0, cand = -1, cd = 1e9;
-                for (k = 1; k < stRowStart; k++) {
+                for (k = 2; k < stRowStart; k++) {
                     dx = stCenter(tiles[k].el).x - from;
                     if (left ? dx >= -1 : dx <= 1) continue;
                     if (Math.abs(dx) < cd) { cd = Math.abs(dx); cand = k; }
@@ -1666,14 +1928,18 @@
             }
             return true;
         }
-        if (idx === 0) {                                               /* the original-radio button */
+        if (idx <= 1) {                                                /* the two buttons side by side: the original radio and the non-Arabic stations */
             if (down) go(stActiveChip);
+            else if (left || right) {
+                var other = idx === 0 ? 1 : 0, ox = stCenter(tiles[other].el).x - stCenter(tiles[idx].el).x;
+                if (left ? ox < 0 : ox > 0) go(other);
+            }
             return true;
         }
         if (up) { go(0); return true; }                                /* a letter */
         if (down) { if (tiles.length > stRowStart) go(stRowStart); return true; }
         var me = stCenter(tiles[idx].el).x;
-        for (k = 1; k < stRowStart; k++) {                             /* the nearest letter on that side, by position */
+        for (k = 2; k < stRowStart; k++) {                             /* the nearest letter on that side, by position */
             if (k === idx) continue;
             dx = stCenter(tiles[k].el).x - me;
             if (left ? dx >= -1 : dx <= 1) continue;
@@ -1733,13 +1999,15 @@
             /* The main Prayer grid has its own visible-row routing. */
             rawArrowKeys: true,
             onBack: function () {
+                if (mode === "dhikr-info") { dhikrInfoBack(); return; }
                 if (mode === "wxday") { mode = "weather"; focusIndex = wxReturn; render(); return; }
                 if (mode === "hekam-items") { mode = "hekam"; focusIndex = hekamReturn; render(); return; }
                 if (mode === "hekam-random") { mode = "hekam"; focusIndex = 0; render(); return; }
-                if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
+                if (mode === "stations" && stLang) { stLang = false; focusIndex = 1; render(); return; }      /* v8.7.69: back from the languages to the normal list */
+        if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hekam") { focusIndex = mainReturn; mode = "main"; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
-                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar") {
+                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "tasbih") {
                     focusIndex = mainReturn;
                     mode = "main";
                     render();
@@ -1761,12 +2029,16 @@
         else if (mode === "wxday") buildWxDay();
         else if (mode === "adjust") buildAdjust();
         else if (mode === "adhkar") buildAdhkar();
+        else if (mode === "tasbih") buildTasbih();
+        else if (mode === "dhikr-info") buildDhikrInfo();
         else if (mode === "hekam") buildHekamSections();
         else if (mode === "hekam-items") buildHekamItems();
         else if (mode === "hekam-random") buildHekamRandom();
         else buildMain();
+        stQuiet = true;                      /* v8.7.69: rebuilding the stations screen must not re-filter by the old focus */
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);
         nav.focus(tiles.length ? Math.min(keep, tiles.length - 1) : 0);
+        stQuiet = false;
     }
 
     function open() {

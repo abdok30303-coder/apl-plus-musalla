@@ -21,6 +21,10 @@
         ["images/wallpapers/wp21-masjid-haram.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u062d\u0631\u0627\u0645"],
         ["images/wallpapers/wp22-masjid-aqsa.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0623\u0642\u0635\u0649"]
     ];
+    /* v8.7.69: the Living Mihrab follows the launcher language: English names for the picture, the days and the labels */
+    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque"];
+    var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    function isAr() { return String(APL.lang || "en").indexOf("ar") === 0; }
     var DAYS = ["\u0627\u0644\u0623\u062d\u062f", "\u0627\u0644\u0627\u062b\u0646\u064a\u0646", "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062e\u0645\u064a\u0633", "\u0627\u0644\u062c\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062a"];
 
     /* top colour, bottom colour per phase of the day (a tint over the picture) */
@@ -43,6 +47,7 @@
         fajr:    sv('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v3M5.2 9.2l1.8 1.8M18.8 9.2L17 11"/>'),
         dhuhr:   sv('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'),
         asr:     sv('<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6"/>'),
+        sunrise: sv('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4.5v4M10 6.5l2-2 2 2"/>'),
         maghrib: sv('<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4.5v4M10 7l2 2 2-2"/>'),
         isha:    sv('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')
     };
@@ -91,7 +96,7 @@
         void nextLayer.offsetWidth;
         nextLayer.classList.add("is-on", pi % 2 === 0 ? "is-pan-a" : "is-pan-b");
         oldLayer.classList.remove("is-on");
-        elP.textContent = p[1];
+        elP.textContent = isAr() ? p[1] : (PICS_EN[(pi % PICS.length)] || p[1]);
         pcur = 1 - pcur; pi++;
         try { var pre = new Image(); pre.src = PICS[pi % PICS.length][0]; } catch (e) {}   // the next one is ready before the fade
     }
@@ -123,11 +128,11 @@
     /* the five prayers along the bottom; rebuilt only when the list or the next prayer changes */
     function paintRow(L, nextKey, now) {
         var i, key = nextKey + "|", html = "";
-        for (i = 0; i < L.length; i++) if (L[i].key !== "sunrise" && L[i].at) key += L[i].key + L[i].at.getTime() + (L[i].at.getTime() <= now ? "p" : "f") + ";";
+        for (i = 0; i < L.length; i++) if (L[i].at) key += L[i].key + L[i].at.getTime() + (L[i].at.getTime() <= now ? "p" : "f") + ";";
         if (key === rowKey) return;
         rowKey = key;
         for (i = 0; i < L.length; i++) {
-            if (L[i].key === "sunrise" || !L[i].at) continue;
+            if (!L[i].at) continue;                      /* v8.7.69: the sunrise shows with the prayers */
             var a = L[i].at, f = hm(a), nx = L[i].key === nextKey, past = !nx && a.getTime() <= now;
             html += "<div class=\"amb__pr" + (nx ? " is-next" : "") + (past ? " is-past" : "") + "\"><span class=\"amb__pi\">" + (ICO[L[i].key] || "") + "</span>" +
                 "<span class=\"amb__pn\">" + L[i].name + "</span><span class=\"amb__pt\"><b>" + f.t + "</b>" + (f.ap ? "<i>" + f.ap + "</i>" : "") + "</span></div>";
@@ -141,7 +146,7 @@
         elT.innerHTML = "<span class=\"amb__tn\">" + c.t + "</span>" + (c.ap ? "<span class=\"amb__ap\">" + c.ap + "</span>" : "");
         var hj = "";
         try { hj = (APL.prayer && APL.prayer.hijri && APL.prayer.hijri()) || ""; } catch (e) { hj = ""; }
-        elD.textContent = DAYS[d.getDay()] + (hj ? "  \u00B7  " + hj : "");
+        elD.textContent = (isAr() ? DAYS[d.getDay()] : DAYS_EN[d.getDay()]) + (hj ? "  \u00B7  " + hj : "");
         try {
             n = APL.prayer && APL.prayer.next ? APL.prayer.next() : null;
             L = APL.prayer && APL.prayer.list ? APL.prayer.list() : [];
@@ -152,11 +157,11 @@
             }
         } catch (e) {}
         if (adhan) {
-            elN.innerHTML = "<span class=\"amb__nk\">\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646</span><span class=\"amb__nm\">" + adhan + "</span>";
-            elC.textContent = "\u0627\u0644\u0623\u0630\u0627\u0646"; elRing.style.strokeDashoffset = "0";
+            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>";
+            elC.textContent = isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"; elRing.style.strokeDashoffset = "0";
         } else if (n) {
             var s = Math.max(0, Math.floor(n.ms / 1000)), nt = n.at ? hm(n.at) : { t: dg(n.time), ap: "" };
-            elN.innerHTML = "<span class=\"amb__nk\">\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629</span><span class=\"amb__nm\">" + n.name + "</span>" +
+            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
                 "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>";
             elC.textContent = dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60));
             /* the ring fills between the previous prayer (or sunrise) and the next one */

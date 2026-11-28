@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.7.67 */
+/* Build manifest for Salah Launcher v8.7.69 */
 window.APL_BUILD = {
-  "version": "8.7.67",
+  "version": "8.7.69",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -28,6 +28,7 @@ window.APL_BUILD = {
     "js/islamic.js",
     "js/auto-location.js",
     "js/adhkar.js",
+    "js/adhkar-info.js",
     "js/home-clock.js",
     "js/tasks.js",
     "js/keys.local.js",

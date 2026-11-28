@@ -176,6 +176,7 @@
         if (style === "aerial") style = "wallpaper";
         if (style === "mihrab") document.body.classList.add("mihrab-active");
         if (APL.updateHekam) APL.updateHekam();
+        if (style === "mihrab" && APL.armHekam) APL.armHekam();      /* v8.7.69: in the Living Mihrab the wisdom changes every 2 minutes */
         root.classList.toggle("no-motion", !!sys.pref("reduceMotion"));
         root.classList.add("is-active");
         clock();

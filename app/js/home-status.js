@@ -482,7 +482,7 @@
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
         if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive) {
             updateHekamWidget();
-            if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", 300000, rotateHekam);
+            if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", document.body.classList.contains("mihrab-active") ? 120000 : 300000, rotateHekam);   /* v8.7.69: the Living Mihrab changes the wisdom every 2 minutes */
         } else {
             if (APL.timers && APL.timers.cancel) APL.timers.cancel("hekamWidget");
             if (rows.hekam) { delete rows.hekam; lastSig = null; paint(); }

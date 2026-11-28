@@ -143,11 +143,11 @@
         ["translation", "translation_quran_albanian", "ترجمة معاني القرآن باللغة الألبانية", "Translation of the meanings of the Noble Qur’an in the albanian language"],
         ["translation", "translation_quran_german", "ترجمة معاني القرآن باللغة الألمانية", "Translation of the meanings of the Noble Qur’an in the german language"],
         ["translation", "translation_quran_tamazight", "ترجمة معاني القرآن باللغة الأمازيغية", "Translation of the meanings of the Noble Qur’an in the tamazight language"],
-        ["translation", "translation_quran_urdu_sds_shur", "ترجمة معاني القرآن باللغة الأوردية - القارئ عبدالرحمن السديس و سعود الشريم", "Translation of the meanings of the Noble Qur’an in the urdu language - Abdulrahman Alsudais and Saud"],
+        ["translation", "translation_quran_urdu_sds_shur", "ترجمة معاني القرآن باللغة الأوردية - القارئ عبدالرحمن السديس و سعود الشريم", "Translation of the meanings of the Noble Qur’an in the urdu language - Abdulrahman Alsudais and Saud Alshuraim"],
         ["translation", "translation_quran_urdu_minsh", "ترجمة معاني القرآن باللغة الأوردية - القارئ محمد المنشاوي", "Translation of the meanings of the Noble Qur’an in the urdu language - Mohammad alminshawi"],
         ["translation", "translation_quran_english_basit", "ترجمة معاني القرآن باللغة الإنجليزية -  القارئ عبدالباسط عبدالصمد", "Translation of the meanings of the Noble Qur’an in the english language - Abdulbasit Abdulsamad"],
         ["translation", "translation_quran_english_bsfr", "ترجمة معاني القرآن باللغة الإنجليزية -  القارئ عبدالله صفر", "Translation of the meanings of the Noble Qur’an in the english language - Abdullah Basfr"],
-        ["translation", "translation_quran_english_walk_basit", "ترجمة معاني القرآن باللغة الإنجليزية - ترجمة والك-  القارئ عبدالباسط عبدالصمد", "Translation of the meanings of the Noble Qur’an in the english - walk translation - Abdulbasit Abdul"],
+        ["translation", "translation_quran_english_walk_basit", "ترجمة معاني القرآن باللغة الإنجليزية - ترجمة والك-  القارئ عبدالباسط عبدالصمد", "Translation of the meanings of the Noble Qur’an in the english - walk translation - Abdulbasit Abdulsamad"],
         ["translation", "translation_quran_portuguese", "ترجمة معاني القرآن باللغة البرتغالية", "Translation of the meanings of the Noble Qur’an in the portuguese language"],
         ["translation", "translation_quran_bosnia", "ترجمة معاني القرآن باللغة البوسنية", "Translation of the meanings of the Noble Qur’an in the Bosnian language"],
         ["translation", "translation_quran_turkish", "ترجمة معاني القرآن باللغة التركية", "Translation of the meanings of the Noble Qur’an in the turkish language"],
@@ -160,6 +160,10 @@
         ["translation", "translation_quran_Russia", "ترجمة معاني القرآن باللغة الروسية", "Translation of the meanings of the Noble Qur'an in the Russian language"],
         ["translation", "translation_quran_Korean", "ترجمة معاني القرآن باللغة الكورية", "Translation of the meanings of the Noble Qur'an in the Korean language"],
         ["translation", "Translation_Quran_Hausa", "ترجمة معاني القرآن باللغة الهوسا", "Translation of the meanings of the Noble Qur'an in the Hausa language"],
+        ["translation", "mokhtasr-english", "المختصر في تفسير القرآن الكريم - الإنجليزية", "The Concise Interpretation in English"],
+        ["translation", "mokhtasr-urdo", "المختصر في تفسير القرآن الكريم - الأردية", "A Concise Interpretation of the Holy Qur'an in the Urdu Language"],
+        ["translation", "mokhtasr-husa", "المختصر في تفسير القرآن الكريم - الهوسا", "A Concise Interpretation of the Holy Qur'an in the Hausa Language"],
+        ["translation", "mokhtasr-grgstan", "المختصر في تفسير القرآن الكريم - القرغيزية", "A Concise Interpretation of the Holy Qur'an in the Kyrgyz Language"],
         ["tafseer", "tafseer", "تفسير القرآن الكريم", "Quran Tafseer"],
         ["tafseer", "mukhtasartafsir", "المختصر في تفسير القرآن الكريم", "Tafseer - Short Version"],
         ["tafseer", "tabri", "تفسير القرآن الكريم - الخلاصة من تفسير الطبري", "Quran Tafseer Summary - Tabari"],
@@ -181,9 +185,27 @@
         ["others", "alanbiya", "قصص الأنبياء", "Stories of the Prophets"],
         ["others", "riyad", "رياض الصالحين", "Riyad Al-Salihin"],
         ["others", "eid", "تكبيرات العيد", "EID's TAKBEER"],
-        ["others", "alaikhtiarat_alfiqhayh_bin_baz", "كتاب الاختيارات الفقهية في مسائل العبادات والمعاملات من فتاوى الشيخ الإمام ابن باز -رحمه لله", "The Book of Jurisprudential Choices in Issues of Worship and Transactions from the Fftwas of Sheikh"],
+        ["others", "alaikhtiarat_alfiqhayh_bin_baz", "كتاب الاختيارات الفقهية في مسائل العبادات والمعاملات من فتاوى الشيخ الإمام ابن باز -رحمه لله", "The Book of Jurisprudential Choices in Issues of Worship and Transactions from the Fatwas of Sheikh Ibn Baz"],
         ["others", "ramadan", "شهر رمضان المبارك", "Ramadan"]
     ];
+    /* v8.7.69: the language of each non-Arabic station, taken from what MP3Quran itself says in the station's name
+       ("... in the Urdu language", "... in Hausa", ...). Nothing is guessed: a station whose name states no language is not listed. */
+    var LANGS = [
+        ["en", "الإنجليزية", "English"], ["fr", "الفرنسية", "French"], ["ur", "الأردية", "Urdu"], ["tr", "التركية", "Turkish"],
+        ["fa", "الفارسية", "Persian"], ["es", "الإسبانية", "Spanish"], ["pt", "البرتغالية", "Portuguese"], ["de", "الألمانية", "German"],
+        ["ru", "الروسية", "Russian"], ["sq", "الألبانية", "Albanian"], ["bs", "البوسنية", "Bosnian"], ["el", "اليونانية", "Greek"],
+        ["hu", "المجرية", "Hungarian"], ["ku", "الكردية", "Kurdish"], ["zh", "الصينية", "Chinese"], ["ko", "الكورية", "Korean"],
+        ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
+    ];
+    var LANG_OF = {
+        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        translation_quran_french: "fr",
+        translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
+        translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
+        translation_quran_german: "de", translation_quran_Russia: "ru", translation_quran_albanian: "sq", translation_quran_bosnia: "bs",
+        translation_quran_greek: "el", translation_quran_hungarian: "hu", translation_quran_kurdish: "ku", translation_quran_chinese: "zh",
+        translation_quran_Korean: "ko", Translation_Quran_Hausa: "ha", "mokhtasr-husa": "ha", translation_quran_tamazight: "tz", "mokhtasr-grgstan": "ky"
+    };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
         r = ROWS[i];
@@ -194,6 +216,17 @@
     APL.radioStations = {
         cats: CATS,
         list: list,
+        /* the non-Arabic stations grouped by language, in the LANGS order: [{ key, ar, en, items: [station, ...] }] */
+        isForeign: function (id) { return LANG_OF.hasOwnProperty(id); },
+        langGroups: function () {
+            var out = [], k, j;
+            for (k = 0; k < LANGS.length; k++) {
+                var g = { key: LANGS[k][0], ar: LANGS[k][1], en: LANGS[k][2], items: [] };
+                for (j = 0; j < list.length; j++) if (LANG_OF[list[j].id] === g.key) g.items.push(list[j]);
+                if (g.items.length) out.push(g);
+            }
+            return out;
+        },
         get: function (id) { return id && byId.hasOwnProperty(id) ? byId[id] : null; },
         urls: function (id) {
             if (!this.get(id)) return [];
