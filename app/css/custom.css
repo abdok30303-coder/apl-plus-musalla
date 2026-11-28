@@ -4015,8 +4015,8 @@ html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl;
 .dpanel__btn { min-width: 220px; }
 
 /* v8.7.72: the beige/outlined box on the ayah the Mushaf opened or jumped to (.is-target) is not drawn. The playing-ayah soft green (.hl-on .is-active-ayah) is unchanged. */
-.mq__paper .mq__ayah.is-target:not(.is-active-ayah),
-.hi-contrast .mq__ayah.is-target:not(.is-active-ayah) {
+.mq__paper .mq__ayah.is-target,
+.hi-contrast .mq__ayah.is-target {
     background: transparent !important;
     box-shadow: none !important;
 }

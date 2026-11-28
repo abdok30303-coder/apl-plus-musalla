@@ -22612,6 +22612,8 @@ window.APL_DEVICES = [
         // Only with the launcher really in front: an app over it can leave the page "visible", and the
         // screen saver would then greet the return to the Home Screen
         var front = document.visibilityState !== "hidden" && (!document.hasFocus || document.hasFocus());
+        /* v8.7.72: the Mushaf is never covered by the screen saver (or the Living Mihrab and its wisdom box), also while a recitation plays with no key pressed */
+        if (document.body.classList.contains("has-quran")) { if (active) stop(); lastInput = Date.now(); return; }
         if (!active && delay && front && Date.now() - lastInput > delay * 60000) start();
         if (active) clock();
     }, { hidden: true });
@@ -27255,6 +27257,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.73: إصلاحات المصحف: اختفى المربع البني على الآية التي يفتح عليها، ولا تظهر شاشة التوقف أو المحراب أو صندوق الحكمة فوق المصحف، والتظليل الأخضر باقٍ.",
         "✔ 8.7.72: إصلاحات المصحف وفحص الإنترنت: الحكمة لا تظهر فوق المصحف، لا مربع بيج حول الآية، حُذفت حكمة واحدة، وسطر فحص كل تطبيق أقصر.",
         "✔ 8.7.71: صفحة إنترنت جديدة مرتبة مع فحص لكل تطبيق، عداد الاستماع يتحدث مباشرة ويُحفظ، الضغط على الإذاعة الشغالة يوقفها، حركة المحراب مقفولة افتراضياً مع خيار تشغيلها، وشاشة توقف سوداء. غير مجرَّب على التلفزيون.",
         "✔ 8.7.70: زر إنترنت جديد يعرض استهلاك الشهر والأسبوع واليوم (تقديري للراديو والصور)، ومؤقت استماع بجانب إذاعات القرآن واسم الإذاعة الشغالة، وضغطة على الراديو تفتح الخيارات ومطوّلاً تشغّله، وسبحة بخط كبير ترجع مكان ما وقفت، وأذكار جديدة.",
@@ -27318,6 +27321,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.73: Mushaf fixes: the brown box on the opening ayah is gone, no screen saver, Mihrab or wisdom box over the Mushaf, and the green highlight stays.",
         "✔ 8.7.72: Mushaf and Internet check fixes: no wisdom box over the Mushaf, no beige box around the ayah, one wisdom removed, and a shorter Check per app line.",
         "✔ 8.7.71: a clean Internet page with a per-app check, the listening time updates live and is saved, OK on the playing station stops it, the Mihrab shift is off by default with an option to turn it on, and a Black screen saver. Untested on the TV.",
         "✔ 8.7.70: a new Internet button with this month, the last 7 days and today (estimated for radio and pictures), a listening timer and the playing station name beside the Quran radio stations, OK on Radio opens the options and a long press plays it, a big-print Tasbih that returns where you stopped, and new adhkar.",
@@ -29411,6 +29415,7 @@ window.APL_DEVICES = [
 
         clearTimeout(hlTimer); hlTimer = 0; hlEl = null;
         readBody = el("article", "mq__paper mq__focus"); readBody._qid = "reading";
+        if (reciting) readBody.classList.add("hl-on");      /* v8.7.72: a page drawn while a recitation runs keeps the green frame on the recited ayah */
         readBody._run = function () {
             var v = meta(activeVerseIdx);
             var elAyah = readBody ? readBody.querySelector('.mq__ayah[data-ayah-index="' + activeVerseIdx + '"]') : null;

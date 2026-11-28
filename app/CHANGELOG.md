@@ -1,3 +1,7 @@
+## 8.7.73
+
+- Mushaf fixes. (1) The brown box on the ayah the Mushaf opens on is gone for good (the earlier fix missed the case where that ayah is also the active one). The faint green highlight stays and fades after 2.5 seconds as before. (2) The screen saver, the Living Mihrab and its wisdom box no longer start while the Mushaf is open, including while a recitation plays with no key pressed. (3) A page drawn during a recitation keeps the green highlight on the recited ayah. Untested on the TV: these were checked in a desktop browser only.
+
 ## 8.7.72
 
 - Mushaf and Internet check fixes. (1) The wisdom box no longer shows over the Mushaf page while you read or listen. (2) The beige box on the ayah the Mushaf opens on or jumps to is gone; the soft green highlight of the playing ayah is unchanged. (3) One wisdom about learning a trade was removed from the wisdom pool. (4) The Check per app result now shows only the kernel version and the user, not a long list of permissions. Untested on the TV: the Mushaf changes were checked on a desktop browser only.

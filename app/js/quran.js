@@ -661,6 +661,7 @@
 
         clearTimeout(hlTimer); hlTimer = 0; hlEl = null;
         readBody = el("article", "mq__paper mq__focus"); readBody._qid = "reading";
+        if (reciting) readBody.classList.add("hl-on");      /* v8.7.72: a page drawn while a recitation runs keeps the green frame on the recited ayah */
         readBody._run = function () {
             var v = meta(activeVerseIdx);
             var elAyah = readBody ? readBody.querySelector('.mq__ayah[data-ayah-index="' + activeVerseIdx + '"]') : null;
