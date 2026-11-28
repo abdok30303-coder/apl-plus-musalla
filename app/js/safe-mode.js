@@ -25,9 +25,10 @@
         if (f !== "system" && NAMES.indexOf(f) < 0) f = "default";
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
+        b.classList.toggle("txt-mauve", String(sys.pref("uiTextColor") || "default") === "violetpink");
     }
     apply();
-    ["bigText", "highContrast", "uiFont"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiTextColor"].forEach(function (k) { sys.onPref(k, apply); });
 
     if (global.APL_SAFE && document.body) {
         document.body.classList.add("perf", "reduce-motion", "auto-perf");
@@ -39,6 +40,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.77: كارت ويدجت رمضان بقى دايمًا فوق صف التطبيقات وتحت كارت الصلاة بدون تداخل، وخيار جديد في المظهر: لون نص اللانشر (تدرّج بنفسجي-وردي) بما فيه شاشة الميحراب، وزجاج أغمق للتدرّج. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.76: تحديث وضع رمضان والعيد: زينة حمراء وفوانيس ونجوم بتلمع، التهنئة جوّه كارت الساعة، ألعاب نارية أكتر واقعية، وخيارين جداد في الإعدادات لإيقاف الزينة وإيقاف الألعاب النارية، ولون حكمة بنفسجي-وردي. الوضع بيتبدّل عند المغرب. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.75: وضع رمضان والعيد: في رمضان زينة الخيامية فوق الشاشة الرئيسية و\"رمضان كريم\" تحت الساعة وهلال في الحكمة. في أيام العيد \"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية. جرّبهما من الإعدادات > الصلاة والقرآن > تجربة وضع رمضان والعيد.",
         "✔ 8.7.74: إصلاح عدّاد ساعات السماع: صار يحسب صفحة القرآن والمصحف وسورة الكهف، وأي صوت يشتغل داخل اللانشر بما فيه تكبيرات العيد، بدون حد أدنى. الأذان والتنبيهات لا تُحسب.",
@@ -106,6 +108,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.77: The Ramadan widget card now stays clear of the apps row and the prayer card, a new Appearance setting Launcher Text Color (purple-to-pink gradient, also in Mihrab), and darker glass for the gradient. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.76: Ramadan and Eid mode update: blinking red bunting with lanterns and stars, the greeting inside the clock card, more realistic fireworks, two new settings to turn the decorations and the fireworks off, and a purple-to-pink wisdom colour. The mode switches at Maghrib. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.75: Ramadan and Eid mode: bunting, \"Ramadan Kareem\" and a crescent in Ramadan; \"Eid Mubarak\" and fireworks in the Eid days. Try them in Settings > Prayer and Quran > Try Ramadan and Eid Mode.",
         "✔ 8.7.74: Listening time fix: it now counts the Quran page, the Mushaf and Al-Kahf, and any sound played inside the launcher, including Eid Takbeer, with no minimum. Adhan and alerts are not counted.",

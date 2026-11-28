@@ -303,7 +303,7 @@
         var el = RW.el, doc = global.document;
         if (!el || el.className.indexOf("is-on") < 0 || el.offsetWidth < 1) return;
         el.style.top = ""; el.style.height = ""; el.style.left = "440px"; el.style.right = "auto";
-        el.classList.remove("rw--short");
+        el.classList.remove("rw--short"); el.classList.remove("rw--tiny"); el.style.width = "";
         var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, g = 16 * sc, er = el.getBoundingClientRect(), si = doc.querySelector(".shelfinfo"), sx = doc.querySelector(".statusx");
         try {
             if (si && parseFloat(global.getComputedStyle(si).opacity) > 0.05 && (si.textContent || "").replace(/\s+/g, "") !== "") {
@@ -315,11 +315,39 @@
             }
         } catch (e) {}
         er = el.getBoundingClientRect();
+        /* v8.7.77: the bottom is tied to the REAL top of the apps row (the dock), not to a fixed number: on the TV the dock and the prayer card
+           are not where the desktop layout puts them. The widget always ends 16px above the dock and never touches the prayer card. */
+        var dk = doc.querySelector(".dock"), dr = dk ? dk.getBoundingClientRect() : null, base = parseFloat(global.getComputedStyle(el).top) || 0, tb = dr && dr.width > 0 ? dr.top - g : er.bottom;
+        if (dk) { var tl = dk.querySelectorAll(".tile"), ti; for (ti = 0; ti < tl.length; ti++) { var tr0 = tl[ti].getBoundingClientRect(); if (tr0.width > 0 && tr0.top - g < tb) tb = tr0.top - g; } }
+        var it0;
+        for (it0 = 0; it0 < 3 && Math.abs(er.bottom - tb) > 1; it0++) { base -= (er.bottom - tb) / sc; el.style.top = base + "px"; er = el.getBoundingClientRect(); }
         if (sx) {
             var sr = sx.getBoundingClientRect();
             if (sr.width > 0 && sr.right > er.left && sr.left < er.right && er.top < sr.bottom + g) {
-                var d = Math.ceil((sr.bottom + g - er.top) / sc), h = Math.max(116, 172 - d);
-                el.style.top = "calc(var(--dock-top, 807px) - 188px + " + (172 - h) + "px)"; el.style.height = h + "px"; if (h < 160) el.classList.add("rw--short");
+                /* 1. not enough height under the prayer card: slide the widget sideways, clear of the card, if there is room for 640px or more */
+                var sw = global.innerWidth || 1920, W = el.offsetWidth, room, nl = null, nw = null;
+                if (sr.left + sr.width / 2 < sw / 2) { room = (sw - 30 * sc) - (sr.right + g); if (room / sc >= 640) { nw = Math.min(W, room / sc); nl = sr.right + g; } }
+                else { room = (sr.left - g) - 30 * sc; if (room / sc >= 640) { nw = Math.min(W, room / sc); nl = sr.left - g - nw * sc; } }
+                if (nl !== null) {
+                    el.style.width = nw + "px";
+                    el.style.left = (440 + (nl - er.left) / sc) + "px";
+                    er = el.getBoundingClientRect();
+                    try {
+                        var si2 = doc.querySelector(".shelfinfo");
+                        if (si2 && parseFloat(global.getComputedStyle(si2).opacity) > 0.05 && (si2.textContent || "").replace(/\s+/g, "") !== "") {
+                            var rg2 = doc.createRange(); rg2.selectNodeContents(si2); var r2 = rg2.getBoundingClientRect();
+                            if (r2.width > 0 && r2.bottom > er.top && r2.top < er.bottom && r2.left < er.right && r2.right > er.left) nl = null;
+                        }
+                    } catch (e) {}
+                }
+                /* 2. no room beside it (or the focused app's description is there): keep it centred and shorten it between the card and the dock */
+                if (nl === null) {
+                    el.style.width = ""; el.style.left = "440px";
+                    var avail = Math.floor((tb - (sr.bottom + g)) / sc), h = Math.max(70, Math.min(172, avail));
+                    el.style.top = (base + (172 - h)) + "px"; el.style.height = h + "px";
+                    if (h < 160) el.classList.add("rw--short");
+                    if (h < 112) el.classList.add("rw--tiny");
+                }
             }
         }
     }
@@ -472,6 +500,19 @@
         rwPaint(st);
         if (!RW.on) { RW.on = true; body.classList.add("rw-on"); try { if (APL.hekamRefit) APL.hekamRefit(); } catch (e) {} }
     }
+    /* v8.7.77: the apps row can move after the widget was placed (the TV lays it out later, the focused tile grows): a light live check every
+       1.5 s while the widget shows; it only re-places the widget when its bottom is less than 8px above the row or it touches the prayer card. */
+    function rwLive() {
+        var el = RW.el, doc = global.document;
+        if (!el || el.className.indexOf("is-on") < 0 || doc.hidden || el.offsetWidth < 1) return;
+        var dk = doc.querySelector(".dock"); if (!dk) return;
+        var er = el.getBoundingClientRect(), dr = dk.getBoundingClientRect(), sc = er.width / el.offsetWidth || 1, top = dr.top, tl = dk.querySelectorAll(".tile"), i, sx = doc.querySelector(".statusx"), bad = false;
+        for (i = 0; i < tl.length; i++) { var t0 = tl[i].getBoundingClientRect(); if (t0.width > 0 && t0.top < top) top = t0.top; }
+        if (dr.width > 0 && er.bottom > top - 8 * sc) bad = true;
+        if (sx) { var sr = sx.getBoundingClientRect(); if (sr.width > 0 && sr.right > er.left && sr.left < er.right && er.top < sr.bottom + 8 * sc && er.bottom > sr.top) bad = true; }
+        if (bad) { rwGap(); rwFit(); }
+    }
+    global.setInterval(rwLive, 1500);
     function rwRotate() { if (!global.document.hidden) rwSync(true); }
     if (APL.timers && APL.timers.every) APL.timers.every("ramadanWidget", 25000, rwRotate);
     else global.setInterval(rwRotate, 25000);

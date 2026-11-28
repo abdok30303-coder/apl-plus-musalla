@@ -1,3 +1,7 @@
+## 8.7.77
+
+- Ramadan widget placement and purple-pink text. (1) The Ramadan widget card now measures the real top of the apps row and the prayer card and always stays clear of both: 16 px above the row, beside or under the prayer card, shrinking to a compact form when space is tight. (2) New Settings > Appearance > Launcher Text Color: Default or a purple-to-pink gradient for the main texts (clock card, date, greeting, app name) and the Mihrab screen saver texts. (3) With the purple-pink colour, the glass behind the wisdom widget is darker and more frosted, also in Mihrab. Untested on the TV: checked in a desktop browser only. 
+
 ## 8.7.76
 
 - Ramadan and Eid mode update. (1) The Home Screen decorations are now red bunting with hanging gold lanterns, stars and a crescent that blink, and a crescent in the wisdom text. (2) The "Ramadan Kareem" / "Eid Mubarak" greeting now sits inside the clock card. (3) Eid fireworks look more realistic: rockets with trails, a flash, then thin sparks that fall and fade, capped at 600 particles. (4) New settings in Prayer and Quran: Ramadan decorations (on/off) and Eid fireworks (on/off), each independent of the other and of the Ramadan Widget switch. (5) New wisdom colour: purple to pink. (6) The mode switches at Maghrib: Ramadan and the last ten nights, Eid for three days, then off; checked with simulated dates. Untested on the TV: checked in a desktop browser only. 

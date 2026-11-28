@@ -3732,6 +3732,7 @@ window.APL_CATALOG = [
         prayerWidgetScale: 0,       // v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100
         radioHandoff: true,         // v7.2.0: if the AVPlay radio is cut while another app/HDMI is in front, the background player carries it on
         radioBackground: true,      // v7.0.8: on by default: the AVPlay radio keeps going when another app or an HDMI input is in front (Settings > Accessibility)
+        uiTextColor: "default",     // v8.7.77: "default" | "violetpink" (the purple-pink gradient for the main launcher texts)
         uiFont: "default",          // v7.0.8: "default" | "tahoma" | "naskh" | "kufi" | "serif" | "apl" (css/custom.css, js/safe-mode.js)
         radioDuringAlert: true,     // pause the radio while a prayer alert plays, then resume
         radioStation: "",           // v8.7.65: id of a station from js/radio-stations.js; empty = Cairo
@@ -19018,6 +19019,10 @@ window.APL_KEYS = {
             menu(APL.t("Appearance"), "sun", [
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
+                    choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
+                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"]],
+                        APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
+                            "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
                     choice("\u0627\u0644\u062e\u0637", "uiFont", [["default", "\u062a\u062c\u0648\u0651\u0644 \u00b7 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a"], ["cairo", "Cairo \u00b7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629"], ["almarai", "Almarai \u00b7 \u0627\u0644\u0645\u0631\u0627\u0626\u064a"], ["plex", "IBM Plex \u00b7 \u0639\u0635\u0631\u064a"], ["kufi", "Noto Kufi \u00b7 \u0643\u0648\u0641\u064a"], ["naskh", "Noto Naskh \u00b7 \u0646\u0633\u062e"], ["elmessiri", "El Messiri \u00b7 \u0627\u0644\u0645\u0633\u064a\u0631\u064a"], ["readex", "Readex \u00b7 \u0631\u064a\u062f\u0643\u0633"], ["changa", "Changa \u00b7 \u062a\u0634\u0627\u0646\u063a\u0627"], ["amiri", "Amiri \u00b7 \u0623\u0645\u064a\u0631\u064a"], ["classic", "\u0646\u0633\u062e \u0643\u0644\u0627\u0633\u064a\u0643"], ["condensed", "\u0645\u0636\u063a\u0648\u0637"], ["heavy", "\u0639\u0631\u064a\u0636"], ["apl", "APL"], ["system", "\u062e\u0637 \u0627\u0644\u0634\u0627\u0634\u0629 (\u0627\u0644\u0642\u062f\u064a\u0645)"]],
                         "\u0628\u064a\u063a\u064a\u0651\u0631 \u062e\u0637 \u0627\u0644\u0644\u0627\u0646\u0634\u0631 \u0643\u0644\u0647 (\u0627\u0644\u0648\u062f\u062c\u0627\u062a \u0648\u0627\u0644\u0642\u0648\u0627\u064a\u0645 \u0648\u0627\u0644\u0633\u0627\u0639\u0629) \u0645\u0627\u0639\u062f\u0627 \u0646\u0635 \u0627\u0644\u0645\u0635\u062d\u0641. \u0627\u0644\u062e\u0637\u0648\u0637 \u062c\u0648\u0651\u0647 \u0627\u0644\u062d\u0632\u0645\u0629 \u0641\u0639\u0644\u064b\u0627 \u0648\u0645\u0634 \u0628\u062a\u0639\u062a\u0645\u062f \u0639\u0644\u0649 \u062e\u0637\u0648\u0637 \u0627\u0644\u0634\u0627\u0634\u0629\u060c \u0641\u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0628\u064a\u0628\u0627\u0646 \u0639\u0644\u0649 \u0637\u0648\u0644."),
                 menu(APL.lang === "ar" ? "التحسينات والمؤثرات البصرية الفاخرة" : "Visual Enhancements & FX", "sparkle", [
@@ -27261,9 +27266,10 @@ window.APL_DEVICES = [
         if (f !== "system" && NAMES.indexOf(f) < 0) f = "default";
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
+        b.classList.toggle("txt-mauve", String(sys.pref("uiTextColor") || "default") === "violetpink");
     }
     apply();
-    ["bigText", "highContrast", "uiFont"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiTextColor"].forEach(function (k) { sys.onPref(k, apply); });
 
     if (global.APL_SAFE && document.body) {
         document.body.classList.add("perf", "reduce-motion", "auto-perf");
@@ -27275,6 +27281,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.77: كارت ويدجت رمضان بقى دايمًا فوق صف التطبيقات وتحت كارت الصلاة بدون تداخل، وخيار جديد في المظهر: لون نص اللانشر (تدرّج بنفسجي-وردي) بما فيه شاشة الميحراب، وزجاج أغمق للتدرّج. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.76: تحديث وضع رمضان والعيد: زينة حمراء وفوانيس ونجوم بتلمع، التهنئة جوّه كارت الساعة، ألعاب نارية أكتر واقعية، وخيارين جداد في الإعدادات لإيقاف الزينة وإيقاف الألعاب النارية، ولون حكمة بنفسجي-وردي. الوضع بيتبدّل عند المغرب. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.75: وضع رمضان والعيد: في رمضان زينة الخيامية فوق الشاشة الرئيسية و\"رمضان كريم\" تحت الساعة وهلال في الحكمة. في أيام العيد \"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية. جرّبهما من الإعدادات > الصلاة والقرآن > تجربة وضع رمضان والعيد.",
         "✔ 8.7.74: إصلاح عدّاد ساعات السماع: صار يحسب صفحة القرآن والمصحف وسورة الكهف، وأي صوت يشتغل داخل اللانشر بما فيه تكبيرات العيد، بدون حد أدنى. الأذان والتنبيهات لا تُحسب.",
@@ -27342,6 +27349,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.77: The Ramadan widget card now stays clear of the apps row and the prayer card, a new Appearance setting Launcher Text Color (purple-to-pink gradient, also in Mihrab), and darker glass for the gradient. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.76: Ramadan and Eid mode update: blinking red bunting with lanterns and stars, the greeting inside the clock card, more realistic fireworks, two new settings to turn the decorations and the fireworks off, and a purple-to-pink wisdom colour. The mode switches at Maghrib. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.75: Ramadan and Eid mode: bunting, \"Ramadan Kareem\" and a crescent in Ramadan; \"Eid Mubarak\" and fireworks in the Eid days. Try them in Settings > Prayer and Quran > Try Ramadan and Eid Mode.",
         "✔ 8.7.74: Listening time fix: it now counts the Quran page, the Mushaf and Al-Kahf, and any sound played inside the launcher, including Eid Takbeer, with no minimum. Adhan and alerts are not counted.",
@@ -28471,7 +28479,7 @@ window.APL_DEVICES = [
         var el = RW.el, doc = global.document;
         if (!el || el.className.indexOf("is-on") < 0 || el.offsetWidth < 1) return;
         el.style.top = ""; el.style.height = ""; el.style.left = "440px"; el.style.right = "auto";
-        el.classList.remove("rw--short");
+        el.classList.remove("rw--short"); el.classList.remove("rw--tiny"); el.style.width = "";
         var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, g = 16 * sc, er = el.getBoundingClientRect(), si = doc.querySelector(".shelfinfo"), sx = doc.querySelector(".statusx");
         try {
             if (si && parseFloat(global.getComputedStyle(si).opacity) > 0.05 && (si.textContent || "").replace(/\s+/g, "") !== "") {
@@ -28483,11 +28491,39 @@ window.APL_DEVICES = [
             }
         } catch (e) {}
         er = el.getBoundingClientRect();
+        /* v8.7.77: the bottom is tied to the REAL top of the apps row (the dock), not to a fixed number: on the TV the dock and the prayer card
+           are not where the desktop layout puts them. The widget always ends 16px above the dock and never touches the prayer card. */
+        var dk = doc.querySelector(".dock"), dr = dk ? dk.getBoundingClientRect() : null, base = parseFloat(global.getComputedStyle(el).top) || 0, tb = dr && dr.width > 0 ? dr.top - g : er.bottom;
+        if (dk) { var tl = dk.querySelectorAll(".tile"), ti; for (ti = 0; ti < tl.length; ti++) { var tr0 = tl[ti].getBoundingClientRect(); if (tr0.width > 0 && tr0.top - g < tb) tb = tr0.top - g; } }
+        var it0;
+        for (it0 = 0; it0 < 3 && Math.abs(er.bottom - tb) > 1; it0++) { base -= (er.bottom - tb) / sc; el.style.top = base + "px"; er = el.getBoundingClientRect(); }
         if (sx) {
             var sr = sx.getBoundingClientRect();
             if (sr.width > 0 && sr.right > er.left && sr.left < er.right && er.top < sr.bottom + g) {
-                var d = Math.ceil((sr.bottom + g - er.top) / sc), h = Math.max(116, 172 - d);
-                el.style.top = "calc(var(--dock-top, 807px) - 188px + " + (172 - h) + "px)"; el.style.height = h + "px"; if (h < 160) el.classList.add("rw--short");
+                /* 1. not enough height under the prayer card: slide the widget sideways, clear of the card, if there is room for 640px or more */
+                var sw = global.innerWidth || 1920, W = el.offsetWidth, room, nl = null, nw = null;
+                if (sr.left + sr.width / 2 < sw / 2) { room = (sw - 30 * sc) - (sr.right + g); if (room / sc >= 640) { nw = Math.min(W, room / sc); nl = sr.right + g; } }
+                else { room = (sr.left - g) - 30 * sc; if (room / sc >= 640) { nw = Math.min(W, room / sc); nl = sr.left - g - nw * sc; } }
+                if (nl !== null) {
+                    el.style.width = nw + "px";
+                    el.style.left = (440 + (nl - er.left) / sc) + "px";
+                    er = el.getBoundingClientRect();
+                    try {
+                        var si2 = doc.querySelector(".shelfinfo");
+                        if (si2 && parseFloat(global.getComputedStyle(si2).opacity) > 0.05 && (si2.textContent || "").replace(/\s+/g, "") !== "") {
+                            var rg2 = doc.createRange(); rg2.selectNodeContents(si2); var r2 = rg2.getBoundingClientRect();
+                            if (r2.width > 0 && r2.bottom > er.top && r2.top < er.bottom && r2.left < er.right && r2.right > er.left) nl = null;
+                        }
+                    } catch (e) {}
+                }
+                /* 2. no room beside it (or the focused app's description is there): keep it centred and shorten it between the card and the dock */
+                if (nl === null) {
+                    el.style.width = ""; el.style.left = "440px";
+                    var avail = Math.floor((tb - (sr.bottom + g)) / sc), h = Math.max(70, Math.min(172, avail));
+                    el.style.top = (base + (172 - h)) + "px"; el.style.height = h + "px";
+                    if (h < 160) el.classList.add("rw--short");
+                    if (h < 112) el.classList.add("rw--tiny");
+                }
             }
         }
     }
@@ -28640,6 +28676,19 @@ window.APL_DEVICES = [
         rwPaint(st);
         if (!RW.on) { RW.on = true; body.classList.add("rw-on"); try { if (APL.hekamRefit) APL.hekamRefit(); } catch (e) {} }
     }
+    /* v8.7.77: the apps row can move after the widget was placed (the TV lays it out later, the focused tile grows): a light live check every
+       1.5 s while the widget shows; it only re-places the widget when its bottom is less than 8px above the row or it touches the prayer card. */
+    function rwLive() {
+        var el = RW.el, doc = global.document;
+        if (!el || el.className.indexOf("is-on") < 0 || doc.hidden || el.offsetWidth < 1) return;
+        var dk = doc.querySelector(".dock"); if (!dk) return;
+        var er = el.getBoundingClientRect(), dr = dk.getBoundingClientRect(), sc = er.width / el.offsetWidth || 1, top = dr.top, tl = dk.querySelectorAll(".tile"), i, sx = doc.querySelector(".statusx"), bad = false;
+        for (i = 0; i < tl.length; i++) { var t0 = tl[i].getBoundingClientRect(); if (t0.width > 0 && t0.top < top) top = t0.top; }
+        if (dr.width > 0 && er.bottom > top - 8 * sc) bad = true;
+        if (sx) { var sr = sx.getBoundingClientRect(); if (sr.width > 0 && sr.right > er.left && sr.left < er.right && er.top < sr.bottom + 8 * sc && er.bottom > sr.top) bad = true; }
+        if (bad) { rwGap(); rwFit(); }
+    }
+    global.setInterval(rwLive, 1500);
     function rwRotate() { if (!global.document.hidden) rwSync(true); }
     if (APL.timers && APL.timers.every) APL.timers.every("ramadanWidget", 25000, rwRotate);
     else global.setInterval(rwRotate, 25000);

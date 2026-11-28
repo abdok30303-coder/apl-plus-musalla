@@ -3766,6 +3766,10 @@ html[dir="rtl"] .rw { right: auto; left: 440px; }
 .rw--short .rw__kind { padding: 0 12px; }
 .rw--short .rw__text { line-height: 1.3; }
 .rw--short .rw__tr { line-height: 1.2; }
+.rw--tiny { padding: 4px 24px 4px 20px; gap: 14px; border-radius: 28px; }
+.rw--tiny .rw__top { display: none; }
+.rw--tiny .rw__art { width: 64px; }
+.rw--tiny .rw__text { line-height: 1.2; }
 .rw--short .rw__src { font-size: 14px; line-height: 1.2; }
 .perf .rw { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(34, 30, 24, 0.9) !important; }
 .theme-light .rw { color: #1d1d1f; background: rgba(255, 249, 232, 0.8) !important; border-color: rgba(160, 115, 20, 0.35) !important; }
@@ -4057,3 +4061,40 @@ html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl;
     text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.75)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.75));
 }
 .hekam-widget--color-violetpink .hk-cres { -webkit-text-fill-color: initial; }
+
+/* v8.7.77: purple-pink gradient ("mauve"). (1) the wisdom widget: a darker, more frosted glass than the other colours (also in Mihrab),
+   on light and dark wallpapers; (2) in Mihrab the wisdom text takes the gradient instead of the forced cream; (3) Settings > Appearance >
+   Launcher Text Color: the gradient for the main launcher texts (clock card, date, greeting, app name, screen saver clock and label). Nothing else changes. */
+.hekam-widget--color-violetpink,
+.theme-light .hekam-widget--color-violetpink,
+body.mihrab-active .hekam-widget--color-violetpink {
+    background: rgba(12, 8, 28, 0.80) !important;
+    -webkit-backdrop-filter: blur(46px) saturate(150%) !important; backdrop-filter: blur(46px) saturate(150%) !important;
+    border: 1px solid rgba(190, 150, 255, 0.35) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 20px 48px rgba(0, 0, 0, 0.55) !important;
+}
+body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #8a7dff, #f06fc0); background-image: linear-gradient(to right, #8a7dff, #f06fc0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
+}
+body.txt-mauve .hc__t, body.txt-mauve .hc__s, body.txt-mauve .hc__dow, body.txt-mauve .hc__greg, body.txt-mauve .hc__hijri, body.txt-mauve .hc__greet,
+body.txt-mauve .shelfinfo__title, body.txt-mauve .shelfinfo__meta, body.txt-mauve .saver__time, body.txt-mauve .saver__label {
+    background-image: -webkit-linear-gradient(left, #8a7dff, #f06fc0); background-image: linear-gradient(to right, #8a7dff, #f06fc0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
+}
+body.txt-mauve .hc, body.txt-mauve .shelfinfo { background-color: rgba(12, 8, 28, 0.5); -webkit-backdrop-filter: blur(40px) saturate(150%); backdrop-filter: blur(40px) saturate(150%); border-radius: 28px; }
+body.txt-mauve .saver__time, body.txt-mauve .saver__label { -webkit-filter: drop-shadow(0 3px 10px rgba(0,0,0,.9)); filter: drop-shadow(0 3px 10px rgba(0,0,0,.9)); }
+.theme-light body.txt-mauve .hc__t, .theme-light body.txt-mauve .hc__s, .theme-light body.txt-mauve .hc__dow, .theme-light body.txt-mauve .hc__greg, .theme-light body.txt-mauve .hc__hijri, .theme-light body.txt-mauve .hc__greet,
+body.theme-light.txt-mauve .hc__t, body.theme-light.txt-mauve .hc__s, body.theme-light.txt-mauve .hc__dow, body.theme-light.txt-mauve .hc__greg, body.theme-light.txt-mauve .hc__hijri, body.theme-light.txt-mauve .hc__greet {
+    -webkit-filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); filter: drop-shadow(0 1px 1px rgba(0,0,0,.55));
+}
+/* v8.7.77: Mihrab texts with Launcher Text Color = purple to pink (lighter stops so it reads on the dark Mihrab picture) */
+body.txt-mauve.mihrab-active .amb__clk,
+body.txt-mauve.mihrab-active .amb__d,
+body.txt-mauve.mihrab-active .amb__place,
+body.txt-mauve.mihrab-active .amb__nk,
+body.txt-mauve.mihrab-active .amb__nm,
+body.txt-mauve.mihrab-active .amb__pn,
+body.txt-mauve.mihrab-active .amb__pt,
+body.txt-mauve.mihrab-active .amb__tn {
+    background-image: -webkit-linear-gradient(left, #b4a9ff, #ff9ad6); background-image: linear-gradient(to right, #b4a9ff, #ff9ad6); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 6px rgba(0,0,0,.9)); filter: drop-shadow(0 2px 6px rgba(0,0,0,.9));
+}
+body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text { background-image: -webkit-linear-gradient(left, #b4a9ff, #ff9ad6) !important; background-image: linear-gradient(to right, #b4a9ff, #ff9ad6) !important; }
