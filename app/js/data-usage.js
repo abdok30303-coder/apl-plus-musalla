@@ -422,7 +422,7 @@
         function txt(k) { return (sec[k] || []).join("\n"); }
         var bad = /no such file|not found|cannot|can't|permission denied|not permitted/i;
         var r = {
-            kernel: (sec.uname || [""])[0], who: (sec.id || [""])[0],
+            kernel: (sec.uname || [""])[0], who: ((/uid=\d+(\([^)]*\))?\s+gid=\d+(\([^)]*\))?/.exec((sec.id || [""])[0]) || [""])[0]),
             qtaguid: !!(sec.qtaguid && sec.qtaguid.length && !bad.test(txt("qtaguid"))),
             owner: /owner/i.test(txt("owner")),
             iptables: /iptables/.test(txt("tools")),

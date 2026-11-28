@@ -1392,7 +1392,7 @@
         if (opened) { if (data) { target = -1; returnTo = null; show(mode || "read"); } return; }
         opened = true; generation++; var token = generation;
         savedScroll = !page && prefs.page === APL.khatma.state().page ? Number(prefs.scroll) || 0 : 0;
-        build(); APL.pushNav(nav); root.classList.add("is-open");
+        build(); APL.pushNav(nav); root.classList.add("is-open"); document.body.classList.add("has-quran");
         if (APL.quranAudio && APL.quranAudio.onMushaf) APL.quranAudio.onMushaf(followRecitation);
         header(T("المصحف الشريف"), T("بنفتح النص المحلي…"), T("النص موجود جوّه الحزمة؛ مش محتاج إنترنت"));
         main.appendChild(el("div", "mq__empty", T("جارٍ فتح مصحف حفص…"))); refreshNav("menu-read");
@@ -1415,6 +1415,7 @@
     function close() {
         if (!opened) return;
         rememberScroll(); opened = false; generation++; returnTo = null; target = -1;
+        document.body.classList.remove("has-quran");
         reciting = false;
         if (APL.quranAudio) { if (APL.quranAudio.onMushaf) APL.quranAudio.onMushaf(null); if (APL.quranAudio.mushafStop) APL.quranAudio.mushafStop(); }
         if (field) field.blur();

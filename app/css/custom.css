@@ -1960,6 +1960,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     backdrop-filter: none;
     background: rgba(28, 28, 34, 0.88);
 }
+.has-quran .hekam-widget,
 .has-aplpage .hekam-widget,
 .has-settings .hekam-widget,
 .has-cc .hekam-widget,
@@ -4012,3 +4013,17 @@ html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl;
 .dpanel__probe { font-size: 24px; line-height: 1.4; white-space: pre-line; color: rgba(255,255,255,.88); padding: 4px; }
 .theme-light .dpanel__probe { color: rgba(0,0,0,.8); }
 .dpanel__btn { min-width: 220px; }
+
+/* v8.7.72: the beige/outlined box on the ayah the Mushaf opened or jumped to (.is-target) is not drawn. The playing-ayah soft green (.hl-on .is-active-ayah) is unchanged. */
+.mq__paper .mq__ayah.is-target:not(.is-active-ayah),
+.hi-contrast .mq__ayah.is-target:not(.is-active-ayah) {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+.mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
+    background: rgba(166, 242, 74, 0.11) !important;
+    box-shadow: none !important;
+}
+.theme-light .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
+    background: rgba(48, 209, 88, 0.12) !important;
+}

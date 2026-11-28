@@ -288,7 +288,7 @@
         try {
             if (document.hidden || hekamActive()) return;
             var cl = document.body.classList;
-            if (cl.contains("has-aplpage") || cl.contains("has-settings") || cl.contains("has-cc") || cl.contains("has-search") || cl.contains("blackout-active") || cl.contains("has-blackout")) return;
+            if (cl.contains("has-quran") || cl.contains("has-aplpage") || cl.contains("has-settings") || cl.contains("has-cc") || cl.contains("has-search") || cl.contains("blackout-active") || cl.contains("has-blackout")) return;
             var widgetOn = APL.sys.pref("hekamWidget") === true, fullOn = hekamFullMode();
             if (!widgetOn && !fullOn) return;
             if (!hkIndex && !hekamCache) { loadHekam(); return; }
