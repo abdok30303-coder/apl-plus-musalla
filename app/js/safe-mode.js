@@ -26,7 +26,11 @@
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "default") === "mauve");
-        b.classList.toggle("txt-mauve", String(sys.pref("uiTextColor") || "default") === "violetpink");
+        var tc = String(sys.pref("uiTextColor") || "default");
+        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy"];
+        if (TCS.indexOf(tc) < 0) tc = "default";
+        b.classList.toggle("txt-mauve", tc !== "default");
+        TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
     ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor"].forEach(function (k) { sys.onPref(k, apply); });
@@ -41,6 +45,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.80: ٥ تدرّجات ألوان جديدة للخط (أزرق محيطي، غروب، شفق، ذهبي وردي، وردي إلى سماوي)، الأخضر الفسفوري في كارت الصلاة بيتحول للتدرّج، وعدّاد الميحراب بقى بالتدرّج، وزجاج الحكمة أبيض ضبابي. الميحراب مبقاش يشتغل في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.79: خيار جديد: لون نص المصحف في الوضع الليلي (الافتراضي أو موف بنفسجي-وردي) من الإعدادات › الصلاة والقرآن. نص القرآن نفسه ما اتغيّرش. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.78: تدرّج الخط البنفسجي-وردي بقى يشمل عدّاد الصلاة وكلام كارت الصلاة وعدّاد الميحراب، واختيار الافتراضي بيشيل كل ألوان التدرّج فورًا، وويدجت الحكمة ليه لونه المنفصل، وزجاج التدرّج بقى شفاف وضبابي. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.77: كارت ويدجت رمضان بقى دايمًا فوق صف التطبيقات وتحت كارت الصلاة بدون تداخل، وخيار جديد في المظهر: لون نص اللانشر (تدرّج بنفسجي-وردي) بما فيه شاشة الميحراب، وزجاج أغمق للتدرّج. متجرّب على متصفح بس مش على الشاشة.",
@@ -111,6 +116,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.80: Five new text gradients (Ocean, Sunset, Aurora, Rose gold, Candy); the neon green in the prayer card follows the gradient; the Mihrab countdown follows it too; the wisdom glass is white frosted. The Mihrab no longer starts on the Mushaf, the surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.79: New setting: Mushaf Night Text Color (Default or Mauve) in Settings > Prayer and Quran. The Quran text itself is unchanged. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.78: The purple-to-pink text colour now covers the prayer countdown, the prayer card texts and the Mihrab countdown; Default removes every gradient at once; the wisdom widget keeps its own separate colour; the gradient wisdom glass is now transparent and frosted. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.77: The Ramadan widget card now stays clear of the apps row and the prayer card, a new Appearance setting Launcher Text Color (purple-to-pink gradient, also in Mihrab), and darker glass for the gradient. Checked in a desktop browser only, not on the TV.",

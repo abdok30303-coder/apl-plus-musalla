@@ -75,7 +75,7 @@
         elN = div("amb__n");
         var ring = div("amb__ring");
         ring.innerHTML = "<svg viewBox=\"0 0 160 160\" width=\"250\" height=\"250\"><defs><linearGradient id=\"ambGold\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">" +
-            "<stop offset=\"0\" stop-color=\"#fff1c2\"/><stop offset=\"0.55\" stop-color=\"#ffd36b\"/><stop offset=\"1\" stop-color=\"#e0953a\"/></linearGradient></defs>" +
+            "<stop offset=\"0\" stop-color=\"#fff1c2\"/><stop offset=\"0.55\" stop-color=\"#ffd36b\"/><stop offset=\"1\" stop-color=\"#e0953a\"/></linearGradient><linearGradient id=\"ambGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#b4a9ff\" style=\"stop-color:var(--gm1)\"/><stop offset=\"1\" stop-color=\"#ff9ad6\" style=\"stop-color:var(--gm2)\"/></linearGradient></defs>" +
             "<circle cx=\"80\" cy=\"80\" r=\"77\" class=\"amb__rtick\"></circle>" +
             "<circle cx=\"80\" cy=\"80\" r=\"70\" class=\"amb__rbg\"></circle>" +
             "<circle cx=\"80\" cy=\"80\" r=\"70\" class=\"amb__rfg\" transform=\"rotate(-90 80 80)\"></circle></svg>";

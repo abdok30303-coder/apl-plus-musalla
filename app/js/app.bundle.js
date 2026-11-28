@@ -19021,7 +19021,12 @@ window.APL_KEYS = {
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
                     choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
-                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"]],
+                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
+                            ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
+                            ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
+                            ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
+                            ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)"],
+                            ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"]],
                         APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
                             "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
                     choice("\u0627\u0644\u062e\u0637", "uiFont", [["default", "\u062a\u062c\u0648\u0651\u0644 \u00b7 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a"], ["cairo", "Cairo \u00b7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629"], ["almarai", "Almarai \u00b7 \u0627\u0644\u0645\u0631\u0627\u0626\u064a"], ["plex", "IBM Plex \u00b7 \u0639\u0635\u0631\u064a"], ["kufi", "Noto Kufi \u00b7 \u0643\u0648\u0641\u064a"], ["naskh", "Noto Naskh \u00b7 \u0646\u0633\u062e"], ["elmessiri", "El Messiri \u00b7 \u0627\u0644\u0645\u0633\u064a\u0631\u064a"], ["readex", "Readex \u00b7 \u0631\u064a\u062f\u0643\u0633"], ["changa", "Changa \u00b7 \u062a\u0634\u0627\u0646\u063a\u0627"], ["amiri", "Amiri \u00b7 \u0623\u0645\u064a\u0631\u064a"], ["classic", "\u0646\u0633\u062e \u0643\u0644\u0627\u0633\u064a\u0643"], ["condensed", "\u0645\u0636\u063a\u0648\u0637"], ["heavy", "\u0639\u0631\u064a\u0636"], ["apl", "APL"], ["system", "\u062e\u0637 \u0627\u0644\u0634\u0627\u0634\u0629 (\u0627\u0644\u0642\u062f\u064a\u0645)"]],
@@ -22640,8 +22645,8 @@ window.APL_DEVICES = [
         // Only with the launcher really in front: an app over it can leave the page "visible", and the
         // screen saver would then greet the return to the Home Screen
         var front = document.visibilityState !== "hidden" && (!document.hasFocus || document.hasFocus());
-        /* v8.7.72: the Mushaf is never covered by the screen saver (or the Living Mihrab and its wisdom box), also while a recitation plays with no key pressed */
-        if (document.body.classList.contains("has-quran")) { if (active) stop(); lastInput = Date.now(); return; }
+        /* v8.7.80: the Mushaf reading page, the surah list and the Quran listening page block it; the Quran index, search and Prayer and Quran pages allow it. v8.7.72: the Mushaf is never covered by the screen saver (or the Living Mihrab and its wisdom box), also while a recitation plays with no key pressed */
+        if (document.body.classList.contains("has-mushaf-read") || (APL.quranAudio && APL.quranAudio.isOpen && APL.quranAudio.isOpen())) { if (active) stop(); lastInput = Date.now(); return; }
         if (!active && delay && front && Date.now() - lastInput > delay * 60000) start();
         if (active) clock();
     }, { hidden: true });
@@ -27272,7 +27277,11 @@ window.APL_DEVICES = [
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "default") === "mauve");
-        b.classList.toggle("txt-mauve", String(sys.pref("uiTextColor") || "default") === "violetpink");
+        var tc = String(sys.pref("uiTextColor") || "default");
+        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy"];
+        if (TCS.indexOf(tc) < 0) tc = "default";
+        b.classList.toggle("txt-mauve", tc !== "default");
+        TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
     ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor"].forEach(function (k) { sys.onPref(k, apply); });
@@ -27287,6 +27296,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.80: ٥ تدرّجات ألوان جديدة للخط (أزرق محيطي، غروب، شفق، ذهبي وردي، وردي إلى سماوي)، الأخضر الفسفوري في كارت الصلاة بيتحول للتدرّج، وعدّاد الميحراب بقى بالتدرّج، وزجاج الحكمة أبيض ضبابي. الميحراب مبقاش يشتغل في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.79: خيار جديد: لون نص المصحف في الوضع الليلي (الافتراضي أو موف بنفسجي-وردي) من الإعدادات › الصلاة والقرآن. نص القرآن نفسه ما اتغيّرش. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.78: تدرّج الخط البنفسجي-وردي بقى يشمل عدّاد الصلاة وكلام كارت الصلاة وعدّاد الميحراب، واختيار الافتراضي بيشيل كل ألوان التدرّج فورًا، وويدجت الحكمة ليه لونه المنفصل، وزجاج التدرّج بقى شفاف وضبابي. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.77: كارت ويدجت رمضان بقى دايمًا فوق صف التطبيقات وتحت كارت الصلاة بدون تداخل، وخيار جديد في المظهر: لون نص اللانشر (تدرّج بنفسجي-وردي) بما فيه شاشة الميحراب، وزجاج أغمق للتدرّج. متجرّب على متصفح بس مش على الشاشة.",
@@ -27357,6 +27367,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.80: Five new text gradients (Ocean, Sunset, Aurora, Rose gold, Candy); the neon green in the prayer card follows the gradient; the Mihrab countdown follows it too; the wisdom glass is white frosted. The Mihrab no longer starts on the Mushaf, the surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.79: New setting: Mushaf Night Text Color (Default or Mauve) in Settings > Prayer and Quran. The Quran text itself is unchanged. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.78: The purple-to-pink text colour now covers the prayer countdown, the prayer card texts and the Mihrab countdown; Default removes every gradient at once; the wisdom widget keeps its own separate colour; the gradient wisdom glass is now transparent and frosted. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.77: The Ramadan widget card now stays clear of the apps row and the prayer card, a new Appearance setting Launcher Text Color (purple-to-pink gradient, also in Mihrab), and darker glass for the gradient. Checked in a desktop browser only, not on the TV.",
@@ -27740,7 +27751,7 @@ window.APL_DEVICES = [
         elN = div("amb__n");
         var ring = div("amb__ring");
         ring.innerHTML = "<svg viewBox=\"0 0 160 160\" width=\"250\" height=\"250\"><defs><linearGradient id=\"ambGold\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">" +
-            "<stop offset=\"0\" stop-color=\"#fff1c2\"/><stop offset=\"0.55\" stop-color=\"#ffd36b\"/><stop offset=\"1\" stop-color=\"#e0953a\"/></linearGradient></defs>" +
+            "<stop offset=\"0\" stop-color=\"#fff1c2\"/><stop offset=\"0.55\" stop-color=\"#ffd36b\"/><stop offset=\"1\" stop-color=\"#e0953a\"/></linearGradient><linearGradient id=\"ambGrad\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#b4a9ff\" style=\"stop-color:var(--gm1)\"/><stop offset=\"1\" stop-color=\"#ff9ad6\" style=\"stop-color:var(--gm2)\"/></linearGradient></defs>" +
             "<circle cx=\"80\" cy=\"80\" r=\"77\" class=\"amb__rtick\"></circle>" +
             "<circle cx=\"80\" cy=\"80\" r=\"70\" class=\"amb__rbg\"></circle>" +
             "<circle cx=\"80\" cy=\"80\" r=\"70\" class=\"amb__rfg\" transform=\"rotate(-90 80 80)\"></circle></svg>";
@@ -29528,6 +29539,7 @@ window.APL_DEVICES = [
         if (name !== "surahs") tfPick = false; if (name !== "tafsir") tfBody = null;
         rememberScroll(); view = name; clearMain(); activeMenu(); lastContent = "";
         side = false; root.classList.remove("mq--side"); if (name === "read" || name === "tafsir") lastSide = "";
+        document.body.classList.toggle("has-mushaf-read", name === "read" || name === "surahs");   /* v8.7.80: the Mushaf page and the surah list block the screen saver / Mihrab (class name kept) */
         root.classList.toggle("mq--read", name === "read" || name === "tafsir");   /* v7.1.0/v8.4.1: full screen reader for Mushaf and books */
         if (name !== "read" && name !== "tafsir" && brandTitle) { brandTitle.textContent = T("المصحف الشريف"); brandSub.textContent = T("رواية حفص عن عاصم"); brandWird.textContent = ""; }
         if (name === "read") renderReader();
@@ -30446,7 +30458,7 @@ window.APL_DEVICES = [
     function close() {
         if (!opened) return;
         rememberScroll(); opened = false; generation++; returnTo = null; target = -1;
-        document.body.classList.remove("has-quran");
+        document.body.classList.remove("has-quran"); document.body.classList.remove("has-mushaf-read");
         reciting = false;
         if (APL.quranAudio) { if (APL.quranAudio.onMushaf) APL.quranAudio.onMushaf(null); if (APL.quranAudio.mushafStop) APL.quranAudio.mushafStop(); }
         if (field) field.blur();

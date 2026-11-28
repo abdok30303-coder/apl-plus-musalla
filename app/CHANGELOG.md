@@ -1,3 +1,7 @@
+## 8.7.80
+
+- Gradient colours and Mihrab. (1) Five new Launcher Text Color gradients next to purple to pink: Ocean, Sunset, Aurora, Rose gold and Candy, applied everywhere the purple-pink one is. (2) With any gradient chosen, the neon green in the prayer card (next prayer, ring, progress line) takes the gradient; Default brings the green back. (3) In the Mihrab, the countdown ring and number and the time under the next prayer name take the gradient instead of gold. (4) The gradient wisdom widget is now white frosted glass with darker gradient text so it stays readable. (5) The Mihrab no longer starts on the Mushaf reading page, the surah list or the Quran listening page; it still starts on the Prayer and Quran page, Settings and the other screens. Untested on the TV: checked in a desktop browser only.
+
 ## 8.7.79
 
 - Mushaf night text colour. New Settings > Prayer and Quran > Mushaf Night Text Color: Default (as before) or Mauve, a purple-pink colour for the Quran text in the Night page look. The Quran text itself is not changed, and the diacritics and ayah numbers stay clear. Untested on the TV: checked in a desktop browser only. 

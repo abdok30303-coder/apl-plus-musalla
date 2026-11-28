@@ -4076,9 +4076,16 @@ body.mihrab-active .hekam-widget--color-violetpink {
 body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text {
     background-image: -webkit-linear-gradient(left, #8a7dff, #f06fc0); background-image: linear-gradient(to right, #8a7dff, #f06fc0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
 }
+/* v8.7.80: gradient palettes for Launcher Text Color. Every gradient rule below reads these variables (g = main, gm = on the Mihrab, gs = small texts, gl = light theme, gmid/gglow = rings and glows) */
+body.txt-mauve { --g1: #8a7dff; --g2: #f06fc0; --gm1: #b4a9ff; --gm2: #ff9ad6; --gs1: #a99dff; --gs2: #ff8fd2; --gl1: #5a49f0; --gl2: #c2288d; --gmid: #c28aff; --gglow: rgba(194,138,255,0.5); --gtint: rgba(194,138,255,0.20); }
+body.txt-g-ocean { --g1: #2fd4e6; --g2: #4a8bff; --gm1: #7cf0ff; --gm2: #8fb8ff; --gs1: #6fe6f5; --gs2: #86aaff; --gl1: #0a7fa8; --gl2: #2a4fd0; --gmid: #5fb4ff; --gglow: rgba(95,180,255,0.5); --gtint: rgba(95,180,255,0.20); }
+body.txt-g-sunset { --g1: #ffb347; --g2: #ff4f8b; --gm1: #ffd07a; --gm2: #ff8fb0; --gs1: #ffc46a; --gs2: #ff7aa6; --gl1: #c46a00; --gl2: #c2185b; --gmid: #ff8a6b; --gglow: rgba(255,138,107,0.5); --gtint: rgba(255,138,107,0.20); }
+body.txt-g-aurora { --g1: #3df5c1; --g2: #8a6bff; --gm1: #8ffbe0; --gm2: #b8a2ff; --gs1: #6ff7d2; --gs2: #a794ff; --gl1: #007a62; --gl2: #5a34d6; --gmid: #8fb4ff; --gglow: rgba(143,180,255,0.5); --gtint: rgba(143,180,255,0.20); }
+body.txt-g-rosegold { --g1: #ffd9a0; --g2: #ff8fa8; --gm1: #ffe6bd; --gm2: #ffb0c0; --gs1: #ffdcaa; --gs2: #ffa0b6; --gl1: #a8641a; --gl2: #b02a4c; --gmid: #ffb3a0; --gglow: rgba(255,179,160,0.5); --gtint: rgba(255,179,160,0.20); }
+body.txt-g-candy { --g1: #ff6ec7; --g2: #5ee1ff; --gm1: #ff9ad6; --gm2: #9aeaff; --gs1: #ff8fd2; --gs2: #86e6ff; --gl1: #c2188d; --gl2: #0a86b8; --gmid: #c9a0ff; --gglow: rgba(201,160,255,0.5); --gtint: rgba(201,160,255,0.20); }
 body.txt-mauve .hc__t, body.txt-mauve .hc__s, body.txt-mauve .hc__dow, body.txt-mauve .hc__greg, body.txt-mauve .hc__hijri, body.txt-mauve .hc__greet,
 body.txt-mauve .shelfinfo__title, body.txt-mauve .shelfinfo__meta, body.txt-mauve .saver__time, body.txt-mauve .saver__label {
-    background-image: -webkit-linear-gradient(left, #8a7dff, #f06fc0); background-image: linear-gradient(to right, #8a7dff, #f06fc0); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
+    background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)); background-image: linear-gradient(to right, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
 }
 body.txt-mauve .hc, body.txt-mauve .shelfinfo { background-color: rgba(12, 8, 28, 0.5); -webkit-backdrop-filter: blur(40px) saturate(150%); backdrop-filter: blur(40px) saturate(150%); border-radius: 28px; }
 body.txt-mauve .saver__time, body.txt-mauve .saver__label { -webkit-filter: drop-shadow(0 3px 10px rgba(0,0,0,.9)); filter: drop-shadow(0 3px 10px rgba(0,0,0,.9)); }
@@ -4095,16 +4102,16 @@ body.txt-mauve.mihrab-active .amb__nm,
 body.txt-mauve.mihrab-active .amb__pn,
 body.txt-mauve.mihrab-active .amb__pt,
 body.txt-mauve.mihrab-active .amb__tn {
-    background-image: -webkit-linear-gradient(left, #b4a9ff, #ff9ad6); background-image: linear-gradient(to right, #b4a9ff, #ff9ad6); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 6px rgba(0,0,0,.9)); filter: drop-shadow(0 2px 6px rgba(0,0,0,.9));
+    background-image: -webkit-linear-gradient(left, var(--gm1), var(--gm2)); background-image: linear-gradient(to right, var(--gm1), var(--gm2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 6px rgba(0,0,0,.9)); filter: drop-shadow(0 2px 6px rgba(0,0,0,.9));
 }
-body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text { background-image: -webkit-linear-gradient(left, #b4a9ff, #ff9ad6) !important; background-image: linear-gradient(to right, #b4a9ff, #ff9ad6) !important; }
+body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text { background-image: -webkit-linear-gradient(left, var(--gm1), var(--gm2)) !important; background-image: linear-gradient(to right, var(--gm1), var(--gm2)) !important; }
 /* v8.7.78: the next-prayer countdown ("3h 36m until Fajr") in the prayer card and the number in the Mihrab countdown ring take the purple-pink gradient too */
 body.txt-mauve .pw__left, body.txt-mauve .amb__c {
-    background-image: -webkit-linear-gradient(left, #8a7dff, #f06fc0); background-image: linear-gradient(to right, #8a7dff, #f06fc0);
+    background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)); background-image: linear-gradient(to right, var(--g1), var(--g2));
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
     -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
 }
-body.txt-mauve.mihrab-active .amb__c { background-image: -webkit-linear-gradient(left, #b4a9ff, #ff9ad6); background-image: linear-gradient(to right, #b4a9ff, #ff9ad6); }
+body.txt-mauve.mihrab-active .amb__c { background-image: -webkit-linear-gradient(left, var(--gm1), var(--gm2)); background-image: linear-gradient(to right, var(--gm1), var(--gm2)); }
 /* v8.7.78: the small texts of the prayer card (since line, prayer names and times, weather, Tasks label) take the purple-pink gradient too, with lighter,
    more saturated stops and a tighter dark shadow for small sizes; the next prayer keeps its green highlight and the icons keep their own colours */
 body.txt-mauve .statusx .pw__since,
@@ -4115,7 +4122,7 @@ body.txt-mauve .statusx .pw__col:not(.is-next) .pw__s,
 body.txt-mauve .statusx .statusx__wtxt,
 body.txt-mauve .statusx .statusx__row--weather,
 body.txt-mauve .statusx .hc__label--task {
-    background-image: -webkit-linear-gradient(left, #a99dff, #ff8fd2); background-image: linear-gradient(to right, #a99dff, #ff8fd2);
+    background-image: -webkit-linear-gradient(left, var(--gs1), var(--gs2)); background-image: linear-gradient(to right, var(--gs1), var(--gs2));
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
     -webkit-filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.9));
 }
@@ -4127,26 +4134,62 @@ body.theme-light.txt-mauve .statusx .pw__col:not(.is-next) .pw__s,
 body.theme-light.txt-mauve .statusx .statusx__wtxt,
 body.theme-light.txt-mauve .statusx .statusx__row--weather,
 body.theme-light.txt-mauve .statusx .hc__label--task {
-    background-image: -webkit-linear-gradient(left, #5a49f0, #c2288d); background-image: linear-gradient(to right, #5a49f0, #c2288d);
+    background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2));
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
     -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5));
 }
-.theme-light body.txt-mauve .statusx .pw__since { background-image: -webkit-linear-gradient(left, #5a49f0, #c2288d); }
+.theme-light body.txt-mauve .statusx .pw__since { background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); }
 body.txt-mauve .statusx .statusx__ico, body.txt-mauve .statusx .num { -webkit-text-fill-color: initial; background-image: none; -webkit-filter: none; filter: none; }
-/* v8.7.78: the purple-pink wisdom glass is frosted and TRANSPARENT (very light tint, strong blur: the wallpaper colours show softly, no detail);
-   the text reads through its own double dark shadow instead of a dark box */
+/* v8.7.80: no neon green in the prayer card while a gradient is chosen: the next prayer (name, time, ring, line, dots) and the "left" text take the palette; Default keeps the green */
+body.txt-mauve .statusx .pw__col.is-next .pw__name,
+body.txt-mauve .statusx .pw__col.is-next .pw__time,
+body.txt-mauve .aplpage--glass .pw--page .pw__col.is-next .pw__name,
+body.txt-mauve .aplpage--glass .pw--page .pw__col.is-next .pw__time {
+    background-image: -webkit-linear-gradient(left, var(--gs1), var(--gs2)); background-image: linear-gradient(to right, var(--gs1), var(--gs2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.9));
+}
+body.theme-light.txt-mauve .statusx .pw__col.is-next .pw__name,
+body.theme-light.txt-mauve .statusx .pw__col.is-next .pw__time,
+body.theme-light.txt-mauve .aplpage--glass .pw--page .pw__col.is-next .pw__name,
+body.theme-light.txt-mauve .aplpage--glass .pw--page .pw__col.is-next .pw__time {
+    background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2));
+    -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5));
+}
+body.txt-mauve .pw__col.is-next .pw__ico, body.theme-light.txt-mauve .statusx .pw__col.is-next .pw__ico, body.theme-light.txt-mauve .aplpage--glass .pw--page .pw__col.is-next .pw__ico {
+    color: var(--gmid); background: var(--gtint); box-shadow: 0 0 0 3px var(--gmid), 0 0 20px var(--gglow);
+}
+body.txt-mauve .statusx .pw--home .pw__col.is-next .pw__ico { box-shadow: 0 0 0 calc(2px * var(--pws, 1)) var(--gmid), 0 0 calc(10px * var(--pws, 1)) var(--gglow); }
+body.txt-mauve .pw__col.is-prev .pw__ico, body.theme-light.txt-mauve .statusx .pw__col.is-prev .pw__ico, body.theme-light.txt-mauve .aplpage--glass .pw--page .pw__col.is-prev .pw__ico { background: var(--gmid); color: #fff; }
+body.txt-mauve .pw__fill, body.theme-light.txt-mauve .statusx .pw__fill, body.theme-light.txt-mauve .aplpage--glass .pw__fill { background: var(--gmid); }
+body.txt-mauve .pw__dot, body.theme-light.txt-mauve .statusx .pw__dot, body.theme-light.txt-mauve .aplpage--glass .pw--page .pw__dot { background: var(--gmid); }
+body.txt-mauve .ptime.is-next, body.txt-mauve .aplpage--glass .ptime.is-next { background: linear-gradient(180deg, var(--gglow), var(--gtint)); }
+/* v8.7.80: the Mihrab: the countdown ring and number, and the time under the next prayer name (and its AM/PM), take the palette instead of gold */
+body.txt-mauve.mihrab-active .amb__rfg { stroke: url(#ambGrad); }
+body.txt-mauve.mihrab-active .amb__nt, body.txt-mauve.mihrab-active .amb__ap {
+    background-image: -webkit-linear-gradient(left, var(--gm1), var(--gm2)); background-image: linear-gradient(to right, var(--gm1), var(--gm2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 2px 6px rgba(0,0,0,.9)); filter: drop-shadow(0 2px 6px rgba(0,0,0,.9));
+}
+body.txt-mauve.mihrab-active .amb__nt i { -webkit-text-fill-color: transparent; }
+body.txt-mauve.mihrab-active .amb__pi { color: var(--gm1); }
+body.txt-mauve.mihrab-active .amb__pr.is-next { background: var(--gtint); color: var(--gm1); box-shadow: inset 0 0 0 2px var(--gmid); }
+body.txt-mauve.mihrab-active .amb__rtick { stroke: var(--gglow); }
+/* v8.7.80: the purple-pink wisdom glass is WHITE frosted glass: a white tint, translucent, heavy blur (wallpaper colours show softly, no shapes or detail).
+   The text takes darker gradient stops so it stays readable on the white glass, also over the Mihrab */
 .hekam-widget--color-violetpink,
 .theme-light .hekam-widget--color-violetpink,
 body.mihrab-active .hekam-widget--color-violetpink {
-    background: rgba(24, 16, 44, 0.14) !important;
-    -webkit-backdrop-filter: blur(64px) saturate(170%) !important; backdrop-filter: blur(64px) saturate(170%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 14px 36px rgba(0, 0, 0, 0.22) !important;
+    background: rgba(255, 255, 255, 0.40) !important;
+    -webkit-backdrop-filter: blur(64px) saturate(160%) !important; backdrop-filter: blur(64px) saturate(160%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.65) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 14px 36px rgba(0, 0, 0, 0.18) !important;
 }
 .hekam-widget--color-violetpink .hekam-w__text,
 .theme-light .hekam-widget--color-violetpink .hekam-w__text,
 body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text {
-    -webkit-filter: drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 2px 7px rgba(0,0,0,.9)); filter: drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 2px 7px rgba(0,0,0,.9));
+    background-image: -webkit-linear-gradient(left, #4a38e0, #b3167f) !important; background-image: linear-gradient(to right, #4a38e0, #b3167f) !important;
+    -webkit-filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 1px 3px rgba(255,255,255,.45)); filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 1px 3px rgba(255,255,255,.45));
     font-weight: 800;
 }
 /* v8.7.79: Mushaf Night look with Mushaf Night Text Color = Mauve: a solid light mauve for the Quran text (solid, not a gradient, so every tashkeel mark stays crisp); ayah numbers keep their gold */

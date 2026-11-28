@@ -498,6 +498,7 @@
         if (name !== "surahs") tfPick = false; if (name !== "tafsir") tfBody = null;
         rememberScroll(); view = name; clearMain(); activeMenu(); lastContent = "";
         side = false; root.classList.remove("mq--side"); if (name === "read" || name === "tafsir") lastSide = "";
+        document.body.classList.toggle("has-mushaf-read", name === "read" || name === "surahs");   /* v8.7.80: the Mushaf page and the surah list block the screen saver / Mihrab (class name kept) */
         root.classList.toggle("mq--read", name === "read" || name === "tafsir");   /* v7.1.0/v8.4.1: full screen reader for Mushaf and books */
         if (name !== "read" && name !== "tafsir" && brandTitle) { brandTitle.textContent = T("المصحف الشريف"); brandSub.textContent = T("رواية حفص عن عاصم"); brandWird.textContent = ""; }
         if (name === "read") renderReader();
@@ -1416,7 +1417,7 @@
     function close() {
         if (!opened) return;
         rememberScroll(); opened = false; generation++; returnTo = null; target = -1;
-        document.body.classList.remove("has-quran");
+        document.body.classList.remove("has-quran"); document.body.classList.remove("has-mushaf-read");
         reciting = false;
         if (APL.quranAudio) { if (APL.quranAudio.onMushaf) APL.quranAudio.onMushaf(null); if (APL.quranAudio.mushafStop) APL.quranAudio.mushafStop(); }
         if (field) field.blur();
