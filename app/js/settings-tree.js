@@ -114,6 +114,7 @@
         "أزرق سماوي نيون": "Neon sky blue",
         "موف المجرة متوهج": "Glowing galaxy purple",
         "أخضر فسفوري إسلامي": "Islamic neon green",
+        "بنفسجي إلى وردي (تدرّج)": "Purple to pink gradient",
         "اختر لون خط وتوهج نصوص ويدجت الحكمة.": "Choose the text color and glow of the wisdom widget.",
         "عرض الويدجت بالشاشة كاملة": "Full-Screen-Width Widget",
         "الويدجت بياخد عرض الشاشة الرئيسية فوق صف التطبيقات، ومعاه أقرب ٤ مناسبات والمهام والطقس.": "The widget takes the full width of the Home Screen above the app row, with the next 4 occasions, tasks and weather."
@@ -691,6 +692,10 @@
                     "تلقائي في رمضان: عدّاد السحور والإفطار، مدفع، تنبيه التراويح، وختمة ٣٠ يوم.", "moon"),
                 toggle(APL.t("Ramadan Widget"), "ramadanWidget",
                     APL.t("From the day before Ramadan to the third day of Eid: a crescent (a lantern in the first days) with duas and tips, Laylat al-Qadr duas in the last ten nights, and Eid tips, above the apps row. Off: it never shows.")),
+                toggle(APL.lang === "ar" ? "زينة رمضان (الخيامية والفوانيس)" : "Ramadan decorations (bunting and lanterns)", "ramadanDeco",
+                    APL.lang === "ar" ? "الزينة الحمراء والفوانيس والنجوم فوق الشاشة الرئيسية، وهلال الحكمة. مستقلة عن وضع رمضان والألعاب النارية. إيقاف: ما تظهرش." : "The red bunting, hanging lanterns and stars along the top of the Home Screen, and the crescent in the wisdom window. Independent of the Ramadan mode and the fireworks. Off: they never show."),
+                toggle(APL.lang === "ar" ? "الألعاب النارية في العيد" : "Eid fireworks", "eidFireworks",
+                    APL.lang === "ar" ? "الألعاب النارية في أيام العيد التلاتة. مستقلة عن الزينة ووضع العيد. إيقاف: ما تظهرش." : "The fireworks in the 3 days of Eid. Independent of the decorations and the Eid mode. Off: they never show."),
                 choice(APL.lang === "ar" ? "تجربة وضع رمضان والعيد" : "Try Ramadan and Eid Mode", "ramadanWidgetPreview",
                     [[0, APL.t("Off")],
                      [12, APL.lang === "ar" ? "وضع رمضان" : "Ramadan mode"],
@@ -751,7 +756,8 @@
                     ["white", HT("أبيض ناصع كريستالي")],
                     ["sky", HT("أزرق سماوي نيون")],
                     ["galaxy", HT("موف المجرة متوهج")],
-                    ["green", HT("أخضر فسفوري إسلامي")]
+                    ["green", HT("أخضر فسفوري إسلامي")],
+                    ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
                     APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
@@ -1365,7 +1371,8 @@
                             ["white", HT("أبيض ناصع كريستالي")],
                             ["sky", HT("أزرق سماوي نيون")],
                             ["galaxy", HT("موف المجرة متوهج")],
-                            ["green", HT("أخضر فسفوري إسلامي")]
+                            ["green", HT("أخضر فسفوري إسلامي")],
+                            ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")

@@ -1,3 +1,7 @@
+## 8.7.76
+
+- Ramadan and Eid mode update. (1) The Home Screen decorations are now red bunting with hanging gold lanterns, stars and a crescent that blink, and a crescent in the wisdom text. (2) The "Ramadan Kareem" / "Eid Mubarak" greeting now sits inside the clock card. (3) Eid fireworks look more realistic: rockets with trails, a flash, then thin sparks that fall and fade, capped at 600 particles. (4) New settings in Prayer and Quran: Ramadan decorations (on/off) and Eid fireworks (on/off), each independent of the other and of the Ramadan Widget switch. (5) New wisdom colour: purple to pink. (6) The mode switches at Maghrib: Ramadan and the last ten nights, Eid for three days, then off; checked with simulated dates. Untested on the TV: checked in a desktop browser only. 
+
 ## 8.7.75
 
 - Ramadan and Eid mode. (1) In Ramadan (and the day before it) the Home Screen gets Egyptian fabric bunting along the top, "Ramadan Kareem" under the clock, and a small crescent before the wisdom text. (2) In the three days of Eid al-Fitr it shows "Eid Mubarak" under the clock and, 2.5 seconds after the Home Screen opens, fireworks (several bursts at once, stopping as soon as you leave the Home Screen). (3) Settings > Prayer and Quran > Try Ramadan and Eid Mode shows either mode on demand; set it back to Off afterwards. Ramadan Widget = Off turns all of it off. Untested on the TV: checked in a desktop browser only.

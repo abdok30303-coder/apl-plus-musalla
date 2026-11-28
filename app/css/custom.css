@@ -4029,19 +4029,31 @@ html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl;
 }
 
 /* v8.7.75: Ramadan decorations (body.rd-on) and the crescent in the wisdom window */
-#rw-deco { display: none; position: fixed; top: 0; left: 0; width: 1920px; height: 150px; pointer-events: none; z-index: 2; }
+#rw-deco { display: none; position: fixed; top: 0; left: 0; width: 1920px; height: 230px; pointer-events: none; z-index: 2; }
 #rw-deco svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
 .rd-on #rw-deco { display: block; }
 .mode-grid #rw-deco, .mode-full #rw-deco, .has-aplpage #rw-deco, .has-settings #rw-deco, .has-cc #rw-deco, .has-search #rw-deco, .has-quran #rw-deco,
 .blackout-active #rw-deco, .has-blackout #rw-deco, .screensaver-active #rw-deco, .mihrab-active #rw-deco, html.apl-away #rw-deco { opacity: 0 !important; visibility: hidden; }
 .hk-cres { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.12em; margin: 0 0.35em; }
-#rw-greet { display: none; position: fixed; top: 186px; z-index: 3; pointer-events: none; text-align: center; font-size: 28px; font-weight: 700; line-height: 40px; color: #ffe29a; background: rgba(34, 28, 18, 0.55); border-radius: 20px; text-shadow: 0 1px 4px rgba(0,0,0,.6); box-sizing: border-box; }
-.rg-on #rw-greet { display: block; }
-.rg-on .statusx { top: 236px; }
-.theme-light #rw-greet { color: #6b4400; background: rgba(255, 249, 232, 0.8); text-shadow: none; }
-.mode-grid #rw-greet, .mode-full #rw-greet, .has-aplpage #rw-greet, .has-settings #rw-greet, .has-cc #rw-greet, .has-search #rw-greet, .has-quran #rw-greet,
-.blackout-active #rw-greet, .has-blackout #rw-greet, .screensaver-active #rw-greet, .mihrab-active #rw-greet, html.apl-away #rw-greet { opacity: 0 !important; visibility: hidden; }
 #rw-fireworks { position: fixed; top: 0; left: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 5; }
 #rw-fireworks { background: rgba(8, 10, 26, 0.42); animation: fwIn 500ms ease-out; transition: opacity 600ms ease; }
 #rw-fireworks.fw-end { opacity: 0; }
 @keyframes fwIn { from { opacity: 0; } to { opacity: 1; } }
+/* v8.7.76: the Ramadan / Eid greeting sits inside the clock card, under the time digits (no extra row, the card keeps its height) */
+.hc__greet { display: block; margin-top: 5px; font-size: 21px; font-weight: 700; line-height: 1.15; white-space: nowrap; color: #ffd978; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+.hc__greet:empty { display: none; }
+.theme-light .hc__greet { color: #8a5a00; text-shadow: none; }
+.has-other .hc__greet { display: none; }
+.rd-glow { animation: rdBlink 2s ease-in-out infinite; }
+.rd-piece { animation: rdBlinkP 2s ease-in-out infinite; }
+@keyframes rdBlink { 0%, 35% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rdBlinkP { 0%, 35% { opacity: 0.45; } 50%, 85% { opacity: 1; } 100% { opacity: 0.45; } }
+/* v8.7.76: purple to pink gradient wisdom text (#6a5cff to #d63fa0), the option "violetpink" */
+.hekam-widget--color-violetpink { --hekam-color: #b04fd0; --hekam-glow: rgba(150, 90, 255, 0.4); }
+.hekam-widget--color-violetpink .hekam-w__text,
+.theme-light .hekam-widget--color-violetpink .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #6a5cff, #d63fa0); background-image: linear-gradient(to right, #6a5cff, #d63fa0);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+    text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.75)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.75));
+}
+.hekam-widget--color-violetpink .hk-cres { -webkit-text-fill-color: initial; }

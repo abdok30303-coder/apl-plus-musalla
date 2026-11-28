@@ -1126,7 +1126,8 @@
             { key: "white", label: HK("أبيض كريستال") },
             { key: "sky", label: HK("أزرق سماوي") },
             { key: "galaxy", label: HK("موف المجرة") },
-            { key: "green", label: HK("أخضر فسفوري") }
+            { key: "green", label: HK("أخضر فسفوري") },
+            { key: "violetpink", label: HK("تدرّج بنفسجي وردي") }
         ];
         var curColor = sys.pref("hekamColor") || "white";
         var curColorObj = HEKAM_COLORS[1];
@@ -1746,6 +1747,7 @@
         "أزرق سماوي": "Sky blue",
         "موف المجرة": "Galaxy purple",
         "أخضر فسفوري": "Neon green",
+        "تدرّج بنفسجي وردي": "Purple-pink gradient",
         "اللون: ": "Color: ",
         "لون خط الحكمة: ": "Wisdom text color: "
     };
