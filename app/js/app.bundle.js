@@ -9297,7 +9297,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
    Counts the radio, the Quran audio page and Surat Al-Kahf (the audio pack), but only
    while the sound is really running: the player must say it is playing AND its play
    position must have moved since the last check (a paused, stalled or buffering stream
-   does not count). Eid takbeer is not counted. The radio and the Quran never play
+   does not count). Eid takbeer IS counted since v8.7.74 (any audio pack item); adhan/alert sounds are not. The radio and the Quran never play
    together, and if they ever did the time is counted once.
    Kept on the screen only (localStorage "apl.listen.v1"), per day, for 62 days.
    ============================================================ */
@@ -9328,7 +9328,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var on = false, c = -1, moved;
         try { on = !!playingFn(); } catch (e) { on = false; }
         if (!on) { last[name] = -2; return false; }
-        if (wall) return true;                    /* v8.7.71: a live stream is counted by the wall clock while it plays (the TV's player clock is not needed) */
+        if (wall) return true;                    /* v8.7.74: used for the Quran page, mushaf and Al-Kahf too (their play position is not a reliable signal on the TV). v8.7.71: a live stream is counted by the wall clock while it plays (the TV's player clock is not needed) */
         try { c = api && api.clock ? Number(api.clock()) : -1; } catch (e2) { c = -1; }
         if (!(c >= 0)) { return true; }           /* the player gives no position: trust its playing flag */
         moved = last[name] !== -2 && c !== last[name];
@@ -9340,8 +9340,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         lastT = now;
         try {
             r = running("radio", APL.radio, function () { var s = APL.radio && APL.radio.state && APL.radio.state(); return s && s.playing && !s.pausedForAlert && !s.starting; }, true);
-            any = running("quran", APL.quranAudio, function () { return APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying(); }) || r || any;
-            if (running("kahf", APL.audioPack, function () { var s = APL.audioPack && APL.audioPack.state && APL.audioPack.state(); return s && s.playing && s.id === "kahf"; })) any = true;
+            any = running("quran", APL.quranAudio, function () { return APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying(); }, true) || r || any;
+            if (running("kahf", APL.audioPack, function () { var s = APL.audioPack && APL.audioPack.state && APL.audioPack.state(); return s && s.playing; }, true)) any = true;
         } catch (e) {}
         if (any && step > 0) {
             var s = load(), k = dayKey();
@@ -27257,6 +27257,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.74: إصلاح عدّاد ساعات السماع: صار يحسب صفحة القرآن والمصحف وسورة الكهف، وأي صوت يشتغل داخل اللانشر بما فيه تكبيرات العيد، بدون حد أدنى. الأذان والتنبيهات لا تُحسب.",
         "✔ 8.7.73: إصلاحات المصحف: اختفى المربع البني على الآية التي يفتح عليها، ولا تظهر شاشة التوقف أو المحراب أو صندوق الحكمة فوق المصحف، والتظليل الأخضر باقٍ.",
         "✔ 8.7.72: إصلاحات المصحف وفحص الإنترنت: الحكمة لا تظهر فوق المصحف، لا مربع بيج حول الآية، حُذفت حكمة واحدة، وسطر فحص كل تطبيق أقصر.",
         "✔ 8.7.71: صفحة إنترنت جديدة مرتبة مع فحص لكل تطبيق، عداد الاستماع يتحدث مباشرة ويُحفظ، الضغط على الإذاعة الشغالة يوقفها، حركة المحراب مقفولة افتراضياً مع خيار تشغيلها، وشاشة توقف سوداء. غير مجرَّب على التلفزيون.",
@@ -27321,6 +27322,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.74: Listening time fix: it now counts the Quran page, the Mushaf and Al-Kahf, and any sound played inside the launcher, including Eid Takbeer, with no minimum. Adhan and alerts are not counted.",
         "✔ 8.7.73: Mushaf fixes: the brown box on the opening ayah is gone, no screen saver, Mihrab or wisdom box over the Mushaf, and the green highlight stays.",
         "✔ 8.7.72: Mushaf and Internet check fixes: no wisdom box over the Mushaf, no beige box around the ayah, one wisdom removed, and a shorter Check per app line.",
         "✔ 8.7.71: a clean Internet page with a per-app check, the listening time updates live and is saved, OK on the playing station stops it, the Mihrab shift is off by default with an option to turn it on, and a Black screen saver. Untested on the TV.",

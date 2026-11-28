@@ -4,7 +4,7 @@
    Counts the radio, the Quran audio page and Surat Al-Kahf (the audio pack), but only
    while the sound is really running: the player must say it is playing AND its play
    position must have moved since the last check (a paused, stalled or buffering stream
-   does not count). Eid takbeer is not counted. The radio and the Quran never play
+   does not count). Eid takbeer IS counted since v8.7.74 (any audio pack item); adhan/alert sounds are not. The radio and the Quran never play
    together, and if they ever did the time is counted once.
    Kept on the screen only (localStorage "apl.listen.v1"), per day, for 62 days.
    ============================================================ */
@@ -35,7 +35,7 @@
         var on = false, c = -1, moved;
         try { on = !!playingFn(); } catch (e) { on = false; }
         if (!on) { last[name] = -2; return false; }
-        if (wall) return true;                    /* v8.7.71: a live stream is counted by the wall clock while it plays (the TV's player clock is not needed) */
+        if (wall) return true;                    /* v8.7.74: used for the Quran page, mushaf and Al-Kahf too (their play position is not a reliable signal on the TV). v8.7.71: a live stream is counted by the wall clock while it plays (the TV's player clock is not needed) */
         try { c = api && api.clock ? Number(api.clock()) : -1; } catch (e2) { c = -1; }
         if (!(c >= 0)) { return true; }           /* the player gives no position: trust its playing flag */
         moved = last[name] !== -2 && c !== last[name];
@@ -47,8 +47,8 @@
         lastT = now;
         try {
             r = running("radio", APL.radio, function () { var s = APL.radio && APL.radio.state && APL.radio.state(); return s && s.playing && !s.pausedForAlert && !s.starting; }, true);
-            any = running("quran", APL.quranAudio, function () { return APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying(); }) || r || any;
-            if (running("kahf", APL.audioPack, function () { var s = APL.audioPack && APL.audioPack.state && APL.audioPack.state(); return s && s.playing && s.id === "kahf"; })) any = true;
+            any = running("quran", APL.quranAudio, function () { return APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying(); }, true) || r || any;
+            if (running("kahf", APL.audioPack, function () { var s = APL.audioPack && APL.audioPack.state && APL.audioPack.state(); return s && s.playing; }, true)) any = true;
         } catch (e) {}
         if (any && step > 0) {
             var s = load(), k = dayKey();

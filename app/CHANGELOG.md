@@ -1,3 +1,7 @@
+## 8.7.74
+
+- Listening time fix. The Quran listening timer now counts the Quran page, the Mushaf recitation and Al-Kahf (it showed zero for them before), and every sound played inside the launcher counts while it plays, including Eid Takbeer, with no minimum. Adhan and alert sounds are not counted. Untested on the TV: checked in a desktop browser only.
+
 ## 8.7.73
 
 - Mushaf fixes. (1) The brown box on the ayah the Mushaf opens on is gone for good (the earlier fix missed the case where that ayah is also the active one). The faint green highlight stays and fades after 2.5 seconds as before. (2) The screen saver, the Living Mihrab and its wisdom box no longer start while the Mushaf is open, including while a recitation plays with no key pressed. (3) A page drawn during a recitation keeps the green highlight on the recited ayah. Untested on the TV: these were checked in a desktop browser only.
