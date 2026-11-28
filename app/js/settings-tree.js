@@ -874,10 +874,12 @@
                 choice(APL.t("Start After"), "screensaverDelay",
                     [[0, APL.t("Never")], [2, APL.t("2 minutes")], [5, APL.t("5 minutes")], [10, APL.t("10 minutes")], [15, APL.t("15 minutes")], [30, APL.t("30 minutes")]],
                     APL.t("Idle time on the Home Screen before the screen saver starts.")),
-                choice(APL.t("Type"), "screensaverStyle", [["wallpaper", APL.t("Wallpapers")], ["mihrab", "\u0627\u0644\u0645\u062d\u0631\u0627\u0628 \u0627\u0644\u062d\u064a"], ["art", APL.t("App artwork")], ["clock", APL.t("Large clock over the artwork")], ["dark", APL.t("Clock on black")]],
+                choice(APL.t("Type"), "screensaverStyle", [["wallpaper", APL.t("Wallpapers")], ["mihrab", "\u0627\u0644\u0645\u062d\u0631\u0627\u0628 \u0627\u0644\u062d\u064a"], ["art", APL.t("App artwork")], ["black", APL.t("Black screen")], ["clock", APL.t("Large clock over the artwork")], ["dark", APL.t("Clock on black")]],
                     APL.t("Wallpapers: the pictures of the Home Screen (local, plus the online ones if you chose them in Appearance › Home Wallpapers), crossfading every 20 seconds. The Apple Aerial videos are gone.")),
                 toggle(APL.t("Radio Button in the Screen Saver"), "mihrabRadio",
                     APL.t("In the Living Mihrab screen saver, OK starts or stops the Quran radio and the screen saver stays. Any other key leaves it. Off: every key leaves it.")),
+                toggle(APL.t("Shift the Living Mihrab"), "mihrabShift",
+                    APL.t("Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).")),
                 choice(APL.t("Move the Clock"), "screensaverClockMove",
                     [[0, APL.t("Off")], [1, APL.t("Every minute")], [2, APL.t("Every 2 minutes")], [3, APL.t("Every 3 minutes")], [4, APL.t("Every 4 minutes")], [5, APL.t("Every 5 minutes")]],
                     APL.t("For OLED screens: the clock goes round the four corners, a few pixels off each time, so no spot stays lit for hours.") +

@@ -23,7 +23,7 @@
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var root, titleEl, subEl, bodyEl, hintEl, netEl, nav, tiles = [];
+    var root, titleEl, subEl, bodyEl, hintEl, netEl, netL, netR, nightRow = null, nav, tiles = [];
     var mode = "main", openFlag = false, blackout = null, blackoutArmed = false, blackoutHint = null, tickTimer = null;
     var cityCC = null;   // v8.7.28: the country whose cities are listed (null = the list of countries)
     var focusIndex = 0, mainReturn = 0;      // v1.2.108: the tile to come back to from the City and Auto Off lists
@@ -1284,7 +1284,7 @@
         try { iq = p().iqama ? p().iqama() : null; } catch (e) { iq = null; }
         if (iq) bodyEl.appendChild(el("div", "pw-night is-on", APL.t("Iqama of {prayer} {left}", { prayer: iq.name, left: p().left(iq.ms) })));
         var nightLine = nightText();                    // v1.2.117: last third of the night (plain text, not a tile: the remote's order is unchanged)
-        if (nightLine) bodyEl.appendChild(el("div", "pw-night" + (nightLine.on ? " is-on" : ""), nightLine.text));
+        nightRow = nightLine;       /* v8.7.71: shown in the bottom row, on the right, beside the internet line on the left */
 
         hintEl.textContent = APL.t("OK to choose · Back to cancel") + " · ⏯ " + APL.t("Control Center") +
                              " · " + APL.t("OK on an occasion: all occasions") +
@@ -1835,7 +1835,15 @@
         nav.focus(0);
     }
     function pickStation(id) {
-        var r = APL.radio;
+        var r = APL.radio, prev = sys.pref("radioStation") || "", rs = null;
+        /* v8.7.71: OK again on the station that is playing stops the radio (another station switches as before) */
+        try { rs = r && r.state ? r.state() : null; } catch (e0) { rs = null; }
+        if (r && (id || "") === prev && rs && (rs.playing || rs.starting)) {
+            try { r.stop(); } catch (e1) {}
+            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : "Radio stopped", true);
+            setTimeout(function () { if (openFlag && mode === "main") render(); }, 150);
+            return;
+        }
         sys.setPref("radioStation", id || "");
         var o = id ? APL.radioStations.get(id) : null;
         var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : "Qur'an Cairo");
@@ -1921,7 +1929,8 @@
         }
         /* v8.7.70: the station that is playing now, beside the timer pill (nothing when no radio plays) */
         try {
-            if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) {
+            var rs = APL.radio && APL.radio.state ? APL.radio.state() : null;
+            if (rs ? (rs.playing && !rs.starting) : (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying())) {
                 var cs = S && cur ? S.get(cur) : null;
                 var nm = cs ? (ar ? cs.ar : cs.en) : (ar ? "الإذاعة الأصلية · القاهرة" : "Original radio \u00B7 Qur'an Cairo");
                 if (nm) titleEl.appendChild(el("span", "listen-badge listen-badge--now", "\u25B6 " + nm));
@@ -1980,7 +1989,7 @@
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
         hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
-            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · Back to cancel");
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار، وOK مرة أخرى على الشغّالة تقفلها · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose, OK again on the playing one stops it · Back to cancel");
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -2058,7 +2067,7 @@
         bodyEl = el("div", "aplpage__body");
         hintEl = el("p", "aplpage__hint");
         root.appendChild(head); root.appendChild(bodyEl); root.appendChild(hintEl);
-        netEl = el("p", "aplpage__net"); root.appendChild(netEl);
+        netEl = el("div", "aplpage__net"); netL = el("span", "aplpage__netl"); netR = el("span", "aplpage__netr"); netEl.appendChild(netL); netEl.appendChild(netR); root.appendChild(netEl);
         document.body.appendChild(root);
         nav = new APL.Nav({
             onFocus: function (i) {
@@ -2114,8 +2123,14 @@
         else if (mode === "hekam") buildHekamSections();
         else if (mode === "hekam-items") buildHekamItems();
         else if (mode === "hekam-random") buildHekamRandom();
-        else buildMain();
-        if (netEl) { var nl = (mode === "main" && APL.dataUsage && APL.dataUsage.weekLine) ? APL.dataUsage.weekLine() : ""; netEl.textContent = nl; netEl.style.display = nl ? "" : "none"; }
+        else { nightRow = null; buildMain(); }
+        if (netEl) {
+            var nl = (mode === "main" && APL.dataUsage && APL.dataUsage.weekLine) ? APL.dataUsage.weekLine() : "";
+            var nr = (mode === "main" && nightRow) ? nightRow.text : "";
+            netL.textContent = nl; netR.textContent = nr;
+            netR.className = "aplpage__netr" + (nightRow && nightRow.on ? " is-on" : "");
+            netEl.style.display = (nl || nr) ? "" : "none";
+        }
         stQuiet = true;                      /* v8.7.69: rebuilding the stations screen must not re-filter by the old focus */
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);
         nav.focus(tiles.length ? Math.min(keep, tiles.length - 1) : 0);

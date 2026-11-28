@@ -180,10 +180,12 @@
         root.classList.toggle("no-motion", !!sys.pref("reduceMotion"));
         root.classList.add("is-active");
         clock();
-        root.classList.toggle("is-dark", style === "dark");
+        root.classList.toggle("is-dark", style === "dark" || style === "black");
+        root.classList.toggle("is-black", style === "black");        /* v8.7.71: a plain black screen, no clock */
         root.classList.toggle("is-clock", style === "clock");
         root.classList.toggle("is-mihrab", style === "mihrab");
         if (style === "mihrab" && APL.ambient) { APL.ambient.start(root); return; }   // v3.4.1
+        if (style === "black") return;
         startMoving();
         if (style === "dark") return;
         // Wallpapers switched off in Settings: the apps' own artwork instead.
@@ -198,7 +200,7 @@
         if (APL.armHekam) APL.armHekam();
         clearInterval(slideTimer);
         if (APL.ambient) APL.ambient.stop();
-        root.classList.remove("is-mihrab");
+        root.classList.remove("is-mihrab", "is-black");
         stopMoving();
         layers.forEach(function (l) { l.classList.remove("is-on"); l.style.backgroundImage = "none"; });
         root.classList.remove("is-active", "is-video");

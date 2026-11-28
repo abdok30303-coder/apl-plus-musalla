@@ -39,6 +39,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.71: صفحة إنترنت جديدة مرتبة مع فحص لكل تطبيق، عداد الاستماع يتحدث مباشرة ويُحفظ، الضغط على الإذاعة الشغالة يوقفها، حركة المحراب مقفولة افتراضياً مع خيار تشغيلها، وشاشة توقف سوداء. غير مجرَّب على التلفزيون.",
         "✔ 8.7.70: زر إنترنت جديد يعرض استهلاك الشهر والأسبوع واليوم (تقديري للراديو والصور)، ومؤقت استماع بجانب إذاعات القرآن واسم الإذاعة الشغالة، وضغطة على الراديو تفتح الخيارات ومطوّلاً تشغّله، وسبحة بخط كبير ترجع مكان ما وقفت، وأذكار جديدة.",
         "✔ 8.7.69: زر سبحة جديد (سبحة بحبات وشرّابة، ذكر واحد في كل مرة)، الأذكار بالإنجليزي، والضغط المطوّل على الذكر يعرض فائدته ومصدره، والشروق وتغيير الحكمة كل دقيقتين وشاشة ميحراب إنجليزية، زر إذاعات بلغات أخرى (مرتبة حسب اللغة)، اختيار الإذاعة يبقيك في القائمة، شكل خفيف بسيط للبحث وحروف الإذاعات، وصفوف أضيق، ونص إنجليزي كامل في صفحة الصلاة والقرآن. لم تُجرَّب على التلفزيون.",
         "✔ 8.7.68: زر الشاشة السوداء قبل زر الكهف، وقائمة الإذاعات تفتح على الإذاعة الأصلية، بدون عناوين الأقسام، بأسماء أصغر وصفوف أضيق، وشريط حروف بحث الشاشة الرئيسية في صف واحد. لم تُجرَّب على التلفزيون.",
@@ -100,6 +101,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.71: a clean Internet page with a per-app check, the listening time updates live and is saved, OK on the playing station stops it, the Mihrab shift is off by default with an option to turn it on, and a Black screen saver. Untested on the TV.",
         "✔ 8.7.70: a new Internet button with this month, the last 7 days and today (estimated for radio and pictures), a listening timer and the playing station name beside the Quran radio stations, OK on Radio opens the options and a long press plays it, a big-print Tasbih that returns where you stopped, and new adhkar.",
         "✔ 8.7.69: a new Tasbih button (a misbaha with a tassel, one dhikr at a time), English adhkar with a long-press virtue and source view, sunrise and a 2-minute wisdom on the Living Mihrab (fully English in English mode), a Non-Arabic stations button (grouped by language), picking a station keeps you in the list, the plain light look for the search and radio letters, tighter rows, and English-only text on the Prayer and Quran page. Untested on the TV.",
         "✔ 8.7.68: Black Screen before Al-Kahf, the radio list opens on the original radio, no category headings, smaller names and tighter rows, and a Home Screen search bar that stays on one row. Untested on the TV.",

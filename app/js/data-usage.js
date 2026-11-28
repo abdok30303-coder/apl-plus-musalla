@@ -299,25 +299,169 @@
             : (t.tv ? "The whole-TV figure is the network's own byte counter (all apps, and it includes the home network). It starts when measuring began and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now, so only the launcher's own use is shown. ") + "Figures with ~ are estimates (radio and Quran by playing time at an assumed bitrate, pictures by an average size). The rest are real sizes, without headers.");
         return lines.join("\n");
     }
+    /* v8.7.71: the Internet panel is its own page now (one overlay that updates in place), not an alert that closed and
+       reopened on every choice (that flicker and the focus jump were the glitch). Three big figures (month, last 7 days,
+       today) that are also the choices, the details of the chosen one, the note, then Reset and Close. */
+    var dp = null;
+    function dEl(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function dRow(list, label, value, cls) {
+        var r = dEl("div", "dpanel__row" + (cls ? " " + cls : ""));
+        r.appendChild(dEl("span", "dpanel__rl", label)); r.appendChild(dEl("span", "dpanel__rv", APL.lang === "ar" ? "\u200F" + value : value));
+        list.appendChild(r);
+    }
+    function dFill() {
+        var ar = APL.lang === "ar", view = dp.view, t = summary(view), i, name, vs = ["month", "week", "day"], q;
+        var names = ar ? ["هذا الشهر", "آخر ٧ أيام", "اليوم"] : ["This month", "Last 7 days", "Today"];
+        dp.title.textContent = ar ? "استهلاك الإنترنت" : "Internet data used";
+        dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : "All TV apps (measured)") : (ar ? "اللانشر فقط" : "Launcher only");
+        for (q = 0; q < 3; q++) {
+            dp.cardL[q].textContent = names[q];
+            dp.cardV[q].textContent = (ar ? "\u200F" : "") + fmt(figure(vs[q]));
+            dp.cards[q].classList.toggle("is-sel", vs[q] === view);
+        }
+        dp.head.textContent = (ar ? "التفاصيل · " : "Details · ") + names[vs.indexOf(view)];
+        dp.list.innerHTML = "";
+        dp.check.textContent = ar ? "فحص لكل تطبيق" : "Check per app";
+        if (dp.probe !== null) {
+            dp.head.textContent = ar ? "فحص عدّ الإنترنت لكل تطبيق (قراءة فقط)" : "Per-app internet check (read-only)";
+            dp.list.appendChild(dEl("div", "dpanel__probe", dp.probe));
+            dp.note.textContent = "";
+            dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
+            dp.close.textContent = ar ? "إغلاق" : "Close";
+            return;
+        }
+        if (t.tv) {
+            dRow(dp.list, ar ? "التلفزيون كله" : "Whole TV", fmt(t.tv.rx + t.tv.tx), "is-strong");
+            dRow(dp.list, ar ? "تنزيل" : "Download", fmt(t.tv.rx), "is-sub");
+            dRow(dp.list, ar ? "رفع" : "Upload", fmt(t.tv.tx), "is-sub");
+        }
+        dRow(dp.list, ar ? "اللانشر وحده" : "The launcher alone", fmt(t.all), "is-strong");
+        for (i = 0; i < SRC.length; i++) {
+            if (!t.by[SRC[i]]) continue;
+            name = NAMES[SRC[i]][ar ? 0 : 1];
+            dRow(dp.list, name, (EST[SRC[i]] ? "~" : "") + fmt(t.by[SRC[i]]), "is-sub");
+        }
+        dp.note.textContent = ar
+            ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل، والصور بمتوسط حجم)."
+            : (t.tv ? "The whole-TV figure is the network's own byte counter and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now. ") + "Figures with ~ are estimates (radio and Quran by playing time, pictures by an average size).";
+        dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
+        dp.close.textContent = ar ? "إغلاق" : "Close";
+    }
+    function dClose() {
+        if (!dp || !dp.open) return;
+        dp.open = false; dp.armed = false;
+        dp.root.classList.remove("is-open");
+        APL.popNav(dp.nav);
+    }
+    function dBuild() {
+        var root = dEl("div", "dpanel"), box = dEl("div", "dpanel__box"), top = dEl("div", "dpanel__top"), cards = dEl("div", "dpanel__cards"), q, c, foot = dEl("div", "dpanel__foot");
+        dp = { root: root, view: "week", open: false, armed: false, probe: null, cards: [], cardL: [], cardV: [] };
+        dp.title = dEl("h2", "dpanel__title"); dp.mode = dEl("div", "dpanel__mode");
+        top.appendChild(dp.title); top.appendChild(dp.mode); box.appendChild(top);
+        for (q = 0; q < 3; q++) {
+            c = dEl("div", "dpanel__card"); dp.cardL[q] = dEl("div", "dpanel__cl"); dp.cardV[q] = dEl("div", "dpanel__cv");
+            c.appendChild(dp.cardL[q]); c.appendChild(dp.cardV[q]); cards.appendChild(c); dp.cards.push(c);
+        }
+        box.appendChild(cards);
+        dp.head = dEl("div", "dpanel__head"); dp.list = dEl("div", "dpanel__list"); dp.note = dEl("div", "dpanel__note");
+        box.appendChild(dp.head); box.appendChild(dp.list); box.appendChild(dp.note);
+        dp.check = dEl("div", "dpanel__btn"); dp.reset = dEl("div", "dpanel__btn is-destructive"); dp.close = dEl("div", "dpanel__btn");
+        foot.appendChild(dp.check); foot.appendChild(dp.reset); foot.appendChild(dp.close); box.appendChild(foot);
+        root.appendChild(box); document.body.appendChild(root);
+        dp.nav = new APL.Nav({
+            rows: true,
+            onFocus: function (i) { if (dp.armed && i !== 4) { dp.armed = false; dFill(); } },
+            onSelect: function (i) {
+                var vs = ["month", "week", "day"];
+                if (i < 3) { dp.view = vs[i]; setView(dp.view); dp.probe = null; dFill(); return; }
+                if (i === 3) {
+                    dp.probe = APL.lang === "ar" ? "جاري الفحص..." : "Checking..."; dFill();
+                    probeRun().then(function (t) { if (dp.open) { dp.probe = t; dFill(); } });
+                    return;
+                }
+                if (i === 4) {
+                    if (!dp.armed) { dp.armed = true; dFill(); return; }
+                    store = { since: dayKey(), days: {} }; dirty = true; save(); dp.armed = false; dFill(); return;
+                }
+                dClose();
+            },
+            onBack: dClose
+        });
+    }
     function panel(focus) {
         var ar = APL.lang === "ar";
-        if (typeof APL.alert !== "function") return;
-        var view = getView();
+        if (typeof APL.Nav !== "function" || typeof APL.pushNav !== "function") return;
         function show() {
-            APL.alert({
-                title: (ar ? "استهلاك الإنترنت · " : "Internet data used · ") + VIEW_NAME[view][ar ? 0 : 1],
-                message: text(view),
-                focus: focus || 0,
-                buttons: [
-                    { label: (ar ? "استهلاك الشهر" : "This month") + ": " + fmt(figure("month")), run: function () { setView("month"); panel(0); } },
-                    { label: (ar ? "استهلاك الأسبوع" : "Last 7 days") + ": " + fmt(figure("week")), run: function () { setView("week"); panel(1); } },
-                    { label: (ar ? "استهلاك اليوم" : "Today") + ": " + fmt(figure("day")), run: function () { setView("day"); panel(2); } },
-                    { label: ar ? "تصفير العدّاد" : "Reset the counter", run: function () { store = { since: dayKey(), days: {} }; dirty = true; save(); panel(3); } },
-                    { label: ar ? "خلاص" : "Close" }
-                ]
-            });
+            if (!dp) dBuild();
+            if (dp.open) { dFill(); return; }
+            dp.view = getView(); dp.armed = false; dp.probe = null; dp.open = true;
+            dFill();
+            dp.root.classList.add("is-open");
+            dp.nav.setTiles(dp.cards.concat([dp.check, dp.reset, dp.close]));
+            dp.nav.focus(typeof focus === "number" && focus >= 0 && focus < 5 && focus !== 0 ? focus : ({ month: 0, week: 1, day: 2 })[dp.view]);
+            APL.pushNav(dp.nav);
         }
         sampleTv(true).then(show, show);
     }
-    APL.dataUsage = { add: add, summary: summary, text: text, panel: panel, fmt: fmt, sampleTv: sampleTv, parseNetDev: parseNetDev, rootOn: rootOn, hintText: hintText, weekLine: weekLine };
+    /* v8.7.71: read-only check of which per-app counting sources exist on this TV (through Vetro). It changes nothing and only
+       reports what is there; it does not count anything per app. */
+    var PROBE_CMD = "echo '@@uname'; uname -r 2>&1 | head -1; echo '@@id'; id 2>&1 | head -1; " +
+        "echo '@@qtaguid'; ls /proc/net/xt_qtaguid 2>&1 | head -3; " +
+        "echo '@@owner'; grep -i owner /proc/net/ip_tables_matches 2>&1 | head -2; " +
+        "echo '@@tools'; which iptables ip6tables nft ss netstat 2>&1 | head -6; " +
+        "echo '@@cfg'; (zcat /proc/config.gz 2>/dev/null | grep -E '^CONFIG_(NETFILTER_XT_MATCH_OWNER|CGROUP_NET_CLASSID|CGROUP_BPF|BPF_SYSCALL|NETFILTER_XT_MATCH_CGROUP)=' | head -6); " +
+        "echo '@@ss'; ss -tin 2>&1 | head -6; " +
+        "echo '@@end'";
+    function probeParse(out) {
+        var sec = {}, cur = "", lines = String(out || "").split("\n"), i, m;
+        for (i = 0; i < lines.length; i++) {
+            m = /^@@(\w+)/.exec(lines[i]);
+            if (m) { cur = m[1]; sec[cur] = []; continue; }
+            if (cur && lines[i].replace(/\s+/g, "")) sec[cur].push(lines[i]);
+        }
+        function txt(k) { return (sec[k] || []).join("\n"); }
+        var bad = /no such file|not found|cannot|can't|permission denied|not permitted/i;
+        var r = {
+            kernel: (sec.uname || [""])[0], who: (sec.id || [""])[0],
+            qtaguid: !!(sec.qtaguid && sec.qtaguid.length && !bad.test(txt("qtaguid"))),
+            owner: /owner/i.test(txt("owner")),
+            iptables: /iptables/.test(txt("tools")),
+            ss: /\/ss\b/.test(txt("tools")),
+            ssBytes: /bytes_(received|acked|sent)/.test(txt("ss")),
+            ssWorks: !!(sec.ss && sec.ss.length > 1 && !bad.test(txt("ss"))),
+            classid: /CGROUP_NET_CLASSID=y/.test(txt("cfg")),
+            bpf: /CGROUP_BPF=y/.test(txt("cfg")) && /BPF_SYSCALL=y/.test(txt("cfg")),
+            ownerCfg: /MATCH_OWNER=[ym]/.test(txt("cfg")),
+            cfgSeen: (sec.cfg || []).length > 0
+        };
+        return r;
+    }
+    function probeText(r) {
+        var ar = APL.lang === "ar", L = [], yes = ar ? "موجود" : "found", no = ar ? "غير موجود" : "not found", good = [];
+        function row(name, ok) { L.push((ok ? "✓ " : "✗ ") + name + ": " + (ok ? yes : no)); }
+        L.push((ar ? "النواة: " : "Kernel: ") + (r.kernel || "?") + "   " + (r.who || ""));
+        L.push("");
+        row("xt_qtaguid (" + (ar ? "عدّاد الأندرويد لكل تطبيق" : "Android per-app counters") + ")", r.qtaguid);
+        row("iptables", r.iptables);
+        row((ar ? "قاعدة owner (حسب المستخدم) في iptables" : "iptables owner match (per user)"), r.owner || r.ownerCfg);
+        row("ss (" + (ar ? "مقابس الشبكة" : "network sockets") + ")", r.ss && r.ssWorks);
+        row((ar ? "ss يعرض بايتات كل اتصال" : "ss shows bytes per connection"), r.ssBytes);
+        row((ar ? "تصنيف الشبكة لكل cgroup" : "cgroup network class id"), r.classid);
+        row("eBPF cgroup", r.bpf);
+        if (!r.cfgSeen) L.push(ar ? "(إعدادات النواة غير متاحة للقراءة)" : "(the kernel settings could not be read)");
+        L.push("");
+        if (r.qtaguid) good.push(ar ? "عدّاد xt_qtaguid" : "xt_qtaguid counters");
+        if (r.iptables && (r.owner || r.ownerCfg)) good.push(ar ? "عدّادات iptables حسب المستخدم" : "iptables per-user counters");
+        if (r.ss && r.ssBytes) good.push(ar ? "قراءة بايتات الاتصالات من ss (جزئية)" : "reading connection bytes from ss (partial)");
+        if (good.length) L.push((ar ? "قد يمكن العدّ لكل تطبيق عبر: " : "Per-app counting may be possible through: ") + good.join(", ") + (ar ? ". هذا فحص توفّر فقط، لم يُجرَّب العدّ نفسه." : ". This only checks what exists. Counting itself is not tested."));
+        else L.push(ar ? "لم أجد مصدراً جاهزاً لحساب كل تطبيق. المتاح هو الإجمالي للتلفزيون كله." : "No ready source for per-app counting was found. Only the whole-TV total is available.");
+        return L.join("\n");
+    }
+    function probeRun() {
+        var ar = APL.lang === "ar";
+        if (!(APL.sys && typeof APL.sys.exec === "function")) return Promise.resolve(ar ? "خدمة Vetro غير متاحة." : "Vetro is not available.");
+        return APL.sys.exec(PROBE_CMD).then(function (r) { return probeText(probeParse(r && r.output)); },
+            function (e) { return (e && e.message) || (ar ? "خدمة Vetro لا ترد." : "Vetro is not responding."); });
+    }
+    APL.dataUsage = { add: add, summary: summary, text: text, panel: panel, fmt: fmt, sampleTv: sampleTv, parseNetDev: parseNetDev, rootOn: rootOn, hintText: hintText, weekLine: weekLine, probe: probeRun, probeParse: probeParse, probeText: probeText };
 })(window);

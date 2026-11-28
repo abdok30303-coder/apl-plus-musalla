@@ -180,6 +180,8 @@
 
     function nudge() {
         if (!elInner) return;
+        /* v8.7.71: the burn-in shift of the live Mihrab is OFF by default (Settings > Screen Saver > Shift the Living Mihrab) */
+        if (APL.sys.pref("mihrabShift") !== true) { elInner.style.transform = ""; return; }
         elInner.style.transform = "translate(" + (Math.round(Math.random() * 30) - 15) + "px," + (Math.round(Math.random() * 20) - 10) + "px)";
     }
 

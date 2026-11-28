@@ -12,7 +12,7 @@
     "use strict";
     var APL = global.APL = global.APL || {};
     var KEY = "apl.listen.v1", TICK = 2000, MAXSTEP = 6000, KEEP = 62;
-    var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0;
+    var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0, wasOn = false;
 
     function pad(x) { return (x < 10 ? "0" : "") + x; }
     function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -31,10 +31,11 @@
         } catch (e) {}
     }
     /* is this source really producing sound right now? */
-    function running(name, api, playingFn) {
+    function running(name, api, playingFn, wall) {
         var on = false, c = -1, moved;
         try { on = !!playingFn(); } catch (e) { on = false; }
         if (!on) { last[name] = -2; return false; }
+        if (wall) return true;                    /* v8.7.71: a live stream is counted by the wall clock while it plays (the TV's player clock is not needed) */
         try { c = api && api.clock ? Number(api.clock()) : -1; } catch (e2) { c = -1; }
         if (!(c >= 0)) { return true; }           /* the player gives no position: trust its playing flag */
         moved = last[name] !== -2 && c !== last[name];
@@ -45,7 +46,7 @@
         var now = Date.now(), step = lastT ? Math.min(now - lastT, MAXSTEP) : 0, any = false, r;
         lastT = now;
         try {
-            r = running("radio", APL.radio, function () { var s = APL.radio && APL.radio.state && APL.radio.state(); return s && s.playing && !s.pausedForAlert && !s.starting; });
+            r = running("radio", APL.radio, function () { var s = APL.radio && APL.radio.state && APL.radio.state(); return s && s.playing && !s.pausedForAlert && !s.starting; }, true);
             any = running("quran", APL.quranAudio, function () { return APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying(); }) || r || any;
             if (running("kahf", APL.audioPack, function () { var s = APL.audioPack && APL.audioPack.state && APL.audioPack.state(); return s && s.playing && s.id === "kahf"; })) any = true;
         } catch (e) {}
@@ -55,8 +56,10 @@
             dirty = true;
         }
         n++;
-        if (dirty && now - lastSave > 20000) { lastSave = now; save(); }
-        if (n % 5 === 0) refreshBadges();
+        if (!any && wasOn) { dirty = true; lastSave = now; save(); wasOn = false; }   /* v8.7.71: flush the moment playing stops */
+        if (any) wasOn = true;
+        if (dirty && now - lastSave > 10000) { lastSave = now; save(); }   /* and every 10 s while playing */
+        refreshBadges();
     }
     function totals() {
         var s = load(), today = dayKey(), month = today.slice(0, 7), k, m = 0;
@@ -70,11 +73,11 @@
     }
     function badgeText() {
         var t = totals(), ar = APL.lang === "ar";
-        return (ar ? "اليوم " : "Today ") + hm(t.day) + "  ·  " + (ar ? "هذا الشهر " : "This month ") + hm(t.month);
+        return (ar ? "ساعات سماع القرآن اليوم " : "Quran listening today ") + hm(t.day) + "  ·  " + (ar ? "وهذا الشهر " : "this month ") + hm(t.month);
     }
     function refreshBadges() {
         try {
-            var els = document.querySelectorAll(".listen-badge"), i, txt;
+            var els = document.querySelectorAll(".listen-badge:not(.listen-badge--now)"), i, txt;
             if (!els.length) return;
             txt = badgeText();
             for (i = 0; i < els.length; i++) if (els[i].textContent !== txt) els[i].textContent = txt;

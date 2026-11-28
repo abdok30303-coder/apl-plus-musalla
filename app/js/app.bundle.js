@@ -1124,6 +1124,9 @@ window.APL_LANG_AR_EXTRA = {
     "Clock on black": "ساعة على أسود",
     "Aerial: the Apple TV flyover videos, streamed live (China, Hawaii, London, space station…). Without a network, it switches to the app artwork.": "«جوي»: فيديوهات التحليق في Apple TV تُبثّ مباشرة (الصين، هاواي، لندن، محطة الفضاء…). بدون شبكة ينتقل إلى صور التطبيقات.",
     "Move the Clock": "تحريك الساعة",
+    "Black screen": "شاشة سوداء",
+    "Shift the Living Mihrab": "تحريك المحراب الحي",
+    "Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).": "مقفول افتراضياً. لو شغّلته: المحراب الحي بيحرك الأيقونات والكتابات والويدجت شوية كل دقيقة تقريباً، فمفيش مكان يفضل منوّر لساعات (لشاشات OLED).",
     "Every minute": "كل دقيقة",
     "Every 2 minutes": "كل دقيقتين",
     "Every 3 minutes": "كل 3 دقائق",
@@ -2719,27 +2722,171 @@ window.APL_LANG_AR_EXTRA = {
             : (t.tv ? "The whole-TV figure is the network's own byte counter (all apps, and it includes the home network). It starts when measuring began and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now, so only the launcher's own use is shown. ") + "Figures with ~ are estimates (radio and Quran by playing time at an assumed bitrate, pictures by an average size). The rest are real sizes, without headers.");
         return lines.join("\n");
     }
+    /* v8.7.71: the Internet panel is its own page now (one overlay that updates in place), not an alert that closed and
+       reopened on every choice (that flicker and the focus jump were the glitch). Three big figures (month, last 7 days,
+       today) that are also the choices, the details of the chosen one, the note, then Reset and Close. */
+    var dp = null;
+    function dEl(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function dRow(list, label, value, cls) {
+        var r = dEl("div", "dpanel__row" + (cls ? " " + cls : ""));
+        r.appendChild(dEl("span", "dpanel__rl", label)); r.appendChild(dEl("span", "dpanel__rv", APL.lang === "ar" ? "\u200F" + value : value));
+        list.appendChild(r);
+    }
+    function dFill() {
+        var ar = APL.lang === "ar", view = dp.view, t = summary(view), i, name, vs = ["month", "week", "day"], q;
+        var names = ar ? ["هذا الشهر", "آخر ٧ أيام", "اليوم"] : ["This month", "Last 7 days", "Today"];
+        dp.title.textContent = ar ? "استهلاك الإنترنت" : "Internet data used";
+        dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : "All TV apps (measured)") : (ar ? "اللانشر فقط" : "Launcher only");
+        for (q = 0; q < 3; q++) {
+            dp.cardL[q].textContent = names[q];
+            dp.cardV[q].textContent = (ar ? "\u200F" : "") + fmt(figure(vs[q]));
+            dp.cards[q].classList.toggle("is-sel", vs[q] === view);
+        }
+        dp.head.textContent = (ar ? "التفاصيل · " : "Details · ") + names[vs.indexOf(view)];
+        dp.list.innerHTML = "";
+        dp.check.textContent = ar ? "فحص لكل تطبيق" : "Check per app";
+        if (dp.probe !== null) {
+            dp.head.textContent = ar ? "فحص عدّ الإنترنت لكل تطبيق (قراءة فقط)" : "Per-app internet check (read-only)";
+            dp.list.appendChild(dEl("div", "dpanel__probe", dp.probe));
+            dp.note.textContent = "";
+            dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
+            dp.close.textContent = ar ? "إغلاق" : "Close";
+            return;
+        }
+        if (t.tv) {
+            dRow(dp.list, ar ? "التلفزيون كله" : "Whole TV", fmt(t.tv.rx + t.tv.tx), "is-strong");
+            dRow(dp.list, ar ? "تنزيل" : "Download", fmt(t.tv.rx), "is-sub");
+            dRow(dp.list, ar ? "رفع" : "Upload", fmt(t.tv.tx), "is-sub");
+        }
+        dRow(dp.list, ar ? "اللانشر وحده" : "The launcher alone", fmt(t.all), "is-strong");
+        for (i = 0; i < SRC.length; i++) {
+            if (!t.by[SRC[i]]) continue;
+            name = NAMES[SRC[i]][ar ? 0 : 1];
+            dRow(dp.list, name, (EST[SRC[i]] ? "~" : "") + fmt(t.by[SRC[i]]), "is-sub");
+        }
+        dp.note.textContent = ar
+            ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل، والصور بمتوسط حجم)."
+            : (t.tv ? "The whole-TV figure is the network's own byte counter and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now. ") + "Figures with ~ are estimates (radio and Quran by playing time, pictures by an average size).";
+        dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
+        dp.close.textContent = ar ? "إغلاق" : "Close";
+    }
+    function dClose() {
+        if (!dp || !dp.open) return;
+        dp.open = false; dp.armed = false;
+        dp.root.classList.remove("is-open");
+        APL.popNav(dp.nav);
+    }
+    function dBuild() {
+        var root = dEl("div", "dpanel"), box = dEl("div", "dpanel__box"), top = dEl("div", "dpanel__top"), cards = dEl("div", "dpanel__cards"), q, c, foot = dEl("div", "dpanel__foot");
+        dp = { root: root, view: "week", open: false, armed: false, probe: null, cards: [], cardL: [], cardV: [] };
+        dp.title = dEl("h2", "dpanel__title"); dp.mode = dEl("div", "dpanel__mode");
+        top.appendChild(dp.title); top.appendChild(dp.mode); box.appendChild(top);
+        for (q = 0; q < 3; q++) {
+            c = dEl("div", "dpanel__card"); dp.cardL[q] = dEl("div", "dpanel__cl"); dp.cardV[q] = dEl("div", "dpanel__cv");
+            c.appendChild(dp.cardL[q]); c.appendChild(dp.cardV[q]); cards.appendChild(c); dp.cards.push(c);
+        }
+        box.appendChild(cards);
+        dp.head = dEl("div", "dpanel__head"); dp.list = dEl("div", "dpanel__list"); dp.note = dEl("div", "dpanel__note");
+        box.appendChild(dp.head); box.appendChild(dp.list); box.appendChild(dp.note);
+        dp.check = dEl("div", "dpanel__btn"); dp.reset = dEl("div", "dpanel__btn is-destructive"); dp.close = dEl("div", "dpanel__btn");
+        foot.appendChild(dp.check); foot.appendChild(dp.reset); foot.appendChild(dp.close); box.appendChild(foot);
+        root.appendChild(box); document.body.appendChild(root);
+        dp.nav = new APL.Nav({
+            rows: true,
+            onFocus: function (i) { if (dp.armed && i !== 4) { dp.armed = false; dFill(); } },
+            onSelect: function (i) {
+                var vs = ["month", "week", "day"];
+                if (i < 3) { dp.view = vs[i]; setView(dp.view); dp.probe = null; dFill(); return; }
+                if (i === 3) {
+                    dp.probe = APL.lang === "ar" ? "جاري الفحص..." : "Checking..."; dFill();
+                    probeRun().then(function (t) { if (dp.open) { dp.probe = t; dFill(); } });
+                    return;
+                }
+                if (i === 4) {
+                    if (!dp.armed) { dp.armed = true; dFill(); return; }
+                    store = { since: dayKey(), days: {} }; dirty = true; save(); dp.armed = false; dFill(); return;
+                }
+                dClose();
+            },
+            onBack: dClose
+        });
+    }
     function panel(focus) {
         var ar = APL.lang === "ar";
-        if (typeof APL.alert !== "function") return;
-        var view = getView();
+        if (typeof APL.Nav !== "function" || typeof APL.pushNav !== "function") return;
         function show() {
-            APL.alert({
-                title: (ar ? "استهلاك الإنترنت · " : "Internet data used · ") + VIEW_NAME[view][ar ? 0 : 1],
-                message: text(view),
-                focus: focus || 0,
-                buttons: [
-                    { label: (ar ? "استهلاك الشهر" : "This month") + ": " + fmt(figure("month")), run: function () { setView("month"); panel(0); } },
-                    { label: (ar ? "استهلاك الأسبوع" : "Last 7 days") + ": " + fmt(figure("week")), run: function () { setView("week"); panel(1); } },
-                    { label: (ar ? "استهلاك اليوم" : "Today") + ": " + fmt(figure("day")), run: function () { setView("day"); panel(2); } },
-                    { label: ar ? "تصفير العدّاد" : "Reset the counter", run: function () { store = { since: dayKey(), days: {} }; dirty = true; save(); panel(3); } },
-                    { label: ar ? "خلاص" : "Close" }
-                ]
-            });
+            if (!dp) dBuild();
+            if (dp.open) { dFill(); return; }
+            dp.view = getView(); dp.armed = false; dp.probe = null; dp.open = true;
+            dFill();
+            dp.root.classList.add("is-open");
+            dp.nav.setTiles(dp.cards.concat([dp.check, dp.reset, dp.close]));
+            dp.nav.focus(typeof focus === "number" && focus >= 0 && focus < 5 && focus !== 0 ? focus : ({ month: 0, week: 1, day: 2 })[dp.view]);
+            APL.pushNav(dp.nav);
         }
         sampleTv(true).then(show, show);
     }
-    APL.dataUsage = { add: add, summary: summary, text: text, panel: panel, fmt: fmt, sampleTv: sampleTv, parseNetDev: parseNetDev, rootOn: rootOn, hintText: hintText, weekLine: weekLine };
+    /* v8.7.71: read-only check of which per-app counting sources exist on this TV (through Vetro). It changes nothing and only
+       reports what is there; it does not count anything per app. */
+    var PROBE_CMD = "echo '@@uname'; uname -r 2>&1 | head -1; echo '@@id'; id 2>&1 | head -1; " +
+        "echo '@@qtaguid'; ls /proc/net/xt_qtaguid 2>&1 | head -3; " +
+        "echo '@@owner'; grep -i owner /proc/net/ip_tables_matches 2>&1 | head -2; " +
+        "echo '@@tools'; which iptables ip6tables nft ss netstat 2>&1 | head -6; " +
+        "echo '@@cfg'; (zcat /proc/config.gz 2>/dev/null | grep -E '^CONFIG_(NETFILTER_XT_MATCH_OWNER|CGROUP_NET_CLASSID|CGROUP_BPF|BPF_SYSCALL|NETFILTER_XT_MATCH_CGROUP)=' | head -6); " +
+        "echo '@@ss'; ss -tin 2>&1 | head -6; " +
+        "echo '@@end'";
+    function probeParse(out) {
+        var sec = {}, cur = "", lines = String(out || "").split("\n"), i, m;
+        for (i = 0; i < lines.length; i++) {
+            m = /^@@(\w+)/.exec(lines[i]);
+            if (m) { cur = m[1]; sec[cur] = []; continue; }
+            if (cur && lines[i].replace(/\s+/g, "")) sec[cur].push(lines[i]);
+        }
+        function txt(k) { return (sec[k] || []).join("\n"); }
+        var bad = /no such file|not found|cannot|can't|permission denied|not permitted/i;
+        var r = {
+            kernel: (sec.uname || [""])[0], who: (sec.id || [""])[0],
+            qtaguid: !!(sec.qtaguid && sec.qtaguid.length && !bad.test(txt("qtaguid"))),
+            owner: /owner/i.test(txt("owner")),
+            iptables: /iptables/.test(txt("tools")),
+            ss: /\/ss\b/.test(txt("tools")),
+            ssBytes: /bytes_(received|acked|sent)/.test(txt("ss")),
+            ssWorks: !!(sec.ss && sec.ss.length > 1 && !bad.test(txt("ss"))),
+            classid: /CGROUP_NET_CLASSID=y/.test(txt("cfg")),
+            bpf: /CGROUP_BPF=y/.test(txt("cfg")) && /BPF_SYSCALL=y/.test(txt("cfg")),
+            ownerCfg: /MATCH_OWNER=[ym]/.test(txt("cfg")),
+            cfgSeen: (sec.cfg || []).length > 0
+        };
+        return r;
+    }
+    function probeText(r) {
+        var ar = APL.lang === "ar", L = [], yes = ar ? "موجود" : "found", no = ar ? "غير موجود" : "not found", good = [];
+        function row(name, ok) { L.push((ok ? "✓ " : "✗ ") + name + ": " + (ok ? yes : no)); }
+        L.push((ar ? "النواة: " : "Kernel: ") + (r.kernel || "?") + "   " + (r.who || ""));
+        L.push("");
+        row("xt_qtaguid (" + (ar ? "عدّاد الأندرويد لكل تطبيق" : "Android per-app counters") + ")", r.qtaguid);
+        row("iptables", r.iptables);
+        row((ar ? "قاعدة owner (حسب المستخدم) في iptables" : "iptables owner match (per user)"), r.owner || r.ownerCfg);
+        row("ss (" + (ar ? "مقابس الشبكة" : "network sockets") + ")", r.ss && r.ssWorks);
+        row((ar ? "ss يعرض بايتات كل اتصال" : "ss shows bytes per connection"), r.ssBytes);
+        row((ar ? "تصنيف الشبكة لكل cgroup" : "cgroup network class id"), r.classid);
+        row("eBPF cgroup", r.bpf);
+        if (!r.cfgSeen) L.push(ar ? "(إعدادات النواة غير متاحة للقراءة)" : "(the kernel settings could not be read)");
+        L.push("");
+        if (r.qtaguid) good.push(ar ? "عدّاد xt_qtaguid" : "xt_qtaguid counters");
+        if (r.iptables && (r.owner || r.ownerCfg)) good.push(ar ? "عدّادات iptables حسب المستخدم" : "iptables per-user counters");
+        if (r.ss && r.ssBytes) good.push(ar ? "قراءة بايتات الاتصالات من ss (جزئية)" : "reading connection bytes from ss (partial)");
+        if (good.length) L.push((ar ? "قد يمكن العدّ لكل تطبيق عبر: " : "Per-app counting may be possible through: ") + good.join(", ") + (ar ? ". هذا فحص توفّر فقط، لم يُجرَّب العدّ نفسه." : ". This only checks what exists. Counting itself is not tested."));
+        else L.push(ar ? "لم أجد مصدراً جاهزاً لحساب كل تطبيق. المتاح هو الإجمالي للتلفزيون كله." : "No ready source for per-app counting was found. Only the whole-TV total is available.");
+        return L.join("\n");
+    }
+    function probeRun() {
+        var ar = APL.lang === "ar";
+        if (!(APL.sys && typeof APL.sys.exec === "function")) return Promise.resolve(ar ? "خدمة Vetro غير متاحة." : "Vetro is not available.");
+        return APL.sys.exec(PROBE_CMD).then(function (r) { return probeText(probeParse(r && r.output)); },
+            function (e) { return (e && e.message) || (ar ? "خدمة Vetro لا ترد." : "Vetro is not responding."); });
+    }
+    APL.dataUsage = { add: add, summary: summary, text: text, panel: panel, fmt: fmt, sampleTv: sampleTv, parseNetDev: parseNetDev, rootOn: rootOn, hintText: hintText, weekLine: weekLine, probe: probeRun, probeParse: probeParse, probeText: probeText };
 })(window);
 
 /* === js/catalog.js === */
@@ -3495,6 +3642,7 @@ window.APL_CATALOG = [
         screensaverDelay: 5,        // minutes, 0 = never
         screensaverStyle: "mihrab",    // v8.7.28: default is the Living Mihrab (was "wallpaper"). "wallpaper" (local pictures) | "mihrab" | "art" (app artwork) | "clock" | "dark"
         mihrabRadio: true,          // v8.7.28: in the Living Mihrab screen saver, OK starts / stops the radio (other keys leave the screen saver)
+        mihrabShift: false,         // v8.7.71: the Living Mihrab's slow burn-in shift, off unless turned on
         screensaverClockMove: 0,    // minutes between two corners of the screen saver's clock, 0 = it stays put
         uiSounds: true,             // small navigation clicks, like on Apple TV
         hiddenApps: [],
@@ -3610,7 +3758,7 @@ window.APL_CATALOG = [
     /* Screen settings (shared) and the settings of each profile in the household:
        Home Screen layout, hidden apps, preferences, recent apps. */
     var PROFILE_KEYS = { hiddenApps: 1, appOrder: 1, clock24: 1, showHint: 1, reduceMotion: 1, dnd: 1,
-                         uiSounds: 1, screensaverStyle: 1, screensaverDelay: 1, screensaverClockMove: 1, liveShelf: 1, hubShelf: 1, recentApps: 1,
+                         uiSounds: 1, screensaverStyle: 1, screensaverDelay: 1, screensaverClockMove: 1, mihrabShift: 1, liveShelf: 1, hubShelf: 1, recentApps: 1,
                          appearance: 1, folders: 1, aerialHidden: 1, smartHubTileSet: 1 };
     DEFAULTS.recentApps = [];
     var COLORS = ["#ff9f0a", "#30d158", "#0a84ff", "#bf5af2", "#ff375f", "#64d2ff", "#ffd60a", "#ac8e68"];
@@ -9157,7 +9305,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     "use strict";
     var APL = global.APL = global.APL || {};
     var KEY = "apl.listen.v1", TICK = 2000, MAXSTEP = 6000, KEEP = 62;
-    var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0;
+    var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0, wasOn = false;
 
     function pad(x) { return (x < 10 ? "0" : "") + x; }
     function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -9176,10 +9324,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         } catch (e) {}
     }
     /* is this source really producing sound right now? */
-    function running(name, api, playingFn) {
+    function running(name, api, playingFn, wall) {
         var on = false, c = -1, moved;
         try { on = !!playingFn(); } catch (e) { on = false; }
         if (!on) { last[name] = -2; return false; }
+        if (wall) return true;                    /* v8.7.71: a live stream is counted by the wall clock while it plays (the TV's player clock is not needed) */
         try { c = api && api.clock ? Number(api.clock()) : -1; } catch (e2) { c = -1; }
         if (!(c >= 0)) { return true; }           /* the player gives no position: trust its playing flag */
         moved = last[name] !== -2 && c !== last[name];
@@ -9190,7 +9339,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var now = Date.now(), step = lastT ? Math.min(now - lastT, MAXSTEP) : 0, any = false, r;
         lastT = now;
         try {
-            r = running("radio", APL.radio, function () { var s = APL.radio && APL.radio.state && APL.radio.state(); return s && s.playing && !s.pausedForAlert && !s.starting; });
+            r = running("radio", APL.radio, function () { var s = APL.radio && APL.radio.state && APL.radio.state(); return s && s.playing && !s.pausedForAlert && !s.starting; }, true);
             any = running("quran", APL.quranAudio, function () { return APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying(); }) || r || any;
             if (running("kahf", APL.audioPack, function () { var s = APL.audioPack && APL.audioPack.state && APL.audioPack.state(); return s && s.playing && s.id === "kahf"; })) any = true;
         } catch (e) {}
@@ -9200,8 +9349,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             dirty = true;
         }
         n++;
-        if (dirty && now - lastSave > 20000) { lastSave = now; save(); }
-        if (n % 5 === 0) refreshBadges();
+        if (!any && wasOn) { dirty = true; lastSave = now; save(); wasOn = false; }   /* v8.7.71: flush the moment playing stops */
+        if (any) wasOn = true;
+        if (dirty && now - lastSave > 10000) { lastSave = now; save(); }   /* and every 10 s while playing */
+        refreshBadges();
     }
     function totals() {
         var s = load(), today = dayKey(), month = today.slice(0, 7), k, m = 0;
@@ -9215,11 +9366,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
     function badgeText() {
         var t = totals(), ar = APL.lang === "ar";
-        return (ar ? "اليوم " : "Today ") + hm(t.day) + "  ·  " + (ar ? "هذا الشهر " : "This month ") + hm(t.month);
+        return (ar ? "ساعات سماع القرآن اليوم " : "Quran listening today ") + hm(t.day) + "  ·  " + (ar ? "وهذا الشهر " : "this month ") + hm(t.month);
     }
     function refreshBadges() {
         try {
-            var els = document.querySelectorAll(".listen-badge"), i, txt;
+            var els = document.querySelectorAll(".listen-badge:not(.listen-badge--now)"), i, txt;
             if (!els.length) return;
             txt = badgeText();
             for (i = 0; i < els.length; i++) if (els[i].textContent !== txt) els[i].textContent = txt;
@@ -14839,7 +14990,7 @@ window.APL_KEYS = {
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var root, titleEl, subEl, bodyEl, hintEl, netEl, nav, tiles = [];
+    var root, titleEl, subEl, bodyEl, hintEl, netEl, netL, netR, nightRow = null, nav, tiles = [];
     var mode = "main", openFlag = false, blackout = null, blackoutArmed = false, blackoutHint = null, tickTimer = null;
     var cityCC = null;   // v8.7.28: the country whose cities are listed (null = the list of countries)
     var focusIndex = 0, mainReturn = 0;      // v1.2.108: the tile to come back to from the City and Auto Off lists
@@ -16100,7 +16251,7 @@ window.APL_KEYS = {
         try { iq = p().iqama ? p().iqama() : null; } catch (e) { iq = null; }
         if (iq) bodyEl.appendChild(el("div", "pw-night is-on", APL.t("Iqama of {prayer} {left}", { prayer: iq.name, left: p().left(iq.ms) })));
         var nightLine = nightText();                    // v1.2.117: last third of the night (plain text, not a tile: the remote's order is unchanged)
-        if (nightLine) bodyEl.appendChild(el("div", "pw-night" + (nightLine.on ? " is-on" : ""), nightLine.text));
+        nightRow = nightLine;       /* v8.7.71: shown in the bottom row, on the right, beside the internet line on the left */
 
         hintEl.textContent = APL.t("OK to choose · Back to cancel") + " · ⏯ " + APL.t("Control Center") +
                              " · " + APL.t("OK on an occasion: all occasions") +
@@ -16651,7 +16802,15 @@ window.APL_KEYS = {
         nav.focus(0);
     }
     function pickStation(id) {
-        var r = APL.radio;
+        var r = APL.radio, prev = sys.pref("radioStation") || "", rs = null;
+        /* v8.7.71: OK again on the station that is playing stops the radio (another station switches as before) */
+        try { rs = r && r.state ? r.state() : null; } catch (e0) { rs = null; }
+        if (r && (id || "") === prev && rs && (rs.playing || rs.starting)) {
+            try { r.stop(); } catch (e1) {}
+            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : "Radio stopped", true);
+            setTimeout(function () { if (openFlag && mode === "main") render(); }, 150);
+            return;
+        }
         sys.setPref("radioStation", id || "");
         var o = id ? APL.radioStations.get(id) : null;
         var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : "Qur'an Cairo");
@@ -16737,7 +16896,8 @@ window.APL_KEYS = {
         }
         /* v8.7.70: the station that is playing now, beside the timer pill (nothing when no radio plays) */
         try {
-            if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) {
+            var rs = APL.radio && APL.radio.state ? APL.radio.state() : null;
+            if (rs ? (rs.playing && !rs.starting) : (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying())) {
                 var cs = S && cur ? S.get(cur) : null;
                 var nm = cs ? (ar ? cs.ar : cs.en) : (ar ? "الإذاعة الأصلية · القاهرة" : "Original radio \u00B7 Qur'an Cairo");
                 if (nm) titleEl.appendChild(el("span", "listen-badge listen-badge--now", "\u25B6 " + nm));
@@ -16796,7 +16956,7 @@ window.APL_KEYS = {
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
         hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
-            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · Back to cancel");
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار، وOK مرة أخرى على الشغّالة تقفلها · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose, OK again on the playing one stops it · Back to cancel");
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -16874,7 +17034,7 @@ window.APL_KEYS = {
         bodyEl = el("div", "aplpage__body");
         hintEl = el("p", "aplpage__hint");
         root.appendChild(head); root.appendChild(bodyEl); root.appendChild(hintEl);
-        netEl = el("p", "aplpage__net"); root.appendChild(netEl);
+        netEl = el("div", "aplpage__net"); netL = el("span", "aplpage__netl"); netR = el("span", "aplpage__netr"); netEl.appendChild(netL); netEl.appendChild(netR); root.appendChild(netEl);
         document.body.appendChild(root);
         nav = new APL.Nav({
             onFocus: function (i) {
@@ -16930,8 +17090,14 @@ window.APL_KEYS = {
         else if (mode === "hekam") buildHekamSections();
         else if (mode === "hekam-items") buildHekamItems();
         else if (mode === "hekam-random") buildHekamRandom();
-        else buildMain();
-        if (netEl) { var nl = (mode === "main" && APL.dataUsage && APL.dataUsage.weekLine) ? APL.dataUsage.weekLine() : ""; netEl.textContent = nl; netEl.style.display = nl ? "" : "none"; }
+        else { nightRow = null; buildMain(); }
+        if (netEl) {
+            var nl = (mode === "main" && APL.dataUsage && APL.dataUsage.weekLine) ? APL.dataUsage.weekLine() : "";
+            var nr = (mode === "main" && nightRow) ? nightRow.text : "";
+            netL.textContent = nl; netR.textContent = nr;
+            netR.className = "aplpage__netr" + (nightRow && nightRow.on ? " is-on" : "");
+            netEl.style.display = (nl || nr) ? "" : "none";
+        }
         stQuiet = true;                      /* v8.7.69: rebuilding the stations screen must not re-filter by the old focus */
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);
         nav.focus(tiles.length ? Math.min(keep, tiles.length - 1) : 0);
@@ -19269,10 +19435,12 @@ window.APL_KEYS = {
                 choice(APL.t("Start After"), "screensaverDelay",
                     [[0, APL.t("Never")], [2, APL.t("2 minutes")], [5, APL.t("5 minutes")], [10, APL.t("10 minutes")], [15, APL.t("15 minutes")], [30, APL.t("30 minutes")]],
                     APL.t("Idle time on the Home Screen before the screen saver starts.")),
-                choice(APL.t("Type"), "screensaverStyle", [["wallpaper", APL.t("Wallpapers")], ["mihrab", "\u0627\u0644\u0645\u062d\u0631\u0627\u0628 \u0627\u0644\u062d\u064a"], ["art", APL.t("App artwork")], ["clock", APL.t("Large clock over the artwork")], ["dark", APL.t("Clock on black")]],
+                choice(APL.t("Type"), "screensaverStyle", [["wallpaper", APL.t("Wallpapers")], ["mihrab", "\u0627\u0644\u0645\u062d\u0631\u0627\u0628 \u0627\u0644\u062d\u064a"], ["art", APL.t("App artwork")], ["black", APL.t("Black screen")], ["clock", APL.t("Large clock over the artwork")], ["dark", APL.t("Clock on black")]],
                     APL.t("Wallpapers: the pictures of the Home Screen (local, plus the online ones if you chose them in Appearance › Home Wallpapers), crossfading every 20 seconds. The Apple Aerial videos are gone.")),
                 toggle(APL.t("Radio Button in the Screen Saver"), "mihrabRadio",
                     APL.t("In the Living Mihrab screen saver, OK starts or stops the Quran radio and the screen saver stays. Any other key leaves it. Off: every key leaves it.")),
+                toggle(APL.t("Shift the Living Mihrab"), "mihrabShift",
+                    APL.t("Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).")),
                 choice(APL.t("Move the Clock"), "screensaverClockMove",
                     [[0, APL.t("Off")], [1, APL.t("Every minute")], [2, APL.t("Every 2 minutes")], [3, APL.t("Every 3 minutes")], [4, APL.t("Every 4 minutes")], [5, APL.t("Every 5 minutes")]],
                     APL.t("For OLED screens: the clock goes round the four corners, a few pixels off each time, so no spot stays lit for hours.") +
@@ -22397,10 +22565,12 @@ window.APL_DEVICES = [
         root.classList.toggle("no-motion", !!sys.pref("reduceMotion"));
         root.classList.add("is-active");
         clock();
-        root.classList.toggle("is-dark", style === "dark");
+        root.classList.toggle("is-dark", style === "dark" || style === "black");
+        root.classList.toggle("is-black", style === "black");        /* v8.7.71: a plain black screen, no clock */
         root.classList.toggle("is-clock", style === "clock");
         root.classList.toggle("is-mihrab", style === "mihrab");
         if (style === "mihrab" && APL.ambient) { APL.ambient.start(root); return; }   // v3.4.1
+        if (style === "black") return;
         startMoving();
         if (style === "dark") return;
         // Wallpapers switched off in Settings: the apps' own artwork instead.
@@ -22415,7 +22585,7 @@ window.APL_DEVICES = [
         if (APL.armHekam) APL.armHekam();
         clearInterval(slideTimer);
         if (APL.ambient) APL.ambient.stop();
-        root.classList.remove("is-mihrab");
+        root.classList.remove("is-mihrab", "is-black");
         stopMoving();
         layers.forEach(function (l) { l.classList.remove("is-on"); l.style.backgroundImage = "none"; });
         root.classList.remove("is-active", "is-video");
@@ -27085,6 +27255,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.71: صفحة إنترنت جديدة مرتبة مع فحص لكل تطبيق، عداد الاستماع يتحدث مباشرة ويُحفظ، الضغط على الإذاعة الشغالة يوقفها، حركة المحراب مقفولة افتراضياً مع خيار تشغيلها، وشاشة توقف سوداء. غير مجرَّب على التلفزيون.",
         "✔ 8.7.70: زر إنترنت جديد يعرض استهلاك الشهر والأسبوع واليوم (تقديري للراديو والصور)، ومؤقت استماع بجانب إذاعات القرآن واسم الإذاعة الشغالة، وضغطة على الراديو تفتح الخيارات ومطوّلاً تشغّله، وسبحة بخط كبير ترجع مكان ما وقفت، وأذكار جديدة.",
         "✔ 8.7.69: زر سبحة جديد (سبحة بحبات وشرّابة، ذكر واحد في كل مرة)، الأذكار بالإنجليزي، والضغط المطوّل على الذكر يعرض فائدته ومصدره، والشروق وتغيير الحكمة كل دقيقتين وشاشة ميحراب إنجليزية، زر إذاعات بلغات أخرى (مرتبة حسب اللغة)، اختيار الإذاعة يبقيك في القائمة، شكل خفيف بسيط للبحث وحروف الإذاعات، وصفوف أضيق، ونص إنجليزي كامل في صفحة الصلاة والقرآن. لم تُجرَّب على التلفزيون.",
         "✔ 8.7.68: زر الشاشة السوداء قبل زر الكهف، وقائمة الإذاعات تفتح على الإذاعة الأصلية، بدون عناوين الأقسام، بأسماء أصغر وصفوف أضيق، وشريط حروف بحث الشاشة الرئيسية في صف واحد. لم تُجرَّب على التلفزيون.",
@@ -27146,6 +27317,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.71: a clean Internet page with a per-app check, the listening time updates live and is saved, OK on the playing station stops it, the Mihrab shift is off by default with an option to turn it on, and a Black screen saver. Untested on the TV.",
         "✔ 8.7.70: a new Internet button with this month, the last 7 days and today (estimated for radio and pictures), a listening timer and the playing station name beside the Quran radio stations, OK on Radio opens the options and a long press plays it, a big-print Tasbih that returns where you stopped, and new adhkar.",
         "✔ 8.7.69: a new Tasbih button (a misbaha with a tassel, one dhikr at a time), English adhkar with a long-press virtue and source view, sunrise and a 2-minute wisdom on the Living Mihrab (fully English in English mode), a Non-Arabic stations button (grouped by language), picking a station keeps you in the list, the plain light look for the search and radio letters, tighter rows, and English-only text on the Prayer and Quran page. Untested on the TV.",
         "✔ 8.7.68: Black Screen before Al-Kahf, the radio list opens on the original radio, no category headings, smaller names and tighter rows, and a Home Screen search bar that stays on one row. Untested on the TV.",
@@ -27625,6 +27797,8 @@ window.APL_DEVICES = [
 
     function nudge() {
         if (!elInner) return;
+        /* v8.7.71: the burn-in shift of the live Mihrab is OFF by default (Settings > Screen Saver > Shift the Living Mihrab) */
+        if (APL.sys.pref("mihrabShift") !== true) { elInner.style.transform = ""; return; }
         elInner.style.transform = "translate(" + (Math.round(Math.random() * 30) - 15) + "px," + (Math.round(Math.random() * 20) - 10) + "px)";
     }
 

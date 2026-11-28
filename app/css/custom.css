@@ -3953,10 +3953,62 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(0, 0, 0, 0.62); }
 .ts .ts__en { margin-top: 14px; }
 
 /* v8.7.70: listening time beside the radio stations title */
-.listen-badge { display: inline-block; margin-inline-start: 24px; padding: 6px 18px; border-radius: 999px; font-size: 24px; font-weight: 600; line-height: 1.2; vertical-align: middle; color: #F2C14E; border: 1.5px solid rgba(201,162,75,.8); background: rgba(0,0,0,.18); }
+.listen-badge { display: inline-block; margin-inline-start: 28px; padding: 0; border: 0; background: none; border-radius: 0; font-size: 24px; font-weight: 600; line-height: 1.2; vertical-align: middle; color: #F2C14E; }
 
 /* v8.7.70: one quiet line at the very bottom of the Prayer and Quran page (launcher internet use, 7 days) */
 .aplpage__net { flex: none; margin: 6px 0 0; font-size: 17px; text-align: center; color: rgba(255, 255, 255, 0.6); }
 
-/* v8.7.70: the playing station's name pill, beside the listening-time pill */
-.listen-badge--now { margin-inline-start: 14px; color: #e9f7c4; border-color: rgba(166, 226, 46, .7); }
+/* v8.7.70: the playing station's name, plain gold text beside the listening time (no box) */
+.listen-badge--now { margin-inline-start: 22px; color: #F2C14E; }
+
+/* v8.7.71: the Black screen screen saver: black, nothing drawn (no clock, no label) */
+.saver.is-black, .saver.is-black .saver__img, .saver.is-black .saver__shade { background: #000 !important; }
+.saver.is-black .saver__time, .saver.is-black .saver__label, .saver.is-black .saver__img { display: none !important; }
+
+/* v8.7.71: the Internet panel (its own page, updates in place) */
+.dpanel { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 125; display: flex; align-items: center; justify-content: center; background: rgba(8, 9, 12, 0.9); opacity: 0; pointer-events: none; transition: opacity .18s; }
+.dpanel.is-open { opacity: 1; pointer-events: auto; }
+.dpanel__box { width: 1300px; max-height: 1000px; box-sizing: border-box; padding: 40px 56px 36px; border-radius: 36px; background: rgba(30, 33, 46, 0.98); color: #fff; overflow: hidden; }
+.dpanel__top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 22px; }
+.dpanel__title { margin: 0; font-size: 46px; font-weight: 700; }
+.dpanel__mode { font-size: 24px; color: rgba(255,255,255,.6); }
+.dpanel__cards { display: flex; margin: 0 -10px 26px; }
+.dpanel__card { flex: 1 1 0; margin: 0 10px; padding: 18px 26px 20px; border-radius: 24px; background: rgba(255,255,255,.07); border: 2px solid transparent; transition: transform .12s, background-color .12s; }
+.dpanel__card.is-sel { border-color: rgba(242,193,78,.9); }
+.dpanel__cl { font-size: 24px; color: rgba(255,255,255,.7); margin-bottom: 4px; }
+.dpanel__cv { font-size: 46px; font-weight: 700; line-height: 1.15; }
+.dpanel__card.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.03); }
+.dpanel__card.is-focused .dpanel__cl { color: rgba(0,0,0,.6); }
+.dpanel__head { font-size: 26px; font-weight: 700; color: #F2C14E; margin-bottom: 8px; }
+.dpanel__list { margin-bottom: 14px; }
+.dpanel__row { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 4px; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 26px; }
+.dpanel__row.is-strong { font-weight: 700; }
+.dpanel__row.is-sub { padding-inline-start: 28px; color: rgba(255,255,255,.82); font-size: 24px; }
+.dpanel__rv { margin-inline-start: 24px; white-space: nowrap; }
+.dpanel__note { font-size: 20px; line-height: 1.35; color: rgba(255,255,255,.5); margin-bottom: 20px; }
+.dpanel__foot { display: flex; justify-content: flex-end; }
+.dpanel__btn { min-width: 250px; box-sizing: border-box; margin-inline-start: 18px; padding: 14px 30px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 26px; font-weight: 600; text-align: center; transition: transform .12s, background-color .12s; }
+.dpanel__btn.is-destructive { color: #ff6b61; }
+.dpanel__btn.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.05); }
+.dpanel__btn.is-focused.is-destructive { color: #ff3b30; }
+.theme-light .dpanel__box { background: rgba(250,250,253,.98); color: #1d1d1f; }
+.theme-light .dpanel__mode, .theme-light .dpanel__cl, .theme-light .dpanel__note { color: rgba(0,0,0,.55); }
+.theme-light .dpanel__card, .theme-light .dpanel__btn { background: rgba(0,0,0,.07); }
+.theme-light .dpanel__row { border-bottom-color: rgba(0,0,0,.12); }
+.theme-light .dpanel__row.is-sub { color: rgba(0,0,0,.75); }
+.theme-light .dpanel__head { color: #9a6b00; }
+.theme-light .dpanel__card.is-focused, .theme-light .dpanel__btn.is-focused { background: #1d1d1f; color: #fff; }
+.theme-light .dpanel__card.is-focused .dpanel__cl { color: rgba(255,255,255,.7); }
+html.apl-away .dpanel { display: none; }
+html[dir="rtl"] .dpanel__box { direction: rtl; }
+
+/* v8.7.71: the bottom row of the Prayer and Quran page: internet use on the left of the screen, the night times on the right (same physical sides in Arabic) */
+.aplpage__net { display: flex; flex-direction: row; justify-content: space-between; align-items: baseline; direction: ltr; text-align: left; padding: 0 8px; }
+.aplpage__netl { text-align: left; }
+.aplpage__netr { text-align: right; font-size: 17px; color: rgba(255,255,255,.7); }
+.aplpage__netr.is-on { color: #7ee2a8; }
+html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl; unicode-bidi: isolate; }
+.theme-light .aplpage__netr { color: rgba(0,0,0,.6); }
+.dpanel__probe { font-size: 24px; line-height: 1.4; white-space: pre-line; color: rgba(255,255,255,.88); padding: 4px; }
+.theme-light .dpanel__probe { color: rgba(0,0,0,.8); }
+.dpanel__btn { min-width: 220px; }
