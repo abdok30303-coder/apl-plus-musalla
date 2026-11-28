@@ -1,3 +1,7 @@
+## 8.7.75
+
+- Ramadan and Eid mode. (1) In Ramadan (and the day before it) the Home Screen gets Egyptian fabric bunting along the top, "Ramadan Kareem" under the clock, and a small crescent before the wisdom text. (2) In the three days of Eid al-Fitr it shows "Eid Mubarak" under the clock and, 2.5 seconds after the Home Screen opens, fireworks (several bursts at once, stopping as soon as you leave the Home Screen). (3) Settings > Prayer and Quran > Try Ramadan and Eid Mode shows either mode on demand; set it back to Off afterwards. Ramadan Widget = Off turns all of it off. Untested on the TV: checked in a desktop browser only.
+
 ## 8.7.74
 
 - Listening time fix. The Quran listening timer now counts the Quran page, the Mushaf recitation and Al-Kahf (it showed zero for them before), and every sound played inside the launcher counts while it plays, including Eid Takbeer, with no minimum. Adhan and alert sounds are not counted. Untested on the TV: checked in a desktop browser only.

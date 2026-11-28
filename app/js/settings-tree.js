@@ -691,9 +691,14 @@
                     "تلقائي في رمضان: عدّاد السحور والإفطار، مدفع، تنبيه التراويح، وختمة ٣٠ يوم.", "moon"),
                 toggle(APL.t("Ramadan Widget"), "ramadanWidget",
                     APL.t("From the day before Ramadan to the third day of Eid: a crescent (a lantern in the first days) with duas and tips, Laylat al-Qadr duas in the last ten nights, and Eid tips, above the apps row. Off: it never shows.")),
-                choice(APL.t("Ramadan Widget Preview"), "ramadanWidgetPreview",
-                    [[0, APL.t("Off")], [40, APL.t("Day before Ramadan (lantern)")], [1, APL.t("Day 1 (lantern)")], [12, APL.t("Day 12 (crescent)")], [21, APL.t("Day 21 (last ten nights begin)")], [27, APL.t("Night 27 (Laylat al-Qadr)")], [31, APL.t("Eid al-Fitr (day 1)")]],
-                    APL.t("Shows the Ramadan widget now, as on that day, so you can see it outside Ramadan. Set it back to Off afterwards."), function () {
+                choice(APL.lang === "ar" ? "تجربة وضع رمضان والعيد" : "Try Ramadan and Eid Mode", "ramadanWidgetPreview",
+                    [[0, APL.t("Off")],
+                     [12, APL.lang === "ar" ? "وضع رمضان" : "Ramadan mode"],
+                     [31, APL.lang === "ar" ? "وضع العيد (الألعاب النارية)" : "Eid mode (fireworks)"],
+                     [40, APL.t("Day before Ramadan (lantern)")], [1, APL.t("Day 1 (lantern)")], [21, APL.t("Day 21 (last ten nights begin)")], [27, APL.t("Night 27 (Laylat al-Qadr)")]],
+                    APL.lang === "ar" ? "يشغّل الوضع الآن لتشوفه في أي وقت: وضع رمضان (زينة الخيامية فوق الشاشة الرئيسية، \"رمضان كريم\" تحت الساعة، هلال في الحكمة، وويدجت رمضان) أو وضع العيد (\"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية). ارجع للشاشة الرئيسية بعد الاختيار، ورجّعه لـ إيقاف بعدها." :
+                        "Turns the mode on now so you can see it any time: Ramadan mode (the bunting along the top of the Home Screen, \"Ramadan Kareem\" under the clock, a crescent in the wisdom window and the Ramadan widget) or Eid mode (\"Eid Mubarak\" and fireworks 2.5 seconds after the Home Screen opens). Go back to the Home Screen after choosing, and set it back to Off afterwards.",
+                    function () {
                         if (APL.ramadanWidget) APL.ramadanWidget.sync();
                     }),
                 action("تدفق الصلاة", function () { if (APL.prayerFlow) APL.prayerFlow.panel(); },

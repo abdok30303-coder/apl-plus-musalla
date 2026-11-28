@@ -317,6 +317,7 @@
         return hekamBox;
     }
 
+    function hkCres() { try { return APL.ramadanWidget && APL.ramadanWidget.decoOn && APL.ramadanWidget.decoOn() ? APL.ramadanWidget.crescent : ""; } catch (e) { return ""; } }
     function updateHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
         var on = (APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive;
@@ -344,7 +345,7 @@
                     '<span class="hc__label hc__label--hekam">' + APL.enx("حكمة اليوم") + '</span>' +
                 '</div>' +
                 '<div class="hc__date hc__date--hekam">' +
-                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang === "en" ? ' dir="ltr"' : '') + '>' + esc(hkTxt(it)) + '</span>' +
+                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang === "en" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
                 '</div>' +
             '</div>';
             rows.hekam = { html: html, order: 25 };
@@ -360,7 +361,7 @@
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         hb.style.setProperty("--hekam-scale", String(scale / 100));
         hb.innerHTML = '<div class="hekam-w__inner">' +
-            '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
         '</div>';
         fitHekam(hb, scale, pos, ssActive);
     }
@@ -529,6 +530,7 @@
     APL.updateHekam = updateHekamWidget;
     APL.hekamOnHome = hekamOnHome;
     APL.armHekam = armHekamWidget;
+    APL.hekamRepaint = function () { try { updateHekamWidget(); } catch (e) {} };
     APL.hekamRefit = function () { try { if (lastFit && lastFit[0] && lastFit[0].parentNode) fitHekam(lastFit[0], lastFit[1], lastFit[2], lastFit[3]); } catch (e) {} };   /* v8.7.40: the Ramadan widget moved the wisdom widget */
     /* v8.7.14: the full-screen prayer widget (the same prayer / weather / tasks row and the occasions strip as the Home Screen
        "full view"), built as a loose element for the Quran listening page. Independent of the Home option; null if the prayer times are not ready. */

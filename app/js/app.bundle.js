@@ -6594,6 +6594,7 @@ window.APL_CATALOG = [
         return hekamBox;
     }
 
+    function hkCres() { try { return APL.ramadanWidget && APL.ramadanWidget.decoOn && APL.ramadanWidget.decoOn() ? APL.ramadanWidget.crescent : ""; } catch (e) { return ""; } }
     function updateHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
         var on = (APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive;
@@ -6621,7 +6622,7 @@ window.APL_CATALOG = [
                     '<span class="hc__label hc__label--hekam">' + APL.enx("حكمة اليوم") + '</span>' +
                 '</div>' +
                 '<div class="hc__date hc__date--hekam">' +
-                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang === "en" ? ' dir="ltr"' : '') + '>' + esc(hkTxt(it)) + '</span>' +
+                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang === "en" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
                 '</div>' +
             '</div>';
             rows.hekam = { html: html, order: 25 };
@@ -6637,7 +6638,7 @@ window.APL_CATALOG = [
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         hb.style.setProperty("--hekam-scale", String(scale / 100));
         hb.innerHTML = '<div class="hekam-w__inner">' +
-            '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
         '</div>';
         fitHekam(hb, scale, pos, ssActive);
     }
@@ -6806,6 +6807,7 @@ window.APL_CATALOG = [
     APL.updateHekam = updateHekamWidget;
     APL.hekamOnHome = hekamOnHome;
     APL.armHekam = armHekamWidget;
+    APL.hekamRepaint = function () { try { updateHekamWidget(); } catch (e) {} };
     APL.hekamRefit = function () { try { if (lastFit && lastFit[0] && lastFit[0].parentNode) fitHekam(lastFit[0], lastFit[1], lastFit[2], lastFit[3]); } catch (e) {} };   /* v8.7.40: the Ramadan widget moved the wisdom widget */
     /* v8.7.14: the full-screen prayer widget (the same prayer / weather / tasks row and the occasions strip as the Home Screen
        "full view"), built as a loose element for the Quran listening page. Independent of the Home option; null if the prayer times are not ready. */
@@ -19252,9 +19254,14 @@ window.APL_KEYS = {
                     "تلقائي في رمضان: عدّاد السحور والإفطار، مدفع، تنبيه التراويح، وختمة ٣٠ يوم.", "moon"),
                 toggle(APL.t("Ramadan Widget"), "ramadanWidget",
                     APL.t("From the day before Ramadan to the third day of Eid: a crescent (a lantern in the first days) with duas and tips, Laylat al-Qadr duas in the last ten nights, and Eid tips, above the apps row. Off: it never shows.")),
-                choice(APL.t("Ramadan Widget Preview"), "ramadanWidgetPreview",
-                    [[0, APL.t("Off")], [40, APL.t("Day before Ramadan (lantern)")], [1, APL.t("Day 1 (lantern)")], [12, APL.t("Day 12 (crescent)")], [21, APL.t("Day 21 (last ten nights begin)")], [27, APL.t("Night 27 (Laylat al-Qadr)")], [31, APL.t("Eid al-Fitr (day 1)")]],
-                    APL.t("Shows the Ramadan widget now, as on that day, so you can see it outside Ramadan. Set it back to Off afterwards."), function () {
+                choice(APL.lang === "ar" ? "تجربة وضع رمضان والعيد" : "Try Ramadan and Eid Mode", "ramadanWidgetPreview",
+                    [[0, APL.t("Off")],
+                     [12, APL.lang === "ar" ? "وضع رمضان" : "Ramadan mode"],
+                     [31, APL.lang === "ar" ? "وضع العيد (الألعاب النارية)" : "Eid mode (fireworks)"],
+                     [40, APL.t("Day before Ramadan (lantern)")], [1, APL.t("Day 1 (lantern)")], [21, APL.t("Day 21 (last ten nights begin)")], [27, APL.t("Night 27 (Laylat al-Qadr)")]],
+                    APL.lang === "ar" ? "يشغّل الوضع الآن لتشوفه في أي وقت: وضع رمضان (زينة الخيامية فوق الشاشة الرئيسية، \"رمضان كريم\" تحت الساعة، هلال في الحكمة، وويدجت رمضان) أو وضع العيد (\"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية). ارجع للشاشة الرئيسية بعد الاختيار، ورجّعه لـ إيقاف بعدها." :
+                        "Turns the mode on now so you can see it any time: Ramadan mode (the bunting along the top of the Home Screen, \"Ramadan Kareem\" under the clock, a crescent in the wisdom window and the Ramadan widget) or Eid mode (\"Eid Mubarak\" and fireworks 2.5 seconds after the Home Screen opens). Go back to the Home Screen after choosing, and set it back to Off afterwards.",
+                    function () {
                         if (APL.ramadanWidget) APL.ramadanWidget.sync();
                     }),
                 action("تدفق الصلاة", function () { if (APL.prayerFlow) APL.prayerFlow.panel(); },
@@ -27257,6 +27264,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.75: وضع رمضان والعيد: في رمضان زينة الخيامية فوق الشاشة الرئيسية و\"رمضان كريم\" تحت الساعة وهلال في الحكمة. في أيام العيد \"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية. جرّبهما من الإعدادات > الصلاة والقرآن > تجربة وضع رمضان والعيد.",
         "✔ 8.7.74: إصلاح عدّاد ساعات السماع: صار يحسب صفحة القرآن والمصحف وسورة الكهف، وأي صوت يشتغل داخل اللانشر بما فيه تكبيرات العيد، بدون حد أدنى. الأذان والتنبيهات لا تُحسب.",
         "✔ 8.7.73: إصلاحات المصحف: اختفى المربع البني على الآية التي يفتح عليها، ولا تظهر شاشة التوقف أو المحراب أو صندوق الحكمة فوق المصحف، والتظليل الأخضر باقٍ.",
         "✔ 8.7.72: إصلاحات المصحف وفحص الإنترنت: الحكمة لا تظهر فوق المصحف، لا مربع بيج حول الآية، حُذفت حكمة واحدة، وسطر فحص كل تطبيق أقصر.",
@@ -27322,6 +27330,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.75: Ramadan and Eid mode: bunting, \"Ramadan Kareem\" and a crescent in Ramadan; \"Eid Mubarak\" and fireworks in the Eid days. Try them in Settings > Prayer and Quran > Try Ramadan and Eid Mode.",
         "✔ 8.7.74: Listening time fix: it now counts the Quran page, the Mushaf and Al-Kahf, and any sound played inside the launcher, including Eid Takbeer, with no minimum. Adhan and alerts are not counted.",
         "✔ 8.7.73: Mushaf fixes: the brown box on the opening ayah is gone, no screen saver, Mihrab or wisdom box over the Mushaf, and the green highlight stays.",
         "✔ 8.7.72: Mushaf and Internet check fixes: no wisdom box over the Mushaf, no beige box around the ayah, one wisdom removed, and a shorter Check per app line.",
@@ -28502,8 +28511,87 @@ window.APL_DEVICES = [
         rwGap(); rwFit();
         global.setTimeout(function () { rwGap(); rwFit(); }, 400);
     }
+    /* v8.7.75: Ramadan decorations along the top of the Home Screen (above the wallpaper, under every widget) and a small crescent in
+       the wisdom window. Both follow the same switch as the Ramadan widget: on by themselves while it is Ramadan (and the
+       day before it), off with Ramadan Widget = Off, and shown outside Ramadan by Ramadan Widget Preview. Not in the Eid days. */
+    var RD = { el: null, on: false, g: null, gt: "" };
+    function rdOn() { var st = rwState(); return !!st && st.ph !== "c"; }
+    var RD_CRES = '<svg class="hk-cres" viewBox="0 0 120 120" aria-hidden="true"><path d="M78 14A47 47 0 1 0 106 80A38 38 0 1 1 78 14Z" fill="#f3c969"/><path d="M92 34l3.2 7.4 8 .8-6 5.4 1.8 7.9-7-4.1-7 4.1 1.8-7.9-6-5.4 8-.8z" fill="#fff3c4"/></svg>';
+    /* the Egyptian Ramadan bunting (khayameya-style fabric triangles on ropes), drawn here in SVG: four flag designs reused with <use> */
+    function rdCoins(cols) {
+        var o = "", i, f = [0.14, 0.34, 0.54, 0.74, 0.92], x, y;
+        for (i = 0; i < f.length; i++) {
+            x = -28 + 28 * f[i] - 3; y = 70 * f[i]; o += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.8" fill="' + cols[i % cols.length] + '"/>';
+            x = 28 - 28 * f[i] + 3; o += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="2.8" fill="' + cols[(i + 2) % cols.length] + '"/>';
+        }
+        return o;
+    }
+    function rdDefs() {
+        var C = ["#2b4fa8", "#e9b43a", "#2e9a58", "#d93b2b", "#7a4aa8"], T = "M-28 0H28L0 70Z";
+        return '<defs>' +
+            '<g id="rdf1"><path d="' + T + '" fill="#d93b2b" stroke="#f3c969" stroke-width="1.5"/><path d="M-19 5H19L0 49Z" fill="none" stroke="#fbe9c4" stroke-width="1.8"/>' +
+              '<ellipse cx="0" cy="22" rx="7" ry="11" fill="#f6c93a"/><path d="M1 12Q-11 24 0 36" stroke="#2e9a58" stroke-width="3" fill="none"/><circle cx="0" cy="43" r="3" fill="#2b4fa8"/>' + rdCoins(C) + '</g>' +
+            '<g id="rdf2"><path d="' + T + '" fill="#fbf1de" stroke="#f3c969" stroke-width="1.5"/>' +
+              '<path d="M0 8L5 18L16 14L11 24L21 29L10 33L12 44L2 38L-3 48L-6 37L-17 40L-11 30L-21 25L-10 21L-12 10L-2 16Z" fill="#2b4fa8"/><circle cx="0" cy="27" r="5" fill="#d93b2b"/><circle cx="0" cy="27" r="2" fill="#fbf1de"/>' + rdCoins(C) + '</g>' +
+            '<g id="rdf3"><path d="' + T + '" fill="#f6ead2" stroke="#f3c969" stroke-width="1.5"/>' +
+              '<path d="M-18 6Q-6 18 -18 26Q-4 30 -8 42M18 6Q6 18 18 26Q4 30 8 42" stroke="#d93b2b" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+              '<path d="M-10 4L0 22L10 4" stroke="#2b4fa8" stroke-width="3.5" fill="none"/><path d="M-5 38L0 50L5 38" stroke="#2b4fa8" stroke-width="3" fill="none"/>' + rdCoins(C) + '</g>' +
+            '<g id="rdf4"><path d="' + T + '" fill="#2b4fa8" stroke="#f3c969" stroke-width="1.5"/>' +
+              '<path d="M-20 6L0 30L20 6M-14 22L0 40L14 22" stroke="#f6c93a" stroke-width="3.5" fill="none"/><path d="M-8 6L0 17L8 6" stroke="#d93b2b" stroke-width="3" fill="none"/>' +
+              '<circle cx="0" cy="50" r="3.5" fill="#2e9a58"/>' + rdCoins(C) + '</g></defs>';
+    }
+    function rdRope(y0, yc, off, step, firstId) {
+        var o = "", seg, k, t, x, y, dx, dy, ang, n = 0, x0, x1;
+        for (seg = -1; seg < 4; seg++) {
+            x0 = off + seg * 480; x1 = x0 + 480;
+            o += '<path d="M' + x0 + ' ' + y0 + 'Q' + (x0 + 240) + ' ' + yc + ' ' + x1 + ' ' + y0 + '" stroke="#d9a63a" stroke-width="3.5" fill="none"/>';
+            for (k = 0; k < step.n; k++) {
+                t = step.t0 + k * step.dt; if (t > 0.96) break;
+                x = x0 + 480 * t; y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * yc + t * t * y0;
+                dx = 480; dy = 2 * (1 - t) * (yc - y0) + 2 * t * (y0 - yc); ang = Math.atan2(dy, dx) * 180 / Math.PI;
+                if (x < -30 || x > 1950) continue;
+                o += '<use href="#rdf' + (1 + ((n + firstId) % 4)) + '" xlink:href="#rdf' + (1 + ((n + firstId) % 4)) + '" transform="translate(' + x.toFixed(1) + ' ' + (y + 1).toFixed(1) + ') rotate(' + ang.toFixed(1) + ')"/>';
+                n++;
+            }
+        }
+        return o;
+    }
+    function rdBuild() {
+        if (RD.el) return RD.el;
+        var el = global.document.createElement("div");
+        el.id = "rw-deco"; el.setAttribute("aria-hidden", "true");
+        el.innerHTML = '<svg viewBox="0 0 1920 150" preserveAspectRatio="none" aria-hidden="true" xmlns:xlink="http://www.w3.org/1999/xlink">' + rdDefs() +
+            rdRope(2, 44, 0, { n: 5, t0: 0.1, dt: 0.2 }, 0) + rdRope(30, 70, 240, { n: 4, t0: 0.12, dt: 0.25 }, 2) + '</svg>';
+        global.document.body.appendChild(el);
+        RD.el = el; return el;
+    }
+    /* v8.7.75: the greeting under the clock card: "Ramadan Kareem" in Ramadan (and the day before it), "Eid Mubarak" in the 3 Eid days */
+    function rdGreetText() {
+        var st = rwState(), ar = APL.lang === "ar";
+        if (!st) return "";
+        return st.ph === "c" ? (ar ? "عيد مبارك" : "Eid Mubarak") : (ar ? "رمضان كريم" : "Ramadan Kareem");
+    }
+    function rdGreetEl() {
+        if (RD.g) return RD.g;
+        var el = global.document.createElement("div");
+        el.id = "rw-greet"; el.setAttribute("aria-hidden", "true");
+        global.document.body.appendChild(el); RD.g = el; return el;
+    }
+    function rdPlaceGreet() {
+        var el = RD.g, st = global.document.querySelector(".status");
+        if (!el || !st) return;
+        el.style.left = st.offsetLeft + "px"; el.style.width = st.offsetWidth + "px"; el.style.right = "auto";
+    }
+    function rdSync() {
+        var on = rdOn(), body = global.document.body, gt = rdGreetText();
+        if (on) { rdBuild(); body.classList.add("rd-on"); } else { body.classList.remove("rd-on"); }
+        if (gt) { var ge = rdGreetEl(); if (ge.textContent !== gt) ge.textContent = gt; rdPlaceGreet(); body.classList.add("rg-on"); }
+        else { body.classList.remove("rg-on"); }
+        if (on !== RD.on || gt !== RD.gt) { RD.on = on; RD.gt = gt; try { if (APL.hekamRepaint) APL.hekamRepaint(); } catch (e) {} }
+    }
     function rwSync(rotate) {
         var st = rwState(), body = global.document.body;
+        rdSync();
         if (!st) {
             if (RW.el) { RW.el.className = "rw"; }
             if (RW.on) { RW.on = false; body.classList.remove("rw-on"); try { if (APL.hekamRefit) APL.hekamRefit(); } catch (e) {} }
@@ -28528,7 +28616,82 @@ window.APL_DEVICES = [
     ["ramadanWidget", "ramadanWidgetPreview"].forEach(function (k) { try { APL.sys.onPref(k, function () { RW.cur = null; rwSync(true); }); } catch (e) {} });
     global.document.addEventListener("visibilitychange", function () { if (!global.document.hidden) rwSync(false); });
     global.setTimeout(function () { rwSync(false); }, 5000);
-    APL.ramadanWidget = { sync: function () { rwSync(true); }, state: rwState,
+    /* ============================================================
+       v8.7.75 - EID FIREWORKS. Only in the 3 days of Eid al-Fitr (rwState phase "c", the same Eid detection as the Eid greeting and widget;
+       Settings > Ramadan Widget Preview "Eid" shows them any day; Ramadan Widget = Off turns them off). Once each time the Home Screen
+       opens (the app starts on it, or you come back to it from a page), 2.5 seconds after it is up: a few rockets rise from the bottom and
+       burst near the top. One small canvas (960x540 stretched to the screen, 30 frames a second), no images, about 7 seconds; it is removed
+       the moment the Home Screen is left, the page is hidden or the show ends, and nothing runs in between except a 500 ms home check.
+       ============================================================ */
+    var FW = { cv: null, raf: 0, t0: 0, last: 0, rockets: [], parts: [], wait: 0, was: false, plan: 0, until: 0 };
+    var FW_COVER = ["mode-grid", "mode-full", "has-aplpage", "has-settings", "has-cc", "has-search", "has-quran", "blackout-active", "has-blackout", "screensaver-active", "mihrab-active"];
+    function fwHome() {
+        var b = global.document.body, cl = b.classList, i;
+        if (global.document.hidden || !cl.contains("mode-shelf")) return false;
+        for (i = 0; i < FW_COVER.length; i++) if (cl.contains(FW_COVER[i])) return false;
+        return !global.document.documentElement.classList.contains("apl-away");
+    }
+    function fwStop() {
+        if (FW.raf) { global.cancelAnimationFrame(FW.raf); FW.raf = 0; }
+        if (FW.wait) { global.clearTimeout(FW.wait); FW.wait = 0; }
+        if (FW.cv && FW.cv.parentNode) FW.cv.parentNode.removeChild(FW.cv);
+        FW.cv = null; FW.rockets = []; FW.parts = [];
+    }
+    var FW_COLS = ["255,196,0", "255,70,90", "50,200,255", "120,255,120", "255,90,230", "255,255,255"];
+    function fwLaunch(now) {
+        FW.rockets.push({ x: 80 + ((FW.plan * 3 + 1) % 5) * 160 + Math.random() * 120, y: 540, ty: 90 + Math.random() * 120, vx: (Math.random() - 0.5) * 0.4, c: FW_COLS[Math.floor(Math.random() * FW_COLS.length)] });
+    }
+    function fwBurst(r) {
+        var n = 84, i, a, sp;
+        for (i = 0; i < n; i++) {
+            a = i / n * 6.2832 + Math.random() * 0.2; sp = 1.6 + Math.random() * 3.4;
+            FW.parts.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, c: r.c });
+        }
+    }
+    function fwFrame(ts) {
+        FW.raf = 0;
+        if (!FW.cv) return;
+        if (!fwHome()) { fwStop(); return; }
+        FW.raf = global.requestAnimationFrame(fwFrame);
+        if (ts - FW.last < 33) return;
+        FW.last = ts;
+        var cv = FW.cv, g = cv.getContext("2d"), i, r, p, el = ts - FW.t0;
+        g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,0.10)"; g.fillRect(0, 0, 960, 540);
+        g.globalCompositeOperation = "source-over";
+        while (FW.plan < 10 && el > FW.plan * 450) { fwLaunch(); FW.plan++; }
+        for (i = FW.rockets.length - 1; i >= 0; i--) {
+            r = FW.rockets[i]; r.y -= 8; r.x += r.vx;
+            g.fillStyle = "rgba(255,230,170,0.35)"; g.fillRect(r.x - 3, r.y, 6, 26); g.fillStyle = "rgba(255,250,220,1)"; g.fillRect(r.x - 2, r.y, 4, 10);
+            if (r.y <= r.ty) { fwBurst(r); FW.rockets.splice(i, 1); }
+        }
+        for (i = FW.parts.length - 1; i >= 0; i--) {
+            p = FW.parts[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.045; p.vx *= 0.985; p.life -= 0.011;
+            if (p.life <= 0) { FW.parts.splice(i, 1); continue; }
+            g.fillStyle = "rgba(" + p.c + "," + (p.life * 0.3).toFixed(2) + ")"; g.fillRect(p.x - 3, p.y - 3, 9, 9);
+            g.fillStyle = "rgba(" + p.c + "," + Math.min(1, p.life * 1.4).toFixed(2) + ")"; g.fillRect(p.x - 1, p.y - 1, 5, 5);
+        }
+        if (FW.plan >= 10 && !FW.rockets.length && !FW.parts.length) { FW.cv.className = "fw-end"; FW.raf = 0; FW.wait = global.setTimeout(fwStop, 700); }
+    }
+    function fwPlay() {
+        fwStop();
+        var cv = global.document.createElement("canvas");
+        cv.id = "rw-fireworks"; cv.width = 960; cv.height = 540; cv.setAttribute("aria-hidden", "true");
+        global.document.body.appendChild(cv);
+        FW.cv = cv; FW.plan = 0; FW.t0 = global.performance && global.performance.now ? global.performance.now() : Date.now(); FW.last = 0;
+        FW.raf = global.requestAnimationFrame(function (ts) { FW.t0 = ts; fwFrame(ts); });
+    }
+    function fwEid() { var st = rwState(); return !!st && st.ph === "c"; }
+    function fwCheck() {
+        var home = fwHome();
+        if (home && !FW.was) {
+            FW.was = true;
+            if (fwEid()) { fwStop(); FW.wait = global.setTimeout(function () { FW.wait = 0; if (fwHome() && fwEid()) fwPlay(); }, 2500); }
+        } else if (!home && FW.was) { FW.was = false; fwStop(); }
+    }
+    global.setInterval(fwCheck, 500);
+    global.document.addEventListener("visibilitychange", function () { if (global.document.hidden) { FW.was = false; fwStop(); } });
+    APL.fireworks = { play: fwPlay, stop: fwStop, running: function () { return !!FW.cv; } };
+    APL.ramadanWidget = { decoOn: rdOn, crescent: RD_CRES, sync: function () { rwSync(true); }, state: rwState,
         /* for the tests: show item i and say whether its text fits the card at the smallest font */
         _show: function (i) { RW.cur = RW.data[i]; rwPaint(rwState()); var t = RW.el.querySelector(".rw__text"), bd = RW.el.querySelector(".rw__body"); return { fs: parseInt(t.style.fontSize, 10), over: bd.scrollHeight > bd.clientHeight + 1, n: RW.data.length }; } };
 
