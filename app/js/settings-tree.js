@@ -676,6 +676,8 @@
                 
                 ], APL.t("Nasheeds that play from the internet. Back closes the player and returns to this list.")),
 
+                action(APL.lang === "ar" ? "استهلاك الإنترنت" : "Internet data used", function () { if (APL.dataUsage) APL.dataUsage.panel(); },
+                    APL.lang === "ar" ? "كم استهلك اللانشر من الإنترنت هذا الأسبوع وهذا الشهر، حسب المصدر (تقديري للراديو والقرآن والصور)." : "How much internet the launcher itself used in the last 7 days and this month, by source (estimated for radio, Quran audio and pictures).", "info"),
                 action(APL.t("Morning & Evening Adhkar"), function () {
                     APL.settings.close();
                     if (APL.prayerPage) {
@@ -1358,7 +1360,7 @@
                             ["galaxy", HT("موف المجرة متوهج")],
                             ["green", HT("أخضر فسفوري إسلامي")]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
-                        action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast("\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", true); },
+                        action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")
                     ], "\u0643\u0644 \u0645\u064a\u0632\u0629 \u0644\u0648\u062d\u062f\u0647\u0627\u060c \u0648\u0643\u0644\u0647\u0627 \u0645\u0642\u0641\u0648\u0644\u0629 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u064b\u0627."),
                     action(APL.t("Error Log"), function () { if (APL.errorLog) APL.errorLog.show(); },
@@ -1381,9 +1383,10 @@
                         var bl = [], i, a = 0, b = 0, last;
                         try { bl = JSON.parse(window.localStorage.getItem("apl.bootlog") || "[]"); } catch (e) { bl = []; }
                         if (!bl.length) return "\u0644\u0645 \u064a\u064f\u0633\u062c\u064e\u0651\u0644 \u0628\u0639\u062f: \u064a\u064f\u0633\u062c\u064e\u0651\u0644 \u0641\u064a \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u0627\u0644\u062a\u0627\u0644\u064a";
-                        function sec(ms) { return (Math.round(ms / 100) / 10).toFixed(1) + " \u062b"; }
+                        function sec(ms) { return (Math.round(ms / 100) / 10).toFixed(1) + (APL.lang === "ar" ? " \u062b" : " s"); }
                         for (i = 0; i < bl.length; i++) { a += bl[i].load || 0; b += bl[i].ready || 0; }
                         last = bl[bl.length - 1];
+                        if (APL.lang !== "ar") return "Last time: load " + sec(last.load) + " | ready " + sec(last.ready) + "  -  Average (" + bl.length + "): load " + sec(a / bl.length) + " | ready " + sec(b / bl.length);
                         return "\u0622\u062e\u0631 \u0645\u0631\u0629: \u062a\u062d\u0645\u064a\u0644 " + sec(last.load) + " | \u062c\u0627\u0647\u0632\u064a\u0629 " + sec(last.ready) + "  -  \u0627\u0644\u0645\u062a\u0648\u0633\u0637 (" + bl.length + "): \u062a\u062d\u0645\u064a\u0644 " + sec(a / bl.length) + " | \u062c\u0627\u0647\u0632\u064a\u0629 " + sec(b / bl.length);
                     }, "\u062a\u062d\u0645\u064a\u0644 = \u0648\u0635\u0648\u0644 \u0643\u0648\u062f \u0627\u0644\u0644\u0627\u0646\u0634\u0631\u060c \u062c\u0627\u0647\u0632\u064a\u0629 = \u0638\u0647\u0648\u0631 \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629. \u0623\u0631\u0642\u0627\u0645 \u0622\u062e\u0631 5 \u062a\u0634\u063a\u064a\u0644\u0627\u062a \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062a\u0644\u0641\u0632\u064a\u0648\u0646\u060c \u0644\u0644\u0645\u0642\u0627\u0631\u0646\u0629 \u0642\u0628\u0644 \u0623\u064a \u062a\u0639\u062f\u064a\u0644 \u0648\u0628\u0639\u062f\u0647."),
                     info(APL.t("Note"), function () { return APL.t("Light Mode was not measured on a television: no figure is claimed for it."); })

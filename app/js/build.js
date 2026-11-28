@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.7.69 */
+/* Build manifest for Salah Launcher v8.7.70 */
 window.APL_BUILD = {
-  "version": "8.7.69",
+  "version": "8.7.70",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -11,6 +11,7 @@ window.APL_BUILD = {
     "js/diag.js",
     "js/lang-ar.js",
     "js/i18n.js",
+    "js/data-usage.js",
     "js/catalog.js",
     "js/system.js",
     "js/cities.js",
@@ -23,6 +24,7 @@ window.APL_BUILD = {
     "js/radio-stations.js",
     "js/radio.js",
     "js/audio-pack.js",
+    "js/listen-time.js",
     "js/prayer.js",
     "js/prayer-alert.js",
     "js/islamic.js",

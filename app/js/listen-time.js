@@ -1,0 +1,87 @@
+/* ============================================================
+   listen-time.js - hours and minutes of Quran listening, today and this month (v8.7.70)
+
+   Counts the radio, the Quran audio page and Surat Al-Kahf (the audio pack), but only
+   while the sound is really running: the player must say it is playing AND its play
+   position must have moved since the last check (a paused, stalled or buffering stream
+   does not count). Eid takbeer is not counted. The radio and the Quran never play
+   together, and if they ever did the time is counted once.
+   Kept on the screen only (localStorage "apl.listen.v1"), per day, for 62 days.
+   ============================================================ */
+(function (global) {
+    "use strict";
+    var APL = global.APL = global.APL || {};
+    var KEY = "apl.listen.v1", TICK = 2000, MAXSTEP = 6000, KEEP = 62;
+    var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0;
+
+    function pad(x) { return (x < 10 ? "0" : "") + x; }
+    function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+    function load() {
+        if (store) return store;
+        try { store = JSON.parse(global.localStorage.getItem(KEY) || "null"); } catch (e) { store = null; }
+        if (!store || typeof store !== "object" || !store.days) store = { days: {} };
+        return store;
+    }
+    function save() {
+        if (!dirty) return;
+        try {
+            var keys = Object.keys(store.days).sort(), i;
+            for (i = 0; i < keys.length - KEEP; i++) delete store.days[keys[i]];
+            global.localStorage.setItem(KEY, JSON.stringify(store)); dirty = false;
+        } catch (e) {}
+    }
+    /* is this source really producing sound right now? */
+    function running(name, api, playingFn) {
+        var on = false, c = -1, moved;
+        try { on = !!playingFn(); } catch (e) { on = false; }
+        if (!on) { last[name] = -2; return false; }
+        try { c = api && api.clock ? Number(api.clock()) : -1; } catch (e2) { c = -1; }
+        if (!(c >= 0)) { return true; }           /* the player gives no position: trust its playing flag */
+        moved = last[name] !== -2 && c !== last[name];
+        last[name] = c;
+        return moved;
+    }
+    function tick() {
+        var now = Date.now(), step = lastT ? Math.min(now - lastT, MAXSTEP) : 0, any = false, r;
+        lastT = now;
+        try {
+            r = running("radio", APL.radio, function () { var s = APL.radio && APL.radio.state && APL.radio.state(); return s && s.playing && !s.pausedForAlert && !s.starting; });
+            any = running("quran", APL.quranAudio, function () { return APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying(); }) || r || any;
+            if (running("kahf", APL.audioPack, function () { var s = APL.audioPack && APL.audioPack.state && APL.audioPack.state(); return s && s.playing && s.id === "kahf"; })) any = true;
+        } catch (e) {}
+        if (any && step > 0) {
+            var s = load(), k = dayKey();
+            s.days[k] = (s.days[k] || 0) + step;
+            dirty = true;
+        }
+        n++;
+        if (dirty && now - lastSave > 20000) { lastSave = now; save(); }
+        if (n % 5 === 0) refreshBadges();
+    }
+    function totals() {
+        var s = load(), today = dayKey(), month = today.slice(0, 7), k, m = 0;
+        for (k in s.days) { if (k.slice(0, 7) === month) m += s.days[k]; }
+        return { day: s.days[today] || 0, month: m };
+    }
+    function hm(ms) {
+        var mins = Math.floor(ms / 60000), h = Math.floor(mins / 60), mm = mins % 60, ar = APL.lang === "ar";
+        var t = ar ? (h + " س " + pad(mm) + " د") : (h + "h " + pad(mm) + "m");
+        return APL.digits ? APL.digits(t) : t;
+    }
+    function badgeText() {
+        var t = totals(), ar = APL.lang === "ar";
+        return (ar ? "اليوم " : "Today ") + hm(t.day) + "  ·  " + (ar ? "هذا الشهر " : "This month ") + hm(t.month);
+    }
+    function refreshBadges() {
+        try {
+            var els = document.querySelectorAll(".listen-badge"), i, txt;
+            if (!els.length) return;
+            txt = badgeText();
+            for (i = 0; i < els.length; i++) if (els[i].textContent !== txt) els[i].textContent = txt;
+        } catch (e) {}
+    }
+    global.setInterval(tick, TICK);
+    try { global.addEventListener("pagehide", function () { dirty = true; save(); }); } catch (e1) {}
+    try { document.addEventListener("visibilitychange", function () { if (document.hidden) { dirty = true; save(); } }); } catch (e2) {}
+    APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = (s.days[k] || 0) + ms; dirty = true; save(); } };
+})(window);

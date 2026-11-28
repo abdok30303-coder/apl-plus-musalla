@@ -536,6 +536,14 @@
         toggle: toggle,
         ensure: ensure,
         isPlaying: isPlaying,
+        /* v8.7.70: the play position in ms of the engine in use (-1 when unknown); the listening timer counts only while it moves */
+        clock: function () {
+            try {
+                if (mode === "html5" && h5) return Math.round(h5.currentTime * 1000);
+                if (mode === "avplay" && av) return Number(av.getCurrentTime());
+            } catch (e) {}
+            return -1;
+        },
         state: state,
         wanted: wanted,
         pauseForAlert: pauseForAlert,

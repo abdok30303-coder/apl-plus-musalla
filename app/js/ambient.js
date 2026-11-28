@@ -134,7 +134,8 @@
         for (i = 0; i < L.length; i++) {
             if (!L[i].at) continue;                      /* v8.7.69: the sunrise shows with the prayers */
             var a = L[i].at, f = hm(a), nx = L[i].key === nextKey, past = !nx && a.getTime() <= now;
-            html += "<div class=\"amb__pr" + (nx ? " is-next" : "") + (past ? " is-past" : "") + "\"><span class=\"amb__pi\">" + (ICO[L[i].key] || "") + "</span>" +
+            /* v8.7.70: no highlight on the next prayer in the live Mihrab (the "Next prayer" line above stays) */
+            html += "<div class=\"amb__pr" + "" + (past ? " is-past" : "") + "\"><span class=\"amb__pi\">" + (ICO[L[i].key] || "") + "</span>" +
                 "<span class=\"amb__pn\">" + L[i].name + "</span><span class=\"amb__pt\"><b>" + f.t + "</b>" + (f.ap ? "<i>" + f.ap + "</i>" : "") + "</span></div>";
         }
         elRow.innerHTML = html;

@@ -407,6 +407,7 @@
         hasResume: hasResume,
         scan: scan,
         isPlaying: function () { return playing; },
+        clock: function () { try { return av && avOpen ? Number(av.getCurrentTime()) : -1; } catch (e) { return -1; } },
         isActive: function () { return playing || preparing || paused; },
         state: state,
         pauseForAlert: pauseForAlert,

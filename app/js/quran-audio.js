@@ -2030,6 +2030,7 @@
         close: closePage,
         isOpen: function () { return isOpen; },
         isPlaying: function () { return isPlaying; },
+        clock: function () { try { return audioEl ? Math.round(audioEl.currentTime * 1000) : -1; } catch (e) { return -1; } },
         play: loadAndPlayCurrent,
         pause: function () {
             if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }

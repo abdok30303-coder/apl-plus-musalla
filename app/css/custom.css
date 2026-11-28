@@ -3946,3 +3946,17 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(0, 0, 0, 0.62); }
 .ts__text.ts__text--s, .ts__en.ts__en--s { font-size: 26px; line-height: 1.6; }
 .ts__text.ts__text--xs, .ts__en.ts__en--xs { font-size: 18px; line-height: 1.45; margin-bottom: 6px; }
 .ts { margin-top: 16px; }
+
+/* v8.7.70: Tasbih screen in big print for elderly users (text sizes are set per dhikr by tsFit in prayer-page.js) */
+.ts .ts__lbl { font-size: 32px; padding: 10px 26px; }
+.ts .ts__side { min-width: 0; }
+.ts .ts__en { margin-top: 14px; }
+
+/* v8.7.70: listening time beside the radio stations title */
+.listen-badge { display: inline-block; margin-inline-start: 24px; padding: 6px 18px; border-radius: 999px; font-size: 24px; font-weight: 600; line-height: 1.2; vertical-align: middle; color: #F2C14E; border: 1.5px solid rgba(201,162,75,.8); background: rgba(0,0,0,.18); }
+
+/* v8.7.70: one quiet line at the very bottom of the Prayer and Quran page (launcher internet use, 7 days) */
+.aplpage__net { flex: none; margin: 6px 0 0; font-size: 17px; text-align: center; color: rgba(255, 255, 255, 0.6); }
+
+/* v8.7.70: the playing station's name pill, beside the listening-time pill */
+.listen-badge--now { margin-inline-start: 14px; color: #e9f7c4; border-color: rgba(166, 226, 46, .7); }
