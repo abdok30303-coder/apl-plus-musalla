@@ -1,3 +1,7 @@
+## 8.7.96
+
+- New radio station with Sheikh Mohammad Refaat's voice (internet radio, live; not yet tried on a real TV). The number of favourite stations is no longer limited (extra ones wrap to a new line), and the Non-Arabic stations button now comes after the favourites. The screen saver no longer starts while the Quran listening page is open. Weather now refreshes every 2 hours instead of every 15 minutes.
+
 ## 8.7.95
 
 - Home Settings: while you move over the pictures in Choose a Background, the whole Settings backdrop shows the picture with its name (OK keeps it, Back restores). Two new built-in wallpapers: Aerial wave and Space dreamer. Not yet tried on a real TV.

@@ -86,6 +86,7 @@
         ["quran", "maher_shakhashero", "ماهر شخاشيرو", "Maher Shakhashero"],
         ["quran", "mohammed_ayyub", "1 محمد أيوب", "Mohammed Ayyub 1"],
         ["quran", "ayyoub2", "2 محمد أيوب", "Mohammed Ayyub 2"],
+        ["quran", "refaat_mp3islam", "محمد رفعت (إذاعة mp3islam)", "Mohammad Refaat (mp3islam radio)"],
         ["quran", "mohammad_altablaway", "محمد الطبلاوي", "Mohammad Al-Tablaway"],
         ["quran", "mohammed_allohaidan", "محمد اللحيدان", "Mohammed Al-Lohaidan"],
         ["quran", "mohammed_jibreel", "محمد جبريل", "Mohammed Jibreel"],
@@ -206,6 +207,7 @@
         translation_quran_greek: "el", translation_quran_hungarian: "hu", translation_quran_kurdish: "ku", translation_quran_chinese: "zh",
         translation_quran_Korean: "ko", Translation_Quran_Hausa: "ha", "mokhtasr-husa": "ha", translation_quran_tamazight: "tz", "mokhtasr-grgstan": "ky"
     };
+    var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"] };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
         r = ROWS[i];
@@ -230,6 +232,7 @@
         get: function (id) { return id && byId.hasOwnProperty(id) ? byId[id] : null; },
         urls: function (id) {
             if (!this.get(id)) return [];
+            if (EXTRA.hasOwnProperty(id)) return EXTRA[id].slice();   /* v8.7.96: a station that is not on MP3Quran: its own live stream (Shoutcast AAC+, 64 kbps) */
             return ["https://qurango.net/radio/" + id, "https://backup.qurango.net/radio/" + id];
         }
     };

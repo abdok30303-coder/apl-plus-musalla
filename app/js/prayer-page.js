@@ -1892,11 +1892,11 @@
         /* v8.7.68: the list always opens on the original radio button (the playing station is marked with a tick) */
         nav.focus(0);
     }
-    /* v8.7.92: favourite stations (up to 3): hold OK on a station to add or remove it; they sit beside the original radio button */
+    /* v8.7.92: favourite stations (no limit, v8.7.96): hold OK on a station to add or remove it; they sit beside the original radio button */
     function favList() {
         var a = sys.pref("radioFavs"), out = [], S = APL.radioStations;
         if (!Array.isArray(a)) return out;
-        for (var i = 0; i < a.length && out.length < 5; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
+        for (var i = 0; i < a.length; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
         return out;
     }
     function toggleFav(id) {
@@ -1905,7 +1905,6 @@
             f.splice(at, 1);
             if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : "Removed from favourites", true);
         } else {
-            if (f.length >= 5) { if (APL.toast) APL.toast(ar ? "المفضلة ٥ بالكتير. اضغط مطولاً على مفضلة عشان تشيلها" : "Up to 5 favourites. Hold OK on one to remove it", true); return; }
             f.push(id);
             if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : "Added to favourites", true);
         }
@@ -2038,16 +2037,6 @@
         tiles.push({ el: cairo, run: cairoRun, cairo: true });
         var top = el("div", "stn__top");
         top.appendChild(cairo);
-        /* v8.7.69: next to the original radio: the non-Arabic stations, grouped by language */
-        var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
-        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
-        var langRun = function () {
-            if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
-            stLang = true; focusIndex = stTop; render();
-        };
-        langBtn.addEventListener("click", langRun);
-        tiles.push({ el: langBtn, run: langRun, lang: true });
-        top.appendChild(langBtn);
         var favs = favList();
         stTop = 2 + favs.length;
         favs.forEach(function (fid) {
@@ -2058,6 +2047,16 @@
             tiles.push({ el: fb, run: frun, hold: fhold, fav: true });
             top.appendChild(fb);
         });
+        /* v8.7.69: v8.7.96: after the favourites: the non-Arabic stations, grouped by language */
+        var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
+        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
+        var langRun = function () {
+            if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
+            stLang = true; focusIndex = stTop; render();
+        };
+        langBtn.addEventListener("click", langRun);
+        tiles.push({ el: langBtn, run: langRun, lang: true });
+        top.appendChild(langBtn);
         wrap.appendChild(top);
         var chips = el("div", "stn__bar");
         stChipsEl = chips;

@@ -4,7 +4,7 @@
    - No key, no account, and the screen's own location is never
      asked for: the place is chosen in Settings › Weather › Weather
      Place (an Egyptian city, js/cities.js).
-   - Refreshed every 15 minutes (Settings: refreshMinutes in
+   - Refreshed every 2 hours (v8.7.96; was 15 minutes) (Settings: refreshMinutes in
      js/site-config.js), and once when the launcher starts.
    - The last answer is kept on the screen: without a network the
      last weather and its time are shown instead of an error.
@@ -241,7 +241,7 @@
         fetchNow().then(schedule, schedule);
     }
     function schedule() {
-        var mins = parseInt(CFG.refreshMinutes, 10) || 15;
+        var mins = parseInt(CFG.refreshMinutes, 10) || 120;
         APL.timers.every("weather", Math.max(5, mins) * 60000, function () { fetchNow(); });   // v1.2.100: shared timer; skipped while hidden
     }
 

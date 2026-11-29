@@ -449,7 +449,7 @@
         weather: {
             place: "cairo",           // key in cities.js (lat/lon in cities.js)
             units: "metric",
-            refreshMinutes: 15
+            refreshMinutes: 120
         },
 
         /* Radio: Egyptian Qur'an Radio (Cairo), over the internet. AVPlay needs a DIRECT
@@ -6882,7 +6882,7 @@ window.APL_CATALOG = [
    - No key, no account, and the screen's own location is never
      asked for: the place is chosen in Settings › Weather › Weather
      Place (an Egyptian city, js/cities.js).
-   - Refreshed every 15 minutes (Settings: refreshMinutes in
+   - Refreshed every 2 hours (v8.7.96; was 15 minutes) (Settings: refreshMinutes in
      js/site-config.js), and once when the launcher starts.
    - The last answer is kept on the screen: without a network the
      last weather and its time are shown instead of an error.
@@ -7119,7 +7119,7 @@ window.APL_CATALOG = [
         fetchNow().then(schedule, schedule);
     }
     function schedule() {
-        var mins = parseInt(CFG.refreshMinutes, 10) || 15;
+        var mins = parseInt(CFG.refreshMinutes, 10) || 120;
         APL.timers.every("weather", Math.max(5, mins) * 60000, function () { fetchNow(); });   // v1.2.100: shared timer; skipped while hidden
     }
 
@@ -8212,6 +8212,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["quran", "maher_shakhashero", "ماهر شخاشيرو", "Maher Shakhashero"],
         ["quran", "mohammed_ayyub", "1 محمد أيوب", "Mohammed Ayyub 1"],
         ["quran", "ayyoub2", "2 محمد أيوب", "Mohammed Ayyub 2"],
+        ["quran", "refaat_mp3islam", "محمد رفعت (إذاعة mp3islam)", "Mohammad Refaat (mp3islam radio)"],
         ["quran", "mohammad_altablaway", "محمد الطبلاوي", "Mohammad Al-Tablaway"],
         ["quran", "mohammed_allohaidan", "محمد اللحيدان", "Mohammed Al-Lohaidan"],
         ["quran", "mohammed_jibreel", "محمد جبريل", "Mohammed Jibreel"],
@@ -8332,6 +8333,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         translation_quran_greek: "el", translation_quran_hungarian: "hu", translation_quran_kurdish: "ku", translation_quran_chinese: "zh",
         translation_quran_Korean: "ko", Translation_Quran_Hausa: "ha", "mokhtasr-husa": "ha", translation_quran_tamazight: "tz", "mokhtasr-grgstan": "ky"
     };
+    var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"] };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
         r = ROWS[i];
@@ -8356,6 +8358,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         get: function (id) { return id && byId.hasOwnProperty(id) ? byId[id] : null; },
         urls: function (id) {
             if (!this.get(id)) return [];
+            if (EXTRA.hasOwnProperty(id)) return EXTRA[id].slice();   /* v8.7.96: a station that is not on MP3Quran: its own live stream (Shoutcast AAC+, 64 kbps) */
             return ["https://qurango.net/radio/" + id, "https://backup.qurango.net/radio/" + id];
         }
     };
@@ -16999,11 +17002,11 @@ window.APL_KEYS = {
         /* v8.7.68: the list always opens on the original radio button (the playing station is marked with a tick) */
         nav.focus(0);
     }
-    /* v8.7.92: favourite stations (up to 3): hold OK on a station to add or remove it; they sit beside the original radio button */
+    /* v8.7.92: favourite stations (no limit, v8.7.96): hold OK on a station to add or remove it; they sit beside the original radio button */
     function favList() {
         var a = sys.pref("radioFavs"), out = [], S = APL.radioStations;
         if (!Array.isArray(a)) return out;
-        for (var i = 0; i < a.length && out.length < 5; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
+        for (var i = 0; i < a.length; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
         return out;
     }
     function toggleFav(id) {
@@ -17012,7 +17015,6 @@ window.APL_KEYS = {
             f.splice(at, 1);
             if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : "Removed from favourites", true);
         } else {
-            if (f.length >= 5) { if (APL.toast) APL.toast(ar ? "المفضلة ٥ بالكتير. اضغط مطولاً على مفضلة عشان تشيلها" : "Up to 5 favourites. Hold OK on one to remove it", true); return; }
             f.push(id);
             if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : "Added to favourites", true);
         }
@@ -17145,16 +17147,6 @@ window.APL_KEYS = {
         tiles.push({ el: cairo, run: cairoRun, cairo: true });
         var top = el("div", "stn__top");
         top.appendChild(cairo);
-        /* v8.7.69: next to the original radio: the non-Arabic stations, grouped by language */
-        var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
-        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
-        var langRun = function () {
-            if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
-            stLang = true; focusIndex = stTop; render();
-        };
-        langBtn.addEventListener("click", langRun);
-        tiles.push({ el: langBtn, run: langRun, lang: true });
-        top.appendChild(langBtn);
         var favs = favList();
         stTop = 2 + favs.length;
         favs.forEach(function (fid) {
@@ -17165,6 +17157,16 @@ window.APL_KEYS = {
             tiles.push({ el: fb, run: frun, hold: fhold, fav: true });
             top.appendChild(fb);
         });
+        /* v8.7.69: v8.7.96: after the favourites: the non-Arabic stations, grouped by language */
+        var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
+        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
+        var langRun = function () {
+            if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
+            stLang = true; focusIndex = stTop; render();
+        };
+        langBtn.addEventListener("click", langRun);
+        tiles.push({ el: langBtn, run: langRun, lang: true });
+        top.appendChild(langBtn);
         wrap.appendChild(top);
         var chips = el("div", "stn__bar");
         stChipsEl = chips;
@@ -23106,7 +23108,7 @@ window.APL_DEVICES = [
         // screen saver would then greet the return to the Home Screen
         var front = document.visibilityState !== "hidden" && (!document.hasFocus || document.hasFocus());
         /* v8.7.80: the Mushaf reading page, the surah list and the Quran listening page block it; the Quran index, search and Prayer and Quran pages allow it. v8.7.72: the Mushaf is never covered by the screen saver (or the Living Mihrab and its wisdom box), also while a recitation plays with no key pressed */
-        if (document.body.classList.contains("has-mushaf-read") || (APL.quranAudio && APL.quranAudio.isOpen && APL.quranAudio.isOpen())) { if (active) stop(); lastInput = Date.now(); return; }
+        if (document.body.classList.contains("has-mushaf-read") || document.body.classList.contains("quran-audio-active") || (APL.quranAudio && APL.quranAudio.isOpen && APL.quranAudio.isOpen())) { if (active) stop(); lastInput = Date.now(); return; }
         if (!active && delay && front && Date.now() - lastInput > delay * 60000) start();
         if (active) clock();
     }, { hidden: true });
@@ -27879,6 +27881,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.96: إذاعة جديدة بصوت الشيخ محمد رفعت (إذاعة إنترنت لايف، لسه مجرّبتش على تلفزيون حقيقي). المفضلة بقت من غير حد (الزيادة بتنزل سطر جديد)، وزر إذاعات بلغات أخرى بقى بعد المفضلة. شاشة التوقف مابتشتغلش وصفحة استماع القرآن مفتوحة. الطقس بيتحدث كل ساعتين بدل كل ١٥ دقيقة.",
         "✔ 8.7.95: في إعدادات الرئيسية، وإنت بتتحرك على الصور في اختيار الخلفية، خلفية الإعدادات كلها بتعرض الصورة واسمها (OK تثبت، رجوع يرجع القديمة). خلفيتين جديدتين جوه التطبيق: موجة من فوق وحالم في الفضاء.",
         "✔ 8.7.94: التسريع بقى يشتغل فعلاً على التلفزيون (مسار صوت مختلف، والصوت بيبقى أرفع مع السرعة) من ٠٫٧٥ لـ ٢×. نافذة التحفيظ: عدد الآيات من ١ لـ ١٠، التكرار فيه ١٥، والوقفة ٣ و٥ و٦ و٧ و٩ و١٠ ثواني، وأول آية بأزرار سهلة. الوقفة والربط بيتقفلوا كل مرة تفتح الصفحة. ١٤ خلفية طبيعة جديدة جوه التطبيق. صفحة الاستماع فيها خيار خلفية في المزيد (ثابتة أو زي الرئيسية أو أي صورة) مع معاينة فورية.",
         "✔ 8.7.93: المفضلة بقت لحد ٥ إذاعات. نافذة التحفيظ: صياغة أوضح وسطر ملخص مباشر. زر جديد اسمه التكرار جنب التحفيظ في شريط الاستماع لتحديد عدد المرات. خياران جديدان مقفولان افتراضياً: وقفة بعد كل آية عشان تردّد بعد القارئ، وربط كل مجموعة بالتي قبلها. كل الأرقام في النافذة والشريط بقت أرقاماً عادية كبيرة. لم يُجرَّب على التلفزيون الحقيقي بعد.",
@@ -27965,6 +27968,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.96: New radio station with Sheikh Mohammad Refaat's voice (internet radio, live; not yet tried on a real TV). The number of favourite stations is no longer limited (extra ones wrap to a new line), and the Non-Arabic stations button now comes after the favourites. The screen saver no longer starts while the Quran listening page is open. Weather now refreshes every 2 hours instead of every 15 minutes.",
         "✔ 8.7.95: Home Settings: while you move over the pictures in Choose a Background, the whole Settings backdrop shows the picture and its name (OK keeps it, Back restores). Two new built-in wallpapers: Aerial wave and Space dreamer.",
         "✔ 8.7.94: Recitation speed now really works on the TV (a different audio path, and the voice gets higher as it speeds up), 0.75x to 2x. Memorise popup: verses 1 to 10, repeats include 15, pause 3, 5, 6, 7, 9 or 10 seconds, and easy first-verse buttons. The pause and link helpers are off every time the page opens. 14 new nature wallpapers built in. The listening page has a Background option in More options (Fixed, Same as Home, or any picture) with a live preview.",
         "✔ 8.7.93: Radio favourites now hold up to 5 stations. Memorise popup: clearer wording and a live summary line (for example: Verses 10 to 11: repeat 3 times, then continue). New Repeats button on the listening bar, beside Memorise, to set the number of repeats directly. Two new optional helpers, both off by default: a pause after each verse so you can repeat after the reciter, and linking each finished block with the one before it. All numbers in the popup and on the bar are now plain, large digits. Not yet tried on a real TV.",

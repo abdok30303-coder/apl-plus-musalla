@@ -228,7 +228,7 @@
         // screen saver would then greet the return to the Home Screen
         var front = document.visibilityState !== "hidden" && (!document.hasFocus || document.hasFocus());
         /* v8.7.80: the Mushaf reading page, the surah list and the Quran listening page block it; the Quran index, search and Prayer and Quran pages allow it. v8.7.72: the Mushaf is never covered by the screen saver (or the Living Mihrab and its wisdom box), also while a recitation plays with no key pressed */
-        if (document.body.classList.contains("has-mushaf-read") || (APL.quranAudio && APL.quranAudio.isOpen && APL.quranAudio.isOpen())) { if (active) stop(); lastInput = Date.now(); return; }
+        if (document.body.classList.contains("has-mushaf-read") || document.body.classList.contains("quran-audio-active") || (APL.quranAudio && APL.quranAudio.isOpen && APL.quranAudio.isOpen())) { if (active) stop(); lastInput = Date.now(); return; }
         if (!active && delay && front && Date.now() - lastInput > delay * 60000) start();
         if (active) clock();
     }, { hidden: true });

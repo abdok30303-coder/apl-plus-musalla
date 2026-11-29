@@ -33,7 +33,7 @@
         weather: {
             place: "cairo",           // key in cities.js (lat/lon in cities.js)
             units: "metric",
-            refreshMinutes: 15
+            refreshMinutes: 120
         },
 
         /* Radio: Egyptian Qur'an Radio (Cairo), over the internet. AVPlay needs a DIRECT

@@ -4742,6 +4742,7 @@ body.bgpick-on .aplpage { opacity: 0.12; transition: opacity 0.2s ease; }
 
 .stn__fav { flex: 0 1 auto; min-width: 0; padding: 0 12px; max-width: 168px; font-size: 20px; gap: 0; }
 .stn__top > * + .stn__fav { margin-inline-start: 10px; }
+.stn__top { flex-wrap: wrap; row-gap: 10px; }   /* v8.7.96: favourites have no limit, extra ones wrap to a new line */
 .stn__fav span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .qa-tah-intro { padding: 0 24px 4px; font-size: 18px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); text-align: center; }
