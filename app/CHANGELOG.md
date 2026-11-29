@@ -1,3 +1,7 @@
+## 8.7.85
+
+- Steady apps row and wisdom Auto. (1) The apps row no longer ends up higher than the bottom margin: focusing a tile in the rows below made the page itself scroll and it stayed scrolled when the focus came back; the page is now pinned and the row returns to its place. (2) The wisdom widget colour now follows Auto unless you pick a colour yourself: a wisdom colour saved by an earlier version is reset to Auto once, and colours you pick from now on are kept.
+
 ## 8.7.84
 
 - Auto per Home visit, steadier glass, clearer text. (1) Auto Launcher Text Color now picks a new gradient every time you come back to Home (from a page, the grid, the screen saver or another app), never the same one twice in a row, and the wisdom widget follows it while its own colour is Auto. (2) Fixed the brief see-through flash on the widgets: when a widget rebuilt its content its frosted pane was dropped for a moment; the pane now stays. (3) The clock pill gets the same frosted pane as the other widgets while a gradient is on. (4) On dark panes (night dimming or a dark wallpaper) the gradient wisdom text has no light halo any more and uses brighter stops, and the clock, prayer card and tip text use the brighter stops too. A text shadow that dimmed the clock text is removed. (5) Mushaf Night Text Color now starts as Mauve when you have not chosen one; a saved choice, including Default, is kept. (6) The plain wisdom widget has a firmer background so the text stays readable on any wallpaper. (7) The source line under the Ramadan and Eid tip follows the launcher text colour.

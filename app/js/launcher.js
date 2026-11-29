@@ -699,6 +699,17 @@
     }
     sizes();
 
+    /* v8.7.85: focusing a tile in the rows below the dock made the browser scroll the page itself (body.scrollTop 188), and it stayed scrolled after the
+       focus came back, so the dock sat higher than the bottom margin. The stage never scrolls: the page is pinned back to 0 on every scroll and layout. */
+    function pinScroll() {
+        try {
+            var b = document.body, h = document.documentElement;
+            if (b && (b.scrollTop || b.scrollLeft)) { b.scrollTop = 0; b.scrollLeft = 0; }
+            if (h && (h.scrollTop || h.scrollLeft)) { h.scrollTop = 0; h.scrollLeft = 0; }
+        } catch (e) {}
+    }
+    document.addEventListener("scroll", pinScroll, true);
+    window.setInterval(pinScroll, 1000);
     function layout() {
         var y = 0;
         if (mode === "full") {
@@ -713,6 +724,7 @@
                 if (visibleTop > limit) y -= (visibleTop - limit);
             }
         }
+        pinScroll();
         dom.home.style.transform = "translate3d(0, " + y + "px, 0)";
         if (dom.dock) dom.dock.style.setProperty("--glass-y", -(DOCK_TOP + y) + "px");   // the frosted copy stays lined up
     }

@@ -24286,6 +24286,17 @@ window.APL_DEVICES = [
     }
     sizes();
 
+    /* v8.7.85: focusing a tile in the rows below the dock made the browser scroll the page itself (body.scrollTop 188), and it stayed scrolled after the
+       focus came back, so the dock sat higher than the bottom margin. The stage never scrolls: the page is pinned back to 0 on every scroll and layout. */
+    function pinScroll() {
+        try {
+            var b = document.body, h = document.documentElement;
+            if (b && (b.scrollTop || b.scrollLeft)) { b.scrollTop = 0; b.scrollLeft = 0; }
+            if (h && (h.scrollTop || h.scrollLeft)) { h.scrollTop = 0; h.scrollLeft = 0; }
+        } catch (e) {}
+    }
+    document.addEventListener("scroll", pinScroll, true);
+    window.setInterval(pinScroll, 1000);
     function layout() {
         var y = 0;
         if (mode === "full") {
@@ -24300,6 +24311,7 @@ window.APL_DEVICES = [
                 if (visibleTop > limit) y -= (visibleTop - limit);
             }
         }
+        pinScroll();
         dom.home.style.transform = "translate3d(0, " + y + "px, 0)";
         if (dom.dock) dom.dock.style.setProperty("--glass-y", -(DOCK_TOP + y) + "px");   // the frosted copy stays lined up
     }
@@ -27356,6 +27368,15 @@ window.APL_DEVICES = [
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
+    /* v8.7.85: the wisdom colour only counts as a deliberate pick if the user made it after this version. Older saved values (from earlier builds or the
+       default setup) are reset to "Auto" once; from then on any value other than Auto in the saved prefs is the user's own choice. */
+    try {
+        if (!sys.pref("hekamColorMig")) {
+            var hv = sys.pref("hekamColor");
+            if (hv !== undefined && hv !== "auto") sys.setPref("hekamColor", "auto");
+            sys.setPref("hekamColorMig", 1);
+        }
+    } catch (eMig) {}
     var autoCur = null, autoAt = 0, wasAway = false;
     /* v8.7.83: Auto also picks a new gradient on every return to Home (from a page, the grid, the screen saver or another app), never the same twice in a row */
     var AWAY = ["has-quran", "has-aplpage", "has-settings", "has-cc", "has-search", "has-blackout", "blackout-active", "screensaver-active", "mihrab-active", "mode-grid", "mode-full"];
@@ -27429,6 +27450,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.85: صف التطبيقات ثابت في مكانه ومبيطلعش فوق، ولون الحكمة بيتبع التلقائي إلا لو اخترت لونها بنفسك (القديم اتصفّر مرة واحدة).",
         "✔ 8.7.84: التلقائي بيغير التدرج في كل رجوع للرئيسية، اتصلح وميض الزجاج، الساعة بزجاج ضبابي زي الباقي، نص أوضح على الزجاج الغامق، لون المصحف الليلي موف من الأول، وسطر المصدر تحت نصيحة رمضان بيتبع لون الخط.",
         "✔ 8.7.83: وضع \"تلقائي\" للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل ٦ بكسل.",
         "✔ 8.7.82: زجاج الويدجت بقى بيمشي مع الخلفية (غامق للخلفية الغامقة وفاتح للفاتحة) من غير توهج، وحجم الحكمة محدود، ومسافة ٢٤ بكسل موحّدة بين الويدجت وصف التطبيقات.",
@@ -27504,6 +27526,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.85: the apps row stays at the bottom; the wisdom colour follows Auto unless you pick one yourself (an older saved one is reset once).",
         "✔ 8.7.84: Auto picks a new gradient on every return to Home; the see-through flash on widgets is fixed; the clock gets the same frosted glass; clearer text on dark glass; Mushaf Night text starts as Mauve; the Ramadan tip source line follows the text colour.",
         "✔ 8.7.83: new Auto text colour (a new gradient each launch) and the new first-run default; the wisdom widget follows it unless you pick its colour by hand; glass dims with Night Dimming; the apps row sits 6px lower.",
         "✔ 8.7.82: widget glass now follows the wallpaper (dark on dark, light on light) with no glow; the wisdom widget is size-capped; one 24px gap between the widgets and the apps row.",
