@@ -3732,7 +3732,7 @@ window.APL_CATALOG = [
         prayerWidgetScale: 0,       // v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100
         radioHandoff: true,         // v7.2.0: if the AVPlay radio is cut while another app/HDMI is in front, the background player carries it on
         radioBackground: true,      // v7.0.8: on by default: the AVPlay radio keeps going when another app or an HDMI input is in front (Settings > Accessibility)
-        mushafNightColor: "default", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
+        mushafNightColor: "mauve", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
         uiTextColor: "auto",     // v8.7.77: "default" | "violetpink" (the purple-pink gradient for the main launcher texts)
         uiFont: "default",          // v7.0.8: "default" | "tahoma" | "naskh" | "kufi" | "serif" | "apl" (css/custom.css, js/safe-mode.js)
         radioDuringAlert: true,     // pause the radio while a prayer alert plays, then resume
@@ -6825,6 +6825,7 @@ window.APL_CATALOG = [
     APL.sys.onPref("hekamScale", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamColor", function () { updateHekamWidget(); });
     APL.sys.onPref("uiTextColor", function () { updateHekamWidget(); });
+    APL.hekamRefresh = function () { updateHekamWidget(); };
     APL.sys.onPref("personalRemindDays", function () {});
     APL.updateHekam = updateHekamWidget;
     APL.hekamOnHome = hekamOnHome;
@@ -25741,7 +25742,7 @@ window.APL_DEVICES = [
     var WIDGETS = [".statusx", ".hekam-widget", ".rw"];
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
-    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw"); }
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
 
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
@@ -25887,6 +25888,8 @@ window.APL_DEVICES = [
             /* v8.7.82: dark pictures stay dark (never lifted): the pane follows the wallpaper; only a very bright patch is toned down a little */
             layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
             layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
+            /* v8.7.83: a dark pane (dark wallpaper) gets no light halo on its gradient text: CSS reads this class (and body.night) */
+            try { el.classList.toggle("cg-dark", yw * Math.pow(1 - Math.min(0.5, sh), 2.2) < 0.2); } catch (eD) {}
             return;
         }
         var light = !t.dark && body.classList.contains("theme-light");
@@ -26197,6 +26200,7 @@ window.APL_DEVICES = [
             if (el.__cgKey === key && l && l.parentNode === el && l.classList.contains("is-on")) continue;
             el.__cgKey = key;
             l = layerFor(el);
+            l.classList.toggle("cg__glass--w", isWidget(el));
             if (l.__src !== baked) {
                 /* The pane is already rendered (see the cache above): one style
                    write, laid over the old pane, which leaves on the next frame.
@@ -26213,7 +26217,7 @@ window.APL_DEVICES = [
                 el.insertBefore(n, l.parentNode === el ? l.nextSibling : el.firstChild);
                 el.__cgLayer = n;
                 (function (old) {
-                    global.setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 32);
+                    global.setTimeout(function () { if (old && old.parentNode) { old.__cgGone = true; old.parentNode.removeChild(old); } }, 32);
                 })(l);
                 continue;
             }
@@ -26344,6 +26348,22 @@ window.APL_DEVICES = [
         if (wired) return;
         wired = true;
         if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn()) paint(); });
+        /* v8.7.83: a widget that rebuilds its content (innerHTML) throws its pane away with it, and the new pane only came with the next 2 s look: a frame or more
+           of bare, transparent widget. The mutation callback runs before the frame is drawn, so the pane goes back in the same frame (no clearing, no waiting). */
+        try {
+            if (global.MutationObserver && document.body) {
+                new global.MutationObserver(function (recs) {
+                    var i, j, nd, hit = false;
+                    for (i = 0; i < recs.length && !hit; i++) {
+                        for (j = 0; j < recs[i].removedNodes.length; j++) {
+                            nd = recs[i].removedNodes[j];
+                            if (nd && nd.classList && nd.classList.contains("cg__glass") && !nd.__cgGone) { hit = true; break; }
+                        }
+                    }
+                    if (hit && skinOn()) { try { paint(); } catch (eP) {} }
+                }).observe(document.body, { childList: true, subtree: true });
+            }
+        } catch (eM) {}
         refresh();
         /* The first artwork lands late, and a page that opens over the Home
            Screen asks again once it has: three cheap looks, then silence. */
@@ -27336,8 +27356,31 @@ window.APL_DEVICES = [
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var autoCur = null;
-    APL.uiAutoGrad = function () { if (String(sys.pref("uiTextColor") || "") !== "auto") return null; if (!autoCur) apply(); return autoCur; };
+    var autoCur = null, autoAt = 0, wasAway = false;
+    /* v8.7.83: Auto also picks a new gradient on every return to Home (from a page, the grid, the screen saver or another app), never the same twice in a row */
+    var AWAY = ["has-quran", "has-aplpage", "has-settings", "has-cc", "has-search", "has-blackout", "blackout-active", "screensaver-active", "mihrab-active", "mode-grid", "mode-full"];
+    function isAway() {
+        var b = document.body, i;
+        if (!b) return false;
+        for (i = 0; i < AWAY.length; i++) if (b.classList.contains(AWAY[i])) return true;
+        return !!(document.documentElement && document.documentElement.classList.contains("apl-away"));
+    }
+    function homeEntered() {
+        try {
+            if (String(sys.pref("uiTextColor") || "") !== "auto") return;
+            var t = Date.now();
+            if (t - autoAt < 1500) return;
+            autoAt = t;
+            autoCur = null; apply();
+            if (APL.hekamRefresh) APL.hekamRefresh();
+        } catch (e) {}
+    }
+    function watchHome() {
+        var a = isAway();
+        if (wasAway && !a) homeEntered();
+        wasAway = a;
+    }
+        APL.uiAutoGrad = function () { if (String(sys.pref("uiTextColor") || "") !== "auto") return null; if (!autoCur) apply(); return autoCur; };
     function apply() {
         var b = document.body;
         if (!b) return;
@@ -27351,7 +27394,7 @@ window.APL_DEVICES = [
         if (f !== "system" && NAMES.indexOf(f) < 0) f = "default";
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
-        b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "default") === "mauve");
+        b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "mauve") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
         var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "gold"];
         /* v8.7.83: Auto = one gradient per launch (never the same one twice in a row), fixed until the next launch */
@@ -27369,6 +27412,12 @@ window.APL_DEVICES = [
     }
     apply();
     ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor"].forEach(function (k) { sys.onPref(k, apply); });
+    try {
+        if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+        if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }
+        document.addEventListener("visibilitychange", function () { if (document.hidden) wasAway = true; else watchHome(); });
+        wasAway = isAway();
+    } catch (e) {}
 
     if (global.APL_SAFE && document.body) {
         document.body.classList.add("perf", "reduce-motion", "auto-perf");
@@ -27380,6 +27429,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.84: التلقائي بيغير التدرج في كل رجوع للرئيسية، اتصلح وميض الزجاج، الساعة بزجاج ضبابي زي الباقي، نص أوضح على الزجاج الغامق، لون المصحف الليلي موف من الأول، وسطر المصدر تحت نصيحة رمضان بيتبع لون الخط.",
         "✔ 8.7.83: وضع \"تلقائي\" للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل ٦ بكسل.",
         "✔ 8.7.82: زجاج الويدجت بقى بيمشي مع الخلفية (غامق للخلفية الغامقة وفاتح للفاتحة) من غير توهج، وحجم الحكمة محدود، ومسافة ٢٤ بكسل موحّدة بين الويدجت وصف التطبيقات.",
         "✔ 8.7.81: ١١ تدرّج ألوان للخط وكلها كمان في ألوان ويدجت الحكمة (مستقلة)، وزجاج ضبابي فاتح واحد لكارت الصلاة والحكمة وويدجت رمضان والعيد ويظهر على التلفزيون، والأخضر الفسفوري بيتحول للتدرّج، وموف المصحف الليلي أوضح، وحكمة المحراب بتاخد لونها، والمحراب مبيشتغلش في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
@@ -27454,6 +27504,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.84: Auto picks a new gradient on every return to Home; the see-through flash on widgets is fixed; the clock gets the same frosted glass; clearer text on dark glass; Mushaf Night text starts as Mauve; the Ramadan tip source line follows the text colour.",
         "✔ 8.7.83: new Auto text colour (a new gradient each launch) and the new first-run default; the wisdom widget follows it unless you pick its colour by hand; glass dims with Night Dimming; the apps row sits 6px lower.",
         "✔ 8.7.82: widget glass now follows the wallpaper (dark on dark, light on light) with no glow; the wisdom widget is size-capped; one 24px gap between the widgets and the apps row.",
         "✔ 8.7.81: 11 text gradients, all also in the wisdom widget colour list (independent); one light frosted glass for the prayer card, wisdom and Ramadan and Eid widgets that also shows on the TV; neon green follows the gradient; clearer Mushaf night mauve; the Mihrab wisdom uses its colour; the Mihrab no longer starts on the Mushaf, surah list or Quran listening. Checked in a desktop browser only, not on the TV.",

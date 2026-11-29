@@ -48,7 +48,7 @@
     var WIDGETS = [".statusx", ".hekam-widget", ".rw"];
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
-    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw"); }
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
 
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
@@ -194,6 +194,8 @@
             /* v8.7.82: dark pictures stay dark (never lifted): the pane follows the wallpaper; only a very bright patch is toned down a little */
             layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
             layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
+            /* v8.7.83: a dark pane (dark wallpaper) gets no light halo on its gradient text: CSS reads this class (and body.night) */
+            try { el.classList.toggle("cg-dark", yw * Math.pow(1 - Math.min(0.5, sh), 2.2) < 0.2); } catch (eD) {}
             return;
         }
         var light = !t.dark && body.classList.contains("theme-light");
@@ -504,6 +506,7 @@
             if (el.__cgKey === key && l && l.parentNode === el && l.classList.contains("is-on")) continue;
             el.__cgKey = key;
             l = layerFor(el);
+            l.classList.toggle("cg__glass--w", isWidget(el));
             if (l.__src !== baked) {
                 /* The pane is already rendered (see the cache above): one style
                    write, laid over the old pane, which leaves on the next frame.
@@ -520,7 +523,7 @@
                 el.insertBefore(n, l.parentNode === el ? l.nextSibling : el.firstChild);
                 el.__cgLayer = n;
                 (function (old) {
-                    global.setTimeout(function () { if (old && old.parentNode) old.parentNode.removeChild(old); }, 32);
+                    global.setTimeout(function () { if (old && old.parentNode) { old.__cgGone = true; old.parentNode.removeChild(old); } }, 32);
                 })(l);
                 continue;
             }
@@ -651,6 +654,22 @@
         if (wired) return;
         wired = true;
         if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn()) paint(); });
+        /* v8.7.83: a widget that rebuilds its content (innerHTML) throws its pane away with it, and the new pane only came with the next 2 s look: a frame or more
+           of bare, transparent widget. The mutation callback runs before the frame is drawn, so the pane goes back in the same frame (no clearing, no waiting). */
+        try {
+            if (global.MutationObserver && document.body) {
+                new global.MutationObserver(function (recs) {
+                    var i, j, nd, hit = false;
+                    for (i = 0; i < recs.length && !hit; i++) {
+                        for (j = 0; j < recs[i].removedNodes.length; j++) {
+                            nd = recs[i].removedNodes[j];
+                            if (nd && nd.classList && nd.classList.contains("cg__glass") && !nd.__cgGone) { hit = true; break; }
+                        }
+                    }
+                    if (hit && skinOn()) { try { paint(); } catch (eP) {} }
+                }).observe(document.body, { childList: true, subtree: true });
+            }
+        } catch (eM) {}
         refresh();
         /* The first artwork lands late, and a page that opens over the Home
            Screen asks again once it has: three cheap looks, then silence. */

@@ -544,6 +544,7 @@
     APL.sys.onPref("hekamScale", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamColor", function () { updateHekamWidget(); });
     APL.sys.onPref("uiTextColor", function () { updateHekamWidget(); });
+    APL.hekamRefresh = function () { updateHekamWidget(); };
     APL.sys.onPref("personalRemindDays", function () {});
     APL.updateHekam = updateHekamWidget;
     APL.hekamOnHome = hekamOnHome;

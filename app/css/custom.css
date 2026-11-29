@@ -4332,3 +4332,68 @@ body.theme-light.txt-mauve .rw .rw__text, body.theme-light.txt-mauve .rw .rw__tr
    undimmed picture and glowed against the dimmed wallpaper. Every pane now carries the same 40% dark layer as an inset shadow (no filter,
    it follows the pane's rounded corners), so pane and wallpaper dim together. */
 body.night .cg__glass { box-shadow: inset 0 0 0 999px rgba(10, 6, 0, 0.4); }
+
+/* v8.7.83: the white halo on gradient wisdom text is for LIGHT panes. On a dark pane (dark wallpaper: .cg-dark, or Night Dimming) it smudged the
+   Arabic into a glow: there it is a thin dark edge instead, and purple-pink takes its light stops (its dark stops are for white glass). */
+body.night .hekam-widget--grad .hekam-w__text,
+.hekam-widget--grad.cg-dark .hekam-w__text {
+    -webkit-filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55)) !important; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55)) !important;
+}
+body.night .hekam-widget--color-violetpink .hekam-w__text,
+.hekam-widget--color-violetpink.cg-dark .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #9a8dff, #f58ad0) !important; background-image: linear-gradient(to right, #9a8dff, #f58ad0) !important;
+}
+/* v8.7.83: the plain (non-gradient) wisdom widget: the TV ignores backdrop-filter, so the 40% dark fill alone let a bright wallpaper wash the text out.
+   A firmer fill and a thin dark edge on the text keep it readable on any wallpaper. */
+.hekam-widget:not(.hekam-widget--grad) { background: rgba(26, 28, 42, 0.56) !important; }
+.hekam-widget:not(.hekam-widget--grad) .hekam-w__text { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.theme-light .hekam-widget:not(.hekam-widget--grad) { background: rgba(255, 255, 255, 0.78) !important; }
+.theme-light .hekam-widget:not(.hekam-widget--grad) .hekam-w__text { text-shadow: none; }
+/* v8.7.83: on a dark pane the wisdom gradient takes its bright stops (the dark ones are for light panes) */
+body.night .hekam-widget--color-violetpink .hekam-w__text,
+.hekam-widget--color-violetpink.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #a99dff, #ff8fd2) !important; background-image: linear-gradient(to right, #a99dff, #ff8fd2) !important; }
+body.night .hekam-widget--color-ocean .hekam-w__text,
+.hekam-widget--color-ocean.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #6fe6f5, #86aaff) !important; background-image: linear-gradient(to right, #6fe6f5, #86aaff) !important; }
+body.night .hekam-widget--color-sunset .hekam-w__text,
+.hekam-widget--color-sunset.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffc46a, #ff7aa6) !important; background-image: linear-gradient(to right, #ffc46a, #ff7aa6) !important; }
+body.night .hekam-widget--color-aurora .hekam-w__text,
+.hekam-widget--color-aurora.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #6ff7d2, #a794ff) !important; background-image: linear-gradient(to right, #6ff7d2, #a794ff) !important; }
+body.night .hekam-widget--color-rosegold .hekam-w__text,
+.hekam-widget--color-rosegold.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffdcaa, #ffa0b6) !important; background-image: linear-gradient(to right, #ffdcaa, #ffa0b6) !important; }
+body.night .hekam-widget--color-candy .hekam-w__text,
+.hekam-widget--color-candy.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ff8fd2, #86e6ff) !important; background-image: linear-gradient(to right, #ff8fd2, #86e6ff) !important; }
+body.night .hekam-widget--color-fire .hekam-w__text,
+.hekam-widget--color-fire.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffd45f, #ff6a5a) !important; background-image: linear-gradient(to right, #ffd45f, #ff6a5a) !important; }
+body.night .hekam-widget--color-lavender .hekam-w__text,
+.hekam-widget--color-lavender.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #d2b4ff, #92cdff) !important; background-image: linear-gradient(to right, #d2b4ff, #92cdff) !important; }
+body.night .hekam-widget--color-cosmic .hekam-w__text,
+.hekam-widget--color-cosmic.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ff6fe0, #8a7eff) !important; background-image: linear-gradient(to right, #ff6fe0, #8a7eff) !important; }
+body.night .hekam-widget--color-mint .hekam-w__text,
+.hekam-widget--color-mint.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #9affc4, #74dcff) !important; background-image: linear-gradient(to right, #9affc4, #74dcff) !important; }
+body.night .hekam-widget--color-goldshine .hekam-w__text,
+.hekam-widget--color-goldshine.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffe795, #f4b455) !important; background-image: linear-gradient(to right, #ffe795, #f4b455) !important; }
+
+/* v8.7.83: the clock pill (.status) is the fourth widget: while a gradient is on it gets the same unified frosted pane, wallpaper-following and night-dimmed. */
+body.txt-mauve.glass:not(.mihrab-active) .status {
+    isolation: isolate;
+    background: rgba(255, 255, 255, 0.06) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+}
+body.txt-mauve.glass:not(.mihrab-active) .status .cg__glass { display: block !important; }
+/* (no text-shadow here: on gradient text clipped to its glyphs a text-shadow paints OVER the fill and dims it) */
+body.mihrab-active .status .cg__glass--w { display: none !important; }
+
+/* v8.7.83: the source line under the Ramadan and Eid tip (Quran - Al-Baqarah 2:250, Agreed upon...) follows the launcher text colour like the rest of the tip */
+body.txt-mauve .rw .rw__src {
+    background-image: -webkit-linear-gradient(left, var(--gs1), var(--gs2)); background-image: linear-gradient(to right, var(--gs1), var(--gs2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none !important;
+    -webkit-filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); font-weight: 700;
+}
+body.theme-light.txt-mauve .rw .rw__src { background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2)); -webkit-filter: none; filter: none; }
+
+/* v8.7.83: launcher gradient text on a DARK pane (Night Dimming, or a dark wallpaper: .cg-dark) takes the brighter stops of the same gradient, so the clock,
+   the prayer card and the tip stay readable. The variables are set on the widget, so every text inside it follows. */
+body.night.txt-mauve { --g1: var(--gm1); --g2: var(--gm2); --gs1: var(--gm1); --gs2: var(--gm2); }
+body.txt-mauve .status.cg-dark, body.txt-mauve .statusx.cg-dark, body.txt-mauve .rw.cg-dark { --g1: var(--gm1); --g2: var(--gm2); --gs1: var(--gm1); --gs2: var(--gm2); }

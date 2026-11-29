@@ -12,8 +12,31 @@
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var autoCur = null;
-    APL.uiAutoGrad = function () { if (String(sys.pref("uiTextColor") || "") !== "auto") return null; if (!autoCur) apply(); return autoCur; };
+    var autoCur = null, autoAt = 0, wasAway = false;
+    /* v8.7.83: Auto also picks a new gradient on every return to Home (from a page, the grid, the screen saver or another app), never the same twice in a row */
+    var AWAY = ["has-quran", "has-aplpage", "has-settings", "has-cc", "has-search", "has-blackout", "blackout-active", "screensaver-active", "mihrab-active", "mode-grid", "mode-full"];
+    function isAway() {
+        var b = document.body, i;
+        if (!b) return false;
+        for (i = 0; i < AWAY.length; i++) if (b.classList.contains(AWAY[i])) return true;
+        return !!(document.documentElement && document.documentElement.classList.contains("apl-away"));
+    }
+    function homeEntered() {
+        try {
+            if (String(sys.pref("uiTextColor") || "") !== "auto") return;
+            var t = Date.now();
+            if (t - autoAt < 1500) return;
+            autoAt = t;
+            autoCur = null; apply();
+            if (APL.hekamRefresh) APL.hekamRefresh();
+        } catch (e) {}
+    }
+    function watchHome() {
+        var a = isAway();
+        if (wasAway && !a) homeEntered();
+        wasAway = a;
+    }
+        APL.uiAutoGrad = function () { if (String(sys.pref("uiTextColor") || "") !== "auto") return null; if (!autoCur) apply(); return autoCur; };
     function apply() {
         var b = document.body;
         if (!b) return;
@@ -27,7 +50,7 @@
         if (f !== "system" && NAMES.indexOf(f) < 0) f = "default";
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
-        b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "default") === "mauve");
+        b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "mauve") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
         var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "gold"];
         /* v8.7.83: Auto = one gradient per launch (never the same one twice in a row), fixed until the next launch */
@@ -45,6 +68,12 @@
     }
     apply();
     ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor"].forEach(function (k) { sys.onPref(k, apply); });
+    try {
+        if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
+        if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }
+        document.addEventListener("visibilitychange", function () { if (document.hidden) wasAway = true; else watchHome(); });
+        wasAway = isAway();
+    } catch (e) {}
 
     if (global.APL_SAFE && document.body) {
         document.body.classList.add("perf", "reduce-motion", "auto-perf");
@@ -56,6 +85,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.84: التلقائي بيغير التدرج في كل رجوع للرئيسية، اتصلح وميض الزجاج، الساعة بزجاج ضبابي زي الباقي، نص أوضح على الزجاج الغامق، لون المصحف الليلي موف من الأول، وسطر المصدر تحت نصيحة رمضان بيتبع لون الخط.",
         "✔ 8.7.83: وضع \"تلقائي\" للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل ٦ بكسل.",
         "✔ 8.7.82: زجاج الويدجت بقى بيمشي مع الخلفية (غامق للخلفية الغامقة وفاتح للفاتحة) من غير توهج، وحجم الحكمة محدود، ومسافة ٢٤ بكسل موحّدة بين الويدجت وصف التطبيقات.",
         "✔ 8.7.81: ١١ تدرّج ألوان للخط وكلها كمان في ألوان ويدجت الحكمة (مستقلة)، وزجاج ضبابي فاتح واحد لكارت الصلاة والحكمة وويدجت رمضان والعيد ويظهر على التلفزيون، والأخضر الفسفوري بيتحول للتدرّج، وموف المصحف الليلي أوضح، وحكمة المحراب بتاخد لونها، والمحراب مبيشتغلش في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
@@ -130,6 +160,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.84: Auto picks a new gradient on every return to Home; the see-through flash on widgets is fixed; the clock gets the same frosted glass; clearer text on dark glass; Mushaf Night text starts as Mauve; the Ramadan tip source line follows the text colour.",
         "✔ 8.7.83: new Auto text colour (a new gradient each launch) and the new first-run default; the wisdom widget follows it unless you pick its colour by hand; glass dims with Night Dimming; the apps row sits 6px lower.",
         "✔ 8.7.82: widget glass now follows the wallpaper (dark on dark, light on light) with no glow; the wisdom widget is size-capped; one 24px gap between the widgets and the apps row.",
         "✔ 8.7.81: 11 text gradients, all also in the wisdom widget colour list (independent); one light frosted glass for the prayer card, wisdom and Ramadan and Eid widgets that also shows on the TV; neon green follows the gradient; clearer Mushaf night mauve; the Mihrab wisdom uses its colour; the Mihrab no longer starts on the Mushaf, surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
