@@ -1,3 +1,7 @@
+## 8.7.92
+
+- Memorise button on the Quran listening page: pick a block of 2 to 7 verses, choose the first verse and how many times to repeat it. Favourite radio stations: hold OK on a station to add it (up to 3); favourites sit beside the original radio button, and holding OK on one removes it. Monthly prayer times: a new button on the Prayer page opens the whole month in a glass window. Background chooser: pick one of the bundled pictures for the Home screen, or paste your own picture link, with a live preview. 10 new mosque pictures added to the backgrounds and the Mihrab screen. New optional Blurred Background effect, off by default. Faster update checks and steadier listening-chain stops. Not yet tried on a real TV.
+
 ## 8.7.91
 
 - Adhkar rows: the focused row no longer lifts or changes colour. Instead the text turns into a glowing green-teal gradient and grows slightly, so it stays readable and the list is lighter on the TV. The "All adhkar" tab is renamed "Azkar by occasion" (Arabic: أذكار حسب الحال). Checked that all 679 adhkar in every list and category have an English translation. Not yet tried on a real TV.

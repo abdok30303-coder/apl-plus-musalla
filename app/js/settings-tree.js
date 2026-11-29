@@ -274,6 +274,33 @@
         input.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 0); });
         setTimeout(function () { input.focus(); }, 50);
     }
+    /* v8.7.92: the link of the user's own home picture (same text field as the city search) */
+    function askWallpaperUrl() {
+        var box = document.createElement("div");
+        box.className = "pprompt";
+        box.innerHTML = '<div class="pprompt__box"><h2 class="pprompt__title">' + APL.t("Set My Own Picture Link") + '</h2>' +
+            '<input class="pprompt__input" type="text" maxlength="300"><p class="pprompt__hint">' + APL.t("Type the picture link (https://...), then OK \u00b7 Back to cancel") + '</p></div>';
+        document.body.appendChild(box);
+        var input = box.querySelector("input"), done = false;
+        input.value = String(APL.sys.pref("wallpaperUrl") || "");
+        function finish(ok) {
+            if (done) return;
+            done = true;
+            var q = input.value.trim();
+            if (box.parentNode) box.parentNode.removeChild(box);
+            if (!ok) return;
+            if (!/^https?:\/\/[^\s"'()]+$/i.test(q)) { APL.toast(APL.t("That is not a web link"), true); return; }
+            APL.sys.setPref("wallpaperUrl", q);
+            APL.sys.setPref("wallpaperPick", "custom");
+            APL.toast(APL.t("Loading the picture\u2026"), true);
+        }
+        input.addEventListener("keydown", function (e) {
+            if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); finish(true); }
+            else if (e.keyCode === 27 || e.keyCode === 10009) { e.preventDefault(); e.stopPropagation(); finish(false); }
+        });
+        input.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 0); });
+        setTimeout(function () { input.focus(); }, 50);
+    }
     function lookupCity(q) {
         APL.toast(APL.t("Searching\u2026"), true);
         APL.fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&format=json&language=" + (APL.lang === "ar" ? "ar" : "en"), 12000).then(function (j) {
@@ -491,12 +518,19 @@
                         APL.lang === "ar" ? "تعتيم ناعم على أطراف الشاشة يركّز النظر على الوسط. بدون حركة." : "A soft darkening at the screen edges that pulls the eye to the middle. No motion."),
                     toggle(APL.lang === "ar" ? "لمعة التركيز (Focus Shine)" : "Focus Shine", "fx_focus_shine",
                         APL.lang === "ar" ? "لمعة زجاجية مائلة على البطاقة المحددة بالريموت. ثابتة بدون حركة." : "A slanted glass sheen on the card the remote has selected. Still, no motion."),
+                    toggle(APL.lang === "ar" ? "الخلفية الضبابية (Blurred Background)" : "Blurred Background", "fx_blur_bg",
+                        APL.lang === "ar" ? "صورة الشاشة الرئيسية بتظهر مموّهة (ضبابية). تقيلة على التلفزيون، فاتركها مقفولة لو الريموت بقى بطيء." : "Shows the Home Screen picture blurred. Heavy on the TV: leave it off if the remote feels slow."),
                     toggle(APL.lang === "ar" ? "الفيزياء الحركية الزنبركية للريموت (Fluid Spring Remote Physics)" : "Spring Remote Physics", "fx_spring_physics",
                         APL.lang === "ar" ? "استجابة زنبركية ناعمة وسريعة بمعدل 60 إطاراً عند التنقل بأسهم الريموت كونترول." : "Fluid 60fps spring bounce and elastic response on TV remote navigation.")
                 ], APL.lang === "ar" ? "تحكم في تشغيل أو إيقاف المؤثرات البصرية الفاخرة العشرة بدقة." : "Control and toggle each of the 10 aesthetic visual improvements independently."),
                 menu(APL.t("Home Wallpapers"), "photo", [
                     toggle(APL.t("Home Wallpapers"), "wallpapers",
                         APL.t("Six photographs, a new one every five minutes.")),
+                    choice(APL.t("Choose a Background"), "wallpaperPick",
+                        [["", APL.t("Automatic (rotating)")]].concat(APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : []).concat([["custom", APL.t("My own picture (internet link)")]]),
+                        APL.t("Pick one of the pictures inside the launcher to keep it on the Home Screen, or leave Automatic to rotate them.")),
+                    action(APL.t("Set My Own Picture Link"), function () { askWallpaperUrl(); },
+                        APL.t("Paste the web address (https://...) of a picture. It is used only after it loads, and Choose a Background must be set to My own picture."), "photo"),
                     choice(APL.t("Change Every"), "wallpaperEvery", [[5, "5"], [10, "10"], [15, "15"], [30, "30"]],
                         APL.t("Minutes between two photographs.")),
                     choice(APL.t("Wallpaper Source"), "wallpaperSource",

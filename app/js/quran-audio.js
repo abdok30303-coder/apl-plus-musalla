@@ -115,6 +115,7 @@
     function qaMaps() {
         if (QA_D._ready) return;
         QA_D._ready = true;
+        for (var bi = 2; bi <= 7; bi++) QA_D[blockLabel(bi)] = "Repeat a block of " + bi + " verses (memorising)";
         for (var i = 0; i < SURAHS.length; i++) QA_D[SURAHS[i].name_ar] = SURAHS[i].name_en;
         for (var j = 0; j < RECITERS.length; j++) if (RECITERS[j].name_en) QA_D[RECITERS[j].name_ar] = RECITERS[j].name_en;
     }
@@ -178,6 +179,12 @@
     var curReciter = sys.pref("quran_audio_reciter") || "Minshawy_Murattal_128kbps";
     var curMode = sys.pref("quran_audio_mode") || "continuous"; // "continuous" | "repeat_verse" | "repeat_surah" | "off"
     var curSpeed = sys.pref("quran_audio_speed") || 1;
+    /* v8.7.92: memorisation block repeat ("block2".."block7"): a block of N ayahs plays again and again from its first ayah */
+    var blockStart = 0, blockSurah = 0, blockPass = 0;
+    function tahTimes() { var t = parseInt(sys.pref("quran_audio_times"), 10); return t > 0 ? t : 0; }   /* 0 = repeat until changed */
+    function T(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function blockN(mode) { var m = /^block([2-7])$/.exec(String(mode)); return m ? Number(m[1]) : 0; }
+    function blockLabel(n) { return "تكرار " + (n === 2 ? "آيتين" : toEastern(n) + " آيات") + " للحفظ"; }
     var showTafsir = sys.pref("quran_audio_tafsir") !== false;
     var favReciters = sys.pref("quran_audio_fav_reciters") || ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"];
 
@@ -258,10 +265,10 @@
     var rootEl = null;
     var btnSurah = null, btnReciter = null, btnSearch = null, btnRadio = null;
     var verseTextEl = null, tafsirTextEl = null, verseWrapEl = null;
-    var btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
+    var btnTah = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
-    var focusIdx = 2; // player controls: 0=mode, 1=prev, 2=play, 3=next, 4=speed, 5=more
+    var focusIdx = 3; // player controls: 0=mode, 1=memorise, 2=prev, 3=play, 4=next, 5=speed, 6=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
 
@@ -443,6 +450,22 @@
             var mode = mushafActive ? "continuous" : curMode;
             if (mode === "repeat_verse") {
                 playCurrentAyah();
+            } else if (blockN(mode)) {
+                var inBlk = blockStart && blockSurah === sNum && aNum >= blockStart && aNum < blockStart + blockN(mode);
+                if (!inBlk) { blockStart = aNum; blockSurah = sNum; blockPass = 0; }
+                var nb = nextCoords(sNum, aNum, mode);
+                if (!nb) {
+                    isPlaying = false; haltChain(); updateControlsUI();
+                    if (APL.toast) APL.toast(T("تم الانتهاء من التحفيظ", "Memorisation finished"), true);
+                } else {
+                    var bEnd = Math.min(blockStart + blockN(mode) - 1, getSurahObj(sNum).verses);
+                    if (aNum >= bEnd) { if (nb.a === blockStart) blockPass++; else { blockStart = nb.a; blockPass = 0; } }
+                    updateControlsUI();
+                    curSurah = nb.s; curAyah = nb.a;
+                    sys.setPref("quran_audio_surah", curSurah);
+                    sys.setPref("quran_audio_ayah", curAyah);
+                    loadAndPlayCurrent();
+                }
             } else if (mode === "repeat_surah") {
                 var surahObj = getSurahObj(sNum);
                 if (aNum < surahObj.verses) {
@@ -462,11 +485,13 @@
                     loadAndPlayCurrent();
                 } else {
                     isPlaying = false;
+                    haltChain();
                     setMushaf(false);
                     updateControlsUI();
                 }
             } else {
                 isPlaying = false;
+                haltChain();
                 updateControlsUI();
             }
         }, preloadedFor(nextCoords(curSurah, curAyah, mushafActive ? "continuous" : curMode)) ? 0 : 50);
@@ -623,6 +648,15 @@
         sNum = parseInt(sNum, 10) || 1; aNum = parseInt(aNum, 10) || 1;
         if (mode === "repeat_verse" || mode === "off") return null;
         var so = getSurahObj(sNum);
+        var bn = blockN(mode);
+        if (bn) {
+            var bs = (blockStart && blockSurah === sNum && aNum >= blockStart && aNum < blockStart + bn) ? blockStart : aNum;
+            var be = Math.min(bs + bn - 1, so.verses);
+            if (aNum < be) return { s: sNum, a: aNum + 1 };
+            var tt = tahTimes();
+            if (tt && blockPass + 1 >= tt) return be < so.verses ? { s: sNum, a: be + 1 } : null;   /* N passes done: the next block, or stop at the end of the surah */
+            return { s: sNum, a: bs };
+        }
         if (aNum < so.verses) return { s: sNum, a: aNum + 1 };
         if (mode === "repeat_surah") return { s: sNum, a: 1 };
         if (sNum < 114) return { s: sNum + 1, a: 1 };
@@ -893,6 +927,7 @@
     }
 
     function stepAyah(dir) {
+        blockStart = 0;   /* a manual step starts a new block here */
         var sNum = parseInt(curSurah, 10) || 1;
         var aNum = parseInt(curAyah, 10) || 1;
         var dNum = parseInt(dir, 10) || 1;
@@ -919,6 +954,7 @@
 
     function cycleRepeatMode() {
         var modes = ["continuous", "repeat_verse", "repeat_surah", "off"];
+        if (modes.indexOf(curMode) < 0) curMode = "continuous";
         var idx = modes.indexOf(curMode);
         curMode = modes[(idx + 1) % modes.length];
         sys.setPref("quran_audio_mode", curMode);
@@ -1035,6 +1071,14 @@
         btnMode.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span class="qa-badge"></span>';
         btnMode.addEventListener("click", cycleRepeatMode);
 
+        // Memorisation (tahfeez)
+        btnTah = document.createElement("button");
+        btnTah.type = "button";
+        btnTah.className = "qa-btn qa-btn--tah";
+        btnTah.title = T("تحفيظ: تكرار مجموعة آيات", "Memorise: repeat a block of verses");
+        btnTah.innerHTML = '<span class="qa-tah-t">' + T("تحفيظ", "Memorise") + '</span><span class="qa-tah-s"></span>';
+        btnTah.addEventListener("click", openTahfeez);
+
         // Previous
         btnPrev = document.createElement("button");
         btnPrev.type = "button";
@@ -1076,6 +1120,7 @@
         btnMore.addEventListener("click", openMoreOptions);
 
         ctrlBar.appendChild(btnMode);
+        ctrlBar.appendChild(btnTah);
         ctrlBar.appendChild(btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(btnNext);
@@ -1211,6 +1256,11 @@
             else if (curMode === "repeat_surah") badge.textContent = "س";
             else if (curMode === "continuous") badge.textContent = "∞";
             else badge.textContent = "";
+        }
+        if (btnTah) {
+            var tOn = blockN(curMode) > 0, tS = btnTah.querySelector(".qa-tah-s"), tt2 = tahTimes();
+            btnTah.classList.toggle("is-active", tOn);
+            if (tS) tS.textContent = tOn ? (toEastern(blockN(curMode)) + (tt2 ? " · " + toEastern(Math.min(blockPass + 1, tt2)) + "/" + toEastern(tt2) : " · ∞")) : "";
         }
         if (btnSpeed) {
             btnSpeed.textContent = curSpeed + "×";
@@ -1514,6 +1564,76 @@
         }
     }
 
+    /* v8.7.92: Memorise (تحفيظ): start verse + block size + repeat count, then Start */
+    function openTahfeez() {
+        activeModal = "tahfeez";
+        buildUI();
+        var so = getSurahObj(parseInt(curSurah, 10) || 1), maxV = so.verses || 1;
+        var st = Math.min(Math.max(parseInt(curAyah, 10) || 1, 1), maxV);
+        var sizeV = blockN(curMode) || 3, timesV = tahTimes();
+        modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--tahfeez";
+        document.body.classList.add("qa-modal-on");
+        var head = document.createElement("div");
+        head.className = "qa-modal-header";
+        head.innerHTML = '<h3>' + T("تحفيظ: تكرار مجموعة آيات", "Memorise: repeat a block of verses") + '</h3><button type="button" class="qa-modal-x">\u2715</button>';
+        head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
+        modalContent.appendChild(head);
+        var opts = document.createElement("div");
+        opts.className = "qa-more-list";
+        function row(lbl, html) { var r = document.createElement("div"); r.className = "qa-more-row"; r.innerHTML = '<span class="qa-more-lbl">' + lbl + '</span>' + html; opts.appendChild(r); return r; }
+        var rS = row(T("أول آية في المجموعة:", "First verse of the block:"), '<div class="qa-spd-pills"><button type="button" class="qa-spd-btn" data-d="-10">-10</button><button type="button" class="qa-spd-btn" data-d="-1">-1</button><span class="qa-tah-val"></span><button type="button" class="qa-spd-btn" data-d="1">+1</button><button type="button" class="qa-spd-btn" data-d="10">+10</button></div>');
+        var sizes = [0, 2, 3, 4, 5, 6, 7], sh = "";
+        for (var a = 0; a < sizes.length; a++) sh += '<button type="button" class="qa-spd-btn" data-n="' + sizes[a] + '">' + (sizes[a] ? toEastern(sizes[a]) : T("إيقاف", "Off")) + '</button>';
+        var rN = row(T("عدد الآيات في المجموعة:", "Verses in the block:"), '<div class="qa-spd-pills">' + sh + '</div>');
+        var times = [0, 2, 3, 5, 7, 10, 20], th = "";
+        for (var c = 0; c < times.length; c++) th += '<button type="button" class="qa-spd-btn" data-t="' + times[c] + '">' + (times[c] ? toEastern(times[c]) + "\u00d7" : T("للأبد", "Always")) + '</button>';
+        var rT = row(T("التكرار قبل الانتقال للمجموعة التالية:", "Repeats before the next block:"), '<div class="qa-spd-pills">' + th + '</div>');
+        function paint() {
+            rS.querySelector(".qa-tah-val").textContent = T("آية ", "Verse ") + toEastern(st) + " / " + toEastern(maxV);
+            var b = rN.querySelectorAll(".qa-spd-btn"), i;
+            for (i = 0; i < b.length; i++) b[i].classList.toggle("is-on", Number(b[i].getAttribute("data-n")) === (sizeV || 0));
+            b = rT.querySelectorAll(".qa-spd-btn");
+            for (i = 0; i < b.length; i++) b[i].classList.toggle("is-on", Number(b[i].getAttribute("data-t")) === timesV);
+        }
+        var bs = rS.querySelectorAll(".qa-spd-btn"), k;
+        for (k = 0; k < bs.length; k++) bs[k].addEventListener("click", function () { st = Math.min(maxV, Math.max(1, st + Number(this.getAttribute("data-d")))); paint(); });
+        bs = rN.querySelectorAll(".qa-spd-btn");
+        for (k = 0; k < bs.length; k++) bs[k].addEventListener("click", function () { sizeV = Number(this.getAttribute("data-n")); paint(); });
+        bs = rT.querySelectorAll(".qa-spd-btn");
+        for (k = 0; k < bs.length; k++) bs[k].addEventListener("click", function () { timesV = Number(this.getAttribute("data-t")); paint(); });
+        var doneRow = document.createElement("div");
+        doneRow.style.cssText = "display:flex;justify-content:center;padding-top:10px";
+        var go = document.createElement("button");
+        go.type = "button";
+        go.className = "qa-more-done-btn";
+        go.textContent = T("ابدأ", "Start");
+        go.addEventListener("click", function () {
+            sys.setPref("quran_audio_times", timesV);
+            closeModal();
+            if (!sizeV) {
+                curMode = "continuous"; sys.setPref("quran_audio_mode", curMode);
+                updateControlsUI();
+                if (APL.toast) APL.toast(T("تم إيقاف التحفيظ", "Memorisation is off"), true);
+                return;
+            }
+            curMode = "block" + sizeV; sys.setPref("quran_audio_mode", curMode);
+            blockStart = st; blockSurah = parseInt(curSurah, 10) || 1; blockPass = 0;
+            curAyah = st; sys.setPref("quran_audio_ayah", curAyah);
+            updateControlsUI();
+            if (APL.toast) APL.toast(T("تحفيظ: من الآية ", "Memorise: from verse ") + toEastern(st) + " \u00b7 " + toEastern(sizeV) + (timesV ? " \u00d7" + toEastern(timesV) : ""), true);
+            loadAndPlayCurrent();
+        });
+        doneRow.appendChild(go);
+        opts.appendChild(doneRow);
+        modalContent.appendChild(opts);
+        paint();
+        modalOverlay.classList.add("is-open");
+        focusArea = "modal";
+        modalFocusIdx = 18;
+        scrollModalItemIntoView();
+    }
+
     function openMoreOptions() {
         activeModal = "more";
         buildUI();
@@ -1747,7 +1867,7 @@
             if (e.stopPropagation) e.stopPropagation();
         } else if (code === (K && K.RIGHT) || code === 39) {
             if (focusArea === "player") {
-                focusIdx = Math.min(5, focusIdx + 1);
+                focusIdx = Math.min(6, focusIdx + 1);
                 updateFocus();
             } else if (focusArea === "top") {
                 topFocusIdx = Math.max(0, topFocusIdx - 1);
@@ -1759,8 +1879,8 @@
             if (focusArea === "player") {
                 focusArea = "top";
                 if (focusIdx <= 0) topFocusIdx = 3; // Mode -> Radio (left)
-                else if (focusIdx <= 2) topFocusIdx = 2; // Prev/Play -> Surah
-                else if (focusIdx <= 3) topFocusIdx = 1; // Next -> Reciter
+                else if (focusIdx <= 3) topFocusIdx = 2; // Memorise/Prev/Play -> Surah
+                else if (focusIdx <= 4) topFocusIdx = 1; // Next -> Reciter
                 else topFocusIdx = 0; // Speed/More -> Search (right)
                 updateFocus();
             }
@@ -1770,9 +1890,9 @@
             if (focusArea === "top") {
                 focusArea = "player";
                 if (topFocusIdx === 3) focusIdx = 0; // Radio -> Mode
-                else if (topFocusIdx === 2) focusIdx = 1; // Surah -> Prev
-                else if (topFocusIdx === 1) focusIdx = 2; // Reciter -> Play
-                else focusIdx = 4; // Search -> Speed
+                else if (topFocusIdx === 2) focusIdx = 2; // Surah -> Prev
+                else if (topFocusIdx === 1) focusIdx = 3; // Reciter -> Play
+                else focusIdx = 5; // Search -> Speed
                 updateFocus();
             }
             e.preventDefault();
@@ -1845,6 +1965,15 @@
             }
         }
 
+        if (activeModal === "tahfeez" && (code === 40 || code === 38)) {
+            var i0 = modalFocusIdx;
+            if (code === 40) modalFocusIdx = i0 < 4 ? 4 + i0 : (i0 < 11 ? 11 + (i0 - 4) : 18);
+            else modalFocusIdx = i0 >= 18 ? 11 : (i0 >= 11 ? 4 + (i0 - 11) : (i0 >= 4 ? Math.min(i0 - 4, 3) : 0));
+            scrollModalItemIntoView();
+            e.preventDefault();
+            if (e.stopPropagation) e.stopPropagation();
+            return;
+        }
         var step = (activeModal === "surah" ? 4 : (activeModal === "reciter" ? 2 : 1));
 
         if (code === (K && K.DOWN) || code === 40) {
@@ -1958,7 +2087,7 @@
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -1971,7 +2100,7 @@
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }
@@ -2059,6 +2188,7 @@
         if (surah) curSurah = parseInt(surah, 10) || 1;
         if (ayah) curAyah = parseInt(ayah, 10) || 1;
         if (reciter) curReciter = reciter;
+        if (APL.tip) APL.tip("tipTahfeez", "تلميح: زر التحفيظ بيكرر مجموعة آيات عشان تحفظها", "Tip: the Memorise button repeats a block of verses to help you learn them", 3500);
 
         setMushaf(false);
         buildUI();
@@ -2091,7 +2221,7 @@
         });
 
         focusArea = "player";
-        focusIdx = 2; // on Play button
+        focusIdx = 3; // on Play button
         updateFocus();
 
         if (APL.lifecycle && APL.lifecycle.scopeFor && qaNav) {

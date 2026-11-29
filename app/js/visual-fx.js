@@ -34,7 +34,8 @@
         "fx_animated_weather",
         "fx_spring_physics",
         "fx_edge_vignette",
-        "fx_focus_shine"
+        "fx_focus_shine",
+        "fx_blur_bg"
     ];
 
     var CLASS_MAP = {
@@ -48,7 +49,8 @@
         fx_animated_weather: "fx-animated-weather",
         fx_spring_physics: "fx-spring-physics",
         fx_edge_vignette: "fx-edge-vignette",
-        fx_focus_shine: "fx-focus-shine"
+        fx_focus_shine: "fx-focus-shine",
+        fx_blur_bg: "fx-blur-bg"
     };
 
     function apply() {

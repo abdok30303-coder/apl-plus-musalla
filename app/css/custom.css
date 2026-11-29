@@ -2441,6 +2441,12 @@ body:not(.reduce-motion).fx-living-mesh .bgblur::after {
     transform: translateZ(0);
 }
 
+/* v8.7.92: Blurred Background (optional, heavy): the Home Screen picture is drawn blurred */
+body.fx-blur-bg #bgA img, body.fx-blur-bg #bgB img {
+    -webkit-filter: blur(16px); filter: blur(16px);
+    -webkit-transform: scale(1.08); transform: scale(1.08);
+}
+
 /* 6. Eastern Arabic Numerals Styling */
 .fx-eastern-numerals .hc__time,
 .fx-eastern-numerals .pw-card__time,
@@ -3238,6 +3244,20 @@ body.quran-audio-active .hint {
     background: #ffd700 !important;
     transform: scale(1.18);
     box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+}
+
+.qa-btn--tah {
+    font-size: 15px; font-weight: 700; color: #ffd700;
+    border: 1.5px solid rgba(255, 215, 0, 0.5); border-radius: 18px; padding: 6px 14px;
+    background: rgba(255, 215, 0, 0.10); cursor: pointer; outline: none; line-height: 1.1;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.qa-btn--tah.is-active { background: rgba(255, 215, 0, 0.28); }
+.qa-tah-s { font-size: 11px; font-weight: 600; opacity: 0.9; }
+.qa-tah-s:empty { display: none; }
+.qa-btn--tah.is-focused, .qa-btn--tah:hover {
+    color: #000000 !important; background: #ffd700 !important; transform: scale(1.18); box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
 }
 
 /* Compositing Hardware Acceleration Hints */
@@ -4480,7 +4500,9 @@ body.glass-clear .qa-modal-inner--rec { background: rgba(14, 16, 22, 0.55) !impo
 .qa-modal-inner--surah .qa-surah-item { padding: 7px 10px; border-radius: 10px; }
 .qa-modal-inner--surah .qa-item-name { font-size: 15px !important; }
 .qa-modal-inner--surah .qa-item-num, .qa-modal-inner--surah .qa-item-meta { font-size: 11px; }
-.qa-modal-inner--rec.qa-modal-inner--search, .qa-modal-inner--rec.qa-modal-inner--more { width: 60%; max-width: 860px; max-height: 56vh; }
+.qa-modal-inner--rec.qa-modal-inner--search, .qa-modal-inner--rec.qa-modal-inner--more, .qa-modal-inner--rec.qa-modal-inner--tahfeez { width: 60%; max-width: 860px; max-height: 56vh; }
+.qa-modal-inner--tahfeez .qa-more-row { flex-wrap: wrap; }
+.qa-tah-val { min-width: 130px; text-align: center; font-weight: 700; color: #ffd700; padding: 0 10px; }
 .qa-modal-inner--search .qa-search-results { max-height: 27vh; }
 .qa-sr-item, .qa-spd-btn, .qa-tgl, .qa-more-btn { background: rgba(8, 10, 14, 0.42); border-color: rgba(255, 255, 255, 0.16); color: #fff; }
 .qa-sr-item.is-focused, .qa-spd-btn.is-focused, .qa-tgl.is-focused, .qa-more-btn.is-focused, .qa-sr-item:focus {
@@ -4683,3 +4705,40 @@ body .aplpage--glass .adhkar-row.aplx-row { -webkit-transition: none; transition
 }
 .theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__meta { color: #4a4a50; }
 .theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__chip { background: rgba(0, 0, 0, 0.06); color: #1d1d1f; }
+
+/* ===== v8.7.92: monthly prayer times popup and background chooser: same glass as the Quran listening panel ===== */
+.pm-box { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2500; display: flex; align-items: center; justify-content: center;
+    background: rgba(4, 6, 12, 0.55); padding: 24px; box-sizing: border-box; }
+.pm-card { position: relative; width: 74%; max-width: 1180px; max-height: 88vh; display: flex; flex-direction: column; box-sizing: border-box;
+    background: rgba(16, 20, 32, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 26px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.15); padding: 24px 32px; color: #fff; }
+.pm-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); margin-bottom: 10px; }
+.pm-head h3 { margin: 0; font-size: 26px; color: #ffd700; font-weight: 800; }
+.pm-x { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 18px; }
+.pm-nav { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 6px 0 10px; position: relative; font-size: 22px; font-weight: 700; }
+.pm-arrow { width: 44px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(255, 255, 255, 0.1); font-size: 28px; color: #ffd700; }
+.pm-month { min-width: 220px; text-align: center; }
+.pm-city { position: absolute; inset-inline-end: 0; font-size: 15px; font-weight: 600; opacity: 0.75; }
+.pm-list { overflow: hidden; max-height: 52vh; position: relative; }
+.pm-row { display: flex; align-items: center; min-height: 46px; padding: 0 12px; border-radius: 12px; margin-bottom: 4px; background: rgba(255, 255, 255, 0.05); font-size: 20px; box-sizing: border-box; }
+.pm-row--h { background: rgba(60, 90, 180, 0.28); font-weight: 800; font-size: 17px; min-height: 40px; margin-bottom: 6px; }
+.pm-c { flex: 1 1 0; text-align: center; font-variant-numeric: tabular-nums; }
+.pm-c--d { flex: 1.5 1 0; padding-inline-start: 10px; text-align: start; display: flex; flex-direction: column; line-height: 1.15; }
+.pm-c--d i { font-style: normal; font-size: 12px; opacity: 0.65; }
+.pm-row--h .pm-c--d { flex-direction: row; }
+.pm-row.is-fri { background: rgba(255, 215, 0, 0.08); }
+.pm-row.is-today { background: rgba(40, 140, 255, 0.34); box-shadow: inset 0 0 0 1px rgba(120, 190, 255, 0.55); }
+.pm-row.is-focused { background: #ffd700; color: #000; transform: scale(1.015); box-shadow: 0 0 18px rgba(255, 215, 0, 0.55); }
+.pm-row.is-focused .pm-c--d i { opacity: 0.8; }
+.pm-note { min-height: 18px; margin-top: 8px; font-size: 14px; opacity: 0.75; text-align: center; }
+.pm-box--side { justify-content: flex-start; background: transparent; }
+
+.pm-card--side { width: 380px; max-height: 80vh; }
+.pm-list--side { max-height: 56vh; }
+.pm-pick { padding: 12px 16px; border-radius: 12px; margin-bottom: 4px; background: rgba(255, 255, 255, 0.07); font-size: 20px; }
+.pm-pick.is-on span::after { content: " \2713"; color: #7dffb0; }
+.pm-pick.is-focused { background: #ffd700; color: #000; font-weight: 700; }
+body.bgpick-on .aplpage { opacity: 0.12; transition: opacity 0.2s ease; }
+
+.stn__fav { padding: 0 22px; max-width: 280px; font-size: 22px; }
+.stn__fav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

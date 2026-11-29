@@ -1,7 +1,7 @@
 /* ============================================================
    home-wallpapers.js — local home-screen and screen-saver pictures.
 
-   Twenty-three user-supplied wallpapers are packaged in images/wallpapers/.
+   Thirty-three user-supplied wallpapers are packaged in images/wallpapers/.
    They are 1920x1080 WebP files, centre-cropped to 16:9 and compressed
    for sharp full-HD playback on a 55-inch screen. They never download.
 
@@ -38,7 +38,17 @@
         { file: "images/wallpapers/wp19.webp", ar: "الخلفية 19", en: "Wallpaper 19" },
         { file: "images/wallpapers/wp21-masjid-haram.webp", ar: "المسجد الحرام", en: "Al Masjid Al Haram" },
         { file: "images/wallpapers/wp22-masjid-aqsa.webp", ar: "المسجد الأقصى", en: "Al Masjid Al Aqsa" },
-        { file: "images/wallpapers/wp23-masjid-nabawi.webp", ar: "المسجد النبوي", en: "Al Masjid An Nabawi" }
+        { file: "images/wallpapers/wp23-masjid-nabawi.webp", ar: "المسجد النبوي", en: "Al Masjid An Nabawi" },
+        { file: "images/wallpapers/wp24-madinah-umbrellas.webp", ar: "مظلات المسجد النبوي", en: "Madinah umbrellas" },
+        { file: "images/wallpapers/wp25-dome-calligraphy.webp", ar: "قبة وخط عربي", en: "Dome calligraphy" },
+        { file: "images/wallpapers/wp26-istanbul-sunrise.webp", ar: "شروق إسطنبول", en: "Istanbul sunrise" },
+        { file: "images/wallpapers/wp27-mosque-hall.webp", ar: "قاعة المسجد", en: "Mosque hall" },
+        { file: "images/wallpapers/wp28-makkah-aerial.webp", ar: "مكة من الأعلى", en: "Makkah from above" },
+        { file: "images/wallpapers/wp29-madinah-courtyard.webp", ar: "ساحة المسجد النبوي", en: "Madinah courtyard" },
+        { file: "images/wallpapers/wp30-dome-of-the-rock.webp", ar: "قبة الصخرة", en: "Dome of the Rock" },
+        { file: "images/wallpapers/wp31-kaaba.webp", ar: "الكعبة المشرفة", en: "The Kaaba" },
+        { file: "images/wallpapers/wp32-madinah-dusk.webp", ar: "المدينة وقت الغروب", en: "Madinah at dusk" },
+        { file: "images/wallpapers/wp33-quran-page.webp", ar: "صفحة من المصحف", en: "Quran page" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";
@@ -165,9 +175,33 @@
     }
     function pic(i) { var w = at(i); return w.online ? w.file : asset(w.file); }
 
+    /* v8.7.92: the user may pin one picture: a packaged one (pref wallpaperPick = its file) or a link of his own
+       (pref wallpaperPick = "custom", link in wallpaperUrl). It counts only after it has loaded; until then the rotation shows. */
+    var customOk = null, customUrl = "";
+    function pick() { var k = sys.pref("wallpaperPick"); return (typeof k === "string" && k) ? k : ""; }
+    function pinned() {
+        var k = pick();
+        if (!k) return null;
+        if (k === "custom") {
+            var u = String(sys.pref("wallpaperUrl") || "");
+            if (!/^https?:\/\/[^\s"'()]+$/i.test(u)) return null;
+            if (u !== customUrl) {
+                customUrl = u; customOk = false;
+                var im = new global.Image();
+                im.onload = function () { if (customUrl === u) { customOk = true; notify(); } };
+                im.onerror = function () { if (customUrl === u) { customOk = false; try { APL.toast(APL.lang === "ar" ? "الصورة مفتحتش من اللينك" : "That picture would not load", true); } catch (e) {} } };
+                im.src = u;
+            }
+            return customOk ? u : null;
+        }
+        for (var j = 0; j < LIST.length; j++) if (LIST[j].file === k) return asset(k);
+        return null;
+    }
+    var previewFile = null;     /* v8.7.92: a picture shown while the user looks through the list (not saved) */
     function current() {
         if (!on()) return null;
-        return pic(read().i);
+        if (previewFile) return asset(previewFile);
+        return pinned() || pic(read().i);
     }
 
     // Pre-decode only the next compact wallpaper for a smooth changeover.
@@ -188,6 +222,7 @@
     }
 
     function next() {
+        if (pick() && pinned()) return current();
         var s = read();
         s.i = (s.i + 1) % items().length;
         s.at = Date.now();
@@ -221,6 +256,9 @@
             return current();
         },
         on: on,
+        pinned: function () { return pick(); },
+        preview: function (f) { previewFile = f || null; notify(); },
+        choices: function () { return LIST.map(function (w) { return [w.file, APL.lang === "ar" ? w.ar : w.en]; }); },
         every: every,
         restart: restart,
         refreshOnline: function () { refreshOnline(true); },
@@ -229,6 +267,8 @@
     };
 
     sys.onPref("wallpapers", function () { restart(); notify(); });
+    sys.onPref("wallpaperPick", function () { customUrl = ""; notify(); });
+    sys.onPref("wallpaperUrl", function () { customUrl = ""; notify(); });
     sys.onPref("wallpaperEvery", function () { restart(); });
     sys.onPref("wallpaperSource", function () { state = null; refreshOnline(true); restart(); notify(); });
     sys.onPref("onlineWallpaperSource", function () { refreshOnline(true); });

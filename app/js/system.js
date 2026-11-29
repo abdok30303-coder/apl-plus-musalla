@@ -62,6 +62,8 @@
         searchHidden: false,        // Search also finds the hidden apps (search.js)
         shelfArt: "sheets",         // Top Shelf of apps without artwork: "sheets" | "logo" | "black" (genart.js, launcher.js)
         smartHubTileSet: false,     // the Smart Hub tile was hidden once in this profile (it starts hidden)
+        radioFavs: [],              // v8.7.92: up to 3 favourite station ids, beside the original radio button
+        fx_blur_bg: false,          // v8.7.92: heavy and optional: the Home Screen picture is shown blurred
         fx_aurora_glow: false,
         fx_dynamic_sky: false,
         fx_chamfer_glass: false,
@@ -115,6 +117,8 @@
         wallpapers: true,           // the six local photographs behind the Home Screen (home-wallpapers.js)
         wallpaperEvery: 5,          // minutes between two photographs
         wallpaperSource: "local",   // v1.2.108: "local" | "mixed" | "online": online = family-friendly daily collections (home-wallpapers.js)
+        wallpaperPick: "",          // v8.7.92: "" = rotate | packaged file | "custom" (wallpaperUrl)
+        wallpaperUrl: "",           // v8.7.92: https link of the user's own picture
         onlineWallpaperSource: "both", // "both" | "bing" | "nasa"
         onlineIcons: false,         // v1.2.108: real icons from the App Store catalogue for apps with no tile of their own (autoart.js)
         prayerCity: "cairo",       // key in js/cities.js (prayer.js)

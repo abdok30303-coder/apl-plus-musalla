@@ -1948,6 +1948,15 @@ window.APL_LANG_AR_EXTRA = {
     "Online only": "من الإنترنت فقط",
     "Online wallpapers are off unless you choose them here. They come only from two daily collections picked by editors, with no search: the Bing Image of the Day and the NASA Astronomy Picture of the Day. Family-friendly. A picture joins only after it has loaded, so without internet the local ones keep going.": "خلفيات الإنترنت مقفولة إلا لو اخترتها من هنا. بتيجي من مجموعتين يومياً مختارتين بعناية من غير أي بحث: صورة اليوم من Bing وصورة اليوم من ناسا. مناسبة للعائلة. الصورة بتدخل بعد ما تتحمل كاملة، فمن غير إنترنت بتكمل الخلفيات اللي في اللانشر.",
     "Online Collection": "مجموعة الإنترنت",
+    "Choose a Background": "اختيار الخلفية",
+    "Automatic (rotating)": "تلقائي (بتتغير لوحدها)",
+    "My own picture (internet link)": "صورتي أنا (لينك من الإنترنت)",
+    "Pick one of the pictures inside the launcher to keep it on the Home Screen, or leave Automatic to rotate them.": "اختار صورة من اللي جوه اللانشر عشان تثبت على الشاشة الرئيسية، أو سيبها تلقائي عشان تتبدل.",
+    "Set My Own Picture Link": "حط لينك صورتي",
+    "Paste the web address (https://...) of a picture. It is used only after it loads, and Choose a Background must be set to My own picture.": "اكتب عنوان الصورة (https://...). مش هتظهر غير لما تتحمل، وخلّي «اختيار الخلفية» على «صورتي أنا».",
+    "Type the picture link (https://...), then OK · Back to cancel": "اكتب لينك الصورة (https://...) وبعدين OK · رجوع للإلغاء",
+    "That is not a web link": "ده مش لينك صحيح",
+    "Loading the picture…": "بنحمّل الصورة…",
     "Both": "الاتنين",
     "Daily photos (Bing)": "صور اليوم (Bing)",
     "Space (NASA)": "الفضاء (ناسا)",
@@ -3657,6 +3666,8 @@ window.APL_CATALOG = [
         searchHidden: false,        // Search also finds the hidden apps (search.js)
         shelfArt: "sheets",         // Top Shelf of apps without artwork: "sheets" | "logo" | "black" (genart.js, launcher.js)
         smartHubTileSet: false,     // the Smart Hub tile was hidden once in this profile (it starts hidden)
+        radioFavs: [],              // v8.7.92: up to 3 favourite station ids, beside the original radio button
+        fx_blur_bg: false,          // v8.7.92: heavy and optional: the Home Screen picture is shown blurred
         fx_aurora_glow: false,
         fx_dynamic_sky: false,
         fx_chamfer_glass: false,
@@ -3710,6 +3721,8 @@ window.APL_CATALOG = [
         wallpapers: true,           // the six local photographs behind the Home Screen (home-wallpapers.js)
         wallpaperEvery: 5,          // minutes between two photographs
         wallpaperSource: "local",   // v1.2.108: "local" | "mixed" | "online": online = family-friendly daily collections (home-wallpapers.js)
+        wallpaperPick: "",          // v8.7.92: "" = rotate | packaged file | "custom" (wallpaperUrl)
+        wallpaperUrl: "",           // v8.7.92: https link of the user's own picture
         onlineWallpaperSource: "both", // "both" | "bing" | "nasa"
         onlineIcons: false,         // v1.2.108: real icons from the App Store catalogue for apps with no tile of their own (autoart.js)
         prayerCity: "cairo",       // key in js/cities.js (prayer.js)
@@ -7135,7 +7148,7 @@ window.APL_CATALOG = [
 /* ============================================================
    home-wallpapers.js — local home-screen and screen-saver pictures.
 
-   Twenty-three user-supplied wallpapers are packaged in images/wallpapers/.
+   Thirty-three user-supplied wallpapers are packaged in images/wallpapers/.
    They are 1920x1080 WebP files, centre-cropped to 16:9 and compressed
    for sharp full-HD playback on a 55-inch screen. They never download.
 
@@ -7172,7 +7185,17 @@ window.APL_CATALOG = [
         { file: "images/wallpapers/wp19.webp", ar: "الخلفية 19", en: "Wallpaper 19" },
         { file: "images/wallpapers/wp21-masjid-haram.webp", ar: "المسجد الحرام", en: "Al Masjid Al Haram" },
         { file: "images/wallpapers/wp22-masjid-aqsa.webp", ar: "المسجد الأقصى", en: "Al Masjid Al Aqsa" },
-        { file: "images/wallpapers/wp23-masjid-nabawi.webp", ar: "المسجد النبوي", en: "Al Masjid An Nabawi" }
+        { file: "images/wallpapers/wp23-masjid-nabawi.webp", ar: "المسجد النبوي", en: "Al Masjid An Nabawi" },
+        { file: "images/wallpapers/wp24-madinah-umbrellas.webp", ar: "مظلات المسجد النبوي", en: "Madinah umbrellas" },
+        { file: "images/wallpapers/wp25-dome-calligraphy.webp", ar: "قبة وخط عربي", en: "Dome calligraphy" },
+        { file: "images/wallpapers/wp26-istanbul-sunrise.webp", ar: "شروق إسطنبول", en: "Istanbul sunrise" },
+        { file: "images/wallpapers/wp27-mosque-hall.webp", ar: "قاعة المسجد", en: "Mosque hall" },
+        { file: "images/wallpapers/wp28-makkah-aerial.webp", ar: "مكة من الأعلى", en: "Makkah from above" },
+        { file: "images/wallpapers/wp29-madinah-courtyard.webp", ar: "ساحة المسجد النبوي", en: "Madinah courtyard" },
+        { file: "images/wallpapers/wp30-dome-of-the-rock.webp", ar: "قبة الصخرة", en: "Dome of the Rock" },
+        { file: "images/wallpapers/wp31-kaaba.webp", ar: "الكعبة المشرفة", en: "The Kaaba" },
+        { file: "images/wallpapers/wp32-madinah-dusk.webp", ar: "المدينة وقت الغروب", en: "Madinah at dusk" },
+        { file: "images/wallpapers/wp33-quran-page.webp", ar: "صفحة من المصحف", en: "Quran page" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";
@@ -7299,9 +7322,33 @@ window.APL_CATALOG = [
     }
     function pic(i) { var w = at(i); return w.online ? w.file : asset(w.file); }
 
+    /* v8.7.92: the user may pin one picture: a packaged one (pref wallpaperPick = its file) or a link of his own
+       (pref wallpaperPick = "custom", link in wallpaperUrl). It counts only after it has loaded; until then the rotation shows. */
+    var customOk = null, customUrl = "";
+    function pick() { var k = sys.pref("wallpaperPick"); return (typeof k === "string" && k) ? k : ""; }
+    function pinned() {
+        var k = pick();
+        if (!k) return null;
+        if (k === "custom") {
+            var u = String(sys.pref("wallpaperUrl") || "");
+            if (!/^https?:\/\/[^\s"'()]+$/i.test(u)) return null;
+            if (u !== customUrl) {
+                customUrl = u; customOk = false;
+                var im = new global.Image();
+                im.onload = function () { if (customUrl === u) { customOk = true; notify(); } };
+                im.onerror = function () { if (customUrl === u) { customOk = false; try { APL.toast(APL.lang === "ar" ? "الصورة مفتحتش من اللينك" : "That picture would not load", true); } catch (e) {} } };
+                im.src = u;
+            }
+            return customOk ? u : null;
+        }
+        for (var j = 0; j < LIST.length; j++) if (LIST[j].file === k) return asset(k);
+        return null;
+    }
+    var previewFile = null;     /* v8.7.92: a picture shown while the user looks through the list (not saved) */
     function current() {
         if (!on()) return null;
-        return pic(read().i);
+        if (previewFile) return asset(previewFile);
+        return pinned() || pic(read().i);
     }
 
     // Pre-decode only the next compact wallpaper for a smooth changeover.
@@ -7322,6 +7369,7 @@ window.APL_CATALOG = [
     }
 
     function next() {
+        if (pick() && pinned()) return current();
         var s = read();
         s.i = (s.i + 1) % items().length;
         s.at = Date.now();
@@ -7355,6 +7403,9 @@ window.APL_CATALOG = [
             return current();
         },
         on: on,
+        pinned: function () { return pick(); },
+        preview: function (f) { previewFile = f || null; notify(); },
+        choices: function () { return LIST.map(function (w) { return [w.file, APL.lang === "ar" ? w.ar : w.en]; }); },
         every: every,
         restart: restart,
         refreshOnline: function () { refreshOnline(true); },
@@ -7363,6 +7414,8 @@ window.APL_CATALOG = [
     };
 
     sys.onPref("wallpapers", function () { restart(); notify(); });
+    sys.onPref("wallpaperPick", function () { customUrl = ""; notify(); });
+    sys.onPref("wallpaperUrl", function () { customUrl = ""; notify(); });
     sys.onPref("wallpaperEvery", function () { restart(); });
     sys.onPref("wallpaperSource", function () { state = null; refreshOnline(true); restart(); notify(); });
     sys.onPref("onlineWallpaperSource", function () { refreshOnline(true); });
@@ -10158,6 +10211,16 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         isCalc: function () { var d = days[todayKey()]; return !!(d && d.calc); },
         source: function () { var d = days[todayKey()], cb = calib(), c = city(); return { kind: !d ? "none" : (d.calc ? "calc" : "aladhan"), calibrated: !!(d && d.calc && cb && c && cb.city === c.key), n: cb ? cb.n : 0, adjusted: anyAdj() }; },   // v3.4.1
         _calcDay: calcDay,
+        /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
+           else the local calculation (approx: true). null when the day cannot be worked out. */
+        dayTimes: function (dayIso) {
+            var d = days[dayIso], calc = false;
+            if (!d) { var c = city(); d = calcDay(dayIso, c.lat, c.lon); calc = true; if (!d) return null; }
+            var o = { approx: calc || !!d.calc };
+            NAMES.forEach(function (n) { o[n[0]] = d[n[0]] ? (anyAdj() ? shiftHhmm(d[n[0]], totalAdj(n[0])) : d[n[0]]) : ""; });
+            return o;
+        },
+        ensureMonth: function (y, m) { return fetchMonth(y, m, false).then(function () { return true; }, function () { return false; }); },
         city: city,
         cityKey: cityKey,
         cityName: cityName,
@@ -16112,6 +16175,7 @@ window.APL_KEYS = {
     function prayerSettingsButtons() {
         var row = el("div", "pw-btns");
         row.appendChild(pwBtn(APL.t("Adjust Prayer Times"), "adjust", false, false, openAdjust));
+        row.appendChild(pwBtn(L("المواقيت الشهرية", "Monthly Times"), "cal", false, false, function () { mainReturn = focusIndex; openMonthly(); }));
         row.appendChild(pwBtn(APL.t("Summer Time"), "summer", p().summerOn(), false, function () {
             var on = !p().summerOn();
             sys.setPref("prayerSummer", on);
@@ -16223,6 +16287,8 @@ window.APL_KEYS = {
             if (APL.toast) APL.toast(HK("لون خط الحكمة: ") + nxtColor.label, true);
             render();
         }));
+
+        row.appendChild(pwBtn(L("اختيار الخلفية", "Background"), "photo", false, false, function () { mainReturn = focusIndex; openBgPicker(); }));
 
         return row;
     }
@@ -16889,7 +16955,7 @@ window.APL_KEYS = {
     }
 
     /* v8.7.65: long OK on the Radio tile opens the list of Quran radio stations (js/radio-stations.js) */
-    var stationReturn = 0, mainHint = "", stFilter = "", stLang = false, stQuiet = false, stRowStart = 2, stActiveChip = 2, stChipsEl = null, stListEl = null;
+    var stationReturn = 0, mainHint = "", stFilter = "", stLang = false, stQuiet = false, stRowStart = 2, stTop = 2, stActiveChip = 2, stChipsEl = null, stListEl = null;
     var AR_ORDER = "ابتثجحخدذرزسشصضطظعغفقكلمنهوىي";
     function arNorm(c) { return /[\u0623\u0625\u0622\u0671]/.test(c) ? "\u0627" : (c === "\u0629" ? "\u0647" : c); }
     function stLetter(o, ar) {
@@ -16913,8 +16979,31 @@ window.APL_KEYS = {
         stLang = false;
         focusIndex = 0;
         render();
+        if (APL.tip) APL.tip("tipRadioFav", "تلميح: اضغط OK مطولاً على أي إذاعة لإضافتها للمفضلة", "Tip: hold OK on a station to add it to your favourites");
         /* v8.7.68: the list always opens on the original radio button (the playing station is marked with a tick) */
         nav.focus(0);
+    }
+    /* v8.7.92: favourite stations (up to 3): hold OK on a station to add or remove it; they sit beside the original radio button */
+    function favList() {
+        var a = sys.pref("radioFavs"), out = [], S = APL.radioStations;
+        if (!Array.isArray(a)) return out;
+        for (var i = 0; i < a.length && out.length < 3; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
+        return out;
+    }
+    function toggleFav(id) {
+        var ar = APL.lang === "ar", f = favList(), at = f.indexOf(id), idx = nav ? nav.index : 0, top0 = stTop;
+        if (at >= 0) {
+            f.splice(at, 1);
+            if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : "Removed from favourites", true);
+        } else {
+            if (f.length >= 3) { if (APL.toast) APL.toast(ar ? "المفضلة ٣ بالكتير. اضغط مطولاً على مفضلة عشان تشيلها" : "Up to 3 favourites. Hold OK on one to remove it", true); return; }
+            f.push(id);
+            if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : "Added to favourites", true);
+        }
+        sys.setPref("radioFavs", f);
+        var delta = (2 + f.length) - top0;
+        focusIndex = idx >= top0 ? idx + delta : Math.min(idx, 1);
+        render();
     }
     function pickStation(id) {
         var r = APL.radio, prev = sys.pref("radioStation") || "", rs = null;
@@ -16952,13 +17041,15 @@ window.APL_KEYS = {
     function stRowsFill(list) {
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", i, o, h, n = 0;
         list.innerHTML = "";
+        var favSet = {}; favList().forEach(function (x) { favSet[x] = 1; });
         function row(label, sub, on, id) {
             var r = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span>' + (sub ? '<span class="aplx-row__sub"></span>' : "") + "</div>" + (on ? '<span class="aplx-badge aplx-badge--on">✓</span>' : ""));
             r.querySelector(".aplx-row__label").textContent = label;
             if (sub) r.querySelector(".aplx-row__sub").textContent = sub;
             var run = function () { pickStation(id); };
             r.addEventListener("click", run);
-            tiles.push({ el: r, run: run, sid: id });
+            if (favSet[id]) { var lb = r.querySelector(".aplx-row__label"); lb.textContent = "\u2605 " + label; }
+            tiles.push({ el: r, run: run, sid: id, hold: function () { toggleFav(id); } });
             list.appendChild(r);
             n++;
         }
@@ -17043,11 +17134,21 @@ window.APL_KEYS = {
         langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
         var langRun = function () {
             if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
-            stLang = true; focusIndex = 2; render();
+            stLang = true; focusIndex = stTop; render();
         };
         langBtn.addEventListener("click", langRun);
         tiles.push({ el: langBtn, run: langRun, lang: true });
         top.appendChild(langBtn);
+        var favs = favList();
+        stTop = 2 + favs.length;
+        favs.forEach(function (fid) {
+            var fo = S.get(fid), fb = el("div", "stn__cairo stn__fav" + (fid === cur ? " is-on" : ""), "<span></span>");
+            fb.querySelector("span").textContent = "\u2605 " + stationName(fo);
+            var frun = function () { pickStation(fid); }, fhold = function () { toggleFav(fid); };
+            fb.addEventListener("click", frun);
+            tiles.push({ el: fb, run: frun, hold: fhold, fav: true });
+            top.appendChild(fb);
+        });
         wrap.appendChild(top);
         var chips = el("div", "stn__bar");
         stChipsEl = chips;
@@ -17071,7 +17172,7 @@ window.APL_KEYS = {
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
         hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
-            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار، وOK مرة أخرى على الشغّالة تقفلها · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose, OK again on the playing one stops it · Back to cancel");
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · اضغط OK مطولاً للمفضلة ★ · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · hold OK for favourite ★ · Back to cancel");
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -17085,7 +17186,7 @@ window.APL_KEYS = {
             else if (down) go(idx + 1 < tiles.length ? idx + 1 : idx);
             else {                                                     /* v8.7.67: left/right on a station = the next/previous letter (by position, so RTL follows) */
                 var from = tiles[stActiveChip] ? stCenter(tiles[stActiveChip].el).x : 0, cand = -1, cd = 1e9;
-                for (k = 2; k < stRowStart; k++) {
+                for (k = stTop; k < stRowStart; k++) {
                     dx = stCenter(tiles[k].el).x - from;
                     if (left ? dx >= -1 : dx <= 1) continue;
                     if (Math.abs(dx) < cd) { cd = Math.abs(dx); cand = k; }
@@ -17098,18 +17199,24 @@ window.APL_KEYS = {
             }
             return true;
         }
-        if (idx <= 1) {                                                /* the two buttons side by side: the original radio and the non-Arabic stations */
+        if (idx < stTop) {                                             /* the buttons side by side: the original radio, the non-Arabic stations, the favourites */
             if (down) go(stActiveChip);
             else if (left || right) {
-                var other = idx === 0 ? 1 : 0, ox = stCenter(tiles[other].el).x - stCenter(tiles[idx].el).x;
-                if (left ? ox < 0 : ox > 0) go(other);
+                var me0 = stCenter(tiles[idx].el).x, bo = -1, bdx = 1e9;
+                for (k = 0; k < stTop; k++) {
+                    if (k === idx) continue;
+                    dx = stCenter(tiles[k].el).x - me0;
+                    if (left ? dx >= -1 : dx <= 1) continue;
+                    if (Math.abs(dx) < bdx) { bdx = Math.abs(dx); bo = k; }
+                }
+                if (bo >= 0) go(bo);
             }
             return true;
         }
         if (up) { go(0); return true; }                                /* a letter */
         if (down) { if (tiles.length > stRowStart) go(stRowStart); return true; }
         var me = stCenter(tiles[idx].el).x;
-        for (k = 2; k < stRowStart; k++) {                             /* the nearest letter on that side, by position */
+        for (k = stTop; k < stRowStart; k++) {                           /* the nearest letter on that side, by position */
             if (k === idx) continue;
             dx = stCenter(tiles[k].el).x - me;
             if (left ? dx >= -1 : dx <= 1) continue;
@@ -17253,6 +17360,140 @@ window.APL_KEYS = {
         APL.popNav(nav);
     }
 
+
+    /* ===== v8.7.92: Monthly prayer times (a popup) and the background chooser (a side panel with a live preview) ===== */
+    var pop = null;                   // the open popup: { box, close, onKey }
+    function popClose() {
+        if (!pop) return;
+        var q = pop; pop = null;
+        document.removeEventListener("keydown", q.onKey, true);
+        if (q.box.parentNode) q.box.parentNode.removeChild(q.box);
+        if (q.done) q.done();
+        document.body.classList.remove("bgpick-on");
+    }
+    function popOpen(box, handler, done) {
+        popClose();
+        document.body.appendChild(box);
+        function onKey(e) {
+            var c = e.keyCode;
+            if (c === 447 || c === 448 || c === 449) return;          // volume keys go to the system
+            e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+            if (c === APL.KEY.RETURN || c === APL.KEY.ESC || c === APL.KEY.BACKSPACE) { popClose(); return; }
+            handler(c);
+        }
+        document.addEventListener("keydown", onKey, true);
+        pop = { box: box, onKey: onKey, done: done };
+    }
+    var DAY_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    var DAY_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var MON_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    var MON_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    var MKEYS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function openMonthly() {
+        if (!p()) return;
+        var today = new Date(), cur = { y: today.getFullYear(), m: today.getMonth() + 1 };
+        try { var tk = p().todayKey(); var q = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tk); if (q) cur = { y: +q[1], m: +q[2] }; var todayIso = tk; } catch (e) {}
+        todayIso = todayIso || (today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate()));
+        var box = el("div", "pm-box"), card = el("div", "pm-card");
+        var head = el("div", "pm-head", '<h3>' + L("مواقيت الصلاة الشهرية", "Monthly Prayer Times") + '</h3>');
+        var x = el("button", "pm-x", "\u2715"); x.type = "button"; x.addEventListener("click", popClose); head.appendChild(x);
+        var nav = el("div", "pm-nav"), navL = el("span", "pm-arrow", "\u2039"), navT = el("span", "pm-month"), navR = el("span", "pm-arrow", "\u203A"), city = el("span", "pm-city");
+        navL.addEventListener("click", function () { shift(APL.lang === "ar" ? 1 : -1); }); navR.addEventListener("click", function () { shift(APL.lang === "ar" ? -1 : 1); });
+        nav.appendChild(city); nav.appendChild(navL); nav.appendChild(navT); nav.appendChild(navR);
+        var thead = el("div", "pm-row pm-row--h"), list = el("div", "pm-list");
+        var th = '<span class="pm-c pm-c--d">' + L("التاريخ", "Date") + '</span>';
+        MKEYS.forEach(function (k) { th += '<span class="pm-c">' + p().nameOf(k) + '</span>'; });
+        thead.innerHTML = th;
+        var note = el("div", "pm-note");
+        card.appendChild(head); card.appendChild(nav); card.appendChild(thead); card.appendChild(list); card.appendChild(note);
+        box.appendChild(card);
+        var rows = [], idx = 0;
+        function draw() {
+            var ar = APL.lang === "ar", n = new Date(cur.y, cur.m, 0).getDate(), approx = 0;
+            navT.textContent = (ar ? MON_AR : MON_EN)[cur.m - 1] + " " + dg(String(cur.y));
+            city.textContent = p().cityName();
+            list.innerHTML = ""; rows = [];
+            for (var d = 1; d <= n; d++) {
+                var iso = cur.y + "-" + pad(cur.m) + "-" + pad(d), t = p().dayTimes(iso), wd = new Date(cur.y, cur.m - 1, d).getDay();
+                var hj = ""; try { var hh = APL.islamic && APL.islamic.toHijri ? APL.islamic.toHijri(cur.y, cur.m, d) : null; if (hh && hh.d) hj = dg(String(hh.d)) + "/" + dg(String(hh.m)); } catch (e) {}
+                var r = el("div", "pm-row" + (iso === todayIso ? " is-today" : "") + (wd === 5 ? " is-fri" : ""));
+                var h = '<span class="pm-c pm-c--d"><b>' + (ar ? DAY_AR : DAY_EN)[wd] + " " + dg(String(d)) + '</b><i>' + hj + '</i></span>';
+                MKEYS.forEach(function (k) { h += '<span class="pm-c">' + (t && t[k] ? p().hhmm(t[k]) : "\u2014") + '</span>'; });
+                if (t && t.approx) approx++;
+                r.innerHTML = h; list.appendChild(r); rows.push(r);
+            }
+            note.textContent = approx ? L("\u2248 بعض الأيام محسوبة داخل اللانشر لأن الإنترنت مش متاح لهذا الشهر.", "\u2248 Some days are worked out inside the launcher because this month was not downloaded.") : "";
+            var ti = -1; for (var i = 0; i < rows.length; i++) if (rows[i].classList.contains("is-today")) ti = i;
+            focus(ti >= 0 ? ti : 0);
+        }
+        function focus(i) {
+            if (!rows.length) return;
+            idx = Math.max(0, Math.min(rows.length - 1, i));
+            for (var j = 0; j < rows.length; j++) rows[j].classList.toggle("is-focused", j === idx);
+            var r = rows[idx], top = r.offsetTop, h = r.offsetHeight;
+            if (top < list.scrollTop) list.scrollTop = top; else if (top + h > list.scrollTop + list.clientHeight) list.scrollTop = top + h - list.clientHeight;
+        }
+        function shift(dm) {
+            cur.m += dm; if (cur.m < 1) { cur.m = 12; cur.y--; } else if (cur.m > 12) { cur.m = 1; cur.y++; }
+            draw();
+            var y = cur.y, m = cur.m;
+            p().ensureMonth(y, m).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y && cur.m === m) { var keep = idx; draw(); focus(keep); } });
+        }
+        popOpen(box, function (c) {
+            var ar = APL.lang === "ar";
+            if (c === APL.KEY.DOWN) focus(idx + 1);
+            else if (c === APL.KEY.UP) focus(idx - 1);
+            else if (c === APL.KEY.LEFT) shift(ar ? 1 : -1);
+            else if (c === APL.KEY.RIGHT) shift(ar ? -1 : 1);
+            if (APL.sound && APL.sound.tick && (c >= 37 && c <= 40)) APL.sound.tick();
+        });
+        draw();
+        var y0 = cur.y, m0 = cur.m;
+        p().ensureMonth(y0, m0).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y0 && cur.m === m0) { var keep = idx; draw(); focus(keep); } });
+    }
+
+    function openBgPicker() {
+        var W = APL.wallpapers;
+        if (!W || !W.choices) return;
+        var items = [["", L("تلقائي (بتتغير لوحدها)", "Automatic (rotating)")]].concat(W.choices());
+        var box = el("div", "pm-box pm-box--side"), card = el("div", "pm-card pm-card--side");
+        card.appendChild(el("div", "pm-head", '<h3>' + L("اختيار الخلفية", "Choose a Background") + '</h3>'));
+        var list = el("div", "pm-list pm-list--side"), rows = [], idx = 0, saved = W.pinned() || "";
+        items.forEach(function (it, i) {
+            var r = el("div", "pm-pick" + (it[0] === saved ? " is-on" : ""), "<span>" + it[1] + "</span>");
+            r.addEventListener("click", function () { focus(i); choose(); });
+            list.appendChild(r); rows.push(r);
+            if (it[0] === saved) idx = i;
+        });
+        card.appendChild(list);
+        card.appendChild(el("div", "pm-note", L("الصورة اللي وراك بتتغير مباشرة. OK للتثبيت · رجوع للإلغاء", "The picture behind changes live. OK to keep · Back to cancel")));
+        box.appendChild(card);
+        var chosen = false;
+        function focus(i) {
+            idx = Math.max(0, Math.min(rows.length - 1, i));
+            for (var j = 0; j < rows.length; j++) rows[j].classList.toggle("is-focused", j === idx);
+            var r = rows[idx];
+            if (r.offsetTop < list.scrollTop) list.scrollTop = r.offsetTop; else if (r.offsetTop + r.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = r.offsetTop + r.offsetHeight - list.clientHeight;
+            if (sys.pref("wallpapers") === false) return;
+            W.preview(items[idx][0] || null);
+        }
+        function choose() {
+            chosen = true;
+            sys.setPref("wallpaperPick", items[idx][0]);
+            if (sys.pref("wallpapers") === false) sys.setPref("wallpapers", true);
+            if (APL.toast) APL.toast(items[idx][1], true);
+            popClose();
+        }
+        popOpen(box, function (c) {
+            if (c === APL.KEY.DOWN) focus(idx + 1);
+            else if (c === APL.KEY.UP) focus(idx - 1);
+            else if (c === APL.KEY.ENTER || c === 65385 || c === 29443) choose();
+        }, function () { W.preview(null); });
+        document.body.classList.add("bgpick-on");
+        focus(idx);
+    }
+
     APL.prayerPage = {
         open: open,
         close: close,
@@ -17263,6 +17504,8 @@ window.APL_KEYS = {
         openHekam: openHekam,
         openWeather: openWeather,
         openCity: openCity,
+        openMonthly: openMonthly,
+        openBgPicker: openBgPicker, openStations: openStations,
         blackout: enterBlackout,
         isBlackout: function () { return blackoutArmed; },
         leaveBlackout: leaveBlackout
@@ -18952,6 +19195,33 @@ window.APL_KEYS = {
         input.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 0); });
         setTimeout(function () { input.focus(); }, 50);
     }
+    /* v8.7.92: the link of the user's own home picture (same text field as the city search) */
+    function askWallpaperUrl() {
+        var box = document.createElement("div");
+        box.className = "pprompt";
+        box.innerHTML = '<div class="pprompt__box"><h2 class="pprompt__title">' + APL.t("Set My Own Picture Link") + '</h2>' +
+            '<input class="pprompt__input" type="text" maxlength="300"><p class="pprompt__hint">' + APL.t("Type the picture link (https://...), then OK \u00b7 Back to cancel") + '</p></div>';
+        document.body.appendChild(box);
+        var input = box.querySelector("input"), done = false;
+        input.value = String(APL.sys.pref("wallpaperUrl") || "");
+        function finish(ok) {
+            if (done) return;
+            done = true;
+            var q = input.value.trim();
+            if (box.parentNode) box.parentNode.removeChild(box);
+            if (!ok) return;
+            if (!/^https?:\/\/[^\s"'()]+$/i.test(q)) { APL.toast(APL.t("That is not a web link"), true); return; }
+            APL.sys.setPref("wallpaperUrl", q);
+            APL.sys.setPref("wallpaperPick", "custom");
+            APL.toast(APL.t("Loading the picture\u2026"), true);
+        }
+        input.addEventListener("keydown", function (e) {
+            if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); finish(true); }
+            else if (e.keyCode === 27 || e.keyCode === 10009) { e.preventDefault(); e.stopPropagation(); finish(false); }
+        });
+        input.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 0); });
+        setTimeout(function () { input.focus(); }, 50);
+    }
     function lookupCity(q) {
         APL.toast(APL.t("Searching\u2026"), true);
         APL.fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&format=json&language=" + (APL.lang === "ar" ? "ar" : "en"), 12000).then(function (j) {
@@ -19169,12 +19439,19 @@ window.APL_KEYS = {
                         APL.lang === "ar" ? "تعتيم ناعم على أطراف الشاشة يركّز النظر على الوسط. بدون حركة." : "A soft darkening at the screen edges that pulls the eye to the middle. No motion."),
                     toggle(APL.lang === "ar" ? "لمعة التركيز (Focus Shine)" : "Focus Shine", "fx_focus_shine",
                         APL.lang === "ar" ? "لمعة زجاجية مائلة على البطاقة المحددة بالريموت. ثابتة بدون حركة." : "A slanted glass sheen on the card the remote has selected. Still, no motion."),
+                    toggle(APL.lang === "ar" ? "الخلفية الضبابية (Blurred Background)" : "Blurred Background", "fx_blur_bg",
+                        APL.lang === "ar" ? "صورة الشاشة الرئيسية بتظهر مموّهة (ضبابية). تقيلة على التلفزيون، فاتركها مقفولة لو الريموت بقى بطيء." : "Shows the Home Screen picture blurred. Heavy on the TV: leave it off if the remote feels slow."),
                     toggle(APL.lang === "ar" ? "الفيزياء الحركية الزنبركية للريموت (Fluid Spring Remote Physics)" : "Spring Remote Physics", "fx_spring_physics",
                         APL.lang === "ar" ? "استجابة زنبركية ناعمة وسريعة بمعدل 60 إطاراً عند التنقل بأسهم الريموت كونترول." : "Fluid 60fps spring bounce and elastic response on TV remote navigation.")
                 ], APL.lang === "ar" ? "تحكم في تشغيل أو إيقاف المؤثرات البصرية الفاخرة العشرة بدقة." : "Control and toggle each of the 10 aesthetic visual improvements independently."),
                 menu(APL.t("Home Wallpapers"), "photo", [
                     toggle(APL.t("Home Wallpapers"), "wallpapers",
                         APL.t("Six photographs, a new one every five minutes.")),
+                    choice(APL.t("Choose a Background"), "wallpaperPick",
+                        [["", APL.t("Automatic (rotating)")]].concat(APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : []).concat([["custom", APL.t("My own picture (internet link)")]]),
+                        APL.t("Pick one of the pictures inside the launcher to keep it on the Home Screen, or leave Automatic to rotate them.")),
+                    action(APL.t("Set My Own Picture Link"), function () { askWallpaperUrl(); },
+                        APL.t("Paste the web address (https://...) of a picture. It is used only after it loads, and Choose a Background must be set to My own picture."), "photo"),
                     choice(APL.t("Change Every"), "wallpaperEvery", [[5, "5"], [10, "10"], [15, "15"], [30, "30"]],
                         APL.t("Minutes between two photographs.")),
                     choice(APL.t("Wallpaper Source"), "wallpaperSource",
@@ -23584,7 +23861,7 @@ window.APL_DEVICES = [
                       "$N sh -c '" + script(v, o, hash) + "' </dev/null >" + o.DIR + "/log2 2>&1 & sleep 1; echo STARTED";
             return sys.exec(cmd).then(function () {
                 toast(tr("بدأ التحديث...", "Update started..."), true);
-                global.setTimeout(function () { poll(v, 200, o); }, 3000);
+                global.setTimeout(function () { poll(v, 300, o); }, 3000);
             }, function (e) { fail("vetro", tr("Vetro مارضيش يشغّل التحديث", "Vetro would not start the update"), String(e && e.message || e), v); });
         }, function (e) {
             fail("vetro", tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), String(e && e.message || e), v);
@@ -25713,6 +25990,13 @@ window.APL_DEVICES = [
     });
 
     APL.toast = function (m, info) { toast(m, info); };
+    /* v8.7.92: a short tip for a new feature, shown only the first 3 times (key = a pref counter) */
+    APL.tip = function (key, ar, en, delay) {
+        var n = parseInt(APL.sys.pref(key), 10) || 0;
+        if (n >= 3) return;
+        APL.sys.setPref(key, n + 1);
+        setTimeout(function () { toast(APL.lang === "ar" ? ar : en, true); }, delay || 1800);
+    };
     APL.allApps = function () { return allApps; };
     APL.reloadApps = function () { render(); };
     APL.openSources = function () { if (APL.sources) APL.sources.open(); };
@@ -27555,6 +27839,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.92: زر التحفيظ في صفحة الاستماع للقرآن: اختار مجموعة من ٢ لـ ٧ آيات وأول آية وعدد التكرار. الإذاعات المفضلة: اضغط OK مطولاً على أي إذاعة تضيفها (لحد ٣)، وتظهر جنب زر الإذاعة الأصلية، والضغط المطول على المفضلة يشيلها. مواقيت الصلاة للشهر كله: زر جديد في صفحة الصلاة. اختيار الخلفية: صور جاهزة أو رابط صورتك مع معاينة مباشرة. ١٠ صور مساجد جديدة في الخلفيات وشاشة المحراب. خيار الخلفية الضبابية اختياري ومقفول افتراضياً. فحص تحديث أسرع. لم يُجرَّب على التلفزيون الحقيقي بعد.",
         "✔ 8.7.91: صف الذكر لما تقف عليه: البلاطة ما بقتش ترتفع ولا يتغير لونها، والكتابة نفسها بتبقى بسفوري متدرج وبتكبر شوية، فبتتقري بوضوح والأداء أخف على التلفزيون. تبويب «كل الأذكار» بقى «أذكار حسب الحال» (بالإنجليزي: Azkar by occasion). اتأكدت إن كل الأذكار (٦٧٩) في كل القوائم والأبواب ليها ترجمة إنجليزية. لسه ما اتجربش على تلفزيون حقيقي.",
         "✔ 8.7.90: زرار الأذكار بقى فيه مكتبة أذكار كاملة: ٢٤ فئة (الاستيقاظ والوضوء والمسجد والأذان والصلاة والسفر والطعام وغيرها) وحوالي ٥٣٠ ذكر، وكل ذكر معاه ترجمته الإنجليزية. تفتحها من تبويب «كل الأذكار» الجديد، والقوائم الخمسة السريعة زي ما هي وزادت عليها أهم الأذكار (الصباح والمساء من غير تكرار). الفضل والمصدر بيظهروا بس لما يكونوا متحقق منهم في كتب الحديث، وغير كده الشاشة بتقول إنه مفيش فضل مسجل. آيات القرآن بتظهر برقم السورة والآية وترجمة Saheeh International. وصف الودجات تحت كارت الاستماع بقى لوح زجاجي واحد بأربع خانات. لسه ما اتجربش على تلفزيون حقيقي.",
         "✔ 8.7.89: صف الودجات تحت كارت الاستماع بقى أربع خانات متساوية ونص المهام مابقاش يتقطع حرف حرف. لو النت فصل أثناء الآية بيعيد نفس الآية بهدوء ٣ مرات قبل رسالة الخطأ. ترجمة الإنجليزي بتخفي أرقام الحواشي زي [2011] والباقي زي ما هو مع بقاء الإشارة لـ QuranEnc. قائمة الأجزاء مابقتش بتظهر عليها شاشة التوقف أو المحراب زي قائمة السور. ويدجت الصلاة في صفحة الاستماع بيتبني من جديد بس لما محتواه يتغير (تقريبًا مرة في الدقيقة بدل كل ١٥ ثانية) والزجاج الضبابي بيرجع في نفس اللحظة، علشان يبطل الشفاف والرعشة. وشكل صفحة المصحف السيبيا بقى هو الافتراضي لمن لم يحفظ اختيارًا (الاختيارات المحفوظة زي ما هي). غير مجرّب على التلفزيون.",
@@ -27637,6 +27922,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.92: Memorise button on the Quran listening page: pick a block of 2 to 7 verses, choose the first verse and how many times to repeat it. Favourite radio stations: hold OK on a station to add it (up to 3); favourites sit beside the original radio button, and holding OK on one removes it. Monthly prayer times: a new button on the Prayer page opens the whole month in a glass window. Background chooser: pick one of the bundled pictures for the Home screen, or paste your own picture link, with a live preview. 10 new mosque pictures added to the backgrounds and the Mihrab screen. New optional Blurred Background effect, off by default. Faster update checks and steadier listening-chain stops. Not yet tried on a real TV.",
         "✔ 8.7.91: Adhkar rows: the focused row no longer lifts or changes colour. Instead the text turns into a glowing green-teal gradient and grows slightly, so it stays readable and the list is lighter on the TV. The \"All adhkar\" tab is renamed \"Azkar by occasion\" (Arabic: أذكار حسب الحال). Checked that all 679 adhkar in every list and category have an English translation. Not yet tried on a real TV.",
         "✔ 8.7.90: The Adhkar button now holds a full adhkar library: 24 categories (waking up, wudu, mosque, adhan, prayer, travel, eating and more), about 530 adhkar, each with its English translation. Open it with the new \"All adhkar\" tab; the five quick lists stay and also gained the key extra adhkar (morning and evening without repeats). A virtue and a source are shown only where verified against hadith collections; otherwise the screen says none is recorded. Qur'an verses show surah:ayah and the Saheeh International translation. The listening-page widget row is now one frosted pane with four cells. Not yet tried on a real TV.",
         "✔ 8.7.89: Listening page row fixes, quiet audio retry, cleaner translation, steadier prayer widget. (1) The row under the listening card has four even cells and the tasks text no longer breaks into single letters. (2) If the network drops while a verse is playing, the same verse is retried quietly three times (after 3, 8 and 15 seconds) before an error appears. (3) The English translation no longer shows footnote reference numbers such as [2011]; the wording is otherwise unchanged and the QuranEnc credit stays in the options and NOTICE.md. (4) The Juz list no longer shows the screen saver or the Mihrab over it, like the surah list. (5) The prayer widget on the listening page is rebuilt only when its content changes (about once a minute instead of every 15 seconds) and its frosted pane goes back in the same frame, to stop the plain see-through look and the flicker. (6) The Sepia page look is now the default Mushaf look for anyone who has not saved a choice; saved choices are kept. Not yet tried on a real TV.",
@@ -27976,10 +28262,20 @@ window.APL_DEVICES = [
     var PICS = [
         ["images/wallpapers/wp23-masjid-nabawi.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a \u0627\u0644\u0634\u0631\u064a\u0641"],
         ["images/wallpapers/wp21-masjid-haram.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u062d\u0631\u0627\u0645"],
-        ["images/wallpapers/wp22-masjid-aqsa.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0623\u0642\u0635\u0649"]
+        ["images/wallpapers/wp22-masjid-aqsa.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0623\u0642\u0635\u0649"],
+        ["images/wallpapers/wp24-madinah-umbrellas.webp", "\u0645\u0638\u0644\u0627\u062a \u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a"],
+        ["images/wallpapers/wp25-dome-calligraphy.webp", "\u0642\u0628\u0629 \u0648\u062e\u0637 \u0639\u0631\u0628\u064a"],
+        ["images/wallpapers/wp26-istanbul-sunrise.webp", "\u0634\u0631\u0648\u0642 \u0625\u0633\u0637\u0646\u0628\u0648\u0644"],
+        ["images/wallpapers/wp27-mosque-hall.webp", "\u0642\u0627\u0639\u0629 \u0627\u0644\u0645\u0633\u062c\u062f"],
+        ["images/wallpapers/wp28-makkah-aerial.webp", "\u0645\u0643\u0629 \u0645\u0646 \u0627\u0644\u0623\u0639\u0644\u0649"],
+        ["images/wallpapers/wp29-madinah-courtyard.webp", "\u0633\u0627\u062d\u0629 \u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a"],
+        ["images/wallpapers/wp30-dome-of-the-rock.webp", "\u0642\u0628\u0629 \u0627\u0644\u0635\u062e\u0631\u0629"],
+        ["images/wallpapers/wp31-kaaba.webp", "\u0627\u0644\u0643\u0639\u0628\u0629 \u0627\u0644\u0645\u0634\u0631\u0641\u0629"],
+        ["images/wallpapers/wp32-madinah-dusk.webp", "\u0627\u0644\u0645\u062f\u064a\u0646\u0629 \u0648\u0642\u062a \u0627\u0644\u063a\u0631\u0648\u0628"],
+        ["images/wallpapers/wp33-quran-page.webp", "\u0635\u0641\u062d\u0629 \u0645\u0646 \u0627\u0644\u0645\u0635\u062d\u0641"]
     ];
     /* v8.7.69: the Living Mihrab follows the launcher language: English names for the picture, the days and the labels */
-    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque"];
+    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Istanbul sunrise", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Quran page"];
     var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     function isAr() { return String(APL.lang || "en").indexOf("ar") === 0; }
     var DAYS = ["\u0627\u0644\u0623\u062d\u062f", "\u0627\u0644\u0627\u062b\u0646\u064a\u0646", "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062e\u0645\u064a\u0633", "\u0627\u0644\u062c\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062a"];
@@ -30837,6 +31133,7 @@ window.APL_DEVICES = [
         if (page) APL.khatma.goTo(page, true);
         if (opened) { if (data) { target = -1; returnTo = null; show(mode || "read"); } return; }
         opened = true; generation++; var token = generation;
+        if (APL.tip) APL.tip("tipAyahHold", "تلميح: اضغط OK مطولاً على الصفحة لتشغيل تلاوة الآية", "Tip: hold OK on the page to play the recitation of the verse", 3000);
         savedScroll = !page && prefs.page === APL.khatma.state().page ? Number(prefs.scroll) || 0 : 0;
         build(); APL.pushNav(nav); root.classList.add("is-open"); document.body.classList.add("has-quran");
         if (APL.quranAudio && APL.quranAudio.onMushaf) APL.quranAudio.onMushaf(followRecitation);
@@ -31125,7 +31422,8 @@ window.APL_DEVICES = [
         "fx_animated_weather",
         "fx_spring_physics",
         "fx_edge_vignette",
-        "fx_focus_shine"
+        "fx_focus_shine",
+        "fx_blur_bg"
     ];
 
     var CLASS_MAP = {
@@ -31139,7 +31437,8 @@ window.APL_DEVICES = [
         fx_animated_weather: "fx-animated-weather",
         fx_spring_physics: "fx-spring-physics",
         fx_edge_vignette: "fx-edge-vignette",
-        fx_focus_shine: "fx-focus-shine"
+        fx_focus_shine: "fx-focus-shine",
+        fx_blur_bg: "fx-blur-bg"
     };
 
     function apply() {
@@ -31411,6 +31710,7 @@ window.APL_DEVICES = [
     function qaMaps() {
         if (QA_D._ready) return;
         QA_D._ready = true;
+        for (var bi = 2; bi <= 7; bi++) QA_D[blockLabel(bi)] = "Repeat a block of " + bi + " verses (memorising)";
         for (var i = 0; i < SURAHS.length; i++) QA_D[SURAHS[i].name_ar] = SURAHS[i].name_en;
         for (var j = 0; j < RECITERS.length; j++) if (RECITERS[j].name_en) QA_D[RECITERS[j].name_ar] = RECITERS[j].name_en;
     }
@@ -31474,6 +31774,12 @@ window.APL_DEVICES = [
     var curReciter = sys.pref("quran_audio_reciter") || "Minshawy_Murattal_128kbps";
     var curMode = sys.pref("quran_audio_mode") || "continuous"; // "continuous" | "repeat_verse" | "repeat_surah" | "off"
     var curSpeed = sys.pref("quran_audio_speed") || 1;
+    /* v8.7.92: memorisation block repeat ("block2".."block7"): a block of N ayahs plays again and again from its first ayah */
+    var blockStart = 0, blockSurah = 0, blockPass = 0;
+    function tahTimes() { var t = parseInt(sys.pref("quran_audio_times"), 10); return t > 0 ? t : 0; }   /* 0 = repeat until changed */
+    function T(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function blockN(mode) { var m = /^block([2-7])$/.exec(String(mode)); return m ? Number(m[1]) : 0; }
+    function blockLabel(n) { return "تكرار " + (n === 2 ? "آيتين" : toEastern(n) + " آيات") + " للحفظ"; }
     var showTafsir = sys.pref("quran_audio_tafsir") !== false;
     var favReciters = sys.pref("quran_audio_fav_reciters") || ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"];
 
@@ -31554,10 +31860,10 @@ window.APL_DEVICES = [
     var rootEl = null;
     var btnSurah = null, btnReciter = null, btnSearch = null, btnRadio = null;
     var verseTextEl = null, tafsirTextEl = null, verseWrapEl = null;
-    var btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
+    var btnTah = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
-    var focusIdx = 2; // player controls: 0=mode, 1=prev, 2=play, 3=next, 4=speed, 5=more
+    var focusIdx = 3; // player controls: 0=mode, 1=memorise, 2=prev, 3=play, 4=next, 5=speed, 6=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
 
@@ -31739,6 +32045,22 @@ window.APL_DEVICES = [
             var mode = mushafActive ? "continuous" : curMode;
             if (mode === "repeat_verse") {
                 playCurrentAyah();
+            } else if (blockN(mode)) {
+                var inBlk = blockStart && blockSurah === sNum && aNum >= blockStart && aNum < blockStart + blockN(mode);
+                if (!inBlk) { blockStart = aNum; blockSurah = sNum; blockPass = 0; }
+                var nb = nextCoords(sNum, aNum, mode);
+                if (!nb) {
+                    isPlaying = false; haltChain(); updateControlsUI();
+                    if (APL.toast) APL.toast(T("تم الانتهاء من التحفيظ", "Memorisation finished"), true);
+                } else {
+                    var bEnd = Math.min(blockStart + blockN(mode) - 1, getSurahObj(sNum).verses);
+                    if (aNum >= bEnd) { if (nb.a === blockStart) blockPass++; else { blockStart = nb.a; blockPass = 0; } }
+                    updateControlsUI();
+                    curSurah = nb.s; curAyah = nb.a;
+                    sys.setPref("quran_audio_surah", curSurah);
+                    sys.setPref("quran_audio_ayah", curAyah);
+                    loadAndPlayCurrent();
+                }
             } else if (mode === "repeat_surah") {
                 var surahObj = getSurahObj(sNum);
                 if (aNum < surahObj.verses) {
@@ -31758,11 +32080,13 @@ window.APL_DEVICES = [
                     loadAndPlayCurrent();
                 } else {
                     isPlaying = false;
+                    haltChain();
                     setMushaf(false);
                     updateControlsUI();
                 }
             } else {
                 isPlaying = false;
+                haltChain();
                 updateControlsUI();
             }
         }, preloadedFor(nextCoords(curSurah, curAyah, mushafActive ? "continuous" : curMode)) ? 0 : 50);
@@ -31919,6 +32243,15 @@ window.APL_DEVICES = [
         sNum = parseInt(sNum, 10) || 1; aNum = parseInt(aNum, 10) || 1;
         if (mode === "repeat_verse" || mode === "off") return null;
         var so = getSurahObj(sNum);
+        var bn = blockN(mode);
+        if (bn) {
+            var bs = (blockStart && blockSurah === sNum && aNum >= blockStart && aNum < blockStart + bn) ? blockStart : aNum;
+            var be = Math.min(bs + bn - 1, so.verses);
+            if (aNum < be) return { s: sNum, a: aNum + 1 };
+            var tt = tahTimes();
+            if (tt && blockPass + 1 >= tt) return be < so.verses ? { s: sNum, a: be + 1 } : null;   /* N passes done: the next block, or stop at the end of the surah */
+            return { s: sNum, a: bs };
+        }
         if (aNum < so.verses) return { s: sNum, a: aNum + 1 };
         if (mode === "repeat_surah") return { s: sNum, a: 1 };
         if (sNum < 114) return { s: sNum + 1, a: 1 };
@@ -32189,6 +32522,7 @@ window.APL_DEVICES = [
     }
 
     function stepAyah(dir) {
+        blockStart = 0;   /* a manual step starts a new block here */
         var sNum = parseInt(curSurah, 10) || 1;
         var aNum = parseInt(curAyah, 10) || 1;
         var dNum = parseInt(dir, 10) || 1;
@@ -32215,6 +32549,7 @@ window.APL_DEVICES = [
 
     function cycleRepeatMode() {
         var modes = ["continuous", "repeat_verse", "repeat_surah", "off"];
+        if (modes.indexOf(curMode) < 0) curMode = "continuous";
         var idx = modes.indexOf(curMode);
         curMode = modes[(idx + 1) % modes.length];
         sys.setPref("quran_audio_mode", curMode);
@@ -32331,6 +32666,14 @@ window.APL_DEVICES = [
         btnMode.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span class="qa-badge"></span>';
         btnMode.addEventListener("click", cycleRepeatMode);
 
+        // Memorisation (tahfeez)
+        btnTah = document.createElement("button");
+        btnTah.type = "button";
+        btnTah.className = "qa-btn qa-btn--tah";
+        btnTah.title = T("تحفيظ: تكرار مجموعة آيات", "Memorise: repeat a block of verses");
+        btnTah.innerHTML = '<span class="qa-tah-t">' + T("تحفيظ", "Memorise") + '</span><span class="qa-tah-s"></span>';
+        btnTah.addEventListener("click", openTahfeez);
+
         // Previous
         btnPrev = document.createElement("button");
         btnPrev.type = "button";
@@ -32372,6 +32715,7 @@ window.APL_DEVICES = [
         btnMore.addEventListener("click", openMoreOptions);
 
         ctrlBar.appendChild(btnMode);
+        ctrlBar.appendChild(btnTah);
         ctrlBar.appendChild(btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(btnNext);
@@ -32507,6 +32851,11 @@ window.APL_DEVICES = [
             else if (curMode === "repeat_surah") badge.textContent = "س";
             else if (curMode === "continuous") badge.textContent = "∞";
             else badge.textContent = "";
+        }
+        if (btnTah) {
+            var tOn = blockN(curMode) > 0, tS = btnTah.querySelector(".qa-tah-s"), tt2 = tahTimes();
+            btnTah.classList.toggle("is-active", tOn);
+            if (tS) tS.textContent = tOn ? (toEastern(blockN(curMode)) + (tt2 ? " · " + toEastern(Math.min(blockPass + 1, tt2)) + "/" + toEastern(tt2) : " · ∞")) : "";
         }
         if (btnSpeed) {
             btnSpeed.textContent = curSpeed + "×";
@@ -32810,6 +33159,76 @@ window.APL_DEVICES = [
         }
     }
 
+    /* v8.7.92: Memorise (تحفيظ): start verse + block size + repeat count, then Start */
+    function openTahfeez() {
+        activeModal = "tahfeez";
+        buildUI();
+        var so = getSurahObj(parseInt(curSurah, 10) || 1), maxV = so.verses || 1;
+        var st = Math.min(Math.max(parseInt(curAyah, 10) || 1, 1), maxV);
+        var sizeV = blockN(curMode) || 3, timesV = tahTimes();
+        modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--tahfeez";
+        document.body.classList.add("qa-modal-on");
+        var head = document.createElement("div");
+        head.className = "qa-modal-header";
+        head.innerHTML = '<h3>' + T("تحفيظ: تكرار مجموعة آيات", "Memorise: repeat a block of verses") + '</h3><button type="button" class="qa-modal-x">\u2715</button>';
+        head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
+        modalContent.appendChild(head);
+        var opts = document.createElement("div");
+        opts.className = "qa-more-list";
+        function row(lbl, html) { var r = document.createElement("div"); r.className = "qa-more-row"; r.innerHTML = '<span class="qa-more-lbl">' + lbl + '</span>' + html; opts.appendChild(r); return r; }
+        var rS = row(T("أول آية في المجموعة:", "First verse of the block:"), '<div class="qa-spd-pills"><button type="button" class="qa-spd-btn" data-d="-10">-10</button><button type="button" class="qa-spd-btn" data-d="-1">-1</button><span class="qa-tah-val"></span><button type="button" class="qa-spd-btn" data-d="1">+1</button><button type="button" class="qa-spd-btn" data-d="10">+10</button></div>');
+        var sizes = [0, 2, 3, 4, 5, 6, 7], sh = "";
+        for (var a = 0; a < sizes.length; a++) sh += '<button type="button" class="qa-spd-btn" data-n="' + sizes[a] + '">' + (sizes[a] ? toEastern(sizes[a]) : T("إيقاف", "Off")) + '</button>';
+        var rN = row(T("عدد الآيات في المجموعة:", "Verses in the block:"), '<div class="qa-spd-pills">' + sh + '</div>');
+        var times = [0, 2, 3, 5, 7, 10, 20], th = "";
+        for (var c = 0; c < times.length; c++) th += '<button type="button" class="qa-spd-btn" data-t="' + times[c] + '">' + (times[c] ? toEastern(times[c]) + "\u00d7" : T("للأبد", "Always")) + '</button>';
+        var rT = row(T("التكرار قبل الانتقال للمجموعة التالية:", "Repeats before the next block:"), '<div class="qa-spd-pills">' + th + '</div>');
+        function paint() {
+            rS.querySelector(".qa-tah-val").textContent = T("آية ", "Verse ") + toEastern(st) + " / " + toEastern(maxV);
+            var b = rN.querySelectorAll(".qa-spd-btn"), i;
+            for (i = 0; i < b.length; i++) b[i].classList.toggle("is-on", Number(b[i].getAttribute("data-n")) === (sizeV || 0));
+            b = rT.querySelectorAll(".qa-spd-btn");
+            for (i = 0; i < b.length; i++) b[i].classList.toggle("is-on", Number(b[i].getAttribute("data-t")) === timesV);
+        }
+        var bs = rS.querySelectorAll(".qa-spd-btn"), k;
+        for (k = 0; k < bs.length; k++) bs[k].addEventListener("click", function () { st = Math.min(maxV, Math.max(1, st + Number(this.getAttribute("data-d")))); paint(); });
+        bs = rN.querySelectorAll(".qa-spd-btn");
+        for (k = 0; k < bs.length; k++) bs[k].addEventListener("click", function () { sizeV = Number(this.getAttribute("data-n")); paint(); });
+        bs = rT.querySelectorAll(".qa-spd-btn");
+        for (k = 0; k < bs.length; k++) bs[k].addEventListener("click", function () { timesV = Number(this.getAttribute("data-t")); paint(); });
+        var doneRow = document.createElement("div");
+        doneRow.style.cssText = "display:flex;justify-content:center;padding-top:10px";
+        var go = document.createElement("button");
+        go.type = "button";
+        go.className = "qa-more-done-btn";
+        go.textContent = T("ابدأ", "Start");
+        go.addEventListener("click", function () {
+            sys.setPref("quran_audio_times", timesV);
+            closeModal();
+            if (!sizeV) {
+                curMode = "continuous"; sys.setPref("quran_audio_mode", curMode);
+                updateControlsUI();
+                if (APL.toast) APL.toast(T("تم إيقاف التحفيظ", "Memorisation is off"), true);
+                return;
+            }
+            curMode = "block" + sizeV; sys.setPref("quran_audio_mode", curMode);
+            blockStart = st; blockSurah = parseInt(curSurah, 10) || 1; blockPass = 0;
+            curAyah = st; sys.setPref("quran_audio_ayah", curAyah);
+            updateControlsUI();
+            if (APL.toast) APL.toast(T("تحفيظ: من الآية ", "Memorise: from verse ") + toEastern(st) + " \u00b7 " + toEastern(sizeV) + (timesV ? " \u00d7" + toEastern(timesV) : ""), true);
+            loadAndPlayCurrent();
+        });
+        doneRow.appendChild(go);
+        opts.appendChild(doneRow);
+        modalContent.appendChild(opts);
+        paint();
+        modalOverlay.classList.add("is-open");
+        focusArea = "modal";
+        modalFocusIdx = 18;
+        scrollModalItemIntoView();
+    }
+
     function openMoreOptions() {
         activeModal = "more";
         buildUI();
@@ -33043,7 +33462,7 @@ window.APL_DEVICES = [
             if (e.stopPropagation) e.stopPropagation();
         } else if (code === (K && K.RIGHT) || code === 39) {
             if (focusArea === "player") {
-                focusIdx = Math.min(5, focusIdx + 1);
+                focusIdx = Math.min(6, focusIdx + 1);
                 updateFocus();
             } else if (focusArea === "top") {
                 topFocusIdx = Math.max(0, topFocusIdx - 1);
@@ -33055,8 +33474,8 @@ window.APL_DEVICES = [
             if (focusArea === "player") {
                 focusArea = "top";
                 if (focusIdx <= 0) topFocusIdx = 3; // Mode -> Radio (left)
-                else if (focusIdx <= 2) topFocusIdx = 2; // Prev/Play -> Surah
-                else if (focusIdx <= 3) topFocusIdx = 1; // Next -> Reciter
+                else if (focusIdx <= 3) topFocusIdx = 2; // Memorise/Prev/Play -> Surah
+                else if (focusIdx <= 4) topFocusIdx = 1; // Next -> Reciter
                 else topFocusIdx = 0; // Speed/More -> Search (right)
                 updateFocus();
             }
@@ -33066,9 +33485,9 @@ window.APL_DEVICES = [
             if (focusArea === "top") {
                 focusArea = "player";
                 if (topFocusIdx === 3) focusIdx = 0; // Radio -> Mode
-                else if (topFocusIdx === 2) focusIdx = 1; // Surah -> Prev
-                else if (topFocusIdx === 1) focusIdx = 2; // Reciter -> Play
-                else focusIdx = 4; // Search -> Speed
+                else if (topFocusIdx === 2) focusIdx = 2; // Surah -> Prev
+                else if (topFocusIdx === 1) focusIdx = 3; // Reciter -> Play
+                else focusIdx = 5; // Search -> Speed
                 updateFocus();
             }
             e.preventDefault();
@@ -33141,6 +33560,15 @@ window.APL_DEVICES = [
             }
         }
 
+        if (activeModal === "tahfeez" && (code === 40 || code === 38)) {
+            var i0 = modalFocusIdx;
+            if (code === 40) modalFocusIdx = i0 < 4 ? 4 + i0 : (i0 < 11 ? 11 + (i0 - 4) : 18);
+            else modalFocusIdx = i0 >= 18 ? 11 : (i0 >= 11 ? 4 + (i0 - 11) : (i0 >= 4 ? Math.min(i0 - 4, 3) : 0));
+            scrollModalItemIntoView();
+            e.preventDefault();
+            if (e.stopPropagation) e.stopPropagation();
+            return;
+        }
         var step = (activeModal === "surah" ? 4 : (activeModal === "reciter" ? 2 : 1));
 
         if (code === (K && K.DOWN) || code === 40) {
@@ -33254,7 +33682,7 @@ window.APL_DEVICES = [
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -33267,7 +33695,7 @@ window.APL_DEVICES = [
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }
@@ -33355,6 +33783,7 @@ window.APL_DEVICES = [
         if (surah) curSurah = parseInt(surah, 10) || 1;
         if (ayah) curAyah = parseInt(ayah, 10) || 1;
         if (reciter) curReciter = reciter;
+        if (APL.tip) APL.tip("tipTahfeez", "تلميح: زر التحفيظ بيكرر مجموعة آيات عشان تحفظها", "Tip: the Memorise button repeats a block of verses to help you learn them", 3500);
 
         setMushaf(false);
         buildUI();
@@ -33387,7 +33816,7 @@ window.APL_DEVICES = [
         });
 
         focusArea = "player";
-        focusIdx = 2; // on Play button
+        focusIdx = 3; // on Play button
         updateFocus();
 
         if (APL.lifecycle && APL.lifecycle.scopeFor && qaNav) {

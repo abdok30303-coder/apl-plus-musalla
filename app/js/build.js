@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.7.91 */
+/* Build manifest for Salah Launcher v8.7.92 */
 window.APL_BUILD = {
-  "version": "8.7.91",
+  "version": "8.7.92",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -203,6 +203,16 @@ window.APL_BUILD = {
     "images/tile-tizenbrew.png",
     "images/tile-tizentube.png",
     "images/wallpapers/CREDITS.md",
+    "images/wallpapers/wp24-madinah-umbrellas.webp",
+    "images/wallpapers/wp25-dome-calligraphy.webp",
+    "images/wallpapers/wp26-istanbul-sunrise.webp",
+    "images/wallpapers/wp27-mosque-hall.webp",
+    "images/wallpapers/wp28-makkah-aerial.webp",
+    "images/wallpapers/wp29-madinah-courtyard.webp",
+    "images/wallpapers/wp30-dome-of-the-rock.webp",
+    "images/wallpapers/wp31-kaaba.webp",
+    "images/wallpapers/wp32-madinah-dusk.webp",
+    "images/wallpapers/wp33-quran-page.webp",
     "images/wallpapers/wp02.webp",
     "images/wallpapers/wp03.webp",
     "images/wallpapers/wp04.webp",

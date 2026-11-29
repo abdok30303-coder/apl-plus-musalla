@@ -1084,6 +1084,7 @@
     function prayerSettingsButtons() {
         var row = el("div", "pw-btns");
         row.appendChild(pwBtn(APL.t("Adjust Prayer Times"), "adjust", false, false, openAdjust));
+        row.appendChild(pwBtn(L("المواقيت الشهرية", "Monthly Times"), "cal", false, false, function () { mainReturn = focusIndex; openMonthly(); }));
         row.appendChild(pwBtn(APL.t("Summer Time"), "summer", p().summerOn(), false, function () {
             var on = !p().summerOn();
             sys.setPref("prayerSummer", on);
@@ -1195,6 +1196,8 @@
             if (APL.toast) APL.toast(HK("لون خط الحكمة: ") + nxtColor.label, true);
             render();
         }));
+
+        row.appendChild(pwBtn(L("اختيار الخلفية", "Background"), "photo", false, false, function () { mainReturn = focusIndex; openBgPicker(); }));
 
         return row;
     }
@@ -1861,7 +1864,7 @@
     }
 
     /* v8.7.65: long OK on the Radio tile opens the list of Quran radio stations (js/radio-stations.js) */
-    var stationReturn = 0, mainHint = "", stFilter = "", stLang = false, stQuiet = false, stRowStart = 2, stActiveChip = 2, stChipsEl = null, stListEl = null;
+    var stationReturn = 0, mainHint = "", stFilter = "", stLang = false, stQuiet = false, stRowStart = 2, stTop = 2, stActiveChip = 2, stChipsEl = null, stListEl = null;
     var AR_ORDER = "ابتثجحخدذرزسشصضطظعغفقكلمنهوىي";
     function arNorm(c) { return /[\u0623\u0625\u0622\u0671]/.test(c) ? "\u0627" : (c === "\u0629" ? "\u0647" : c); }
     function stLetter(o, ar) {
@@ -1885,8 +1888,31 @@
         stLang = false;
         focusIndex = 0;
         render();
+        if (APL.tip) APL.tip("tipRadioFav", "تلميح: اضغط OK مطولاً على أي إذاعة لإضافتها للمفضلة", "Tip: hold OK on a station to add it to your favourites");
         /* v8.7.68: the list always opens on the original radio button (the playing station is marked with a tick) */
         nav.focus(0);
+    }
+    /* v8.7.92: favourite stations (up to 3): hold OK on a station to add or remove it; they sit beside the original radio button */
+    function favList() {
+        var a = sys.pref("radioFavs"), out = [], S = APL.radioStations;
+        if (!Array.isArray(a)) return out;
+        for (var i = 0; i < a.length && out.length < 3; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
+        return out;
+    }
+    function toggleFav(id) {
+        var ar = APL.lang === "ar", f = favList(), at = f.indexOf(id), idx = nav ? nav.index : 0, top0 = stTop;
+        if (at >= 0) {
+            f.splice(at, 1);
+            if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : "Removed from favourites", true);
+        } else {
+            if (f.length >= 3) { if (APL.toast) APL.toast(ar ? "المفضلة ٣ بالكتير. اضغط مطولاً على مفضلة عشان تشيلها" : "Up to 3 favourites. Hold OK on one to remove it", true); return; }
+            f.push(id);
+            if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : "Added to favourites", true);
+        }
+        sys.setPref("radioFavs", f);
+        var delta = (2 + f.length) - top0;
+        focusIndex = idx >= top0 ? idx + delta : Math.min(idx, 1);
+        render();
     }
     function pickStation(id) {
         var r = APL.radio, prev = sys.pref("radioStation") || "", rs = null;
@@ -1924,13 +1950,15 @@
     function stRowsFill(list) {
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", i, o, h, n = 0;
         list.innerHTML = "";
+        var favSet = {}; favList().forEach(function (x) { favSet[x] = 1; });
         function row(label, sub, on, id) {
             var r = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span>' + (sub ? '<span class="aplx-row__sub"></span>' : "") + "</div>" + (on ? '<span class="aplx-badge aplx-badge--on">✓</span>' : ""));
             r.querySelector(".aplx-row__label").textContent = label;
             if (sub) r.querySelector(".aplx-row__sub").textContent = sub;
             var run = function () { pickStation(id); };
             r.addEventListener("click", run);
-            tiles.push({ el: r, run: run, sid: id });
+            if (favSet[id]) { var lb = r.querySelector(".aplx-row__label"); lb.textContent = "\u2605 " + label; }
+            tiles.push({ el: r, run: run, sid: id, hold: function () { toggleFav(id); } });
             list.appendChild(r);
             n++;
         }
@@ -2015,11 +2043,21 @@
         langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
         var langRun = function () {
             if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
-            stLang = true; focusIndex = 2; render();
+            stLang = true; focusIndex = stTop; render();
         };
         langBtn.addEventListener("click", langRun);
         tiles.push({ el: langBtn, run: langRun, lang: true });
         top.appendChild(langBtn);
+        var favs = favList();
+        stTop = 2 + favs.length;
+        favs.forEach(function (fid) {
+            var fo = S.get(fid), fb = el("div", "stn__cairo stn__fav" + (fid === cur ? " is-on" : ""), "<span></span>");
+            fb.querySelector("span").textContent = "\u2605 " + stationName(fo);
+            var frun = function () { pickStation(fid); }, fhold = function () { toggleFav(fid); };
+            fb.addEventListener("click", frun);
+            tiles.push({ el: fb, run: frun, hold: fhold, fav: true });
+            top.appendChild(fb);
+        });
         wrap.appendChild(top);
         var chips = el("div", "stn__bar");
         stChipsEl = chips;
@@ -2043,7 +2081,7 @@
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
         hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
-            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار، وOK مرة أخرى على الشغّالة تقفلها · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose, OK again on the playing one stops it · Back to cancel");
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · اضغط OK مطولاً للمفضلة ★ · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · hold OK for favourite ★ · Back to cancel");
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -2057,7 +2095,7 @@
             else if (down) go(idx + 1 < tiles.length ? idx + 1 : idx);
             else {                                                     /* v8.7.67: left/right on a station = the next/previous letter (by position, so RTL follows) */
                 var from = tiles[stActiveChip] ? stCenter(tiles[stActiveChip].el).x : 0, cand = -1, cd = 1e9;
-                for (k = 2; k < stRowStart; k++) {
+                for (k = stTop; k < stRowStart; k++) {
                     dx = stCenter(tiles[k].el).x - from;
                     if (left ? dx >= -1 : dx <= 1) continue;
                     if (Math.abs(dx) < cd) { cd = Math.abs(dx); cand = k; }
@@ -2070,18 +2108,24 @@
             }
             return true;
         }
-        if (idx <= 1) {                                                /* the two buttons side by side: the original radio and the non-Arabic stations */
+        if (idx < stTop) {                                             /* the buttons side by side: the original radio, the non-Arabic stations, the favourites */
             if (down) go(stActiveChip);
             else if (left || right) {
-                var other = idx === 0 ? 1 : 0, ox = stCenter(tiles[other].el).x - stCenter(tiles[idx].el).x;
-                if (left ? ox < 0 : ox > 0) go(other);
+                var me0 = stCenter(tiles[idx].el).x, bo = -1, bdx = 1e9;
+                for (k = 0; k < stTop; k++) {
+                    if (k === idx) continue;
+                    dx = stCenter(tiles[k].el).x - me0;
+                    if (left ? dx >= -1 : dx <= 1) continue;
+                    if (Math.abs(dx) < bdx) { bdx = Math.abs(dx); bo = k; }
+                }
+                if (bo >= 0) go(bo);
             }
             return true;
         }
         if (up) { go(0); return true; }                                /* a letter */
         if (down) { if (tiles.length > stRowStart) go(stRowStart); return true; }
         var me = stCenter(tiles[idx].el).x;
-        for (k = 2; k < stRowStart; k++) {                             /* the nearest letter on that side, by position */
+        for (k = stTop; k < stRowStart; k++) {                           /* the nearest letter on that side, by position */
             if (k === idx) continue;
             dx = stCenter(tiles[k].el).x - me;
             if (left ? dx >= -1 : dx <= 1) continue;
@@ -2225,6 +2269,140 @@
         APL.popNav(nav);
     }
 
+
+    /* ===== v8.7.92: Monthly prayer times (a popup) and the background chooser (a side panel with a live preview) ===== */
+    var pop = null;                   // the open popup: { box, close, onKey }
+    function popClose() {
+        if (!pop) return;
+        var q = pop; pop = null;
+        document.removeEventListener("keydown", q.onKey, true);
+        if (q.box.parentNode) q.box.parentNode.removeChild(q.box);
+        if (q.done) q.done();
+        document.body.classList.remove("bgpick-on");
+    }
+    function popOpen(box, handler, done) {
+        popClose();
+        document.body.appendChild(box);
+        function onKey(e) {
+            var c = e.keyCode;
+            if (c === 447 || c === 448 || c === 449) return;          // volume keys go to the system
+            e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+            if (c === APL.KEY.RETURN || c === APL.KEY.ESC || c === APL.KEY.BACKSPACE) { popClose(); return; }
+            handler(c);
+        }
+        document.addEventListener("keydown", onKey, true);
+        pop = { box: box, onKey: onKey, done: done };
+    }
+    var DAY_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+    var DAY_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    var MON_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+    var MON_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    var MKEYS = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function openMonthly() {
+        if (!p()) return;
+        var today = new Date(), cur = { y: today.getFullYear(), m: today.getMonth() + 1 };
+        try { var tk = p().todayKey(); var q = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tk); if (q) cur = { y: +q[1], m: +q[2] }; var todayIso = tk; } catch (e) {}
+        todayIso = todayIso || (today.getFullYear() + "-" + pad(today.getMonth() + 1) + "-" + pad(today.getDate()));
+        var box = el("div", "pm-box"), card = el("div", "pm-card");
+        var head = el("div", "pm-head", '<h3>' + L("مواقيت الصلاة الشهرية", "Monthly Prayer Times") + '</h3>');
+        var x = el("button", "pm-x", "\u2715"); x.type = "button"; x.addEventListener("click", popClose); head.appendChild(x);
+        var nav = el("div", "pm-nav"), navL = el("span", "pm-arrow", "\u2039"), navT = el("span", "pm-month"), navR = el("span", "pm-arrow", "\u203A"), city = el("span", "pm-city");
+        navL.addEventListener("click", function () { shift(APL.lang === "ar" ? 1 : -1); }); navR.addEventListener("click", function () { shift(APL.lang === "ar" ? -1 : 1); });
+        nav.appendChild(city); nav.appendChild(navL); nav.appendChild(navT); nav.appendChild(navR);
+        var thead = el("div", "pm-row pm-row--h"), list = el("div", "pm-list");
+        var th = '<span class="pm-c pm-c--d">' + L("التاريخ", "Date") + '</span>';
+        MKEYS.forEach(function (k) { th += '<span class="pm-c">' + p().nameOf(k) + '</span>'; });
+        thead.innerHTML = th;
+        var note = el("div", "pm-note");
+        card.appendChild(head); card.appendChild(nav); card.appendChild(thead); card.appendChild(list); card.appendChild(note);
+        box.appendChild(card);
+        var rows = [], idx = 0;
+        function draw() {
+            var ar = APL.lang === "ar", n = new Date(cur.y, cur.m, 0).getDate(), approx = 0;
+            navT.textContent = (ar ? MON_AR : MON_EN)[cur.m - 1] + " " + dg(String(cur.y));
+            city.textContent = p().cityName();
+            list.innerHTML = ""; rows = [];
+            for (var d = 1; d <= n; d++) {
+                var iso = cur.y + "-" + pad(cur.m) + "-" + pad(d), t = p().dayTimes(iso), wd = new Date(cur.y, cur.m - 1, d).getDay();
+                var hj = ""; try { var hh = APL.islamic && APL.islamic.toHijri ? APL.islamic.toHijri(cur.y, cur.m, d) : null; if (hh && hh.d) hj = dg(String(hh.d)) + "/" + dg(String(hh.m)); } catch (e) {}
+                var r = el("div", "pm-row" + (iso === todayIso ? " is-today" : "") + (wd === 5 ? " is-fri" : ""));
+                var h = '<span class="pm-c pm-c--d"><b>' + (ar ? DAY_AR : DAY_EN)[wd] + " " + dg(String(d)) + '</b><i>' + hj + '</i></span>';
+                MKEYS.forEach(function (k) { h += '<span class="pm-c">' + (t && t[k] ? p().hhmm(t[k]) : "\u2014") + '</span>'; });
+                if (t && t.approx) approx++;
+                r.innerHTML = h; list.appendChild(r); rows.push(r);
+            }
+            note.textContent = approx ? L("\u2248 بعض الأيام محسوبة داخل اللانشر لأن الإنترنت مش متاح لهذا الشهر.", "\u2248 Some days are worked out inside the launcher because this month was not downloaded.") : "";
+            var ti = -1; for (var i = 0; i < rows.length; i++) if (rows[i].classList.contains("is-today")) ti = i;
+            focus(ti >= 0 ? ti : 0);
+        }
+        function focus(i) {
+            if (!rows.length) return;
+            idx = Math.max(0, Math.min(rows.length - 1, i));
+            for (var j = 0; j < rows.length; j++) rows[j].classList.toggle("is-focused", j === idx);
+            var r = rows[idx], top = r.offsetTop, h = r.offsetHeight;
+            if (top < list.scrollTop) list.scrollTop = top; else if (top + h > list.scrollTop + list.clientHeight) list.scrollTop = top + h - list.clientHeight;
+        }
+        function shift(dm) {
+            cur.m += dm; if (cur.m < 1) { cur.m = 12; cur.y--; } else if (cur.m > 12) { cur.m = 1; cur.y++; }
+            draw();
+            var y = cur.y, m = cur.m;
+            p().ensureMonth(y, m).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y && cur.m === m) { var keep = idx; draw(); focus(keep); } });
+        }
+        popOpen(box, function (c) {
+            var ar = APL.lang === "ar";
+            if (c === APL.KEY.DOWN) focus(idx + 1);
+            else if (c === APL.KEY.UP) focus(idx - 1);
+            else if (c === APL.KEY.LEFT) shift(ar ? 1 : -1);
+            else if (c === APL.KEY.RIGHT) shift(ar ? -1 : 1);
+            if (APL.sound && APL.sound.tick && (c >= 37 && c <= 40)) APL.sound.tick();
+        });
+        draw();
+        var y0 = cur.y, m0 = cur.m;
+        p().ensureMonth(y0, m0).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y0 && cur.m === m0) { var keep = idx; draw(); focus(keep); } });
+    }
+
+    function openBgPicker() {
+        var W = APL.wallpapers;
+        if (!W || !W.choices) return;
+        var items = [["", L("تلقائي (بتتغير لوحدها)", "Automatic (rotating)")]].concat(W.choices());
+        var box = el("div", "pm-box pm-box--side"), card = el("div", "pm-card pm-card--side");
+        card.appendChild(el("div", "pm-head", '<h3>' + L("اختيار الخلفية", "Choose a Background") + '</h3>'));
+        var list = el("div", "pm-list pm-list--side"), rows = [], idx = 0, saved = W.pinned() || "";
+        items.forEach(function (it, i) {
+            var r = el("div", "pm-pick" + (it[0] === saved ? " is-on" : ""), "<span>" + it[1] + "</span>");
+            r.addEventListener("click", function () { focus(i); choose(); });
+            list.appendChild(r); rows.push(r);
+            if (it[0] === saved) idx = i;
+        });
+        card.appendChild(list);
+        card.appendChild(el("div", "pm-note", L("الصورة اللي وراك بتتغير مباشرة. OK للتثبيت · رجوع للإلغاء", "The picture behind changes live. OK to keep · Back to cancel")));
+        box.appendChild(card);
+        var chosen = false;
+        function focus(i) {
+            idx = Math.max(0, Math.min(rows.length - 1, i));
+            for (var j = 0; j < rows.length; j++) rows[j].classList.toggle("is-focused", j === idx);
+            var r = rows[idx];
+            if (r.offsetTop < list.scrollTop) list.scrollTop = r.offsetTop; else if (r.offsetTop + r.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = r.offsetTop + r.offsetHeight - list.clientHeight;
+            if (sys.pref("wallpapers") === false) return;
+            W.preview(items[idx][0] || null);
+        }
+        function choose() {
+            chosen = true;
+            sys.setPref("wallpaperPick", items[idx][0]);
+            if (sys.pref("wallpapers") === false) sys.setPref("wallpapers", true);
+            if (APL.toast) APL.toast(items[idx][1], true);
+            popClose();
+        }
+        popOpen(box, function (c) {
+            if (c === APL.KEY.DOWN) focus(idx + 1);
+            else if (c === APL.KEY.UP) focus(idx - 1);
+            else if (c === APL.KEY.ENTER || c === 65385 || c === 29443) choose();
+        }, function () { W.preview(null); });
+        document.body.classList.add("bgpick-on");
+        focus(idx);
+    }
+
     APL.prayerPage = {
         open: open,
         close: close,
@@ -2235,6 +2413,8 @@
         openHekam: openHekam,
         openWeather: openWeather,
         openCity: openCity,
+        openMonthly: openMonthly,
+        openBgPicker: openBgPicker, openStations: openStations,
         blackout: enterBlackout,
         isBlackout: function () { return blackoutArmed; },
         leaveBlackout: leaveBlackout

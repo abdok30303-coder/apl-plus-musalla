@@ -745,6 +745,16 @@
         isCalc: function () { var d = days[todayKey()]; return !!(d && d.calc); },
         source: function () { var d = days[todayKey()], cb = calib(), c = city(); return { kind: !d ? "none" : (d.calc ? "calc" : "aladhan"), calibrated: !!(d && d.calc && cb && c && cb.city === c.key), n: cb ? cb.n : 0, adjusted: anyAdj() }; },   // v3.4.1
         _calcDay: calcDay,
+        /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
+           else the local calculation (approx: true). null when the day cannot be worked out. */
+        dayTimes: function (dayIso) {
+            var d = days[dayIso], calc = false;
+            if (!d) { var c = city(); d = calcDay(dayIso, c.lat, c.lon); calc = true; if (!d) return null; }
+            var o = { approx: calc || !!d.calc };
+            NAMES.forEach(function (n) { o[n[0]] = d[n[0]] ? (anyAdj() ? shiftHhmm(d[n[0]], totalAdj(n[0])) : d[n[0]]) : ""; });
+            return o;
+        },
+        ensureMonth: function (y, m) { return fetchMonth(y, m, false).then(function () { return true; }, function () { return false; }); },
         city: city,
         cityKey: cityKey,
         cityName: cityName,

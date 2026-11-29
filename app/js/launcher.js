@@ -2040,6 +2040,13 @@
     });
 
     APL.toast = function (m, info) { toast(m, info); };
+    /* v8.7.92: a short tip for a new feature, shown only the first 3 times (key = a pref counter) */
+    APL.tip = function (key, ar, en, delay) {
+        var n = parseInt(APL.sys.pref(key), 10) || 0;
+        if (n >= 3) return;
+        APL.sys.setPref(key, n + 1);
+        setTimeout(function () { toast(APL.lang === "ar" ? ar : en, true); }, delay || 1800);
+    };
     APL.allApps = function () { return allApps; };
     APL.reloadApps = function () { render(); };
     APL.openSources = function () { if (APL.sources) APL.sources.open(); };
