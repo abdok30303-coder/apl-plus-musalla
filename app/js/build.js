@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.7.94 */
+/* Build manifest for Salah Launcher v8.7.95 */
 window.APL_BUILD = {
-  "version": "8.7.94",
+  "version": "8.7.95",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -227,6 +227,8 @@ window.APL_BUILD = {
     "images/wallpapers/wp45-blossoms.webp",
     "images/wallpapers/wp46-poppy-field.webp",
     "images/wallpapers/wp47-misty-mountains.webp",
+    "images/wallpapers/wp48-aerial-wave.webp",
+    "images/wallpapers/wp49-space-dreamer.webp",
     "images/wallpapers/wp02.webp",
     "images/wallpapers/wp03.webp",
     "images/wallpapers/wp04.webp",

@@ -1,3 +1,7 @@
+## 8.7.95
+
+- Home Settings: while you move over the pictures in Choose a Background, the whole Settings backdrop shows the picture with its name (OK keeps it, Back restores). Two new built-in wallpapers: Aerial wave and Space dreamer. Not yet tried on a real TV.
+
 ## 8.7.94
 
 - Recitation speed now really works on the TV: at any speed other than 1x each ayah plays through a different audio path (the voice gets higher as it speeds up). Speeds 0.75x to 2x. Memorise popup: number of verses 1 to 10, repeats now include 15, pause after each verse 3, 5, 6, 7, 9 or 10 seconds, and the first verse has easy -10 / -1 / +1 / +10 buttons. The pause and link-to-previous helpers are now off every time the page opens. 14 new nature wallpapers are built in. The listening page has a Background option in More options (Fixed, Same as Home, or any picture) with a live preview as you move over each one. English text added for the new options. Not yet tried on a real TV.

@@ -4777,3 +4777,8 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-moda
 .qa-modal-inner--bg .qa-bg-list { max-height: 230px; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; padding: 4px 12px; }
 .qa-modal-inner--bg .qa-bg-item { display: block; width: 100%; box-sizing: border-box; margin: 4px 0; text-align: start; }
 .qa-modal-inner--bg .qa-more-done-btn { display: block; margin: 10px auto 4px; }
+
+/* v8.7.94: picture preview beside the Choose a Background list */
+.settings__wpbox { width: 340px; display: block; }
+.settings__wpprev { width: 340px; height: 191px; border-radius: 12px; background: #111 center / cover no-repeat; border: 1px solid rgba(255,255,255,0.45); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.settings__wpname { margin-top: 12px; text-align: center; font-size: 26px; font-weight: 700; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }

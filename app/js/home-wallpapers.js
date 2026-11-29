@@ -62,7 +62,9 @@
         { file: "images/wallpapers/wp44-autumn-pond.webp", ar: "بركة الخريف", en: "Autumn pond" },
         { file: "images/wallpapers/wp45-blossoms.webp", ar: "أزهار", en: "Blossoms" },
         { file: "images/wallpapers/wp46-poppy-field.webp", ar: "حقل الخشخاش", en: "Poppy field" },
-        { file: "images/wallpapers/wp47-misty-mountains.webp", ar: "جبال الضباب", en: "Misty mountains" }
+        { file: "images/wallpapers/wp47-misty-mountains.webp", ar: "جبال الضباب", en: "Misty mountains" },
+        { file: "images/wallpapers/wp48-aerial-wave.webp", ar: "موجة من فوق", en: "Aerial wave" },
+        { file: "images/wallpapers/wp49-space-dreamer.webp", ar: "حالم في الفضاء", en: "Space dreamer" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";

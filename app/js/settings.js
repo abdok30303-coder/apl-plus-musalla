@@ -197,8 +197,19 @@
         return row;
     }
 
+    /* v8.7.94: the picture shown across the whole Settings backdrop while looking through the Choose a Background list ("" = the normal backdrop) */
+    function setBackdrop(f) {
+        if (!root || !root.firstChild) return;
+        var bgEl = root.firstChild, bl = document.getElementById("bgBlur");
+        if (f) bgEl.style.background = "linear-gradient(rgba(0,0,0,0.22), rgba(0,0,0,0.40)), url('" + f + "') center / cover no-repeat";
+        else bgEl.style.background = (document.body.classList.contains("perf") && bl && bl.style.background)
+            ? "linear-gradient(160deg, rgba(36,84,168,0.62), rgba(10,26,66,0.86)), " + bl.style.background
+            : "";
+    }
     function render(enterDir) {
         var L = cur(), node = L.node;
+        setBackdrop("");
+        try { if (APL.wallpapers && APL.wallpapers.preview) APL.wallpapers.preview(null); } catch (eP) {}   /* a picture only looked at in the list is never kept */
         titleEl.textContent = node.label;
         // Top level of Settings: Apple's large Settings icon, as on tvOS.
         if (levels.length === 1) {
@@ -255,6 +266,17 @@
         ensureVisible(row);
         var item = row._item;
         descEl.textContent = item.desc || (item.type === "menu" ? "" : "");
+        /* v8.7.94: looking through the Choose a Background list shows the picture and its name at once, with no OK needed */
+        if (item.type === "option" && item.key === "wallpaperPick" && APL.wallpapers) {
+            var W = APL.wallpapers, f = "", l = W.list ? W.list() : [], k;
+            if (item.v && item.v !== "custom") for (k = 0; k < l.length; k++) if (l[k].file.slice(-item.v.length) === item.v) { f = l[k].file; break; }
+            if (f) {
+                cardEl.innerHTML = '<div class="settings__wpbox"><div class="settings__wpprev" style="background-image:url(\'' + f + '\')"></div><div class="settings__wpname"></div></div>';
+                cardEl.querySelector(".settings__wpname").textContent = item.label;
+            } else cardEl.innerHTML = APL.icon("photo", 250, 1.3);
+            setBackdrop(f);
+            try { if (W.preview && sys.pref("wallpapers") !== false) W.preview(item.v && item.v !== "custom" ? item.v : null); } catch (eW) {}
+        }
         pathEl.style.display = "none";
     }
 
@@ -440,6 +462,8 @@
 
     function close() {
         if (!root) return;
+        setBackdrop("");
+        try { if (APL.wallpapers && APL.wallpapers.preview) APL.wallpapers.preview(null); } catch (eP) {}
         root.classList.remove("is-open");
         document.body.classList.remove("has-settings");
         APL.popNav(nav);

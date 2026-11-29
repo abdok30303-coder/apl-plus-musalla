@@ -7209,7 +7209,9 @@ window.APL_CATALOG = [
         { file: "images/wallpapers/wp44-autumn-pond.webp", ar: "بركة الخريف", en: "Autumn pond" },
         { file: "images/wallpapers/wp45-blossoms.webp", ar: "أزهار", en: "Blossoms" },
         { file: "images/wallpapers/wp46-poppy-field.webp", ar: "حقل الخشخاش", en: "Poppy field" },
-        { file: "images/wallpapers/wp47-misty-mountains.webp", ar: "جبال الضباب", en: "Misty mountains" }
+        { file: "images/wallpapers/wp47-misty-mountains.webp", ar: "جبال الضباب", en: "Misty mountains" },
+        { file: "images/wallpapers/wp48-aerial-wave.webp", ar: "موجة من فوق", en: "Aerial wave" },
+        { file: "images/wallpapers/wp49-space-dreamer.webp", ar: "حالم في الفضاء", en: "Space dreamer" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";
@@ -20775,8 +20777,19 @@ window.APL_KEYS = {
         return row;
     }
 
+    /* v8.7.94: the picture shown across the whole Settings backdrop while looking through the Choose a Background list ("" = the normal backdrop) */
+    function setBackdrop(f) {
+        if (!root || !root.firstChild) return;
+        var bgEl = root.firstChild, bl = document.getElementById("bgBlur");
+        if (f) bgEl.style.background = "linear-gradient(rgba(0,0,0,0.22), rgba(0,0,0,0.40)), url('" + f + "') center / cover no-repeat";
+        else bgEl.style.background = (document.body.classList.contains("perf") && bl && bl.style.background)
+            ? "linear-gradient(160deg, rgba(36,84,168,0.62), rgba(10,26,66,0.86)), " + bl.style.background
+            : "";
+    }
     function render(enterDir) {
         var L = cur(), node = L.node;
+        setBackdrop("");
+        try { if (APL.wallpapers && APL.wallpapers.preview) APL.wallpapers.preview(null); } catch (eP) {}   /* a picture only looked at in the list is never kept */
         titleEl.textContent = node.label;
         // Top level of Settings: Apple's large Settings icon, as on tvOS.
         if (levels.length === 1) {
@@ -20833,6 +20846,17 @@ window.APL_KEYS = {
         ensureVisible(row);
         var item = row._item;
         descEl.textContent = item.desc || (item.type === "menu" ? "" : "");
+        /* v8.7.94: looking through the Choose a Background list shows the picture and its name at once, with no OK needed */
+        if (item.type === "option" && item.key === "wallpaperPick" && APL.wallpapers) {
+            var W = APL.wallpapers, f = "", l = W.list ? W.list() : [], k;
+            if (item.v && item.v !== "custom") for (k = 0; k < l.length; k++) if (l[k].file.slice(-item.v.length) === item.v) { f = l[k].file; break; }
+            if (f) {
+                cardEl.innerHTML = '<div class="settings__wpbox"><div class="settings__wpprev" style="background-image:url(\'' + f + '\')"></div><div class="settings__wpname"></div></div>';
+                cardEl.querySelector(".settings__wpname").textContent = item.label;
+            } else cardEl.innerHTML = APL.icon("photo", 250, 1.3);
+            setBackdrop(f);
+            try { if (W.preview && sys.pref("wallpapers") !== false) W.preview(item.v && item.v !== "custom" ? item.v : null); } catch (eW) {}
+        }
         pathEl.style.display = "none";
     }
 
@@ -21018,6 +21042,8 @@ window.APL_KEYS = {
 
     function close() {
         if (!root) return;
+        setBackdrop("");
+        try { if (APL.wallpapers && APL.wallpapers.preview) APL.wallpapers.preview(null); } catch (eP) {}
         root.classList.remove("is-open");
         document.body.classList.remove("has-settings");
         APL.popNav(nav);
@@ -27853,6 +27879,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.95: في إعدادات الرئيسية، وإنت بتتحرك على الصور في اختيار الخلفية، خلفية الإعدادات كلها بتعرض الصورة واسمها (OK تثبت، رجوع يرجع القديمة). خلفيتين جديدتين جوه التطبيق: موجة من فوق وحالم في الفضاء.",
         "✔ 8.7.94: التسريع بقى يشتغل فعلاً على التلفزيون (مسار صوت مختلف، والصوت بيبقى أرفع مع السرعة) من ٠٫٧٥ لـ ٢×. نافذة التحفيظ: عدد الآيات من ١ لـ ١٠، التكرار فيه ١٥، والوقفة ٣ و٥ و٦ و٧ و٩ و١٠ ثواني، وأول آية بأزرار سهلة. الوقفة والربط بيتقفلوا كل مرة تفتح الصفحة. ١٤ خلفية طبيعة جديدة جوه التطبيق. صفحة الاستماع فيها خيار خلفية في المزيد (ثابتة أو زي الرئيسية أو أي صورة) مع معاينة فورية.",
         "✔ 8.7.93: المفضلة بقت لحد ٥ إذاعات. نافذة التحفيظ: صياغة أوضح وسطر ملخص مباشر. زر جديد اسمه التكرار جنب التحفيظ في شريط الاستماع لتحديد عدد المرات. خياران جديدان مقفولان افتراضياً: وقفة بعد كل آية عشان تردّد بعد القارئ، وربط كل مجموعة بالتي قبلها. كل الأرقام في النافذة والشريط بقت أرقاماً عادية كبيرة. لم يُجرَّب على التلفزيون الحقيقي بعد.",
         "✔ 8.7.92: زر التحفيظ في صفحة الاستماع للقرآن: اختار مجموعة من ٢ لـ ٧ آيات وأول آية وعدد التكرار. الإذاعات المفضلة: اضغط OK مطولاً على أي إذاعة تضيفها (لحد ٣)، وتظهر جنب زر الإذاعة الأصلية، والضغط المطول على المفضلة يشيلها. مواقيت الصلاة للشهر كله: زر جديد في صفحة الصلاة. اختيار الخلفية: صور جاهزة أو رابط صورتك مع معاينة مباشرة. ١٠ صور مساجد جديدة في الخلفيات وشاشة المحراب. خيار الخلفية الضبابية اختياري ومقفول افتراضياً. فحص تحديث أسرع. لم يُجرَّب على التلفزيون الحقيقي بعد.",
@@ -27938,6 +27965,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.95: Home Settings: while you move over the pictures in Choose a Background, the whole Settings backdrop shows the picture and its name (OK keeps it, Back restores). Two new built-in wallpapers: Aerial wave and Space dreamer.",
         "✔ 8.7.94: Recitation speed now really works on the TV (a different audio path, and the voice gets higher as it speeds up), 0.75x to 2x. Memorise popup: verses 1 to 10, repeats include 15, pause 3, 5, 6, 7, 9 or 10 seconds, and easy first-verse buttons. The pause and link helpers are off every time the page opens. 14 new nature wallpapers built in. The listening page has a Background option in More options (Fixed, Same as Home, or any picture) with a live preview.",
         "✔ 8.7.93: Radio favourites now hold up to 5 stations. Memorise popup: clearer wording and a live summary line (for example: Verses 10 to 11: repeat 3 times, then continue). New Repeats button on the listening bar, beside Memorise, to set the number of repeats directly. Two new optional helpers, both off by default: a pause after each verse so you can repeat after the reciter, and linking each finished block with the one before it. All numbers in the popup and on the bar are now plain, large digits. Not yet tried on a real TV.",
         "✔ 8.7.92: Memorise button on the Quran listening page: pick a block of 2 to 7 verses, choose the first verse and how many times to repeat it. Favourite radio stations: hold OK on a station to add it (up to 3); favourites sit beside the original radio button, and holding OK on one removes it. Monthly prayer times: a new button on the Prayer page opens the whole month in a glass window. Background chooser: pick one of the bundled pictures for the Home screen, or paste your own picture link, with a live preview. 10 new mosque pictures added to the backgrounds and the Mihrab screen. New optional Blurred Background effect, off by default. Faster update checks and steadier listening-chain stops. Not yet tried on a real TV.",
