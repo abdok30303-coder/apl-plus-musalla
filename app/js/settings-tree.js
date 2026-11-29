@@ -451,6 +451,8 @@
             menu(APL.t("Appearance"), "sun", [
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
+                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : "Widget Glass", "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (الحالي)" : "Frosted glass (current)"], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : "Fully transparent (lightest)"]],
+                        APL.lang === "ar" ? "الزجاج الضبابي يتبع الخلفية. الشفاف تماما بدون طبقات، أخف على التلفزيون." : "Frosted follows the wallpaper. Fully transparent builds no pane layers and is the lightest on the TV."),
                     choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
                         [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : "Auto (new gradient each launch)"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
                             ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
@@ -462,6 +464,7 @@
                             ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
                             ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                             ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                            ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                             ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]],
                         APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
                             "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
@@ -786,6 +789,7 @@
                     ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
                     ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                     ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
@@ -1412,6 +1416,7 @@
                     ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
                     ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                     ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },

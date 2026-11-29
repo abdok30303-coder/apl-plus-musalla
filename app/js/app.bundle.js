@@ -3678,6 +3678,7 @@ window.APL_CATALOG = [
         quran_bg_playback: false,   // v8.7.0: Allow Quran audio to continue playing when TV switches apps (default: off)
         hubShelf: true,             // Top Shelf: the apps' own Smart Hub rows first (liveshelf.js)
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
+        widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane) | "clear" (fully transparent, the old look, no pane layers)
         visualEffects: true,        // v8.7.28: blur / glass: ON by default (was off)
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
         cleanFrameBackdrops: false, // a poster only where an app shows nothing of its own (app-art.js)
@@ -6643,7 +6644,7 @@ window.APL_CATALOG = [
         if (color === "auto") { color = "white"; try { var ag = APL.uiAutoGrad && APL.uiAutoGrad(); if (ag) color = (ag === "gold" ? "goldshine" : ag); } catch (eA) {} }
         var hb = buildHekamBox();
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
-        if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
+        if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
         hb.innerHTML = '<div class="hekam-w__inner">' +
             '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
@@ -16129,6 +16130,7 @@ window.APL_KEYS = {
             { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)" },
             { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)" },
             { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
+            { key: "neon", label: APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)" },
             { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" },
             { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)" }
         ];
@@ -19050,6 +19052,8 @@ window.APL_KEYS = {
             menu(APL.t("Appearance"), "sun", [
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
+                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : "Widget Glass", "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (الحالي)" : "Frosted glass (current)"], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : "Fully transparent (lightest)"]],
+                        APL.lang === "ar" ? "الزجاج الضبابي يتبع الخلفية. الشفاف تماما بدون طبقات، أخف على التلفزيون." : "Frosted follows the wallpaper. Fully transparent builds no pane layers and is the lightest on the TV."),
                     choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
                         [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : "Auto (new gradient each launch)"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
                             ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
@@ -19061,6 +19065,7 @@ window.APL_KEYS = {
                             ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
                             ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                             ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                            ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                             ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]],
                         APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
                             "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
@@ -19385,6 +19390,7 @@ window.APL_KEYS = {
                     ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
                     ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                     ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
@@ -20011,6 +20017,7 @@ window.APL_KEYS = {
                     ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
                     ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                     ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },
@@ -25751,10 +25758,10 @@ window.APL_DEVICES = [
     ];
 
     /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
-    var WIDGETS = [".statusx", ".hekam-widget", ".rw"];
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec"];
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
-    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
 
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
@@ -25901,7 +25908,10 @@ window.APL_DEVICES = [
             layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
             layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
             /* v8.7.83: a dark pane (dark wallpaper) gets no light halo on its gradient text: CSS reads this class (and body.night) */
-            try { el.classList.toggle("cg-dark", yw * Math.pow(1 - Math.min(0.5, sh), 2.2) < 0.2); } catch (eD) {}
+            /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
+            var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
+            if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
+            try { el.classList.toggle("cg-dark", lw < 0.2); } catch (eD) {}
             return;
         }
         var light = !t.dark && body.classList.contains("theme-light");
@@ -26199,11 +26209,13 @@ window.APL_DEVICES = [
         if (!ensure()) return;
         if (!baked) return;
         var list = document.querySelectorAll(targets()), i, el, r, key, l;
+        var clear = body.classList.contains("glass-clear");
         var theme = body.className.indexOf("theme-light") > -1 ? "l" : "d";
         if (body.classList.contains("perf")) theme += "p";
         for (i = 0; i < list.length; i++) {
             el = list[i];
             if (!el.offsetWidth || el.offsetHeight < 4) continue;
+            if (clear && isWidget(el)) continue;   /* v8.7.86: fully transparent widgets build no pane at all */
             r = offset(el);
             /* The artwork is part of the key, so a new picture re-slices even when
                the surface has not moved; the theme too, which decides the tint. */
@@ -26359,7 +26371,7 @@ window.APL_DEVICES = [
     function wire() {
         if (wired) return;
         wired = true;
-        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn()) paint(); });
+        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn() && !document.hidden && !document.documentElement.classList.contains("apl-away")) paint(); });
         /* v8.7.83: a widget that rebuilds its content (innerHTML) throws its pane away with it, and the new pane only came with the next 2 s look: a frame or more
            of bare, transparent widget. The mutation callback runs before the frame is drawn, so the pane goes back in the same frame (no clearing, no waiting). */
         try {
@@ -27417,7 +27429,7 @@ window.APL_DEVICES = [
         b.classList.toggle("font-ui", f !== "system");
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "mauve") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
-        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "gold"];
+        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "neon", "gold"];
         /* v8.7.83: Auto = one gradient per launch (never the same one twice in a row), fixed until the next launch */
         if (tc === "auto") {
             if (!autoCur) {
@@ -27429,10 +27441,11 @@ window.APL_DEVICES = [
         } else { autoCur = null; }
         if (TCS.indexOf(tc) < 0) tc = "default";
         b.classList.toggle("txt-mauve", tc !== "default");
+        b.classList.toggle("glass-clear", String(sys.pref("widgetGlass") || "frost") === "clear");
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
-    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor", "widgetGlass"].forEach(function (k) { sys.onPref(k, apply); });
     try {
         if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
         if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }
@@ -27450,6 +27463,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.86: إصلاح قص صف الويدجتس في صفحة الاستماع، نافذة القرّاء زجاج وأصغر، خيار زجاج الويدجتس (ضبابي أو شفاف تماما)، تدرّج أخضر فسفوري، ونصوص أوضح على الخلفيات المتوسطة.",
         "✔ 8.7.85: صف التطبيقات ثابت في مكانه ومبيطلعش فوق، ولون الحكمة بيتبع التلقائي إلا لو اخترت لونها بنفسك (القديم اتصفّر مرة واحدة).",
         "✔ 8.7.84: التلقائي بيغير التدرج في كل رجوع للرئيسية، اتصلح وميض الزجاج، الساعة بزجاج ضبابي زي الباقي، نص أوضح على الزجاج الغامق، لون المصحف الليلي موف من الأول، وسطر المصدر تحت نصيحة رمضان بيتبع لون الخط.",
         "✔ 8.7.83: وضع \"تلقائي\" للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل ٦ بكسل.",
@@ -27526,6 +27540,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.86: the widget row on the Quran page is no longer cut off; the reciter picker is glass and smaller; a Widget Glass setting (frosted or fully transparent); a neon green gradient; clearer text on mid-tone wallpapers.",
         "✔ 8.7.85: the apps row stays at the bottom; the wisdom colour follows Auto unless you pick one yourself (an older saved one is reset once).",
         "✔ 8.7.84: Auto picks a new gradient on every return to Home; the see-through flash on widgets is fixed; the clock gets the same frosted glass; clearer text on dark glass; Mushaf Night text starts as Mauve; the Ramadan tip source line follows the text colour.",
         "✔ 8.7.83: new Auto text colour (a new gradient each launch) and the new first-run default; the wisdom widget follows it unless you pick its colour by hand; glass dims with Night Dimming; the apps row sits 6px lower.",
@@ -32201,6 +32216,7 @@ window.APL_DEVICES = [
     /* Modal dialogs */
     function closeModal() {
         activeModal = null;
+        document.body.classList.remove("qa-modal-on");
         if (modalOverlay) modalOverlay.classList.remove("is-open");
         focusArea = "player";
         updateFocus();
@@ -32210,6 +32226,8 @@ window.APL_DEVICES = [
         activeModal = "surah";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -32258,6 +32276,8 @@ window.APL_DEVICES = [
         activeModal = "reciter";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -32305,6 +32325,7 @@ window.APL_DEVICES = [
 
         modalContent.appendChild(list);
         modalOverlay.classList.add("is-open");
+        try { if (APL.glassAfter) APL.glassAfter(null); } catch (eG) {}
         focusArea = "modal";
         modalFocusIdx = curIdx;
         scrollModalItemIntoView();
@@ -32327,6 +32348,8 @@ window.APL_DEVICES = [
         activeModal = "search";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -32465,6 +32488,8 @@ window.APL_DEVICES = [
         activeModal = "more";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -32920,8 +32945,17 @@ window.APL_DEVICES = [
     function placeWidget() {
         if (!widgetSlot || !rootEl) return;
         try {
-            var r = rootEl.getBoundingClientRect();
-            widgetSlot.style.top = Math.round(r.bottom + 16) + "px";
+            /* v8.7.86: the slot sits under the card, takes the height its panes need, and is scaled down to fit above the bottom edge (never clipped) */
+            var r = rootEl.getBoundingClientRect(), kk = (document.body.offsetWidth ? document.body.getBoundingClientRect().width / document.body.offsetWidth : 1) || 1, vh = (window.innerHeight || document.documentElement.clientHeight) / kk;
+            r = { bottom: r.bottom / kk };
+            var node = widgetSlot.firstChild, top = Math.round(r.bottom + 12), margin = Math.round(vh * 0.03);
+            widgetSlot.style.transform = "none";
+            widgetSlot.style.top = top + "px";
+            var h = node ? node.offsetHeight : 0, room = vh - margin - top;
+            if (h > 0 && room > 0 && h > room) {
+                widgetSlot.style.transformOrigin = "50% 0";
+                widgetSlot.style.transform = "scale(" + (room / h).toFixed(3) + ")";
+            }
         } catch (e) {}
     }
     function refreshWidget() {
@@ -32937,6 +32971,7 @@ window.APL_DEVICES = [
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
         placeWidget();
+        setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
     }
     function removeWidget() {
         if (APL.timers && APL.timers.cancel) APL.timers.cancel("qa_widget");
@@ -33007,6 +33042,7 @@ window.APL_DEVICES = [
         if (!sys.pref("quran_bg_playback")) wasPlayingBeforeAlert = false;
         if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
         if (qaNav && APL.popNav) APL.popNav(qaNav);
+        document.body.classList.remove("qa-modal-on");
         if (modalOverlay) modalOverlay.classList.remove("is-open");
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");

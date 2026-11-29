@@ -1146,6 +1146,7 @@
     /* Modal dialogs */
     function closeModal() {
         activeModal = null;
+        document.body.classList.remove("qa-modal-on");
         if (modalOverlay) modalOverlay.classList.remove("is-open");
         focusArea = "player";
         updateFocus();
@@ -1155,6 +1156,8 @@
         activeModal = "surah";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -1203,6 +1206,8 @@
         activeModal = "reciter";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -1250,6 +1255,7 @@
 
         modalContent.appendChild(list);
         modalOverlay.classList.add("is-open");
+        try { if (APL.glassAfter) APL.glassAfter(null); } catch (eG) {}
         focusArea = "modal";
         modalFocusIdx = curIdx;
         scrollModalItemIntoView();
@@ -1272,6 +1278,8 @@
         activeModal = "search";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -1410,6 +1418,8 @@
         activeModal = "more";
         buildUI();
         modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
@@ -1865,8 +1875,17 @@
     function placeWidget() {
         if (!widgetSlot || !rootEl) return;
         try {
-            var r = rootEl.getBoundingClientRect();
-            widgetSlot.style.top = Math.round(r.bottom + 16) + "px";
+            /* v8.7.86: the slot sits under the card, takes the height its panes need, and is scaled down to fit above the bottom edge (never clipped) */
+            var r = rootEl.getBoundingClientRect(), kk = (document.body.offsetWidth ? document.body.getBoundingClientRect().width / document.body.offsetWidth : 1) || 1, vh = (window.innerHeight || document.documentElement.clientHeight) / kk;
+            r = { bottom: r.bottom / kk };
+            var node = widgetSlot.firstChild, top = Math.round(r.bottom + 12), margin = Math.round(vh * 0.03);
+            widgetSlot.style.transform = "none";
+            widgetSlot.style.top = top + "px";
+            var h = node ? node.offsetHeight : 0, room = vh - margin - top;
+            if (h > 0 && room > 0 && h > room) {
+                widgetSlot.style.transformOrigin = "50% 0";
+                widgetSlot.style.transform = "scale(" + (room / h).toFixed(3) + ")";
+            }
         } catch (e) {}
     }
     function refreshWidget() {
@@ -1882,6 +1901,7 @@
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
         placeWidget();
+        setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
     }
     function removeWidget() {
         if (APL.timers && APL.timers.cancel) APL.timers.cancel("qa_widget");
@@ -1952,6 +1972,7 @@
         if (!sys.pref("quran_bg_playback")) wasPlayingBeforeAlert = false;
         if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
         if (qaNav && APL.popNav) APL.popNav(qaNav);
+        document.body.classList.remove("qa-modal-on");
         if (modalOverlay) modalOverlay.classList.remove("is-open");
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");

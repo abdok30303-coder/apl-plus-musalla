@@ -1,3 +1,7 @@
+## 8.7.86
+
+- Bottom-edge fix, reciter glass, widget glass setting, neon green, clearer text. (1) The widget row on the Quran listening page is no longer cut off at the bottom edge or drawn over the reciter picker; it sits under the card and is scaled to fit. (2) The reciter picker is frosted glass like the widgets and about 40% smaller. (3) New setting Widget Glass: Frosted (default) or Fully transparent, the lightest. The frosted repaint loop also pauses while you are away from Home. (4) New Neon green gradient for the launcher text colour, the wisdom colour and Auto. (5) Mid-tone wallpapers now give a smokier widget pane so the gradient text stays readable. (6) The Quran listening card is about 9% narrower. Not tested on a real TV yet: these were checked on a desktop browser only, and the speed gain of the lighter glass is not measured.
+
 ## 8.7.85
 
 - Steady apps row and wisdom Auto. (1) The apps row no longer ends up higher than the bottom margin: focusing a tile in the rows below made the page itself scroll and it stayed scrolled when the focus came back; the page is now pinned and the row returns to its place. (2) The wisdom widget colour now follows Auto unless you pick a colour yourself: a wisdom colour saved by an earlier version is reset to Auto once, and colours you pick from now on are kept.

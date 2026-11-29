@@ -4087,6 +4087,7 @@ body.txt-g-fire { --g1: #ffcf4a; --g2: #ff4b3a; --gm1: #ffe08a; --gm2: #ff8a7a; 
 body.txt-g-lavender { --g1: #c9a8ff; --g2: #7fc4ff; --gm1: #ddc7ff; --gm2: #a6d8ff; --gs1: #d2b4ff; --gs2: #92cdff; --gl1: #6a3fd0; --gl2: #1f6fb8; --gmid: #b0b4ff; --gglow: rgba(176,180,255,0.5); --gtint: rgba(176,180,255,0.20); }
 body.txt-g-cosmic { --g1: #ff4fd8; --g2: #6a5cff; --gm1: #ff8fe6; --gm2: #9a90ff; --gs1: #ff6fe0; --gs2: #8a7eff; --gl1: #b0149a; --gl2: #3a2ad0; --gmid: #b45cf0; --gglow: rgba(180,92,240,0.5); --gtint: rgba(180,92,240,0.20); }
 body.txt-g-mint { --g1: #7dffb3; --g2: #4ad0ff; --gm1: #b4ffd2; --gm2: #8fe3ff; --gs1: #9affc4; --gs2: #74dcff; --gl1: #00803f; --gl2: #0a78a8; --gmid: #6af0d8; --gglow: rgba(106,240,216,0.5); --gtint: rgba(106,240,216,0.20); }
+body.txt-g-neon { --g1: #b8ff3a; --g2: #19f27a; --gm1: #d6ff85; --gm2: #8dffb4; --gs1: #c6ff5c; --gs2: #4cf58f; --gl1: #3d8f00; --gl2: #00863a; --gmid: #5cff6a; --gglow: rgba(92,255,106,0.5); --gtint: rgba(92,255,106,0.20); }
 body.txt-g-gold { --g1: #ffe27a; --g2: #e8a33d; --gm1: #fff0b0; --gm2: #ffc873; --gs1: #ffe795; --gs2: #f4b455; --gl1: #8a6200; --gl2: #a85a00; --gmid: #ffd36b; --gglow: rgba(255,211,107,0.5); --gtint: rgba(255,211,107,0.20); }
 body.txt-mauve .hc__t, body.txt-mauve .hc__s, body.txt-mauve .hc__dow, body.txt-mauve .hc__greg, body.txt-mauve .hc__hijri, body.txt-mauve .hc__greet,
 body.txt-mauve .shelfinfo__title, body.txt-mauve .shelfinfo__meta, body.txt-mauve .saver__time, body.txt-mauve .saver__label {
@@ -4310,6 +4311,14 @@ body.mihrab-active .hekam-widget--color-cosmic .hekam-w__text { background-image
 }
 .hekam-widget--color-mint .hk-cres { -webkit-text-fill-color: initial; }
 body.mihrab-active .hekam-widget--color-mint .hekam-w__text { background-image: -webkit-linear-gradient(left, #b4ffd2, #8fe3ff) !important; background-image: linear-gradient(to right, #b4ffd2, #8fe3ff) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-neon { --hekam-color: #5cff6a; --hekam-glow: rgba(92,255,106,0.4); }
+.hekam-widget--color-neon .hekam-w__text, .theme-light .hekam-widget--color-neon .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #3d8f00, #00863a); background-image: linear-gradient(to right, #3d8f00, #00863a);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-neon .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-neon .hekam-w__text { background-image: -webkit-linear-gradient(left, #d6ff85, #8dffb4) !important; background-image: linear-gradient(to right, #d6ff85, #8dffb4) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
 .hekam-widget--color-goldshine { --hekam-color: #ffd36b; --hekam-glow: rgba(255,211,107,0.4); }
 .hekam-widget--color-goldshine .hekam-w__text, .theme-light .hekam-widget--color-goldshine .hekam-w__text {
     background-image: -webkit-linear-gradient(left, #8a6200, #a85a00); background-image: linear-gradient(to right, #8a6200, #a85a00);
@@ -4370,6 +4379,8 @@ body.night .hekam-widget--color-cosmic .hekam-w__text,
 .hekam-widget--color-cosmic.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ff6fe0, #8a7eff) !important; background-image: linear-gradient(to right, #ff6fe0, #8a7eff) !important; }
 body.night .hekam-widget--color-mint .hekam-w__text,
 .hekam-widget--color-mint.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #9affc4, #74dcff) !important; background-image: linear-gradient(to right, #9affc4, #74dcff) !important; }
+body.night .hekam-widget--color-neon .hekam-w__text,
+.hekam-widget--color-neon.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #c6ff5c, #4cf58f) !important; background-image: linear-gradient(to right, #c6ff5c, #4cf58f) !important; }
 body.night .hekam-widget--color-goldshine .hekam-w__text,
 .hekam-widget--color-goldshine.cg-dark .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffe795, #f4b455) !important; background-image: linear-gradient(to right, #ffe795, #f4b455) !important; }
 
@@ -4397,3 +4408,40 @@ body.theme-light.txt-mauve .rw .rw__src { background-image: -webkit-linear-gradi
    the prayer card and the tip stay readable. The variables are set on the widget, so every text inside it follows. */
 body.night.txt-mauve { --g1: var(--gm1); --g2: var(--gm2); --gs1: var(--gm1); --gs2: var(--gm2); }
 body.txt-mauve .status.cg-dark, body.txt-mauve .statusx.cg-dark, body.txt-mauve .rw.cg-dark { --g1: var(--gm1); --g2: var(--gm2); --gs1: var(--gm1); --gs2: var(--gm2); }
+
+/* v8.7.86 (local): reciter picker as a widget-style frosted pane at 60% size; the prayer widget slot sits under the modal and keeps a dark pane (the Home wallpaper slice is not what is behind it) */
+body.qa-modal-on .qa-widget-slot { display: none !important; }
+body.quran-audio-active .qa-widget-slot .statusx > .cg__glass--w { display: none !important; }
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02) 40%, rgba(0,0,0,0.26) 100%), rgba(14,15,18,0.58) !important; }
+.qa-widget-slot .sx-occ { display: none !important; }
+.qa-modal-box.is-open { background: rgba(0, 0, 0, 0.30) !important; }
+.qa-modal-inner.qa-modal-inner--rec {
+    width: 53%; max-width: 768px; max-height: 50vh; padding: 17px 22px; border-radius: 22px;
+    isolation: isolate;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.qa-modal-inner--rec > :not(.cg__glass) { position: relative; z-index: 1; }
+.qa-modal-inner--rec .qa-modal-header { padding-bottom: 6px; margin-bottom: 6px; }
+.qa-modal-inner--rec .qa-modal-header h3 { font-size: 19px; }
+.qa-modal-inner--rec .qa-modal-subhead, .qa-modal-inner--rec .qa-ab-tag, .qa-modal-inner--rec .qa-ab-hint { font-size: 11px; }
+.qa-modal-inner--rec .qa-ab-name { font-size: 18px; }
+.qa-modal-inner--rec .qa-ab-meta, .qa-modal-inner--rec .qa-reciter-count { font-size: 12px; }
+.qa-modal-inner--rec .qa-modal-x { font-size: 13px; padding: 4px 10px; }
+.qa-modal-inner--rec .qa-active-banner { padding: 7px 14px; }
+.qa-modal-inner--rec .qa-reciter-grid { max-height: 27vh; gap: 7px; padding: 5px 3px 14px; }
+.qa-modal-inner--rec .qa-reciter-item { padding: 8px 12px; border-radius: 10px; }
+.qa-modal-inner--rec .qa-rec-name, .qa-modal-inner--rec .qa-reciter-item.is-focused .qa-rec-name { font-size: 15px !important; }
+.qa-modal-inner--rec .qa-item-num, .qa-modal-inner--rec .qa-rec-info { font-size: 11px; }
+body.quran-audio-active .qa-widget-slot { bottom: auto !important; height: auto; overflow: visible; }
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { --pws: 1.1; padding: 10px 16px; }
+
+/* v8.7.86: fully transparent widget glass (the old look): no pre-blurred pane, a faint tint and a hairline border */
+body.glass-clear .cg__glass--w { display: none !important; }
+body.glass-clear .qa-modal-inner--rec { background: rgba(14, 16, 22, 0.55) !important; }
+
+/* v8.7.86: the Quran listening card about 10% smaller, so the widget row fits comfortably under it */
+.quran-audio-screen { left: 16%; right: 16%; max-height: 72vh; }
+.qa-widget-slot { left: 16%; right: 16%; }

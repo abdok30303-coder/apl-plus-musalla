@@ -45,10 +45,10 @@
     ];
 
     /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
-    var WIDGETS = [".statusx", ".hekam-widget", ".rw"];
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec"];
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
-    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
 
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
@@ -195,7 +195,10 @@
             layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
             layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
             /* v8.7.83: a dark pane (dark wallpaper) gets no light halo on its gradient text: CSS reads this class (and body.night) */
-            try { el.classList.toggle("cg-dark", yw * Math.pow(1 - Math.min(0.5, sh), 2.2) < 0.2); } catch (eD) {}
+            /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
+            var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
+            if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
+            try { el.classList.toggle("cg-dark", lw < 0.2); } catch (eD) {}
             return;
         }
         var light = !t.dark && body.classList.contains("theme-light");
@@ -493,11 +496,13 @@
         if (!ensure()) return;
         if (!baked) return;
         var list = document.querySelectorAll(targets()), i, el, r, key, l;
+        var clear = body.classList.contains("glass-clear");
         var theme = body.className.indexOf("theme-light") > -1 ? "l" : "d";
         if (body.classList.contains("perf")) theme += "p";
         for (i = 0; i < list.length; i++) {
             el = list[i];
             if (!el.offsetWidth || el.offsetHeight < 4) continue;
+            if (clear && isWidget(el)) continue;   /* v8.7.86: fully transparent widgets build no pane at all */
             r = offset(el);
             /* The artwork is part of the key, so a new picture re-slices even when
                the surface has not moved; the theme too, which decides the tint. */
@@ -653,7 +658,7 @@
     function wire() {
         if (wired) return;
         wired = true;
-        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn()) paint(); });
+        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn() && !document.hidden && !document.documentElement.classList.contains("apl-away")) paint(); });
         /* v8.7.83: a widget that rebuilds its content (innerHTML) throws its pane away with it, and the new pane only came with the next 2 s look: a frame or more
            of bare, transparent widget. The mutation callback runs before the frame is drawn, so the pane goes back in the same frame (no clearing, no waiting). */
         try {
