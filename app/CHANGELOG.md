@@ -1,3 +1,7 @@
+## 8.7.91
+
+- Adhkar rows: the focused row no longer lifts or changes colour. Instead the text turns into a glowing green-teal gradient and grows slightly, so it stays readable and the list is lighter on the TV. The "All adhkar" tab is renamed "Azkar by occasion" (Arabic: أذكار حسب الحال). Checked that all 679 adhkar in every list and category have an English translation. Not yet tried on a real TV.
+
 ## 8.7.90
 
 - The Adhkar button now holds a full adhkar library: 24 categories (waking up, wudu, mosque, adhan, prayer, travel, eating and more), about 530 adhkar, each with its English translation. Open it with the new "All adhkar" tab; the five quick lists stay and also gained the key extra adhkar (morning and evening without repeats). A virtue and a source are shown only where verified against hadith collections; otherwise the screen says none is recorded. Qur'an verses show surah:ayah and the Saheeh International translation. The listening-page widget row is now one frosted pane with four cells. Not yet tried on a real TV.

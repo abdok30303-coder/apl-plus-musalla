@@ -4650,3 +4650,36 @@ body.quran-audio-active .qa-widget-slot .statusx__row--prayer .pw--home { width:
 .adhkar-row.is-focused .adhkar__en { color: #1b2a05; }
 .theme-light .adhkar__en { color: #444; }
 .theme-light .adhkar-row.is-focused .adhkar__en { color: #1b2a05; }
+
+/* v8.7.91: adhkar rows - no lift, no colour change of the row on focus. The TEXT turns into a phosphor gradient and grows a little (transform only, no layout shift). */
+body .aplpage--glass .adhkar-row.aplx-row.is-focused {
+    -webkit-transform: none !important; transform: none !important;
+    -webkit-transition: none !important; transition: none !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: inherit;
+    box-shadow: inset 0 0 0 2px rgba(166, 242, 74, 0.55) !important;
+}
+body .aplpage--glass .adhkar-row.aplx-row { -webkit-transition: none; transition: none; }
+.aplpage--glass .adhkar-row .adhkar__main { -webkit-transform-origin: right center; transform-origin: right center; }
+.aplpage--glass .adhkar-row.is-focused .adhkar__main { -webkit-transform: scale(1.025); transform: scale(1.025); }
+.aplpage--glass .adhkar-row.is-focused .adhkar__text,
+.aplpage--glass .adhkar-row.is-focused .adhkar__en {
+    background-image: -webkit-linear-gradient(left, #c9ff7a, #43ffd0);
+    background-image: linear-gradient(to right, #c9ff7a, #43ffd0);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 6px rgba(110, 255, 170, 0.55)); filter: drop-shadow(0 0 6px rgba(110, 255, 170, 0.55));
+}
+.aplpage--glass .adhkar-row.is-focused .adhkar__meta { color: #d9dbe2; }
+.aplpage--glass .adhkar-row.is-focused .adhkar__chip,
+.aplpage--glass .adhkar-row.is-focused .adhkar__chip.is-done { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.aplpage--glass .adhkar-row.is-focused .adhkar__chip.is-done { background: rgba(48, 209, 88, 0.28); color: #b7ffcf; }
+.theme-light .aplpage--glass .adhkar-row.aplx-row.is-focused { background: rgba(255, 255, 255, 0.62) !important; box-shadow: inset 0 0 0 2px rgba(10, 122, 47, 0.55) !important; }
+.theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__text,
+.theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__en {
+    background-image: -webkit-linear-gradient(left, #0a6b2a, #007a66);
+    background-image: linear-gradient(to right, #0a6b2a, #007a66);
+    -webkit-filter: none; filter: none;
+}
+.theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__meta { color: #4a4a50; }
+.theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__chip { background: rgba(0, 0, 0, 0.06); color: #1d1d1f; }

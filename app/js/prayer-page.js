@@ -423,7 +423,7 @@
                 }
             }));
         });
-        var catLbl = isCatTab(adhkarTab) ? adhkarTabName(adhkarTab, arT) : (arT ? "كل الأذكار" : "All adhkar");
+        var catLbl = isCatTab(adhkarTab) ? adhkarTabName(adhkarTab, arT) : (arT ? "أذكار حسب الحال" : "Azkar by occasion");
         var catBtn = pwBtn(catLbl, "book", isCatTab(adhkarTab), false, function () {
             mode = "adhkar-cats";
             focusIndex = isCatTab(adhkarTab) ? Number(adhkarTab.slice(1)) : 0;
@@ -507,7 +507,7 @@
         tiles = [];
         var ar = APL.lang === "ar", cats = APL.adhkarLib || [], list = el("div", "aplx-list adhkar-list");
         titleEl.textContent = ar ? "الأذكار" : "Adhkar";
-        subEl.textContent = ar ? "كل الأذكار حسب الفئة" : "All adhkar by category";
+        subEl.textContent = ar ? "أذكار حسب الحال" : "Azkar by occasion";
         cats.forEach(function (c, k) {
             var n = ((APL.adhkar && APL.adhkar["c" + k]) || []).length;
             var row = el("div", "aplx-row adhkar-row adhkar-catrow",
