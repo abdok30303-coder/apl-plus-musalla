@@ -284,6 +284,35 @@
         r.onerror = r.ontimeout = function () { RW.loading = false; };
         r.send();
     }
+    /* v8.7.87: two live items inside the same widget (same look, same size): the Iftar / Suhoor countdown, and on the odd nights of the last ten the
+       Laylat al-Qadr reminder. They are shown every third rotation (25 s each), the countdown is refreshed every 30 s while it is on screen. */
+    function hmx(ms) {
+        var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60), r = m % 60, a = APL.lang === "ar";
+        if (!h) return dg(m) + (a ? " دقيقة" : " min");
+        return dg(h) + (a ? " س " : "h ") + dg(r) + (a ? " د" : "m");
+    }
+    function rwCountItem(st) {
+        var t = times(), now = Date.now(), ar = rwAr(), f = t.fajr, m = t.maghrib, ms, toIftar;
+        if (!f || !m || (st.ph !== "a" && st.ph !== "b")) return null;
+        if (now < f) { ms = f - now; toIftar = false; }
+        else if (now < m) { ms = m - now; toIftar = true; }
+        else { ms = f + 86400000 - now; toIftar = false; }
+        var h = hmx(ms);
+        return toIftar
+            ? { k: "count", ph: st.ph, ar: "باقي " + h + " على أذان المغرب والإفطار", en: h + " until the Maghrib call and Iftar", sar: "عدّاد الإفطار", sen: "Iftar countdown" }
+            : { k: "count", ph: st.ph, ar: "باقي " + h + " على أذان الفجر ونهاية السحور", en: h + " until Fajr and the end of Suhoor", sar: "عدّاد السحور", sen: "Suhoor countdown" };
+    }
+    function rwOddItem(st) {
+        if (st.ph !== "b") return null;
+        var t = times(), now = Date.now(), after = !!(t.maghrib && now >= t.maghrib), n = st.preview ? st.day : (after ? st.day : st.day + 1);
+        if ([21, 23, 25, 27, 29].indexOf(n) < 0) return null;
+        var ar = rwAr(), when = st.preview || after;
+        return { k: "odd", ph: "b",
+            ar: (when ? "الليلة هي ليلة " : "الليلة بعد المغرب هي ليلة ") + dg(n) + " من رمضان، من الليالي الوترية في العشر الأواخر، وهي أرجى ليالي ليلة القدر. أكثر من الدعاء: اللهم إنك عفو تحب العفو فاعف عني.",
+            en: (when ? "Tonight is the " : "Tonight, after Maghrib, is the ") + n + ordSuffix(n) + " night of Ramadan, an odd night of the last ten and among the most likely for Laylat al-Qadr. Make much dua: O Allah, You are Forgiving and love to forgive, so forgive me.",
+            sar: "الليالي الوترية في العشر الأواخر", sen: "Odd nights of the last ten" };
+    }
+    function ordSuffix(n) { return n % 10 === 1 && n !== 11 ? "st" : n % 10 === 3 && n !== 13 ? "rd" : "th"; }
     function rwPick(st) {
         var items = RW.data, ph = st.ph === "pre" ? "a" : st.ph, r = Math.random(), kind = null, pool, i;
         function inPh(x) { return x.ph === ph && RW.recent.indexOf(x) < 0; }
@@ -369,7 +398,7 @@
         if (!it) return;
         el.className = "rw rw--" + (RW.lantern ? "lantern" : "crescent") + (it.k === "qadr" ? " rw--qadr" : "") + " is-on";
         el.querySelector(".rw__art").innerHTML = RW.lantern ? RW_LANTERN : RW_CRESCENT;
-        kindTxt = it.k === "qadr" ? (ar ? "ليلة القدر" : "Laylat al-Qadr") : it.k === "eid" ? (ar ? "العيد" : "Eid") : it.k === "qiyam" ? (ar ? "قيام الليل" : "Night prayer") : it.k === "fadl" ? (ar ? "فضل رمضان" : "Virtue of Ramadan") : it.k === "dua" ? (ar ? "دعاء" : "Dua") : (ar ? "نصيحة رمضانية" : "Ramadan tip");
+        kindTxt = it.k === "count" ? (ar ? "الإفطار والسحور" : "Iftar and Suhoor") : it.k === "odd" ? (ar ? "ليلة وترية" : "Odd night") : it.k === "qadr" ? (ar ? "ليلة القدر" : "Laylat al-Qadr") : it.k === "eid" ? (ar ? "العيد" : "Eid") : it.k === "qiyam" ? (ar ? "قيام الليل" : "Night prayer") : it.k === "fadl" ? (ar ? "فضل رمضان" : "Virtue of Ramadan") : it.k === "dua" ? (ar ? "دعاء" : "Dua") : (ar ? "نصيحة رمضانية" : "Ramadan tip");
         dayTxt = st.ph === "pre" ? (ar ? "رمضان غدًا إن شاء الله" : "Ramadan begins tomorrow, God willing") :
             st.ph === "c" ? ((ar ? "عيد الفطر · اليوم " : "Eid al-Fitr · Day ") + dg(st.day)) :
             (ar ? "رمضان · اليوم " : "Ramadan · Day ") + dg(st.day) + (st.ph === "b" ? (ar ? " · العشر الأواخر" : " · last ten nights") : "");
@@ -472,7 +501,39 @@
         if (!st) return "";
         return st.ph === "c" ? (ar ? "عيد مبارك" : "Eid Mubarak") : (ar ? "رمضان كريم" : "Ramadan Kareem");
     }
+    /* v8.7.87: a small ornament hanging over the clock card: a lantern (fanous) in Ramadan, a star at Eid. It is a separate fixed element that only READS the card's position,
+       so the card is never moved, resized or restyled. Shown only on the Home screen and only for those occasions (Ramadan decorations setting still applies). */
+    var DC = { el: null, kind: "" };
+    var DC_LANTERN = '<svg viewBox="0 0 40 70" width="34" height="60" aria-hidden="true"><line x1="20" y1="0" x2="20" y2="14" stroke="#c9a24a" stroke-width="1.6"/><path d="M14 14h12l-2 6H16z" fill="#e8c46a"/><path d="M12 20h16l3 8v16l-3 8H12l-3-8V28z" fill="#f3c969" fill-opacity="0.35" stroke="#e8c46a" stroke-width="2"/><ellipse cx="20" cy="38" rx="4.2" ry="7" fill="#ffd978"/><path d="M12 52h16l-3 6H15z" fill="#e8c46a"/><circle cx="20" cy="62" r="2.6" fill="#e8c46a"/></svg>';
+    var DC_STAR = '<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><g fill="#ffd978" stroke="#e8c46a" stroke-width="1.3" stroke-linejoin="miter"><rect x="9" y="9" width="30" height="30"/><rect x="9" y="9" width="30" height="30" transform="rotate(45 24 24)"/></g><circle cx="24" cy="24" r="5.5" fill="#b8862b" fill-opacity=".55" stroke="#e8c46a" stroke-width="1.3"/></svg>';
+    var DC_MOON = '<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><path d="M31 6a19 19 0 1 0 11 33A15 15 0 0 1 31 6z" fill="#ffd978" stroke="#e8c46a" stroke-width="1.4" stroke-linejoin="round"/><path d="M38 14l1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.5-2.9 1.5.6-3.2-2.3-2.2 3.2-.4z" fill="#fff3c4"/></svg>';
+    var DC2 = { el: null, kind: "" };
+    function dcSync() {
+        var body = global.document.body, st = rwState(), card = global.document.querySelector(".status"), digits = global.document.getElementById("hcT"), kind = "";
+        if (st && rwPref("ramadanDeco") !== false) kind = st.ph === "c" ? "star" : "lantern";
+        if (!kind || !card) { if (DC.el) DC.el.style.display = "none"; if (DC2.el) DC2.el.style.display = "none"; return; }
+        var k = body.offsetWidth ? body.getBoundingClientRect().width / body.offsetWidth : 1, r = card.getBoundingClientRect(), bx = body.getBoundingClientRect(), by = bx.top, bl = bx.left;
+        if (!r.width || !k) return;
+        var top = (r.top - by) / k;
+        /* 1) the lantern (Ramadan only): hangs at the right of the card top edge */
+        if (kind === "lantern") {
+            if (!DC.el) { DC.el = global.document.createElement("div"); DC.el.id = "rw-clockdeco"; DC.el.setAttribute("aria-hidden", "true"); body.appendChild(DC.el); }
+            if (DC.kind !== kind) { DC.kind = kind; DC.el.innerHTML = DC_LANTERN; DC.el.className = "dc-lantern"; }
+            DC.el.style.display = "block";
+            DC.el.style.left = Math.round((r.left + r.width - bl) / k - 70) + "px";
+            DC.el.style.top = Math.round(Math.max(0, top - 54)) + "px";
+        } else if (DC.el) { DC.el.style.display = "none"; DC.kind = ""; }
+        /* 2) above the clock digits: the crescent in Ramadan, the 8-point star and the crescent at Eid */
+        if (!DC2.el) { DC2.el = global.document.createElement("div"); DC2.el.id = "rw-clockdeco2"; DC2.el.setAttribute("aria-hidden", "true"); body.appendChild(DC2.el); }
+        if (DC2.kind !== kind) { DC2.kind = kind; DC2.el.innerHTML = kind === "star" ? DC_STAR + DC_MOON : DC_MOON; DC2.el.className = "dc-" + kind; }
+        var d = digits ? digits.getBoundingClientRect() : r, w = kind === "star" ? 96 : 46;
+        try { if (digits && digits.firstChild && global.document.createRange) { var rg = global.document.createRange(); rg.selectNodeContents(digits); var rr = rg.getBoundingClientRect(); if (rr.width) d = rr; } } catch (eRg) {}
+        DC2.el.style.display = "block";
+        DC2.el.style.left = Math.round((d.left + d.width / 2 - bl) / k - w / 2) + "px";
+        DC2.el.style.top = Math.round((d.top - by) / k - 54) + "px";
+    }
     function rdSync() {
+        try { dcSync(); } catch (eDc) {}
         var on = rdOn(), body = global.document.body, gt = rdGreetText();
         if (on) { rdBuild(); body.classList.add("rd-on"); } else { body.classList.remove("rd-on"); }
         var ge = global.document.getElementById("hcGreet");
@@ -491,7 +552,9 @@
         var key = st.ph + st.day + (st.preview ? "p" : "") + (rwAr() ? "a" : "e");
         if (rotate || !RW.cur || key !== RW.key) {
             if (rotate || !RW.cur || RW.cur.ph !== (st.ph === "pre" ? "a" : st.ph)) {
-                RW.cur = rwPick(st);
+                RW.n = (RW.n || 0) + 1;
+                var dyn = (RW.n % 3 === 1) ? rwCountItem(st) : ((RW.n % 3 === 2) ? rwOddItem(st) : null);
+                RW.cur = dyn || rwPick(st);
                 /* the lantern: sometimes in the first 5 days (most of the time then), never after them */
                 RW.lantern = (st.ph === "pre" || (st.ph === "a" && st.day <= 5)) && (!RW.el || RW.el.className.indexOf("is-on") < 0 || Math.random() < 0.7);
             }
@@ -513,6 +576,9 @@
         if (bad) { rwGap(); rwFit(); }
     }
     global.setInterval(rwLive, 1500);
+    global.setInterval(function () {
+        try { if (RW.cur && RW.cur.k === "count" && !global.document.hidden && RW.el && RW.el.className.indexOf("is-on") > -1) { var st = rwState(), c = st && rwCountItem(st); if (c) { RW.cur = c; rwPaint(st); } } } catch (e) {}
+    }, 30000);
     function rwRotate() { if (!global.document.hidden) rwSync(true); }
     if (APL.timers && APL.timers.every) APL.timers.every("ramadanWidget", 25000, rwRotate);
     else global.setInterval(rwRotate, 25000);

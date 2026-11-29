@@ -40,7 +40,7 @@ jobs:
             gh release upload "$TAG" "$file" --clobber
           else
             gh release create "$TAG" "$file" --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest \
-              --notes "Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. If you have 8.7.17 installed, uninstall it first. MIT licensed, see LICENSE. Untested on a physical TV."
+              --notes "Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. If you have 8.7.17 installed, uninstall it first. MIT licensed, see LICENSE. Tested by the maintainer on a real Samsung TV."
           fi
       - name: Retire superseded files (older builds used APL Launcher's ids or the old name)
         run: |

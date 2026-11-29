@@ -297,7 +297,7 @@
                     title: tr("تحديث اللانشر", "Update the launcher"),
                     message: tr("النسخة الحالية " + U.running + "، الجديدة " + r.version + ".\nهتتحمّل من GitHub وتتثبت وبعدها اللانشر يعيد التشغيل. الإعدادات بتفضل زي ما هي.",
                                 "Running " + U.running + ", new " + r.version + ".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept."),
-                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
+                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") { toast(tr("مقدرتش أتحقق من سلامة الملف، فالتحديث اتوقف", "Could not verify the package checksum, so the update was stopped"), false); return; } doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
                 });
             } catch (e) { getHash(r.version).then(function (h) { doInstall(r.version, h); }); }
             return true;

@@ -146,10 +146,6 @@
             var p = String(j.loc).split(",");
             return { lat: num(p[0]), lon: num(p[1]), cc: j.country, city: j.city, region: j.region, tz: j.timezone };
         } },
-        { name: "ip-api.com", url: "http://ip-api.com/json/?fields=status,countryCode,regionName,city,lat,lon,timezone", parse: function (j) {
-            if (!j || j.status !== "success") return null;
-            return { lat: num(j.lat), lon: num(j.lon), cc: j.countryCode, city: j.city, region: j.regionName, tz: j.timezone };
-        } },
         { name: "bigdatacloud", url: "https://api.bigdatacloud.net/data/reverse-geocode-client", parse: function (j) {
             if (!j) return null;
             return { lat: num(j.latitude), lon: num(j.longitude), cc: j.countryCode, city: j.city || j.locality, region: j.principalSubdivision, tz: "" };

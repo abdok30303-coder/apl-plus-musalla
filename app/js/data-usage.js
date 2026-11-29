@@ -295,8 +295,8 @@
         }
         lines.push("");
         lines.push(ar
-            ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة (كل التطبيقات، ويشمل الشبكة المنزلية)، لكنه يبدأ من أول تشغيل القياس ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن، فيظهر استهلاك اللانشر وحده. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل ومعدل بث مفترض، والصور بمتوسط حجم). الباقي أحجام فعلية دون الترويسات."
-            : (t.tv ? "The whole-TV figure is the network's own byte counter (all apps, and it includes the home network). It starts when measuring began and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now, so only the launcher's own use is shown. ") + "Figures with ~ are estimates (radio and Quran by playing time at an assumed bitrate, pictures by an average size). The rest are real sizes, without headers.");
+            ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة (كل التطبيقات وتحديثات اللانشر، ويشمل الشبكة المنزلية)، لكنه يبدأ من أول تشغيل القياس ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن، فيظهر استهلاك اللانشر وحده. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل ومعدل بث مفترض، والصور بمتوسط حجم). الباقي أحجام فعلية دون الترويسات."
+            : (t.tv ? "The whole-TV figure is the network's own byte counter (all apps, launcher updates included, and it includes the home network). It starts when measuring began and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now, so only the launcher's own use is shown. ") + "Figures with ~ are estimates (radio and Quran by playing time at an assumed bitrate, pictures by an average size). The rest are real sizes, without headers.");
         return lines.join("\n");
     }
     /* v8.7.71: the Internet panel is its own page now (one overlay that updates in place), not an alert that closed and

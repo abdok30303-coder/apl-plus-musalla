@@ -4411,8 +4411,7 @@ body.txt-mauve .status.cg-dark, body.txt-mauve .statusx.cg-dark, body.txt-mauve 
 
 /* v8.7.86 (local): reciter picker as a widget-style frosted pane at 60% size; the prayer widget slot sits under the modal and keeps a dark pane (the Home wallpaper slice is not what is behind it) */
 body.qa-modal-on .qa-widget-slot { display: none !important; }
-body.quran-audio-active .qa-widget-slot .statusx > .cg__glass--w { display: none !important; }
-body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02) 40%, rgba(0,0,0,0.26) 100%), rgba(14,15,18,0.58) !important; }
+/* v8.7.87: the prayer row under the listening card now takes the normal widget glass (baked from the page picture, which is the glass source while the page is open) */
 .qa-widget-slot .sx-occ { display: none !important; }
 .qa-modal-box.is-open { background: rgba(0, 0, 0, 0.30) !important; }
 .qa-modal-inner.qa-modal-inner--rec {
@@ -4445,3 +4444,118 @@ body.glass-clear .qa-modal-inner--rec { background: rgba(14, 16, 22, 0.55) !impo
 /* v8.7.86: the Quran listening card about 10% smaller, so the widget row fits comfortably under it */
 .quran-audio-screen { left: 16%; right: 16%; max-height: 72vh; }
 .qa-widget-slot { left: 16%; right: 16%; }
+
+/* v8.7.87: picker lists (reciters and surahs): clear white names on darker rows; the focused and the chosen row take the neon green gradient */
+.qa-surah-item, .qa-reciter-item { background: rgba(8, 10, 14, 0.42); border-color: rgba(255, 255, 255, 0.16); }
+.qa-item-name, .qa-rec-name { color: #ffffff; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+.qa-item-meta, .qa-rec-info { color: rgba(255, 255, 255, 0.82); }
+.qa-surah-item.is-focused, .qa-reciter-item.is-focused, .qa-surah-item:focus, .qa-reciter-item:focus,
+.qa-surah-item.is-focused.is-active, .qa-reciter-item.is-focused.is-active {
+    background: rgba(6, 12, 8, 0.72) !important;
+    border: 2px solid #8dff7a !important;
+    box-shadow: 0 0 22px rgba(92, 255, 106, 0.5), inset 0 0 12px rgba(92, 255, 106, 0.16) !important;
+}
+.qa-surah-item.is-active, .qa-reciter-item.is-active { border-color: rgba(141, 255, 122, 0.75); background: rgba(8, 18, 10, 0.55); }
+.qa-surah-item.is-focused .qa-item-name, .qa-reciter-item.is-focused .qa-rec-name,
+.qa-surah-item.is-active .qa-item-name, .qa-reciter-item.is-active .qa-rec-name {
+    background-image: -webkit-linear-gradient(left, #d6ff85, #4cf58f); background-image: linear-gradient(to right, #d6ff85, #4cf58f);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important;
+    text-shadow: none !important; -webkit-filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+    font-weight: 800 !important;
+}
+.qa-surah-item.is-focused .qa-item-num, .qa-reciter-item.is-focused .qa-item-num { background: #8dff7a !important; color: #04130a !important; }
+.qa-item-num { color: #c6ff5c; }
+
+/* v8.7.87: the Quran listening card has the reciter picker's look (pre-blurred frosted pane) and a FIXED height, so a long ayah never changes the layout or moves the widget row */
+.quran-audio-screen {
+    height: 54vh !important; max-height: none !important; isolation: isolate;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.quran-audio-screen .qa-center-area { min-height: 0; overflow: hidden; }
+.qa-widget-slot { left: 22%; right: 22%; }
+.qa-active-banner { border-color: rgba(141, 255, 122, 0.8) !important; background: rgba(6, 14, 8, 0.5) !important; }
+.qa-ab-name { background-image: -webkit-linear-gradient(left, #d6ff85, #4cf58f); background-image: linear-gradient(to right, #d6ff85, #4cf58f); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important; text-shadow: none !important; }
+.qa-ab-tag, .qa-ab-hint, .qa-ab-meta { color: #c6ff5c !important; border-color: rgba(141, 255, 122, 0.6) !important; }
+
+/* v8.7.87: every Quran player window (surahs, reciters, search, options) now has the same frosted pane, neon focus and size treatment */
+.qa-modal-inner--rec.qa-modal-inner--surah { width: 66%; max-width: 960px; }
+.qa-modal-inner--surah .qa-surah-grid { max-height: 27vh; gap: 7px; padding: 5px 3px 14px; }
+.qa-modal-inner--surah .qa-surah-item { padding: 7px 10px; border-radius: 10px; }
+.qa-modal-inner--surah .qa-item-name { font-size: 15px !important; }
+.qa-modal-inner--surah .qa-item-num, .qa-modal-inner--surah .qa-item-meta { font-size: 11px; }
+.qa-modal-inner--rec.qa-modal-inner--search, .qa-modal-inner--rec.qa-modal-inner--more { width: 60%; max-width: 860px; max-height: 56vh; }
+.qa-modal-inner--search .qa-search-results { max-height: 27vh; }
+.qa-sr-item, .qa-spd-btn, .qa-tgl, .qa-more-btn { background: rgba(8, 10, 14, 0.42); border-color: rgba(255, 255, 255, 0.16); color: #fff; }
+.qa-sr-item.is-focused, .qa-spd-btn.is-focused, .qa-tgl.is-focused, .qa-more-btn.is-focused, .qa-sr-item:focus {
+    background: rgba(6, 12, 8, 0.72) !important; border: 2px solid #8dff7a !important;
+    box-shadow: 0 0 22px rgba(92, 255, 106, 0.5), inset 0 0 12px rgba(92, 255, 106, 0.16) !important; color: #d6ff85 !important;
+}
+
+/* v8.7.87: listening page backdrop = an open-Quran photograph (public domain, see NOTICE.md), dimmed under a soft scrim; the frosted card is baked from the same picture */
+.quran-audio-overlay {
+    background: -webkit-linear-gradient(top, rgba(0,0,0,0.30), rgba(0,0,0,0.52)), url(../images/quran-bg.jpg) center / cover no-repeat, #0b0b0d !important;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.30), rgba(0,0,0,0.52)), url(../images/quran-bg.jpg) center / cover no-repeat, #0b0b0d !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.quran-audio-overlay::after { display: none !important; }
+.perf .quran-audio-overlay { background: rgba(0, 0, 0, 0.62) !important; }
+body.quran-audio-active .status { opacity: 0 !important; pointer-events: none !important; }
+.qa-more-credit { margin: 6px 4px 2px; font-size: 11px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); direction: ltr; text-align: center; }
+
+/* v8.7.87: the ornament over the clock card (lantern in Ramadan, star at Eid); it never changes the card */
+#rw-clockdeco { position: fixed; z-index: 30; pointer-events: none; display: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)); }
+#rw-clockdeco.dc-lantern { -webkit-transform-origin: 50% 0; transform-origin: 50% 0; animation: dcSway 5s ease-in-out infinite; }
+#rw-clockdeco2 { position: fixed; z-index: 30; pointer-events: none; display: none; white-space: nowrap; line-height: 0; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.5)); }
+#rw-clockdeco2 svg { display: inline-block; margin: 0 2px; }
+#rw-clockdeco2.dc-star { animation: dcGlow 3s ease-in-out infinite; }
+@keyframes dcSway { 0%, 100% { -webkit-transform: rotate(-2.5deg); transform: rotate(-2.5deg); } 50% { -webkit-transform: rotate(2.5deg); transform: rotate(2.5deg); } }
+@keyframes dcGlow { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
+.mode-grid #rw-clockdeco, .mode-full #rw-clockdeco, .mode-grid #rw-clockdeco2, .mode-full #rw-clockdeco2, .has-aplpage #rw-clockdeco2, .has-settings #rw-clockdeco2, .has-cc #rw-clockdeco2, .has-search #rw-clockdeco2, .has-quran #rw-clockdeco2, .blackout-active #rw-clockdeco2, .has-blackout #rw-clockdeco2, .screensaver-active #rw-clockdeco2, .mihrab-active #rw-clockdeco2, html.apl-away #rw-clockdeco2, body.quran-audio-active #rw-clockdeco2, .perf #rw-clockdeco2, .has-aplpage #rw-clockdeco, .has-settings #rw-clockdeco, .has-cc #rw-clockdeco, .has-search #rw-clockdeco, .has-quran #rw-clockdeco,
+.blackout-active #rw-clockdeco, .has-blackout #rw-clockdeco, .screensaver-active #rw-clockdeco, .mihrab-active #rw-clockdeco, html.apl-away #rw-clockdeco, body.quran-audio-active #rw-clockdeco, .perf #rw-clockdeco { opacity: 0 !important; visibility: hidden; animation: none; }
+/* Quran options window: neon focus like the other windows, and a left-to-right label in English */
+.qa-spd-btn.is-focused, .qa-spd-btn:focus { border-color: #8dff7a !important; box-shadow: 0 0 22px rgba(92, 255, 106, 0.5) !important; background: rgba(6, 12, 8, 0.72) !important; color: #d6ff85 !important; transform: scale(1.06) !important; }
+.qa-more-done-btn.is-focused, .qa-more-done-btn:focus { background: rgba(6, 12, 8, 0.8) !important; color: #d6ff85 !important; border: 2px solid #8dff7a !important; box-shadow: 0 0 24px rgba(92, 255, 106, 0.5) !important; transform: scale(1.06) !important; }
+html[lang="en"] .qa-more-lbl { direction: ltr; unicode-bidi: plaintext; }
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
+    isolation: isolate;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+}
+body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass--w { display: block !important; }
+
+/* v8.7.87: no square frame around the focused or chosen row in the Quran player windows: only the name lights up in the neon gradient (a little larger and bolder) */
+.qa-surah-item.is-focused, .qa-reciter-item.is-focused, .qa-surah-item:focus, .qa-reciter-item:focus, .qa-sr-item.is-focused, .qa-sr-item:focus,
+.qa-surah-item.is-focused.is-active, .qa-reciter-item.is-focused.is-active,
+.qa-surah-item.is-active, .qa-reciter-item.is-active {
+    background: rgba(8, 10, 14, 0.42) !important; border: 1px solid rgba(255, 255, 255, 0.16) !important; box-shadow: none !important; -webkit-transform: none !important; transform: none !important; outline: none !important;
+}
+.qa-surah-item.is-focused .qa-item-name, .qa-reciter-item.is-focused .qa-rec-name { font-size: 17px !important; font-weight: 800 !important; }
+.qa-item-name, .qa-rec-name { text-shadow: none; -webkit-filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85)); }
+
+/* v8.7.87: the playing-ayah highlight never doubles up. An inline box of the Hafs font is taller than the line pitch, so translucent bands of
+   neighbouring lines stacked into darker strips. Each line fragment now paints ONE opaque marker band in a colour picked per Mushaf look (the old
+   translucent tint blended onto that look), trimmed by the overlap (.2em top and bottom) so bands touch but never stack. The verse text and number keep
+   the look's own colours. */
+.mq__paper { --hlc: #1f3822; }
+.mq__paper.hl-on.is-paper { --hlc: #dcebb8; }
+.mq__paper.hl-on.is-paper.is-sepia { --hlc: #d6dd9f; }
+.mq__paper.hl-on.is-paper.is-soft { --hlc: #c6e8c0; }
+.mq__paper.hl-on.is-night { --hlc: #2c4a22; }
+.theme-light .mq__paper.hl-on { --hlc: #cdeeb4; }
+.theme-light .mq__paper.hl-on.is-paper { --hlc: #dcebb8; }
+.theme-light .mq__paper.hl-on.is-paper.is-sepia { --hlc: #d6dd9f; }
+.theme-light .mq__paper.hl-on.is-paper.is-soft { --hlc: #c6e8c0; }
+.theme-light .mq__paper.hl-on.is-night { --hlc: #2c4a22; }
+.hi-contrast .mq__paper.hl-on { --hlc: #fff27a; }
+.mq__paper.hl-on .mq__ayah.is-active-ayah,
+.mq__paper.hl-on .mq__ayah.is-target.is-active-ayah,
+.theme-light .mq__paper.hl-on .mq__ayah.is-active-ayah,
+.theme-light .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
+    background: linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) .2em, var(--hlc) .2em, var(--hlc) calc(100% - .2em), rgba(0,0,0,0) calc(100% - .2em)) !important;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    box-shadow: none !important; border-radius: 0 !important;
+}

@@ -45,10 +45,10 @@
     ];
 
     /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
-    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec"];
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec", ".quran-audio-screen"];
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
-    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || c.contains("quran-audio-screen") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
 
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
@@ -198,6 +198,15 @@
             /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
             var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
             if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
+            /* v8.7.87 automatic legibility check: the light gradient text needs a contrast of about 4.5 against the BRIGHTEST spot of the pane, not only its average.
+               If a bright patch of the wallpaper sits under the widget and would reach that limit, the pane is deepened just enough (never beyond 0.6) so the text stays readable. */
+            if (s && lw < 0.2 && s.hi > yw) {
+                var lim = 0.12, hiL = s.hi * Math.pow(1 - Math.min(0.5, sh), 2.2);
+                if (hiL > lim) {
+                    var sh2 = Math.min(0.6, 1 - Math.pow(lim / s.hi, 1 / 2.2));
+                    if (sh2 > sh) { sh = sh2; layer.style.setProperty("--glass-shade", sh.toFixed(3)); }
+                }
+            }
             try { el.classList.toggle("cg-dark", lw < 0.2); } catch (eD) {}
             return;
         }

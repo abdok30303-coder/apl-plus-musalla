@@ -2718,8 +2718,8 @@ window.APL_LANG_AR_EXTRA = {
         }
         lines.push("");
         lines.push(ar
-            ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة (كل التطبيقات، ويشمل الشبكة المنزلية)، لكنه يبدأ من أول تشغيل القياس ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن، فيظهر استهلاك اللانشر وحده. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل ومعدل بث مفترض، والصور بمتوسط حجم). الباقي أحجام فعلية دون الترويسات."
-            : (t.tv ? "The whole-TV figure is the network's own byte counter (all apps, and it includes the home network). It starts when measuring began and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now, so only the launcher's own use is shown. ") + "Figures with ~ are estimates (radio and Quran by playing time at an assumed bitrate, pictures by an average size). The rest are real sizes, without headers.");
+            ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة (كل التطبيقات وتحديثات اللانشر، ويشمل الشبكة المنزلية)، لكنه يبدأ من أول تشغيل القياس ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن، فيظهر استهلاك اللانشر وحده. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل ومعدل بث مفترض، والصور بمتوسط حجم). الباقي أحجام فعلية دون الترويسات."
+            : (t.tv ? "The whole-TV figure is the network's own byte counter (all apps, launcher updates included, and it includes the home network). It starts when measuring began and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now, so only the launcher's own use is shown. ") + "Figures with ~ are estimates (radio and Quran by playing time at an assumed bitrate, pictures by an average size). The rest are real sizes, without headers.");
         return lines.join("\n");
     }
     /* v8.7.71: the Internet panel is its own page now (one overlay that updates in place), not an alert that closed and
@@ -11243,10 +11243,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (!j || j.error || !j.loc) return null;
             var p = String(j.loc).split(",");
             return { lat: num(p[0]), lon: num(p[1]), cc: j.country, city: j.city, region: j.region, tz: j.timezone };
-        } },
-        { name: "ip-api.com", url: "http://ip-api.com/json/?fields=status,countryCode,regionName,city,lat,lon,timezone", parse: function (j) {
-            if (!j || j.status !== "success") return null;
-            return { lat: num(j.lat), lon: num(j.lon), cc: j.countryCode, city: j.city, region: j.regionName, tz: j.timezone };
         } },
         { name: "bigdatacloud", url: "https://api.bigdatacloud.net/data/reverse-geocode-client", parse: function (j) {
             if (!j) return null;
@@ -23543,7 +23539,7 @@ window.APL_DEVICES = [
                     title: tr("تحديث اللانشر", "Update the launcher"),
                     message: tr("النسخة الحالية " + U.running + "، الجديدة " + r.version + ".\nهتتحمّل من GitHub وتتثبت وبعدها اللانشر يعيد التشغيل. الإعدادات بتفضل زي ما هي.",
                                 "Running " + U.running + ", new " + r.version + ".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept."),
-                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
+                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") { toast(tr("مقدرتش أتحقق من سلامة الملف، فالتحديث اتوقف", "Could not verify the package checksum, so the update was stopped"), false); return; } doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
                 });
             } catch (e) { getHash(r.version).then(function (h) { doInstall(r.version, h); }); }
             return true;
@@ -25758,10 +25754,10 @@ window.APL_DEVICES = [
     ];
 
     /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
-    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec"];
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec", ".quran-audio-screen"];
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
-    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || c.contains("quran-audio-screen") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
 
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
@@ -25911,6 +25907,15 @@ window.APL_DEVICES = [
             /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
             var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
             if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
+            /* v8.7.87 automatic legibility check: the light gradient text needs a contrast of about 4.5 against the BRIGHTEST spot of the pane, not only its average.
+               If a bright patch of the wallpaper sits under the widget and would reach that limit, the pane is deepened just enough (never beyond 0.6) so the text stays readable. */
+            if (s && lw < 0.2 && s.hi > yw) {
+                var lim = 0.12, hiL = s.hi * Math.pow(1 - Math.min(0.5, sh), 2.2);
+                if (hiL > lim) {
+                    var sh2 = Math.min(0.6, 1 - Math.pow(lim / s.hi, 1 / 2.2));
+                    if (sh2 > sh) { sh = sh2; layer.style.setProperty("--glass-shade", sh.toFixed(3)); }
+                }
+            }
             try { el.classList.toggle("cg-dark", lw < 0.2); } catch (eD) {}
             return;
         }
@@ -27463,6 +27468,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.87: نوافذ السور والقرّاء والبحث والخيارات زجاج بدون إطار والاسم المحدد بس هو اللي بينوّر بتدرّج النيون، خلفية صورة لصفحة الاستماع وصف الصلاة زجاجي، ترجمة إنجليزية تحت الآية في وضع الإنجليزي، زينة رمضان والعيد فوق الساعة، تظليل الآية في المصحف أخضر خفيف من غير تكرار، والتلاوة بتكمّل لما تخرج من صفحة الاستماع.",
         "✔ 8.7.86: إصلاح قص صف الويدجتس في صفحة الاستماع، نافذة القرّاء زجاج وأصغر، خيار زجاج الويدجتس (ضبابي أو شفاف تماما)، تدرّج أخضر فسفوري، ونصوص أوضح على الخلفيات المتوسطة.",
         "✔ 8.7.85: صف التطبيقات ثابت في مكانه ومبيطلعش فوق، ولون الحكمة بيتبع التلقائي إلا لو اخترت لونها بنفسك (القديم اتصفّر مرة واحدة).",
         "✔ 8.7.84: التلقائي بيغير التدرج في كل رجوع للرئيسية، اتصلح وميض الزجاج، الساعة بزجاج ضبابي زي الباقي، نص أوضح على الزجاج الغامق، لون المصحف الليلي موف من الأول، وسطر المصدر تحت نصيحة رمضان بيتبع لون الخط.",
@@ -27540,6 +27546,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.87: frosted pickers with no frame, a picture background on the Quran page, an English translation under the verse (English mode), Ramadan and Eid ornaments above the clock, a light non-overlapping Mushaf highlight, and the recitation keeps playing when you leave the Quran page.",
         "✔ 8.7.86: the widget row on the Quran page is no longer cut off; the reciter picker is glass and smaller; a Widget Glass setting (frosted or fully transparent); a neon green gradient; clearer text on mid-tone wallpapers.",
         "✔ 8.7.85: the apps row stays at the bottom; the wisdom colour follows Auto unless you pick one yourself (an older saved one is reset once).",
         "✔ 8.7.84: Auto picks a new gradient on every return to Home; the see-through flash on widgets is fixed; the clock gets the same frosted glass; clearer text on dark glass; Mushaf Night text starts as Mauve; the Ramadan tip source line follows the text colour.",
@@ -28660,6 +28667,35 @@ window.APL_DEVICES = [
         r.onerror = r.ontimeout = function () { RW.loading = false; };
         r.send();
     }
+    /* v8.7.87: two live items inside the same widget (same look, same size): the Iftar / Suhoor countdown, and on the odd nights of the last ten the
+       Laylat al-Qadr reminder. They are shown every third rotation (25 s each), the countdown is refreshed every 30 s while it is on screen. */
+    function hmx(ms) {
+        var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60), r = m % 60, a = APL.lang === "ar";
+        if (!h) return dg(m) + (a ? " دقيقة" : " min");
+        return dg(h) + (a ? " س " : "h ") + dg(r) + (a ? " د" : "m");
+    }
+    function rwCountItem(st) {
+        var t = times(), now = Date.now(), ar = rwAr(), f = t.fajr, m = t.maghrib, ms, toIftar;
+        if (!f || !m || (st.ph !== "a" && st.ph !== "b")) return null;
+        if (now < f) { ms = f - now; toIftar = false; }
+        else if (now < m) { ms = m - now; toIftar = true; }
+        else { ms = f + 86400000 - now; toIftar = false; }
+        var h = hmx(ms);
+        return toIftar
+            ? { k: "count", ph: st.ph, ar: "باقي " + h + " على أذان المغرب والإفطار", en: h + " until the Maghrib call and Iftar", sar: "عدّاد الإفطار", sen: "Iftar countdown" }
+            : { k: "count", ph: st.ph, ar: "باقي " + h + " على أذان الفجر ونهاية السحور", en: h + " until Fajr and the end of Suhoor", sar: "عدّاد السحور", sen: "Suhoor countdown" };
+    }
+    function rwOddItem(st) {
+        if (st.ph !== "b") return null;
+        var t = times(), now = Date.now(), after = !!(t.maghrib && now >= t.maghrib), n = st.preview ? st.day : (after ? st.day : st.day + 1);
+        if ([21, 23, 25, 27, 29].indexOf(n) < 0) return null;
+        var ar = rwAr(), when = st.preview || after;
+        return { k: "odd", ph: "b",
+            ar: (when ? "الليلة هي ليلة " : "الليلة بعد المغرب هي ليلة ") + dg(n) + " من رمضان، من الليالي الوترية في العشر الأواخر، وهي أرجى ليالي ليلة القدر. أكثر من الدعاء: اللهم إنك عفو تحب العفو فاعف عني.",
+            en: (when ? "Tonight is the " : "Tonight, after Maghrib, is the ") + n + ordSuffix(n) + " night of Ramadan, an odd night of the last ten and among the most likely for Laylat al-Qadr. Make much dua: O Allah, You are Forgiving and love to forgive, so forgive me.",
+            sar: "الليالي الوترية في العشر الأواخر", sen: "Odd nights of the last ten" };
+    }
+    function ordSuffix(n) { return n % 10 === 1 && n !== 11 ? "st" : n % 10 === 3 && n !== 13 ? "rd" : "th"; }
     function rwPick(st) {
         var items = RW.data, ph = st.ph === "pre" ? "a" : st.ph, r = Math.random(), kind = null, pool, i;
         function inPh(x) { return x.ph === ph && RW.recent.indexOf(x) < 0; }
@@ -28745,7 +28781,7 @@ window.APL_DEVICES = [
         if (!it) return;
         el.className = "rw rw--" + (RW.lantern ? "lantern" : "crescent") + (it.k === "qadr" ? " rw--qadr" : "") + " is-on";
         el.querySelector(".rw__art").innerHTML = RW.lantern ? RW_LANTERN : RW_CRESCENT;
-        kindTxt = it.k === "qadr" ? (ar ? "ليلة القدر" : "Laylat al-Qadr") : it.k === "eid" ? (ar ? "العيد" : "Eid") : it.k === "qiyam" ? (ar ? "قيام الليل" : "Night prayer") : it.k === "fadl" ? (ar ? "فضل رمضان" : "Virtue of Ramadan") : it.k === "dua" ? (ar ? "دعاء" : "Dua") : (ar ? "نصيحة رمضانية" : "Ramadan tip");
+        kindTxt = it.k === "count" ? (ar ? "الإفطار والسحور" : "Iftar and Suhoor") : it.k === "odd" ? (ar ? "ليلة وترية" : "Odd night") : it.k === "qadr" ? (ar ? "ليلة القدر" : "Laylat al-Qadr") : it.k === "eid" ? (ar ? "العيد" : "Eid") : it.k === "qiyam" ? (ar ? "قيام الليل" : "Night prayer") : it.k === "fadl" ? (ar ? "فضل رمضان" : "Virtue of Ramadan") : it.k === "dua" ? (ar ? "دعاء" : "Dua") : (ar ? "نصيحة رمضانية" : "Ramadan tip");
         dayTxt = st.ph === "pre" ? (ar ? "رمضان غدًا إن شاء الله" : "Ramadan begins tomorrow, God willing") :
             st.ph === "c" ? ((ar ? "عيد الفطر · اليوم " : "Eid al-Fitr · Day ") + dg(st.day)) :
             (ar ? "رمضان · اليوم " : "Ramadan · Day ") + dg(st.day) + (st.ph === "b" ? (ar ? " · العشر الأواخر" : " · last ten nights") : "");
@@ -28848,7 +28884,39 @@ window.APL_DEVICES = [
         if (!st) return "";
         return st.ph === "c" ? (ar ? "عيد مبارك" : "Eid Mubarak") : (ar ? "رمضان كريم" : "Ramadan Kareem");
     }
+    /* v8.7.87: a small ornament hanging over the clock card: a lantern (fanous) in Ramadan, a star at Eid. It is a separate fixed element that only READS the card's position,
+       so the card is never moved, resized or restyled. Shown only on the Home screen and only for those occasions (Ramadan decorations setting still applies). */
+    var DC = { el: null, kind: "" };
+    var DC_LANTERN = '<svg viewBox="0 0 40 70" width="34" height="60" aria-hidden="true"><line x1="20" y1="0" x2="20" y2="14" stroke="#c9a24a" stroke-width="1.6"/><path d="M14 14h12l-2 6H16z" fill="#e8c46a"/><path d="M12 20h16l3 8v16l-3 8H12l-3-8V28z" fill="#f3c969" fill-opacity="0.35" stroke="#e8c46a" stroke-width="2"/><ellipse cx="20" cy="38" rx="4.2" ry="7" fill="#ffd978"/><path d="M12 52h16l-3 6H15z" fill="#e8c46a"/><circle cx="20" cy="62" r="2.6" fill="#e8c46a"/></svg>';
+    var DC_STAR = '<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><g fill="#ffd978" stroke="#e8c46a" stroke-width="1.3" stroke-linejoin="miter"><rect x="9" y="9" width="30" height="30"/><rect x="9" y="9" width="30" height="30" transform="rotate(45 24 24)"/></g><circle cx="24" cy="24" r="5.5" fill="#b8862b" fill-opacity=".55" stroke="#e8c46a" stroke-width="1.3"/></svg>';
+    var DC_MOON = '<svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><path d="M31 6a19 19 0 1 0 11 33A15 15 0 0 1 31 6z" fill="#ffd978" stroke="#e8c46a" stroke-width="1.4" stroke-linejoin="round"/><path d="M38 14l1.4 2.9 3.2.4-2.3 2.2.6 3.2-2.9-1.5-2.9 1.5.6-3.2-2.3-2.2 3.2-.4z" fill="#fff3c4"/></svg>';
+    var DC2 = { el: null, kind: "" };
+    function dcSync() {
+        var body = global.document.body, st = rwState(), card = global.document.querySelector(".status"), digits = global.document.getElementById("hcT"), kind = "";
+        if (st && rwPref("ramadanDeco") !== false) kind = st.ph === "c" ? "star" : "lantern";
+        if (!kind || !card) { if (DC.el) DC.el.style.display = "none"; if (DC2.el) DC2.el.style.display = "none"; return; }
+        var k = body.offsetWidth ? body.getBoundingClientRect().width / body.offsetWidth : 1, r = card.getBoundingClientRect(), bx = body.getBoundingClientRect(), by = bx.top, bl = bx.left;
+        if (!r.width || !k) return;
+        var top = (r.top - by) / k;
+        /* 1) the lantern (Ramadan only): hangs at the right of the card top edge */
+        if (kind === "lantern") {
+            if (!DC.el) { DC.el = global.document.createElement("div"); DC.el.id = "rw-clockdeco"; DC.el.setAttribute("aria-hidden", "true"); body.appendChild(DC.el); }
+            if (DC.kind !== kind) { DC.kind = kind; DC.el.innerHTML = DC_LANTERN; DC.el.className = "dc-lantern"; }
+            DC.el.style.display = "block";
+            DC.el.style.left = Math.round((r.left + r.width - bl) / k - 70) + "px";
+            DC.el.style.top = Math.round(Math.max(0, top - 54)) + "px";
+        } else if (DC.el) { DC.el.style.display = "none"; DC.kind = ""; }
+        /* 2) above the clock digits: the crescent in Ramadan, the 8-point star and the crescent at Eid */
+        if (!DC2.el) { DC2.el = global.document.createElement("div"); DC2.el.id = "rw-clockdeco2"; DC2.el.setAttribute("aria-hidden", "true"); body.appendChild(DC2.el); }
+        if (DC2.kind !== kind) { DC2.kind = kind; DC2.el.innerHTML = kind === "star" ? DC_STAR + DC_MOON : DC_MOON; DC2.el.className = "dc-" + kind; }
+        var d = digits ? digits.getBoundingClientRect() : r, w = kind === "star" ? 96 : 46;
+        try { if (digits && digits.firstChild && global.document.createRange) { var rg = global.document.createRange(); rg.selectNodeContents(digits); var rr = rg.getBoundingClientRect(); if (rr.width) d = rr; } } catch (eRg) {}
+        DC2.el.style.display = "block";
+        DC2.el.style.left = Math.round((d.left + d.width / 2 - bl) / k - w / 2) + "px";
+        DC2.el.style.top = Math.round((d.top - by) / k - 54) + "px";
+    }
     function rdSync() {
+        try { dcSync(); } catch (eDc) {}
         var on = rdOn(), body = global.document.body, gt = rdGreetText();
         if (on) { rdBuild(); body.classList.add("rd-on"); } else { body.classList.remove("rd-on"); }
         var ge = global.document.getElementById("hcGreet");
@@ -28867,7 +28935,9 @@ window.APL_DEVICES = [
         var key = st.ph + st.day + (st.preview ? "p" : "") + (rwAr() ? "a" : "e");
         if (rotate || !RW.cur || key !== RW.key) {
             if (rotate || !RW.cur || RW.cur.ph !== (st.ph === "pre" ? "a" : st.ph)) {
-                RW.cur = rwPick(st);
+                RW.n = (RW.n || 0) + 1;
+                var dyn = (RW.n % 3 === 1) ? rwCountItem(st) : ((RW.n % 3 === 2) ? rwOddItem(st) : null);
+                RW.cur = dyn || rwPick(st);
                 /* the lantern: sometimes in the first 5 days (most of the time then), never after them */
                 RW.lantern = (st.ph === "pre" || (st.ph === "a" && st.day <= 5)) && (!RW.el || RW.el.className.indexOf("is-on") < 0 || Math.random() < 0.7);
             }
@@ -28889,6 +28959,9 @@ window.APL_DEVICES = [
         if (bad) { rwGap(); rwFit(); }
     }
     global.setInterval(rwLive, 1500);
+    global.setInterval(function () {
+        try { if (RW.cur && RW.cur.k === "count" && !global.document.hidden && RW.el && RW.el.className.indexOf("is-on") > -1) { var st = rwState(), c = st && rwCountItem(st); if (c) { RW.cur = c; rwPaint(st); } } } catch (e) {}
+    }, 30000);
     function rwRotate() { if (!global.document.hidden) rwSync(true); }
     if (APL.timers && APL.timers.every) APL.timers.every("ramadanWidget", 25000, rwRotate);
     else global.setInterval(rwRotate, 25000);
@@ -31327,7 +31400,7 @@ window.APL_DEVICES = [
     /* DOM elements */
     var rootEl = null;
     var btnSurah = null, btnReciter = null, btnSearch = null, btnRadio = null;
-    var verseTextEl = null, tafsirTextEl = null;
+    var verseTextEl = null, tafsirTextEl = null, verseWrapEl = null;
     var btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
@@ -31492,7 +31565,7 @@ window.APL_DEVICES = [
         if (endedAdvanceTimer) clearTimeout(endedAdvanceTimer);
         endedAdvanceTimer = setTimeout(function () {
             endedAdvanceTimer = null;
-            if (!isOpen && !mushafActive && !sys.pref("quran_bg_playback")) return;
+            if (!isOpen && !mushafActive && !bgKeep()) return;
             var sNum = parseInt(curSurah, 10) || 1;
             var aNum = parseInt(curAyah, 10) || 1;
             var mode = mushafActive ? "continuous" : curMode;
@@ -31648,19 +31721,27 @@ window.APL_DEVICES = [
         } catch (e) { cb(""); }
     }
 
-    function tryFetchMuyassarTafsir(surah, ayah, cb) {
+    function tryFetchMuyassarTafsir(surah, ayah, cb, tries) {
+        tries = tries || 0;
         var url = "https://quranenc.com/api/v1/translation/aya/arabic_moyassar/" + surah + "/" + ayah + "/";
-        var xhr = new XMLHttpRequest();
+        var xhr = new XMLHttpRequest(), done = false;
+        function retry() {
+            if (done) return;
+            done = true;
+            if (tries < 1) window.setTimeout(function () { tryFetchMuyassarTafsir(surah, ayah, cb, tries + 1); }, 1500);
+        }
         xhr.open("GET", url, true);
-        xhr.timeout = 5000;
+        xhr.timeout = 6000;
         xhr.responseType = "json";
         xhr.onload = function () {
             if (xhr.status === 200 && xhr.response && xhr.response.result) {
                 var res = xhr.response.result;
+                done = true;
                 cb(res.translation || "", res.arabic_text || "");
-            }
+            } else { retry(); }
         };
-        xhr.onerror = function () {};
+        xhr.onerror = retry;
+        xhr.ontimeout = retry;
         try { xhr.send(); } catch (e) {}
     }
 
@@ -31835,7 +31916,27 @@ window.APL_DEVICES = [
         if (mushafCb) { try { mushafCb(curSurah, curAyah, mushafActive); } catch (e) {} }
     }
 
+    /* v8.7.87 (a hypothesis, not a boost): the first ayah after the page opens is the only one that starts the audio output from cold; later ayahs find it running.
+       A 0.9 s near-silent 40 Hz tone (about -62 dB, ramped) starts at the recite command, before the ayah is fetched. It changes no volume or gain of the recitation. */
+    var warmDone = false;
+    function warmOutput() {
+        if (warmDone) return;
+        warmDone = true;
+        try {
+            var c = getCtx();
+            if (!c) return;
+            wakeCtx();
+            var t0 = c.currentTime, o = c.createOscillator(), g = c.createGain();
+            o.type = "sine"; o.frequency.value = 40;                       /* sub-bass, far below what TV speakers play */
+            g.gain.setValueAtTime(0, t0);
+            g.gain.linearRampToValueAtTime(0.0008, t0 + 0.06);              /* about -62 dB, with ramps so it cannot click */
+            g.gain.setValueAtTime(0.0008, t0 + 0.75);
+            g.gain.linearRampToValueAtTime(0, t0 + 0.85);
+            o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + 0.9);
+        } catch (eW) {}
+    }
     function playCurrentAyah() {
+        warmOutput();
         initAudio();
         /* v8.7.61: stop the radio / recording only when one is really running. radio.stop() also runs a "killall" on the TV
            (it clears an old radio worker); doing that for every ayah could kill audio that had just started. */
@@ -32047,6 +32148,7 @@ window.APL_DEVICES = [
 
         verseWrap.appendChild(verseTextEl);
         verseWrap.appendChild(tafsirTextEl);
+        verseWrapEl = verseWrap;
         rootEl.appendChild(verseWrap);
 
         /* --- Bottom Player Controls Bar (clean 5 icons matching image-1.png) --- */
@@ -32136,12 +32238,48 @@ window.APL_DEVICES = [
         btnReciter.querySelector(".qa-pill-txt").textContent = rObj.name_ar;
     }
 
+    var enSurahCache = {}, enSurahOrder = [], enLoading = {};
+    function enLine(surah, ayah) {
+        if (!showTafsir) return "";
+        var c = enSurahCache[surah];
+        if (c) return c[ayah] || "";
+        if (!enLoading[surah]) {
+            enLoading[surah] = true;
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "https://quranenc.com/api/v1/translation/sura/english_saheeh/" + surah, true);
+            xhr.timeout = 8000;
+            xhr.responseType = "json";
+            var fin = function (ok) {
+                window.setTimeout(function () { enLoading[surah] = false; }, ok ? 0 : 20000);   /* a failed surah is retried after 20 s */
+            };
+            xhr.onload = function () {
+                var r = xhr.status === 200 && xhr.response && xhr.response.result, m = {}, i;
+                if (r && r.length) {
+                    for (i = 0; i < r.length; i++) if (r[i] && r[i].translation) m[String(r[i].aya)] = String(r[i].translation);
+                    enSurahCache[surah] = m; enSurahOrder.push(surah);
+                    if (enSurahOrder.length > 3) delete enSurahCache[enSurahOrder.shift()];
+                    fin(true);
+                    if (isOpen && curSurah === surah) renderVerseArea();
+                } else { fin(false); }
+            };
+            xhr.onerror = function () { fin(false); };
+            xhr.ontimeout = function () { fin(false); };
+            try { xhr.send(); } catch (e) { fin(false); }
+        }
+        return "";
+    }
+
     function renderVerseArea() {
         if (!verseTextEl || !tafsirTextEl) return;
         if (widgetSlot) window.setTimeout(placeWidget, 0);
         var key = curSurah + ":" + curAyah;
         var vText = verseCache[key] || "جاري تحميل نص الآية الكريمة…";
         var tText = tafsirCache[key] || "";
+        /* v8.7.87: in English mode the line under the ayah is the English translation (Saheeh International, from QuranEnc), never the Arabic tafsir.
+           One request per surah, kept in memory; offline or not loaded yet: the line is simply hidden. */
+        var enMode = APL.lang !== "ar";
+        if (enMode) { tText = enLine(curSurah, curAyah); tafsirTextEl.style.direction = "ltr"; tafsirTextEl.style.textAlign = "center"; }
+        else { tafsirTextEl.style.direction = ""; tafsirTextEl.style.textAlign = ""; }
 
         var ayahSign = " ﴿" + toEastern(curAyah) + "﴾";
         verseTextEl.innerHTML = esc(vText) + '<span class="qa-ayah-sign">' + ayahSign + '</span>';
@@ -32149,12 +32287,26 @@ window.APL_DEVICES = [
         if (showTafsir && tText) {
             tafsirTextEl.style.display = "block";
             tafsirTextEl.textContent = tText;
-        } else if (!showTafsir) {
+        } else if (!showTafsir || enMode) {
             tafsirTextEl.style.display = "none";
         } else {
             tafsirTextEl.style.display = "block";
             tafsirTextEl.textContent = "جاري تحميل التفسير…";
         }
+        fitVerse();
+        window.setTimeout(fitVerse, 120);
+    }
+    /* v8.7.87: the card has a fixed height: a long ayah shrinks its own font to fit (never below 22 px; then the tafsir gives way) instead of growing the card and pushing the widget row away */
+    function fitVerse() {
+        if (!verseTextEl || !verseWrapEl || !isOpen) return;
+        try {
+            var fs = 44;
+            verseTextEl.style.fontSize = fs + "px";
+            tafsirTextEl.style.webkitLineClamp = "";
+            while (fs > 22 && verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1) { fs -= 2; verseTextEl.style.fontSize = fs + "px"; }
+            if (verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1) tafsirTextEl.style.webkitLineClamp = "1";
+            if (verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1 && tafsirTextEl.style.display !== "none") { tafsirTextEl.style.display = "none"; }
+        } catch (e) {}
     }
 
     function updateRadioPill() {
@@ -32206,7 +32358,7 @@ window.APL_DEVICES = [
             audioEl.playbackRate = curSpeed;
         }
         if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
-        if (APL.toast) APL.toast("سرعة التلاوة: " + curSpeed + "×", true);
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
     }
 
     function esc(s) {
@@ -32226,7 +32378,7 @@ window.APL_DEVICES = [
         activeModal = "surah";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -32276,7 +32428,7 @@ window.APL_DEVICES = [
         activeModal = "reciter";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -32348,7 +32500,7 @@ window.APL_DEVICES = [
         activeModal = "search";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -32488,7 +32640,7 @@ window.APL_DEVICES = [
         activeModal = "more";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -32520,7 +32672,7 @@ window.APL_DEVICES = [
                 for (var j = 0; j < pills.length; j++) {
                     pills[j].classList.toggle("is-on", parseFloat(pills[j].getAttribute("data-spd")) === curSpeed);
                 }
-                if (APL.toast) APL.toast("سرعة التلاوة: " + curSpeed + "×", true);
+                if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
             });
         }
         opts.appendChild(spRow);
@@ -32538,14 +32690,21 @@ window.APL_DEVICES = [
             tglBtn.className = "qa-tgl" + (showTafsir ? " is-on" : "");
             tglBtn.textContent = showTafsir ? "مفعّل" : "معطّل";
             renderVerseArea();
-            if (APL.toast) APL.toast(showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير", true);
+            if (APL.toast) APL.toast(APL.lang === "ar" ? (showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير") : (showTafsir ? "English translation is on" : "English translation is hidden"), true);
         });
         var tfLbl = document.createElement("span");
         tfLbl.className = "qa-more-lbl";
         tfLbl.textContent = "إظهار التفسير أسفل الآية:";
+        if (APL.lang !== "ar") tfLbl.textContent = "Show the English translation under the verse:";
         tfRow.appendChild(tfLbl);
         tfRow.appendChild(tglBtn);
         opts.appendChild(tfRow);
+        if (APL.lang !== "ar") {
+            var crNote = document.createElement("div");
+            crNote.className = "qa-more-credit";
+            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline.";
+            opts.appendChild(crNote);
+        }
 
         // Done button row
         var doneRow = document.createElement("div");
@@ -32948,13 +33107,14 @@ window.APL_DEVICES = [
             /* v8.7.86: the slot sits under the card, takes the height its panes need, and is scaled down to fit above the bottom edge (never clipped) */
             var r = rootEl.getBoundingClientRect(), kk = (document.body.offsetWidth ? document.body.getBoundingClientRect().width / document.body.offsetWidth : 1) || 1, vh = (window.innerHeight || document.documentElement.clientHeight) / kk;
             r = { bottom: r.bottom / kk };
-            var node = widgetSlot.firstChild, top = Math.round(r.bottom + 12), margin = Math.round(vh * 0.03);
+            var node = widgetSlot.firstChild, top = Math.round(r.bottom + 24), margin = Math.round(vh * 0.03);
             widgetSlot.style.transform = "none";
             widgetSlot.style.top = top + "px";
             var h = node ? node.offsetHeight : 0, room = vh - margin - top;
-            if (h > 0 && room > 0 && h > room) {
+            if (h > 0 && room > 0) {
+                var sc = Math.min(0.85, room / h);   /* smaller than before, and never larger than what fits */
                 widgetSlot.style.transformOrigin = "50% 0";
-                widgetSlot.style.transform = "scale(" + (room / h).toFixed(3) + ")";
+                widgetSlot.style.transform = "scale(" + sc.toFixed(3) + ")";
             }
         } catch (e) {}
     }
@@ -32997,6 +33157,7 @@ window.APL_DEVICES = [
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
+        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource("images/quran-bg.jpg"); } catch (eG) {}   /* the card's frosted pane is baked from the page's own picture */
 
         if (!qaNav) {
             qaNav = {
@@ -33032,14 +33193,22 @@ window.APL_DEVICES = [
         }
 
         armWidget();
+        if (leftPlaying && isPlaying && !surah && !ayah && !reciter) { leftPlaying = false; updateControlsUI(); return; }   /* back on the page while it still plays: do not restart the ayah */
+        leftPlaying = false;
         playCurrentAyah();
     }
 
+    /* v8.7.87: leaving the listening page does not stop a recitation that is playing (or paused only for an adhan). It stops only when the user pauses
+       it on the page, or when other audio (adhan, radio, a recording, another app) takes over through pause(). leftPlaying remembers that. */
+    var leftPlaying = false;
+    function bgKeep() { return !!(sys.pref("quran_bg_playback") || leftPlaying); }
     function closePage() {
+        leftPlaying = !!(isPlaying || wasPlayingBeforeAlert);
         isOpen = false;
+        warmDone = false;
         removeWidget();
         activeModal = null;
-        if (!sys.pref("quran_bg_playback")) wasPlayingBeforeAlert = false;
+        if (!bgKeep()) wasPlayingBeforeAlert = false;
         if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
         if (qaNav && APL.popNav) APL.popNav(qaNav);
         document.body.classList.remove("qa-modal-on");
@@ -33047,9 +33216,10 @@ window.APL_DEVICES = [
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");
         document.body.classList.remove("quran-audio-active");
+        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(""); } catch (eG2) {}
         window.removeEventListener("keydown", onKeyDown, true);
         if (stallWatchdog) { clearTimeout(stallWatchdog); stallWatchdog = null; }
-        if (sys.pref("quran_bg_playback")) {
+        if (bgKeep()) {
             return;
         }
         clearPreloads();
@@ -33124,6 +33294,7 @@ window.APL_DEVICES = [
         clock: function () { try { return audioEl ? Math.round(audioEl.currentTime * 1000) : -1; } catch (e) { return -1; } },
         play: loadAndPlayCurrent,
         pause: function () {
+            leftPlaying = false;
             if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
             if (audioEl) pauseEl();
         },
@@ -33137,7 +33308,7 @@ window.APL_DEVICES = [
         resumeAfterAlert: function () {
             if (!wasPlayingBeforeAlert) return Promise.resolve(false);
             if (!audioEl || !audioEl.src) { wasPlayingBeforeAlert = false; return Promise.resolve(false); }
-            if (!isOpen && !mushafActive && !sys.pref("quran_bg_playback")) { wasPlayingBeforeAlert = false; return Promise.resolve(false); }
+            if (!isOpen && !mushafActive && !bgKeep()) { wasPlayingBeforeAlert = false; return Promise.resolve(false); }
             /* the intent is cleared only after play() really succeeded; up to 3 tries, 800 ms apart */
             function attempt(n) {
                 if (!wasPlayingBeforeAlert) return Promise.resolve(false);   /* Stop / close in between */

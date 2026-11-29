@@ -257,7 +257,7 @@
     /* DOM elements */
     var rootEl = null;
     var btnSurah = null, btnReciter = null, btnSearch = null, btnRadio = null;
-    var verseTextEl = null, tafsirTextEl = null;
+    var verseTextEl = null, tafsirTextEl = null, verseWrapEl = null;
     var btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
@@ -422,7 +422,7 @@
         if (endedAdvanceTimer) clearTimeout(endedAdvanceTimer);
         endedAdvanceTimer = setTimeout(function () {
             endedAdvanceTimer = null;
-            if (!isOpen && !mushafActive && !sys.pref("quran_bg_playback")) return;
+            if (!isOpen && !mushafActive && !bgKeep()) return;
             var sNum = parseInt(curSurah, 10) || 1;
             var aNum = parseInt(curAyah, 10) || 1;
             var mode = mushafActive ? "continuous" : curMode;
@@ -578,19 +578,27 @@
         } catch (e) { cb(""); }
     }
 
-    function tryFetchMuyassarTafsir(surah, ayah, cb) {
+    function tryFetchMuyassarTafsir(surah, ayah, cb, tries) {
+        tries = tries || 0;
         var url = "https://quranenc.com/api/v1/translation/aya/arabic_moyassar/" + surah + "/" + ayah + "/";
-        var xhr = new XMLHttpRequest();
+        var xhr = new XMLHttpRequest(), done = false;
+        function retry() {
+            if (done) return;
+            done = true;
+            if (tries < 1) window.setTimeout(function () { tryFetchMuyassarTafsir(surah, ayah, cb, tries + 1); }, 1500);
+        }
         xhr.open("GET", url, true);
-        xhr.timeout = 5000;
+        xhr.timeout = 6000;
         xhr.responseType = "json";
         xhr.onload = function () {
             if (xhr.status === 200 && xhr.response && xhr.response.result) {
                 var res = xhr.response.result;
+                done = true;
                 cb(res.translation || "", res.arabic_text || "");
-            }
+            } else { retry(); }
         };
-        xhr.onerror = function () {};
+        xhr.onerror = retry;
+        xhr.ontimeout = retry;
         try { xhr.send(); } catch (e) {}
     }
 
@@ -765,7 +773,27 @@
         if (mushafCb) { try { mushafCb(curSurah, curAyah, mushafActive); } catch (e) {} }
     }
 
+    /* v8.7.87 (a hypothesis, not a boost): the first ayah after the page opens is the only one that starts the audio output from cold; later ayahs find it running.
+       A 0.9 s near-silent 40 Hz tone (about -62 dB, ramped) starts at the recite command, before the ayah is fetched. It changes no volume or gain of the recitation. */
+    var warmDone = false;
+    function warmOutput() {
+        if (warmDone) return;
+        warmDone = true;
+        try {
+            var c = getCtx();
+            if (!c) return;
+            wakeCtx();
+            var t0 = c.currentTime, o = c.createOscillator(), g = c.createGain();
+            o.type = "sine"; o.frequency.value = 40;                       /* sub-bass, far below what TV speakers play */
+            g.gain.setValueAtTime(0, t0);
+            g.gain.linearRampToValueAtTime(0.0008, t0 + 0.06);              /* about -62 dB, with ramps so it cannot click */
+            g.gain.setValueAtTime(0.0008, t0 + 0.75);
+            g.gain.linearRampToValueAtTime(0, t0 + 0.85);
+            o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + 0.9);
+        } catch (eW) {}
+    }
     function playCurrentAyah() {
+        warmOutput();
         initAudio();
         /* v8.7.61: stop the radio / recording only when one is really running. radio.stop() also runs a "killall" on the TV
            (it clears an old radio worker); doing that for every ayah could kill audio that had just started. */
@@ -977,6 +1005,7 @@
 
         verseWrap.appendChild(verseTextEl);
         verseWrap.appendChild(tafsirTextEl);
+        verseWrapEl = verseWrap;
         rootEl.appendChild(verseWrap);
 
         /* --- Bottom Player Controls Bar (clean 5 icons matching image-1.png) --- */
@@ -1066,12 +1095,48 @@
         btnReciter.querySelector(".qa-pill-txt").textContent = rObj.name_ar;
     }
 
+    var enSurahCache = {}, enSurahOrder = [], enLoading = {};
+    function enLine(surah, ayah) {
+        if (!showTafsir) return "";
+        var c = enSurahCache[surah];
+        if (c) return c[ayah] || "";
+        if (!enLoading[surah]) {
+            enLoading[surah] = true;
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "https://quranenc.com/api/v1/translation/sura/english_saheeh/" + surah, true);
+            xhr.timeout = 8000;
+            xhr.responseType = "json";
+            var fin = function (ok) {
+                window.setTimeout(function () { enLoading[surah] = false; }, ok ? 0 : 20000);   /* a failed surah is retried after 20 s */
+            };
+            xhr.onload = function () {
+                var r = xhr.status === 200 && xhr.response && xhr.response.result, m = {}, i;
+                if (r && r.length) {
+                    for (i = 0; i < r.length; i++) if (r[i] && r[i].translation) m[String(r[i].aya)] = String(r[i].translation);
+                    enSurahCache[surah] = m; enSurahOrder.push(surah);
+                    if (enSurahOrder.length > 3) delete enSurahCache[enSurahOrder.shift()];
+                    fin(true);
+                    if (isOpen && curSurah === surah) renderVerseArea();
+                } else { fin(false); }
+            };
+            xhr.onerror = function () { fin(false); };
+            xhr.ontimeout = function () { fin(false); };
+            try { xhr.send(); } catch (e) { fin(false); }
+        }
+        return "";
+    }
+
     function renderVerseArea() {
         if (!verseTextEl || !tafsirTextEl) return;
         if (widgetSlot) window.setTimeout(placeWidget, 0);
         var key = curSurah + ":" + curAyah;
         var vText = verseCache[key] || "جاري تحميل نص الآية الكريمة…";
         var tText = tafsirCache[key] || "";
+        /* v8.7.87: in English mode the line under the ayah is the English translation (Saheeh International, from QuranEnc), never the Arabic tafsir.
+           One request per surah, kept in memory; offline or not loaded yet: the line is simply hidden. */
+        var enMode = APL.lang !== "ar";
+        if (enMode) { tText = enLine(curSurah, curAyah); tafsirTextEl.style.direction = "ltr"; tafsirTextEl.style.textAlign = "center"; }
+        else { tafsirTextEl.style.direction = ""; tafsirTextEl.style.textAlign = ""; }
 
         var ayahSign = " ﴿" + toEastern(curAyah) + "﴾";
         verseTextEl.innerHTML = esc(vText) + '<span class="qa-ayah-sign">' + ayahSign + '</span>';
@@ -1079,12 +1144,26 @@
         if (showTafsir && tText) {
             tafsirTextEl.style.display = "block";
             tafsirTextEl.textContent = tText;
-        } else if (!showTafsir) {
+        } else if (!showTafsir || enMode) {
             tafsirTextEl.style.display = "none";
         } else {
             tafsirTextEl.style.display = "block";
             tafsirTextEl.textContent = "جاري تحميل التفسير…";
         }
+        fitVerse();
+        window.setTimeout(fitVerse, 120);
+    }
+    /* v8.7.87: the card has a fixed height: a long ayah shrinks its own font to fit (never below 22 px; then the tafsir gives way) instead of growing the card and pushing the widget row away */
+    function fitVerse() {
+        if (!verseTextEl || !verseWrapEl || !isOpen) return;
+        try {
+            var fs = 44;
+            verseTextEl.style.fontSize = fs + "px";
+            tafsirTextEl.style.webkitLineClamp = "";
+            while (fs > 22 && verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1) { fs -= 2; verseTextEl.style.fontSize = fs + "px"; }
+            if (verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1) tafsirTextEl.style.webkitLineClamp = "1";
+            if (verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1 && tafsirTextEl.style.display !== "none") { tafsirTextEl.style.display = "none"; }
+        } catch (e) {}
     }
 
     function updateRadioPill() {
@@ -1136,7 +1215,7 @@
             audioEl.playbackRate = curSpeed;
         }
         if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
-        if (APL.toast) APL.toast("سرعة التلاوة: " + curSpeed + "×", true);
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
     }
 
     function esc(s) {
@@ -1156,7 +1235,7 @@
         activeModal = "surah";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -1206,7 +1285,7 @@
         activeModal = "reciter";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -1278,7 +1357,7 @@
         activeModal = "search";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -1418,7 +1497,7 @@
         activeModal = "more";
         buildUI();
         modalContent.innerHTML = "";
-        modalContent.className = "qa-modal-inner" + (activeModal === "reciter" ? " qa-modal-inner--rec" : "");
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--" + activeModal;
         document.body.classList.add("qa-modal-on");
 
         var head = document.createElement("div");
@@ -1450,7 +1529,7 @@
                 for (var j = 0; j < pills.length; j++) {
                     pills[j].classList.toggle("is-on", parseFloat(pills[j].getAttribute("data-spd")) === curSpeed);
                 }
-                if (APL.toast) APL.toast("سرعة التلاوة: " + curSpeed + "×", true);
+                if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
             });
         }
         opts.appendChild(spRow);
@@ -1468,14 +1547,21 @@
             tglBtn.className = "qa-tgl" + (showTafsir ? " is-on" : "");
             tglBtn.textContent = showTafsir ? "مفعّل" : "معطّل";
             renderVerseArea();
-            if (APL.toast) APL.toast(showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير", true);
+            if (APL.toast) APL.toast(APL.lang === "ar" ? (showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير") : (showTafsir ? "English translation is on" : "English translation is hidden"), true);
         });
         var tfLbl = document.createElement("span");
         tfLbl.className = "qa-more-lbl";
         tfLbl.textContent = "إظهار التفسير أسفل الآية:";
+        if (APL.lang !== "ar") tfLbl.textContent = "Show the English translation under the verse:";
         tfRow.appendChild(tfLbl);
         tfRow.appendChild(tglBtn);
         opts.appendChild(tfRow);
+        if (APL.lang !== "ar") {
+            var crNote = document.createElement("div");
+            crNote.className = "qa-more-credit";
+            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline.";
+            opts.appendChild(crNote);
+        }
 
         // Done button row
         var doneRow = document.createElement("div");
@@ -1878,13 +1964,14 @@
             /* v8.7.86: the slot sits under the card, takes the height its panes need, and is scaled down to fit above the bottom edge (never clipped) */
             var r = rootEl.getBoundingClientRect(), kk = (document.body.offsetWidth ? document.body.getBoundingClientRect().width / document.body.offsetWidth : 1) || 1, vh = (window.innerHeight || document.documentElement.clientHeight) / kk;
             r = { bottom: r.bottom / kk };
-            var node = widgetSlot.firstChild, top = Math.round(r.bottom + 12), margin = Math.round(vh * 0.03);
+            var node = widgetSlot.firstChild, top = Math.round(r.bottom + 24), margin = Math.round(vh * 0.03);
             widgetSlot.style.transform = "none";
             widgetSlot.style.top = top + "px";
             var h = node ? node.offsetHeight : 0, room = vh - margin - top;
-            if (h > 0 && room > 0 && h > room) {
+            if (h > 0 && room > 0) {
+                var sc = Math.min(0.85, room / h);   /* smaller than before, and never larger than what fits */
                 widgetSlot.style.transformOrigin = "50% 0";
-                widgetSlot.style.transform = "scale(" + (room / h).toFixed(3) + ")";
+                widgetSlot.style.transform = "scale(" + sc.toFixed(3) + ")";
             }
         } catch (e) {}
     }
@@ -1927,6 +2014,7 @@
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
+        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource("images/quran-bg.jpg"); } catch (eG) {}   /* the card's frosted pane is baked from the page's own picture */
 
         if (!qaNav) {
             qaNav = {
@@ -1962,14 +2050,22 @@
         }
 
         armWidget();
+        if (leftPlaying && isPlaying && !surah && !ayah && !reciter) { leftPlaying = false; updateControlsUI(); return; }   /* back on the page while it still plays: do not restart the ayah */
+        leftPlaying = false;
         playCurrentAyah();
     }
 
+    /* v8.7.87: leaving the listening page does not stop a recitation that is playing (or paused only for an adhan). It stops only when the user pauses
+       it on the page, or when other audio (adhan, radio, a recording, another app) takes over through pause(). leftPlaying remembers that. */
+    var leftPlaying = false;
+    function bgKeep() { return !!(sys.pref("quran_bg_playback") || leftPlaying); }
     function closePage() {
+        leftPlaying = !!(isPlaying || wasPlayingBeforeAlert);
         isOpen = false;
+        warmDone = false;
         removeWidget();
         activeModal = null;
-        if (!sys.pref("quran_bg_playback")) wasPlayingBeforeAlert = false;
+        if (!bgKeep()) wasPlayingBeforeAlert = false;
         if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
         if (qaNav && APL.popNav) APL.popNav(qaNav);
         document.body.classList.remove("qa-modal-on");
@@ -1977,9 +2073,10 @@
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");
         document.body.classList.remove("quran-audio-active");
+        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(""); } catch (eG2) {}
         window.removeEventListener("keydown", onKeyDown, true);
         if (stallWatchdog) { clearTimeout(stallWatchdog); stallWatchdog = null; }
-        if (sys.pref("quran_bg_playback")) {
+        if (bgKeep()) {
             return;
         }
         clearPreloads();
@@ -2054,6 +2151,7 @@
         clock: function () { try { return audioEl ? Math.round(audioEl.currentTime * 1000) : -1; } catch (e) { return -1; } },
         play: loadAndPlayCurrent,
         pause: function () {
+            leftPlaying = false;
             if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
             if (audioEl) pauseEl();
         },
@@ -2067,7 +2165,7 @@
         resumeAfterAlert: function () {
             if (!wasPlayingBeforeAlert) return Promise.resolve(false);
             if (!audioEl || !audioEl.src) { wasPlayingBeforeAlert = false; return Promise.resolve(false); }
-            if (!isOpen && !mushafActive && !sys.pref("quran_bg_playback")) { wasPlayingBeforeAlert = false; return Promise.resolve(false); }
+            if (!isOpen && !mushafActive && !bgKeep()) { wasPlayingBeforeAlert = false; return Promise.resolve(false); }
             /* the intent is cleared only after play() really succeeded; up to 3 tries, 800 ms apart */
             function attempt(n) {
                 if (!wasPlayingBeforeAlert) return Promise.resolve(false);   /* Stop / close in between */

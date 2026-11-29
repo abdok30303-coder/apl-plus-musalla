@@ -5,6 +5,8 @@ Salah Launcher is based on **APL Launcher** (APL-Launcher-for-TizenOS) by **Knik
 
 ## Third-party content
 - **Quran text** — Tanzil Project, Uthmani text v1.1, licensed CC BY 3.0. The copyright block in `app/data/quran/LICENSE-TANZIL.txt` must stay unchanged; the text must not be modified.
+- **English translation (listening page, English mode)** - Saheeh International (key `english_saheeh`, by Noor International Center), served by QuranEnc.com (Encyclopedia of the Noble Quran, https://quranenc.com). It is loaded online at run time, one surah at a time, kept in memory only and shown unaltered; it is not bundled. QuranEnc states its translations may be downloaded and re-published under its Terms and Policies; keep the publisher credit and do not alter the text. The credit also appears in the Quran player options.
+- **Quran listening page background** (`app/images/quran-bg.jpg`) - "Quran, Tunisia.JPG" by Habib M'henni, own work, public domain (Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Quran,_Tunisia.JPG). Cropped to 16:9 and resized to 2560x1440; no other change.
 - **Fonts** — Tajawal, Cairo, Almarai, IBM Plex Sans Arabic, Noto Kufi Arabic, Noto Naskh Arabic, El Messiri, Readex Pro, Changa; SIL Open Font License 1.1 (via Fontsource).
 - **Online services used at run time** — AlAdhan (prayer times), Open-Meteo (weather), EveryAyah and QuranEnc (recitations, translation), the Egyptian Quran Radio stream, Bing/NASA wallpapers. Each has its own terms.
 - **TMDB** — only if you add your own key: this product uses the TMDB API but is not endorsed or certified by TMDB.
