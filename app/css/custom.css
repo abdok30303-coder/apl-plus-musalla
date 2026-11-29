@@ -4327,3 +4327,8 @@ body.txt-mauve .rw .rw__text, body.txt-mauve .rw .rw__tr, body.txt-mauve .rw .rw
 }
 body.txt-mauve .rw .rw__tr, body.txt-mauve .rw .rw__day { background-image: -webkit-linear-gradient(left, var(--gs1), var(--gs2)); background-image: linear-gradient(to right, var(--gs1), var(--gs2)); font-weight: 600; }
 body.theme-light.txt-mauve .rw .rw__text, body.theme-light.txt-mauve .rw .rw__tr, body.theme-light.txt-mauve .rw .rw__day { background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2)); -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); }
+
+/* v8.7.83: Night Dimming. The dim layer (body.night::before, z 4) sits UNDER the widgets and the dock, so their baked glass was cut from the
+   undimmed picture and glowed against the dimmed wallpaper. Every pane now carries the same 40% dark layer as an inset shadow (no filter,
+   it follows the pane's rounded corners), so pane and wallpaper dim together. */
+body.night .cg__glass { box-shadow: inset 0 0 0 999px rgba(10, 6, 0, 0.4); }

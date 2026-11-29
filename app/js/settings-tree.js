@@ -452,7 +452,7 @@
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
                     choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
-                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
+                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : "Auto (new gradient each launch)"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
                             ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
                             ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
                             ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
@@ -770,6 +770,7 @@
                     [200, HT("أقصى حجم (200%)")]
                 ], HT("تحكم في حجم كارت الحكمة والخط ليكون بارزاً ومقروءاً بامتياز على شاشة التلفزيون.")),
                 choice(HT("لون خط ويدجت الحكمة"), "hekamColor", [
+                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)"],
                     ["gold", HT("ذهبي ملكي براق")],
                     ["white", HT("أبيض ناصع كريستالي")],
                     ["sky", HT("أزرق سماوي نيون")],
@@ -1395,6 +1396,7 @@
                             [200, HT("200% أقصى حجم")]
                         ], HT("حجم كارت الحكمة على الشاشة.")),
                         choice(HT("لون خط ويدجت الحكمة"), "hekamColor", [
+                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)"],
                             ["gold", HT("ذهبي ملكي براق")],
                             ["white", HT("أبيض ناصع كريستالي")],
                             ["sky", HT("أزرق سماوي نيون")],

@@ -1137,9 +1137,10 @@
             { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)" },
             { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)" },
             { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
-            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" }
+            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" },
+            { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)" }
         ];
-        var curColor = sys.pref("hekamColor") || "white";
+        var curColor = sys.pref("hekamColor") || "auto";
         var curColorObj = HEKAM_COLORS[1];
         for (var c = 0; c < HEKAM_COLORS.length; c++) {
             if (HEKAM_COLORS[c].key === curColor) { curColorObj = HEKAM_COLORS[c]; break; }
@@ -1147,7 +1148,7 @@
         row.appendChild(pwBtn(HK("اللون: ") + curColorObj.label, "sparkle", false, false, function () {
             var cidx = 0;
             for (var i = 0; i < HEKAM_COLORS.length; i++) {
-                if (HEKAM_COLORS[i].key === (sys.pref("hekamColor") || "white")) { cidx = i; break; }
+                if (HEKAM_COLORS[i].key === (sys.pref("hekamColor") || "auto")) { cidx = i; break; }
             }
             var nxtColor = HEKAM_COLORS[(cidx + 1) % HEKAM_COLORS.length];
             sys.setPref("hekamColor", nxtColor.key);

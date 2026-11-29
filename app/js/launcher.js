@@ -682,7 +682,7 @@
     /* Apps per row: the tiles share the dock's width (1750 px inside its padding, 50 px gaps) and keep
        their 5:3 shape; the dock sits flush at the bottom edge (1032), and the rows start below
        it as before. CSS reads the result from variables on <html>. */
-    var TILE_H = 150, DOCK_BOTTOM = 1032;
+    var TILE_H = 150, DOCK_BOTTOM = 1038;   /* v8.7.83: 42px under the dock = the 42px at its sides (was 48) */
     function sizes() {
         var n = APL.sys.pref("appsPerRow");
         n = n === 5 || n === 7 ? n : 6;

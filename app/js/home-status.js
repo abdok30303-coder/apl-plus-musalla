@@ -356,7 +356,10 @@
 
         // Detached standalone box
         if (rows.hekam) { delete rows.hekam; lastSig = null; paint(); }
-        var color = APL.sys.pref("hekamColor") || "white";
+        var color = APL.sys.pref("hekamColor") || "auto";
+        /* v8.7.83: with Launcher Text Color = Auto, the wisdom widget wears the same gradient (its own colour setting is kept, only overridden while Auto is on) */
+        /* v8.7.83 (refined): only while the wisdom colour is "auto" (never picked, or Auto picked): a manual wisdom colour always wins */
+        if (color === "auto") { color = "white"; try { var ag = APL.uiAutoGrad && APL.uiAutoGrad(); if (ag) color = (ag === "gold" ? "goldshine" : ag); } catch (eA) {} }
         var hb = buildHekamBox();
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
@@ -540,6 +543,7 @@
     APL.sys.onPref("hekamPos", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamScale", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamColor", function () { updateHekamWidget(); });
+    APL.sys.onPref("uiTextColor", function () { updateHekamWidget(); });
     APL.sys.onPref("personalRemindDays", function () {});
     APL.updateHekam = updateHekamWidget;
     APL.hekamOnHome = hekamOnHome;

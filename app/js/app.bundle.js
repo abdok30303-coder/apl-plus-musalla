@@ -3733,7 +3733,7 @@ window.APL_CATALOG = [
         radioHandoff: true,         // v7.2.0: if the AVPlay radio is cut while another app/HDMI is in front, the background player carries it on
         radioBackground: true,      // v7.0.8: on by default: the AVPlay radio keeps going when another app or an HDMI input is in front (Settings > Accessibility)
         mushafNightColor: "default", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
-        uiTextColor: "default",     // v8.7.77: "default" | "violetpink" (the purple-pink gradient for the main launcher texts)
+        uiTextColor: "auto",     // v8.7.77: "default" | "violetpink" (the purple-pink gradient for the main launcher texts)
         uiFont: "default",          // v7.0.8: "default" | "tahoma" | "naskh" | "kufi" | "serif" | "apl" (css/custom.css, js/safe-mode.js)
         radioDuringAlert: true,     // pause the radio while a prayer alert plays, then resume
         radioStation: "",           // v8.7.65: id of a station from js/radio-stations.js; empty = Cairo
@@ -6637,7 +6637,10 @@ window.APL_CATALOG = [
 
         // Detached standalone box
         if (rows.hekam) { delete rows.hekam; lastSig = null; paint(); }
-        var color = APL.sys.pref("hekamColor") || "white";
+        var color = APL.sys.pref("hekamColor") || "auto";
+        /* v8.7.83: with Launcher Text Color = Auto, the wisdom widget wears the same gradient (its own colour setting is kept, only overridden while Auto is on) */
+        /* v8.7.83 (refined): only while the wisdom colour is "auto" (never picked, or Auto picked): a manual wisdom colour always wins */
+        if (color === "auto") { color = "white"; try { var ag = APL.uiAutoGrad && APL.uiAutoGrad(); if (ag) color = (ag === "gold" ? "goldshine" : ag); } catch (eA) {} }
         var hb = buildHekamBox();
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
@@ -6821,6 +6824,7 @@ window.APL_CATALOG = [
     APL.sys.onPref("hekamPos", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamScale", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamColor", function () { updateHekamWidget(); });
+    APL.sys.onPref("uiTextColor", function () { updateHekamWidget(); });
     APL.sys.onPref("personalRemindDays", function () {});
     APL.updateHekam = updateHekamWidget;
     APL.hekamOnHome = hekamOnHome;
@@ -16124,9 +16128,10 @@ window.APL_KEYS = {
             { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)" },
             { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)" },
             { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
-            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" }
+            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" },
+            { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)" }
         ];
-        var curColor = sys.pref("hekamColor") || "white";
+        var curColor = sys.pref("hekamColor") || "auto";
         var curColorObj = HEKAM_COLORS[1];
         for (var c = 0; c < HEKAM_COLORS.length; c++) {
             if (HEKAM_COLORS[c].key === curColor) { curColorObj = HEKAM_COLORS[c]; break; }
@@ -16134,7 +16139,7 @@ window.APL_KEYS = {
         row.appendChild(pwBtn(HK("اللون: ") + curColorObj.label, "sparkle", false, false, function () {
             var cidx = 0;
             for (var i = 0; i < HEKAM_COLORS.length; i++) {
-                if (HEKAM_COLORS[i].key === (sys.pref("hekamColor") || "white")) { cidx = i; break; }
+                if (HEKAM_COLORS[i].key === (sys.pref("hekamColor") || "auto")) { cidx = i; break; }
             }
             var nxtColor = HEKAM_COLORS[(cidx + 1) % HEKAM_COLORS.length];
             sys.setPref("hekamColor", nxtColor.key);
@@ -19045,7 +19050,7 @@ window.APL_KEYS = {
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
                     choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
-                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
+                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : "Auto (new gradient each launch)"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
                             ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
                             ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
                             ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
@@ -19363,6 +19368,7 @@ window.APL_KEYS = {
                     [200, HT("أقصى حجم (200%)")]
                 ], HT("تحكم في حجم كارت الحكمة والخط ليكون بارزاً ومقروءاً بامتياز على شاشة التلفزيون.")),
                 choice(HT("لون خط ويدجت الحكمة"), "hekamColor", [
+                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)"],
                     ["gold", HT("ذهبي ملكي براق")],
                     ["white", HT("أبيض ناصع كريستالي")],
                     ["sky", HT("أزرق سماوي نيون")],
@@ -19988,6 +19994,7 @@ window.APL_KEYS = {
                             [200, HT("200% أقصى حجم")]
                         ], HT("حجم كارت الحكمة على الشاشة.")),
                         choice(HT("لون خط ويدجت الحكمة"), "hekamColor", [
+                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)"],
                             ["gold", HT("ذهبي ملكي براق")],
                             ["white", HT("أبيض ناصع كريستالي")],
                             ["sky", HT("أزرق سماوي نيون")],
@@ -24261,7 +24268,7 @@ window.APL_DEVICES = [
     /* Apps per row: the tiles share the dock's width (1750 px inside its padding, 50 px gaps) and keep
        their 5:3 shape; the dock sits flush at the bottom edge (1032), and the rows start below
        it as before. CSS reads the result from variables on <html>. */
-    var TILE_H = 150, DOCK_BOTTOM = 1032;
+    var TILE_H = 150, DOCK_BOTTOM = 1038;   /* v8.7.83: 42px under the dock = the 42px at its sides (was 48) */
     function sizes() {
         var n = APL.sys.pref("appsPerRow");
         n = n === 5 || n === 7 ? n : 6;
@@ -27329,6 +27336,8 @@ window.APL_DEVICES = [
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
+    var autoCur = null;
+    APL.uiAutoGrad = function () { if (String(sys.pref("uiTextColor") || "") !== "auto") return null; if (!autoCur) apply(); return autoCur; };
     function apply() {
         var b = document.body;
         if (!b) return;
@@ -27345,6 +27354,15 @@ window.APL_DEVICES = [
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "default") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
         var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "gold"];
+        /* v8.7.83: Auto = one gradient per launch (never the same one twice in a row), fixed until the next launch */
+        if (tc === "auto") {
+            if (!autoCur) {
+                var last = String(sys.pref("uiTextAutoLast") || ""), pool = TCS.filter(function (x) { return x !== last; });
+                autoCur = pool[Math.floor(Math.random() * pool.length)] || TCS[0];
+                try { sys.setPref("uiTextAutoLast", autoCur); } catch (e) {}
+            }
+            tc = autoCur;
+        } else { autoCur = null; }
         if (TCS.indexOf(tc) < 0) tc = "default";
         b.classList.toggle("txt-mauve", tc !== "default");
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
@@ -27362,6 +27380,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.83: وضع \"تلقائي\" للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل ٦ بكسل.",
         "✔ 8.7.82: زجاج الويدجت بقى بيمشي مع الخلفية (غامق للخلفية الغامقة وفاتح للفاتحة) من غير توهج، وحجم الحكمة محدود، ومسافة ٢٤ بكسل موحّدة بين الويدجت وصف التطبيقات.",
         "✔ 8.7.81: ١١ تدرّج ألوان للخط وكلها كمان في ألوان ويدجت الحكمة (مستقلة)، وزجاج ضبابي فاتح واحد لكارت الصلاة والحكمة وويدجت رمضان والعيد ويظهر على التلفزيون، والأخضر الفسفوري بيتحول للتدرّج، وموف المصحف الليلي أوضح، وحكمة المحراب بتاخد لونها، والمحراب مبيشتغلش في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.80: ٥ تدرّجات ألوان جديدة للخط (أزرق محيطي، غروب، شفق، ذهبي وردي، وردي إلى سماوي)، الأخضر الفسفوري في كارت الصلاة بيتحول للتدرّج، وعدّاد الميحراب بقى بالتدرّج، وزجاج الحكمة أبيض ضبابي. الميحراب مبقاش يشتغل في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
@@ -27435,6 +27454,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.83: new Auto text colour (a new gradient each launch) and the new first-run default; the wisdom widget follows it unless you pick its colour by hand; glass dims with Night Dimming; the apps row sits 6px lower.",
         "✔ 8.7.82: widget glass now follows the wallpaper (dark on dark, light on light) with no glow; the wisdom widget is size-capped; one 24px gap between the widgets and the apps row.",
         "✔ 8.7.81: 11 text gradients, all also in the wisdom widget colour list (independent); one light frosted glass for the prayer card, wisdom and Ramadan and Eid widgets that also shows on the TV; neon green follows the gradient; clearer Mushaf night mauve; the Mihrab wisdom uses its colour; the Mihrab no longer starts on the Mushaf, surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.80: Five new text gradients (Ocean, Sunset, Aurora, Rose gold, Candy); the neon green in the prayer card follows the gradient; the Mihrab countdown follows it too; the wisdom glass is white frosted. The Mihrab no longer starts on the Mushaf, the surah list or Quran listening. Checked in a desktop browser only, not on the TV.",

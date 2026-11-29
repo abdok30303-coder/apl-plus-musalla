@@ -1,3 +1,7 @@
+## 8.7.83
+
+- Auto colour, night glass and dock. (1) New Launcher Text Color choice Auto: a different gradient each time the launcher starts, never the same twice in a row. Auto is now the first-run default for anyone who has not chosen a colour yet; saved choices, including Default, are kept. The wisdom widget has its own Auto (follows the launcher) state: it wears the Auto gradient only while Auto is on, and any colour picked by hand wins. (2) With Night Dimming on, the glass on the widgets and the apps row is dimmed together with the wallpaper, so it no longer glows at night. (3) The apps row moves down 6px so its bottom margin equals its side margins. All sizes are in the 1920x1080 layout and scale on any screen; checked against the older TV engine (Chromium 76) rules, which also cover Tizen 6.5.
+
 ## 8.7.82
 
 - Widgets, wisdom size and spacing. (1) The frosted glass on the prayer card, wisdom and Ramadan and Eid widgets now follows the wallpaper: a dark wallpaper gives a dark smoky frost and a light one a light frost, dark areas are no longer lifted so the widgets stop glowing, and nothing boosts the colour. (2) The wisdom widget is capped to a quarter of the screen height; a very long text shrinks and is then cut with an ellipsis, and it keeps a clear gap above the Ramadan and Eid tip. (3) One 24px gap between the tip, the prayer card, the wisdom widget and the apps row. (4) Correction: the v8.7.81 gradients note said six more; it was five more, 11 in all.
