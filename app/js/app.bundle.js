@@ -7188,7 +7188,6 @@ window.APL_CATALOG = [
         { file: "images/wallpapers/wp23-masjid-nabawi.webp", ar: "المسجد النبوي", en: "Al Masjid An Nabawi" },
         { file: "images/wallpapers/wp24-madinah-umbrellas.webp", ar: "مظلات المسجد النبوي", en: "Madinah umbrellas" },
         { file: "images/wallpapers/wp25-dome-calligraphy.webp", ar: "قبة وخط عربي", en: "Dome calligraphy" },
-        { file: "images/wallpapers/wp26-istanbul-sunrise.webp", ar: "شروق إسطنبول", en: "Istanbul sunrise" },
         { file: "images/wallpapers/wp27-mosque-hall.webp", ar: "قاعة المسجد", en: "Mosque hall" },
         { file: "images/wallpapers/wp28-makkah-aerial.webp", ar: "مكة من الأعلى", en: "Makkah from above" },
         { file: "images/wallpapers/wp29-madinah-courtyard.webp", ar: "ساحة المسجد النبوي", en: "Madinah courtyard" },
@@ -7210,8 +7209,10 @@ window.APL_CATALOG = [
         { file: "images/wallpapers/wp45-blossoms.webp", ar: "أزهار", en: "Blossoms" },
         { file: "images/wallpapers/wp46-poppy-field.webp", ar: "حقل الخشخاش", en: "Poppy field" },
         { file: "images/wallpapers/wp47-misty-mountains.webp", ar: "جبال الضباب", en: "Misty mountains" },
-        { file: "images/wallpapers/wp48-aerial-wave.webp", ar: "موجة من فوق", en: "Aerial wave" },
-        { file: "images/wallpapers/wp49-space-dreamer.webp", ar: "حالم في الفضاء", en: "Space dreamer" }
+        { file: "images/wallpapers/wp50-dome-old-city.webp", ar: "قبة الصخرة والمدينة القديمة", en: "Dome of the Rock and the old city" },
+        { file: "images/wallpapers/wp51-nabawi-wide.webp", ar: "المسجد النبوي من بعيد", en: "Al Masjid An Nabawi, wide view" },
+        { file: "images/wallpapers/wp52-dome-tiles.webp", ar: "زخارف القبة", en: "Dome tilework" },
+        { file: "images/wallpapers/wp53-mosque-rose.webp", ar: "مسجد ووردة", en: "Mosque and a rose" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";
@@ -27881,6 +27882,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.97: خلفيات أوضح: الـ23 صورة (مساجد وطبيعة) اللي اتضافت قريب اتبدلت بالأصول الكاملة (عرض 1920 من غير ضغط زيادة) فبقت واضحة على تلفزيون 1080. اتضافت 4 صور مساجد جديدة للخلفيات وللمحراب الحي، واتشالت 3 صور ملهاش أصل. الحزمة بقت أكبر بكتير. لسه مجرّبتش على تلفزيون حقيقي.",
         "✔ 8.7.96: إذاعة جديدة بصوت الشيخ محمد رفعت (إذاعة إنترنت لايف، لسه مجرّبتش على تلفزيون حقيقي). المفضلة بقت من غير حد (الزيادة بتنزل سطر جديد)، وزر إذاعات بلغات أخرى بقى بعد المفضلة. شاشة التوقف مابتشتغلش وصفحة استماع القرآن مفتوحة. الطقس بيتحدث كل ساعتين بدل كل ١٥ دقيقة.",
         "✔ 8.7.95: في إعدادات الرئيسية، وإنت بتتحرك على الصور في اختيار الخلفية، خلفية الإعدادات كلها بتعرض الصورة واسمها (OK تثبت، رجوع يرجع القديمة). خلفيتين جديدتين جوه التطبيق: موجة من فوق وحالم في الفضاء.",
         "✔ 8.7.94: التسريع بقى يشتغل فعلاً على التلفزيون (مسار صوت مختلف، والصوت بيبقى أرفع مع السرعة) من ٠٫٧٥ لـ ٢×. نافذة التحفيظ: عدد الآيات من ١ لـ ١٠، التكرار فيه ١٥، والوقفة ٣ و٥ و٦ و٧ و٩ و١٠ ثواني، وأول آية بأزرار سهلة. الوقفة والربط بيتقفلوا كل مرة تفتح الصفحة. ١٤ خلفية طبيعة جديدة جوه التطبيق. صفحة الاستماع فيها خيار خلفية في المزيد (ثابتة أو زي الرئيسية أو أي صورة) مع معاينة فورية.",
@@ -27968,6 +27970,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.97: Sharper wallpapers: the 23 built-in mosque and nature pictures added recently are replaced by the full-size originals (1920 pixels wide, no extra compression), so they look clear on a 1080p TV. Four new mosque pictures are added to the wallpapers and the Living Mihrab. Three pictures that had no original were removed. The package is much bigger now. Not yet tried on a real TV.",
         "✔ 8.7.96: New radio station with Sheikh Mohammad Refaat's voice (internet radio, live; not yet tried on a real TV). The number of favourite stations is no longer limited (extra ones wrap to a new line), and the Non-Arabic stations button now comes after the favourites. The screen saver no longer starts while the Quran listening page is open. Weather now refreshes every 2 hours instead of every 15 minutes.",
         "✔ 8.7.95: Home Settings: while you move over the pictures in Choose a Background, the whole Settings backdrop shows the picture and its name (OK keeps it, Back restores). Two new built-in wallpapers: Aerial wave and Space dreamer.",
         "✔ 8.7.94: Recitation speed now really works on the TV (a different audio path, and the voice gets higher as it speeds up), 0.75x to 2x. Memorise popup: verses 1 to 10, repeats include 15, pause 3, 5, 6, 7, 9 or 10 seconds, and easy first-verse buttons. The pause and link helpers are off every time the page opens. 14 new nature wallpapers built in. The listening page has a Background option in More options (Fixed, Same as Home, or any picture) with a live preview.",
@@ -28315,17 +28318,20 @@ window.APL_DEVICES = [
         ["images/wallpapers/wp22-masjid-aqsa.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0623\u0642\u0635\u0649"],
         ["images/wallpapers/wp24-madinah-umbrellas.webp", "\u0645\u0638\u0644\u0627\u062a \u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a"],
         ["images/wallpapers/wp25-dome-calligraphy.webp", "\u0642\u0628\u0629 \u0648\u062e\u0637 \u0639\u0631\u0628\u064a"],
-        ["images/wallpapers/wp26-istanbul-sunrise.webp", "\u0634\u0631\u0648\u0642 \u0625\u0633\u0637\u0646\u0628\u0648\u0644"],
         ["images/wallpapers/wp27-mosque-hall.webp", "\u0642\u0627\u0639\u0629 \u0627\u0644\u0645\u0633\u062c\u062f"],
         ["images/wallpapers/wp28-makkah-aerial.webp", "\u0645\u0643\u0629 \u0645\u0646 \u0627\u0644\u0623\u0639\u0644\u0649"],
         ["images/wallpapers/wp29-madinah-courtyard.webp", "\u0633\u0627\u062d\u0629 \u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a"],
         ["images/wallpapers/wp30-dome-of-the-rock.webp", "\u0642\u0628\u0629 \u0627\u0644\u0635\u062e\u0631\u0629"],
         ["images/wallpapers/wp31-kaaba.webp", "\u0627\u0644\u0643\u0639\u0628\u0629 \u0627\u0644\u0645\u0634\u0631\u0641\u0629"],
         ["images/wallpapers/wp32-madinah-dusk.webp", "\u0627\u0644\u0645\u062f\u064a\u0646\u0629 \u0648\u0642\u062a \u0627\u0644\u063a\u0631\u0648\u0628"],
-        ["images/wallpapers/wp33-quran-page.webp", "\u0635\u0641\u062d\u0629 \u0645\u0646 \u0627\u0644\u0645\u0635\u062d\u0641"]
+        ["images/wallpapers/wp33-quran-page.webp", "\u0635\u0641\u062d\u0629 \u0645\u0646 \u0627\u0644\u0645\u0635\u062d\u0641"],
+        ["images/wallpapers/wp50-dome-old-city.webp", "قبة الصخرة والمدينة القديمة"],
+        ["images/wallpapers/wp51-nabawi-wide.webp", "المسجد النبوي من بعيد"],
+        ["images/wallpapers/wp52-dome-tiles.webp", "زخارف القبة"],
+        ["images/wallpapers/wp53-mosque-rose.webp", "مسجد ووردة"]
     ];
     /* v8.7.69: the Living Mihrab follows the launcher language: English names for the picture, the days and the labels */
-    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Istanbul sunrise", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Quran page"];
+    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Quran page", "Dome of the Rock and the old city", "Al Masjid An Nabawi, wide view", "Dome tilework", "Mosque and a rose"];
     var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     function isAr() { return String(APL.lang || "en").indexOf("ar") === 0; }
     var DAYS = ["\u0627\u0644\u0623\u062d\u062f", "\u0627\u0644\u0627\u062b\u0646\u064a\u0646", "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062e\u0645\u064a\u0633", "\u0627\u0644\u062c\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062a"];

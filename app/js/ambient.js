@@ -22,17 +22,20 @@
         ["images/wallpapers/wp22-masjid-aqsa.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0623\u0642\u0635\u0649"],
         ["images/wallpapers/wp24-madinah-umbrellas.webp", "\u0645\u0638\u0644\u0627\u062a \u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a"],
         ["images/wallpapers/wp25-dome-calligraphy.webp", "\u0642\u0628\u0629 \u0648\u062e\u0637 \u0639\u0631\u0628\u064a"],
-        ["images/wallpapers/wp26-istanbul-sunrise.webp", "\u0634\u0631\u0648\u0642 \u0625\u0633\u0637\u0646\u0628\u0648\u0644"],
         ["images/wallpapers/wp27-mosque-hall.webp", "\u0642\u0627\u0639\u0629 \u0627\u0644\u0645\u0633\u062c\u062f"],
         ["images/wallpapers/wp28-makkah-aerial.webp", "\u0645\u0643\u0629 \u0645\u0646 \u0627\u0644\u0623\u0639\u0644\u0649"],
         ["images/wallpapers/wp29-madinah-courtyard.webp", "\u0633\u0627\u062d\u0629 \u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a"],
         ["images/wallpapers/wp30-dome-of-the-rock.webp", "\u0642\u0628\u0629 \u0627\u0644\u0635\u062e\u0631\u0629"],
         ["images/wallpapers/wp31-kaaba.webp", "\u0627\u0644\u0643\u0639\u0628\u0629 \u0627\u0644\u0645\u0634\u0631\u0641\u0629"],
         ["images/wallpapers/wp32-madinah-dusk.webp", "\u0627\u0644\u0645\u062f\u064a\u0646\u0629 \u0648\u0642\u062a \u0627\u0644\u063a\u0631\u0648\u0628"],
-        ["images/wallpapers/wp33-quran-page.webp", "\u0635\u0641\u062d\u0629 \u0645\u0646 \u0627\u0644\u0645\u0635\u062d\u0641"]
+        ["images/wallpapers/wp33-quran-page.webp", "\u0635\u0641\u062d\u0629 \u0645\u0646 \u0627\u0644\u0645\u0635\u062d\u0641"],
+        ["images/wallpapers/wp50-dome-old-city.webp", "قبة الصخرة والمدينة القديمة"],
+        ["images/wallpapers/wp51-nabawi-wide.webp", "المسجد النبوي من بعيد"],
+        ["images/wallpapers/wp52-dome-tiles.webp", "زخارف القبة"],
+        ["images/wallpapers/wp53-mosque-rose.webp", "مسجد ووردة"]
     ];
     /* v8.7.69: the Living Mihrab follows the launcher language: English names for the picture, the days and the labels */
-    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Istanbul sunrise", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Quran page"];
+    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Quran page", "Dome of the Rock and the old city", "Al Masjid An Nabawi, wide view", "Dome tilework", "Mosque and a rose"];
     var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     function isAr() { return String(APL.lang || "en").indexOf("ar") === 0; }
     var DAYS = ["\u0627\u0644\u0623\u062d\u062f", "\u0627\u0644\u0627\u062b\u0646\u064a\u0646", "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062e\u0645\u064a\u0633", "\u0627\u0644\u062c\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062a"];

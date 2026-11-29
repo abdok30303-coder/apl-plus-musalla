@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.7.96 */
+/* Build manifest for Salah Launcher v8.7.97 */
 window.APL_BUILD = {
-  "version": "8.7.96",
+  "version": "8.7.97",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -205,7 +205,6 @@ window.APL_BUILD = {
     "images/wallpapers/CREDITS.md",
     "images/wallpapers/wp24-madinah-umbrellas.webp",
     "images/wallpapers/wp25-dome-calligraphy.webp",
-    "images/wallpapers/wp26-istanbul-sunrise.webp",
     "images/wallpapers/wp27-mosque-hall.webp",
     "images/wallpapers/wp28-makkah-aerial.webp",
     "images/wallpapers/wp29-madinah-courtyard.webp",
@@ -227,8 +226,10 @@ window.APL_BUILD = {
     "images/wallpapers/wp45-blossoms.webp",
     "images/wallpapers/wp46-poppy-field.webp",
     "images/wallpapers/wp47-misty-mountains.webp",
-    "images/wallpapers/wp48-aerial-wave.webp",
-    "images/wallpapers/wp49-space-dreamer.webp",
+    "images/wallpapers/wp50-dome-old-city.webp",
+    "images/wallpapers/wp51-nabawi-wide.webp",
+    "images/wallpapers/wp52-dome-tiles.webp",
+    "images/wallpapers/wp53-mosque-rose.webp",
     "images/wallpapers/wp02.webp",
     "images/wallpapers/wp03.webp",
     "images/wallpapers/wp04.webp",

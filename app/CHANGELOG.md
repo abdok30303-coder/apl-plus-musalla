@@ -1,3 +1,7 @@
+## 8.7.97
+
+- Sharper wallpapers: the 23 built-in mosque and nature pictures added recently are replaced by the full-size originals (1920 pixels wide, no extra compression), so they look clear on a 1080p TV. Four new mosque pictures are added to the wallpapers and the Living Mihrab. Three pictures that had no original were removed. The package is much bigger now. Not yet tried on a real TV.
+
 ## 8.7.96
 
 - New radio station with Sheikh Mohammad Refaat's voice (internet radio, live; not yet tried on a real TV). The number of favourite stations is no longer limited (extra ones wrap to a new line), and the Non-Arabic stations button now comes after the favourites. The screen saver no longer starts while the Quran listening page is open. Weather now refreshes every 2 hours instead of every 15 minutes.

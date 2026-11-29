@@ -41,7 +41,6 @@
         { file: "images/wallpapers/wp23-masjid-nabawi.webp", ar: "المسجد النبوي", en: "Al Masjid An Nabawi" },
         { file: "images/wallpapers/wp24-madinah-umbrellas.webp", ar: "مظلات المسجد النبوي", en: "Madinah umbrellas" },
         { file: "images/wallpapers/wp25-dome-calligraphy.webp", ar: "قبة وخط عربي", en: "Dome calligraphy" },
-        { file: "images/wallpapers/wp26-istanbul-sunrise.webp", ar: "شروق إسطنبول", en: "Istanbul sunrise" },
         { file: "images/wallpapers/wp27-mosque-hall.webp", ar: "قاعة المسجد", en: "Mosque hall" },
         { file: "images/wallpapers/wp28-makkah-aerial.webp", ar: "مكة من الأعلى", en: "Makkah from above" },
         { file: "images/wallpapers/wp29-madinah-courtyard.webp", ar: "ساحة المسجد النبوي", en: "Madinah courtyard" },
@@ -63,8 +62,10 @@
         { file: "images/wallpapers/wp45-blossoms.webp", ar: "أزهار", en: "Blossoms" },
         { file: "images/wallpapers/wp46-poppy-field.webp", ar: "حقل الخشخاش", en: "Poppy field" },
         { file: "images/wallpapers/wp47-misty-mountains.webp", ar: "جبال الضباب", en: "Misty mountains" },
-        { file: "images/wallpapers/wp48-aerial-wave.webp", ar: "موجة من فوق", en: "Aerial wave" },
-        { file: "images/wallpapers/wp49-space-dreamer.webp", ar: "حالم في الفضاء", en: "Space dreamer" }
+        { file: "images/wallpapers/wp50-dome-old-city.webp", ar: "قبة الصخرة والمدينة القديمة", en: "Dome of the Rock and the old city" },
+        { file: "images/wallpapers/wp51-nabawi-wide.webp", ar: "المسجد النبوي من بعيد", en: "Al Masjid An Nabawi, wide view" },
+        { file: "images/wallpapers/wp52-dome-tiles.webp", ar: "زخارف القبة", en: "Dome tilework" },
+        { file: "images/wallpapers/wp53-mosque-rose.webp", ar: "مسجد ووردة", en: "Mosque and a rose" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";

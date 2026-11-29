@@ -95,6 +95,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.97: خلفيات أوضح: الـ23 صورة (مساجد وطبيعة) اللي اتضافت قريب اتبدلت بالأصول الكاملة (عرض 1920 من غير ضغط زيادة) فبقت واضحة على تلفزيون 1080. اتضافت 4 صور مساجد جديدة للخلفيات وللمحراب الحي، واتشالت 3 صور ملهاش أصل. الحزمة بقت أكبر بكتير. لسه مجرّبتش على تلفزيون حقيقي.",
         "✔ 8.7.96: إذاعة جديدة بصوت الشيخ محمد رفعت (إذاعة إنترنت لايف، لسه مجرّبتش على تلفزيون حقيقي). المفضلة بقت من غير حد (الزيادة بتنزل سطر جديد)، وزر إذاعات بلغات أخرى بقى بعد المفضلة. شاشة التوقف مابتشتغلش وصفحة استماع القرآن مفتوحة. الطقس بيتحدث كل ساعتين بدل كل ١٥ دقيقة.",
         "✔ 8.7.95: في إعدادات الرئيسية، وإنت بتتحرك على الصور في اختيار الخلفية، خلفية الإعدادات كلها بتعرض الصورة واسمها (OK تثبت، رجوع يرجع القديمة). خلفيتين جديدتين جوه التطبيق: موجة من فوق وحالم في الفضاء.",
         "✔ 8.7.94: التسريع بقى يشتغل فعلاً على التلفزيون (مسار صوت مختلف، والصوت بيبقى أرفع مع السرعة) من ٠٫٧٥ لـ ٢×. نافذة التحفيظ: عدد الآيات من ١ لـ ١٠، التكرار فيه ١٥، والوقفة ٣ و٥ و٦ و٧ و٩ و١٠ ثواني، وأول آية بأزرار سهلة. الوقفة والربط بيتقفلوا كل مرة تفتح الصفحة. ١٤ خلفية طبيعة جديدة جوه التطبيق. صفحة الاستماع فيها خيار خلفية في المزيد (ثابتة أو زي الرئيسية أو أي صورة) مع معاينة فورية.",
@@ -182,6 +183,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.97: Sharper wallpapers: the 23 built-in mosque and nature pictures added recently are replaced by the full-size originals (1920 pixels wide, no extra compression), so they look clear on a 1080p TV. Four new mosque pictures are added to the wallpapers and the Living Mihrab. Three pictures that had no original were removed. The package is much bigger now. Not yet tried on a real TV.",
         "✔ 8.7.96: New radio station with Sheikh Mohammad Refaat's voice (internet radio, live; not yet tried on a real TV). The number of favourite stations is no longer limited (extra ones wrap to a new line), and the Non-Arabic stations button now comes after the favourites. The screen saver no longer starts while the Quran listening page is open. Weather now refreshes every 2 hours instead of every 15 minutes.",
         "✔ 8.7.95: Home Settings: while you move over the pictures in Choose a Background, the whole Settings backdrop shows the picture and its name (OK keeps it, Back restores). Two new built-in wallpapers: Aerial wave and Space dreamer.",
         "✔ 8.7.94: Recitation speed now really works on the TV (a different audio path, and the voice gets higher as it speeds up), 0.75x to 2x. Memorise popup: verses 1 to 10, repeats include 15, pause 3, 5, 6, 7, 9 or 10 seconds, and easy first-verse buttons. The pause and link helpers are off every time the page opens. 14 new nature wallpapers built in. The listening page has a Background option in More options (Fixed, Same as Home, or any picture) with a live preview.",
