@@ -178,13 +178,14 @@
     var curAyah = parseInt(sys.pref("quran_audio_ayah"), 10) || 23;
     var curReciter = sys.pref("quran_audio_reciter") || "Minshawy_Murattal_128kbps";
     var curMode = sys.pref("quran_audio_mode") || "continuous"; // "continuous" | "repeat_verse" | "repeat_surah" | "off"
-    var curSpeed = sys.pref("quran_audio_speed") || 1;
+    var curSpeed = Number(sys.pref("quran_audio_speed")) || 1;
     /* v8.7.92: memorisation block repeat ("block2".."block7"): a block of N ayahs plays again and again from its first ayah */
     var blockStart = 0, blockSurah = 0, blockPass = 0, blockFirst = 0, linkRun = null, gapNow = false;
     /* v8.7.93 options (both off by default): a pause after each verse to repeat after the reciter ("tah_gap": 0 | "len" | seconds),
        and linking the finished block with the one before it ("tah_chain") */
+    var tahGap = 0, tahChain = false;   /* v8.7.93: kept in memory only: off every time the listening page opens, never saved */
     function gapMs() {
-        var g = sys.pref("tah_gap");
+        var g = tahGap;
         if (g === "len") { var d = audioEl && audioEl.duration > 0 && audioEl.duration < 120 ? audioEl.duration * 1000 : 4000; return Math.max(1500, Math.min(30000, d)); }
         g = parseFloat(g);
         return g > 0 ? g * 1000 : 0;
@@ -194,7 +195,7 @@
     /* v8.7.93: plain readable counts: "٣ مرات" / "3x" */
     function numT(n) { return String(n); }   /* plain digits: the Quran font draws Arabic-Indic digits as ayah-end circles */
     function timesTxt(n) { return APL.lang === "ar" ? (n === 2 ? "مرتين" : numT(n) + (n > 10 ? " مرة" : " مرات")) : n + "x"; }
-    function blockN(mode) { var m = /^block([2-7])$/.exec(String(mode)); return m ? Number(m[1]) : 0; }
+    function blockN(mode) { var m = /^block([0-9]+)$/.exec(String(mode)); return m && Number(m[1]) >= 1 && Number(m[1]) <= 10 ? Number(m[1]) : 0; }
     function blockLabel(n) { return "تكرار " + (n === 2 ? "آيتين" : toEastern(n) + " آيات") + " للحفظ"; }
     var showTafsir = sys.pref("quran_audio_tafsir") !== false;
     var favReciters = sys.pref("quran_audio_fav_reciters") || ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"];
@@ -319,12 +320,109 @@
 
     /* Initialize Audio element */
     function initAudio() {
+        var wantWA = Number(curSpeed) !== 1 && !!getCtx();
+        if (audioEl && !!audioEl.isWA !== wantWA) {   /* the speed moved between 1x and another speed: the other kind of player takes over */
+            try { audioEl.pause(); } catch (e0) {}
+            try { audioEl.removeAttribute("src"); } catch (e1) {}
+            audioEl = null;
+        }
         if (!audioEl) audioEl = makeAudio();
         return audioEl;
     }
 
+    /* v8.7.94: on the TV the audio element ignored its playback rate, so for any speed other than 1x the ayah is decoded and played through Web Audio
+       (a buffer source honours its rate). This object answers to the same calls as the element, so the rest of the player does not change.
+       The voice gets higher at higher speeds (a buffer source cannot keep the pitch). 1x always uses the normal element. */
+    function makeWAEl() {
+        var cx = getCtx(), o = { isWA: true, error: null, readyState: 0, defaultPlaybackRate: 1, preload: "auto" };
+        var src = "", buf = null, node = null, gain = null, startAt = 0, offset = 0, paused = true, ended = false, vol = 1, rate = 1, token = 0, want = false, ls = {}, loadTok = 0;
+        function emit(t) { var l = ls[t] || [], i; for (i = 0; i < l.length; i++) { try { l[i].call(o, { type: t }); } catch (e) {} } }
+        function pos() {
+            if (paused || !node) return offset;
+            var d = buf ? buf.duration : 0, p = offset + (cx.currentTime - startAt) * rate;
+            return d && p > d ? d : p;
+        }
+        function stopNode() {
+            token++;
+            if (node) { try { node.onended = null; node.stop(0); } catch (e) {} try { node.disconnect(); } catch (e2) {} node = null; }
+        }
+        function startNode() {
+            if (!buf) return;
+            stopNode();
+            var my = token, n = cx.createBufferSource();
+            if (!gain) { gain = cx.createGain(); gain.connect(cx.destination); }
+            gain.gain.value = vol;
+            n.buffer = buf;
+            n.playbackRate.value = rate;
+            n.connect(gain);
+            n.onended = function () { if (my !== token) return; node = null; paused = true; ended = true; offset = buf.duration; emit("ended"); };
+            if (cx.state === "suspended" && cx.resume) { try { cx.resume(); } catch (e) {} }
+            if (offset >= buf.duration) offset = 0;
+            n.start(0, offset);
+            node = n; startAt = cx.currentTime; ended = false;
+            emit("play"); emit("playing");
+        }
+        function fail() { o.error = { code: 4 }; emit("error"); }
+        function fetchBuf() {
+            var my = ++loadTok, url = src, e = preMap[url];
+            function got(b) {
+                if (my !== loadTok) return;
+                buf = b; o.duration = b.duration; o.readyState = 4;
+                emit("loadedmetadata"); emit("loadeddata"); emit("canplay"); emit("canplaythrough");
+                if (want && !paused) startNode();
+            }
+            function dec(ab) {
+                try {
+                    var pr = cx.decodeAudioData(ab, got, function () { if (my === loadTok) fail(); });
+                    if (pr && pr.catch) pr.catch(function () {});
+                } catch (e1) { if (my === loadTok) fail(); }
+            }
+            if (e && e.buf) { got(e.buf); return; }
+            if (e && e.ab) { dec(e.ab.slice(0)); return; }
+            try {
+                var x = new XMLHttpRequest();
+                x.open("GET", url, true); x.responseType = "arraybuffer"; x.timeout = 30000;
+                x.onload = function () { if (my !== loadTok) return; if (x.status === 200 && x.response && x.response.byteLength) dec(x.response); else fail(); };
+                x.onerror = x.ontimeout = function () { if (my === loadTok) fail(); };
+                x.send();
+            } catch (e2) { fail(); }
+        }
+        o.addEventListener = function (t, f) { (ls[t] = ls[t] || []).push(f); };
+        Object.defineProperty(o, "src", {
+            get: function () { return src; },
+            set: function (v) {
+                stopNode(); buf = null; offset = 0; ended = false; paused = true; want = false; o.duration = NaN; o.readyState = 0; o.error = null; src = String(v || "");
+                if (src) { setTimeout(function () { emit("loadstart"); }, 0); fetchBuf(); }
+            }
+        });
+        Object.defineProperty(o, "currentTime", {
+            get: function () { return pos(); },
+            set: function (v) { offset = Math.max(0, Number(v) || 0); if (node && !paused) startNode(); }
+        });
+        Object.defineProperty(o, "paused", { get: function () { return paused; } });
+        Object.defineProperty(o, "ended", { get: function () { return ended; } });
+        Object.defineProperty(o, "volume", { get: function () { return vol; }, set: function (v) { vol = Number(v); if (gain) gain.gain.value = vol; } });
+        Object.defineProperty(o, "playbackRate", {
+            get: function () { return rate; },
+            set: function (v) { v = Number(v) || 1; if (node && !paused) { offset = pos(); startAt = cx.currentTime; rate = v; node.playbackRate.value = v; } else rate = v; }
+        });
+        o.load = function () { if (src && !buf && !loadTok) fetchBuf(); };
+        o.play = function () {
+            want = true; paused = false;
+            if (buf) { if (ended) offset = 0; startNode(); }
+            return (window.Promise ? Promise.resolve() : undefined);
+        };
+        o.pause = function () {
+            if (node && !paused) { offset = pos(); stopNode(); }
+            want = false;
+            if (!paused) { paused = true; emit("pause"); }
+        };
+        o.removeAttribute = function () { stopNode(); buf = null; src = ""; paused = true; want = false; loadTok++; };
+        return o;
+    }
+
     function makeAudio() {
-        var a = new Audio();
+        var a = (Number(curSpeed) !== 1 && getCtx()) ? makeWAEl() : new Audio();
         a.preload = "auto";
         a.defaultPlaybackRate = curSpeed;
 
@@ -358,6 +456,13 @@
             if (a !== audioEl) return;
             audioEl.playbackRate = curSpeed;
         });
+        /* v8.7.94: some TV engines reset the rate when a new file loads or starts: put it back every time, and undo any outside change */
+        function keepRate() { if (a !== audioEl) return; var r = Number(curSpeed) || 1; if (a.playbackRate !== r) { try { a.playbackRate = r; } catch (e) {} } }
+        a.addEventListener("loadeddata", keepRate);
+        a.addEventListener("canplay", keepRate);
+        a.addEventListener("play", keepRate);
+        a.addEventListener("playing", keepRate);
+        a.addEventListener("ratechange", keepRate);
 
         a.addEventListener("playing", function () {
             if (a !== audioEl) return;
@@ -491,7 +596,7 @@
                     var doLink = false;
                     if (aNum >= bEnd) {
                         if (nb.a === blockStart) blockPass++;
-                        else if (sys.pref("tah_chain") === true && blockStart - blockN(mode) >= (blockFirst || 1) && blockStart > 1) {
+                        else if (tahChain === true && blockStart - blockN(mode) >= (blockFirst || 1) && blockStart > 1) {
                             /* the new block is learnt: play it together with the one before, once, then go on */
                             linkRun = { s: sNum, from: blockStart - blockN(mode), to: bEnd, next: bEnd + 1 };
                             nb = { s: sNum, a: linkRun.from }; doLink = true;
@@ -1150,7 +1255,7 @@
         btnSpeed = document.createElement("button");
         btnSpeed.type = "button";
         btnSpeed.className = "qa-btn qa-btn--speed";
-        btnSpeed.title = "سرعة التلاوة";
+        btnSpeed.title = T("سرعة التلاوة", "Recitation speed");
         btnSpeed.textContent = curSpeed + "×";
         btnSpeed.addEventListener("click", cycleSpeed);
 
@@ -1320,7 +1425,7 @@
 
     /* v8.7.93: the repeat count as its own button beside Memorise; same pref as the popup, so both stay in sync */
     function cycleTimes() {
-        var opts = [0, 2, 3, 5, 7, 10, 20], i = opts.indexOf(tahTimes());
+        var opts = [0, 2, 3, 5, 7, 10, 15, 20], i = opts.indexOf(tahTimes());
         var n = opts[(i + 1) % opts.length];
         sys.setPref("quran_audio_times", n);
         blockPass = 0;
@@ -1328,17 +1433,23 @@
         if (APL.toast) APL.toast(n ? T("التكرار: ", "Repeats: ") + timesTxt(n) : T("التكرار: بلا توقف", "Repeats: until you stop it"), true);
     }
 
-    function cycleSpeed() {
-        var speeds = [0.75, 1, 1.25, 1.5];
-        var idx = speeds.indexOf(curSpeed);
-        if (idx === -1) idx = 1;
-        var nextIdx = (idx + 1) % speeds.length;
-        curSpeed = speeds[nextIdx];
+    function setSpeed(v) {
+        curSpeed = Number(v) || 1;
         sys.setPref("quran_audio_speed", curSpeed);
-        if (audioEl) {
+        if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
+        if (audioEl && !!audioEl.isWA !== (curSpeed !== 1 && !!getCtx())) {
+            if (isPlaying || isLoading) playCurrentAyah();   /* the ayah restarts with the other kind of player */
+            else { try { audioEl.removeAttribute("src"); } catch (e) {} audioEl = null; }
+        } else if (audioEl) {
             audioEl.defaultPlaybackRate = curSpeed;
             audioEl.playbackRate = curSpeed;
         }
+    }
+    function cycleSpeed() {
+        var speeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
+        var idx = speeds.indexOf(curSpeed);
+        if (idx === -1) idx = 1;
+        setSpeed(speeds[(idx + 1) % speeds.length]);
         if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
         if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
     }
@@ -1349,7 +1460,9 @@
 
     /* Modal dialogs */
     function closeModal() {
+        var wasBg = activeModal === "bg";
         activeModal = null;
+        if (wasBg) applyBg();
         document.body.classList.remove("qa-modal-on");
         if (modalOverlay) modalOverlay.classList.remove("is-open");
         focusArea = "player";
@@ -1649,21 +1762,21 @@
         var opts = document.createElement("div");
         opts.className = "qa-more-list";
         function row(lbl, html) { var r = document.createElement("div"); r.className = "qa-more-row"; r.innerHTML = '<span class="qa-more-lbl">' + lbl + '</span>' + html; opts.appendChild(r); return r; }
-        var rS = row(T("أول آية:", "First verse:"), '<div class="qa-spd-pills"><button type="button" class="qa-spd-btn" data-d="-10">-10</button><button type="button" class="qa-spd-btn" data-d="-1">-1</button><span class="qa-tah-val"></span><button type="button" class="qa-spd-btn" data-d="1">+1</button><button type="button" class="qa-spd-btn" data-d="10">+10</button></div>');
-        var sizes = [0, 2, 3, 4, 5, 6, 7], sh = "";
+        var rS = row(T("أول آية:", "First verse:"), '<div class="qa-spd-pills"><button type="button" class="qa-spd-btn" data-d="-10">−10</button><button type="button" class="qa-spd-btn" data-d="-1">−1</button><span class="qa-tah-val"></span><button type="button" class="qa-spd-btn" data-d="1">+1</button><button type="button" class="qa-spd-btn" data-d="10">+10</button></div>');
+        var sizes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], sh = "";
         for (var a = 0; a < sizes.length; a++) sh += '<button type="button" class="qa-spd-btn" data-n="' + sizes[a] + '">' + (sizes[a] ? numT(sizes[a]) : T("إيقاف", "Off")) + '</button>';
         var rN = row(T("عدد الآيات:", "Number of verses:"), '<div class="qa-spd-pills">' + sh + '</div>');
-        var times = [0, 2, 3, 5, 7, 10, 20], th = "";
+        var times = [0, 2, 3, 5, 7, 10, 15, 20], th = "";
         for (var c = 0; c < times.length; c++) th += '<button type="button" class="qa-spd-btn" data-t="' + times[c] + '">' + (times[c] ? timesTxt(times[c]) : T("للأبد", "Always")) + '</button>';
         var rT = row(T("عدد مرات التكرار:", "Number of repeats:"), '<div class="qa-spd-pills">' + th + '</div>');
-        var gaps = [0, "len", 3, 5], gh = "";
+        var gaps = [0, "len", 3, 5, 6, 7, 9, 10], gh = "";
         for (var g = 0; g < gaps.length; g++) gh += '<button type="button" class="qa-spd-btn" data-g="' + gaps[g] + '">' + (gaps[g] === 0 ? T("بدون", "None") : (gaps[g] === "len" ? T("بقدر الآية", "As long as the verse") : numT(gaps[g]) + T(" ثواني", " sec"))) + '</button>';
         var rG = row(T("وقفة تردّد فيها بعد القارئ:", "Pause to repeat after the reciter:"), '<div class="qa-spd-pills">' + gh + '</div>');
         var rC = row(T("ربط المجموعة بالتي قبلها:", "Link each block to the one before:"), '<div class="qa-spd-pills"><button type="button" class="qa-spd-btn" data-c="0">' + T("لا", "No") + '</button><button type="button" class="qa-spd-btn" data-c="1">' + T("نعم", "Yes") + '</button></div>');
-        var gapV = sys.pref("tah_gap"); if (gapV !== "len") gapV = parseFloat(gapV) > 0 ? parseFloat(gapV) : 0;
-        var chainV = sys.pref("tah_chain") === true;
+        var gapV = tahGap; if (gapV !== "len") gapV = parseFloat(gapV) > 0 ? parseFloat(gapV) : 0;
+        var chainV = tahChain === true;
         function paint() {
-            rS.querySelector(".qa-tah-val").textContent = T("آية ", "Verse ") + numT(st) + " / " + numT(maxV);
+            rS.querySelector(".qa-tah-val").textContent = T("الآية ", "Verse ") + numT(st) + T(" من ", " of ") + numT(maxV);
             var AR_ = APL.lang === "ar", en = Math.min(maxV, st + (sizeV || 1) - 1), rng = (en > st ? numT(st) + "\u2013" + numT(en) : numT(st));
             var tw = !timesV ? "" : (AR_ ? timesTxt(timesV) : timesV + " times");
             if (!sizeV) sum.textContent = T("التحفيظ متوقف، والتلاوة بتكمل عادي.", "Memorise is off. The recitation plays on as usual.");
@@ -1697,7 +1810,7 @@
         go.textContent = T("ابدأ", "Start");
         go.addEventListener("click", function () {
             sys.setPref("quran_audio_times", timesV);
-            sys.setPref("tah_gap", gapV); sys.setPref("tah_chain", chainV);
+            tahGap = gapV; tahChain = chainV;
             closeModal();
             if (!sizeV) {
                 curMode = "continuous"; sys.setPref("quran_audio_mode", curMode);
@@ -1722,6 +1835,84 @@
         scrollModalItemIntoView();
     }
 
+    /* v8.7.94: the listening page's own background: "" = its fixed picture, "home" = the same as Home, or one packaged picture */
+    function bgPref() { var v = sys.pref("quran_bg"); return typeof v === "string" ? v : ""; }
+    function bgUrlFor(v) {
+        var W = APL.wallpapers, fixed = "images/quran-bg.webp";
+        if (!v || !W) return fixed;
+        if (v === "home") return (W.current && W.current()) || fixed;
+        var l = W.list ? W.list() : [];
+        for (var i = 0; i < l.length; i++) if (l[i].file.slice(-v.length) === v) return l[i].file;
+        return fixed;
+    }
+    function applyBg(v) {
+        if (v === undefined) v = bgPref();
+        var u = bgUrlFor(v);
+        if (overlayEl) {
+            if (!v || u === "images/quran-bg.webp") overlayEl.style.removeProperty("background");
+            else overlayEl.style.setProperty("background", "linear-gradient(to bottom, rgba(0,0,0,0.30), rgba(0,0,0,0.52)), url('" + u + "') center / cover no-repeat, #0b0b0d", "important");
+        }
+        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(u); } catch (eG) {}
+        return u;
+    }
+    function bgName(v) {
+        if (!v) return T("ثابتة (الحالية)", "Fixed (current)");
+        if (v === "home") return T("زي الرئيسية", "Same as Home");
+        var c = APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : [];
+        for (var i = 0; i < c.length; i++) if (c[i][0] === v) return c[i][1];
+        return T("ثابتة (الحالية)", "Fixed (current)");
+    }
+    if (APL.wallpapers && APL.wallpapers.onChange) APL.wallpapers.onChange(function () { if (isOpen && bgPref() === "home" && activeModal !== "bg") applyBg(); });
+    function openBgPicker() {
+        activeModal = "bg";
+        buildUI();
+        modalContent.innerHTML = "";
+        modalContent.className = "qa-modal-inner qa-modal-inner--rec qa-modal-inner--bg";
+        document.body.classList.add("qa-modal-on");
+        var head = document.createElement("div");
+        head.className = "qa-modal-header";
+        head.textContent = T("خلفية صفحة الاستماع", "Listening page background");
+        modalContent.appendChild(head);
+        var prev = document.createElement("div");
+        prev.className = "qa-bg-prev";
+        prev.innerHTML = '<div class="qa-bg-thumb"></div><div class="qa-bg-pname"></div>';
+        modalContent.appendChild(prev);
+        var list = document.createElement("div");
+        list.className = "qa-bg-list";
+        var W = APL.wallpapers, items = [["", bgName("")], ["home", bgName("home")]].concat(W && W.choices ? W.choices() : []), cur = bgPref();
+        for (var i = 0; i < items.length; i++) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "qa-spd-btn qa-bg-item" + (items[i][0] === cur ? " is-on" : "");
+            b.setAttribute("data-bg", items[i][0]);
+            b.textContent = items[i][1];
+            b.addEventListener("click", function () {
+                var v = this.getAttribute("data-bg");
+                sys.setPref("quran_bg", v);
+                if (APL.toast) APL.toast(bgName(v), true);
+                closeModal();
+            });
+            list.appendChild(b);
+        }
+        modalContent.appendChild(list);
+        var doneBtn = document.createElement("button");
+        doneBtn.type = "button";
+        doneBtn.className = "qa-more-done-btn";
+        doneBtn.textContent = T("رجوع", "Back");
+        doneBtn.addEventListener("click", closeModal);
+        modalContent.appendChild(doneBtn);
+        modalOverlay.classList.add("is-open");
+        focusArea = "modal";
+        modalFocusIdx = 0;
+        for (i = 0; i < items.length; i++) if (items[i][0] === cur) { modalFocusIdx = i; break; }
+        scrollModalItemIntoView();
+    }
+    function previewBg(v) {
+        var u = applyBg(v), th = modalContent.querySelector(".qa-bg-thumb"), nm = modalContent.querySelector(".qa-bg-pname");
+        if (th) th.style.backgroundImage = "url('" + u + "')";
+        if (nm) nm.textContent = bgName(v);
+    }
+
     function openMoreOptions() {
         activeModal = "more";
         buildUI();
@@ -1741,20 +1932,19 @@
         // Speed options
         var spRow = document.createElement("div");
         spRow.className = "qa-more-row";
-        spRow.innerHTML = '<span class="qa-more-lbl">سرعة التلاوة:</span><div class="qa-spd-pills">' +
+        spRow.innerHTML = '<span class="qa-more-lbl">' + T("سرعة التلاوة:", "Recitation speed:") + '</span><div class="qa-spd-pills">' +
             '<button type="button" class="qa-spd-btn' + (curSpeed === 0.75 ? ' is-on' : '') + '" data-spd="0.75">0.75×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1 ? ' is-on' : '') + '" data-spd="1">1.0× (عادي)</button>' +
+            '<button type="button" class="qa-spd-btn' + (curSpeed === 1 ? ' is-on' : '') + '" data-spd="1">1.0× ' + T("(عادي)", "(normal)") + '</button>' +
             '<button type="button" class="qa-spd-btn' + (curSpeed === 1.25 ? ' is-on' : '') + '" data-spd="1.25">1.25×</button>' +
             '<button type="button" class="qa-spd-btn' + (curSpeed === 1.5 ? ' is-on' : '') + '" data-spd="1.5">1.5×</button>' +
+            '<button type="button" class="qa-spd-btn' + (curSpeed === 1.75 ? ' is-on' : '') + '" data-spd="1.75">1.75×</button>' +
+            '<button type="button" class="qa-spd-btn' + (curSpeed === 2 ? ' is-on' : '') + '" data-spd="2">2×</button>' +
             '</div>';
         var pills = spRow.querySelectorAll(".qa-spd-btn");
         for (var p = 0; p < pills.length; p++) {
             pills[p].addEventListener("click", function () {
                 var spd = parseFloat(this.getAttribute("data-spd"));
-                curSpeed = spd;
-                sys.setPref("quran_audio_speed", curSpeed);
-                if (audioEl) audioEl.playbackRate = curSpeed;
-                if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
+                setSpeed(spd);
                 for (var j = 0; j < pills.length; j++) {
                     pills[j].classList.toggle("is-on", parseFloat(pills[j].getAttribute("data-spd")) === curSpeed);
                 }
@@ -1769,12 +1959,12 @@
         var tglBtn = document.createElement("button");
         tglBtn.type = "button";
         tglBtn.className = "qa-tgl" + (showTafsir ? " is-on" : "");
-        tglBtn.textContent = showTafsir ? "مفعّل" : "معطّل";
+        tglBtn.textContent = showTafsir ? T("مفعّل", "On") : T("معطّل", "Off");
         tglBtn.addEventListener("click", function () {
             showTafsir = !showTafsir;
             sys.setPref("quran_audio_tafsir", showTafsir);
             tglBtn.className = "qa-tgl" + (showTafsir ? " is-on" : "");
-            tglBtn.textContent = showTafsir ? "مفعّل" : "معطّل";
+            tglBtn.textContent = showTafsir ? T("مفعّل", "On") : T("معطّل", "Off");
             renderVerseArea();
             if (APL.toast) APL.toast(APL.lang === "ar" ? (showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير") : (showTafsir ? "English translation is on" : "English translation is hidden"), true);
         });
@@ -1792,6 +1982,20 @@
             opts.appendChild(crNote);
         }
 
+        var bgRow = document.createElement("div");
+        bgRow.className = "qa-more-row";
+        var bgLbl = document.createElement("span");
+        bgLbl.className = "qa-more-lbl";
+        bgLbl.textContent = T("الخلفية:", "Background:");
+        var bgBtn = document.createElement("button");
+        bgBtn.type = "button";
+        bgBtn.className = "qa-tgl is-on qa-bg-open";
+        bgBtn.textContent = bgName(bgPref());
+        bgBtn.addEventListener("click", openBgPicker);
+        bgRow.appendChild(bgLbl);
+        bgRow.appendChild(bgBtn);
+        opts.appendChild(bgRow);
+
         // Done button row
         var doneRow = document.createElement("div");
         doneRow.style.display = "flex";
@@ -1800,7 +2004,7 @@
         var doneBtn = document.createElement("button");
         doneBtn.type = "button";
         doneBtn.className = "qa-more-done-btn";
-        doneBtn.textContent = "حفظ وإغلاق";
+        doneBtn.textContent = T("حفظ وإغلاق", "Save and close");
         doneBtn.addEventListener("click", closeModal);
         doneRow.appendChild(doneBtn);
         opts.appendChild(doneRow);
@@ -2001,17 +2205,17 @@
         if (!items || !items.length) return;
 
         if (activeModal === "more") {
+            var nP = modalContent.querySelectorAll("[data-spd]").length, nI = items.length;
             if (code === (K && K.DOWN) || code === 40) {
-                if (modalFocusIdx <= 3) modalFocusIdx = 4; // speed pills -> tafsir toggle
-                else if (modalFocusIdx === 4) modalFocusIdx = 5; // tafsir -> done button
-                else modalFocusIdx = 5;
+                if (modalFocusIdx < nP) modalFocusIdx = nP;   /* speed pills -> first toggle */
+                else modalFocusIdx = Math.min(nI - 1, modalFocusIdx + 1);
                 scrollModalItemIntoView();
                 e.preventDefault();
                 if (e.stopPropagation) e.stopPropagation();
                 return;
             } else if (code === (K && K.UP) || code === 38) {
-                if (modalFocusIdx === 5) modalFocusIdx = 4; // done -> tafsir
-                else if (modalFocusIdx === 4) {
+                if (modalFocusIdx > nP) modalFocusIdx--;
+                else if (modalFocusIdx === nP) {
                     var spdBtns = modalContent.querySelectorAll(".qa-spd-btn");
                     var targetIdx = 1;
                     for (var b = 0; b < spdBtns.length; b++) {
@@ -2027,7 +2231,7 @@
                 if (e.stopPropagation) e.stopPropagation();
                 return;
             } else if (code === (K && K.LEFT) || code === 37) {
-                if (modalFocusIdx < 3) {
+                if (modalFocusIdx < nP - 1) {
                     modalFocusIdx++;
                     scrollModalItemIntoView();
                 }
@@ -2035,7 +2239,7 @@
                 if (e.stopPropagation) e.stopPropagation();
                 return;
             } else if (code === (K && K.RIGHT) || code === 39) {
-                if (modalFocusIdx > 0 && modalFocusIdx <= 3) {
+                if (modalFocusIdx > 0 && modalFocusIdx < nP) {
                     modalFocusIdx--;
                     scrollModalItemIntoView();
                 }
@@ -2126,6 +2330,7 @@
             targetItem.focus();
         } catch (e) {}
 
+        if (activeModal === "bg" && targetItem.getAttribute("data-bg") !== null) previewBg(targetItem.getAttribute("data-bg"));
         // Update live banner for active modal
         if (activeModal === "surah") {
             var s = SURAHS[modalFocusIdx];
@@ -2287,6 +2492,7 @@
     }
 
     function openPage(surah, ayah, reciter) {
+        tahGap = 0; tahChain = false; linkRun = null; gapNow = false;
         if (surah) curSurah = parseInt(surah, 10) || 1;
         if (ayah) curAyah = parseInt(ayah, 10) || 1;
         if (reciter) curReciter = reciter;
@@ -2299,7 +2505,7 @@
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
-        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource("images/quran-bg.webp"); } catch (eG) {}   /* the card's frosted pane is baked from the page's own picture */
+        applyBg();   /* the card's frosted pane is baked from the page's own picture */
 
         if (!qaNav) {
             qaNav = {
@@ -2345,6 +2551,7 @@
     var leftPlaying = false;
     function bgKeep() { return !!(sys.pref("quran_bg_playback") || leftPlaying); }
     function closePage() {
+        tahGap = 0; tahChain = false; linkRun = null; gapNow = false;
         leftPlaying = !!(isPlaying || wasPlayingBeforeAlert);
         isOpen = false;
         warmDone = false;

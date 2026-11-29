@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.7.93 */
+/* Build manifest for Salah Launcher v8.7.94 */
 window.APL_BUILD = {
-  "version": "8.7.93",
+  "version": "8.7.94",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -213,6 +213,20 @@ window.APL_BUILD = {
     "images/wallpapers/wp31-kaaba.webp",
     "images/wallpapers/wp32-madinah-dusk.webp",
     "images/wallpapers/wp33-quran-page.webp",
+    "images/wallpapers/wp34-tropical-beach.webp",
+    "images/wallpapers/wp35-palm-sunset.webp",
+    "images/wallpapers/wp36-lagoon-cliff.webp",
+    "images/wallpapers/wp37-clouds.webp",
+    "images/wallpapers/wp38-waterfall.webp",
+    "images/wallpapers/wp39-forest-light.webp",
+    "images/wallpapers/wp40-forest-rays.webp",
+    "images/wallpapers/wp41-rocky-shore.webp",
+    "images/wallpapers/wp42-lake-tree.webp",
+    "images/wallpapers/wp43-moon.webp",
+    "images/wallpapers/wp44-autumn-pond.webp",
+    "images/wallpapers/wp45-blossoms.webp",
+    "images/wallpapers/wp46-poppy-field.webp",
+    "images/wallpapers/wp47-misty-mountains.webp",
     "images/wallpapers/wp02.webp",
     "images/wallpapers/wp03.webp",
     "images/wallpapers/wp04.webp",

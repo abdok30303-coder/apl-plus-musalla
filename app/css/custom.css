@@ -4758,3 +4758,22 @@ body.bgpick-on .aplpage { opacity: 0.12; transition: opacity 0.2s ease; }
 .qa-modal-inner--tahfeez .qa-tah-sum { font-size: 25px; }
 .qa-btn--tah .qa-tah-t { font-size: 20px; }
 .qa-btn--tah .qa-tah-s { font-size: 17px; font-weight: 700; opacity: 1; }
+
+/* v8.7.93: the first-verse picker looks like the other chip rows: the chosen verse is a highlighted chip between the step chips */
+.qa-modal-inner--tahfeez .qa-tah-val { display: inline-block; min-width: 0; background: #ffd700; color: #111; border-radius: 10px; padding: 8px 22px; font-size: 28px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.qa-spd-btn[data-d] { direction: ltr; unicode-bidi: isolate; }
+.qa-modal-inner--tahfeez .qa-spd-btn { text-transform: none; unicode-bidi: isolate; }
+html[lang="en"] .qa-modal-inner--tahfeez { direction: ltr; }
+html[lang="en"] .qa-modal-inner--tahfeez .qa-more-row { flex-direction: row; }
+html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-sum { direction: ltr; }
+.qa-modal-inner--tahfeez .qa-spd-btn { white-space: nowrap; }
+.qa-modal-inner--tahfeez .qa-spd-pills { flex-wrap: wrap; row-gap: 6px; }
+.qa-modal-inner--tahfeez .qa-spd-btn[data-t], .qa-modal-inner--tahfeez .qa-spd-btn[data-g] { padding-left: 11px; padding-right: 11px; }
+
+/* v8.7.94: listening page background picker: a live preview beside the name */
+.qa-modal-inner--bg .qa-bg-prev { display: flex; align-items: center; gap: 14px; padding: 8px 12px; }
+.qa-modal-inner--bg .qa-bg-thumb { width: 160px; height: 90px; border-radius: 8px; background: #111 center / cover no-repeat; border: 1px solid rgba(255,255,255,0.3); flex: none; }
+.qa-modal-inner--bg .qa-bg-pname { font-size: 1.15em; font-weight: 700; }
+.qa-modal-inner--bg .qa-bg-list { max-height: 230px; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; padding: 4px 12px; }
+.qa-modal-inner--bg .qa-bg-item { display: block; width: 100%; box-sizing: border-box; margin: 4px 0; text-align: start; }
+.qa-modal-inner--bg .qa-more-done-btn { display: block; margin: 10px auto 4px; }

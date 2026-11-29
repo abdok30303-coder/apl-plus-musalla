@@ -48,7 +48,21 @@
         { file: "images/wallpapers/wp30-dome-of-the-rock.webp", ar: "قبة الصخرة", en: "Dome of the Rock" },
         { file: "images/wallpapers/wp31-kaaba.webp", ar: "الكعبة المشرفة", en: "The Kaaba" },
         { file: "images/wallpapers/wp32-madinah-dusk.webp", ar: "المدينة وقت الغروب", en: "Madinah at dusk" },
-        { file: "images/wallpapers/wp33-quran-page.webp", ar: "صفحة من المصحف", en: "Quran page" }
+        { file: "images/wallpapers/wp33-quran-page.webp", ar: "صفحة من المصحف", en: "Quran page" },
+        { file: "images/wallpapers/wp34-tropical-beach.webp", ar: "شاطئ استوائي", en: "Tropical beach" },
+        { file: "images/wallpapers/wp35-palm-sunset.webp", ar: "نخلة وقت الغروب", en: "Palm at sunset" },
+        { file: "images/wallpapers/wp36-lagoon-cliff.webp", ar: "جبل وبحيرة خضراء", en: "Cliff and lagoon" },
+        { file: "images/wallpapers/wp37-clouds.webp", ar: "فوق السحاب", en: "Above the clouds" },
+        { file: "images/wallpapers/wp38-waterfall.webp", ar: "شلال", en: "Waterfall" },
+        { file: "images/wallpapers/wp39-forest-light.webp", ar: "غابة وضوء", en: "Forest light" },
+        { file: "images/wallpapers/wp40-forest-rays.webp", ar: "أشعة بين الأشجار", en: "Forest sunrays" },
+        { file: "images/wallpapers/wp41-rocky-shore.webp", ar: "شاطئ صخري", en: "Rocky shore" },
+        { file: "images/wallpapers/wp42-lake-tree.webp", ar: "شجرة على البحيرة", en: "Lone tree by the lake" },
+        { file: "images/wallpapers/wp43-moon.webp", ar: "القمر", en: "The moon" },
+        { file: "images/wallpapers/wp44-autumn-pond.webp", ar: "بركة الخريف", en: "Autumn pond" },
+        { file: "images/wallpapers/wp45-blossoms.webp", ar: "أزهار", en: "Blossoms" },
+        { file: "images/wallpapers/wp46-poppy-field.webp", ar: "حقل الخشخاش", en: "Poppy field" },
+        { file: "images/wallpapers/wp47-misty-mountains.webp", ar: "جبال الضباب", en: "Misty mountains" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";
