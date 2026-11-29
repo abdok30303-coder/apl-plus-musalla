@@ -304,7 +304,7 @@
         if (!el || el.className.indexOf("is-on") < 0 || el.offsetWidth < 1) return;
         el.style.top = ""; el.style.height = ""; el.style.left = "440px"; el.style.right = "auto";
         el.classList.remove("rw--short"); el.classList.remove("rw--tiny"); el.style.width = "";
-        var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, g = 16 * sc, er = el.getBoundingClientRect(), si = doc.querySelector(".shelfinfo"), sx = doc.querySelector(".statusx");
+        var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, g = 24 * sc, er = el.getBoundingClientRect(), si = doc.querySelector(".shelfinfo"), sx = doc.querySelector(".statusx");
         try {
             if (si && parseFloat(global.getComputedStyle(si).opacity) > 0.05 && (si.textContent || "").replace(/\s+/g, "") !== "") {
                 var rg = doc.createRange(); rg.selectNodeContents(si); var rr = rg.getBoundingClientRect();

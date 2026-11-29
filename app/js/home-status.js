@@ -422,7 +422,7 @@
             var centered = ssActive || pos === "above-dock" || pos === "top-center" || pos === "bottom-center";
             var fs = mihrab ? 28 : ssActive ? 23 : Math.round(24 * (scale / 100));
             var min = Math.max(15, Math.round(vh / 72));
-            var maxH = Math.round(vh * (ssActive ? 0.5 : 0.33));
+            var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
             var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
             var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
             var free = !ssActive && !mihrab;
@@ -462,6 +462,19 @@
                 for (k = 0; k < s2.length; k++) if (r2.left >= s2[k][0] - 2 && r2.right <= s2[k][1] + 2) ok = true;
                 if (ok) break;
             }
+            /* v8.7.82: still tall at the minimum font: the box never covers the screen. It keeps a 24px gap above the Ramadan tip and the text is clamped to the lines that fit (the ellipsis shows it continues; the next wisdom is a few minutes away) */
+            try {
+                var rwEl = document.querySelector(".rw.is-on"), lim = maxH;
+                if (free && rwEl && document.body.classList.contains("rw-on")) {
+                    var hr = hb.getBoundingClientRect(), rr2 = rwEl.getBoundingClientRect();
+                    if (rr2.top > hr.top) lim = Math.min(lim, Math.round((rr2.top - 24 - hr.top) / (hr.height / (hb.offsetHeight || 1) || 1)));
+                }
+                txt.style.display = ""; txt.style.webkitLineClamp = ""; txt.style.overflow = "";
+                if (hb.offsetHeight > lim) {
+                    var lh = parseFloat(window.getComputedStyle(txt).lineHeight) || fs * 1.6, pad = hb.offsetHeight - txt.offsetHeight, lines = Math.max(2, Math.floor((lim - pad) / lh));
+                    txt.style.display = "-webkit-box"; txt.style.webkitBoxOrient = "vertical"; txt.style.webkitLineClamp = String(lines); txt.style.overflow = "hidden";
+                }
+            } catch (e2) {}
             /* still tall at the minimum font: the window stays tall inside its column; nothing is ever cut */
         } catch (e) {}
     }

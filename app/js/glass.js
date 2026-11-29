@@ -161,7 +161,7 @@
         dock: { y: 0.22, shade: 0.10, ly: 0.42, veil: 0.30 },
         tile: { y: 0.07, shade: 0.55, ly: 0.60, veil: 0.55 },
         card: { y: 0.06, shade: 0.70, dark: true },
-        widget: { y: 0.25, shade: 0, ly: 0.25, veil: 0 }      /* every widget pane is evened to the same brightness: a bright sky is toned down a little and a dark mountain lifted a little */
+        widget: { y: 0.42, shade: 0, ly: 0, veil: 0 }      /* every widget pane is evened to the same brightness: a bright sky is toned down a little and a dark mountain lifted a little */
     };
     function kindOf(el) {
         var c = el.classList;
@@ -189,9 +189,9 @@
     function tint(layer, el, r) {
         var t = TUNE[kindOf(el)], g = lums[baked], s = g ? under(g, r) : null;
         if (kindOf(el) === "widget") {
-            var yw = s ? s.mean : 0.25, ylw = yw, sh = 0, vl = 0;
+            var yw = s ? s.mean : 0.2, ylw = yw, sh = 0, vl = 0;
             if (yw > t.y) sh = 1 - Math.pow(t.y / yw, 1 / 2.2);
-            if (ylw < t.ly) { var v0 = Math.pow(ylw, 1 / 2.2), v1 = Math.pow(t.ly, 1 / 2.2); vl = (v1 - v0) / (1 - v0); }
+            /* v8.7.82: dark pictures stay dark (never lifted): the pane follows the wallpaper; only a very bright patch is toned down a little */
             layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
             layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
             return;

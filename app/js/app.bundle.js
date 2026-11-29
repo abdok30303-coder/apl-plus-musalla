@@ -6703,7 +6703,7 @@ window.APL_CATALOG = [
             var centered = ssActive || pos === "above-dock" || pos === "top-center" || pos === "bottom-center";
             var fs = mihrab ? 28 : ssActive ? 23 : Math.round(24 * (scale / 100));
             var min = Math.max(15, Math.round(vh / 72));
-            var maxH = Math.round(vh * (ssActive ? 0.5 : 0.33));
+            var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
             var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
             var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
             var free = !ssActive && !mihrab;
@@ -6743,6 +6743,19 @@ window.APL_CATALOG = [
                 for (k = 0; k < s2.length; k++) if (r2.left >= s2[k][0] - 2 && r2.right <= s2[k][1] + 2) ok = true;
                 if (ok) break;
             }
+            /* v8.7.82: still tall at the minimum font: the box never covers the screen. It keeps a 24px gap above the Ramadan tip and the text is clamped to the lines that fit (the ellipsis shows it continues; the next wisdom is a few minutes away) */
+            try {
+                var rwEl = document.querySelector(".rw.is-on"), lim = maxH;
+                if (free && rwEl && document.body.classList.contains("rw-on")) {
+                    var hr = hb.getBoundingClientRect(), rr2 = rwEl.getBoundingClientRect();
+                    if (rr2.top > hr.top) lim = Math.min(lim, Math.round((rr2.top - 24 - hr.top) / (hr.height / (hb.offsetHeight || 1) || 1)));
+                }
+                txt.style.display = ""; txt.style.webkitLineClamp = ""; txt.style.overflow = "";
+                if (hb.offsetHeight > lim) {
+                    var lh = parseFloat(window.getComputedStyle(txt).lineHeight) || fs * 1.6, pad = hb.offsetHeight - txt.offsetHeight, lines = Math.max(2, Math.floor((lim - pad) / lh));
+                    txt.style.display = "-webkit-box"; txt.style.webkitBoxOrient = "vertical"; txt.style.webkitLineClamp = String(lines); txt.style.overflow = "hidden";
+                }
+            } catch (e2) {}
             /* still tall at the minimum font: the window stays tall inside its column; nothing is ever cut */
         } catch (e) {}
     }
@@ -25834,7 +25847,7 @@ window.APL_DEVICES = [
         dock: { y: 0.22, shade: 0.10, ly: 0.42, veil: 0.30 },
         tile: { y: 0.07, shade: 0.55, ly: 0.60, veil: 0.55 },
         card: { y: 0.06, shade: 0.70, dark: true },
-        widget: { y: 0.25, shade: 0, ly: 0.25, veil: 0 }      /* every widget pane is evened to the same brightness: a bright sky is toned down a little and a dark mountain lifted a little */
+        widget: { y: 0.42, shade: 0, ly: 0, veil: 0 }      /* every widget pane is evened to the same brightness: a bright sky is toned down a little and a dark mountain lifted a little */
     };
     function kindOf(el) {
         var c = el.classList;
@@ -25862,9 +25875,9 @@ window.APL_DEVICES = [
     function tint(layer, el, r) {
         var t = TUNE[kindOf(el)], g = lums[baked], s = g ? under(g, r) : null;
         if (kindOf(el) === "widget") {
-            var yw = s ? s.mean : 0.25, ylw = yw, sh = 0, vl = 0;
+            var yw = s ? s.mean : 0.2, ylw = yw, sh = 0, vl = 0;
             if (yw > t.y) sh = 1 - Math.pow(t.y / yw, 1 / 2.2);
-            if (ylw < t.ly) { var v0 = Math.pow(ylw, 1 / 2.2), v1 = Math.pow(t.ly, 1 / 2.2); vl = (v1 - v0) / (1 - v0); }
+            /* v8.7.82: dark pictures stay dark (never lifted): the pane follows the wallpaper; only a very bright patch is toned down a little */
             layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
             layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
             return;
@@ -27349,6 +27362,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.82: زجاج الويدجت بقى بيمشي مع الخلفية (غامق للخلفية الغامقة وفاتح للفاتحة) من غير توهج، وحجم الحكمة محدود، ومسافة ٢٤ بكسل موحّدة بين الويدجت وصف التطبيقات.",
         "✔ 8.7.81: ١١ تدرّج ألوان للخط وكلها كمان في ألوان ويدجت الحكمة (مستقلة)، وزجاج ضبابي فاتح واحد لكارت الصلاة والحكمة وويدجت رمضان والعيد ويظهر على التلفزيون، والأخضر الفسفوري بيتحول للتدرّج، وموف المصحف الليلي أوضح، وحكمة المحراب بتاخد لونها، والمحراب مبيشتغلش في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.80: ٥ تدرّجات ألوان جديدة للخط (أزرق محيطي، غروب، شفق، ذهبي وردي، وردي إلى سماوي)، الأخضر الفسفوري في كارت الصلاة بيتحول للتدرّج، وعدّاد الميحراب بقى بالتدرّج، وزجاج الحكمة أبيض ضبابي. الميحراب مبقاش يشتغل في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.79: خيار جديد: لون نص المصحف في الوضع الليلي (الافتراضي أو موف بنفسجي-وردي) من الإعدادات › الصلاة والقرآن. نص القرآن نفسه ما اتغيّرش. متجرّب على متصفح بس مش على الشاشة.",
@@ -27421,6 +27435,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.82: widget glass now follows the wallpaper (dark on dark, light on light) with no glow; the wisdom widget is size-capped; one 24px gap between the widgets and the apps row.",
         "✔ 8.7.81: 11 text gradients, all also in the wisdom widget colour list (independent); one light frosted glass for the prayer card, wisdom and Ramadan and Eid widgets that also shows on the TV; neon green follows the gradient; clearer Mushaf night mauve; the Mihrab wisdom uses its colour; the Mihrab no longer starts on the Mushaf, surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.80: Five new text gradients (Ocean, Sunset, Aurora, Rose gold, Candy); the neon green in the prayer card follows the gradient; the Mihrab countdown follows it too; the wisdom glass is white frosted. The Mihrab no longer starts on the Mushaf, the surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.79: New setting: Mushaf Night Text Color (Default or Mauve) in Settings > Prayer and Quran. The Quran text itself is unchanged. Checked in a desktop browser only, not on the TV.",
@@ -28556,7 +28571,7 @@ window.APL_DEVICES = [
         if (!el || el.className.indexOf("is-on") < 0 || el.offsetWidth < 1) return;
         el.style.top = ""; el.style.height = ""; el.style.left = "440px"; el.style.right = "auto";
         el.classList.remove("rw--short"); el.classList.remove("rw--tiny"); el.style.width = "";
-        var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, g = 16 * sc, er = el.getBoundingClientRect(), si = doc.querySelector(".shelfinfo"), sx = doc.querySelector(".statusx");
+        var sc = el.getBoundingClientRect().width / el.offsetWidth || 1, g = 24 * sc, er = el.getBoundingClientRect(), si = doc.querySelector(".shelfinfo"), sx = doc.querySelector(".statusx");
         try {
             if (si && parseFloat(global.getComputedStyle(si).opacity) > 0.05 && (si.textContent || "").replace(/\s+/g, "") !== "") {
                 var rg = doc.createRange(); rg.selectNodeContents(si); var rr = rg.getBoundingClientRect();
