@@ -4600,3 +4600,18 @@ body.font-ui.font-ui .qa-ayah-sign { font-family: "APL Hafs", serif; }
     content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 3;
     background: linear-gradient(115deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.3) 48%, rgba(255,255,255,0) 60%);
 }
+
+/* v8.7.89: the widget row under the listening card spans the screen like the card above it and shares its width in fixed proportions:
+   event | activity | weather | prayer. Every cell has a floor so no text wraps one letter per line. */
+body.quran-audio-active .qa-widget-slot { left: 12%; right: 12%; }
+body.quran-audio-active .qa-widget-slot .statusx__row--event   { flex: 1 1 0 !important; width: auto !important; min-width: 190px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks   { flex: 1.5 1 0 !important; width: auto !important; min-width: 300px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather { flex: 1 1 0 !important; width: auto !important; min-width: 180px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--prayer  { flex: 2.6 1 0 !important; width: auto !important; min-width: 440px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card,
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks * { word-break: normal !important; overflow-wrap: normal; }
+body.quran-audio-active .qa-widget-slot .sx-top { width: 100% !important; flex: 1 1 auto !important; }
+
+/* v8.7.89: the widget under the listening card always has a smoky base under its frosted pane, so even for the frame before the pane is cut it is never plain transparent */
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { background: rgba(14, 15, 18, 0.5) !important; }

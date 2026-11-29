@@ -409,6 +409,19 @@
             }
             if (tryFallback("audio error")) return;
             fallbackTried = false;
+            /* v8.7.89: a network drop gets up to 3 quiet retries of the same ayah (after 3, 8 and 15 s) before the failure message */
+            var rk = curSurah + ":" + curAyah;
+            if (errRetry.key !== rk) { errRetry.key = rk; errRetry.n = 0; }
+            if (errRetry.n < 3 && (isOpen || mushafActive || bgKeep())) {
+                var rd = [3000, 8000, 15000][errRetry.n++];
+                if (errRetry.timer) clearTimeout(errRetry.timer);
+                errRetry.timer = setTimeout(function () {
+                    errRetry.timer = null;
+                    if (curSurah + ":" + curAyah !== rk || (!isOpen && !mushafActive && !bgKeep())) return;
+                    playCurrentAyah();
+                }, rd);
+                return;
+            }
             isLoading = false;
             isPlaying = false;
             updateControlsUI();
@@ -418,7 +431,9 @@
         return a;
     }
 
+    var errRetry = { key: "", n: 0, timer: null };
     function onAudioEnded() {
+        errRetry.n = 0;
         if (endedAdvanceTimer) clearTimeout(endedAdvanceTimer);
         endedAdvanceTimer = setTimeout(function () {
             endedAdvanceTimer = null;
@@ -1112,7 +1127,7 @@
             xhr.onload = function () {
                 var r = xhr.status === 200 && xhr.response && xhr.response.result, m = {}, i;
                 if (r && r.length) {
-                    for (i = 0; i < r.length; i++) if (r[i] && r[i].translation) m[String(r[i].aya)] = String(r[i].translation);
+                    for (i = 0; i < r.length; i++) if (r[i] && r[i].translation) m[String(r[i].aya)] = String(r[i].translation).replace(/\s*\[\d+\]/g, "");   /* v8.7.89: the footnote reference numbers such as [2011] are hidden (the footnotes themselves are not shown); the wording is untouched */
                     enSurahCache[surah] = m; enSurahOrder.push(surah);
                     if (enSurahOrder.length > 3) delete enSurahCache[enSurahOrder.shift()];
                     fin(true);
@@ -1565,7 +1580,7 @@
         if (APL.lang !== "ar") {
             var crNote = document.createElement("div");
             crNote.className = "qa-more-credit";
-            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline. English tafsir (Mushaf, verse tafsir): Ibn Kathir (Abridged), online from the Quran Foundation API (api.quran.com), not stored; Tafsir al-Saadi when offline.";
+            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published except that footnote reference numbers such as [2011] are hidden; loaded online one surah at a time; hidden when offline. English tafsir (Mushaf, verse tafsir): Ibn Kathir (Abridged), online from the Quran Foundation API (api.quran.com), not stored; Tafsir al-Saadi when offline.";
             opts.appendChild(crNote);
         }
 
@@ -1971,13 +1986,15 @@
             var r = rootEl.getBoundingClientRect(), kk = (document.body.offsetWidth ? document.body.getBoundingClientRect().width / document.body.offsetWidth : 1) || 1, vh = (window.innerHeight || document.documentElement.clientHeight) / kk;
             r = { bottom: r.bottom / kk };
             var node = widgetSlot.firstChild, top = Math.round(r.bottom + 24), margin = Math.round(vh * 0.03);
-            widgetSlot.style.transform = "none";
-            widgetSlot.style.top = top + "px";
+            /* v8.7.89: the transform is no longer reset to "none" before measuring (offsetHeight ignores transforms): the reset and the later
+               re-scale made the widget jump between two sizes every time it was rebuilt, which the TV showed as shaking. Only changed values are written. */
+            if (widgetSlot.style.top !== top + "px") widgetSlot.style.top = top + "px";
             var h = node ? node.offsetHeight : 0, room = vh - margin - top;
             if (h > 0 && room > 0) {
                 var sc = Math.min(0.85, room / h);   /* smaller than before, and never larger than what fits */
+                var tf = "scale(" + sc.toFixed(3) + ")";
                 widgetSlot.style.transformOrigin = "50% 0";
-                widgetSlot.style.transform = "scale(" + sc.toFixed(3) + ")";
+                if (widgetSlot.style.transform !== tf) widgetSlot.style.transform = tf;
             }
         } catch (e) {}
     }
@@ -1990,11 +2007,17 @@
             widgetSlot.className = "qa-widget-slot";
             document.body.appendChild(widgetSlot);
         }
+        try { addEventRow(node); } catch (eEv) {}
+        /* v8.7.89: rebuilt only when the content really changed. Every 15 seconds the whole widget used to be thrown away and built again, and for a few frames
+           the new one had no frosted pane (plain transparent) and sat at the wrong scale: the flicker and the shake seen on the TV. */
+        var sig = node.innerHTML;
+        if (widgetSlot.firstChild && widgetSlot.__sig === sig) { widgetSlot.style.display = "block"; placeWidget(); return; }
+        widgetSlot.__sig = sig;
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
-        try { addEventRow(node); } catch (eEv) {}
         placeWidget();
+        try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (eGl) {}   /* the pane goes back in the same frame */
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
     }
     /* v8.7.88: one more cell in the widget row: the days left to the next Islamic occasion. The dates come from the Hijri calendar code in islamic.js (computed, with the

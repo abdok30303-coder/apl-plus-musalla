@@ -27478,6 +27478,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.89: صف الودجات تحت كارت الاستماع بقى أربع خانات متساوية ونص المهام مابقاش يتقطع حرف حرف. لو النت فصل أثناء الآية بيعيد نفس الآية بهدوء ٣ مرات قبل رسالة الخطأ. ترجمة الإنجليزي بتخفي أرقام الحواشي زي [2011] والباقي زي ما هو مع بقاء الإشارة لـ QuranEnc. قائمة الأجزاء مابقتش بتظهر عليها شاشة التوقف أو المحراب زي قائمة السور. ويدجت الصلاة في صفحة الاستماع بيتبني من جديد بس لما محتواه يتغير (تقريبًا مرة في الدقيقة بدل كل ١٥ ثانية) والزجاج الضبابي بيرجع في نفس اللحظة، علشان يبطل الشفاف والرعشة. وشكل صفحة المصحف السيبيا بقى هو الافتراضي لمن لم يحفظ اختيارًا (الاختيارات المحفوظة زي ما هي). غير مجرّب على التلفزيون.",
         "✔ 8.7.88: تظليل المصحف أخف وشفاف فحروف الآية النازلة تحت السطر بتفضل ظاهرة، تفسير ابن كثير بالإنجليزي أونلاين في وضع الإنجليزي، عدّاد المناسبة الإسلامية الجاية في صف صفحة الاستماع، خط آية ثابت أميري، ظل خفيف للنص في الزجاج الشفاف، والحزمة أصغر بحوالي ١٫٤ ميجا من غير ما نشيل أي ميزة.",
         "✔ 8.7.87: نوافذ السور والقرّاء والبحث والخيارات زجاج بدون إطار والاسم المحدد بس هو اللي بينوّر بتدرّج النيون، خلفية صورة لصفحة الاستماع وصف الصلاة زجاجي، ترجمة إنجليزية تحت الآية في وضع الإنجليزي، زينة رمضان والعيد فوق الساعة، تظليل الآية في المصحف أخضر خفيف من غير تكرار، والتلاوة بتكمّل لما تخرج من صفحة الاستماع.",
         "✔ 8.7.86: إصلاح قص صف الويدجتس في صفحة الاستماع، نافذة القرّاء زجاج وأصغر، خيار زجاج الويدجتس (ضبابي أو شفاف تماما)، تدرّج أخضر فسفوري، ونصوص أوضح على الخلفيات المتوسطة.",
@@ -27557,6 +27558,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.89: Listening page row fixes, quiet audio retry, cleaner translation, steadier prayer widget. (1) The row under the listening card has four even cells and the tasks text no longer breaks into single letters. (2) If the network drops while a verse is playing, the same verse is retried quietly three times (after 3, 8 and 15 seconds) before an error appears. (3) The English translation no longer shows footnote reference numbers such as [2011]; the wording is otherwise unchanged and the QuranEnc credit stays in the options and NOTICE.md. (4) The Juz list no longer shows the screen saver or the Mihrab over it, like the surah list. (5) The prayer widget on the listening page is rebuilt only when its content changes (about once a minute instead of every 15 seconds) and its frosted pane goes back in the same frame, to stop the plain see-through look and the flicker. (6) The Sepia page look is now the default Mushaf look for anyone who has not saved a choice; saved choices are kept. Not yet tried on a real TV.",
         "✔ 8.7.88: a lighter see-through Mushaf highlight that keeps letter tails visible, English Ibn Kathir tafsir online in English mode, a next-Islamic-event countdown in the listening page row, a fixed Amiri ayah font, a soft text halo on transparent glass, and a package about 1.4 MB smaller with nothing removed.",
         "✔ 8.7.87: frosted pickers with no frame, a picture background on the Quran page, an English translation under the verse (English mode), Ramadan and Eid ornaments above the clock, a light non-overlapping Mushaf highlight, and the recitation keeps playing when you leave the Quran page.",
         "✔ 8.7.86: the widget row on the Quran page is no longer cut off; the reciter picker is glass and smaller; a Widget Glass setting (frosted or fully transparent); a neon green gradient; clearer text on mid-tone wallpapers.",
@@ -29491,7 +29493,7 @@ window.APL_DEVICES = [
         p.fit = p.fit !== false;      /* v7.2.0: the whole page fits the screen (auto font size) unless the size was set by hand */
         /* v8.7.66: five looks. The paper page is the default; the green one stays as an option. Someone who had chosen the
            dark/green page by hand (paper === false) keeps it; everyone else gets the paper page. */
-        if (!isLook(p.look)) p.look = p.paper === false ? "green" : "paper";
+        if (!isLook(p.look)) p.look = p.paper === false ? "green" : (p.paper === true ? "paper" : "sepia");   /* v8.7.89: nothing saved yet = the Sepia page; a saved choice is kept */
         p.paper = lookLight(p.look);
         if (typeof p.color !== "number" || p.color < 0 || p.color >= 6) p.color = 0;   /* v7.1.0 text colour */
         p.ayah = typeof p.ayah === "number" && p.ayah >= 0 && p.ayah < TOTAL ? p.ayah : -1;
@@ -29803,7 +29805,7 @@ window.APL_DEVICES = [
         if (name !== "surahs") tfPick = false; if (name !== "tafsir") tfBody = null;
         rememberScroll(); view = name; clearMain(); activeMenu(); lastContent = "";
         side = false; root.classList.remove("mq--side"); if (name === "read" || name === "tafsir") lastSide = "";
-        document.body.classList.toggle("has-mushaf-read", name === "read" || name === "surahs");   /* v8.7.80: the Mushaf page and the surah list block the screen saver / Mihrab (class name kept) */
+        document.body.classList.toggle("has-mushaf-read", name === "read" || name === "surahs" || name === "juz");   /* v8.7.80: the Mushaf page and the surah list block the screen saver / Mihrab (class name kept) */
         root.classList.toggle("mq--read", name === "read" || name === "tafsir");   /* v7.1.0/v8.4.1: full screen reader for Mushaf and books */
         if (name !== "read" && name !== "tafsir" && brandTitle) { brandTitle.textContent = T("المصحف الشريف"); brandSub.textContent = T("رواية حفص عن عاصم"); brandWird.textContent = ""; }
         if (name === "read") renderReader();
@@ -31622,6 +31624,19 @@ window.APL_DEVICES = [
             }
             if (tryFallback("audio error")) return;
             fallbackTried = false;
+            /* v8.7.89: a network drop gets up to 3 quiet retries of the same ayah (after 3, 8 and 15 s) before the failure message */
+            var rk = curSurah + ":" + curAyah;
+            if (errRetry.key !== rk) { errRetry.key = rk; errRetry.n = 0; }
+            if (errRetry.n < 3 && (isOpen || mushafActive || bgKeep())) {
+                var rd = [3000, 8000, 15000][errRetry.n++];
+                if (errRetry.timer) clearTimeout(errRetry.timer);
+                errRetry.timer = setTimeout(function () {
+                    errRetry.timer = null;
+                    if (curSurah + ":" + curAyah !== rk || (!isOpen && !mushafActive && !bgKeep())) return;
+                    playCurrentAyah();
+                }, rd);
+                return;
+            }
             isLoading = false;
             isPlaying = false;
             updateControlsUI();
@@ -31631,7 +31646,9 @@ window.APL_DEVICES = [
         return a;
     }
 
+    var errRetry = { key: "", n: 0, timer: null };
     function onAudioEnded() {
+        errRetry.n = 0;
         if (endedAdvanceTimer) clearTimeout(endedAdvanceTimer);
         endedAdvanceTimer = setTimeout(function () {
             endedAdvanceTimer = null;
@@ -32325,7 +32342,7 @@ window.APL_DEVICES = [
             xhr.onload = function () {
                 var r = xhr.status === 200 && xhr.response && xhr.response.result, m = {}, i;
                 if (r && r.length) {
-                    for (i = 0; i < r.length; i++) if (r[i] && r[i].translation) m[String(r[i].aya)] = String(r[i].translation);
+                    for (i = 0; i < r.length; i++) if (r[i] && r[i].translation) m[String(r[i].aya)] = String(r[i].translation).replace(/\s*\[\d+\]/g, "");   /* v8.7.89: the footnote reference numbers such as [2011] are hidden (the footnotes themselves are not shown); the wording is untouched */
                     enSurahCache[surah] = m; enSurahOrder.push(surah);
                     if (enSurahOrder.length > 3) delete enSurahCache[enSurahOrder.shift()];
                     fin(true);
@@ -32778,7 +32795,7 @@ window.APL_DEVICES = [
         if (APL.lang !== "ar") {
             var crNote = document.createElement("div");
             crNote.className = "qa-more-credit";
-            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline. English tafsir (Mushaf, verse tafsir): Ibn Kathir (Abridged), online from the Quran Foundation API (api.quran.com), not stored; Tafsir al-Saadi when offline.";
+            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published except that footnote reference numbers such as [2011] are hidden; loaded online one surah at a time; hidden when offline. English tafsir (Mushaf, verse tafsir): Ibn Kathir (Abridged), online from the Quran Foundation API (api.quran.com), not stored; Tafsir al-Saadi when offline.";
             opts.appendChild(crNote);
         }
 
@@ -33184,13 +33201,15 @@ window.APL_DEVICES = [
             var r = rootEl.getBoundingClientRect(), kk = (document.body.offsetWidth ? document.body.getBoundingClientRect().width / document.body.offsetWidth : 1) || 1, vh = (window.innerHeight || document.documentElement.clientHeight) / kk;
             r = { bottom: r.bottom / kk };
             var node = widgetSlot.firstChild, top = Math.round(r.bottom + 24), margin = Math.round(vh * 0.03);
-            widgetSlot.style.transform = "none";
-            widgetSlot.style.top = top + "px";
+            /* v8.7.89: the transform is no longer reset to "none" before measuring (offsetHeight ignores transforms): the reset and the later
+               re-scale made the widget jump between two sizes every time it was rebuilt, which the TV showed as shaking. Only changed values are written. */
+            if (widgetSlot.style.top !== top + "px") widgetSlot.style.top = top + "px";
             var h = node ? node.offsetHeight : 0, room = vh - margin - top;
             if (h > 0 && room > 0) {
                 var sc = Math.min(0.85, room / h);   /* smaller than before, and never larger than what fits */
+                var tf = "scale(" + sc.toFixed(3) + ")";
                 widgetSlot.style.transformOrigin = "50% 0";
-                widgetSlot.style.transform = "scale(" + sc.toFixed(3) + ")";
+                if (widgetSlot.style.transform !== tf) widgetSlot.style.transform = tf;
             }
         } catch (e) {}
     }
@@ -33203,11 +33222,17 @@ window.APL_DEVICES = [
             widgetSlot.className = "qa-widget-slot";
             document.body.appendChild(widgetSlot);
         }
+        try { addEventRow(node); } catch (eEv) {}
+        /* v8.7.89: rebuilt only when the content really changed. Every 15 seconds the whole widget used to be thrown away and built again, and for a few frames
+           the new one had no frosted pane (plain transparent) and sat at the wrong scale: the flicker and the shake seen on the TV. */
+        var sig = node.innerHTML;
+        if (widgetSlot.firstChild && widgetSlot.__sig === sig) { widgetSlot.style.display = "block"; placeWidget(); return; }
+        widgetSlot.__sig = sig;
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
-        try { addEventRow(node); } catch (eEv) {}
         placeWidget();
+        try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (eGl) {}   /* the pane goes back in the same frame */
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
     }
     /* v8.7.88: one more cell in the widget row: the days left to the next Islamic occasion. The dates come from the Hijri calendar code in islamic.js (computed, with the

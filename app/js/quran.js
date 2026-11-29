@@ -186,7 +186,7 @@
         p.fit = p.fit !== false;      /* v7.2.0: the whole page fits the screen (auto font size) unless the size was set by hand */
         /* v8.7.66: five looks. The paper page is the default; the green one stays as an option. Someone who had chosen the
            dark/green page by hand (paper === false) keeps it; everyone else gets the paper page. */
-        if (!isLook(p.look)) p.look = p.paper === false ? "green" : "paper";
+        if (!isLook(p.look)) p.look = p.paper === false ? "green" : (p.paper === true ? "paper" : "sepia");   /* v8.7.89: nothing saved yet = the Sepia page; a saved choice is kept */
         p.paper = lookLight(p.look);
         if (typeof p.color !== "number" || p.color < 0 || p.color >= 6) p.color = 0;   /* v7.1.0 text colour */
         p.ayah = typeof p.ayah === "number" && p.ayah >= 0 && p.ayah < TOTAL ? p.ayah : -1;
@@ -498,7 +498,7 @@
         if (name !== "surahs") tfPick = false; if (name !== "tafsir") tfBody = null;
         rememberScroll(); view = name; clearMain(); activeMenu(); lastContent = "";
         side = false; root.classList.remove("mq--side"); if (name === "read" || name === "tafsir") lastSide = "";
-        document.body.classList.toggle("has-mushaf-read", name === "read" || name === "surahs");   /* v8.7.80: the Mushaf page and the surah list block the screen saver / Mihrab (class name kept) */
+        document.body.classList.toggle("has-mushaf-read", name === "read" || name === "surahs" || name === "juz");   /* v8.7.80: the Mushaf page and the surah list block the screen saver / Mihrab (class name kept) */
         root.classList.toggle("mq--read", name === "read" || name === "tafsir");   /* v7.1.0/v8.4.1: full screen reader for Mushaf and books */
         if (name !== "read" && name !== "tafsir" && brandTitle) { brandTitle.textContent = T("المصحف الشريف"); brandSub.textContent = T("رواية حفص عن عاصم"); brandWird.textContent = ""; }
         if (name === "read") renderReader();
