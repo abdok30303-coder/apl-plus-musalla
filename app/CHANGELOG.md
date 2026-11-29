@@ -1,3 +1,7 @@
+## 8.7.93
+
+- Radio favourites now hold up to 5 stations. Memorise popup: clearer wording and a live summary line (for example: Verses 10 to 11: repeat 3 times, then continue). New Repeats button on the listening bar, beside Memorise, to set the number of repeats directly. Two new optional helpers, both off by default: a pause after each verse so you can repeat after the reciter, and linking each finished block with the one before it. All numbers in the popup and on the bar are now plain, large digits. Not yet tried on a real TV.
+
 ## 8.7.92
 
 - Memorise button on the Quran listening page: pick a block of 2 to 7 verses, choose the first verse and how many times to repeat it. Favourite radio stations: hold OK on a station to add it (up to 3); favourites sit beside the original radio button, and holding OK on one removes it. Monthly prayer times: a new button on the Prayer page opens the whole month in a glass window. Background chooser: pick one of the bundled pictures for the Home screen, or paste your own picture link, with a live preview. 10 new mosque pictures added to the backgrounds and the Mihrab screen. New optional Blurred Background effect, off by default. Faster update checks and steadier listening-chain stops. Not yet tried on a real TV.

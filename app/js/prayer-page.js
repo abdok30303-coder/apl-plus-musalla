@@ -1896,7 +1896,7 @@
     function favList() {
         var a = sys.pref("radioFavs"), out = [], S = APL.radioStations;
         if (!Array.isArray(a)) return out;
-        for (var i = 0; i < a.length && out.length < 3; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
+        for (var i = 0; i < a.length && out.length < 5; i++) if (typeof a[i] === "string" && S && S.get(a[i]) && out.indexOf(a[i]) < 0) out.push(a[i]);
         return out;
     }
     function toggleFav(id) {
@@ -1905,7 +1905,7 @@
             f.splice(at, 1);
             if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : "Removed from favourites", true);
         } else {
-            if (f.length >= 3) { if (APL.toast) APL.toast(ar ? "المفضلة ٣ بالكتير. اضغط مطولاً على مفضلة عشان تشيلها" : "Up to 3 favourites. Hold OK on one to remove it", true); return; }
+            if (f.length >= 5) { if (APL.toast) APL.toast(ar ? "المفضلة ٥ بالكتير. اضغط مطولاً على مفضلة عشان تشيلها" : "Up to 5 favourites. Hold OK on one to remove it", true); return; }
             f.push(id);
             if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : "Added to favourites", true);
         }

@@ -4740,5 +4740,21 @@ body .aplpage--glass .adhkar-row.aplx-row { -webkit-transition: none; transition
 .pm-pick.is-focused { background: #ffd700; color: #000; font-weight: 700; }
 body.bgpick-on .aplpage { opacity: 0.12; transition: opacity 0.2s ease; }
 
-.stn__fav { padding: 0 22px; max-width: 280px; font-size: 22px; }
-.stn__fav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stn__fav { flex: 0 1 auto; min-width: 0; padding: 0 12px; max-width: 168px; font-size: 20px; gap: 0; }
+.stn__top > * + .stn__fav { margin-inline-start: 10px; }
+.stn__fav span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.qa-tah-intro { padding: 0 24px 4px; font-size: 18px; line-height: 1.5; color: rgba(255, 255, 255, 0.78); text-align: center; }
+.qa-tah-sum { margin: 0 24px 8px; padding: 8px 14px; border-radius: 12px; background: rgba(48, 209, 88, 0.18); font-size: 21px; font-weight: 700; text-align: center; color: #fff; }
+.qa-modal-inner--rec.qa-modal-inner--tahfeez { max-height: 88vh; overflow-y: auto; }
+.qa-modal-inner--tahfeez .qa-more-row { padding-top: 6px; padding-bottom: 6px; }
+
+/* v8.7.93: big, plain numbers in the memorise popup and on its bar buttons (TV distance) */
+.qa-modal-inner--rec.qa-modal-inner--tahfeez { width: 78%; max-width: 1120px; }
+.qa-modal-inner--tahfeez .qa-spd-btn { font-size: 28px; font-weight: 700; padding: 8px 20px; min-width: 64px; line-height: 1.25; }
+.qa-modal-inner--tahfeez .qa-more-lbl { font-size: 24px; }
+.qa-modal-inner--tahfeez .qa-tah-val { font-size: 28px; }
+.qa-modal-inner--tahfeez .qa-tah-intro { font-size: 22px; }
+.qa-modal-inner--tahfeez .qa-tah-sum { font-size: 25px; }
+.qa-btn--tah .qa-tah-t { font-size: 20px; }
+.qa-btn--tah .qa-tah-s { font-size: 17px; font-weight: 700; opacity: 1; }
