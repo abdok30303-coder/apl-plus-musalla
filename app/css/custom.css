@@ -4615,3 +4615,38 @@ body.quran-audio-active .qa-widget-slot .sx-top { width: 100% !important; flex: 
 
 /* v8.7.89: the widget under the listening card always has a smoky base under its frosted pane, so even for the frame before the pane is cut it is never plain transparent */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { background: rgba(14, 15, 18, 0.5) !important; }
+
+/* v8.7.90 (candidate): the row under the listening card is ONE glass pane. The cells lose their own fill, frame and corners and are only divided by a soft hairline.
+   The weather cell is smaller and the prayer cell takes the room. */
+body.quran-audio-active .qa-widget-slot .statusx--wide .sx-top { gap: 0 !important; align-items: stretch; }
+body.quran-audio-active .qa-widget-slot .statusx--wide .sx-top > .statusx__row {
+    background: none !important; box-shadow: none !important; border-radius: 0 !important; border: 0 !important;
+    border-inline-start: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+body.quran-audio-active .qa-widget-slot .statusx--wide .sx-top > .statusx__row:first-child { border-inline-start: 0 !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--event   { flex: 1 1 0 !important; min-width: 170px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks   { flex: 1.3 1 0 !important; min-width: 260px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather { flex: 0.55 1 0 !important; min-width: 120px !important; font-size: 22px; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__ico { font-size: 36px; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .num { font-size: 34px; }
+body.quran-audio-active .qa-widget-slot .statusx__row--prayer  { flex: 3.6 1 0 !important; min-width: 520px !important; }
+/* v8.7.90: no padding ring around the cells (it showed as a dark band under the row on the TV): the cells fill the pane edge to edge. The prayer strip is larger. */
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { padding: 0 !important; gap: 0 !important; }
+body.quran-audio-active .qa-widget-slot .statusx--wide .sx-top > .statusx__row { padding-top: 14px !important; padding-bottom: 14px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--prayer { --pws: 1.5; }
+body.quran-audio-active .qa-widget-slot .statusx__row--prayer .pw--home { width: calc(340px * 1.5) !important; max-width: 100%; }
+
+/* v8.7.90: adhkar library - situation captions between rows and the category list */
+.adhkar__cap {
+    padding: 14px 18px 4px;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: #e9c46a;
+    opacity: 0.95;
+}
+.theme-light .adhkar__cap { color: #8a5a00; }
+.adhkar__catname { font-size: 30px; line-height: 1.4; }
+.adhkar-row.is-focused .adhkar__en { color: #1b2a05; }
+.theme-light .adhkar__en { color: #444; }
+.theme-light .adhkar-row.is-focused .adhkar__en { color: #1b2a05; }

@@ -158,11 +158,14 @@
             window.localStorage.setItem(TS_KEY, JSON.stringify(tsRec));
         } catch (e) {}
     }
-    var ADH_TABS = ["morning", "evening", "afterprayer", "sleep", "dua"], NT = ADH_TABS.length + 1;   /* v8.7.70: five lists; the tab row also holds the reset button */
+    var ADH_TABS = ["morning", "evening", "afterprayer", "sleep", "dua"], NT = ADH_TABS.length + 2;   /* v8.7.70: five lists; the tab row also holds the reset button */
     function adhkarTabName(tab, ar) {
         var names = { morning: ["أذكار الصباح", "Morning adhkar"], evening: ["أذكار المساء", "Evening adhkar"], afterprayer: ["أذكار بعد الصلاة", "After prayer"], sleep: ["أذكار النوم والاستيقاظ", "Sleep and waking"], dua: ["أدعية من القرآن والسنة", "Du'as from the Qur'an and Sunnah"] };
+        var cm = /^c(\d+)$/.exec(tab);
+        if (cm && APL.adhkarLib && APL.adhkarLib[Number(cm[1])]) return APL.adhkarLib[Number(cm[1])][ar ? 0 : 1];
         return (names[tab] || names.morning)[ar ? 0 : 1];
     }
+    function isCatTab(tab) { return /^c\d+$/.test(String(tab)); }
 
     function adhkarKey() {
         var d = new Date();
@@ -374,7 +377,7 @@
             html += '<div class="di__txt di__txt--none">' + (ar ? "لا يوجد فضل خاص موثّق لهذا الذكر في مصادر التطبيق." : "No specific virtue is recorded for this dhikr.") + '</div>';
         }
         if (inf.srcAr) {
-            html += '<div class="di__lbl">' + (ar ? "الراوي" : "Narrator / source") + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
+            html += '<div class="di__lbl">' + (ar ? "المصدر" : "Source") + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
         }
         var box = el("div", "di", html);
         bodyEl.appendChild(box);
@@ -420,6 +423,13 @@
                 }
             }));
         });
+        var catLbl = isCatTab(adhkarTab) ? adhkarTabName(adhkarTab, arT) : (arT ? "كل الأذكار" : "All adhkar");
+        var catBtn = pwBtn(catLbl, "book", isCatTab(adhkarTab), false, function () {
+            mode = "adhkar-cats";
+            focusIndex = isCatTab(adhkarTab) ? Number(adhkarTab.slice(1)) : 0;
+            render();
+        });
+        tabBtns.push(catBtn);
         var resetBtn = pwBtn(APL.t("Reset Counter"), "refresh", false, false, function () {
             resetAdhkar(adhkarTab);
             if (APL.toast) APL.toast(APL.t("Counter reset"), true);
@@ -451,6 +461,8 @@
                 metaHtml += '<span class="aplx-badge aplx-badge--on">' + APL.t("Completed") + '</span>';
             }
 
+            var capTxt = APL.lang === "ar" ? item.c : item.ce;
+            if (capTxt) list.appendChild(el("div", "adhkar__cap", capTxt));
             var row = el("div", "aplx-row adhkar-row" + (isDone ? " is-done" : ""),
                 '<div class="adhkar__chip' + (isDone ? " is-done" : "") + '">' + chipHtml + '</div>' +
                 '<div class="aplx-row__main adhkar__main">' +
@@ -487,6 +499,33 @@
 
         bodyEl.appendChild(list);
         hintEl.textContent = APL.t("OK: count dhikr") + " · " + (APL.lang === "ar" ? "موافق مطوّلاً: فائدة الذكر" : "Hold OK: virtue") + " · " + (APL.lang === "ar" ? "◄ ► تبديل القائمة" : "◄ / ► switch list") + " · " + APL.t("Back to return");
+    }
+
+    /* v8.7.90: the whole adhkar library, by category */
+    function buildAdhkarCats() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar", cats = APL.adhkarLib || [], list = el("div", "aplx-list adhkar-list");
+        titleEl.textContent = ar ? "الأذكار" : "Adhkar";
+        subEl.textContent = ar ? "كل الأذكار حسب الفئة" : "All adhkar by category";
+        cats.forEach(function (c, k) {
+            var n = ((APL.adhkar && APL.adhkar["c" + k]) || []).length;
+            var row = el("div", "aplx-row adhkar-row adhkar-catrow",
+                '<div class="aplx-row__main adhkar__main"><div class="adhkar__text adhkar__catname">' + c[ar ? 0 : 1] + '</div></div>' +
+                '<div class="adhkar__chip"><span class="adhkar__chip-num">' + dg(n) + '</span></div>');
+            var run = function () {
+                adhkarTab = "c" + k;
+                mode = "adhkar";
+                focusIndex = NT;
+                if (APL.sound) APL.sound.tick();
+                render();
+            };
+            row.addEventListener("click", run);
+            tiles.push({ el: row, run: run });
+            list.appendChild(row);
+        });
+        bodyEl.appendChild(list);
+        hintEl.textContent = ar ? "موافق: فتح الفئة · رجوع" : "OK: open category · Back";
     }
 
     /* ---------- Hekam & Mawaez - Kalem Tayeb (v8.5.0) ---------- */
@@ -1613,6 +1652,7 @@
                     }
                 } else {
                     var ci = ADH_TABS.indexOf(adhkarTab);
+                    if (ci < 0) ci = 0;
                     ci = (ci + (code === APL.KEY.RIGHT ? -1 : 1) + ADH_TABS.length) % ADH_TABS.length;
                     adhkarTab = ADH_TABS[ci];
                     focusIndex = ci;
@@ -1624,7 +1664,7 @@
             if (code === APL.KEY.UP) {
                 if (nav.index <= 0) return true;
                 if (nav.index === NT) {
-                    nav.focus(Math.max(0, ADH_TABS.indexOf(adhkarTab)));
+                    nav.focus(ADH_TABS.indexOf(adhkarTab) >= 0 ? ADH_TABS.indexOf(adhkarTab) : ADH_TABS.length);
                 } else if (nav.index > NT) {
                     nav.focus(nav.index - 1);
                 }
@@ -2103,6 +2143,7 @@
             rawArrowKeys: true,
             onBack: function () {
                 if (mode === "dhikr-info") { dhikrInfoBack(); return; }
+                if (mode === "adhkar-cats") { mode = "adhkar"; focusIndex = ADH_TABS.length; render(); return; }
                 if (mode === "wxday") { mode = "weather"; focusIndex = wxReturn; render(); return; }
                 if (mode === "hekam-items") { mode = "hekam"; focusIndex = hekamReturn; render(); return; }
                 if (mode === "hekam-random") { mode = "hekam"; focusIndex = 0; render(); return; }
@@ -2132,6 +2173,7 @@
         else if (mode === "wxday") buildWxDay();
         else if (mode === "adjust") buildAdjust();
         else if (mode === "adhkar") buildAdhkar();
+        else if (mode === "adhkar-cats") buildAdhkarCats();
         else if (mode === "tasbih") buildTasbih();
         else if (mode === "dhikr-info") buildDhikrInfo();
         else if (mode === "hekam") buildHekamSections();

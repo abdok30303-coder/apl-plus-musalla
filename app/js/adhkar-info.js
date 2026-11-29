@@ -153,6 +153,12 @@
         return "Narrated by " + a;
     }
     function get(tab, idx) {
+        /* v8.7.90: library items and the extra quick-list items carry their own English, source and virtue (js/adhkar-more.js) */
+        var own = (APL.adhkar && APL.adhkar[tab]) ? APL.adhkar[tab][idx] : null;
+        if (own && typeof own.e === "string") {
+            return { ar: own.text, en: own.e, srcAr: own.r ? own.r[0] : "", srcEn: own.r ? own.r[1] : "",
+                v: own.v ? { ar: own.v[0], en: own.v[1], refAr: own.r ? own.r[0] : "", refEn: own.r ? own.r[1] : "" } : null };
+        }
         var list = LISTS[tab] || MORNING, row = list[idx], src = (APL.adhkar && APL.adhkar[tab] && APL.adhkar[tab][idx]) ? APL.adhkar[tab][idx].text : "";
         if (!row) return { ar: clean(src), en: "", srcAr: srcAr(src), srcEn: srcEn(src), v: null };
         var v = row[1] ? V[row[1]] : null;
