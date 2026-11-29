@@ -1500,8 +1500,8 @@
 
     /* ---------- Custom App Icons (choose from launcher or USB/storage) ---------- */
     var LAUNCHER_TILES = [
-        "images/apps/prayer-tile.png",
-        "images/apps/prayer-tile-mosque.png",
+        "images/apps/prayer-tile.webp",
+        "images/apps/prayer-tile-mosque.webp",
         "images/apps/topcinema-tile.png",
         "images/apps/netflix-tile.png",
         "images/apps/youtube-tile.png",
@@ -1573,7 +1573,11 @@
     ];
 
     function getCustomIcons() {
-        try { return JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {}; } catch (e) { return {}; }
+        try {
+            var m = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
+            for (var k in m) { if (typeof m[k] === "string") m[k] = m[k].replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp"); }
+            return m;
+        } catch (e) { return {}; }
     }
     function setCustomIcon(id, val) {
         var map = getCustomIcons();

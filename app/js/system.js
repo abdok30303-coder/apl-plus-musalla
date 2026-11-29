@@ -72,6 +72,8 @@
         fx_holographic_wisdom: false,
         fx_animated_weather: false,
         fx_spring_physics: false,
+        fx_edge_vignette: false,
+        fx_focus_shine: false,
         quran_audio_reciter: "Minshawy_Murattal_128kbps",
         quran_audio_surah: 45,
         quran_audio_ayah: 17,

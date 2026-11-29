@@ -111,10 +111,10 @@
         var s = size || 100;
         var mode = (global.APL && global.APL.sys && global.APL.sys.pref("prayerTileIcon")) || "mosaly";
         if (mode === "mosaly") {
-            return '<img src="images/icon-mosaly.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "mosque") {
-            return '<img src="images/icon-mosque.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "topcinema") {
             return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="توب سينما" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';

@@ -95,6 +95,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.88: تظليل المصحف أخف وشفاف فحروف الآية النازلة تحت السطر بتفضل ظاهرة، تفسير ابن كثير بالإنجليزي أونلاين في وضع الإنجليزي، عدّاد المناسبة الإسلامية الجاية في صف صفحة الاستماع، خط آية ثابت أميري، ظل خفيف للنص في الزجاج الشفاف، والحزمة أصغر بحوالي ١٫٤ ميجا من غير ما نشيل أي ميزة.",
         "✔ 8.7.87: نوافذ السور والقرّاء والبحث والخيارات زجاج بدون إطار والاسم المحدد بس هو اللي بينوّر بتدرّج النيون، خلفية صورة لصفحة الاستماع وصف الصلاة زجاجي، ترجمة إنجليزية تحت الآية في وضع الإنجليزي، زينة رمضان والعيد فوق الساعة، تظليل الآية في المصحف أخضر خفيف من غير تكرار، والتلاوة بتكمّل لما تخرج من صفحة الاستماع.",
         "✔ 8.7.86: إصلاح قص صف الويدجتس في صفحة الاستماع، نافذة القرّاء زجاج وأصغر، خيار زجاج الويدجتس (ضبابي أو شفاف تماما)، تدرّج أخضر فسفوري، ونصوص أوضح على الخلفيات المتوسطة.",
         "✔ 8.7.85: صف التطبيقات ثابت في مكانه ومبيطلعش فوق، ولون الحكمة بيتبع التلقائي إلا لو اخترت لونها بنفسك (القديم اتصفّر مرة واحدة).",
@@ -173,6 +174,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.88: a lighter see-through Mushaf highlight that keeps letter tails visible, English Ibn Kathir tafsir online in English mode, a next-Islamic-event countdown in the listening page row, a fixed Amiri ayah font, a soft text halo on transparent glass, and a package about 1.4 MB smaller with nothing removed.",
         "✔ 8.7.87: frosted pickers with no frame, a picture background on the Quran page, an English translation under the verse (English mode), Ramadan and Eid ornaments above the clock, a light non-overlapping Mushaf highlight, and the recitation keeps playing when you leave the Quran page.",
         "✔ 8.7.86: the widget row on the Quran page is no longer cut off; the reciter picker is glass and smaller; a Widget Glass setting (frosted or fully transparent); a neon green gradient; clearer text on mid-tone wallpapers.",
         "✔ 8.7.85: the apps row stays at the bottom; the wisdom colour follows Auto unless you pick one yourself (an older saved one is reset once).",

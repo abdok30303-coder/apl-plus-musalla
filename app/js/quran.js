@@ -1097,6 +1097,42 @@
         });
     }
 
+    /* v8.7.88: English mode shows Ibn Kathir (Abridged, English) fetched online per verse from the Quran Foundation API (credit in the window, Options and NOTICE).
+       Nothing is stored or bundled: a small in-memory cache for the open session only. Offline or any error: the caller falls back to Tafsir al-Saadi. */
+    var enTfCache = {}, enTfReq = null;
+    function enTafsirOn() { return APL.lang !== "ar" && !(global.navigator && global.navigator.onLine === false); }
+    function plainFromHtml(html) {
+        var out = [];
+        try {
+            var doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+            var blocks = doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,li");
+            var i, t;
+            if (blocks.length) { for (i = 0; i < blocks.length; i++) { t = (blocks[i].textContent || "").replace(/\s+/g, " ").trim(); if (t) out.push(t); } }
+            else { t = (doc.body.textContent || "").replace(/\s+/g, " ").trim(); if (t) out.push(t); }
+        } catch (e) { }
+        return out;
+    }
+    function getEnTafsir(surah, ayah, cb) {
+        var key = surah + ":" + ayah;
+        if (enTfCache[key]) { cb(enTfCache[key]); return; }
+        if (enTfReq) { try { enTfReq.abort(); } catch (e0) { } enTfReq = null; }
+        var r = new XMLHttpRequest(), done = false;
+        enTfReq = r;
+        function fin(v) { if (done) return; done = true; if (enTfReq === r) enTfReq = null; if (v) enTfCache[key] = v; cb(v); }
+        r.open("GET", "https://api.quran.com/api/v4/tafsirs/en-tafisr-ibn-kathir/by_ayah/" + key, true);
+        r.timeout = 9000;
+        r.onload = function () {
+            try {
+                if (r.status < 200 || r.status >= 300) throw new Error("HTTP " + r.status);
+                var d = JSON.parse(r.responseText), paras = plainFromHtml(d && d.tafsir && d.tafsir.text);
+                fin(paras.length ? paras : null);
+            } catch (e) { fin(null); }
+        };
+        r.onerror = r.ontimeout = r.onabort = function () { fin(null); };
+        r.send();
+    }
+    var EN_CREDIT = "Ibn Kathir (Abridged), English. Online via the Quran Foundation API (api.quran.com).";
+
     /* ===== v8.5.0: Direct Verse Tafsir modal overlay ===== */
     function openAyahTafsir(surah, ayah, surahName, ayahText) {
         if (tafModal && tafModal.parentNode) {
@@ -1115,7 +1151,8 @@
 
         var head = el("div", "mq__tf-head");
         var titleWrap = el("div");
-        titleWrap.appendChild(el("div", "mq__tf-title", T("تفسير السعدي (تيسير الكريم الرحمن)")));
+        var enTitle = el("div", "mq__tf-title", T("تفسير السعدي (تيسير الكريم الرحمن)"));
+        titleWrap.appendChild(enTitle);
         titleWrap.appendChild(el("div", "mq__tf-meta", "سورة " + sName + " · الآية " + dg(tfModalAyah)));
         head.appendChild(titleWrap);
 
@@ -1153,6 +1190,8 @@
         modal.appendChild(body);
 
         var foot = el("div", "mq__tf-foot");
+        var creditEl = el("div", "mq__stat-hint", "");
+        foot.appendChild(creditEl);
         foot.appendChild(el("div", "mq__stat-hint", T("▲▼ للتمرير · ◄ التالية · السابقة ► · OK أو رجوع للإغلاق")));
         modal.appendChild(foot);
 
@@ -1162,6 +1201,12 @@
 
         document.body.appendChild(modal);
 
+        var useEn = enTafsirOn();
+        if (useEn) { enTitle.textContent = "Tafsir Ibn Kathir (Abridged), English"; contentBox.firstChild.textContent = "Loading the English tafsir online…"; }
+        function showSaadi() {
+        enTitle.textContent = T("تفسير السعدي (تيسير الكريم الرحمن)");
+        creditEl.textContent = "";
+        contentBox.textContent = "";
         loadSurahTafsir(tfModalSurah, function (d) {
             if (!tafModal || tafModal !== modal) return;
             contentBox.textContent = "";
@@ -1180,6 +1225,17 @@
             });
             body.scrollTop = 0;
         });
+        }
+        if (useEn) {
+            getEnTafsir(tfModalSurah, tfModalAyah, function (paras) {
+                if (!tafModal || tafModal !== modal) return;
+                if (!paras) { showSaadi(); return; }
+                contentBox.textContent = "";
+                for (var pi = 0; pi < paras.length; pi++) { var pe = el("p", "mq__tafsir-para", paras[pi]); pe.setAttribute("dir", "ltr"); pe.style.textAlign = "left"; contentBox.appendChild(pe); }
+                creditEl.textContent = EN_CREDIT;
+                body.scrollTop = 0;
+            });
+        } else showSaadi();
 
         var modalNav = new APL.Nav({
             tiles: [btnClose, btnNext, btnPrev],

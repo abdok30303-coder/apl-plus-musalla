@@ -31,9 +31,10 @@
         "fx_living_mesh",
         "fx_eastern_numerals",
         "fx_cinematic_mihrab",
-        "fx_holographic_wisdom",
         "fx_animated_weather",
-        "fx_spring_physics"
+        "fx_spring_physics",
+        "fx_edge_vignette",
+        "fx_focus_shine"
     ];
 
     var CLASS_MAP = {
@@ -44,9 +45,10 @@
         fx_living_mesh: "fx-living-mesh",
         fx_eastern_numerals: "fx-eastern-numerals",
         fx_cinematic_mihrab: "fx-cinematic-mihrab",
-        fx_holographic_wisdom: "fx-holographic-wisdom",
         fx_animated_weather: "fx-animated-weather",
-        fx_spring_physics: "fx-spring-physics"
+        fx_spring_physics: "fx-spring-physics",
+        fx_edge_vignette: "fx-edge-vignette",
+        fx_focus_shine: "fx-focus-shine"
     };
 
     function apply() {

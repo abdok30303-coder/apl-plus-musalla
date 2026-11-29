@@ -12,25 +12,84 @@ import hashlib
 import os
 import re
 import sys
+import zlib
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "app")
-RELEASES = os.path.join(ROOT, "releases")
+RELEASES = os.environ.get("WGT_OUT_DIR") or os.path.join(ROOT, "releases")
+
+
+SKIP_EXT = (".webp", ".jpg", ".jpeg", ".woff2", ".png", ".mp3", ".ogg")
+
+
+def _deflate(raw, name):
+    """Raw deflate stream. Zopfli (pip install zopfli) is 4-6% smaller than zlib and any unzip reads it;
+    without the module, or for files that do not compress, plain zlib level 9 is used."""
+    best = None
+    try:
+        co = zlib.compressobj(9, zlib.DEFLATED, -15)
+        best = co.compress(raw) + co.flush()
+        if not name.lower().endswith(SKIP_EXT) and len(raw) > 2048:
+            import zopfli.zlib as zz
+            cache = os.environ.get("ZOPFLI_CACHE")
+            cf = os.path.join(cache, hashlib.sha1(raw).hexdigest()) if cache else None
+            if cf and os.path.isfile(cf):
+                z = open(cf, "rb").read()
+            else:
+                z = zz.compress(raw, numiterations=int(os.environ.get("ZOPFLI_ITER", "5")))[2:-4]
+                if cf:
+                    os.makedirs(cache, exist_ok=True)
+                    open(cf, "wb").write(z)
+            if len(z) < len(best):
+                best = z
+    except ImportError:
+        pass
+    return best
 
 
 def zip_tree(stage, out_path):
+    """Same shape as before (every folder entry, then files, config.xml reachable at the root), written by hand so the
+    deflate streams can come from zopfli. Standard zip, no zip64 needed (the package is far below 4 GB)."""
+    import struct
     if os.path.exists(out_path):
         os.remove(out_path)
-    with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as z:
-        for base, dirs, files in os.walk(stage):
-            dirs.sort()
-            for name in sorted(dirs):
-                full = os.path.join(base, name)
-                z.write(full, os.path.relpath(full, stage) + "/")
-            for name in sorted(files):
-                full = os.path.join(base, name)
-                z.write(full, os.path.relpath(full, stage))
+    entries = []
+    for base, dirs, files in os.walk(stage):
+        dirs.sort()
+        for name in sorted(dirs):
+            full = os.path.join(base, name)
+            entries.append((os.path.relpath(full, stage).replace(os.sep, "/") + "/", None))
+        for name in sorted(files):
+            full = os.path.join(base, name)
+            entries.append((os.path.relpath(full, stage).replace(os.sep, "/"), full))
+    out = open(out_path, "wb")
+    central = []
+    dostime, dosdate = 0, (1 << 5) | 1 | ((2020 - 1980) << 9)
+    for name, full in entries:
+        nb = name.encode("utf-8")
+        if full is None:
+            data, comp, method = b"", b"", 0
+            ext = 0x10 | (0o40755 << 16)
+        else:
+            data = open(full, "rb").read()
+            comp = _deflate(data, name) if data else b""
+            method = 8
+            if not data or len(comp) >= len(data):
+                comp, method = data, 0
+            ext = 0o100644 << 16
+        crc = zlib.crc32(data) & 0xffffffff
+        off = out.tell()
+        flag = 0x800
+        out.write(struct.pack("<IHHHHHIIIHH", 0x04034b50, 20, flag, method, dostime, dosdate, crc, len(comp), len(data), len(nb), 0))
+        out.write(nb); out.write(comp)
+        central.append(struct.pack("<IHHHHHHIIIHHHHHII", 0x02014b50, 0x031e, 20, flag, method, dostime, dosdate, crc, len(comp), len(data), len(nb), 0, 0, 0, 0, ext, off) + nb)
+    cd_off = out.tell()
+    for r in central:
+        out.write(r)
+    cd_len = out.tell() - cd_off
+    out.write(struct.pack("<IHHHHIIH", 0x06054b50, 0, 0, len(central), len(central), cd_len, cd_off, 0))
+    out.close()
 
 
 def main():

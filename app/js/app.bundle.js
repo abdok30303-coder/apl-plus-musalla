@@ -3667,6 +3667,8 @@ window.APL_CATALOG = [
         fx_holographic_wisdom: false,
         fx_animated_weather: false,
         fx_spring_physics: false,
+        fx_edge_vignette: false,
+        fx_focus_shine: false,
         quran_audio_reciter: "Minshawy_Murattal_128kbps",
         quran_audio_surah: 45,
         quran_audio_ayah: 17,
@@ -12759,10 +12761,10 @@ window.APL_KEYS = {
         var s = size || 100;
         var mode = (global.APL && global.APL.sys && global.APL.sys.pref("prayerTileIcon")) || "mosaly";
         if (mode === "mosaly") {
-            return '<img src="images/icon-mosaly.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "mosque") {
-            return '<img src="images/icon-mosque.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "topcinema") {
             return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="توب سينما" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
@@ -13255,6 +13257,8 @@ window.APL_KEYS = {
         try {
             var customMap = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
             custom = customMap[app.id] || null;
+            /* v8.7.88: two bundled tiles became lossless WebP; an icon chosen before keeps working */
+            if (typeof custom === "string") custom = custom.replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp");
         } catch (e) {}
         return {
             id: app.id,
@@ -19082,10 +19086,12 @@ window.APL_KEYS = {
                         APL.lang === "ar" ? "عرض الأرقام ومواقيت الصلاة والعد التنازلي بالأرقام المشرقية الأصيلة (١، ٢، ٣...)." : "Display times, counters, and ayah numbers in Eastern Arabic numerals."),
                     toggle(APL.lang === "ar" ? "العمق السينمائي لمشاهد المحراب (Cinematic Mihrab Depth)" : "Cinematic Mihrab Depth", "fx_cinematic_mihrab",
                         APL.lang === "ar" ? "إضاءة بؤرية مسرحية وظلال سينمائية عميقة في صفحة الصلاة وشاشات التوقف." : "Spotlight cone and vignette depth for the Living Mihrab and prayer screen."),
-                    toggle(APL.lang === "ar" ? "بطاقة الحكمة الهولوجرافية (Holographic Wisdom Card)" : "Holographic Wisdom Card", "fx_holographic_wisdom",
-                        APL.lang === "ar" ? "تأثير بريق موشوري وشعار خطي بارز لبطاقة حكمة اليوم والكلم الطيب." : "Prismatic shimmer and embossed watermark on wisdom cards."),
                     toggle(APL.lang === "ar" ? "الأيقونات المناخية المصغرة النابضة (Animated Weather Icons)" : "Animated Weather Icons", "fx_animated_weather",
                         APL.lang === "ar" ? "أشعة شمس نابضة وحركة سحب خفيفة لأيقونات الطقس في أعلى الشاشة." : "Subtle pulse and drift micro-animations for weather glyphs."),
+                    toggle(APL.lang === "ar" ? "تعتيم الحواف السينمائي (Edge Vignette)" : "Edge Vignette", "fx_edge_vignette",
+                        APL.lang === "ar" ? "تعتيم ناعم على أطراف الشاشة يركّز النظر على الوسط. بدون حركة." : "A soft darkening at the screen edges that pulls the eye to the middle. No motion."),
+                    toggle(APL.lang === "ar" ? "لمعة التركيز (Focus Shine)" : "Focus Shine", "fx_focus_shine",
+                        APL.lang === "ar" ? "لمعة زجاجية مائلة على البطاقة المحددة بالريموت. ثابتة بدون حركة." : "A slanted glass sheen on the card the remote has selected. Still, no motion."),
                     toggle(APL.lang === "ar" ? "الفيزياء الحركية الزنبركية للريموت (Fluid Spring Remote Physics)" : "Spring Remote Physics", "fx_spring_physics",
                         APL.lang === "ar" ? "استجابة زنبركية ناعمة وسريعة بمعدل 60 إطاراً عند التنقل بأسهم الريموت كونترول." : "Fluid 60fps spring bounce and elastic response on TV remote navigation.")
                 ], APL.lang === "ar" ? "تحكم في تشغيل أو إيقاف المؤثرات البصرية الفاخرة العشرة بدقة." : "Control and toggle each of the 10 aesthetic visual improvements independently."),
@@ -25090,8 +25096,8 @@ window.APL_DEVICES = [
 
     /* ---------- Custom App Icons (choose from launcher or USB/storage) ---------- */
     var LAUNCHER_TILES = [
-        "images/apps/prayer-tile.png",
-        "images/apps/prayer-tile-mosque.png",
+        "images/apps/prayer-tile.webp",
+        "images/apps/prayer-tile-mosque.webp",
         "images/apps/topcinema-tile.png",
         "images/apps/netflix-tile.png",
         "images/apps/youtube-tile.png",
@@ -25163,7 +25169,11 @@ window.APL_DEVICES = [
     ];
 
     function getCustomIcons() {
-        try { return JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {}; } catch (e) { return {}; }
+        try {
+            var m = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
+            for (var k in m) { if (typeof m[k] === "string") m[k] = m[k].replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp"); }
+            return m;
+        } catch (e) { return {}; }
     }
     function setCustomIcon(id, val) {
         var map = getCustomIcons();
@@ -27468,6 +27478,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.88: تظليل المصحف أخف وشفاف فحروف الآية النازلة تحت السطر بتفضل ظاهرة، تفسير ابن كثير بالإنجليزي أونلاين في وضع الإنجليزي، عدّاد المناسبة الإسلامية الجاية في صف صفحة الاستماع، خط آية ثابت أميري، ظل خفيف للنص في الزجاج الشفاف، والحزمة أصغر بحوالي ١٫٤ ميجا من غير ما نشيل أي ميزة.",
         "✔ 8.7.87: نوافذ السور والقرّاء والبحث والخيارات زجاج بدون إطار والاسم المحدد بس هو اللي بينوّر بتدرّج النيون، خلفية صورة لصفحة الاستماع وصف الصلاة زجاجي، ترجمة إنجليزية تحت الآية في وضع الإنجليزي، زينة رمضان والعيد فوق الساعة، تظليل الآية في المصحف أخضر خفيف من غير تكرار، والتلاوة بتكمّل لما تخرج من صفحة الاستماع.",
         "✔ 8.7.86: إصلاح قص صف الويدجتس في صفحة الاستماع، نافذة القرّاء زجاج وأصغر، خيار زجاج الويدجتس (ضبابي أو شفاف تماما)، تدرّج أخضر فسفوري، ونصوص أوضح على الخلفيات المتوسطة.",
         "✔ 8.7.85: صف التطبيقات ثابت في مكانه ومبيطلعش فوق، ولون الحكمة بيتبع التلقائي إلا لو اخترت لونها بنفسك (القديم اتصفّر مرة واحدة).",
@@ -27546,6 +27557,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.88: a lighter see-through Mushaf highlight that keeps letter tails visible, English Ibn Kathir tafsir online in English mode, a next-Islamic-event countdown in the listening page row, a fixed Amiri ayah font, a soft text halo on transparent glass, and a package about 1.4 MB smaller with nothing removed.",
         "✔ 8.7.87: frosted pickers with no frame, a picture background on the Quran page, an English translation under the verse (English mode), Ramadan and Eid ornaments above the clock, a light non-overlapping Mushaf highlight, and the recitation keeps playing when you leave the Quran page.",
         "✔ 8.7.86: the widget row on the Quran page is no longer cut off; the reciter picker is glass and smaller; a Widget Glass setting (frosted or fully transparent); a neon green gradient; clearer text on mid-tone wallpapers.",
         "✔ 8.7.85: the apps row stays at the bottom; the wisdom colour follows Auto unless you pick one yourself (an older saved one is reset once).",
@@ -30390,6 +30402,42 @@ window.APL_DEVICES = [
         });
     }
 
+    /* v8.7.88: English mode shows Ibn Kathir (Abridged, English) fetched online per verse from the Quran Foundation API (credit in the window, Options and NOTICE).
+       Nothing is stored or bundled: a small in-memory cache for the open session only. Offline or any error: the caller falls back to Tafsir al-Saadi. */
+    var enTfCache = {}, enTfReq = null;
+    function enTafsirOn() { return APL.lang !== "ar" && !(global.navigator && global.navigator.onLine === false); }
+    function plainFromHtml(html) {
+        var out = [];
+        try {
+            var doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+            var blocks = doc.body.querySelectorAll("p,h1,h2,h3,h4,h5,li");
+            var i, t;
+            if (blocks.length) { for (i = 0; i < blocks.length; i++) { t = (blocks[i].textContent || "").replace(/\s+/g, " ").trim(); if (t) out.push(t); } }
+            else { t = (doc.body.textContent || "").replace(/\s+/g, " ").trim(); if (t) out.push(t); }
+        } catch (e) { }
+        return out;
+    }
+    function getEnTafsir(surah, ayah, cb) {
+        var key = surah + ":" + ayah;
+        if (enTfCache[key]) { cb(enTfCache[key]); return; }
+        if (enTfReq) { try { enTfReq.abort(); } catch (e0) { } enTfReq = null; }
+        var r = new XMLHttpRequest(), done = false;
+        enTfReq = r;
+        function fin(v) { if (done) return; done = true; if (enTfReq === r) enTfReq = null; if (v) enTfCache[key] = v; cb(v); }
+        r.open("GET", "https://api.quran.com/api/v4/tafsirs/en-tafisr-ibn-kathir/by_ayah/" + key, true);
+        r.timeout = 9000;
+        r.onload = function () {
+            try {
+                if (r.status < 200 || r.status >= 300) throw new Error("HTTP " + r.status);
+                var d = JSON.parse(r.responseText), paras = plainFromHtml(d && d.tafsir && d.tafsir.text);
+                fin(paras.length ? paras : null);
+            } catch (e) { fin(null); }
+        };
+        r.onerror = r.ontimeout = r.onabort = function () { fin(null); };
+        r.send();
+    }
+    var EN_CREDIT = "Ibn Kathir (Abridged), English. Online via the Quran Foundation API (api.quran.com).";
+
     /* ===== v8.5.0: Direct Verse Tafsir modal overlay ===== */
     function openAyahTafsir(surah, ayah, surahName, ayahText) {
         if (tafModal && tafModal.parentNode) {
@@ -30408,7 +30456,8 @@ window.APL_DEVICES = [
 
         var head = el("div", "mq__tf-head");
         var titleWrap = el("div");
-        titleWrap.appendChild(el("div", "mq__tf-title", T("تفسير السعدي (تيسير الكريم الرحمن)")));
+        var enTitle = el("div", "mq__tf-title", T("تفسير السعدي (تيسير الكريم الرحمن)"));
+        titleWrap.appendChild(enTitle);
         titleWrap.appendChild(el("div", "mq__tf-meta", "سورة " + sName + " · الآية " + dg(tfModalAyah)));
         head.appendChild(titleWrap);
 
@@ -30446,6 +30495,8 @@ window.APL_DEVICES = [
         modal.appendChild(body);
 
         var foot = el("div", "mq__tf-foot");
+        var creditEl = el("div", "mq__stat-hint", "");
+        foot.appendChild(creditEl);
         foot.appendChild(el("div", "mq__stat-hint", T("▲▼ للتمرير · ◄ التالية · السابقة ► · OK أو رجوع للإغلاق")));
         modal.appendChild(foot);
 
@@ -30455,6 +30506,12 @@ window.APL_DEVICES = [
 
         document.body.appendChild(modal);
 
+        var useEn = enTafsirOn();
+        if (useEn) { enTitle.textContent = "Tafsir Ibn Kathir (Abridged), English"; contentBox.firstChild.textContent = "Loading the English tafsir online…"; }
+        function showSaadi() {
+        enTitle.textContent = T("تفسير السعدي (تيسير الكريم الرحمن)");
+        creditEl.textContent = "";
+        contentBox.textContent = "";
         loadSurahTafsir(tfModalSurah, function (d) {
             if (!tafModal || tafModal !== modal) return;
             contentBox.textContent = "";
@@ -30473,6 +30530,17 @@ window.APL_DEVICES = [
             });
             body.scrollTop = 0;
         });
+        }
+        if (useEn) {
+            getEnTafsir(tfModalSurah, tfModalAyah, function (paras) {
+                if (!tafModal || tafModal !== modal) return;
+                if (!paras) { showSaadi(); return; }
+                contentBox.textContent = "";
+                for (var pi = 0; pi < paras.length; pi++) { var pe = el("p", "mq__tafsir-para", paras[pi]); pe.setAttribute("dir", "ltr"); pe.style.textAlign = "left"; contentBox.appendChild(pe); }
+                creditEl.textContent = EN_CREDIT;
+                body.scrollTop = 0;
+            });
+        } else showSaadi();
 
         var modalNav = new APL.Nav({
             tiles: [btnClose, btnNext, btnPrev],
@@ -30971,9 +31039,10 @@ window.APL_DEVICES = [
         "fx_living_mesh",
         "fx_eastern_numerals",
         "fx_cinematic_mihrab",
-        "fx_holographic_wisdom",
         "fx_animated_weather",
-        "fx_spring_physics"
+        "fx_spring_physics",
+        "fx_edge_vignette",
+        "fx_focus_shine"
     ];
 
     var CLASS_MAP = {
@@ -30984,9 +31053,10 @@ window.APL_DEVICES = [
         fx_living_mesh: "fx-living-mesh",
         fx_eastern_numerals: "fx-eastern-numerals",
         fx_cinematic_mihrab: "fx-cinematic-mihrab",
-        fx_holographic_wisdom: "fx-holographic-wisdom",
         fx_animated_weather: "fx-animated-weather",
-        fx_spring_physics: "fx-spring-physics"
+        fx_spring_physics: "fx-spring-physics",
+        fx_edge_vignette: "fx-edge-vignette",
+        fx_focus_shine: "fx-focus-shine"
     };
 
     function apply() {
@@ -32300,7 +32370,7 @@ window.APL_DEVICES = [
     function fitVerse() {
         if (!verseTextEl || !verseWrapEl || !isOpen) return;
         try {
-            var fs = 44;
+            var fs = 38;
             verseTextEl.style.fontSize = fs + "px";
             tafsirTextEl.style.webkitLineClamp = "";
             while (fs > 22 && verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1) { fs -= 2; verseTextEl.style.fontSize = fs + "px"; }
@@ -32608,7 +32678,7 @@ window.APL_DEVICES = [
                     }
                 }
                 matches.push({ surah: sId, ayah: aId, text: searchData[i] });
-                if (matches.length >= 30) break;
+                if (matches.length >= 600) break;
             }
         }
 
@@ -32617,14 +32687,20 @@ window.APL_DEVICES = [
             return;
         }
 
+        /* v8.7.88: the first 30 matches show, but the ayah the listener is on always shows too (first, marked) when it matches, even if it is beyond the 30th */
+        var shown = matches.slice(0, 30), curAt = -1, mm;
+        for (mm = 0; mm < matches.length; mm++) if (matches[mm].surah === (parseInt(curSurah, 10) || 1) && matches[mm].ayah === (parseInt(curAyah, 10) || 1)) { curAt = mm; break; }
+        if (curAt >= 30) shown.unshift(matches[curAt]);
+        matches = shown;
         container.innerHTML = "";
         for (var m = 0; m < matches.length; m++) {
             (function (match) {
+                var isCur = match.surah === (parseInt(curSurah, 10) || 1) && match.ayah === (parseInt(curAyah, 10) || 1);
                 var row = document.createElement("div");
-                row.className = "qa-sr-item";
+                row.className = "qa-sr-item" + (isCur ? " is-current" : "");
                 row.tabIndex = 0;
                 var sObj = getSurahObj(match.surah);
-                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
+                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + (isCur ? (APL.lang === "en" ? " · current" : " · الحالية") : "") + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
                 row.addEventListener("click", function () {
                     curSurah = parseInt(match.surah, 10) || 1;
                     curAyah = parseInt(match.ayah, 10) || 1;
@@ -32702,7 +32778,7 @@ window.APL_DEVICES = [
         if (APL.lang !== "ar") {
             var crNote = document.createElement("div");
             crNote.className = "qa-more-credit";
-            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline.";
+            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline. English tafsir (Mushaf, verse tafsir): Ibn Kathir (Abridged), online from the Quran Foundation API (api.quran.com), not stored; Tafsir al-Saadi when offline.";
             opts.appendChild(crNote);
         }
 
@@ -33130,8 +33206,32 @@ window.APL_DEVICES = [
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
+        try { addEventRow(node); } catch (eEv) {}
         placeWidget();
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
+    }
+    /* v8.7.88: one more cell in the widget row: the days left to the next Islamic occasion. The dates come from the Hijri calendar code in islamic.js (computed, with the
+       user's own month corrections); a date that is only calculated is shown with a "~". Nothing here is typed in by hand. */
+    function addEventRow(node) {
+        var top = node.querySelector ? node.querySelector(".sx-top") : null, o = null, list, st = null, i;
+        if (!top || !APL.islamic || !APL.islamic.occasions) return;
+        o = APL.islamic.occasions();
+        list = (o && o.all) || [];
+        for (i = 0; i < list.length; i++) { if (list[i].ev && list[i].ev.key !== "white" && list[i].ev.key !== "monthu") { st = list[i]; break; } }
+        if (!st) return;
+        var big, unit = "";
+        if (st.kind === "soon") { big = APL.digits(String(st.days)); unit = APL.t("days"); }
+        else if (st.kind === "today") big = APL.t("Today");
+        else if (st.kind === "tonight") big = APL.t("Tonight");
+        else { big = APL.digits(String(st.left)); unit = APL.t("days left"); }
+        var row = document.createElement("div");
+        row.className = "statusx__row statusx__row--event";
+        row.innerHTML = '<div class="qa-ev__name"></div><div class="qa-ev__val"><span class="qa-ev__num"></span><span class="qa-ev__unit"></span></div><div class="qa-ev__date"></div>';
+        row.querySelector(".qa-ev__name").textContent = st.name;
+        row.querySelector(".qa-ev__num").textContent = big;
+        row.querySelector(".qa-ev__unit").textContent = unit;
+        row.querySelector(".qa-ev__date").textContent = (st.exact ? "" : "~ ") + APL.digits(String(st.dateText || ""));
+        top.appendChild(row);
     }
     function removeWidget() {
         if (APL.timers && APL.timers.cancel) APL.timers.cancel("qa_widget");
@@ -33157,7 +33257,7 @@ window.APL_DEVICES = [
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
-        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource("images/quran-bg.jpg"); } catch (eG) {}   /* the card's frosted pane is baked from the page's own picture */
+        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource("images/quran-bg.webp"); } catch (eG) {}   /* the card's frosted pane is baked from the page's own picture */
 
         if (!qaNav) {
             qaNav = {

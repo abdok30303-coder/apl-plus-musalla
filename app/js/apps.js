@@ -185,6 +185,8 @@
         try {
             var customMap = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
             custom = customMap[app.id] || null;
+            /* v8.7.88: two bundled tiles became lossless WebP; an icon chosen before keeps working */
+            if (typeof custom === "string") custom = custom.replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp");
         } catch (e) {}
         return {
             id: app.id,

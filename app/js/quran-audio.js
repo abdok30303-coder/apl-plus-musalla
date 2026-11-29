@@ -1157,7 +1157,7 @@
     function fitVerse() {
         if (!verseTextEl || !verseWrapEl || !isOpen) return;
         try {
-            var fs = 44;
+            var fs = 38;
             verseTextEl.style.fontSize = fs + "px";
             tafsirTextEl.style.webkitLineClamp = "";
             while (fs > 22 && verseWrapEl.scrollHeight > verseWrapEl.clientHeight + 1) { fs -= 2; verseTextEl.style.fontSize = fs + "px"; }
@@ -1465,7 +1465,7 @@
                     }
                 }
                 matches.push({ surah: sId, ayah: aId, text: searchData[i] });
-                if (matches.length >= 30) break;
+                if (matches.length >= 600) break;
             }
         }
 
@@ -1474,14 +1474,20 @@
             return;
         }
 
+        /* v8.7.88: the first 30 matches show, but the ayah the listener is on always shows too (first, marked) when it matches, even if it is beyond the 30th */
+        var shown = matches.slice(0, 30), curAt = -1, mm;
+        for (mm = 0; mm < matches.length; mm++) if (matches[mm].surah === (parseInt(curSurah, 10) || 1) && matches[mm].ayah === (parseInt(curAyah, 10) || 1)) { curAt = mm; break; }
+        if (curAt >= 30) shown.unshift(matches[curAt]);
+        matches = shown;
         container.innerHTML = "";
         for (var m = 0; m < matches.length; m++) {
             (function (match) {
+                var isCur = match.surah === (parseInt(curSurah, 10) || 1) && match.ayah === (parseInt(curAyah, 10) || 1);
                 var row = document.createElement("div");
-                row.className = "qa-sr-item";
+                row.className = "qa-sr-item" + (isCur ? " is-current" : "");
                 row.tabIndex = 0;
                 var sObj = getSurahObj(match.surah);
-                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
+                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + (isCur ? (APL.lang === "en" ? " · current" : " · الحالية") : "") + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
                 row.addEventListener("click", function () {
                     curSurah = parseInt(match.surah, 10) || 1;
                     curAyah = parseInt(match.ayah, 10) || 1;
@@ -1559,7 +1565,7 @@
         if (APL.lang !== "ar") {
             var crNote = document.createElement("div");
             crNote.className = "qa-more-credit";
-            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline.";
+            crNote.textContent = "English translation: Saheeh International, by Noor International Center, from QuranEnc.com (Encyclopedia of the Noble Quran). Shown as published, loaded online one surah at a time; hidden when offline. English tafsir (Mushaf, verse tafsir): Ibn Kathir (Abridged), online from the Quran Foundation API (api.quran.com), not stored; Tafsir al-Saadi when offline.";
             opts.appendChild(crNote);
         }
 
@@ -1987,8 +1993,32 @@
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
+        try { addEventRow(node); } catch (eEv) {}
         placeWidget();
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
+    }
+    /* v8.7.88: one more cell in the widget row: the days left to the next Islamic occasion. The dates come from the Hijri calendar code in islamic.js (computed, with the
+       user's own month corrections); a date that is only calculated is shown with a "~". Nothing here is typed in by hand. */
+    function addEventRow(node) {
+        var top = node.querySelector ? node.querySelector(".sx-top") : null, o = null, list, st = null, i;
+        if (!top || !APL.islamic || !APL.islamic.occasions) return;
+        o = APL.islamic.occasions();
+        list = (o && o.all) || [];
+        for (i = 0; i < list.length; i++) { if (list[i].ev && list[i].ev.key !== "white" && list[i].ev.key !== "monthu") { st = list[i]; break; } }
+        if (!st) return;
+        var big, unit = "";
+        if (st.kind === "soon") { big = APL.digits(String(st.days)); unit = APL.t("days"); }
+        else if (st.kind === "today") big = APL.t("Today");
+        else if (st.kind === "tonight") big = APL.t("Tonight");
+        else { big = APL.digits(String(st.left)); unit = APL.t("days left"); }
+        var row = document.createElement("div");
+        row.className = "statusx__row statusx__row--event";
+        row.innerHTML = '<div class="qa-ev__name"></div><div class="qa-ev__val"><span class="qa-ev__num"></span><span class="qa-ev__unit"></span></div><div class="qa-ev__date"></div>';
+        row.querySelector(".qa-ev__name").textContent = st.name;
+        row.querySelector(".qa-ev__num").textContent = big;
+        row.querySelector(".qa-ev__unit").textContent = unit;
+        row.querySelector(".qa-ev__date").textContent = (st.exact ? "" : "~ ") + APL.digits(String(st.dateText || ""));
+        top.appendChild(row);
     }
     function removeWidget() {
         if (APL.timers && APL.timers.cancel) APL.timers.cancel("qa_widget");
@@ -2014,7 +2044,7 @@
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
-        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource("images/quran-bg.jpg"); } catch (eG) {}   /* the card's frosted pane is baked from the page's own picture */
+        try { if (APL.glass && APL.glass.setSource) APL.glass.setSource("images/quran-bg.webp"); } catch (eG) {}   /* the card's frosted pane is baked from the page's own picture */
 
         if (!qaNav) {
             qaNav = {

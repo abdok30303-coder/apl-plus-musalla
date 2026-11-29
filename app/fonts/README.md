@@ -13,6 +13,6 @@ The CSS picks them up automatically. Without them, the interface uses the system
 The installer can also copy them while building, from `Downloads\sf-pro-display_2` (`03-build-launcher.ps1 -SfProDir <folder>`).
 
 ## Bundled Arabic subsets (v7.1.0)
-- APLArabic / APLCondensed / APLBold: subsets of DejaVu Sans (free Bitstream Vera licence).
-- APLNaskhSerif: subset of GNU FreeSerif (GPLv3 with font exception).
+- APLArabic: subset of DejaVu Sans (free Bitstream Vera licence). (APLCondensed and APLBold files were removed in 8.7.88: no @font-face used them.)
+- (APLNaskhSerif file removed in 8.7.88, unused.)
 - AmiriQuran: SIL OFL (see AmiriQuran-OFL.txt).
