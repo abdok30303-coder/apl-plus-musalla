@@ -2049,7 +2049,7 @@ body.mihrab-active .hekam-widget {
     text-align: center !important;
 }
 body.mihrab-active .hekam-w__text {
-    color: #ffe9b8 !important;
+    color: var(--hekam-color, #ffe9b8) !important;   /* v8.7.81: the wisdom widget colour setting also applies on the Mihrab (it was forced to cream) */
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8) !important;
 }
 
@@ -4083,11 +4083,16 @@ body.txt-g-sunset { --g1: #ffb347; --g2: #ff4f8b; --gm1: #ffd07a; --gm2: #ff8fb0
 body.txt-g-aurora { --g1: #3df5c1; --g2: #8a6bff; --gm1: #8ffbe0; --gm2: #b8a2ff; --gs1: #6ff7d2; --gs2: #a794ff; --gl1: #007a62; --gl2: #5a34d6; --gmid: #8fb4ff; --gglow: rgba(143,180,255,0.5); --gtint: rgba(143,180,255,0.20); }
 body.txt-g-rosegold { --g1: #ffd9a0; --g2: #ff8fa8; --gm1: #ffe6bd; --gm2: #ffb0c0; --gs1: #ffdcaa; --gs2: #ffa0b6; --gl1: #a8641a; --gl2: #b02a4c; --gmid: #ffb3a0; --gglow: rgba(255,179,160,0.5); --gtint: rgba(255,179,160,0.20); }
 body.txt-g-candy { --g1: #ff6ec7; --g2: #5ee1ff; --gm1: #ff9ad6; --gm2: #9aeaff; --gs1: #ff8fd2; --gs2: #86e6ff; --gl1: #c2188d; --gl2: #0a86b8; --gmid: #c9a0ff; --gglow: rgba(201,160,255,0.5); --gtint: rgba(201,160,255,0.20); }
+body.txt-g-fire { --g1: #ffcf4a; --g2: #ff4b3a; --gm1: #ffe08a; --gm2: #ff8a7a; --gs1: #ffd45f; --gs2: #ff6a5a; --gl1: #b87400; --gl2: #c2231a; --gmid: #ff9a40; --gglow: rgba(255,154,64,0.5); --gtint: rgba(255,154,64,0.20); }
+body.txt-g-lavender { --g1: #c9a8ff; --g2: #7fc4ff; --gm1: #ddc7ff; --gm2: #a6d8ff; --gs1: #d2b4ff; --gs2: #92cdff; --gl1: #6a3fd0; --gl2: #1f6fb8; --gmid: #b0b4ff; --gglow: rgba(176,180,255,0.5); --gtint: rgba(176,180,255,0.20); }
+body.txt-g-cosmic { --g1: #ff4fd8; --g2: #6a5cff; --gm1: #ff8fe6; --gm2: #9a90ff; --gs1: #ff6fe0; --gs2: #8a7eff; --gl1: #b0149a; --gl2: #3a2ad0; --gmid: #b45cf0; --gglow: rgba(180,92,240,0.5); --gtint: rgba(180,92,240,0.20); }
+body.txt-g-mint { --g1: #7dffb3; --g2: #4ad0ff; --gm1: #b4ffd2; --gm2: #8fe3ff; --gs1: #9affc4; --gs2: #74dcff; --gl1: #00803f; --gl2: #0a78a8; --gmid: #6af0d8; --gglow: rgba(106,240,216,0.5); --gtint: rgba(106,240,216,0.20); }
+body.txt-g-gold { --g1: #ffe27a; --g2: #e8a33d; --gm1: #fff0b0; --gm2: #ffc873; --gs1: #ffe795; --gs2: #f4b455; --gl1: #8a6200; --gl2: #a85a00; --gmid: #ffd36b; --gglow: rgba(255,211,107,0.5); --gtint: rgba(255,211,107,0.20); }
 body.txt-mauve .hc__t, body.txt-mauve .hc__s, body.txt-mauve .hc__dow, body.txt-mauve .hc__greg, body.txt-mauve .hc__hijri, body.txt-mauve .hc__greet,
 body.txt-mauve .shelfinfo__title, body.txt-mauve .shelfinfo__meta, body.txt-mauve .saver__time, body.txt-mauve .saver__label {
     background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)); background-image: linear-gradient(to right, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85));
 }
-body.txt-mauve .hc, body.txt-mauve .shelfinfo { background-color: rgba(12, 8, 28, 0.5); -webkit-backdrop-filter: blur(40px) saturate(150%); backdrop-filter: blur(40px) saturate(150%); border-radius: 28px; }
+body.txt-mauve .hc, body.txt-mauve .shelfinfo { background-color: rgba(255, 255, 255, 0.08); -webkit-backdrop-filter: blur(40px) saturate(150%); backdrop-filter: blur(40px) saturate(150%); border-radius: 28px; }
 body.txt-mauve .saver__time, body.txt-mauve .saver__label { -webkit-filter: drop-shadow(0 3px 10px rgba(0,0,0,.9)); filter: drop-shadow(0 3px 10px rgba(0,0,0,.9)); }
 .theme-light body.txt-mauve .hc__t, .theme-light body.txt-mauve .hc__s, .theme-light body.txt-mauve .hc__dow, .theme-light body.txt-mauve .hc__greg, .theme-light body.txt-mauve .hc__hijri, .theme-light body.txt-mauve .hc__greet,
 body.theme-light.txt-mauve .hc__t, body.theme-light.txt-mauve .hc__s, body.theme-light.txt-mauve .hc__dow, body.theme-light.txt-mauve .hc__greg, body.theme-light.txt-mauve .hc__hijri, body.theme-light.txt-mauve .hc__greet {
@@ -4180,19 +4185,145 @@ body.txt-mauve.mihrab-active .amb__rtick { stroke: var(--gglow); }
 .hekam-widget--color-violetpink,
 .theme-light .hekam-widget--color-violetpink,
 body.mihrab-active .hekam-widget--color-violetpink {
-    background: rgba(255, 255, 255, 0.40) !important;
-    -webkit-backdrop-filter: blur(64px) saturate(160%) !important; backdrop-filter: blur(64px) saturate(160%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.65) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 14px 36px rgba(0, 0, 0, 0.18) !important;
+    background: rgba(255, 255, 255, 0.10) !important;
+    -webkit-backdrop-filter: blur(64px) saturate(170%) brightness(1.12) !important; backdrop-filter: blur(64px) saturate(170%) brightness(1.12) !important;
+    border: 1px solid rgba(255, 255, 255, 0.40) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 14px 36px rgba(0, 0, 0, 0.16) !important;
 }
 .hekam-widget--color-violetpink .hekam-w__text,
 .theme-light .hekam-widget--color-violetpink .hekam-w__text,
 body.mihrab-active .hekam-widget--color-violetpink .hekam-w__text {
-    background-image: -webkit-linear-gradient(left, #4a38e0, #b3167f) !important; background-image: linear-gradient(to right, #4a38e0, #b3167f) !important;
-    -webkit-filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 1px 3px rgba(255,255,255,.45)); filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 1px 3px rgba(255,255,255,.45));
+    background-image: -webkit-linear-gradient(left, #5646ee, #c2208a) !important; background-image: linear-gradient(to right, #5646ee, #c2208a) !important;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55));
     font-weight: 800;
 }
 /* v8.7.79: Mushaf Night look with Mushaf Night Text Color = Mauve: a solid light mauve for the Quran text (solid, not a gradient, so every tashkeel mark stays crisp); ayah numbers keep their gold */
-body.mq-night-mauve .mq__paper.is-night { color: #e3b6ff; }
-body.mq-night-mauve .mq__paper.is-night .mq__basmala { color: #e3b6ff; }
-body.mq-night-mauve .mq__paper.is-night .mq__surah-title { color: #f0c9ff; }
+body.mq-night-mauve .mq__paper.is-night, body.mq-night-mauve .mq__paper.is-night.has-color { color: #c48bff !important; }   /* v8.7.81: also wins over the reader's own font colour button (White, Gold...) */
+body.mq-night-mauve .mq__paper.is-night .mq__basmala { color: #c48bff; }
+body.mq-night-mauve .mq__paper.is-night .mq__surah-title { color: #d6a9ff; }
+
+/* v8.7.80: ONE frosted look for every launcher widget while a gradient is chosen (prayer, weather and tasks card, wisdom, Ramadan and Eid), and for the
+   gradient wisdom on its own colour setting: the same tint, border and highlight, and every pane evened to the same brightness (glass.js).
+   Light and neutral. The blur is a pre-blurred slice of the backdrop, so it also shows on the TV, which ignores backdrop-filter. */
+body.txt-mauve.glass:not(.mihrab-active) .statusx,
+body.txt-mauve.glass:not(.mihrab-active) .hekam-widget,
+body.txt-mauve.glass:not(.mihrab-active) .rw,
+body.glass:not(.mihrab-active) .hekam-widget--grad {
+    isolation: isolate;
+    background: rgba(255, 255, 255, 0.06) !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+}
+.cg__glass--w { z-index: -1; }
+.cg__glass--w::after {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+        linear-gradient(rgba(246, 246, 250, var(--glass-veil, 0)), rgba(246, 246, 250, var(--glass-veil, 0))),
+        linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
+}
+body.glass.theme-light .cg__glass--w::after {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+        linear-gradient(rgba(246, 246, 250, var(--glass-veil, 0)), rgba(246, 246, 250, var(--glass-veil, 0))),
+        linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
+    box-shadow: none;
+}
+body.mihrab-active .cg__glass--w,
+body:not(.txt-mauve) .statusx > .cg__glass--w, body:not(.txt-mauve) .rw > .cg__glass--w,
+body:not(.txt-mauve) .hekam-widget:not(.hekam-widget--grad) > .cg__glass--w { display: none; }
+/* small prayer card texts a little heavier so they stay readable on the light glass */
+body.txt-mauve .statusx .pw__name, body.txt-mauve .statusx .pw__time, body.txt-mauve .statusx .pw__since, body.txt-mauve .statusx .statusx__wtxt, body.txt-mauve .statusx .hc__label--task { font-weight: 700; }
+/* v8.7.80: Ramadan and Eid widget text stays readable on the light pane */
+body.txt-mauve.glass:not(.mihrab-active) .rw *:not(.rw__text):not(.rw__tr):not(.rw__day) { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
+
+/* v8.7.81: the other gradients as wisdom widget colours (independent of Launcher Text Color); dark stops on the light frost, light stops over the Mihrab */
+.hekam-widget--color-ocean { --hekam-color: #5fb4ff; --hekam-glow: rgba(95,180,255,0.4); }
+.hekam-widget--color-ocean .hekam-w__text, .theme-light .hekam-widget--color-ocean .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #0a7fa8, #2a4fd0); background-image: linear-gradient(to right, #0a7fa8, #2a4fd0);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-ocean .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-ocean .hekam-w__text { background-image: -webkit-linear-gradient(left, #7cf0ff, #8fb8ff) !important; background-image: linear-gradient(to right, #7cf0ff, #8fb8ff) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-sunset { --hekam-color: #ff8a6b; --hekam-glow: rgba(255,138,107,0.4); }
+.hekam-widget--color-sunset .hekam-w__text, .theme-light .hekam-widget--color-sunset .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #c46a00, #c2185b); background-image: linear-gradient(to right, #c46a00, #c2185b);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-sunset .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-sunset .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffd07a, #ff8fb0) !important; background-image: linear-gradient(to right, #ffd07a, #ff8fb0) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-aurora { --hekam-color: #8fb4ff; --hekam-glow: rgba(143,180,255,0.4); }
+.hekam-widget--color-aurora .hekam-w__text, .theme-light .hekam-widget--color-aurora .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #007a62, #5a34d6); background-image: linear-gradient(to right, #007a62, #5a34d6);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-aurora .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-aurora .hekam-w__text { background-image: -webkit-linear-gradient(left, #8ffbe0, #b8a2ff) !important; background-image: linear-gradient(to right, #8ffbe0, #b8a2ff) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-rosegold { --hekam-color: #ffb3a0; --hekam-glow: rgba(255,179,160,0.4); }
+.hekam-widget--color-rosegold .hekam-w__text, .theme-light .hekam-widget--color-rosegold .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #a8641a, #b02a4c); background-image: linear-gradient(to right, #a8641a, #b02a4c);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-rosegold .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-rosegold .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffe6bd, #ffb0c0) !important; background-image: linear-gradient(to right, #ffe6bd, #ffb0c0) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-candy { --hekam-color: #c9a0ff; --hekam-glow: rgba(201,160,255,0.4); }
+.hekam-widget--color-candy .hekam-w__text, .theme-light .hekam-widget--color-candy .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #c2188d, #0a86b8); background-image: linear-gradient(to right, #c2188d, #0a86b8);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-candy .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-candy .hekam-w__text { background-image: -webkit-linear-gradient(left, #ff9ad6, #9aeaff) !important; background-image: linear-gradient(to right, #ff9ad6, #9aeaff) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-fire { --hekam-color: #ff9a40; --hekam-glow: rgba(255,154,64,0.4); }
+.hekam-widget--color-fire .hekam-w__text, .theme-light .hekam-widget--color-fire .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #b87400, #c2231a); background-image: linear-gradient(to right, #b87400, #c2231a);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-fire .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-fire .hekam-w__text { background-image: -webkit-linear-gradient(left, #ffe08a, #ff8a7a) !important; background-image: linear-gradient(to right, #ffe08a, #ff8a7a) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-lavender { --hekam-color: #b0b4ff; --hekam-glow: rgba(176,180,255,0.4); }
+.hekam-widget--color-lavender .hekam-w__text, .theme-light .hekam-widget--color-lavender .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #6a3fd0, #1f6fb8); background-image: linear-gradient(to right, #6a3fd0, #1f6fb8);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-lavender .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-lavender .hekam-w__text { background-image: -webkit-linear-gradient(left, #ddc7ff, #a6d8ff) !important; background-image: linear-gradient(to right, #ddc7ff, #a6d8ff) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-cosmic { --hekam-color: #b45cf0; --hekam-glow: rgba(180,92,240,0.4); }
+.hekam-widget--color-cosmic .hekam-w__text, .theme-light .hekam-widget--color-cosmic .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #b0149a, #3a2ad0); background-image: linear-gradient(to right, #b0149a, #3a2ad0);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-cosmic .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-cosmic .hekam-w__text { background-image: -webkit-linear-gradient(left, #ff8fe6, #9a90ff) !important; background-image: linear-gradient(to right, #ff8fe6, #9a90ff) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-mint { --hekam-color: #6af0d8; --hekam-glow: rgba(106,240,216,0.4); }
+.hekam-widget--color-mint .hekam-w__text, .theme-light .hekam-widget--color-mint .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #00803f, #0a78a8); background-image: linear-gradient(to right, #00803f, #0a78a8);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-mint .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-mint .hekam-w__text { background-image: -webkit-linear-gradient(left, #b4ffd2, #8fe3ff) !important; background-image: linear-gradient(to right, #b4ffd2, #8fe3ff) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+.hekam-widget--color-goldshine { --hekam-color: #ffd36b; --hekam-glow: rgba(255,211,107,0.4); }
+.hekam-widget--color-goldshine .hekam-w__text, .theme-light .hekam-widget--color-goldshine .hekam-w__text {
+    background-image: -webkit-linear-gradient(left, #8a6200, #a85a00); background-image: linear-gradient(to right, #8a6200, #a85a00);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.55)); font-weight: 800;
+}
+.hekam-widget--color-goldshine .hk-cres { -webkit-text-fill-color: initial; }
+body.mihrab-active .hekam-widget--color-goldshine .hekam-w__text { background-image: -webkit-linear-gradient(left, #fff0b0, #ffc873) !important; background-image: linear-gradient(to right, #fff0b0, #ffc873) !important; -webkit-filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); filter: drop-shadow(0 2px 5px rgba(0,0,0,.85)); }
+body.mihrab-active .hekam-widget--grad { background: rgba(255, 255, 255, 0.10) !important; -webkit-backdrop-filter: blur(40px) saturate(150%) !important; backdrop-filter: blur(40px) saturate(150%) !important; border: 1px solid rgba(255,255,255,.3) !important; }
+/* v8.7.81: the Ramadan and Eid widget texts (tip line, translation, day line) follow Launcher Text Color; Default keeps the white */
+body.txt-mauve .rw .rw__text, body.txt-mauve .rw .rw__tr, body.txt-mauve .rw .rw__day {
+    background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)); background-image: linear-gradient(to right, var(--g1), var(--g2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); filter: drop-shadow(0 1px 3px rgba(0,0,0,.85));
+}
+body.txt-mauve .rw .rw__tr, body.txt-mauve .rw .rw__day { background-image: -webkit-linear-gradient(left, var(--gs1), var(--gs2)); background-image: linear-gradient(to right, var(--gs1), var(--gs2)); font-weight: 600; }
+body.theme-light.txt-mauve .rw .rw__text, body.theme-light.txt-mauve .rw .rw__tr, body.theme-light.txt-mauve .rw .rw__day { background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2)); -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); }

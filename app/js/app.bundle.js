@@ -6640,6 +6640,7 @@ window.APL_CATALOG = [
         var color = APL.sys.pref("hekamColor") || "white";
         var hb = buildHekamBox();
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
+        if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
         hb.innerHTML = '<div class="hekam-w__inner">' +
             '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
@@ -16100,7 +16101,17 @@ window.APL_KEYS = {
             { key: "sky", label: HK("أزرق سماوي") },
             { key: "galaxy", label: HK("موف المجرة") },
             { key: "green", label: HK("أخضر فسفوري") },
-            { key: "violetpink", label: HK("تدرّج بنفسجي وردي") }
+            { key: "violetpink", label: HK("تدرّج بنفسجي وردي") },
+            { key: "ocean", label: APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)" },
+            { key: "sunset", label: APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)" },
+            { key: "aurora", label: APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)" },
+            { key: "rosegold", label: APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)" },
+            { key: "candy", label: APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)" },
+            { key: "fire", label: APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)" },
+            { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)" },
+            { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)" },
+            { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
+            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" }
         ];
         var curColor = sys.pref("hekamColor") || "white";
         var curColorObj = HEKAM_COLORS[1];
@@ -19026,7 +19037,12 @@ window.APL_KEYS = {
                             ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
                             ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
                             ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)"],
-                            ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"]],
+                            ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"],
+                            ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)"],
+                            ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
+                            ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
+                            ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                            ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]],
                         APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
                             "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
                     choice("\u0627\u0644\u062e\u0637", "uiFont", [["default", "\u062a\u062c\u0648\u0651\u0644 \u00b7 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a"], ["cairo", "Cairo \u00b7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629"], ["almarai", "Almarai \u00b7 \u0627\u0644\u0645\u0631\u0627\u0626\u064a"], ["plex", "IBM Plex \u00b7 \u0639\u0635\u0631\u064a"], ["kufi", "Noto Kufi \u00b7 \u0643\u0648\u0641\u064a"], ["naskh", "Noto Naskh \u00b7 \u0646\u0633\u062e"], ["elmessiri", "El Messiri \u00b7 \u0627\u0644\u0645\u0633\u064a\u0631\u064a"], ["readex", "Readex \u00b7 \u0631\u064a\u062f\u0643\u0633"], ["changa", "Changa \u00b7 \u062a\u0634\u0627\u0646\u063a\u0627"], ["amiri", "Amiri \u00b7 \u0623\u0645\u064a\u0631\u064a"], ["classic", "\u0646\u0633\u062e \u0643\u0644\u0627\u0633\u064a\u0643"], ["condensed", "\u0645\u0636\u063a\u0648\u0637"], ["heavy", "\u0639\u0631\u064a\u0636"], ["apl", "APL"], ["system", "\u062e\u0637 \u0627\u0644\u0634\u0627\u0634\u0629 (\u0627\u0644\u0642\u062f\u064a\u0645)"]],
@@ -19339,7 +19355,17 @@ window.APL_KEYS = {
                     ["sky", HT("أزرق سماوي نيون")],
                     ["galaxy", HT("موف المجرة متوهج")],
                     ["green", HT("أخضر فسفوري إسلامي")],
-                    ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")]
+                    ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")],
+                    ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
+                    ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
+                    ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
+                    ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)"],
+                    ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"],
+                    ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)"],
+                    ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
+                    ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
+                    ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
                     APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
@@ -19954,7 +19980,17 @@ window.APL_KEYS = {
                             ["sky", HT("أزرق سماوي نيون")],
                             ["galaxy", HT("موف المجرة متوهج")],
                             ["green", HT("أخضر فسفوري إسلامي")],
-                            ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")]
+                            ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")],
+                    ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
+                    ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
+                    ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
+                    ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)"],
+                    ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"],
+                    ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)"],
+                    ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
+                    ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
+                    ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
+                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")
@@ -25681,6 +25717,12 @@ window.APL_DEVICES = [
         ".scard__art--glass"
     ];
 
+    /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw"];
+    function targets() { return TARGETS.concat(WIDGETS).join(","); }
+    function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw"); }
+
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
     var forced = "";         /* setSource() override */
@@ -25791,13 +25833,15 @@ window.APL_DEVICES = [
         pill: { y: 0.09, shade: 0.30, ly: 0.55, veil: 0.45 },
         dock: { y: 0.22, shade: 0.10, ly: 0.42, veil: 0.30 },
         tile: { y: 0.07, shade: 0.55, ly: 0.60, veil: 0.55 },
-        card: { y: 0.06, shade: 0.70, dark: true }
+        card: { y: 0.06, shade: 0.70, dark: true },
+        widget: { y: 0.25, shade: 0, ly: 0.25, veil: 0 }      /* every widget pane is evened to the same brightness: a bright sky is toned down a little and a dark mountain lifted a little */
     };
     function kindOf(el) {
         var c = el.classList;
         if (c.contains("cc__t")) return "tile";
         if (c.contains("dock")) return "dock";
         if (c.contains("scard__art--glass")) return "card";
+        if (isWidget(el)) return "widget";
         return "pill";
     }
     /* Mean, brightest and darkest cell under a stage rectangle. */
@@ -25817,6 +25861,14 @@ window.APL_DEVICES = [
     }
     function tint(layer, el, r) {
         var t = TUNE[kindOf(el)], g = lums[baked], s = g ? under(g, r) : null;
+        if (kindOf(el) === "widget") {
+            var yw = s ? s.mean : 0.25, ylw = yw, sh = 0, vl = 0;
+            if (yw > t.y) sh = 1 - Math.pow(t.y / yw, 1 / 2.2);
+            if (ylw < t.ly) { var v0 = Math.pow(ylw, 1 / 2.2), v1 = Math.pow(t.ly, 1 / 2.2); vl = (v1 - v0) / (1 - v0); }
+            layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
+            layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
+            return;
+        }
         var light = !t.dark && body.classList.contains("theme-light");
         if (!light) {
             /* Black over the slice: in the screen's sRGB blend the luminance falls as
@@ -26000,7 +26052,7 @@ window.APL_DEVICES = [
 
     /* No artwork: hide every lens and leave the CSS fills in charge. */
     function drop() {
-        var list = document.querySelectorAll(TARGETS.join(",")), i, l;
+        var list = document.querySelectorAll(targets()), i, l;
         baked = "";
         bakedFrom = "";
         wanted = "";
@@ -26017,7 +26069,7 @@ window.APL_DEVICES = [
     }
 
     function forget() {
-        var list = document.querySelectorAll(TARGETS.join(",")), i;
+        var list = document.querySelectorAll(targets()), i;
         for (i = 0; i < list.length; i++) list[i].__cgKey = "";
     }
 
@@ -26028,7 +26080,7 @@ window.APL_DEVICES = [
         var l = el.__cgLayer;
         if (l && l.parentNode === el) return l;
         l = document.createElement("i");
-        l.className = "cg__glass";
+        l.className = "cg__glass" + (isWidget(el) ? " cg__glass--w" : "");
         l.setAttribute("aria-hidden", "true");
         el.insertBefore(l, el.firstChild);
         el.__cgLayer = l;
@@ -26111,7 +26163,7 @@ window.APL_DEVICES = [
         if (!skinOn()) { drop(); return; }
         if (!ensure()) return;
         if (!baked) return;
-        var list = document.querySelectorAll(TARGETS.join(",")), i, el, r, key, l;
+        var list = document.querySelectorAll(targets()), i, el, r, key, l;
         var theme = body.className.indexOf("theme-light") > -1 ? "l" : "d";
         if (body.classList.contains("perf")) theme += "p";
         for (i = 0; i < list.length; i++) {
@@ -26131,7 +26183,7 @@ window.APL_DEVICES = [
                    Nothing fades over anything and nothing is ever empty, so the
                    dock and the pill cannot shimmer. */
                 var n = document.createElement("i");
-                n.className = "cg__glass is-on";
+                n.className = "cg__glass is-on" + (isWidget(el) ? " cg__glass--w" : "");
                 n.setAttribute("aria-hidden", "true");
                 n.__src = baked;
                 n.style.backgroundImage = 'url("' + baked + '")';
@@ -26271,6 +26323,7 @@ window.APL_DEVICES = [
     function wire() {
         if (wired) return;
         wired = true;
+        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn()) paint(); });
         refresh();
         /* The first artwork lands late, and a page that opens over the Home
            Screen asks again once it has: three cheap looks, then silence. */
@@ -27278,7 +27331,7 @@ window.APL_DEVICES = [
         b.classList.toggle("font-ui", f !== "system");
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "default") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
-        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy"];
+        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "gold"];
         if (TCS.indexOf(tc) < 0) tc = "default";
         b.classList.toggle("txt-mauve", tc !== "default");
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
@@ -27296,6 +27349,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.81: ١١ تدرّج ألوان للخط وكلها كمان في ألوان ويدجت الحكمة (مستقلة)، وزجاج ضبابي فاتح واحد لكارت الصلاة والحكمة وويدجت رمضان والعيد ويظهر على التلفزيون، والأخضر الفسفوري بيتحول للتدرّج، وموف المصحف الليلي أوضح، وحكمة المحراب بتاخد لونها، والمحراب مبيشتغلش في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.80: ٥ تدرّجات ألوان جديدة للخط (أزرق محيطي، غروب، شفق، ذهبي وردي، وردي إلى سماوي)، الأخضر الفسفوري في كارت الصلاة بيتحول للتدرّج، وعدّاد الميحراب بقى بالتدرّج، وزجاج الحكمة أبيض ضبابي. الميحراب مبقاش يشتغل في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.79: خيار جديد: لون نص المصحف في الوضع الليلي (الافتراضي أو موف بنفسجي-وردي) من الإعدادات › الصلاة والقرآن. نص القرآن نفسه ما اتغيّرش. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.78: تدرّج الخط البنفسجي-وردي بقى يشمل عدّاد الصلاة وكلام كارت الصلاة وعدّاد الميحراب، واختيار الافتراضي بيشيل كل ألوان التدرّج فورًا، وويدجت الحكمة ليه لونه المنفصل، وزجاج التدرّج بقى شفاف وضبابي. متجرّب على متصفح بس مش على الشاشة.",
@@ -27367,6 +27421,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.81: 11 text gradients, all also in the wisdom widget colour list (independent); one light frosted glass for the prayer card, wisdom and Ramadan and Eid widgets that also shows on the TV; neon green follows the gradient; clearer Mushaf night mauve; the Mihrab wisdom uses its colour; the Mihrab no longer starts on the Mushaf, surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.80: Five new text gradients (Ocean, Sunset, Aurora, Rose gold, Candy); the neon green in the prayer card follows the gradient; the Mihrab countdown follows it too; the wisdom glass is white frosted. The Mihrab no longer starts on the Mushaf, the surah list or Quran listening. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.79: New setting: Mushaf Night Text Color (Default or Mauve) in Settings > Prayer and Quran. The Quran text itself is unchanged. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.78: The purple-to-pink text colour now covers the prayer countdown, the prayer card texts and the Mihrab countdown; Default removes every gradient at once; the wisdom widget keeps its own separate colour; the gradient wisdom glass is now transparent and frosted. Checked in a desktop browser only, not on the TV.",

@@ -1127,7 +1127,17 @@
             { key: "sky", label: HK("أزرق سماوي") },
             { key: "galaxy", label: HK("موف المجرة") },
             { key: "green", label: HK("أخضر فسفوري") },
-            { key: "violetpink", label: HK("تدرّج بنفسجي وردي") }
+            { key: "violetpink", label: HK("تدرّج بنفسجي وردي") },
+            { key: "ocean", label: APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)" },
+            { key: "sunset", label: APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)" },
+            { key: "aurora", label: APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)" },
+            { key: "rosegold", label: APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)" },
+            { key: "candy", label: APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)" },
+            { key: "fire", label: APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)" },
+            { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)" },
+            { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)" },
+            { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
+            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" }
         ];
         var curColor = sys.pref("hekamColor") || "white";
         var curColorObj = HEKAM_COLORS[1];

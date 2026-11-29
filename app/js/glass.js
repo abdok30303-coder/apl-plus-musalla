@@ -44,6 +44,12 @@
         ".scard__art--glass"
     ];
 
+    /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw"];
+    function targets() { return TARGETS.concat(WIDGETS).join(","); }
+    function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw"); }
+
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
     var forced = "";         /* setSource() override */
@@ -154,13 +160,15 @@
         pill: { y: 0.09, shade: 0.30, ly: 0.55, veil: 0.45 },
         dock: { y: 0.22, shade: 0.10, ly: 0.42, veil: 0.30 },
         tile: { y: 0.07, shade: 0.55, ly: 0.60, veil: 0.55 },
-        card: { y: 0.06, shade: 0.70, dark: true }
+        card: { y: 0.06, shade: 0.70, dark: true },
+        widget: { y: 0.25, shade: 0, ly: 0.25, veil: 0 }      /* every widget pane is evened to the same brightness: a bright sky is toned down a little and a dark mountain lifted a little */
     };
     function kindOf(el) {
         var c = el.classList;
         if (c.contains("cc__t")) return "tile";
         if (c.contains("dock")) return "dock";
         if (c.contains("scard__art--glass")) return "card";
+        if (isWidget(el)) return "widget";
         return "pill";
     }
     /* Mean, brightest and darkest cell under a stage rectangle. */
@@ -180,6 +188,14 @@
     }
     function tint(layer, el, r) {
         var t = TUNE[kindOf(el)], g = lums[baked], s = g ? under(g, r) : null;
+        if (kindOf(el) === "widget") {
+            var yw = s ? s.mean : 0.25, ylw = yw, sh = 0, vl = 0;
+            if (yw > t.y) sh = 1 - Math.pow(t.y / yw, 1 / 2.2);
+            if (ylw < t.ly) { var v0 = Math.pow(ylw, 1 / 2.2), v1 = Math.pow(t.ly, 1 / 2.2); vl = (v1 - v0) / (1 - v0); }
+            layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3));
+            layer.style.setProperty("--glass-veil", Math.min(0.6, vl).toFixed(3));
+            return;
+        }
         var light = !t.dark && body.classList.contains("theme-light");
         if (!light) {
             /* Black over the slice: in the screen's sRGB blend the luminance falls as
@@ -363,7 +379,7 @@
 
     /* No artwork: hide every lens and leave the CSS fills in charge. */
     function drop() {
-        var list = document.querySelectorAll(TARGETS.join(",")), i, l;
+        var list = document.querySelectorAll(targets()), i, l;
         baked = "";
         bakedFrom = "";
         wanted = "";
@@ -380,7 +396,7 @@
     }
 
     function forget() {
-        var list = document.querySelectorAll(TARGETS.join(",")), i;
+        var list = document.querySelectorAll(targets()), i;
         for (i = 0; i < list.length; i++) list[i].__cgKey = "";
     }
 
@@ -391,7 +407,7 @@
         var l = el.__cgLayer;
         if (l && l.parentNode === el) return l;
         l = document.createElement("i");
-        l.className = "cg__glass";
+        l.className = "cg__glass" + (isWidget(el) ? " cg__glass--w" : "");
         l.setAttribute("aria-hidden", "true");
         el.insertBefore(l, el.firstChild);
         el.__cgLayer = l;
@@ -474,7 +490,7 @@
         if (!skinOn()) { drop(); return; }
         if (!ensure()) return;
         if (!baked) return;
-        var list = document.querySelectorAll(TARGETS.join(",")), i, el, r, key, l;
+        var list = document.querySelectorAll(targets()), i, el, r, key, l;
         var theme = body.className.indexOf("theme-light") > -1 ? "l" : "d";
         if (body.classList.contains("perf")) theme += "p";
         for (i = 0; i < list.length; i++) {
@@ -494,7 +510,7 @@
                    Nothing fades over anything and nothing is ever empty, so the
                    dock and the pill cannot shimmer. */
                 var n = document.createElement("i");
-                n.className = "cg__glass is-on";
+                n.className = "cg__glass is-on" + (isWidget(el) ? " cg__glass--w" : "");
                 n.setAttribute("aria-hidden", "true");
                 n.__src = baked;
                 n.style.backgroundImage = 'url("' + baked + '")';
@@ -634,6 +650,7 @@
     function wire() {
         if (wired) return;
         wired = true;
+        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn()) paint(); });
         refresh();
         /* The first artwork lands late, and a page that opens over the Home
            Screen asks again once it has: three cheap looks, then silence. */
