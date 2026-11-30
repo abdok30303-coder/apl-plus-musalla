@@ -1,5 +1,5 @@
 /* Original offline 40-day poster renderer. No external images, requests or uploads.
-   Call after local Arabic fonts load. State keys match apl.track.state: day-prayer, zero based. */
+   Call after local Arabic fonts load. Cells are keyed day-prayer ("0-0" to "39-4", zero based), as in the view() result of track-store. */
 (function (g) {
     'use strict';
     var APL = g.APL; if (!APL) return;
@@ -60,7 +60,7 @@
             }
         }
         var heads=['الأيام ١ إلى ٧','الأيام ٨ إلى ١٤','الأيام ١٥ إلى ٢١','الأيام ٢٢ إلى ٢٨','الأيام ٢٩ إلى ٣٥','الأيام ٣٦ إلى ٤٠'];
-        var notes=[['ابدأ بخطوة','واستعن بالله'],['واصل طريقك','ولا تيأس'],['كل صلاة','خطوة إلى الخير'],['اجعل الصلاة','جزءاً من يومك'],['حافظ على','ما بدأت'],['اللهم ثبّتنا','على الصلاة']];
+        var notes=[['ابدأ بخطوة','واستعن بالله'],['واصل طريقك','ولا تيأس'],['كل صلاة','خطوة إلى الخير'],['اجعل الصلاة','جزءًا من يومك'],['حافظ على','ما بدأت'],['اللهم ثبّتنا','على الصلاة']];
         function noteFrame(x,y,w,h){c.beginPath();c.moveTo(x+w*.5,y-10);c.quadraticCurveTo(x+w*.75,y-7,x+w*.8,y+10);c.quadraticCurveTo(x+w+10,y+5,x+w,y+60);c.quadraticCurveTo(x+w+22,y+h*.5,x+w,y+h-60);c.quadraticCurveTo(x+w+10,y+h-5,x+w*.8,y+h-10);c.quadraticCurveTo(x+w*.5,y+h+27,x+w*.2,y+h-10);c.quadraticCurveTo(x-10,y+h-5,x,y+h-60);c.quadraticCurveTo(x-22,y+h*.5,x,y+60);c.quadraticCurveTo(x-10,y+5,x+w*.2,y+10);c.quadraticCurveTo(x+w*.25,y-7,x+w*.5,y-10);c.closePath();c.fillStyle='#f7efdd';c.fill();c.strokeStyle=gold;c.lineWidth=3;c.stroke();}
         for(i=0;i<6;i++){var sy=y0+i*(ch+19);noteFrame(120,sy,210,ch);star(225,sy+34,18,i===4?5:8,navy);text(heads[i],225,sy+76,23,navy,true);text(notes[i][0],225,sy+132,28);text(notes[i][1],225,sy+173,28);text('♥',225,sy+226,26,navy);}
         /* Original closed Quran and prayer beads in the final open corner. */

@@ -61,7 +61,6 @@
         var gfActive = c.grandfather && !blocked.grandfather;
         /* sisters as residuaries with female descendants rank as brothers */
         var sisFAsaba = !!(c.sis_f && !c.bro_f && femDescOnly && !blocked.sis_f);
-        var fullGroup = (c.bro_f && !blocked.bro_f) || (c.sis_f && !blocked.sis_f && c.sis_f >= 0 && (sisFAsaba));
         /* paternal siblings */
         if (maleDesc) { block("bro_p", "male_descendant"); block("sis_p", "male_descendant"); }
         if (c.father) { block("bro_p", "father"); block("sis_p", "father"); }
@@ -76,7 +75,7 @@
             if (upper) block(x, maleDesc ? "male_descendant" : (c.father ? "father" : "grandfather"));
             else if (sibAsaba) block(x, "brother");
         });
-        if (c.bro_m || c.sis_m) { /* maternal siblings never block nephews/uncles */ }
+        /* maternal siblings never block nephews/uncles */
         if (c.nephew_f && !blocked.nephew_f) block("nephew_p", "full_nephew");
         if (c.nephew_f || c.nephew_p) { if ((c.nephew_f && !blocked.nephew_f) || (c.nephew_p && !blocked.nephew_p)) { block("uncle_f", "nephew"); block("uncle_p", "nephew"); } }
         if (c.uncle_f && !blocked.uncle_f) block("uncle_p", "full_uncle");
@@ -155,8 +154,6 @@
             if (active("sis_m")) setFixed("sis_m", mul(mshare, F(c.sis_m, mc)));
         }
 
-        var result = {};   /* final key -> fraction */
-        var sumFixed = ZERO, key;
         function total() { var s = ZERO, kk; for (kk in fixed) if (fixed.hasOwnProperty(kk)) s = add(s, fixed[kk]); return s; }
 
         if (gfSiblings) {
@@ -223,7 +220,6 @@
 
         /* ---- residuaries ('asaba) from what is left ---- */
         var remain = sub(ONE, total());
-        var resKeys = [];
         function residuaryClass() {
             /* returns the first class that can take the remainder: [ {male: key, female: key|null} ] */
             if (active("son")) return { m: "son", f: "daughter" };
@@ -240,10 +236,9 @@
             if (active("uncle_p")) return { m: "uncle_p", f: null };
             return null;
         }
-        var res = residuaryClass(), asabaUsed = false;
+        var res = residuaryClass();
         if (res && cmp(remain, ZERO) > 0) {
-            asabaUsed = true;
-            var mk = res.m, fk = res.f, mc2 = mk ? c[mk] : 0, fc2 = (fk && active(fk) && (mk || true)) ? c[fk] : 0;
+            var mk = res.m, fk = res.f, mc2 = mk ? c[mk] : 0, fc2 = (fk && active(fk)) ? c[fk] : 0;
             if (!mk) mc2 = 0;
             /* a father/grandfather takes the whole remainder; a female companion exists only for son-type, brother-type */
             var u = 2 * mc2 + fc2;
@@ -338,7 +333,7 @@
                 var sh = (rr && !rr.blocked) ? mul(div(rr.share, F(rr.count)), F(r.count)) : ZERO_F();   /* compare per person: the fetus can be the same kind as an existing heir */
                 if (mn === null || cmp(sh, mn) < 0) mn = sh; if (mx === null || cmp(sh, mx) > 0) mx = sh;
             });
-            rows.push({ key: r.key, count: r.count, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
+            rows.push({ key: r.key, count: r.count, blocked: r.blocked, by: r.by, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
             paidSum = add(paidSum, mn);
         });
         return { ok: true, rows: rows, held: sub(ONE, paidSum), base: base };
@@ -365,7 +360,7 @@
                 return;
             }
             var a1 = sh(alive, r.key), d1 = sh(dead, r.key), mn = cmp(a1, d1) < 0 ? a1 : d1, mx = cmp(a1, d1) > 0 ? a1 : d1;
-            rows.push({ key: r.key, count: r.count, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
+            rows.push({ key: r.key, count: r.count, blocked: r.blocked, by: r.by, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
             paidSum = add(paidSum, mn);
         });
         return { ok: true, rows: rows, held: sub(ONE, paidSum), base: alive };

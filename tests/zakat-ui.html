@@ -31,10 +31,10 @@ skips(4);ok(/Deduct the debts/.test(txt()),"bank, savings, owed, other skipped -
 k(427);ok(/Debts you will repay/.test(txt()),"deduct default Yes -> debts screen");
 num("100000");nxt();
 setTimeout(function(){
- ok(/Online price now: 5,000 EGP/.test(txt())&&/delayed/.test(txt()),"online gold price + delay note");
+ ok(FAIL ? /manual|price|Price/.test(txt()) : /Online price now: 5,000 EGP/.test(txt())&&/delayed/.test(txt()),"online price or manual fallback");
  k(427);
- ok(/Zakat due/.test(txt())&&/Total assets/.test(txt())&&/Assumptions/.test(txt()),"result with assumptions note");
- ok(/Below the nisab/.test(txt())||/At or above/.test(txt()),"nisab verdict shown");
+ ok((FAIL ? /Conditional estimate/.test(txt()) : /Zakat due/.test(txt()))&&/Total assets/.test(txt())&&/Assumptions/.test(txt()),"result with assumptions note");
+ ok(FAIL ? /No price/.test(txt()) : /Below the nisab/.test(txt())||/At or above/.test(txt()),"nisab verdict or unknown-price warning");
  /* hawl = No */
  reopen();row(1);k(40);k(13);                       /* hawl: No */
  num("999");nxt();skips(5);                         /* cash, bank.. */
@@ -44,15 +44,15 @@ setTimeout(function(){
   /* silver */
   row(3);k(427);k(427);num("700");nxt();
   setTimeout(function(){
-   ok(/Online price now: 50 EGP/.test(txt()),"silver price online (50 EGP/g)");
-   k(427);ok(/17\.5/.test(txt())&&/875/.test(txt()),"silver 700 g -> 17.5 g, value 875");
+   ok(FAIL ? /price|Price/.test(txt()) : /Online price now: 50 EGP/.test(txt()),"silver price online or manual fallback");
+   k(427);ok(/17\.5/.test(txt())&&(FAIL || /875/.test(txt())),"silver 700 g -> 17.5 g, value 875");
    reopen();
    row(5);num("4");nxt();
    ok(/How do you want/.test(txt()),"fitr: mode question after persons");
    k(427);
    setTimeout(function(){
-    ok(/40 EGP/.test(txt())&&/Dar al-Ifta/.test(txt()),"fitr fixed amount online (stub 40, Dar al-Ifta)");
-    k(427);ok(/160 EGP/.test(txt())&&/8\.16/.test(txt()),"fitr: 4 x 40 = 160 EGP, 8.16 kg");
+    ok((FAIL ? /35 EGP/.test(txt()) : /40 EGP/.test(txt()))&&/Dar al-Ifta/.test(txt()),"fitr online value or built-in fallback");
+    k(427);ok((FAIL ? /140 EGP/.test(txt()) : /160 EGP/.test(txt()))&&/8\.16/.test(txt()),"fitr: 4 persons online or fallback, 8.16 kg");
     more();
    },60);
   },60);

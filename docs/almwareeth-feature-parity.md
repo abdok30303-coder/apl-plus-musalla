@@ -21,8 +21,8 @@ Status: DONE, TODO (feasible), HARD (large or needs data; plan stated), NO (cann
 | Feature | Status |
 |---|---|
 | Egyptian law 77/1943 (default) | DONE (core cases tested against the site) |
-| Jumhur, Hanafi, Maliki, Shafi'i, Hanbali | TODO (rules differ: grandfather with siblings, radd, dhawu al-arham, grandmothers) |
-| Saudi, Algerian, Moroccan, Jordanian, Emirati, Omani, Kuwaiti, Tunisian laws (site says 14 schools/laws in total) | TODO, per-law tables needed, large |
+| Jumhur, Hanafi, Maliki, Shafi'i, Hanbali | DONE within the implemented case scope; distant relatives still excluded; not independently verified |
+| Saudi, Algerian, Moroccan, Jordanian, Emirati, Omani, Kuwaiti, Tunisian laws (site says 14 schools/laws in total) | DONE in the selector within implemented case scope, follows almwareeth; not independently verified |
 | Switch school after solving without re-entering | TODO (after multiple schools exist) |
 
 ## Special cases
@@ -35,9 +35,9 @@ Status: DONE, TODO (feasible), HARD (large or needs data; plan stated), NO (cann
 | Other grandfather + full and paternal siblings mixes, Zayd vs Ali views | TODO, needs more site runs |
 | Famous/named cases with an info box | PARTIAL (a few banners) |
 | Dhawu al-arham and distant relatives when nothing else | TODO (needs the rule the Egyptian law applies) |
-| Obligatory bequest (al-wasiyya al-wajiba, Egypt law 71/1946, grandchildren of a predeceased child) | TODO |
-| Pregnancy (hamL) | TODO, needs scenarios (several fetuses, male/female) |
-| Missing person (mafqud) | TODO |
+| Obligatory bequest (al-wasiyya al-wajiba, Egypt law 71/1946, grandchildren of a predeceased child) | DONE for one branch per child kind; multi-branch and ordinary-will interaction require review |
+| Pregnancy (hamL) | DONE for one fetus; multiple fetuses excluded |
+| Missing person (mafqud) | DONE for one missing person |
 | Khuntha mushkil | TODO |
 | Nasakh (successive deaths) with the shabbak table | TODO, big |
 | 8 other obligatory bequest laws | TODO, needs data |

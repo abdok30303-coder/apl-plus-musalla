@@ -327,7 +327,7 @@
         if (Object.prototype.hasOwnProperty.call(ENX_EXACT, s)) return ENX_EXACT[s];
         var out = s;
         for (var i = 0; i < ENX_KEYS.length; i++) { if (out.indexOf(ENX_KEYS[i]) >= 0) out = out.split(ENX_KEYS[i]).join(ENX_FRAG[ENX_KEYS[i]]); }
-        return out;
+        return out.replace(/\b1 (year|month|day|hour|page)s\b/g, "1 $1");
     };
     APL.enx = function (s) {
         if (typeof s !== "string" || s.indexOf("\uE000") < 0) return enxRaw(s);

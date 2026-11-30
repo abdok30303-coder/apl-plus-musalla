@@ -288,6 +288,7 @@
             started = true;
             if (el.decode) el.decode().then(paintSource, paintSource);
             else paintSource();
+            global.setTimeout(paintSource, 400);
             return;
         }
         /* onload fires before every row is decoded. Drawing then bakes a

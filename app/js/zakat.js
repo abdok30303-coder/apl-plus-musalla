@@ -19,9 +19,10 @@
     /* ---------- settings and history (kept in this device's localStorage only) ---------- */
     var SKEY = "apl.zakat.set", HKEY = "apl.zakat.hist";
     function lsGet(k, d) { try { var v = global.localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-    function lsSet(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full or blocked: ignore */ } }
-    function setting() { var s = lsGet(SKEY, {}); return { basis: s.basis === "silver" ? "silver" : (s.basis === "gold21" ? "gold21" : "gold"), debt: s.debt === "none" ? "none" : "deduct" }; }
-    function saveSetting(k, v) { var s = setting(); s[k] = v; lsSet(SKEY, s); }
+    function lsSet(k, v) { try { var raw = JSON.stringify(v); global.localStorage.setItem(k, raw); return global.localStorage.getItem(k) === raw; } catch (e) { return false; } /* false: storage full or blocked */ }
+    function saveFail() { if (typeof APL !== "undefined" && APL.toast) APL.toast(ar() ? "تعذّر الحفظ على هذا الجهاز؛ قد لا يبقى هذا التغيير." : "Could not save on this device; this change may not be kept."); }
+    function setting() { var s = lsGet(SKEY, {}); if (!s || typeof s !== "object" || Array.isArray(s)) s = {}; return { basis: s.basis === "silver" ? "silver" : (s.basis === "gold21" ? "gold21" : "gold"), debt: s.debt === "none" ? "none" : "deduct" }; }
+    function saveSetting(k, v) { var s = setting(); s[k] = v; if (!lsSet(SKEY, s)) saveFail(); }
 
     var CURS = [["EGP", "جنيه مصري", "Egyptian pound"], ["SAR", "ريال سعودي", "Saudi riyal"], ["AED", "درهم إماراتي", "UAE dirham"], ["KWD", "دينار كويتي", "Kuwaiti dinar"], ["QAR", "ريال قطري", "Qatari riyal"], ["USD", "دولار أمريكي", "US dollar"], ["EUR", "يورو", "Euro"], ["GBP", "جنيه إسترليني", "Pound sterling"]];
     /* Zakat al-Fitr value: Egypt's Dar al-Ifta figure for 1447 / 2026 = 35 EGP minimum per person (dar-alifta.org, 18 Feb 2026). The yearly value is also
@@ -63,9 +64,9 @@
     ];
     /* numeric questions: [Arabic title, English title, decimal point allowed] */
     var F = {
-        cash: ["النقد والمدخرات وعروض التجارة", "Cash, savings and trade goods", 0],
+        cash: ["النقد والمدخرات وعروض التجارة (ما لم تُدخله في خانة التجارة)", "Cash, savings and trade goods (not entered under business assets)", 0],
         ch: ["نقد في البيت أو المحفظة", "Cash at home or in your wallet", 0], bank: ["رصيد الحساب البنكي", "Bank account balance", 0], sav: ["حساب الادخار أو الشهادات", "Savings account or certificates", 0],
-        ow: ["ديون لك يمكنك استردادها (دين قوي، اترك المشكوك فيه)", "Money owed to you that you can recover (leave out doubtful debts)", 0], oc: ["أصول نقدية أخرى", "Other cash assets", 0],
+        ow: ["ديون لك يمكنك استردادها (دين قوي؛ اترك المشكوك فيه وما دخل في أصول التجارة)", "Money owed to you that you can recover (leave out doubtful debts and anything under business assets)", 0], oc: ["أصول نقدية أخرى", "Other cash assets", 0],
         dv: ["أرباح الأسهم التي استلمتها هذه السنة", "Dividends and profit you received this year", 0],
         dd: ["ديون عليك تُسدَّد خلال سنة هجرية", "Debts you will repay within the next lunar year", 0],
         gp: ["سعر جرام الذهب عيار ٢٤", "Price of 1 g of 24k gold", 1],
@@ -73,7 +74,7 @@
         w21: ["وزن الذهب عيار ٢١ (جرام)", "Gold weight, 21k (grams)", 1], w18: ["وزن الذهب عيار ١٨ (جرام)", "Gold weight, 18k (grams)", 1],
         sg: ["وزن الفضة (جرام)", "Silver weight (grams)", 1], sp: ["سعر جرام الفضة", "Price of 1 g of silver", 1],
         sh: ["القيمة السوقية لأسهمك اليوم", "Market value of your shares today", 0], cr: ["قيمة العملات الرقمية", "Value of crypto assets", 0],
-        pr: ["أراضٍ أو عقارات معروضة للبيع (للتجارة فقط)", "Property bought to resell (not your home)", 0], bu: ["أصول التجارة: نقد وديون لك ومخزون للبيع", "Business assets: cash, receivables, stock for sale", 0],
+        pr: ["أراضٍ أو عقارات معروضة للبيع (للتجارة فقط)", "Property bought to resell (not your home)", 0], bu: ["أصول التجارة: نقدها ومخزونها للبيع وديونها (لا تُدخلها أيضاً في خانة أخرى)", "Business assets: its cash, stock for sale and receivables (do not enter them again elsewhere)", 0],
         tv: ["القيمة السوقية لأسهم المتاجرة اليوم", "Market value of trading shares today", 0], fund: ["قيمة صناديق الاستثمار", "Value of investment funds", 0], oth: ["استثمارات أخرى (قيمتها السوقية)", "Other investments (market value)", 0],
         pe: ["عدد أفراد الأسرة الذين تخرج عنهم", "Number of family members you pay for", 0], pp: ["مبلغ زكاة الفطر عن الفرد", "Zakat al-Fitr amount per person", 1],
         fkg: ["الكمية عن الفرد (كجم)", "Quantity per person (kg)", 1], fpr: ["سعر الكيلو من هذا الصنف", "Price per kg of this food", 1]
@@ -152,7 +153,8 @@
         belowN: ["لم يبلغ النصاب، فلا زكاة عليك الآن.", "Below the nisab, so no zakat is due now."],
         aboveN: ["بلغ النصاب. تجب الزكاة إذا مرّت سنة هجرية كاملة على ملكه.", "At or above the nisab. Zakat is due once a full lunar year has passed on it."],
         noHawl: ["لم يكتمل الحول، فلا تجب الزكاة الآن. تجب عند مرور سنة هجرية على بلوغ النصاب.", "The year (hawl) is not complete, so zakat is not due yet. It becomes due when a lunar year passes on the nisab."],
-        noPrice: ["لم يتوفر سعر للتحقق من النصاب. هذه الزكاة إن بلغ المال النصاب:", "No price is available to check the nisab. This is the zakat if the amount reaches the nisab:"],
+        noPrice: ["لم يتوفر سعر للتحقق من النصاب (أو تعذّر تقييم أصل من الأصول). هذه الزكاة إن بلغ المال النصاب:", "No price is available to check the nisab (or an asset could not be valued). This is the zakat if the total reaches the nisab:"],
+        fitrStale: ["هذه القيمة المضمّنة لسنة ١٤٤٧هـ / ٢٠٢٦م وقد تكون قديمة؛ تحقق من قيمة هذا العام من دار الإفتاء.", "This is the built-in value for 1447 / 2026 and may be outdated; check this year's value from Dar al-Ifta."],
         pure: ["ما يعادل الذهب الخالص (٢٤)", "Pure gold equivalent (24k)"], nisabG: ["النصاب بالجرام", "Nisab in grams"], zakatG: ["الزكاة بالجرام", "Zakat in grams"], zakatV: ["قيمة الزكاة", "Zakat value"],
         goldNote: ["الحلي المستعمل للزينة: العلماء مختلفون في وجوب الزكاة فيه، فاسأل مختصاً. تُحسب هنا كل أنواع الذهب المُدخلة.", "Jewellery worn for adornment: scholars differ on whether zakat is due on it; ask a specialist. All the gold entered is counted here."],
         stockNote: ["الأسهم والصناديق محسوبة بقيمتها السوقية كاملة. بعض الجهات تحسب الاستثمار طويل الأجل بنسبة جزئية من قيمته؛ اسأل مختصاً.", "Shares and funds are counted at their full market value. Some bodies count long-term investments at a fraction of their value; ask a specialist."],
@@ -167,7 +169,7 @@
         fitrAuto: ["قيمة دار الإفتاء المصرية (حد أدنى للفرد)", "Egypt's Dar al-Ifta value (minimum per person)"], fitrConv: ["مُحوَّلة من قيمة مصر (تقريبي، راجع جهة الفتوى في بلدك):", "Converted from Egypt's figure (approximate, check your own country's authority):"],
         fitrSrcE: ["من دار الإفتاء المصرية (حد أدنى، تقريبي)", "Dar al-Ifta (Egypt), minimum, approximate"], fitrConv2: ["محوّلة من قيمة مصر، تقريبي", "converted from Egypt's figure, approximate"],
         histEmpty: ["لا توجد حسابات محفوظة بعد. تُحفظ نتيجة كل حساب هنا على هذا الجهاز فقط.", "No saved results yet. Each result is saved here, on this device only."],
-        histClear: ["مسح السجل", "Clear history"], histNote: ["يُحفظ آخر ٢٠ حساباً على هذا الجهاز فقط.", "The last 20 results are kept on this device only."],
+        histClear: ["مسح السجل", "Clear history"], histClearSure: ["اضغط موافق مرة أخرى للتأكيد، سيُمسح السجل كله", "Press OK again to confirm: the whole history will be cleared"], histNote: ["يُحفظ آخر ٢٠ حساباً على هذا الجهاز فقط.", "The last 20 results are kept on this device only."],
         guidePick: ["دليل الزكاة", "Zakat guide"], saved: ["حُفظت النتيجة في السجل", "Saved to history"],
         assumeSaved: ["تم حفظ الافتراضات.", "Assumptions saved."]
     };
@@ -204,7 +206,7 @@
             "Debts that fall due within the coming year are deducted. For a long loan such as a mortgage, many scholars deduct only the instalments due within the year, not the rest or the interest. Money owed to you is counted if you expect it back; a doubtful debt is zakated when you receive it."],
         ["أسئلة شائعة: إعطاء الأقارب", "FAQ: giving to relatives",
             "يجوز إعطاء الزكاة للأقارب المستحقين كالإخوة والأخوات والأعمام والأخوال إن كانوا فقراء ولا تلزمك نفقتهم، ولك أجر الصدقة وصلة الرحم. ولا تعطها لأصولك وفروعك الذين تنفق عليهم، ولا لزوجتك.",
-            "You may give zakat to relatives who qualify, such as brothers, sisters, uncles and aunts, if they are poor and you are not obliged to support them; you earn the reward of charity and of keeping family ties. Do not give it to your parents, grandparents, children or spouse, whom you support."],
+            "You may give zakat to relatives who qualify, such as brothers, sisters, paternal and maternal uncles, if they are poor and you are not obliged to support them; you earn the reward of charity and of keeping family ties. Do not give it to your parents, grandparents, children or spouse, whom you support."],
         ["أسئلة شائعة: متى أدفع؟", "FAQ: when to pay",
             "زكاة المال تجب عند تمام الحول، ويجوز تعجيلها قبله، ولا يجوز تأخيرها بلا عذر. وتحسب القيمة يوم وجوبها. وزكاة الفطر تخرج من أول رمضان (عند دار الإفتاء المصرية) إلى قبيل صلاة العيد. ويُستحب إخراجها سراً ومباشرة إلى مستحقيها أو عبر جهة موثوقة.",
             "Zakat on wealth falls due when the year is complete; it may be paid earlier but should not be delayed without a reason. The value is taken on the day it falls due. Zakat al-Fitr may be paid from the start of Ramadan (per Egypt's Dar al-Ifta) until just before the Eid prayer. Paying quietly, directly to those who qualify or through a trusted body, is encouraged."]
@@ -213,11 +215,11 @@
     var CSS = ".zk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
         ".zk-head{padding:28px 56px 8px}.zk-head h1{margin:0;font-size:46px;color:#ffd36b}.zk-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".zk-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.zk-body h2{margin:6px 0 10px;font-size:34px}.zk-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
-        ".zk-btns{display:flex;gap:28px;margin-top:8px}.zk-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
-        ".is-focused{background:rgba(255,211,107,.22)!important;border-color:#ffd36b!important}" +
+        ".zk-btns{display:flex;margin-top:8px}.zk-btns>*+*{margin-inline-start:28px}.zk-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
+        ".zk-box .is-focused{background:rgba(255,211,107,.22)!important;border-color:#ffd36b!important}" +
         ".zk-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".zk-row small{display:block;font-size:22px;opacity:.7}.zk-v{font-size:36px;color:#ffd36b;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
-        ".zk-ab{padding-bottom:30px}.zk-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.zk-abh{font-size:34px;font-weight:700;color:#ffd36b;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)}.zk-abi{display:flex;gap:16px;align-items:flex-start;margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7;text-align:right}.zk-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(255,211,107,.16);color:#ffd36b}.zk-abt,.zk-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.zk-abx{background:rgba(255,160,60,.22);color:#ffd9a8}.zk-abi2{line-height:1.7}.zk-abl{text-align:left;direction:ltr}.zk-abr{margin:2px 0 8px;padding:8px 16px;border-inline-start:5px solid #ffd36b;background:rgba(255,211,107,.08);border-radius:10px;font-size:26px;line-height:1.6}.zk-abs{margin-top:20px;font-size:24px}.zk-abd{flex:none;min-width:44px;height:44px;line-height:44px;border-radius:22px;background:rgba(255,211,107,.2);color:#ffd36b;font-size:24px;text-align:center;font-weight:700}" +
+        ".zk-ab{padding-bottom:30px}.zk-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.zk-abh{font-size:34px;font-weight:700;color:#ffd36b;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)}.zk-abi>*+*{margin-inline-start:16px}.zk-abi{display:flex;align-items:flex-start;margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7;text-align:right}.zk-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(255,211,107,.16);color:#ffd36b}.zk-abt,.zk-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.zk-abx{background:rgba(255,160,60,.22);color:#ffd9a8}.zk-abi2{line-height:1.7}.zk-abl{text-align:left;direction:ltr}.zk-abr{margin:2px 0 8px;padding:8px 16px;border-inline-start:5px solid #ffd36b;background:rgba(255,211,107,.08);border-radius:10px;font-size:26px;line-height:1.6}.zk-abs{margin-top:20px;font-size:24px}.zk-abd{flex:none;min-width:44px;height:44px;line-height:44px;border-radius:22px;background:rgba(255,211,107,.2);color:#ffd36b;font-size:24px;text-align:center;font-weight:700}" +
         ".zk-ban{margin:6px 0;padding:10px 20px;border-radius:14px;background:rgba(80,160,255,.16);font-size:24px}.zk-warn{background:rgba(255,160,60,.18)}.zk-list{height:100%;overflow:hidden}.zk-txt{overflow:hidden;font-size:30px;line-height:1.7;height:70%}";
     var box, headT, headS, body, foot, handler, st;
     function ensureCss() { if (document.getElementById("zk-css")) return; var s = el("style"); s.id = "zk-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
@@ -241,7 +243,7 @@
         }
     }
     function show(kind, f0) {
-        st.kind = kind; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
+        st.kind = kind; st.items = []; st.armClear = false; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
         if (kind === "cur") drawCur(); else if (kind === "menu") drawMenu(); else if (kind === "num") drawNum(); else if (kind === "cho") drawCho(); else if (kind === "hist") drawHist(); else if (kind === "guide") drawGuide(); else if (kind === "text") drawText(); else drawResult();
         fitLists(); setFocus(f0 || st.f0 || 0); st.f0 = 0;
@@ -337,9 +339,9 @@
         if (t === "total") { if (tt.basis !== "silver" && tt.silverNisab !== null) line(T("tNisabS"), mc(tt.silverNisab)); else if (tt.basis === "silver" && tt.goldNisab !== null) line(T("tNisabG"), mc(tt.goldNisab)); }
         tt.missing.forEach(function (w) { note(T("tMiss").replace("%s", T(w === "gold" ? "gName" : "sName")), true); });
         if (!hawl) { note(T("noHawl"), true); line(T("zakat"), mc(0)); }
-        else if (tt.due === null) { note(T("noPrice"), true); line(T("zakat"), mc(tt.zakatIfDue)); }
+        else if (tt.due === null) { note(T("noPrice"), true); line(ar() ? "تقدير مشروط للأصول المسعّرة فقط" : "Conditional estimate for priced assets only", mc(tt.zakatIfDue)); }
         else { verdict(tt.due); line(T("zakat"), mc(tt.zakat)); }
-        if (t === "stocks") note(T("stockNote"), true); else if (t === "total") note(T("tNote"), true);
+        if (t === "stocks" && CD("shr") !== "long") note(T("stockNote"), true); else if (t === "total") note(T("tNote"), true);
         if (wj && t === "total") note(T("jewNote"), true);
         if ((t === "stocks" || t === "total") && CD("shr") === "long") note(T("longNote"), true);
         if (hawl) hawlDateNote();
@@ -369,10 +371,12 @@
             if (!food) {
                 line(T("kg"), dg(f.kg) + " " + (ar() ? "كجم" : "kg"));
                 if (f.total !== null) { line(T("amt"), mc(f.total)); var typed = parseFloat(st.v.pp || "0") || 0;
-                    note(T("priceSrc") + ": " + mc(V("pp")) + " - " + (typed ? T("srcMan") : (st.cur === "EGP" ? T("fitrSrcE") + " " + fitrSrc().year : T("fitrConv2"))), false); }
+                    note(T("priceSrc") + ": " + mc(V("pp")) + " - " + (typed ? T("srcMan") : (st.cur === "EGP" ? T("fitrSrcE") + " " + fitrSrc().year : T("fitrConv2"))), false);
+                    if (!typed && !(px && px.fitr)) note(T("fitrStale"), true); }
                 else note(T("noAmt"), true);
             } else {
                 var fk = parseFloat(st.v.fkg || "0") || FITR.kg, fp = parseFloat(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
+                if (!parseFloat(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
                 line(T("kg"), esc(fo[ar() ? 1 : 2]) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (fp) line(T("amt"), mc(f.persons * fk * fp)); else note(T("noAmt"), true);
                 note(T("foodNote"), true);
@@ -387,14 +391,15 @@
         foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع" : "▲▼ scroll · OK select · Back") + " · " + T("saved");
     }
     function saveHist(ty) {
-        var h = lsGet(HKEY, []), d = new Date();
+        var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
+        var d = new Date();
         h.unshift({ d: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), t: ty[0], c: st.cur, s: st.sum.join("\n") });
-        lsSet(HKEY, h.slice(0, 20));
+        if (!lsSet(HKEY, h.slice(0, 20))) saveFail();
     }
     function typeName(k) { var t = TYPES.filter(function (x) { return x[0] === k; })[0]; return t ? t[ar() ? 1 : 2] : k; }
     function drawHist() {
-        var h = lsGet(HKEY, []);
-        body.appendChild(el("h2", "", esc(T("histNote").length ? typeName("hist") : "")));
+        var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
+        body.appendChild(el("h2", "", esc(typeName("hist"))));
         var list = el("div", "zk-list"); list.style.height = "66%"; body.appendChild(list);
         if (!h.length) body.appendChild(el("div", "zk-ban", esc(T("histEmpty"))));
         h.forEach(function (e, i) { var r = el("div", "zk-row", "<div>" + esc(typeName(e.t)) + "<small>" + esc(e.d + " · " + e.c) + "</small></div>"); r.setAttribute("data-h", i); st.items.push(r); list.appendChild(r); });
@@ -491,6 +496,10 @@
         var c = e.keyCode, K = APL.KEY;
         if (c === 447 || c === 448 || c === 449) return;
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        /* key-repeat gate: held keys land one step per 170 ms; deliberate presses and digits are not dropped */
+        var _now = Date.now();
+        if (e.repeat && !(c >= 48 && c <= 57) && st._lk === c && (!(c >= 37 && c <= 40) || _now - st._lt < 170)) return;
+        st._lk = c; st._lt = _now;
         var it = st.items, f = st.f, kind = st.kind;
         if (c === 427 || c === 428) { if (kind === "num" || kind === "cho") advance(true); else if (kind === "cur") show("menu"); return; }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
@@ -522,8 +531,8 @@
             else if (c === K.ENTER) {
                 var r = it[f];
                 if (r.getAttribute("data-back")) show("menu");
-                else if (r.getAttribute("data-clear")) { lsSet(HKEY, []); show("hist"); }
-                else if (r.getAttribute("data-h") !== null) { var e2 = lsGet(HKEY, [])[+r.getAttribute("data-h")]; st.tTitle = typeName(e2.t) + " · " + e2.d + " · " + e2.c; st.tBody = e2.s; st.tHtml = null; st.tBack = "hist"; show("text"); }
+                else if (r.getAttribute("data-clear")) { if (!st.armClear) { st.armClear = true; r.firstChild.textContent = T("histClearSure"); } else { if (!lsSet(HKEY, [])) saveFail(); show("hist"); } }
+                else if (r.getAttribute("data-h") !== null) { var hs = lsGet(HKEY, []); if (!Array.isArray(hs)) return; hs = hs.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; }); var e2 = hs[+r.getAttribute("data-h")]; if (!e2) return; st.tTitle = typeName(e2.t) + " · " + e2.d + " · " + e2.c; st.tBody = e2.s; st.tHtml = null; st.tBack = "hist"; show("text"); }
                 else if (r.getAttribute("data-g") !== null) { var g = GUIDE[+r.getAttribute("data-g")]; st.tTitle = g[ar() ? 0 : 1]; st.tBody = g[ar() ? 2 : 3]; st.tHtml = null; st.tBack = "guide"; show("text"); }
             }
         } else {

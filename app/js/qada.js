@@ -62,7 +62,7 @@
             "Shafi'i and Hanbali: repentance and making up the day, without the major kaffara. Hanafi and Maliki: the major kaffara as well. Scholars differ here.", true],
         ["الفدية", "Fidya (feeding instead of fasting)",
             "الفدية إطعام مسكين عن كل يوم لمن عجز عن الصيام عجزاً دائماً كالكبير والمريض مرضاً مزمناً، ولا قضاء عليه. وتُقدَّر بمُدّ من الطعام عند الجمهور أو نصف صاع عند بعضهم، ومصدر القيمة بالجنيه دار الإفتاء المصرية كل عام، فأدخل أنت القيمة المعلنة.",
-            "Fidya is feeding one poor person for each day, for someone permanently unable to fast, such as the elderly or the chronically ill, with no make-up. Most scholars measure it as one mudd of food, some as half a sa'. Egypt's Dar al-Ifta announces a value in pounds each year: enter the announced value yourself.", true],
+            "Fidya is feeding one poor person for each day, for someone permanently unable to fast, such as the elderly or the chronically ill, with no make-up. Most scholars measure it as one mudd of food, some as half a sa'. Egypt's Dar al-Ifta announces a value in Egyptian pounds each year: enter the announced value yourself.", true],
         ["قضاء الصيام وتأخيره", "Making up fasts, and delaying them",
             "من أفطر بعذر مؤقت (مرض أو سفر أو حيض أو نفاس) يقضي عدد الأيام قبل رمضان القادم. فمن أخّر بلا عذر حتى دخل رمضان آخر: عند المالكية والشافعية والحنابلة يقضي ويُطعم مسكيناً عن كل يوم، وعند الحنفية يقضي فقط. والحامل والمرضع تقضيان، وفي الفدية معهما خلاف إن كان الخوف على الولد وحده.",
             "Whoever broke the fast with a temporary excuse (illness, travel, period, postnatal bleeding) makes up the days before the next Ramadan. If he delayed without an excuse until another Ramadan came: Maliki, Shafi'i and Hanbali say he makes up the days and feeds a poor person for each; Hanafi says make-up only. A pregnant or nursing woman makes up the days; whether feeding is due as well when she feared only for the child is disputed.", true],
@@ -78,17 +78,17 @@
     var CSS = ".qd-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
         ".qd-head{padding:28px 56px 8px}.qd-head h1{margin:0;font-size:46px;color:#ffd36b}.qd-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".qd-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.qd-body h2{margin:6px 0 10px;font-size:34px}.qd-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
-        ".qd-btns{display:flex;gap:28px;margin-top:8px}.qd-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
+        ".qd-btns{display:flex;margin-top:8px}.qd-btns>*+*{margin-inline-start:28px}.qd-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
         ".qd-box .is-focused{background:rgba(255,211,107,.22)!important;border-color:#ffd36b!important}" +
         ".qd-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".qd-row small{display:block;font-size:22px;opacity:.7}.qd-v{font-size:36px;color:#ffd36b;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
         ".qd-compact .qd-row{padding:7px 24px;margin:5px 0}.qd-compact .qd-row small{font-size:20px}.qd-ban{margin:6px 0;padding:10px 20px;border-radius:14px;background:rgba(80,160,255,.16);font-size:24px}.qd-warn{background:rgba(255,160,60,.18)}.qd-list{height:100%;overflow:hidden}.qd-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
         ".qd-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.qd-abh{font-size:34px;font-weight:700;color:#ffd36b;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)}.qd-abi{margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7}" +
         ".qd-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(255,211,107,.16);color:#ffd36b}.qd-abt,.qd-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.qd-abx{background:rgba(255,160,60,.22);color:#ffd9a8}" +
-        ".qd-wk{display:flex;gap:10px;margin-top:8px}.qd-day{flex:1;border-radius:16px;background:rgba(255,255,255,.07);padding:6px 6px 8px;border:3px solid transparent;box-sizing:border-box;min-width:0}.qd-day.today{border-color:rgba(255,211,107,.6)}.qd-dh{text-align:center;font-size:24px;font-weight:700;color:#ffd36b;padding:2px 0 4px}.qd-dh small{display:block;font-size:17px;opacity:.7;font-weight:400}" +
+        ".qd-wk{display:flex;margin-top:8px}.qd-wk>*+*{margin-inline-start:10px}.qd-day{flex:1;border-radius:16px;background:rgba(255,255,255,.07);padding:6px 6px 8px;border:3px solid transparent;box-sizing:border-box;min-width:0}.qd-day.today{border-color:rgba(255,211,107,.6)}.qd-dh{text-align:center;font-size:24px;font-weight:700;color:#ffd36b;padding:2px 0 4px}.qd-dh small{display:block;font-size:17px;opacity:.7;font-weight:400}" +
         ".qd-c{display:flex;align-items:center;justify-content:space-between;margin:3px 0;padding:6px 10px;border-radius:10px;font-size:23px;background:rgba(255,255,255,.05);border:3px solid transparent}.qd-c i{display:inline-block;width:26px;height:26px;border-radius:7px;border:3px solid rgba(255,255,255,.5);box-sizing:border-box;text-align:center;line-height:20px;font-style:normal;font-size:20px}.qd-c.on{background:rgba(120,200,120,.2)}.qd-c.on i{background:#7bd88f;border-color:#7bd88f;color:#06210f}" +
         ".qd-bar{height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}.qd-bar b{display:block;height:100%;background:#ffd36b}" +
-        ".qd-cert{margin:6px auto 0;max-width:1200px;padding:26px 40px;border:5px double #ffd36b;border-radius:24px;text-align:center;background:rgba(255,211,107,.07)}.qd-cert-check{width:66px;height:66px;line-height:62px;margin:0 auto 8px;border:3px solid #7bd88f;border-radius:50%;background:rgba(123,216,143,.12);color:#7bd88f;font-size:52px;font-weight:700;box-sizing:border-box}.qd-cert h3{margin:0 0 8px;font-size:44px;color:#ffd36b}.qd-cert p{margin:6px 0;font-size:28px;line-height:1.5}.qd-cert .q{font-size:26px;opacity:.9}.qd-cert .big{font-size:40px;font-weight:700;color:#fff}";
+        ".qd-cert{margin:6px auto 0;max-width:1200px;height:78%;box-sizing:border-box;overflow:auto;padding:26px 40px;border:5px double #ffd36b;border-radius:24px;text-align:center;background:rgba(255,211,107,.07)}.qd-cert-check{width:66px;height:66px;line-height:62px;margin:0 auto 8px;border:3px solid #7bd88f;border-radius:50%;background:rgba(123,216,143,.12);color:#7bd88f;font-size:52px;font-weight:700;box-sizing:border-box}.qd-cert h3{margin:0 0 8px;font-size:44px;color:#ffd36b}.qd-cert p{margin:6px 0;font-size:28px;line-height:1.5}.qd-cert .q{font-size:26px;opacity:.9}.qd-cert .big{font-size:40px;font-weight:700;color:#fff}";
     var box, headT, headS, body, foot, handler, st, mode, dayTimer;
     function ensureCss() { if (document.getElementById("qd-css")) return; var s = el("style"); s.id = "qd-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
     function setFocus(i) {
@@ -106,9 +106,60 @@
     function ABT() { return mode === "track" ? T("عن المتابعة", "About") : T("عن القضاء", "About"); }
 
     /* ---------- state ---------- */
-    function qstate() { return lsGet(QKEY, null); }
+    function validQ(q) {
+        if (!q || typeof q !== "object" || Array.isArray(q)) return false;
+        if (!Array.isArray(q.rem) || q.rem.length !== 5) return false;
+        var i; for (i = 0; i < 5; i++) if (typeof q.rem[i] !== "number" || !isFinite(q.rem[i]) || q.rem[i] < 0 || q.rem[i] !== Math.floor(q.rem[i])) return false;
+        if (!Array.isArray(q.hist)) return false;
+        for (i = 0; i < q.hist.length; i++) { var h = q.hist[i]; if (!(typeof h === "number" && (h === 9 || (h >= 0 && h <= 4 && h === Math.floor(h)))) && !(typeof h === "string" && /^f[0-4]+$/.test(h))) return false; }
+        if (typeof q.tot !== "number" || !isFinite(q.tot) || q.tot < 0) return false;
+        if (typeof q.per !== "number" || !isFinite(q.per) || q.per < 0) return false;
+        return true;
+    }
+    function qstate() {
+        var raw, q;
+        try { raw = global.localStorage.getItem(QKEY); if (raw === null) return null; q = JSON.parse(raw); } catch (e) { q = null; }
+        if (!validQ(q)) {
+            try { if (raw !== undefined && raw !== null) global.localStorage.setItem(QKEY + ".bad." + Date.now(), raw); } catch (e2) {}
+            return null;   /* leave the original untouched if the copy cannot be kept */
+        }
+        return q;
+    }
     function tstate() { try { return APL.trackStore.view(); } catch (e) { return null; } }
     function tdone(s) { var n = 0, k; for (k in s.done) if (s.done[k]) n++; return n; }
+
+
+    /* ---------- optional: add missed prayers to the qada counter (off by default, the user turns it on) ---------- */
+    var AKEY = "apl.qada.auto";
+    function autoGet() { var a = lsGet(AKEY, null); return a && a.on === true && typeof a.upto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.upto) ? a : { on: false, upto: "" }; }
+    function toast(a, e) { if (APL.toast) APL.toast(T(a, e)); }
+    function autoToggle() {
+        var a = autoGet(), n;
+        if (a.on) n = lsSet(AKEY, { on: false, upto: "" }); else n = lsSet(AKEY, { on: true, upto: ymd(addDays(new Date(), -1)) });
+        if (!n) { toast("تعذر حفظ الإعداد.", "Could not save the setting."); return; }
+        toast(a.on ? "أُوقفت الإضافة التلقائية للفائت." : "فُعّلت الإضافة التلقائية. تُحسب الأيام من الغد، ولا يُضاف شيء من الأيام السابقة.", a.on ? "Automatic adding is off." : "Automatic adding is on. Counting starts tomorrow; nothing from earlier days is added.");
+    }
+    /* each past day after 'upto' (up to yesterday, at most the last 40): every prayer not ticked adds 1 to that prayer's qada count */
+    function autoRun() {
+        var a = autoGet(); if (!a.on || !APL.trackStore) return 0;
+        var yest = ymd(addDays(new Date(), -1)); if (a.upto >= yest) return 0;
+        var days; try { days = APL.trackStore.load().days; } catch (e) { return 0; }
+        var raw = null; try { raw = global.localStorage.getItem(QKEY); } catch (e1) { return 0; }
+        var q = raw === null ? { rem: [0, 0, 0, 0, 0], tot: 0, per: 5, start: ymd(new Date()), hist: [] } : qstate();
+        if (!q) { toast("تعذرت قراءة عدّاد القضاء، لم يُضف شيء ولم يُحذف شيء.", "Could not read the qada counter; nothing was added or deleted."); return 0; }
+        var d = parseYmd(a.upto), first = addDays(new Date(), -(DAYS - 1)); if (d < first) d = first;
+        var added = 0, k, p, r, m = 0;
+        for (d = addDays(d, d === first ? 0 : 1); ymd(d) <= yest; d = addDays(d, 1)) {
+            r = days[ymd(d)] || {};
+            for (p = 0; p < 5; p++) if (!(r[p] && r[p].done)) { q.rem[p]++; added++; }
+        }
+        for (k = 0; k < 5; k++) if (q.rem[k] > m) m = q.rem[k];
+        if (q.tot < m) q.tot = m;
+        if (added && !lsSet(QKEY, q)) { toast("تعذر حفظ العدّاد، لم يُضف شيء.", "Could not save the counter; nothing was added."); return 0; }
+        if (!lsSet(AKEY, { on: true, upto: yest })) return added;
+        if (added) toast("أُضيفت " + dg(added) + " صلاة فائتة إلى عدّاد القضاء.", dg(added) + " missed prayers were added to your qada counter.");
+        return added;
+    }
 
     /* ---------- menus ---------- */
     var QMENU = [
@@ -117,12 +168,14 @@
         ["fast", "قضاء الصيام والفدية والكفارة", "Fasting make-up, fidya and kaffara", "كم يوماً وكم مسكيناً وكم تكلفة", "How many days, how many poor people, the cost"],
         ["rules", "دليل قضاء الصلاة", "Prayer qada guide", "أحكام وخلاف العلماء وخطة عملية", "Rulings, where scholars differ, a practical plan"],
         ["kaf", "دليل الكفارات", "Kaffara guide", "يمين وإفطار ورمضان وفدية وظهار", "Oath, Ramadan, fidya, zihar"],
+        ["auto", "", "", "", ""],
         ["about", "عن القضاء والكفارة", "About qada and kaffara", "ما في هذه النافذة وما ليس فيها والمصادر", "What this window has, what it lacks, the sources"]
     ];
     var TMENU = [
         ["table", "جدول الـ٤٠ يوماً", "The 40-day table", "سجّل صلواتك صلاة صلاة", "Tick your prayers one by one"],
         ["cert", "الشهادة", "The certificate", "الإتمام والصورة متاحة كل يوم", "Progress and picture available any day"],
-        ["poster", "صورة المتابعة", "Tracking picture", "آخر ٤٠ يوماً، متاحة في أي يوم", "The latest 40 days, available any day"]
+        ["poster", "صورة المتابعة", "Tracking picture", "آخر ٤٠ يوماً، متاحة في أي يوم", "The latest 40 days, available any day"],
+        ["auto", "", "", "", ""]
     ];
     function drawMenu() {
         body.appendChild(el("h2", "", esc(T("ماذا تريد؟", "What would you like to do?"))));
@@ -131,6 +184,7 @@
             var extra = "";
             if (t[0] === "counter") { var q = qstate(); extra = q ? " · " + T("متبقٍ", "left") + " " + num(remain(q)) : ""; }
             if (t[0] === "table") { var s = tstate(); extra = s ? " · " + num(tdone(s)) + "/" + num(TOTAL) : ""; }
+            if (t[0] === "auto") { var on = autoGet().on; t = [t[0], "إضافة الفائت تلقائياً إلى القضاء: " + (on ? "مفعّل" : "متوقف"), "Add missed prayers to qada automatically: " + (on ? "On" : "Off"), on ? "كل صلاة لم تعلّمها في يوم مضى تُضاف إلى عدّاد القضاء. OK للإيقاف." : "متوقف افتراضياً. عند التفعيل تُضاف الصلوات غير المعلّمة في الأيام التالية فقط، لا الأيام السابقة. OK للتفعيل.", on ? "Each prayer you did not tick on a past day is added to your qada counter. OK to turn off." : "Off by default. When on, prayers left unticked on later days are added, never earlier days. OK to turn on."]; }
             var r = el("div", "qd-row", "<div>" + esc(T(t[1], t[2])) + esc(extra) + "<small>" + esc(T(t[3], t[4])) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r);
         });
         list.style.height = "80%"; list.className += " qd-compact";
@@ -141,12 +195,12 @@
     /* ---------- number questions and choices ---------- */
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "<"];
     var F = {
-        y: [["كم سنة فاتتك فيها الصلاة؟", "How many years of prayers did you miss?"], 0, "اختياري (الافتراضي صفر). تُحسب السنة ٣٦٥ يوماً والشهر ٣٠ يوماً تقريباً.", "Optional (default 0). A year counts as 365 days and a month as 30, approximately."],
+        y: [["كم سنة فاتتك فيها الصلاة؟", "How many years of prayers did you miss?"], 0, "اختياري (الافتراضي صفر). تُحسب السنة ٣٦٥ يوماً والشهر ٣٠ يوماً تقريباً.", "Optional (default 0). A year counts as 365 days and a month as 30 days, approximately."],
         m: [["وكم شهراً إضافياً؟", "And how many extra months?"], 0, "اختياري، يمكنك التخطي (الافتراضي صفر).", "Optional, you can skip (default 0)."],
         d: [["وكم يوماً إضافياً؟", "And how many extra days?"], 0, "اختياري، يمكنك التخطي (الافتراضي صفر). ابدأ العد من البلوغ أو من توقفك عن الصلاة.", "Optional, you can skip (default 0). Count from puberty or from when you stopped praying."],
-        per: [["كم صلاة قضاء تصلي يومياً غير الفرائض؟", "How many make-up prayers a day, besides the obligatory ones?"], 5, "اختياري، يمكنك التخطي (الافتراضي ٥، أي يوم كامل كل يوم). الصفر يُعدّ ٥.", "Optional, you can skip (default 5, one full day each day)."],
+        per: [["كم صلاة قضاء تصلي يومياً غير الفرائض؟", "How many make-up prayers a day, besides the obligatory ones?"], 5, "اختياري، يمكنك التخطي (الافتراضي ٥، أي يوم كامل كل يوم). الصفر يُعدّ ٥.", "Optional, you can skip (default 5, one full day each day). Entering 0 counts as 5."],
         n: [["كم عدد الأيام (أو الأيمان المنقوضة)؟", "How many days (or broken oaths)?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
-        price: [["كم قيمة إطعام مسكين واحد؟", "What is the cost of feeding one poor person?"], 0, "اختياري، يمكنك التخطي. اكتب القيمة المعلنة (مثلاً من دار الإفتاء) لتظهر التكلفة.", "Optional, you can skip. Enter the announced value (for example Dar al-Ifta's) to see the cost."]
+        price: [["كم قيمة إطعام مسكين واحد بالجنيه المصري؟", "What is the cost of feeding one poor person in EGP?"], 0, "اختياري، يمكنك التخطي. اكتب القيمة المعلنة (مثلاً من دار الإفتاء) لتظهر التكلفة.", "Optional, you can skip. Enter the announced value (for example Dar al-Ifta's) to see the cost."]
     };
     var CH = {
         reason: [["ما سبب الإفطار أو الكفارة؟", "What is the reason?"], [
@@ -196,11 +250,11 @@
     function calcResult() {
         var y = V("y"), m = V("m"), d = V("d"), per = V("per") || 5, days = Math.round(y * 365 + m * 30 + d), total = days * 5;
         st.calc = { days: days, total: total, per: per };
-        var run = per > 0 && total > 0 ? Math.ceil(total / per) : 0, fin = run && run < 2e8 ? ymd(addDays(new Date(), run)) : "";
-        var h = '<div class="qd-ban">' + esc(T("المدة الفائتة", "Missed period")) + ": <b>" + num(days) + "</b> " + esc(T("يوماً", "days")) + "</div>";
+        var run = per > 0 && total > 0 ? Math.ceil(total / per) : 0, fin = run && run < 9e7 ? ymd(addDays(new Date(), run)) : "";
+        var h = '<div class="qd-ban">' + esc(T("المدة الفائتة", "Missed time")) + ": <b>" + num(days) + "</b> " + esc(T("يوماً", "days")) + "</div>";
         h += '<div class="qd-ban">' + esc(T("إجمالي الصلوات الفائتة", "Total missed prayers")) + ": <b>" + num(total) + "</b> (" + esc(T("من كل صلاة ", "of each prayer: ")) + num(days) + ")</div>";
         PN.forEach(function (p, i) { h += '<span class="qd-abt" style="margin:4px 6px;font-size:24px">' + esc(T(p[0], p[1])) + " " + num(days) + "</span>"; });
-        if (run) h += '<div class="qd-ban" style="margin-top:12px">' + esc(T("بمعدل ", "At ")) + num(per) + esc(T(" صلاة قضاء يومياً تنتهي بعد ", " make-up prayers a day you finish in ")) + "<b>" + num(run) + "</b>" + esc(T(" يوماً (نحو ", " days (about ")) + "<b>" + num(Math.round(run / 30.4)) + "</b>" + esc(T(" شهراً) تقريباً في ", " months), around ")) + dg(fin) + ".</div>";
+        if (run) { var mths = Math.round(run / 30.4); h += '<div class="qd-ban" style="margin-top:12px">' + esc(T("بمعدل ", "At ")) + num(per) + esc(T(" صلاة قضاء يومياً تنتهي بعد ", " make-up prayers a day you finish in ")) + "<b>" + num(run) + "</b>" + esc(T(" يوماً (نحو ", " days (about ")) + "<b>" + (mths ? num(mths) + esc(T(" شهراً", " months")) : esc(T("أقل من شهر", "less than a month"))) + "</b>)" + (fin ? esc(T(" تقريباً في ", ", around ")) + dg(fin) : "") + ".</div>"; }
         else h += '<div class="qd-ban">' + esc(T("لم تُدخل مدة. ارجع وأدخل سنين أو شهوراً أو أياماً.", "No period entered. Go back and enter years, months or days.")) + "</div>";
         h += '<div class="qd-ban qd-warn">' + esc(T("تقدير. إن شككت فخذ بما يغلب على ظنك. لا تُحسب أيام الحيض والنفاس. " + DISC[0], "An estimate. If unsure, take what you think most likely. Do not count days of period or postnatal bleeding. " + DISC[1])) + "</div>";
         return h;
@@ -208,15 +262,15 @@
     function fastResult() {
         var r = st.v.reason || "temp", n = Math.round(V("n")), p = V("price"), h = "";
         if (n < 1) return '<div class="qd-ban qd-warn">' + esc(T("لم تُدخل أي أيام أو أيمان، فلا شيء يُحسب.", "No days or oaths were entered, so nothing is calculated.")) + "</div>";
-        function cost(c) { return p > 0 ? " (" + num(c * p) + ")" : ""; }
+        function cost(c) { return p > 0 ? " (" + num(c * p) + T(" جنيه مصري", " EGP") + ")" : ""; }
         function line(t) { h += '<div class="qd-abi">' + t + "</div>"; }
         var bn = "<b>" + num(n) + "</b>";
         if (r === "temp") line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً قبل رمضان القادم، متتابعاً أو متفرقاً.", " days before the next Ramadan, in a row or spread out.")));
         else if (r === "perm") line(esc(T("الفدية: إطعام ", "Fidya: feed ")) + "<b>" + num(n) + "</b>" + esc(T(" مسكيناً (مسكين عن كل يوم)", " poor people (one for each day)")) + cost(n) + esc(T("، ولا قضاء.", ", and no make-up.")));
         else if (r === "preg") { line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً.", " days."))); line("⚖ " + esc(T("إن كان خوفك على الولد وحده: عند الشافعية والحنابلة مع القضاء إطعام مسكين عن كل يوم (", "If you feared only for the child: Shafi'i and Hanbali add feeding a poor person per day (")) + "<b>" + num(n) + "</b>" + cost(n) + esc(T(")، وعند الحنفية القضاء فقط.", "); Hanafi: make-up only."))); }
         else if (r === "late") { line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً.", " days."))); line("⚖ " + esc(T("مالكي وشافعي وحنبلي: مع القضاء إطعام ", "Maliki, Shafi'i, Hanbali: also feed ")) + "<b>" + num(n) + "</b>" + esc(T(" مسكيناً", " poor people")) + cost(n) + esc(T("؛ حنفي: القضاء فقط.", "; Hanafi: make-up only."))); }
-        else if (r === "eat") { line(esc(T("التوبة وقضاء ", "Repentance and make-up of ")) + bn + esc(T(" يوماً.", " days."))); line("⚖ " + esc(T("حنفي ومالكي: مع القضاء الكفارة الكبرى (عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً) عن كل يوم، أي ", "Hanafi and Maliki: also the major kaffara (free a slave, else fast two months in a row, else feed sixty poor people) for each day, that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " people")) + cost(n * 60) + esc(T(" إن اخترت الإطعام.", " if you choose feeding."))); }
-        else if (r === "jima") { line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً.", " days."))); line(esc(T("الكفارة عن كل يوم على الترتيب: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً، أي ", "Kaffara for each day, in order: free a slave, else fast two months in a row, else feed sixty poor people, that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " people")) + cost(n * 60) + esc(T(" إن كان الإطعام.", " if it is feeding."))); line("⚖ " + esc(T("للحنفية كفارة واحدة إن تكرر الإفطار في رمضان واحد ما لم يُكفِّر بينهما، وعند المالكية الكفارة على التخيير لا الترتيب، فقد يكون العدد أقل. اسأل مختصاً.", "Hanafis count one kaffara if the breaking is repeated in the same Ramadan before expiating, and the Maliki kaffara is a free choice, not an order, so the number may be lower. Ask a specialist."))); }
+        else if (r === "eat") { line(esc(T("التوبة وقضاء ", "Repentance and make-up of ")) + bn + esc(T(" يوماً.", " days."))); line("⚖ " + esc(T("حنفي ومالكي: مع القضاء الكفارة الكبرى (عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً) عن كل يوم، أي ", "Hanafi and Maliki: also the major kaffara (free a slave, else fast two months in a row, else feed sixty poor people) for each day, that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " poor people")) + cost(n * 60) + esc(T(" إن اخترت الإطعام.", " if you choose feeding."))); }
+        else if (r === "jima") { line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً.", " days."))); line(esc(T("الكفارة عن كل يوم على الترتيب: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً، أي ", "Kaffara for each day, in order: free a slave, else fast two months in a row, else feed sixty poor people, that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " poor people")) + cost(n * 60) + esc(T(" إن كان الإطعام.", " if it is feeding."))); line("⚖ " + esc(T("للحنفية كفارة واحدة إن تكرر الإفطار في رمضان واحد ما لم يُكفِّر بينهما، وعند المالكية الكفارة على التخيير لا الترتيب، فقد يكون العدد أقل. اسأل مختصاً.", "Hanafis count one kaffara if the breaking is repeated in the same Ramadan before expiating, and the Maliki kaffara is a free choice, not an order, so the number may be lower. Ask a specialist."))); }
         else { line(esc(T("كفارة اليمين (لكل يمين): إطعام عشرة مساكين", "Kaffara for an oath (each oath): feed ten poor people")) + cost(10 * n) + esc(T("، أو كسوتهم، أو عتق رقبة، فإن عجز فصيام ثلاثة أيام.", ", or clothe them, or free a slave; if unable, fast three days.")) + (n > 1 ? " (" + esc(T("عدد الأيمان ", "number of oaths ")) + num(n) + ")" : "")); line(esc(T("الإجمالي إن كان إطعاماً: ", "Total if feeding: ")) + "<b>" + num(10 * n) + "</b>" + esc(T(" مسكيناً", " poor people"))); }
         h += '<div class="qd-ban qd-warn">' + esc(T("التقدير حسب قول الجمهور وما اشتهر من الخلاف. " + DISC[0], "Based on the majority view and the best-known differences. " + DISC[1])) + "</div>";
         return h;
@@ -229,9 +283,9 @@
         foot0(T("▲▼ للتمرير · ◀▶ للأزرار · OK · رجوع", "▲▼ scroll · ◀▶ buttons · OK · Back"));
     }
     function startCounter() {
-        var c = st.calc; if (!c || !c.days) return false;
-        var prevC = lsGet(QKEY, null); if (prevC) lsSet(QKEY + ".prev", prevC);   /* the earlier counter is kept, never silently lost */
-        lsSet(QKEY, { rem: [c.days, c.days, c.days, c.days, c.days], tot: c.days, per: c.per || 5, start: ymd(new Date()), hist: [] });
+        var c = st.calc; if (!c || !c.days) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("لا شيء لبدئه: أدخل مدة فائتة أولاً.", "Nothing to start: enter a missed period first.")); return false; }
+        var prevC = lsGet(QKEY, null); if (prevC && !lsSet(QKEY + ".prev", prevC) && typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ نسخة من العدّاد السابق.", "Could not keep a copy of the previous counter."));   /* the earlier counter is kept, never silently lost */
+        if (!lsSet(QKEY, { rem: [c.days, c.days, c.days, c.days, c.days], tot: c.days, per: c.per || 5, start: ymd(new Date()), hist: [] })) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ العدّاد، قد لا يبقى هذا التغيير.", "Could not save the counter; this change may not be kept.")); return false; }
         return true;
     }
 
@@ -240,8 +294,8 @@
         var q = qstate();
         body.appendChild(el("h2", "", esc(T("عدّاد القضاء الخاص بي", "My qada counter"))));
         if (!q) { body.appendChild(el("div", "qd-ban", esc(T("لا يوجد عدّاد بعد. اختر «حساب الصلوات الفائتة» ثم «ابدأ العدّاد».", "No counter yet. Choose \u201cCount missed prayers\u201d then \u201cStart the counter\u201d.")))); buttons([T("رجوع", "Back")]); st.cback = true; foot0(T("OK أو رجوع", "OK or Back")); return; }
-        var left = remain(q), tot = q.tot * 5, pct = tot ? Math.round((tot - left) * 100 / tot) : 100, run = q.per > 0 ? Math.ceil(left / q.per) : 0;
-        var sum = el("div", "qd-ban", esc(T("المتبقي ", "Left ")) + "<b>" + num(left) + "</b> / " + num(tot) + " · " + dg(pct) + "%" + (left ? " · " + esc(T("ينتهي نحو ", "done around ")) + dg(ymd(addDays(new Date(), run))) + " (" + esc(T("بمعدل ", "at ")) + num(q.per) + esc(T(" يومياً", " a day")) + ")" : " · " + esc(T("ما شاء الله، انتهى القضاء!", "Mashallah, all made up!"))));
+        var left = remain(q), tot = q.tot * 5, pct = tot ? Math.round((tot - left) * 100 / tot) : 100, run = q.per > 0 ? Math.ceil(left / q.per) : 0, finD = run && run < 9e7 ? dg(ymd(addDays(new Date(), run))) : "—";
+        var sum = el("div", "qd-ban", esc(T("المتبقي ", "Left ")) + "<b>" + num(left) + "</b> / " + num(tot) + " · " + dg(pct) + "%" + (left ? " · " + esc(T("ينتهي نحو ", "done around ")) + finD + " (" + esc(T("بمعدل ", "at ")) + num(q.per) + esc(T(" يومياً", " a day")) + ")" : " · " + esc(T("ما شاء الله، انتهى القضاء!", "Mashallah, all made up!"))));
         body.appendChild(sum);
         var bar = el("div", "qd-bar", "<b style='width:" + pct + "%'></b>"); body.appendChild(bar);
         var list = el("div", "qd-list qd-compact"); list.style.height = "80%"; body.appendChild(list);
@@ -255,7 +309,7 @@
         if (k === "back") { show("menu"); return; }
         if (k === "undo") { var last = q.hist.pop(); if (last !== undefined) { if (last === 9) { for (i = 0; i < 5; i++) q.rem[i]++; } else if (typeof last === "string") { for (i = 1; i < last.length; i++) q.rem[+last.charAt(i)]++; } else q.rem[last]++; } }
         else if (k === "full") { var fm = ""; for (i = 0; i < 5; i++) if (q.rem[i] > 0) { q.rem[i]--; fm += i; } if (!fm) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("لا توجد صلاة متبقية لتسجيل يوم كامل.", "No prayers are left to record a full day.")); return; } q.hist.push(fm.length === 5 ? 9 : "f" + fm); }
-        else { i = +k; if (q.rem[i] > 0) { q.rem[i]--; q.hist.push(i); } }
+        else { i = +k; if (q.rem[i] > 0) { q.rem[i]--; q.hist.push(i); } else if (typeof APL !== "undefined" && APL.toast) APL.toast(T("هذه الصلاة انتهت، لم يتبقَّ منها شيء.", "That prayer is already done; nothing is left of it.")); }
         if (q.hist.length > 60) q.hist.shift();
         if (!lsSet(QKEY, q) && typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ العدّاد، قد لا يبقى هذا التغيير.", "Could not save the counter; this change may not be kept.")); show("counter", st.f);
     }
@@ -286,23 +340,24 @@
         function sec(t, b, tag, diff) { h += '<div class="qd-abh">' + esc(t) + '<span class="qd-abt">' + esc(T("إضافة منّا", "Added by us")) + "</span>" + (tag ? '<span class="qd-abt">' + esc(tag) + "</span>" : "") + (diff ? '<span class="qd-abx">' + esc(T("⚖ اختلف العلماء", "⚖ Scholars differ")) + "</span>" : "") + '</div><div class="qd-abi">' + esc(b) + "</div>"; }
         if (mode === "track") {
             sec(T("ما هذه النافذة؟", "What is this window?"), T("جدول من ٤٠ يوماً لخمس صلوات في اليوم (٢٠٠ صلاة). تضع علامة على كل صلاة تصلّيها، ويحفظ الجدول على هذا الجهاز فقط. تعرض آخر أربعين يوماً حتى اليوم. الأيام غير المسجلة فارغة، والأيام الأقدم محفوظة ولا يمسحها انتقال النافذة.", "A table of 40 days with five prayers a day (200 prayers). You tick each prayer you pray; the table is kept on this device only. Shows the last forty calendar days through today. Unrecorded days are empty. Older records remain saved as the window moves."), "", false);
-            sec(T("الشهادة", "The certificate"), T("إذا علّمت الصلوات الـ٢٠٠ في نافذة الأربعين الحالية تظهر شهادة إتمام بتاريخ أول وآخر يوم فيها. هي شهادة شخصية من تسجيلك أنت، وليست وثيقة رسمية من أي جهة. الصورة متاحة كل يوم، والشهادة تبقى محفوظة بتاريخ الإتمام بعد أن تُنال.", "When all 200 prayers in the current forty-day window are ticked, a completion certificate appears with its first and last dates. It is a personal certificate from your own record, not an official document from any body. The picture is available every day; once earned, the certificate stays, with its completion dates."), "", false);
-            sec(T("زر الخمس اليوم", "The all-five button"), T("زر «تم الالتزام بالصلوات الخمس اليوم» (الأصفر) يعلّم الصلوات الخمس كلها لليوم بالطريقة التي تختارها، حتى التي لم يدخل وقتها بعد. استخدمه آخر اليوم، أو علّم الخلايا واحدة واحدة.", "The \"all five prayers today\" button (Yellow) ticks all five prayers of today in the mode you pick, including any whose time has not started yet. Use it at the end of the day, or tick cells one by one."), "", false);
+            sec(T("الشهادة", "The certificate"), T("إذا علّمت الصلوات الـ٢٠٠ في نافذة الأربعين الحالية تظهر شهادة إتمام بتاريخ أول وآخر يوم فيها. هي شهادة شخصية من تسجيلك أنت، وليست وثيقة رسمية من أي جهة. الصورة متاحة كل يوم، والشهادة تبقى محفوظة بتاريخ الإتمام بعد أن تُنال (تُحفظ آخر ١٠٠ شهادة).", "When all 200 prayers in the current forty-day window are ticked, a completion certificate appears with its first and last dates. It is a personal certificate from your own record, not an official document from any body. The picture is available every day; once earned, the certificate stays, with its completion dates (the last 100 certificates are kept)."), "", false);
+            sec(T("زر الخمس اليوم", "The all-five button"), T("زر «سجّل الصلوات الخمس اليوم» (الأصفر) يعلّم الصلوات الخمس كلها لليوم بالطريقة التي تختارها، حتى التي لم يدخل وقتها بعد. استخدمه آخر اليوم، أو علّم الخلايا واحدة واحدة.", "The \"Record all five prayers today\" button (Yellow) ticks all five prayers of today in the mode you pick, including any whose time has not started yet. Use it at the end of the day, or tick cells one by one."), "", false);
+            sec(T("إضافة الفائت إلى القضاء (اختيارية)", "Adding missed prayers to qada (optional)"), T("إعداد متوقف افتراضياً تفعّله أنت من قائمة المتابعة أو قائمة القضاء. عند تفعيله تُضاف إلى عدّاد القضاء كل صلاة لم تعلّمها في يوم مضى، ابتداءً من الغد، ولا يُضاف شيء من الأيام السابقة للتفعيل. اليوم الذي لم يُسجَّل فيه شيء يُعدّ فائتاً. تعليم صلاة بعد إضافتها لا يُنقصها من العدّاد، فعدّلها من العدّاد. هذه أداة حساب فقط ولا تغيّر حكماً شرعياً.", "A setting that is off by default and that you turn on yourself, in the tracking or the qada menu. When on, every prayer you did not tick on a past day is added to your qada counter, from tomorrow on; nothing from days before you turned it on is added. A day with nothing recorded counts as missed. Ticking a prayer after it was added does not take it off the counter; adjust it in the counter. This is a counting tool only and changes no ruling."), "", false);
             sec(T("الصلاة هي المسؤولية الأولى", "Prayer comes first"), T("الجدول وسيلة للمواظبة، وهو لا يغني عن أداء الصلاة في وقتها. وإذا كان عليك قضاء فائت فاستخدم نافذة «القضاء والكفارة» لحسابه ومتابعته.", "The table is a way to keep going; it does not replace praying on time. If you owe missed prayers, use the \u201cQada and kaffara\u201d window to count and follow them."), "", false);
             sec(T("ما ليس فيها", "What is not included"), T("لا تذكّر بالأذان، ولا تحسب الوقت، ولا ترسل بياناتك إلى أحد، تُنشأ الصورة داخل الجهاز دون رفع، ولا يوجد تنزيل للهاتف أو USB ولا مزامنة بين الأجهزة.", "No adhan reminders, no prayer times, nothing sent to anyone, the picture is generated on-device, with no phone or USB download and no sync between devices."), "", false);
-            h += '<div class="qd-abn" style="margin-top:20px">' + esc(T("الفكرة من جدول ٤٠ يوماً أرسلته أنت (صورة)، والتنفيذ والكلام من عندنا. والمراجع العامة عن تتبع القضاء: تطبيق طريقتي ومقال Deeny. لم تُراجع من عالم.", "The 40-day table idea comes from the picture you sent; the build and the wording are ours. General references on tracking make-up prayers: the Tariqati app page and the Deeny article. Not reviewed by a scholar.")) + "</div>";
+            h += '<div class="qd-abn" style="margin-top:20px">' + esc(T("الفكرة من جدول متابعة مصوّر لأربعين يوماً، والتنفيذ والكلام من عندنا. والمراجع العامة عن تتبع القضاء: تطبيق طريقتي ومقال Deeny. لم تُراجع من عالم.", "The 40-day table idea comes from a tracking chart; the build and the wording are ours. General references on tracking make-up prayers: the Tariqati app page and the Deeny article. Not reviewed by a scholar.")) + "</div>";
         } else {
             sec(T("ما في هذه النافذة؟", "What is in this window?"), T("حساب الصلوات الفائتة وخطة يومية للقضاء، وعدّاد خاص بك يُحفظ على هذا الجهاز، وحاسبة لقضاء الصيام والفدية والكفارة بعدد الأيام وقيمة إطعام المسكين التي تدخلها، ودليلان لأحكام قضاء الصلاة والكفارات.", "A missed-prayer count and a daily make-up plan, a counter of your own kept on this device, a calculator for fasting make-up, fidya and kaffara using the days and the cost per poor person you enter, and two guides to the rulings."), "", false);
             RULES.forEach(function (g) { sec(g[L], g[2 + L], T("قضاء الصلاة", "Prayer qada"), g[4]); });
             KAF.forEach(function (g) { sec(g[L], g[2 + L], T("كفارات", "Kaffara"), g[4]); });
-            sec(T("ما ليس فيها", "What is not included"), T("لا تتضمن قيمة الفدية الرسمية بالجنيه (تدخلها أنت من إعلان دار الإفتاء)، ولا أحكام فوائت الصلاة لمن غاب عقله أو أُغمي عليه، ولا الحج والنذر والقتل الخطأ بتفصيل، ولا تحقق من كتب كل مذهب. ولم يراجعها عالم.", "It does not include the official fidya value in pounds (you enter it from Dar al-Ifta's announcement), rulings on missed prayers for someone who lost consciousness or reason, details of Hajj, vows and accidental killing, or a check against each school's books. No scholar reviewed it."), "", false);
+            sec(T("ما ليس فيها", "What is not included"), T("لا تتضمن قيمة الفدية الرسمية بالجنيه (تدخلها أنت من إعلان دار الإفتاء)، ولا أحكام فوائت الصلاة لمن غاب عقله أو أُغمي عليه، ولا الحج والنذر والقتل الخطأ بتفصيل، ولا تحقق من كتب كل مذهب. ولم يراجعها عالم.", "It does not include the official fidya value in Egyptian pounds (you enter it from Dar al-Ifta's announcement), rulings on missed prayers for someone who lost consciousness or reason, details of Hajj, vows and accidental killing, or a check against each school's books. No scholar reviewed it."), "", false);
         }
         h += '<div class="qd-abn" style="margin-top:20px">' + esc(mode === "track" ? "" : T(SRC_Q[0], SRC_Q[1])) + "</div>";
         return h + "</div>";
     }
 
     /* ---------- the 40-day table ---------- */
-    var MOTTO = [["البداية الجميلة: ابدأ بخطوة واحدة اليوم", "A good beginning: start with one step today"], ["الاستمرار: ولو فاتك يوم فاستأنف", "Keep going: if you miss a day, simply resume"], ["لا تتعجل: ابدأ من حيث أنت", "No rush: start from where you are"], ["العادة تتكوّن: اجعلها جزءاً من يومك", "A habit forms: make it part of your day"], ["الختام: بداية حياة جديدة مع المحافظة", "The finish: a new beginning with steady prayer"]];
+    var MOTTO = [["البداية الجميلة: ابدأ بخطوة واحدة اليوم", "A good beginning: start with one step today"], ["الاستمرار: ولو فاتك يوم فاستأنف", "Keep going: if you miss a day, simply resume"], ["لا تتعجل: ابدأ من حيث أنت", "No rush: start from where you are"], ["العادة تتكوّن: اجعلها جزءًا من يومك", "A habit forms: make it part of your day"], ["الختام: بداية حياة جديدة مع المحافظة", "The finish: a new beginning with steady prayer"]];
     function drawWeek() {
         st.viewDay=ymd(new Date());
         var s = tstate(); if (!s) { body.appendChild(el("div", "qd-ban qd-warn", esc(T("تعذر قراءة سجل المتابعة. لم يُحذف شيء.", "Could not read the tracking record. Nothing was deleted.")))); st.cells = []; st.f = 0; foot0(T("رجوع", "Back")); return; } var wk = st.wk, first = wk * WEEK, n = Math.min(WEEK, DAYS - first), start = parseYmd(s.start), today = dayDiff(start, new Date());
@@ -310,7 +365,7 @@
         body.appendChild(el("h2", "", esc(T("الأسبوع ", "Week ")) + dg(wk + 1) + " / " + dg(6) + " · " + esc(T("تم ", "done ")) + dg(dn) + "/" + dg(TOTAL) + " · " + dg(pct) + "%"));
         body.appendChild(el("div", "qd-bar", "<b style='width:" + pct + "%'></b>"));
         body.appendChild(el("div", "qd-abn", esc(T("آخر ٤٠ يوماً حتى اليوم، والخانات غير المسجلة فارغة", "The last 40 days through today; unrecorded prayers stay empty")) + " · " + esc(T("اليوم الحالي ", "Today is day ")) + dg(Math.max(1, Math.min(DAYS, today + 1))) + (today >= DAYS ? esc(T(" (انتهت الأربعون، يمكنك استدراك الباقي)", " (the 40 days are over; you can catch up)")) : "")));
-        var quick = el("div", "qd-btn", esc(T("تم الالتزام بالصلوات الخمس اليوم", "Record all five prayers today"))); quick.style.cssText="font-size:25px;padding:7px;margin:6px 0"; st.quick=quick;st.quickFocus=false;quick.onclick=function(){show("dailyMode");}; body.appendChild(quick);
+        var quick = el("div", "qd-btn", esc(T("سجّل الصلوات الخمس اليوم", "Record all five prayers today"))); quick.style.cssText="font-size:25px;padding:7px;margin:6px 0"; st.quick=quick;st.quickFocus=false;quick.onclick=function(){show("dailyMode");}; body.appendChild(quick);
         var wkEl = el("div", "qd-wk"); if (ar()) wkEl.style.direction = "rtl"; body.appendChild(wkEl);
         st.cells = []; st.nd = n;
         for (var d = 0; d < n; d++) {
@@ -338,7 +393,8 @@
         cellFocus(nd * 5 + np);
     }
     function tickCell() {
-        var c = st.cells[st.f], key=c.getAttribute("data-c"), date=c.getAttribute("data-date"), p=+key.split("-")[1];
+        var c = st.cells[st.f]; if (!c) return;
+        var key=c.getAttribute("data-c"), date=c.getAttribute("data-date"), p=+key.split("-")[1];
         try { var existing=APL.trackStore.load().days[date]||{};APL.trackStore.record(date,p,!(existing[p]&&existing[p].done)); var complete=APL.trackStore.certificate(); show(complete?"cert":"week",st.f); }
         catch(e){foot0(T("تعذر حفظ التغيير. لم يتم تأكيده.","Could not save. Change not confirmed."));}
     }
@@ -367,6 +423,7 @@
         buttons([T("رجوع", "Back"), T("صورة المتابعة", "Tracking picture"), ABT()], 1); st.resBtn = ["menu", "poster", "about"]; foot0(T("◀▶ للتنقل · OK · رجوع", "◀▶ move · OK · Back"));
     }
     function dailyMode() {
+        st.dailyCell = st.f;
         body.appendChild(el("h2","",esc(T("تسجيل الصلوات الخمس اليوم", "Record all five prayers today"))));
         body.appendChild(el("div","qd-ban",esc(T("اختر طريقة أداء الصلوات التي تسجلها الآن. لن نغيّر وصف الصلوات المسجلة سابقاً.","Choose how you prayed the prayers being added now. Existing prayer details will not change."))));
         buttons([T("منفرداً","Alone"),T("في جماعة","In congregation"),T("في المسجد","At the mosque"),T("رجوع","Back")]);st.resBtn=["solo","congregation","mosque","week"];
@@ -386,21 +443,24 @@
     }
     function show(kind, f0) {
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
-        st.kind = kind; st.cback = false; st.items = []; body.innerHTML = ""; headT.textContent = title(); headS.textContent = sub(); st.f0 = 0;
+        st.kind = kind; st.cback = false; st.items = []; st.txtEl = null; body.innerHTML = ""; headT.textContent = title(); headS.textContent = sub(); st.f0 = 0;
         if (kind === "menu") drawMenu(); else if (kind === "num") drawNum(); else if (kind === "cho") drawCho(); else if (kind === "result") drawResult();
         else if (kind === "counter") drawCounter(); else if (kind === "list") drawList(); else if (kind === "text") drawText();
         else if (kind === "week") drawWeek(); else if (kind === "cert") drawCert(); else if (kind === "dailyMode") dailyMode();
         fitLists();
         if (kind === "week") cellFocus(f0 !== undefined ? f0 : (st.f0 || 0)); else setFocus(f0 !== undefined ? f0 : st.f0);
     }
+    /* today's week and first cell in the rolling table (today is always the last day of the window) */
+    function todayCell(s) { var td = dayDiff(parseYmd(s.start), new Date()), wk = Math.max(0, Math.min(5, Math.floor(td / WEEK))); return { wk: wk, cell: Math.max(0, Math.min(td - wk * WEEK, Math.min(WEEK, DAYS - wk * WEEK) - 1)) * 5 }; }
     function startFlow(t) {
+        if (t === "auto") { var ix = st.f; autoToggle(); autoRun(); show("menu", ix); return; }
         if (t === "calc" || t === "fast") { st.type = t; st.qi = 0; st.v = {}; showQ(); return; }
         if (t === "counter") { show("counter"); return; }
         if (t === "rules" || t === "kaf") { st.list = t; show("list"); return; }
         if (t === "about") { st.tTitle = mode === "track" ? T("عن متابعة الصلوات", "About prayer tracking") : T("عن القضاء والكفارة", "About qada and kaffara"); st.tHtml = aboutHtml(); st.tBack = "menu"; show("text"); return; }
         if (t === "table") {
             var s = tstate(); if (!s) { foot0(T("تعذر قراءة سجل المتابعة. لم يُحذف شيء.", "Could not read the tracking record. Nothing was deleted.")); return; }
-            var td = dayDiff(parseYmd(s.start), new Date()); st.wk = Math.max(0, Math.min(5, Math.floor(td / WEEK))); show("week", Math.max(0, Math.min(td - st.wk * WEEK, Math.min(WEEK, DAYS - st.wk * WEEK) - 1)) * 5); return;
+            var tc = todayCell(s); st.wk = tc.wk; show("week", tc.cell); return;
         }
         if (t === "cert") { show("cert"); return; }
         if (t === "poster") openPoster();
@@ -411,6 +471,10 @@
         var c = e.keyCode, K = APL.KEY;
         if (c === 447 || c === 448 || c === 449) return;
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        /* key-repeat gate: held keys land one step per 170 ms; deliberate presses and digits are not dropped */
+        var _now = Date.now();
+        if (e.repeat && !(c >= 48 && c <= 57) && st && st._lk === c && (!(c >= 37 && c <= 40) || _now - st._lt < 170)) return;
+        if (st) { st._lk = c; st._lt = _now; }
         var it = st.items, f = st.f, kind = st.kind;
         if (c === 427 || c === 428) {
             if (kind === "num" || kind === "cho") advance(true);
@@ -419,7 +483,7 @@
         }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (kind === "menu") close();
-            else if(kind==="dailyMode")show("week");
+            else if(kind==="dailyMode")show("week",st.dailyCell || 0);
             else if (kind === "num" || kind === "cho") { if (st.qi > 0) { st.qi--; showQ(); } else show("menu"); }
             else if (kind === "text") show(st.tBack || "menu");
             else show("menu");
@@ -446,36 +510,38 @@
             var rtl = ar();
             if (c === 405) { show("dailyMode"); return; }
             if (st.quickFocus) { if(c===K.ENTER){show("dailyMode");return;} if(c===K.DOWN){st.quickFocus=false;st.quick.classList.remove("is-focused");cellFocus(st.f);} return; }
-            if (c === K.UP && st.f < 5 && st.wk === 0) { st.quickFocus=true;st.quick.classList.add("is-focused");for(var qi=0;qi<st.cells.length;qi++)st.cells[qi].classList.remove("is-focused");return; }
+            if (c === K.UP && st.f % 5 === 0 && st.cells.length) { st.quickFocus=true;st.quick.classList.add("is-focused");for(var qi=0;qi<st.cells.length;qi++)st.cells[qi].classList.remove("is-focused");return; }
             if (c === K.DOWN) weekMove(0, 1); else if (c === K.UP) weekMove(0, -1);
             else if (c === K.RIGHT) weekMove(rtl ? -1 : 1, 0); else if (c === K.LEFT) weekMove(rtl ? 1 : -1, 0);
             else if (c === K.ENTER) tickCell();
         } else {
-            if ((kind === "result" || kind === "cert") && c === K.DOWN && st.txtEl.scrollTop + st.txtEl.clientHeight < st.txtEl.scrollHeight - 1) { st.txtEl.scrollTop += 140; return; }
-            if ((kind === "result" || kind === "cert") && c === K.UP && st.txtEl.scrollTop > 0) { st.txtEl.scrollTop -= 140; return; }
+            if ((kind === "result" || kind === "cert") && c === K.DOWN && st.txtEl && st.txtEl.scrollTop + st.txtEl.clientHeight < st.txtEl.scrollHeight - 1) { st.txtEl.scrollTop += 140; return; }
+            if ((kind === "result" || kind === "cert") && c === K.UP && st.txtEl && st.txtEl.scrollTop > 0) { st.txtEl.scrollTop -= 140; return; }
             if (c === K.DOWN || c === K.RIGHT) setFocus(f + 1); else if (c === K.UP || c === K.LEFT) setFocus(f - 1);
             else if (c === K.ENTER) {
                 if (st.cback) { show("menu"); return; }
                 var act = st.resBtn && st.resBtn[f];
                 if (act === "menu") show("menu"); else if (act === "close") close();
                 else if (act === "about") { st.tTitle = mode === "track" ? T("عن متابعة الصلوات", "About prayer tracking") : T("عن القضاء والكفارة", "About qada and kaffara"); st.tHtml = aboutHtml(); st.tBack = st.kind; show("text"); }
+                else if (act === "week") show("week",st.dailyCell || 0);
                 else if (act === "start") { if (startCounter()) show("counter"); }
                 else if(act==="poster")openPoster();
                 else if(act==="week")show("week");
-                else if(["solo","congregation","mosque"].indexOf(act)>=0){try{APL.trackStore.allToday(act);APL.trackStore.certificate();st.wk=5;show("week",20);}catch(err){foot0(T("تعذر الحفظ","Could not save"));}}
+                else if(["solo","congregation","mosque"].indexOf(act)>=0){try{APL.trackStore.allToday(act);APL.trackStore.certificate();var tc2=todayCell(tstate());st.wk=tc2.wk;show("week",tc2.cell);}catch(err){foot0(T("تعذر الحفظ","Could not save"));}}
             }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }
     function open(m, done) {
         if(m==="track"&&!APL.trackStore){APL.lazyLoad("js/track-store.js",function(ok){if(ok)open(m,done);});return;}
-        if(m==="track"){try{APL.trackStore.load();}catch(err){if(APL.toast)APL.toast("Tracking data could not be opened safely");return;}if(APL.toast&&(APL.trackStore.recovered||APL.trackStore.skipped)){APL.toast(ar()?"تنبيه: وُجد سجل متابعة تالف أو خلايا قديمة غير مفهومة. حُفظت نسخة منه ولم يُحذف شيء، وأُعيد البناء من النسخة الاحتياطية.":"Notice: a damaged tracking record or unreadable old cells were found. A copy was kept, nothing was deleted, and the record was rebuilt from the backup.");APL.trackStore.recovered=null;APL.trackStore.skipped=0;}}
+        if(m==="track"){try{APL.trackStore.load();}catch(err){if(APL.toast)APL.toast(T("تعذّر فتح بيانات المتابعة بأمان. لم يُحذف شيء.","Tracking data could not be opened safely. Nothing was deleted."));return;}if(APL.toast&&(APL.trackStore.recovered||APL.trackStore.skipped)){var rc=APL.trackStore.recovered,skc=APL.trackStore.skipped||0,mgd=!!APL.trackStore.migrated,msg=T("تنبيه: ","Notice: ");if(rc)msg+=T("وُجد سجل متابعة تالف","A damaged tracking record was found")+(rc==="unkept"?T(" وتعذّر حفظ نسخة منه (التخزين ممتلئ أو معطّل)"," and a copy of it could not be kept (storage full or blocked)"):T(" وحُفظت نسخة منه"," and a copy of it was kept"));if(rc&&skc)msg+=T("، وتم تخطي ",", and ")+num(skc)+T(" خلية قديمة غير مفهومة"," unreadable old cells were skipped");else if(skc)msg+=T("تم تخطي ","")+num(skc)+T(" خلية قديمة غير مفهومة","Unreadable old cells were skipped");msg+=(rc||skc)?(mgd?T(". نُقل ما يمكن قراءته من السجل القديم، ولم يُحذف شيء من أصوله.",". What could be read was carried over from the old record; its originals were not deleted."):T(". لم يمكن استرجاع شيء، فبدأ السجل فارغاً.",". Nothing could be recovered, so the record started empty.")):"";if(msg)APL.toast(msg);APL.trackStore.recovered=null;APL.trackStore.skipped=0;}}
         ensureCss(); if (box) close();
         mode = m; st = { kind: "menu", items: [], f: 0, v: {}, done: done };
         box = el("div", "qd-box apl-gbox"); var head = el("div", "qd-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "qd-body"); foot = el("div", "qd-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
         document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);
         box.addEventListener("click", function (ev) { var t = ev.target, host = t.closest ? (t.closest(".qd-row") || t.closest(".qd-btn") || t.closest(".qd-c")) : t, i = st.items.indexOf(host); if (i >= 0) { if (st.kind === "week") cellFocus(i); else setFocus(i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
+        if (mode === "track") autoRun(); else if (autoGet().on) { if (APL.trackStore) autoRun(); else APL.lazyLoad("js/track-store.js", function (ok) { if (ok && box && st && st.kind === "menu") { autoRun(); show("menu", st.f); } }); }
         show("menu");
         if(mode==="track")dayTimer=global.setInterval(function(){if(st&&st.kind==="week"&&st.viewDay!==ymd(new Date())&&!(APL.trackViewer&&APL.trackViewer.active))startFlow("table");},30000);
     }

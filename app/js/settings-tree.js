@@ -393,7 +393,7 @@
     function openDuck() { APL.settings.close(); if (APL.openUrl) APL.openUrl("https://duck.ai/").catch(function (e) { if (APL.toast) APL.toast(e.message); }); }
     function openPrayer() { APL.settings.close(); if (APL.prayerPage) APL.prayerPage.open(); }
     /* Tint: 15 is neutral, below it more green, above it more red. */
-    function tintText(v) { return v === 15 ? "0/0" : v < 15 ? APL.t("G{n}", { n: 15 - v }) : "R" + (v - 15); }
+    function tintText(v) { return v === 15 ? "0/0" : v < 15 ? APL.t("G{n}", { n: 15 - v }) : APL.t("Red{n}", { n: v - 15 }); }
     function signed(v) { return v > 0 ? "+" + v : String(v); }
     function balanceText(v) { return v === 10 ? APL.t("Center") : v < 10 ? APL.t("L{n}", { n: 10 - v }) : APL.t("R{n}", { n: v - 10 }); }
     function eqText(v) { return signed((v - 50) / 10); }
@@ -522,7 +522,7 @@
                         APL.lang === "ar" ? "صورة الشاشة الرئيسية بتظهر مموّهة (ضبابية). تقيلة على التلفزيون، فاتركها مقفولة لو الريموت بقى بطيء." : "Shows the Home Screen picture blurred. Heavy on the TV: leave it off if the remote feels slow."),
                     toggle(APL.lang === "ar" ? "الفيزياء الحركية الزنبركية للريموت (Fluid Spring Remote Physics)" : "Spring Remote Physics", "fx_spring_physics",
                         APL.lang === "ar" ? "استجابة زنبركية ناعمة وسريعة بمعدل 60 إطاراً عند التنقل بأسهم الريموت كونترول." : "Fluid 60fps spring bounce and elastic response on TV remote navigation.")
-                ], APL.lang === "ar" ? "تحكم في تشغيل أو إيقاف المؤثرات البصرية الفاخرة العشرة بدقة." : "Control and toggle each of the 10 aesthetic visual improvements independently."),
+                ], APL.lang === "ar" ? "تحكم في تشغيل أو إيقاف المؤثرات البصرية الفاخرة الاثني عشر بدقة." : "Control and toggle each of the 12 aesthetic visual improvements independently."),
                 menu(APL.t("Home Wallpapers"), "photo", [
                     toggle(APL.t("Home Wallpapers"), "wallpapers",
                         APL.t("Six photographs, a new one every five minutes.")),
@@ -725,7 +725,7 @@
                     action(SONG_FILES["n7"].title, function () { playSong("n7"); }, APL.t("Streams the song from the internet."), "speaker"),
                     action("\u0623\u0647\u0644\u0627 \u0628\u0627\u0644\u0639\u064a\u062f \u00b7 \u0635\u0641\u0627\u0621 \u0623\u0628\u0648 \u0627\u0644\u0633\u0639\u0648\u062f", function () { playSong("3EYDurKhcDs"); },
                         APL.t("Streams the song from the internet (YouTube if it cannot)."), "speaker"),
-                    action("\u0631\u0645\u0636\u0627\u0646 \u062c\u0627\u0646\u0627 \u00b7 \u0627\u0644\u0623\u0635\u0644\u064a\u0629 \u0627\u0644\u0642\u062f\u064a\u0645\u0629", function () { playSong("cAXU7ZqgUDE"); },
+                    action(SONG_FILES["cAXU7ZqgUDE"].title, function () { playSong("cAXU7ZqgUDE"); },
                         APL.t("Streams the old Ramadan song from the internet (YouTube if it cannot)."), "speaker")
                 
                 ], APL.t("Nasheeds that play from the internet. Back closes the player and returns to this list.")),
@@ -1040,7 +1040,7 @@
                     Promise.all([ask("/bridge-info", 10000), ask("/__vetro-health", 12000), ask("/status", 10000)]).then(function (r) {
                         var info = r[0], live = r[1], st = r[2], L = [];
                         if (!info) {
-                            L.push("Bridge: NOT ANSWERING");
+                            L.push(APL.t("Bridge: NOT ANSWERING"));
                             L.push("The launcher's background service did not reply.");
                             L.push("Open the launcher again, or restart the screen.");
                         } else {
@@ -1558,7 +1558,7 @@
                     info(APL.t("IP Address"), function () { return sys.network().ip; }),
                     info(APL.t("Link to Vetro"), function () { return sys.vetroLink(); },
                         APL.t("How the launcher talks to Vetro. Through the bridge it reads the screen's settings; without it, orders still go out but the settings show Unavailable.")),
-                    vetro(action("HDMI Picture Recording: START", function () {
+                    vetro(action(APL.t("HDMI Picture Recording: START"), function () {
                         var AV = "busctl --system call org.tizen.tv.avoc /org/tizen/tv/avoc org.tizen.tv.avoc.AvOutputControl ";
                         var G = [["pm", "GetPictureMode i 0"], ["bl", "GetBacklight i 0"], ["ct", "GetContrast i 0"], ["sh", "GetSharpness i 0"],
                                  ["col", "GetColorStrength i 0"], ["bri", "GetBrightness i 0"], ["gam", "GetGamma i 0"], ["cspace", "GetColorSpace i 0"],
@@ -1571,12 +1571,12 @@
                                   "$S sh -c '" + snap + "' >/dev/null 2>&1 & " +
                                   "$S sh -c 'dlogutil -v time 2>/dev/null | head -c 3000000 > /tmp/apl-hdmi-cap.dlog' >/dev/null 2>&1 & " +
                                   "$S sh -c 'sleep 185; pkill -f \"dlogutil -v time\"' >/dev/null 2>&1 & echo started";
-                        APL.toast("Starting the HDMI picture recording…", true);
+                        APL.toast(APL.t("Starting the HDMI picture recording…"), true);
                         sys.exec(cmd).then(function () {
-                            APL.alert({ title: "HDMI Picture Recording", message: "Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW.", buttons: [{ label: APL.t("OK") }] });
-                        }, function (e) { APL.toast((e && e.message) || "Could not start the recording"); });
+                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: "Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW.", buttons: [{ label: APL.t("OK") }] });
+                        }, function (e) { APL.toast((e && e.message) || APL.t("Could not start the recording")); });
                     }, "Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen.", "info")),
-                    vetro(action("HDMI Picture Recording: SHOW", function () {
+                    vetro(action(APL.t("HDMI Picture Recording: SHOW"), function () {
                         var cmd = "echo SNAP; cat /tmp/apl-hdmi-cap.snap 2>/dev/null; echo DLOG; " +
                                   "grep -i -E 'change_source|sourceType|sourceName|sourceIcon|mbrIndex|REQUESTOR' /tmp/apl-hdmi-cap.dlog 2>/dev/null | tail -n 30; " +
                                   "echo HANDOFF; cat /tmp/apl-native-source-handoff.shell /tmp/apl-native-source-handoff.status 2>/dev/null; true";
@@ -1611,8 +1611,8 @@
                             var node = document.createElement("pre");
                             node.style.cssText = "width:1100px;max-height:560px;margin:-8px auto 26px;padding:18px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:14px/1.3 monospace;white-space:pre-wrap;word-break:break-all;";
                             node.textContent = L.join("\n").slice(0, 3800);
-                            APL.alert({ title: "HDMI Picture Recording", message: "Read-only. Take a photo of this screen.", node: node, buttons: [{ label: APL.t("OK") }] });
-                        }, function (e) { APL.toast((e && e.message) || "Could not read the recording"); });
+                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Read-only. Take a photo of this screen."), node: node, buttons: [{ label: APL.t("OK") }] });
+                        }, function (e) { APL.toast((e && e.message) || APL.t("Could not read the recording")); });
                     }, "Shows what the recording captured: picture-setting changes and the source requests.", "info")),
                     vetro(action("HDMI Handoff Status", function () {
                         APL.toast("Reading HDMI handoff status…", true);

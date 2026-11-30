@@ -1,8 +1,8 @@
 {
-  "version": "8.7.100",
+  "version": "8.8.0",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.7.100: Prayer tracking (Prayer and Quran page): a 40-day table of the five prayers, a picture of your record, and a completion certificate that stays once earned. Qada counter with a make-up plan and kaffara guide. Inheritance and zakat fixes and clearer notes; damaged saved data is kept and rebuilt with a notice. Guidance, not a fatwa; not reviewed by a scholar.",
+  "notes": "v8.8.0: Wording fixes (Arabic spelling, 1 year and 1 day in English), safer picture viewer errors, date handling made safe around daylight-saving changes, a zakat engine fix when the amount is below nisab, hardened saved-data handling, clearer remote navigation and service feedback. The tracking picture now shows how many prayers were performed and missed in the last 40 days. New optional setting, off by default and turned on by you: add prayers you left unticked on past days to your qada counter automatically (from the day you turn it on, nothing earlier). No ruling is changed. Guidance, not a fatwa; not reviewed by a scholar.",
   "custom": true,
   "scripts": [
     "js/errlog.js",

@@ -35,4 +35,12 @@ T = Z.total({ cash: 30000 }, 0, 3000, 40, "silver");
 eq("total silver basis due", [T.due, T.zakat], [true, 750]);
 T = Z.total({ cash: 30000 }, 0, 3000, 0, "silver");
 eq("total silver basis no silver price", [T.nisab, T.due], [null, null]);
+
+
+/* unknown values must not masquerade as a payable amount or a below-nisab verdict */
+eq("unknown money payable is null", Z.money(400000,0,0).zakat, null);
+eq("missing silver prevents final verdict", Z.total({cash:100000,silverG:1000},0,3000,0).due, null);
+eq("missing asset payable is null", Z.total({cash:100000,silverG:1000},0,3000,0).zakat, null);
+eq("below-nisab stock trade field", Z.stocks(100000,0,3000).trade.zakat, 0);
+eq("unknown stock total", Z.stocks(100000,0,0).total, null);
 console.log(bad ? bad + " FAILED" : "ALL " + n + " PASSED"); process.exit(bad ? 1 : 0);

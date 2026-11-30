@@ -593,7 +593,7 @@ window.APL_LANG_AR = {
     "Child profile is locked": "وضع الطفل مقفول",
     "Left child mode": "تم الخروج من وضع الطفل",
     "Language": "اللغة",
-    "Night Dimming": "تخفيت الخلفية ليلاً",
+    "Night Dimming": "تخفيف الخلفية ليلاً",
     "From 8 PM": "من 8 مساءً",
     "From 9 PM": "من 9 مساءً",
     "From 10 PM": "من 10 مساءً",
@@ -667,7 +667,7 @@ window.APL_LANG_AR = {
     "Recently Used": "المستخدمة حديثًا",
     "No apps found for “{q}”": "لا توجد تطبيقات لـ«{q}»",
     "Search Hidden Apps": "البحث في التطبيقات المخفية",
-    "Search also finds the apps hidden from the Home Screen. Off: only what the Home Screen and its folders show.": "يبحث البحث أيضًا في التطبيقات المخفية. عند الإيقاف: فقط ما تعرضه الشاشة الرئيسية ومجلداتها.",
+    "Search also finds the apps hidden from the Home Screen. Off: only what the Home Screen and its folders show.": "البحث يجد أيضًا التطبيقات المخفية. عند الإيقاف: فقط ما تعرضه الشاشة الرئيسية ومجلداتها.",
     "Full Screen Hint": "تلميح ملء الشاشة",
     "Shows “Press ▲ for full screen” on the Home Screen.": "يعرض «اضغط ▲ لملء الشاشة» في الشاشة الرئيسية.",
     "Return to the Launcher": "العودة إلى اللانشر",
@@ -711,7 +711,7 @@ window.APL_LANG_AR = {
     "A short spoken alert at each prayer time. Not the full call to prayer.": "تنبيه منطوق قصير عند كل صلاة. ليس الأذان الكامل.",
     "Test the Isha Alert": "تجربة تنبيه العشاء",
     "Plays the short alert of the Isha prayer.": "يشغّل التنبيه القصير لصلاة العشاء.",
-    "Alerts are on": "التنبيهات مفتوحة",
+    "Alerts are on": "التنبيهات مفعّلة",
     "Alerts are off": "التنبيهات مغلقة",
     "Times from AlAdhan, Egyptian General Authority of Survey. Timezone Africa/Cairo.": "المواقيت من AlAdhan، طريقة الهيئة المصرية العامة للمساحة، بتوقيت أفريقيا/القاهرة.",
     "Times saved for this month and the next one. Without a network the saved times are used.": "تُحفظ المواقيت لهذا الشهر والشهر القادم محليًا. بدون شبكة تُستخدم المواقيت المحفوظة.",
@@ -891,7 +891,7 @@ window.APL_LANG_AR = {
     "Sharpness": "الوضوح",
     "Color": "التشبع",
     "Sound": "الصوت",
-    "Volume": "الصوت",
+    "Volume": "مستوى الصوت",
     "Mute": "كتم",
     "Sound Output": "مخرج الصوت",
     "Sound Mode": "وضع الصوت",
@@ -1008,7 +1008,6 @@ window.APL_LANG_AR_EXTRA = {
     "It is time for {prayer}": "حان الآن وقت صلاة {prayer}",
     "Any button brings the picture back": "أي زر يعيد الصورة",
     "Pause the radio during the alert": "إيقاف الراديو أثناء التنبيه",
-    "OK to choose · Back to cancel": "OK للاختيار · رجوع للإلغاء",
     "your computer": "جهازك",
     "A snapshot of every setting and every profile, kept on this screen.": "نسخة من إعدادات كل بروفايل، محفوظة على هذا التلفاز.",
     "Automatic Backup": "نسخة احتياطية تلقائية",
@@ -1028,7 +1027,6 @@ window.APL_LANG_AR_EXTRA = {
     "every 15 minutes": "كل 15 دقيقة",
     "Asks Open-Meteo again now.": "يسأل Open-Meteo مرة أخرى الآن.",
     "Open-Meteo, no key, no device location.": "Open-Meteo، بلا مفتاح وبلا طلب لموقع التلفاز.",
-    "Apps with their own artwork keep it (YouTube, Netflix, Steam…). For the others: soft sheets of light in their colors, or their logo on a halo of their color. Black: plain dark behind every app, artwork included.": "التطبيقات التي لها صورها تحتفظ بها (YouTube وNetflix وSteam…). وللباقي: أشرطة ضوء هادئة بألوانها، أو شعارها على هالة من لونها. «أسود»: خلفية داكنة خلف كل تطبيق، حتى التي لها صور.",
     "Films and series in What's Popular. Set it in APL Launcher Setup.": "الأفلام والمسلسلات في «الأكثر رواجًا». يُضبط في APL Launcher Setup.",
     "Optional: trending videos in TizenTube's Top Shelf.": "اختياري: الفيديوهات الرائجة في رف TizenTube.",
     "Optional: HD backgrounds for movies and shows. Set it in APL Launcher Setup.": "اختياري: خلفيات عالية الدقة للأفلام والمسلسلات. تُضبط في APL Launcher Setup.",
@@ -1036,7 +1034,6 @@ window.APL_LANG_AR_EXTRA = {
     "A film or series that service streams right now, on the apps that have nothing of their own to show: the storefront's trending list for your country (JustWatch, no key). Apps with a Top Shelf keep it - What You're Watching, What's Popular, Plex, Spotify and the players' Continue Watching come first.": "فيلم أو مسلسل تعرضه الخدمة الآن، للتطبيقات التي لا شيء خاصًا بها لتعرضه: قائمة الرائج في متجرها لبلدك (JustWatch، بلا مفتاح). والتطبيقات التي لها رف علوي تحتفظ به — «ما تشاهده» و«الأكثر رواجًا» وPlex وSpotify و«متابعة المشاهدة» تأتي أولًا.",
     "Show on Home Screen": "إظهار في الشاشة الرئيسية",
     "A tile that opens Samsung's Smart Hub, the way out now that the Home button opens the launcher. Press Home there to come back.": "أيقونة تفتح Smart Hub من سامسونج، وهي المخرج الآن بعد أن أصبح زر Home يفتح اللانشر. اضغط Home هناك للعودة.",
-    "OK to show or hide “{name}” on the Home Screen.": "OK لإظهار «{name}» أو إخفائه في الشاشة الرئيسية.",
     "Choose the apps shown on the Home Screen.": "اختر التطبيقات الظاهرة في الشاشة الرئيسية.",
     "Rearrange": "إعادة الترتيب",
     "Hold OK": "اضغط مطوّلًا على OK",
@@ -1054,16 +1051,11 @@ window.APL_LANG_AR_EXTRA = {
     "Prayer times, alerts, Islamic occasions and the black screen.": "المواقيت والتنبيهات والمناسبات الإسلامية والشاشة السوداء.",
     "Play and Pause": "تشغيل وإيقاف",
     "What the play/pause button does while an app is in front: open the Control Center over it, or play and pause in the app. On the Home Screen it always opens the Control Center, and holding Home opens it everywhere.": "ما يفعله زر التشغيل/الإيقاف أثناء وجود تطبيق في المقدمة: يفتح مركز التحكم فوقه، أو يشغّل ويوقف داخل التطبيق. في الشاشة الرئيسية يفتح مركز التحكم دائمًا، والضغط المطوّل على Home يفتحه في كل مكان.",
-    "Sends Home and ⏯ to Salah Launcher in Vetro, as APL Launcher Setup does. For a launcher installed from a phone with Apps2Samsung, or when Home opens Samsung's home again.": "يجعل Home و⏯ يفتحان Salah Launcher في Vetro، كما يفعل APL Launcher Setup. للانشر المثبّت من الهاتف بـ Apps2Samsung، أو إذا عاد زر Home يفتح شاشة سامسونج.",
     "Alexa on the Microphone Button": "أليكسا بزر الميكروفون",
     "Do this once: in the Voice menu, choose Amazon Alexa and sign in to your Amazon account. Then hold the microphone button on the remote and talk to Alexa.": "افعل هذا مرة واحدة: في قائمة الصوت، اختر Amazon Alexa وسجّل الدخول بحساب أمازون. بعدها اضغط مطوّلًا على زر الميكروفون في الريموت وتكلّم مع أليكسا.",
-    "Say “Alexa, discover my devices” once. Then: “Alexa, turn on TizenTube”, “Alexa, turn off the screen”, “Alexa, turn on the AirPods”, “Alexa, turn on game mode”.": "قل «Alexa, discover my devices» مرة واحدة. بعدها: «Alexa, turn on TizenTube»، «Alexa, turn off the screen»، «Alexa, turn on the AirPods»، «Alexa, turn on game mode».",
     "Connect or pair AirPods, headphones or a speaker.": "وصّل أو اقترن AirPods أو سماعات أو مكبّر صوت.",
     "The remote's buttons, Alexa, Bluetooth.": "أزرار الريموت وأليكسا والبلوتوث.",
     "Dynamic, Standard, Eco, Movie. Changes right away. Each mode keeps its own settings.": "ديناميكي، قياسي، اقتصادي، فيلم. يتغيّر فورًا، ولكل وضع إعداداته.",
-    "Screen brightness. ◀ ▶ to adjust, live.": "سطوع الشاشة. ◀ ▶ للتعديل مباشرة.",
-    "◀ ▶ to adjust, live.": "◀ ▶ للتعديل مباشرة.",
-    "Color saturation. ◀ ▶ to adjust, live.": "تشبّع الألوان. ◀ ▶ للتعديل مباشرة.",
     "Eye Care": "حماية العين",
     "Eye Saver Mode": "وضع حماية العين",
     "Reduces blue light.": "يقلل الضوء الأزرق.",
@@ -1106,7 +1098,6 @@ window.APL_LANG_AR_EXTRA = {
     "Picture Mode, colors and fine-tuning.": "وضع الصورة والألوان والضبط الدقيق.",
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change.": "يقلل التأخير لأجهزة الألعاب والكمبيوتر على HDMI وUSB-C. OK للتغيير.",
     "Game Mode.": "وضع اللعب.",
-    "◀ ▶ to adjust. The screen's real setting.": "◀ ▶ للتعديل. إعداد التلفاز الحقيقي.",
     "Turns the sound off or back on.": "يُسكت الصوت أو يعيده.",
     "Sound Effects": "مؤثرات الصوت",
     "Little clicks when moving through the menus, like on Apple TV.": "نقرات صغيرة عند التنقل في القوائم، كما في Apple TV.",
@@ -1119,7 +1110,6 @@ window.APL_LANG_AR_EXTRA = {
     "Normal": "عادي",
     "Night": "ليلي",
     "Balance": "التوازن",
-    "◀ ▶ toward the left or the right.": "◀ ▶ ناحية اليسار أو اليمين.",
     "Equalizer: 100 Hz": "المعادل: 100 هرتز",
     "Bass.": "الجهير.",
     "Equalizer: 300 Hz": "المعادل: 300 هرتز",
@@ -1164,7 +1154,7 @@ window.APL_LANG_AR_EXTRA = {
     "This screen is an OLED: it's on unless you turn it off.": "هذه الشاشة OLED: الخيار مفتوح إلا إذا أوقفته.",
     "Aerial Themes": "موضوعات جوي",
     "Cities": "المدن",
-    "New York, London, Hong Kong, Dubai…": "نيويورك، لندن، هونغ كونغ， دبي…",
+    "New York, London, Hong Kong, Dubai…": "نيويورك، لندن، هونغ كونغ، دبي…",
     "Earth from Space": "الأرض من الفضاء",
     "Views from the International Space Station.": "مناظر من محطة الفضاء الدولية.",
     "Underwater": "تحت الماء",
@@ -1175,7 +1165,6 @@ window.APL_LANG_AR_EXTRA = {
     "Hides the places you don't want to see.": "يخفي الأماكن التي لا تريد رؤيتها.",
     "Choose what the screen saver shows.": "اختر ما تعرضه شاشة التوقف.",
     "Starts the screen saver now. Press any button to exit.": "يبدأ شاشة التوقف الآن. أي زر للخروج.",
-    "Apple TV–style screen saver.": "شاشة توقف بطريقة Apple TV.",
     "Network status and addresses.": "حالة الشبكة وعناوينها.",
     "Stream from an iPhone, iPad or Mac.": "بثّ من iPhone أو iPad أو Mac.",
     "HDMI Black Level": "مستوى الأسود في HDMI",
@@ -1185,7 +1174,6 @@ window.APL_LANG_AR_EXTRA = {
     "The launcher finds each app's logo and artwork on its own (Apple's App Store, TMDB), even for apps installed later. Otherwise, it makes them from the app's icon.": "يجد اللانشر شعار كل تطبيق وصوره بنفسه (متجر آبل، TMDB)، حتى للتطبيقات التي تُثبّت لاحقًا. وإلا يصنعها من أيقونة التطبيق.",
     "Clears the artwork found and searches again for all apps.": "يمسح الصور الموجودة ويبحث من جديد لكل التطبيقات.",
     "An app left in the background for more than 10 minutes closes on its own, TizenTube included: the screen keeps its memory and stays smooth. The app in front is never closed, nor are the Home Screen, the TV inputs and AirPlay.": "التطبيق المتروك في الخلفية أكثر من 10 دقائق يُغلق تلقائيًا، حتى TizenTube: يحتفظ التلفاز بذاكرته ويبقى سلسًا. لا يُغلق التطبيق الذي في المقدمة، ولا الشاشة الرئيسية ولا مداخل التلفاز ولا AirPlay.",
-    "Closes the apps left open behind the launcher (Netflix, Disney+, Samsung's YouTube…). They reopen normally, but start over from the beginning. TizenTube stays ready.": "يغلق التطبيقات المتروكة خلف اللانشر (Netflix وDisney+ ويوتيوب سامسونج…). تُفتح عاديًا لكنها تبدأ من الأول. TizenTube يبقى جاهزًا.",
     "Artwork found online, apps left open, memory.": "الصور من الإنترنت، والتطبيقات المتروكة، والذاكرة.",
     "Performance": "الأداء",
     "Note": "ملاحظة",
@@ -1203,8 +1191,6 @@ window.APL_LANG_AR_EXTRA = {
     "Clock, start-up, energy, accessibility, Samsung Settings.": "الساعة والتشغيل والطاقة وإمكانية الوصول وإعدادات سامسونج.",
     "Version": "الإصدار",
     "{v} (auto-update)": "{v} (تحديث تلقائي)",
-    "The version running. “auto-update”: downloaded on its own from GitHub.": "الإصدار العامل. «تحديث تلقائي»: نُزّل من GitHub بنفسه.",
-    "The launcher checks GitHub every 24 hours and installs the new version on its own. Nothing to do on the PC.": "يفحص اللانشر GitHub كل 24 ساعة ويثبّت الإصدار الجديد بنفسه. لا شيء تفعله على الكمبيوتر.",
     "This Build": "هذه النسخة",
     "automatic updates off": "التحديث التلقائي مغلق",
     "This is a custom build: the original project's automatic updates are off, so they cannot replace these changes.": "هذه نسخة مخصصة: التحديث التلقائي للمشروع الأصلي مغلق حتى لا يستبدل هذه التعديلات.",
@@ -1264,9 +1250,7 @@ window.APL_LANG_AR_EXTRA = {
     "Movies and shows: This product uses the TMDB API but is not endorsed or certified by TMDB.": "الأفلام والمسلسلات: يستخدم هذا المنتج واجهة TMDB لكنه غير معتمد من TMDB.",
     "Model, software and storage.": "الطراز والبرنامج والتخزين.",
     "Launcher updates, about.": "تحديثات اللانشر ومعلومات عنه.",
-    "Connected devices: HDMI, TV Access, SmartThings, Emby…": "الأجهزة المتصلة: HDMI وTV Access وSmartThings وEmby…",
     "Opens Samsung's Smart Hub on the screen": "يفتح Smart Hub من سامسونج على التلفاز",
-    "Preview: on your TV, “{name}” would open in Internet ({url})": "معاينة: على التلفاز سيُفتح «{name}» في المتصفح ({url})",
     "Smart Hub needs Vetro. Without it, Home on the remote opens Samsung's home.": "Smart Hub يحتاج Vetro. بدونه يفتح زر Home شاشة سامسونج.",
     "Version {v} available": "الإصدار {v} متاح",
 
@@ -1312,8 +1296,6 @@ window.APL_LANG_AR_EXTRA = {
     "Task saved": "تم حفظ المهمة",
     "Task Name": "اسم المهمة",
     "Typing": "كتابة",
-    "Type task name…": "اكتب اسم المهمة…",
-    "Press OK to type task name…": "اضغط OK لكتابة اسم المهمة…",
     "Please enter or choose a task name first": "من فضلك اكتب أو اختر اسم المهمة أولاً",
     "Untitled": "بدون عنوان",
     "No upcoming tasks": "لا توجد مهام قادمة",
@@ -1354,22 +1336,16 @@ window.APL_LANG_AR_EXTRA = {
     "Nothing to clear": "لا توجد مهام منتهية لمسحها",
     "Your task list is empty": "قائمة المهام فارغة حاليًا",
     "Press OK here to add your first task now.": "اضغط OK هنا لإضافة مهمتك الأولى الآن.",
-    "OK on a task for options · Back to return": "اضغط OK على أي مهمة للخيارات · رجوع للعودة",
     "Use Up/Down to move, Left/Right to adjust the time & day, and OK to select.": "استخدم أعلى/أسفل للتنقل، ويمين/يسار لضبط اليوم والوقت، وOK للاختيار.",
     "On-Screen Remote Keyboard (Arabic / English)": "لوحة مفاتيح الريموت على الشاشة (عربي / إنجليزي)",
     "Write the task name directly using the remote arrows.": "اكتب اسم المهمة مباشرةً بأسهم الريموت بدون الحاجة لكيبورد خارجي.",
     "Quick Templates": "قوالب سريعة جاهزة",
     "Left / Right or OK to fill a ready task title instantly.": "اضغط يمين / يسار أو OK لاختيار عنوان مهمة جاهز فورًا.",
-    "Choose a quick template…": "اختر قالبًا سريعًا…",
     "Day & Repeat": "اليوم والتكرار",
     "Choose Today, Tomorrow, a future date, or Every day.": "اختر اليوم أو غدًا أو تاريخًا قادمًا أو تكرارًا يوميًا.",
     "Hour": "الساعة",
     "Scheduled time: {time}": "الموعد المحدد: {time}",
     "Minute": "الدقيقة",
-    "Left / Right steps 5 min · OK steps 1 min.": "يمين / يسار يغيّر ٥ دقائق · OK يغيّر دقيقة واحدة.",
-    "Left / Right to adjust · OK to select · Back to cancel": "يمين / يسار للتعديل · OK للاختيار · رجوع للإلغاء",
-    "Select letters with OK · Back when done.": "اختر الحروف بزر OK · واضغط رجوع أو «تم» عند الانتهاء.",
-    "OK to type · Back to return to task form": "OK لكتابة الحرف · رجوع للعودة لنموذج المهمة",
     "Space": "مسافة",
     "Clear": "مسح الكل",
     "Prayer / Quran Reading": "ورد القرآن / صلاة",
@@ -1389,7 +1365,6 @@ window.APL_LANG_AR_EXTRA = {
     "Second Clock": "ساعة ثانية (دولة أخرى)",
     "The time of another country, across the clock card from your own time.": "توقيت دولة أخرى يظهر في مقابل ساعتك على الشاشة الرئيسية.",
     "Islamic Occasions": "المناسبات الإسلامية",
-    "Dates follow the Hijri calendar and are confirmed by the moon sighting. ≈ marks an estimate.": "التواريخ حسب التقويم الهجري وتتأكد برؤية الهلال. علامة ≈ تعني تاريخًا تقريبيًا.",
     "days": "يوم",
     "days left": "يوم متبقي",
     "Tonight": "الليلة",
@@ -1435,7 +1410,6 @@ window.APL_LANG_AR_EXTRA = {
     "Why: {w}": "السبب: {w}",
     "Plays the short alert sound through the root supervisor daemon even outside the launcher.": "يشغل تنبيهاً تجريبياً عبر ديمون الروت حتى أثناء فتح تطبيقات أخرى.",
     "Test alert sent to background daemon": "تم إرسال التنبيه التجريبي للديمون",
-    "Checking Vetro, daemon and Pulse…": "جارٍ فحص الروت والديمون وخادم الصوت…",
     "Alert Readiness Check": "فحص جاهزية التنبيهات بالخلفية",
     "Audio Diagnostic Report": "تقرير تشخيص الصوت والروت",
     "Full report of background audio routing, GStreamer, Pulse streams and daemon log.": "تقرير كامل عن مسارات الصوت ومشغل GStreamer وسجل الديمون.",
@@ -1482,7 +1456,6 @@ window.APL_LANG_AR_EXTRA = {
     "Select app for the blue color button.": "اختر التطبيق المخصص للزر الأزرق.",
     "Capture Any Remote Button": "التقاط وتعيين أي زر بالريموت",
     "Listens to the physical remote and captures any key press to remap it.": "يستمع لإشارات الريموت ويلتقط أي زر تضغط عليه لتخصيصه فوراً.",
-    "Press any button on the physical remote now… (10s)": "اضغط الآن على أي زر في الريموت لربطه… (خلال 10 ثوانٍ)",
     "Button Captured (Code: {c})": "تم التقاط الزر (كود: {c})",
     "Button Captured: {c}": "تم التقاط الزر: {c}",
     "Choose an action for this button:": "اختر التطبيق المراد ربطه بهذا الزر:",
@@ -1520,15 +1493,12 @@ window.APL_LANG_AR_EXTRA = {
     /* Alert Testing Modal */
     "Choose how you want to test the alert sound:": "اختر طريقة تشغيل الصوت التجريبي:",
     "Play Now": "تشغيل الآن فوراً",
-    "Playing test alert…": "جارٍ تشغيل التنبيه التجريبي…",
     "Play in 8s (Background Test)": "تشغيل بعد 8 ثوانٍ (لتجربة الخلفية)",
-    "Open YouTube or an HDMI input now… alert will play in 8 seconds": "افتح يوتيوب أو مدخل HDMI الآن… سيعمل التنبيه بعد 8 ثوانٍ",
     "Background alert played successfully": "تم تشغيل تنبيه الخلفية بنجاح",
     "Daemon could not play alert": "تعذر على الديمون تشغيل التنبيه",
     "Alert failed": "فشل تشغيل التنبيه",
 
     /* Live Hardware Telemetry */
-    "Reading hardware sensors…": "جارٍ قراءة حساسات المعالج والذاكرة…",
     "Processor:": "المعالج:",
     "SoC Temperature:": "حرارة المعالج:",
     "CPU Cores:": "الأنوية والتردد:",
@@ -1538,15 +1508,6 @@ window.APL_LANG_AR_EXTRA = {
     "Sensors protected": "غير متوفر بالحساسات",
 
     /* Alert Readiness Report */
-    "✓ Root Alert Keeper: Running & Ready": "✓ حارس التنبيهات بالروت: نشط ويعمل",
-    "✗ Root Alert Keeper: Stopped": "✗ حارس التنبيهات بالروت: متوقف",
-    "✓ Audio Supervisor: Connected": "✓ مراقب مسارات الصوت: متصل",
-    "✗ Audio Supervisor: Disconnected": "✗ مراقب مسارات الصوت: غير متصل",
-    "✓ PulseAudio Sound Socket: {p}": "✓ خادم الصوت (PulseAudio): متصل ({p})",
-    "✗ PulseAudio Sound Socket: Missing": "✗ خادم الصوت (PulseAudio): مفقود",
-    "✓ Alert Sound Files: Verified & Synced": "✓ ملفات أصوات الأذان والمهام: تم التحقق منها ومزامنتها",
-    "• Alert Engine Status: Standby (Active 24/7)": "• حالة محرك التنبيهات: في وضع الاستعداد (يعمل 24/7)",
-    "• HDMI Audio Route: Recovers automatically on switch": "• مسار صوت HDMI: يُستعاد تلقائياً عند التبديل",
 
     /* Weather Page & Forecast */
     "Open Full Weather Forecast": "عرض صفحة الطقس والتوقعات الكاملة",
@@ -1554,22 +1515,17 @@ window.APL_LANG_AR_EXTRA = {
     "Weather Forecast": "توقعات الطقس",
     "Detailed live conditions and 7-day forecast from Open-Meteo": "بيانات الطقس الحية وتوقعات الأيام السبعة القادمة من Open-Meteo",
     "Detailed Weather Forecast": "توقعات وتفاصيل الطقس الكاملة",
-    "Weather data loading…": "جارٍ تحميل بيانات الطقس…",
     "Current Weather": "الطقس الحالي",
     "Relative air humidity": "الرطوبة النسبية في الجو",
     "Wind": "الرياح",
     "Surface wind speed": "سرعة الرياح السطحية",
     "Update weather now": "تحديث بيانات الطقس الآن",
-    "Updating weather…": "جارٍ تحديث الطقس…",
     "Weather updated successfully": "تم تحديث بيانات الطقس بنجاح",
     "7-Day Forecast": "توقعات الأيام السبعة القادمة",
-    "Max: {max}° · Min: {min}° · Rain: {r}% · UV: {uv}": "العظمى: {max}° · الصغرى: {min}° · أمطار: {r}% · أشعة: {uv}",
-    "Back to return · OK on Refresh to update live weather": "زر العودة للرجوع · اضغط موافق على تحديث لتجديد الطقس",
 
     /* Islamic Calendar & Manual Sync */
     "Update Prayer Times & Islamic Calendar": "تحديث مواقيت الصلاة والتقويم الهجري",
     "Manually syncs prayer times and Hijri calendar with the Egyptian General Authority of Survey / AlAdhan API.": "تحديث يدوي فوري لمواقيت الصلاة والتقويم الهجري من الهيئة المصرية العامة للمساحة.",
-    "Updating prayer times & calendar…": "جارٍ تحديث مواقيت الصلاة والتقويم الهجري…",
     "Prayer times and Islamic calendar updated successfully": "تم تحديث مواقيت الصلاة والتقويم الهجري بنجاح",
     "Hijri Date Adjustment": "تعديل التاريخ الهجري (تعديل الأيام)",
     "Opens duck.ai in the TV browser.": "يفتح duck.ai في متصفح التلفزيون.",
@@ -1587,7 +1543,6 @@ window.APL_LANG_AR_EXTRA = {
     "no announced dates yet (estimate)": "لا توجد تواريخ معلنة بعد (تقدير)",
     "checked": "آخر فحص",
     "not checked yet": "لم يُفحص بعد",
-    "Adjust Hijri calendar by ±1 or ±2 days according to Dar Al-Ifta Egypt moon sighting announcement.": "تعديل التقويم الهجري بزيادة أو إنقاص يومين بحسب إعلان دار الإفتاء المصرية لرؤية الهلال.",
     "Automatic (Egypt Official)": "تلقائي (الرسمي المعتمد في مصر)",
     "Hijri calendar adjusted": "تم تعديل التاريخ الهجري",
 
@@ -1651,7 +1606,6 @@ window.APL_LANG_AR_EXTRA = {
     "For older Samsung remotes with Red, Green, Yellow, and Blue buttons.": "لريموتات سامسونج القديمة التي تحتوي على أزرار أحمر، أخضر، أصفر، وأزرق.",
 
     /* Samsung Services & Tracking Blocking */
-    "Blocking Samsung tracking and services…": "جارٍ حجب خدمات سامسونج والتتبع…",
     "Samsung services and tracking blocked successfully": "تم حجب وإيقاف خدمات سامسونج والتتبع بنجاح",
 
     /* Weather Rain Alert Badge */
@@ -1758,7 +1712,8 @@ window.APL_LANG_AR_EXTRA = {
     "Gaming Hub and AI sound": "مركز الألعاب والصوت الذكي AI",
     "Gaming Hub, adaptive sound, wireless music content and setup from a phone.": "مركز الألعاب، الصوت التكيفي، الموسيقى اللاسلكية والإعداد عبر الهاتف.",
     "Going to sleep in {n} min": "إيقاف التشغيل بعد {n} دقيقة",
-    "G{n}": "G{n}",
+    "G{n}": "خ{n}",
+    "Red{n}": "ح{n}",
     "Headphones": "سماعات الرأس",
     "Hello, {name}!": "مرحباً، {name}!",
     "Hide": "إخفاء",
@@ -1948,7 +1903,7 @@ window.APL_LANG_AR_EXTRA = {
 
     /* ---------- start-up error screen (js/diag.js) ---------- */
     "Salah Launcher couldn't start": "تعذّر تشغيل Salah Launcher",
-    "Please send a photo of this screen in a GitHub issue, so it can be fixed.": "من فضلك صوّر هذه الشاشة وأرسل الصورة لمطوّر النسخة حتى يتم إصلاح المشكلة.",
+    "Please send a photo of this screen in a GitHub issue, so it can be fixed.": "من فضلك صوّر هذه الشاشة وأرسل الصورة في بلاغ على GitHub حتى يتم إصلاح المشكلة.",
     "No error was reported: the list of apps never came back.": "لم يُسجَّل أي خطأ: قائمة التطبيقات لم تصل.",
     "Since {prayer}": "منذ {prayer}",
     "{h}h {m}m until {prayer}": "{h}س {m}د حتى {prayer}",
@@ -1968,7 +1923,7 @@ window.APL_LANG_AR_EXTRA = {
     "Widget Size": "حجم الويدجت",
     "Current size": "الحجم الحالي",
     "Prayer Widget Size": "حجم ويدجت الصلاة",
-    "Makes the prayer widget on the Home Screen bigger than its current size.": "بيكبّر ويدجت الصلاة اللي في الشاشة الرئيسية عن حجمه الحالي: ٢٥٪ أو ٥٠٪ أو ٧٥٪ أو ١٠٠٪.",
+    "Makes the prayer widget on the Home Screen bigger than its current size.": "بيكبّر ويدجت الصلاة اللي في الشاشة الرئيسية عن حجمه الحالي: من ١٢٥٪ إلى ٣٠٠٪.",
     "min": "د",
     "Wallpaper Source": "مصدر الخلفيات",
     "Local only": "من اللانشر فقط",
@@ -2094,7 +2049,18 @@ window.APL_LANG_AR_EXTRA = {
     "Enhanced Glass & Motion": "المؤثرات الحركية والزجاجية المتقدمة",
     "Apple TV-style depth, fluid spring motion and real frosted glass blur. Off by default for maximum speed; recommended for fast processors.": "عمق بصري بأسلوب Apple TV، وانتقالات حركية ناعمة، وتمويه زجاجي فائق. مغلق افتراضياً لضمان أعلى سرعة، ومناسب للمعالجات القوية.",
     "About Vetro": "عن فيترو (Vetro)",
-    "What Vetro is, what it adds to this launcher, how to make Salah Launcher the default screen, how to install it, and what to be careful about.": "يعني إيه فيترو، وإيه اللي بيضيفه للانشر، وإزاي تخلي صلاة لانشر هو الشاشة الافتراضية، وإزاي تثبّته، وإيه اللي لازم تاخد بالك منه."
+    "What Vetro is, what it adds to this launcher, how to make Salah Launcher the default screen, how to install it, and what to be careful about.": "يعني إيه فيترو، وإيه اللي بيضيفه للانشر، وإزاي تخلي صلاة لانشر هو الشاشة الافتراضية، وإزاي تثبّته، وإيه اللي لازم تاخد بالك منه.",
+    "HDMI Picture Recording: START": "تسجيل صورة HDMI: ابدأ",
+    "HDMI Picture Recording: SHOW": "تسجيل صورة HDMI: عرض",
+    "Starting the HDMI picture recording…": "جارٍ بدء تسجيل صورة HDMI…",
+    "HDMI Picture Recording": "تسجيل صورة HDMI",
+    "Read-only. Take a photo of this screen.": "للقراءة فقط. التقط صورة لهذه الشاشة.",
+    "Could not start the recording": "تعذّر بدء التسجيل",
+    "Could not read the recording": "تعذّرت قراءة التسجيل",
+    "Bridge: NOT ANSWERING": "الجسر: لا يستجيب",
+    "Blocked, but some steps failed: some services may come back on their own": "تم الحجب، لكن بعض الخطوات فشلت؛ قد تعود بعض الخدمات وحدها",
+    "Some services could not be restored; try Restore All again": "تعذّرت استعادة بعض الخدمات؛ جرّب استعادة الكل مرة أخرى",
+    "Vetro did not confirm the restore": "لم يؤكّد Vetro الاستعادة"
 };
 
 /* === js/i18n.js === */
@@ -2427,7 +2393,7 @@ window.APL_LANG_AR_EXTRA = {
         if (Object.prototype.hasOwnProperty.call(ENX_EXACT, s)) return ENX_EXACT[s];
         var out = s;
         for (var i = 0; i < ENX_KEYS.length; i++) { if (out.indexOf(ENX_KEYS[i]) >= 0) out = out.split(ENX_KEYS[i]).join(ENX_FRAG[ENX_KEYS[i]]); }
-        return out;
+        return out.replace(/\b1 (year|month|day|hour|page)s\b/g, "1 $1");
     };
     APL.enx = function (s) {
         if (typeof s !== "string" || s.indexOf("\uE000") < 0) return enxRaw(s);
@@ -18399,6 +18365,10 @@ window.APL_KEYS = {
     function list() {
         var all = [];
         try { all = JSON.parse(global.localStorage.getItem(STORE) || "[]") || []; } catch (e) { all = []; }
+        if (!Array.isArray(all)) {
+            try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt." + Date.now(), raw); } catch (e2) {}
+            all = [];
+        }
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {
@@ -18865,7 +18835,6 @@ window.APL_KEYS = {
         groups.forEach(function (g) { ids = ids.concat(g.ids); });
         var memo = saved();
         ids.forEach(function (id) { memo[id] = { onboot: true, autorestart: true }; });
-        sys.setPref(CUT_KEY, memo);
 
         APL.toast(APL.t("Blocking Samsung tracking and services…"), true);
 
@@ -18876,29 +18845,35 @@ window.APL_KEYS = {
 
         // 2. Call Vetro specific quick toggles
         var vetroJobs = [
-            sys.vetroPost("/quick", { id: "voice-all", off: true }).catch(function () {}),
-            sys.vetroPost("/hbbtv", { off: true }).catch(function () {}),
-            sys.vetroPost("/wins", { id: "ambient", on: false }).catch(function () {})
+            sys.vetroPost("/quick", { id: "voice-all", off: true }).then(function (r) { return !!(r && r.ok); }, function () { return false; }),
+            sys.vetroPost("/hbbtv", { off: true }).then(function (r) { return !!(r && r.ok); }, function () { return false; }),
+            sys.vetroPost("/wins", { id: "ambient", on: false }).then(function (r) { return !!(r && r.ok); }, function () { return false; })
         ];
 
         return sys.exec(killCmd).then(function () {
             return Promise.all(vetroJobs);
-        }).then(function () {
-            APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
+        }).then(function (oks) {
+            sys.setPref(CUT_KEY, memo);   // remembered only once the block actually ran
+            if (oks.some(function (ok) { return !ok; })) APL.toast(APL.t("Blocked, but some steps failed: some services may come back on their own"), true);
+            else APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
         }).catch(function () {
             APL.toast(APL.t("Vetro is not responding"), true);
         });
     }
 
     function restore(groups) {
-        sys.setPref(CUT_KEY, {});
         APL.toast(APL.t("Restoring Samsung services…"), true);
         var vetroJobs = [
-            sys.vetroPost("/quick", { id: "voice-all", off: false }).catch(function () {}),
-            sys.vetroPost("/hbbtv", { off: false }).catch(function () {}),
-            sys.vetroPost("/wins", { id: "ambient", on: true }).catch(function () {})
+            sys.vetroPost("/quick", { id: "voice-all", off: false }),
+            sys.vetroPost("/hbbtv", { off: false }),
+            sys.vetroPost("/wins", { id: "ambient", on: true })
         ];
-        return Promise.all(vetroJobs).then(function () {
+        return Promise.all(vetroJobs).then(function (rs) {
+            if (!rs.every(function (r) { return r && r.ok; })) {
+                APL.toast(APL.t("Some services could not be restored; try Restore All again"), true);
+                throw new Error(APL.t("Vetro did not confirm the restore"));
+            }
+            sys.setPref(CUT_KEY, {});   // cleared only on a confirmed restore, so a failed one is not forgotten
             APL.toast(APL.t("Services restored: they will come back the next time the screen starts"), true);
         });
     }
@@ -18920,7 +18895,9 @@ window.APL_KEYS = {
             });
             return on.then(function () {
                 return eachInTurn(["onboot", "autorestart"].filter(function (f) { return !hub[f]; }), function (f) {
-                    return act({ appId: MIC_HUB, action: "flags", flag: f, enabled: true });
+                    return act({ appId: MIC_HUB, action: "flags", flag: f, enabled: true }).then(function (ok) {
+                        if (!ok) throw new Error(APL.t("Vetro did not turn the microphone back on"));
+                    });
                 });
             });
         }).then(function () {
@@ -24859,6 +24836,7 @@ window.APL_DEVICES = [
             started = true;
             if (el.decode) el.decode().then(paintSource, paintSource);
             else paintSource();
+            global.setTimeout(paintSource, 400);
             return;
         }
         /* onload fires before every row is decoded. Drawing then bakes a
@@ -26340,6 +26318,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.8.0: تصحيحات لغوية، ومعالجة أكثر أماناً لأخطاء عارض الصورة، وتعامل أسلم مع تواريخ التوقيت الصيفي، وإصلاح في محرك الزكاة عند عدم بلوغ النصاب، وحفظ أسلم للبيانات، وتنقل بالريموت وتنبيهات خدمات أوضح. صورة المتابعة تعرض الآن عدد الصلوات المؤدّاة والفائتة في آخر ٤٠ يوماً. وإعداد اختياري جديد متوقف افتراضياً تفعّله أنت: إضافة الصلوات التي لم تعلّمها في الأيام الماضية إلى عدّاد القضاء تلقائياً (من يوم التفعيل، ولا شيء قبله). لا يتغير أي حكم. إرشاد وليس فتوى، ولم يُراجع من عالم.",
         "✔ 8.7.100: متابعة الصلاة (صفحة الصلاة والقرآن): جدول ٤٠ يوماً للصلوات الخمس وصورة لسجلك وشهادة إتمام تبقى بعد نيلها. عدّاد قضاء مع خطة ودليل الكفارات. إصلاحات وملاحظات أوضح في المواريث والزكاة؛ وإذا تلفت البيانات المحفوظة تُحفظ نسخة وتُعاد مع تنبيه. إرشاد وليس فتوى، ولم يُراجع من عالم.",
         "✔ 8.7.99: حاسبة الزكاة (صفحة الصلاة والقرآن): إجمالي الزكاة والمال والذهب بالعيار والفضة وعروض التجارة والأسهم والديون والحلي وغيرها. سؤال اختياري واحد في كل شاشة، وتخطي يبقي الافتراضي؛ النصاب ٨٥ جم ذهب عيار ٢٤ افتراضيا مع خيار عيار ٢١ لدار الإفتاء؛ مساعد تاريخ الحول وتنبيه السعر القديم؛ صفحة عن الزكاة بملاحظاتك وإضافاتنا. صفحة الصلاة صارت ٣ كروت مناسبات وصف صغير للمواريث والزكاة بأيقونات جديدة. نافذتا الزكاة والمواريث بزجاج شفاف (صلب في وضع الأداء). إرشاد وليس فتوى، ولم تُراجع من عالم.",
         "✔ 8.7.98: حاسبة المواريث (القانون المصري ٧٧ لسنة ١٩٤٣ ومذاهب أخرى): تفتحها من الكارت الرابع في صفحة الصلاة والقرآن. سؤال واحد في كل شاشة بالريموت، والمبلغ والوصية اختياريين، وزر التخطي أو أزرار القنوات يتركان الافتراضي. تشمل الورثة والعول والرد والعمريتين والمشتركة والأكدرية والجد مع الإخوة و١٤ قانوناً أو مذهباً والحمل والمفقود والوصية الواجبة المصرية. الأحكام تتبع موقع المواريث ولم تُراجع بشكل مستقل؛ هذا استرشاد وليس فتوى ولا إعلام وراثة. غير مشمول بعد: الخنثى وأنواع الورثة الإضافية وتعدد الوصايا والمناسخات. وفيه أيضاً تحسينات التحميل الكسول والراديو وواجهة الإعدادات السابقة.",
@@ -26431,6 +26410,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.8.0: Wording fixes (Arabic spelling, 1 year and 1 day in English), safer picture viewer errors, date handling made safe around daylight-saving changes, a zakat engine fix when the amount is below nisab, hardened saved-data handling, clearer remote navigation and service feedback. The tracking picture now shows how many prayers were performed and missed in the last 40 days. New optional setting, off by default and turned on by you: add prayers you left unticked on past days to your qada counter automatically (from the day you turn it on, nothing earlier). No ruling is changed. Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.7.100: Prayer tracking (Prayer and Quran page): a 40-day table of the five prayers, a picture of your record, and a completion certificate that stays once earned. Qada counter with a make-up plan and kaffara guide. Inheritance and zakat fixes and clearer notes; damaged saved data is kept and rebuilt with a notice. Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.7.99: Zakat calculator (Prayer and Quran page): total zakat, money, gold by karat, silver, trade goods, shares, debts, jewellery and more. One optional question per screen, Skip keeps the default; nisab 85 g of 24k gold by default with Dar al-Ifta's 21k as an option; hawl date helper and stale-price reminder; an About zakat page with the user's notes and our additions. The Prayer page now shows three occasion cards and a compact row for Inheritance and Zakat, with new gold-bars and pie icons. Zakat and inheritance windows are now frosted glass (solid in performance mode). Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.7.98: Inheritance calculator (Egyptian Law 77 of 1943 and other schools): open it from the fourth card on the Prayer and Quran page. One question per screen with the remote, estate amount and wills optional, Skip or the channel buttons keep the default. Covers heirs, Awl and Radd, Umariyya, Mushtaraka, Akdariyya, grandfather with siblings, 14 laws or schools, pregnancy, a missing heir and the Egyptian obligatory bequest. Rules follow almwareeth.com and are not independently verified; this is guidance, not a fatwa or a court certificate. Not included yet: khuntha, extra heir types, several separate wills, successive deaths. Also includes the earlier lazy-loading, radio and settings UI patches.",

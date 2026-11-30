@@ -69,6 +69,10 @@
     function list() {
         var all = [];
         try { all = JSON.parse(global.localStorage.getItem(STORE) || "[]") || []; } catch (e) { all = []; }
+        if (!Array.isArray(all)) {
+            try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt." + Date.now(), raw); } catch (e2) {}
+            all = [];
+        }
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {

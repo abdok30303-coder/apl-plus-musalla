@@ -61,7 +61,6 @@
         groups.forEach(function (g) { ids = ids.concat(g.ids); });
         var memo = saved();
         ids.forEach(function (id) { memo[id] = { onboot: true, autorestart: true }; });
-        sys.setPref(CUT_KEY, memo);
 
         APL.toast(APL.t("Blocking Samsung tracking and services…"), true);
 
@@ -72,29 +71,35 @@
 
         // 2. Call Vetro specific quick toggles
         var vetroJobs = [
-            sys.vetroPost("/quick", { id: "voice-all", off: true }).catch(function () {}),
-            sys.vetroPost("/hbbtv", { off: true }).catch(function () {}),
-            sys.vetroPost("/wins", { id: "ambient", on: false }).catch(function () {})
+            sys.vetroPost("/quick", { id: "voice-all", off: true }).then(function (r) { return !!(r && r.ok); }, function () { return false; }),
+            sys.vetroPost("/hbbtv", { off: true }).then(function (r) { return !!(r && r.ok); }, function () { return false; }),
+            sys.vetroPost("/wins", { id: "ambient", on: false }).then(function (r) { return !!(r && r.ok); }, function () { return false; })
         ];
 
         return sys.exec(killCmd).then(function () {
             return Promise.all(vetroJobs);
-        }).then(function () {
-            APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
+        }).then(function (oks) {
+            sys.setPref(CUT_KEY, memo);   // remembered only once the block actually ran
+            if (oks.some(function (ok) { return !ok; })) APL.toast(APL.t("Blocked, but some steps failed: some services may come back on their own"), true);
+            else APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
         }).catch(function () {
             APL.toast(APL.t("Vetro is not responding"), true);
         });
     }
 
     function restore(groups) {
-        sys.setPref(CUT_KEY, {});
         APL.toast(APL.t("Restoring Samsung services…"), true);
         var vetroJobs = [
-            sys.vetroPost("/quick", { id: "voice-all", off: false }).catch(function () {}),
-            sys.vetroPost("/hbbtv", { off: false }).catch(function () {}),
-            sys.vetroPost("/wins", { id: "ambient", on: true }).catch(function () {})
+            sys.vetroPost("/quick", { id: "voice-all", off: false }),
+            sys.vetroPost("/hbbtv", { off: false }),
+            sys.vetroPost("/wins", { id: "ambient", on: true })
         ];
-        return Promise.all(vetroJobs).then(function () {
+        return Promise.all(vetroJobs).then(function (rs) {
+            if (!rs.every(function (r) { return r && r.ok; })) {
+                APL.toast(APL.t("Some services could not be restored; try Restore All again"), true);
+                throw new Error(APL.t("Vetro did not confirm the restore"));
+            }
+            sys.setPref(CUT_KEY, {});   // cleared only on a confirmed restore, so a failed one is not forgotten
             APL.toast(APL.t("Services restored: they will come back the next time the screen starts"), true);
         });
     }
@@ -116,7 +121,9 @@
             });
             return on.then(function () {
                 return eachInTurn(["onboot", "autorestart"].filter(function (f) { return !hub[f]; }), function (f) {
-                    return act({ appId: MIC_HUB, action: "flags", flag: f, enabled: true });
+                    return act({ appId: MIC_HUB, action: "flags", flag: f, enabled: true }).then(function (ok) {
+                        if (!ok) throw new Error(APL.t("Vetro did not turn the microphone back on"));
+                    });
                 });
             });
         }).then(function () {

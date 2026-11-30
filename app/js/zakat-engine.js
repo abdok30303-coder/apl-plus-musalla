@@ -16,7 +16,7 @@
     function money(cash, debts, goldPrice) {
         var net = Math.max(0, num(cash) - num(debts)), gp = num(goldPrice), nisab = gp ? r2(GOLD_NISAB_G * gp) : null;
         var due = nisab === null ? null : net >= nisab;
-        return { net: r2(net), nisab: nisab, due: due, zakat: r2(net * RATE), zakatIfDue: r2(net * RATE) };
+        return { net: r2(net), nisab: nisab, due: due, zakat: due === true ? r2(net * RATE) : (due === null ? null : 0), zakatIfDue: r2(net * RATE) };
     }
     /* weights in grams by karat {24,22,21,18}; price = price of 1 g of 24k gold (optional) */
     function gold(w, price, nisabG) {
@@ -36,8 +36,8 @@
         var tv = num(tradeValue), gp = num(goldPrice), nisab = gp ? r2(GOLD_NISAB_G * gp) : null;
         var tradeDue = nisab === null ? null : tv >= nisab;
         var profit = num(yearlyProfit);
-        return { trade: { value: r2(tv), nisab: nisab, due: tradeDue, zakat: r2(tv * RATE) }, invest: { profit: r2(profit), zakat: r2(profit * RATE) },
-            total: r2((tradeDue === false ? 0 : tv * RATE) + profit * RATE), totalCertain: tradeDue !== null || tv === 0 };
+        return { trade: { value: r2(tv), nisab: nisab, due: tradeDue, zakat: tradeDue === false ? 0 : r2(tv * RATE) }, invest: { profit: r2(profit), zakat: r2(profit * RATE) },
+            total: tradeDue === null && tv > 0 ? null : r2((tradeDue === false ? 0 : tv * RATE) + profit * RATE), totalCertain: tradeDue !== null || tv === 0 };
     }
     /* zakat al-fitr: one amount per person you support, paid before the Eid prayer */
     function fitr(persons, perPerson) {
@@ -56,8 +56,9 @@
         var liab = num(debts), net = Math.max(0, assets - liab), nisab = gp ? r2((basis === "gold21" ? GOLD21_PURE_G : GOLD_NISAB_G) * gp) : null;
         if (basis === "silver") nisab = sp ? r2(SILVER_NISAB_G * sp) : null;
         var due = nisab === null ? null : net >= nisab;
+        if (miss.length) due = null;   /* an unpriced asset could still lift the sum over the nisab: never a plain "no" */
         return { basis: basis === "silver" ? "silver" : (basis === "gold21" ? "gold21" : "gold"), assets: r2(assets), goldValue: r2(goldV), silverValue: r2(silverV), liabilities: r2(liab), net: r2(net), nisab: nisab, silverNisab: sp ? r2(SILVER_NISAB_G * sp) : null, goldNisab: gp ? r2(GOLD_NISAB_G * gp) : null,
-            due: due, zakat: due === false ? 0 : r2(net * RATE), zakatIfDue: r2(net * RATE), missing: miss };
+            due: due, zakat: due === true ? r2(net * RATE) : (due === null ? null : 0), zakatIfDue: r2(net * RATE), missing: miss };
     }
     return { total: total, money: money, gold: gold, silver: silver, stocks: stocks, fitr: fitr, RATE: RATE, GOLD_NISAB_G: GOLD_NISAB_G, GOLD21_PURE_G: GOLD21_PURE_G, SILVER_NISAB_G: SILVER_NISAB_G, FITR_KG: FITR_KG };
 });
