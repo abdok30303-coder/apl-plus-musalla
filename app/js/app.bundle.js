@@ -16184,6 +16184,19 @@ window.APL_KEYS = {
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
 
+        /* Inheritance calculator (lazy-loaded, not in the eager bundle) */
+        var mawEntry = pwBtn(APL.lang === "ar" ? "المواريث" : "Inheritance", "book", false, false, function () {
+            mainReturn = focusIndex;
+            if (APL.mawareeth) { APL.mawareeth.open(); return; }
+            if (!APL.lazyLoad) return;
+            APL.lazyLoad("js/mawareeth-engine.js", function (ok) {
+                if (!ok) return;
+                APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); });
+            });
+        });
+        mawEntry.classList.add("pw-btn--adhkar");
+        row.appendChild(mawEntry);
+
         if (APL.personal) {
             row.appendChild(pwBtn(APL.lang === "ar" ? "مناسباتي" : "My Occasions", "cal", false, false, function () { mainReturn = focusIndex; APL.personal.open(); }));
         }

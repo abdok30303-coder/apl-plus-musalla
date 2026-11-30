@@ -1,0 +1,280 @@
+/* mawareeth-engine.js - inheritance (fara'id) engine, Egyptian Law 77/1943 (v1). Pure ES5, integer fractions, no DOM.
+   Lazy-loaded with js/mawareeth.js. Rules from Law 77/1943 arts 9-30 (text checked: 10, 14, 22, 30).
+   Cases marked "almwareeth" follow the reference site almwareeth.com (Egypt option), NOT independently verified:
+   see UNVERIFIED below. Scholar review is required before release.
+   Heir keys (counts): husband, wife, father, mother, grandfather, gmother_m (mother's mother), gmother_p (father's mother),
+   son, daughter, sonson, sondau, bro_f, sis_f, bro_p, sis_p, bro_m, sis_m, nephew_f, nephew_p, uncle_f, uncle_p. */
+(function (root) {
+    "use strict";
+
+    /* ---------- integer fractions ---------- */
+    function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+    function F(n, d) { d = d === undefined ? 1 : d; if (d < 0) { n = -n; d = -d; } var g = gcd(n, d); return { n: n / g, d: d / g }; }
+    function add(a, b) { return F(a.n * b.d + b.n * a.d, a.d * b.d); }
+    function sub(a, b) { return F(a.n * b.d - b.n * a.d, a.d * b.d); }
+    function mul(a, b) { return F(a.n * b.n, a.d * b.d); }
+    function div(a, b) { return F(a.n * b.d, a.d * b.n); }
+    function cmp(a, b) { var x = a.n * b.d, y = b.n * a.d; return x < y ? -1 : (x > y ? 1 : 0); }
+    function isZero(a) { return a.n === 0; }
+    var ZERO = F(0), ONE = F(1);
+    function lcm(a, b) { return a / gcd(a, b) * b; }
+
+    var KEYS = ["husband", "wife", "father", "mother", "grandfather", "gmother_m", "gmother_p", "son", "daughter", "sonson", "sondau",
+        "bro_f", "sis_f", "bro_p", "sis_p", "bro_m", "sis_m", "nephew_f", "nephew_p", "uncle_f", "uncle_p"];
+    var MAXC = { husband: 1, wife: 4, father: 1, mother: 1, grandfather: 1, gmother_m: 1, gmother_p: 1 };
+    /* cases that follow almwareeth.com and are not independently verified (reported by the engine) */
+    var UNVERIFIED = ["akdariyya", "grandfather_sisters", "grandfather_female_descendant"];
+
+    function calc(input, deceasedMale) {
+        var c = {}, i, k, notes = [], cases = [], unverified = [];
+        for (i = 0; i < KEYS.length; i++) { k = KEYS[i]; c[k] = Math.max(0, Math.floor(Number(input && input[k]) || 0)); if (MAXC[k] !== undefined && c[k] > MAXC[k]) c[k] = MAXC[k]; if (c[k] > 99) c[k] = 99; }
+        var out = { ok: true, error: null, unsupported: null, noHeirs: false, rows: [], cases: cases, unverified: unverified, notes: notes, base: 1 };
+        /* ---- validation ---- */
+        if (deceasedMale && c.husband) { out.ok = false; out.error = "male_with_husband"; return out; }
+        if (!deceasedMale && c.wife) { out.ok = false; out.error = "female_with_wife"; return out; }
+        var any = false; for (i = 0; i < KEYS.length; i++) if (c[KEYS[i]]) any = true;
+        if (!any) { out.ok = false; out.error = "no_heirs"; out.noHeirs = true; return out; }
+
+        var blocked = {}, why = {};
+        function block(key, by) { if (c[key] && !blocked[key]) { blocked[key] = true; why[key] = by; } }
+        var hasSon = c.son > 0, hasDau = c.daughter > 0, hasSonson = c.sonson > 0, hasSondau = c.sondau > 0;
+        var maleDesc = hasSon || hasSonson;                    /* son or son's son */
+        var anyDesc = hasSon || hasDau || hasSonson || hasSondau;
+        var femDescOnly = !maleDesc && (hasDau || hasSondau);  /* female descendants, no male descendant */
+
+        /* ---- hajb (exclusion), arts 23-29 ---- */
+        if (hasSon) { block("sonson", "son"); block("sondau", "son"); }
+        if (c.daughter >= 2 && !hasSon && !hasSonson) block("sondau", "two_daughters");
+        if (c.father) { block("grandfather", "father"); block("gmother_p", "father"); }
+        if (c.mother) { block("gmother_m", "mother"); block("gmother_p", "mother"); }
+        /* maternal siblings */
+        if (anyDesc) { block("bro_m", "descendant"); block("sis_m", "descendant"); }
+        if (c.father) { block("bro_m", "father"); block("sis_m", "father"); }
+        if (c.grandfather && !blocked.grandfather) { block("bro_m", "grandfather"); block("sis_m", "grandfather"); }
+        /* full siblings */
+        if (maleDesc) { block("bro_f", "male_descendant"); block("sis_f", "male_descendant"); }
+        if (c.father) { block("bro_f", "father"); block("sis_f", "father"); }
+        var gfActive = c.grandfather && !blocked.grandfather;
+        /* sisters as residuaries with female descendants rank as brothers */
+        var sisFAsaba = !!(c.sis_f && !c.bro_f && femDescOnly && !blocked.sis_f);
+        var fullGroup = (c.bro_f && !blocked.bro_f) || (c.sis_f && !blocked.sis_f && c.sis_f >= 0 && (sisFAsaba));
+        /* paternal siblings */
+        if (maleDesc) { block("bro_p", "male_descendant"); block("sis_p", "male_descendant"); }
+        if (c.father) { block("bro_p", "father"); block("sis_p", "father"); }
+        if (c.bro_f && !blocked.bro_f) { block("bro_p", "full_brother"); block("sis_p", "full_brother"); }
+        if (sisFAsaba) { block("bro_p", "full_sister"); block("sis_p", "full_sister"); }
+        if (c.sis_f >= 2 && !blocked.sis_f && !c.bro_p && !sisFAsaba) block("sis_p", "two_full_sisters");
+        /* nephews and uncles */
+        var sibAsaba = (c.bro_f && !blocked.bro_f) || (c.bro_p && !blocked.bro_p) || sisFAsaba ||
+            (c.sis_p && !blocked.sis_p && femDescOnly && !c.sis_f && !c.bro_p);
+        var upper = maleDesc || c.father || gfActive;
+        ["nephew_f", "nephew_p", "uncle_f", "uncle_p"].forEach(function (x) {
+            if (upper) block(x, maleDesc ? "male_descendant" : (c.father ? "father" : "grandfather"));
+            else if (sibAsaba) block(x, "brother");
+        });
+        if (c.bro_m || c.sis_m) { /* maternal siblings never block nephews/uncles */ }
+        if (c.nephew_f && !blocked.nephew_f) block("nephew_p", "full_nephew");
+        if (c.nephew_f || c.nephew_p) { if ((c.nephew_f && !blocked.nephew_f) || (c.nephew_p && !blocked.nephew_p)) { block("uncle_f", "nephew"); block("uncle_p", "nephew"); } }
+        if (c.uncle_f && !blocked.uncle_f) block("uncle_p", "full_uncle");
+
+        function active(k) { return c[k] > 0 && !blocked[k]; }
+        /* grandfather with BOTH full and paternal siblings (mu'adda) is outside v1 */
+        if (gfActive) {
+            var fSib = active("bro_f") || active("sis_f"), pSib = active("bro_p") || active("sis_p");
+            if (fSib && pSib) { out.ok = false; out.unsupported = "grandfather_full_and_paternal_siblings"; return out; }
+        }
+
+        /* ---- shares ---- */
+        var fixed = {};      /* key -> fraction (group total) */
+        var asabaKey = {};   /* keys that take from the remainder */
+        function setFixed(k, fr) { fixed[k] = fr; }
+
+        /* spouse */
+        if (active("husband")) setFixed("husband", anyDesc ? F(1, 4) : F(1, 2));
+        if (active("wife")) setFixed("wife", anyDesc ? F(1, 8) : F(1, 4));
+
+        /* mother */
+        var sibCount = c.bro_f + c.sis_f + c.bro_p + c.sis_p + c.bro_m + c.sis_m;   /* art 14 counts blocked brothers/sisters too */
+        var umariyya = false;
+        if (active("mother")) {
+            if (anyDesc || sibCount >= 2) setFixed("mother", F(1, 6));
+            else if (c.father && !anyDesc && (c.husband || c.wife) && !c.gmother_m && !c.gmother_p && sibCount === 0) {
+                umariyya = true;
+                setFixed("mother", div(sub(ONE, c.husband ? F(1, 2) : F(1, 4)), F(3)));
+                cases.push("umariyya");
+            } else setFixed("mother", F(1, 3));
+        }
+        /* grandmothers: 1/6 shared */
+        var gms = (active("gmother_m") ? 1 : 0) + (active("gmother_p") ? 1 : 0);
+        if (gms) { var gshare = F(1, 6); if (active("gmother_m")) setFixed("gmother_m", div(gshare, F(gms))); if (active("gmother_p")) setFixed("gmother_p", div(gshare, F(gms))); }
+
+        /* descendants */
+        if (active("daughter") && !hasSon) setFixed("daughter", c.daughter === 1 ? F(1, 2) : F(2, 3));
+        else if (active("daughter")) asabaKey.daughter = true;
+        if (active("sondau") && !hasSonson) {
+            if (!hasDau) setFixed("sondau", c.sondau === 1 ? F(1, 2) : F(2, 3));
+            else if (c.daughter === 1) setFixed("sondau", F(1, 6));
+        } else if (active("sondau")) { /* with son's son: residuary 2:1 */ }
+
+        /* father / grandfather as parent */
+        var parent = c.father ? "father" : (gfActive ? "grandfather" : null);
+        var gfSiblings = !!(gfActive && (active("bro_f") || active("sis_f") || active("bro_p") || active("sis_p")));
+        if (parent && !(parent === "grandfather" && gfSiblings)) {
+            if (maleDesc || femDescOnly) setFixed(parent, F(1, 6));
+            if (!maleDesc) asabaKey[parent] = true;      /* takes the remainder (also with female descendants, after 1/6) */
+        }
+
+        /* sisters / brothers (when no grandfather-with-siblings) */
+        function sibFixedShares() {
+            if (!sisFAsaba && active("sis_f") && !active("bro_f") && !femDescOnly) setFixed("sis_f", c.sis_f === 1 ? F(1, 2) : F(2, 3));
+            if (active("sis_p") && !active("bro_p") && !femDescOnly) {
+                if (!active("sis_f")) setFixed("sis_p", c.sis_p === 1 ? F(1, 2) : F(2, 3));
+                else if (c.sis_f === 1 && !sisFAsaba) setFixed("sis_p", F(1, 6));
+            }
+        }
+        if (active("bro_m") || active("sis_m")) {
+            var mc = (active("bro_m") ? c.bro_m : 0) + (active("sis_m") ? c.sis_m : 0);
+            var mshare = mc === 1 ? F(1, 6) : F(1, 3);
+            if (active("bro_m")) setFixed("bro_m", mul(mshare, F(c.bro_m, mc)));
+            if (active("sis_m")) setFixed("sis_m", mul(mshare, F(c.sis_m, mc)));
+        }
+
+        var result = {};   /* final key -> fraction */
+        var sumFixed = ZERO, key;
+        function total() { var s = ZERO, kk; for (kk in fixed) if (fixed.hasOwnProperty(kk)) s = add(s, fixed[kk]); return s; }
+
+        if (gfSiblings) {
+            /* ---- art 22: grandfather with brothers and sisters ---- */
+            sibFixedShares();               /* sisters' fixed shares (used when no brother and no female descendant) */
+            var sibs = active("bro_f") || active("sis_f") ? "f" : "p";
+            var nb = sibs === "f" ? (active("bro_f") ? c.bro_f : 0) : (active("bro_p") ? c.bro_p : 0);
+            var ns = sibs === "f" ? (active("sis_f") ? c.sis_f : 0) : (active("sis_p") ? c.sis_p : 0);
+            var kb = sibs === "f" ? "bro_f" : "bro_p", ks = sibs === "f" ? "sis_f" : "sis_p";
+            var others = total();           /* fixed shares of everyone except grandfather and the siblings */
+            var sixth = F(1, 6);
+            if (nb === 0 && !femDescOnly) {
+                /* sisters only, no female descendant: sisters keep their fixed share, grandfather takes the remainder, never less than 1/6 */
+                var rem = sub(ONE, total());
+                setFixed("grandfather", cmp(rem, sixth) < 0 ? sixth : rem);
+                asabaKey.grandfather = false;
+                if (cmp(rem, sixth) < 0 && cmp(total(), ONE) > 0) cases.push("awl");
+                if (!(unverified.indexOf("grandfather_sisters") >= 0)) unverified.push("grandfather_sisters");
+                if (c.husband && c.mother && !c.father && c.sis_f === 1 && sibs === "f" && Object.keys(fixed).length === 4 && !anyDesc && !c.wife) { cases.push("akdariyya"); unverified.push("akdariyya"); }
+            } else {
+                /* muqasama as a brother: units grandfather 2, brother 2, sister 1; female descendants take their fixed shares first */
+                var remainder = sub(ONE, total());
+                var units = 2 + 2 * nb + ns, gfShare = mul(remainder, F(2, units));
+                if (cmp(gfShare, sixth) < 0) gfShare = sixth;
+                if (cmp(gfShare, remainder) > 0 && cmp(remainder, ZERO) > 0) gfShare = gfShare;   /* floor wins */
+                setFixed("grandfather", gfShare);
+                var left = sub(ONE, total());
+                if (cmp(left, ZERO) < 0) left = ZERO;
+                var sunits = 2 * nb + ns;
+                if (sunits) {
+                    if (nb) setFixed(kb, mul(left, F(2 * nb, sunits)));
+                    if (ns) setFixed(ks, mul(left, F(ns, sunits)));
+                }
+                if (femDescOnly && !nb && unverified.indexOf("grandfather_female_descendant") < 0) unverified.push("grandfather_female_descendant");
+                if (femDescOnly && !nb) cases.push("grandfather_female_descendant");
+            }
+            asabaKey = {};
+        } else {
+            sibFixedShares();
+        }
+
+        /* ---- mushtaraka (art 10): husband + mother/grandmother + 2+ maternal siblings + full brother(s), fixed shares exhaust the estate ---- */
+        var mushtaraka = false;
+        if (active("husband") && (active("mother") || gms) && (c.bro_m + c.sis_m) >= 2 && !blocked.bro_m && (active("bro_f")) && !gfSiblings) {
+            var tf = total();
+            if (cmp(tf, ONE) === 0) {
+                mushtaraka = true;
+                var third = F(1, 3), people = c.bro_m + c.sis_m + c.bro_f + (active("sis_f") ? c.sis_f : 0);
+                delete fixed.bro_m; delete fixed.sis_m;
+                fixed.bro_m = c.bro_m ? mul(third, F(c.bro_m, people)) : undefined; if (!c.bro_m) delete fixed.bro_m;
+                if (c.sis_m) fixed.sis_m = mul(third, F(c.sis_m, people));
+                fixed.bro_f = mul(third, F(c.bro_f, people));
+                if (active("sis_f")) fixed.sis_f = mul(third, F(c.sis_f, people));
+                cases.push("mushtaraka");
+                delete asabaKey.bro_f;
+            }
+        }
+
+        /* ---- residuaries ('asaba) from what is left ---- */
+        var remain = sub(ONE, total());
+        var resKeys = [];
+        function residuaryClass() {
+            /* returns the first class that can take the remainder: [ {male: key, female: key|null} ] */
+            if (active("son")) return { m: "son", f: "daughter" };
+            if (active("sonson")) return { m: "sonson", f: "sondau" };
+            if (asabaKey.father) return { m: "father", f: null };
+            if (asabaKey.grandfather) return { m: "grandfather", f: null };
+            if (active("bro_f")) return { m: "bro_f", f: "sis_f" };
+            if (sisFAsaba) return { m: null, f: "sis_f" };
+            if (active("bro_p")) return { m: "bro_p", f: "sis_p" };
+            if (active("sis_p") && !active("sis_f") && femDescOnly && !active("bro_p") && !fixed.sis_p) return { m: null, f: "sis_p" };
+            if (active("nephew_f")) return { m: "nephew_f", f: null };
+            if (active("nephew_p")) return { m: "nephew_p", f: null };
+            if (active("uncle_f")) return { m: "uncle_f", f: null };
+            if (active("uncle_p")) return { m: "uncle_p", f: null };
+            return null;
+        }
+        var res = residuaryClass(), asabaUsed = false;
+        if (res && cmp(remain, ZERO) > 0) {
+            asabaUsed = true;
+            var mk = res.m, fk = res.f, mc2 = mk ? c[mk] : 0, fc2 = (fk && active(fk) && (mk || true)) ? c[fk] : 0;
+            if (!mk) mc2 = 0;
+            /* a father/grandfather takes the whole remainder; a female companion exists only for son-type, brother-type */
+            var u = 2 * mc2 + fc2;
+            if (u > 0) {
+                if (mk && mc2) fixed[mk] = add(fixed[mk] || ZERO, mul(remain, F(2 * mc2, u)));
+                if (fk && fc2) fixed[fk] = add(fixed[fk] || ZERO, mul(remain, F(fc2, u)));
+            }
+        }
+
+        /* ---- awl / radd ---- */
+        var sum = total(), awl = false, radd = false, kk;
+        if (cmp(sum, ONE) > 0) {
+            awl = true; cases.push("awl");
+            for (kk in fixed) if (fixed.hasOwnProperty(kk)) fixed[kk] = div(fixed[kk], sum);
+        } else if (cmp(sum, ONE) < 0) {
+            /* nobody took the remainder: radd to fixed-share heirs other than the spouses (art 30) */
+            var nonSp = ZERO, spouse = ZERO;
+            for (kk in fixed) if (fixed.hasOwnProperty(kk)) { if (kk === "husband" || kk === "wife") spouse = add(spouse, fixed[kk]); else nonSp = add(nonSp, fixed[kk]); }
+            var rest = sub(ONE, sum);
+            if (!isZero(nonSp)) {
+                radd = true; cases.push("radd");
+                for (kk in fixed) if (fixed.hasOwnProperty(kk) && kk !== "husband" && kk !== "wife") fixed[kk] = add(fixed[kk], mul(rest, div(fixed[kk], nonSp)));
+            } else if (!isZero(spouse)) {
+                radd = true; cases.push("radd_spouse"); notes.push("radd_spouse");
+                fixed[active("husband") ? "husband" : "wife"] = ONE;
+            }
+        }
+
+        /* ---- special names ---- */
+        if (c.wife && c.daughter === 2 && c.father && c.mother && !hasSon && Object.keys(fixed).length === 4 && awl) cases.push("minbariyya");
+
+        /* ---- build rows ---- */
+        var base = 1;
+        for (i = 0; i < KEYS.length; i++) {
+            k = KEYS[i]; if (!c[k]) continue;
+            var row = { key: k, count: c[k], blocked: !!blocked[k], by: why[k] || null, share: ZERO, each: ZERO, kind: null };
+            if (!blocked[k] && fixed[k] && !isZero(fixed[k])) {
+                row.share = fixed[k]; row.each = div(fixed[k], F(c[k]));
+                row.kind = awl ? "awl" : (radd && k !== "husband" && k !== "wife" ? "radd" : null);
+            }
+            out.rows.push(row);
+        }
+        for (i = 0; i < out.rows.length; i++) { var rr = out.rows[i]; if (!rr.blocked && !isZero(rr.each)) base = lcm(base, rr.each.d); }
+        out.base = base;
+        out.awl = awl; out.radd = radd; out.mushtaraka = mushtaraka; out.umariyya = umariyya;
+        for (i = 0; i < unverified.length; ) { if (unverified.indexOf(unverified[i]) !== i) unverified.splice(i, 1); else i++; }
+        for (i = 0; i < cases.length; ) { if (cases.indexOf(cases[i]) !== i) cases.splice(i, 1); else i++; }
+        /* sanity: shares must add up to exactly 1 */
+        var chk = ZERO; out.rows.forEach(function (r) { if (!r.blocked) chk = add(chk, r.share); });
+        if (cmp(chk, ONE) !== 0) { out.ok = false; out.error = "sum_mismatch"; }
+        return out;
+    }
+    var api = { calc: calc, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
+    if (typeof module !== "undefined" && module.exports) module.exports = api;
+    if (root) { root.APL = root.APL || {}; root.APL.mawEngine = api; }
+})(typeof window !== "undefined" ? window : null);

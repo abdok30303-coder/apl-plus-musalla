@@ -1,0 +1,68 @@
+/* Node unit tests for app/js/mawareeth-engine.js. Run: node tests/mawareeth.test.js
+   Expected values are per person. "SITE" = result obtained on almwareeth.com (Egypt option, 2026-11-30) and
+   "LAW" = recomputed from Law 77/1943. Rows tagged UNVERIFIED follow almwareeth, not independently verified. */
+"use strict";
+var E = require("../app/js/mawareeth-engine.js");
+var fails = 0, n = 0;
+function fr(r) { return r.each.n + "/" + r.each.d; }
+function t(id, male, input, exp, tag) {
+    n++;
+    var r = E.calc(input, male), got = {};
+    if (!r.ok) { console.log("FAIL " + id + ": not ok " + (r.error || r.unsupported)); fails++; return; }
+    r.rows.forEach(function (x) { if (!x.blocked && x.share.n) got[x.key] = fr(x); });
+    var a = JSON.stringify(Object.keys(got).sort().map(function (k) { return k + "=" + got[k]; }));
+    var b = JSON.stringify(Object.keys(exp).sort().map(function (k) { return k + "=" + exp[k]; }));
+    if (a !== b) { console.log("FAIL " + id + "\n  got " + a + "\n  exp " + b); fails++; } else console.log("ok   " + id + (tag ? "  [" + tag + "]" : ""));
+}
+var U = "UNVERIFIED: follows almwareeth, not independently verified";
+t("01 wife + 2 sons", true, { wife: 1, son: 2 }, { wife: "1/8", son: "7/16" }, "SITE+LAW");
+t("02 husband + daughter (radd)", false, { husband: 1, daughter: 1 }, { husband: "1/4", daughter: "3/4" }, "SITE+LAW art30");
+t("03 wife + son + daughter", true, { wife: 1, son: 1, daughter: 1 }, { wife: "1/8", son: "7/12", daughter: "7/24" }, "SITE");
+t("04 2 wives + son", true, { wife: 2, son: 1 }, { wife: "1/16", son: "7/8" }, "SITE");
+t("05 daughter + father", true, { daughter: 1, father: 1 }, { daughter: "1/2", father: "1/2" }, "SITE");
+t("06 husband + mother + father (Umariyya)", false, { husband: 1, mother: 1, father: 1 }, { husband: "1/2", mother: "1/6", father: "1/3" }, "SITE+LAW art14");
+t("07 wife + mother + father (Umariyya)", true, { wife: 1, mother: 1, father: 1 }, { wife: "1/4", mother: "1/4", father: "1/2" }, "SITE+LAW art14");
+t("08 husband + 2 full sisters (awl)", false, { husband: 1, sis_f: 2 }, { husband: "3/7", sis_f: "2/7" }, "SITE");
+t("09 wife + 2 daughters + father + mother (Minbariyya)", true, { wife: 1, daughter: 2, father: 1, mother: 1 }, { wife: "1/9", daughter: "8/27", father: "4/27", mother: "4/27" }, "SITE");
+t("10 Mushtaraka art 10", false, { husband: 1, mother: 1, bro_m: 1, sis_m: 1, bro_f: 1 }, { husband: "1/2", mother: "1/6", bro_m: "1/9", sis_m: "1/9", bro_f: "1/9" }, "SITE+LAW art10");
+t("10b Mushtaraka, 2 maternal sisters + full brother", false, { husband: 1, mother: 1, sis_m: 2, bro_f: 1 }, { husband: "1/2", mother: "1/6", sis_m: "1/9", bro_f: "1/9" }, "SITE+LAW art10");
+t("11 Akdariyya (husband, mother, grandfather, full sister)", false, { husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, { husband: "1/3", mother: "2/9", grandfather: "1/9", sis_f: "1/3" }, U);
+t("12 mother + grandfather + 2 full brothers", true, { mother: 1, grandfather: 1, bro_f: 2 }, { mother: "1/6", grandfather: "5/18", bro_f: "5/18" }, "SITE+LAW art22");
+t("13 2 wives + 2 daughters + grandfather + full sister (1/6 floor)", true, { wife: 2, daughter: 2, grandfather: 1, sis_f: 1 }, { wife: "1/16", daughter: "1/3", grandfather: "1/6", sis_f: "1/24" }, U);
+t("14 mother + daughter (radd)", true, { mother: 1, daughter: 1 }, { mother: "1/4", daughter: "3/4" }, "SITE");
+t("15 father + mother + 2 full brothers (blocked, still cut mother)", true, { father: 1, mother: 1, bro_f: 2 }, { mother: "1/6", father: "5/6" }, "SITE+LAW art14");
+t("16 wife + 2 daughters (radd, not to wife)", true, { wife: 1, daughter: 2 }, { wife: "1/8", daughter: "7/16" }, "SITE");
+t("17 grandfather + 1 full sister", true, { grandfather: 1, sis_f: 1 }, { grandfather: "1/2", sis_f: "1/2" }, U);
+t("18 grandfather + 2 full sisters", true, { grandfather: 1, sis_f: 2 }, { grandfather: "1/3", sis_f: "1/3" }, U);
+t("20 wife only (radd to spouse, art 30)", true, { wife: 1 }, { wife: "1/1" }, "SITE+LAW art30");
+t("21 husband only", false, { husband: 1 }, { husband: "1/1" }, "SITE+LAW art30");
+t("22 grandfather + 1 full brother + 1 full sister", true, { grandfather: 1, bro_f: 1, sis_f: 1 }, { grandfather: "2/5", bro_f: "2/5", sis_f: "1/5" }, "SITE+LAW art22");
+t("23 husband + grandfather + 2 full sisters (awl 6 to 8)", false, { husband: 1, grandfather: 1, sis_f: 2 }, { husband: "3/8", grandfather: "1/8", sis_f: "1/4" }, U);
+t("24 mother + grandfather + 1 full sister", true, { mother: 1, grandfather: 1, sis_f: 1 }, { mother: "1/3", grandfather: "1/6", sis_f: "1/2" }, U);
+t("25 daughter + son's daughter + paternal sister", true, { daughter: 1, sondau: 1, sis_p: 1 }, { daughter: "1/2", sondau: "1/6", sis_p: "1/3" }, "SITE");
+t("26 2 daughters + son's daughter (blocked)", true, { daughter: 2, sondau: 1 }, { daughter: "1/2" }, "SITE");
+t("28 mother + 2 maternal brothers (radd)", true, { mother: 1, bro_m: 2 }, { mother: "1/3", bro_m: "1/3" }, "SITE");
+t("29 maternal grandmother + maternal sister", true, { gmother_m: 1, sis_m: 1 }, { gmother_m: "1/2", sis_m: "1/2" }, "SITE");
+/* out of v1: grandfather with full AND paternal siblings (mu'adda) */
+n++; var mu = E.calc({ grandfather: 1, sis_f: 1, bro_p: 1 }, true);
+if (mu.ok || !mu.unsupported) { console.log("FAIL 27 mu'adda must be unsupported"); fails++; } else console.log("ok   27 grandfather + full sister + paternal brother -> unsupported (site result differs, needs specialist)");
+/* validation */
+n++; if (E.calc({ husband: 1 }, true).error !== "male_with_husband") { console.log("FAIL husband with male deceased"); fails++; } else console.log("ok   validation: husband with male deceased");
+n++; if (E.calc({}, true).error !== "no_heirs") { console.log("FAIL no heirs"); fails++; } else console.log("ok   validation: no heirs");
+/* property test: every supported random combination sums to exactly 1 and has no negative share */
+var seed = 12345; function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+var total = 0, bad = 0, unsup = 0;
+for (var it = 0; it < 20000; it++) {
+    var male = rnd() < 0.5, inp = {};
+    E.KEYS.forEach(function (k) { if (rnd() < 0.22) inp[k] = k === "wife" ? 1 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 3); });
+    if (male) delete inp.husband; else delete inp.wife;
+    var r = E.calc(inp, male); total++;
+    if (r.unsupported) { unsup++; continue; }
+    if (!r.ok) { if (r.error === "no_heirs") continue; bad++; if (bad < 5) console.log("PROP FAIL", JSON.stringify(inp), male, r.error); continue; }
+    var s = E.F(0);
+    r.rows.forEach(function (x) { if (!x.blocked) { if (x.share.n < 0) bad++; s = E.add(s, x.share); } });
+    if (s.n !== 1 || s.d !== 1) { bad++; if (bad < 5) console.log("PROP SUM", JSON.stringify(inp), male); }
+}
+n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails++; } else console.log("ok   property: " + total + " random cases (" + unsup + " unsupported) all sum to exactly 1");
+console.log(fails ? (fails + " FAILED of " + n) : ("ALL " + n + " PASSED"));
+process.exit(fails ? 1 : 0);
