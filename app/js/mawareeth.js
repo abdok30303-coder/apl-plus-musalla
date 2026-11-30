@@ -53,6 +53,7 @@
         mushtaraka: ["المشتركة: الإخوة الأشقاء يشاركون الإخوة لأم في الثلث بالتساوي (مادة ١٠).", "Mushtaraka: full siblings share the third equally with the maternal siblings (art. 10)."],
         minbariyya: ["المنبرية: زوجة وبنتان وأبوان، وأصلها يعول إلى ٢٧.", "Minbariyya: a wife, two daughters and both parents; the base rises to 27."],
         akdariyya: ["الأكدرية: حسب موقع المواريث وغير متحقق منه.", "Akdariyya: follows almwareeth.com, not independently verified."],
+        mudadda: ["الجد مع أخت شقيقة وأخ لأب (المعادّة): حسب موقع المواريث وغير متحقق منه. هذه الحالة بالذات فقط مدعومة.", "Grandfather with a full sister and a paternal brother (mu'adda): follows almwareeth.com, not independently verified. Only this exact case is supported."],
         grandfather_sisters: ["الجد مع الأخوات: حسب موقع المواريث وغير متحقق منه.", "Grandfather with sisters: follows almwareeth.com, not independently verified."],
         grandfather_female_descendant: ["الجد مع الأخوات والبنات: حسب موقع المواريث وغير متحقق منه.", "Grandfather with sisters and daughters: follows almwareeth.com, not independently verified."]
     };
@@ -68,9 +69,13 @@
         notCovered: ["غير مشمول: الحمل، المفقود، المناسخات، الوصية الواجبة، ذوو الأرحام. إن وُجد أحدها اسأل مختصاً.", "Not covered: pregnancy, a missing person, successive deaths, obligatory bequest, distant relatives. If one applies, ask a specialist."],
         netEstate: ["الأنصبة تُقسم على ما بقي بعد التجهيز والديون والوصية.", "Shares apply to what remains after funeral costs, debts and the will."],
         disclaimer: ["حاسبة استرشادية وفق القانون المصري، وليست فتوى ولا إعلام وراثة.", "Guidance only under Egyptian law. Not a fatwa and not a court inheritance certificate."],
+        amountQ: ["مبلغ التركة (اختياري)", "Estate amount (optional)"],
+        amountHint: ["اكتب صافي التركة بعد التجهيز والديون والوصية. يمكنك التخطي لعرض الكسور فقط.", "Enter the net estate after funeral costs, debts and the will. You can skip to see fractions only."],
+        skip: ["تخطي", "Skip"], cont: ["متابعة", "Continue"], amt: ["المبلغ", "Amount"], amtKeys: ["أرقام الريموت أو الأزرار · ◀▶▲▼ · OK · رجوع", "Remote digits or buttons · ◀▶▲▼ · OK · Back"],
+        amtRound: ["المبالغ مقرّبة لأقرب ٠٫٠١.", "Amounts are rounded to the nearest 0.01."],
         result: ["النتيجة", "Result"], base: ["أصل المسألة", "Base number"], blocked: ["محجوب", "Excluded"], each: ["لكل واحد", "each"],
         e_male_husband: ["الزوج لا يكون مع متوفى رجل", "A male deceased cannot have a husband"], e_female_wife: ["الزوجة لا تكون مع متوفاة امرأة", "A female deceased cannot have a wife"],
-        unsupported: ["هذه الحالة (الجد مع إخوة أشقاء وإخوة لأب) خارج هذه النسخة. اسأل مختصاً.", "This case (grandfather with full and paternal siblings) is outside this version. Ask a specialist."],
+        unsupported: ["هذه الحالة (الجد مع إخوة أشقاء وإخوة لأب، غير أخت شقيقة وأخ لأب فقط) خارج هذه النسخة. اسأل مختصاً.", "This case (grandfather with full and paternal siblings, other than 1 full sister + 1 paternal brother) is outside this version. Ask a specialist."],
         error: ["تعذر الحساب. راجع الورثة.", "Could not calculate. Check the heirs."]
     };
 
@@ -120,7 +125,7 @@
     function show(step) {
         st.step = step; st.f = 0; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
-        if (step === 0) drawWho(); else if (step === 1) drawHeirs(); else if (step === 2) drawReview(); else drawResult();
+        if (step === 0) drawWho(); else if (step === 1) drawHeirs(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else drawResult();
         setFocus(st.items, st.f0 || 0); st.f0 = 0;
     }
     function drawWho() {
@@ -167,6 +172,34 @@
         if (r.blocked) { var b = BLOCK[r.by]; return T("blocked") + (b ? " - " + b[ar() ? 0 : 1] : ""); }
         return r.kind === "awl" ? (ar() ? "عول" : "Awl") : (r.kind === "radd" ? (ar() ? "رد" : "Radd") : "");
     }
+    /* exact integer money: amount in whole units (max 10 digits); share n/d -> nearest 0.01 using integers only */
+    function money(a, f) {
+        var c = E.cents(a, f), w = Math.floor(c / 100), r = c % 100, t = String(w), o = "", i;
+        for (i = 0; i < t.length; i++) { if (i && (t.length - i) % 3 === 0) o += ","; o += t.charAt(i); }
+        return dg(o + (r ? "." + (r < 10 ? "0" : "") + r : ""));
+    }
+    function amtText() { var t = st.amt || "", o = "", i; if (!t) return dg(0); for (i = 0; i < t.length; i++) { if (i && (t.length - i) % 3 === 0) o += ","; o += t.charAt(i); } return dg(o); }
+    var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "C"];
+    function drawAmount() {
+        st.kind = "amount";
+        body.appendChild(el("div", "", "<h2>" + esc(T("amountQ")) + "</h2>"));
+        st.disp = el("div", "mw-ban", ""); st.disp.style.fontSize = "56px"; st.disp.style.direction = "ltr"; st.disp.style.textAlign = "center"; body.appendChild(st.disp);
+        var pad = el("div", "mw-pad"); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
+        PAD.forEach(function (k) { var b = el("div", "mw-btn", k === "<" ? "&#9003;" : (k === "C" ? "C" : k)); b.style.cssText = "flex:0 0 220px;margin:6px;padding:10px;font-size:38px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
+        body.appendChild(pad);
+        var bar = el("div", "mw-btns"); bar.style.marginTop = "10px";
+        var sk = el("div", "mw-btn", esc(T("skip"))), ct = el("div", "mw-btn", esc(T("cont")));
+        sk.style.cssText = ct.style.cssText = "padding:12px;font-size:34px"; bar.appendChild(sk); bar.appendChild(ct); body.appendChild(bar);
+        st.items.push(sk); st.items.push(ct); st.skipB = sk; st.contB = ct;
+        body.appendChild(el("div", "mw-ban", esc(T("amountHint"))));
+        st.f0 = 4; amtRefresh(); foot.textContent = T("amtKeys");
+    }
+    function amtRefresh() { st.disp.textContent = amtText(); }
+    function amtPress(k) {
+        if (k === "<") st.amt = (st.amt || "").slice(0, -1); else if (k === "C") st.amt = "";
+        else if ((st.amt || "").length < 10) st.amt = ((st.amt || "") + k).replace(/^0+/, "");
+        amtRefresh();
+    }
     function drawResult() {
         st.kind = "result";
         var res = E.calc(st.c, st.male), list = el("div", "mw-list"); body.appendChild(list);
@@ -179,13 +212,14 @@
             res.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), why = reason(r);
                 var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "");
-                var val = r.blocked ? "" : '<div class="mw-res">' + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>";
+                var val = r.blocked ? "" : '<div class="mw-res">' + (st.amt ? '<span class="mw-fr">' + money(+st.amt, r.each) + "</span>" : "") + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>";
                 d.innerHTML = "<div>" + name + "</div>" + val; st.items.push(d); list.appendChild(d);
             });
             res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم المعروض هو نصيب كل فرد." : "Each figure is the share of one person.")));
         }
+        if (res.ok && st.amt) list.appendChild(el("div", "mw-ban", esc(T("amt") + ": " + amtText() + " - " + T("amtRound"))));
         list.appendChild(el("div", "mw-ban", esc(T("netEstate"))));
         list.appendChild(el("div", "mw-ban", esc(T("disclaimer"))));
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = again.style.fontSize = "34px"; ed.style.padding = again.style.padding = "16px";
@@ -199,7 +233,7 @@
         if (c === 447 || c === 448 || c === 449) return;           /* volume keys go to the system */
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         var it = st.items, f = st.f, kind = st.kind;
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) close(); else if (st.step === 3) show(2); else show(st.step - 1); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) close(); else show(st.step - 1); return; }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { st.male = (f === 0); show(1); }
@@ -216,10 +250,18 @@
         } else if (kind === "review") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { if (f === 0) show(1); else if (selected().length) show(3); }
+        } else if (kind === "amount") {
+            var dgt = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
+            if (dgt >= 0) amtPress(String(dgt));
+            else if (c === K.LEFT) setFocus(it, f - 1); else if (c === K.RIGHT) setFocus(it, f + 1);
+            else if (c === K.DOWN) setFocus(it, f < 9 ? f + 3 : (f < 12 ? (f === 11 ? 13 : 12) : f)); else if (c === K.UP) setFocus(it, f < 3 ? f : (f < 12 ? f - 3 : (f === 12 ? 9 : 10)));
+            else if (c === K.ENTER) {
+                if (f < 12) amtPress(PAD[f]); else if (f === 12) { st.amt = ""; show(4); } else show(4);
+            }
         } else if (kind === "result") {
             if (c === K.DOWN || c === K.RIGHT) setFocus(it, f + 1); else if (c === K.UP || c === K.LEFT) setFocus(it, f - 1);
             else if (c === K.ENTER) {
-                if (it[f] === st.resBtn[0]) show(1); else if (it[f] === st.resBtn[1]) { st.c = {}; show(0); }
+                if (it[f] === st.resBtn[0]) show(1); else if (it[f] === st.resBtn[1]) { st.c = {}; st.amt = ""; show(0); }
             }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();

@@ -23,7 +23,7 @@
         "bro_f", "sis_f", "bro_p", "sis_p", "bro_m", "sis_m", "nephew_f", "nephew_p", "uncle_f", "uncle_p"];
     var MAXC = { husband: 1, wife: 4, father: 1, mother: 1, grandfather: 1, gmother_m: 1, gmother_p: 1 };
     /* cases that follow almwareeth.com and are not independently verified (reported by the engine) */
-    var UNVERIFIED = ["akdariyya", "grandfather_sisters", "grandfather_female_descendant"];
+    var UNVERIFIED = ["akdariyya", "grandfather_sisters", "grandfather_female_descendant", "mudadda"];
 
     function calc(input, deceasedMale) {
         var c = {}, i, k, notes = [], cases = [], unverified = [];
@@ -81,7 +81,19 @@
         /* grandfather with BOTH full and paternal siblings (mu'adda) is outside v1 */
         if (gfActive) {
             var fSib = active("bro_f") || active("sis_f"), pSib = active("bro_p") || active("sis_p");
-            if (fSib && pSib) { out.ok = false; out.unsupported = "grandfather_full_and_paternal_siblings"; return out; }
+            if (fSib && pSib) {
+                /* ONLY the exact case checked on almwareeth.com (Egypt option): grandfather + 1 full sister + 1 paternal brother.
+                   Result there: sister 1/2, grandfather 1/4, paternal brother 1/4. Follows almwareeth, not independently verified. */
+                var only = true, kk2;
+                for (kk2 = 0; kk2 < KEYS.length; kk2++) if (c[KEYS[kk2]] && ["grandfather", "sis_f", "bro_p"].indexOf(KEYS[kk2]) < 0) only = false;
+                if (only && c.grandfather === 1 && c.sis_f === 1 && c.bro_p === 1) {
+                    var mf = { grandfather: F(1, 4), sis_f: F(1, 2), bro_p: F(1, 4) };
+                    for (i = 0; i < KEYS.length; i++) { k = KEYS[i]; if (c[k]) out.rows.push({ key: k, count: 1, blocked: false, by: null, share: mf[k], each: mf[k], kind: null }); }
+                    out.base = 4; cases.push("mudadda"); unverified.push("mudadda");
+                    out.awl = false; out.radd = false; out.mushtaraka = false; out.umariyya = false;
+                    return out;
+                }
+                out.ok = false; out.unsupported = "grandfather_full_and_paternal_siblings"; return out; }
         }
 
         /* ---- shares ---- */
@@ -274,7 +286,9 @@
         if (cmp(chk, ONE) !== 0) { out.ok = false; out.error = "sum_mismatch"; }
         return out;
     }
-    var api = { calc: calc, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
+    /* amount in whole units (max 10 digits) times share n/d, rounded to the nearest 0.01, integers only. Returns cents. */
+    function cents(a, f) { return Math.floor((a * 200 * f.n + f.d) / (2 * f.d)); }
+    var api = { cents: cents, calc: calc, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (root) { root.APL = root.APL || {}; root.APL.mawEngine = api; }
 })(typeof window !== "undefined" ? window : null);

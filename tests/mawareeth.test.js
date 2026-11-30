@@ -43,9 +43,20 @@ t("25 daughter + son's daughter + paternal sister", true, { daughter: 1, sondau:
 t("26 2 daughters + son's daughter (blocked)", true, { daughter: 2, sondau: 1 }, { daughter: "1/2" }, "SITE");
 t("28 mother + 2 maternal brothers (radd)", true, { mother: 1, bro_m: 2 }, { mother: "1/3", bro_m: "1/3" }, "SITE");
 t("29 maternal grandmother + maternal sister", true, { gmother_m: 1, sis_m: 1 }, { gmother_m: "1/2", sis_m: "1/2" }, "SITE");
-/* out of v1: grandfather with full AND paternal siblings (mu'adda) */
-n++; var mu = E.calc({ grandfather: 1, sis_f: 1, bro_p: 1 }, true);
-if (mu.ok || !mu.unsupported) { console.log("FAIL 27 mu'adda must be unsupported"); fails++; } else console.log("ok   27 grandfather + full sister + paternal brother -> unsupported (site result differs, needs specialist)");
+/* mu'adda: only the exact case checked on the site is supported */
+t("27 grandfather + full sister + paternal brother (mu'adda)", true, { grandfather: 1, sis_f: 1, bro_p: 1 }, { grandfather: "1/4", sis_f: "1/2", bro_p: "1/4" }, U);
+n++; var mu = E.calc({ grandfather: 1, sis_f: 2, bro_p: 1 }, true);
+if (mu.ok || !mu.unsupported) { console.log("FAIL 27b other mu'adda combos must stay unsupported"); fails++; } else console.log("ok   27b grandfather + 2 full sisters + paternal brother -> unsupported (not checked on the site)");
+/* amounts: exact integer arithmetic */
+n++; (function () {
+    var r = E.calc({ wife: 1, son: 2 }, true), tot = 0, ok = true;
+    r.rows.forEach(function (x) { tot += E.cents(100000, x.each) * x.count; });
+    if (E.cents(100000, { n: 1, d: 8 }) !== 1250000 || E.cents(100000, { n: 7, d: 16 }) !== 4375000 || tot !== 10000000) ok = false;
+    if (E.cents(1, { n: 1, d: 3 }) !== 33 || E.cents(9999999999, { n: 1, d: 1 }) !== 999999999900) ok = false;
+    /* max 10 digit amount stays below 2^53 for the biggest base (property check) */
+    if (E.cents(9999999999, { n: 3999, d: 4000 }) > 9007199254740991) ok = false;
+    if (ok) console.log("ok   amounts: 100000 wife+2 sons = 12500.00 + 2 x 43750.00, rounding, 10 digit max"); else { console.log("FAIL amounts"); fails++; }
+})();
 /* validation */
 n++; if (E.calc({ husband: 1 }, true).error !== "male_with_husband") { console.log("FAIL husband with male deceased"); fails++; } else console.log("ok   validation: husband with male deceased");
 n++; if (E.calc({}, true).error !== "no_heirs") { console.log("FAIL no heirs"); fails++; } else console.log("ok   validation: no heirs");

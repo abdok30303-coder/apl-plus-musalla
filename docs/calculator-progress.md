@@ -12,9 +12,11 @@ Rules: Egyptian Law 77/1943. Disputed cases follow almwareeth.com (Egypt option)
 - Button "المواريث / Inheritance" on the Prayer and Quran page. Both files are lazy-loaded via APL.lazyLoad, not in the eager `scripts`. Bundle regenerated (+~700 bytes).
 - `tools/check-old-engines.py --target 76`: 0 JS errors.
 
+- Estate amount step (optional, on-screen digit pad plus remote number keys, up to 10 digits, whole units). The result shows each person's amount (rounded to 0.01, integer arithmetic, E.cents) next to fraction and percent, with the note that shares apply after funeral costs, debts and the will.
+
 ## Not done / known gaps
-- Mu'adda (grandfather + full sister + paternal brother): engine returns "unsupported" (site result differs).
+- Mu'adda: ONLY grandfather + 1 full sister + 1 paternal brother is supported (site result: sister 1/2, grandfather 1/4, paternal brother 1/4; follows almwareeth, not independently verified, adopted by the user at 12:02). Any other mix of grandfather with full and paternal siblings still returns "unsupported".
 - Cases not checked against the site: nephews, uncles, many blocking combinations, mother's third with a wife and a grandfather.
-- No estate amount screen in v1.
+
 - Real TV test (Tizen) not done. Screenshots are from desktop Chrome with a stub harness.
 - Scholar review before release.
