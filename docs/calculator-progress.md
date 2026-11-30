@@ -27,3 +27,8 @@ Rules: Egyptian Law 77/1943. Disputed cases follow almwareeth.com (Egypt option)
 - Heir counts up to 99 in the UI.
 - Not compared with the site's outputs for wills and debts yet (parity doc says so).
 - Next: phase 2 (obligatory bequest, pregnancy, missing, khuntha), phase 3 (schools), phase 4 (step-by-step), phase 5 (quiz, random, saving), phase 6 (nasakh), phase 7 (other countries). See docs/almwareeth-feature-parity.md.
+
+## Phase 2a (done): site results by school
+- docs/almwareeth-site-results-by-school.md: 6 cases x 13 schools/laws run on the site (follows almwareeth, not independently verified).
+- Findings: jumhur, Maliki, Shafi'i, Hanbali, Algeria, Morocco, UAE, Tunisia use Zayd for the grandfather (grandfather + full sister 2/3 : 1/3, mu'adda 40/50/10, Akdariyya 9:6:8:4 of 27). Hanafi, Saudi, Oman: grandfather takes everything (Abu Hanifa). Egypt, Jordan, Kuwait: grandfather and sister 1/2 each, Akdariyya 3:2:3:1 of 9 (Ali-style). Wife only: radd to the wife in jumhur, Hanafi, Hanbali and most laws, but Maliki and Shafi'i give 3/4 to the public treasury (bayt al-mal). Hanafi/Saudi/Oman/Hanbali give husband + mother + 2 maternal sisters + full brother no Mushtaraka (full brother is excluded); the others use Mushtaraka.
+- Next: school selector in the engine (rule flags per school), more battery runs (blocking, radd, nephews/uncles, dhawu al-arham), the question-by-question modal UI, pregnancy/missing/khuntha, obligatory bequest.
