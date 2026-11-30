@@ -1,0 +1,22 @@
+<!doctype html><html><body><pre id="o"></pre>
+<script>
+window.APL={lang:"en",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:String};
+</script>
+<script src="../app/js/mawareeth-engine.js"></script><script src="../app/js/mawareeth.js"></script>
+<script>
+function k(c,n){for(var i=0;i<(n||1);i++)document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+function txt(){return document.body.innerText;}
+var res=[];
+APL.mawareeth.open();
+k(13);                                            /* amount screen first (Skip) -> uses CH instead */
+res.push(/CH: Skip/.test(txt())?"foot-amount-ok":"foot-amount-MISSING");
+k(427);                                           /* CH skips the estate question -> who */
+res.push(/man|woman|Man|Woman|died/i.test(txt())&&!/Estate amount/.test(txt())?"ch-amount-ok":"ch-amount-FAIL");
+k(13);for(var z=0;z<40&&!/Law or school/.test(txt());z++){k(13);k(40,2);k(13);}  /* walk the heir questions to the school screen */
+var onSchool=/Law or school/.test(txt());
+res.push(onSchool?"school-reached":"school-NOT-reached");
+res.push(/CH: Skip/.test(txt())?"foot-school-ok":"foot-school-MISSING");
+k(428);                                           /* ChannelDown skips school -> review */
+res.push(/Review|Calculate/i.test(txt())&&!/Law or school/.test(txt())?"ch-school-ok":"ch-school-FAIL");
+document.getElementById("o").textContent=res.join("\n");
+</script></body></html>

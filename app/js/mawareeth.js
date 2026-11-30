@@ -213,7 +213,7 @@
         var sk = el("div", "mw-btn", esc(T("skipB"))); sk.style.cssText = "flex:0 0 100%;padding:12px;font-size:30px"; st.items.push(sk); g.appendChild(sk);
         body.appendChild(g); body.appendChild(el("div", "mw-ban", esc(T("schoolHint"))));
         st.f0 = Math.max(0, SCHOOLS.map(function (o) { return o[0]; }).indexOf(st.school || "eg"));
-        foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع" : "Arrows move · OK select · Back";
+        foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع · CH: تخطي" : "Arrows move · OK select · Back · CH: Skip";
     }
     function qAdvance() { var j = qNext(st.qi); if (j < 0) show(5); else { st.qi = j; show(1); } }
     function drawHeirs() {
@@ -277,7 +277,7 @@
         st.items.push(sk); st.items.push(ct); st.skipB = sk; st.contB = ct;
         if (st.fld === "will") { var ap = el("div", "mw-btn", ""); ap.style.cssText = "margin-top:8px;padding:10px;font-size:30px"; ap.setAttribute("data-ap", "1"); st.apB = ap; st.items.push(ap); body.appendChild(ap); apRefresh(); }
         body.appendChild(el("div", "mw-ban", esc(T(st.fld === "amount" ? "amountHint" : "optHint"))));
-        st.f0 = 4; amtRefresh(); foot.textContent = T("amtKeys");
+        st.f0 = 4; amtRefresh(); foot.textContent = T("amtKeys") + (ar() ? " · CH: تخطي" : " · CH: Skip");
     }
     function amtRefresh() { st.disp.textContent = amtText(); }
     function apRefresh() { if (st.apB) st.apB.textContent = T("approve") + ": " + (st.approved ? T("yes") : T("no")); }
@@ -332,6 +332,11 @@
         if (c === 447 || c === 448 || c === 449) return;           /* volume keys go to the system */
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         var it = st.items, f = st.f, kind = st.kind;
+        if (c === 427 || c === 428) {   /* Tizen ChannelUp / ChannelDown = Skip on every optional question; Back and other keys are unchanged */
+            if (kind === "amount") { if (!st.amountDone) nextField(true); else { st.vals[st.fld] = ""; nextField(); } }
+            else if (kind === "school") show(2);
+            return;
+        }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) close(); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else if (st.step === 5) { st.qi = qPrev(QS.length); if (st.qi < 0) show(0); else show(1); } else if (st.step === 2) show(5); else show(st.step - 1); return; }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);

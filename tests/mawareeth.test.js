@@ -105,7 +105,9 @@ n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails
         [sh({ grandfather: 1, sis_f: 1, bro_p: 1 }, true, "sh").m, '{"grandfather":"2/5","sis_f":"1/2","bro_p":"1/10"}'],
         [sh({ grandfather: 1, sis_f: 1, bro_p: 1 }, true, "sa").m, '{"grandfather":"1/1"}'],
         [sh({ wife: 1 }, true, "mk").m, '{"wife":"1/4"}'],
-        [sh({ wife: 1 }, true, "eg").m, '{"wife":"1/1"}']
+        [sh({ wife: 1 }, true, "eg").m, '{"wife":"1/1"}'],
+        [sh({ husband: 1 }, false, "sh").m, '{"husband":"1/2"}'],
+        [sh({ husband: 1 }, false, "eg").m, '{"husband":"1/1"}']
     ], bad = 0;
     checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("school check " + i + " got " + c[0] + " want " + c[1]); } });
     var b = E.calc({ wife: 1 }, true, "sh").bayt;

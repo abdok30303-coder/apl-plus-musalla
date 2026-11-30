@@ -267,7 +267,7 @@
                 for (kk in fixed) if (fixed.hasOwnProperty(kk) && kk !== "husband" && kk !== "wife") fixed[kk] = add(fixed[kk], mul(rest, div(fixed[kk], nonSp)));
             } else if (!isZero(spouse)) {
                 if (school === "mk" || school === "sh") {
-                    cases.push("bayt_almal"); notes.push("bayt_almal"); out.bayt = rest; if (active("husband")) unverified.push("bayt_almal_husband");
+                    cases.push("bayt_almal"); notes.push("bayt_almal"); out.bayt = rest;
                 } else {
                     radd = true; cases.push("radd_spouse"); notes.push("radd_spouse");
                     fixed[active("husband") ? "husband" : "wife"] = ONE;
