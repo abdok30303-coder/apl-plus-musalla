@@ -93,5 +93,24 @@ n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails
     });
     n++; if (okAll) console.log("ok   school: no Mushtaraka for Hanafi/Hanbali/Saudi (almwareeth)"); else { console.log("FAIL school mushtaraka"); fails++; }
 })();
+(function () {
+    function sh(inp, male, sc) { var r = E.calc(inp, male, sc), m = {}; r.rows.forEach(function (x) { if (!x.blocked) m[x.key] = x.share.n + "/" + x.share.d; }); return { r: r, m: JSON.stringify(m), j: JSON.stringify };}
+    var checks = [
+        [sh({ grandfather: 1, sis_f: 1 }, true, "gm").m, '{"grandfather":"2/3","sis_f":"1/3"}'],
+        [sh({ grandfather: 1, sis_f: 1 }, true, "nf").m, '{"grandfather":"1/1"}'],
+        [sh({ grandfather: 1, sis_f: 1 }, true, "jo").m, '{"grandfather":"1/2","sis_f":"1/2"}'],
+        [sh({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "gm").m, '{"husband":"1/3","mother":"2/9","grandfather":"8/27","sis_f":"4/27"}'],
+        [sh({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "nf").m, '{"husband":"1/2","mother":"1/3","grandfather":"1/6"}'],
+        [sh({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "eg").m, '{"husband":"1/3","mother":"2/9","grandfather":"1/9","sis_f":"1/3"}'],
+        [sh({ grandfather: 1, sis_f: 1, bro_p: 1 }, true, "sh").m, '{"grandfather":"2/5","sis_f":"1/2","bro_p":"1/10"}'],
+        [sh({ grandfather: 1, sis_f: 1, bro_p: 1 }, true, "sa").m, '{"grandfather":"1/1"}'],
+        [sh({ wife: 1 }, true, "mk").m, '{"wife":"1/4"}'],
+        [sh({ wife: 1 }, true, "eg").m, '{"wife":"1/1"}']
+    ], bad = 0;
+    checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("school check " + i + " got " + c[0] + " want " + c[1]); } });
+    var b = E.calc({ wife: 1 }, true, "sh").bayt;
+    if (!b || b.n !== 3 || b.d !== 4) bad++;
+    n++; if (bad) { console.log("FAIL school battery"); fails++; } else console.log("ok   school battery (site results: Zayd, Abu Hanifa, Akdariyya, mu'adda, bayt al-mal)");
+})();
 console.log(fails ? (fails + " FAILED of " + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);
