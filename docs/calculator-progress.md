@@ -56,3 +56,7 @@ Every optional question shows the "optional - you can skip" hint line, like the 
 
 ## School engine (in progress)
 Done: `calc(input, male, school)`; Mushtaraka off for nf/bl/sa (matches site). Todo: Zayd muqasama + Akdariyya 9:6:8:4, Abu Hanifa grandfather, bayt al-mal (mk/sh wife-only), then the school question in the modal (default Egypt, with hint).
+
+## Phase 3: schools (done, follows almwareeth, not independently verified)
+Engine `calc(input, male, school)`: Zayd muqasama (best of muqasama, 1/3 remainder, 1/6), Akdariyya 9:6:8:4 of 27 (Zayd schools), Abu Hanifa grandfather blocks siblings (nf/sa/om), Mu'adda 40/50/10 (Zayd), no Mushtaraka (nf/bl/sa), bayt al-mal 3/4 for wife-only (mk/sh; husband-only assumed the same, tagged). Modal: school question after the heir questions, default Egypt, optional hint, Skip keeps default; chosen law shown on review. Tests: 37 pass.
+Known small gap: the hint under funeral/debts/will screens still says "enter the estate"; wording to refine.

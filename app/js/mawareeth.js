@@ -48,6 +48,7 @@
     var CASE_TXT = {
         awl: ["عول: الفروض زادت عن التركة فقلّت الأنصبة بنسبة واحدة. هذا حكم صحيح وليس خصماً من أحد.", "Awl: the fixed shares added up to more than the estate, so every share is reduced in the same proportion. It is correct, not a deduction from one person."],
         radd: ["رد: الباقي رُدّ على أصحاب الفروض بنسبة فروضهم، ولا يرد على الزوج أو الزوجة (مادة ٣٠).", "Radd: the rest went back to the fixed-share heirs in proportion to their shares, not to the spouse (art. 30)."],
+        bayt_almal: ["لا يوجد غير الزوج أو الزوجة، ولا يُرد عليه في هذا المذهب، فالباقي لبيت المال (حسب موقع المواريث، لم يُراجع بشكل مستقل).", "Only a spouse is left and no radd to the spouse in this school, so the rest goes to bayt al-mal (follows almwareeth, not independently verified)."],
         radd_spouse: ["لا يوجد غير الزوج أو الزوجة، فيأخذ الباقي (مادة ٣٠). قد يوجد ذوو أرحام لم تُدخلهم.", "Only the spouse is left, so the spouse takes the rest (art. 30). Distant relatives you did not enter could change this."],
         umariyya: ["العمرية: للأم ثلث الباقي بعد نصيب الزوج أو الزوجة (مادة ١٤).", "Umariyya: the mother takes one third of what remains after the spouse (art. 14)."],
         mushtaraka: ["المشتركة: الإخوة الأشقاء يشاركون الإخوة لأم في الثلث بالتساوي (مادة ١٠).", "Mushtaraka: full siblings share the third equally with the maternal siblings (art. 10)."],
@@ -70,6 +71,9 @@
         netEstate: ["الأنصبة تُقسم على ما بقي بعد التجهيز والديون والوصية.", "Shares apply to what remains after funeral costs, debts and the will."],
         disclaimer: ["حاسبة استرشادية وفق القانون المصري، وليست فتوى ولا إعلام وراثة.", "Guidance only under Egyptian law. Not a fatwa and not a court inheritance certificate."],
         amountQ: ["مبلغ التركة (اختياري)", "Estate amount (optional)"],
+        schoolQ: ["القانون أو المذهب (اختياري)", "Law or school (optional)"],
+        schoolHint: ["اختياري - يمكنك التخطي، والافتراضي القانون المصري. الفروق تتبع موقع المواريث ولم تُراجع بشكل مستقل.", "Optional - you can skip; the default is Egyptian law. Differences follow almwareeth, not independently verified."],
+        skipB: ["تخطي", "Skip"], bayt: ["بيت المال", "Bayt al-mal (public treasury)"], lawLbl: ["القانون/المذهب", "Law/school"],
         amountHint: ["اختياري - يمكنك التخطي. اكتب صافي التركة لعرض مبلغ كل وارث.", "Optional - you can skip. Enter the estate to see each heir's amount."],
         fld_amount: ["مبلغ التركة (اختياري)", "Estate amount (optional)"], fld_funeral: ["مصاريف التجهيز والدفن", "Funeral and burial costs"], fld_debts: ["الديون", "Debts"], fld_will: ["الوصية (مبلغ)", "Will (amount)"],
         approve: ["إجازة الورثة لما فوق الثلث", "Heirs approve above one third"], yes: ["نعم", "Yes"], no: ["لا", "No"],
@@ -92,6 +96,8 @@
         error: ["تعذر الحساب. راجع الورثة.", "Could not calculate. Check the heirs."]
     };
 
+ var SCHOOLS = [["eg", "القانون المصري", "Egyptian law"], ["gm", "الجمهور", "Majority (jumhur)"], ["nf", "الحنفي", "Hanafi"], ["mk", "المالكي", "Maliki"], ["sh", "الشافعي", "Shafi'i"], ["bl", "الحنبلي", "Hanbali"], ["sa", "السعودية", "Saudi Arabia"], ["dz", "الجزائر", "Algeria"], ["ma", "المغرب", "Morocco"], ["jo", "الأردن", "Jordan"], ["ae", "الإمارات", "UAE"], ["om", "عُمان", "Oman"], ["kw", "الكويت", "Kuwait"], ["tn", "تونس", "Tunisia"]];
+    function schoolName(c) { var i; for (i = 0; i < SCHOOLS.length; i++) if (SCHOOLS[i][0] === c) return SCHOOLS[i][ar() ? 1 : 2]; return c; }
     var ar = function () { return APL.lang !== "en"; };
     function T(k) { var v = TXT[k]; return v ? v[ar() ? 0 : 1] : k; }
     function dg(x) { return APL.digits ? APL.digits(x) : String(x); }
@@ -138,7 +144,7 @@
     function show(step) {
         st.step = step; st.f = 0; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
-        if (step === 0) drawWho(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else drawResult();
+        if (step === 0) drawWho(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else if (step === 5) drawSchool(); else drawResult();
         setFocus(st.items, st.f0 || 0); st.f0 = 0;
     }
     function drawWho() {
@@ -198,7 +204,17 @@
         }
         body.appendChild(row); foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع" : "Arrows move · OK select · Back";
     }
-    function qAdvance() { var j = qNext(st.qi); if (j < 0) show(2); else { st.qi = j; show(1); } }
+    function drawSchool() {
+        st.kind = "school";
+        body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:20px">' + esc(T("schoolQ")) + "</h2>"));
+        var g = el("div", "mw-btns"); g.style.flexWrap = "wrap"; g.style.marginTop = "10px"; g.style.gap = "10px"; g.style.direction = ar() ? "rtl" : "ltr";
+        SCHOOLS.forEach(function (o) { var b = el("div", "mw-btn", esc(o[ar() ? 1 : 2]) + (o[0] === (st.school || "eg") ? " \u2713" : "")); b.style.cssText = "flex:0 0 22%;padding:14px 6px;font-size:30px"; b.setAttribute("data-s", o[0]); st.items.push(b); g.appendChild(b); });
+        var sk = el("div", "mw-btn", esc(T("skipB"))); sk.style.cssText = "flex:0 0 100%;padding:12px;font-size:30px"; st.items.push(sk); g.appendChild(sk);
+        body.appendChild(g); body.appendChild(el("div", "mw-ban", esc(T("schoolHint"))));
+        st.f0 = Math.max(0, SCHOOLS.map(function (o) { return o[0]; }).indexOf(st.school || "eg"));
+        foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع" : "Arrows move · OK select · Back";
+    }
+    function qAdvance() { var j = qNext(st.qi); if (j < 0) show(5); else { st.qi = j; show(1); } }
     function drawHeirs() {
         st.kind = "heirs";
         var list = el("div", "mw-list"); body.appendChild(list);
@@ -223,6 +239,7 @@
         list.appendChild(el("div", "mw-grp", esc(T("review") + " - " + (st.male ? T("man") : T("woman")))));
         if (!sel.length) list.appendChild(el("div", "mw-ban mw-warn", esc(T("none"))));
         sel.forEach(function (k) { list.appendChild(el("div", "mw-row", "<div>" + esc(nm(k)) + '</div><div class="mw-cnt">' + dg(st.c[k]) + "</div>")); });
+        list.appendChild(el("div", "mw-ban", esc(T("lawLbl") + ": " + schoolName(st.school || "eg"))));
         list.appendChild(el("div", "mw-ban", esc(T("notCovered"))));
         var ed = el("div", "mw-btn", esc(T("edit"))), go = el("div", "mw-btn", esc(T("calc")));
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = go.style.fontSize = "34px"; ed.style.padding = go.style.padding = "16px";
@@ -276,7 +293,7 @@
     }
     function drawResult() {
         st.kind = "result";
-        var res = E.calc(st.c, st.male), v = st.vals || {}, net = v.amount ? E.netEstate(+v.amount, +v.funeral || 0, +v.debts || 0, +v.will || 0, !!st.approved) : null, list = el("div", "mw-list"); body.appendChild(list);
+        var res = E.calc(st.c, st.male, st.school || "eg"), v = st.vals || {}, net = v.amount ? E.netEstate(+v.amount, +v.funeral || 0, +v.debts || 0, +v.will || 0, !!st.approved) : null, list = el("div", "mw-list"); body.appendChild(list);
         var again = el("div", "mw-btn", esc(T("again"))), ed = el("div", "mw-btn", esc(T("edit")));
         if (!res.ok) {
             var msg = res.unsupported ? T("unsupported") : (res.error === "male_with_husband" ? T("e_male_husband") : (res.error === "female_with_wife" ? T("e_female_wife") : (res.error === "no_heirs" ? T("none") : T("error"))));
@@ -289,6 +306,7 @@
                 var val = r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, r.each)) + "</span>" : "") + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>";
                 d.innerHTML = "<div>" + name + "</div>" + val; st.items.push(d); list.appendChild(d);
             });
+            if (res.bayt) { var bd = el("div", "mw-row", "<div>" + esc(T("bayt")) + '</div><div class="mw-res">' + fracHtml(res.bayt) + ' <span class="mw-pc">' + pct(res.bayt) + "</span></div>"); st.items.push(bd); list.appendChild(bd); }
             res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم المعروض هو نصيب كل فرد." : "Each figure is the share of one person.")));
@@ -313,7 +331,7 @@
         if (c === 447 || c === 448 || c === 449) return;           /* volume keys go to the system */
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         var it = st.items, f = st.f, kind = st.kind;
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) close(); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else show(st.step - 1); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) close(); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else if (st.step === 5) { st.qi = qPrev(QS.length); if (st.qi < 0) show(0); else show(1); } else if (st.step === 2) show(5); else show(st.step - 1); return; }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { st.male = (f === 0); st.qi = undefined; st.c = {}; show(1); }
@@ -335,6 +353,11 @@
                 if (k) { var m2 = MAXC[k] !== undefined ? MAXC[k] : 99; st.c[k] = (st.c[k] || 0) >= m2 ? 0 : (st.c[k] || 0) + 1; if (m2 === 1) st.c[k] = st.c[k] ? 1 : 0; refreshCount(r); }
                 else show(2);
             }
+        } else if (kind === "school") {
+            var rt = ar() ? -1 : 1, n5 = it.length - 1;
+            if (c === K.LEFT) setFocus(it, f === n5 ? f : Math.max(0, Math.min(n5 - 1, f - rt))); else if (c === K.RIGHT) setFocus(it, f === n5 ? f : Math.max(0, Math.min(n5 - 1, f + rt)));
+            else if (c === K.DOWN) setFocus(it, f >= n5 - 4 ? n5 : f + 4); else if (c === K.UP) setFocus(it, f === n5 ? n5 - 1 : Math.max(0, f - 4));
+            else if (c === K.ENTER) { var sv = it[f].getAttribute("data-s"); if (sv) st.school = sv; show(2); }
         } else if (kind === "review") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { if (f === 0) { st.qi = undefined; show(1); } else if (selected().length) { if (st.vals && st.vals.amount) { st.fi = 1; show(3); } else show(4); } }
