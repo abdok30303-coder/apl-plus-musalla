@@ -76,6 +76,14 @@
         sFun: ["التجهيز", "Funeral"], sDebt: ["الديون", "Debts"], sWill: ["الوصية", "Will"], sNet: ["الصافي للورثة", "Net for the heirs"],
         capped: ["الوصية أكثر من ثلث الباقي وغير مجازة، فتُخفَّض إلى الثلث.", "The will is above one third and not approved, so it is cut to one third."],
         exceeded: ["الديون أو التجهيز أكبر من التركة، فلا شيء للورثة.", "Debts or funeral costs are above the estate, so nothing is left for the heirs."],
+        q_wives: ["كم عدد الزوجات؟", "How many wives?"], q_husband: ["هل الزوج حي؟", "Is the husband alive?"],
+        q_children: ["الأبناء المباشرون", "Direct children"], q_grand: ["أبناء الابن (الأحفاد)", "Son's children"],
+        q_father: ["هل الأب حي؟", "Is the father alive?"], q_mother: ["هل الأم حية؟", "Is the mother alive?"],
+        q_gf: ["هل الجد (أبو الأب) حي؟", "Is the grandfather (father's father) alive?"], q_gmm: ["هل جدة الأم (أم الأم) حية؟", "Is the maternal grandmother (mother's mother) alive?"],
+        q_gmp: ["هل جدة الأب (أم الأب) حية؟", "Is the paternal grandmother (father's mother) alive?"],
+        q_full: ["الإخوة الأشقاء", "Full brothers and sisters"], q_pat: ["الإخوة لأب", "Paternal brothers and sisters"], q_mat: ["الإخوة لأم", "Maternal brothers and sisters"],
+        q_nephew: ["أبناء الإخوة", "Brothers' sons"], q_uncle: ["الأعمام", "Paternal uncles"],
+        alive: ["حي", "Alive"], dead: ["ميت", "Dead"], nextB: ["التالي", "Next"],
         skip: ["تخطي", "Skip"], cont: ["متابعة", "Continue"], amt: ["المبلغ", "Amount"], amtKeys: ["أرقام الريموت أو الأزرار · ◀▶▲▼ · OK · رجوع", "Remote digits or buttons · ◀▶▲▼ · OK · Back"],
         amtRound: ["المبالغ مقرّبة لأقرب ٠٫٠١.", "Amounts are rounded to the nearest 0.01."],
         result: ["النتيجة", "Result"], base: ["أصل المسألة", "Base number"], blocked: ["محجوب", "Excluded"], each: ["لكل واحد", "each"],
@@ -90,7 +98,7 @@
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
 
-    var CSS = ".mw-box{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;background:rgba(7,13,22,.97);color:#fff;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
+    var CSS = ".mw-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.6);background:#0b121c;overflow:hidden;color:#fff;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
         ".mw-head{padding:28px 56px 8px}.mw-head h1{margin:0;font-size:46px;color:#ffd36b}.mw-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".mw-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.mw-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".mw-btns{display:flex;gap:28px;margin-top:40px}.mw-btn{flex:1;text-align:center;padding:36px 20px;border-radius:22px;background:rgba(255,255,255,.1);font-size:42px;border:4px solid transparent}" +
@@ -130,18 +138,67 @@
     function show(step) {
         st.step = step; st.f = 0; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
-        if (step === 0) drawWho(); else if (step === 1) drawHeirs(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else drawResult();
+        if (step === 0) drawWho(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else drawResult();
         setFocus(st.items, st.f0 || 0); st.f0 = 0;
     }
     function drawWho() {
         body.appendChild(el("div", "", "<h2>" + esc(T("who")) + "</h2>"));
         var row = el("div", "mw-btns"), a = el("div", "mw-btn", esc(T("man"))), b = el("div", "mw-btn", esc(T("woman")));
-        a.onclick = function () { st.male = true; show(1); }; b.onclick = function () { st.male = false; show(1); };
+        a.onclick = function () { st.male = true; st.qi = undefined; show(1); }; b.onclick = function () { st.male = false; st.qi = undefined; show(1); };
         row.appendChild(a); row.appendChild(b); body.appendChild(row); st.items = [a, b]; st.kind = "who";
         body.appendChild(el("div", "mw-ban", esc(T("whoHint"))));
         foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع للخروج" : "◀▶ choose · OK · Back to leave";
         if (st.male === false) st.f0 = 1;
     }
+    /* one question per screen (the modal flow). Each question: id, kind, keys, ask(c) -> false to skip */
+    var QS = [
+        { id: "wives", kind: "circ", key: "wife", max: 4, ask: function () { return st.male; } },
+        { id: "husband", kind: "yn", key: "husband", ask: function () { return !st.male; } },
+        { id: "children", kind: "pair", keys: ["son", "daughter"], t: "q_children", ask: function () { return true; } },
+        { id: "grand", kind: "pair", keys: ["sonson", "sondau"], t: "q_grand", ask: function () { return !st.c.son; } },
+        { id: "father", kind: "yn", key: "father", ask: function () { return true; } },
+        { id: "mother", kind: "yn", key: "mother", ask: function () { return true; } },
+        { id: "gf", kind: "yn", key: "grandfather", ask: function () { return !st.c.father; } },
+        { id: "gmm", kind: "yn", key: "gmother_m", ask: function () { return !st.c.mother; } },
+        { id: "gmp", kind: "yn", key: "gmother_p", ask: function () { return !st.c.father && !st.c.mother; } },
+        { id: "full", kind: "pair", keys: ["bro_f", "sis_f"], t: "q_full", ask: function () { return !st.c.father && !st.c.son; } },
+        { id: "pat", kind: "pair", keys: ["bro_p", "sis_p"], t: "q_pat", ask: function () { return !st.c.father && !st.c.son; } },
+        { id: "mat", kind: "pair", keys: ["bro_m", "sis_m"], t: "q_mat", ask: function () { return !st.c.father && !st.c.son; } },
+        { id: "nephew", kind: "pair", keys: ["nephew_f", "nephew_p"], t: "q_nephew", ask: function () { return !st.c.father && !st.c.son && !st.c.bro_f && !st.c.bro_p; } },
+        { id: "uncle", kind: "pair", keys: ["uncle_f", "uncle_p"], t: "q_uncle", ask: function () { return !st.c.father && !st.c.son && !st.c.bro_f && !st.c.bro_p && !st.c.nephew_f && !st.c.nephew_p; } }
+    ];
+    var ICON_ALIVE = '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" fill="none" stroke="#ffd36b" stroke-width="4"/><polyline points="20,80 52,80 64,40 82,112 94,80 130,80" fill="none" stroke="#ffd36b" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    var ICON_DEAD = '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" fill="none" stroke="#9aa6b2" stroke-width="4"/><line x1="25" y1="80" x2="125" y2="80" stroke="#9aa6b2" stroke-width="7" stroke-linecap="round"/></svg>';
+    function qNext(i) { var j = i; while (++j < QS.length) if (QS[j].ask()) return j; return -1; }
+    function qPrev(i) { var j = i; while (--j >= 0) if (QS[j].ask()) return j; return -1; }
+    function qTitle(q) {
+        if (q.t) return T(q.t);
+        return T("q_" + (q.id === "wives" ? "wives" : q.id === "husband" ? "husband" : q.id));
+    }
+    function drawQuestion() {
+        if (st.qi === undefined || st.qi < 0 || !QS[st.qi] || !QS[st.qi].ask()) st.qi = qNext(-1);
+        var q = QS[st.qi]; st.kind = q.kind; st.q = q;
+        body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:60px">' + esc(qTitle(q)) + "</h2>"));
+        var row = el("div", "mw-btns"); row.style.justifyContent = "center"; row.style.alignItems = "center"; row.style.direction = "ltr";
+        if (q.kind === "yn") {
+            [["alive", ICON_ALIVE, 1], ["dead", ICON_DEAD, 0]].forEach(function (o) {
+                var b = el("div", "mw-btn", o[1] + '<div style="font-size:36px">' + esc(T(o[0])) + "</div>"); b.style.cssText = "flex:0 0 280px;margin:0 40px;border-radius:40px"; b.setAttribute("data-v", o[2]); st.items.push(b); row.appendChild(b);
+            });
+            st.f0 = st.c[q.key] ? 0 : 1;
+        } else if (q.kind === "circ") {
+            for (var n = 0; n <= q.max; n++) { var cb = el("div", "mw-btn", dg(n)); cb.style.cssText = "flex:0 0 130px;height:130px;margin:0 14px;border-radius:65px;padding:0;line-height:130px;font-size:48px"; cb.setAttribute("data-v", n); st.items.push(cb); row.appendChild(cb); }
+            st.f0 = st.c[q.key] || 0;
+        } else {
+            row.style.display = "block"; row.style.direction = ar() ? "rtl" : "ltr";
+            q.keys.forEach(function (k) {
+                var r = el("div", "mw-row"); r.setAttribute("data-k", k);
+                r.innerHTML = "<div>" + esc(nm(k)) + '</div><div class="mw-cnt">- ' + dg(st.c[k] || 0) + " +</div>"; st.items.push(r); row.appendChild(r);
+            });
+            var nx = el("div", "mw-btn", esc(T("nextB"))); nx.style.cssText = "margin-top:20px;padding:16px;font-size:34px"; st.items.push(nx); row.appendChild(nx); st.f0 = 0;
+        }
+        body.appendChild(row); foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع" : "Arrows move · OK select · Back";
+    }
+    function qAdvance() { var j = qNext(st.qi); if (j < 0) show(2); else { st.qi = j; show(1); } }
     function drawHeirs() {
         st.kind = "heirs";
         var list = el("div", "mw-list"); body.appendChild(list);
@@ -256,10 +313,18 @@
         if (c === 447 || c === 448 || c === 449) return;           /* volume keys go to the system */
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         var it = st.items, f = st.f, kind = st.kind;
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) close(); else if (st.step === 3 && st.fi > 0) { st.fi--; show(3); } else show(st.step - 1); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) close(); else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3 && st.fi > 0) { st.fi--; show(3); } else show(st.step - 1); return; }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
-            else if (c === K.ENTER) { st.male = (f === 0); show(1); }
+            else if (c === K.ENTER) { st.male = (f === 0); st.qi = undefined; st.c = {}; show(1); }
+        } else if (kind === "yn" || kind === "circ") {
+            if (c === K.LEFT || c === K.UP) setFocus(it, f - 1); else if (c === K.RIGHT || c === K.DOWN) setFocus(it, f + 1);
+            else if (c === K.ENTER) { st.c[st.q.key] = +it[f].getAttribute("data-v"); qAdvance(); }
+        } else if (kind === "pair") {
+            var pr = it[f], pk = pr && pr.getAttribute && pr.getAttribute("data-k");
+            if (c === K.DOWN) setFocus(it, f + 1); else if (c === K.UP) setFocus(it, f - 1);
+            else if (pk && (c === K.RIGHT || c === K.LEFT)) { st.c[pk] = Math.max(0, Math.min(99, (st.c[pk] || 0) + (c === K.RIGHT ? 1 : -1))); refreshCount(pr); }
+            else if (c === K.ENTER && !pk) qAdvance();
         } else if (kind === "heirs") {
             var r = it[f], k = r && r.getAttribute && r.getAttribute("data-k");
             if (c === K.DOWN) setFocus(it, f + 1); else if (c === K.UP) setFocus(it, f - 1);
@@ -272,7 +337,7 @@
             }
         } else if (kind === "review") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
-            else if (c === K.ENTER) { if (f === 0) show(1); else if (selected().length) { st.fi = 0; show(3); } }
+            else if (c === K.ENTER) { if (f === 0) { st.qi = undefined; show(1); } else if (selected().length) { st.fi = 0; show(3); } }
         } else if (kind === "amount") {
             var dgt = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
             if (dgt >= 0) amtPress(String(dgt));
@@ -287,7 +352,7 @@
         } else if (kind === "result") {
             if (c === K.DOWN || c === K.RIGHT) setFocus(it, f + 1); else if (c === K.UP || c === K.LEFT) setFocus(it, f - 1);
             else if (c === K.ENTER) {
-                if (it[f] === st.resBtn[0]) show(1); else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; show(0); }
+                if (it[f] === st.resBtn[0]) { st.qi = undefined; show(1); } else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; show(0); }
             }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
