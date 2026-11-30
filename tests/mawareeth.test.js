@@ -114,5 +114,16 @@ n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails
     if (!b || b.n !== 3 || b.d !== 4) bad++;
     n++; if (bad) { console.log("FAIL school battery"); fails++; } else console.log("ok   school battery (site results: Zayd, Abu Hanifa, Akdariyya, mu'adda, bayt al-mal)");
 })();
+(function () {
+    function pr(inp, rel) { var o = E.calcPregnancy(inp, true, "eg", rel); if (!o.ok) return "ERR"; return o.rows.map(function (x) { return x.key + ":" + x.paid.n + "/" + x.paid.d + ":" + x.extra.n + "/" + x.extra.d; }).join(",") + "|" + o.held.n + "/" + o.held.d; }
+    var checks = [
+        [pr({ wife: 1, mother: 1, father: 1 }, "ibn"), "wife:1/8:1/8,father:1/6:1/3,mother:1/6:1/12|13/24"],
+        [pr({ wife: 1 }, "ibn"), "wife:1/8:7/8|7/8"],
+        [pr({ wife: 1, father: 1 }, "akhab"), "wife:1/4:0/1,father:3/4:0/1|0/1"],
+        [pr({ wife: 1, mother: 1 }, "ibn"), "wife:1/8:1/8,mother:1/6:7/12|17/24"]
+    ], bad = 0;
+    checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("pregnancy check " + i + " got " + c[0] + " want " + c[1]); } });
+    n++; if (bad) { console.log("FAIL pregnancy"); fails++; } else console.log("ok   pregnancy (4 site cases: paid now, extra, held)");
+})();
 console.log(fails ? (fails + " FAILED of " + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);

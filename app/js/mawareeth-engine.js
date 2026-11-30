@@ -312,7 +312,37 @@
         if (w > third && !approved) { w = third; capped = true; }
         return { total: t, funeral: fu, debts: de, afterDebts: afterD, will: w, willCapped: capped, willInput: (will || 0) * 100, net: afterD - w, debtsExceeded: (debts || 0) * 100 > afterF || (funeral || 0) * 100 > t };
     }
-    var api = { centsOf: centsOf, netEstate: netEstate, cents: cents, calc: calc, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
+    /* pregnancy: the fetus may be a child etc. Paid now = each existing heir's smallest share over the possible outcomes
+       (fetus not born, one boy, one girl); held = what is kept back for the fetus. extra = most the heir could still receive.
+       Checked on almwareeth.com for fetus = child (3 cases) and fetus = paternal sibling blocked by the father; follows almwareeth, not independently verified. */
+    var FETUS = { ibn: ["son", "daughter"], ibnibn: ["sonson", "sondau"], akhab: ["bro_p", "sis_p"], akhshaq: ["bro_f", "sis_f"], akhum: ["bro_m", "sis_m"],
+        ibnakhshaq: ["nephew_f", null], ibnakhab: ["nephew_p", null], amshaq: ["uncle_f", null], amab: ["uncle_p", null] };
+    function calcPregnancy(input, deceasedMale, school, relation) {
+        var fk = FETUS[relation];
+        if (!fk) return { ok: false, unsupported: "fetus_relation" };
+        var base = calc(input, deceasedMale, school);
+        if (!base.ok) return { ok: false, error: base.error, unsupported: base.unsupported };
+        var scen = [], i, k;
+        function withFetus(key, n) { var o = {}; for (k in input) if (input.hasOwnProperty(k)) o[k] = input[k]; o[key] = (+o[key] || 0) + n; return calc(o, deceasedMale, school); }
+        scen.push(base);
+        if (fk[0]) scen.push(withFetus(fk[0], 1));
+        if (fk[1]) { scen.push(withFetus(fk[1], 1)); }
+        for (i = 0; i < scen.length; i++) if (!scen[i].ok) return { ok: false, unsupported: scen[i].unsupported || "pregnancy_case", error: scen[i].error };
+        var rows = [], paidSum = ZERO_F();
+        base.rows.forEach(function (r) {
+            var mn = null, mx = null;
+            scen.forEach(function (sc) {
+                var rr = null; sc.rows.forEach(function (x) { if (x.key === r.key) rr = x; });
+                var sh = (rr && !rr.blocked) ? rr.share : ZERO_F();
+                if (mn === null || cmp(sh, mn) < 0) mn = sh; if (mx === null || cmp(sh, mx) > 0) mx = sh;
+            });
+            rows.push({ key: r.key, count: r.count, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
+            paidSum = add(paidSum, mn);
+        });
+        return { ok: true, rows: rows, held: sub(ONE, paidSum), base: base };
+    }
+    function ZERO_F() { return F(0, 1); }
+    var api = { centsOf: centsOf, netEstate: netEstate, cents: cents, calc: calc, calcPregnancy: calcPregnancy, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (root) { root.APL = root.APL || {}; root.APL.mawEngine = api; }
 })(typeof window !== "undefined" ? window : null);

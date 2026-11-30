@@ -64,3 +64,7 @@ Hint wording fixed: funeral/debts/will say "optional, default 0".
 ## Remote keys (user, 12:24)
 ChannelUp/ChannelDown (427/428) act as Skip on every optional question (estate/funeral/debts/will screens and the school screen); the footer shows "CH: Skip" / "CH: تخطي". Back and all other keys are unchanged. Test: tests/ch-skip.sh (headless Chrome).
 Site facts for next phase: form checkboxes grouphalat = haml (pregnancy), khontha (khuntha, then asks "will it be revealed?" yes/no), mafkood (missing); monaskha and wasyawagba are separate.
+
+## Phase 4: pregnancy (done for fetus = child etc., follows almwareeth, not independently verified)
+Site format decoded from 4 runs: paid now = each existing heir's smallest share over {fetus not born, one boy, one girl}; "still held" = most the heir could get minus paid; held for the fetus = 1 - sum(paid). Engine `calcPregnancy`; tests (4 site cases). Modal: pregnancy question (default No, hint, CH skip) then fetus relation (default son or daughter, 9 relations; deeper relations not covered). Missing person and khuntha: not done yet (site: khuntha asks whether the status will be revealed).
+Not matched: relations beyond the 9 (great-grandchildren, deeper cousins), multiple fetuses; pregnancy with Zayd/other schools only through the same engine.

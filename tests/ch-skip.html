@@ -17,6 +17,9 @@ var onSchool=/Law or school/.test(txt());
 res.push(onSchool?"school-reached":"school-NOT-reached");
 res.push(/CH: Skip/.test(txt())?"foot-school-ok":"foot-school-MISSING");
 k(428);                                           /* ChannelDown skips school -> review */
-res.push(/Review|Calculate/i.test(txt())&&!/Law or school/.test(txt())?"ch-school-ok":"ch-school-FAIL");
+res.push(/pregnancy/i.test(txt())&&!/Law or school/.test(txt())?"ch-school-ok":"ch-school-FAIL");
+res.push(/CH: Skip/.test(txt())?"foot-preg-ok":"foot-preg-MISSING");
+k(427);                                           /* CH skips the pregnancy question (default: none) -> review */
+res.push(/Review|Calculate/i.test(txt())&&!/pregnancy\?/i.test(txt())?"ch-preg-ok":"ch-preg-FAIL");
 document.getElementById("o").textContent=res.join("\n");
 </script></body></html>
