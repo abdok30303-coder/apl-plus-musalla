@@ -50,3 +50,9 @@ Every new detail (school/law, pregnancy, missing person, khuntha, obligatory beq
 
 ## Optional questions rule (user, 12:20)
 Pregnancy, missing person, khuntha, obligatory bequest, wills, school and every extra question beyond the screenshot questions: visible default, an "optional / skip" hint on the screen, and Skip keeps the default.
+
+## Hint rule (user, 12:20)
+Every optional question shows the "optional - you can skip" hint line, like the estate question.
+
+## School engine (in progress)
+Done: `calc(input, male, school)`; Mushtaraka off for nf/bl/sa (matches site). Todo: Zayd muqasama + Akdariyya 9:6:8:4, Abu Hanifa grandfather, bayt al-mal (mk/sh wife-only), then the school question in the modal (default Egypt, with hint).

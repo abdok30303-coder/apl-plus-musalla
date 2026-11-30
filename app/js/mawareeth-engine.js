@@ -25,7 +25,8 @@
     /* cases that follow almwareeth.com and are not independently verified (reported by the engine) */
     var UNVERIFIED = ["akdariyya", "grandfather_sisters", "grandfather_female_descendant", "mudadda"];
 
-    function calc(input, deceasedMale) {
+    function calc(input, deceasedMale, school) {
+        school = school || "eg";
         var c = {}, i, k, notes = [], cases = [], unverified = [];
         for (i = 0; i < KEYS.length; i++) { k = KEYS[i]; c[k] = Math.max(0, Math.floor(Number(input && input[k]) || 0)); if (MAXC[k] !== undefined && c[k] > MAXC[k]) c[k] = MAXC[k]; if (c[k] > 99) c[k] = 99; }
         var out = { ok: true, error: null, unsupported: null, noHeirs: false, rows: [], cases: cases, unverified: unverified, notes: notes, base: 1 };
@@ -196,7 +197,7 @@
 
         /* ---- mushtaraka (art 10): husband + mother/grandmother + 2+ maternal siblings + full brother(s), fixed shares exhaust the estate ---- */
         var mushtaraka = false;
-        if (active("husband") && (active("mother") || gms) && (c.bro_m + c.sis_m) >= 2 && !blocked.bro_m && (active("bro_f")) && !gfSiblings) {
+        if (active("husband") && (active("mother") || gms) && (c.bro_m + c.sis_m) >= 2 && !blocked.bro_m && (active("bro_f")) && !gfSiblings && ["nf", "bl", "sa"].indexOf(school) < 0) {
             var tf = total();
             if (cmp(tf, ONE) === 0) {
                 mushtaraka = true;

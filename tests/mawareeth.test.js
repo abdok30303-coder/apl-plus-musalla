@@ -84,5 +84,14 @@ for (var it = 0; it < 20000; it++) {
     if (s.n !== 1 || s.d !== 1) { bad++; if (bad < 5) console.log("PROP SUM", JSON.stringify(inp), male); }
 }
 n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails++; } else console.log("ok   property: " + total + " random cases (" + unsup + " unsupported) all sum to exactly 1");
+(function () {
+    var inp = { husband: 1, mother: 1, sis_m: 2, bro_f: 1 }, okAll = true;
+    ["nf", "bl", "sa"].forEach(function (sc) {
+        var r = E.calc(inp, false, sc), m = {};
+        r.rows.forEach(function (x) { if (!x.blocked) m[x.key] = x.share.n + "/" + x.share.d; });
+        if (r.mushtaraka || m.husband !== "1/2" || m.mother !== "1/6" || m.sis_m !== "1/3" || m.bro_f !== "0/1") okAll = false;
+    });
+    n++; if (okAll) console.log("ok   school: no Mushtaraka for Hanafi/Hanbali/Saudi (almwareeth)"); else { console.log("FAIL school mushtaraka"); fails++; }
+})();
 console.log(fails ? (fails + " FAILED of " + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);
