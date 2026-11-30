@@ -72,3 +72,14 @@ Not matched: relations beyond the 9 (great-grandchildren, deeper cousins), multi
 ## Phase 5: missing person (done, follows almwareeth, not independently verified)
 Same paid-now / still-held / held rule over two outcomes (missing heir alive or dead). Engine `calcMissing`; 3 site cases (wife+mother+father, each missing) in tests. Modal: after the pregnancy question (only if No), "Is one of the heirs missing?" (default No, hint, CH skip), then "Who?" (default first heir). One special case at a time, as on the site.
 Not done: khuntha (site asks a classification and has its own heir type), will be handled with the extra heir types. Not matched: several missing people, a missing person among a group of the same type beyond one.
+
+## Phase 6: obligatory bequest (Egypt, done, follows almwareeth, not independently verified)
+Engine `calcBequest` (due = what the dead parent would inherit, at most 1/3, minus what the grandchildren already inherit; son's children inherit as heirs when nothing blocks them, daughter's children get the bequest; split 2:1). 4 site cases in tests. Modal: optional question (default No) then dead son's boys/girls and dead daughter's boys/girls (default 0, hint, CH skip).
+
+## NOT INCLUDED in the first release (stated plainly)
+- Khuntha (site has its own heir type and classification), and the 37 extra heir types.
+- Several separate wills (up to 3, `eradyya1-3`): one will amount only; funeral/debts/will settlement order not compared with the site.
+- Step-by-step solution, quiz, random problems, local saving, nasakh (successive deaths) table, other countries' obligatory-bequest laws (only Egypt).
+- Pregnancy: only 9 fetus relations, one fetus; missing: one person; no combining special cases.
+- Obligatory bequest top-up case (grandchildren inheriting less than the bequest) returns "ask a specialist".
+- Arabic screenshots of pregnancy, missing and bequest screens were not captured (English only); layout is shared with the checked screens.

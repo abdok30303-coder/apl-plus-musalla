@@ -21,7 +21,9 @@ res.push(/pregnancy/i.test(txt())&&!/Law or school/.test(txt())?"ch-school-ok":"
 res.push(/CH: Skip/.test(txt())?"foot-preg-ok":"foot-preg-MISSING");
 k(427);                                           /* CH skips the pregnancy question (default: none) -> missing-person question */
 res.push(/missing/i.test(txt())&&/CH: Skip/.test(txt())?"ch-preg-to-missing-ok":"ch-preg-to-missing-FAIL");
-k(427);                                           /* CH skips the missing question (default: nobody) -> review */
+k(427);                                           /* CH skips the missing question (default: nobody) -> obligatory bequest question */
+res.push(/obligatory bequest/i.test(txt())&&/CH: Skip/.test(txt())?"ch-miss-to-bq-ok":"ch-miss-to-bq-FAIL");
+k(427);                                           /* CH skips the bequest question (default: no) -> review */
 res.push(/Review|Calculate/i.test(txt())&&!/pregnancy\?/i.test(txt())?"ch-preg-ok":"ch-preg-FAIL");
 document.getElementById("o").textContent=res.join("\n");
 </script></body></html>
