@@ -1,3 +1,7 @@
+## 8.8.1
+
+- Arabic wording fix: the word for missed prayers is now written correctly everywhere (الصلوات الفائتة, الفائتة) in the tracking picture, the settings row, the menus, the About page and the notices. No other change from 8.8.0. Guidance, not a fatwa; not reviewed by a scholar.
+
 ## 8.8.0
 
 - Wording fixes (Arabic spelling, 1 year and 1 day in English), safer picture viewer errors, date handling made safe around daylight-saving changes, a zakat engine fix when the amount is below nisab, hardened saved-data handling, clearer remote navigation and service feedback. The tracking picture now shows how many prayers were performed and missed in the last 40 days. New optional setting, off by default and turned on by you: add prayers you left unticked on past days to your qada counter automatically (from the day you turn it on, nothing earlier). No ruling is changed. Guidance, not a fatwa; not reviewed by a scholar.
