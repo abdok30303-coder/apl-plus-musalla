@@ -249,13 +249,13 @@
         if (!st.vals) st.vals = { amount: "", funeral: "", debts: "", will: "" };
         st.fld = ["amount", "funeral", "debts", "will"][st.fi || 0];
         body.appendChild(el("div", "", "<h2>" + esc(T("fld_" + st.fld)) + "</h2>"));
-        st.disp = el("div", "mw-ban", ""); st.disp.style.fontSize = "56px"; st.disp.style.direction = "ltr"; st.disp.style.textAlign = "center"; body.appendChild(st.disp);
+        st.disp = el("div", "mw-ban", ""); st.disp.style.fontSize = "44px"; st.disp.style.direction = "ltr"; st.disp.style.textAlign = "center"; body.appendChild(st.disp);
         var pad = el("div", "mw-pad"); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
-        PAD.forEach(function (k) { var b = el("div", "mw-btn", k === "<" ? "&#9003;" : (k === "C" ? "C" : k)); b.style.cssText = "flex:0 0 220px;margin:6px;padding:10px;font-size:38px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
+        PAD.forEach(function (k) { var b = el("div", "mw-btn", k === "<" ? "&#9003;" : (k === "C" ? "C" : k)); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
         body.appendChild(pad);
-        var bar = el("div", "mw-btns"); bar.style.marginTop = "10px";
+        var bar = el("div", "mw-btns"); bar.style.marginTop = "4px";
         var sk = el("div", "mw-btn", esc(T("skip"))), ct = el("div", "mw-btn", esc(T("cont")));
-        sk.style.cssText = ct.style.cssText = "padding:12px;font-size:34px"; bar.appendChild(sk); bar.appendChild(ct); body.appendChild(bar);
+        sk.style.cssText = ct.style.cssText = "padding:8px;font-size:30px"; bar.appendChild(sk); bar.appendChild(ct); body.appendChild(bar);
         st.items.push(sk); st.items.push(ct); st.skipB = sk; st.contB = ct;
         if (st.fld === "will") { var ap = el("div", "mw-btn", ""); ap.style.cssText = "margin-top:8px;padding:10px;font-size:30px"; ap.setAttribute("data-ap", "1"); st.apB = ap; st.items.push(ap); body.appendChild(ap); apRefresh(); }
         body.appendChild(el("div", "mw-ban", esc(T("amountHint"))));
