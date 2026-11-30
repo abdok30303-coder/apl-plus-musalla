@@ -68,3 +68,7 @@ Site facts for next phase: form checkboxes grouphalat = haml (pregnancy), khonth
 ## Phase 4: pregnancy (done for fetus = child etc., follows almwareeth, not independently verified)
 Site format decoded from 4 runs: paid now = each existing heir's smallest share over {fetus not born, one boy, one girl}; "still held" = most the heir could get minus paid; held for the fetus = 1 - sum(paid). Engine `calcPregnancy`; tests (4 site cases). Modal: pregnancy question (default No, hint, CH skip) then fetus relation (default son or daughter, 9 relations; deeper relations not covered). Missing person and khuntha: not done yet (site: khuntha asks whether the status will be revealed).
 Not matched: relations beyond the 9 (great-grandchildren, deeper cousins), multiple fetuses; pregnancy with Zayd/other schools only through the same engine.
+
+## Phase 5: missing person (done, follows almwareeth, not independently verified)
+Same paid-now / still-held / held rule over two outcomes (missing heir alive or dead). Engine `calcMissing`; 3 site cases (wife+mother+father, each missing) in tests. Modal: after the pregnancy question (only if No), "Is one of the heirs missing?" (default No, hint, CH skip), then "Who?" (default first heir). One special case at a time, as on the site.
+Not done: khuntha (site asks a classification and has its own heir type), will be handled with the extra heir types. Not matched: several missing people, a missing person among a group of the same type beyond one.

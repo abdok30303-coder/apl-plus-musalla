@@ -341,8 +341,29 @@
         });
         return { ok: true, rows: rows, held: sub(ONE, paidSum), base: base };
     }
+    /* missing person: one heir of type `key` is missing. Same rule as pregnancy over two outcomes: the missing heir is alive, or is dead
+       (and so not counted). Paid now = smallest share; extra = most the heir could still get; held = what stays for the missing heir.
+       Checked on almwareeth.com (wife + mother + father, each of the three missing); follows almwareeth, not independently verified. */
+    function calcMissing(input, deceasedMale, school, key) {
+        if (!input || !(+input[key] > 0)) return { ok: false, unsupported: "missing_key" };
+        var alive = calc(input, deceasedMale, school), o = {}, k;
+        for (k in input) if (input.hasOwnProperty(k)) o[k] = input[k];
+        o[key] = (+o[key]) - 1;
+        var dead = calc(o, deceasedMale, school);
+        if (!alive.ok) return { ok: false, error: alive.error, unsupported: alive.unsupported };
+        if (!dead.ok && dead.error !== "no_heirs") return { ok: false, error: dead.error, unsupported: dead.unsupported || "missing_case" };
+        function sh(res, kk) { var r = null; if (res.ok) res.rows.forEach(function (x) { if (x.key === kk && !x.blocked) r = x; }); return r ? r.share : ZERO_F(); }
+        var rows = [], paidSum = ZERO_F();
+        alive.rows.forEach(function (r) {
+            if (r.key === key && r.count === 1) return;
+            var a1 = sh(alive, r.key), d1 = sh(dead, r.key), mn = cmp(a1, d1) < 0 ? a1 : d1, mx = cmp(a1, d1) > 0 ? a1 : d1;
+            rows.push({ key: r.key, count: r.count, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
+            paidSum = add(paidSum, mn);
+        });
+        return { ok: true, rows: rows, held: sub(ONE, paidSum), base: alive };
+    }
     function ZERO_F() { return F(0, 1); }
-    var api = { centsOf: centsOf, netEstate: netEstate, cents: cents, calc: calc, calcPregnancy: calcPregnancy, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
+    var api = { centsOf: centsOf, netEstate: netEstate, cents: cents, calc: calc, calcPregnancy: calcPregnancy, calcMissing: calcMissing, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (root) { root.APL = root.APL || {}; root.APL.mawEngine = api; }
 })(typeof window !== "undefined" ? window : null);

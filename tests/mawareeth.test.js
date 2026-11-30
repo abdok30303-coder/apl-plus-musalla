@@ -125,5 +125,11 @@ n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails
     checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("pregnancy check " + i + " got " + c[0] + " want " + c[1]); } });
     n++; if (bad) { console.log("FAIL pregnancy"); fails++; } else console.log("ok   pregnancy (4 site cases: paid now, extra, held)");
 })();
+(function () {
+    function ms(key) { var o = E.calcMissing({ wife: 1, mother: 1, father: 1 }, true, "eg", key); if (!o.ok) return "ERR"; return o.rows.map(function (x) { return x.key + ":" + x.paid.n + "/" + x.paid.d + ":" + x.extra.n + "/" + x.extra.d; }).join(",") + "|" + o.held.n + "/" + o.held.d; }
+    var checks = [[ms("father"), "wife:1/4:0/1,mother:1/4:1/2|1/2"], [ms("mother"), "wife:1/4:0/1,father:1/2:1/4|1/4"], [ms("wife"), "father:1/2:1/6,mother:1/4:1/12|1/4"]], bad = 0;
+    checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("missing check " + i + " got " + c[0] + " want " + c[1]); } });
+    n++; if (bad) { console.log("FAIL missing"); fails++; } else console.log("ok   missing person (3 site cases)");
+})();
 console.log(fails ? (fails + " FAILED of " + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);

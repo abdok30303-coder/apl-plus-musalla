@@ -81,6 +81,12 @@
         fetusHint: ["اختياري - يمكنك التخطي، والافتراضي: ابن أو بنت. قرابات أبعد غير مشمولة.", "Optional - you can skip; the default is a son or daughter. More distant relations are not covered."],
         heldLbl: ["الحمل (موقوف)", "Unborn child (held back)"], paidLbl: ["يُصرف الآن", "Paid now"], extraLbl: ["الباقي موقوف", "Still held"],
         pregUnsupported: ["حالة الحمل هذه خارج هذه النسخة. اسأل مختصاً.", "This pregnancy case is outside this version. Ask a specialist."],
+        missQ: ["هل أحد الورثة مفقود؟ (اختياري)", "Is one of the heirs missing? (optional)"],
+        missHint: ["اختياري - يمكنك التخطي، والافتراضي: لا يوجد مفقود. يتبع موقع المواريث ولم يُراجع بشكل مستقل.", "Optional - you can skip; the default is nobody missing. Follows almwareeth, not independently verified."],
+        missWho: ["من هو المفقود؟ (اختياري)", "Who is missing? (optional)"],
+        missWhoHint: ["اختياري - يمكنك التخطي، والافتراضي: أول وارث في القائمة.", "Optional - you can skip; the default is the first heir in the list."],
+        heldMiss: ["المفقود (موقوف)", "Missing heir (held back)"],
+        missNote: ["المفقود: يُصرف الأقل ويُوقف الباقي حتى يتبين حاله. يتبع موقع المواريث ولم يُراجع بشكل مستقل.", "Missing heir: the smallest share is paid now and the rest is held until the person's status is known. Follows almwareeth, not independently verified."],
         amountHint: ["اختياري - يمكنك التخطي. اكتب صافي التركة لعرض مبلغ كل وارث.", "Optional - you can skip. Enter the estate to see each heir's amount."],
         fld_amount: ["مبلغ التركة (اختياري)", "Estate amount (optional)"], fld_funeral: ["مصاريف التجهيز والدفن", "Funeral and burial costs"], fld_debts: ["الديون", "Debts"], fld_will: ["الوصية (مبلغ)", "Will (amount)"],
         approve: ["إجازة الورثة لما فوق الثلث", "Heirs approve above one third"], yes: ["نعم", "Yes"], no: ["لا", "No"],
@@ -153,7 +159,7 @@
     function show(step) {
         st.step = step; st.f = 0; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
-        if (step === 0) drawWho(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else if (step === 5) drawSchool(); else if (step === 6) drawPreg(); else if (step === 7) drawFetus(); else drawResult();
+        if (step === 0) drawWho(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else if (step === 5) drawSchool(); else if (step === 6) drawPreg(); else if (step === 7) drawFetus(); else if (step === 8) drawMiss(); else if (step === 9) drawMissWho(); else drawResult();
         setFocus(st.items, st.f0 || 0); st.f0 = 0;
     }
     function drawWho() {
@@ -231,6 +237,23 @@
         body.appendChild(row); body.appendChild(el("div", "mw-ban", esc(T("pregHint")))); st.f0 = st.preg ? 1 : 0;
         foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : "◀▶ choose · OK · Back · CH: Skip";
     }
+    function drawMiss() {
+        st.kind = "miss";
+        body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:60px">' + esc(T("missQ")) + "</h2>"));
+        var row = el("div", "mw-btns"); row.style.justifyContent = "center";
+        [["no", 0], ["yes", 1]].forEach(function (o) { var b = el("div", "mw-btn", esc(T(o[0]))); b.style.cssText = "flex:0 0 280px;margin:0 30px;padding:28px"; b.setAttribute("data-v", o[1]); st.items.push(b); row.appendChild(b); });
+        body.appendChild(row); body.appendChild(el("div", "mw-ban", esc(T("missHint")))); st.f0 = st.missing ? 1 : 0;
+        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : "◀▶ choose · OK · Back · CH: Skip";
+    }
+    function drawMissWho() {
+        st.kind = "misswho";
+        body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:10px">' + esc(T("missWho")) + "</h2>"));
+        var g = el("div", "mw-list"); g.style.height = "330px"; g.style.overflow = "hidden"; g.style.position = "relative";
+        var ks = selected(); if (!st.missKey || ks.indexOf(st.missKey) < 0) st.missKey = ks[0];
+        ks.forEach(function (k) { var r = el("div", "mw-row", "<div>" + esc(nm(k)) + (k === st.missKey ? " \u2713" : "") + "</div>"); r.setAttribute("data-s", k); st.items.push(r); g.appendChild(r); });
+        body.appendChild(g); body.appendChild(el("div", "mw-ban", esc(T("missWhoHint")))); st.f0 = Math.max(0, ks.indexOf(st.missKey));
+        foot.textContent = ar() ? "▲▼ للتنقل · OK · رجوع · CH: تخطي" : "▲▼ move · OK · Back · CH: Skip";
+    }
     function drawFetus() {
         st.kind = "fetus";
         body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:10px">' + esc(T("fetusQ")) + "</h2>"));
@@ -266,6 +289,7 @@
         if (!sel.length) list.appendChild(el("div", "mw-ban mw-warn", esc(T("none"))));
         sel.forEach(function (k) { list.appendChild(el("div", "mw-row", "<div>" + esc(nm(k)) + '</div><div class="mw-cnt">' + dg(st.c[k]) + "</div>")); });
         list.appendChild(el("div", "mw-ban", esc(T("lawLbl") + ": " + schoolName(st.school || "eg"))));
+        if (st.missing && st.missKey) list.appendChild(el("div", "mw-ban", esc(T("missWho").replace(/ \(.*\)$/, "") + " " + nm(st.missKey))));
         if (st.preg) list.appendChild(el("div", "mw-ban", esc(T("pregQ").replace(/ \(.*\)$/, "") + " " + FET.filter(function (o) { return o[0] === (st.fetus || "ibn"); })[0][ar() ? 1 : 2])));
         list.appendChild(el("div", "mw-ban", esc(T("notCovered"))));
         var ed = el("div", "mw-btn", esc(T("edit"))), go = el("div", "mw-btn", esc(T("calc")));
@@ -322,7 +346,7 @@
         st.kind = "result";
         var res = E.calc(st.c, st.male, st.school || "eg"), v = st.vals || {}, net = v.amount ? E.netEstate(+v.amount, +v.funeral || 0, +v.debts || 0, +v.will || 0, !!st.approved) : null, list = el("div", "mw-list"); body.appendChild(list);
         var again = el("div", "mw-btn", esc(T("again"))), ed = el("div", "mw-btn", esc(T("edit")));
-        var pg = (st.preg && res.ok) ? E.calcPregnancy(st.c, st.male, st.school || "eg", st.fetus || "ibn") : null;
+        var pg = (st.preg && res.ok) ? E.calcPregnancy(st.c, st.male, st.school || "eg", st.fetus || "ibn") : ((st.missing && res.ok) ? E.calcMissing(st.c, st.male, st.school || "eg", st.missKey) : null);
         if (pg && !pg.ok) {
             list.appendChild(el("div", "mw-ban mw-warn", esc(T("pregUnsupported"))));
         } else if (pg && res.ok) {
@@ -332,9 +356,9 @@
                 d.innerHTML = "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + ex + '</div><div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, r.each)) + "</span>" : "") + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>";
                 st.items.push(d); list.appendChild(d);
             });
-            var hd = el("div", "mw-row", "<div>" + esc(T("heldLbl")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, pg.held)) + "</span>" : "") + fracHtml(pg.held) + ' <span class="mw-pc">' + pct(pg.held) + "</span></div>");
+            var hd = el("div", "mw-row", "<div>" + esc(T(st.preg ? "heldLbl" : "heldMiss")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, pg.held)) + "</span>" : "") + fracHtml(pg.held) + ' <span class="mw-pc">' + pct(pg.held) + "</span></div>");
             st.items.push(hd); list.appendChild(hd);
-            list.appendChild(el("div", "mw-ban mw-warn", esc(T("pregHint").split(" - ")[0] === "" ? "" : (ar() ? "الحمل: يُصرف الأقل ويُوقف الباقي حتى الولادة. يتبع موقع المواريث ولم يُراجع بشكل مستقل." : "Pregnancy: the smallest share is paid now and the rest is held until birth. Follows almwareeth, not independently verified."))));
+            list.appendChild(el("div", "mw-ban mw-warn", esc(!st.preg ? T("missNote") : (ar() ? "الحمل: يُصرف الأقل ويُوقف الباقي حتى الولادة. يتبع موقع المواريث ولم يُراجع بشكل مستقل." : "Pregnancy: the smallest share is paid now and the rest is held until birth. Follows almwareeth, not independently verified."))));
         } else if (!res.ok) {
             var msg = res.unsupported ? T("unsupported") : (res.error === "male_with_husband" ? T("e_male_husband") : (res.error === "female_with_wife" ? T("e_female_wife") : (res.error === "no_heirs" ? T("none") : T("error"))));
             list.appendChild(el("div", "mw-ban mw-warn", esc(msg)));
@@ -374,11 +398,13 @@
         if (c === 427 || c === 428) {   /* Tizen ChannelUp / ChannelDown = Skip on every optional question; Back and other keys are unchanged */
             if (kind === "amount") { if (!st.amountDone) nextField(true); else { st.vals[st.fld] = ""; nextField(); } }
             else if (kind === "school") show(6);
-            else if (kind === "preg") { st.preg = false; show(2); }
+            else if (kind === "preg") { st.preg = false; show(8); }
+            else if (kind === "miss") { st.missing = false; show(2); }
+            else if (kind === "misswho") { if (!st.missKey) st.missKey = selected()[0]; show(2); }
             else if (kind === "fetus") { if (!st.fetus) st.fetus = "ibn"; show(2); }
             return;
         }
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) close(); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else if (st.step === 5) { st.qi = qPrev(QS.length); if (st.qi < 0) show(0); else show(1); } else if (st.step === 2) show(st.preg ? 7 : 6); else if (st.step === 6) show(5); else if (st.step === 7) show(6); else show(st.step - 1); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) close(); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else if (st.step === 5) { st.qi = qPrev(QS.length); if (st.qi < 0) show(0); else show(1); } else if (st.step === 2) show(st.preg ? 7 : (st.missing ? 9 : 8)); else if (st.step === 8) show(6); else if (st.step === 9) show(8); else if (st.step === 6) show(5); else if (st.step === 7) show(6); else show(st.step - 1); return; }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { st.male = (f === 0); st.qi = undefined; st.c = {}; show(1); }
@@ -407,7 +433,13 @@
             else if (c === K.ENTER) { var sv = it[f].getAttribute("data-s"); if (sv) st.school = sv; show(6); }
         } else if (kind === "preg") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
-            else if (c === K.ENTER) { st.preg = f === 1; if (st.preg) show(7); else show(2); }
+            else if (c === K.ENTER) { st.preg = f === 1; if (st.preg) { st.missing = false; show(7); } else show(8); }
+        } else if (kind === "miss") {
+            if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
+            else if (c === K.ENTER) { st.missing = f === 1 && selected().length > 0; if (st.missing) show(9); else show(2); }
+        } else if (kind === "misswho") {
+            if (c === K.DOWN) setFocus(it, Math.min(it.length - 1, f + 1)); else if (c === K.UP) setFocus(it, Math.max(0, f - 1));
+            else if (c === K.ENTER) { st.missKey = it[f].getAttribute("data-s"); show(2); }
         } else if (kind === "fetus") {
             if (c === K.DOWN) setFocus(it, Math.min(it.length - 1, f + 1)); else if (c === K.UP) setFocus(it, Math.max(0, f - 1));
             else if (c === K.ENTER) { st.fetus = it[f].getAttribute("data-s"); show(2); }
