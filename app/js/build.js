@@ -4,6 +4,7 @@ window.APL_BUILD = {
   "custom": true,
   "scripts": [
     "js/errlog.js",
+    "js/lazy-load.js",
     "js/safe-store.js",
     "js/timers.js",
     "js/lifecycle.js",
@@ -31,7 +32,6 @@ window.APL_BUILD = {
     "js/auto-location.js",
     "js/adhkar.js",
     "js/adhkar-info.js",
-    "js/adhkar-more.js",
     "js/home-clock.js",
     "js/tasks.js",
     "js/keys.local.js",
@@ -50,7 +50,6 @@ window.APL_BUILD = {
     "js/system-components.js",
     "js/services.js",
     "js/vetro-watch.js",
-    "js/settings-tree.js",
     "js/settings.js",
     "js/controlcenter.js",
     "js/profiles.js",

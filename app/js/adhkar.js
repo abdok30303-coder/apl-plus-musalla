@@ -97,4 +97,12 @@
         sleep: SLEEP,
         dua: DUAS
     };
+
+    /* v8.7.98: adhkar-more.js (24 extra categories, plus extra items appended to the five lists above) is no longer in
+       the eager bundle. It loads right after these lists exist, in the background. */
+    if (APL.lazyLoad) {
+        APL.lazyLoad("js/adhkar-more.js", function () {
+            if (APL.prayerPage && APL.prayerPage.refresh) APL.prayerPage.refresh();
+        });
+    }
 })(window);

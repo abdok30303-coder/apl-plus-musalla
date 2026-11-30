@@ -435,7 +435,19 @@
 
     /* ---------- open / close ---------- */
     /* sectionLabel: the English name of a top-level menu ("Connection"), translated or not. */
+    var treeLoading = false;
     function open(sectionLabel) {
+        if (!APL.settingsTree) {
+            /* v8.7.98: settings-tree.js is no longer in the eager bundle: load it on first open, then open. */
+            if (treeLoading || !APL.lazyLoad) return;
+            treeLoading = true;
+            APL.lazyLoad("js/settings-tree.js", function (ok) {
+                treeLoading = false;
+                if (ok && APL.settingsTree) open(sectionLabel);
+                else if (APL.toast) { try { APL.toast(APL.t("Could not load settings, try again"), true); } catch (eT) {} }
+            });
+            return;
+        }
         if (!root) buildDom();
         levels = [{ node: APL.settingsTree(), index: 0 }];
         if (sectionLabel) {

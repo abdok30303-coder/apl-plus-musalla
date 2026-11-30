@@ -35,7 +35,7 @@
         quran: ["استماع القرآن", "Quran audio"],
         images: ["الصور والخلفيات", "Pictures and wallpapers"],
         updates: ["التحديثات", "Updates"],
-        data: ["بيانات (مواقيت وطقس وغيرها)", "Data (prayer times, weather, other)"]
+        data: ["بيانات أخرى (مواقيت وطقس)", "Other data (prayer times, weather)"]
     };
     /* measured sources are exact payload sizes; the others are estimates */
     var EST = { radio: true, quran: true, images: true, updates: false, data: false };
@@ -74,6 +74,10 @@
     function classify(url) {
         var u = String(url || "");
         if (/github|githubusercontent|apl-plus-musalla|\/releases\//i.test(u)) return "updates";
+        /* v8.7.98: the ayah look-ahead prefetch in quran-audio.js (preloadAhead) is a plain XHR, so its bytes
+           landed in "data". everyayah.com is the default reciter CDN; the SSSAAA.mp3 pattern also covers a custom
+           base with the same naming. Any other naming still falls through to "data", unchanged. */
+        if (/everyayah|\/\d{6}\.mp3(?:[?#]|$)/i.test(u)) return "quran";
         return "data";
     }
     function bodyBytes(x) {
@@ -155,7 +159,14 @@
         try {
             if (online()) {
                 if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) add("radio", TICK_MS / 1000 * RADIO_KBPS * 125);
-                if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) add("quran", TICK_MS / 1000 * QURAN_KBPS * 125);
+                if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) {
+                    /* v8.7.98: while ayahs play from the Web Audio chain the <audio> element does not re-fetch them, and the
+                       preload XHR (now classified as quran) is their only real download: adding this estimate too would count
+                       the same bytes twice. Off the chain the element still fetches the URL itself, so the estimate stays. */
+                    var chained = false;
+                    try { chained = !!(APL.quranAudio.preloadInfo && APL.quranAudio.preloadInfo().chained); } catch (eC) {}
+                    if (!chained) add("quran", TICK_MS / 1000 * QURAN_KBPS * 125);
+                }
             }
         } catch (e) {}
         save();

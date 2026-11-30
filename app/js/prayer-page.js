@@ -2014,7 +2014,8 @@
             if (rs ? (rs.playing && !rs.starting) : (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying())) {
                 var cs = S && cur ? S.get(cur) : null;
                 var nm = cs ? (ar ? cs.ar : cs.en) : (ar ? "الإذاعة الأصلية · القاهرة" : "Original radio \u00B7 Qur'an Cairo");
-                if (nm) titleEl.appendChild(el("span", "listen-badge listen-badge--now", "\u25B6 " + nm));
+                /* v8.7.98: also show which engine is playing it (radio.js already computes state().engine) */
+                if (nm) titleEl.appendChild(el("span", "listen-badge listen-badge--now", "\u25B6 " + nm + (rs && rs.engine ? " \u00B7 " + rs.engine : "")));
             }
         } catch (e) {}
         subEl.textContent = stLang ? (ar ? "إذاعات القرآن بلغات أخرى، مرتبة حسب اللغة" : "Quran stations in other languages, grouped by language") : (ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : "Move onto a letter to filter, then pick a station and press OK");
