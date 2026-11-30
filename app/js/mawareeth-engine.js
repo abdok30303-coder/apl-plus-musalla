@@ -362,8 +362,53 @@
         });
         return { ok: true, rows: rows, held: sub(ONE, paidSum), base: alive };
     }
+    /* Egyptian obligatory bequest (Law 71 of 1946): grandchildren of a child who died before the deceased.
+       Due = what the dead parent would have inherited if alive, at most 1/3 of the estate (all lines together), minus what the grandchildren
+       already inherit. Son's children inherit as son's children when nothing blocks them; daughter's children never inherit (so they get the bequest).
+       The bequest is taken first, split 2:1 male:female; the heirs share the rest by the normal rules. Checked on almwareeth.com (4 cases),
+       follows almwareeth, not independently verified. lines: [{ kind: "son"|"daughter", boys, girls }]. */
+    function calcBequest(input, deceasedMale, school, lines) {
+        var k, withG = {}, plain = {}, third = F(1, 3), dues = [], totalDue = ZERO_F(), i;
+        for (k in input) if (input.hasOwnProperty(k)) { withG[k] = input[k]; plain[k] = input[k]; }
+        lines = (lines || []).filter(function (l) { return (+l.boys || 0) + (+l.girls || 0) > 0; });
+        if (!lines.length) return { ok: false, unsupported: "bequest_none" };
+        for (i = 0; i < lines.length; i++) if (lines[i].kind === "son") { withG.sonson = (+withG.sonson || 0) + (+lines[i].boys || 0); withG.sondau = (+withG.sondau || 0) + (+lines[i].girls || 0); }
+        var base = calc(withG, deceasedMale, school);
+        if (!base.ok) return { ok: false, error: base.error, unsupported: base.unsupported };
+        for (i = 0; i < lines.length; i++) {
+            var l = lines[i], hyp = {}, X = ZERO_F(), sp = ZERO_F();
+            for (k in plain) if (plain.hasOwnProperty(k)) hyp[k] = plain[k];
+            var key = l.kind === "son" ? "son" : "daughter";
+            hyp[key] = (+hyp[key] || 0) + 1;
+            var hr = calc(hyp, deceasedMale, school);
+            if (!hr.ok) return { ok: false, error: hr.error, unsupported: hr.unsupported || "bequest_case" };
+            hr.rows.forEach(function (x) { if (x.key === key && !x.blocked) sp = x.each; });
+            if (l.kind === "son") base.rows.forEach(function (x) { if ((x.key === "sonson" || x.key === "sondau") && !x.blocked) X = add(X, x.share); });
+            var due = sub(cmp(sp, third) < 0 ? sp : third, X);
+            if (cmp(due, ZERO_F()) < 0) due = ZERO_F();
+            if (cmp(due, ZERO_F()) > 0 && cmp(X, ZERO_F()) > 0) return { ok: false, unsupported: "bequest_topup" };
+            dues.push(due); totalDue = add(totalDue, due);
+        }
+        if (cmp(totalDue, third) > 0) { var sc = div(third, totalDue); dues = dues.map(function (d) { return mul(d, sc); }); totalDue = third; }
+        var rest = sub(ONE, totalDue), rows = [];
+        var heirsInput = {};
+        for (k in plain) if (plain.hasOwnProperty(k)) heirsInput[k] = plain[k];
+        for (i = 0; i < lines.length; i++) if (lines[i].kind === "son" && cmp(dues[i], ZERO_F()) === 0) { heirsInput.sonson = (+heirsInput.sonson || 0) + (+lines[i].boys || 0); heirsInput.sondau = (+heirsInput.sondau || 0) + (+lines[i].girls || 0); }
+        var hres = calc(heirsInput, deceasedMale, school);
+        if (!hres.ok) return { ok: false, error: hres.error, unsupported: hres.unsupported };
+        hres.rows.forEach(function (r) {
+            var sh = r.blocked ? ZERO_F() : mul(r.share, rest);
+            rows.push({ key: r.key, count: r.count, blocked: r.blocked, by: r.by, share: sh, each: r.blocked ? ZERO_F() : div(sh, F(r.count)) });
+        });
+        var bq = [];
+        for (i = 0; i < lines.length; i++) if (cmp(dues[i], ZERO_F()) > 0) {
+            var b = +lines[i].boys || 0, g = +lines[i].girls || 0, u = 2 * b + g;
+            bq.push({ kind: lines[i].kind, boys: b, girls: g, share: dues[i], eachBoy: b ? mul(dues[i], F(2, u)) : null, eachGirl: g ? mul(dues[i], F(1, u)) : null });
+        }
+        return { ok: true, rows: rows, bequests: bq, total: totalDue, base: base };
+    }
     function ZERO_F() { return F(0, 1); }
-    var api = { centsOf: centsOf, netEstate: netEstate, cents: cents, calc: calc, calcPregnancy: calcPregnancy, calcMissing: calcMissing, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
+    var api = { centsOf: centsOf, netEstate: netEstate, cents: cents, calc: calc, calcPregnancy: calcPregnancy, calcMissing: calcMissing, calcBequest: calcBequest, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (root) { root.APL = root.APL || {}; root.APL.mawEngine = api; }
 })(typeof window !== "undefined" ? window : null);

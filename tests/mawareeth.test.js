@@ -131,5 +131,16 @@ n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails
     checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("missing check " + i + " got " + c[0] + " want " + c[1]); } });
     n++; if (bad) { console.log("FAIL missing"); fails++; } else console.log("ok   missing person (3 site cases)");
 })();
+(function () {
+    function bqs(i, l) { var o = E.calcBequest(i, true, "eg", l); if (!o.ok) return "ERR"; return o.rows.filter(function (r) { return !r.blocked; }).map(function (r) { return r.key + ":" + r.share.n + "/" + r.share.d; }).join(",") + "|" + o.bequests.map(function (b) { return b.kind + ":" + b.share.n + "/" + b.share.d; }).join(","); }
+    var checks = [
+        [bqs({ wife: 1, daughter: 1 }, [{ kind: "son", boys: 2, girls: 1 }]), "wife:1/8,daughter:1/2,sonson:3/10,sondau:3/40|"],
+        [bqs({ daughter: 1 }, [{ kind: "son", boys: 1, girls: 0 }]), "daughter:1/2,sonson:1/2|"],
+        [bqs({ son: 1 }, [{ kind: "son", boys: 1, girls: 0 }]), "son:2/3|son:1/3"],
+        [bqs({ wife: 1, daughter: 2 }, [{ kind: "daughter", boys: 1, girls: 0 }]), "wife:17/192,daughter:119/192|daughter:7/24"]
+    ], bad = 0;
+    checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("bequest check " + i + " got " + c[0] + " want " + c[1]); } });
+    n++; if (bad) { console.log("FAIL obligatory bequest"); fails++; } else console.log("ok   obligatory bequest, Egypt (4 site cases)");
+})();
 console.log(fails ? (fails + " FAILED of " + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);
