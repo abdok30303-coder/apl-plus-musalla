@@ -786,6 +786,26 @@ body.night .bg.is-slide > img { animation: none; }
 .aplpage--glass .aplx-badge--off { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.7); }
 .aplpage--glass .aplx-badge--warn { background: rgba(255, 159, 10, 0.34); color: #ffe2ad; }
 
+/* Service cards (inheritance, zakat and the services added later): the same frosted glass as the widgets (.status above):
+   a dark translucent fill, a blur with saturation, a hairline border and a soft shadow. The focused card keeps the white plate.
+   Visual Effects off (.perf) uses the solid fill the widgets use, with no blur. */
+.aplpage--glass .aplx-card.svc-card:not(.is-focused) {
+    background: rgba(40, 40, 46, 0.45);
+    -webkit-backdrop-filter: blur(30px) saturate(1.6);
+    backdrop-filter: blur(30px) saturate(1.6);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 46px rgba(0, 0, 0, 0.42);
+}
+.perf .aplpage--glass .aplx-card.svc-card:not(.is-focused) {
+    background: rgba(16, 19, 32, 0.92);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.theme-light .aplpage--glass .aplx-card.svc-card:not(.is-focused) {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.35)), rgba(236, 238, 244, 0.30);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+
 /* the focused card: a white plate, dark text (as the focused row of Settings) */
 .aplpage--glass .aplx-card.is-focused,
 .aplpage--glass .ptime.is-focused,
@@ -4783,3 +4803,13 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-moda
 .settings__wpbox { width: 340px; display: block; }
 .settings__wpprev { width: 340px; height: 191px; border-radius: 12px; background: #111 center / cover no-repeat; border: 1px solid rgba(255,255,255,0.45); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
 .settings__wpname { margin-top: 12px; text-align: center; font-size: 26px; font-weight: 700; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.6); }
+
+/* Prayer and Quran page: the 3 occasion cards, then a row of compact service buttons (4 per row, wrapping for the later ones) */
+.evt-block { display: flex; flex-direction: column; gap: 14px; }
+.svc-strip { flex-wrap: wrap; gap: 14px; }
+.aplx-card.svc-mini { flex: 0 0 calc(25% - 11px); box-sizing: border-box; display: flex; flex-direction: row; align-items: center; gap: 16px; min-width: 0; padding: 10px 22px; border-radius: 26px; }
+.svc-mini__ico { flex: none; width: 40px; height: 40px; display: block; }
+.svc-mini__ico svg { width: 40px; height: 40px; display: block; }
+.aplpage--glass .svc-mini .svc-mini__name { margin: 0; font-size: 26px; font-weight: 700; color: rgba(255, 255, 255, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aplpage--glass .svc-mini.is-focused .svc-mini__name { color: #1d1d1f; }
+.theme-light .aplpage--glass .svc-mini:not(.is-focused) .svc-mini__name { color: #1d1d1f; }

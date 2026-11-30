@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../app/css/launcher.css"><link rel="stylesheet" href="../app/css/glass.css"><link rel="stylesheet" href="../app/css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;background:linear-gradient(120deg,#c0562b,#2b6fc0 45%,#2bc07a);overflow:hidden}</style></head>
+<body class="glass" id="bd"><section class="aplpage aplpage--glass is-open" style="">
+<div class="aplpage__head"><div class="aplpage__titlewrap"><h1 class="aplpage__title">Prayer and Quran</h1></div></div>
+<div class="aplx-cards evt-strip" id="strip" style="display:flex;gap:16px;margin-top:20px"></div>
+<script>
+if(location.hash.indexOf("light")>=0)document.getElementById("bd").className="glass theme-light";if(location.hash.indexOf("rtl")>=0)document.documentElement.dir="rtl";
+var S=location.hash.indexOf("svc")>=0, F=location.hash.indexOf("focus")>=0;
+function c(cls,n,v,d){var e=document.createElement("div");e.className="aplx-card evt "+cls;e.innerHTML='<div class="evt__name">'+n+'</div><div class="evt__val">'+v+'</div><div class="evt__date">'+d+'</div>';document.getElementById("strip").appendChild(e);return e;}
+c("","Ramadan",'<span class="evt__num num">89</span><span class="evt__unit">days</span>',"in 89 days");
+c("","Last ten nights",'<span class="evt__num num">98</span><span class="evt__unit">days</span>',"in 98 days");
+var a=c(S?"svc-card":"","Inheritance Calculator",'<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M32 22v32M20 56h24"/><path d="M10 25l44-6"/><path d="M10 25l-7 14M10 25l7 14M3 39h14a7 7 0 0 1-14 0z" stroke-width="3"/><path d="M54 19l-7 14M54 19l7 14M47 33h14a7 7 0 0 1-14 0z" stroke-width="3"/></g></svg>',"Egyptian law · works offline");
+var b=c(S?"svc-card":"","Zakat Calculator",'<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round"><path d="M9 38h18l3 18H6z"/><path d="M37 38h18l3 18H34z"/><path d="M23 14h18l3 18H20z"/></g></svg>',"Money · gold · silver");
+if(location.hash.indexOf("pie")>=0){c(S?"svc-card":"","Inheritance (pie)",'<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>',"Egyptian law · works offline");}
+if(F)b.classList.add("is-focused");
+</script></section></body></html>

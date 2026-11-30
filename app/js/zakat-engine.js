@@ -1,0 +1,63 @@
+/* zakat-engine.js - zakat arithmetic for the Zakat Calculator (lazy-loaded). Pure functions, no DOM.
+   Written from the common published rules (nisab 85 g of pure gold / 595 g of silver, 2.5%, one lunar year).
+   Guidance only: scholars differ on details (see the notes returned with each result). Prices are typed by the user
+   (the launcher is offline), so a result without a price says that the nisab could not be checked. */
+(function (root, factory) {
+    if (typeof module === "object" && module.exports) module.exports = factory();
+    else { root.APL = root.APL || {}; root.APL.zakatEngine = factory(); }
+})(typeof window !== "undefined" ? window : this, function () {
+    "use strict";
+    var RATE = 0.025, GOLD_NISAB_G = 85, SILVER_NISAB_G = 595, FITR_KG = 2.04, GOLD21_PURE_G = 85 * 21 / 24;
+    function num(x) { x = +x; return isFinite(x) && x > 0 ? x : 0; }
+    function r2(x) { return Math.round(x * 100) / 100; }
+    function r3(x) { return Math.round(x * 1000) / 1000; }
+
+    /* cash, savings and trade goods, minus debts due now. goldPrice = price of 1 g of 24k gold (optional). */
+    function money(cash, debts, goldPrice) {
+        var net = Math.max(0, num(cash) - num(debts)), gp = num(goldPrice), nisab = gp ? r2(GOLD_NISAB_G * gp) : null;
+        var due = nisab === null ? null : net >= nisab;
+        return { net: r2(net), nisab: nisab, due: due, zakat: r2(net * RATE), zakatIfDue: r2(net * RATE) };
+    }
+    /* weights in grams by karat {24,22,21,18}; price = price of 1 g of 24k gold (optional) */
+    function gold(w, price, nisabG) {
+        var pure = 0, k;
+        w = w || {};
+        for (k in { 24: 1, 22: 1, 21: 1, 18: 1 }) pure += num(w[k]) * (+k) / 24;
+        var p = num(price), value = p ? pure * p : null, ng = num(nisabG) || GOLD_NISAB_G, due = pure >= ng;
+        return { pureGrams: r3(pure), nisabGrams: ng, due: due, zakatGrams: due ? r3(pure * RATE) : 0, zakatValue: (due && p) ? r2(pure * RATE * p) : null, value: value === null ? null : r2(value) };
+    }
+    function silver(grams, price) {
+        var g = num(grams), p = num(price), due = g >= SILVER_NISAB_G;
+        return { grams: r3(g), nisabGrams: SILVER_NISAB_G, due: due, zakatGrams: due ? r3(g * RATE) : 0, zakatValue: (due && p) ? r2(g * RATE * p) : null, value: p ? r2(g * p) : null };
+    }
+    /* trade shares: market value now (like trade goods, nisab = 85 g gold).
+       investment shares (held for yearly profit): 2.5% of the net profit received in the year (the view most used for these). */
+    function stocks(tradeValue, yearlyProfit, goldPrice) {
+        var tv = num(tradeValue), gp = num(goldPrice), nisab = gp ? r2(GOLD_NISAB_G * gp) : null;
+        var tradeDue = nisab === null ? null : tv >= nisab;
+        var profit = num(yearlyProfit);
+        return { trade: { value: r2(tv), nisab: nisab, due: tradeDue, zakat: r2(tv * RATE) }, invest: { profit: r2(profit), zakat: r2(profit * RATE) },
+            total: r2((tradeDue === false ? 0 : tv * RATE) + profit * RATE), totalCertain: tradeDue !== null || tv === 0 };
+    }
+    /* zakat al-fitr: one amount per person you support, paid before the Eid prayer */
+    function fitr(persons, perPerson) {
+        var n = Math.floor(num(persons)), a = num(perPerson);
+        return { persons: n, kg: r2(n * FITR_KG), perPersonKg: FITR_KG, total: a ? r2(n * a) : null };
+    }
+    /* everything together: a = {cash, w:{24,22,21,18}, silverG, shares, crypto, property, business, owed}, debts due within the year.
+       Gold decides the nisab (85 g of 24k at the typed/online price). Gold and silver need their price to be valued; without one they are left out and reported. */
+    function total(a, debts, goldPrice, silverPrice, basis) {
+        a = a || {};
+        var gp = num(goldPrice), sp = num(silverPrice), gl = gold(a.w, gp), sv = silver(a.silverG, sp), miss = [];
+        var goldV = gp ? gl.pureGrams * gp : 0, silverV = sp ? sv.grams * sp : 0;
+        if (!gp && gl.pureGrams > 0) miss.push("gold");
+        if (!sp && sv.grams > 0) miss.push("silver");
+        var assets = num(a.cash) + goldV + silverV + num(a.shares) + num(a.crypto) + num(a.property) + num(a.business) + num(a.owed);
+        var liab = num(debts), net = Math.max(0, assets - liab), nisab = gp ? r2((basis === "gold21" ? GOLD21_PURE_G : GOLD_NISAB_G) * gp) : null;
+        if (basis === "silver") nisab = sp ? r2(SILVER_NISAB_G * sp) : null;
+        var due = nisab === null ? null : net >= nisab;
+        return { basis: basis === "silver" ? "silver" : (basis === "gold21" ? "gold21" : "gold"), assets: r2(assets), goldValue: r2(goldV), silverValue: r2(silverV), liabilities: r2(liab), net: r2(net), nisab: nisab, silverNisab: sp ? r2(SILVER_NISAB_G * sp) : null, goldNisab: gp ? r2(GOLD_NISAB_G * gp) : null,
+            due: due, zakat: due === false ? 0 : r2(net * RATE), zakatIfDue: r2(net * RATE), missing: miss };
+    }
+    return { total: total, money: money, gold: gold, silver: silver, stocks: stocks, fitr: fitr, RATE: RATE, GOLD_NISAB_G: GOLD_NISAB_G, GOLD21_PURE_G: GOLD21_PURE_G, SILVER_NISAB_G: SILVER_NISAB_G, FITR_KG: FITR_KG };
+});

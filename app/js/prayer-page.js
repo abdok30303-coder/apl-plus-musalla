@@ -852,12 +852,16 @@
         /* v7.0.9: the four occasions that come first from today, nearest first (before: always the same four, Ramadan,
            the last ten nights and the two Eids, wherever they were in the year). The Monday/Thursday fast and the
            White Days repeat all the time, so they stay in the full list only. */
-        /* The 4th slot is the inheritance calculator (the user's request): the 3 nearest occasions + the calculator card.
+        /* The 3rd and 4th slots are the inheritance and zakat calculators (the user's request): the 2 nearest occasions + the two calculator cards.
            The 4th occasion stays in the full list (OK on any card) and on the home widget. Future new buttons go in this slot. */
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
             .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
-        row.appendChild(mawCard());
-        return row;
+        var svc = el("div", "aplx-cards svc-strip");
+        svc.appendChild(mawCard());
+        svc.appendChild(zakatCard());
+        var block = el("div", "evt-block");
+        block.appendChild(row); block.appendChild(svc);
+        return block;
     }
     /* Inheritance calculator: lazy-loaded (engine, then screens), not in the eager bundle */
     function openMaw() {
@@ -869,16 +873,32 @@
             APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); });
         });
     }
-    function mawCard() {
+    /* Zakat calculator (the user's request): the 4th card, next to the inheritance calculator; lazy-loaded the same way */
+    function openZakat() {
+        mainReturn = focusIndex;
+        if (APL.zakat) { APL.zakat.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/zakat-engine.js", function (ok) {
+            if (!ok) return;
+            APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); });
+        });
+    }
+    /* Compact service buttons (inheritance, zakat, and later qada, kaffara, prayer tracking): icon + short title, the widgets' frosted glass.
+       They sit in their own row under the 3 occasion cards and wrap onto a new row when more are added, 4 to a row. */
+    var SVC_ICON = {
+        zakat: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round"><path d="M9 38h18l3 18H6z"/><path d="M37 38h18l3 18H34z"/><path d="M23 14h18l3 18H20z"/></g></svg>',
+        maw: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>'
+    };
+    function svcMini(nameAr, nameEn, icon, run) {
         var ar = APL.lang === "ar";
-        var c = el("div", "aplx-card evt",
-            '<div class="evt__name">' + (ar ? "حاسبة المواريث" : "Inheritance Calculator") + "</div>" +
-            '<div class="evt__val"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="8" x2="32" y2="54" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/><line x1="12" y1="18" x2="52" y2="18" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/><polyline points="12,18 4,36 20,36 12,18" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linejoin="round"/><polyline points="52,18 44,36 60,36 52,18" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linejoin="round"/><line x1="22" y1="56" x2="42" y2="56" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/></svg></div>' +
-            '<div class="evt__date">' + (ar ? "القانون المصري · بدون إنترنت" : "Egyptian law · works offline") + "</div>");
-        c.addEventListener("click", openMaw);
-        tiles.push({ el: c, run: openMaw });
+        var c = el("div", "aplx-card svc-card svc-mini",
+            '<span class="svc-mini__ico">' + icon + '</span><span class="evt__name svc-mini__name">' + (ar ? nameAr : nameEn) + "</span>");
+        c.addEventListener("click", run);
+        tiles.push({ el: c, run: run });
         return c;
     }
+    function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
+    function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */

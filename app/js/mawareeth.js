@@ -128,7 +128,7 @@
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
 
-    var CSS = ".mw-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.6);background:#0b121c;overflow:hidden;color:#fff;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
+    var CSS = ".mw-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
         ".mw-head{padding:28px 56px 8px}.mw-head h1{margin:0;font-size:46px;color:#ffd36b}.mw-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".mw-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.mw-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".mw-btns{display:flex;gap:28px;margin-top:40px}.mw-btn{flex:1;text-align:center;padding:36px 20px;border-radius:22px;background:rgba(255,255,255,.1);font-size:42px;border:4px solid transparent}" +
@@ -517,7 +517,7 @@
         ensureCss();
         if (box) close();
         st = { step: 0, male: true, c: {}, f: 0, items: [], kind: "who", done: done };
-        box = el("div", "mw-box");
+        box = el("div", "mw-box apl-gbox");
         var head = el("div", "mw-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "mw-body"); foot = el("div", "mw-foot");
         box.appendChild(head); box.appendChild(body); box.appendChild(foot);

@@ -1,0 +1,100 @@
+<!doctype html><html><body><pre id="o"></pre>
+<script>window.onerror=function(m,u,l){document.title+=" ERR:"+m+"@"+l;};
+window.APL={lang:(location.hash==="#ar"?"ar":"en"),KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:String};
+/* stub the price sources so the test does not need a network */
+var FAIL=location.hash==="#fail";
+window.XMLHttpRequest=function(){var s=this;s.open=function(m,u){s.u=u;};s.send=function(){setTimeout(function(){
+ if(FAIL){s.onerror();return;}
+ s.status=200;s.responseText=/fitr-values/.test(s.u)?'{"year":"1447 / 2026","egp":40,"kg":2.04}':/XAU/.test(s.u)?'{"price":3110.35,"updatedAt":"x"}':(/XAG/.test(s.u)?'{"price":31.1035}':'{"rates":{"USD":1,"EGP":50}}');s.onload();},5);};};
+</script>
+<script src="../app/js/zakat-engine.js"></script><script src="../app/js/zakat.js"></script>
+<script>
+function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+function num(s){for(var i=0;i<s.length;i++)k(48+ +s[i]);}
+function txt(){return document.body.innerText;}
+function nxt(){k(40);k(40);k(40);k(39);k(13);}   /* from the first pad key: down to the bottom row, right to Next, OK */
+var res=[],ok=function(c,n){res.push((c?"ok   ":"FAIL ")+n);};
+function reopen(){APL.zakat.close();APL.zakat.open();k(427);}
+function row(n){for(var q=0;q<n;q++)k(40);k(13);}
+function skips(n){for(var q=0;q<n;q++)k(427);}
+APL.zakat.open();
+ok(/currency|العملة/i.test(txt()),"currency screen first");
+ok(/CH: Skip|CH: تخطي/.test(txt()),"CH hint on currency");
+k(427);
+ok(/What would you like|ما الذي/.test(txt())&&/History/.test(txt())&&/Zakat guide/.test(txt())&&/Assumptions/.test(txt()),"menu has total, ..., history, guide, assumptions");
+row(1);                                           /* money */
+ok(/hawl/.test(txt())&&/1\/9/.test(txt()),"money starts with the hawl question (1/9)");
+k(427);ok(/Cash at home/.test(txt()),"CH skips hawl (default Yes) -> cash at home");
+num("400000");ok(/400,000/.test(txt()),"digits typed");
+nxt();ok(/Bank account/.test(txt()),"next -> bank balance");
+skips(4);ok(/Deduct the debts/.test(txt()),"bank, savings, owed, other skipped -> deduct question");
+k(427);ok(/Debts you will repay/.test(txt()),"deduct default Yes -> debts screen");
+num("100000");nxt();
+setTimeout(function(){
+ ok(/Online price now: 5,000 EGP/.test(txt())&&/delayed/.test(txt()),"online gold price + delay note");
+ k(427);
+ ok(/Zakat due/.test(txt())&&/Total assets/.test(txt())&&/Assumptions/.test(txt()),"result with assumptions note");
+ ok(/Below the nisab/.test(txt())||/At or above/.test(txt()),"nisab verdict shown");
+ /* hawl = No */
+ reopen();row(1);k(40);k(13);                       /* hawl: No */
+ num("999");nxt();skips(5);                         /* cash, bank.. */
+ setTimeout(function(){
+  var t0=txt();ok(/not due yet/.test(t0)||/Debts you will repay|Online price|Price of 1 g/.test(t0),"hawl No path continues");
+  reopen();
+  /* silver */
+  row(3);k(427);k(427);num("700");nxt();
+  setTimeout(function(){
+   ok(/Online price now: 50 EGP/.test(txt()),"silver price online (50 EGP/g)");
+   k(427);ok(/17\.5/.test(txt())&&/875/.test(txt()),"silver 700 g -> 17.5 g, value 875");
+   reopen();
+   row(5);num("4");nxt();
+   ok(/How do you want/.test(txt()),"fitr: mode question after persons");
+   k(427);
+   setTimeout(function(){
+    ok(/40 EGP/.test(txt())&&/Dar al-Ifta/.test(txt()),"fitr fixed amount online (stub 40, Dar al-Ifta)");
+    k(427);ok(/160 EGP/.test(txt())&&/8\.16/.test(txt()),"fitr: 4 x 40 = 160 EGP, 8.16 kg");
+    more();
+   },60);
+  },60);
+  function more(){
+  reopen();
+  /* fitr by food: rice 2 kg at 30/kg for 3 people = 180 */
+  row(5);num("3");nxt();k(40);k(13);                 /* mode: food */
+  k(40);k(13);                                       /* food: rice */
+  num("2");nxt();num("30");nxt();
+  ok(/180 EGP/.test(txt())&&/Rice/.test(txt()),"fitr by food: 3 x 2 kg rice at 30 = 180");
+  reopen();row(8);
+  ok(/About zakat/.test(txt())&&/\u0627\u0644\u0646\u0635\u0627\u0628: \u0668\u0665 \u062c\u0631\u0627\u0645 \u0630\u0647\u0628 \u0639\u064a\u0627\u0631 \u0662\u0664/.test(txt()),"about page shows the nisab note as written");
+  ok(/\u062a\u0627\u0628\u0639 \u0627\u0644\u0632\u0643\u0627\u0629|Zakat, continued/.test(document.body.innerHTML),"about page has the continuation section");
+  k(10009);
+  /* worn jewellery: gold flow skips the weights */
+  reopen();row(2);k(427);
+  ok(/wear for adornment/.test(txt()),"gold: jewellery question after hawl");
+  k(40);k(13);ok(!/Gold weight, 24k/.test(txt()),"worn jewellery skips the weights");
+  k(427);ok(/Worn jewellery was not counted/.test(txt())&&/next zakat date/.test(txt()),"worn jewellery note and hawl date helper");
+  /* long-term shares: dividends instead of market value */
+  reopen();row(4);k(427);
+  ok(/trading or long-term/.test(txt()),"stocks: trading vs long-term question");
+  k(40);k(13);ok(/Dividends and profit/.test(txt())&&!/trading shares today/.test(txt()),"long-term asks dividends only");
+  num("1000");nxt();k(427);
+  ok(/only this year's profits/.test(txt())&&/price/i.test(txt()),"long-term note on the result");
+  /* history */
+  k(10009);row(6);
+  ok(/Clear history/.test(txt()),"history lists saved results");
+  k(13);ok(/Total in money|Zakat/.test(txt()),"history entry opens");
+  k(10009);k(10009);
+  /* guide */
+  row(7);ok(/The eight recipients/.test(txt()),"guide lists topics");
+  k(40);k(40);k(40);k(40);k(13);ok(/Surat at-Tawba/.test(txt()),"recipients page");
+  k(10009);k(10009);
+  /* assumptions: basis silver, no debts */
+  row(9);k(40);k(40);k(13);k(40);k(13);
+  ok(/What would you like/.test(txt()),"assumptions saved -> menu");
+  reopen();row(1);k(427);ok(/Cash at home/.test(txt()),"money again");
+  skips(5);ok(/Deduct the debts/.test(txt()),"deduct question follows");
+  k(427);ok(/Price of 1 g of silver/.test(txt())&&!/Debts you will repay/.test(txt()),"silver basis asks the silver price, and no debts screen when 'do not deduct' is the default");
+  document.getElementById("o").textContent=res.join("\n");
+  }
+ },100);
+},200);
+</script></body></html>

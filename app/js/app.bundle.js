@@ -15981,12 +15981,16 @@ window.APL_KEYS = {
         /* v7.0.9: the four occasions that come first from today, nearest first (before: always the same four, Ramadan,
            the last ten nights and the two Eids, wherever they were in the year). The Monday/Thursday fast and the
            White Days repeat all the time, so they stay in the full list only. */
-        /* The 4th slot is the inheritance calculator (the user's request): the 3 nearest occasions + the calculator card.
+        /* The 3rd and 4th slots are the inheritance and zakat calculators (the user's request): the 2 nearest occasions + the two calculator cards.
            The 4th occasion stays in the full list (OK on any card) and on the home widget. Future new buttons go in this slot. */
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
             .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
-        row.appendChild(mawCard());
-        return row;
+        var svc = el("div", "aplx-cards svc-strip");
+        svc.appendChild(mawCard());
+        svc.appendChild(zakatCard());
+        var block = el("div", "evt-block");
+        block.appendChild(row); block.appendChild(svc);
+        return block;
     }
     /* Inheritance calculator: lazy-loaded (engine, then screens), not in the eager bundle */
     function openMaw() {
@@ -15998,16 +16002,32 @@ window.APL_KEYS = {
             APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); });
         });
     }
-    function mawCard() {
+    /* Zakat calculator (the user's request): the 4th card, next to the inheritance calculator; lazy-loaded the same way */
+    function openZakat() {
+        mainReturn = focusIndex;
+        if (APL.zakat) { APL.zakat.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/zakat-engine.js", function (ok) {
+            if (!ok) return;
+            APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); });
+        });
+    }
+    /* Compact service buttons (inheritance, zakat, and later qada, kaffara, prayer tracking): icon + short title, the widgets' frosted glass.
+       They sit in their own row under the 3 occasion cards and wrap onto a new row when more are added, 4 to a row. */
+    var SVC_ICON = {
+        zakat: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round"><path d="M9 38h18l3 18H6z"/><path d="M37 38h18l3 18H34z"/><path d="M23 14h18l3 18H20z"/></g></svg>',
+        maw: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>'
+    };
+    function svcMini(nameAr, nameEn, icon, run) {
         var ar = APL.lang === "ar";
-        var c = el("div", "aplx-card evt",
-            '<div class="evt__name">' + (ar ? "حاسبة المواريث" : "Inheritance Calculator") + "</div>" +
-            '<div class="evt__val"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="8" x2="32" y2="54" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/><line x1="12" y1="18" x2="52" y2="18" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/><polyline points="12,18 4,36 20,36 12,18" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linejoin="round"/><polyline points="52,18 44,36 60,36 52,18" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linejoin="round"/><line x1="22" y1="56" x2="42" y2="56" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/></svg></div>' +
-            '<div class="evt__date">' + (ar ? "القانون المصري · بدون إنترنت" : "Egyptian law · works offline") + "</div>");
-        c.addEventListener("click", openMaw);
-        tiles.push({ el: c, run: openMaw });
+        var c = el("div", "aplx-card svc-card svc-mini",
+            '<span class="svc-mini__ico">' + icon + '</span><span class="evt__name svc-mini__name">' + (ar ? nameAr : nameEn) + "</span>");
+        c.addEventListener("click", run);
+        tiles.push({ el: c, run: run });
         return c;
     }
+    function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
+    function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */
@@ -25159,6 +25179,15 @@ window.APL_DEVICES = [
         release: release
     };
     APL.glass = api;
+    /* Shared frosted-glass window style for modal windows (zakat, inheritance, future prayer tracker, qada/kaffara). Add class "apl-gbox". */
+    (function () {
+        var st = document.createElement("style"); st.id = "apl-gbox-css";
+        st.appendChild(document.createTextNode(
+            ".apl-gbox{border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);background:rgba(14,18,28,.62);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);color:#fff;overflow:hidden}" +
+            "body.perf .apl-gbox{background:rgba(11,18,28,.97);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 2000px rgba(0,0,0,.6)}"));
+        (document.head || document.documentElement).appendChild(st);
+    })();
+
 
     /* A page that opens over the Home Screen re-slices after its own layout
        has settled: one call, and its panes carry the material. */
@@ -26293,6 +26322,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.99: حاسبة الزكاة (صفحة الصلاة والقرآن): إجمالي الزكاة والمال والذهب بالعيار والفضة وعروض التجارة والأسهم والديون والحلي وغيرها. سؤال اختياري واحد في كل شاشة، وتخطي يبقي الافتراضي؛ النصاب ٨٥ جم ذهب عيار ٢٤ افتراضيا مع خيار عيار ٢١ لدار الإفتاء؛ مساعد تاريخ الحول وتنبيه السعر القديم؛ صفحة عن الزكاة بملاحظاتك وإضافاتنا. صفحة الصلاة صارت ٣ كروت مناسبات وصف صغير للمواريث والزكاة بأيقونات جديدة. نافذتا الزكاة والمواريث بزجاج شفاف (صلب في وضع الأداء). إرشاد وليس فتوى، ولم تُراجع من عالم.",
         "✔ 8.7.98: حاسبة المواريث (القانون المصري ٧٧ لسنة ١٩٤٣ ومذاهب أخرى): تفتحها من الكارت الرابع في صفحة الصلاة والقرآن. سؤال واحد في كل شاشة بالريموت، والمبلغ والوصية اختياريين، وزر التخطي أو أزرار القنوات يتركان الافتراضي. تشمل الورثة والعول والرد والعمريتين والمشتركة والأكدرية والجد مع الإخوة و١٤ قانوناً أو مذهباً والحمل والمفقود والوصية الواجبة المصرية. الأحكام تتبع موقع المواريث ولم تُراجع بشكل مستقل؛ هذا استرشاد وليس فتوى ولا إعلام وراثة. غير مشمول بعد: الخنثى وأنواع الورثة الإضافية وتعدد الوصايا والمناسخات. وفيه أيضاً تحسينات التحميل الكسول والراديو وواجهة الإعدادات السابقة.",
         "✔ 8.7.97: خلفيات أوضح: الـ23 صورة (مساجد وطبيعة) اللي اتضافت قريب اتبدلت بالأصول الكاملة (عرض 1920 من غير ضغط زيادة) فبقت واضحة على تلفزيون 1080. اتضافت 4 صور مساجد جديدة للخلفيات وللمحراب الحي، واتشالت 3 صور ملهاش أصل. الحزمة بقت أكبر بكتير. لسه مجرّبتش على تلفزيون حقيقي.",
         "✔ 8.7.96: إذاعة جديدة بصوت الشيخ محمد رفعت (إذاعة إنترنت لايف، لسه مجرّبتش على تلفزيون حقيقي). المفضلة بقت من غير حد (الزيادة بتنزل سطر جديد)، وزر إذاعات بلغات أخرى بقى بعد المفضلة. شاشة التوقف مابتشتغلش وصفحة استماع القرآن مفتوحة. الطقس بيتحدث كل ساعتين بدل كل ١٥ دقيقة.",
@@ -26382,6 +26412,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.99: Zakat calculator (Prayer and Quran page): total zakat, money, gold by karat, silver, trade goods, shares, debts, jewellery and more. One optional question per screen, Skip keeps the default; nisab 85 g of 24k gold by default with Dar al-Ifta's 21k as an option; hawl date helper and stale-price reminder; an About zakat page with the user's notes and our additions. The Prayer page now shows three occasion cards and a compact row for Inheritance and Zakat, with new gold-bars and pie icons. Zakat and inheritance windows are now frosted glass (solid in performance mode). Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.7.98: Inheritance calculator (Egyptian Law 77 of 1943 and other schools): open it from the fourth card on the Prayer and Quran page. One question per screen with the remote, estate amount and wills optional, Skip or the channel buttons keep the default. Covers heirs, Awl and Radd, Umariyya, Mushtaraka, Akdariyya, grandfather with siblings, 14 laws or schools, pregnancy, a missing heir and the Egyptian obligatory bequest. Rules follow almwareeth.com and are not independently verified; this is guidance, not a fatwa or a court certificate. Not included yet: khuntha, extra heir types, several separate wills, successive deaths. Also includes the earlier lazy-loading, radio and settings UI patches.",
         "✔ 8.7.97: Sharper wallpapers: the 23 built-in mosque and nature pictures added recently are replaced by the full-size originals (1920 pixels wide, no extra compression), so they look clear on a 1080p TV. Four new mosque pictures are added to the wallpapers and the Living Mihrab. Three pictures that had no original were removed. The package is much bigger now. Not yet tried on a real TV.",
         "✔ 8.7.96: New radio station with Sheikh Mohammad Refaat's voice (internet radio, live; not yet tried on a real TV). The number of favourite stations is no longer limited (extra ones wrap to a new line), and the Non-Arabic stations button now comes after the favourites. The screen saver no longer starts while the Quran listening page is open. Weather now refreshes every 2 hours instead of every 15 minutes.",

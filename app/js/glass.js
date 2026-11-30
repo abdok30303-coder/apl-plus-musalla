@@ -625,6 +625,15 @@
         release: release
     };
     APL.glass = api;
+    /* Shared frosted-glass window style for modal windows (zakat, inheritance, future prayer tracker, qada/kaffara). Add class "apl-gbox". */
+    (function () {
+        var st = document.createElement("style"); st.id = "apl-gbox-css";
+        st.appendChild(document.createTextNode(
+            ".apl-gbox{border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);background:rgba(14,18,28,.62);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);color:#fff;overflow:hidden}" +
+            "body.perf .apl-gbox{background:rgba(11,18,28,.97);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 2000px rgba(0,0,0,.6)}"));
+        (document.head || document.documentElement).appendChild(st);
+    })();
+
 
     /* A page that opens over the Home Screen re-slices after its own layout
        has settled: one call, and its panes carry the material. */
