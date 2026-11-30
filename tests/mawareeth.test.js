@@ -57,6 +57,15 @@ n++; (function () {
     if (E.cents(9999999999, { n: 3999, d: 4000 }) > 9007199254740991) ok = false;
     if (ok) console.log("ok   amounts: 100000 wife+2 sons = 12500.00 + 2 x 43750.00, rounding, 10 digit max"); else { console.log("FAIL amounts"); fails++; }
 })();
+/* settlement order: funeral, debts, will (cap 1/3 unless approved), then heirs */
+n++; (function () {
+    var a = E.netEstate(100000, 5000, 15000, 50000, false), b = E.netEstate(100000, 5000, 15000, 50000, true), c2 = E.netEstate(1000, 0, 5000, 0, false), d = E.netEstate(90000, 0, 0, 10000, false);
+    var ok = a.afterDebts === 8000000 && a.will === 2666666 && a.willCapped && a.net === 5333334 && b.will === 5000000 && !b.willCapped && b.net === 3000000 &&
+        c2.net === 0 && c2.debtsExceeded && d.will === 1000000 && !d.willCapped && d.net === 8000000;
+    var r = E.calc({ wife: 1, son: 2 }, true), sum = 0; r.rows.forEach(function (x) { sum += E.centsOf(a.net, x.each) * x.count; });
+    if (Math.abs(sum - a.net) > 3) ok = false;   /* rounding to a cent may differ by a few cents in total */
+    if (ok) console.log("ok   settlement: funeral, debts, will cap 1/3 / approved, debts above estate"); else { console.log("FAIL settlement", JSON.stringify([a, b, c2, d, sum])); fails++; }
+})();
 /* validation */
 n++; if (E.calc({ husband: 1 }, true).error !== "male_with_husband") { console.log("FAIL husband with male deceased"); fails++; } else console.log("ok   validation: husband with male deceased");
 n++; if (E.calc({}, true).error !== "no_heirs") { console.log("FAIL no heirs"); fails++; } else console.log("ok   validation: no heirs");

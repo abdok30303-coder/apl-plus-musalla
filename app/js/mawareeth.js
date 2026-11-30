@@ -71,6 +71,11 @@
         disclaimer: ["حاسبة استرشادية وفق القانون المصري، وليست فتوى ولا إعلام وراثة.", "Guidance only under Egyptian law. Not a fatwa and not a court inheritance certificate."],
         amountQ: ["مبلغ التركة (اختياري)", "Estate amount (optional)"],
         amountHint: ["اكتب صافي التركة بعد التجهيز والديون والوصية. يمكنك التخطي لعرض الكسور فقط.", "Enter the net estate after funeral costs, debts and the will. You can skip to see fractions only."],
+        fld_amount: ["مبلغ التركة (اختياري)", "Estate amount (optional)"], fld_funeral: ["مصاريف التجهيز والدفن", "Funeral and burial costs"], fld_debts: ["الديون", "Debts"], fld_will: ["الوصية (مبلغ)", "Will (amount)"],
+        approve: ["إجازة الورثة لما فوق الثلث", "Heirs approve above one third"], yes: ["نعم", "Yes"], no: ["لا", "No"],
+        sFun: ["التجهيز", "Funeral"], sDebt: ["الديون", "Debts"], sWill: ["الوصية", "Will"], sNet: ["الصافي للورثة", "Net for the heirs"],
+        capped: ["الوصية أكثر من ثلث الباقي وغير مجازة، فتُخفَّض إلى الثلث.", "The will is above one third and not approved, so it is cut to one third."],
+        exceeded: ["الديون أو التجهيز أكبر من التركة، فلا شيء للورثة.", "Debts or funeral costs are above the estate, so nothing is left for the heirs."],
         skip: ["تخطي", "Skip"], cont: ["متابعة", "Continue"], amt: ["المبلغ", "Amount"], amtKeys: ["أرقام الريموت أو الأزرار · ◀▶▲▼ · OK · رجوع", "Remote digits or buttons · ◀▶▲▼ · OK · Back"],
         amtRound: ["المبالغ مقرّبة لأقرب ٠٫٠١.", "Amounts are rounded to the nearest 0.01."],
         result: ["النتيجة", "Result"], base: ["أصل المسألة", "Base number"], blocked: ["محجوب", "Excluded"], each: ["لكل واحد", "each"],
@@ -173,16 +178,20 @@
         return r.kind === "awl" ? (ar() ? "عول" : "Awl") : (r.kind === "radd" ? (ar() ? "رد" : "Radd") : "");
     }
     /* exact integer money: amount in whole units (max 10 digits); share n/d -> nearest 0.01 using integers only */
-    function money(a, f) {
-        var c = E.cents(a, f), w = Math.floor(c / 100), r = c % 100, t = String(w), o = "", i;
+    function moneyC(c) {
+        if (c === null) return "-";
+        var w = Math.floor(c / 100), r = c % 100, t = String(w), o = "", i;
         for (i = 0; i < t.length; i++) { if (i && (t.length - i) % 3 === 0) o += ","; o += t.charAt(i); }
         return dg(o + (r ? "." + (r < 10 ? "0" : "") + r : ""));
     }
-    function amtText() { var t = st.amt || "", o = "", i; if (!t) return dg(0); for (i = 0; i < t.length; i++) { if (i && (t.length - i) % 3 === 0) o += ","; o += t.charAt(i); } return dg(o); }
+    function grp(t) { var o = "", i; for (i = 0; i < t.length; i++) { if (i && (t.length - i) % 3 === 0) o += ","; o += t.charAt(i); } return o; }
+    function amtText() { var t = st.vals[st.fld] || "", o = "", i; if (!t) return dg(0); for (i = 0; i < t.length; i++) { if (i && (t.length - i) % 3 === 0) o += ","; o += t.charAt(i); } return dg(o); }
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "C"];
     function drawAmount() {
         st.kind = "amount";
-        body.appendChild(el("div", "", "<h2>" + esc(T("amountQ")) + "</h2>"));
+        if (!st.vals) st.vals = { amount: "", funeral: "", debts: "", will: "" };
+        st.fld = ["amount", "funeral", "debts", "will"][st.fi || 0];
+        body.appendChild(el("div", "", "<h2>" + esc(T("fld_" + st.fld)) + "</h2>"));
         st.disp = el("div", "mw-ban", ""); st.disp.style.fontSize = "56px"; st.disp.style.direction = "ltr"; st.disp.style.textAlign = "center"; body.appendChild(st.disp);
         var pad = el("div", "mw-pad"); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
         PAD.forEach(function (k) { var b = el("div", "mw-btn", k === "<" ? "&#9003;" : (k === "C" ? "C" : k)); b.style.cssText = "flex:0 0 220px;margin:6px;padding:10px;font-size:38px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
@@ -191,18 +200,26 @@
         var sk = el("div", "mw-btn", esc(T("skip"))), ct = el("div", "mw-btn", esc(T("cont")));
         sk.style.cssText = ct.style.cssText = "padding:12px;font-size:34px"; bar.appendChild(sk); bar.appendChild(ct); body.appendChild(bar);
         st.items.push(sk); st.items.push(ct); st.skipB = sk; st.contB = ct;
+        if (st.fld === "will") { var ap = el("div", "mw-btn", ""); ap.style.cssText = "margin-top:8px;padding:10px;font-size:30px"; ap.setAttribute("data-ap", "1"); st.apB = ap; st.items.push(ap); body.appendChild(ap); apRefresh(); }
         body.appendChild(el("div", "mw-ban", esc(T("amountHint"))));
         st.f0 = 4; amtRefresh(); foot.textContent = T("amtKeys");
     }
     function amtRefresh() { st.disp.textContent = amtText(); }
+    function apRefresh() { if (st.apB) st.apB.textContent = T("approve") + ": " + (st.approved ? T("yes") : T("no")); }
+    function nextField(skipAll) {
+        if (skipAll) { st.vals = { amount: "", funeral: "", debts: "", will: "" }; show(4); return; }
+        if ((st.fi || 0) < 3) { st.fi = (st.fi || 0) + 1; show(3); } else show(4);
+    }
     function amtPress(k) {
-        if (k === "<") st.amt = (st.amt || "").slice(0, -1); else if (k === "C") st.amt = "";
-        else if ((st.amt || "").length < 10) st.amt = ((st.amt || "") + k).replace(/^0+/, "");
+        var v = st.vals[st.fld] || "";
+        if (k === "<") v = v.slice(0, -1); else if (k === "C") v = "";
+        else if (v.length < 10) v = (v + k).replace(/^0+/, "");
+        st.vals[st.fld] = v;
         amtRefresh();
     }
     function drawResult() {
         st.kind = "result";
-        var res = E.calc(st.c, st.male), list = el("div", "mw-list"); body.appendChild(list);
+        var res = E.calc(st.c, st.male), v = st.vals || {}, net = v.amount ? E.netEstate(+v.amount, +v.funeral || 0, +v.debts || 0, +v.will || 0, !!st.approved) : null, list = el("div", "mw-list"); body.appendChild(list);
         var again = el("div", "mw-btn", esc(T("again"))), ed = el("div", "mw-btn", esc(T("edit")));
         if (!res.ok) {
             var msg = res.unsupported ? T("unsupported") : (res.error === "male_with_husband" ? T("e_male_husband") : (res.error === "female_with_wife" ? T("e_female_wife") : (res.error === "no_heirs" ? T("none") : T("error"))));
@@ -212,14 +229,20 @@
             res.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), why = reason(r);
                 var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "");
-                var val = r.blocked ? "" : '<div class="mw-res">' + (st.amt ? '<span class="mw-fr">' + money(+st.amt, r.each) + "</span>" : "") + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>";
+                var val = r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, r.each)) + "</span>" : "") + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>";
                 d.innerHTML = "<div>" + name + "</div>" + val; st.items.push(d); list.appendChild(d);
             });
             res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم المعروض هو نصيب كل فرد." : "Each figure is the share of one person.")));
         }
-        if (res.ok && st.amt) list.appendChild(el("div", "mw-ban", esc(T("amt") + ": " + amtText() + " - " + T("amtRound"))));
+        if (res.ok && net) {
+            var sm = T("amt") + ": " + dg(grp(v.amount)) + (net.funeral ? " | " + T("sFun") + ": " + moneyC(net.funeral) : "") + (net.debts ? " | " + T("sDebt") + ": " + moneyC(net.debts) : "") + (net.will ? " | " + T("sWill") + ": " + moneyC(net.will) : "") + " | " + T("sNet") + ": " + moneyC(net.net);
+            list.appendChild(el("div", "mw-ban", esc(sm)));
+            if (net.willCapped) list.appendChild(el("div", "mw-ban mw-warn", esc(T("capped"))));
+            if (net.debtsExceeded) list.appendChild(el("div", "mw-ban mw-warn", esc(T("exceeded"))));
+            list.appendChild(el("div", "mw-ban", esc(T("amtRound"))));
+        }
         list.appendChild(el("div", "mw-ban", esc(T("netEstate"))));
         list.appendChild(el("div", "mw-ban", esc(T("disclaimer"))));
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = again.style.fontSize = "34px"; ed.style.padding = again.style.padding = "16px";
@@ -233,7 +256,7 @@
         if (c === 447 || c === 448 || c === 449) return;           /* volume keys go to the system */
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         var it = st.items, f = st.f, kind = st.kind;
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) close(); else show(st.step - 1); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) close(); else if (st.step === 3 && st.fi > 0) { st.fi--; show(3); } else show(st.step - 1); return; }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { st.male = (f === 0); show(1); }
@@ -241,27 +264,30 @@
             var r = it[f], k = r && r.getAttribute && r.getAttribute("data-k");
             if (c === K.DOWN) setFocus(it, f + 1); else if (c === K.UP) setFocus(it, f - 1);
             else if (k && (c === K.RIGHT || c === K.LEFT)) {
-                var m = MAXC[k] !== undefined ? MAXC[k] : 20, v = (st.c[k] || 0) + (c === K.RIGHT ? 1 : -1);
+                var m = MAXC[k] !== undefined ? MAXC[k] : 99, v = (st.c[k] || 0) + (c === K.RIGHT ? 1 : -1);
                 st.c[k] = Math.max(0, Math.min(m, v)); refreshCount(r);
             } else if (c === K.ENTER) {
-                if (k) { var m2 = MAXC[k] !== undefined ? MAXC[k] : 20; st.c[k] = (st.c[k] || 0) >= m2 ? 0 : (st.c[k] || 0) + 1; if (m2 === 1) st.c[k] = st.c[k] ? 1 : 0; refreshCount(r); }
+                if (k) { var m2 = MAXC[k] !== undefined ? MAXC[k] : 99; st.c[k] = (st.c[k] || 0) >= m2 ? 0 : (st.c[k] || 0) + 1; if (m2 === 1) st.c[k] = st.c[k] ? 1 : 0; refreshCount(r); }
                 else show(2);
             }
         } else if (kind === "review") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
-            else if (c === K.ENTER) { if (f === 0) show(1); else if (selected().length) show(3); }
+            else if (c === K.ENTER) { if (f === 0) show(1); else if (selected().length) { st.fi = 0; show(3); } }
         } else if (kind === "amount") {
             var dgt = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
             if (dgt >= 0) amtPress(String(dgt));
             else if (c === K.LEFT) setFocus(it, f - 1); else if (c === K.RIGHT) setFocus(it, f + 1);
-            else if (c === K.DOWN) setFocus(it, f < 9 ? f + 3 : (f < 12 ? (f === 11 ? 13 : 12) : f)); else if (c === K.UP) setFocus(it, f < 3 ? f : (f < 12 ? f - 3 : (f === 12 ? 9 : 10)));
+            else if (c === K.DOWN) setFocus(it, f < 9 ? f + 3 : (f < 12 ? (f === 11 ? 13 : 12) : (f < 14 ? 14 : f))); else if (c === K.UP) setFocus(it, f < 3 ? f : (f < 12 ? f - 3 : (f === 12 ? 9 : (f === 13 ? 10 : 12))));
             else if (c === K.ENTER) {
-                if (f < 12) amtPress(PAD[f]); else if (f === 12) { st.amt = ""; show(4); } else show(4);
+                if (f < 12) amtPress(PAD[f]);
+                else if (it[f] === st.apB) { st.approved = !st.approved; apRefresh(); }
+                else if (f === 12) { if (st.fld === "amount") nextField(true); else { st.vals[st.fld] = ""; nextField(); } }
+                else nextField();
             }
         } else if (kind === "result") {
             if (c === K.DOWN || c === K.RIGHT) setFocus(it, f + 1); else if (c === K.UP || c === K.LEFT) setFocus(it, f - 1);
             else if (c === K.ENTER) {
-                if (it[f] === st.resBtn[0]) show(1); else if (it[f] === st.resBtn[1]) { st.c = {}; st.amt = ""; show(0); }
+                if (it[f] === st.resBtn[0]) show(1); else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; show(0); }
             }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();

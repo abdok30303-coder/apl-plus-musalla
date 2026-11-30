@@ -288,7 +288,18 @@
     }
     /* amount in whole units (max 10 digits) times share n/d, rounded to the nearest 0.01, integers only. Returns cents. */
     function cents(a, f) { return Math.floor((a * 200 * f.n + f.d) / (2 * f.d)); }
-    var api = { cents: cents, calc: calc, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
+    /* share n/d of an amount given in cents, rounded to the nearest cent, integers only; null when too large for exact arithmetic */
+    function centsOf(ac, f) { var v = ac * 2 * f.n + f.d; if (v > 9007199254740991) return null; return Math.floor(v / (2 * f.d)); }
+    /* estate settlement order: funeral costs, then debts, then the will (max 1/3 of what is left unless the heirs approve), then the heirs.
+       All inputs are whole units; the result is in cents. */
+    function netEstate(total, funeral, debts, will, approved) {
+        var t = (total || 0) * 100, fu = Math.min((funeral || 0) * 100, t), afterF = t - fu;
+        var de = Math.min((debts || 0) * 100, afterF), afterD = afterF - de;
+        var third = Math.floor(afterD / 3), w = Math.min((will || 0) * 100, afterD), capped = false;
+        if (w > third && !approved) { w = third; capped = true; }
+        return { total: t, funeral: fu, debts: de, afterDebts: afterD, will: w, willCapped: capped, willInput: (will || 0) * 100, net: afterD - w, debtsExceeded: (debts || 0) * 100 > afterF || (funeral || 0) * 100 > t };
+    }
+    var api = { centsOf: centsOf, netEstate: netEstate, cents: cents, calc: calc, KEYS: KEYS, UNVERIFIED: UNVERIFIED, F: F, add: add, sub: sub, mul: mul, div: div, cmp: cmp, gcd: gcd, lcm: lcm };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (root) { root.APL = root.APL || {}; root.APL.mawEngine = api; }
 })(typeof window !== "undefined" ? window : null);

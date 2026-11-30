@@ -20,3 +20,10 @@ Rules: Egyptian Law 77/1943. Disputed cases follow almwareeth.com (Egypt option)
 
 - Real TV test (Tizen) not done. Screenshots are from desktop Chrome with a stub harness.
 - Scholar review before release.
+
+## Phase 1 (done): settlement and counts
+- Estate wizard step now has four fields: estate, funeral, debts, will (amount) plus an approve toggle for a will above 1/3. Skip on the estate field skips all.
+- Engine: netEstate (funeral, debts, will cap 1/3, net) and centsOf (integer cents). Tests: 35 pass.
+- Heir counts up to 99 in the UI.
+- Not compared with the site's outputs for wills and debts yet (parity doc says so).
+- Next: phase 2 (obligatory bequest, pregnancy, missing, khuntha), phase 3 (schools), phase 4 (step-by-step), phase 5 (quiz, random, saving), phase 6 (nasakh), phase 7 (other countries). See docs/almwareeth-feature-parity.md.

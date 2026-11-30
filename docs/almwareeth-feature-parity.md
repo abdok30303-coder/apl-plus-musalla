@@ -11,10 +11,10 @@ Status: DONE, TODO (feasible), HARD (large or needs data; plan stated), NO (cann
 | Deceased man / woman | DONE |
 | Spouse, mother, father, grandfather, grandmothers, children, grandchildren, siblings, nephews, uncles (21 heir types) | DONE |
 | The site lists 37 possible heirs (down to the father's cousin) and counts up to 99 per group: the remaining ~16 types (deeper descendants, great-grandfather and higher grandmothers, cousins, etc.) | TODO |
-| Count up to 99 per group (engine allows 99; remote UI currently limits to 20) | TODO |
+| Count up to 99 per group | DONE |
 | Estate amount and per-heir amounts | DONE |
-| Debts and funeral costs deducted before the shares | TODO (next) |
-| Voluntary will (up to 3 wills), 1/3 limit, with and without heirs' approval, pro-rata when wills compete | TODO |
+| Debts and funeral costs deducted before the shares (funeral, then debts, then will, then heirs) | DONE (order and rules written from the standard fiqh order, NOT yet compared with the site's own output: not independently verified) |
+| Voluntary will: one will as an amount, capped at 1/3 of what is left unless the heirs approve | DONE (single will). Up to 3 wills with pro-rata: TODO |
 | Will entered as a fraction like 1/3 or as an amount | TODO |
 
 ## Schools and laws
