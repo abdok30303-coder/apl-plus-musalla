@@ -15981,9 +15981,32 @@ window.APL_KEYS = {
         /* v7.0.9: the four occasions that come first from today, nearest first (before: always the same four, Ramadan,
            the last ten nights and the two Eids, wherever they were in the year). The Monday/Thursday fast and the
            White Days repeat all the time, so they stay in the full list only. */
+        /* The 4th slot is the inheritance calculator (the user's request): the 3 nearest occasions + the calculator card.
+           The 4th occasion stays in the full list (OK on any card) and on the home widget. Future new buttons go in this slot. */
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
-            .slice(0, 4).forEach(function (st) { row.appendChild(occasionCard(st)); });
+            .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
+        row.appendChild(mawCard());
         return row;
+    }
+    /* Inheritance calculator: lazy-loaded (engine, then screens), not in the eager bundle */
+    function openMaw() {
+        mainReturn = focusIndex;
+        if (APL.mawareeth) { APL.mawareeth.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/mawareeth-engine.js", function (ok) {
+            if (!ok) return;
+            APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); });
+        });
+    }
+    function mawCard() {
+        var ar = APL.lang === "ar";
+        var c = el("div", "aplx-card evt",
+            '<div class="evt__name">' + (ar ? "حاسبة المواريث" : "Inheritance Calculator") + "</div>" +
+            '<div class="evt__val"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="8" x2="32" y2="54" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/><line x1="12" y1="18" x2="52" y2="18" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/><polyline points="12,18 4,36 20,36 12,18" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linejoin="round"/><polyline points="52,18 44,36 60,36 52,18" fill="none" stroke="#ffd36b" stroke-width="3" stroke-linejoin="round"/><line x1="22" y1="56" x2="42" y2="56" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/></svg></div>' +
+            '<div class="evt__date">' + (ar ? "القانون المصري · بدون إنترنت" : "Egyptian law · works offline") + "</div>");
+        c.addEventListener("click", openMaw);
+        tiles.push({ el: c, run: openMaw });
+        return c;
     }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
@@ -16183,19 +16206,6 @@ window.APL_KEYS = {
         var adhkarEntry = pwBtn((APL.lang === "ar" ? "\u0627\u0644\u0623\u0630\u0643\u0627\u0631" : "Adhkar"), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
-
-        /* Inheritance calculator (lazy-loaded, not in the eager bundle) */
-        var mawEntry = pwBtn(APL.lang === "ar" ? "المواريث" : "Inheritance", "book", false, false, function () {
-            mainReturn = focusIndex;
-            if (APL.mawareeth) { APL.mawareeth.open(); return; }
-            if (!APL.lazyLoad) return;
-            APL.lazyLoad("js/mawareeth-engine.js", function (ok) {
-                if (!ok) return;
-                APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); });
-            });
-        });
-        mawEntry.classList.add("pw-btn--adhkar");
-        row.appendChild(mawEntry);
 
         if (APL.personal) {
             row.appendChild(pwBtn(APL.lang === "ar" ? "مناسباتي" : "My Occasions", "cal", false, false, function () { mainReturn = focusIndex; APL.personal.open(); }));

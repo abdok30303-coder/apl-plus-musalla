@@ -179,7 +179,7 @@
         if (st.qi === undefined || st.qi < 0 || !QS[st.qi] || !QS[st.qi].ask()) st.qi = qNext(-1);
         var q = QS[st.qi]; st.kind = q.kind; st.q = q;
         body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:60px">' + esc(qTitle(q)) + "</h2>"));
-        var row = el("div", "mw-btns"); row.style.justifyContent = "center"; row.style.alignItems = "center"; row.style.direction = "ltr";
+        var row = el("div", "mw-btns"); row.style.justifyContent = "center"; row.style.alignItems = "center"; row.style.direction = (ar() && q.kind !== "pair") ? "rtl" : "ltr";
         if (q.kind === "yn") {
             [["alive", ICON_ALIVE, 1], ["dead", ICON_DEAD, 0]].forEach(function (o) {
                 var b = el("div", "mw-btn", o[1] + '<div style="font-size:36px">' + esc(T(o[0])) + "</div>"); b.style.cssText = "flex:0 0 280px;margin:0 40px;border-radius:40px"; b.setAttribute("data-v", o[2]); st.items.push(b); row.appendChild(b);
@@ -264,7 +264,7 @@
     function amtRefresh() { st.disp.textContent = amtText(); }
     function apRefresh() { if (st.apB) st.apB.textContent = T("approve") + ": " + (st.approved ? T("yes") : T("no")); }
     function nextField(skipAll) {
-        if (skipAll) { st.vals = { amount: "", funeral: "", debts: "", will: "" }; show(4); return; }
+        if (!st.amountDone) { st.amountDone = true; if (skipAll) st.vals.amount = ""; st.fi = 1; st.qi = undefined; show(0); return; }
         if ((st.fi || 0) < 3) { st.fi = (st.fi || 0) + 1; show(3); } else show(4);
     }
     function amtPress(k) {
@@ -313,12 +313,12 @@
         if (c === 447 || c === 448 || c === 449) return;           /* volume keys go to the system */
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         var it = st.items, f = st.f, kind = st.kind;
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) close(); else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3 && st.fi > 0) { st.fi--; show(3); } else show(st.step - 1); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) close(); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else show(st.step - 1); return; }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { st.male = (f === 0); st.qi = undefined; st.c = {}; show(1); }
         } else if (kind === "yn" || kind === "circ") {
-            if (c === K.LEFT || c === K.UP) setFocus(it, f - 1); else if (c === K.RIGHT || c === K.DOWN) setFocus(it, f + 1);
+            if (ar() ? (c === K.RIGHT || c === K.UP) : (c === K.LEFT || c === K.UP)) setFocus(it, f - 1); else if (ar() ? (c === K.LEFT || c === K.DOWN) : (c === K.RIGHT || c === K.DOWN)) setFocus(it, f + 1);
             else if (c === K.ENTER) { st.c[st.q.key] = +it[f].getAttribute("data-v"); qAdvance(); }
         } else if (kind === "pair") {
             var pr = it[f], pk = pr && pr.getAttribute && pr.getAttribute("data-k");
@@ -337,7 +337,7 @@
             }
         } else if (kind === "review") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
-            else if (c === K.ENTER) { if (f === 0) { st.qi = undefined; show(1); } else if (selected().length) { st.fi = 0; show(3); } }
+            else if (c === K.ENTER) { if (f === 0) { st.qi = undefined; show(1); } else if (selected().length) { if (st.vals && st.vals.amount) { st.fi = 1; show(3); } else show(4); } }
         } else if (kind === "amount") {
             var dgt = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
             if (dgt >= 0) amtPress(String(dgt));
@@ -346,13 +346,13 @@
             else if (c === K.ENTER) {
                 if (f < 12) amtPress(PAD[f]);
                 else if (it[f] === st.apB) { st.approved = !st.approved; apRefresh(); }
-                else if (f === 12) { if (st.fld === "amount") nextField(true); else { st.vals[st.fld] = ""; nextField(); } }
+                else if (f === 12) { if (!st.amountDone) nextField(true); else { st.vals[st.fld] = ""; nextField(); } }
                 else nextField();
             }
         } else if (kind === "result") {
             if (c === K.DOWN || c === K.RIGHT) setFocus(it, f + 1); else if (c === K.UP || c === K.LEFT) setFocus(it, f - 1);
             else if (c === K.ENTER) {
-                if (it[f] === st.resBtn[0]) { st.qi = undefined; show(1); } else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; show(0); }
+                if (it[f] === st.resBtn[0]) { st.qi = undefined; show(1); } else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; st.amountDone = false; show(3); }
             }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
@@ -370,7 +370,7 @@
         handler = onKey; document.addEventListener("keydown", handler, true);
         /* mouse / touch support for the preview */
         box.addEventListener("click", function (ev) { var t = ev.target, i = st.items.indexOf(t.closest ? (t.closest(".mw-row") || t.closest(".mw-btn")) : t); if (i >= 0) { setFocus(st.items, i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
-        show(0);
+        st.fi = 0; st.amountDone = false; show(3);
     }
     function close() {
         if (!box) return;
