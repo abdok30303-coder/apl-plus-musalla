@@ -44,3 +44,6 @@ Rules: Egyptian Law 77/1943. Disputed cases follow almwareeth.com (Egypt option)
 - The calculator is now a card in the 4th slot of the occasions strip on the Prayer and Quran page (user request 12:17). The strip shows the 3 nearest occasions + the calculator card; the 4th occasion (currently the last ten nights) stays in the full occasions list (OK on a card) and on the home widget (home-status.js still shows 4 occasions). The old button in the button rows was removed. Future new buttons go in this slot.
 - Estate amount is the first question (optional, Skip). Funeral/debts/will are asked after the review only when an estate was entered.
 - Arabic alive/dead and 0-4 choices now run right-to-left (alive on the right).
+
+## Standing UI rule from the user (12:19)
+Every new detail (school/law, pregnancy, missing person, khuntha, obligatory bequest, wills, extra heir types) is asked as its own question in the modal flow, after the heir questions and before the review/result, only when relevant, optional with a visible default (school default: Egypt). The school question is NOT added to the UI until the engine really implements the rules (no selector that changes nothing).
