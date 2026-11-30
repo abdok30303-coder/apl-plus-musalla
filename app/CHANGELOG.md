@@ -1,3 +1,7 @@
+## 8.7.98
+
+- Inheritance calculator (Egyptian Law 77 of 1943 and other schools): open it from the fourth card on the Prayer and Quran page. One question per screen with the remote, estate amount and wills optional, Skip or the channel buttons keep the default. Covers heirs, Awl and Radd, Umariyya, Mushtaraka, Akdariyya, grandfather with siblings, 14 laws or schools, pregnancy, a missing heir and the Egyptian obligatory bequest. Rules follow almwareeth.com and are not independently verified; this is guidance, not a fatwa or a court certificate. Not included yet: khuntha, extra heir types, several separate wills, successive deaths. Also includes the earlier lazy-loading, radio and settings UI patches.
+
 ## 8.7.97
 
 - Sharper wallpapers: the 23 built-in mosque and nature pictures added recently are replaced by the full-size originals (1920 pixels wide, no extra compression), so they look clear on a 1080p TV. Four new mosque pictures are added to the wallpapers and the Living Mihrab. Three pictures that had no original were removed. The package is much bigger now. Not yet tried on a real TV.
