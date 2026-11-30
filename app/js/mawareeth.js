@@ -70,7 +70,7 @@
         netEstate: ["الأنصبة تُقسم على ما بقي بعد التجهيز والديون والوصية.", "Shares apply to what remains after funeral costs, debts and the will."],
         disclaimer: ["حاسبة استرشادية وفق القانون المصري، وليست فتوى ولا إعلام وراثة.", "Guidance only under Egyptian law. Not a fatwa and not a court inheritance certificate."],
         amountQ: ["مبلغ التركة (اختياري)", "Estate amount (optional)"],
-        amountHint: ["اكتب صافي التركة بعد التجهيز والديون والوصية. يمكنك التخطي لعرض الكسور فقط.", "Enter the net estate after funeral costs, debts and the will. You can skip to see fractions only."],
+        amountHint: ["اختياري - يمكنك التخطي. اكتب صافي التركة لعرض مبلغ كل وارث.", "Optional - you can skip. Enter the estate to see each heir's amount."],
         fld_amount: ["مبلغ التركة (اختياري)", "Estate amount (optional)"], fld_funeral: ["مصاريف التجهيز والدفن", "Funeral and burial costs"], fld_debts: ["الديون", "Debts"], fld_will: ["الوصية (مبلغ)", "Will (amount)"],
         approve: ["إجازة الورثة لما فوق الثلث", "Heirs approve above one third"], yes: ["نعم", "Yes"], no: ["لا", "No"],
         sFun: ["التجهيز", "Funeral"], sDebt: ["الديون", "Debts"], sWill: ["الوصية", "Will"], sNet: ["الصافي للورثة", "Net for the heirs"],
