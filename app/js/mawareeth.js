@@ -74,6 +74,7 @@
         schoolQ: ["القانون أو المذهب (اختياري)", "Law or school (optional)"],
         schoolHint: ["اختياري - يمكنك التخطي، والافتراضي القانون المصري. الفروق تتبع موقع المواريث ولم تُراجع بشكل مستقل.", "Optional - you can skip; the default is Egyptian law. Differences follow almwareeth, not independently verified."],
         skipB: ["تخطي", "Skip"], bayt: ["بيت المال", "Bayt al-mal (public treasury)"], lawLbl: ["القانون/المذهب", "Law/school"],
+        optHint: ["اختياري - يمكنك التخطي، والافتراضي صفر.", "Optional - you can skip; the default is 0."],
         amountHint: ["اختياري - يمكنك التخطي. اكتب صافي التركة لعرض مبلغ كل وارث.", "Optional - you can skip. Enter the estate to see each heir's amount."],
         fld_amount: ["مبلغ التركة (اختياري)", "Estate amount (optional)"], fld_funeral: ["مصاريف التجهيز والدفن", "Funeral and burial costs"], fld_debts: ["الديون", "Debts"], fld_will: ["الوصية (مبلغ)", "Will (amount)"],
         approve: ["إجازة الورثة لما فوق الثلث", "Heirs approve above one third"], yes: ["نعم", "Yes"], no: ["لا", "No"],
@@ -275,7 +276,7 @@
         sk.style.cssText = ct.style.cssText = "padding:8px;font-size:30px"; bar.appendChild(sk); bar.appendChild(ct); body.appendChild(bar);
         st.items.push(sk); st.items.push(ct); st.skipB = sk; st.contB = ct;
         if (st.fld === "will") { var ap = el("div", "mw-btn", ""); ap.style.cssText = "margin-top:8px;padding:10px;font-size:30px"; ap.setAttribute("data-ap", "1"); st.apB = ap; st.items.push(ap); body.appendChild(ap); apRefresh(); }
-        body.appendChild(el("div", "mw-ban", esc(T("amountHint"))));
+        body.appendChild(el("div", "mw-ban", esc(T(st.fld === "amount" ? "amountHint" : "optHint"))));
         st.f0 = 4; amtRefresh(); foot.textContent = T("amtKeys");
     }
     function amtRefresh() { st.disp.textContent = amtText(); }
