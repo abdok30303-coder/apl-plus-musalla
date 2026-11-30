@@ -82,7 +82,7 @@
         }).then(function () {
             APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
         }).catch(function () {
-            APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
+            APL.toast(APL.t("Vetro is not responding"), true);
         });
     }
 

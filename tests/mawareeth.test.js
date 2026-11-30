@@ -43,6 +43,7 @@ t("25 daughter + son's daughter + paternal sister", true, { daughter: 1, sondau:
 t("26 2 daughters + son's daughter (blocked)", true, { daughter: 2, sondau: 1 }, { daughter: "1/2" }, "SITE");
 t("28 mother + 2 maternal brothers (radd)", true, { mother: 1, bro_m: 2 }, { mother: "1/3", bro_m: "1/3" }, "SITE");
 t("29 maternal grandmother + maternal sister", true, { gmother_m: 1, sis_m: 1 }, { gmother_m: "1/2", sis_m: "1/2" }, "SITE");
+t("45b Umariyya with a blocked maternal grandmother (art. 14, 25)", false, { husband: 1, mother: 1, father: 1, gmother_m: 1 }, { husband: "1/2", mother: "1/6", father: "1/3" }, "LAW");
 /* mu'adda: only the exact case checked on the site is supported */
 t("27 grandfather + full sister + paternal brother (mu'adda)", true, { grandfather: 1, sis_f: 1, bro_p: 1 }, { grandfather: "1/4", sis_f: "1/2", bro_p: "1/4" }, U);
 n++; var mu = E.calc({ grandfather: 1, sis_f: 2, bro_p: 1 }, true);
@@ -142,5 +143,7 @@ n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails
     checks.forEach(function (c, i) { if (c[0] !== c[1]) { bad++; console.log("bequest check " + i + " got " + c[0] + " want " + c[1]); } });
     n++; if (bad) { console.log("FAIL obligatory bequest"); fails++; } else console.log("ok   obligatory bequest, Egypt (4 site cases)");
 })();
+(function(){var o=E.calcMissing({son:2},true,"eg","son");var r=o.rows[0];n++;if(!o.ok||r.count!==1||r.each.n+"/"+r.each.d!=="1/2"||o.held.n+"/"+o.held.d!=="1/2"){console.log("FAIL missing one of two sons");fails++;}else console.log("ok   missing one of two sons: the other holds 1/2, 1/2 is held");})();
+(function(){var o=E.calcPregnancy({wife:1,son:1},true,"eg","ibn"),r=o.rows[1];n++;if(!o.ok||r.key!=="son"||r.paid.n+"/"+r.paid.d!=="7/16"||o.held.n+"/"+o.held.d!=="7/16"){console.log("FAIL pregnancy with an existing son");fails++;}else console.log("ok   pregnancy with an existing son: son 7/16, held 7/16");})();
 console.log(fails ? (fails + " FAILED of " + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);

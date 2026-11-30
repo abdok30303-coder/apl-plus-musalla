@@ -1,3 +1,7 @@
+## 8.7.100
+
+- Prayer tracking (Prayer and Quran page): a 40-day table of the five prayers, a picture of your record, and a completion certificate that stays once earned. Qada counter with a make-up plan and kaffara guide. Inheritance and zakat fixes and clearer notes; damaged saved data is kept and rebuilt with a notice. Guidance, not a fatwa; not reviewed by a scholar.
+
 ## 8.7.99
 
 - Zakat calculator (Prayer and Quran page): total zakat, money, gold by karat, silver, trade goods, shares, debts, jewellery and more. One optional question per screen, Skip keeps the default; nisab 85 g of 24k gold by default with Dar al-Ifta's 21k as an option; hawl date helper and stale-price reminder; an About zakat page with the user's notes and our additions. The Prayer page now shows three occasion cards and a compact row for Inheritance and Zakat, with new gold-bars and pie icons. Zakat and inheritance windows are now frosted glass (solid in performance mode). Guidance, not a fatwa; not reviewed by a scholar.

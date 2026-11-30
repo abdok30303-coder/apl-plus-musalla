@@ -676,7 +676,7 @@ window.APL_LANG_AR_EXTRA = {
     "Vetro is back": "عاد اتصال Vetro",
     "How the launcher talks to Vetro. Through the bridge it reads the screen's settings; without it, orders still go out but the settings show Unavailable.": "كيف يتحدث اللانشر مع Vetro. عبر الجسر يقرأ إعدادات التلفاز؛ وبدونه تخرج الأوامر لكن الإعدادات تظهر «غير متاح».",
     "Version {v}": "الإصدار {v}",
-    "Based on APL Launcher by Knikt (Gero Corp.)": "مبني على Salah Launcher من إنشاء Knikt (Gero Corp.)",
+    "Based on APL Launcher by Knikt (Gero Corp.)": "مبني على APL Launcher من إنشاء Knikt (Gero Corp.)",
     "Movies and shows: This product uses the TMDB API but is not endorsed or certified by TMDB.": "الأفلام والمسلسلات: يستخدم هذا المنتج واجهة TMDB لكنه غير معتمد من TMDB.",
     "Model, software and storage.": "الطراز والبرنامج والتخزين.",
     "Launcher updates, about.": "تحديثات اللانشر ومعلومات عنه.",

@@ -72,6 +72,7 @@
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {
+        try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt." + Date.now(), cur); } } } catch (e1) {}
         try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); } catch (e) {}
     }
     function add(pack) {
@@ -187,6 +188,7 @@
 
     function importFromFile(path) {
         if (sys.PREVIEW) return Promise.reject(new Error(APL.t("This needs Vetro and the bridge: without them the backups stay on this screen.")));
+        if (!/^[A-Za-z0-9_.\/ -]+$/.test(String(path))) return Promise.reject(new Error(APL.t("Vetro is not responding")));
         return sys.exec("cat '" + path + "' 2>/dev/null").then(function (r) {
             var text = String((r && r.output) || "");
             var pack = null;
@@ -286,7 +288,7 @@
         } else {
             all.forEach(function (b) {
                 box.appendChild(row(isoText(b.at), (b.reason === "auto" ? APL.t("Automatic") : APL.t("Manual")) + " · " +
-                    Object.keys(b.data || {}).length + " " + APL.t("keys") + " · " + (b.launcher || ""),
+                    Object.keys(b.data || {}).length + " " + APL.t("keys") + " · " + String(b.launcher || "").replace(/[<>&"']/g, ""),
                     "", function () { APL.alert({
                         title: APL.t("Backup"), focus: 1,
                         message: isoText(b.at) + " (" + (b.reason === "auto" ? APL.t("Automatic") : APL.t("Manual")) + ")",

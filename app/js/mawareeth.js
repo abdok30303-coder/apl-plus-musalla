@@ -69,9 +69,9 @@
         keys: ["▲▼ للتنقل · ◀▶ للعدد · OK للاختيار · رجوع", "▲▼ move · ◀▶ count · OK select · Back"],
         next: ["التالي", "Next"], calc: ["احسب", "Calculate"], edit: ["تعديل الورثة", "Edit heirs"], again: ["حساب جديد", "New calculation"],
         review: ["مراجعة", "Review"], none: ["اختر وارثاً واحداً على الأقل", "Pick at least one heir"],
-        notCovered: ["غير مشمول: الخنثى، المناسخات، ذوو الأرحام، تعدد الوصايا (وصية واحدة فقط). إن وُجد أحدها اسأل مختصاً.", "Not covered: khuntha, successive deaths, distant relatives, several separate wills (one will amount only). If one applies, ask a specialist."],
+        notCovered: ["غير مشمول: الخنثى، المناسخات، ذوو الأرحام، تعدد الوصايا (وصية واحدة فقط)، تعدد الأجنة، وموانع الإرث (كالقتل واختلاف الدين) والمطلقة في العدة. الحساب يفترض عدم وجود مانع. إن وُجد أحدها اسأل مختصاً.", "Not covered: khuntha, successive deaths, distant relatives, several separate wills (one will amount only), more than one unborn child, and bars to inheritance (such as killing the deceased or a difference of religion) or a wife in her divorce waiting period. The result assumes no bar applies. If one applies, ask a specialist."],
         netEstate: ["الأنصبة تُقسم على ما بقي بعد التجهيز والديون والوصية.", "Shares apply to what remains after funeral costs, debts and the will."],
-        disclaimer: ["حاسبة استرشادية وفق القانون المصري، وليست فتوى ولا إعلام وراثة.", "Guidance only under Egyptian law. Not a fatwa and not a court inheritance certificate."],
+        disclaimer: ["حاسبة استرشادية وفق القانون المصري، وليست فتوى ولا إعلام وراثة. النتائج لغير القانون المصري تقريبية وتختلف بين الدول والمحاكم، فراجع المحكمة المحلية.", "Guidance only under Egyptian law. Not a fatwa and not a court inheritance certificate. Results for other laws or schools are approximate and differ between countries and courts; check with your local court."],
         amountQ: ["مبلغ التركة (اختياري)", "Estate amount (optional)"],
         schoolQ: ["القانون أو المذهب (اختياري)", "Law or school (optional)"],
         schoolHint: ["اختياري - يمكنك التخطي، والافتراضي القانون المصري. الفروق تتبع موقع المواريث ولم تُراجع بشكل مستقل.", "Optional - you can skip; the default is Egyptian law. Differences follow almwareeth, not independently verified."],
@@ -95,6 +95,7 @@
         bqCountHint: ["اختياري - يمكنك التخطي، والافتراضي: صفر.", "Optional - you can skip; the default is 0."],
         bqLbl: ["وصية واجبة", "Obligatory bequest"], bqSonLbl: ["أولاد الابن المتوفى", "Dead son's children"], bqDauLbl: ["أولاد البنت المتوفاة", "Dead daughter's children"],
         bqNote: ["الوصية الواجبة تُخرج أولاً بحد أقصى الثلث، ثم يقسم الباقي على الورثة. تتبع موقع المواريث ولم تُراجع بشكل مستقل.", "The obligatory bequest comes out first, at most one third; the heirs share the rest. Follows almwareeth, not independently verified."],
+        bqWithHeld: ["تنبيه: الوصية الواجبة مع الحمل أو المفقود لا تُحسب معاً هنا، فالأرقام جزئية ولا تعتمد عليها. اسأل مختصاً.", "Warning: the obligatory bequest together with a pregnancy or a missing heir is not calculated jointly here, so the figures are partial. Do not rely on them; ask a specialist."],
         bqUnsupported: ["حالة الوصية الواجبة هذه خارج هذه النسخة (مثلاً تكملة لمن يرث أقل من وصيته). اسأل مختصاً.", "This obligatory bequest case is outside this version (for example topping up grandchildren who inherit less than the bequest). Ask a specialist."],
         amountHint: ["اختياري - يمكنك التخطي. اكتب صافي التركة لعرض مبلغ كل وارث.", "Optional - you can skip. Enter the estate to see each heir's amount."],
         fld_amount: ["مبلغ التركة (اختياري)", "Estate amount (optional)"], fld_funeral: ["مصاريف التجهيز والدفن", "Funeral and burial costs"], fld_debts: ["الديون", "Debts"], fld_will: ["الوصية (مبلغ)", "Will (amount)"],
@@ -120,6 +121,7 @@
 
  var SCHOOLS = [["eg", "القانون المصري", "Egyptian law"], ["gm", "الجمهور", "Majority (jumhur)"], ["nf", "الحنفي", "Hanafi"], ["mk", "المالكي", "Maliki"], ["sh", "الشافعي", "Shafi'i"], ["bl", "الحنبلي", "Hanbali"], ["sa", "السعودية", "Saudi Arabia"], ["dz", "الجزائر", "Algeria"], ["ma", "المغرب", "Morocco"], ["jo", "الأردن", "Jordan"], ["ae", "الإمارات", "UAE"], ["om", "عُمان", "Oman"], ["kw", "الكويت", "Kuwait"], ["tn", "تونس", "Tunisia"]];
     var FET = [["ibn", "ابن أو بنت", "Son or daughter"], ["ibnibn", "ابن ابن أو بنت ابن", "Son's son or daughter"], ["akhab", "أخ لأب أو أخت لأب", "Paternal brother or sister"], ["akhshaq", "أخ شقيق أو أخت شقيقة", "Full brother or sister"], ["akhum", "أخ لأم أو أخت لأم", "Maternal brother or sister"], ["ibnakhshaq", "ابن أخ شقيق", "Full brother's son"], ["ibnakhab", "ابن أخ لأب", "Paternal brother's son"], ["amshaq", "عم شقيق", "Full paternal uncle"], ["amab", "عم لأب", "Paternal uncle (half)"]];
+    function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop + host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
     function isZ(f) { return f.n === 0; }
     function schoolName(c) { var i; for (i = 0; i < SCHOOLS.length; i++) if (SCHOOLS[i][0] === c) return SCHOOLS[i][ar() ? 1 : 2]; return c; }
     var ar = function () { return APL.lang !== "en"; };
@@ -152,11 +154,12 @@
         if (!list.length) return;
         st.f = Math.max(0, Math.min(list.length - 1, i));
         for (var j = 0; j < list.length; j++) list[j].classList.toggle("is-focused", j === st.f);
-        var e = list[st.f], top = e.offsetTop, h = e.offsetHeight, host = e.parentNode;
+        var e = list[st.f], host = e.parentNode;
+        while (host && host !== body && !host.classList.contains("mw-list")) host = host.parentNode;
         if (host && host.classList.contains("mw-list")) {
-            var inner = host.firstChild;
-            if (inner && inner !== e) { /* scroll the list container */ }
-            if (top < host.scrollTop) host.scrollTop = top - 10; else if (top + h > host.scrollTop + host.clientHeight) host.scrollTop = top + h - host.clientHeight + 10;
+            var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect();
+            if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 6;
+            else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 6;
         }
     }
     function heirKeys() {
@@ -166,10 +169,47 @@
     }
 
     function show(step) {
-        st.step = step; st.f = 0; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
+        st.step = step; st.f = 0; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = (st.school && st.school !== "eg") ? schoolName(st.school) : T("sub");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
-        if (step === 0) drawWho(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else if (step === 5) drawSchool(); else if (step === 6) drawPreg(); else if (step === 7) drawFetus(); else if (step === 8) drawMiss(); else if (step === 9) drawMissWho(); else if (step === 10) drawBq(); else if (step === 11) drawBqPair(1); else if (step === 12) drawBqPair(2); else drawResult();
+        if (step === 0) drawWho(); else if (step === 20) drawAbout(); else if (step === 21) drawStart(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else if (step === 5) drawSchool(); else if (step === 6) drawPreg(); else if (step === 7) drawFetus(); else if (step === 8) drawMiss(); else if (step === 9) drawMissWho(); else if (step === 10) drawBq(); else if (step === 11) drawBqPair(1); else if (step === 12) drawBqPair(2); else drawResult();
         setFocus(st.items, st.f0 || 0); st.f0 = 0;
+        if (st.kind === "review" || st.kind === "result") { st.readList = body.querySelector(".mw-list"); if (st.readList) { st.readList.scrollTop = 0; moreCue(st.readList); } }
+    }
+
+    /* About inheritance: app rules, sources and optional personal notes. */
+    var NOTES_MAW = [];   /* [[ar title, en title, [lines in his words]]] shown first when filled */
+    var ABOUT_MAW = [
+        ["ما هذه الحاسبة؟", "What is this calculator?", "تحسب أنصبة الورثة بالكسور والنسب، ومع قيمة التركة تحسب مبلغ كل وارث. تسأل سؤالاً في كل شاشة: الورثة الأحياء، ثم الحمل والمفقود والوصية الواجبة والقانون أو المذهب، وكلها اختيارية ويكفي تخطيها.", "It works out each heir's share as fractions and percentages, and with the estate value the amount for each heir. It asks one question per screen: the living heirs, then pregnancy, a missing heir, the obligatory bequest and the law or school, all optional and skippable.", false],
+        ["القانون الافتراضي", "The default law", "الافتراضي هو القانون المصري للمواريث رقم ٧٧ لسنة ١٩٤٣ مع الوصية الواجبة. وتستطيع اختيار الجمهور أو أحد المذاهب الأربعة أو قوانين السعودية والجزائر والمغرب والأردن والإمارات وعُمان والكويت وتونس.", "The default is Egyptian inheritance law no. 77 of 1943, with the obligatory bequest. You can choose the majority view, one of the four schools, or the laws of Saudi Arabia, Algeria, Morocco, Jordan, the UAE, Oman, Kuwait and Tunisia.", false],
+        ["ترتيب الحساب", "How it is calculated", "١. تُخصم من التركة مصاريف التجهيز ثم الديون ثم الوصية (حتى الثلث ما لم يوافق الورثة). ٢. يُحجب من لا يرث بوجود غيره. ٣. تُعطى الفروض لأصحابها. ٤. يأخذ العصبة الباقي. ٥. إن زادت الفروض فعول، وإن بقي شيء ولا عصبة فرد (لا يُرد على الزوج أو الزوجة إلا إذا انفردا في القانون المصري). ٦. ثم تُحسب المبالغ بالحساب الصحيح دون كسور عشرية خاطئة.", "1. Funeral costs, then debts, then the will (up to a third unless the heirs approve) come off the estate. 2. Heirs blocked by others are removed. 3. Fixed shares go to their holders. 4. The residuary heirs take the rest. 5. If the shares add up to more than the whole they are scaled down (awl); if something is left and there is no residuary heir it is returned (radd; in Egyptian law not to a spouse unless the spouse is alone). 6. The amounts are then computed with exact integer arithmetic.", false],
+        ["مسائل خاصة", "Special cases", "الجد مع الإخوة، والعمرية، والمشتركة، والأكدرية، والمعادّة، والحمل، والمفقود، والوصية الواجبة لأولاد الابن المتوفى. الخلاف بين المذاهب في الجد والإخوة هو أهم ما يغيّر الأنصبة بين الاختيارات.", "The grandfather with siblings, the Umariyya, the Mushtaraka, the Akdariyya, the Mu'adda, pregnancy, a missing heir, and the obligatory bequest for the children of a son who died earlier. The schools' disagreement over the grandfather with siblings is what changes the shares most between choices.", true],
+        ["ما ليس فيها", "What is not included", "لا تشمل ذوي الأرحام ولا الخنثى ولا حالات التناسخ (موت وارث قبل القسمة) ولا ميراث غير المسلمين ولا الأوقاف ولا أكثر من وصية واحدة ولا ما يُبنى على عرف خاص. وبعض المسائل النادرة (مثل المعادّة بغير حالتها المعروفة) لم يُتحقق منها. ولم تُراجع من عالم أو قاضٍ.", "It does not cover dhawu al-arham (distant relatives), khuntha, successive deaths before the division, inheritance between people of different faiths, endowments, more than one will, or special local customs. Some rare cases (such as the Mu'adda beyond its known form) have not been verified. No scholar or judge reviewed it.", true],
+        ["المصادر والتحقق", "Sources and checking", "اتبعنا في الحالات المختلف فيها نتائج موقع المواريث (almwareeth.com) ووسمناها «تتبع موقع المواريث ولم تُراجع بشكل مستقل»، والنص الأساسي للقانون المصري ٧٧ لسنة ١٩٤٣. كتبنا البرنامج والنص بأنفسنا ولم ننقل كوداً أو نصاً من أي موقع. إرشاد وليس فتوى.", "Where cases are disputed we followed the results of almwareeth.com and tagged them \u201cfollows almwareeth, not independently verified\u201d, plus the basic text of Egyptian law 77 of 1943. We wrote the program and the text ourselves and copied no code or text from any site. Guidance, not a fatwa.", false]
+    ];
+    function drawStart() {
+        st.kind = "start";
+        body.appendChild(el("div", "", "<h2>" + esc(ar() ? "ماذا تريد؟" : "What would you like to do?") + "</h2>"));
+        [[ar() ? "ابدأ الحساب" : "Start the calculation", ar() ? "سؤال واحد في كل شاشة، وكلها اختيارية" : "One question per screen, all optional"], [ar() ? "عن المواريث" : "About inheritance", ar() ? "ما تحسبه الحاسبة وما لا تشمله والمصادر" : "What it calculates, what it lacks, the sources"]].forEach(function (o) {
+            var r = el("div", "mw-row", "<div>" + esc(o[0]) + '<small style="display:block;font-size:22px;opacity:.7">' + esc(o[1]) + "</small></div>"); st.items.push(r); body.appendChild(r);
+        });
+        body.appendChild(el("div", "mw-ban", esc(T("disclaimer"))));
+        foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع للخروج" : "\u25B2\u25BC move \u00B7 OK select \u00B7 Back to close";
+    }
+    function drawAbout() {
+        st.kind = "about"; var L = ar() ? 0 : 1, h = "";
+        body.appendChild(el("div", "", "<h2>" + esc(ar() ? "عن المواريث" : "About inheritance") + "</h2>"));
+        if (NOTES_MAW.length) {
+            h += '<div style="font-size:36px;font-weight:700;color:#ffd36b;margin:10px 0">' + esc(ar() ? "الجزء الأول: ملاحظاتك" : "Part 1: your notes") + "</div>";
+            NOTES_MAW.forEach(function (n) { h += '<div style="font-size:32px;font-weight:700;color:#ffd36b;margin:14px 0 6px">' + esc(n[L]) + "</div>"; n[2].forEach(function (t) { h += '<div dir="rtl" lang="ar" style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);line-height:1.7">' + esc(t) + "</div>"; }); });
+            h += '<div style="font-size:36px;font-weight:700;color:#ffd36b;margin:18px 0 10px">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : "Part 2: more information, added by us") + "</div>";
+        }
+        h += '<div style="font-size:22px;opacity:.75;margin:4px 0 10px">' + esc(ar() ? "هذا الشرح بصياغتنا من القواعد الموجودة في الحاسبة ومن المصادر المذكورة، وليس من كلامك. ⚖ تعني أن العلماء اختلفوا." : "This text is ours, from the rules already in the calculator and the sources named, not your words. \u2696 means scholars differ.") + "</div>";
+        ABOUT_MAW.forEach(function (a) {
+            h += '<div style="font-size:34px;font-weight:700;color:#ffd36b;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)">' + esc(a[L]) + '<span style="display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (a[4] ? '<span style="display:inline-block;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(255,160,60,.22);color:#ffd9a8">' + esc(ar() ? "⚖ اختلف العلماء" : "\u2696 Scholars differ") + "</span>" : "") + "</div>";
+            h += '<div style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7' + (ar() ? "" : ";direction:ltr;text-align:left") + '">' + esc(a[2 + L]) + "</div>";
+        });
+        var d = el("div", "", h); d.style.cssText = "overflow:hidden;height:78%;font-size:30px"; body.appendChild(d); st.txtEl = d; st.items = []; moreCue(d);
+        foot.textContent = ar() ? "▲▼ للتمرير · رجوع" : "\u25B2\u25BC scroll \u00B7 Back";
     }
     function drawWho() {
         body.appendChild(el("div", "", "<h2>" + esc(T("who")) + "</h2>"));
@@ -376,6 +416,7 @@
         var bqLines = st.bqOn ? [{ kind: "son", boys: st.c.bq_sb || 0, girls: st.c.bq_sg || 0 }, { kind: "daughter", boys: st.c.bq_db || 0, girls: st.c.bq_dg || 0 }] : [];
         var pg = (st.preg && res.ok) ? E.calcPregnancy(st.c, st.male, st.school || "eg", st.fetus || "ibn") : ((st.missing && res.ok) ? E.calcMissing(st.c, st.male, st.school || "eg", st.missKey) : null);
         var bqr = (st.bqOn && res.ok && bqLines.some(function (l) { return l.boys + l.girls > 0; })) ? E.calcBequest(st.c, st.male, st.school || "eg", bqLines) : null;
+        if (bqr && pg) list.appendChild(el("div", "mw-ban mw-warn", esc(T("bqWithHeld"))));
         if (bqr && !bqr.ok) {
             list.appendChild(el("div", "mw-ban mw-warn", esc(T("bqUnsupported"))));
         } else if (bqr) {
@@ -427,8 +468,8 @@
         list.appendChild(el("div", "mw-ban", esc(T("netEstate"))));
         list.appendChild(el("div", "mw-ban", esc(T("disclaimer"))));
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = again.style.fontSize = "34px"; ed.style.padding = again.style.padding = "16px";
-        bar.appendChild(ed); bar.appendChild(again); list.appendChild(bar);
-        st.items.push(ed); st.items.push(again); st.resBtn = [ed, again]; st.f0 = 0;
+        var ab = el("div", "mw-btn", esc(ar() ? "عن المواريث" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:26px;padding:12px 22px;align-self:center"; bar.appendChild(ed); bar.appendChild(again); bar.appendChild(ab); list.appendChild(bar);
+        st.items.push(ed); st.items.push(again); st.items.push(ab); st.resBtn = [ed, again, ab]; st.f0 = 0;
         foot.textContent = ar() ? "▲▼ للتمرير · OK · رجوع" : "▲▼ scroll · OK · Back";
     }
 
@@ -448,7 +489,18 @@
             else if (kind === "pair" && st.bqStep) { if (st.bqStep === 1) show(12); else show(2); }
             return;
         }
+        if (kind === "start") {
+            if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) close();
+            else if (c === K.DOWN) setFocus(it, f + 1); else if (c === K.UP) setFocus(it, f - 1);
+            else if (c === K.ENTER) { if (f === 0) { st.fi = 0; st.amountDone = false; show(3); } else show(20); }
+            return;
+        }
+        if (kind === "about") { if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) show(4); else if (c === K.DOWN) st.txtEl.scrollTop += 140; else if (c === K.UP) st.txtEl.scrollTop -= 140; return; }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) close(); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else if (st.step === 5) { st.qi = qPrev(QS.length); if (st.qi < 0) show(0); else show(1); } else if (st.step === 2) show(st.bqOn ? 12 : 10); else if (st.step === 10) show(st.preg ? 7 : (st.missing ? 9 : 8)); else if (st.step === 11) show(10); else if (st.step === 12) show(11); else if (st.step === 8) show(6); else if (st.step === 9) show(8); else if (st.step === 6) show(5); else if (st.step === 7) show(6); else show(st.step - 1); return; }
+        if ((kind === "review" || kind === "result") && st.readList) {
+            if (c === K.DOWN && st.readList.scrollTop + st.readList.clientHeight < st.readList.scrollHeight - 1) { st.readList.scrollTop += 140; return; }
+            if (c === K.UP && st.readList.scrollTop > 0) { st.readList.scrollTop -= 140; return; }
+        }
         if (kind === "who") {
             if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) setFocus(it, f ? 0 : 1);
             else if (c === K.ENTER) { st.male = (f === 0); st.qi = undefined; st.c = {}; show(1); }
@@ -507,7 +559,7 @@
         } else if (kind === "result") {
             if (c === K.DOWN || c === K.RIGHT) setFocus(it, f + 1); else if (c === K.UP || c === K.LEFT) setFocus(it, f - 1);
             else if (c === K.ENTER) {
-                if (it[f] === st.resBtn[0]) { st.qi = undefined; show(1); } else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; st.amountDone = false; show(3); }
+                if (it[f] === st.resBtn[0]) { st.qi = undefined; show(1); } else if (it[f] === st.resBtn[2]) { show(20); } else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; st.amountDone = false; st.preg = false; st.missing = false; st.missKey = undefined; st.fetus = undefined; st.bqOn = false; show(3); }
             }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();

@@ -27,6 +27,7 @@
 
     function calc(input, deceasedMale, school) {
         school = school || "eg";
+        if (["eg", "gm", "nf", "mk", "sh", "bl", "sa", "dz", "ma", "jo", "ae", "om", "kw", "tn"].indexOf(school) < 0) return { ok: false, error: null, unsupported: "school", noHeirs: false, rows: [], cases: [], unverified: [], notes: [], base: 1 };
         var c = {}, i, k, notes = [], cases = [], unverified = [];
         for (i = 0; i < KEYS.length; i++) { k = KEYS[i]; c[k] = Math.max(0, Math.floor(Number(input && input[k]) || 0)); if (MAXC[k] !== undefined && c[k] > MAXC[k]) c[k] = MAXC[k]; if (c[k] > 99) c[k] = 99; }
         var out = { ok: true, error: null, unsupported: null, noHeirs: false, rows: [], cases: cases, unverified: unverified, notes: notes, base: 1 };
@@ -113,7 +114,7 @@
         var umariyya = false;
         if (active("mother")) {
             if (anyDesc || sibCount >= 2) setFixed("mother", F(1, 6));
-            else if (c.father && !anyDesc && (c.husband || c.wife) && !c.gmother_m && !c.gmother_p && sibCount === 0) {
+            else if (c.father && !anyDesc && (c.husband || c.wife) && sibCount === 0) {
                 umariyya = true;
                 setFixed("mother", div(sub(ONE, c.husband ? F(1, 2) : F(1, 4)), F(3)));
                 cases.push("umariyya");
@@ -186,7 +187,7 @@
                 var units = 2 + 2 * nb + ns, gfShare = mul(remainder, F(2, units));
                 if (zayd) { var th = mul(remainder, F(1, 3)); if (cmp(th, gfShare) > 0) gfShare = th; }
                 if (cmp(gfShare, sixth) < 0) gfShare = sixth;
-                if (cmp(gfShare, remainder) > 0 && cmp(remainder, ZERO) > 0) gfShare = gfShare;   /* floor wins */
+                /* the 1/6 floor wins even when the remainder is smaller (awl handles any excess) */
                 setFixed("grandfather", gfShare);
                 var left = sub(ONE, total());
                 if (cmp(left, ZERO) < 0) left = ZERO;
@@ -306,11 +307,12 @@
     /* estate settlement order: funeral costs, then debts, then the will (max 1/3 of what is left unless the heirs approve), then the heirs.
        All inputs are whole units; the result is in cents. */
     function netEstate(total, funeral, debts, will, approved) {
-        var t = (total || 0) * 100, fu = Math.min((funeral || 0) * 100, t), afterF = t - fu;
-        var de = Math.min((debts || 0) * 100, afterF), afterD = afterF - de;
-        var third = Math.floor(afterD / 3), w = Math.min((will || 0) * 100, afterD), capped = false;
+        function c100(x) { return Math.round((+x || 0) * 100); }   /* whole cents, no float drift */
+        var t = c100(total), fu = Math.min(c100(funeral), t), afterF = t - fu;
+        var de = Math.min(c100(debts), afterF), afterD = afterF - de;
+        var third = Math.floor(afterD / 3), w = Math.min(c100(will), afterD), capped = false;
         if (w > third && !approved) { w = third; capped = true; }
-        return { total: t, funeral: fu, debts: de, afterDebts: afterD, will: w, willCapped: capped, willInput: (will || 0) * 100, net: afterD - w, debtsExceeded: (debts || 0) * 100 > afterF || (funeral || 0) * 100 > t };
+        return { total: t, funeral: fu, debts: de, afterDebts: afterD, will: w, willCapped: capped, willInput: c100(will), net: afterD - w, debtsExceeded: c100(debts) > afterF || c100(funeral) > t };
     }
     /* pregnancy: the fetus may be a child etc. Paid now = each existing heir's smallest share over the possible outcomes
        (fetus not born, one boy, one girl); held = what is kept back for the fetus. extra = most the heir could still receive.
@@ -333,7 +335,7 @@
             var mn = null, mx = null;
             scen.forEach(function (sc) {
                 var rr = null; sc.rows.forEach(function (x) { if (x.key === r.key) rr = x; });
-                var sh = (rr && !rr.blocked) ? rr.share : ZERO_F();
+                var sh = (rr && !rr.blocked) ? mul(div(rr.share, F(rr.count)), F(r.count)) : ZERO_F();   /* compare per person: the fetus can be the same kind as an existing heir */
                 if (mn === null || cmp(sh, mn) < 0) mn = sh; if (mx === null || cmp(sh, mx) > 0) mx = sh;
             });
             rows.push({ key: r.key, count: r.count, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
@@ -356,6 +358,12 @@
         var rows = [], paidSum = ZERO_F();
         alive.rows.forEach(function (r) {
             if (r.key === key && r.count === 1) return;
+            if (r.key === key && r.count > 1) {   /* the missing one is one of several of the same kind: the others hold the smaller per-person share */
+                var aE = div(sh(alive, r.key), F(r.count)), dE = div(sh(dead, r.key), F(r.count - 1)), lo = cmp(aE, dE) < 0 ? aE : dE, hi = cmp(aE, dE) > 0 ? aE : dE, m1 = F(r.count - 1);
+                rows.push({ key: r.key, count: r.count - 1, paid: mul(lo, m1), extra: mul(sub(hi, lo), m1), each: lo });
+                paidSum = add(paidSum, mul(lo, m1));
+                return;
+            }
             var a1 = sh(alive, r.key), d1 = sh(dead, r.key), mn = cmp(a1, d1) < 0 ? a1 : d1, mx = cmp(a1, d1) > 0 ? a1 : d1;
             rows.push({ key: r.key, count: r.count, paid: mn, extra: sub(mx, mn), each: div(mn, F(r.count)) });
             paidSum = add(paidSum, mn);

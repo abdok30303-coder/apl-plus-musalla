@@ -8,6 +8,7 @@
     if (!APL || !APL.zakatEngine) return;
     var Z = APL.zakatEngine;
     var ar = function () { return APL.lang !== "en"; };
+    function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop + host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
@@ -58,7 +59,6 @@
         ["fitr", "زكاة الفطر", "Zakat al-Fitr", "مبلغ ثابت للفرد أو حسب نوع الطعام", "A fixed amount per person, or by food type"],
         ["hist", "السجل", "History", "حساباتك السابقة على هذا الجهاز", "Your earlier results on this device"],
         ["guide", "دليل الزكاة", "Zakat guide", "شروطها ومصارفها وأسئلة شائعة", "Conditions, recipients, common questions"],
-        ["about", "عن الزكاة", "About zakat", "ملاحظاتك المكتوبة بخط اليد", "Your handwritten notes (Arabic)"],
         ["assume", "الافتراضات", "Assumptions", "أساس النصاب وطريقة خصم الديون", "Nisab basis and how debts are deducted"]
     ];
     /* numeric questions: [Arabic title, English title, decimal point allowed] */
@@ -135,7 +135,7 @@
         shrHint: ["اختياري - يمكنك التخطي، والافتراضي المتاجرة. في الاستثمار طويل الأجل يرى بعضهم الزكاة على الأرباح فقط (تقدير تقريبي، واختلف العلماء).", "Optional - you can skip; the default is trading. For long-term holdings some count only the profits (approximate; scholars differ)."],
         hawlDate: ["موعد زكاتك القادم تقريباً: %s (بعد نحو ٣٥٤ يوماً). أخرجها عند اكتمال حولك أنت.", "Your next zakat date is about %s (around 354 days from now). Pay it when your own hawl completes."],
         jewNote: ["لم يُحسب الحلي الذي تلبسه، على رأي دار الإفتاء. غيّر ذلك من السؤال إن أردت.", "Worn jewellery was not counted, following Egypt's Dar al-Ifta. Change the answer if you follow another view."],
-        longNote: ["للاستثمار طويل الأجل حُسبت أرباح السنة فقط. هذا رأي واحد وغير مؤكد.", "For long-term investment only this year's profits were counted. This is one view, not independently verified."],
+        longNote: ["للاستثمار طويل الأجل حُسبت أرباح السنة فقط. هذا رأي واحد وغير مؤكد، واختلف العلماء هل يُشترط النصاب في هذه الأرباح؛ اسأل مختصاً.", "For long-term investment only this year's profits were counted. This is one view, not independently verified, and scholars differ on whether nisab applies to such profits; ask a specialist."],
         stale: ["قد يكون السعر قديماً، تأكد منه.", "This price may be out of date, check it."],
         gpHint: ["اختياري - يمكنك التخطي.", "Optional - you can skip."],
         curQ: ["ما العملة؟", "Which currency?"], curHint: ["اختياري - يمكنك التخطي، والافتراضي الجنيه المصري.", "Optional - you can skip; the default is the Egyptian pound."],
@@ -217,7 +217,7 @@
         ".is-focused{background:rgba(255,211,107,.22)!important;border-color:#ffd36b!important}" +
         ".zk-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".zk-row small{display:block;font-size:22px;opacity:.7}.zk-v{font-size:36px;color:#ffd36b;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
-        ".zk-ab{padding-bottom:30px}.zk-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.zk-abh{font-size:34px;font-weight:700;color:#ffd36b;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)}.zk-abi{display:flex;gap:16px;align-items:flex-start;margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7;text-align:right}.zk-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(255,211,107,.16);color:#ffd36b}.zk-abt,.zk-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.zk-abx{background:rgba(255,160,60,.22);color:#ffd9a8}.zk-abi2{line-height:1.7}.zk-abl{text-align:left;direction:ltr}.zk-abr{margin:2px 0 8px;padding:8px 16px;border-inline-start:5px solid #ffd36b;background:rgba(255,211,107,.08);border-radius:10px;font-size:26px;line-height:1.6}.zk-abs{margin-top:20px;font-size:21px}.zk-abd{flex:none;min-width:44px;height:44px;line-height:44px;border-radius:22px;background:rgba(255,211,107,.2);color:#ffd36b;font-size:24px;text-align:center;font-weight:700}" +
+        ".zk-ab{padding-bottom:30px}.zk-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.zk-abh{font-size:34px;font-weight:700;color:#ffd36b;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)}.zk-abi{display:flex;gap:16px;align-items:flex-start;margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7;text-align:right}.zk-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(255,211,107,.16);color:#ffd36b}.zk-abt,.zk-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.zk-abx{background:rgba(255,160,60,.22);color:#ffd9a8}.zk-abi2{line-height:1.7}.zk-abl{text-align:left;direction:ltr}.zk-abr{margin:2px 0 8px;padding:8px 16px;border-inline-start:5px solid #ffd36b;background:rgba(255,211,107,.08);border-radius:10px;font-size:26px;line-height:1.6}.zk-abs{margin-top:20px;font-size:24px}.zk-abd{flex:none;min-width:44px;height:44px;line-height:44px;border-radius:22px;background:rgba(255,211,107,.2);color:#ffd36b;font-size:24px;text-align:center;font-weight:700}" +
         ".zk-ban{margin:6px 0;padding:10px 20px;border-radius:14px;background:rgba(80,160,255,.16);font-size:24px}.zk-warn{background:rgba(255,160,60,.18)}.zk-list{height:100%;overflow:hidden}.zk-txt{overflow:hidden;font-size:30px;line-height:1.7;height:70%}";
     var box, headT, headS, body, foot, handler, st;
     function ensureCss() { if (document.getElementById("zk-css")) return; var s = el("style"); s.id = "zk-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
@@ -226,13 +226,25 @@
         st.f = Math.max(0, Math.min(l.length - 1, i));
         for (var j = 0; j < l.length; j++) l[j].classList.toggle("is-focused", j === st.f);
         var e = l[st.f], host = e.parentNode;
-        if (host && host.classList.contains("zk-list")) { if (e.offsetTop < host.scrollTop) host.scrollTop = e.offsetTop - 10; else if (e.offsetTop + e.offsetHeight > host.scrollTop + host.clientHeight) host.scrollTop = e.offsetTop + e.offsetHeight - host.clientHeight + 10; }
+        if (host && host.classList.contains("zk-list")) { var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect(); if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 6; else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 6; }
+    }
+    function fitLists() {
+        var ls = body.querySelectorAll(".zk-list"), i, j;
+        for (i = 0; i < ls.length; i++) {
+            var l = ls[i], rest = 0, n = l.nextElementSibling, ch = l.children, rows = ch.length > 1;
+            while (n) { rest += n.offsetHeight + 14; n = n.nextElementSibling; }
+            var avail = body.clientHeight - 24 - l.offsetTop - rest;
+            if (avail < 120) continue;
+            for (j = 0; j < ch.length; j++) if (ch[j].className.indexOf("zk-row") < 0) rows = false;
+            if (rows) { var h = 0, top = ch[0].offsetTop; for (j = 0; j < ch.length; j++) { var b = ch[j].offsetTop + ch[j].offsetHeight - top; if (b <= avail) h = b; else break; } if (h > 0 && j < ch.length) avail = h + 4; }
+            l.style.height = avail + "px";
+        }
     }
     function show(kind, f0) {
         st.kind = kind; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
         if (kind === "cur") drawCur(); else if (kind === "menu") drawMenu(); else if (kind === "num") drawNum(); else if (kind === "cho") drawCho(); else if (kind === "hist") drawHist(); else if (kind === "guide") drawGuide(); else if (kind === "text") drawText(); else drawResult();
-        setFocus(f0 || st.f0 || 0); st.f0 = 0;
+        fitLists(); setFocus(f0 || st.f0 || 0); st.f0 = 0;
     }
     function drawCur() {
         body.appendChild(el("h2", "", esc(T("curQ"))));
@@ -247,7 +259,7 @@
         var list = el("div", "zk-list"); body.appendChild(list);
         TYPES.forEach(function (t) { var r = el("div", "zk-row", "<div>" + esc(t[ar() ? 1 : 2]) + "<small>" + esc(t[ar() ? 3 : 4]) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r); });
         list.style.height = "62%";
-        body.appendChild(el("div", "zk-ban zk-warn", esc(T("disc"))));
+        var dn = el("div", "zk-ban zk-warn", esc(T("disc"))); dn.style.cssText = "font-size:20px;padding:6px 16px;line-height:1.35"; body.appendChild(dn);
         foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع لتغيير العملة" : "▲▼ move · OK select · Back to change the currency";
     }
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "<"];
@@ -368,10 +380,10 @@
             note(T("fitrNote"), true);
         }
         note(T("disc"), false);
-        st.list.style.height = "78%";
-        var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close")));
-        bar.appendChild(a); bar.appendChild(c); body.appendChild(bar); st.items.push(a); st.items.push(c); st.resBtn = [a, c];
-        saveHist(ty);
+        st.list.style.height = "78%"; moreCue(st.list);
+        var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
+        bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
+        if (!st.fromAbout) saveHist(ty); st.fromAbout = false;
         foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع" : "▲▼ scroll · OK select · Back") + " · " + T("saved");
     }
     function saveHist(ty) {
@@ -440,8 +452,8 @@
         "الأسهم المشتراة للمتاجرة تُزكّى بقيمتها السوقية وقت الحول. أما الأسهم المحتفَظ بها للاستثمار طويل الأجل فيرى بعضهم الزكاة على الأرباح الموزعة، ويرى آخرون الزكاة على الأصول الزكوية للشركة. والعقار المعدّ للبيع تُزكّى قيمته، أما بيتك الذي تسكنه فلا زكاة فيه. والعقار المؤجَّر يختلف العلماء في زكاة أجرته. غير مؤكد من مصدر مستقل.",
         "Shares bought to trade are zakated on their market value at the hawl. Shares kept as a long-term investment: some count the profits paid out, others the zakatable assets of the company. Property held for sale is zakated on its value; the home you live in carries no zakat. Scholars differ on zakat for rented property. Not independently verified.",
         ["في ملاحظاتك: العقارات والعروض تحسب حسب النية، والأسهم للمضاربة تدخل في الزكاة وليس للاحتفاظ.", "In your notes: property and goods are judged by intention; shares held to trade are in zakat, shares held to keep are not."], 1]];
-    var ABOUT_SRC = ["المصادر: فتاوى دار الإفتاء المصرية (النصاب ٨٥ جم عيار ٢١، وحلي الزينة، وزكاة الفطر ١٤٤٧هـ)، وصفحة حاسبة الزكاة في NZF كندا، وصفحات IslamicFinder وIslamic Relief لترتيب الأسئلة، وتطبيقاتك التي وصفتها. راجعنا الصياغة مع ChatGPT وGemini وPerplexity كنصيحة فقط. حاسبة استرشادية وليست فتوى.",
-        "Sources: Egypt's Dar al-Ifta fatwas (nisab 85 g of 21k, jewellery, zakat al-Fitr 1447), the NZF Canada zakat calculator page, IslamicFinder and Islamic Relief pages for the question order, and the apps you described. The wording was cross-checked with ChatGPT, Gemini and Perplexity as advice only. Guidance, not a fatwa."];
+    var ABOUT_SRC = ["المصادر: فتاوى دار الإفتاء المصرية (النصاب ٨٥ جم عيار ٢١، وحلي الزينة، وزكاة الفطر ١٤٤٧هـ)، وصفحة حاسبة الزكاة في NZF كندا، وصفحات IslamicFinder وIslamic Relief لترتيب الأسئلة، وتطبيقاتك التي وصفتها. راجعنا الصياغة مع ChatGPT وGemini وPerplexity كنصيحة فقط. حاسبة استرشادية وليست فتوى. عند فتحها يطلب التطبيق من الإنترنت أسعار الذهب والفضة (gold-api.com) وأسعار الصرف (open.er-api.com) وقيمة زكاة الفطر (ملف على GitHub)؛ لا يُرسل إليها أي مبلغ أو بيانات شخصية، وإن تعذر الاتصال تكتب الأسعار بنفسك.",
+        "Sources: Egypt's Dar al-Ifta fatwas (nisab 85 g of 21k, jewellery, zakat al-Fitr 1447), the NZF Canada zakat calculator page, IslamicFinder and Islamic Relief pages for the question order, and the apps you described. The wording was cross-checked with ChatGPT, Gemini and Perplexity as advice only. Guidance, not a fatwa. When opened, the app requests gold and silver prices (gold-api.com), exchange rates (open.er-api.com) and the Fitr value (a file on GitHub) from the internet; no amount or personal data is sent, and if offline you type the prices yourself."];
     function aboutHtml() {
         var n = ["١","٢","٣","٤","٥","٦","٧","٨","٩","١٠","١١","١٢","١٣"], L = ar() ? 0 : 1;
         var h = '<div class="zk-ab">';
@@ -466,7 +478,7 @@
     }
     function drawText() {
         body.appendChild(el("h2", "", esc(st.tTitle)));
-        var d = el("div", "zk-txt", st.tHtml ? st.tHtml : esc(st.tBody).replace(/\n/g, "<br>")); st.tHtml = null; st.txtEl = d; if (d.firstChild && d.firstChild.className === "zk-ab") d.style.height = "80%"; body.appendChild(d);
+        var d = el("div", "zk-txt", st.tHtml ? st.tHtml : esc(st.tBody).replace(/\n/g, "<br>")); st.tHtml = null; st.txtEl = d; if (d.firstChild && d.firstChild.className === "zk-ab") d.style.height = "80%"; body.appendChild(d); moreCue(d);
         foot.textContent = ar() ? "▲▼ للتمرير · رجوع" : "▲▼ scroll · Back";
     }
     function startFlow(t) {
@@ -511,12 +523,14 @@
                 var r = it[f];
                 if (r.getAttribute("data-back")) show("menu");
                 else if (r.getAttribute("data-clear")) { lsSet(HKEY, []); show("hist"); }
-                else if (r.getAttribute("data-h") !== null) { var e2 = lsGet(HKEY, [])[+r.getAttribute("data-h")]; st.tTitle = typeName(e2.t) + " · " + e2.d + " · " + e2.c; st.tBody = e2.s; st.tBack = "hist"; show("text"); }
-                else if (r.getAttribute("data-g") !== null) { var g = GUIDE[+r.getAttribute("data-g")]; st.tTitle = g[ar() ? 0 : 1]; st.tBody = g[ar() ? 2 : 3]; st.tBack = "guide"; show("text"); }
+                else if (r.getAttribute("data-h") !== null) { var e2 = lsGet(HKEY, [])[+r.getAttribute("data-h")]; st.tTitle = typeName(e2.t) + " · " + e2.d + " · " + e2.c; st.tBody = e2.s; st.tHtml = null; st.tBack = "hist"; show("text"); }
+                else if (r.getAttribute("data-g") !== null) { var g = GUIDE[+r.getAttribute("data-g")]; st.tTitle = g[ar() ? 0 : 1]; st.tBody = g[ar() ? 2 : 3]; st.tHtml = null; st.tBack = "guide"; show("text"); }
             }
         } else {
+            if (c === K.DOWN && st.list.scrollTop + st.list.clientHeight < st.list.scrollHeight - 1) { st.list.scrollTop += 140; return; }
+            if (c === K.UP && st.list.scrollTop > 0) { st.list.scrollTop -= 140; return; }
             if (c === K.DOWN || c === K.RIGHT) setFocus(f + 1); else if (c === K.UP || c === K.LEFT) setFocus(f - 1);
-            else if (c === K.ENTER) { if (it[f] === st.resBtn[0]) show("menu"); else if (it[f] === st.resBtn[1]) close(); }
+            else if (c === K.ENTER) { if (it[f] === st.resBtn[0]) show("menu"); else if (it[f] === st.resBtn[1]) close(); else if (it[f] === st.resBtn[2]) { st.tTitle = ar() ? "عن الزكاة" : "About zakat"; st.tHtml = aboutHtml(); st.tBack = "result"; st.fromAbout = true; show("text"); } }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }

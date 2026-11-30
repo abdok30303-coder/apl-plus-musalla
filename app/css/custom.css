@@ -4806,10 +4806,10 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-moda
 
 /* Prayer and Quran page: the 3 occasion cards, then a row of compact service buttons (4 per row, wrapping for the later ones) */
 .evt-block { display: flex; flex-direction: column; gap: 14px; }
-.svc-strip { flex-wrap: wrap; gap: 14px; }
-.aplx-card.svc-mini { flex: 0 0 calc(25% - 11px); box-sizing: border-box; display: flex; flex-direction: row; align-items: center; gap: 16px; min-width: 0; padding: 10px 22px; border-radius: 26px; }
-.svc-mini__ico { flex: none; width: 40px; height: 40px; display: block; }
-.svc-mini__ico svg { width: 40px; height: 40px; display: block; }
-.aplpage--glass .svc-mini .svc-mini__name { margin: 0; font-size: 26px; font-weight: 700; color: rgba(255, 255, 255, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.svc-cell { flex: 1 1 0; display: grid; grid-template-columns: 1fr 1fr; grid-gap: 10px; gap: 10px; min-width: 0; }
+.aplx-card.svc-mini { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 8px 6px; border-radius: 20px; }
+.svc-mini__ico { flex: none; width: 34px; height: 34px; display: block; }
+.svc-mini__ico svg { width: 34px; height: 34px; display: block; }
+.aplpage--glass .svc-mini .svc-mini__name { margin: 0; font-size: 22px; font-weight: 700; color: rgba(255, 255, 255, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aplpage--glass .svc-mini.is-focused .svc-mini__name { color: #1d1d1f; }
 .theme-light .aplpage--glass .svc-mini:not(.is-focused) .svc-mini__name { color: #1d1d1f; }

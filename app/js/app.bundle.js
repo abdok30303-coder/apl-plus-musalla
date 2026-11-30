@@ -1260,7 +1260,7 @@ window.APL_LANG_AR_EXTRA = {
     "Vetro is back": "عاد اتصال Vetro",
     "How the launcher talks to Vetro. Through the bridge it reads the screen's settings; without it, orders still go out but the settings show Unavailable.": "كيف يتحدث اللانشر مع Vetro. عبر الجسر يقرأ إعدادات التلفاز؛ وبدونه تخرج الأوامر لكن الإعدادات تظهر «غير متاح».",
     "Version {v}": "الإصدار {v}",
-    "Based on APL Launcher by Knikt (Gero Corp.)": "مبني على Salah Launcher من إنشاء Knikt (Gero Corp.)",
+    "Based on APL Launcher by Knikt (Gero Corp.)": "مبني على APL Launcher من إنشاء Knikt (Gero Corp.)",
     "Movies and shows: This product uses the TMDB API but is not endorsed or certified by TMDB.": "الأفلام والمسلسلات: يستخدم هذا المنتج واجهة TMDB لكنه غير معتمد من TMDB.",
     "Model, software and storage.": "الطراز والبرنامج والتخزين.",
     "Launcher updates, about.": "تحديثات اللانشر ومعلومات عنه.",
@@ -11051,9 +11051,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ramadan: { s: "«من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه».", f: "«من صام رمضان إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه» (متفق عليه)." },
         last10: { s: "كان ﷺ إذا دخل العشر أحيا ليله وأيقظ أهله وشدّ مئزره.", f: "كان ﷺ إذا دخل العشر أحيا ليله وأيقظ أهله وشدّ مئزره (متفق عليه)؛ وفيها ليلة القدر." },
         qadr: { s: "«من قام ليلة القدر إيمانًا واحتسابًا غُفر له»؛ ادعُ: اللهم إنك عفوّ تحب العفو فاعفُ عني.", f: "«من قام ليلة القدر إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه» (متفق عليه)، وهي خير من ألف شهر. والدعاء: «اللهم إنك عفوّ تحب العفو فاعفُ عني» (الترمذي وصححه)." },
-        fitr: { s: "«للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه»؛ وزكاة الفطر قبل الصلاة.", f: "«للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه» (متفق عليه)؛ ومن سنّته إخراج زكاة الفطر قبل صلاة العيد." },
+        fitr: { s: "«للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه»؛ وزكاة الفطر قبل الصلاة.", f: "«للصائم فرحتان يفرحهما: إذا أفطر فرح، وإذا لقي ربه فرح بصومه» (متفق عليه)؛ ومن سنّته إخراج زكاة الفطر قبل صلاة العيد." },
         shawwal6: { s: "من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر.", f: "«من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر» (مسلم)." },
-        first10: { s: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام العشر».", f: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام العشر» (البخاري)؛ فأكثروا فيها من التهليل والتكبير والتحميد." },
+        first10: { s: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام» يعني أيام العشر.", f: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام» يعني أيام العشر (البخاري)؛ فأكثروا فيها من التهليل والتكبير والتحميد." },
         arafah: { s: "صيامه لغير الحاج يكفّر السنة الماضية والباقية.", f: "«أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده» (مسلم)، لغير الحاج." },
         adha: { s: "يوم النحر أعظم الأيام عند الله؛ ومن سنّته صلاة العيد والأضحية والتكبير.", f: "«أعظم الأيام عند الله تبارك وتعالى يوم النحر» (أبو داود)؛ ومن سنّته صلاة العيد والأضحية والتكبير." },
         white: { s: "صيام ثلاثة أيام من كل شهر كصيام الدهر؛ ومنها أيام البيض ١٣ و١٤ و١٥.", f: "«صيام ثلاثة أيام من كل شهر صيام الدهر كله» (متفق عليه)؛ ومنها أيام البيض: ١٣ و١٤ و١٥." },
@@ -15985,12 +15985,15 @@ window.APL_KEYS = {
            The 4th occasion stays in the full list (OK on any card) and on the home widget. Future new buttons go in this slot. */
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
             .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
-        var svc = el("div", "aplx-cards svc-strip");
+        /* The 4th slot of the row holds the service buttons (inheritance, zakat, qada and kaffara, prayer tracking) as a small grid,
+           so they take the place of the removed 4th card and no new line is used (the user's request). */
+        var svc = el("div", "svc-cell");
         svc.appendChild(mawCard());
         svc.appendChild(zakatCard());
-        var block = el("div", "evt-block");
-        block.appendChild(row); block.appendChild(svc);
-        return block;
+        svc.appendChild(qadaCard());
+        svc.appendChild(trackCard());
+        row.appendChild(svc);
+        return row;
     }
     /* Inheritance calculator: lazy-loaded (engine, then screens), not in the eager bundle */
     function openMaw() {
@@ -16015,6 +16018,8 @@ window.APL_KEYS = {
     /* Compact service buttons (inheritance, zakat, and later qada, kaffara, prayer tracking): icon + short title, the widgets' frosted glass.
        They sit in their own row under the 3 occasion cards and wrap onto a new row when more are added, 4 to a row. */
     var SVC_ICON = {
+        qada: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M44 8a24 24 0 1 0 12 30A20 20 0 0 1 44 8z"/><path d="M20 30l8 8 14-16"/></g></svg>',
+        track: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v10M44 6v10"/><path d="M18 40l6 6 10-12M40 38h8M40 46h8"/></g></svg>',
         zakat: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round"><path d="M9 38h18l3 18H6z"/><path d="M37 38h18l3 18H34z"/><path d="M23 14h18l3 18H20z"/></g></svg>',
         maw: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>'
     };
@@ -16026,7 +16031,17 @@ window.APL_KEYS = {
         tiles.push({ el: c, run: run });
         return c;
     }
+    function openLazyWin(name) {
+        mainReturn = focusIndex;
+        if (APL[name]) { APL[name].open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); });
+    }
+    function openQada() { openLazyWin("qada"); }
+    function openTracker() { openLazyWin("tracker"); }
     function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
+    function qadaCard() { return svcMini("القضاء", "Qada", SVC_ICON.qada, openQada); }
+    function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
@@ -18387,6 +18402,7 @@ window.APL_KEYS = {
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {
+        try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt." + Date.now(), cur); } } } catch (e1) {}
         try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); } catch (e) {}
     }
     function add(pack) {
@@ -18502,6 +18518,7 @@ window.APL_KEYS = {
 
     function importFromFile(path) {
         if (sys.PREVIEW) return Promise.reject(new Error(APL.t("This needs Vetro and the bridge: without them the backups stay on this screen.")));
+        if (!/^[A-Za-z0-9_.\/ -]+$/.test(String(path))) return Promise.reject(new Error(APL.t("Vetro is not responding")));
         return sys.exec("cat '" + path + "' 2>/dev/null").then(function (r) {
             var text = String((r && r.output) || "");
             var pack = null;
@@ -18601,7 +18618,7 @@ window.APL_KEYS = {
         } else {
             all.forEach(function (b) {
                 box.appendChild(row(isoText(b.at), (b.reason === "auto" ? APL.t("Automatic") : APL.t("Manual")) + " · " +
-                    Object.keys(b.data || {}).length + " " + APL.t("keys") + " · " + (b.launcher || ""),
+                    Object.keys(b.data || {}).length + " " + APL.t("keys") + " · " + String(b.launcher || "").replace(/[<>&"']/g, ""),
                     "", function () { APL.alert({
                         title: APL.t("Backup"), focus: 1,
                         message: isoText(b.at) + " (" + (b.reason === "auto" ? APL.t("Automatic") : APL.t("Manual")) + ")",
@@ -18869,7 +18886,7 @@ window.APL_KEYS = {
         }).then(function () {
             APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
         }).catch(function () {
-            APL.toast(APL.t("Samsung services and tracking blocked successfully"), true);
+            APL.toast(APL.t("Vetro is not responding"), true);
         });
     }
 
@@ -25183,7 +25200,8 @@ window.APL_DEVICES = [
     (function () {
         var st = document.createElement("style"); st.id = "apl-gbox-css";
         st.appendChild(document.createTextNode(
-            ".apl-gbox{border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.42);background:rgba(14,18,28,.62);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);color:#fff;overflow:hidden}" +
+            ".apl-gbox{border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.5);background:rgba(16,22,34,.9);-webkit-backdrop-filter:blur(44px) saturate(1.5);backdrop-filter:blur(44px) saturate(1.5);color:#fff;overflow:hidden}" +
+            ".apl-gbox .is-focused{transform:none!important;box-shadow:none!important;transition:none!important}" +
             "body.perf .apl-gbox{background:rgba(11,18,28,.97);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 2000px rgba(0,0,0,.6)}"));
         (document.head || document.documentElement).appendChild(st);
     })();
@@ -26322,6 +26340,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.7.100: متابعة الصلاة (صفحة الصلاة والقرآن): جدول ٤٠ يوماً للصلوات الخمس وصورة لسجلك وشهادة إتمام تبقى بعد نيلها. عدّاد قضاء مع خطة ودليل الكفارات. إصلاحات وملاحظات أوضح في المواريث والزكاة؛ وإذا تلفت البيانات المحفوظة تُحفظ نسخة وتُعاد مع تنبيه. إرشاد وليس فتوى، ولم يُراجع من عالم.",
         "✔ 8.7.99: حاسبة الزكاة (صفحة الصلاة والقرآن): إجمالي الزكاة والمال والذهب بالعيار والفضة وعروض التجارة والأسهم والديون والحلي وغيرها. سؤال اختياري واحد في كل شاشة، وتخطي يبقي الافتراضي؛ النصاب ٨٥ جم ذهب عيار ٢٤ افتراضيا مع خيار عيار ٢١ لدار الإفتاء؛ مساعد تاريخ الحول وتنبيه السعر القديم؛ صفحة عن الزكاة بملاحظاتك وإضافاتنا. صفحة الصلاة صارت ٣ كروت مناسبات وصف صغير للمواريث والزكاة بأيقونات جديدة. نافذتا الزكاة والمواريث بزجاج شفاف (صلب في وضع الأداء). إرشاد وليس فتوى، ولم تُراجع من عالم.",
         "✔ 8.7.98: حاسبة المواريث (القانون المصري ٧٧ لسنة ١٩٤٣ ومذاهب أخرى): تفتحها من الكارت الرابع في صفحة الصلاة والقرآن. سؤال واحد في كل شاشة بالريموت، والمبلغ والوصية اختياريين، وزر التخطي أو أزرار القنوات يتركان الافتراضي. تشمل الورثة والعول والرد والعمريتين والمشتركة والأكدرية والجد مع الإخوة و١٤ قانوناً أو مذهباً والحمل والمفقود والوصية الواجبة المصرية. الأحكام تتبع موقع المواريث ولم تُراجع بشكل مستقل؛ هذا استرشاد وليس فتوى ولا إعلام وراثة. غير مشمول بعد: الخنثى وأنواع الورثة الإضافية وتعدد الوصايا والمناسخات. وفيه أيضاً تحسينات التحميل الكسول والراديو وواجهة الإعدادات السابقة.",
         "✔ 8.7.97: خلفيات أوضح: الـ23 صورة (مساجد وطبيعة) اللي اتضافت قريب اتبدلت بالأصول الكاملة (عرض 1920 من غير ضغط زيادة) فبقت واضحة على تلفزيون 1080. اتضافت 4 صور مساجد جديدة للخلفيات وللمحراب الحي، واتشالت 3 صور ملهاش أصل. الحزمة بقت أكبر بكتير. لسه مجرّبتش على تلفزيون حقيقي.",
@@ -26412,6 +26431,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.7.100: Prayer tracking (Prayer and Quran page): a 40-day table of the five prayers, a picture of your record, and a completion certificate that stays once earned. Qada counter with a make-up plan and kaffara guide. Inheritance and zakat fixes and clearer notes; damaged saved data is kept and rebuilt with a notice. Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.7.99: Zakat calculator (Prayer and Quran page): total zakat, money, gold by karat, silver, trade goods, shares, debts, jewellery and more. One optional question per screen, Skip keeps the default; nisab 85 g of 24k gold by default with Dar al-Ifta's 21k as an option; hawl date helper and stale-price reminder; an About zakat page with the user's notes and our additions. The Prayer page now shows three occasion cards and a compact row for Inheritance and Zakat, with new gold-bars and pie icons. Zakat and inheritance windows are now frosted glass (solid in performance mode). Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.7.98: Inheritance calculator (Egyptian Law 77 of 1943 and other schools): open it from the fourth card on the Prayer and Quran page. One question per screen with the remote, estate amount and wills optional, Skip or the channel buttons keep the default. Covers heirs, Awl and Radd, Umariyya, Mushtaraka, Akdariyya, grandfather with siblings, 14 laws or schools, pregnancy, a missing heir and the Egyptian obligatory bequest. Rules follow almwareeth.com and are not independently verified; this is guidance, not a fatwa or a court certificate. Not included yet: khuntha, extra heir types, several separate wills, successive deaths. Also includes the earlier lazy-loading, radio and settings UI patches.",
         "✔ 8.7.97: Sharper wallpapers: the 23 built-in mosque and nature pictures added recently are replaced by the full-size originals (1920 pixels wide, no extra compression), so they look clear on a 1080p TV. Four new mosque pictures are added to the wallpapers and the Living Mihrab. Three pictures that had no original were removed. The package is much bigger now. Not yet tried on a real TV.",
