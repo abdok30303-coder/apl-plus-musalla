@@ -47,3 +47,6 @@ Rules: Egyptian Law 77/1943. Disputed cases follow almwareeth.com (Egypt option)
 
 ## Standing UI rule from the user (12:19)
 Every new detail (school/law, pregnancy, missing person, khuntha, obligatory bequest, wills, extra heir types) is asked as its own question in the modal flow, after the heir questions and before the review/result, only when relevant, optional with a visible default (school default: Egypt). The school question is NOT added to the UI until the engine really implements the rules (no selector that changes nothing).
+
+## Optional questions rule (user, 12:20)
+Pregnancy, missing person, khuntha, obligatory bequest, wills, school and every extra question beyond the screenshot questions: visible default, an "optional / skip" hint on the screen, and Skip keeps the default.
