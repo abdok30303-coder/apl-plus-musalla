@@ -39,3 +39,8 @@ Rules: Egyptian Law 77/1943. Disputed cases follow almwareeth.com (Egypt option)
 - Remote: arrows, OK, Back goes to the previous question.
 - Known: in Arabic the alive/dead pair keeps a left-to-right order (alive on the left); the site's phone flow shows alive on the right.
 - Stop point: school selector in the engine (rules in docs/almwareeth-site-results-by-school.md) is NOT started. Then pregnancy/missing/khuntha, obligatory bequest, more heir types, step-by-step, quiz, nasakh.
+
+## Phase 2c (done): placement and flow fixes
+- The calculator is now a card in the 4th slot of the occasions strip on the Prayer and Quran page (user request 12:17). The strip shows the 3 nearest occasions + the calculator card; the 4th occasion (currently the last ten nights) stays in the full occasions list (OK on a card) and on the home widget (home-status.js still shows 4 occasions). The old button in the button rows was removed. Future new buttons go in this slot.
+- Estate amount is the first question (optional, Skip). Funeral/debts/will are asked after the review only when an estate was entered.
+- Arabic alive/dead and 0-4 choices now run right-to-left (alive on the right).
