@@ -43,8 +43,8 @@
             "في البداية تُشترى الأسهم = المبلغ ÷ سعر أول يوم تداول في المدة. مع إعادة الاستثمار: عند كل توزيع، النقدية = الأسهم المملوكة × التوزيع للسهم، وتُشترى بها أسهم جديدة بسعر إغلاق ذلك اليوم (أو أول يوم تداول بعده). القيمة النهائية = الأسهم النهائية × سعر الإغلاق الأخير. بدون إعادة الاستثمار: القيمة النهائية = الأسهم الأولى × السعر الأخير + الأسهم الأولى × مجموع التوزيعات للسهم. العائد الكلي = (النهاية ÷ البداية - 1) × 100. متوسط العائد السنوي = (النهاية ÷ البداية)^(1 ÷ السنوات) - 1، والسنوات تُحسب بالأيام ÷ 365.25.",
             "At the start the shares bought = the amount / the first trading day's close. With reinvestment: at each dividend, the cash = shares held x the dividend per share, and new shares are bought at that day's close (or the first trading day after it). The ending value = the final shares x the last close. Without reinvestment: the ending value = the initial shares x the last close + the initial shares x the summed dividends per share. Total return = (end / start - 1) x 100. The average annual total return = (end / start)^(1 / years) - 1, with years counted as days / 365.25."],
         ["من أين تأتي البيانات؟", "Where does the data come from?",
-            "أسعار الإغلاق اليومية (معدلة بالتجزئة) والتوزيعات النقدية للسهم تأتي من نقطة Yahoo Finance العامة، لأن بيانات الموقع الأصلي خاصة به. لذلك قد تختلف الأرقام قليلاً عن الموقع (فروق تقريب أو مصدر بيانات). الحاسبة تحتاج اتصالاً بالإنترنت لحظة الحساب فقط، ولا يُحفظ ولا يُرسل أي شيء عنك.",
-            "Daily (split-adjusted) closing prices and per-share cash dividends come from the public Yahoo Finance endpoint, because the original site's data feed is proprietary. Figures can differ slightly from the site (rounding or data-source differences). The calculator needs the internet only while it computes; nothing about you is saved or sent."],
+            "أسعار الإغلاق اليومية (معدلة بالتجزئة) والتوزيعات النقدية للسهم تأتي من نقطة Yahoo Finance العامة، لأن بيانات الموقع الأصلي خاصة به. لذلك قد تختلف الأرقام قليلاً عن الموقع (فروق تقريب أو مصدر بيانات). إن حجبت الشبكة الطلب المباشر يمر عبر وسيط قراءة عام ليجلب نفس البيانات. الحاسبة تحتاج اتصالاً بالإنترنت لحظة الحساب فقط، ولا يُحفظ ولا يُرسل أي شيء عنك.",
+            "Daily (split-adjusted) closing prices and per-share cash dividends come from the public Yahoo Finance endpoint, because the original site's data feed is proprietary. Figures can differ slightly from the site (rounding or data-source differences). If the network blocks the direct request, it goes through a public reader relay for the same data. The calculator needs the internet only while it computes; nothing about you is saved or sent."],
         ["ما حدود هذه الحاسبة؟", "What are its limits?",
             "لا تحسب ضرائب على التوزيعات ولا عمولات شراء، والتوزيعات المأخوذة نقداً لا تكسب أي عائد حتى نهاية المدة. الأسعار معدلة بتجزئة السهم فقط. النتائج تاريخية: الأداء السابق لا يضمن المستقبل. البيانات قد تحمل أخطاء مصدرها أحياناً، فراجع الأرقام المهمة من أكثر من مصدر.",
             "It counts no dividend taxes and no trading commissions, and dividends taken as cash earn no return until the end of the period. Prices are adjusted for splits only. Results are historical: past performance does not guarantee the future. Market data can carry source errors, so verify important figures with more than one source."],
@@ -301,13 +301,21 @@
     function xhrFetch(sym, cb) {
         var p1 = Math.floor((st.startT - 14 * DAY) / 1000), p2 = Math.floor((st.endT + DAY) / 1000);
         var url = "https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + "?period1=" + p1 + "&period2=" + p2 + "&interval=1d&events=div";
+        get(url, 20000, function (err, h) {
+            if (!err) return cb(null, h);
+            /* Yahoo's edge answers some clients (his TV among them) with 429 on the very first request, which the
+               app reported as "no internet". Fall back to a public reader relay that fetches the same JSON. */
+            get("https://r.jina.ai/" + url, 45000, cb);
+        });
+    }
+    function get(url, timeout, cb) {
         var x = new XMLHttpRequest();
         x.open("GET", url, true);
-        x.timeout = 20000;
+        x.timeout = timeout;
         x.onload = function () {
             if (x.status !== 200 || !x.responseText) return cb("http");
-            var j = null;
-            try { j = JSON.parse(x.responseText); } catch (e) { return cb("http"); }
+            var j = APL.dripEngine.parsePayload(x.responseText);
+            if (!j) return cb("http");
             var h = APL.dripEngine.parseYahoo(j);
             cb(h ? null : "nodata", h);
         };

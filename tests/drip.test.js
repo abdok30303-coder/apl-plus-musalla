@@ -96,5 +96,14 @@ ok(rB.ok && rB.series.length === 10400 && rB.divCount === 160, "40-year history:
 ok(elMs < 2000, "40-year history computed in " + elMs + "ms (TV-safe)");
 ok(rB.endReinv > rB.endNoReinv, "40-year: reinvestment wins over cash");
 
+/* 14. parsePayload: raw API JSON and the reader-relay envelope both yield the chart object */
+var raw = '{"chart":{"result":[{"meta":{"currency":"USD"},"timestamp":[1],"indicators":{"quote":[{"close":[100]}]}}],"error":null}}';
+ok(E.parsePayload(raw) && E.parsePayload(raw).chart.result.length === 1, "parsePayload reads raw API JSON");
+var relay = "Title: \n\nURL Source: https://query1.finance.yahoo.com/v8/finance/chart/SPY?x=1\n\nMarkdown Content:\n" + raw;
+ok(E.parsePayload(relay) && E.parsePayload(relay).chart.result.length === 1, "parsePayload unwraps the relay envelope");
+ok(E.parsePayload("Too Many Requests") === null && E.parsePayload("") === null && E.parsePayload(null) === null, "parsePayload rejects error pages and junk");
+ok(E.parsePayload('{"chart":{"result":[') === null, "parsePayload rejects truncated JSON");
+ok(E.parsePayload('{"other":1}') === null, "parsePayload rejects non-chart JSON");
+
 console.log(fails ? "FAILURES: " + fails : "ALL DRIP ENGINE TESTS PASSED");
 process.exit(fails ? 1 : 0);

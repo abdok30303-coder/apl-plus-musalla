@@ -47,6 +47,17 @@
         return { prices: prices, dividends: dividends, currency: meta.currency || "USD", shortName: meta.shortName || meta.longName || "" };
     }
 
+    /* Response body -> the Yahoo chart object, or null. Accepts the raw API JSON and the public reader
+       relay's envelope (a text preamble, then the JSON), which the fallback route returns. */
+    function parsePayload(text) {
+        if (typeof text !== "string" || !text) return null;
+        var i = text.indexOf('{"chart"');
+        if (i < 0) return null;
+        var t = text.slice(i, text.lastIndexOf("}") + 1), j = null;
+        try { j = JSON.parse(t); } catch (e) { return null; }
+        return j && j.chart ? j : null;
+    }
+
     /* sum of dividends per share with ex-day on/before day n (divs sorted by time) */
     function sumTo(divs, n) { var s = 0; for (var i = 0; i < divs.length; i++) { if (dayNum(divs[i].t) <= n) s += divs[i].a; else break; } return s; }
 
@@ -116,7 +127,7 @@
         return out;
     }
 
-    var api = { parseYahoo: parseYahoo, simulate: simulate, sample: sample };
+    var api = { parseYahoo: parseYahoo, parsePayload: parsePayload, simulate: simulate, sample: sample };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else (global.APL = global.APL || {}).dripEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);
