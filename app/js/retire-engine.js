@@ -66,7 +66,68 @@
         var score = ratio >= 1 ? 3 : ratio >= 0.75 ? 2 : ratio >= 0.5 ? 1 : 0; /* 3 On Track, 2 Really Close, 1 Getting Warm, 0 Nice Start */
         return { ok: true, projected: proj, needed: need, surplus: surplus, extra: extra, ratio: ratio, score: score };
     }
-    var api = { compute: compute, projected: projected, needed: needed, endBalance: endBalance, extraMonthly: extraMonthly };
+    /* The age the money runs out at, with nest egg N (null when it lasts to life expectancy). */
+    function depletionAge(d, N) {
+        var b = N, infl = pct(d.inflPct), roiPost = pct(d.roiPost), tax = Math.min(pct(d.taxPct), 0.99), y, i;
+        for (y = d.retireAge; y < d.expectancy; y++) {
+            var yrs = y - d.age, want = d.annualIncome * Math.pow(1 + infl, yrs + 1), inc = 0;
+            if (d.stepEvery > 0 && d.stepPct > 0) want *= Math.pow(1 - pct(d.stepPct), Math.floor((y - d.retireAge) / d.stepEvery));
+            for (i = 0; i < (d.streams || []).length; i++) { var s = d.streams[i], to = s.toAge > 0 ? s.toAge : d.expectancy; if (y >= s.fromAge && y < to) inc += s.annual * Math.pow(1 + pct(s.raisePct), y - s.fromAge); }
+            b = b * (1 + roiPost) - Math.max(0, want - inc) / (1 - tax);
+            for (i = 0; i < (d.lumps || []).length; i++) if (d.lumps[i].age === y) b += d.lumps[i].amount;
+            if (b < 0) return y;
+        }
+        return null;
+    }
+    /* Year-by-year rows for the whole plan: {age, dep (paid in), wd (taken out), bal (year-end)}. */
+    function table(d) {
+        var rows = [], b = d.savings, c = d.monthly * 12, roiPre = pct(d.roiPre), roiPost = pct(d.roiPost), infl = pct(d.inflPct), tax = Math.min(pct(d.taxPct), 0.99), y, i;
+        for (y = d.age; y < d.retireAge; y++) {
+            b = b * (1 + roiPre) + c;
+            for (i = 0; i < (d.lumps || []).length; i++) if (d.lumps[i].age === y) b += d.lumps[i].amount;
+            rows.push({ age: y, dep: c, wd: 0, bal: b });
+            c *= 1 + pct(d.raisePct);
+        }
+        for (y = d.retireAge; y < d.expectancy; y++) {
+            var yrs = y - d.age, want = d.annualIncome * Math.pow(1 + infl, yrs + 1), inc = 0;
+            if (d.stepEvery > 0 && d.stepPct > 0) want *= Math.pow(1 - pct(d.stepPct), Math.floor((y - d.retireAge) / d.stepEvery));
+            for (i = 0; i < (d.streams || []).length; i++) { var s = d.streams[i], to = s.toAge > 0 ? s.toAge : d.expectancy; if (y >= s.fromAge && y < to) inc += s.annual * Math.pow(1 + pct(s.raisePct), y - s.fromAge); }
+            var gross = Math.max(0, want - inc) / (1 - tax);
+            b = b * (1 + roiPost) - gross;
+            for (i = 0; i < (d.lumps || []).length; i++) if (d.lumps[i].age === y) b += d.lumps[i].amount;
+            rows.push({ age: y, dep: 0, wd: gross, bal: b });
+        }
+        return rows;
+    }
+    /* The earliest retirement age at which the plan is fully funded (null when none before expectancy). */
+    function earliestRetireAge(d) {
+        for (var r = d.age + 1; r < d.expectancy; r++) {
+            var probe = JSON.parse(JSON.stringify(d)); probe.retireAge = r;
+            if (projected(probe) - needed(probe) >= 0) return r;
+        }
+        return null;
+    }
+    /* Monte Carlo: fraction of runs ending at or above the estate, with yearly returns fluctuating
+       around the chosen means by volPct (normal). Seeded, so results are reproducible. */
+    function rng(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function randnFactory(seed) { var u = rng(seed); return function () { var x = u() || 1e-9, y2 = u(); return Math.sqrt(-2 * Math.log(x)) * Math.cos(2 * Math.PI * y2); }; }
+    function simRun(d, randn) {
+        var b = d.savings, roiPre = pct(d.roiPre), roiPost = pct(d.roiPost), vol = pct(d.volPct || 0), infl = pct(d.inflPct), tax = Math.min(pct(d.taxPct), 0.99), c = d.monthly * 12, y, i;
+        for (y = d.age; y < d.retireAge; y++) {
+            b = b * (1 + roiPre + vol * randn()) + c; c *= 1 + pct(d.raisePct);
+            for (i = 0; i < (d.lumps || []).length; i++) if (d.lumps[i].age === y) b += d.lumps[i].amount;
+        }
+        for (y = d.retireAge; y < d.expectancy; y++) {
+            var yrs = y - d.age, want = d.annualIncome * Math.pow(1 + infl, yrs + 1), inc = 0;
+            if (d.stepEvery > 0 && d.stepPct > 0) want *= Math.pow(1 - pct(d.stepPct), Math.floor((y - d.retireAge) / d.stepEvery));
+            for (i = 0; i < (d.streams || []).length; i++) { var s = d.streams[i], to = s.toAge > 0 ? s.toAge : d.expectancy; if (y >= s.fromAge && y < to) inc += s.annual * Math.pow(1 + pct(s.raisePct), y - s.fromAge); }
+            b = b * (1 + roiPost + vol * randn()) - Math.max(0, want - inc) / (1 - tax);
+            for (i = 0; i < (d.lumps || []).length; i++) if (d.lumps[i].age === y) b += d.lumps[i].amount;
+        }
+        return b;
+    }
+    function monteCarlo(d, runs, seed) { var rn = randnFactory(seed || 1), ok = 0, i; for (i = 0; i < runs; i++) if (simRun(d, rn) >= d.estate) ok++; return ok / runs; }
+    var api = { compute: compute, projected: projected, needed: needed, endBalance: endBalance, extraMonthly: extraMonthly, depletionAge: depletionAge, table: table, earliestRetireAge: earliestRetireAge, monteCarlo: monteCarlo, simRun: simRun };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else (global.APL = global.APL || {}).retireEngine = api;
 })(typeof window !== "undefined" ? window : globalThis);

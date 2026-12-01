@@ -42,5 +42,21 @@ ok(!E.compute(clone(base)).ok === false, "valid ages accepted");
 var d9 = clone(base); d9.expectancy = 55;
 ok(E.compute(d9).ok === false, "expectancy before retirement rejected");
 
+/* feature-parity extensions */
+ok(E.depletionAge(clone(base), 340000) === 71, "depletion age 71 on the standard shortfall");
+var tb = E.table(clone(base));
+ok(tb.length === 40, "year table spans 40 rows (age 40..79)");
+ok(tb[0].age === 40 && tb[0].dep === 12000 && tb[0].bal === 112000, "first row: save 12k, balance 112,000");
+ok(tb[20].age === 60 && tb[20].wd === 30000 && tb[20].dep === 0, "retirement year: withdraw 30k, no deposit");
+ok(Math.round(tb[39].bal) === -260000, "final balance equals the shortfall");
+ok(E.earliestRetireAge(clone(base)) === 67, "earliest fully funded retirement at 67");
+base.volPct = 0;
+ok(E.monteCarlo(clone(base), 500, 42) === 0, "shortfall plan: 0% success");
+var fd = clone(base); fd.monthly = 3000; fd.volPct = 10;
+ok(Math.abs(E.monteCarlo(fd, 500, 42) - 0.7) < 1e-9, "funded plan with 10% volatility: 70% success (seeded)");
+ok(E.monteCarlo(fd, 500, 42) === E.monteCarlo(fd, 500, 42), "Monte Carlo is deterministic for the same seed");
+fd.volPct = 0;
+ok(E.monteCarlo(fd, 500, 42) === 1, "funded plan without volatility: 100% success");
+
 console.log(fails ? "FAILED " + fails : "ALL PASS");
 process.exit(fails ? 1 : 0);
