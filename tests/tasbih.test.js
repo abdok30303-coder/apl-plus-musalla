@@ -114,5 +114,38 @@ ok(E.nextDhikr("subhan") === "hamd", "nextDhikr subhan->hamd");
 ok(E.nextDhikr("akbar") === "istighfar", "nextDhikr akbar->istighfar");
 ok(E.nextDhikr("lahawla") === "subhan", "nextDhikr wraps to the first dhikr");
 
+
+/* ---------- his 45787934: time-aware adhkar list + target-aware diamonds ---------- */
+(function () {
+    var adhkarList = [
+        { id: "am0", ar: "آية الكرسي", en: "", target: 1, long: true, idx: 0 },
+        { id: "am1", ar: "بسم الله الذي لا يضر", en: "", target: 3, long: true, idx: 1 },
+        { id: "am2", ar: "حسبي الله", en: "", target: 7, long: true, idx: 2 }
+    ].concat(E.DHIKRS);
+    E.setList(adhkarList);
+    ok(E.list().length === adhkarList.length, "setList: the active list replaces the default");
+    ok(E.dhikr("am1").target === 3, "dhikr resolves an adhkar item from the active list");
+    ok(E.nextDhikr("am0") === "am1", "nextDhikr walks the adhkar items");
+    ok(E.nextDhikr("am2") === "subhan", "nextDhikr flows from the adhkar into the short dhikrs");
+    ok(E.nextDhikr("lahawla") === "am0", "nextDhikr wraps to the first adhkar item");
+
+    var st2 = E.blank(DAY);
+    var r1 = E.tick(st2, "am1", DAY);
+    ok(r1.display === 1 && r1.target === 3 && !r1.complete, "tick on an adhkar item: 1 of 3");
+    ok(r1.diamonds[0] === true && r1.diamonds[1] === false && r1.diamonds[2] === false, "x3 round: first diamond fills at 1");
+    E.tick(st2, "am1", DAY);
+    var r3 = E.tick(st2, "am1", DAY);
+    ok(r3.complete && r3.diamonds[0] && r3.diamonds[1] && r3.diamonds[2], "x3 round: all diamonds filled at 3");
+    var rx = E.tick(st2, "am0", DAY);
+    ok(rx.complete && rx.diamonds[0] && rx.diamonds[1] && rx.diamonds[2], "x1 round: done in one press, all diamonds");
+    var st3 = E.blank(DAY);
+    E.tick(st3, "am2", DAY); E.tick(st3, "am2", DAY);
+    var r7 = E.tick(st3, "am2", DAY);
+    ok(r7.display === 3 && r7.diamonds[0] === true && r7.diamonds[1] === false && r7.diamonds[2] === false, "x7 round: first diamond fills at 3 (ceil 7/3), rest hollow");
+    E.setList(null);
+    ok(E.list() === E.DHIKRS, "setList(null) restores the default list");
+    ok(E.diamonds(E.displayCount(66, 100), 100)[1] === true, "100-round diamonds unchanged");
+})();
+
 console.log(fails ? ("FAILED " + fails + "/" + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);

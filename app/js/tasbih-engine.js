@@ -27,15 +27,22 @@
     ];
     var STYLES = ["wood", "turquoise", "amber"];
 
+    /* The window's active list (his 45787934: the tasbih shows the morning or evening adhkar by
+       time, then the short dhikrs). tasbih.js builds it and sets it here; without a set list the
+       engine works on the eight short dhikrs alone (tests, harness without adhkar data). */
+    var ACTIVE = DHIKRS;
+    function setList(list) { ACTIVE = (list && list.length) ? list : DHIKRS; }
+    function list() { return ACTIVE; }
+
     function dhikr(id) {
-        for (var i = 0; i < DHIKRS.length; i++) if (DHIKRS[i].id === id) return DHIKRS[i];
-        return DHIKRS[0];
+        for (var i = 0; i < ACTIVE.length; i++) if (ACTIVE[i].id === id) return ACTIVE[i];
+        return ACTIVE[0];
     }
     /* When a round finishes the tasbih moves to the next dhikr by itself, wrapping at the end
        (his 45506230: "when a dhikr finishes, it switches to the next dhikr automatically"). */
     function nextDhikr(id) {
-        for (var i = 0; i < DHIKRS.length; i++) if (DHIKRS[i].id === id) return DHIKRS[(i + 1) % DHIKRS.length].id;
-        return DHIKRS[0].id;
+        for (var i = 0; i < ACTIVE.length; i++) if (ACTIVE[i].id === id) return ACTIVE[(i + 1) % ACTIVE.length].id;
+        return ACTIVE[0].id;
     }
     function style(s) { return STYLES.indexOf(s) >= 0 ? s : STYLES[0]; }
 
@@ -56,8 +63,13 @@
     /* The number on screen: position inside the current round. */
     function displayCount(today, target) { return today <= 0 ? 0 : ((today - 1) % target) + 1; }
 
-    /* The three round diamonds of the reference: they fill at 33, 66 and 99. */
-    function diamonds(display) { return [display >= 33, display >= 66, display >= 100]; }
+    /* The three round diamonds of the reference: they fill at 33, 66 and 100 of a hundred-round.
+       Short adhkar rounds (x1, x3, x7...) fill them in proportional thirds instead (his 45787934
+       brought those rounds into the tasbih). */
+    function diamonds(display, target) {
+        if (target == null || target >= 33) return [display >= 33, display >= 66, display >= 100];
+        return [display >= Math.ceil(target / 3), display >= Math.ceil(2 * target / 3), display >= target];
+    }
 
     function complete(display, target) { return target > 0 && display === target; }
 
@@ -68,7 +80,7 @@
         st.dhikr = d.id;
         st.per[d.id] = todayOf(st, d.id) + 1;
         var disp = displayCount(st.per[d.id], d.target);
-        return { display: disp, target: d.target, complete: complete(disp, d.target), diamonds: diamonds(disp), today: st.per[d.id] };
+        return { display: disp, target: d.target, complete: complete(disp, d.target), diamonds: diamonds(disp, d.target), today: st.per[d.id] };
     }
 
     /* Reset today's count for one dhikr (yellow key / menu row). */
@@ -109,6 +121,7 @@
 
     var api = {
         KEY: KEY, DHIKRS: DHIKRS, STYLES: STYLES,
+        setList: setList, list: list,
         dhikr: dhikr, nextDhikr: nextDhikr, style: style, blank: blank, rollover: rollover,
         todayOf: todayOf, displayCount: displayCount, diamonds: diamonds, complete: complete,
         tick: tick, reset: reset, grandTotal: grandTotal, load: load, save: save

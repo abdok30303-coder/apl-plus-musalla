@@ -5,7 +5,11 @@
    (images/tasbih/), one bead sliding down through the cord zone per count like in the video). Lazy-loaded from the Prayer page service cards, engine in js/tasbih-engine.js.
    Remote only: OK counts, ◀▶ switch the dhikr, ▲▼ switch the bead style, Yellow (405) resets the current
    dhikr, CH Up/Down (427/428) = Skip on the choice screens, Back returns. Counts for today are kept on the
-   device; nothing is sent. Same brown TV style as the other windows. */
+   device; nothing is sent. Same brown TV style as the other windows.
+   His 45787934: the tasbih opens DIRECTLY on the first unfinished dhikr of the morning or evening
+   adhkar (by the clock, the reader's 4:00-15:00 rule), no choice pages first; OK/▶ count one (the
+   bead visibly FALLS onto the pile like the video), ◀ changes the bead style, ▲▼ and CH change the
+   dhikr, Yellow resets, Back opens the menu. */
 (function (global) {
     "use strict";
     var APL = global.APL;
@@ -50,6 +54,9 @@
         ".tb-countwrap.tb-en .tb-num{font-family:'TbNumerals','TbCormorant',serif}" +
         ".tb-of{font-family:'TbCormorant','TbAmiri',serif;font-feature-settings:'lnum' 1}" +  /* lining figures like the reference "OF 33" (audit r4) */
         ".tb-of{font-size:26px;letter-spacing:4px;opacity:.8;margin-top:2px}" +
+        ".tb-dhikr-long{font-size:44px;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);line-height:1.65;text-align:center}" +
+        ".tb-setlbl{font-size:24px;opacity:.7;margin-top:6px}" +
+        "@keyframes tbfade{from{opacity:0}to{opacity:1}}.tb-fadein{animation:tbfade .45s ease-out}" +
         ".tb-dias{display:flex;justify-content:center;margin-top:14px;direction:ltr}" +  /* the reference fills the diamonds left to right in every UI language (audit r6) */
         ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
         ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
@@ -210,6 +217,22 @@
         }, 1250);
     }
 
+    /* The tasbih shows the morning or evening adhkar by the clock (his 45787934: "the tasbih shows
+       morning or evening adhkar by the time") — the adhkar reader's own lists and its 4:00-15:00
+       rule (prayer-page.js) — then the eight short dhikrs after them. */
+    function adhkarTab() { if (global.__TB_TAB) return global.__TB_TAB; var h = new Date().getHours(); return (h >= 4 && h < 15) ? "morning" : "evening"; }
+    function buildList() {
+        var tab = adhkarTab();
+        var src = (APL.adhkar && APL.adhkar[tab]) || [];
+        var items = [], i;
+        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : "e") + i, ar: src[i].text, en: "", target: src[i].count || 1, long: true, idx: i });
+        for (i = 0; i < E().DHIKRS.length; i++) items.push(E().DHIKRS[i]);
+        return { tab: tab, items: items, adhkarN: src.length };
+    }
+    function setName(tab) { return tab === "morning" ? T("أذكار الصباح", "Morning adhkar") : T("أذكار المساء", "Evening adhkar"); }
+    function dLabel(d) { return d.long ? setName(st.tab) + " · " + dg(d.idx + 1) : T(d.ar, d.en); }
+    function slotAt(refs, p) { for (var i = 0; i < refs.slots.length; i++) if (refs.slots[i].p === p) return refs.slots[i]; return null; }
+
     /* ---------- state ---------- */
     function load() { st.data = E().load(store(), today()); }
     function persist() {
@@ -228,7 +251,7 @@
         var list = el("div", "tb-list"); fillRest(list, 14);
         var d = cur(), n = disp(), tot = E().grandTotal(st.data);
         [["count", n > 0 ? T("استئناف التسبيح", "Resume the tasbih") : T("ابدأ التسبيح", "Start the tasbih"), n > 0 ? T("المتابعة من ", "Continue from ") + dg(n) + T(" من ", " of ") + dg(d.target) : T(d.ar, d.en) + " · " + dg(d.target)],
-         ["dhikr", T("الذكر", "The dhikr"), T(d.ar, d.en) + " · " + T("جولته ", "its round is ") + dg(d.target)],
+         ["dhikr", T("الذكر", "The dhikr"), dLabel(d) + " · " + T("جولته ", "its round is ") + dg(d.target)],
          ["style", T("شكل الخرز", "The beads"), T("خشب · فيروز · كهرمان — الحالي: ", "Wood · turquoise · amber — now: ") + T(st.data.style === "wood" ? "خشب" : st.data.style === "turquoise" ? "فيروز" : "كهرمان", st.data.style)],
          ["today", T("مجموع اليوم", "Today's total"), tot > 0 ? dg(tot) + T(" تسبيحة اليوم", " counted today") : T("لم تُسبّح اليوم بعد", "Nothing counted yet today")],
          ["about", T("عن السبحة", "About the tasbih"), T("ماذا فيها ومن أين جاءت فكرتها", "What it holds and where the idea came from")]].forEach(function (t) {
@@ -240,15 +263,20 @@
     function drawDhikr() {
         body.appendChild(el("h2", "", esc(T("اختر الذكر", "Choose the dhikr"))));
         var list = el("div", "tb-list tb-dense"); fillRest(list, 14);
-        E().DHIKRS.forEach(function (d) {
-            var r = el("div", "tb-row", "<div>" + esc(T(d.ar, d.en)) + "<small>" + esc(T(d.mAr, d.mEn) + " · " + T("جولته ", "a round is ") + dg(d.target) + (d.id === st.data.dhikr ? T(" · الحالي", " · current") : "")) + "</small></div>");
+        var L = E().list();
+        L.forEach(function (d) {
+            var main = d.long ? d.ar.slice(0, 70) + (d.ar.length > 70 ? "…" : "") : T(d.ar, d.en);
+            var sub = d.long
+                ? setName(st.tab) + " " + dg(d.idx + 1) + " / " + dg(st.adhkarN) + " · " + (d.target > 1 ? dg(d.target) + T(" مرات", " times") : T("مرة واحدة", "once"))
+                : T(d.mAr, d.mEn) + " · " + T("جولته ", "a round is ") + dg(d.target);
+            var r = el("div", "tb-row", "<div>" + esc(main) + "<small>" + esc(sub + (d.id === st.data.dhikr ? T(" · الحالي", " · current") : "")) + "</small></div>");
             r.setAttribute("data-d", d.id); st.items.push(r); list.appendChild(r);
         });
-        /* skip note sits under the title so all 8 rows fit the TV screen (audit r5) */
         var note = el("div", "tb-ban", esc(T("التخطي يبقي الذكر الحالي.", "Skip keeps the current dhikr.")));
         list.parentNode.insertBefore(note, list);
+        moreCue(list);
         var i, cur0 = 0;
-        for (i = 0; i < E().DHIKRS.length; i++) if (E().DHIKRS[i].id === st.data.dhikr) cur0 = i;
+        for (i = 0; i < L.length; i++) if (L[i].id === st.data.dhikr) cur0 = i;
         st.f0 = cur0;
         foot0(T("▲▼ للتنقل · OK للاختيار · CH: تخطي · رجوع", "▲▼ move · OK select · CH: Skip · Back"));
     }
@@ -269,17 +297,24 @@
         var d = cur(), n = disp(), done = E().complete(n, d.target);
         var wrap = el("div", "tb-countwrap");
         var refs = beadCol(st.data.style); st.refs = refs;
-        var txt = el("div", "tb-textcol");
-        txt.appendChild(el("div", "tb-dhikr", esc(d.ar)));
-        var tr = el("div", "tb-translit", esc(d.en) + '<svg width="18" height="12" viewBox="0 0 18 12" style="margin-left:10px" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="#e9dfce" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></svg>');
-        tr.setAttribute("dir", "ltr");
-        txt.appendChild(tr);
+        var txt = el("div", "tb-textcol tb-fadein");
+        var longFit = null;
+        if (d.long) {
+            longFit = el("div", "tb-dhikr-long", esc(d.ar));
+            txt.appendChild(longFit);
+            txt.appendChild(el("div", "tb-setlbl", esc(setName(st.tab) + " · " + dg(d.idx + 1) + " / " + dg(st.adhkarN))));
+        } else {
+            txt.appendChild(el("div", "tb-dhikr", esc(d.ar)));
+            var tr = el("div", "tb-translit", esc(d.en) + '<svg width="18" height="12" viewBox="0 0 18 12" style="margin-left:10px" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="#e9dfce" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></svg>');
+            tr.setAttribute("dir", "ltr");
+            txt.appendChild(tr);
+        }
         var num = el("div", "tb-num", esc(dg(n)));
         txt.appendChild(num);
         var of = el("div", "tb-of", done && d.target === 100 ? esc(T("مائة اليوم", "A HUNDRED TODAY")) : (done ? esc(T("أتممت الجولة", "ROUND DONE")) : esc(T("من ", "OF ") + dg(d.target))));
         txt.appendChild(of);
         var dias = el("div", "tb-dias");
-        E().diamonds(n).forEach(function (on) { dias.appendChild(el("span", "tb-dia" + (on ? " on" : ""))); });
+        E().diamonds(n, d.target).forEach(function (on) { dias.appendChild(el("span", "tb-dia" + (on ? " on" : ""))); });
         txt.appendChild(dias);
         txt.style.flex = "1";
         txt.setAttribute("dir", APL.lang === "ar" ? "rtl" : "ltr");
@@ -294,30 +329,35 @@
         refs.completed = done;
         if (refs.cfg.tassel) updateEnd(refs, d.target - n);
         laySlots(refs, false);
-        foot0(T("OK للتسبيح · ◀▶ الذكر · ▲▼ الخرز · الأصفر: تصفير · رجوع", "OK count · ◀▶ dhikr · ▲▼ beads · Yellow: reset · Back"));
+        if (longFit) { /* the adhkar are long readings: start large and step down to fit, never below 24px */
+            var limit = Math.max(220, txt.clientHeight - 360), fs = 44;
+            longFit.style.fontSize = fs + "px";
+            while (longFit.scrollHeight > limit && fs > 24) { fs -= 2; longFit.style.fontSize = fs + "px"; }
+        }
+        foot0(T("OK/▶ تسبيحة · ◀ شكل الخرز · ▲▼ أو CH الذكر · الأصفر: تصفير · رجوع", "OK/▶ count · ◀ beads · ▲▼ or CH dhikr · Yellow: reset · Back"));
     }
     function drawToday() {
         body.appendChild(el("h2", "", esc(T("مجموع اليوم", "Today's total"))));
         var list = el("div", "tb-list"); fillRest(list, 14);
         var any = false;
-        E().DHIKRS.forEach(function (d) {
+        E().list().forEach(function (d) {
             var n = todayN(d.id); if (n <= 0) return; any = true;
-            list.appendChild(el("div", "tb-row", "<div>" + esc(T(d.ar, d.en)) + "<small>" + esc(T("الجولة ", "the round is ") + dg(d.target)) + "</small></div><b style='color:#d9a184'>" + esc(dg(n)) + "</b>"));
+            list.appendChild(el("div", "tb-row", "<div>" + esc(dLabel(d)) + "<small>" + esc(T("الجولة ", "the round is ") + dg(d.target)) + "</small></div><b style='color:#d9a184'>" + esc(dg(n)) + "</b>"));
         });
         if (!any) list.appendChild(el("div", "tb-ban", esc(T("لم تُسبّح اليوم بعد. ابدأ من القائمة.", "Nothing counted yet today. Start from the menu."))));
         body.appendChild(el("div", "tb-ban", "<b style='color:#ffd36b;font-size:32px'>" + esc(dg(E().grandTotal(st.data))) + "</b> " + esc(T("تسبيحة اليوم", "counted today"))));
         foot0(T("رجوع للقائمة", "Back to the menu"));
     }
     function drawAbout() {
-        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: خرزة تتحرك مع كل تسبيحة، والذكر بخط عربي كبير مع نطقه اللاتيني، والعدد واضح من بعيد، وثلاث معينات (معينات الجولة) تمتلئ عند ٣٣ و٦٦ و١٠٠، والخرز والخيط والشرّابة هي نفسها المأخوذة من الفيديو، وحالة «مائة اليوم»، ومع كل عشر تسبيحات تهبط الفاصلة المُنَظِّمة على الخيط غير محسوبة، وعند إتمام الجولة ينتقل للذكر التالي تلقائياً وتنزل فاصلة الذكر لحظتها بغير عدّ، وفي الكهرمان تقترب قطعة النهاية مع آخر الخرز وتستقر في الأسفل عند الإتمام. الأذكار: سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٤، أستغفر الله ١٠٠، لا إله إلا الله ١٠٠، سبحان الله وبحمده ١٠٠. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان، وشكل الخرز يُختار مرة أول تشغيل ويبقى محفوظاً ويمكن تغييره من القائمة في أي وقت. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: a bead moves with every count, the dhikr in large Arabic calligraphy with its Latin transliteration, a count readable from afar, three diamond round markers that fill at 33, 66 and 100, the very beads, cord and tassel extracted from the video frames, a 'a hundred today' state, the threaded separator ring drops on the cord uncounted after every 10 counts, when a round finishes it moves to the next dhikr by itself with the dhikr-change separator dropping uncounted at that moment, and in amber the end piece draws near with the last beads and settles at the bottom on completion. The dhikrs: Subhanallah 33, Alhamdulillah 33, Allahu Akbar 34, Astaghfirullah 100, La ilaha illallah 100, Subhanallahi wa bihamdih 100. The count is kept on the device for the day and resets on a new day; the dhikr and the bead style persist; the style is chosen once on the first open, stays saved, and can be changed from the menu anytime. Works offline; nothing is sent.")) + "</div>";
-        h += '<div class="tb-ban">' + esc(T("مفاتيحها: OK يسبّح، ◀▶ يبدّل الذكر، ▲▼ يبدّل شكل الخرز، الأصفر يصفّر الذكر الحالي، ورجوع يعود للقائمة. من القائمة تبدّل الذكر والخرز بشاشة اختيار واحدة، والتخطي (CH) يبقي الحالي.", "Its keys: OK counts, ◀▶ switches the dhikr, ▲▼ switches the beads, Yellow resets the current dhikr, and Back returns to the menu. From the menu, the dhikr and the beads each get one choice screen, and Skip (CH) keeps the current one.")) + "</div>";
+        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: تفتح مباشرة على أول ذكر من أذكار الصباح أو المساء حسب الوقت (من ٤ صباحاً لـ ٣ عصراً صباحية وغيرها مسائية، قاعدة قارئ الأذكار نفسها)، وبعدها الأذكار القصيرة، وبعد كل واحد يُكمل عدده تنتقل للي بعده تلقائياً وتنزل فاصلة الذكر لحظتها بغير عدّ. خرزة تنزل تقع على اللي تحتها مع كل تسبيحة، والذكر بخط عربي كبير، والعدد واضح من بعيد، وثلاث معينات تمتلئ مع تقدم الجولة، والخرز والخيط والشرّابة هي نفسها المأخوذة من الفيديو، وحالة «مائة اليوم»، ومع كل عشر تسبيحات تهبط الفاصلة المُنَظِّمة على الخيط غير محسوبة، وفي الكهرمان تقترب قطعة النهاية مع آخر الخرز وتستقر في الأسفل عند الإتمام. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: it opens straight onto the first unfinished dhikr of the morning or evening adhkar by the clock (morning from 4 AM to 3 PM, the adhkar reader's own rule), with the short dhikrs after them; when one finishes its count it moves to the next by itself and the dhikr-change separator drops at that moment, uncounted. A bead visibly falls onto the pile with every count, the dhikr in large Arabic calligraphy, a count readable from afar, three diamond round markers that fill as the round progresses, the very beads, cord and tassel extracted from the video frames, a 'a hundred today' state, the threaded separator ring drops on the cord uncounted after every 10 counts, and in amber the end piece draws near with the last beads and settles at the bottom on completion. Counts are kept on the device for the day and reset on a new day; the dhikr and the bead style persist. Works offline; nothing is sent.")) + "</div>";
+        h += '<div class="tb-ban">' + esc(T("مفاتيحها: OK أو ▶ يسبّح، ◀ يبدّل شكل الخرز (خشب · فيروز · كهرمان)، ▲▼ أو زر القنوات يبدّل الذكر، الأصفر يصفّر الذكر الحالي، ورجوع يفتح القائمة.", "Its keys: OK or ▶ counts, ◀ switches the beads (wood, turquoise, amber), ▲▼ or the channel button switches the dhikr, Yellow resets the current dhikr, and Back opens the menu.")) + "</div>";
         body.appendChild(el("h2", "", esc(T("عن السبحة", "About the tasbih"))));
         var d = el("div", "tb-txt", h); st.txtEl = d; fillRest(d, 100); moreCue(d);
         foot0(T("▲▼ للتمرير · رجوع", "▲▼ scroll · Back"));
     }
     function show(kind, f0) {
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
-        st.kind = kind; st.items = []; st.txtEl = null; st.f0 = 0; body.innerHTML = "";
+        st.kind = kind; st.items = []; st.txtEl = null; st.f0 = 0; st.falling = false; body.innerHTML = "";
         box.classList.remove("tb-scene-black");
         headT.textContent = T("السبحة", "Tasbih");
         headS.textContent = T("سبحة رقمية بالخرز · عدّاد اليوم · بلا إنترنت", "A beaded digital tasbih · today's count · offline");
@@ -327,13 +367,12 @@
     }
 
     function cycleDhikr(dir) {
-        var L = E().DHIKRS, i, ix = 0;
+        var L = E().list(), i, ix = 0;
         for (i = 0; i < L.length; i++) if (L[i].id === st.data.dhikr) ix = i;
         ix = (ix + dir + L.length) % L.length;
         st.data.dhikr = L[ix].id; persist(); show("count");
-        /* changing the dhikr also slides the string one step through the separator ring;
-           the pass marks the change and is NOT a count (his 45370523) */
-        setTimeout(function () { if (st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 120);
+        /* a MANUAL dhikr change drops nothing: the dhikr-change separator drops only when a dhikr
+           finishes by itself (his 45506230: "it does NOT need to drop when skipping") */
     }
     function cycleStyle(dir) {
         var L = E().STYLES, ix = L.indexOf(st.data.style);
@@ -344,24 +383,48 @@
         /* a press during the completion pause means "another round of the same dhikr": cancel the
            pending automatic switch (his 45506230: the switch happens when the dhikr finishes) */
         if (st.pendingSwitch) { clearTimeout(st.pendingSwitch); st.pendingSwitch = null; }
+        if (st.falling) return; /* one bead per pull, like the reference */
+        var refs = st.refs;
+        if (!refs || !body.querySelector(".tb-num")) { show("count"); return; }
         var r = E().tick(st.data, st.data.dhikr, today());
         persist();
         var d = cur(), n = r.display, done = r.complete;
-        var numEl = body.querySelector(".tb-num"), ofEl = body.querySelector(".tb-of"), dias = body.querySelector(".tb-dias");
-        if (!numEl) { show("count"); return; }
-        numEl.textContent = dg(n);
-        ofEl.textContent = done && d.target === 100 ? T("مائة اليوم", "A HUNDRED TODAY") : (done ? T("أتممت الجولة", "ROUND DONE") : T("من ", "OF ") + dg(d.target));
-        var ds = dias.childNodes;
-        for (var j = 0; j < ds.length; j++) ds[j].classList.toggle("on", r.diamonds[j]);
-        if (st.refs) { st.refs.completed = done; if (st.refs.cfg.tassel) updateEnd(st.refs, d.target - n); }
-        /* one bead slides down through the cord zone per count, like the reference video */
-        advanceBeads(st.refs);
+        st.falling = true;
+        /* phase 1 (his 45787934): the lowest uncounted bead DETACHES and FALLS through the cord zone
+           onto the pile — fast, ease-in, alone; it never vanishes and reappears */
+        var x = slotAt(refs, TOP_GROUP - 1);
+        if (x && x.el.style.opacity !== "0") {
+            var yLand = slotY(refs.cfg, TOP_GROUP) - refs.cfg.pitch; /* ON the pile, not through it */
+            if (window.__TB_FREEZE_LOOP) { /* test hook: hold the fall mid-glide for screenshots */
+                x.el.style.transition = "none";
+                x.el.style.transform = "translateY(" + Math.round((slotY(refs.cfg, TOP_GROUP - 1) + yLand) / 2) + "px)";
+            } else {
+                x.el.style.transition = "transform .22s ease-in";
+                x.el.style.zIndex = "4";
+                x.el.style.transform = "translateY(" + yLand + "px)";
+            }
+        }
+        /* phase 2: the count LANDS (number, diamonds, end piece, sound), then the strand shifts one
+           step: the pile sinks, a fresh bead enters from the top edge */
+        setTimeout(function () {
+            st.falling = false;
+            var numEl = body.querySelector(".tb-num"), ofEl = body.querySelector(".tb-of"), dias = body.querySelector(".tb-dias");
+            if (!numEl) return;
+            numEl.textContent = dg(n);
+            ofEl.textContent = done && d.target === 100 ? T("مائة اليوم", "A HUNDRED TODAY") : (done ? T("أتممت الجولة", "ROUND DONE") : T("من ", "OF ") + dg(d.target));
+            var ds = dias.childNodes;
+            for (var j = 0; j < ds.length; j++) ds[j].classList.toggle("on", r.diamonds[j]);
+            refs.completed = done;
+            if (refs.cfg.tassel) updateEnd(refs, d.target - n);
+            if (APL.sound && APL.sound.tick) APL.sound.tick();
+            setTimeout(function () { if (st.refs === refs && !global.__TB_FREEZE_LOOP) advanceBeads(refs); }, 70);
+        }, window.__TB_FREEZE_LOOP ? 0 : 230);
         /* every 10 counts the threaded marker drops (uncounted), then the string slides one extra
            step so a bead passes through where the separator sat (his 45506230 + 45365064); the pass
            waits for the drop to land so the two never overlap mid-glide (audit r6) */
         if (n > 0 && n % 10 === 0 && !done) {
-            setTimeout(function () { if (st.refs) dropMarker(st.refs); }, 250);
-            setTimeout(function () { if (st.refs) advanceBeads(st.refs); }, 1400);
+            setTimeout(function () { if (st.refs === refs) dropMarker(refs); }, 700);
+            setTimeout(function () { if (st.refs === refs && !global.__TB_FREEZE_LOOP) advanceBeads(refs); }, 1750);
         }
         /* when the dhikr finishes it switches to the next one automatically, and the dhikr-change
            separator drops at that moment, uncounted (his 45506230) */
@@ -373,7 +436,6 @@
                 setTimeout(function () { if (st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 150);
             }, 2400);
         }
-        if (APL.sound && APL.sound.tick) APL.sound.tick();
     }
     function onKey(e) {
         var c = e.keyCode, K = APL.KEY;
@@ -383,7 +445,10 @@
         if (e.repeat && c !== K.ENTER && st && st._lk === c && (!(c >= 37 && c <= 40) || _now - st._lt < 170)) return;
         if (st) { st._lk = c; st._lt = _now; }
         var it = st.items, f = st.f, kind = st.kind;
-        if (c === 427 || c === 428) { if (kind === "style") markPicked(); if (kind === "dhikr" || kind === "style") show("menu"); return; }
+        if (c === 427 || c === 428) {
+            if (kind === "count") { cycleDhikr(c === 427 ? 1 : -1); return; } /* CH flips the dhikr (his 45787934) */
+            if (kind === "style") markPicked(); if (kind === "dhikr" || kind === "style") show("menu"); return;
+        }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (kind === "menu") close();
             else if (kind === "count") show("menu");
@@ -400,11 +465,12 @@
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
             else if (c === K.ENTER) { st.data.style = it[f].getAttribute("data-s"); st.data.stylePicked = true; persist(); show("count"); }
         } else if (kind === "count") {
-            if (c === K.ENTER) pressBead();
-            else if (c === K.RIGHT) cycleDhikr(ar() ? -1 : 1);
-            else if (c === K.LEFT) cycleDhikr(ar() ? 1 : -1);
-            else if (c === K.DOWN) cycleStyle(1);
-            else if (c === K.UP) cycleStyle(-1);
+            /* his 45787934: OK and ▶ count one; ◀ changes the bead style; ▲▼ change the dhikr
+               by direction (CH flips it too, handled above) */
+            if (c === K.ENTER || c === K.RIGHT) pressBead();
+            else if (c === K.LEFT) cycleStyle(1);
+            else if (c === K.DOWN) cycleDhikr(1);
+            else if (c === K.UP) cycleDhikr(-1);
             else if (c === 405) { E().reset(st.data, st.data.dhikr, today()); persist(); show("count"); }
         } else if (kind === "today") {
             /* a static list; all keys but Back land here */
@@ -416,12 +482,32 @@
     function open(done) {
         ensureCss(); if (box) close();
         st = { kind: "menu", items: [], f: 0, data: null, done: done };
+        var bl = buildList();
+        st.tab = bl.tab; st.adhkarN = bl.adhkarN;
+        E().setList(bl.items);
         load();
         box = el("div", "tb-box apl-gbox"); var head = el("div", "tb-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "tb-body"); foot = el("div", "tb-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
         document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);
         box.addEventListener("click", function (ev) { var t = ev.target, host = t.closest ? (t.closest(".tb-row") || t.closest(".tb-btn")) : t, i = st.items.indexOf(host); if (i >= 0) { setFocus(i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
-        show(st.data.stylePicked ? "menu" : "style");
+        /* it opens DIRECTLY on the counter, no style or options page first (his 45787934): the stored
+           dhikr resumes when it is still in today's list; a finished adhkar item (or a dhikr from the
+           other time's set) lands on the first unfinished dhikr of this time's adhkar, and once those
+           are all done it lands on the first short dhikr. */
+        var ix = -1, i0, nx = -1;
+        for (i0 = 0; i0 < bl.adhkarN; i0++) {
+            var it1 = bl.items[i0];
+            if (!E().complete(E().displayCount(E().todayOf(st.data, it1.id), it1.target), it1.target)) { nx = i0; break; }
+        }
+        for (i0 = 0; i0 < bl.items.length; i0++) if (bl.items[i0].id === st.data.dhikr) { ix = i0; break; }
+        /* an unfinished adhkar item always wins, unless the stored dhikr is itself an unfinished
+           adhkar item (resume the reading flow); after the adhkar are all done the stored dhikr
+           (or the first short one) is where it lands */
+        if (nx >= 0 && !(ix >= 0 && ix < bl.adhkarN)) ix = nx;
+        else if (ix < 0) ix = nx >= 0 ? nx : bl.adhkarN;
+        st.data.dhikr = bl.items[ix].id;
+        persist();
+        show("count");
     }
     function close() {
         if (!box) return;
