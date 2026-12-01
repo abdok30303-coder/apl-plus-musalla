@@ -92,12 +92,21 @@ def zip_tree(stage, out_path):
     out.close()
 
 
+def _manifest_version():
+    raw = open(os.path.join(APP, "js", "build.js"), "r", encoding="utf-8").read()
+    m = re.search(r'"version":\s*"([^"]+)"', raw)
+    return m.group(1) if m else None
+
+
 def main():
     cfg = open(os.path.join(APP, "config.xml"), encoding="utf-8").read()
     m = re.search(r'version="(\d+\.\d+\.\d+)"', cfg)
     if not m:
         sys.exit("build-wgt: no version in app/config.xml")
     version = m.group(1)
+    mv = _manifest_version()
+    if mv != version:
+        sys.exit("build-wgt: js/build.js version %r does not match config.xml %r - the TV installer would refuse the package (wrong-version-in-package)" % (mv, version))
     if not os.path.isfile(os.path.join(APP, "config.xml")):
         sys.exit("build-wgt: app/config.xml is missing")
     os.makedirs(RELEASES, exist_ok=True)

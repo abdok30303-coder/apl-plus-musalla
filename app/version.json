@@ -1,8 +1,8 @@
 {
-  "version": "8.8.3",
+  "version": "8.8.4",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.8.3: Screen saver (wallpapers and art): the slow zoom/pan is now off by default - the animation kept a whole TV processor core busy - with an optional setting to turn it back on. Inheritance calculator: amounts and shares no longer merge into one long number on the TV screen. Remote control: the four service buttons on the Prayer page (inheritance, zakat, qada, tracking) are now in a logical order, and inside those windows the Right key no longer moves focus left in Arabic. The inheritance, zakat, qada and tracking windows now have a dark brown background with bronze accents. Internet usage now shows the last 30 days instead of the calendar month. Guidance, not a fatwa; not reviewed by a scholar.",
+  "notes": "v8.8.4: the 8.8.3 package could not install - the build manifest inside it still said 8.8.2, so the installer refused it. Fixed; everything from 8.8.3 is included: remote-control navigation fixed on the Prayer page and inside the inheritance, zakat and qada windows, dark brown calculator windows with bronze accents, inheritance numbers no longer merged on screen, internet usage as the rolling last 30 days, and the screen saver slow zoom off by default with an optional setting. Guidance, not a fatwa; not reviewed by a scholar.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
