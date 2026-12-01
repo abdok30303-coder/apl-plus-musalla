@@ -236,11 +236,11 @@
     function drawResult() {
         var r = st.res, r2 = st.res2, reinv = st.view !== "cash";
         var syms = [st.v.symbol]; if (r2) syms.push(st.cmpSymbol);
-        body.appendChild(el("h2", "", esc(T("نمو ", "Growth of ") + money(r.amount, 0) + (reinv ? T(" - مع إعادة استثمار الأرباح", " - With Dividends Reinvested") : T(" - بدون إعادة استثمار الأرباح", " - Without Dividends Reinvested")))));
+        body.appendChild(el("h2", "", esc(T("نمو ", "Growth of ") + money(r.amount) + (reinv ? T(" - مع إعادة استثمار الأرباح", " - With Dividends Reinvested") : T(" - بدون إعادة استثمار الأرباح", " - Without Dividends Reinvested")))));
         var chart = el("div", "", chartSvg(r, r2, reinv ? "reinv" : "cash", syms)); chart.style.cssText = "background:rgba(255,255,255,.05);border-radius:16px;padding:6px"; body.appendChild(chart);
         var wrap = el("div", "dr-txt");
         var h = "";
-        if (r2) h += row(T("الرمز", "Symbol"), esc(syms[0]), esc(syms[1]));
+        h += row(T("الرمز", "Symbol"), esc(syms[0]), r2 ? esc(syms[1]) : null);
         h += row(T("تاريخ البداية", "Start date"), '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r.startT) + "</span>", r2 ? '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r2.startT) + "</span>" : null);
         h += row(T("تاريخ النهاية", "End date"), '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r.endT) + "</span>", r2 ? '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r2.endT) + "</span>" : null);
         h += row(T("سعر السهم في البداية", "Start price/share"), money(r.startPrice), r2 ? money(r2.startPrice) : null);
@@ -325,7 +325,7 @@
         var fetch = global.APL.dripFetch || xhrFetch;
         var sym = st.v.symbol;
         fetch(sym, function (err, h) {
-            if (st.kind !== "loading" || req !== st.req) return;   /* cancelled or superseded */
+            if (!st || st.kind !== "loading" || req !== st.req) return;   /* cancelled, closed or superseded */
             if (err) { st.err = errText(err, sym); show("error"); return; }
             st.res = APL.dripEngine.simulate(h, st.startT, st.endT, +st.v.amount || 10000);
             if (!st.res.ok) { st.err = errText(st.res.reason === "nodata" ? "nodata" : "order", sym); show("error"); return; }
@@ -333,7 +333,7 @@
             if (st.v.compare === "none") { st.res2 = null; st.view = "reinv"; show("result"); return; }
             var csym = st.cmpSymbol = st.v.compare === "other" ? st.v.other : st.v.compare;
             fetch(csym, function (err2, h2) {
-                if (st.kind !== "loading" || req !== st.req) return;
+                if (!st || st.kind !== "loading" || req !== st.req) return;
                 if (err2) { st.err = errText(err2, csym); show("error"); return; }
                 var r2 = APL.dripEngine.simulate(h2, st.startT, st.endT, +st.v.amount || 10000);
                 if (!r2.ok) { st.err = errText(r2.reason === "nodata" ? "nodata" : "order", csym); show("error"); return; }
@@ -416,7 +416,7 @@
         } else if (kind === "symbol") {
             var nb = it.length - 1;                              /* last is Continue */
             if (c === K.DOWN) setFocus(f + SCOLS > nb ? nb : f + SCOLS);
-            else if (c === K.UP) setFocus(f - SCOLS < 0 ? 0 : f - SCOLS);
+            else if (c === K.UP) setFocus(f - SCOLS < 0 ? f : f - SCOLS);
             else if (c === K.LEFT || c === K.RIGHT) setFocus(f + (c === K.RIGHT ? 1 : -1));
             else if (c === K.ENTER) {
                 if (f >= nb) { if ((st.v[st.q === "other" ? "other" : "symbol"] || "").length) advance(); }

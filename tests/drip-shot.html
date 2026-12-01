@@ -23,7 +23,8 @@ if(/menu/.test(h)){}
 else if(/symbol/.test(h)){click('.dr-row[data-t=start]');}
 else if(/compare/.test(h)){click('.dr-row[data-t=start]');var b=[].slice.call(document.querySelectorAll('.dr-btn'));click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');b=[].slice.call(document.querySelectorAll('.dr-btn'));b[b.length-1].click();k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);}
 else if(/cash/.test(h)){flow('SPY');var t=[].slice.call(document.querySelectorAll('.dr-btn'));t[0].click();}
-else if(/guide/.test(h)){click('.dr-row[data-t=guide]');}
+else if(/guide/.test(h)){click('.dr-row[data-t=guide]');click('.dr-row[data-g="1"]');}
+else if(/month/.test(h)){click('.dr-row[data-t=start]');var b4=[].slice.call(document.querySelectorAll('.dr-btn'));click('.dr-btn[data-p="A"]');b4=[].slice.call(document.querySelectorAll('.dr-btn'));b4[b4.length-1].click();k(428);}
 else if(/num/.test(h)){click('.dr-row[data-t=start]');var b2=[].slice.call(document.querySelectorAll('.dr-btn'));click('.dr-btn[data-p="A"]');b2=[].slice.call(document.querySelectorAll('.dr-btn'));b2[b2.length-1].click();}
 else if(/error/.test(h)){click('.dr-row[data-t=start]');
 click('.dr-btn[data-p="Z"]');click('.dr-btn[data-p="Z"]');click('.dr-btn[data-p="Z"]');

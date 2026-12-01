@@ -65,6 +65,12 @@ ok(p.dividends.length === 1 && p.dividends[0].a === 1.5, "parseYahoo reads divid
 ok(p.currency === "USD" && p.shortName === "Test Co", "parseYahoo reads meta");
 ok(E.parseYahoo({}) === null && E.parseYahoo(null) === null, "parseYahoo rejects junk");
 
+/* 9b. parseYahoo sorts an unsorted feed and keeps one row per day */
+var yu = { chart: { result: [{ timestamp: [1578009600, 1577836800, 1578009600, 1577923200], indicators: { quote: [{ close: [110, 100, 111, 105] }] }, meta: {} }] } };
+var pu = E.parseYahoo(yu);
+ok(pu && pu.prices.length === 3 && pu.prices[0].c === 100 && pu.prices[1].c === 105 && pu.prices[2].c === 110, "parseYahoo sorts unsorted rows and dedupes the day");
+ok(pu.currency === "USD", "parseYahoo defaults the currency to USD when meta lacks it");
+
 /* 10. sample keeps the ends and caps the length */
 var s = []; for (var i = 0; i < 1000; i++) s.push({ t: i, v: i });
 var smp = E.sample(s, 100);

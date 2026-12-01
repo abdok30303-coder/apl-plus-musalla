@@ -24,14 +24,18 @@
         if (!r || !r.timestamp || !r.timestamp.length) return null;
         var q = r.indicators && r.indicators.quote && r.indicators.quote[0];
         if (!q || !q.close) return null;
-        var prices = [], i, prev = -1;
+        var raw = [], i, prev = -1;
         for (i = 0; i < r.timestamp.length; i++) {
             var c = q.close[i];
             if (c == null || !isFinite(c) || c <= 0) continue;
-            var t = r.timestamp[i] * 1000;
-            if (dayNum(t) === prev) continue;          /* one row per day, defensive */
-            prev = dayNum(t);
-            prices.push({ t: t, c: c });
+            raw.push({ t: r.timestamp[i] * 1000, c: c });
+        }
+        raw.sort(function (a, b) { return a.t - b.t; });        /* defensive: the API is sorted, but do not rely on it */
+        var prices = [];
+        for (i = 0; i < raw.length; i++) {
+            if (dayNum(raw[i].t) === prev) continue;          /* one row per day, defensive */
+            prev = dayNum(raw[i].t);
+            prices.push(raw[i]);
         }
         var dividends = [], ev = r.events && r.events.dividends;
         if (ev) for (var k in ev) {
