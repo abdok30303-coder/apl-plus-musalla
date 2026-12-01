@@ -5,7 +5,7 @@
 <script>
 /* Mihrab check: picture stays still by default, changes every 10 minutes, pan only when mihrabPan is on. Usage: #pan turns the pan on. */
 var PAN=location.hash==="#pan", jobs={}, fns={};
-window.APL={lang:"en",t:function(s){return s;},digits:String,
+window.APL={lang:"en",t:function(s){return s;},digits:location.hash==="#en"?String:function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});},
  sys:{pref:function(k){return k==="mihrabPan"?PAN:(k==="reduceMotion"?false:(k==="liteTimers"?true:undefined));}},
  prayer:{list:function(){return [];}},
  timers:{every:function(n,ms,f){jobs[n]=ms;fns[n]=f;},cancel:function(n){delete jobs[n];}}};
