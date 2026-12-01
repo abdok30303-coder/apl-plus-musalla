@@ -26,6 +26,7 @@
         ".tb-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.tb-body h2{margin:6px 0 10px;font-size:34px}.tb-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".tb-box .is-focused{background:rgba(177,124,106,.22)!important;border-color:#d9a184!important}" +
         ".tb-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
+        ".tb-dense .tb-row{font-size:24px;padding:5px 18px;margin:2px 0;border-radius:12px}.tb-dense .tb-row small{font-size:18px}.tb-dense .tb-ban{font-size:18px;padding:2px 18px;margin:0}" +
         ".tb-row small{display:block;font-size:22px;opacity:.7}.tb-ban{margin:6px 0;padding:10px 20px;font-size:24px}.tb-warn{color:#ffd9a8}.tb-list{height:100%;overflow:hidden}.tb-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
         ".tb-countwrap{display:flex;align-items:stretch;direction:ltr;background:#000;position:absolute;left:0;top:0;right:0;bottom:0;padding:0 40px}.tb-scene-black .tb-head{display:none}.tb-scene-black .tb-foot{background:#000}.tb-beadshadow{position:absolute;left:50%;bottom:-6px;width:56px;height:10px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.5)}" +
         ".tb-beadcol{flex:0 0 340px;display:flex;justify-content:center;overflow:hidden;position:relative}" +
@@ -200,12 +201,14 @@
     }
     function drawDhikr() {
         body.appendChild(el("h2", "", esc(T("اختر الذكر", "Choose the dhikr"))));
-        var list = el("div", "tb-list"); fillRest(list, 14);
+        var list = el("div", "tb-list tb-dense"); fillRest(list, 14);
         E().DHIKRS.forEach(function (d) {
-            var r = el("div", "tb-row", "<div>" + esc(T(d.ar, d.en)) + "<small>" + esc(T("جولته ", "A round is ") + dg(d.target) + (d.id === st.data.dhikr ? T(" · الحالي", " · current") : "")) + "</small></div>");
+            var r = el("div", "tb-row", "<div>" + esc(T(d.ar, d.en)) + "<small>" + esc(T(d.mAr, d.mEn) + " · " + T("جولته ", "a round is ") + dg(d.target) + (d.id === st.data.dhikr ? T(" · الحالي", " · current") : "")) + "</small></div>");
             r.setAttribute("data-d", d.id); st.items.push(r); list.appendChild(r);
         });
-        body.appendChild(el("div", "tb-ban", esc(T("التخطي يبقي الذكر الحالي.", "Skip keeps the current dhikr."))));
+        /* skip note sits under the title so all 8 rows fit the TV screen (audit r5) */
+        var note = el("div", "tb-ban", esc(T("التخطي يبقي الذكر الحالي.", "Skip keeps the current dhikr.")));
+        list.parentNode.insertBefore(note, list);
         var i, cur0 = 0;
         for (i = 0; i < E().DHIKRS.length; i++) if (E().DHIKRS[i].id === st.data.dhikr) cur0 = i;
         st.f0 = cur0;

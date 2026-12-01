@@ -108,5 +108,6 @@ var spNext = E.rollover(spBack, NEXT);
 ok(spNext.stylePicked === true && spNext.style === "turquoise" && E.grandTotal(spNext) === 0, "stylePicked flag and style survive the new-day rollover");
 ok(E.blank(DAY).stylePicked !== true, "a fresh blank has no stylePicked flag (first run asks)");
 
+E.DHIKRS.forEach(function (d) { ok(d.mAr && d.mEn, "dhikr " + d.id + " carries a bilingual meaning line (his 45419277)"); });
 console.log(fails ? ("FAILED " + fails + "/" + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);

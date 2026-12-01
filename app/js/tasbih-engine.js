@@ -16,14 +16,14 @@
 
     /* id, Arabic calligraphy line, transliteration, round target. Defaults: first dhikr, first style. */
     var DHIKRS = [
-        { id: "subhan", ar: "سُبْحَانَ الله", en: "SUBHANALLAH", target: 33 },
-        { id: "hamd", ar: "الْحَمْدُ لِلَّه", en: "ALHAMDULILLAH", target: 33 },
-        { id: "akbar", ar: "اللَّهُ أَكْبَر", en: "ALLAHU AKBAR", target: 34 },
-        { id: "istighfar", ar: "أَسْتَغْفِرُ الله", en: "ASTAGHFIRULLAH", target: 100 },
-        { id: "tahlil", ar: "لَا إِلَهَ إِلَّا الله", en: "LA ILAHA ILLALLAH", target: 100 },
-        { id: "subhanbih", ar: "سُبْحَانَ اللهِ وَبِحَمْدِه", en: "SUBHANALLAHI WA BIHAMDIH", target: 100 },
-        { id: "durood", ar: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", en: "ALLAHUMMA SALLI ALA MUHAMMAD", target: 100 },
-        { id: "lahawla", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِالله", en: "LA HAWLA WA LA QUWWATA ILLA BILLAH", target: 100 }
+        { id: "subhan", ar: "سُبْحَانَ الله", en: "SUBHANALLAH", target: 33, mAr: "تنزيه لله عن كل نقص", mEn: "Glory to Allah" },
+        { id: "hamd", ar: "الْحَمْدُ لِلَّه", en: "ALHAMDULILLAH", target: 33, mAr: "الثناء على الله والشكر له", mEn: "Praise and thanks to Allah" },
+        { id: "akbar", ar: "اللَّهُ أَكْبَر", en: "ALLAHU AKBAR", target: 34, mAr: "الله أعظم من كل شيء", mEn: "Allah is the Greatest" },
+        { id: "istighfar", ar: "أَسْتَغْفِرُ الله", en: "ASTAGHFIRULLAH", target: 100, mAr: "طلب مغفرة الله", mEn: "I seek Allah's forgiveness" },
+        { id: "tahlil", ar: "لَا إِلَهَ إِلَّا الله", en: "LA ILAHA ILLALLAH", target: 100, mAr: "لا معبود بحق إلا الله", mEn: "There is no god but Allah" },
+        { id: "subhanbih", ar: "سُبْحَانَ اللهِ وَبِحَمْدِه", en: "SUBHANALLAHI WA BIHAMDIH", target: 100, mAr: "تنزيه لله وحمده", mEn: "Glory be to Allah, and praise be to Him" },
+        { id: "durood", ar: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", en: "ALLAHUMMA SALLI ALA MUHAMMAD", target: 100, mAr: "سؤال الله أن يصلّي على نبيه محمد", mEn: "O Allah, send blessings upon Muhammad" },
+        { id: "lahawla", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِالله", en: "LA HAWLA WA LA QUWWATA ILLA BILLAH", target: 100, mAr: "لا تحوّل ولا قوة إلا بالله", mEn: "There is no power or strength except through Allah" }
     ];
     var STYLES = ["wood", "turquoise", "amber"];
 
