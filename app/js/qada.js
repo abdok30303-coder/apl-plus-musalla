@@ -100,7 +100,7 @@
         if (host && host.classList.contains("qd-list")) { var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect(); if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 6; else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 6; }
     }
     function title() { return mode === "track" ? T("متابعة الصلوات", "Prayer tracking") : T("القضاء والكفارة", "Qada and kaffara"); }
-    function sub() { return mode === "track" ? T("آخر ٤٠ يوماً · صورة وشهادة إتمام · بلا إنترنت", "Last 40 days · picture and completion certificate · offline") : T("إرشاد · يعمل بلا إنترنت", "Guidance · works offline"); }
+    function sub() { return mode === "track" ? T("٤٠ يوماً من يوم بدايتك · صورة وشهادة إتمام · بلا إنترنت", "40 days from your start day · picture and completion certificate · offline") : T("إرشاد · يعمل بلا إنترنت", "Guidance · works offline"); }
     function foot0(t) { foot.textContent = t; }
     function row(html, attrs) { var r = el("div", "qd-row", html); if (attrs) for (var k in attrs) r.setAttribute(k, attrs[k]); st.items.push(r); return r; }
     function buttons(list, small) { var bar = el("div", "qd-btns"); list.forEach(function (t, i) { var b = el("div", "qd-btn", esc(t)); if (small && i === list.length - 1) b.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center"; st.items.push(b); bar.appendChild(b); }); body.appendChild(bar); }
@@ -175,7 +175,8 @@
     var TMENU = [
         ["table", "جدول الـ٤٠ يوماً", "The 40-day table", "سجّل صلواتك صلاة صلاة", "Tick your prayers one by one"],
         ["cert", "الشهادة", "The certificate", "الإتمام والصورة متاحة كل يوم", "Progress and picture available any day"],
-        ["poster", "صورة المتابعة", "Tracking picture", "آخر ٤٠ يوماً، متاحة في أي يوم", "The latest 40 days, available any day"],
+        ["poster", "صورة المتابعة", "Tracking picture", "الأربعون يوماً الحالية، متاحة في أي يوم", "The current 40 days, available any day"],
+        ["restart", "البدء من جديد", "Start over", "أربعون يوماً جداد يبدأون من النهارده · سجلاتك القديمة محفوظة", "A new 40 days starting today · your old records stay saved"],
         ["auto", "", "", "", ""]
     ];
     function drawMenu() {
@@ -340,7 +341,7 @@
         h += '<div class="qd-abn">' + esc(T("هذا الشرح بصياغتنا من المراجع المذكورة في آخر الصفحة، وليس من كلامك. ⚖ تعني أن العلماء اختلفوا.", "This text is ours, written from the sources named at the end, not your words. \u2696 means scholars differ.")) + "</div>";
         function sec(t, b, tag, diff) { h += '<div class="qd-abh">' + esc(t) + '<span class="qd-abt">' + esc(T("إضافة منّا", "Added by us")) + "</span>" + (tag ? '<span class="qd-abt">' + esc(tag) + "</span>" : "") + (diff ? '<span class="qd-abx">' + esc(T("⚖ اختلف العلماء", "⚖ Scholars differ")) + "</span>" : "") + '</div><div class="qd-abi">' + esc(b) + "</div>"; }
         if (mode === "track") {
-            sec(T("ما هذه النافذة؟", "What is this window?"), T("جدول من ٤٠ يوماً لخمس صلوات في اليوم (٢٠٠ صلاة). تضع علامة على كل صلاة تصلّيها، ويحفظ الجدول على هذا الجهاز فقط. تعرض آخر أربعين يوماً حتى اليوم. الأيام غير المسجلة فارغة، والأيام الأقدم محفوظة ولا يمسحها انتقال النافذة.", "A table of 40 days with five prayers a day (200 prayers). You tick each prayer you pray; the table is kept on this device only. Shows the last forty calendar days through today. Unrecorded days are empty. Older records remain saved as the window moves."), "", false);
+            sec(T("ما هذه النافذة؟", "What is this window?"), T("جدول من ٤٠ يوماً لخمس صلوات في اليوم (٢٠٠ صلاة). تضع علامة على كل صلاة تصلّيها، ويحفظ الجدول على هذا الجهاز فقط. تبدأ الأربعون من أول يوم تسجّل فيه، ولو سبت المتابعة أربعة أيام أو أكتر ورجعت، تبدأ أربعون جديدة من يوم رجوعك. وفي زرار «البدء من جديد» في القائمة لو حبيت تبدأ في أي وقت. الأيام الأقدم محفوظة ولا تُمسح عند بدء أربعين جديدة.", "A table of 40 days with five prayers a day (200 prayers). You tick each prayer you pray; the table is kept on this device only. The forty days start from the first day you record. If you leave the tracking for four days or more and come back, a fresh forty starts from the day you return, and a Start over button in the menu restarts them any time. Older records remain saved when a new forty begins."), "", false);
             sec(T("الشهادة", "The certificate"), T("إذا علّمت الصلوات الـ٢٠٠ في نافذة الأربعين الحالية تظهر شهادة إتمام بتاريخ أول وآخر يوم فيها. هي شهادة شخصية من تسجيلك أنت، وليست وثيقة رسمية من أي جهة. الصورة متاحة كل يوم، والشهادة تبقى محفوظة بتاريخ الإتمام بعد أن تُنال (تُحفظ آخر ١٠٠ شهادة).", "When all 200 prayers in the current forty-day window are ticked, a completion certificate appears with its first and last dates. It is a personal certificate from your own record, not an official document from any body. The picture is available every day; once earned, the certificate stays, with its completion dates (the last 100 certificates are kept)."), "", false);
             sec(T("زر الخمس اليوم", "The all-five button"), T("زر «سجّل الصلوات الخمس اليوم» (الأصفر) يعلّم الصلوات الخمس كلها لليوم بالطريقة التي تختارها، حتى التي لم يدخل وقتها بعد. استخدمه آخر اليوم، أو علّم الخلايا واحدة واحدة.", "The \"Record all five prayers today\" button (Yellow) ticks all five prayers of today in the mode you pick, including any whose time has not started yet. Use it at the end of the day, or tick cells one by one."), "", false);
             sec(T("إضافة الصلوات الفائتة إلى القضاء (اختيارية)", "Adding missed prayers to qada (optional)"), T("إعداد متوقف افتراضياً تفعّله أنت من قائمة المتابعة أو قائمة القضاء. عند تفعيله تُضاف إلى عدّاد القضاء كل صلاة لم تعلّمها في يوم مضى، ابتداءً من الغد، ولا يُضاف شيء من الأيام السابقة للتفعيل. اليوم الذي لم يُسجَّل فيه شيء تُعدّ صلواته فائتة. تعليم صلاة بعد إضافتها لا يُنقصها من العدّاد، فعدّلها من العدّاد. هذه أداة حساب فقط ولا تغيّر حكماً شرعياً.", "A setting that is off by default and that you turn on yourself, in the tracking or the qada menu. When on, every prayer you did not tick on a past day is added to your qada counter, from tomorrow on; nothing from days before you turned it on is added. A day with nothing recorded counts as missed. Ticking a prayer after it was added does not take it off the counter; adjust it in the counter. This is a counting tool only and changes no ruling."), "", false);
@@ -365,7 +366,10 @@
         var dn = tdone(s), pct = Math.round(dn * 100 / TOTAL);
         body.appendChild(el("h2", "", esc(T("الأسبوع ", "Week ")) + dg(wk + 1) + " / " + dg(6) + " · " + esc(T("تم ", "done ")) + dg(dn) + "/" + dg(TOTAL) + " · " + dg(pct) + "%"));
         body.appendChild(el("div", "qd-bar", "<b style='width:" + pct + "%'></b>"));
-        body.appendChild(el("div", "qd-abn", esc(T("آخر ٤٠ يوماً حتى اليوم، والخانات غير المسجلة فارغة", "The last 40 days through today; unrecorded prayers stay empty")) + " · " + esc(T("اليوم الحالي ", "Today is day ")) + dg(Math.max(1, Math.min(DAYS, today + 1))) + (today >= DAYS ? esc(T(" (انتهت الأربعون، يمكنك استدراك الباقي)", " (the 40 days are over; you can catch up)")) : "")));
+        var _bn = esc(T("٤٠ يوماً من ", "40 days from ")) + esc(dg(s.start)) + esc(T(" إلى ", " to ")) + esc(dg(s.end)) + esc(T("، والخانات غير المسجلة فارغة", "; unrecorded prayers stay empty"));
+        if (today >= 0 && today < DAYS) _bn += esc(T(" · اليوم الحالي ", " · Today is day ")) + esc(dg(today + 1));
+        if (today >= DAYS) _bn += esc(T(" · انتهت الأربعون، يمكنك استدراك الباقي أو البدء من جديد", " · the 40 days are over; you can catch up or start over"));
+        body.appendChild(el("div", "qd-abn", _bn));
         var quick = el("div", "qd-btn", esc(T("سجّل الصلوات الخمس اليوم", "Record all five prayers today"))); quick.style.cssText="font-size:25px;padding:7px;margin:6px 0"; st.quick=quick;st.quickFocus=false;quick.onclick=function(){show("dailyMode");}; body.appendChild(quick);
         var wkEl = el("div", "qd-wk"); if (ar()) wkEl.style.direction = "rtl"; body.appendChild(wkEl);
         st.cells = []; st.nd = n;
@@ -447,11 +451,18 @@
         st.kind = kind; st.cback = false; st.items = []; st.txtEl = null; body.innerHTML = ""; headT.textContent = title(); headS.textContent = sub(); st.f0 = 0;
         if (kind === "menu") drawMenu(); else if (kind === "num") drawNum(); else if (kind === "cho") drawCho(); else if (kind === "result") drawResult();
         else if (kind === "counter") drawCounter(); else if (kind === "list") drawList(); else if (kind === "text") drawText();
-        else if (kind === "week") drawWeek(); else if (kind === "cert") drawCert(); else if (kind === "dailyMode") dailyMode();
+        else if (kind === "week") drawWeek(); else if (kind === "cert") drawCert(); else if (kind === "dailyMode") dailyMode(); else if (kind === "restart") drawRestart();
         fitLists();
         if (kind === "week") cellFocus(f0 !== undefined ? f0 : (st.f0 || 0)); else setFocus(f0 !== undefined ? f0 : st.f0);
     }
-    /* today's week and first cell in the rolling table (today is always the last day of the window) */
+    function drawRestart() {
+        body.appendChild(el("h2", "", esc(T("البدء من جديد", "Start over"))));
+        body.appendChild(el("div", "qd-ban", esc(T("هيبدأ عدّاد الأربعين يوماً من النهارده، والجدول هيفضى للأيام الجديدة. اللي سجلته قبل كده مش بيتمسح: الأيام القديمة بتفضل محفوظة على الجهاز، والشهادات المكتسبة بتفضل ظاهرة.", "The 40-day count starts from today and the table clears for the new days. What you recorded before is not deleted: the old days stay saved on this device, and earned certificates stay visible."))));
+        buttons([T("ابدأ من جديد", "Start over"), T("رجوع", "Back")], 1);
+        st.resBtn = ["restartGo", "menu"];
+        foot0(T("◀▶ للتنقل · OK · رجوع", "◀▶ move · OK · Back"));
+    }
+    /* today's week and first cell in the table */
     function todayCell(s) { var td = dayDiff(parseYmd(s.start), new Date()), wk = Math.max(0, Math.min(5, Math.floor(td / WEEK))); return { wk: wk, cell: Math.max(0, Math.min(td - wk * WEEK, Math.min(WEEK, DAYS - wk * WEEK) - 1)) * 5 }; }
     function startFlow(t) {
         if (t === "auto") { var ix = st.f; autoToggle(); autoRun(); show("menu", ix); return; }
@@ -459,6 +470,7 @@
         if (t === "counter") { show("counter"); return; }
         if (t === "rules" || t === "kaf") { st.list = t; show("list"); return; }
         if (t === "about") { st.tTitle = mode === "track" ? T("عن متابعة الصلوات", "About prayer tracking") : T("عن القضاء والكفارة", "About qada and kaffara"); st.tHtml = aboutHtml(); st.tBack = "menu"; show("text"); return; }
+        if (t === "restart") { show("restart"); return; }
         if (t === "table") {
             var s = tstate(); if (!s) { foot0(T("تعذر قراءة سجل المتابعة. لم يُحذف شيء.", "Could not read the tracking record. Nothing was deleted.")); return; }
             var tc = todayCell(s); st.wk = tc.wk; show("week", tc.cell); return;
@@ -529,6 +541,7 @@
                 else if (act === "start") { if (startCounter()) show("counter"); }
                 else if(act==="poster")openPoster();
                 else if(act==="week")show("week");
+                else if(act==="restartGo"){try{APL.trackStore.restart();var tc3=todayCell(tstate());st.wk=tc3.wk;show("week",tc3.cell);}catch(errR){foot0(T("تعذر الحفظ","Could not save"));}}
                 else if(["solo","congregation","mosque"].indexOf(act)>=0){try{APL.trackStore.allToday(act);APL.trackStore.certificate();var tc2=todayCell(tstate());st.wk=tc2.wk;show("week",tc2.cell);}catch(err){foot0(T("تعذر الحفظ","Could not save"));}}
             }
         }

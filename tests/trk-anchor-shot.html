@@ -1,0 +1,16 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;background:#16202c;height:1080px">
+<script>window.APL={lang:"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:String,toast:function(){},lazyLoad:function(p,cb){cb(false);}};</script>
+<script src="../app/js/track-store.js"></script>
+<script>
+/* seed: he opened tracking on 23/10, ticked two prayers that week, then abandoned it */
+var S0={version:2,days:{"2026-10-23":{"0":{done:true,mode:"mosque"}},"2026-10-24":{"0":{done:true,mode:"solo"},"2":{done:true,mode:"solo"}}},certificates:[]};
+localStorage.setItem('apl.track.v2',JSON.stringify(S0));
+</script>
+<script src="../app/js/qada.js"></script>
+<script>function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+var h=location.hash;
+APL.tracker.open();
+if(h==="#menu"){}
+else if(h==="#restart"){k(40);k(40);k(40);k(13);}
+else{k(13);} /* default: the 40-day table */
+</script></body></html>
