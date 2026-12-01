@@ -8,7 +8,7 @@ The version comes from app/config.xml, so the file name always matches the packa
 Usage:
   python3 tools/build-wgt.py
 """
-import hashlib
+import hashlib, subprocess
 import os
 import re
 import sys
@@ -117,6 +117,12 @@ def main():
         f.write("%s  %s\n" % (digest, os.path.basename(out)))
     print("wgt: %s" % out)
     print("  version %s, size %.1f MB, sha256 %s" % (version, os.path.getsize(out) / 1e6, digest))
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", os.path.relpath(out, ROOT)],
+                             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if not tracked:
+        print("WARNING: %s is not committed to git. The TV updater reads the package and its .sha256" % os.path.basename(out))
+        print("  from releases/ on main over raw.githubusercontent - commit BOTH files before announcing")
+        print("  the update, or the TV stops at 'could not verify the file'. (v8.8.6 missed this step.)")
     return 0
 
 
