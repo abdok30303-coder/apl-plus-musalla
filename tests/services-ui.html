@@ -8,7 +8,7 @@ function text(){return document.body.innerText;}
 function click(sel){var e=document.querySelector(sel);if(!e)throw Error('Missing '+sel);e.click();}
 function bottom(sel){k(40,300);var e=document.querySelector(sel);ok(e&&e.scrollTop+e.clientHeight>=e.scrollHeight-2,sel+' Down reaches bottom');}
 function visible(sel){var e=document.querySelector(sel),r=e.getBoundingClientRect(),b=e.closest('.qd-body,.zk-body,.mw-body').getBoundingClientRect();ok(r.top>=b.top-1&&r.bottom<=b.bottom+1,sel+' is visible');}
-</script><script src="../app/js/mawareeth-engine.js"></script><script src="../app/js/mawareeth.js"></script><script src="../app/js/zakat-engine.js"></script><script src="../app/js/zakat.js"></script><script src="../app/js/track-store.js"></script><script src="../app/js/qada.js"></script><script src="../app/js/finhealth.js"></script><script src="../app/js/kids.js"></script><script src="../app/js/retire-engine.js"></script><script src="../app/js/retire.js"></script><script>
+</script><script src="../app/js/mawareeth-engine.js"></script><script src="../app/js/mawareeth.js"></script><script src="../app/js/zakat-engine.js"></script><script src="../app/js/zakat.js"></script><script src="../app/js/track-store.js"></script><script src="../app/js/qada.js"></script><script src="../app/js/finhealth.js"></script><script src="../app/js/kids.js"></script><script src="../app/js/retire-engine.js"></script><script src="../app/js/retire.js"></script><script src="../app/js/drip-engine.js"></script><script src="../app/js/drip.js"></script><script>
 ['en','ar'].forEach(function(lang){APL.lang=lang;
 localStorage.removeItem('apl.track.state');localStorage.removeItem('apl.qada.state');localStorage.removeItem('apl.kids.chart');
 APL.kids.open();ok(!!document.querySelector('.kd-row[data-t=lessons]'),lang+' kids menu has lessons timetable');ok(!!document.querySelector('.kd-row[data-t=poster]'),lang+' kids menu has tasks poster');
@@ -90,6 +90,48 @@ btns=[].slice.call(document.querySelectorAll('.rt-btn'));btns[btns.length-1].cli
 ok(/1,499,604|١,٤٩٩,٦٠٤/.test(text()),lang+' retire pct mode derives 30,000 income and applies inflation');
 ok(/بقيمة اليوم|today's value/i.test(text()),lang+' retire today-value line with inflation on');
 APL.retire.close();
+/* DRIP returns calculator: deterministic stub for the market data (services-ui has no network) */
+var DRIPT0=Date.UTC(2024,0,1), DRIPDAY=86400000;
+function dripHist(step,divs){var prices=[];for(var i=0;i<100;i++)prices.push({t:DRIPT0+i*DRIPDAY,c:100+step*i});return {prices:prices,dividends:(divs||[]).map(function(d){return {t:DRIPT0+d[0]*DRIPDAY,a:d[1]};}),currency:'USD',shortName:'Test'};}
+APL.dripFetch=function(sym,cb){ if(sym==='ZZZ')return cb('nodata'); cb(null,sym==='SPY'?dripHist(0):dripHist(1,[[20,2],[50,2]])); };
+APL.kids.open();ok(!!document.querySelector('.kd-row[data-t=drip]'),lang+' kids menu has the DRIP calculator');
+click('.kd-row[data-t=drip]');
+ok(!!document.querySelector('.dr-row[data-t=start]'),lang+' drip menu has start');
+click('.dr-row[data-t=start]');
+ok(!!document.querySelector('.dr-btn[data-p="A"]'),lang+' drip symbol pad shows letters');
+click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');
+var db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+ok(/سنة البداية|start year/i.test(text()),lang+' drip asks the start year after the symbol');
+k(428);
+ok(/شهر البداية|start month/i.test(text()),lang+' drip asks the start month');
+click('.dr-row[data-i="1"]');
+k(428);k(428);k(428);k(428);
+ok(/قارن مع|Compare to/i.test(text()),lang+' drip compare screen after the dates');
+click('.dr-row[data-c=SPY]');
+ok(/مبلغ الاستثمار|investment amount/i.test(text()),lang+' drip amount question keeps the 10,000 default');
+k(428);
+ok(/Total return|العائد الكلي/.test(text()),lang+' drip result shows the total return row');
+ok(/AAPL/.test(text())&&/SPY/.test(text()),lang+' drip result has both symbol columns');
+ok(/20,501|٢٠,٥٠١/.test(text()),lang+' drip reinvested ending 20,501 from the stub data');
+ok(/\$4\.00|٤\.٠٠/.test(text()),lang+' drip dividends per share $4.00');
+ok(!!document.querySelector('.dr-body svg polyline'),lang+' drip result draws the growth chart');
+ok(/Dividends reinvested|إعادة استثمار الأرباح/.test(text()),lang+' drip starts on the reinvested view');
+var tg=[].slice.call(document.querySelectorAll('.dr-btn'));tg[0].click();
+ok(/Dividends collected|التوزيعات المُحصّلة/.test(text()),lang+' drip cash view shows collected dividends');
+ok(!/Starting shares|الأسهم في البداية/.test(text()),lang+' drip cash view hides the share counts like the reference');
+tg=[].slice.call(document.querySelectorAll('.dr-btn'));tg[0].click();
+ok(/Starting shares|الأسهم في البداية/.test(text()),lang+' drip reinvested view shows the share counts');
+k(10009);
+click('.dr-row[data-t=start]');
+click('.dr-btn[data-p="Z"]');click('.dr-btn[data-p="Z"]');click('.dr-btn[data-p="Z"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);
+click('.dr-row[data-c=none]');k(428);
+ok(/No market data|لا توجد بيانات/.test(text()),lang+' drip unknown symbol shows a clear error');
+k(10009);
+click('.dr-row[data-t=guide]');click('.dr-row[data-g="0"]');ok(!!document.querySelector('.dr-txt'),lang+' drip guide opens');k(10009);k(10009);
+click('.dr-row[data-t=about]');ok(/dividendchannel\.com/.test(text()),lang+' drip About names the reference site');
+APL.drip.close();APL.kids.close();
 APL.mawareeth.open();ok(/Start the calculation|ابدأ الحساب/.test(text()),lang+' inheritance start screen');k(40);k(13);ok(!!document.querySelector('.mw-about')||/About inheritance|عن المواريث/.test(text()),lang+' inheritance About reachable');k(10009);ok(/Start the calculation|ابدأ الحساب/.test(text()),lang+' inheritance About returns to start');APL.mawareeth.close();
 });document.getElementById('o').textContent=results.join('\n');
 </script></body></html>

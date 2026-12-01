@@ -1,0 +1,28 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;background:#16202c;height:1080px">
+<script>
+var L=/en/.test(location.hash)?"en":"ar";
+window.APL={lang:L,KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:String,toast:function(){},lazyLoad:function(p,cb){cb(false);}};
+</script>
+<script src="../app/js/drip-engine.js"></script>
+<script src="../app/js/drip.js"></script>
+<script>function k(c,n){for(var i=0;i<(n||1);i++)document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+function click(sel){var e=document.querySelector(sel);if(e)e.click();}
+var DRIPT0=Date.UTC(2016,0,4), DRIPDAY=86400000;
+function mkHist(base,step,divs){var prices=[];for(var i=0;i<2600;i++)prices.push({t:DRIPT0+i*DRIPDAY,c:Math.round((base+step*i)*100)/100});return {prices:prices,dividends:(divs||[]).map(function(d){return {t:DRIPT0+d[0]*DRIPDAY,a:d[1]};}),currency:'USD',shortName:'Test Co'};}
+var divs=[];for(var q=10;q<2600;q+=63)divs.push([q,0.62]);
+APL.dripFetch=function(sym,cb){cb(null,sym==='SPY'?mkHist(120,0.32):mkHist(28,0.09,divs));};
+function flow(cmp){click('.dr-row[data-t=start]');
+var b=[].slice.call(document.querySelectorAll('.dr-btn'));
+click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');
+b=[].slice.call(document.querySelectorAll('.dr-btn'));b[b.length-1].click();
+k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);
+click('.dr-row[data-c='+(cmp||'none')+']');k(428);}
+APL.drip.open();
+var h=location.hash;
+if(/menu/.test(h)){}
+else if(/symbol/.test(h)){click('.dr-row[data-t=start]');}
+else if(/compare/.test(h)){click('.dr-row[data-t=start]');var b=[].slice.call(document.querySelectorAll('.dr-btn'));click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');b=[].slice.call(document.querySelectorAll('.dr-btn'));b[b.length-1].click();k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);}
+else if(/cash/.test(h)){flow('SPY');var t=[].slice.call(document.querySelectorAll('.dr-btn'));t[0].click();}
+else if(/guide/.test(h)){click('.dr-row[data-t=guide]');}
+else{flow('SPY');}
+</script></body></html>
