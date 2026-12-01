@@ -24,10 +24,11 @@
     function setting() { var s = lsGet(SKEY, {}); if (!s || typeof s !== "object" || Array.isArray(s)) s = {}; return { basis: s.basis === "silver" ? "silver" : (s.basis === "gold21" ? "gold21" : "gold"), debt: s.debt === "none" ? "none" : "deduct" }; }
     function saveSetting(k, v) { var s = setting(); s[k] = v; if (!lsSet(SKEY, s)) saveFail(); }
 
-    var CURS = [["EGP", "جنيه مصري", "Egyptian pound"], ["SAR", "ريال سعودي", "Saudi riyal"], ["AED", "درهم إماراتي", "UAE dirham"], ["KWD", "دينار كويتي", "Kuwaiti dinar"], ["QAR", "ريال قطري", "Qatari riyal"], ["USD", "دولار أمريكي", "US dollar"], ["EUR", "يورو", "Euro"], ["GBP", "جنيه إسترليني", "Pound sterling"]];
+    var CURS = [["EGP", "جنيه مصري", "Egyptian pound"], ["SAR", "ريال سعودي", "Saudi riyal"], ["AED", "درهم إماراتي", "UAE dirham"], ["KWD", "دينار كويتي", "Kuwaiti dinar"], ["QAR", "ريال قطري", "Qatari riyal"], ["USD", "دولار أمريكي", "US dollar"], ["EUR", "يورو", "Euro"], ["GBP", "جنيه إسترليني", "Pound sterling"], ["JOD", "دينار أردني", "Jordanian dinar"], ["BHD", "دينار بحريني", "Bahraini dinar"], ["OMR", "ريال عماني", "Omani rial"], ["MAD", "درهم مغربي", "Moroccan dirham"], ["DZD", "دينار جزائري", "Algerian dinar"], ["TND", "دينار تونسي", "Tunisian dinar"], ["LYD", "دينار ليبي", "Libyan dinar"], ["TRY", "ليرة تركية", "Turkish lira"]];
     /* Zakat al-Fitr value: Egypt's Dar al-Ifta figure for 1447 / 2026 = 35 EGP minimum per person (dar-alifta.org, 18 Feb 2026). The yearly value is also
        read online from fitr-values.json in the project repository (updated once a year when Dar al-Ifta announces it); this built-in one is the fallback. */
     var FITR = { year: "1447 / 2026", egp: 35, kg: 2.04 }, FITR_URL = "https://raw.githubusercontent.com/abdok30303-coder/apl-plus-musalla/main/fitr-values.json";
+    var FOOD_KG = { wheat: 2.04, rice: 2.5, dates: 1.5, barley: 2, other: 2.04 };   /* approximate weight of one sa' per food; the sa' is a volume and estimates differ */
     var px = null, pxGen = 0;   /* online prices, fetched once per opening; pxGen drops late replies from an earlier opening: { gold: USD per gram 24k, silver: USD per gram, rates: {USD:1,EGP:..}, at } ; false when the fetch failed */
     function getJson(url, cb) {
         var x = new global.XMLHttpRequest(), done = false;
@@ -58,6 +59,7 @@
         ["silver", "زكاة الفضة", "Zakat on silver", "بالجرام، نصاب ٥٩٥ جم", "In grams, nisab 595 g"],
         ["stocks", "زكاة الأسهم", "Zakat on stocks", "أسهم متاجرة وصناديق واستثمارات", "Trading shares, funds, other investments"],
         ["fitr", "زكاة الفطر", "Zakat al-Fitr", "مبلغ ثابت للفرد أو حسب نوع الطعام", "A fixed amount per person, or by food type"],
+        ["crops", "الزروع والأنعام والركاز", "Crops, livestock and rikaz", "العشر للمحصول، جداول السائمة، خمس الركاز", "10% on the harvest, grazing-animal tables, a fifth for rikaz"],
         ["hist", "السجل", "History", "حساباتك السابقة على هذا الجهاز", "Your earlier results on this device"],
         ["guide", "دليل الزكاة", "Zakat guide", "شروطها ومصارفها وأسئلة شائعة", "Conditions, recipients, common questions"],
         ["assume", "الافتراضات", "Assumptions", "أساس النصاب وطريقة خصم الديون", "Nisab basis and how debts are deducted"]
@@ -68,14 +70,19 @@
         ch: ["نقد في البيت أو المحفظة", "Cash at home or in your wallet", 0], bank: ["رصيد الحساب البنكي", "Bank account balance", 0], sav: ["حساب الادخار أو الشهادات", "Savings account or certificates", 0],
         ow: ["ديون لك يمكنك استردادها (دين قوي؛ اترك المشكوك فيه وما دخل في أصول التجارة)", "Money owed to you that you can recover (leave out doubtful debts and anything under business assets)", 0], oc: ["أصول نقدية أخرى", "Other cash assets", 0],
         dv: ["أرباح الأسهم التي استلمتها هذه السنة", "Dividends and profit you received this year", 0],
-        dd: ["ديون عليك تُسدَّد خلال سنة هجرية", "Debts you will repay within the next lunar year", 0],
+        dd: ["ديون عليك وفواتير مستحقة تُسدَّد خلال سنة هجرية", "Debts and overdue bills you will pay within the next lunar year", 0],
         gp: ["سعر جرام الذهب عيار ٢٤", "Price of 1 g of 24k gold", 1],
         w24: ["وزن الذهب عيار ٢٤ (جرام)", "Gold weight, 24k (grams)", 1], w22: ["وزن الذهب عيار ٢٢ (جرام)", "Gold weight, 22k (grams)", 1],
         w21: ["وزن الذهب عيار ٢١ (جرام)", "Gold weight, 21k (grams)", 1], w18: ["وزن الذهب عيار ١٨ (جرام)", "Gold weight, 18k (grams)", 1],
         sg: ["وزن الفضة (جرام)", "Silver weight (grams)", 1], sp: ["سعر جرام الفضة", "Price of 1 g of silver", 1],
         sh: ["القيمة السوقية لأسهمك اليوم", "Market value of your shares today", 0], cr: ["قيمة العملات الرقمية", "Value of crypto assets", 0],
-        pr: ["أراضٍ أو عقارات معروضة للبيع (للتجارة فقط)", "Property bought to resell (not your home)", 0], bu: ["أصول التجارة: نقدها ومخزونها للبيع وديونها (لا تُدخلها أيضاً في خانة أخرى)", "Business assets: its cash, stock for sale and receivables (do not enter them again elsewhere)", 0],
+        pr: ["أراضٍ أو عقارات معروضة للبيع (للتجارة فقط، لا العقار المؤجر)", "Property bought to resell (not your home or a rented property)", 0], bu: ["أصول التجارة: نقدها ومخزونها للبيع وديونها (لا تُدخلها أيضاً في خانة أخرى)", "Business assets: its cash, stock for sale and receivables (do not enter them again elsewhere)", 0],
         tv: ["القيمة السوقية لأسهم المتاجرة اليوم", "Market value of trading shares today", 0], fund: ["قيمة صناديق الاستثمار", "Value of investment funds", 0], oth: ["استثمارات أخرى (قيمتها السوقية)", "Other investments (market value)", 0],
+        penv: ["قيمة صندوق التقاعد اليوم", "Current value of the pension fund", 0],
+        harv: ["كمية المحصول (كجم)", "Harvest quantity (kg)", 1], cprice: ["سعر الكيلو من هذا المحصول يوم الحصاد", "Price per kg of this crop on harvest day", 1],
+        cam: ["عدد الإبل السائمة (التي ترعى)", "Number of grazing camels", 0], cow: ["عدد البقر والجاموس السائم", "Number of grazing cattle and buffalo", 0], sho: ["عدد الغنم والماعز السائم", "Number of grazing sheep and goats", 0],
+        rkz: ["قيمة الركاز", "Value of the rikaz", 0],
+        hd: ["يوم بلوغ النصاب (اليوم) - اختياري", "Day you reached the nisab (day) - optional", 0], hm: ["شهر بلوغ النصاب (الشهر)", "Month you reached the nisab (month)", 0], hy: ["سنة بلوغ النصاب (السنة الميلادية)", "Year you reached the nisab (Gregorian year)", 0],
         pe: ["عدد أفراد الأسرة الذين تخرج عنهم", "Number of family members you pay for", 0], pp: ["مبلغ زكاة الفطر عن الفرد", "Zakat al-Fitr amount per person", 1],
         fkg: ["الكمية عن الفرد (كجم)", "Quantity per person (kg)", 1], fpr: ["سعر الكيلو من هذا الصنف", "Price per kg of this food", 1]
     };
@@ -83,20 +90,24 @@
     var CH = {
         hawl: ["هل مرّت سنة هجرية كاملة على هذا المال (الحول)؟", "Has a full lunar year passed on this wealth (hawl)?", [["1", "نعم", "Yes"], ["0", "لا، لم تمر بعد", "No, not yet"]], "hawlHint"],
         jewel: ["هل الذهب والفضة حلي تلبسه للزينة؟", "Is the gold and silver jewellery you wear for adornment?", [["count", "لا، ادخار أو تجارة (يُحسب)", "No, savings or trade (count it)"], ["worn", "نعم، حلي للزينة (لا يُحسب)", "Yes, worn jewellery (do not count it)"]], "jewelHint"],
-        shr: ["هل الأسهم للمتاجرة أم للاستثمار طويل الأجل؟", "Are the shares for trading or long-term investment?", [["trade", "للمتاجرة (القيمة السوقية)", "Trading (market value)"], ["long", "استثمار طويل الأجل (الأرباح)", "Long-term investment (the profits)"]], "shrHint"],
+        shr: ["هل الأسهم للمتاجرة أم للاستثمار طويل الأجل؟", "Are the shares for trading or long-term investment?", [["trade", "للمتاجرة (القيمة السوقية)", "Trading (market value)"], ["long", "استثمار طويل الأجل (الأرباح)", "Long-term investment (the profits)"], ["proxy", "استثمار طويل الأجل (٣٠٪ من القيمة تقريباً)", "Long-term (about 30% of the value)"]], "shrHint"],
         ded: ["هل تخصم ديونك المستحقة خلال السنة؟", "Deduct the debts you must pay within the year?", [["1", "نعم، اخصمها", "Yes, deduct them"], ["0", "لا تخصم", "No, do not deduct"]], "dedHint"],
+        pen: ["هل لديك معاش أو صندوق تقاعد؟", "Do you have a pension or retirement fund?", [["none", "لا يوجد", "None"], ["fund", "صندوق أملكه (مساهمات محددة)", "A fund I own (defined contribution)"], ["monthly", "معاش شهري فقط (كالتأمينات)", "Monthly payments only (e.g. social insurance)"]], "penHint"],
+        w3: ["ماذا تحسب؟", "What are you counting?", [["crops", "الزروع والثمار", "Crops and fruit"], ["live", "الأنعام (إبل وبقر وغنم)", "Livestock (camels, cattle, sheep)"], ["rikaz", "ركاز (كنز مدفون قديم)", "Rikaz (old buried treasure)"]], "w3Hint"],
+        croptype: ["كيف تُروى الزروع؟", "How are the crops watered?", [["rain", "بمطر أو بلا تكلفة (العشر ١٠٪)", "Rain-fed or free water (10%)"], ["irr", "بكلفة وري (نصف العشر ٥٪)", "Irrigated at cost (5%)"], ["mixed", "مختلط (٧٫٥٪)", "Mixed (7.5%)"]], "cropHint"],
         mode: ["كيف تحسب زكاة الفطر؟", "How do you want to work out zakat al-Fitr?", [["fixed", "مبلغ ثابت عن كل فرد", "A fixed amount per person"], ["food", "حسب نوع الطعام والكمية", "By food type and quantity"]], "modeHint"],
         food: ["نوع الطعام", "Food type", [["wheat", "قمح", "Wheat"], ["rice", "أرز", "Rice"], ["dates", "تمر", "Dates"], ["barley", "شعير", "Barley"], ["other", "صنف آخر", "Other"]], "foodHint"],
         basis: ["بماذا يُقدَّر النصاب؟", "What decides the nisab?", [["gold", "الذهب: ٨٥ جم من عيار ٢٤", "Gold: 85 g of 24k"], ["gold21", "الذهب: ٨٥ جم من عيار ٢١ (دار الإفتاء)", "Gold: 85 g of 21k (Dar al-Ifta)"], ["silver", "الفضة: ٥٩٥ جم", "Silver: 595 g"]], "basisHint"],
         debtset: ["كيف تُحسب الديون؟", "How should debts be treated?", [["deduct", "اخصم الديون المستحقة خلال السنة", "Deduct debts due within the year"], ["none", "لا تخصم الديون", "Do not deduct debts"]], "debtHint"]
     };
     var FLOW = {
-        total: ["hawl", "ded", "jewel", "shr", "cash", "w24", "w22", "w21", "w18", "sg", "sh", "dv", "cr", "pr", "bu", "ow", "dd", "gp", "sp"],
-        money: ["hawl", "ch", "bank", "sav", "ow", "oc", "ded", "dd", "gp", "sp"],
-        gold: ["hawl", "jewel", "w24", "w22", "w21", "w18", "gp"],
-        silver: ["hawl", "jewel", "sg", "sp"],
-        stocks: ["hawl", "shr", "tv", "fund", "oth", "dv", "gp", "sp"],
+        total: ["hawl", "hd", "hm", "hy", "ded", "jewel", "shr", "pen", "cash", "w24", "w22", "w21", "w18", "sg", "sh", "dv", "penv", "cr", "pr", "bu", "ow", "dd", "gp", "sp"],
+        money: ["hawl", "hd", "hm", "hy", "ch", "bank", "sav", "ow", "oc", "ded", "dd", "gp", "sp"],
+        gold: ["hawl", "hd", "hm", "hy", "jewel", "w24", "w22", "w21", "w18", "gp"],
+        silver: ["hawl", "hd", "hm", "hy", "jewel", "sg", "sp"],
+        stocks: ["hawl", "hd", "hm", "hy", "shr", "pen", "tv", "fund", "oth", "dv", "penv", "gp", "sp"],
         fitr: ["pe", "mode", "pp", "food", "fkg", "fpr"],
+        crops: ["w3", "croptype", "harv", "cprice", "cam", "cow", "sho", "rkz"],
         assume: ["basis", "debtset"]
     };
     function CD(id) {   /* the value of a choice question: what was picked, or its default */
@@ -109,6 +120,11 @@
     function ask(id) {
         var t = st.type, b = setting().basis;
         if (id === "dd") return CD("ded") === "1";
+        if (/^(hd|hm|hy)$/.test(id)) return CD("hawl") === "0";
+        if (id === "penv") return CD("pen") === "fund";
+        if (id === "croptype" || id === "harv" || id === "cprice") return CD("w3") === "crops";
+        if (/^(cam|cow|sho)$/.test(id)) return CD("w3") === "live";
+        if (id === "rkz") return CD("w3") === "rikaz";
         if (id === "gp") return t === "gold" || t === "total" || ((t === "money" || t === "stocks") && b !== "silver");
         if (id === "sp") return t === "silver" || t === "total" || ((t === "money" || t === "stocks") && b === "silver");
         if (/^(w24|w22|w21|w18|sg)$/.test(id)) return CD("jewel") !== "worn";
@@ -151,6 +167,7 @@
         net: ["الصافي بعد الديون", "Net after debts"], nisab: ["النصاب", "Nisab"], zakat: ["الزكاة الواجبة", "Zakat due"],
         nGold: ["النصاب (٨٥ جم ذهب)", "Nisab (85 g of gold)"], nGold21: ["النصاب (٨٥ جم ذهب عيار ٢١)", "Nisab (85 g of 21k gold)"], nSilver: ["النصاب (٥٩٥ جم فضة)", "Nisab (595 g of silver)"],
         belowN: ["لم يبلغ النصاب، فلا زكاة عليك الآن.", "Below the nisab, so no zakat is due now."],
+        aboveCrop: ["بلغ النصاب، فتجب الزكاة وتُخرج يوم الحصاد (لا يُشترط الحول).", "At or above the nisab: zakat is due and paid on harvest day (no hawl required)."],
         aboveN: ["بلغ النصاب. تجب الزكاة إذا مرّت سنة هجرية كاملة على ملكه.", "At or above the nisab. Zakat is due once a full lunar year has passed on it."],
         noHawl: ["لم يكتمل الحول، فلا تجب الزكاة الآن. تجب عند مرور سنة هجرية على بلوغ النصاب.", "The year (hawl) is not complete, so zakat is not due yet. It becomes due when a lunar year passes on the nisab."],
         noPrice: ["لم يتوفر سعر للتحقق من النصاب (أو تعذّر تقييم أصل من الأصول). هذه الزكاة إن بلغ المال النصاب:", "No price is available to check the nisab (or an asset could not be valued). This is the zakat if the total reaches the nisab:"],
@@ -160,17 +177,29 @@
         stockNote: ["الأسهم والصناديق محسوبة بقيمتها السوقية كاملة. بعض الجهات تحسب الاستثمار طويل الأجل بنسبة جزئية من قيمته؛ اسأل مختصاً.", "Shares and funds are counted at their full market value. Some bodies count long-term investments at a fraction of their value; ask a specialist."],
         tAssets: ["إجمالي الأصول", "Total assets"], tLiab: ["الديون المخصومة", "Debts deducted"], tNisabS: ["للمعلومة: نصاب الفضة (٥٩٥ جم)", "For information: silver nisab (595 g)"], tNisabG: ["للمعلومة: نصاب الذهب (٨٥ جم)", "For information: gold nisab (85 g)"],
         tMiss: ["لم يتوفر سعر لـ%s فلم يُحسب ضمن الإجمالي.", "No price available for %s, so it is not counted in the total."], gName: ["الذهب", "gold"], sName: ["الفضة", "silver"],
-        tNote: ["الدين المحسوب لك هو الدين القوي فقط، ولا زكاة على بيتك الذي تسكنه ولا على سيارتك الشخصية.", "Only strong debts owed to you are counted, and there is no zakat on the home you live in or your personal car."],
+        tNote: ["الدين المحسوب لك هو الدين القوي فقط، ولا زكاة على بيتك الذي تسكنه ولا على سيارتك الشخصية ولا على قيمة العقار المؤجر (الإيجار المدخر يدخل ضمن النقد).", "Only strong debts owed to you are counted, and there is no zakat on the home you live in, your personal car, or the value of a rented property (saved rent joins your cash)."],
         assumed: ["الافتراضات", "Assumptions"], aGold: ["النصاب بالذهب ٨٥ جم (عيار ٢٤)", "nisab by gold, 85 g of 24k"], aGold21: ["النصاب بالذهب ٨٥ جم (عيار ٢١) كما في دار الإفتاء", "nisab by gold, 85 g of 21k as Dar al-Ifta states"], aSilver: ["النصاب بالفضة ٥٩٥ جم", "nisab by silver, 595 g"], aDed: ["تُخصم الديون المستحقة خلال السنة", "debts due within the year are deducted"], aNoDed: ["لا تُخصم الديون", "debts are not deducted"],
         persons: ["عدد الأفراد", "People"], kg: ["أو بالقمح ونحوه (تقريباً)", "Or in staple food (approx.)"], amt: ["الإجمالي بالمال", "Total in money"], totKg: ["إجمالي الكمية", "Total quantity"],
         fitrNote: ["الكمية ٢٫٠٤ كجم من القمح عن الفرد حسب دار الإفتاء المصرية (وتذكر بعض المصادر ٢٫٥ كجم). القيمة النقدية حد أدنى تعلنه الدار كل عام قبل رمضان، وتُخرج قبل صلاة عيد الفطر، ويُستحب الزيادة.", "The amount is 2.04 kg of wheat per person according to Egypt's Dar al-Ifta (some sources say 2.5 kg). The cash value is a minimum announced each year before Ramadan; pay before the Eid prayer, and more is encouraged."],
-        foodNote: ["كمية الأصناف الأخرى وسعرها اكتبهما بنفسك حسب ما يُخرجه أهل بلدك، فالافتراضي هنا ٢٫٠٤ كجم لكل صنف تقريباً.", "For other foods, type the quantity and price your community uses; the default here is about 2.04 kg for every food."],
+        foodNote: ["الكمية الافتراضية تقريبية حسب الصنف (قمح ٢٫٠٤ وأرز ٢٫٥ وتمر ١٫٥ وشعير ٢ كجم) لأن الصاع كيل لا وزن وتقديرات العلماء تختلف؛ اكتب كمية وسعر بلدك إن اختلفا.", "The default quantity is approximate per food (wheat 2.04, rice 2.5, dates 1.5, barley 2 kg), because the sa' is a volume and scholars' weight estimates differ; type your community's quantity and price if different."],
         noAmt: ["لم يتوفر سعر الكيلو، فاحسب المبلغ من سعر السوق.", "No price per kg entered; work out the amount from the market price."],
         fitrAuto: ["قيمة دار الإفتاء المصرية (حد أدنى للفرد)", "Egypt's Dar al-Ifta value (minimum per person)"], fitrConv: ["مُحوَّلة من قيمة مصر (تقريبي، راجع جهة الفتوى في بلدك):", "Converted from Egypt's figure (approximate, check your own country's authority):"],
         fitrSrcE: ["من دار الإفتاء المصرية (حد أدنى، تقريبي)", "Dar al-Ifta (Egypt), minimum, approximate"], fitrConv2: ["محوّلة من قيمة مصر، تقريبي", "converted from Egypt's figure, approximate"],
         histEmpty: ["لا توجد حسابات محفوظة بعد. تُحفظ نتيجة كل حساب هنا على هذا الجهاز فقط.", "No saved results yet. Each result is saved here, on this device only."],
         histClear: ["مسح السجل", "Clear history"], histClearSure: ["اضغط موافق مرة أخرى للتأكيد، سيُمسح السجل كله", "Press OK again to confirm: the whole history will be cleared"], histNote: ["يُحفظ آخر ٢٠ حساباً على هذا الجهاز فقط.", "The last 20 results are kept on this device only."],
         guidePick: ["دليل الزكاة", "Zakat guide"], saved: ["حُفظت النتيجة في السجل", "Saved to history"],
+        penHint: ["اختياري - يمكنك التخطي، والافتراضي لا يوجد. المعاش الشهري (كالتأمينات) لا يُحسب منه شيء هنا؛ ما يصلك منه يدخل ضمن نقودك.", "Optional - you can skip; the default is none. A monthly pension (e.g. social insurance) is not counted here; what you receive from it joins your cash."],
+        w3Hint: ["اختياري - يمكنك التخطي، والافتراضي الزروع والثمار.", "Optional - you can skip; the default is crops and fruit."],
+        cropHint: ["اختياري - يمكنك التخطي، والافتراضي الري بالمطر (العشر ١٠٪).", "Optional - you can skip; the default is rain-fed (10%)."],
+        harvest: ["المحصول", "Harvest"], rateL: ["النسبة", "Rate"], nisabKgL: ["النصاب (٥ أوسق ≈ ٦١٢ كجم)", "Nisab (5 awsuq, about 612 kg)"], valueL: ["القيمة", "Value"],
+        camL: ["الإبل", "Camels"], cowL: ["البقر والجاموس", "Cattle and buffalo"], shoL: ["الغنم والماعز", "Sheep and goats"],
+        hawlIn: ["حولك يكتمل تقريباً في %s (بعد نحو ٣٥٤ يوماً من بلوغ النصاب).", "Your hawl completes about %s (around 354 days after you reached the nisab)."],
+        penNote: ["صندوق التقاعد (مساهمات محددة): حُسب ٢٥٪ من قيمته ضمن الأصول، وهو تقدير تستخدمه بعض الجهات (NZF) حين يكون الصندوق في أسهم؛ واختلف العلماء في زكاة الصناديق، فاسأل مختصاً.", "Pension fund (defined contribution): 25% of its value was counted with your assets, a proxy some bodies (NZF) use when the fund is held in shares; scholars differ on pension funds, ask a specialist."],
+        monthlyNote: ["المعاش الشهري لا يُحسب هنا شيء من قيمته؛ ما يصلك منه يدخل ضمن نقودك وتزكيه معها.", "A monthly pension contributes no value here; what you receive from it joins your cash and is zakated with it."],
+        proxyNote: ["حُسب ٣٠٪ من القيمة السوقية تقديراً تقريبياً لنصيب الأصول الزكوية في الاستثمار طويل الأجل (طريقة NZF)؛ واختلف العلماء، فاسأل مختصاً.", "30% of the market value was counted as an approximate proxy for the zakatable assets of a long-term holding (the NZF method); scholars differ, ask a specialist."],
+        cropNote: ["تُخرج زكاة الزروع يوم الحصاد ولا يُشترط الحول. النصاب خمسة أوسق ≈ ٦١٢ كجم عند دار الإفتاء المصرية (وتقدّره جهات أخرى بنحو ٦٥٣ كجم)، والعشر ١٠٪ لما سقت السماء ونصف العشر ٥٪ لما سقي بكلفة والمختلط ٧٫٥٪. ودار الإفتاء توسّع الوجوب لكل ما يُؤكل من نبات الأرض على قول أبي حنيفة. ويجوز الإخراج نقداً بقيمة يوم الحصاد.", "Crop zakat is paid on harvest day; no hawl is required. The nisab is 5 awsuq, about 612 kg per Egypt's Dar al-Ifta (other bodies say about 653 kg); 10% rain-fed, 5% irrigated at cost, 7.5% mixed. Dar al-Ifta, following Abu Hanifa, extends it to all edible plants. Paying the cash value on harvest day is allowed."],
+        liveNote: ["الزكاة في السائمة (التي ترعى الكلأ أكثر الحول) لا في المعلوفة ولا العاملة عند الجمهور، وخالف مالك؛ ويُشترط الحول. الأصل إخراج الحيوان نفسه، وأجاز كثير من المعاصرين إخراج القيمة. الجداول وفق القواعد الشائعة وقد يختلف العلماء.", "Zakat is on grazing animals (sa'ima, grazing most of the year), not fed or working ones per the majority, with Malik disagreeing; a hawl is required. The animal itself is due; many contemporaries allow paying its value. Tables follow the commonly published rules; scholars may differ."],
+        rikazNote: ["الركاز هو دفن الجاهلية إذا وُجدت فيه علاماتهم: فيه الخمس ٢٠٪ بلا نصاب ولا حول، يُخرج عند استخراجه، ويُصرف كخمس الغنيمة في مصالح المسلمين عند كثير من العلماء. أما المعادن واللقطة فلهما أحكام أخرى، فاسأل جهة الفتوى.", "Rikaz is pre-Islamic buried treasure bearing its people's marks: a fifth (20%) is due with no nisab and no hawl, paid on extraction, and many scholars direct it like the fifth of war gains to public benefit. Minerals and found property have different rules; ask a fatwa authority."],
         assumeSaved: ["تم حفظ الافتراضات.", "Assumptions saved."]
     };
     function T(k) { var v = TXT[k]; return v ? v[ar() ? 0 : 1] : k; }
@@ -207,6 +236,9 @@
         ["أسئلة شائعة: إعطاء الأقارب", "FAQ: giving to relatives",
             "يجوز إعطاء الزكاة للأقارب المستحقين كالإخوة والأخوات والأعمام والأخوال إن كانوا فقراء ولا تلزمك نفقتهم، ولك أجر الصدقة وصلة الرحم. ولا تعطها لأصولك وفروعك الذين تنفق عليهم، ولا لزوجتك.",
             "You may give zakat to relatives who qualify, such as brothers, sisters, paternal and maternal uncles, if they are poor and you are not obliged to support them; you earn the reward of charity and of keeping family ties. Do not give it to your parents, grandparents, children or spouse, whom you support."],
+        ["الزروع والأنعام والركاز", "Crops, livestock and rikaz",
+            "زكاة الزروع والثمار تجب يوم الحصاد بلا حول إذا بلغ المحصول خمسة أوسق (نحو ٦١٢ كجم عند دار الإفتاء المصرية): العشر ١٠٪ فيما سقت السماء، ونصف العشر ٥٪ فيما سقي بكلفة، و٧٫٥٪ للمختلط. وزكاة السائمة من الأنعام: الإبل من خمسة (شاة)، والبقر من ثلاثين (تبيع)، والغنم من أربعين (شاة)، وبجداول معروفة بعد ذلك، ويُشترط الحول. والركاز (دفن الجاهلية) فيه الخمس بلا نصاب ولا حول. التفاصيل والخلافات في صفحة «عن الزكاة» وعند أهل العلم.",
+            "Crop and fruit zakat is due on harvest day, with no hawl, once the harvest reaches 5 awsuq (about 612 kg per Egypt's Dar al-Ifta): 10% for rain-fed, 5% for irrigated at cost, 7.5% for mixed. Grazing livestock: camels from five (one sheep), cattle from thirty (a tabi'), sheep from forty (one sheep), with known tables beyond that, and a hawl is required. Rikaz (pre-Islamic buried treasure) owes a fifth, with no nisab and no hawl. Details and differences are on the About page and with scholars."],
         ["أسئلة شائعة: متى أدفع؟", "FAQ: when to pay",
             "زكاة المال تجب عند تمام الحول، ويجوز تعجيلها قبله، ولا يجوز تأخيرها بلا عذر. وتحسب القيمة يوم وجوبها. وزكاة الفطر تخرج من أول رمضان (عند دار الإفتاء المصرية) إلى قبيل صلاة العيد. ويُستحب إخراجها سراً ومباشرة إلى مستحقيها أو عبر جهة موثوقة.",
             "Zakat on wealth falls due when the year is complete; it may be paid earlier but should not be delayed without a reason. The value is taken on the day it falls due. Zakat al-Fitr may be paid from the start of Ramadan (per Egypt's Dar al-Ifta) until just before the Eid prayer. Paying quietly, directly to those who qualify or through a trusted body, is encouraged."]
@@ -290,7 +322,7 @@
         st.f0 = 4; refreshNum();
         foot.textContent = T("keys") + (ar() ? " · CH: تخطي" : " · CH: Skip");
     }
-    function refreshNum() { var v = st.v[curId()] || ""; st.disp.textContent = v ? dg(grp(v)) : dg("0"); }
+    function refreshNum() { var v = st.v[curId()] || ""; st.disp.textContent = v ? (curId() === "hy" ? dg(v) : dg(grp(v))) : dg("0"); }
     function press(k) {
         var id = curId(), v = st.v[id] || "";
         if (k === "<") v = v.slice(0, -1);
@@ -322,6 +354,16 @@
         var old = man || !px || !px.at || (Date.now() - Date.parse(px.at) > 12 * 3600 * 1000) || isNaN(Date.parse(px.at));
         if (old) note(T("stale"), true);
     }
+    function hawlAnnivNote() {   /* hawl answered No + a typed date: show when the hawl completes */
+        var d = parseInt(st.v.hd || "0", 10), m = parseInt(st.v.hm || "0", 10), y = parseInt(st.v.hy || "0", 10);
+        if (!d || !m || !y || y < 1900 || y > 2100 || m > 12) return;
+        var dt = new Date(y, m - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return;   /* invalid day (e.g. Feb 31) */
+        var a = new Date(dt.getTime() + 354 * 86400000), g = "", h = "";
+        try { g = a.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = a.toISOString().slice(0, 10); }
+        try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(a); } catch (e2) { h = ""; }
+        note(T("hawlIn").replace("%s", g + (h && h !== g ? " / " + h : "")), false);
+    }
     function hawlDateNote() {
         var d = new Date(Date.now() + 354 * 86400000), g = "", h = "";
         try { g = d.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = d.toISOString().slice(0, 10); }
@@ -335,20 +377,26 @@
 
     function resultTotal(t) {
         var wj = CD("jewel") === "worn", hawl = CD("hawl") === "1", b = setting().basis, ded = (t === "money" || t === "total") ? CD("ded") === "1" : false, a, debts = ded ? V("dd") : 0;
+        var penV = (t === "total" || t === "stocks") && CD("pen") === "fund" ? Z.pension(V("penv")).proxy : 0;
+        function shrVal(v) { return CD("shr") === "long" ? V("dv") : (CD("shr") === "proxy" ? Math.round(Z.SHARE_PROXY * v * 100) / 100 : v); }
         if (t === "money") a = { cash: V("ch") + V("bank") + V("sav") + V("oc"), owed: V("ow") };
-        else if (t === "stocks") a = { shares: CD("shr") === "long" ? V("dv") : V("tv") + V("fund") + V("oth") };
-        else a = { cash: V("cash"), w: wj ? {} : { 24: V("w24"), 22: V("w22"), 21: V("w21"), 18: V("w18") }, silverG: wj ? 0 : V("sg"), shares: CD("shr") === "long" ? V("dv") : V("sh"), crypto: V("cr"), property: V("pr"), business: V("bu"), owed: V("ow") };
+        else if (t === "stocks") a = { shares: shrVal(V("tv") + V("fund") + V("oth")), pension: penV };
+        else a = { cash: V("cash"), w: wj ? {} : { 24: V("w24"), 22: V("w22"), 21: V("w21"), 18: V("w18") }, silverG: wj ? 0 : V("sg"), shares: shrVal(V("sh")), crypto: V("cr"), property: V("pr"), business: V("bu"), owed: V("ow"), pension: penV };
         var tt = Z.total(a, debts, V("gp"), V("sp"), t === "total" ? setting().basis : b);
         line(T("tAssets"), mc(tt.assets)); if (ded) line(T("tLiab"), mc(tt.liabilities)); line(T("net"), mc(tt.net));
         if (tt.nisab !== null) { line(tt.basis === "silver" ? T("nSilver") : tt.basis === "gold21" ? T("nGold21") : T("nGold"), mc(tt.nisab)); priceNote(tt.basis === "silver" ? "sp" : "gp"); }
         if (t === "total") { if (tt.basis !== "silver" && tt.silverNisab !== null) line(T("tNisabS"), mc(tt.silverNisab)); else if (tt.basis === "silver" && tt.goldNisab !== null) line(T("tNisabG"), mc(tt.goldNisab)); }
         tt.missing.forEach(function (w) { note(T("tMiss").replace("%s", T(w === "gold" ? "gName" : "sName")), true); });
-        if (!hawl) { note(T("noHawl"), true); line(T("zakat"), mc(0)); }
+        if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(); line(T("zakat"), mc(0)); }
         else if (tt.due === null) { note(T("noPrice"), true); line(ar() ? "تقدير مشروط للأصول المسعّرة فقط" : "Conditional estimate for priced assets only", mc(tt.zakatIfDue)); }
         else { verdict(tt.due); line(T("zakat"), mc(tt.zakat)); }
-        if (t === "stocks" && CD("shr") !== "long") note(T("stockNote"), true); else if (t === "total") note(T("tNote"), true);
+        if (CD("shr") === "proxy") note(T("proxyNote"), true);
+        else if ((t === "stocks" || t === "total") && CD("shr") === "long") note(T("longNote"), true);
+        else if (t === "stocks") note(T("stockNote"), true);
+        if (t === "total") note(T("tNote"), true);
         if (wj && t === "total") note(T("jewNote"), true);
-        if ((t === "stocks" || t === "total") && CD("shr") === "long") note(T("longNote"), true);
+        if (CD("pen") === "fund") note(T("penNote"), true);
+        else if (CD("pen") === "monthly") note(T("monthlyNote"), true);
         if (hawl) hawlDateNote();
         assumedNote(tt.basis, ded);
     }
@@ -362,14 +410,38 @@
             var gj = CD("jewel") === "worn", g = Z.gold(gj ? {} : { 24: V("w24"), 22: V("w22"), 21: V("w21"), 18: V("w18") }, V("gp"), setting().basis === "gold21" ? Z.GOLD21_PURE_G : 85);
             if (gj) note(T("jewNote"), true); if (hawl) hawlDateNote();
             line(T("pure"), dg(g.pureGrams)); line(T("nisabG"), dg(g.nisabGrams));
-            if (!hawl) note(T("noHawl"), true); else if (!gj) verdict(g.due);
+            if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(); } else if (!gj) verdict(g.due);
             line(T("zakatG"), dg(hawl ? g.zakatGrams : 0)); if (g.zakatValue !== null) { line(T("zakatV"), mc(hawl ? g.zakatValue : 0)); priceNote("gp"); }
             note(T("goldNote"), true);
         } else if (t === "silver") {
             var s = Z.silver(CD("jewel") === "worn" ? 0 : V("sg"), V("sp"));
             if (CD("jewel") === "worn") note(T("jewNote"), true); if (hawl) hawlDateNote();
-            line(T("nisabG"), dg(s.nisabGrams)); if (!hawl) note(T("noHawl"), true); else if (CD("jewel") !== "worn") verdict(s.due);
+            line(T("nisabG"), dg(s.nisabGrams)); if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(); } else if (CD("jewel") !== "worn") verdict(s.due);
             line(T("zakatG"), dg(hawl ? s.zakatGrams : 0)); if (s.zakatValue !== null) { line(T("zakatV"), mc(hawl ? s.zakatValue : 0)); priceNote("sp"); }
+        } else if (t === "crops") {
+            var w3 = CD("w3");
+            if (w3 === "crops") {
+                var cr = Z.crops(V("harv"), V("cprice"), CD("croptype")), crName = CH.croptype[2].filter(function (o) { return o[0] === CD("croptype"); })[0];
+                line(T("harvest"), dg(cr.kg) + " " + (ar() ? "كجم" : "kg"));
+                line(T("nisabKgL"), dg(cr.nisabKg) + " " + (ar() ? "كجم" : "kg"));
+                line(T("rateL"), dg(cr.rate * 100) + "% - " + esc(crName[ar() ? 1 : 2]));
+                if (cr.due) note(T("aboveCrop"), false); else note(T("belowN"), false);
+                line(T("zakatG"), dg(cr.zakatKg) + " " + (ar() ? "كجم" : "kg"));
+                if (cr.zakatValue !== null) line(T("zakatV"), mc(cr.zakatValue));
+                note(T("cropNote"), true);
+            } else if (w3 === "live") {
+                var lv = Z.livestock(V("cam"), V("cow"), V("sho"));
+                line(T("camL"), dg(Math.floor(V("cam"))) + " - " + fmtDue(lv.camels));
+                line(T("cowL"), dg(Math.floor(V("cow"))) + " - " + fmtDue(lv.cattle));
+                line(T("shoL"), dg(Math.floor(V("sho"))) + " - " + (lv.sheep > 0 ? dg(lv.sheep) + " × " + AN.sheep[ar() ? 0 : 1] : (ar() ? "لا شيء" : "Nothing")));
+                note(T("liveNote"), true);
+            } else {
+                var rk = Z.rikaz(V("rkz"));
+                line(T("valueL"), mc(rk.value));
+                line(T("rateL"), dg(20) + "% (" + (ar() ? "الخمس" : "the fifth") + ")");
+                line(T("zakat"), mc(rk.zakat));
+                note(T("rikazNote"), true);
+            }
         } else {
             var food = CD("mode") === "food", f = Z.fitr(V("pe"), V("pp"));
             line(T("persons"), dg(f.persons));
@@ -380,7 +452,7 @@
                     if (!typed && !(px && px.fitr)) note(T("fitrStale"), true); }
                 else note(T("noAmt"), true);
             } else {
-                var fk = parseFloat(st.v.fkg || "0") || fitrSrc().kg, fp = parseFloat(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
+                var fk = parseFloat(st.v.fkg || "0") || FOOD_KG[CD("food")] || fitrSrc().kg, fp = parseFloat(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
                 if (!parseFloat(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
                 line(T("kg"), esc(fo[ar() ? 1 : 2]) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (fp) line(T("amt"), mc(f.persons * fk * fp)); else note(T("noAmt"), true);
@@ -402,6 +474,8 @@
         if (!lsSet(HKEY, h.slice(0, 20))) saveFail();
     }
     function typeName(k) { var t = TYPES.filter(function (x) { return x[0] === k; })[0]; return t ? t[ar() ? 1 : 2] : k; }
+    var AN = { sheep: ["شاة", "sheep"], bintMakhad: ["بنت مخاض", "bint makhad (2nd-year she-camel)"], bintLabun: ["بنت لبون", "bint labun (3rd-year she-camel)"], hiqqah: ["حقة", "hiqqah (4th-year she-camel)"], jadhaah: ["جذعة", "jadha'ah (5th-year she-camel)"], tabi: ["تبيع", "tabi' (yearling calf)"], musinnah: ["مسنة", "musinnah (2-year-old cow)"] };
+    function fmtDue(o) { if (!o) return ar() ? "لا شيء" : "Nothing"; var ps = []; for (var k in o) ps.push((o[k] > 1 ? dg(o[k]) + " × " : "") + AN[k][ar() ? 0 : 1]); return ps.length ? ps.join(" + ") : (ar() ? "لا شيء" : "Nothing"); }
     function drawHist() {
         var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
         body.appendChild(el("h2", "", esc(typeName("hist"))));

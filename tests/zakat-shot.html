@@ -7,7 +7,7 @@ window.XMLHttpRequest=function(){var s=this;s.open=function(m,u){s.u=u;};s.send=
 <script>
 function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
 function num(s){for(var i=0;i<s.length;i++)k(48+ +s[i]);}
-function nxt(){k(40);k(40);k(40);k(39);k(13);}
+function nxt(){k(40);k(40);k(40);k(H[0]==="ar"?37:39);k(13);}
 APL.zakat.open();k(427);
 var w=H[1];
 setTimeout(function(){
@@ -28,6 +28,12 @@ setTimeout(function(){
  else if(/^abt\d+$/.test(w)){for(var q=0;q<8;q++)k(40);k(13);for(var q=0;q<+w.slice(3);q++)k(40);}
  else if(w==="about2"){for(var q=0;q<8;q++)k(40);k(13);for(var q=0;q<12;q++)k(40);}
  else if(w==="assume"){for(var q=0;q<9;q++)k(40);k(13);}
+ else if(w==="cmenu"){for(var q=0;q<6;q++)k(40);}
+ else if(w==="shrq"){for(var q=0;q<4;q++)k(40);k(13);k(427);}
+ else if(w==="penq"){for(var q=0;q<4;q++)k(40);k(13);k(427);k(427);}
+ else if(w==="cropres"){for(var q=0;q<6;q++)k(40);k(13);k(13);k(427);num("1000");nxt();num("10");nxt();}
+ else if(w==="livres"){for(var q=0;q<6;q++)k(40);k(13);k(40);k(13);num("7");nxt();num("45");nxt();num("39");nxt();}
+ else if(w==="rikres"){for(var q=0;q<6;q++)k(40);k(13);k(40);k(40);k(13);num("1000");nxt();}
  else if(w==="fullmenu"){k(40);k(40);k(40);k(40);k(40);k(40);k(40);}
  else if(w==="cur"){k(10009);}
  else if(w==="total"){k(13);for(var i=0;i<14;i++){ if(i===0){num("100000");nxt();} else if(i===2){num("40");nxt();} else if(i===5||i===6){num("50000");nxt();} else if(i===11){num("25000");nxt();} else if(i===12){k(427);} else if(i===13){k(427);} else {k(427);} }}

@@ -20,15 +20,16 @@ function skips(n){for(var q=0;q<n;q++)k(427);}
 APL.zakat.open();
 ok(/currency|العملة/i.test(txt()),"currency screen first");
 ok(/CH: Skip|CH: تخطي/.test(txt()),"CH hint on currency");
+ok(/Turkish lira|ليرة تركية/.test(txt()),"currency list includes the new currencies");
 k(427);
-ok(/What would you like|ما الذي/.test(txt())&&/History/.test(txt())&&/Zakat guide/.test(txt())&&/Assumptions/.test(txt()),"menu has total, ..., history, guide, assumptions");
+ok(/What would you like|ما الذي/.test(txt())&&/History/.test(txt())&&/Zakat guide/.test(txt())&&/Assumptions/.test(txt())&&/Crops, livestock and rikaz/.test(txt()),"menu has total, ..., crops, history, guide, assumptions");
 row(1);                                           /* money */
 ok(/hawl/.test(txt())&&/1\/9/.test(txt()),"money starts with the hawl question (1/9)");
 k(427);ok(/Cash at home/.test(txt()),"CH skips hawl (default Yes) -> cash at home");
 num("400000");ok(/400,000/.test(txt()),"digits typed");
 nxt();ok(/Bank account/.test(txt()),"next -> bank balance");
 skips(4);ok(/Deduct the debts/.test(txt()),"bank, savings, owed, other skipped -> deduct question");
-k(427);ok(/Debts you will repay/.test(txt()),"deduct default Yes -> debts screen");
+k(427);ok(/Debts and overdue bills/.test(txt()),"deduct default Yes -> debts screen");
 num("100000");nxt();
 setTimeout(function(){
  ok(FAIL ? /manual|price|Price/.test(txt()) : /Online price now: 5,000 EGP/.test(txt())&&/delayed/.test(txt()),"online price or manual fallback");
@@ -37,9 +38,12 @@ setTimeout(function(){
  ok(FAIL ? /No price/.test(txt()) : /Below the nisab/.test(txt())||/At or above/.test(txt()),"nisab verdict or unknown-price warning");
  /* hawl = No */
  reopen();row(1);k(40);k(13);                       /* hawl: No */
+ num("1");nxt();num("1");nxt();num("2025");nxt();    /* nisab reached 1/1/2025 */
  num("999");nxt();skips(5);                         /* cash, bank.. */
  setTimeout(function(){
-  var t0=txt();ok(/not due yet/.test(t0)||/Debts you will repay|Online price|Price of 1 g/.test(t0),"hawl No path continues");
+  var t0=txt();ok(/not due yet/.test(t0)||/Debts and overdue bills|Online price|Price of 1 g/.test(t0),"hawl No path continues");
+  k(427);k(427);                                    /* debts, gold price */
+  ok(/not due yet/.test(txt())&&/hawl completes about/.test(txt()),"hawl No + date: anniversary note on the result");
   reopen();
   /* silver */
   row(3);k(427);k(427);num("700");nxt();
@@ -77,12 +81,12 @@ setTimeout(function(){
   /* long-term shares: dividends instead of market value */
   reopen();row(4);k(427);
   ok(/trading or long-term/.test(txt()),"stocks: trading vs long-term question");
-  k(40);k(13);ok(/Dividends and profit/.test(txt())&&!/trading shares today/.test(txt()),"long-term asks dividends only");
+  k(40);k(13);k(427);ok(/Dividends and profit/.test(txt())&&!/trading shares today/.test(txt()),"long-term asks dividends only (pension skipped)");
   num("1000");nxt();k(427);
   ok(/only this year's profits/.test(txt())&&/price/i.test(txt()),"long-term note on the result");
   /* v8.8.5: his call - Back on the result screen closes the calculator to the Prayer page */
   k(10009);ok(!document.querySelector(".zk-box"),"result back closes the calculator");
-  reopen();row(6);
+  reopen();row(7);
   ok(/Clear history/.test(txt()),"history lists saved results");
   k(13);ok(/Total in money|Zakat/.test(txt()),"history entry opens");
   k(10009);
@@ -94,12 +98,37 @@ setTimeout(function(){
   k(13);ok(/Press OK again/.test(txt()),"re-arm needs a fresh OK");
   k(13);ok(/No saved results yet/.test(txt()),"second OK clears the history");
   k(10009);
+  /* crops: rain-fed 1000 kg at 10/kg */
+  reopen();row(6);k(13);k(427);
+  num("1000");nxt();num("10");nxt();
+  ok(/612 kg/.test(txt())&&/100 kg/.test(txt())&&/Rain-fed/.test(txt()),"crops: 1000 kg rain-fed -> 100 kg zakat");
+  ok(/paid on harvest day/.test(txt())&&!/full lunar year/.test(txt()),"crops verdict names the harvest, no hawl");
+  /* livestock: 7 camels, 45 cattle, 39 sheep */
+  reopen();row(6);k(40);k(13);
+  num("7");nxt();num("45");nxt();num("39");nxt();
+  ok(/sheep/.test(txt())&&/musinnah/.test(txt()),"livestock: 7 camels -> 1 sheep, 45 cattle -> musinnah");
+  ok(/Nothing/.test(txt()),"livestock: 39 sheep -> nothing");
+  /* rikaz: 1000 -> 200 */
+  reopen();row(6);k(40);k(40);k(13);
+  num("1000");nxt();
+  ok(/200 EGP/.test(txt())&&/fifth/.test(txt()),"rikaz: 1000 -> 200 (the fifth)");
+  /* pension fund: 25% proxy */
+  reopen();row(4);k(427);k(427);
+  k(40);k(13);
+  num("100000");nxt();k(427);k(427);
+  num("200000");nxt();k(427);
+  ok(/150,000/.test(txt())&&/25% of its value/.test(txt()),"pension fund: 100k shares + 200k pot -> 150k assets (25% proxy)");
+  /* long-term shares 30% proxy */
+  reopen();row(4);k(427);
+  k(40);k(40);k(13);k(427);
+  num("100000");nxt();k(427);k(427);k(427);
+  ok(/30,000/.test(txt())&&/30% of the market value/.test(txt()),"shares proxy: 100k -> 30k counted");
   /* guide */
-  row(7);ok(/The eight recipients/.test(txt()),"guide lists topics");
+  reopen();row(8);ok(/The eight recipients/.test(txt()),"guide lists topics");
   k(40);k(40);k(40);k(40);k(13);ok(/Surat at-Tawba/.test(txt()),"recipients page");
   k(10009);k(10009);
   /* assumptions: basis silver, no debts */
-  row(8);k(40);k(40);k(13);k(40);k(13);
+  row(9);k(40);k(40);k(13);k(40);k(13);
   ok(/What would you like/.test(txt()),"assumptions saved -> menu");
   reopen();row(1);k(427);ok(/Cash at home/.test(txt()),"money again");
   skips(5);ok(/Deduct the debts/.test(txt()),"deduct question follows");
