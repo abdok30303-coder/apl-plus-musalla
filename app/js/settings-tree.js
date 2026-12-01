@@ -731,7 +731,7 @@
                 ], APL.t("Nasheeds that play from the internet. Back closes the player and returns to this list.")),
 
                 action(APL.lang === "ar" ? "استهلاك الإنترنت" : "Internet data used", function () { if (APL.dataUsage) APL.dataUsage.panel(); },
-                    APL.lang === "ar" ? "كم استهلك اللانشر من الإنترنت هذا الأسبوع وهذا الشهر، حسب المصدر (تقديري للراديو والقرآن والصور)." : "How much internet the launcher itself used in the last 7 days and this month, by source (estimated for radio, Quran audio and pictures).", "info"),
+                    APL.lang === "ar" ? "كم استهلك اللانشر من الإنترنت في آخر ٧ أيام وآخر ٣٠ يوم، حسب المصدر (تقديري للراديو والقرآن والصور)." : "How much internet the launcher itself used in the last 7 days and the last 30 days, by source (estimated for radio, Quran audio and pictures).", "info"),
                 action(APL.t("Morning & Evening Adhkar"), function () {
                     APL.settings.close();
                     if (APL.prayerPage) {

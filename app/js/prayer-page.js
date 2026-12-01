@@ -1756,7 +1756,12 @@
                 if (nav.tiles[i].classList && nav.tiles[i].classList.contains("pw-ic--mini") && host && host.parentNode) {
                     var hb = host.parentNode.getBoundingClientRect(); cy = hb.top + hb.height / 2;
                 }
-                items.push({ i: i, x: b.left + b.width / 2, y: cy, ry: b.top });
+                /* v8.8.3: the 2x2 service grid (svc-cell) is one visual row with the occasion cards, so its
+                   four buttons join the cards' row instead of forming two rows of their own above and below it */
+                if (nav.tiles[i].classList && nav.tiles[i].classList.contains("svc-mini") && host) {
+                    var sc = host.getBoundingClientRect(); cy = sc.top + sc.height / 2;
+                }
+                items.push({ i: i, x: b.left + b.width / 2, y: cy, ry: b.top, yy: b.top + b.height / 2 });
             }
             items.slice().sort(function (a, b2) { return a.y - b2.y; }).forEach(function (t) {
                 var last = rows[rows.length - 1];
@@ -1771,12 +1776,43 @@
             if (code === APL.KEY.LEFT || code === APL.KEY.RIGHT) {
                 for (c = 0; c < rows[cur].t.length; c++) if (rows[cur].t[c].i === nav.index) break;
                 dir = code === APL.KEY.LEFT ? -1 : 1;
-                var nx = rows[cur].t[c + dir];
+                /* v8.8.3: move by screen columns, not flat order. The 2x2 service grid and the stacked mini
+                   buttons put two tiles in one column; a horizontal key must jump the whole column and land
+                   on the tile nearest in height, never on the tile stacked under or over the current one. */
+                var me2 = rows[cur].t[c], sideX = 0, h, t2;
+                for (h = 0; h < rows[cur].t.length; h++) {
+                    t2 = rows[cur].t[h];
+                    var dx = t2.x - me2.x, adx = Math.abs(dx);
+                    if ((dir < 0 && dx > -6) || (dir > 0 && dx < 6)) continue;   /* not strictly on that side */
+                    if (!sideX || adx < Math.abs(sideX) - 6) sideX = dx;         /* the nearest column that way */
+                }
+                var nx = null;
+                if (sideX) {
+                    for (h = 0; h < rows[cur].t.length; h++) {
+                        t2 = rows[cur].t[h];
+                        if (Math.abs(t2.x - (me2.x + sideX)) > 6) continue;      /* that column only */
+                        if (!nx || Math.abs(t2.yy - me2.yy) < Math.abs(nx.yy - me2.yy) || (Math.abs(t2.yy - me2.yy) === Math.abs(nx.yy - me2.yy) && t2.ry < nx.ry)) nx = t2;   /* same height wins, then the upper tile */
+                    }
+                }
                 if (nx) { nav.focus(nx.i); if (APL.sound) APL.sound.tick(); }
                 else if (APL.sound && APL.sound.edge) APL.sound.edge();
                 return true;
             }
             dir = code === APL.KEY.UP ? -1 : 1;
+            /* v8.8.3: inside the service grid UP/DOWN move within the grid's own column first
+               (top-left to bottom-left and so on); only the outer edge leaves the grid */
+            var curTile = nav.tiles[nav.index];
+            if (curTile && curTile.classList && curTile.classList.contains("svc-mini")) {
+                var meR = curTile.getBoundingClientRect(), meX = meR.left + meR.width / 2, meY = meR.top + meR.height / 2, sib = -1;
+                for (var s2 = 0; s2 < nav.tiles.length; s2++) {
+                    var st2 = nav.tiles[s2];
+                    if (s2 === nav.index || !st2.classList || !st2.classList.contains("svc-mini")) continue;
+                    var sr = st2.getBoundingClientRect(), sy = sr.top + sr.height / 2;
+                    if (Math.abs(sr.left + sr.width / 2 - meX) > 6) continue;
+                    if ((dir < 0 && sy < meY - 6) || (dir > 0 && sy > meY + 6)) { sib = s2; break; }
+                }
+                if (sib >= 0) { nav.focus(sib); if (APL.sound) APL.sound.tick(); return true; }
+            }
             var tr = rows[cur + dir];
             if (tr) {
                 var me = items[nav.index], best = tr.t[0];

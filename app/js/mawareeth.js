@@ -133,16 +133,17 @@
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
 
     var CSS = ".mw-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
-        ".mw-head{padding:28px 56px 8px}.mw-head h1{margin:0;font-size:46px;color:#ffd36b}.mw-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
+        ".mw-head{padding:28px 56px 8px}.mw-head h1{margin:0;font-size:46px;color:#d9a184}.mw-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".mw-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.mw-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".mw-btns{display:flex;margin-top:40px}.mw-btns>*+*{margin-inline-start:28px}.mw-btn{flex:1;text-align:center;padding:36px 20px;border-radius:22px;background:rgba(255,255,255,.1);font-size:42px;border:4px solid transparent}" +
-        ".mw-row,.mw-btn{box-sizing:border-box}.mw-box .is-focused{background:rgba(255,211,107,.22)!important;border-color:#ffd36b!important}" +
+        ".mw-row,.mw-btn{box-sizing:border-box}.mw-box .is-focused{background:rgba(177,124,106,.22)!important;border-color:#d9a184!important}" +
         ".mw-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent}" +
-        ".mw-row small{display:block;font-size:22px;opacity:.7}.mw-cnt{font-size:38px;min-width:150px;text-align:center;direction:ltr;color:#ffd36b}" +
+        ".mw-row small{display:block;font-size:22px;opacity:.7}.mw-cnt{font-size:38px;min-width:150px;text-align:center;direction:ltr;color:#d9a184}" +
         ".mw-grp{font-size:24px;color:#8fd0ff;margin:14px 8px 2px}.mw-fr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-weight:700;font-size:36px}" +
         ".mw-res{display:flex;align-items:center;justify-content:space-between}.mw-res>*+*{margin-inline-start:20px}.mw-res .mw-pc{opacity:.8;direction:ltr;unicode-bidi:isolate}" +
         ".mw-ban{margin:6px 0;padding:10px 20px;border-radius:14px;background:rgba(80,160,255,.16);font-size:24px}.mw-warn{background:rgba(255,160,60,.18)}" +
-        ".mw-ex{opacity:.55}.mw-list{height:100%;overflow:hidden}";
+        ".mw-ex{opacity:.55}.mw-list{height:100%;overflow:hidden}" +
+        ".mw-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .mw-box{background:#241818}";
     function ensureCss() { if (document.getElementById("mw-css")) return; var s = el("style"); s.id = "mw-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
 
     var box, headT, headS, body, foot, handler, st;
@@ -204,13 +205,13 @@
         st.kind = "about"; var L = ar() ? 0 : 1, h = "";
         body.appendChild(el("div", "", "<h2>" + esc(ar() ? "عن المواريث" : "About inheritance") + "</h2>"));
         if (NOTES_MAW.length) {
-            h += '<div style="font-size:36px;font-weight:700;color:#ffd36b;margin:10px 0">' + esc(ar() ? "الجزء الأول: ملاحظاتك" : "Part 1: your notes") + "</div>";
-            NOTES_MAW.forEach(function (n) { h += '<div style="font-size:32px;font-weight:700;color:#ffd36b;margin:14px 0 6px">' + esc(n[L]) + "</div>"; n[2].forEach(function (t) { h += '<div dir="rtl" lang="ar" style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);line-height:1.7">' + esc(t) + "</div>"; }); });
-            h += '<div style="font-size:36px;font-weight:700;color:#ffd36b;margin:18px 0 10px">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : "Part 2: more information, added by us") + "</div>";
+            h += '<div style="font-size:36px;font-weight:700;color:#d9a184;margin:10px 0">' + esc(ar() ? "الجزء الأول: ملاحظاتك" : "Part 1: your notes") + "</div>";
+            NOTES_MAW.forEach(function (n) { h += '<div style="font-size:32px;font-weight:700;color:#d9a184;margin:14px 0 6px">' + esc(n[L]) + "</div>"; n[2].forEach(function (t) { h += '<div dir="rtl" lang="ar" style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);line-height:1.7">' + esc(t) + "</div>"; }); });
+            h += '<div style="font-size:36px;font-weight:700;color:#d9a184;margin:18px 0 10px">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : "Part 2: more information, added by us") + "</div>";
         }
         h += '<div style="font-size:22px;opacity:.75;margin:4px 0 10px">' + esc(ar() ? "هذا الشرح بصياغتنا من القواعد الموجودة في الحاسبة ومن المصادر المذكورة، وليس من كلامك. ⚖ تعني أن العلماء اختلفوا." : "This text is ours, from the rules already in the calculator and the sources named, not your words. \u2696 means scholars differ.") + "</div>";
         ABOUT_MAW.forEach(function (a) {
-            h += '<div style="font-size:34px;font-weight:700;color:#ffd36b;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)">' + esc(a[L]) + '<span style="display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (a[4] ? '<span style="display:inline-block;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(255,160,60,.22);color:#ffd9a8">' + esc(ar() ? "⚖ اختلف العلماء" : "\u2696 Scholars differ") + "</span>" : "") + "</div>";
+            h += '<div style="font-size:34px;font-weight:700;color:#d9a184;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(177,124,106,.35)">' + esc(a[L]) + '<span style="display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (a[4] ? '<span style="display:inline-block;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(255,160,60,.22);color:#ffd9a8">' + esc(ar() ? "⚖ اختلف العلماء" : "\u2696 Scholars differ") + "</span>" : "") + "</div>";
             h += '<div style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7' + (ar() ? "" : ";direction:ltr;text-align:left") + '">' + esc(a[2 + L]) + "</div>";
         });
         var d = el("div", "", h); d.style.cssText = "overflow:hidden;height:78%;font-size:30px"; body.appendChild(d); st.txtEl = d; st.items = []; moreCue(d);
@@ -242,7 +243,7 @@
         { id: "nephew", kind: "pair", keys: ["nephew_f", "nephew_p"], t: "q_nephew", ask: function () { return !st.c.father && !st.c.son && !st.c.bro_f && !st.c.bro_p; } },
         { id: "uncle", kind: "pair", keys: ["uncle_f", "uncle_p"], t: "q_uncle", ask: function () { return !st.c.father && !st.c.son && !st.c.bro_f && !st.c.bro_p && !st.c.nephew_f && !st.c.nephew_p; } }
     ];
-    var ICON_ALIVE = '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" fill="none" stroke="#ffd36b" stroke-width="4"/><polyline points="20,80 52,80 64,40 82,112 94,80 130,80" fill="none" stroke="#ffd36b" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    var ICON_ALIVE = '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" fill="none" stroke="#d9a184" stroke-width="4"/><polyline points="20,80 52,80 64,40 82,112 94,80 130,80" fill="none" stroke="#d9a184" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></svg>';
     var ICON_DEAD = '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" fill="none" stroke="#9aa6b2" stroke-width="4"/><line x1="25" y1="80" x2="125" y2="80" stroke="#9aa6b2" stroke-width="7" stroke-linecap="round"/></svg>';
     function qNext(i) { var j = i; while (++j < QS.length) if (QS[j].ask()) return j; return -1; }
     function qPrev(i) { var j = i; while (--j >= 0) if (QS[j].ask()) return j; return -1; }
@@ -562,7 +563,7 @@
         } else if (kind === "amount") {
             var dgt = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
             if (dgt >= 0) amtPress(String(dgt));
-            else if (c === K.LEFT) setFocus(it, f - 1); else if (c === K.RIGHT) setFocus(it, f + 1);
+            else if (c === K.LEFT || c === K.RIGHT) { var rtlBar = ar() && f >= 12; setFocus(it, f + ((c === K.RIGHT) !== rtlBar ? 1 : -1)); }   /* v8.8.3: the pad is LTR, the buttons bar under it is RTL */
             else if (c === K.DOWN) setFocus(it, f < 9 ? f + 3 : (f < 12 ? (f === 11 ? 13 : 12) : (f < 14 ? 14 : f))); else if (c === K.UP) setFocus(it, f < 3 ? f : (f < 12 ? f - 3 : (f === 12 ? 9 : (f === 13 ? 10 : 12))));
             else if (c === K.ENTER) {
                 if (f < 12) amtPress(PAD[f]);
@@ -571,7 +572,8 @@
                 else nextField();
             }
         } else if (kind === "result") {
-            if (c === K.DOWN || c === K.RIGHT) setFocus(it, f + 1); else if (c === K.UP || c === K.LEFT) setFocus(it, f - 1);
+            /* v8.8.3: the buttons row is RTL, so LEFT/RIGHT follow the screen, not the index */
+            if (c === K.DOWN || (c === K.RIGHT && !ar()) || (c === K.LEFT && ar())) setFocus(it, f + 1); else if (c === K.UP || (c === K.LEFT && !ar()) || (c === K.RIGHT && ar())) setFocus(it, f - 1);
             else if (c === K.ENTER) {
                 if (it[f] === st.resBtn[0]) { st.qi = undefined; show(1); } else if (it[f] === st.resBtn[2]) { st.aboutBack = 4; show(20); } else if (it[f] === st.resBtn[1]) { st.c = {}; st.vals = null; st.fi = 0; st.approved = false; st.amountDone = false; st.preg = false; st.missing = false; st.missKey = undefined; st.fetus = undefined; st.bqOn = false; st.school = undefined; show(3); }
             }

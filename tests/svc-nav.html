@@ -1,0 +1,69 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;background:#223}#wrap{padding:40px 56px}.evt-strip{display:flex;width:1808px}.evt-strip>.aplx-card{flex:1 1 0;min-width:0}</style></head>
+<body><div id="wrap">
+<div class="aplx-cards evt-strip" id="strip">
+  <div class="aplx-card evt"><div class="evt__name">رمضان</div><div class="evt__val"><span class="evt__num num">89</span></div><div class="evt__date">بعد 89 يوم</div></div>
+  <div class="aplx-card evt"><div class="evt__name">العشر الأواخر</div><div class="evt__val"><span class="evt__num num">98</span></div><div class="evt__date">بعد 98 يوم</div></div>
+  <div class="aplx-card evt"><div class="evt__name">عيد الفطر</div><div class="evt__val"><span class="evt__num num">99</span></div><div class="evt__date">بعد 99 يوم</div></div>
+  <div class="svc-cell">
+    <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">المواريث</span></div>
+    <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">الزكاة</span></div>
+    <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">القضاء</span></div>
+    <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">التتبع</span></div>
+  </div>
+</div>
+<pre id="o" style="color:#0f0;font:13px monospace;background:#000a"></pre>
+</div>
+<script>
+setTimeout(function(){
+  var tiles=[].slice.call(document.querySelectorAll("#strip > .aplx-card, #strip .svc-mini"));
+  var names=["card1","card2","card3","maw(top-R)","zakat(top-L)","qada(bot-R)","track(bot-L)"];
+  /* v8.8.3 algorithm: svc-mini joins the cards' row; horizontal by columns; vertical pairs inside the grid */
+  var items=[], i, j, rows=[], r, c;
+  for(i=0;i<tiles.length;i++){
+    var b=tiles[i].getBoundingClientRect(), cy=b.top+b.height/2, host=tiles[i].parentNode;
+    if(tiles[i].classList.contains("svc-mini") && host){var sc=host.getBoundingClientRect(); cy=sc.top+sc.height/2;}
+    items.push({i:i,x:b.left+b.width/2,y:cy,ry:b.top,yy:b.top+b.height/2});
+  }
+  items.slice().sort(function(a,b2){return a.y-b2.y;}).forEach(function(t){
+    var last=rows[rows.length-1];
+    if(last && Math.abs(t.y-last.y)<22) last.t.push(t); else rows.push({y:t.y,t:[t]});
+  });
+  rows.forEach(function(row){row.t.sort(function(a,b2){return (Math.abs(a.x-b2.x)>6?a.x-b2.x:0)||(b2.ry-a.ry);});});
+  function find(idx){for(r=0;r<rows.length;r++)for(c=0;c<rows[r].t.length;c++)if(rows[r].t[c].i===idx)return[r,c];return[-1,-1];}
+  function move(idx,code){
+    var p=find(idx), rr=p[0], cc=p[1];
+    if(code==="L"||code==="R"){
+      var dir=code==="L"?-1:1, me2=rows[rr].t[cc], sideX=0, h, t2;
+      for(h=0;h<rows[rr].t.length;h++){t2=rows[rr].t[h];var dx=t2.x-me2.x,adx=Math.abs(dx);
+        if((dir<0&&dx>-6)||(dir>0&&dx<6))continue;
+        if(!sideX||adx<Math.abs(sideX)-6)sideX=dx;}
+      var nx=null;
+      if(sideX){for(h=0;h<rows[rr].t.length;h++){t2=rows[rr].t[h];
+        if(Math.abs(t2.x-(me2.x+sideX))>6)continue;
+        if(!nx||Math.abs(t2.yy-me2.yy)<Math.abs(nx.yy-me2.yy)||(Math.abs(t2.yy-me2.yy)===Math.abs(nx.yy-me2.yy)&&t2.ry<nx.ry))nx=t2;}}
+      return nx?names[nx.i]:"EDGE";
+    }
+    var d2=code==="U"?-1:1;
+    var curTile=tiles[idx];
+    if(curTile.classList.contains("svc-mini")){
+      var meR=curTile.getBoundingClientRect(),meX=meR.left+meR.width/2,meY=meR.top+meR.height/2,sib=-1;
+      for(var s2=0;s2<tiles.length;s2++){var st2=tiles[s2];
+        if(s2===idx||!st2.classList.contains("svc-mini"))continue;
+        var sr=st2.getBoundingClientRect(),sy=sr.top+sr.height/2;
+        if(Math.abs(sr.left+sr.width/2-meX)>6)continue;
+        if((d2<0&&sy<meY-6)||(d2>0&&sy>meY+6)){sib=s2;break;}}
+      if(sib>=0)return names[sib];
+    }
+    var tr=rows[rr+d2];if(!tr)return"EDGE";
+    var me=items[idx],best=tr.t[0];
+    for(j=1;j<tr.t.length;j++)if(Math.abs(tr.t[j].x-me.x)<Math.abs(best.x-me.x))best=tr.t[j];
+    return names[best.i];
+  }
+  var out=[];
+  rows.forEach(function(row,k){out.push("row"+k+" y="+Math.round(row.y)+" :: "+row.t.map(function(t){return names[t.i];}).join(" | "));});
+  tiles.forEach(function(t,k){out.push(names[k]+": R="+move(k,"R")+" L="+move(k,"L")+" U="+move(k,"U")+" D="+move(k,"D"));});
+  document.getElementById("o").textContent=out.join("\n");
+},400);
+</script></body></html>

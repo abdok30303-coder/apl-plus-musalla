@@ -76,19 +76,20 @@
 
     /* ---------- CSS ---------- */
     var CSS = ".qd-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
-        ".qd-head{padding:28px 56px 8px}.qd-head h1{margin:0;font-size:46px;color:#ffd36b}.qd-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
+        ".qd-head{padding:28px 56px 8px}.qd-head h1{margin:0;font-size:46px;color:#d9a184}.qd-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".qd-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.qd-body h2{margin:6px 0 10px;font-size:34px}.qd-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".qd-btns{display:flex;margin-top:8px}.qd-btns>*+*{margin-inline-start:28px}.qd-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
-        ".qd-box .is-focused{background:rgba(255,211,107,.22)!important;border-color:#ffd36b!important}" +
+        ".qd-box .is-focused{background:rgba(177,124,106,.22)!important;border-color:#d9a184!important}" +
         ".qd-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
-        ".qd-row small{display:block;font-size:22px;opacity:.7}.qd-v{font-size:36px;color:#ffd36b;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
+        ".qd-row small{display:block;font-size:22px;opacity:.7}.qd-v{font-size:36px;color:#d9a184;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
         ".qd-compact .qd-row{padding:7px 24px;margin:5px 0}.qd-compact .qd-row small{font-size:20px}.qd-ban{margin:6px 0;padding:10px 20px;border-radius:14px;background:rgba(80,160,255,.16);font-size:24px}.qd-warn{background:rgba(255,160,60,.18)}.qd-list{height:100%;overflow:hidden}.qd-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
-        ".qd-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.qd-abh{font-size:34px;font-weight:700;color:#ffd36b;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)}.qd-abi{margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7}" +
-        ".qd-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(255,211,107,.16);color:#ffd36b}.qd-abt,.qd-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.qd-abx{background:rgba(255,160,60,.22);color:#ffd9a8}" +
-        ".qd-wk{display:flex;margin-top:8px}.qd-wk>*+*{margin-inline-start:10px}.qd-day{flex:1;border-radius:16px;background:rgba(255,255,255,.07);padding:6px 6px 8px;border:3px solid transparent;box-sizing:border-box;min-width:0}.qd-day.today{border-color:rgba(255,211,107,.6)}.qd-dh{text-align:center;font-size:24px;font-weight:700;color:#ffd36b;padding:2px 0 4px}.qd-dh small{display:block;font-size:17px;opacity:.7;font-weight:400}" +
+        ".qd-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.qd-abh{font-size:34px;font-weight:700;color:#d9a184;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(177,124,106,.35)}.qd-abi{margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7}" +
+        ".qd-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(177,124,106,.16);color:#d9a184}.qd-abt,.qd-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.qd-abx{background:rgba(255,160,60,.22);color:#ffd9a8}" +
+        ".qd-wk{display:flex;margin-top:8px}.qd-wk>*+*{margin-inline-start:10px}.qd-day{flex:1;border-radius:16px;background:rgba(255,255,255,.07);padding:6px 6px 8px;border:3px solid transparent;box-sizing:border-box;min-width:0}.qd-day.today{border-color:rgba(177,124,106,.6)}.qd-dh{text-align:center;font-size:24px;font-weight:700;color:#d9a184;padding:2px 0 4px}.qd-dh small{display:block;font-size:17px;opacity:.7;font-weight:400}" +
         ".qd-c{display:flex;align-items:center;justify-content:space-between;margin:3px 0;padding:6px 10px;border-radius:10px;font-size:23px;background:rgba(255,255,255,.05);border:3px solid transparent}.qd-c i{display:inline-block;width:26px;height:26px;border-radius:7px;border:3px solid rgba(255,255,255,.5);box-sizing:border-box;text-align:center;line-height:20px;font-style:normal;font-size:20px}.qd-c.on{background:rgba(120,200,120,.2)}.qd-c.on i{background:#7bd88f;border-color:#7bd88f;color:#06210f}" +
-        ".qd-bar{height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}.qd-bar b{display:block;height:100%;background:#ffd36b}" +
-        ".qd-cert{margin:6px auto 0;max-width:1200px;height:78%;box-sizing:border-box;overflow:auto;padding:26px 40px;border:5px double #ffd36b;border-radius:24px;text-align:center;background:rgba(255,211,107,.07)}.qd-cert-check{width:66px;height:66px;line-height:62px;margin:0 auto 8px;border:3px solid #7bd88f;border-radius:50%;background:rgba(123,216,143,.12);color:#7bd88f;font-size:52px;font-weight:700;box-sizing:border-box}.qd-cert h3{margin:0 0 8px;font-size:44px;color:#ffd36b}.qd-cert p{margin:6px 0;font-size:28px;line-height:1.5}.qd-cert .q{font-size:26px;opacity:.9}.qd-cert .big{font-size:40px;font-weight:700;color:#fff}";
+        ".qd-bar{height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}.qd-bar b{display:block;height:100%;background:#d9a184}" +
+        ".qd-cert{margin:6px auto 0;max-width:1200px;height:78%;box-sizing:border-box;overflow:auto;padding:26px 40px;border:5px double #d9a184;border-radius:24px;text-align:center;background:rgba(177,124,106,.07)}.qd-cert-check{width:66px;height:66px;line-height:62px;margin:0 auto 8px;border:3px solid #7bd88f;border-radius:50%;background:rgba(123,216,143,.12);color:#7bd88f;font-size:52px;font-weight:700;box-sizing:border-box}.qd-cert h3{margin:0 0 8px;font-size:44px;color:#d9a184}.qd-cert p{margin:6px 0;font-size:28px;line-height:1.5}.qd-cert .q{font-size:26px;opacity:.9}.qd-cert .big{font-size:40px;font-weight:700;color:#fff}" +
+        ".qd-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .qd-box{background:#241818}";
     var box, headT, headS, body, foot, handler, st, mode, dayTimer;
     function ensureCss() { if (document.getElementById("qd-css")) return; var s = el("style"); s.id = "qd-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
     function setFocus(i) {
@@ -501,7 +502,7 @@
         } else if (kind === "num") {
             var d = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
             if (d >= 0) press(String(d));
-            else if (c === K.LEFT) setFocus(f - 1); else if (c === K.RIGHT) setFocus(f + 1);
+            else if (c === K.LEFT || c === K.RIGHT) { var rtlBar = ar() && f >= 11; setFocus(f + ((c === K.RIGHT) !== rtlBar ? 1 : -1)); }   /* v8.8.3: pad LTR, buttons bar RTL */
             else if (c === K.DOWN) setFocus(f < 8 ? f + 3 : (f < 11 ? 11 : f)); else if (c === K.UP) setFocus(f < 3 ? f : (f < 11 ? f - 3 : 9));
             else if (c === K.ENTER) { if (f < 11) press(PAD[f]); else advance(f === 11); }
         } else if (kind === "text") {
@@ -517,7 +518,8 @@
         } else {
             if ((kind === "result" || kind === "cert") && c === K.DOWN && st.txtEl && st.txtEl.scrollTop + st.txtEl.clientHeight < st.txtEl.scrollHeight - 1) { st.txtEl.scrollTop += 140; return; }
             if ((kind === "result" || kind === "cert") && c === K.UP && st.txtEl && st.txtEl.scrollTop > 0) { st.txtEl.scrollTop -= 140; return; }
-            if (c === K.DOWN || c === K.RIGHT) setFocus(f + 1); else if (c === K.UP || c === K.LEFT) setFocus(f - 1);
+            /* v8.8.3: the buttons row is RTL, so LEFT/RIGHT follow the screen, not the index */
+            if (c === K.DOWN || (c === K.RIGHT && !ar()) || (c === K.LEFT && ar())) setFocus(f + 1); else if (c === K.UP || (c === K.LEFT && !ar()) || (c === K.RIGHT && ar())) setFocus(f - 1);
             else if (c === K.ENTER) {
                 if (st.cback) { show("menu"); return; }
                 var act = st.resBtn && st.resBtn[f];

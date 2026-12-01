@@ -2672,8 +2672,9 @@ window.APL_LANG_AR_EXTRA = {
     }
     function range(view) {
         var now = new Date(), today = dayKey(now), ago = dayKey(new Date(now.getTime() - 6 * 86400000));
-        var m = now.getFullYear() + "-" + (now.getMonth() < 9 ? "0" : "") + (now.getMonth() + 1) + "-01";
-        return view === "day" ? [today, today] : (view === "month" ? [m, today] : [ago, today]);
+        /* v8.8.3: "month" is the last 30 days rolling, not the calendar month (user request) */
+        var ago30 = dayKey(new Date(now.getTime() - 29 * 86400000));
+        return view === "day" ? [today, today] : (view === "month" ? [ago30, today] : [ago, today]);
     }
     function summary(view) {
         var r = range(view || "week");
@@ -2702,7 +2703,7 @@ window.APL_LANG_AR_EXTRA = {
         var ar = APL.lang === "ar", root = rootOn();
         var mode = root ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only");
         return (ar ? "إجمالي الإنترنت (" : "Internet total (") + mode + (ar ? "): اليوم " : "): today ") + fmt(figure("day")) +
-            (ar ? " · الأسبوع " : " · week ") + fmt(figure("week")) + (ar ? " · الشهر " : " · month ") + fmt(figure("month"));
+            (ar ? " · الأسبوع " : " · week ") + fmt(figure("week")) + (ar ? " · ٣٠ يوم " : " · 30 days ") + fmt(figure("month"));
     }
     /* v8.7.70: the one line at the bottom of the page: the launcher's own use over the last 7 days */
     function weekLine() {
@@ -2710,7 +2711,7 @@ window.APL_LANG_AR_EXTRA = {
         return (ar ? "استهلاك اللانشر من الإنترنت هذا الأسبوع (آخر ٧ أيام): " : "Launcher internet use, last 7 days: ") + fmt(summary("week").all);
     }
     var VIEWS = ["day", "week", "month"];
-    var VIEW_NAME = { day: ["اليوم", "Today"], week: ["آخر ٧ أيام", "Last 7 days"], month: ["هذا الشهر", "This month"] };
+    var VIEW_NAME = { day: ["اليوم", "Today"], week: ["آخر ٧ أيام", "Last 7 days"], month: ["آخر ٣٠ يوم", "Last 30 days"] };
     function getView() {
         var v = "";
         try { v = global.localStorage.getItem("apl.dataUsage.view") || ""; } catch (e) {}
@@ -2719,7 +2720,7 @@ window.APL_LANG_AR_EXTRA = {
     function setView(v) { try { global.localStorage.setItem("apl.dataUsage.view", v); } catch (e) {} }
     function text(view) {
         var ar = APL.lang === "ar", t = summary(view), lines = [], i, name;
-        var vs = ["month", "week", "day"], vn = ar ? ["الشهر", "الأسبوع (آخر ٧ أيام)", "اليوم"] : ["Month", "Week (last 7 days)", "Today"], q;
+        var vs = ["month", "week", "day"], vn = ar ? ["آخر ٣٠ يوم", "الأسبوع (آخر ٧ أيام)", "اليوم"] : ["Last 30 days", "Week (last 7 days)", "Today"], q;
         lines.push((ar ? "الإجمالي (" : "Total (") + (rootOn() ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only")) + "):");
         for (q = 0; q < 3; q++) lines.push("   " + vn[q] + ": " + fmt(figure(vs[q])));
         lines.push("");
@@ -2753,7 +2754,7 @@ window.APL_LANG_AR_EXTRA = {
     }
     function dFill() {
         var ar = APL.lang === "ar", view = dp.view, t = summary(view), i, name, vs = ["month", "week", "day"], q;
-        var names = ar ? ["هذا الشهر", "آخر ٧ أيام", "اليوم"] : ["This month", "Last 7 days", "Today"];
+        var names = ar ? ["آخر ٣٠ يوم", "آخر ٧ أيام", "اليوم"] : ["Last 30 days", "Last 7 days", "Today"];
         dp.title.textContent = ar ? "استهلاك الإنترنت" : "Internet data used";
         dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : "All TV apps (measured)") : (ar ? "اللانشر فقط" : "Launcher only");
         for (q = 0; q < 3; q++) {
@@ -16858,7 +16859,12 @@ window.APL_KEYS = {
                 if (nav.tiles[i].classList && nav.tiles[i].classList.contains("pw-ic--mini") && host && host.parentNode) {
                     var hb = host.parentNode.getBoundingClientRect(); cy = hb.top + hb.height / 2;
                 }
-                items.push({ i: i, x: b.left + b.width / 2, y: cy, ry: b.top });
+                /* v8.8.3: the 2x2 service grid (svc-cell) is one visual row with the occasion cards, so its
+                   four buttons join the cards' row instead of forming two rows of their own above and below it */
+                if (nav.tiles[i].classList && nav.tiles[i].classList.contains("svc-mini") && host) {
+                    var sc = host.getBoundingClientRect(); cy = sc.top + sc.height / 2;
+                }
+                items.push({ i: i, x: b.left + b.width / 2, y: cy, ry: b.top, yy: b.top + b.height / 2 });
             }
             items.slice().sort(function (a, b2) { return a.y - b2.y; }).forEach(function (t) {
                 var last = rows[rows.length - 1];
@@ -16873,12 +16879,43 @@ window.APL_KEYS = {
             if (code === APL.KEY.LEFT || code === APL.KEY.RIGHT) {
                 for (c = 0; c < rows[cur].t.length; c++) if (rows[cur].t[c].i === nav.index) break;
                 dir = code === APL.KEY.LEFT ? -1 : 1;
-                var nx = rows[cur].t[c + dir];
+                /* v8.8.3: move by screen columns, not flat order. The 2x2 service grid and the stacked mini
+                   buttons put two tiles in one column; a horizontal key must jump the whole column and land
+                   on the tile nearest in height, never on the tile stacked under or over the current one. */
+                var me2 = rows[cur].t[c], sideX = 0, h, t2;
+                for (h = 0; h < rows[cur].t.length; h++) {
+                    t2 = rows[cur].t[h];
+                    var dx = t2.x - me2.x, adx = Math.abs(dx);
+                    if ((dir < 0 && dx > -6) || (dir > 0 && dx < 6)) continue;   /* not strictly on that side */
+                    if (!sideX || adx < Math.abs(sideX) - 6) sideX = dx;         /* the nearest column that way */
+                }
+                var nx = null;
+                if (sideX) {
+                    for (h = 0; h < rows[cur].t.length; h++) {
+                        t2 = rows[cur].t[h];
+                        if (Math.abs(t2.x - (me2.x + sideX)) > 6) continue;      /* that column only */
+                        if (!nx || Math.abs(t2.yy - me2.yy) < Math.abs(nx.yy - me2.yy) || (Math.abs(t2.yy - me2.yy) === Math.abs(nx.yy - me2.yy) && t2.ry < nx.ry)) nx = t2;   /* same height wins, then the upper tile */
+                    }
+                }
                 if (nx) { nav.focus(nx.i); if (APL.sound) APL.sound.tick(); }
                 else if (APL.sound && APL.sound.edge) APL.sound.edge();
                 return true;
             }
             dir = code === APL.KEY.UP ? -1 : 1;
+            /* v8.8.3: inside the service grid UP/DOWN move within the grid's own column first
+               (top-left to bottom-left and so on); only the outer edge leaves the grid */
+            var curTile = nav.tiles[nav.index];
+            if (curTile && curTile.classList && curTile.classList.contains("svc-mini")) {
+                var meR = curTile.getBoundingClientRect(), meX = meR.left + meR.width / 2, meY = meR.top + meR.height / 2, sib = -1;
+                for (var s2 = 0; s2 < nav.tiles.length; s2++) {
+                    var st2 = nav.tiles[s2];
+                    if (s2 === nav.index || !st2.classList || !st2.classList.contains("svc-mini")) continue;
+                    var sr = st2.getBoundingClientRect(), sy = sr.top + sr.height / 2;
+                    if (Math.abs(sr.left + sr.width / 2 - meX) > 6) continue;
+                    if ((dir < 0 && sy < meY - 6) || (dir > 0 && sy > meY + 6)) { sib = s2; break; }
+                }
+                if (sib >= 0) { nav.focus(sib); if (APL.sound) APL.sound.tick(); return true; }
+            }
             var tr = rows[cur + dir];
             if (tr) {
                 var me = items[nav.index], best = tr.t[0];

@@ -213,14 +213,15 @@
     ];
 
     var CSS = ".zk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
-        ".zk-head{padding:28px 56px 8px}.zk-head h1{margin:0;font-size:46px;color:#ffd36b}.zk-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
+        ".zk-head{padding:28px 56px 8px}.zk-head h1{margin:0;font-size:46px;color:#d9a184}.zk-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".zk-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.zk-body h2{margin:6px 0 10px;font-size:34px}.zk-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".zk-btns{display:flex;margin-top:8px}.zk-btns>*+*{margin-inline-start:28px}.zk-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
-        ".zk-box .is-focused{background:rgba(255,211,107,.22)!important;border-color:#ffd36b!important}" +
+        ".zk-box .is-focused{background:rgba(177,124,106,.22)!important;border-color:#d9a184!important}" +
         ".zk-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
-        ".zk-row small{display:block;font-size:22px;opacity:.7}.zk-v{font-size:36px;color:#ffd36b;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
-        ".zk-ab{padding-bottom:30px}.zk-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.zk-abh{font-size:34px;font-weight:700;color:#ffd36b;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(255,211,107,.35)}.zk-abi>*+*{margin-inline-start:16px}.zk-abi{display:flex;align-items:flex-start;margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7;text-align:right}.zk-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(255,211,107,.16);color:#ffd36b}.zk-abt,.zk-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.zk-abx{background:rgba(255,160,60,.22);color:#ffd9a8}.zk-abi2{line-height:1.7}.zk-abl{text-align:left;direction:ltr}.zk-abr{margin:2px 0 8px;padding:8px 16px;border-inline-start:5px solid #ffd36b;background:rgba(255,211,107,.08);border-radius:10px;font-size:26px;line-height:1.6}.zk-abs{margin-top:20px;font-size:24px}.zk-abd{flex:none;min-width:44px;height:44px;line-height:44px;border-radius:22px;background:rgba(255,211,107,.2);color:#ffd36b;font-size:24px;text-align:center;font-weight:700}" +
-        ".zk-ban{margin:6px 0;padding:10px 20px;border-radius:14px;background:rgba(80,160,255,.16);font-size:24px}.zk-warn{background:rgba(255,160,60,.18)}.zk-list{height:100%;overflow:hidden}.zk-txt{overflow:hidden;font-size:30px;line-height:1.7;height:70%}";
+        ".zk-row small{display:block;font-size:22px;opacity:.7}.zk-v{font-size:36px;color:#d9a184;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
+        ".zk-ab{padding-bottom:30px}.zk-abn{font-size:22px;opacity:.75;margin:4px 0 10px}.zk-abh{font-size:34px;font-weight:700;color:#d9a184;margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(177,124,106,.35)}.zk-abi>*+*{margin-inline-start:16px}.zk-abi{display:flex;align-items:flex-start;margin:8px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7;text-align:right}.zk-abp{font-size:38px;font-weight:700;margin:22px 0 8px;padding:10px 20px;border-radius:16px;background:rgba(177,124,106,.16);color:#d9a184}.zk-abt,.zk-abx{display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;font-weight:600;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff}.zk-abx{background:rgba(255,160,60,.22);color:#ffd9a8}.zk-abi2{line-height:1.7}.zk-abl{text-align:left;direction:ltr}.zk-abr{margin:2px 0 8px;padding:8px 16px;border-inline-start:5px solid #d9a184;background:rgba(177,124,106,.08);border-radius:10px;font-size:26px;line-height:1.6}.zk-abs{margin-top:20px;font-size:24px}.zk-abd{flex:none;min-width:44px;height:44px;line-height:44px;border-radius:22px;background:rgba(177,124,106,.2);color:#d9a184;font-size:24px;text-align:center;font-weight:700}" +
+        ".zk-ban{margin:6px 0;padding:10px 20px;border-radius:14px;background:rgba(80,160,255,.16);font-size:24px}.zk-warn{background:rgba(255,160,60,.18)}.zk-list{height:100%;overflow:hidden}.zk-txt{overflow:hidden;font-size:30px;line-height:1.7;height:70%}" +
+        ".zk-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .zk-box{background:#241818}";
     var box, headT, headS, body, foot, handler, st;
     function ensureCss() { if (document.getElementById("zk-css")) return; var s = el("style"); s.id = "zk-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
     function setFocus(i) {
@@ -521,7 +522,7 @@
         } else if (kind === "num") {
             var d = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
             if (d >= 0) press(String(d));
-            else if (c === K.LEFT) setFocus(f - 1); else if (c === K.RIGHT) setFocus(f + 1);
+            else if (c === K.LEFT || c === K.RIGHT) { var rtlBar = ar() && f >= 12; setFocus(f + ((c === K.RIGHT) !== rtlBar ? 1 : -1)); }   /* v8.8.3: pad LTR, buttons bar RTL */
             else if (c === K.DOWN) setFocus(f < 9 ? f + 3 : (f < 12 ? 12 : f)); else if (c === K.UP) setFocus(f < 3 ? f : (f < 12 ? f - 3 : 10));
             else if (c === K.ENTER) { if (f < 12) press(PAD[f]); else advance(f === 12); }
         } else if (kind === "text") {
@@ -538,7 +539,8 @@
         } else {
             if (c === K.DOWN && st.list.scrollTop + st.list.clientHeight < st.list.scrollHeight - 1) { st.list.scrollTop += 140; return; }
             if (c === K.UP && st.list.scrollTop > 0) { st.list.scrollTop -= 140; return; }
-            if (c === K.DOWN || c === K.RIGHT) setFocus(f + 1); else if (c === K.UP || c === K.LEFT) setFocus(f - 1);
+            /* v8.8.3: the buttons row is RTL, so LEFT/RIGHT follow the screen, not the index */
+            if (c === K.DOWN || (c === K.RIGHT && !ar()) || (c === K.LEFT && ar())) setFocus(f + 1); else if (c === K.UP || (c === K.LEFT && !ar()) || (c === K.RIGHT && ar())) setFocus(f - 1);
             else if (c === K.ENTER) { if (it[f] === st.resBtn[0]) show("menu"); else if (it[f] === st.resBtn[1]) close(); else if (it[f] === st.resBtn[2]) { st.tTitle = ar() ? "عن الزكاة" : "About zakat"; st.tHtml = aboutHtml(); st.tBack = "result"; st.fromAbout = true; show("text"); } }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();

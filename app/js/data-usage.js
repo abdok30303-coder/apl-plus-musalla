@@ -241,8 +241,9 @@
     }
     function range(view) {
         var now = new Date(), today = dayKey(now), ago = dayKey(new Date(now.getTime() - 6 * 86400000));
-        var m = now.getFullYear() + "-" + (now.getMonth() < 9 ? "0" : "") + (now.getMonth() + 1) + "-01";
-        return view === "day" ? [today, today] : (view === "month" ? [m, today] : [ago, today]);
+        /* v8.8.3: "month" is the last 30 days rolling, not the calendar month (user request) */
+        var ago30 = dayKey(new Date(now.getTime() - 29 * 86400000));
+        return view === "day" ? [today, today] : (view === "month" ? [ago30, today] : [ago, today]);
     }
     function summary(view) {
         var r = range(view || "week");
@@ -271,7 +272,7 @@
         var ar = APL.lang === "ar", root = rootOn();
         var mode = root ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only");
         return (ar ? "إجمالي الإنترنت (" : "Internet total (") + mode + (ar ? "): اليوم " : "): today ") + fmt(figure("day")) +
-            (ar ? " · الأسبوع " : " · week ") + fmt(figure("week")) + (ar ? " · الشهر " : " · month ") + fmt(figure("month"));
+            (ar ? " · الأسبوع " : " · week ") + fmt(figure("week")) + (ar ? " · ٣٠ يوم " : " · 30 days ") + fmt(figure("month"));
     }
     /* v8.7.70: the one line at the bottom of the page: the launcher's own use over the last 7 days */
     function weekLine() {
@@ -279,7 +280,7 @@
         return (ar ? "استهلاك اللانشر من الإنترنت هذا الأسبوع (آخر ٧ أيام): " : "Launcher internet use, last 7 days: ") + fmt(summary("week").all);
     }
     var VIEWS = ["day", "week", "month"];
-    var VIEW_NAME = { day: ["اليوم", "Today"], week: ["آخر ٧ أيام", "Last 7 days"], month: ["هذا الشهر", "This month"] };
+    var VIEW_NAME = { day: ["اليوم", "Today"], week: ["آخر ٧ أيام", "Last 7 days"], month: ["آخر ٣٠ يوم", "Last 30 days"] };
     function getView() {
         var v = "";
         try { v = global.localStorage.getItem("apl.dataUsage.view") || ""; } catch (e) {}
@@ -288,7 +289,7 @@
     function setView(v) { try { global.localStorage.setItem("apl.dataUsage.view", v); } catch (e) {} }
     function text(view) {
         var ar = APL.lang === "ar", t = summary(view), lines = [], i, name;
-        var vs = ["month", "week", "day"], vn = ar ? ["الشهر", "الأسبوع (آخر ٧ أيام)", "اليوم"] : ["Month", "Week (last 7 days)", "Today"], q;
+        var vs = ["month", "week", "day"], vn = ar ? ["آخر ٣٠ يوم", "الأسبوع (آخر ٧ أيام)", "اليوم"] : ["Last 30 days", "Week (last 7 days)", "Today"], q;
         lines.push((ar ? "الإجمالي (" : "Total (") + (rootOn() ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only")) + "):");
         for (q = 0; q < 3; q++) lines.push("   " + vn[q] + ": " + fmt(figure(vs[q])));
         lines.push("");
@@ -322,7 +323,7 @@
     }
     function dFill() {
         var ar = APL.lang === "ar", view = dp.view, t = summary(view), i, name, vs = ["month", "week", "day"], q;
-        var names = ar ? ["هذا الشهر", "آخر ٧ أيام", "اليوم"] : ["This month", "Last 7 days", "Today"];
+        var names = ar ? ["آخر ٣٠ يوم", "آخر ٧ أيام", "اليوم"] : ["Last 30 days", "Last 7 days", "Today"];
         dp.title.textContent = ar ? "استهلاك الإنترنت" : "Internet data used";
         dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : "All TV apps (measured)") : (ar ? "اللانشر فقط" : "Launcher only");
         for (q = 0; q < 3; q++) {
