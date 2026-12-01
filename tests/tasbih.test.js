@@ -89,5 +89,16 @@ ok(blankFromDead.day === DAY && E.grandTotal(blankFromDead) === 0, "blocked stor
 var junk = E.rollover({ day: DAY, per: "junk", dhikr: 42, style: {} }, DAY);
 ok(typeof junk.per === "object" && junk.dhikr === "subhan" && junk.style === "wood", "junk fields are sanitized");
 
+/* 13. the one-time stylePicked flag survives save/load and day rollover (chosen once, remembered) */
+var sp = E.blank(DAY);
+sp.style = "turquoise"; sp.stylePicked = true;
+var spStore = memStore();
+E.save(spStore, sp);
+var spBack = E.load(spStore, DAY);
+ok(spBack.stylePicked === true && spBack.style === "turquoise", "stylePicked flag and chosen style survive save/load");
+var spNext = E.rollover(spBack, NEXT);
+ok(spNext.stylePicked === true && spNext.style === "turquoise" && E.grandTotal(spNext) === 0, "stylePicked flag and style survive the new-day rollover");
+ok(E.blank(DAY).stylePicked !== true, "a fresh blank has no stylePicked flag (first run asks)");
+
 console.log(fails ? ("FAILED " + fails + "/" + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);

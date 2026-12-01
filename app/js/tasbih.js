@@ -30,6 +30,7 @@
         ".tb-countwrap{display:flex;align-items:stretch;direction:ltr;background:#000;position:absolute;left:0;top:0;right:0;bottom:0;padding:0 40px}.tb-scene-black .tb-head{display:none}.tb-scene-black .tb-foot{background:#000}.tb-beadshadow{position:absolute;left:50%;bottom:-6px;width:56px;height:10px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.5)}" +
         ".tb-beadcol{flex:0 0 340px;display:flex;justify-content:center;overflow:hidden;position:relative}" +
         ".tb-cord{position:absolute;left:50%;width:22px;margin-left:-11px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:22px auto}" +
+        ".tb-loop{position:absolute;left:50%;width:66px;margin-left:-33px;top:0;transition:transform 1.1s linear,opacity 1.1s linear;opacity:.95;pointer-events:none}" +
         ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
         ".tb-bead img{height:100%;width:auto}" +
         ".tb-ring{position:absolute;left:50%;width:64px;margin-left:-32px;z-index:1}" +
@@ -69,9 +70,9 @@
        back around at the top edge with the next look. ---------- */
     var IMG = "images/tasbih/";
     var STYLE_CFG = {
-        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 118, gap: 190, cord: "cord-gold.png", ring: false, tassel: false, tint: "#e9dfc9", slots: 6 },
-        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 118, gap: 190, cord: "cord-blue.png", ring: true, tassel: false, tint: "#e8ecf0", slots: 6 },
-        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 142, gap: 100, cord: "cord-red.png", ring: false, tassel: true, tint: "#f5d5a2", slots: 4 }
+        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 118, gap: 190, cord: "cord-gold.png", loop: "loop-gold.png", ring: false, tassel: false, tint: "#e9dfc9", slots: 6 },
+        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 118, gap: 190, cord: "cord-blue.png", loop: "loop-blue.png", ring: true, tassel: false, tint: "#e8ecf0", slots: 6 },
+        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 142, gap: 100, cord: "cord-red.png", loop: "loop-red.png", ring: false, tassel: true, tint: "#f5d5a2", slots: 4 }
     };
     var TOP_GROUP = 3;
     function topBase(cfg) { return -Math.round(cfg.pitch * 0.55); }
@@ -136,11 +137,35 @@
         }
     }
 
+    /* The small glass bead of the video: after every 10 counts it appears on the exposed cord,
+       drifts down the gap and fades (his 45295595: "every 10 tasbih counts the small bead appears"). */
+    function dropLoop(refs) {
+        if (!refs || !refs.cfg.loop) return;
+        var cfg = refs.cfg;
+        var im = el("img", "tb-loop");
+        im.src = IMG + cfg.loop; im.alt = "";
+        var y0 = topBase(cfg) + TOP_GROUP * cfg.pitch + 8;
+        var y1 = topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap - 74;
+        refs.col.appendChild(im);
+        if (window.__TB_FREEZE_LOOP) { /* test hook: hold it mid-glide for screenshots */
+            im.style.transition = "none";
+            im.style.transform = "translateY(" + Math.round((y0 + y1) / 2) + "px)";
+            im.style.opacity = "0.8";
+            return;
+        }
+        im.style.transform = "translateY(" + y0 + "px)";
+        setTimeout(function () { im.style.transform = "translateY(" + y1 + "px)"; im.style.opacity = "0"; }, 40);
+        setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); }, 1250);
+    }
+
     /* ---------- state ---------- */
     function load() { st.data = E().load(store(), today()); }
     function persist() {
         if (!E().save(store(), st.data) && APL.toast) APL.toast(T("تعذّر حفظ التسبيح، قد لا يبقى هذا العدّ.", "Could not save the tasbih; this count may not be kept."));
     }
+    /* The bead style is chosen once (first open asks once), saved, and remembered afterward;
+       it stays manually changeable from the menu chooser (his Telegram 45287484). */
+    function markPicked() { if (!st.data.stylePicked) { st.data.stylePicked = true; persist(); } }
     function cur() { return E().dhikr(st.data.dhikr); }
     function todayN(id) { return E().todayOf(st.data, id || st.data.dhikr); }
     function disp(id) { var d = E().dhikr(id || st.data.dhikr); return E().displayCount(todayN(d.id), d.target); }
@@ -175,6 +200,7 @@
     }
     function drawStyle() {
         body.appendChild(el("h2", "", esc(T("اختر شكل الخرز", "Choose the beads"))));
+        if (!st.data.stylePicked) body.appendChild(el("div", "tb-ban", esc(T("أول مرة: اختيارك يُحفظ ولن نسأل عنه مرة أخرى — وتقدر تغيّره في أي وقت من القائمة.", "First time: your choice is saved and we will not ask again — you can change it anytime from the menu."))));
         var list = el("div", "tb-list"); fillRest(list, 14);
         var names = { wood: T("خشب", "Wood"), turquoise: T("فيروز", "Turquoise"), amber: T("كهرمان", "Amber") };
         E().STYLES.forEach(function (s, i) {
@@ -188,7 +214,7 @@
     function drawCount() {
         var d = cur(), n = disp(), done = E().complete(n, d.target);
         var wrap = el("div", "tb-countwrap");
-        var refs = beadCol(st.data.style);
+        var refs = beadCol(st.data.style); st.refs = refs;
         var txt = el("div", "tb-textcol");
         txt.appendChild(el("div", "tb-dhikr", esc(d.ar)));
         var tr = el("div", "tb-translit", esc(d.en) + '<svg width="18" height="12" viewBox="0 0 18 12" style="margin-left:10px" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="#e9dfce" stroke-width="2.4" stroke-linecap="round" opacity=".8"/></svg>');
@@ -227,7 +253,7 @@
         foot0(T("رجوع للقائمة", "Back to the menu"));
     }
     function drawAbout() {
-        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: خرزة تتحرك مع كل تسبيحة، والذكر بخط عربي كبير مع نطقه اللاتيني، والعدد واضح من بعيد، وثلاث معينات (معينات الجولة) تمتلئ عند ٣٣ و٦٦ و١٠٠، والخرز والخيط والشرّابة هي نفسها المأخوذة من الفيديو، وحالة «مائة اليوم». الأذكار: سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٤، أستغفر الله ١٠٠، لا إله إلا الله ١٠٠، سبحان الله وبحمده ١٠٠. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: a bead moves with every count, the dhikr in large Arabic calligraphy with its Latin transliteration, a count readable from afar, three diamond round markers that fill at 33, 66 and 100, the very beads, cord and tassel extracted from the video frames, and a 'a hundred today' state. The dhikrs: Subhanallah 33, Alhamdulillah 33, Allahu Akbar 34, Astaghfirullah 100, La ilaha illallah 100, Subhanallahi wa bihamdih 100. The count is kept on the device for the day and resets on a new day; the dhikr and the bead style persist. Works offline; nothing is sent.")) + "</div>";
+        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: خرزة تتحرك مع كل تسبيحة، والذكر بخط عربي كبير مع نطقه اللاتيني، والعدد واضح من بعيد، وثلاث معينات (معينات الجولة) تمتلئ عند ٣٣ و٦٦ و١٠٠، والخرز والخيط والشرّابة هي نفسها المأخوذة من الفيديو، وحالة «مائة اليوم»، ومع كل عشر تسبيحات تظهر الخرزة الزجاجية الصغيرة على الخيط لحظة ثم تختفي. الأذكار: سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٤، أستغفر الله ١٠٠، لا إله إلا الله ١٠٠، سبحان الله وبحمده ١٠٠. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان، وشكل الخرز يُختار مرة أول تشغيل ويبقى محفوظاً ويمكن تغييره من القائمة في أي وقت. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: a bead moves with every count, the dhikr in large Arabic calligraphy with its Latin transliteration, a count readable from afar, three diamond round markers that fill at 33, 66 and 100, the very beads, cord and tassel extracted from the video frames, a 'a hundred today' state, and the small glass bead that shows on the cord for a moment after every 10 counts. The dhikrs: Subhanallah 33, Alhamdulillah 33, Allahu Akbar 34, Astaghfirullah 100, La ilaha illallah 100, Subhanallahi wa bihamdih 100. The count is kept on the device for the day and resets on a new day; the dhikr and the bead style persist; the style is chosen once on the first open, stays saved, and can be changed from the menu anytime. Works offline; nothing is sent.")) + "</div>";
         h += '<div class="tb-ban">' + esc(T("مفاتيحها: OK يسبّح، ◀▶ يبدّل الذكر، ▲▼ يبدّل شكل الخرز، الأصفر يصفّر الذكر الحالي، ورجوع يعود للقائمة. من القائمة تبدّل الذكر والخرز بشاشة اختيار واحدة، والتخطي (CH) يبقي الحالي.", "Its keys: OK counts, ◀▶ switches the dhikr, ▲▼ switches the beads, Yellow resets the current dhikr, and Back returns to the menu. From the menu, the dhikr and the beads each get one choice screen, and Skip (CH) keeps the current one.")) + "</div>";
         body.appendChild(el("h2", "", esc(T("عن السبحة", "About the tasbih"))));
         var d = el("div", "tb-txt", h); st.txtEl = d; fillRest(d, 100); moreCue(d);
@@ -270,6 +296,8 @@
         else if (!done && doneEl) doneEl.parentNode.removeChild(doneEl);
         /* one bead slides down through the cord zone per count, like the reference video */
         advanceBeads(st.refs);
+        /* and every 10 counts the small glass bead shows on the cord (his 45295595) */
+        if (n > 0 && n % 10 === 0) dropLoop(st.refs);
         if (APL.sound && APL.sound.tick) APL.sound.tick();
     }
     function onKey(e) {
@@ -280,11 +308,11 @@
         if (e.repeat && c !== K.ENTER && st && st._lk === c && (!(c >= 37 && c <= 40) || _now - st._lt < 170)) return;
         if (st) { st._lk = c; st._lt = _now; }
         var it = st.items, f = st.f, kind = st.kind;
-        if (c === 427 || c === 428) { if (kind === "dhikr" || kind === "style") show("menu"); return; }
+        if (c === 427 || c === 428) { if (kind === "style") markPicked(); if (kind === "dhikr" || kind === "style") show("menu"); return; }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (kind === "menu") close();
             else if (kind === "count") show("menu");
-            else show("menu");
+            else { if (kind === "style") markPicked(); show("menu"); }
             return;
         }
         if (kind === "menu") {
@@ -295,7 +323,7 @@
             else if (c === K.ENTER) { st.data.dhikr = it[f].getAttribute("data-d"); persist(); show("count"); }
         } else if (kind === "style") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
-            else if (c === K.ENTER) { st.data.style = it[f].getAttribute("data-s"); persist(); show("count"); }
+            else if (c === K.ENTER) { st.data.style = it[f].getAttribute("data-s"); st.data.stylePicked = true; persist(); show("count"); }
         } else if (kind === "count") {
             if (c === K.ENTER) pressBead();
             else if (c === K.RIGHT) cycleDhikr(ar() ? -1 : 1);
@@ -318,7 +346,7 @@
         body = el("div", "tb-body"); foot = el("div", "tb-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
         document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);
         box.addEventListener("click", function (ev) { var t = ev.target, host = t.closest ? (t.closest(".tb-row") || t.closest(".tb-btn")) : t, i = st.items.indexOf(host); if (i >= 0) { setFocus(i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
-        show("menu");
+        show(st.data.stylePicked ? "menu" : "style");
     }
     function close() {
         if (!box) return;
