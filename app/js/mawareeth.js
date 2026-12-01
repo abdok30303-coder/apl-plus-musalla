@@ -132,7 +132,7 @@
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
 
-    var CSS = ".mw-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
+    var CSS = ".mw-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
         ".mw-head{padding:28px 56px 8px}.mw-head h1{margin:0;font-size:46px;color:#d9a184}.mw-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".mw-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.mw-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".mw-btns{display:flex;margin-top:40px}.mw-btns>*+*{margin-inline-start:28px}.mw-btn{flex:1;text-align:center;padding:36px 20px;border-radius:22px;background:rgba(255,255,255,.1);font-size:42px;border:4px solid transparent}" +
@@ -468,14 +468,24 @@
             list.appendChild(el("div", "mw-grp", esc(T("result") + " - " + T("base") + " " + dg(res.base))));
             res.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), why = reason(r);
-                var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "");
-                var val = r.blocked ? "" : resCluster(net ? moneyC(E.centsOf(net.net, r.each)) : "", r.each);
+                /* multi-person rows: the cluster shows the GROUP total; the per-person share is written out so nobody wonders whose number it is (his request, 42779962) */
+                var per = "";
+                if (!r.blocked && r.count > 1) {
+                    var pparts = [];
+                    if (net) pparts.push(moneyC(E.centsOf(net.net, r.each)));
+                    pparts.push(dg(r.each.n) + (r.each.d === 1 ? "" : "/" + dg(r.each.d)));
+                    pparts.push(pct(r.each));
+                    per = "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Each one person: ") + '<span dir="ltr">' + pparts.join(" \u00B7 ") + "</span></small>";
+                }
+                var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "") + per;
+                var grp = r.count > 1 ? r.share : r.each;
+                var val = r.blocked ? "" : resCluster(net ? moneyC(E.centsOf(net.net, grp)) : "", grp);
                 d.innerHTML = "<div>" + name + "</div>" + val; st.items.push(d); list.appendChild(d);
             });
             if (res.bayt) { var bd = el("div", "mw-row", "<div>" + esc(T("bayt")) + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, res.bayt)) : "", res.bayt)); st.items.push(bd); list.appendChild(bd); }
             res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
-            if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم المعروض هو نصيب كل فرد." : "Each figure is the share of one person.")));
+            if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم الكبير نصيب المجموعة كلها، والمكتوب تحت الاسم نصيب الفرد الواحد." : "The large figure is the whole group's share; the line under the name is each one person's share.")));
         }
         if (res.ok && net) {
             var sm = esc(T("amt")) + ': <span dir="ltr">' + dg(grp(v.amount)) + "</span>" + (net.funeral ? " | " + esc(T("sFun")) + ': <span dir="ltr">' + moneyC(net.funeral) + "</span>" : "") + (net.debts ? " | " + esc(T("sDebt")) + ': <span dir="ltr">' + moneyC(net.debts) + "</span>" : "") + (net.will ? " | " + esc(T("sWill")) + ': <span dir="ltr">' + moneyC(net.will) + "</span>" : "") + " | " + esc(T("sNet")) + ': <span dir="ltr">' + moneyC(net.net) + "</span>";

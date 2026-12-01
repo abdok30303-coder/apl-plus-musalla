@@ -14,14 +14,17 @@ body{background:#123;margin:40px;font-family:sans-serif;color:#fff}
    The second pass re-renders with margin-inline-start removed (the old TV engine ignores it):
    the single-run cluster must stay separated even then. */
 var row = document.getElementById("row");
-row.innerHTML = "<div>الابن (2)</div>" + '<div class="mw-res"><span class="mw-fr" dir="ltr">3,198,000 \u00B7 2/5 \u00B7 40%</span></div>';
+/* v8.8.6: multi-person row - group cluster on the right, per-person share written under the name */
+row.innerHTML = "<div>الابن (2)<small>نصيب الفرد الواحد: <span dir=\"ltr\">1,279,200 \u00B7 1/5 \u00B7 20%</span></small></div>" + '<div class="mw-res"><span class="mw-fr" dir="ltr">2,558,400 \u00B7 2/5 \u00B7 40%</span></div>';
 document.getElementById("ban").innerHTML = 'المبلغ: <span dir="ltr">8,000,000</span> | الديون: <span dir="ltr">5,000</span> | الصافي للورثة: <span dir="ltr">7,995,000</span>';
 function check(tag){
   var out=[], t=row.innerText;
   out.push(tag+" text="+t.replace(/\n/g," / "));
-  out.push(tag+" intact="+(t.indexOf("3,198,000")>=0 && t.indexOf("2/5")>=0 && t.indexOf("40%")>=0
-     && t.indexOf("2/53")<0 && t.indexOf("5/23")<0 && t.indexOf("3,198,0002")<0 && t.indexOf("2/540")<0));
-  out.push(tag+" separated="+(t.indexOf("3,198,000 \u00B7 2/5 \u00B7 40%")>=0));
+  out.push(tag+" intact="+(t.indexOf("2,558,400")>=0 && t.indexOf("2/5")>=0 && t.indexOf("40%")>=0
+     && t.indexOf("2/53")<0 && t.indexOf("5/23")<0 && t.indexOf("2,558,4002")<0 && t.indexOf("2/540")<0));
+  out.push(tag+" separated="+(t.indexOf("2,558,400 \u00B7 2/5 \u00B7 40%")>=0));
+  out.push(tag+" per-person-shown="+(t.indexOf("نصيب الفرد الواحد")>=0 && t.indexOf("1,279,200 \u00B7 1/5 \u00B7 20%")>=0));
+  out.push(tag+" no-glue="+(t.indexOf("20%2,558,400")<0 && t.indexOf("1/52/5")<0 && t.indexOf("1,279,2002")<0));
   var b=document.getElementById("ban").innerText;
   out.push(tag+" summary-intact="+(b.indexOf("8,000,000")>=0 && b.indexOf("7,995,000")>=0 && b.indexOf("5,000")>=0));
   return out;
