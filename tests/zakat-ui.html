@@ -68,6 +68,7 @@ setTimeout(function(){
   ok(/About zakat/.test(txt())&&/\u0627\u0644\u0646\u0635\u0627\u0628: \u0668\u0665 \u062c\u0631\u0627\u0645 \u0630\u0647\u0628 \u0639\u064a\u0627\u0631 \u0662\u0664/.test(txt()),"about page shows the nisab note as written");
   ok(/\u062a\u0627\u0628\u0639 \u0627\u0644\u0632\u0643\u0627\u0629|Zakat, continued/.test(document.body.innerHTML),"about page has the continuation section");
   k(10009);
+  ok(!/Saved to history/.test(txt()),"Back from About does not re-save to history");
   /* worn jewellery: gold flow skips the weights */
   reopen();row(2);k(427);
   ok(/wear for adornment/.test(txt()),"gold: jewellery question after hawl");
@@ -84,7 +85,15 @@ setTimeout(function(){
   reopen();row(6);
   ok(/Clear history/.test(txt()),"history lists saved results");
   k(13);ok(/Total in money|Zakat/.test(txt()),"history entry opens");
-  k(10009);k(10009);
+  k(10009);
+  /* clear-history confirm disarms when focus leaves the row */
+  for(var dn=0;dn<40;dn++)k(40);
+  k(13);ok(/Press OK again/.test(txt()),"clear history arms on first OK");
+  k(38);k(40);
+  ok(/Clear history/.test(txt())&&!/Press OK again/.test(txt()),"leaving the row disarms the confirm");
+  k(13);ok(/Press OK again/.test(txt()),"re-arm needs a fresh OK");
+  k(13);ok(/No saved results yet/.test(txt()),"second OK clears the history");
+  k(10009);
   /* guide */
   row(7);ok(/The eight recipients/.test(txt()),"guide lists topics");
   k(40);k(40);k(40);k(40);k(13);ok(/Surat at-Tawba/.test(txt()),"recipients page");

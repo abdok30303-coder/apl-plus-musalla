@@ -28,15 +28,15 @@
     /* Zakat al-Fitr value: Egypt's Dar al-Ifta figure for 1447 / 2026 = 35 EGP minimum per person (dar-alifta.org, 18 Feb 2026). The yearly value is also
        read online from fitr-values.json in the project repository (updated once a year when Dar al-Ifta announces it); this built-in one is the fallback. */
     var FITR = { year: "1447 / 2026", egp: 35, kg: 2.04 }, FITR_URL = "https://raw.githubusercontent.com/abdok30303-coder/apl-plus-musalla/main/fitr-values.json";
-    var px = null;   /* online prices, fetched once per opening: { gold: USD per gram 24k, silver: USD per gram, rates: {USD:1,EGP:..}, at } ; false when the fetch failed */
+    var px = null, pxGen = 0;   /* online prices, fetched once per opening; pxGen drops late replies from an earlier opening: { gold: USD per gram 24k, silver: USD per gram, rates: {USD:1,EGP:..}, at } ; false when the fetch failed */
     function getJson(url, cb) {
         var x = new global.XMLHttpRequest(), done = false;
         function fin(v) { if (!done) { done = true; cb(v); } }
         try { x.open("GET", url, true); x.timeout = 9000; x.onload = function () { try { fin(x.status === 200 ? JSON.parse(x.responseText) : null); } catch (e) { fin(null); } }; x.onerror = x.ontimeout = function () { fin(null); }; x.send(); } catch (e) { fin(null); }
     }
     function fetchPrices(after) {
-        var out = { gold: 0, silver: 0, rates: null, at: "", fitr: null }, left = 5;
-        function one() { if (--left === 0) { px = (out.rates && (out.gold || out.silver)) ? out : false; if (px === false && out.fitr) px = { gold: 0, silver: 0, rates: null, at: "", fitr: out.fitr }; if (after) after(); } }
+        var gen = ++pxGen, out = { gold: 0, silver: 0, rates: null, at: "", fitr: null }, left = 5;
+        function one() { if (--left === 0) { if (gen === pxGen) { px = (out.rates && (out.gold || out.silver)) ? out : false; if (px === false && out.fitr) px = { gold: 0, silver: 0, rates: null, at: "", fitr: out.fitr }; } if (after) after(); } }
         getJson("https://api.gold-api.com/price/XAU", function (j) { if (j && j.price > 0) { out.gold = j.price / 31.1035; out.at = j.updatedAt || ""; } one(); });
         getJson("https://api.gold-api.com/price/XAG", function (j) { if (j && j.price > 0) out.silver = j.price / 31.1035; one(); });
         getJson("https://open.er-api.com/v6/latest/USD", function (j) { if (j && j.rates) out.rates = j.rates; one(); });
@@ -227,6 +227,10 @@
     function setFocus(i) {
         var l = st.items; if (!l.length) return;
         st.f = Math.max(0, Math.min(l.length - 1, i));
+        if (st.armClear && st.kind === "hist" && !l[st.f].getAttribute("data-clear")) {   /* moving off the clear row cancels the armed confirm */
+            st.armClear = false;
+            for (var q = 0; q < l.length; q++) if (l[q].getAttribute("data-clear")) l[q].firstChild.textContent = T("histClear");
+        }
         for (var j = 0; j < l.length; j++) l[j].classList.toggle("is-focused", j === st.f);
         var e = l[st.f], host = e.parentNode;
         if (host && host.classList.contains("zk-list")) { var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect(); if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 6; else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 6; }
@@ -370,13 +374,13 @@
             var food = CD("mode") === "food", f = Z.fitr(V("pe"), V("pp"));
             line(T("persons"), dg(f.persons));
             if (!food) {
-                line(T("kg"), dg(f.kg) + " " + (ar() ? "كجم" : "kg"));
+                line(T("kg"), dg(Math.round(f.persons * fitrSrc().kg * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (f.total !== null) { line(T("amt"), mc(f.total)); var typed = parseFloat(st.v.pp || "0") || 0;
                     note(T("priceSrc") + ": " + mc(V("pp")) + " - " + (typed ? T("srcMan") : (st.cur === "EGP" ? T("fitrSrcE") + " " + fitrSrc().year : T("fitrConv2"))), false);
                     if (!typed && !(px && px.fitr)) note(T("fitrStale"), true); }
                 else note(T("noAmt"), true);
             } else {
-                var fk = parseFloat(st.v.fkg || "0") || FITR.kg, fp = parseFloat(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
+                var fk = parseFloat(st.v.fkg || "0") || fitrSrc().kg, fp = parseFloat(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
                 if (!parseFloat(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
                 line(T("kg"), esc(fo[ar() ? 1 : 2]) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (fp) line(T("amt"), mc(f.persons * fk * fp)); else note(T("noAmt"), true);
@@ -388,8 +392,8 @@
         st.list.style.height = "78%"; moreCue(st.list);
         var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
         bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
-        if (!st.fromAbout) saveHist(ty); st.fromAbout = false;
-        foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع للخروج" : "▲▼ scroll · OK select · Back to close") + " · " + T("saved");
+        var didSave = !st.fromAbout; if (didSave) saveHist(ty); st.fromAbout = false;
+        foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع للخروج" : "▲▼ scroll · OK select · Back to close") + (didSave ? " · " + T("saved") : "");
     }
     function saveHist(ty) {
         var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
