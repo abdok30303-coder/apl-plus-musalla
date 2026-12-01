@@ -1,3 +1,7 @@
+## 8.9.3
+
+- Zakat calculator, his 8 approved additions plus 5 audit rounds: crops/livestock/rikaz calculator (Dar al-Ifta 612 kg nisab, rain 10%/irrigated 5%/mixed 7.5%, grazing-animal tables, rikaz fifth), pension fund question (25% proxy, opt-in), long-term shares 30% proxy option, per-food zakat al-Fitr weights, hawl anniversary date helper when the year has not passed, 8 more currencies (16 total) with the choice now remembered, a new guide page on pensions/shares/rentals, and scroll cues on long lists. Fiqh correctness fixes: cattle table corrected for 50-59 and 90 head (leftover under 30 excused), crops verdict says due on harvest day (no lunar year), livestock counts can no longer freeze the TV on huge herds. Every new position is opt-in or labelled as a scholarly difference, not a fatwa. Tests: engine 59 assertions, UI harness 54 green in online/offline/Arabic modes.
+
 ## 8.9.2
 
 - New DRIP (dividend reinvestment) returns calculator inside 'Other' (أخرى), with feature parity to the dividendchannel.com calculator: any stock symbol, any start/end date, an optional comparison symbol, reinvested and cash-dividend views, start/end shares and investment, total and average annual return, a growth chart and a year-by-year table. Live price and dividend data comes from Yahoo; class shares typed with a dot (BRK.B) automatically fall back to Yahoo's dash spelling, the error screen has a Retry button, and everything is bilingual ar/en, one question per screen, remote-friendly (CH Up/Down = Skip).

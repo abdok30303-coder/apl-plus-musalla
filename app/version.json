@@ -1,8 +1,8 @@
 {
-  "version": "8.9.2",
+  "version": "8.9.3",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.2: new DRIP (dividend reinvestment) returns calculator inside 'Other', matching the dividendchannel.com calculator: any symbol, any date range, optional compare symbol, reinvested vs cash-dividend results with a growth chart and year-by-year table, live data from Yahoo with retry on errors, fully bilingual ar/en, one question per screen, remote-friendly.",
+  "notes": "v8.9.3: zakat calculator grows: crops/livestock/rikaz calculator, pension fund question (25% proxy, opt-in), long-term shares 30% proxy option, per-food zakat al-Fitr weights, hawl anniversary date helper, 8 more currencies (16 total), the currency choice now persists, a new guide page on pensions/shares/rentals, and a fully bilingual test suite. Fiqh fixes: cattle table corrected for 50-59 and 90 head, crops verdict names harvest day not the lunar year.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
