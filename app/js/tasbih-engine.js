@@ -21,7 +21,9 @@
         { id: "akbar", ar: "اللَّهُ أَكْبَر", en: "ALLAHU AKBAR", target: 34 },
         { id: "istighfar", ar: "أَسْتَغْفِرُ الله", en: "ASTAGHFIRULLAH", target: 100 },
         { id: "tahlil", ar: "لَا إِلَهَ إِلَّا الله", en: "LA ILAHA ILLALLAH", target: 100 },
-        { id: "subhanbih", ar: "سُبْحَانَ اللهِ وَبِحَمْدِه", en: "SUBHANALLAHI WA BIHAMDIH", target: 100 }
+        { id: "subhanbih", ar: "سُبْحَانَ اللهِ وَبِحَمْدِه", en: "SUBHANALLAHI WA BIHAMDIH", target: 100 },
+        { id: "durood", ar: "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", en: "ALLAHUMMA SALLI ALA MUHAMMAD", target: 100 },
+        { id: "lahawla", ar: "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِالله", en: "LA HAWLA WA LA QUWWATA ILLA BILLAH", target: 100 }
     ];
     var STYLES = ["wood", "turquoise", "amber"];
 

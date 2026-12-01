@@ -89,6 +89,14 @@ ok(blankFromDead.day === DAY && E.grandTotal(blankFromDead) === 0, "blocked stor
 var junk = E.rollover({ day: DAY, per: "junk", dhikr: 42, style: {} }, DAY);
 ok(typeof junk.per === "object" && junk.dhikr === "subhan" && junk.style === "wood", "junk fields are sanitized");
 
+/* 12b. the dhikr set covers the reference app's six (his 45378107 + 45385416) */
+var ids = E.DHIKRS.map(function (d) { return d.id; });
+["subhan", "hamd", "akbar", "istighfar", "tahlil", "subhanbih", "durood", "lahawla"].forEach(function (id) {
+    ok(ids.indexOf(id) !== -1, "dhikr present: " + id);
+});
+ok(new Set(ids).size === ids.length, "dhikr ids unique");
+ok(E.DHIKRS.every(function (d) { return d.target > 0 && d.ar && d.en; }), "every dhikr has a target and bilingual text");
+
 /* 13. the one-time stylePicked flag survives save/load and day rollover (chosen once, remembered) */
 var sp = E.blank(DAY);
 sp.style = "turquoise"; sp.stylePicked = true;
