@@ -1,3 +1,8 @@
+## 8.9.1
+
+- Retirement calculator (his TV report): every income question now asks for a MONTHLY amount (wanted income, current income in the percent mode, post-retirement income) instead of a yearly one; the result names the monthly income the needed amount is built on; the result screen no longer clips a garbled band of text under the score bar on the TV.
+- HDMI survival (his TV report): the launcher adds itself to Vetro's Extra-performance keep-open list (always on, no switch), so the 15-minute background cleanup can no longer close it and prayer alerts keep firing while an HDMI input is on screen; and when the TV itself still kills the app on an input switch, the launcher reopens the page you were on (prayer, tasks, settings, control center) instead of starting from scratch. Root daemon 4.14.
+
 ## 8.9.0
 
 - Prayer tracking: the 40-day table anchors to the day you start (was: a rolling window of the last 40 calendar days), restarts after 4 or more idle days or from a menu button, and keeps your earned certificate.
