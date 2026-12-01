@@ -1128,7 +1128,9 @@
         quranAudioEntry.classList.add("pw-btn--adhkar", "pw-btn--quran-audio");
         row.appendChild(quranAudioEntry);
 
-        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openTasbih(); });
+        /* his 45506230: one tasbih, no duplicate entries — this button opens the improved beaded
+           tasbih like the service card; the old adhkar-reader counter (apl.tasbih.v1) keeps its data */
+        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openSibhaWin(); });
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
         row.appendChild(tasbihEntry);
 

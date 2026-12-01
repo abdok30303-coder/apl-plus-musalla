@@ -29,13 +29,13 @@
         ".tb-dense .tb-row{font-size:24px;padding:5px 18px;margin:2px 0;border-radius:12px}.tb-dense .tb-row small{font-size:18px}.tb-dense .tb-ban{font-size:18px;padding:2px 18px;margin:0}" +
         ".tb-row small{display:block;font-size:22px;opacity:.7}.tb-ban{margin:6px 0;padding:10px 20px;font-size:24px}.tb-warn{color:#ffd9a8}.tb-list{height:100%;overflow:hidden}.tb-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
         ".tb-countwrap{display:flex;align-items:stretch;direction:ltr;background:#000;position:absolute;left:0;top:0;right:0;bottom:0;padding:0 40px}.tb-scene-black .tb-head{display:none}.tb-scene-black .tb-foot{background:#000}.tb-beadshadow{position:absolute;left:50%;bottom:-6px;width:56px;height:10px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.5)}" +
-        ".tb-beadcol{flex:0 0 340px;display:flex;justify-content:center;overflow:hidden;position:relative}" +
-        ".tb-cord{position:absolute;left:50%;width:12px;margin-left:-6px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:12px auto}" +  /* center-core tile at 1:1 keeps the video's rope twist readable (audit r2) */
-        ".tb-loop{position:absolute;left:50%;width:70px;margin-left:-35px;top:0;transition:transform 1.1s linear,opacity 1.1s linear;opacity:.95;pointer-events:none}" +
+        ".tb-beadcol{flex:0 0 340px;margin-right:342px;display:flex;justify-content:center;overflow:hidden;position:relative}" +  /* strand center at 65% of the screen, measured from the frames (audit r6) */
+        ".tb-cord{position:absolute;left:50%;width:12px;margin-left:-6px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:12px auto;transition:bottom .6s ease-out}" +  /* center-core tile at 1:1 keeps the video's rope twist readable (audit r2) */
+        ".tb-marker{position:absolute;left:50%;top:0;transition:transform 1s ease-in,opacity .8s ease;pointer-events:none;z-index:1}" +
         ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
         ".tb-bead img{width:106px;height:auto}" +  /* natural aspect; per-style width overrides below (his 45393394/45395216, audit r1) */
-        ".tb-ring{position:absolute;left:50%;width:128px;margin-left:-64px;z-index:1}" +  /* video ring ~100px at 480p x1.265 (audit r2) */
-        ".tb-tasselimg{position:absolute;left:50%;bottom:60px;height:262px;width:auto;transform:translateX(-50%);z-index:3}" +  /* video proportions: knob+cone+bulb from f048; bottom:60px clears the footer bar (audit r3) */
+        "" +
+        ".tb-tasselimg{position:absolute;left:50%;top:0;height:262px;width:auto;transform:translate(-50%,-320px);transition:transform .6s ease-out;z-index:3}" +  /* the end piece TRAVELS with the strand and arrives as the round completes (video f036->f048; audit r6) */
         ".tb-tasselimg{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.18), transparent 55%)}" +
         ".tb-bead.tb-low img{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.16), transparent 55%)}" +
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
@@ -43,14 +43,14 @@
         "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-400.woff2) format('woff2');font-weight:400;font-display:swap}" +
         "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-500.woff2) format('woff2');font-weight:500;font-display:swap}" +
         "@font-face{font-family:'TbNumerals';src:url(fonts/tasbih-numerals.ttf) format('truetype');font-weight:400;font-display:swap}" +
-        ".tb-dhikr{font-size:76px;font-weight:400;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);line-height:1.5}" +
+        ".tb-dhikr{font-size:110px;font-weight:400;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);line-height:1.5}" +
         ".tb-translit{font-size:26px;font-family:'TbCormorant',serif;font-weight:500;letter-spacing:7px;text-transform:uppercase;opacity:.75;margin-top:2px;display:flex;align-items:center;justify-content:center}" +
         ".tb-num{font-size:170px;font-weight:400;color:var(--tb-tint,#e9dfce);line-height:1.1;margin-top:6px}" +
         ".tb-countwrap.tb-ar .tb-num{font-family:'TbAmiri',serif}" +
         ".tb-countwrap.tb-en .tb-num{font-family:'TbNumerals','TbCormorant',serif}" +
         ".tb-of{font-family:'TbCormorant','TbAmiri',serif;font-feature-settings:'lnum' 1}" +  /* lining figures like the reference "OF 33" (audit r4) */
         ".tb-of{font-size:26px;letter-spacing:4px;opacity:.8;margin-top:2px}" +
-        ".tb-dias{display:flex;justify-content:center;margin-top:14px}" +
+        ".tb-dias{display:flex;justify-content:center;margin-top:14px;direction:ltr}" +  /* the reference fills the diamonds left to right in every UI language (audit r6) */
         ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
         ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
         ".tb-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .tb-box{background:#241818}";
@@ -79,15 +79,17 @@
        back around at the top edge with the next look. ---------- */
     var IMG = "images/tasbih/";
     var STYLE_CFG = {
-        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 143, gap: 160, cord: "cord-gold.png", loop: "loop-gold.png", ring: false, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 133 },
-        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 143, gap: 160, cord: "cord-blue.png", loop: "loop-blue.png", ring: true, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 133 },
-        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 155, gap: 110, cord: "cord-red.png", loop: "loop-red.png", ring: false, tassel: true, tint: "#f5d5a2", slots: 4, beadW: 120 }
+        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 138, gap: 150, cord: "cord-gold.png", marker: "wood-marker.png", markerW: 76, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 133, topBase: -124 },
+        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 138, gap: 150, cord: "cord-blue.png", marker: "ring.png", markerW: 94, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 133, topBase: -124 },
+        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 155, gap: 110, cord: "cord-red.png", marker: "loop-red.png", markerW: 52, tassel: true, tint: "#f5d5a2", slots: 5, beadW: 120, topBase: -60 }
     };
     var TOP_GROUP = 3;
-    function topBase(cfg) { return -Math.round(cfg.pitch * 0.55); }
+    function topBase(cfg) { return cfg.topBase || -Math.round(cfg.pitch * 0.9); }
+    /* The marker (the ribbed ring / small wood disc / glass loop) is threaded on the string and rests
+       right under the last uncounted bead, like the video's rest frames (audit r6). */
+    function markerRestY(cfg) { return topBase(cfg) + TOP_GROUP * cfg.pitch - 12; }
     function slotY(cfg, p) {
         if (p < TOP_GROUP) return topBase(cfg) + p * cfg.pitch;
-        if (cfg.tassel) return 930; /* counted bead slides all the way down the cord and fades behind the end piece bulb, like the video (audit r3) */
         return topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap + (p - TOP_GROUP) * cfg.pitch;
     }
     function beadCol(style) {
@@ -95,13 +97,16 @@
         var col = el("div", "tb-beadcol");
         var cord = el("div", "tb-cord");
         cord.style.backgroundImage = "url(" + IMG + cfg.cord + ")";
-        if (cfg.tassel) cord.style.bottom = "92px"; /* the cord disappears into the end piece knob; it does not exit the bulb (audit r3) */
         col.appendChild(cord);
-        if (cfg.ring) {
-            var ring = el("img", "tb-ring");
-            ring.src = IMG + "ring.png"; ring.alt = "";
-            ring.style.top = (topBase(cfg) + TOP_GROUP * cfg.pitch + Math.round(cfg.gap / 2) - 30) + "px";
-            col.appendChild(ring);
+        var marker = null;
+        if (cfg.marker) {
+            marker = el("img", "tb-marker");
+            marker.src = IMG + cfg.marker; marker.alt = "";
+            marker.style.width = cfg.markerW + "px";
+            marker.style.marginLeft = (-Math.round(cfg.markerW / 2)) + "px";
+            marker.style.transform = "translateY(" + markerRestY(cfg) + "px)";
+            if (cfg.tassel) marker.style.opacity = "0.85";
+            col.appendChild(marker);
         }
         var slots = [];
         for (var i = 0; i < cfg.slots; i++) {
@@ -113,20 +118,41 @@
             col.appendChild(b);
             slots.push({ el: b, img: im, p: i, v: i % cfg.beads.length });
         }
+        var tas = null;
         if (cfg.tassel) {
-            var tas = el("img", "tb-tasselimg");
+            tas = el("img", "tb-tasselimg");
             tas.src = IMG + "tassel-amber.png"; tas.alt = "";
             col.appendChild(tas);
         }
-        return { col: col, cfg: cfg, slots: slots };
+        return { col: col, cfg: cfg, slots: slots, marker: marker, end: tas, cord: cord };
+    }
+    /* The end piece is threaded at the end of the string: hidden above the screen while the round is
+       young, it peeks in from the top for the last beads (f036, count 98) and comes to rest at the
+       bottom when the round completes (f048, count 100). */
+    function endY(remaining) { return remaining >= 3 ? -320 : remaining === 2 ? -185 : remaining === 1 ? 143 : 549; }
+    /* the string drains near the round's end: with 2 beads left the end piece peeks from the top edge
+       above one bead (f036); with 1 left it hangs alone above the cord zone */
+    function hiddenTop(remaining) { return remaining === 2 ? 2 : remaining === 1 ? TOP_GROUP : 0; }
+    function beadOpacity(refs, p) {
+        if (!refs.cfg.tassel) return "1";
+        if (refs.completed && p >= TOP_GROUP) return "0";
+        if (!refs.completed && p < TOP_GROUP && p < hiddenTop(refs.remaining)) return "0";
+        return "1";
+    }
+    function updateEnd(refs, remaining) {
+        if (!refs || !refs.end) return;
+        refs.remaining = remaining;
+        refs.end.style.transform = "translate(-50%," + endY(remaining) + "px)";
+        /* at rest the cord disappears into the knob; mid-round it runs the full column (audit r6) */
+        refs.cord.style.bottom = remaining === 0 ? "96px" : "-2px";
     }
     function laySlots(refs, animate) {
         for (var j = 0; j < refs.slots.length; j++) {
             var s = refs.slots[j];
             s.el.style.transition = animate ? "" : "none";
             s.el.style.transform = "translateY(" + slotY(refs.cfg, s.p) + "px)";
-            s.el.style.opacity = (refs.cfg.tassel && s.p === TOP_GROUP) ? "0" : "1";
-            s.el.classList.toggle("tb-low", !refs.cfg.tassel && s.p === refs.slots.length - 1);
+            s.el.style.opacity = beadOpacity(refs, s.p);
+            s.el.classList.toggle("tb-low", s.p === refs.slots.length - 1);
         }
     }
     function advanceBeads(refs) {
@@ -134,42 +160,54 @@
         for (var j = 0; j < refs.slots.length; j++) {
             var s = refs.slots[j];
             s.p = (s.p + 1) % N;
-            if (s.p === 0) { /* the bead that left at the bottom comes back around the loop at the top edge */
+            if (s.p === 0) { /* the bead that left at the bottom comes back around the loop: it re-enters
+                                  from ABOVE the screen and slides in, no pop (audit r6) */
                 s.v = (s.v + 1) % refs.cfg.beads.length;
                 s.img.src = IMG + refs.cfg.beads[s.v];
                 s.el.classList.toggle("tb-low", false);
                 s.el.style.transition = "none";
-                s.el.style.transform = "translateY(" + slotY(refs.cfg, 0) + "px)";
-                s.el.style.opacity = "1";
+                s.el.style.opacity = "0";
+                s.el.style.transform = "translateY(" + slotY(refs.cfg, -1) + "px)";
                 void s.el.offsetWidth;
                 s.el.style.transition = "";
+                s.el.style.opacity = "1";
+                s.el.style.transform = "translateY(" + slotY(refs.cfg, 0) + "px)";
             } else {
                 s.el.style.transform = "translateY(" + slotY(refs.cfg, s.p) + "px)";
-                s.el.style.opacity = (refs.cfg.tassel && s.p === TOP_GROUP) ? "0" : "1";
-                s.el.classList.toggle("tb-low", !refs.cfg.tassel && s.p === N - 1);
+                s.el.style.opacity = beadOpacity(refs, s.p);
+                s.el.classList.toggle("tb-low", s.p === N - 1);
             }
         }
     }
 
-    /* The small glass bead of the video: after every 10 counts it appears on the exposed cord,
-       drifts down the gap and fades (his 45295595: "every 10 tasbih counts the small bead appears"). */
-    function dropLoop(refs) {
-        if (!refs || !refs.cfg.loop) return;
-        var cfg = refs.cfg;
-        var im = el("img", "tb-loop");
-        im.src = IMG + cfg.loop; im.alt = "";
-        var y0 = topBase(cfg) + TOP_GROUP * cfg.pitch + 8;
-        var y1 = topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap - 74;
-        refs.col.appendChild(im);
+    /* Every 10 counts the threaded marker drops through the cord zone onto the pile and a new one
+       is threaded under the top group (his 45506230: "every 10 counts the 10-separator (ring) drops";
+       video: the marker is a piece of the strand, not a fixed ornament). The drop is NOT a count. */
+    function dropMarker(refs) {
+        if (!refs || !refs.marker) return;
+        var cfg = refs.cfg, im = refs.marker;
+        var y0 = markerRestY(cfg), y1 = y0 + cfg.gap + 34;
         if (window.__TB_FREEZE_LOOP) { /* test hook: hold it mid-glide for screenshots */
             im.style.transition = "none";
             im.style.transform = "translateY(" + Math.round((y0 + y1) / 2) + "px)";
-            im.style.opacity = "0.8";
+            im.style.opacity = "0.9";
             return;
         }
-        im.style.transform = "translateY(" + y0 + "px)";
         setTimeout(function () { im.style.transform = "translateY(" + y1 + "px)"; im.style.opacity = "0"; }, 40);
-        setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); }, 1250);
+        setTimeout(function () { if (im.parentNode) im.parentNode.removeChild(im); }, 1150);
+        setTimeout(function () {
+            if (!refs.col.isConnected) return;
+            var nw = el("img", "tb-marker");
+            nw.src = IMG + cfg.marker; nw.alt = "";
+            nw.style.width = cfg.markerW + "px";
+            nw.style.marginLeft = (-Math.round(cfg.markerW / 2)) + "px";
+            nw.style.transform = "translateY(" + y0 + "px)";
+            nw.style.transition = "none"; nw.style.opacity = "0";
+            refs.col.appendChild(nw);
+            void nw.offsetWidth;
+            nw.style.transition = ""; nw.style.opacity = cfg.tassel ? "0.85" : "1";
+            refs.marker = nw;
+        }, 1250);
     }
 
     /* ---------- state ---------- */
@@ -253,6 +291,8 @@
         box.classList.add("tb-scene-black");
         st.refs = refs;
         for (var bi = 0; bi < refs.slots.length; bi++) { refs.slots[bi].v = (bi + n) % refs.cfg.beads.length; refs.slots[bi].img.src = IMG + refs.cfg.beads[refs.slots[bi].v]; }
+        refs.completed = done;
+        if (refs.cfg.tassel) updateEnd(refs, d.target - n);
         laySlots(refs, false);
         foot0(T("OK للتسبيح · ◀▶ الذكر · ▲▼ الخرز · الأصفر: تصفير · رجوع", "OK count · ◀▶ dhikr · ▲▼ beads · Yellow: reset · Back"));
     }
@@ -269,7 +309,7 @@
         foot0(T("رجوع للقائمة", "Back to the menu"));
     }
     function drawAbout() {
-        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: خرزة تتحرك مع كل تسبيحة، والذكر بخط عربي كبير مع نطقه اللاتيني، والعدد واضح من بعيد، وثلاث معينات (معينات الجولة) تمتلئ عند ٣٣ و٦٦ و١٠٠، والخرز والخيط والشرّابة هي نفسها المأخوذة من الفيديو، وحالة «مائة اليوم»، ومع كل عشر تسبيحات تظهر الخرزة الزجاجية الصغيرة على الخيط لحظة ثم تختفي. الأذكار: سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٤، أستغفر الله ١٠٠، لا إله إلا الله ١٠٠، سبحان الله وبحمده ١٠٠. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان، وشكل الخرز يُختار مرة أول تشغيل ويبقى محفوظاً ويمكن تغييره من القائمة في أي وقت. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: a bead moves with every count, the dhikr in large Arabic calligraphy with its Latin transliteration, a count readable from afar, three diamond round markers that fill at 33, 66 and 100, the very beads, cord and tassel extracted from the video frames, a 'a hundred today' state, and the small glass bead that shows on the cord for a moment after every 10 counts. The dhikrs: Subhanallah 33, Alhamdulillah 33, Allahu Akbar 34, Astaghfirullah 100, La ilaha illallah 100, Subhanallahi wa bihamdih 100. The count is kept on the device for the day and resets on a new day; the dhikr and the bead style persist; the style is chosen once on the first open, stays saved, and can be changed from the menu anytime. Works offline; nothing is sent.")) + "</div>";
+        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: خرزة تتحرك مع كل تسبيحة، والذكر بخط عربي كبير مع نطقه اللاتيني، والعدد واضح من بعيد، وثلاث معينات (معينات الجولة) تمتلئ عند ٣٣ و٦٦ و١٠٠، والخرز والخيط والشرّابة هي نفسها المأخوذة من الفيديو، وحالة «مائة اليوم»، ومع كل عشر تسبيحات تهبط الفاصلة المُنَظِّمة على الخيط غير محسوبة، وعند إتمام الجولة ينتقل للذكر التالي تلقائياً وتنزل فاصلة الذكر لحظتها بغير عدّ، وفي الكهرمان تقترب قطعة النهاية مع آخر الخرز وتستقر في الأسفل عند الإتمام. الأذكار: سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٤، أستغفر الله ١٠٠، لا إله إلا الله ١٠٠، سبحان الله وبحمده ١٠٠. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان، وشكل الخرز يُختار مرة أول تشغيل ويبقى محفوظاً ويمكن تغييره من القائمة في أي وقت. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: a bead moves with every count, the dhikr in large Arabic calligraphy with its Latin transliteration, a count readable from afar, three diamond round markers that fill at 33, 66 and 100, the very beads, cord and tassel extracted from the video frames, a 'a hundred today' state, the threaded separator ring drops on the cord uncounted after every 10 counts, when a round finishes it moves to the next dhikr by itself with the dhikr-change separator dropping uncounted at that moment, and in amber the end piece draws near with the last beads and settles at the bottom on completion. The dhikrs: Subhanallah 33, Alhamdulillah 33, Allahu Akbar 34, Astaghfirullah 100, La ilaha illallah 100, Subhanallahi wa bihamdih 100. The count is kept on the device for the day and resets on a new day; the dhikr and the bead style persist; the style is chosen once on the first open, stays saved, and can be changed from the menu anytime. Works offline; nothing is sent.")) + "</div>";
         h += '<div class="tb-ban">' + esc(T("مفاتيحها: OK يسبّح، ◀▶ يبدّل الذكر، ▲▼ يبدّل شكل الخرز، الأصفر يصفّر الذكر الحالي، ورجوع يعود للقائمة. من القائمة تبدّل الذكر والخرز بشاشة اختيار واحدة، والتخطي (CH) يبقي الحالي.", "Its keys: OK counts, ◀▶ switches the dhikr, ▲▼ switches the beads, Yellow resets the current dhikr, and Back returns to the menu. From the menu, the dhikr and the beads each get one choice screen, and Skip (CH) keeps the current one.")) + "</div>";
         body.appendChild(el("h2", "", esc(T("عن السبحة", "About the tasbih"))));
         var d = el("div", "tb-txt", h); st.txtEl = d; fillRest(d, 100); moreCue(d);
@@ -293,7 +333,7 @@
         st.data.dhikr = L[ix].id; persist(); show("count");
         /* changing the dhikr also slides the string one step through the separator ring;
            the pass marks the change and is NOT a count (his 45370523) */
-        setTimeout(function () { if (st.refs) advanceBeads(st.refs); }, 120);
+        setTimeout(function () { if (st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 120);
     }
     function cycleStyle(dir) {
         var L = E().STYLES, ix = L.indexOf(st.data.style);
@@ -301,6 +341,9 @@
         st.data.style = L[ix]; persist(); show("count");
     }
     function pressBead() {
+        /* a press during the completion pause means "another round of the same dhikr": cancel the
+           pending automatic switch (his 45506230: the switch happens when the dhikr finishes) */
+        if (st.pendingSwitch) { clearTimeout(st.pendingSwitch); st.pendingSwitch = null; }
         var r = E().tick(st.data, st.data.dhikr, today());
         persist();
         var d = cur(), n = r.display, done = r.complete;
@@ -310,14 +353,25 @@
         ofEl.textContent = done && d.target === 100 ? T("مائة اليوم", "A HUNDRED TODAY") : (done ? T("أتممت الجولة", "ROUND DONE") : T("من ", "OF ") + dg(d.target));
         var ds = dias.childNodes;
         for (var j = 0; j < ds.length; j++) ds[j].classList.toggle("on", r.diamonds[j]);
+        if (st.refs) { st.refs.completed = done; if (st.refs.cfg.tassel) updateEnd(st.refs, d.target - n); }
         /* one bead slides down through the cord zone per count, like the reference video */
         advanceBeads(st.refs);
-        /* every 10 counts: the small glass bead shows on the cord (his 45295595), and the string
-           slides one extra step so a bead passes through the separator ring — the pass marks the
-           decade and is NOT itself a count (his 45365064) */
-        if (n > 0 && n % 10 === 0) {
-            dropLoop(st.refs);
-            setTimeout(function () { if (st.refs) advanceBeads(st.refs); }, 650);
+        /* every 10 counts the threaded marker drops (uncounted), then the string slides one extra
+           step so a bead passes through where the separator sat (his 45506230 + 45365064); the pass
+           waits for the drop to land so the two never overlap mid-glide (audit r6) */
+        if (n > 0 && n % 10 === 0 && !done) {
+            setTimeout(function () { if (st.refs) dropMarker(st.refs); }, 250);
+            setTimeout(function () { if (st.refs) advanceBeads(st.refs); }, 1400);
+        }
+        /* when the dhikr finishes it switches to the next one automatically, and the dhikr-change
+           separator drops at that moment, uncounted (his 45506230) */
+        if (done) {
+            st.pendingSwitch = setTimeout(function () {
+                st.pendingSwitch = null;
+                st.data.dhikr = E().nextDhikr(st.data.dhikr); persist();
+                show("count");
+                setTimeout(function () { if (st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 150);
+            }, 2400);
         }
         if (APL.sound && APL.sound.tick) APL.sound.tick();
     }

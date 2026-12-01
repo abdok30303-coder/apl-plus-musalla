@@ -109,5 +109,10 @@ ok(spNext.stylePicked === true && spNext.style === "turquoise" && E.grandTotal(s
 ok(E.blank(DAY).stylePicked !== true, "a fresh blank has no stylePicked flag (first run asks)");
 
 E.DHIKRS.forEach(function (d) { ok(d.mAr && d.mEn, "dhikr " + d.id + " carries a bilingual meaning line (his 45419277)"); });
+/* his 45506230: when a dhikr finishes it switches to the next one automatically */
+ok(E.nextDhikr("subhan") === "hamd", "nextDhikr subhan->hamd");
+ok(E.nextDhikr("akbar") === "istighfar", "nextDhikr akbar->istighfar");
+ok(E.nextDhikr("lahawla") === "subhan", "nextDhikr wraps to the first dhikr");
+
 console.log(fails ? ("FAILED " + fails + "/" + n) : ("ALL " + n + " PASSED"));
 process.exit(fails ? 1 : 0);

@@ -31,6 +31,12 @@
         for (var i = 0; i < DHIKRS.length; i++) if (DHIKRS[i].id === id) return DHIKRS[i];
         return DHIKRS[0];
     }
+    /* When a round finishes the tasbih moves to the next dhikr by itself, wrapping at the end
+       (his 45506230: "when a dhikr finishes, it switches to the next dhikr automatically"). */
+    function nextDhikr(id) {
+        for (var i = 0; i < DHIKRS.length; i++) if (DHIKRS[i].id === id) return DHIKRS[(i + 1) % DHIKRS.length].id;
+        return DHIKRS[0].id;
+    }
     function style(s) { return STYLES.indexOf(s) >= 0 ? s : STYLES[0]; }
 
     function blank(ymd) { return { day: ymd, per: {}, dhikr: DHIKRS[0].id, style: STYLES[0] }; }
@@ -103,7 +109,7 @@
 
     var api = {
         KEY: KEY, DHIKRS: DHIKRS, STYLES: STYLES,
-        dhikr: dhikr, style: style, blank: blank, rollover: rollover,
+        dhikr: dhikr, nextDhikr: nextDhikr, style: style, blank: blank, rollover: rollover,
         todayOf: todayOf, displayCount: displayCount, diamonds: diamonds, complete: complete,
         tick: tick, reset: reset, grandTotal: grandTotal, load: load, save: save
     };
