@@ -1,3 +1,7 @@
+## 8.8.3
+
+- Screen saver (wallpapers and art): the slow zoom/pan is now off by default - the animation kept a whole TV processor core busy - with an optional setting to turn it back on. Inheritance calculator: amounts and shares no longer merge into one long number on the TV screen. Remote control: the four service buttons on the Prayer page (inheritance, zakat, qada, tracking) are now in a logical order, and inside those windows the Right key no longer moves focus left in Arabic. The inheritance, zakat, qada and tracking windows now have a dark brown background with bronze accents. Internet usage now shows the last 30 days instead of the calendar month. Guidance, not a fatwa; not reviewed by a scholar.
+
 ## 8.8.2
 
 - the Living Mihrab screen no longer zooms its picture all the time (it kept the TV processor at about one full core). The picture now stays still and changes every 10 minutes (was every 28 seconds). The slow zoom is an optional setting: Settings > Screen Saver > Slow zoom of the Living Mihrab picture. Also: the Home Screen and its glass panes are not drawn under the Living Mihrab (the wisdom card stays), the clock writes to the screen only when its text changes, the picture fills the screen exactly when it is still, and the next picture is loaded before the switch.
