@@ -10,7 +10,7 @@ function click(sel){var e=document.querySelector(sel);if(e)e.click();}
 var DRIPT0=Date.UTC(2016,0,4), DRIPDAY=86400000;
 function mkHist(base,step,divs){var prices=[];for(var i=0;i<2600;i++)prices.push({t:DRIPT0+i*DRIPDAY,c:Math.round((base+step*i)*100)/100});return {prices:prices,dividends:(divs||[]).map(function(d){return {t:DRIPT0+d[0]*DRIPDAY,a:d[1]};}),currency:'USD',shortName:'Test Co'};}
 var divs=[];for(var q=10;q<2600;q+=63)divs.push([q,0.62]);
-APL.dripFetch=function(sym,cb){cb(null,sym==='SPY'?mkHist(120,0.32):mkHist(28,0.09,divs));};
+APL.dripFetch=function(sym,cb){if(sym==='ZZZ')return cb('nodata');cb(null,sym==='SPY'?mkHist(120,0.32):mkHist(28,0.09,divs));};
 function flow(cmp){click('.dr-row[data-t=start]');
 var b=[].slice.call(document.querySelectorAll('.dr-btn'));
 click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');
@@ -24,5 +24,11 @@ else if(/symbol/.test(h)){click('.dr-row[data-t=start]');}
 else if(/compare/.test(h)){click('.dr-row[data-t=start]');var b=[].slice.call(document.querySelectorAll('.dr-btn'));click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');b=[].slice.call(document.querySelectorAll('.dr-btn'));b[b.length-1].click();k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);}
 else if(/cash/.test(h)){flow('SPY');var t=[].slice.call(document.querySelectorAll('.dr-btn'));t[0].click();}
 else if(/guide/.test(h)){click('.dr-row[data-t=guide]');}
+else if(/num/.test(h)){click('.dr-row[data-t=start]');var b2=[].slice.call(document.querySelectorAll('.dr-btn'));click('.dr-btn[data-p="A"]');b2=[].slice.call(document.querySelectorAll('.dr-btn'));b2[b2.length-1].click();}
+else if(/error/.test(h)){click('.dr-row[data-t=start]');
+click('.dr-btn[data-p="Z"]');click('.dr-btn[data-p="Z"]');click('.dr-btn[data-p="Z"]');
+var b3=[].slice.call(document.querySelectorAll('.dr-btn'));b3[b3.length-1].click();
+k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);
+click('.dr-row[data-c=none]');k(428);}
 else{flow('SPY');}
 </script></body></html>

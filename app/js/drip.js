@@ -17,7 +17,7 @@
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
-    function grp(t) { var a = String(t), o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return o; }
+    function grp(t) { var neg = t.charAt(0) === "-"; var a = neg ? t.slice(1) : t, o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return (neg ? "-" : "") + o; }
     function cur() { return st && st.cur && st.cur !== "USD" ? st.cur + " " : "$"; }
     function money(x, dec) {
         var v = isFinite(x) ? x : 0;
@@ -156,14 +156,16 @@
         body.appendChild(pad);
         var bar = el("div", "dr-btns"), sk = el("div", "dr-btn", esc(T("تخطي", "Skip"))), nx = el("div", "dr-btn", esc(T("متابعة", "Continue")));
         bar.appendChild(sk); bar.appendChild(nx); body.appendChild(bar); st.items.push(sk); st.items.push(nx);
-        body.appendChild(el("div", "dr-ban", esc(qHint(q) + T(" التخطي يبقي القيمة المعروضة.", " Skip keeps the shown value."))));
-        st.f0 = 4; refreshNum();
+        body.appendChild(el("div", "dr-ban", esc(qHint(q) + T(" التخطي يبقي القيمة المعروضة، والكتابة تستبدلها.", " Skip keeps the shown value; typing replaces it."))));
+        st.f0 = 4; st.dirty = 0; refreshNum();
         foot0(T("أرقام الريموت أو الأزرار · ▲▼◀▶ · OK · رجوع · CH: تخطي", "Remote digits or buttons · ▲▼◀▶ · OK · Back · CH: Skip"));
     }
-    function refreshNum() { st.disp.textContent = dg(grp(st.v[st.q] || "0")); }
+    function grpRaw(s) { var p = String(s).split("."); return grp(p[0]) + (p.length > 1 ? "." + p[1] : ""); }
+    function refreshNum() { var v = st.v[st.q] || "0"; st.disp.textContent = dg(st.q === "amount" ? grpRaw(v) : v); }
     function pressNum(k) {
         var v = st.v[st.q] || "";
-        if (k === "<") v = v.slice(0, -1);
+        if (!st.dirty && k !== "<") { v = ""; st.dirty = 1; }      /* first digit replaces the shown default */
+        if (k === "<") { v = v.slice(0, -1); st.dirty = 1; }
         else if (k === ".") { if (st.q === "amount" && v.indexOf(".") < 0) v = (v || "0") + "."; }
         else if (v.replace(".", "").length < (st.q === "amount" ? 9 : 4)) v = (v === "0" ? "" : v) + k;
         st.v[st.q] = v; refreshNum();
@@ -199,7 +201,7 @@
     function drawError() {
         body.appendChild(el("h2", "", esc(T("تعذر الحساب", "Could not compute"))));
         body.appendChild(el("div", "dr-ban dr-warn", esc(st.err || "")));
-        buttons([T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["menu", "close"];
+        buttons([T("إعادة المحاولة", "Retry"), T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["retry", "menu", "close"];
         foot0(T("◀▶ للأزرار · OK · رجوع", "◀▶ buttons · OK · Back"));
     }
 
@@ -326,7 +328,7 @@
             if (st.kind !== "loading" || req !== st.req) return;   /* cancelled or superseded */
             if (err) { st.err = errText(err, sym); show("error"); return; }
             st.res = APL.dripEngine.simulate(h, st.startT, st.endT, +st.v.amount || 10000);
-            if (!st.res.ok) { st.err = errText(st.res.reason === "order" ? "order" : "nodata", sym); show("error"); return; }
+            if (!st.res.ok) { st.err = errText(st.res.reason === "nodata" ? "nodata" : "order", sym); show("error"); return; }
             st.cur = (h.currency || "USD").toUpperCase();
             if (st.v.compare === "none") { st.res2 = null; st.view = "reinv"; show("result"); return; }
             var csym = st.cmpSymbol = st.v.compare === "other" ? st.v.other : st.v.compare;
@@ -334,7 +336,7 @@
                 if (st.kind !== "loading" || req !== st.req) return;
                 if (err2) { st.err = errText(err2, csym); show("error"); return; }
                 var r2 = APL.dripEngine.simulate(h2, st.startT, st.endT, +st.v.amount || 10000);
-                if (!r2.ok) { st.err = errText("nodata", csym); show("error"); return; }
+                if (!r2.ok) { st.err = errText(r2.reason === "nodata" ? "nodata" : "order", csym); show("error"); return; }
                 st.res2 = r2; st.view = "reinv"; show("result");
             });
         });
@@ -366,6 +368,8 @@
         var sy = Math.min(Math.max(parseInt(v.sy, 10) || 0, 1920), 2100), ey = Math.min(Math.max(parseInt(v.ey, 10) || 0, 1920), 2100);
         var sm = Math.min(Math.max(parseInt(v.sm, 10) || 1, 1), 12), em = Math.min(Math.max(parseInt(v.em, 10) || 1, 1), 12);
         var sd = Math.min(Math.max(parseInt(v.sd, 10) || 1, 1), 31), ed = Math.min(Math.max(parseInt(v.ed, 10) || 1, 1), 31);
+        sd = Math.min(sd, new Date(Date.UTC(sy, sm, 0)).getUTCDate());          /* no Feb 31 rolling into March */
+        ed = Math.min(ed, new Date(Date.UTC(ey, em, 0)).getUTCDate());
         st.startT = Date.UTC(sy, sm - 1, sd); st.endT = Date.UTC(ey, em - 1, ed);
         if (!(st.endT > st.startT)) { st.err = T("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.", "The end date must be after the start date."); show("error"); return; }
         if (!(+v.amount > 0)) v.amount = "10000";
@@ -413,7 +417,7 @@
             var nb = it.length - 1;                              /* last is Continue */
             if (c === K.DOWN) setFocus(f + SCOLS > nb ? nb : f + SCOLS);
             else if (c === K.UP) setFocus(f - SCOLS < 0 ? 0 : f - SCOLS);
-            else if (c === K.LEFT || c === K.RIGHT) setFocus(f + ((c === K.RIGHT) !== ar() ? 1 : -1));
+            else if (c === K.LEFT || c === K.RIGHT) setFocus(f + (c === K.RIGHT ? 1 : -1));
             else if (c === K.ENTER) {
                 if (f >= nb) { if ((st.v[st.q === "other" ? "other" : "symbol"] || "").length) advance(); }
                 else pressSym(SPAD[f]);
@@ -424,7 +428,7 @@
             else if ((c === 190 || c === 110 || c === 46) && st.q === "amount") pressNum(".");
             else if (c === K.LEFT || c === K.RIGHT) { var rtlBar = ar() && f >= 12; setFocus(f + ((c === K.RIGHT) !== rtlBar ? 1 : -1)); }
             else if (c === K.DOWN) setFocus(f < 9 ? f + 3 : (f < 12 ? 12 : f)); else if (c === K.UP) setFocus(f < 3 ? f : (f < 12 ? f - 3 : 9));
-            else if (c === K.ENTER) { if (f < 12) pressNum(PAD[f]); else if (f === 13) advance(); else { st.v[st.q] = st.v[st.q]; advance(); } }
+            else if (c === K.ENTER) { if (f < 12) pressNum(PAD[f]); else advance(); }
         } else if (kind === "month") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
             else if (c === K.ENTER) { st.v[st.q] = it[f].getAttribute("data-i"); advance(); }
@@ -450,6 +454,7 @@
                 var act = st.resBtn[f];
                 if (act === "menu") show("menu");
                 else if (act === "close") close();
+                else if (act === "retry") startFetch();
                 else if (act === "toggle") { st.view = st.view === "cash" ? "reinv" : "cash"; show("result"); }
             }
         } else if (kind === "text") {
