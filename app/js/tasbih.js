@@ -1,7 +1,8 @@
 /* tasbih.js — the digital tasbih window (his request, Telegram 45112252, modeled on the reference video he
    sent: a vertical string of large beads, the dhikr in calligraphy with its transliteration, a big count
-   "29 OF 33", three diamond round markers, a tassel at the end of a round, and the "100 A HUNDRED TODAY"
-   completion state). Lazy-loaded from the Prayer page service cards, engine in js/tasbih-engine.js.
+   "29 OF 33", three diamond round markers, the tassel at the end of the string, and the "100 A HUNDRED TODAY"
+   completion state. The beads, cord, silver ring and tassel are the real pixels from that video's frames
+   (images/tasbih/), one bead sliding down through the cord zone per count like in the video). Lazy-loaded from the Prayer page service cards, engine in js/tasbih-engine.js.
    Remote only: OK counts, ◀▶ switch the dhikr, ▲▼ switch the bead style, Yellow (405) resets the current
    dhikr, CH Up/Down (427/428) = Skip on the choice screens, Back returns. Counts for today are kept on the
    device; nothing is sent. Same brown TV style as the other windows. */
@@ -28,21 +29,19 @@
         ".tb-row small{display:block;font-size:22px;opacity:.7}.tb-ban{margin:6px 0;padding:10px 20px;font-size:24px}.tb-warn{color:#ffd9a8}.tb-list{height:100%;overflow:hidden}.tb-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
         ".tb-countwrap{display:flex;align-items:stretch;direction:ltr;background:#000;position:absolute;left:0;top:0;right:0;bottom:0;padding:0 40px}.tb-scene-black .tb-head{display:none}.tb-scene-black .tb-foot{background:#000}.tb-beadshadow{position:absolute;left:50%;bottom:-6px;width:56px;height:10px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.5)}" +
         ".tb-beadcol{flex:0 0 340px;display:flex;justify-content:center;overflow:hidden;position:relative}" +
-        ".tb-string{position:relative;height:100%;width:160px}" +
-        ".tb-thread{position:absolute;left:78px;top:-40px;bottom:-40px;width:4px;border-radius:2px;background:linear-gradient(180deg,rgba(233,196,138,.1),rgba(233,196,138,.55),rgba(233,196,138,.1))}" +
-        ".tb-beads{position:absolute;left:0;top:0;transition:transform .22s ease-out}" +
-        ".tb-bead{width:160px;height:92px;display:flex;align-items:center;justify-content:center;transition:transform .18s;position:relative}" +
-        ".tb-bead.on{transform:scale(1.18)}" +
-        ".tb-bead.on svg{filter:drop-shadow(0 0 14px rgba(255,211,107,.55))}" +
-        ".tb-tassel{position:absolute;left:0;bottom:6px;width:160px;display:flex;justify-content:center;transition:opacity .3s}" +
+        ".tb-cord{position:absolute;left:50%;width:22px;margin-left:-11px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:22px auto}" +
+        ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
+        ".tb-bead img{height:100%;width:auto}" +
+        ".tb-ring{position:absolute;left:50%;width:64px;margin-left:-32px;z-index:1}" +
+        ".tb-tasselimg{position:absolute;left:50%;bottom:0;height:280px;width:104px;margin-left:-52px;z-index:3}" +
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
-        ".tb-dhikr{font-size:76px;font-weight:700;color:#f5ead6;line-height:1.5}" +
+        ".tb-dhikr{font-size:76px;font-weight:700;color:var(--tb-tint,#f5ead6);line-height:1.5}" +
         ".tb-translit{font-size:24px;letter-spacing:6px;opacity:.75;margin-top:2px;display:flex;align-items:center;justify-content:center}" +
-        ".tb-num{font-size:170px;font-weight:300;color:#e9dfce;line-height:1.1;margin-top:6px}" +
+        ".tb-num{font-size:170px;font-weight:300;color:var(--tb-tint,#e9dfce);line-height:1.1;margin-top:6px}" +
         ".tb-of{font-size:26px;letter-spacing:4px;opacity:.8;margin-top:2px}" +
         ".tb-dias{display:flex;justify-content:center;margin-top:14px}" +
-        ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid #d9a184;transform:rotate(45deg);box-sizing:border-box}" +
-        ".tb-dia.on{background:#ffd36b;border-color:#ffd36b}" +
+        ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
+        ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
         ".tb-done{font-size:34px;color:#22c55e;font-weight:700;margin-top:6px}" +
         ".tb-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .tb-box{background:#241818}";
 
@@ -63,57 +62,78 @@
     }
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
 
-    /* ---------- beads (inline SVG, no emoji: the TV font has none) ---------- */
-    var BEAD_GRAD = {
-        wood: ['#f0d3a0', '#caa06a', '#8a5f33'],
-        turquoise: ['#a8e6f2', '#3fb6d4', '#166f88'],
-        amber: ['#ffd98f', '#f09a2e', '#a34708']
+    /* ---------- beads: the REAL beads, cord, silver ring and tassel from the reference video frames
+       (his 45191715: "the beads themselves, the ones in the video"), extracted frame-by-frame to
+       images/tasbih/ (ffmpeg crops, no redraw). The string is a loop: one bead slides down through the
+       exposed cord zone per count, exactly like the video; the bead that leaves at the bottom edge comes
+       back around at the top edge with the next look. ---------- */
+    var IMG = "images/tasbih/";
+    var STYLE_CFG = {
+        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 118, gap: 190, cord: "cord-gold.png", ring: false, tassel: false, tint: "#e9dfc9", slots: 6 },
+        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 118, gap: 190, cord: "cord-blue.png", ring: true, tassel: false, tint: "#e8ecf0", slots: 6 },
+        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 142, gap: 100, cord: "cord-red.png", ring: false, tassel: true, tint: "#f5d5a2", slots: 4 }
     };
-    function beadSvg(style, i) {
-        var g = BEAD_GRAD[style] || BEAD_GRAD.wood, id = "tbg" + style + i;
-        var extra = "";
-        if (style === "wood") extra = '<path d="M18 26q14-10 28 0M16 40q16 12 32 0M24 14q8-5 16 0" stroke="#7a4f26" stroke-width="2.5" fill="none" opacity=".5"/>';
-        else if (style === "turquoise") extra = '<path d="M14 30q10 6 20 2t16-6" stroke="#0d4a5c" stroke-width="2" fill="none" opacity=".45"/>';
-        else extra = '<ellipse cx="32" cy="36" rx="16" ry="10" fill="#ffedb8" opacity=".35"/>';
-        return '<svg width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="' + id + '" cx="38%" cy="30%" r="75%">' +
-            '<stop offset="0%" stop-color="' + g[0] + '"/><stop offset="55%" stop-color="' + g[1] + '"/><stop offset="100%" stop-color="' + g[2] + '"/></radialGradient></defs>' +
-            '<circle cx="32" cy="32" r="26" fill="url(#' + id + ')"/>' + extra +
-            '<ellipse cx="24" cy="21" rx="9" ry="6" fill="#fff" opacity=".38"/></svg>';
+    var TOP_GROUP = 3;
+    function topBase(cfg) { return -Math.round(cfg.pitch * 0.55); }
+    function slotY(cfg, p) {
+        if (p < TOP_GROUP) return topBase(cfg) + p * cfg.pitch;
+        if (cfg.tassel) return topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap + 40; /* the passing bead slides down behind the tassel and fades */
+        return topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap + (p - TOP_GROUP) * cfg.pitch;
     }
-    function tasselSvg(style) {
-        var g = BEAD_GRAD[style] || BEAD_GRAD.wood;
-        return '<svg width="72" height="150" viewBox="0 0 64 132" aria-hidden="true">' +
-            '<rect x="28" y="0" width="8" height="16" rx="4" fill="' + g[1] + '"/>' +
-            '<path d="M32 14 L48 40 Q32 52 16 40 Z" fill="' + g[1] + '"/>' +
-            '<path d="M32 14 L48 40 Q32 52 16 40 Z" fill="none" stroke="' + g[2] + '" stroke-width="2"/>' +
-            '<g stroke="' + g[1] + '" stroke-width="4" stroke-linecap="round"><path d="M22 46 L18 120"/><path d="M28 48 L26 126"/><path d="M32 49 L32 130"/><path d="M36 48 L38 126"/><path d="M42 46 L46 120"/></g>' +
-            '<g stroke="' + g[0] + '" stroke-width="1.6" stroke-linecap="round" opacity=".7"><path d="M25 47 L23 118"/><path d="M35 47 L36 118"/></g></svg>';
-    }
-    var N_BEADS = 9, BEAD_H = 92;
     function beadCol(style) {
+        var cfg = STYLE_CFG[style] || STYLE_CFG.wood;
         var col = el("div", "tb-beadcol");
-        var str = el("div", "tb-string");
-        str.appendChild(el("div", "tb-thread"));
-        var beads = el("div", "tb-beads");
-        for (var i = 0; i < N_BEADS; i++) { var b = el("div", "tb-bead", beadSvg(style, i)); beads.appendChild(b); }
-        str.appendChild(beads);
-        var tas = el("div", "tb-tassel", tasselSvg(style));
-        tas.style.opacity = "0";
-        str.appendChild(tas);
-        col.appendChild(str);
-        return { col: col, beads: beads, tas: tas };
+        var cord = el("div", "tb-cord");
+        cord.style.backgroundImage = "url(" + IMG + cfg.cord + ")";
+        col.appendChild(cord);
+        if (cfg.ring) {
+            var ring = el("img", "tb-ring");
+            ring.src = IMG + "ring.png"; ring.alt = "";
+            ring.style.top = (topBase(cfg) + TOP_GROUP * cfg.pitch + Math.round(cfg.gap / 2) - 30) + "px";
+            col.appendChild(ring);
+        }
+        var slots = [];
+        for (var i = 0; i < cfg.slots; i++) {
+            var b = el("div", "tb-bead");
+            b.style.height = cfg.pitch + "px";
+            var im = el("img"); im.src = IMG + cfg.beads[i % cfg.beads.length]; im.alt = "";
+            b.appendChild(im);
+            col.appendChild(b);
+            slots.push({ el: b, img: im, p: i, v: i % cfg.beads.length });
+        }
+        if (cfg.tassel) {
+            var tas = el("img", "tb-tasselimg");
+            tas.src = IMG + "tassel-amber.png"; tas.alt = "";
+            col.appendChild(tas);
+        }
+        return { col: col, cfg: cfg, slots: slots };
     }
-    function layBeads(refs, idx, completeNow, animate) {
-        /* The string hangs from above; the active bead sits one third down. Past the last bead it snaps back
-           to the top of the next round, like pulling the string through. */
-        var topBase = 40, activeAt = 3;
-        var shift = (activeAt - idx) * BEAD_H;
-        if (!animate) refs.beads.style.transition = "none"; else refs.beads.style.transition = "";
-        refs.beads.style.transform = "translateY(" + (topBase + shift) + "px)";
-        var kids = refs.beads.childNodes;
-        for (var j = 0; j < kids.length; j++) kids[j].classList.toggle("on", j === idx);
-        refs.tas.style.transition = animate ? "" : "none";
-        refs.tas.style.opacity = completeNow ? "1" : "0";
+    function laySlots(refs, animate) {
+        for (var j = 0; j < refs.slots.length; j++) {
+            var s = refs.slots[j];
+            s.el.style.transition = animate ? "" : "none";
+            s.el.style.transform = "translateY(" + slotY(refs.cfg, s.p) + "px)";
+            s.el.style.opacity = (refs.cfg.tassel && s.p === TOP_GROUP) ? "0" : "1";
+        }
+    }
+    function advanceBeads(refs) {
+        var N = refs.slots.length;
+        for (var j = 0; j < refs.slots.length; j++) {
+            var s = refs.slots[j];
+            s.p = (s.p + 1) % N;
+            if (s.p === 0) { /* the bead that left at the bottom comes back around the loop at the top edge */
+                s.v = (s.v + 1) % refs.cfg.beads.length;
+                s.img.src = IMG + refs.cfg.beads[s.v];
+                s.el.style.transition = "none";
+                s.el.style.transform = "translateY(" + slotY(refs.cfg, 0) + "px)";
+                s.el.style.opacity = "1";
+                void s.el.offsetWidth;
+                s.el.style.transition = "";
+            } else {
+                s.el.style.transform = "translateY(" + slotY(refs.cfg, s.p) + "px)";
+                s.el.style.opacity = (refs.cfg.tassel && s.p === TOP_GROUP) ? "0" : "1";
+            }
+        }
     }
 
     /* ---------- state ---------- */
@@ -158,7 +178,7 @@
         var list = el("div", "tb-list"); fillRest(list, 14);
         var names = { wood: T("خشب", "Wood"), turquoise: T("فيروز", "Turquoise"), amber: T("كهرمان", "Amber") };
         E().STYLES.forEach(function (s, i) {
-            var r = el("div", "tb-row", '<div style="display:flex;align-items:center"><span style="margin:0 12px">' + beadSvg(s, "m") + "</span><span>" + esc(names[s]) + (s === st.data.style ? "<small>" + esc(T("الحالي", "current")) + "</small>" : "") + "</span></div>");
+            var r = el("div", "tb-row", '<div style="display:flex;align-items:center"><span style="margin:0 12px"><img src="' + IMG + STYLE_CFG[s].beads[0] + '" style="height:64px;width:auto;vertical-align:middle" alt=""></span><span>' + esc(names[s]) + (s === st.data.style ? "<small>" + esc(T("الحالي", "current")) + "</small>" : "") + "</span></div>");
             r.setAttribute("data-s", s); st.items.push(r); list.appendChild(r);
         });
         body.appendChild(el("div", "tb-ban", esc(T("التخطي يبقي الشكل الحالي.", "Skip keeps the current beads."))));
@@ -184,13 +204,14 @@
         if (done) txt.appendChild(el("div", "tb-done", esc(T("اضغط OK لجولة جديدة · تقبّل الله", "May Allah accept · OK starts a new round"))));
         txt.style.flex = "1";
         txt.setAttribute("dir", APL.lang === "ar" ? "rtl" : "ltr");
+        wrap.style.setProperty("--tb-tint", refs.cfg.tint);
         wrap.appendChild(txt);
         wrap.appendChild(refs.col);
         body.appendChild(wrap);
         box.classList.add("tb-scene-black");
         st.refs = refs;
-        var idx = n % N_BEADS;
-        layBeads(refs, idx, done, false);
+        for (var bi = 0; bi < refs.slots.length; bi++) { refs.slots[bi].v = (bi + n) % refs.cfg.beads.length; refs.slots[bi].img.src = IMG + refs.cfg.beads[refs.slots[bi].v]; }
+        laySlots(refs, false);
         foot0(T("OK للتسبيح · ◀▶ الذكر · ▲▼ الخرز · الأصفر: تصفير · رجوع", "OK count · ◀▶ dhikr · ▲▼ beads · Yellow: reset · Back"));
     }
     function drawToday() {
@@ -206,7 +227,7 @@
         foot0(T("رجوع للقائمة", "Back to the menu"));
     }
     function drawAbout() {
-        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: خرزة تتحرك مع كل تسبيحة، والذكر بخط عربي كبير مع نطقه اللاتيني، والعدد واضح من بعيد، وثلاث معينات (معينات الجولة) تمتلئ عند ٣٣ و٦٦ و١٠٠، وشرّابة تظهر عند إتمام الجولة، وحالة «مائة اليوم». الأذكار: سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٤، أستغفر الله ١٠٠، لا إله إلا الله ١٠٠، سبحان الله وبحمده ١٠٠. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: a bead moves with every count, the dhikr in large Arabic calligraphy with its Latin transliteration, a count readable from afar, three diamond round markers that fill at 33, 66 and 100, a tassel that appears when the round completes, and a 'a hundred today' state. The dhikrs: Subhanallah 33, Alhamdulillah 33, Allahu Akbar 34, Astaghfirullah 100, La ilaha illallah 100, Subhanallahi wa bihamdih 100. The count is kept on the device for the day and resets on a new day; the dhikr and the bead style persist. Works offline; nothing is sent.")) + "</div>";
+        var h = '<div class="tb-ban">' + esc(T("سبحة رقمية على شكل الانشر الذي أرسله المستخدم: خرزة تتحرك مع كل تسبيحة، والذكر بخط عربي كبير مع نطقه اللاتيني، والعدد واضح من بعيد، وثلاث معينات (معينات الجولة) تمتلئ عند ٣٣ و٦٦ و١٠٠، والخرز والخيط والشرّابة هي نفسها المأخوذة من الفيديو، وحالة «مائة اليوم». الأذكار: سبحان الله ٣٣، الحمد لله ٣٣، الله أكبر ٣٤، أستغفر الله ١٠٠، لا إله إلا الله ١٠٠، سبحان الله وبحمده ١٠٠. العدّ يُحفظ على الجهاز ليوم واحد ويصفّر مع اليوم الجديد، والذكر وشكل الخرز يبقيان. بلا إنترنت ولا يُرسل شيء.", "A digital tasbih shaped after the reference the user sent: a bead moves with every count, the dhikr in large Arabic calligraphy with its Latin transliteration, a count readable from afar, three diamond round markers that fill at 33, 66 and 100, the very beads, cord and tassel extracted from the video frames, and a 'a hundred today' state. The dhikrs: Subhanallah 33, Alhamdulillah 33, Allahu Akbar 34, Astaghfirullah 100, La ilaha illallah 100, Subhanallahi wa bihamdih 100. The count is kept on the device for the day and resets on a new day; the dhikr and the bead style persist. Works offline; nothing is sent.")) + "</div>";
         h += '<div class="tb-ban">' + esc(T("مفاتيحها: OK يسبّح، ◀▶ يبدّل الذكر، ▲▼ يبدّل شكل الخرز، الأصفر يصفّر الذكر الحالي، ورجوع يعود للقائمة. من القائمة تبدّل الذكر والخرز بشاشة اختيار واحدة، والتخطي (CH) يبقي الحالي.", "Its keys: OK counts, ◀▶ switches the dhikr, ▲▼ switches the beads, Yellow resets the current dhikr, and Back returns to the menu. From the menu, the dhikr and the beads each get one choice screen, and Skip (CH) keeps the current one.")) + "</div>";
         body.appendChild(el("h2", "", esc(T("عن السبحة", "About the tasbih"))));
         var d = el("div", "tb-txt", h); st.txtEl = d; fillRest(d, 100); moreCue(d);
@@ -247,12 +268,8 @@
         var doneEl = body.querySelector(".tb-done");
         if (done && !doneEl) body.querySelector(".tb-textcol").appendChild(el("div", "tb-done", esc(T("اضغط OK لجولة جديدة · تقبّل الله", "May Allah accept · OK starts a new round"))));
         else if (!done && doneEl) doneEl.parentNode.removeChild(doneEl);
-        /* Bead walk: advance one bead; past the last, snap the string back for the next round. */
-        var idx = n % N_BEADS, prev = (n - 1) % N_BEADS;
-        layBeads(st.refs, idx, done, !(idx < prev));
-        if (idx < prev) { /* wrapped: place without animation, then animate to the new bead */
-            layBeads(st.refs, idx, done, false);
-        }
+        /* one bead slides down through the cord zone per count, like the reference video */
+        advanceBeads(st.refs);
         if (APL.sound && APL.sound.tick) APL.sound.tick();
     }
     function onKey(e) {
