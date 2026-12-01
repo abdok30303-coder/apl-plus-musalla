@@ -346,11 +346,16 @@
     /* Retirement calculator (his request, Telegram 43689464 + 43694977: it lives inside "أخرى"),
        lazy-loaded engine then window like the mawareeth window. */
     function openRetire() {
-        if (APL.retire) { APL.retire.open(); return; }
+        /* the retirement window opens on top; suspend this window's keys until it closes */
+        function go() {
+            if (box) document.removeEventListener("keydown", handler, true);
+            APL.retire.open(function () { if (box) document.addEventListener("keydown", handler, true); });
+        }
+        if (APL.retire) { go(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/retire-engine.js", function (ok) {
             if (!ok) return;
-            APL.lazyLoad("js/retire.js", function (ok2) { if (ok2 && APL.retire) APL.retire.open(); });
+            APL.lazyLoad("js/retire.js", function (ok2) { if (ok2 && APL.retire) go(); });
         });
     }
     function open(done) {
