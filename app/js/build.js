@@ -52,6 +52,7 @@ window.APL_BUILD = {
     "js/vetro-watch.js",
     "js/settings.js",
     "js/controlcenter.js",
+    "js/session-resume.js",
     "js/profiles.js",
     "js/devices.js",
     "js/sources.js",
