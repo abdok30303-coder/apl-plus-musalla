@@ -1,8 +1,8 @@
 {
-  "version": "8.8.4",
+  "version": "8.8.5",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.8.4: the 8.8.3 package could not install - the build manifest inside it still said 8.8.2, so the installer refused it. Fixed; everything from 8.8.3 is included: remote-control navigation fixed on the Prayer page and inside the inheritance, zakat and qada windows, dark brown calculator windows with bronze accents, inheritance numbers no longer merged on screen, internet usage as the rolling last 30 days, and the screen saver slow zoom off by default with an optional setting. Guidance, not a fatwa; not reviewed by a scholar.",
+  "notes": "v8.8.5: inheritance and zakat results keep the amount, the share and the percentage clearly separated on every TV browser (they could still glue together on some older ones). Back on the result screen of the inheritance and zakat calculators now closes the calculator straight back to the Prayer page. Guidance, not a fatwa; not reviewed by a scholar.",
   "custom": true,
   "scripts": [
     "js/errlog.js",

@@ -4,30 +4,35 @@ body{background:#123;margin:40px;font-family:sans-serif;color:#fff}
 .mw-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;font-size:30px}
 .mw-res{display:flex;align-items:center;justify-content:space-between}
 .mw-res>*+*{margin-inline-start:20px}
-.mw-fr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-weight:700;font-size:36px}
-.mw-res .mw-pc{opacity:.8;direction:ltr;unicode-bidi:isolate}
+.mw-fr{direction:ltr;display:inline-block;font-weight:700;font-size:36px}
 </style></head><body>
 <div id="row" class="mw-row"></div>
 <div id="ban" style="margin-top:20px;font-size:28px"></div>
 <pre id="o" style="color:#0f0;font:14px monospace"></pre>
 <script>
-/* Replicates the exact row HTML mawareeth.js builds (amount 3,198,000, share 2/5, 40%) */
+/* v8.8.5: replicates the exact row HTML mawareeth.js builds now - ONE text run per cluster.
+   The second pass re-renders with margin-inline-start removed (the old TV engine ignores it):
+   the single-run cluster must stay separated even then. */
 var row = document.getElementById("row");
-row.innerHTML = "<div>الابن (2)</div>" + '<div class="mw-res">' + '<span class="mw-fr" dir="ltr">3,198,000</span> ' + '<span class="mw-fr" dir="ltr">2/5</span>' + ' <span class="mw-pc" dir="ltr">40%</span></div>';
+row.innerHTML = "<div>الابن (2)</div>" + '<div class="mw-res"><span class="mw-fr" dir="ltr">3,198,000 \u00B7 2/5 \u00B7 40%</span></div>';
 document.getElementById("ban").innerHTML = 'المبلغ: <span dir="ltr">8,000,000</span> | الديون: <span dir="ltr">5,000</span> | الصافي للورثة: <span dir="ltr">7,995,000</span>';
+function check(tag){
+  var out=[], t=row.innerText;
+  out.push(tag+" text="+t.replace(/\n/g," / "));
+  out.push(tag+" intact="+(t.indexOf("3,198,000")>=0 && t.indexOf("2/5")>=0 && t.indexOf("40%")>=0
+     && t.indexOf("2/53")<0 && t.indexOf("5/23")<0 && t.indexOf("3,198,0002")<0 && t.indexOf("2/540")<0));
+  out.push(tag+" separated="+(t.indexOf("3,198,000 \u00B7 2/5 \u00B7 40%")>=0));
+  var b=document.getElementById("ban").innerText;
+  out.push(tag+" summary-intact="+(b.indexOf("8,000,000")>=0 && b.indexOf("7,995,000")>=0 && b.indexOf("5,000")>=0));
+  return out;
+}
 setTimeout(function(){
-  var out=[], spans=row.querySelectorAll(".mw-res span"), rects=[];
-  spans.forEach(function(s){ var r=s.getBoundingClientRect(); rects.push({txt:s.textContent, left:Math.round(r.left), right:Math.round(r.right)}); });
-  out.push("boxes="+JSON.stringify(rects));
-  /* no overlap between number boxes */
-  var okSep = rects[0].right <= rects[1].left && rects[1].right <= rects[2].left || rects[2].right <= rects[1].left && rects[1].right <= rects[0].left;
-  out.push("separate boxes="+okSep);
-  /* visual order right-to-left: amount, then share, then pct */
-  var byRight = rects.slice().sort(function(a,b){return b.left-a.left;});
-  out.push("RTL visual order="+byRight.map(function(r){return r.txt;}).join(" | "));
-  /* the row's rendered text must contain each number intact */
-  var t=row.innerText;
-  out.push("intact="+(t.indexOf("3,198,000")>=0 && t.indexOf("2/5")>=0 && t.indexOf("40%")>=0 && t.indexOf("2/53")<0 && t.indexOf("5/23")<0));
+  var out=check("normal");
+  /* simulate the TV: no margin-inline-start support */
+  var st=document.createElement("style");
+  st.textContent=".mw-res>*+*{margin-inline-start:0!important}";
+  document.head.appendChild(st);
+  out=out.concat(check("tv-like"));
   document.getElementById("o").textContent=out.join("\n");
-},300);
+},400);
 </script></body></html>

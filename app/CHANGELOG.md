@@ -1,3 +1,7 @@
+## 8.8.5
+
+- Inheritance and zakat results: the amount, the share (like 2/5) and the percentage always stay separated on every TV browser - on some older ones they could still glue together into one long number. Back on the result screen of the inheritance and zakat calculators now closes the calculator straight back to the Prayer page (was: one step back into the calculation). Guidance, not a fatwa; not reviewed by a scholar.
+
 ## 8.8.4
 
 - The 8.8.3 package could not install: the build manifest inside it still said 8.8.2, so the installer refused it (wrong-version-in-package). Fixed; includes everything from 8.8.3. Guidance, not a fatwa; not reviewed by a scholar.

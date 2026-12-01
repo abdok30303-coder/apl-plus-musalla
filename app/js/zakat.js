@@ -389,7 +389,7 @@
         var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
         bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
         if (!st.fromAbout) saveHist(ty); st.fromAbout = false;
-        foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع" : "▲▼ scroll · OK select · Back") + " · " + T("saved");
+        foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع للخروج" : "▲▼ scroll · OK select · Back to close") + " · " + T("saved");
     }
     function saveHist(ty) {
         var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
@@ -505,7 +505,7 @@
         if (c === 427 || c === 428) { if (kind === "num" || kind === "cho") advance(true); else if (kind === "cur") show("menu"); return; }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (kind === "menu") show("cur"); else if (kind === "cur") close();
-            else if (kind === "result" || kind === "hist" || kind === "guide") show("menu");
+            else if (kind === "result") close();   /* v8.8.5: his call - Back on the result screen leaves the calculator for the Prayer page */ else if (kind === "hist" || kind === "guide") show("menu");
             else if (kind === "text") show(st.tBack);
             else if (st.qi > 0) { st.qi--; showQ(); } else show("menu");
             return;

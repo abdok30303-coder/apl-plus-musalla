@@ -79,8 +79,9 @@ setTimeout(function(){
   k(40);k(13);ok(/Dividends and profit/.test(txt())&&!/trading shares today/.test(txt()),"long-term asks dividends only");
   num("1000");nxt();k(427);
   ok(/only this year's profits/.test(txt())&&/price/i.test(txt()),"long-term note on the result");
-  /* history */
-  k(10009);row(6);
+  /* v8.8.5: his call - Back on the result screen closes the calculator to the Prayer page */
+  k(10009);ok(!document.querySelector(".zk-box"),"result back closes the calculator");
+  reopen();row(6);
   ok(/Clear history/.test(txt()),"history lists saved results");
   k(13);ok(/Total in money|Zakat/.test(txt()),"history entry opens");
   k(10009);k(10009);

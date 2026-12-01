@@ -148,10 +148,18 @@
 
     var box, headT, headS, body, foot, handler, st;
 
-    /* v8.8.3: dir="ltr" on every number span (and a real space between the amount and the share):
-       the TV browser ignores CSS unicode-bidi:isolate, so adjacent numbers were merged and
-       reordered by bidi ("2/53,198,000" instead of "3,198,000 2/5"). The dir attribute works there. */
-    function fracHtml(f) { return '<span class="mw-fr" dir="ltr">' + dg(f.n) + (f.d === 1 ? "" : "/" + dg(f.d)) + "</span>"; }
+    /* v8.8.5: the amount/share/percent cluster is ONE text run ("3,198,000 · 2/5 · 40%"). The v8.8.3
+       approach (dir=ltr spans with spaces) still glued on the TV ("1/8125"): the spans are flex items, the
+       whitespace between flex items is never rendered, and the old engine does not apply the
+       margin-inline-start that separated them - so the boxes touched. A single run of digits and neutral
+       separators has no strong-direction characters, so no bidi engine can reorder or merge it. */
+    function resCluster(amountTxt, f) {
+        var parts = [];
+        if (amountTxt) parts.push(amountTxt);
+        parts.push(dg(f.n) + (f.d === 1 ? "" : "/" + dg(f.d)));
+        parts.push(pct(f));
+        return '<div class="mw-res"><span class="mw-fr" dir="ltr">' + parts.join(" \u00B7 ") + "</span></div>";
+    }
     function pct(f) { return dg((f.n * 100 / f.d).toFixed(2).replace(/\.?0+$/, "")) + "%"; }
     function nm(k) { return NAMES[k][ar() ? 0 : 1]; }
     function sub(k) { return NAMES[k][ar() ? 2 : 3]; }
@@ -428,7 +436,7 @@
             list.appendChild(el("div", "mw-ban mw-warn", esc(T("bqUnsupported"))));
         } else if (bqr) {
             list.appendChild(el("div", "mw-grp", esc(T("result"))));
-            function bqRow(name, f, each) { var d = el("div", "mw-row", "<div>" + name + '</div><div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, each || f)) + "</span> " : "") + fracHtml(each || f) + ' <span class="mw-pc" dir="ltr">' + pct(each || f) + "</span></div>"); st.items.push(d); list.appendChild(d); }
+            function bqRow(name, f, each) { var d = el("div", "mw-row", "<div>" + name + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, each || f)) : "", each || f)); st.items.push(d); list.appendChild(d); }
             bqr.bequests.forEach(function (b) {
                 var tl = esc(T("bqLbl") + " - " + T(b.kind === "son" ? "bqSonLbl" : "bqDauLbl"));
                 if (b.eachBoy) bqRow(tl + (b.boys > 1 ? " (" + dg(b.boys) + ")" : "") + "<small>" + esc(ar() ? "ولد" : "boy") + "</small>", b.share, b.eachBoy);
@@ -447,10 +455,10 @@
             pg.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), ex = isZ(r.extra) ? "" : "<small>" + esc(T("extraLbl") + ": " + (r.extra.n + "/" + r.extra.d).replace(/\d+/g, dg)) + "</small>";
                 var why2 = reason(r);
-                d.innerHTML = "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + ex + (why2 ? "<small>" + esc(why2) + "</small>" : "") + '</div>' + (r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, r.each)) + "</span> " : "") + fracHtml(r.each) + ' <span class="mw-pc" dir="ltr">' + pct(r.each) + "</span></div>");
+                d.innerHTML = "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + ex + (why2 ? "<small>" + esc(why2) + "</small>" : "") + '</div>' + (r.blocked ? "" : resCluster(net ? moneyC(E.centsOf(net.net, r.each)) : "", r.each));
                 st.items.push(d); list.appendChild(d);
             });
-            var hd = el("div", "mw-row", "<div>" + esc(T(st.preg ? "heldLbl" : "heldMiss")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, pg.held)) + "</span> " : "") + fracHtml(pg.held) + ' <span class="mw-pc" dir="ltr">' + pct(pg.held) + "</span></div>");
+            var hd = el("div", "mw-row", "<div>" + esc(T(st.preg ? "heldLbl" : "heldMiss")) + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, pg.held)) : "", pg.held));
             st.items.push(hd); list.appendChild(hd);
             list.appendChild(el("div", "mw-ban mw-warn", esc(!st.preg ? T("missNote") : (ar() ? "الحمل: يُصرف الأقل ويُوقف الباقي حتى الولادة. يتبع موقع المواريث ولم يُراجع بشكل مستقل." : "Pregnancy: the smallest share is paid now and the rest is held until birth. Follows almwareeth, not independently verified."))));
         } else if (!res.ok) {
@@ -461,10 +469,10 @@
             res.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), why = reason(r);
                 var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "");
-                var val = r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, r.each)) + "</span> " : "") + fracHtml(r.each) + ' <span class="mw-pc" dir="ltr">' + pct(r.each) + "</span></div>";
+                var val = r.blocked ? "" : resCluster(net ? moneyC(E.centsOf(net.net, r.each)) : "", r.each);
                 d.innerHTML = "<div>" + name + "</div>" + val; st.items.push(d); list.appendChild(d);
             });
-            if (res.bayt) { var bd = el("div", "mw-row", "<div>" + esc(T("bayt")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, res.bayt)) + "</span> " : "") + fracHtml(res.bayt) + ' <span class="mw-pc" dir="ltr">' + pct(res.bayt) + "</span></div>"); st.items.push(bd); list.appendChild(bd); }
+            if (res.bayt) { var bd = el("div", "mw-row", "<div>" + esc(T("bayt")) + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, res.bayt)) : "", res.bayt)); st.items.push(bd); list.appendChild(bd); }
             res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم المعروض هو نصيب كل فرد." : "Each figure is the share of one person.")));
@@ -481,7 +489,7 @@
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = again.style.fontSize = "34px"; ed.style.padding = again.style.padding = "16px";
         var ab = el("div", "mw-btn", esc(ar() ? "عن المواريث" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:26px;padding:12px 22px;align-self:center"; bar.appendChild(ed); bar.appendChild(again); bar.appendChild(ab); list.appendChild(bar);
         st.items.push(ed); st.items.push(again); st.items.push(ab); st.resBtn = [ed, again, ab]; st.f0 = 0;
-        foot.textContent = ar() ? "▲▼ للتمرير · OK · رجوع" : "▲▼ scroll · OK · Back";
+        foot.textContent = ar() ? "▲▼ للتمرير · OK · رجوع للخروج" : "▲▼ scroll · OK · Back to close";
     }
 
     function onKey(e) {
@@ -511,7 +519,7 @@
             return;
         }
         if (kind === "about") { if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) show(st.aboutBack || 4); else if (c === K.DOWN) st.txtEl.scrollTop += 140; else if (c === K.UP) st.txtEl.scrollTop -= 140; return; }
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) show(21); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) show(2); else if (st.step === 5) { st.qi = qPrev(QS.length); if (st.qi < 0) show(0); else show(1); } else if (st.step === 2) show(st.bqOn ? 12 : 10); else if (st.step === 10) show(st.preg ? 7 : (st.missing ? 9 : 8)); else if (st.step === 11) show(10); else if (st.step === 12) show(11); else if (st.step === 8) show(6); else if (st.step === 9) show(8); else if (st.step === 6) show(5); else if (st.step === 7) show(6); else show(st.step - 1); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { if (st.step === 0) { st.amountDone = false; st.fi = 0; show(3); } else if (st.step === 1 && qPrev(st.qi) >= 0) { st.qi = qPrev(st.qi); show(1); } else if (st.step === 3) { if (!st.amountDone) show(21); else if (st.fi > 1) { st.fi--; show(3); } else show(2); } else if (st.step === 4) close();   /* v8.8.5: his call - Back on the result screen leaves the calculator for the Prayer page, not one step into the math */ else if (st.step === 5) { st.qi = qPrev(QS.length); if (st.qi < 0) show(0); else show(1); } else if (st.step === 2) show(st.bqOn ? 12 : 10); else if (st.step === 10) show(st.preg ? 7 : (st.missing ? 9 : 8)); else if (st.step === 11) show(10); else if (st.step === 12) show(11); else if (st.step === 8) show(6); else if (st.step === 9) show(8); else if (st.step === 6) show(5); else if (st.step === 7) show(6); else show(st.step - 1); return; }
         if ((kind === "review" || kind === "result") && st.readList) {
             if (c === K.DOWN && st.readList.scrollTop + st.readList.clientHeight < st.readList.scrollHeight - 1) { st.readList.scrollTop += 140; return; }
             if (c === K.UP && st.readList.scrollTop > 0) { st.readList.scrollTop -= 140; return; }
