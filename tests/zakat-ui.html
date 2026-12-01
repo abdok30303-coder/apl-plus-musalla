@@ -66,7 +66,7 @@ setTimeout(function(){
   row(5);num("3");nxt();k(40);k(13);                 /* mode: food */
   k(40);k(13);                                       /* food: rice */
   num("2");nxt();num("30");nxt();
-  ok(/180 EGP/.test(txt())&&/Rice|\u0623\u0631\u0632/.test(txt()),"fitr by food: 3 x 2 kg rice at 30 = 180");
+  ok(/180 EGP/.test(txt())&&/Rice|\u0623\u0631\u0632/.test(txt()),"fitr by food: 3 x 2 kg rice at 30 = 180");ok(/Total quantity|\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0643\u0645\u064a\u0629/.test(txt()),"food fitr quantity line uses the total-quantity label");
   /* About is now the small button on the result screen. */
   for(var ab=0;ab<40;ab++)k(window.APL.lang==="ar"?37:39);k(13);   /* About is the last button; the result row is RTL in ar */
   ok(/About zakat|\u0639\u0646 \u0627\u0644\u0632\u0643\u0627\u0629/.test(txt())&&/\u0627\u0644\u0646\u0635\u0627\u0628: 85 \u062c\u0631\u0627\u0645 \u0630\u0647\u0628 \u0639\u064a\u0627\u0631 24/.test(txt()),"about page shows the nisab note as written");

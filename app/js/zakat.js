@@ -459,7 +459,7 @@
             } else {
                 var fk = parseFloat(st.v.fkg || "0") || FOOD_KG[CD("food")] || fitrSrc().kg, fp = parseFloat(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
                 if (!parseFloat(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
-                line(T("kg"), esc(fo[ar() ? 1 : 2]) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
+                line(T("totKg"), esc(fo[ar() ? 1 : 2]) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (fp) line(T("amt"), mc(f.persons * fk * fp)); else note(T("noAmt"), true);
                 note(T("foodNote"), true);
             }
