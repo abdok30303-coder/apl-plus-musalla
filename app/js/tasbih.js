@@ -47,7 +47,7 @@
         ".tb-num{font-size:170px;font-weight:400;color:var(--tb-tint,#e9dfce);line-height:1.1;margin-top:6px}" +
         ".tb-countwrap.tb-ar .tb-num{font-family:'TbAmiri',serif}" +
         ".tb-countwrap.tb-en .tb-num{font-family:'TbNumerals','TbCormorant',serif}" +
-        ".tb-of{font-family:'TbCormorant','TbAmiri',serif}" +
+        ".tb-of{font-family:'TbCormorant','TbAmiri',serif;font-feature-settings:'lnum' 1}" +  /* lining figures like the reference "OF 33" (audit r4) */
         ".tb-of{font-size:26px;letter-spacing:4px;opacity:.8;margin-top:2px}" +
         ".tb-dias{display:flex;justify-content:center;margin-top:14px}" +
         ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
