@@ -40,7 +40,6 @@
         ".tb-bead img{width:106px;height:auto}" +  /* natural aspect; per-style width overrides below (his 45393394/45395216, audit r1) */
         "" +
         ".tb-tasselimg{position:absolute;left:50%;top:0;height:262px;width:auto;transform:translate(-50%,-320px);transition:transform .6s ease-out;z-index:3}" +  /* the end piece TRAVELS with the strand and arrives as the round completes (video f036->f048; audit r6) */
-        ".tb-tasselimg{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.18), transparent 55%)}" +
         ".tb-bead.tb-low img{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.16), transparent 55%)}" +
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
         "@font-face{font-family:'TbAmiri';src:url(fonts/amiri.woff2) format('woff2');font-weight:400;font-display:swap}" +
@@ -58,11 +57,16 @@
         ".tb-setlbl{font-size:24px;opacity:.7;margin-top:6px}" +
         "@keyframes tbfade{from{opacity:0}to{opacity:1}}.tb-fadein{animation:tbfade .45s ease-out}" +
         ".tb-dias{display:flex;justify-content:center;margin-top:14px;direction:ltr}" +  /* the reference fills the diamonds left to right in every UI language (audit r6) */
+        ".tb-fadl{position:absolute;left:0;right:0;top:0;bottom:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 120px;text-align:center}" +
+        ".tb-fadl .tb-fdhikr{font-size:56px;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);margin-bottom:10px;line-height:1.5}" +
+        ".tb-fadl .tb-fhead{font-size:26px;letter-spacing:3px;opacity:.7;margin-bottom:16px}" +
+        ".tb-fadl .tb-ftxt{font-size:36px;font-family:'TbAmiri',serif;line-height:1.8;max-height:470px;overflow:hidden}" +
+        ".tb-fadl .tb-fref{font-size:24px;opacity:.65;margin-top:20px}" +
         ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
         ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
         ".tb-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .tb-box{background:#241818}";
 
-    var box, headT, headS, body, foot, handler, st;
+    var box, headT, headS, body, foot, handler, handlerUp, st;
     function ensureCss() { if (document.getElementById("tb-css")) return; var s = el("style"); s.id = "tb-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
     function setFocus(i) {
         var l = st.items; if (!l.length) return;
@@ -86,15 +90,38 @@
        back around at the top edge with the next look. ---------- */
     var IMG = "images/tasbih/";
     var STYLE_CFG = {
-        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 138, gap: 150, cord: "cord-gold.png", marker: "wood-marker.png", markerW: 76, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 133, topBase: -124 },
-        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 138, gap: 150, cord: "cord-blue.png", marker: "ring.png", markerW: 94, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 133, topBase: -124 },
-        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 155, gap: 110, cord: "cord-red.png", marker: "loop-red.png", markerW: 52, tassel: true, tint: "#f5d5a2", slots: 5, beadW: 120, topBase: -60 }
+        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 119, gap: 290, cord: "cord-gold.png", marker: "wood-marker.png", markerW: 76, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 133, topBase: -124 },
+        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 128, gap: 290, cord: "cord-blue.png", marker: "ring.png", markerW: 94, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 133, topBase: -124 },
+        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 124, gap: 290, cord: "cord-red.png", marker: "loop-red.png", markerW: 52, tassel: true, tint: "#f5d5a2", slots: 5, beadW: 120, topBase: -60 }
     };
     var TOP_GROUP = 3;
     function topBase(cfg) { return cfg.topBase || -Math.round(cfg.pitch * 0.9); }
-    /* The marker (the ribbed ring / small wood disc / glass loop) is threaded on the string and rests
-       right under the last uncounted bead, like the video's rest frames (audit r6). */
+    /* The marker (the ribbed ring / small wood disc / glass loop) is threaded on the string. The
+       video shows it GLIDING down the strand one slot per count, not sitting fixed: at count 65 it
+       is inside the top group, at 66 it rests on the pile top, at 67 it is one bead into the pile
+       (f019/f026/f034). A 100-round's separators fall at 33 and 66; the end piece is the third
+       (f036 at 98 shows no ring, it is the last separator itself). */
     function markerRestY(cfg) { return topBase(cfg) + TOP_GROUP * cfg.pitch - 12; }
+    function ringRel(n, target) {
+        var fs = target >= 67 ? [33, 66] : (target >= 34 ? [33] : []);
+        for (var i = 0; i < fs.length; i++) { var rel = n - fs[i]; if (rel >= -2 && rel <= 2) return rel; }
+        return -99; /* hidden */
+    }
+    function ringY(cfg, rel) {
+        if (rel === -2) return slotY(cfg, 0) + cfg.pitch - 15;
+        if (rel === -1) return slotY(cfg, 1) + cfg.pitch - 15;
+        if (rel === 0) return slotY(cfg, TOP_GROUP) - 22;
+        if (rel === 1) return slotY(cfg, TOP_GROUP) + cfg.pitch - 15;
+        return slotY(cfg, TOP_GROUP + 1) + cfg.pitch - 15; /* rel 2 */
+    }
+    function placeRing(refs, n, target, instant) {
+        if (!refs || !refs.marker) return;
+        var rel = ringRel(n, target);
+        if (instant) refs.marker.style.transition = "none";
+        if (rel === -99) refs.marker.style.opacity = "0";
+        else { refs.marker.style.opacity = refs.cfg.tassel ? "0.85" : "1"; refs.marker.style.transform = "translateY(" + ringY(refs.cfg, rel) + "px)"; }
+        if (instant) { void refs.marker.offsetWidth; refs.marker.style.transition = ""; }
+    }
     function slotY(cfg, p) {
         if (p < TOP_GROUP) return topBase(cfg) + p * cfg.pitch;
         return topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap + (p - TOP_GROUP) * cfg.pitch;
@@ -112,7 +139,7 @@
             marker.style.width = cfg.markerW + "px";
             marker.style.marginLeft = (-Math.round(cfg.markerW / 2)) + "px";
             marker.style.transform = "translateY(" + markerRestY(cfg) + "px)";
-            if (cfg.tassel) marker.style.opacity = "0.85";
+            marker.style.opacity = "0"; /* placeRing shows it in its video window */
             col.appendChild(marker);
         }
         var slots = [];
@@ -136,7 +163,7 @@
     /* The end piece is threaded at the end of the string: hidden above the screen while the round is
        young, it peeks in from the top for the last beads (f036, count 98) and comes to rest at the
        bottom when the round completes (f048, count 100). */
-    function endY(remaining) { return remaining >= 3 ? -320 : remaining === 2 ? -185 : remaining === 1 ? 143 : 549; }
+    function endY(remaining) { return remaining >= 3 ? -320 : remaining === 2 ? -70 : remaining === 1 ? -70 : 549; }
     /* the string drains near the round's end: with 2 beads left the end piece peeks from the top edge
        above one bead (f036); with 1 left it hangs alone above the cord zone */
     function hiddenTop(remaining) { return remaining === 2 ? 2 : remaining === 1 ? TOP_GROUP : 0; }
@@ -194,6 +221,8 @@
         if (!refs || !refs.marker) return;
         var cfg = refs.cfg, im = refs.marker;
         var y0 = markerRestY(cfg), y1 = y0 + cfg.gap + 34;
+        im.style.transition = "none"; im.style.opacity = cfg.tassel ? "0.85" : "1";
+        im.style.transform = "translateY(" + y0 + "px)"; void im.offsetWidth; im.style.transition = "";
         if (window.__TB_FREEZE_LOOP) { /* test hook: hold it mid-glide for screenshots */
             im.style.transition = "none";
             im.style.transform = "translateY(" + Math.round((y0 + y1) / 2) + "px)";
@@ -209,10 +238,8 @@
             nw.style.width = cfg.markerW + "px";
             nw.style.marginLeft = (-Math.round(cfg.markerW / 2)) + "px";
             nw.style.transform = "translateY(" + y0 + "px)";
-            nw.style.transition = "none"; nw.style.opacity = "0";
+            nw.style.transition = "none"; nw.style.opacity = "0"; /* the glide (placeRing) owns it now */
             refs.col.appendChild(nw);
-            void nw.offsetWidth;
-            nw.style.transition = ""; nw.style.opacity = cfg.tassel ? "0.85" : "1";
             refs.marker = nw;
         }, 1250);
     }
@@ -221,11 +248,18 @@
        morning or evening adhkar by the time") — the adhkar reader's own lists and its 4:00-15:00
        rule (prayer-page.js) — then the eight short dhikrs after them. */
     function adhkarTab() { if (global.__TB_TAB) return global.__TB_TAB; var h = new Date().getHours(); return (h >= 4 && h < 15) ? "morning" : "evening"; }
+    /* the display carries no source/narrator tails or (surah:ayah) refs (his 45965371); the
+       sources stay in the data and show in the long-press virtue view instead */
+    function stripRef(t) {
+        var s2 = (APL.adhkarInfo && APL.adhkarInfo.clean) ? APL.adhkarInfo.clean(t) : String(t || "");
+        s2 = s2.replace(/\s*\([^)]*:\d+(?:\s*[-–]\s*\d+)?\)/g, "");
+        return s2.replace(/[،,\s]+[.:]?‌?$/, "").replace(/\s+$/, "");
+    }
     function buildList() {
         var tab = adhkarTab();
         var src = (APL.adhkar && APL.adhkar[tab]) || [];
         var items = [], i;
-        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : "e") + i, ar: src[i].text, en: "", target: src[i].count || 1, long: true, idx: i });
+        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : "e") + i, ar: stripRef(src[i].text), en: "", target: src[i].count || 1, long: true, idx: i });
         for (i = 0; i < E().DHIKRS.length; i++) items.push(E().DHIKRS[i]);
         return { tab: tab, items: items, adhkarN: src.length };
     }
@@ -329,12 +363,40 @@
         refs.completed = done;
         if (refs.cfg.tassel) updateEnd(refs, d.target - n);
         laySlots(refs, false);
+        placeRing(refs, n, d.target, true);
         if (longFit) { /* the adhkar are long readings: start large and step down to fit, never below 24px */
             var limit = Math.max(220, txt.clientHeight - 360), fs = 44;
             longFit.style.fontSize = fs + "px";
-            while (longFit.scrollHeight > limit && fs > 24) { fs -= 2; longFit.style.fontSize = fs + "px"; }
+            while (longFit.scrollHeight > limit && fs > 32) { fs -= 2; longFit.style.fontSize = fs + "px"; } /* his 45973075: a little shrink is allowed, never tiny (elderly readers) */
         }
-        foot0(T("OK/▶ تسبيحة · ◀ شكل الخرز · ▲▼ أو CH الذكر · الأصفر: تصفير · رجوع", "OK/▶ count · ◀ beads · ▲▼ or CH dhikr · Yellow: reset · Back"));
+        foot0(T("OK/▶ تسبيحة · مطوّلاً OK الفضل · ◀ شكل الخرز · ▲▼ أو CH الذكر · الأصفر: تصفير · رجوع", "OK/▶ count · hold OK virtue · ◀ beads · ▲▼ or CH dhikr · Yellow: reset · Back"));
+    }
+    /* long-press (OK held) opens the dhikr's virtue (his 45965371). Virtues come only from the
+       app's own vetted adhkar-info table (a named hadith or none) or the engine's dhikr fields. */
+    function fadlFor(d) {
+        if (d.long && APL.adhkarInfo) {
+            var info = APL.adhkarInfo.get(st.tab, d.idx);
+            if (info && info.v) return { ar: info.v.ar, en: info.v.en, refAr: info.v.refAr || info.srcAr || "", refEn: info.v.refEn || info.srcEn || "" };
+            if (info && info.srcAr) return { ar: "", en: "", refAr: info.srcAr, refEn: info.srcEn || "" };
+            return null;
+        }
+        if (d.fadlAr) return { ar: d.fadlAr, en: d.fadlEn || "", refAr: d.fadlRefAr || "", refEn: d.fadlRefEn || "" };
+        return { ar: d.mAr || "", en: d.mEn || "", refAr: "", refEn: "" }; /* short dhikrs at least show their meaning */
+    }
+    function drawFadl() {
+        var d = cur(), f = fadlFor(d);
+        var w = el("div", "tb-fadl");
+        w.style.setProperty("--tb-tint", (st.refs && st.refs.cfg.tint) || "#f5ead6");
+        w.appendChild(el("div", "tb-fdhikr", esc(d.long ? dLabel(d) : T(d.ar, d.en))));
+        w.appendChild(el("div", "tb-fhead", esc(T("الفضل", "VIRTUE"))));
+        var txt = (f && (APL.lang === "ar" ? f.ar : (f.en || f.ar))) || T("لم يرد في حديث مُسمّى فضلٌ مخصوص لهذا الذكر.", "No named hadith states a specific virtue for this dhikr.");
+        st.txtEl = el("div", "tb-ftxt", esc(txt));
+        w.appendChild(st.txtEl);
+        var ref = f && (APL.lang === "ar" ? f.refAr : (f.refEn || f.refAr));
+        if (ref) w.appendChild(el("div", "tb-fref", esc(ref)));
+        body.appendChild(w);
+        box.classList.add("tb-scene-black");
+        foot0(T("رجوع", "Back"));
     }
     function drawToday() {
         body.appendChild(el("h2", "", esc(T("مجموع اليوم", "Today's total"))));
@@ -363,6 +425,7 @@
         headS.textContent = T("سبحة رقمية بالخرز · عدّاد اليوم · بلا إنترنت", "A beaded digital tasbih · today's count · offline");
         if (kind === "menu") drawMenu(); else if (kind === "dhikr") drawDhikr(); else if (kind === "style") drawStyle();
         else if (kind === "count") drawCount(); else if (kind === "today") drawToday(); else if (kind === "about") drawAbout();
+        else if (kind === "fadl") drawFadl();
         setFocus(f0 !== undefined ? f0 : (st.f0 || 0));
     }
 
@@ -403,6 +466,11 @@
                 x.el.style.zIndex = "4";
                 x.el.style.transform = "translateY(" + yLand + "px)";
             }
+        } else if (refs.cfg.tassel && refs.remaining === 1 && refs.end && !window.__TB_FREEZE_LOOP) {
+            /* the round's last pull brings the end piece itself down (f036 at 98: nothing is left
+               up top but the string's end; audit r7) */
+            refs.end.style.transition = "transform .22s ease-in";
+            refs.end.style.transform = "translate(-50%," + (slotY(refs.cfg, TOP_GROUP) - 60) + "px)";
         }
         /* phase 2: the count LANDS (number, diamonds, end piece, sound), then the strand shifts one
            step: the pile sinks, a fresh bead enters from the top edge */
@@ -417,15 +485,8 @@
             refs.completed = done;
             if (refs.cfg.tassel) updateEnd(refs, d.target - n);
             if (APL.sound && APL.sound.tick) APL.sound.tick();
-            setTimeout(function () { if (st.refs === refs && !global.__TB_FREEZE_LOOP) advanceBeads(refs); }, 70);
+            setTimeout(function () { if (st.refs === refs && !global.__TB_FREEZE_LOOP) { advanceBeads(refs); placeRing(refs, n, d.target, false); } if (refs.end) refs.end.style.transition = ""; }, 70);
         }, window.__TB_FREEZE_LOOP ? 0 : 230);
-        /* every 10 counts the threaded marker drops (uncounted), then the string slides one extra
-           step so a bead passes through where the separator sat (his 45506230 + 45365064); the pass
-           waits for the drop to land so the two never overlap mid-glide (audit r6) */
-        if (n > 0 && n % 10 === 0 && !done) {
-            setTimeout(function () { if (st.refs === refs) dropMarker(refs); }, 700);
-            setTimeout(function () { if (st.refs === refs && !global.__TB_FREEZE_LOOP) advanceBeads(refs); }, 1750);
-        }
         /* when the dhikr finishes it switches to the next one automatically, and the dhikr-change
            separator drops at that moment, uncounted (his 45506230) */
         if (done) {
@@ -467,11 +528,21 @@
         } else if (kind === "count") {
             /* his 45787934: OK and ▶ count one; ◀ changes the bead style; ▲▼ change the dhikr
                by direction (CH flips it too, handled above) */
-            if (c === K.ENTER || c === K.RIGHT) pressBead();
+            if (c === K.ENTER) {
+                if (e.repeat) return; /* a held OK opens the virtue view; it does not rapid-count (his 45965371) */
+                pressBead();
+                clearTimeout(st.holdT);
+                st.holdT = setTimeout(function () { if (st && st.kind === "count") show("fadl"); }, 650);
+            }
+            else if (c === K.RIGHT) pressBead();
             else if (c === K.LEFT) cycleStyle(1);
             else if (c === K.DOWN) cycleDhikr(1);
             else if (c === K.UP) cycleDhikr(-1);
             else if (c === 405) { E().reset(st.data, st.data.dhikr, today()); persist(); show("count"); }
+        } else if (kind === "fadl") {
+            if (c === K.ENTER || c === K.LEFT || c === K.RIGHT) show("count");
+            else if (c === K.DOWN && st.txtEl) st.txtEl.scrollTop += 120;
+            else if (c === K.UP && st.txtEl) st.txtEl.scrollTop -= 120;
         } else if (kind === "today") {
             /* a static list; all keys but Back land here */
         } else if (kind === "about") {
@@ -489,6 +560,8 @@
         box = el("div", "tb-box apl-gbox"); var head = el("div", "tb-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "tb-body"); foot = el("div", "tb-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
         document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);
+        handlerUp = function (e) { if (e.keyCode === APL.KEY.ENTER && st) clearTimeout(st.holdT); };
+        document.addEventListener("keyup", handlerUp, true);
         box.addEventListener("click", function (ev) { var t = ev.target, host = t.closest ? (t.closest(".tb-row") || t.closest(".tb-btn")) : t, i = st.items.indexOf(host); if (i >= 0) { setFocus(i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
         /* it opens DIRECTLY on the counter, no style or options page first (his 45787934): the stored
            dhikr resumes when it is still in today's list; a finished adhkar item (or a dhikr from the
@@ -512,6 +585,7 @@
     function close() {
         if (!box) return;
         document.removeEventListener("keydown", handler, true);
+        if (handlerUp) document.removeEventListener("keyup", handlerUp, true);
         if (box.parentNode) box.parentNode.removeChild(box);
         box = null; var d = st && st.done; st = null; if (d) d();
     }

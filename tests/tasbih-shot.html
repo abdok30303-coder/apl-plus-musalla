@@ -1,10 +1,12 @@
 <!doctype html><html dir="rtl"><head><base href="../app/"><meta charset="utf-8"></head><body style="margin:0;background:#16202c;height:1080px">
 <script>window.APL={lang:(location.hash.indexOf("#en")===0?"en":"ar"),KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:location.hash.indexOf("#en")===0?String:function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});},toast:function(){},lazyLoad:function(p,cb){cb(false);}};</script>
 <script src="js/adhkar.js"></script>
+<script src="js/adhkar-info.js"></script>
 <script src="js/tasbih-engine.js"></script>
 <script src="js/tasbih.js"></script>
 <script>
-function k(c,n){for(var i=0;i<(n||1);i++)document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+function k(c,n){for(var i=0;i<(n||1);i++){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));document.dispatchEvent(new KeyboardEvent("keyup",{keyCode:c,bubbles:true,cancelable:true}));}}
+function kd(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
 function click(sel){var e=document.querySelector(sel);if(e)e.click();}
 function ymd(d){function p(x){return (x<10?"0":"")+x;}return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
 function tab(){var h=new Date().getHours();return window.__TB_TAB||(h>=4&&h<15?"morning":"evening");}
@@ -18,12 +20,14 @@ if(h==="#adhkar-m"||h==="#en-adhkar-m"){window.__TB_TAB="morning";localStorage.r
 else if(h==="#adhkar-e"||h==="#en-adhkar-e"){window.__TB_TAB="evening";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar3"){window.__TB_TAB="morning";var per={am0:1,am1:1,am2:1,am3:1,am4:1,am5:1,am6:1,am7:1,am8:1,am9:1,am10:1,am11:1};seed(per,"am11");}
 else if(h==="#menu"){seedShort({subhan:0});}
+else if(h==="#fadl-am"){window.__TB_TAB="morning";}
 else if(h==="#count29"){seedShort({subhan:28});}
 else if(h==="#count66"){seedShort({tahlil:66},"tahlil","turquoise");}
 else if(h==="#done100"){seedShort({istighfar:99},"istighfar","amber");}
 else if(h==="#today"){seedShort({subhan:33,hamd:33,akbar:12,istighfar:57},"akbar","wood");}
 else if(h==="#about"){seed({});}
 else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#fall"||h==="#dbg"){seedShort({subhan:9},"subhan",h==="#loop-turq"?"turquoise":(h==="#loop-amber"?"amber":"wood"));}
+else if(h==="#dbg98"||h==="#noreflect"){seedShort({istighfar:97},"istighfar","amber");}
 else if(h==="#dhikrlist"||h==="#en-dhikrlist"){seedShort({subhan:1});}
 else if(h==="#autoswitch"){seedShort({subhan:32});}
 else if(h==="#amber98"){seedShort({istighfar:97},"istighfar","amber");}
@@ -46,11 +50,15 @@ else if(h==="#move3"||h==="#move7"){
   setTimeout(settle,100);
 }
 else if(h==="#count66"){/* opens on the seeded dhikr directly */}
+else if(h==="#fadl"){kd(13);}
+else if(h==="#fadl-am"){kd(13);}
 else if(h==="#done100"){k(13);setTimeout(settle,1650); /* freeze after the count+marker beats, before the 1750ms auto-advance, so the still shows the settled completion */}
 else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#fall"||h==="#dbg"){window.__TB_FREEZE_LOOP=true;k(13);}
 else if(h==="#autoswitch"){k(13);
   setTimeout(settle,2900);}
-else if(h==="#amber98"){k(13);}
+else if(h==="#amber98"||h==="#noreflect"){k(13);}
 else if(h==="#amber96"){/* opens on the seeded dhikr directly */}
-if(h==="#dbg"){setTimeout(function(){var o=[];document.querySelectorAll(".tb-bead").forEach(function(b,i){var r=b.getBoundingClientRect();var im=b.querySelector("img");o.push(i+" y="+b.style.transform+" op="+b.style.opacity+" rect="+Math.round(r.top)+","+Math.round(r.height)+" img="+(im?im.currentSrc.split("/").pop():"none")+" nw="+(im?im.naturalWidth:-1));});var pre=document.createElement("pre");pre.id="dbg";pre.textContent=o.join(" | ");document.body.appendChild(pre);},800);window.__TB_FREEZE_LOOP=true;k(13);}
+if(h==="#noreflect"){var _st=document.createElement("style");_st.textContent="*{-webkit-box-reflect:none !important}";document.head.appendChild(_st);}
+if(h==="#dbg"||h==="#dbg98"){setTimeout(function(){var o=[];document.querySelectorAll(".tb-body *").forEach(function(b,i){var r=b.getBoundingClientRect();var im=b.tagName==="IMG"?b:b.querySelector("img");o.push(b.className+" y="+b.style.transform+" op="+getComputedStyle(b).opacity+" rect="+Math.round(r.top)+","+Math.round(r.height)+" img="+(im&&im.currentSrc?im.currentSrc.split("/").pop():"-"));});for (var px=900; px<=1340; px+=22) { var eX=document.elementFromPoint(px, 700); o.push("X "+px+" -> "+(eX?(eX.tagName+"."+eX.className):"none")); } for (var py=360; py<=560; py+=40) { var elAt=document.elementFromPoint(1248, py); o.push("PT "+py+" -> "+(elAt?(elAt.tagName+"."+elAt.className+(elAt.currentSrc?" "+elAt.currentSrc.split("/").pop():"")):"none")); }
+var pre=document.createElement("pre");pre.id="dbg";pre.textContent=o.join(" | ");document.body.appendChild(pre);},800);window.__TB_FREEZE_LOOP=true;k(13);}
 </script></body></html>
