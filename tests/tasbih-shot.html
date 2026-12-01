@@ -20,8 +20,12 @@ else if(h==="#en-count29"){seed({subhan:28});}
 else if(h==="#move3"||h==="#move7"){seed({subhan:28});}
 APL.tasbih.open();
 if(h==="#count29"||h==="#en-count29"){click('.tb-row[data-t=count]');k(13);}
-else if(h==="#move3"){click('.tb-row[data-t=count]');k(13,4);}
-else if(h==="#move7"){click('.tb-row[data-t=count]');k(13,8);}
+else if(h==="#move3"||h==="#move7"){
+  click('.tb-row[data-t=count]');k(13,h==="#move3"?4:8);
+  /* headless virtual-time does not reliably settle CSS transitions: jump beads to their
+     final laid-out state so the still shows the true end state (audit r2) */
+  setTimeout(function(){var bs=document.querySelectorAll('.tb-bead');for(var i=0;i<bs.length;i++){bs[i].style.transition='none';}},100);
+}
 else if(h==="#count66"){click('.tb-row[data-t=count]');}
 else if(h==="#done100"){click('.tb-row[data-t=count]');k(13);}
 else if(h==="#style"){click('.tb-row[data-t=style]');}
