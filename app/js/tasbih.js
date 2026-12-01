@@ -34,7 +34,7 @@
         ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
         ".tb-bead img{width:106px;height:auto}" +  /* natural aspect; per-style width overrides below (his 45393394/45395216, audit r1) */
         ".tb-ring{position:absolute;left:50%;width:128px;margin-left:-64px;z-index:1}" +  /* video ring ~100px at 480p x1.265 (audit r2) */
-        ".tb-tasselimg{position:absolute;left:50%;bottom:0;height:262px;width:auto;transform:translateX(-50%);z-index:3}" +  /* video proportions: knob+cone+bulb piece from f048 */
+        ".tb-tasselimg{position:absolute;left:50%;bottom:60px;height:262px;width:auto;transform:translateX(-50%);z-index:3}" +  /* video proportions: knob+cone+bulb from f048; bottom:60px clears the footer bar (audit r3) */
         ".tb-tasselimg{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.18), transparent 55%)}" +
         ".tb-bead.tb-low img{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.16), transparent 55%)}" +
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
@@ -86,7 +86,7 @@
     function topBase(cfg) { return -Math.round(cfg.pitch * 0.55); }
     function slotY(cfg, p) {
         if (p < TOP_GROUP) return topBase(cfg) + p * cfg.pitch;
-        if (cfg.tassel) return topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap + 40; /* the passing bead slides down behind the tassel and fades */
+        if (cfg.tassel) return 930; /* counted bead slides all the way down the cord and fades behind the end piece bulb, like the video (audit r3) */
         return topBase(cfg) + TOP_GROUP * cfg.pitch + cfg.gap + (p - TOP_GROUP) * cfg.pitch;
     }
     function beadCol(style) {
@@ -94,6 +94,7 @@
         var col = el("div", "tb-beadcol");
         var cord = el("div", "tb-cord");
         cord.style.backgroundImage = "url(" + IMG + cfg.cord + ")";
+        if (cfg.tassel) cord.style.bottom = "92px"; /* the cord disappears into the end piece knob; it does not exit the bulb (audit r3) */
         col.appendChild(cord);
         if (cfg.ring) {
             var ring = el("img", "tb-ring");
