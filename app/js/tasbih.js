@@ -34,7 +34,7 @@
         ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
         ".tb-bead img{width:106px;height:auto}" +  /* natural aspect, ~12px gap shows the cord: round beads threaded on the string (his 45393394/45395216) */
         ".tb-ring{position:absolute;left:50%;width:112px;margin-left:-56px;z-index:1}" +
-        ".tb-tasselimg{position:absolute;left:50%;bottom:0;height:280px;width:104px;margin-left:-52px;z-index:3}" +
+        ".tb-tasselimg{position:absolute;left:50%;bottom:0;height:262px;width:auto;transform:translateX(-50%);z-index:3}" +  /* video proportions: knob+cone+bulb piece from f048 */
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
         "@font-face{font-family:'TbAmiri';src:url(fonts/amiri.woff2) format('woff2');font-weight:400;font-display:swap}" +
         "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-400.woff2) format('woff2');font-weight:400;font-display:swap}" +
