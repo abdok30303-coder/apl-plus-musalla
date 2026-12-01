@@ -29,10 +29,10 @@
         ".tb-row small{display:block;font-size:22px;opacity:.7}.tb-ban{margin:6px 0;padding:10px 20px;font-size:24px}.tb-warn{color:#ffd9a8}.tb-list{height:100%;overflow:hidden}.tb-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
         ".tb-countwrap{display:flex;align-items:stretch;direction:ltr;background:#000;position:absolute;left:0;top:0;right:0;bottom:0;padding:0 40px}.tb-scene-black .tb-head{display:none}.tb-scene-black .tb-foot{background:#000}.tb-beadshadow{position:absolute;left:50%;bottom:-6px;width:56px;height:10px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.5)}" +
         ".tb-beadcol{flex:0 0 340px;display:flex;justify-content:center;overflow:hidden;position:relative}" +
-        ".tb-cord{position:absolute;left:50%;width:12px;margin-left:-6px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:12px auto}" +  /* thin thread: visibly enters/exits each bead (his 45395216) */
+        ".tb-cord{position:absolute;left:50%;width:8px;margin-left:-4px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:8px auto}" +  /* video cord-to-bead ratio ~6% (audit round 1) */
         ".tb-loop{position:absolute;left:50%;width:66px;margin-left:-33px;top:0;transition:transform 1.1s linear,opacity 1.1s linear;opacity:.95;pointer-events:none}" +
         ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
-        ".tb-bead img{width:106px;height:auto}" +  /* natural aspect, ~12px gap shows the cord: round beads threaded on the string (his 45393394/45395216) */
+        ".tb-bead img{width:106px;height:auto}" +  /* natural aspect; per-style width overrides below (his 45393394/45395216, audit r1) */
         ".tb-ring{position:absolute;left:50%;width:112px;margin-left:-56px;z-index:1}" +
         ".tb-tasselimg{position:absolute;left:50%;bottom:0;height:262px;width:auto;transform:translateX(-50%);z-index:3}" +  /* video proportions: knob+cone+bulb piece from f048 */
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
@@ -76,9 +76,9 @@
        back around at the top edge with the next look. ---------- */
     var IMG = "images/tasbih/";
     var STYLE_CFG = {
-        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 118, gap: 190, cord: "cord-gold.png", loop: "loop-gold.png", ring: false, tassel: false, tint: "#e9dfc9", slots: 6 },
-        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 118, gap: 190, cord: "cord-blue.png", loop: "loop-blue.png", ring: true, tassel: false, tint: "#e8ecf0", slots: 6 },
-        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 142, gap: 100, cord: "cord-red.png", loop: "loop-red.png", ring: false, tassel: true, tint: "#f5d5a2", slots: 4 }
+        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 118, gap: 190, cord: "cord-gold.png", loop: "loop-gold.png", ring: false, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 106 },
+        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 118, gap: 190, cord: "cord-blue.png", loop: "loop-blue.png", ring: true, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 98 },
+        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 142, gap: 100, cord: "cord-red.png", loop: "loop-red.png", ring: false, tassel: true, tint: "#f5d5a2", slots: 4, beadW: 106 }
     };
     var TOP_GROUP = 3;
     function topBase(cfg) { return -Math.round(cfg.pitch * 0.55); }
@@ -104,6 +104,7 @@
             var b = el("div", "tb-bead");
             b.style.height = cfg.pitch + "px";
             var im = el("img"); im.src = IMG + cfg.beads[i % cfg.beads.length]; im.alt = "";
+            im.style.width = (cfg.beadW || 106) + "px";
             b.appendChild(im);
             col.appendChild(b);
             slots.push({ el: b, img: im, p: i, v: i % cfg.beads.length });
