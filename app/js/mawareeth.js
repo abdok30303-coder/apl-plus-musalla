@@ -147,7 +147,10 @@
 
     var box, headT, headS, body, foot, handler, st;
 
-    function fracHtml(f) { return '<span class="mw-fr">' + dg(f.n) + (f.d === 1 ? "" : "/" + dg(f.d)) + "</span>"; }
+    /* v8.8.3: dir="ltr" on every number span (and a real space between the amount and the share):
+       the TV browser ignores CSS unicode-bidi:isolate, so adjacent numbers were merged and
+       reordered by bidi ("2/53,198,000" instead of "3,198,000 2/5"). The dir attribute works there. */
+    function fracHtml(f) { return '<span class="mw-fr" dir="ltr">' + dg(f.n) + (f.d === 1 ? "" : "/" + dg(f.d)) + "</span>"; }
     function pct(f) { return dg((f.n * 100 / f.d).toFixed(2).replace(/\.?0+$/, "")) + "%"; }
     function nm(k) { return NAMES[k][ar() ? 0 : 1]; }
     function sub(k) { return NAMES[k][ar() ? 2 : 3]; }
@@ -424,7 +427,7 @@
             list.appendChild(el("div", "mw-ban mw-warn", esc(T("bqUnsupported"))));
         } else if (bqr) {
             list.appendChild(el("div", "mw-grp", esc(T("result"))));
-            function bqRow(name, f, each) { var d = el("div", "mw-row", "<div>" + name + '</div><div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, each || f)) + "</span>" : "") + fracHtml(each || f) + ' <span class="mw-pc">' + pct(each || f) + "</span></div>"); st.items.push(d); list.appendChild(d); }
+            function bqRow(name, f, each) { var d = el("div", "mw-row", "<div>" + name + '</div><div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, each || f)) + "</span> " : "") + fracHtml(each || f) + ' <span class="mw-pc" dir="ltr">' + pct(each || f) + "</span></div>"); st.items.push(d); list.appendChild(d); }
             bqr.bequests.forEach(function (b) {
                 var tl = esc(T("bqLbl") + " - " + T(b.kind === "son" ? "bqSonLbl" : "bqDauLbl"));
                 if (b.eachBoy) bqRow(tl + (b.boys > 1 ? " (" + dg(b.boys) + ")" : "") + "<small>" + esc(ar() ? "ولد" : "boy") + "</small>", b.share, b.eachBoy);
@@ -443,10 +446,10 @@
             pg.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), ex = isZ(r.extra) ? "" : "<small>" + esc(T("extraLbl") + ": " + (r.extra.n + "/" + r.extra.d).replace(/\d+/g, dg)) + "</small>";
                 var why2 = reason(r);
-                d.innerHTML = "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + ex + (why2 ? "<small>" + esc(why2) + "</small>" : "") + '</div>' + (r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, r.each)) + "</span>" : "") + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>");
+                d.innerHTML = "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + ex + (why2 ? "<small>" + esc(why2) + "</small>" : "") + '</div>' + (r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, r.each)) + "</span> " : "") + fracHtml(r.each) + ' <span class="mw-pc" dir="ltr">' + pct(r.each) + "</span></div>");
                 st.items.push(d); list.appendChild(d);
             });
-            var hd = el("div", "mw-row", "<div>" + esc(T(st.preg ? "heldLbl" : "heldMiss")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, pg.held)) + "</span>" : "") + fracHtml(pg.held) + ' <span class="mw-pc">' + pct(pg.held) + "</span></div>");
+            var hd = el("div", "mw-row", "<div>" + esc(T(st.preg ? "heldLbl" : "heldMiss")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, pg.held)) + "</span> " : "") + fracHtml(pg.held) + ' <span class="mw-pc" dir="ltr">' + pct(pg.held) + "</span></div>");
             st.items.push(hd); list.appendChild(hd);
             list.appendChild(el("div", "mw-ban mw-warn", esc(!st.preg ? T("missNote") : (ar() ? "الحمل: يُصرف الأقل ويُوقف الباقي حتى الولادة. يتبع موقع المواريث ولم يُراجع بشكل مستقل." : "Pregnancy: the smallest share is paid now and the rest is held until birth. Follows almwareeth, not independently verified."))));
         } else if (!res.ok) {
@@ -457,17 +460,17 @@
             res.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), why = reason(r);
                 var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "");
-                var val = r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, r.each)) + "</span>" : "") + fracHtml(r.each) + ' <span class="mw-pc">' + pct(r.each) + "</span></div>";
+                var val = r.blocked ? "" : '<div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, r.each)) + "</span> " : "") + fracHtml(r.each) + ' <span class="mw-pc" dir="ltr">' + pct(r.each) + "</span></div>";
                 d.innerHTML = "<div>" + name + "</div>" + val; st.items.push(d); list.appendChild(d);
             });
-            if (res.bayt) { var bd = el("div", "mw-row", "<div>" + esc(T("bayt")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr">' + moneyC(E.centsOf(net.net, res.bayt)) + "</span>" : "") + fracHtml(res.bayt) + ' <span class="mw-pc">' + pct(res.bayt) + "</span></div>"); st.items.push(bd); list.appendChild(bd); }
+            if (res.bayt) { var bd = el("div", "mw-row", "<div>" + esc(T("bayt")) + '</div><div class="mw-res">' + (net ? '<span class="mw-fr" dir="ltr">' + moneyC(E.centsOf(net.net, res.bayt)) + "</span> " : "") + fracHtml(res.bayt) + ' <span class="mw-pc" dir="ltr">' + pct(res.bayt) + "</span></div>"); st.items.push(bd); list.appendChild(bd); }
             res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
             if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم المعروض هو نصيب كل فرد." : "Each figure is the share of one person.")));
         }
         if (res.ok && net) {
-            var sm = T("amt") + ": " + dg(grp(v.amount)) + (net.funeral ? " | " + T("sFun") + ": " + moneyC(net.funeral) : "") + (net.debts ? " | " + T("sDebt") + ": " + moneyC(net.debts) : "") + (net.will ? " | " + T("sWill") + ": " + moneyC(net.will) : "") + " | " + T("sNet") + ": " + moneyC(net.net);
-            list.appendChild(el("div", "mw-ban", esc(sm)));
+            var sm = esc(T("amt")) + ': <span dir="ltr">' + dg(grp(v.amount)) + "</span>" + (net.funeral ? " | " + esc(T("sFun")) + ': <span dir="ltr">' + moneyC(net.funeral) + "</span>" : "") + (net.debts ? " | " + esc(T("sDebt")) + ': <span dir="ltr">' + moneyC(net.debts) + "</span>" : "") + (net.will ? " | " + esc(T("sWill")) + ': <span dir="ltr">' + moneyC(net.will) + "</span>" : "") + " | " + esc(T("sNet")) + ': <span dir="ltr">' + moneyC(net.net) + "</span>";
+            list.appendChild(el("div", "mw-ban", sm));
             if (net.willCapped) list.appendChild(el("div", "mw-ban mw-warn", esc(T("capped"))));
             if (net.debtsExceeded) list.appendChild(el("div", "mw-ban mw-warn", esc(T("exceeded"))));
             list.appendChild(el("div", "mw-ban", esc(T("amtRound"))));
