@@ -19,16 +19,13 @@ var h=location.hash;
 if(h==="#adhkar-m"||h==="#en-adhkar-m"){window.__TB_TAB="morning";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar-e"||h==="#en-adhkar-e"){window.__TB_TAB="evening";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar3"){window.__TB_TAB="morning";var per={am0:1,am1:1,am2:1,am3:1,am4:1,am5:1,am6:1,am7:1,am8:1,am9:1,am10:1,am11:1};seed(per,"am11");}
-else if(h==="#menu"){seedShort({subhan:0});}
 else if(h==="#fadl-am"){window.__TB_TAB="morning";}
+else if(h==="#back-exit"||h==="#back-fadl"){seedShort({});}
 else if(h==="#count29"){seedShort({subhan:28});}
 else if(h==="#count66"){seedShort({tahlil:66},"tahlil","turquoise");}
 else if(h==="#done100"){seedShort({istighfar:99},"istighfar","amber");}
-else if(h==="#today"){seedShort({subhan:33,hamd:33,akbar:12,istighfar:57},"akbar","wood");}
-else if(h==="#about"){seed({});}
 else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#fall"||h==="#dbg"){seedShort({subhan:9},"subhan",h==="#loop-turq"?"turquoise":(h==="#loop-amber"?"amber":"wood"));}
 else if(h==="#dbg98"||h==="#noreflect"){seedShort({istighfar:97},"istighfar","amber");}
-else if(h==="#dhikrlist"||h==="#en-dhikrlist"){seedShort({subhan:1});}
 else if(h==="#autoswitch"){seedShort({subhan:32});}
 else if(h==="#amber98"){seedShort({istighfar:97},"istighfar","amber");}
 else if(h==="#amber96"){seedShort({istighfar:95},"istighfar","amber");}
@@ -37,12 +34,7 @@ else if(h==="#en-count29"){seedShort({subhan:28});}
 else if(h==="#move3"||h==="#move7"){seedShort({subhan:28});}
 APL.tasbih.open();
 function settle(){var bs=document.querySelectorAll('.tb-bead');for(var i=0;i<bs.length;i++){bs[i].style.transition='none';}}
-if(h==="#menu"){k(10009);}
-else if(h==="#dhikrlist"||h==="#en-dhikrlist"){k(10009);click('.tb-row[data-t=dhikr]');}
-else if(h==="#style"){k(10009);click('.tb-row[data-t=style]');}
-else if(h==="#today"){k(10009);click('.tb-row[data-t=today]');}
-else if(h==="#about"){k(10009);click('.tb-row[data-t=about]');}
-else if(h==="#count29"||h==="#en-count29"){k(13);}
+if(h==="#count29"||h==="#en-count29"){k(13);}
 else if(h==="#move3"||h==="#move7"){
   k(13,h==="#move3"?3:7);
   /* headless virtual-time does not reliably settle CSS transitions: jump beads to their
@@ -52,6 +44,8 @@ else if(h==="#move3"||h==="#move7"){
 else if(h==="#count66"){/* opens on the seeded dhikr directly */}
 else if(h==="#fadl"){kd(13);}
 else if(h==="#fadl-am"){kd(13);}
+else if(h==="#back-exit"){k(10009);}
+else if(h==="#back-fadl"){kd(13);setTimeout(function(){k(10009);},800);}
 else if(h==="#done100"){k(13);setTimeout(settle,1650); /* freeze after the count+marker beats, before the 1750ms auto-advance, so the still shows the settled completion */}
 else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#fall"||h==="#dbg"){window.__TB_FREEZE_LOOP=true;k(13);}
 else if(h==="#autoswitch"){k(13);
@@ -62,4 +56,5 @@ if(h==="#noreflect"){var _st=document.createElement("style");_st.textContent="*{
 if(h==="#dbg"||h==="#dbg98"){setTimeout(function(){var o=[];document.querySelectorAll(".tb-body *").forEach(function(b,i){var r=b.getBoundingClientRect();var im=b.tagName==="IMG"?b:b.querySelector("img");o.push(b.className+" y="+b.style.transform+" op="+getComputedStyle(b).opacity+" rect="+Math.round(r.top)+","+Math.round(r.height)+" img="+(im&&im.currentSrc?im.currentSrc.split("/").pop():"-"));});for (var px=900; px<=1340; px+=22) { var eX=document.elementFromPoint(px, 700); o.push("X "+px+" -> "+(eX?(eX.tagName+"."+eX.className):"none")); } for (var py=360; py<=560; py+=40) { var elAt=document.elementFromPoint(1248, py); o.push("PT "+py+" -> "+(elAt?(elAt.tagName+"."+elAt.className+(elAt.currentSrc?" "+elAt.currentSrc.split("/").pop():"")):"none")); }
 var pre=document.createElement("pre");pre.id="dbg";pre.textContent=o.join(" | ");document.body.appendChild(pre);},800);window.__TB_FREEZE_LOOP=true;k(13);}
 setTimeout(function(){var lf=document.querySelector(".tb-dhikr-long");if(lf){var pre=document.createElement("pre");pre.id="fit";pre.style.display="none";pre.textContent="LONGFIT fs="+lf.style.fontSize+" scroll="+lf.scrollHeight+" client="+lf.clientHeight;document.body.appendChild(pre);}},900);
+setTimeout(function(){var pre=document.createElement("pre");pre.id="state";pre.style.display="none";pre.textContent="STATE box="+(!!document.querySelector(".tb-box"))+" fadl="+(!!document.querySelector(".tb-fadl"))+" count="+(!!document.querySelector(".tb-num"));document.body.appendChild(pre);},1200);
 </script></body></html>
