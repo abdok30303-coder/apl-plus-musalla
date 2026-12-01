@@ -1,0 +1,16 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;background:#16202c;height:1080px">
+<script>window.APL={lang:"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:String,toast:function(){},lazyLoad:function(p,cb){cb(false);}};</script>
+<script src="../app/js/retire-engine.js"></script>
+<script src="../app/js/retire.js"></script>
+<script>function k(c,n){for(var i=0;i<(n||1);i++)document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+function click(sel){var e=document.querySelector(sel);if(e)e.click();}
+function rv(n){for(var i=0;i<n.length;i++)k(48+ +n[i]);var a=[].slice.call(document.querySelectorAll(".rt-btn"));a[a.length-1].click();}
+var h=location.hash;
+APL.retire.open();
+if(h==="#menu"){}
+else if(h==="#num"){click('.rt-row[data-t=start]');rv('40');}
+else if(h==="#result"){click('.rt-row[data-t=start]');rv('40');rv('60');rv('80');rv('100000');rv('30000');rv('1000');rv('2');rv('7');rv('5');rv('3');rv('0');rv('0');var a=[].slice.call(document.querySelectorAll(".rt-btn"));a[a.length-1].click();}
+else if(h==="#adv"){click('.rt-row[data-t=start]');rv('40');rv('60');rv('80');rv('100000');rv('30000');rv('1000');rv('2');rv('7');rv('5');rv('3');rv('0');rv('0');click('.rt-row[data-a=lump]');click('.rt-row[data-o=in]');rv('200000');rv('55');click('.rt-row[data-a=stream]');rv('60000');rv('0');rv('60');rv('0');}
+else if(h==="#guide"){click('.rt-row[data-t=guide]');}
+else if(h==="#about"){click('.rt-row[data-t=about]');}
+</script></body></html>

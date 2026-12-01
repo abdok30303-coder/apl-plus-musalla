@@ -116,6 +116,7 @@
          ["week", "جدول الأسبوع", "The week's chart", "المهام وأيام الأسبوع من السبت إلى الجمعة بالنجوم", "Tasks and the week Saturday to Friday, with stars"],
          ["lessons", "جدول الحصص", "The lessons timetable", "صورة جدول الحصص وعليها تسجيل مادة كل حصة واسم الصف", "The timetable picture with each lesson and the grade recorded on it"],
          ["poster", "صورة جدول المهام", "The tasks chart picture", "الصورة الأصلية كاملة لجدول المهام اليومية", "The full original daily-tasks chart picture"],
+         ["retire", "حاسبة التقاعد", "Retirement calculator", "خطط مدخرات تقاعدك: المتوقع والمطلوب والفائض والادخار الشهري الإضافي", "Plan retirement savings: projected, needed, surplus and the extra monthly saving"],
          ["about", "عن أخرى", "About Other", "ما في هذه النافذة ومصدر الفكرة", "What this window holds and where the idea came from"]].forEach(function (t) {
             var r = el("div", "kd-row", "<div>" + esc(T(t[1], t[2])) + "<small>" + esc(T(t[3], t[4])) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r);
         });
@@ -283,7 +284,7 @@
         }
         if (kind === "menu") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
-            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); show(t === "kids" ? "grid" : t); }
+            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); if (t === "retire") openRetire(); else show(t === "kids" ? "grid" : t); }
         } else if (kind === "grid") {
             var nc = st.nCards, nb = it.length - nc;
             if (c === K.DOWN) setFocus(f + COLS > nc - 1 ? Math.min(f + COLS, it.length - 1) : f + COLS);
@@ -341,6 +342,16 @@
             else if (c === K.ENTER) { var act = st.resBtn[f]; if (act === "menu") show("menu"); else close(); }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
+    }
+    /* Retirement calculator (his request, Telegram 43689464 + 43694977: it lives inside "أخرى"),
+       lazy-loaded engine then window like the mawareeth window. */
+    function openRetire() {
+        if (APL.retire) { APL.retire.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/retire-engine.js", function (ok) {
+            if (!ok) return;
+            APL.lazyLoad("js/retire.js", function (ok2) { if (ok2 && APL.retire) APL.retire.open(); });
+        });
     }
     function open(done) {
         ensureCss(); if (box) close();

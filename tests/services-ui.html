@@ -8,7 +8,7 @@ function text(){return document.body.innerText;}
 function click(sel){var e=document.querySelector(sel);if(!e)throw Error('Missing '+sel);e.click();}
 function bottom(sel){k(40,300);var e=document.querySelector(sel);ok(e&&e.scrollTop+e.clientHeight>=e.scrollHeight-2,sel+' Down reaches bottom');}
 function visible(sel){var e=document.querySelector(sel),r=e.getBoundingClientRect(),b=e.closest('.qd-body,.zk-body,.mw-body').getBoundingClientRect();ok(r.top>=b.top-1&&r.bottom<=b.bottom+1,sel+' is visible');}
-</script><script src="../app/js/mawareeth-engine.js"></script><script src="../app/js/mawareeth.js"></script><script src="../app/js/zakat-engine.js"></script><script src="../app/js/zakat.js"></script><script src="../app/js/track-store.js"></script><script src="../app/js/qada.js"></script><script src="../app/js/finhealth.js"></script><script src="../app/js/kids.js"></script><script>
+</script><script src="../app/js/mawareeth-engine.js"></script><script src="../app/js/mawareeth.js"></script><script src="../app/js/zakat-engine.js"></script><script src="../app/js/zakat.js"></script><script src="../app/js/track-store.js"></script><script src="../app/js/qada.js"></script><script src="../app/js/finhealth.js"></script><script src="../app/js/kids.js"></script><script src="../app/js/retire-engine.js"></script><script src="../app/js/retire.js"></script><script>
 ['en','ar'].forEach(function(lang){APL.lang=lang;
 localStorage.removeItem('apl.track.state');localStorage.removeItem('apl.qada.state');localStorage.removeItem('apl.kids.chart');
 APL.kids.open();ok(!!document.querySelector('.kd-row[data-t=lessons]'),lang+' kids menu has lessons timetable');ok(!!document.querySelector('.kd-row[data-t=poster]'),lang+' kids menu has tasks poster');
@@ -42,6 +42,22 @@ click('.fh-row[data-t=guide]');click('.fh-row[data-g="0"]');ok(!!document.queryS
 click('.fh-row[data-t=about]');bottom('.fh-txt');k(10009);
 APL.finhealth.close();
 APL.zakat.open();k(428);ok(!document.querySelector('.zk-row[data-t=about]'),lang+' zakat About not in menu');bottom('.zk-list');visible('.zk-row.is-focused');var list=document.querySelector('.zk-list'),dis=list.nextElementSibling;ok(list.getBoundingClientRect().bottom<=dis.getBoundingClientRect().top+1,lang+' zakat menu does not cover disclaimer');click('.zk-row[data-t=money]');k(428,20);bottom('.zk-list');k(lang==='ar'?37:39,40);k(13);ok(!!document.querySelector('.zk-txt'),lang+' zakat result About opens');bottom('.zk-txt');k(10009);ok(!!document.querySelector('.zk-btn'),lang+' About back to result');APL.zakat.close();
+APL.retire.open();ok(!!document.querySelector('.rt-row[data-t=start]'),lang+' retire menu has start');
+click('.rt-row[data-t=start]');
+function rv(n){for(var i=0;i<n.length;i++)k(48+ +n[i]);var a=[].slice.call(document.querySelectorAll('.rt-btn'));a[a.length-1].click();}
+rv('40');rv('60');rv('80');rv('100000');rv('30000');rv('1000');rv('0');rv('0');rv('0');rv('0');rv('0');rv('0');
+ok(!!document.querySelector('.rt-row[data-a=lump]'),lang+' retire advanced hub after the 12 questions');
+var btns=[].slice.call(document.querySelectorAll('.rt-btn'));btns[btns.length-1].click();
+ok(/340,000|٣٤٠,٠٠٠/.test(text()),lang+' retire projected 340,000');
+ok(/600,000|٦٠٠,٠٠٠/.test(text()),lang+' retire needed 600,000');
+ok(/260,000|٢٦٠,٠٠٠/.test(text()),lang+' retire shortfall 260,000');
+ok(/1,083|١,٠٨٣/.test(text()),lang+' retire extra monthly 1,083');
+ok(/تقترب|Getting Warm/.test(text()),lang+' retire score Getting Warm');
+k(10009);click('.rt-row[data-a=lump]');click('.rt-row[data-o=in]');rv('50000');rv('55');
+ok(/في عمر|at age/.test(text()),lang+' retire lump sum listed in the hub');
+btns=[].slice.call(document.querySelectorAll('.rt-btn'));btns[btns.length-1].click();
+ok(/390,000|٣٩٠,٠٠٠/.test(text()),lang+' retire lump sum raises the projection to 390,000');
+APL.retire.close();
 APL.mawareeth.open();ok(/Start the calculation|ابدأ الحساب/.test(text()),lang+' inheritance start screen');k(40);k(13);ok(!!document.querySelector('.mw-about')||/About inheritance|عن المواريث/.test(text()),lang+' inheritance About reachable');k(10009);ok(/Start the calculation|ابدأ الحساب/.test(text()),lang+' inheritance About returns to start');APL.mawareeth.close();
 });document.getElementById('o').textContent=results.join('\n');
 </script></body></html>
