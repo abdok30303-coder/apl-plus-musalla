@@ -24,7 +24,7 @@
         ["retireAge", "سن التقاعد الذي تخطط له", "The age you plan to retire at", "متى تريد أن تتوقف عن العمل", "When you want to stop working", 0],
         ["expectancy", "العمر المتوقع", "Life expectancy", "حتى أي عمر تريد أن تكفي مدخراتك", "The age your savings should last to", 0],
         ["savings", "مدخراتك الحالية (بعملتك)", "Your current total savings (your currency)", "كل ما ادخرته حتى الآن للتقاعد", "Everything saved for retirement so far", 0],
-        ["annualIncome", "الدخل السنوي الذي تريده بعد التقاعد (بعملتك)", "The yearly income you want in retirement (your currency)", "بقيمة اليوم؛ الحاسبة ترفعه مع التضخم", "In today's value; the calculator inflates it", 0],
+        ["annualIncome", "الدخل الشهري الذي تريده بعد التقاعد (بعملتك)", "The monthly income you want in retirement (your currency)", "بقيمة اليوم؛ الحاسبة ترفعه مع التضخم", "In today's value; the calculator inflates it", 0],
         ["monthly", "ما تدخره شهرياً الآن (بعملتك)", "What you save each month now (your currency)", "مساهمتك الشهرية الثابتة", "Your fixed monthly contribution", 0],
         ["raisePct", "الزيادة السنوية في ادخارك (%)", "Yearly increase of your saving (%)", "مثلاً مع زيادة الراتب كل سنة؛ 0 بلا زيادة", "For example with a yearly raise; 0 means none", 1],
         ["roiPre", "العائد الاستثماري السنوي قبل التقاعد (%)", "Yearly investment return before retirement (%)", "متوسط متوقع؛ مثلاً 7", "Expected average; for example 7", 1],
@@ -33,7 +33,7 @@
         ["taxPct", "الضريبة على السحب بعد التقاعد (%)", "Tax on withdrawals in retirement (%)", "0 إن لم تكن هناك ضريبة", "0 if there is no tax", 1],
         ["estate", "ما تريد تركه عند الوفاة (بعملتك)", "What you want to leave behind (your currency)", "ميراث أو وقف؛ 0 يعني إنفاق كل شيء", "An inheritance or endowment; 0 spends everything", 0]
     ];
-    var CURINC = ["curIncome", "دخلك السنوي الحالي (بعملتك)", "Your current yearly income (your currency)", "قبل الضريبة؛ يُستخدم مع نسبة الاستبدال", "Before tax; used with the replacement rate", 0];
+    var CURINC = ["curIncome", "دخلك الشهري الحالي (بعملتك)", "Your current monthly income (your currency)", "قبل الضريبة؛ يُستخدم مع نسبة الاستبدال", "Before tax; used with the replacement rate", 0];
     var REPL = ["replPct", "نسبة الاستبدال المطلوبة (%)", "The replacement rate you want (%)", "القاعدة الشائعة: 70-80% من دخلك قبل التقاعد", "The common rule: 70-80% of pre-retirement income", 1];
     var SCORES = [["بداية طيبة", "Nice Start", "#f59e0b"], ["تقترب", "Getting Warm", "#60a5fa"], ["قريب جداً", "Really Close", "#3b82f6"], ["على المسار الصحيح", "On Track", "#22c55e"]];
     var GUIDE = [
@@ -50,8 +50,8 @@
             "إن كان «الفائض» موجباً فأنت على المسار. إن كان سالباً فلديك ثلاثة طرق: زيادة الادخار الشهري (الحاسبة تعطيك الرقم)، أو تقليل الدخل المطلوب، أو تأخير سن التقاعد. جرّب كل فكرة وشاهد أثرها فوراً بإعادة الحساب. ابدأ مبكراً؛ الفائدة المركبة تحتاج زمناً أكثر من أي شيء آخر.",
             "If the surplus is positive you are on track. If negative you have three levers: raise the monthly saving (the calculator gives the number), lower the wanted income, or retire later. Try each idea and recalculate to see its effect at once. Start early; compounding needs time more than anything."],
         ["كم أحتاج من الدخل بعد التقاعد؟", "How much income do I need in retirement?",
-            "القاعدة الشائعة: 70 إلى 80% من دخلك قبل التقاعد، لأن بعض النفقات تنخفض (المواصلات للعمل مثلاً) وبعضها قد يرتفع (الصحة). في الأسئلة اختر «نسبة من دخلي الحالي» وأدخل دخلك الحالي والنسبة، وستُحسب السنوي تلقائياً.",
-            "The common rule: 70 to 80% of your pre-retirement income, since some expenses fall (commuting) and others may rise (health). In the questions choose 'a percentage of my current income', enter your current income and the rate, and the yearly amount is computed for you."],
+            "القاعدة الشائعة: 70 إلى 80% من دخلك قبل التقاعد، لأن بعض النفقات تنخفض (المواصلات للعمل مثلاً) وبعضها قد يرتفع (الصحة). في الأسئلة اختر «نسبة من دخلي الحالي» وأدخل دخلك الشهري الحالي والنسبة، وسيحسب التطبيق المطلوب تلقائياً.",
+            "The common rule: 70 to 80% of your pre-retirement income, since some expenses fall (commuting) and others may rise (health). In the questions choose 'a percentage of my current income', enter your current monthly income and the rate, and the amount is computed for you."],
         ["ما قاعدة الـ ٤٪؟", "What is the 4% rule?",
             "قاعدة منتشرة للسحب: في السنة الأولى من التقاعد اسحب 4% من رصيدك، ثم ارفع السحب سنوياً بمقدار التضخم؛ تاريخياً صمدت الخطة نحو 30 سنة في أغلب مسارات السوق، وبعض التحديثات الحديثة تقترح 4.7%. النتيجة تعرض «الدخل المستدام بقاعدة 4%» = 4% من مدخراتك المتوقعة، لتقارنه بدخلك المطلوب.",
             "A common withdrawal rule: withdraw 4% of your balance in the first retirement year, then raise the withdrawal by inflation each year; historically the plan survived about 30 years in most market paths, and some recent updates suggest 4.7%. The result shows 'sustainable income by the 4% rule' = 4% of your projected savings, to compare with your wanted income."],
@@ -95,6 +95,11 @@
         if (host && host.classList.contains("rt-list")) { var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect(); if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 6; else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 6; }
     }
     function foot0(t) { foot.textContent = t; }
+    function fillRest(elm, reserve) {
+        body.appendChild(elm);
+        var h = body.clientHeight - elm.offsetTop - (reserve == null ? 100 : reserve);
+        if (h > 60) elm.style.height = h + "px";
+    }
     function buttons(list) { var bar = el("div", "rt-btns"); list.forEach(function (t) { var b = el("div", "rt-btn", esc(t)); st.items.push(b); bar.appendChild(b); }); body.appendChild(bar); }
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop + host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
 
@@ -106,15 +111,15 @@
     ];
     function drawMenu() {
         body.appendChild(el("h2", "", esc(T("ماذا تريد؟", "What would you like to do?"))));
-        var list = el("div", "rt-list"); list.style.height = "80%"; body.appendChild(list);
+        var list = el("div", "rt-list"); fillRest(list, 14);
         MENU.forEach(function (t) { var r = el("div", "rt-row", "<div>" + esc(T(t[1], t[2])) + "<small>" + esc(T(t[3], t[4])) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r); });
         foot0(T("▲▼ للتنقل · OK للاختيار · رجوع للخروج", "▲▼ move · OK select · Back to close"));
     }
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "<"];
     function drawGoal() {
         body.appendChild(el("h2", "", esc(dg(st.qi + 1) + "/" + dg(st.flow.length) + "  " + T("كيف تحدد الدخل المطلوب بعد التقاعد؟", "How do you set the income you want in retirement?"))));
-        var list = el("div", "rt-list"); list.style.height = "60%"; body.appendChild(list);
-        [["direct", "أدخل المبلغ مباشرة", "Enter the amount directly", "مثلاً 30000 بعملتك في السنة", "For example 30,000 a year in your currency"],
+        var list = el("div", "rt-list"); fillRest(list, 80);
+        [["direct", "أدخل المبلغ مباشرة", "Enter the amount directly", "مثلاً 2500 بعملتك في الشهر", "For example 2,500 a month in your currency"],
          ["pct", "نسبة من دخلي الحالي", "A percentage of my current income", "القاعدة الشائعة 70-80% من دخلك قبل التقاعد", "The common rule: 70-80% of pre-retirement income"]].forEach(function (o) {
             var r = el("div", "rt-row", "<div>" + esc(T(o[1], o[2])) + "<small>" + esc(T(o[3], o[4])) + "</small></div>"); r.setAttribute("data-gm", o[0]); st.items.push(r); list.appendChild(r);
         });
@@ -149,7 +154,7 @@
         ["age", "في أي عمر تحدث؟", "At what age does it happen?", "السنة التي تدخل أو تخرج فيها", "The year it comes in or goes out", 0]
     ];
     var STREAM = [
-        ["annual", "الدخل السنوي (بعملتك)", "The yearly income (your currency)", "معاش، إيجار عقار، دخل مشروع…", "A pension, rent, business income…", 0],
+        ["annual", "الدخل الشهري (بعملتك)", "The monthly income (your currency)", "معاش، إيجار عقار، دخل مشروع…", "A pension, rent, business income…", 0],
         ["raisePct", "الزيادة السنوية (%)", "Yearly increase (%)", "0 تعني ثابتاً", "0 means fixed", 1],
         ["fromAge", "من عمر", "From age", "عادة سن التقاعد", "Usually the retirement age", 0],
         ["toAge", "إلى عمر (0 = حتى نهاية العمر)", "To age (0 = for life)", "آخر سنة يتوقف عندها", "The last year it stops at", 0]
@@ -164,13 +169,13 @@
     function drawAdv() {
         st.f0 = 0;
         body.appendChild(el("h2", "", esc(T("إضافات متقدمة (اختيارية)", "Advanced additions (optional)"))));
-        var list = el("div", "rt-list"); list.style.height = "58%"; body.appendChild(list);
+        var list = el("div", "rt-list"); fillRest(list, 100);
         [["lump", "إضافة دفعة لمرة واحدة", "Add a one-time lump sum"], ["stream", "إضافة دخل بعد التقاعد", "Add post-retirement income"], ["step", "تقليل الاحتياج مع الوقت", "Reduce the need over time"], ["mc", "محاكاة تقلب السوق (مونت كارلو)", "Market-volatility simulation (Monte Carlo)"]].forEach(function (t) {
             var r = el("div", "rt-row", "<div>" + esc(T(t[1], t[2])) + "</div>"); r.setAttribute("data-a", t[0]); st.items.push(r); list.appendChild(r);
         });
         var i;
         for (i = 0; i < st.lumps.length; i++) { var L = st.lumps[i], r2 = el("div", "rt-row", "<div>" + esc((L.amount >= 0 ? T("دفعة داخلة: ", "Lump in: ") : T("دفعة خارجة: ", "Lump out: ")) + money(Math.abs(L.amount)) + T(" في عمر ", " at age ") + dg(L.age)) + "<small>" + esc(T("OK يحذفها", "OK deletes it")) + "</small></div>"); r2.setAttribute("data-d", "l" + i); st.items.push(r2); list.appendChild(r2); }
-        for (i = 0; i < st.streams.length; i++) { var S = st.streams[i], r3 = el("div", "rt-row", "<div>" + esc(T("دخل: ", "Income: ") + money(S.annual) + T(" من عمر ", " from age ") + dg(S.fromAge) + (S.toAge > 0 ? T(" إلى ", " to ") + dg(S.toAge) : T(" مدى الحياة", " for life"))) + "<small>" + esc(T("OK يحذفه", "OK deletes it")) + "</small></div>"); r3.setAttribute("data-d", "s" + i); st.items.push(r3); list.appendChild(r3); }
+        for (i = 0; i < st.streams.length; i++) { var S = st.streams[i], r3 = el("div", "rt-row", "<div>" + esc(T("دخل شهري: ", "Monthly income: ") + money(S.annual / 12) + T(" من عمر ", " from age ") + dg(S.fromAge) + (S.toAge > 0 ? T(" إلى ", " to ") + dg(S.toAge) : T(" مدى الحياة", " for life"))) + "<small>" + esc(T("OK يحذفه", "OK deletes it")) + "</small></div>"); r3.setAttribute("data-d", "s" + i); st.items.push(r3); list.appendChild(r3); }
         if (st.v.stepEvery) { var r4 = el("div", "rt-row", "<div>" + esc(T("تقليل ", "Drop ") + dg(st.v.stepPct || "0") + T("% كل ", "% every ") + dg(st.v.stepEvery) + T(" سنوات", " years")) + "<small>" + esc(T("OK يحذفه", "OK deletes it")) + "</small></div>"); r4.setAttribute("data-d", "step"); st.items.push(r4); list.appendChild(r4); }
         if (st.v.volPct) { var r5 = el("div", "rt-row", "<div>" + esc(T("تقلب السوق: ", "Market volatility: ") + dg(st.v.volPct) + "%") + "<small>" + esc(T("OK يحذفه", "OK deletes it")) + "</small></div>"); r5.setAttribute("data-d", "mc"); st.items.push(r5); list.appendChild(r5); }
         buttons([T("أقرب سن تقاعد", "Earliest retirement age"), T("جدول سنة بسنة", "Year-by-year table"), T("احسب النتيجة", "Compute the result")]); st.resBtn = ["early", "years", "result"];
@@ -178,7 +183,7 @@
     }
     function drawType() {
         body.appendChild(el("h2", "", esc(T("نوع الدفعة", "The kind of lump sum"))));
-        var list = el("div", "rt-list"); list.style.height = "60%"; body.appendChild(list);
+        var list = el("div", "rt-list"); fillRest(list, 14);
         [["in", "دفعة داخلة (تضاف لمدخراتك)", "Money in (added to savings)"], ["out", "دفعة خارجة (تُسحب من مدخراتك)", "Money out (taken from savings)"]].forEach(function (o) {
             var r = el("div", "rt-row", "<div>" + esc(T(o[1], o[2])) + "</div>"); r.setAttribute("data-o", o[0]); st.items.push(r); list.appendChild(r);
         });
@@ -201,27 +206,27 @@
     function finishAdv() {
         var v = st.v, kind = st.advKind;
         if (kind === "lump") { var a = parseFloat(v.amount || "") || 0, g = Math.round(parseFloat(v.age || "")) || 0; if (a > 0 && g > 0) st.lumps.push({ amount: v._sign * a, age: g }); }
-        else if (kind === "stream") { var an = parseFloat(v.annual || "") || 0; if (an > 0) st.streams.push({ annual: an, raisePct: parseFloat(v.raisePct || "") || 0, fromAge: Math.round(parseFloat(v.fromAge || "")) || Math.round(parseFloat(st.v.retireAge || "")) || 0, toAge: Math.round(parseFloat(v.toAge || "")) || 0 }); }
+        else if (kind === "stream") { var an = parseFloat(v.annual || "") || 0; if (an > 0) st.streams.push({ annual: an * 12, raisePct: parseFloat(v.raisePct || "") || 0, fromAge: Math.round(parseFloat(v.fromAge || "")) || Math.round(parseFloat(st.v.retireAge || "")) || 0, toAge: Math.round(parseFloat(v.toAge || "")) || 0 }); }
         st.adv = null; show("adv");
     }
     function val(id) { var x = parseFloat(st.v[id] || ""); return isFinite(x) ? x : 0; }
     function planData() {
-        var inc = val("annualIncome");
-        if (st.v.goalMode === "pct" && val("curIncome") > 0) inc = val("curIncome") * val("replPct") / 100;
+        var inc = val("annualIncome") * 12;
+        if (st.v.goalMode === "pct" && val("curIncome") > 0) inc = val("curIncome") * 12 * val("replPct") / 100;
         return { age: Math.round(val("age")), retireAge: Math.round(val("retireAge")), expectancy: Math.round(val("expectancy")), savings: val("savings"), annualIncome: inc, monthly: val("monthly"), raisePct: val("raisePct"), roiPre: val("roiPre"), roiPost: val("roiPost"), inflPct: val("inflPct"), taxPct: val("taxPct"), estate: val("estate"), lumps: st.lumps, streams: st.streams, stepEvery: Math.round(val("stepEvery")), stepPct: val("stepPct"), volPct: val("volPct") };
     }
     function drawResult() {
         var d = planData();
         var r = APL.retireEngine.compute(d);
         body.appendChild(el("h2", "", esc(T("نتيجة خطة التقاعد", "Your retirement plan result"))));
-        var wrap = el("div", "rt-txt"); wrap.style.height = "64%";
+        var wrap = el("div", "rt-txt");
         var h = "";
         if (!r.ok) {
             h += '<div class="rt-ban rt-warn">' + esc(T("راجع الأعمار: يجب أن يكون سن التقاعد أكبر من عمرك الحالي، والعمر المتوقع أكبر من سن التقاعد.", "Check the ages: retirement age must be above your current age, and life expectancy above the retirement age.")) + "</div>";
         } else {
             var sc = SCORES[r.score];
             h += '<div class="rt-out"><span>' + esc(T("المدخرات المتوقعة عند التقاعد", "Projected savings at retirement")) + "</span><b>" + money(r.projected) + "</b></div>";
-            h += '<div class="rt-out"><span>' + esc(T("المدخرات المطلوبة عند التقاعد", "Savings needed at retirement")) + "</span><b>" + money(r.needed) + "</b></div>";
+            h += '<div class="rt-out"><span>' + esc(T("المدخرات المطلوبة عند التقاعد", "Savings needed at retirement")) + '<br><small style="font-size:20px;opacity:.7">' + esc(T("لدخل ", "for a monthly income of ") + money(d.annualIncome / 12) + T(" شهرياً بقيمة اليوم", " in today's value")) + "</small></span><b>" + money(r.needed) + "</b></div>";
             h += '<div class="rt-out"><span>' + esc(r.surplus >= 0 ? T("الفائض", "Surplus") : T("العجز", "Shortfall")) + "</span><b style=\"color:" + (r.surplus >= 0 ? "#22c55e" : "#ef4444") + '">' + money(Math.abs(r.surplus)) + "</b></div>";
             if (r.extra > 0) h += '<div class="rt-out"><span>' + esc(T("ادخر إضافياً كل شهر لتغطية العجز", "Extra monthly saving to close the gap")) + "</span><b>" + money(r.extra) + "</b></div>";
             if (r.surplus < 0) { var dep = APL.retireEngine.depletionAge(d, r.projected); if (dep) h += '<div class="rt-out"><span>' + esc(T("تنفد المدخرات في عمر", "Savings run out at age")) + "</span><b style=\"color:#ef4444\">" + dg(dep) + "</b></div>"; }
@@ -234,15 +239,15 @@
             h += '<div class="rt-segs">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i <= r.score ? "on" : "") + '"></i>'; }).join("") + "</div>";
             h += '<div class="rt-sclbl"><span>' + esc(T("بداية طيبة", "Nice Start")) + "</span><span>" + esc(T("على المسار", "On Track")) + "</span></div>";
         }
-        h += '<div class="rt-ban rt-warn">' + esc(T(DISC[0], DISC[1])) + "</div>";
-        wrap.innerHTML = h; body.appendChild(wrap); st.txtEl = wrap; moreCue(wrap);
+        h += '<div class="rt-ban" style="font-size:21px;opacity:.7">' + esc(T("أرقام إرشادية مش نصيحة مالية متخصصة؛ كل الافتراضات والمعادلات في الدليل.", "Guidance figures, not professional advice; every assumption and formula is in the guide.")) + "</div>";
+        wrap.innerHTML = h; st.txtEl = wrap; fillRest(wrap, 100); moreCue(wrap);
         buttons([T("الدليل", "Guide"), T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["guide", "menu", "close"];
         foot0(T("▲▼ للتمرير · ◀▶ للأزرار · OK · رجوع", "▲▼ scroll · ◀▶ buttons · OK · Back"));
     }
     function drawYears() {
         var d = planData();
         body.appendChild(el("h2", "", esc(T("الخطة سنة بسنة", "The plan year by year"))));
-        var list = el("div", "rt-list"); list.style.height = "66%"; body.appendChild(list);
+        var list = el("div", "rt-list"); fillRest(list, 100);
         var hd = el("div", "rt-row", "<div style='display:flex;flex:1;justify-content:space-between;font-size:22px;color:#d9a184'><span>" + esc(T("العمر", "Age")) + "</span><span>" + esc(T("إيداع", "Paid in")) + "</span><span>" + esc(T("سحب", "Withdrawn")) + "</span><span>" + esc(T("الرصيد", "Balance")) + "</span></div>");
         hd.style.border = "none"; list.appendChild(hd);
         APL.retireEngine.table(d).forEach(function (r) {
@@ -260,20 +265,20 @@
         if (!(d.expectancy > d.age + 1)) h = '<div class="rt-ban rt-warn">' + esc(T("أدخل عمرك الحالي والعمر المتوقع أولاً.", "Enter your current age and life expectancy first.")) + "</div>";
         else if (e2) h = '<div class="rt-ban" style="text-align:center;font-size:44px;font-weight:700;color:#22c55e">' + esc(T("تكتمل خطتك من عمر ", "Your plan is fully funded from age ") + dg(e2)) + "</div>" + '<div class="rt-ban">' + esc(T("بهذا السن تغطي مدخراتك المتوقعة المطلوب بالكامل. التقاعد المبكر أكثر كلفة: سنوات ادخار أقل وسنوات سحب أكثر.", "At this age your projected savings fully cover the need. Retiring earlier costs more: fewer saving years and more withdrawal years.")) + "</div>";
         else h = '<div class="rt-ban rt-warn">' + esc(T("بمدخلاتك الحالية لا تكتمل الخطة قبل العمر المتوقع. زد الادخار الشهري أو قلل الدخل المطلوب.", "With your current inputs the plan is not fully funded before life expectancy. Raise the monthly saving or lower the wanted income.")) + "</div>";
-        var d2 = el("div", "rt-txt", h); d2.style.height = "56%"; st.txtEl = d2; body.appendChild(d2);
+        var d2 = el("div", "rt-txt", h); st.txtEl = d2; fillRest(d2, 100);
         buttons([T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["adv", "close"];
         foot0(T("◀▶ للأزرار · OK · رجوع", "◀▶ buttons · OK · Back"));
     }
     function drawGuide() {
         body.appendChild(el("h2", "", esc(T("الدليل والأسئلة الشائعة", "Guide and FAQ"))));
-        var list = el("div", "rt-list"); list.style.height = "66%"; body.appendChild(list);
+        var list = el("div", "rt-list"); fillRest(list, 110);
         GUIDE.forEach(function (g, i) { var r = el("div", "rt-row", "<div>" + esc(T(g[0], g[1])) + "</div>"); r.setAttribute("data-g", String(i)); st.items.push(r); list.appendChild(r); });
         body.appendChild(el("div", "rt-ban rt-warn", esc(T(DISC[0], DISC[1]))));
         foot0(T("▲▼ للتنقل · OK للقراءة · رجوع", "▲▼ move · OK to read · Back"));
     }
     function drawText() {
         body.appendChild(el("h2", "", esc(st.tTitle)));
-        var d = el("div", "rt-txt", esc(st.tBody).replace(/\n/g, "<br>")); d.style.height = "66%"; st.txtEl = d; body.appendChild(d); moreCue(d);
+        var d = el("div", "rt-txt", esc(st.tBody).replace(/\n/g, "<br>")); st.txtEl = d; fillRest(d, 14); moreCue(d);
         foot0(T("▲▼ للتمرير · رجوع", "▲▼ scroll · Back"));
     }
     function drawAbout() {
@@ -282,7 +287,7 @@
         h += '<div class="rt-ban rt-warn">' + esc(T(DISC[0], DISC[1])) + "</div>";
         h += '<div class="rt-ban" style="font-size:22px;opacity:.75">' + esc(T(SRC[0], SRC[1])) + "</div>";
         body.appendChild(el("h2", "", esc(T("عن الحاسبة", "About the calculator"))));
-        var d = el("div", "rt-txt", h); d.style.height = "70%"; st.txtEl = d; body.appendChild(d); moreCue(d);
+        var d = el("div", "rt-txt", h); st.txtEl = d; fillRest(d, 100); moreCue(d);
         buttons([T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["menu", "close"];
         foot0(T("▲▼ للتمرير · ◀▶ للأزرار · OK · رجوع", "▲▼ scroll · ◀▶ buttons · OK · Back"));
     }
