@@ -1,8 +1,8 @@
 {
-  "version": "8.9.5",
+  "version": "8.9.6",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.5: the beaded digital tasbih - a vertical bead string with the real beads, cord, ring and end piece extracted from the reference video he sent, in wood, turquoise and amber. OK counts and drops one bead; the threaded separator ring drops every 10 counts (uncounted); when a dhikr finishes the tasbih moves to the next dhikr by itself with the dhikr-change separator drop; in amber the end piece travels with the strand and settles at the bottom on completion. The dhikr list shows each dhikr's meaning. The Prayer page's tasbih button now opens this same tasbih; the old adhkar counter's saved data is untouched.",
+  "notes": "v8.9.6: the tasbih rebuilt to match the reference video frame by frame - the bead falls onto the pile in real two-phase motion and the counted beads stack with no gaps; the silver ring glides one slot per count with separators at 33 and 66 and the amber end piece is the third separator and falls as the last pull; the tasbih button opens straight onto the first unfinished morning or evening dhikr by time of day; hold OK to read the dhikr's virtue with its source; the narrator/source line no longer crowds the dhikr text; long adhkar keep a large font (Ayat al-Kursi shows complete) and scroll slowly instead of shrinking.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
