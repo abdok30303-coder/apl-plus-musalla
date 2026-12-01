@@ -1,3 +1,7 @@
+## 8.9.2
+
+- New DRIP (dividend reinvestment) returns calculator inside 'Other' (أخرى), with feature parity to the dividendchannel.com calculator: any stock symbol, any start/end date, an optional comparison symbol, reinvested and cash-dividend views, start/end shares and investment, total and average annual return, a growth chart and a year-by-year table. Live price and dividend data comes from Yahoo; class shares typed with a dot (BRK.B) automatically fall back to Yahoo's dash spelling, the error screen has a Retry button, and everything is bilingual ar/en, one question per screen, remote-friendly (CH Up/Down = Skip).
+
 ## 8.9.1
 
 - Retirement calculator (his TV report): every income question now asks for a MONTHLY amount (wanted income, current income in the percent mode, post-retirement income) instead of a yearly one; the result names the monthly income the needed amount is built on; the result screen no longer clips a garbled band of text under the score bar on the TV.

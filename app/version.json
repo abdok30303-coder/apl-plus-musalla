@@ -1,8 +1,8 @@
 {
-  "version": "8.9.1",
+  "version": "8.9.2",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.1: fixes from his TV reports. Retirement calculator: every income question now asks monthly (was yearly, which produced absurd plans), the result names the monthly income the needed amount is built on, and the result screen no longer clips text under the score bar. HDMI: the launcher adds itself to Vetro's Extra-performance keep-open list (always on), and reopens the page you were on after the TV kills the app on an input switch, so prayer alerts keep firing and nothing reloads from scratch.",
+  "notes": "v8.9.2: new DRIP (dividend reinvestment) returns calculator inside 'Other', matching the dividendchannel.com calculator: any symbol, any date range, optional compare symbol, reinvested vs cash-dividend results with a growth chart and year-by-year table, live data from Yahoo with retry on errors, fully bilingual ar/en, one question per screen, remote-friendly.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
