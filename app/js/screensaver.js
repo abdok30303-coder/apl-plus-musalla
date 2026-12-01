@@ -55,12 +55,15 @@
         timeEl.textContent = APL.digits(h12 + ":" + m) + " " + (h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM"));
     }
 
+    var labelT1 = 0, labelT2 = 0;
     function showLabel(text) {
         labelEl.classList.remove("is-shown");
         labelEl.textContent = text || "";
+        if (labelT1) { clearTimeout(labelT1); labelT1 = 0; }   /* v8.8.2: two labels in quick succession no longer fight over the same timers */
+        if (labelT2) { clearTimeout(labelT2); labelT2 = 0; }
         if (!text) return;
-        setTimeout(function () { labelEl.classList.add("is-shown"); }, 1800);
-        setTimeout(function () { labelEl.classList.remove("is-shown"); }, 9000);
+        labelT1 = setTimeout(function () { labelT1 = 0; labelEl.classList.add("is-shown"); }, 1800);
+        labelT2 = setTimeout(function () { labelT2 = 0; labelEl.classList.remove("is-shown"); }, 9000);
     }
 
     function crossfade(url, pan) {

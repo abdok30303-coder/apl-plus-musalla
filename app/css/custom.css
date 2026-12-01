@@ -1631,6 +1631,14 @@ body.big-text .mq__paper { line-height: 2.6; }
 .amb__img.is-pan-a { animation: panA 30s linear forwards; }
 .amb__img.is-pan-b { animation: panB 30s linear forwards; }
 .amb.no-pan .amb__img, .perf .amb__img { animation: none; }
+/* v8.8.2: a still picture needs no spare edge (the 4% was room for the zoom): it fills the screen exactly, fewer pixels to draw, nothing cropped by the spare edge */
+.amb.no-pan .amb__img { top: 0; right: 0; bottom: 0; left: 0; }
+/* v8.8.2: under the Living Mihrab the Home Screen is not drawn (the saver covers it; it fades in over 1.2 s, so it is hidden after 1.3 s and comes back at once).
+   The wisdom card (.hekam-widget) is a separate element on top and stays. */
+body.mihrab-active .home, body.mihrab-active .bg, body.mihrab-active .aplpage {
+    visibility: hidden; transition: visibility 0s linear 1.3s;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation-play-state: paused !important;
+}
 .amb__tint { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; transition: opacity 6s ease; }
 .amb.no-motion .amb__tint { transition: none; }
 .amb__vig { position: absolute; top: 0; right: 0; bottom: 0; left: 0;

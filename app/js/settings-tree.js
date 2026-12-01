@@ -958,6 +958,8 @@
                     APL.t("Wallpapers: the pictures of the Home Screen (local, plus the online ones if you chose them in Appearance › Home Wallpapers), crossfading every 20 seconds. The Apple Aerial videos are gone.")),
                 toggle(APL.t("Radio Button in the Screen Saver"), "mihrabRadio",
                     APL.t("In the Living Mihrab screen saver, OK starts or stops the Quran radio and the screen saver stays. Any other key leaves it. Off: every key leaves it.")),
+                toggle(APL.t("Slow zoom of the Living Mihrab picture"), "mihrabPan",
+                    APL.t("Off by default. On: the picture of the Living Mihrab zooms and drifts slowly. It looks nice but keeps the TV processor busy all the time. The picture changes every 10 minutes either way.")),
                 toggle(APL.t("Shift the Living Mihrab"), "mihrabShift",
                     APL.t("Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).")),
                 choice(APL.t("Move the Clock"), "screensaverClockMove",

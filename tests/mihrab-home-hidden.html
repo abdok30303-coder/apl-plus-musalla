@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../app/"><link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css"></head>
+<body><div id="bgA" class="bg"></div><main id="home" class="home">home</main><div class="hekam-widget" id="hk">wisdom</div><pre id="o"></pre>
+<script>
+/* With the Living Mihrab on screen the Home Screen is hidden (after the 1.2 s saver fade); the wisdom card stays; leaving the Mihrab shows the home at once. */
+function st(){var g=function(i){return getComputedStyle(document.getElementById(i)).visibility;};return "home="+g("home")+" bg="+g("bgA")+" wisdom="+g("hk");}
+var out=["before: "+st()];
+document.body.classList.add("mihrab-active","screensaver-active");
+out.push("0 s after Mihrab starts: "+st());
+setTimeout(function(){out.push("2 s after: "+st());document.body.classList.remove("mihrab-active","screensaver-active");out.push("right after leaving: "+st());document.getElementById("o").textContent=out.join("\n");},2000);
+</script></body></html>

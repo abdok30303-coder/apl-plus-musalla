@@ -15,6 +15,7 @@
     var elT = null, elD = null, elN = null, elC = null, elP = null, elRing = null, elRow = null, elRingName = null;
     var timer = 0, drift = 0, rot = 0, front = 0, phaseNow = "", noMotion = false, pi = 0, pcur = 0, rowKey = "";
     var CIRC = 439.8;
+    var PIC_EVERY_MS = 10 * 60 * 1000;   /* v8.8.2: the picture changes every 10 minutes (was every 28 seconds) */
 
     var PICS = [
         ["images/wallpapers/wp23-masjid-nabawi.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a \u0627\u0644\u0634\u0631\u064a\u0641"],
@@ -28,14 +29,13 @@
         ["images/wallpapers/wp30-dome-of-the-rock.webp", "\u0642\u0628\u0629 \u0627\u0644\u0635\u062e\u0631\u0629"],
         ["images/wallpapers/wp31-kaaba.webp", "\u0627\u0644\u0643\u0639\u0628\u0629 \u0627\u0644\u0645\u0634\u0631\u0641\u0629"],
         ["images/wallpapers/wp32-madinah-dusk.webp", "\u0627\u0644\u0645\u062f\u064a\u0646\u0629 \u0648\u0642\u062a \u0627\u0644\u063a\u0631\u0648\u0628"],
-        ["images/wallpapers/wp33-quran-page.webp", "\u0635\u0641\u062d\u0629 \u0645\u0646 \u0627\u0644\u0645\u0635\u062d\u0641"],
         ["images/wallpapers/wp50-dome-old-city.webp", "قبة الصخرة والمدينة القديمة"],
         ["images/wallpapers/wp51-nabawi-wide.webp", "المسجد النبوي من بعيد"],
         ["images/wallpapers/wp52-dome-tiles.webp", "زخارف القبة"],
         ["images/wallpapers/wp53-mosque-rose.webp", "مسجد ووردة"]
     ];
     /* v8.7.69: the Living Mihrab follows the launcher language: English names for the picture, the days and the labels */
-    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Quran page", "Dome of the Rock and the old city", "Al Masjid An Nabawi, wide view", "Dome tilework", "Mosque and a rose"];
+    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Dome of the Rock and the old city", "Al Masjid An Nabawi, wide view", "Dome tilework", "Mosque and a rose"];
     var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     function isAr() { return String(APL.lang || "en").indexOf("ar") === 0; }
     var DAYS = ["\u0627\u0644\u0623\u062d\u062f", "\u0627\u0644\u0627\u062b\u0646\u064a\u0646", "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062e\u0645\u064a\u0633", "\u0627\u0644\u062c\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062a"];
@@ -102,21 +102,37 @@
         root.appendChild(box);
     }
 
-    function pic() {
+    /* v8.8.2: the next picture is kept in preImg (a local variable could be dropped by the browser during the 10 minutes), and the switch waits up to
+       4 s for it if it is not ready, so the new picture never fades in from black. The first picture after start() has no preload and shows at once. */
+    var preImg = null, preSrc = "", picWait = 0, picGen = 0;
+    function showPic() {
         var nextLayer = pcur ? imgA : imgB, oldLayer = pcur ? imgB : imgA, p = PICS[pi % PICS.length];
         nextLayer.style.backgroundImage = "url('" + p[0] + "')";
         nextLayer.classList.remove("is-on", "is-pan-a", "is-pan-b");
         void nextLayer.offsetWidth;
-        nextLayer.classList.add("is-on", pi % 2 === 0 ? "is-pan-a" : "is-pan-b");
+        /* v8.8.2: the slow zoom/pan of the picture cost about one CPU core on the TV, so it is OFF by default
+           (Settings > Screen Saver > Slow zoom of the Living Mihrab picture). */
+        nextLayer.classList.add("is-on");
+        if (APL.sys.pref("mihrabPan") === true) nextLayer.classList.add(pi % 2 === 0 ? "is-pan-a" : "is-pan-b");
         oldLayer.classList.remove("is-on");
         elP.textContent = isAr() ? p[1] : (PICS_EN[(pi % PICS.length)] || p[1]);
         pcur = 1 - pcur; pi++;
-        try { var pre = new Image(); pre.src = PICS[pi % PICS.length][0]; } catch (e) {}   // the next one is ready before the fade
+        try { preSrc = PICS[pi % PICS.length][0]; preImg = new Image(); preImg.src = preSrc; } catch (e) {}   // the next one is ready before the fade
+    }
+    function pic() {
+        var p = PICS[pi % PICS.length], done = false, gen = picGen;
+        if (picWait) { clearTimeout(picWait); picWait = 0; }
+        if (preImg && preSrc === p[0] && !preImg.complete) {
+            var go = function () { if (done) return; done = true; if (gen !== picGen) return; if (picWait) { clearTimeout(picWait); picWait = 0; } if (box && box.style.display !== "none") showPic(); };
+            preImg.onload = go; preImg.onerror = go; picWait = setTimeout(go, 4000);
+            return;
+        }
+        showPic();
     }
 
-    function phase(now) {
+    function phase(now, list) {   /* v8.8.2: tick() passes the list it already has, so prayer.list() runs once a second, not twice */
         var L = [], i, at = {};
-        try { L = APL.prayer && APL.prayer.list ? APL.prayer.list() : []; } catch (e) { L = []; }
+        if (list) L = list; else try { L = APL.prayer && APL.prayer.list ? APL.prayer.list() : []; } catch (e) { L = []; }
         for (i = 0; i < L.length; i++) if (L[i].at) at[L[i].key] = L[i].at.getTime();
         if (!at.fajr || !at.maghrib) {                                  // no times at all: a plain day / night split
             var h = new Date(now).getHours();
@@ -154,13 +170,20 @@
         elRow.innerHTML = html;
     }
 
+    /* v8.8.2: write to the page only when the value really changed. The 1 s tick used to rewrite the clock, the date and the next-prayer block every
+       second, which repaints the big text (and its blurred shadow) for nothing. Now only the countdown (and the clock once a minute) change. */
+    function setV(el, prop, v) {
+        if (el["__v_" + prop] === v) return;
+        el["__v_" + prop] = v;
+        if (prop === "dash") el.style.strokeDashoffset = v; else el[prop] = v;
+    }
     function tick() {
         if (!box) return;
         var d = new Date(), now = d.getTime(), n = null, adhan = "", adhanKey = "", L = [], i, c = hm(d);
-        elT.innerHTML = "<span class=\"amb__tn\">" + c.t + "</span>" + (c.ap ? "<span class=\"amb__ap\">" + c.ap + "</span>" : "");
+        setV(elT, "innerHTML", "<span class=\"amb__tn\">" + c.t + "</span>" + (c.ap ? "<span class=\"amb__ap\">" + c.ap + "</span>" : ""));
         var hj = "";
         try { hj = (APL.prayer && APL.prayer.hijri && APL.prayer.hijri()) || ""; } catch (e) { hj = ""; }
-        elD.textContent = (isAr() ? DAYS[d.getDay()] : DAYS_EN[d.getDay()]) + (hj ? "  \u00B7  " + hj : "");
+        setV(elD, "textContent", (isAr() ? DAYS[d.getDay()] : DAYS_EN[d.getDay()]) + (hj ? "  \u00B7  " + hj : ""));
         try {
             n = APL.prayer && APL.prayer.next ? APL.prayer.next() : null;
             L = APL.prayer && APL.prayer.list ? APL.prayer.list() : [];
@@ -171,24 +194,24 @@
             }
         } catch (e) {}
         if (adhan) {
-            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>";
-            elC.textContent = isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"; elRing.style.strokeDashoffset = "0";
+            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>");
+            setV(elC, "textContent", isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"); setV(elRing, "dash", "0");
         } else if (n) {
             var s = Math.max(0, Math.floor(n.ms / 1000)), nt = n.at ? hm(n.at) : { t: dg(n.time), ap: "" };
-            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
-                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>";
-            elC.textContent = dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60));
+            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
+                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>");
+            setV(elC, "textContent", dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60)));
             /* the ring fills between the previous prayer (or sunrise) and the next one */
             var prev = 0;
             for (i = 0; i < L.length; i++) if (L[i].at && L[i].at.getTime() <= now && L[i].at.getTime() > prev) prev = L[i].at.getTime();
             var span = prev ? (n.at.getTime() - prev) : 6 * 3600000;
             if (span <= 0 || span > 20 * 3600000) span = 6 * 3600000;
             var f = Math.min(1, Math.max(0, 1 - n.ms / span));
-            elRing.style.strokeDashoffset = String(Math.round(CIRC * (1 - f)));
-        } else { elN.innerHTML = ""; elC.textContent = ""; elRing.style.strokeDashoffset = String(CIRC); }
+            setV(elRing, "dash", String(Math.round(CIRC * (1 - f))));
+        } else { setV(elN, "innerHTML", ""); setV(elC, "textContent", ""); setV(elRing, "dash", String(CIRC)); }
         paintRow(L, adhanKey || (n ? n.key : ""), now);       /* v8.7.0: while the adhan is on, the card of the prayer that just came is the lit one */
         box.classList.toggle("is-adhan", !!adhan);
-        setSky(phase(now));
+        setSky(phase(now, L));
     }
 
     function nudge() {
@@ -221,9 +244,12 @@
         if (!box) build(root);
         noMotion = !!APL.sys.pref("reduceMotion") || !APL.sys.pref("ambientFx");   // glow pulse / tint fade follow "Living Mihrab motion"
         box.classList.toggle("no-motion", noMotion);
-        box.classList.toggle("no-pan", !!APL.sys.pref("reduceMotion"));
+        box.classList.toggle("no-pan", !!APL.sys.pref("reduceMotion") || APL.sys.pref("mihrabPan") !== true);
         box.style.display = "block"; phaseNow = ""; rowKey = "";
         pi = Math.floor(Math.random() * PICS.length); pcur = 0;
+        picGen++;
+        if (picWait) { clearTimeout(picWait); picWait = 0; }
+        preImg = null; preSrc = "";
         pic(); tick(); nudge();
         clearInterval(timer); clearInterval(drift); clearInterval(rot);
         stopShared();
@@ -232,17 +258,19 @@
         if (APL.sys.pref("liteTimers") !== false && APL.timers && APL.timers.every) {
             APL.timers.every("ambient_tick", 1000, tick);
             APL.timers.every("ambient_nudge", 60000, nudge);
-            APL.timers.every("ambient_pic", 28000, pic);
+            APL.timers.every("ambient_pic", PIC_EVERY_MS, pic);
         } else {
             timer = setInterval(tick, 1000);
             drift = setInterval(nudge, 60000);
-            rot = setInterval(pic, 28000);
+            rot = setInterval(pic, PIC_EVERY_MS);
         }
     }
     function stopShared() {
         if (APL.timers && APL.timers.cancel) { APL.timers.cancel("ambient_tick"); APL.timers.cancel("ambient_nudge"); APL.timers.cancel("ambient_pic"); }
     }
     function stop() {
+        picGen++;   /* v8.8.2: a late onload from the old session's preImg must not touch the new one */
+        if (picWait) { clearTimeout(picWait); picWait = 0; }
         clearInterval(timer); clearInterval(drift); clearInterval(rot); timer = drift = rot = 0;
         stopShared();
         if (box) {

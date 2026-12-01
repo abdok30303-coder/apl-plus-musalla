@@ -139,6 +139,14 @@
        a grid of luminances (one cell = 40x40 px of the stage), and each pane is then
        darkened - or, in the light theme, veiled - just enough for its own text. */
     var lums = {};           /* luminance grid of each pane, by its data URL */
+    /* v8.8.2: when the picture on screen is swapped, drop its luminance grid too - unless a cached
+       pane still uses it. Without this, a grid whose pane was evicted from the cache while on
+       screen stayed in lums forever (a slow leak on a launcher that runs for weeks). */
+    function unbake(old) {
+        if (!old || !lums[old]) return;
+        for (var k in cache) if (cache[k] === old) return;
+        delete lums[old];
+    }
     function chan(c) {
         c = Math.min(1, c / 255 * LIGHT);
         return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -362,6 +370,7 @@
         wanted = src;
         if (src.indexOf("grad:") === 0) {
             if (src === bakedFrom && baked) { paint(); if (done) done(); return; }
+            unbake(baked);
             baked = gradImage(src.slice(5).split("|"));
             bakedFrom = src;
             forget();
@@ -376,6 +385,7 @@
                time, not shown. Without this a fast scroll shows panes out of
                order, and each late one is a jump the eye catches at once. */
             if (data && data !== baked && src === wanted) {
+                unbake(baked);
                 baked = data;
                 bakedFrom = src;
                 forget();
@@ -395,6 +405,7 @@
     /* No artwork: hide every lens and leave the CSS fills in charge. */
     function drop() {
         var list = document.querySelectorAll(targets()), i, l;
+        unbake(baked);
         baked = "";
         bakedFrom = "";
         wanted = "";
@@ -678,12 +689,13 @@
     function wire() {
         if (wired) return;
         wired = true;
-        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn() && !document.hidden && !document.documentElement.classList.contains("apl-away")) paint(); });
+        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (!document.body.classList.contains("mihrab-active") && widgetsOn() && !document.hidden && !document.documentElement.classList.contains("apl-away")) paint(); });   /* v8.8.2: no 2 s repaint of the Home Screen panes while the Living Mihrab covers it */
         /* v8.7.83: a widget that rebuilds its content (innerHTML) throws its pane away with it, and the new pane only came with the next 2 s look: a frame or more
            of bare, transparent widget. The mutation callback runs before the frame is drawn, so the pane goes back in the same frame (no clearing, no waiting). */
         try {
             if (global.MutationObserver && document.body) {
                 new global.MutationObserver(function (recs) {
+                    if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2: nothing glass is visible under the Mihrab */
                     var i, j, nd, hit = false;
                     for (i = 0; i < recs.length && !hit; i++) {
                         for (j = 0; j < recs[i].removedNodes.length; j++) {
@@ -731,6 +743,7 @@
            the plain fill, no glass that appears and is gone again. */
         if (global.MutationObserver) {
             var observer = new global.MutationObserver(function () {
+                if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2 */
                 global.clearTimeout(observer._t);
                 observer._t = global.setTimeout(paint, 40);
             });
@@ -745,6 +758,7 @@
                so each move of the focus asked for the picture again. */
             var boom = 0;
             var layers = new global.MutationObserver(function (records) {
+                if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2 */
                 var i, t, hit = false;
                 for (i = 0; i < records.length && !hit; i++) {
                     t = records[i].target;

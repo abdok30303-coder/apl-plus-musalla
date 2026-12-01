@@ -1143,6 +1143,8 @@ window.APL_LANG_AR_EXTRA = {
     "Aerial: the Apple TV flyover videos, streamed live (China, Hawaii, London, space station…). Without a network, it switches to the app artwork.": "«جوي»: فيديوهات التحليق في Apple TV تُبثّ مباشرة (الصين، هاواي، لندن، محطة الفضاء…). بدون شبكة ينتقل إلى صور التطبيقات.",
     "Move the Clock": "تحريك الساعة",
     "Black screen": "شاشة سوداء",
+    "Slow zoom of the Living Mihrab picture": "تقريب بطيء لصورة المحراب الحي",
+    "Off by default. On: the picture of the Living Mihrab zooms and drifts slowly. It looks nice but keeps the TV processor busy all the time. The picture changes every 10 minutes either way.": "مقفول افتراضياً. لو شغّلته: صورة المحراب الحي بتقرّب وتتحرك ببطء. شكلها حلو بس بتخلي معالج التلفزيون شغال طول الوقت. الصورة بتتغير كل ١٠ دقايق في الحالتين.",
     "Shift the Living Mihrab": "تحريك المحراب الحي",
     "Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).": "مقفول افتراضياً. لو شغّلته: المحراب الحي بيحرك الأيقونات والكتابات والويدجت شوية كل دقيقة تقريباً، فمفيش مكان يفضل منوّر لساعات (لشاشات OLED).",
     "Every minute": "كل دقيقة",
@@ -1385,6 +1387,7 @@ window.APL_LANG_AR_EXTRA = {
     "Choose from Launcher Icons": "اختر من أيقونات اللانشر",
     "Choose from USB / Storage": "اختر من الفلاشة / الذاكرة",
     "Icon updated": "تم تغيير الأيقونة",
+    "Icon could not be saved - storage is full": "تعذر حفظ الأيقونة - الذاكرة ممتلئة",
     "Icon reset": "تمت استعادة الأيقونة الأصلية",
     "Backup": "نسخة احتياطية",
     "Backup deleted": "تم حذف النسخة الاحتياطية",
@@ -3639,6 +3642,7 @@ window.APL_CATALOG = [
         reduceMotion: false,
         bigText: false,             // v3.3.3
         highContrast: false,        // v3.3.3
+        mihrabPan: false,           // v8.8.2: slow zoom/pan of the Living Mihrab picture, off by default (it used a whole CPU core)
         ambientFx: false,           // v3.4.2: Living Mihrab motion (sky fade, adhan glow pulse)
         wallTint: false,            // v3.4.1: soft colour wash taken from the local wallpaper
         focusFx: false,             // v3.4.2: heavy feature, closed by default (was true) // v1.2.91: white ring + dimmed neighbours around the selected icon
@@ -21361,12 +21365,15 @@ window.APL_DEVICES = [
         timeEl.textContent = APL.digits(h12 + ":" + m) + " " + (h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM"));
     }
 
+    var labelT1 = 0, labelT2 = 0;
     function showLabel(text) {
         labelEl.classList.remove("is-shown");
         labelEl.textContent = text || "";
+        if (labelT1) { clearTimeout(labelT1); labelT1 = 0; }   /* v8.8.2: two labels in quick succession no longer fight over the same timers */
+        if (labelT2) { clearTimeout(labelT2); labelT2 = 0; }
         if (!text) return;
-        setTimeout(function () { labelEl.classList.add("is-shown"); }, 1800);
-        setTimeout(function () { labelEl.classList.remove("is-shown"); }, 9000);
+        labelT1 = setTimeout(function () { labelT1 = 0; labelEl.classList.add("is-shown"); }, 1800);
+        labelT2 = setTimeout(function () { labelT2 = 0; labelEl.classList.remove("is-shown"); }, 9000);
     }
 
     function crossfade(url, pan) {
@@ -23486,13 +23493,20 @@ window.APL_DEVICES = [
        task card and the weather are brought up to date at once. Before, they waited for their next tick (the
        shared timer made every job wait a full period after the launcher came back to the front). Only the jobs
        that are cheap and safe to run now are run (never the screen saver, wallpapers or Control Center jobs). */
-    var lastRefreshHome = 0;
+    var lastRefreshHome = 0, refreshSoon = 0;
     /* v1.99.0 FIX: this function was called APL.refreshHome, but a second APL.refreshHome (reload of the app list,
        further down) replaced it, so on Home / coming back the prayer and task cards waited for their 15 s tick.
        It is now APL.refreshWidgets and every return path calls it: the cards are redrawn at once (< 1 s). */
     APL.refreshWidgets = function (force) {
         var now = Date.now();
-        if (!force && now - lastRefreshHome < 250) return;
+        /* v8.8.2: forced calls get the same 250 ms guard, but instead of being dropped they are
+           merged into one refresh right after the window (coming back from an app used to run the
+           full widget refresh 6-8 times inside 2 seconds, from visibilitychange + focus + pageshow + goHome). */
+        if (now - lastRefreshHome < 250) {
+            if (!force) return;
+            if (!refreshSoon) refreshSoon = setTimeout(function () { refreshSoon = 0; APL.refreshWidgets(true); }, 260 - (now - lastRefreshHome));
+            return;
+        }
         try { if (APL.homeClock && APL.homeClock.update) APL.homeClock.update(); } catch (e) {}
         try { if (APL.hekamOnHome) APL.hekamOnHome(); } catch (e) {}      // v8.6.4: a new random wisdom each time the Home Screen comes back
         lastRefreshHome = now;
@@ -23990,17 +24004,31 @@ window.APL_DEVICES = [
         "images/devices/firetv-tile.png"
     ];
 
+    var customIconsRaw = null, customIconsMap = null;
     function getCustomIcons() {
+        /* v8.8.2: parse once per change, not once per tile in every render() (custom icons can
+           hold big data URLs, and render() asks for the map once per app). */
         try {
-            var m = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
+            var rawNow = global.localStorage.getItem("apl.customIcons") || "{}";
+            if (customIconsMap && rawNow === customIconsRaw) return customIconsMap;
+            var m = JSON.parse(rawNow) || {};
             for (var k in m) { if (typeof m[k] === "string") m[k] = m[k].replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp"); }
+            customIconsRaw = rawNow; customIconsMap = m;
             return m;
         } catch (e) { return {}; }
     }
     function setCustomIcon(id, val) {
         var map = getCustomIcons();
         if (val) map[id] = val; else delete map[id];
-        try { global.localStorage.setItem("apl.customIcons", JSON.stringify(map)); } catch (e) {}
+        /* v8.8.2: a custom icon can be a whole base64 picture, which can cross the localStorage
+           quota. The write used to fail silently inside an empty catch while the caller still
+           toasted "Icon updated". Verify the write and say so when it did not land. */
+        try {
+            var raw = JSON.stringify(map);
+            global.localStorage.setItem("apl.customIcons", raw);
+            if (global.localStorage.getItem("apl.customIcons") === raw) { customIconsRaw = raw; customIconsMap = map; return true; }
+        } catch (e) {}
+        return false;
     }
     function resetAppIcon(app) {
         setCustomIcon(app.id, null);
@@ -24052,7 +24080,7 @@ window.APL_DEVICES = [
                         ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
                         var url = cvs.toDataURL("image/webp", 0.92);
                         if (!url || url.length < 50) url = cvs.toDataURL("image/png");
-                        setCustomIcon(app.id, url);
+                        if (!setCustomIcon(app.id, url)) { toast(APL.t("Icon could not be saved - storage is full"), false); return; }
                         app.tile = url;
                         app.customTile = true;
                         delete app.tileHtml;
@@ -24099,7 +24127,7 @@ window.APL_DEVICES = [
                 g.style.transform = "translateY(" + (-Math.max(0, Math.round(t.offsetTop / ROW) - 2) * ROW) + "px)";
             },
             onSelect: function (i, t) {
-                setCustomIcon(app.id, t._path);
+                if (!setCustomIcon(app.id, t._path)) { toast(APL.t("Icon could not be saved - storage is full"), false); return; }
                 app.tile = t._path;
                 app.customTile = true;
                 delete app.tileHtml;
@@ -24687,6 +24715,14 @@ window.APL_DEVICES = [
        a grid of luminances (one cell = 40x40 px of the stage), and each pane is then
        darkened - or, in the light theme, veiled - just enough for its own text. */
     var lums = {};           /* luminance grid of each pane, by its data URL */
+    /* v8.8.2: when the picture on screen is swapped, drop its luminance grid too - unless a cached
+       pane still uses it. Without this, a grid whose pane was evicted from the cache while on
+       screen stayed in lums forever (a slow leak on a launcher that runs for weeks). */
+    function unbake(old) {
+        if (!old || !lums[old]) return;
+        for (var k in cache) if (cache[k] === old) return;
+        delete lums[old];
+    }
     function chan(c) {
         c = Math.min(1, c / 255 * LIGHT);
         return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -24910,6 +24946,7 @@ window.APL_DEVICES = [
         wanted = src;
         if (src.indexOf("grad:") === 0) {
             if (src === bakedFrom && baked) { paint(); if (done) done(); return; }
+            unbake(baked);
             baked = gradImage(src.slice(5).split("|"));
             bakedFrom = src;
             forget();
@@ -24924,6 +24961,7 @@ window.APL_DEVICES = [
                time, not shown. Without this a fast scroll shows panes out of
                order, and each late one is a jump the eye catches at once. */
             if (data && data !== baked && src === wanted) {
+                unbake(baked);
                 baked = data;
                 bakedFrom = src;
                 forget();
@@ -24943,6 +24981,7 @@ window.APL_DEVICES = [
     /* No artwork: hide every lens and leave the CSS fills in charge. */
     function drop() {
         var list = document.querySelectorAll(targets()), i, l;
+        unbake(baked);
         baked = "";
         bakedFrom = "";
         wanted = "";
@@ -25226,12 +25265,13 @@ window.APL_DEVICES = [
     function wire() {
         if (wired) return;
         wired = true;
-        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (widgetsOn() && !document.hidden && !document.documentElement.classList.contains("apl-away")) paint(); });
+        if (APL.timers && APL.timers.every) APL.timers.every("glass-widgets", 2000, function () { if (!document.body.classList.contains("mihrab-active") && widgetsOn() && !document.hidden && !document.documentElement.classList.contains("apl-away")) paint(); });   /* v8.8.2: no 2 s repaint of the Home Screen panes while the Living Mihrab covers it */
         /* v8.7.83: a widget that rebuilds its content (innerHTML) throws its pane away with it, and the new pane only came with the next 2 s look: a frame or more
            of bare, transparent widget. The mutation callback runs before the frame is drawn, so the pane goes back in the same frame (no clearing, no waiting). */
         try {
             if (global.MutationObserver && document.body) {
                 new global.MutationObserver(function (recs) {
+                    if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2: nothing glass is visible under the Mihrab */
                     var i, j, nd, hit = false;
                     for (i = 0; i < recs.length && !hit; i++) {
                         for (j = 0; j < recs[i].removedNodes.length; j++) {
@@ -25279,6 +25319,7 @@ window.APL_DEVICES = [
            the plain fill, no glass that appears and is gone again. */
         if (global.MutationObserver) {
             var observer = new global.MutationObserver(function () {
+                if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2 */
                 global.clearTimeout(observer._t);
                 observer._t = global.setTimeout(paint, 40);
             });
@@ -25293,6 +25334,7 @@ window.APL_DEVICES = [
                so each move of the focus asked for the picture again. */
             var boom = 0;
             var layers = new global.MutationObserver(function (records) {
+                if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2 */
                 var i, t, hit = false;
                 for (i = 0; i < records.length && !hit; i++) {
                     t = records[i].target;
@@ -26318,6 +26360,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.8.2: شاشة المحراب الحي مبقتش بتقرّب الصورة طول الوقت (كانت بتشغّل معالج التلفزيون على نواة كاملة تقريباً). الصورة دلوقتي ثابتة وبتتغير كل ١٠ دقايق (كانت كل ٢٨ ثانية). التقريب البطيء بقى إعداد اختياري: الإعدادات > شاشة التوقف > تقريب بطيء لصورة المحراب الحي. وكمان: الشاشة الرئيسية وألواح الزجاج مبقوش بيترسموا تحت المحراب (وكارت الحكمة زي ما هو)، والساعة بتكتب على الشاشة لما النص يتغير بس، والصورة بتملى الشاشة بالظبط وهي ثابتة، والصورة الجاية بتتحمل قبل التبديل.",
         "✔ 8.8.1: تصحيح لغوي: كتابة «الصلوات الفائتة» و«الفائتة» بالصورة الصحيحة في صورة المتابعة وصف الإعداد والقوائم وصفحة «عن» والتنبيهات. لا تغيير آخر عن 8.8.0. إرشاد وليس فتوى، ولم يُراجع من عالم.",
         "✔ 8.8.0: تصحيحات لغوية، ومعالجة أكثر أماناً لأخطاء عارض الصورة، وتعامل أسلم مع تواريخ التوقيت الصيفي، وإصلاح في محرك الزكاة عند عدم بلوغ النصاب، وحفظ أسلم للبيانات، وتنقل بالريموت وتنبيهات خدمات أوضح. صورة المتابعة تعرض الآن عدد الصلوات المؤدّاة والفائتة في آخر ٤٠ يوماً. وإعداد اختياري جديد متوقف افتراضياً تفعّله أنت: إضافة الصلوات التي لم تعلّمها في الأيام الماضية إلى عدّاد القضاء تلقائياً (من يوم التفعيل، ولا شيء قبله). لا يتغير أي حكم. إرشاد وليس فتوى، ولم يُراجع من عالم.",
         "✔ 8.7.100: متابعة الصلاة (صفحة الصلاة والقرآن): جدول ٤٠ يوماً للصلوات الخمس وصورة لسجلك وشهادة إتمام تبقى بعد نيلها. عدّاد قضاء مع خطة ودليل الكفارات. إصلاحات وملاحظات أوضح في المواريث والزكاة؛ وإذا تلفت البيانات المحفوظة تُحفظ نسخة وتُعاد مع تنبيه. إرشاد وليس فتوى، ولم يُراجع من عالم.",
@@ -26411,6 +26454,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.8.2: the Living Mihrab screen no longer zooms its picture all the time (it kept the TV processor at about one full core). The picture now stays still and changes every 10 minutes (was every 28 seconds). The slow zoom is an optional setting: Settings > Screen Saver > Slow zoom of the Living Mihrab picture. Also: the Home Screen and its glass panes are not drawn under the Living Mihrab (the wisdom card stays), the clock writes to the screen only when its text changes, the picture fills the screen exactly when it is still, and the next picture is loaded before the switch.",
         "✔ 8.8.1: Arabic wording fix: the word for missed prayers is now written correctly everywhere (الصلوات الفائتة, الفائتة) in the tracking picture, the settings row, the menus, the About page and the notices. No other change from 8.8.0. Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.8.0: Wording fixes (Arabic spelling, 1 year and 1 day in English), safer picture viewer errors, date handling made safe around daylight-saving changes, a zakat engine fix when the amount is below nisab, hardened saved-data handling, clearer remote navigation and service feedback. The tracking picture now shows how many prayers were performed and missed in the last 40 days. New optional setting, off by default and turned on by you: add prayers you left unticked on past days to your qada counter automatically (from the day you turn it on, nothing earlier). No ruling is changed. Guidance, not a fatwa; not reviewed by a scholar.",
         "✔ 8.7.100: Prayer tracking (Prayer and Quran page): a 40-day table of the five prayers, a picture of your record, and a completion certificate that stays once earned. Qada counter with a make-up plan and kaffara guide. Inheritance and zakat fixes and clearer notes; damaged saved data is kept and rebuilt with a notice. Guidance, not a fatwa; not reviewed by a scholar.",
@@ -26757,6 +26801,7 @@ window.APL_DEVICES = [
     var elT = null, elD = null, elN = null, elC = null, elP = null, elRing = null, elRow = null, elRingName = null;
     var timer = 0, drift = 0, rot = 0, front = 0, phaseNow = "", noMotion = false, pi = 0, pcur = 0, rowKey = "";
     var CIRC = 439.8;
+    var PIC_EVERY_MS = 10 * 60 * 1000;   /* v8.8.2: the picture changes every 10 minutes (was every 28 seconds) */
 
     var PICS = [
         ["images/wallpapers/wp23-masjid-nabawi.webp", "\u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u0646\u0628\u0648\u064a \u0627\u0644\u0634\u0631\u064a\u0641"],
@@ -26770,14 +26815,13 @@ window.APL_DEVICES = [
         ["images/wallpapers/wp30-dome-of-the-rock.webp", "\u0642\u0628\u0629 \u0627\u0644\u0635\u062e\u0631\u0629"],
         ["images/wallpapers/wp31-kaaba.webp", "\u0627\u0644\u0643\u0639\u0628\u0629 \u0627\u0644\u0645\u0634\u0631\u0641\u0629"],
         ["images/wallpapers/wp32-madinah-dusk.webp", "\u0627\u0644\u0645\u062f\u064a\u0646\u0629 \u0648\u0642\u062a \u0627\u0644\u063a\u0631\u0648\u0628"],
-        ["images/wallpapers/wp33-quran-page.webp", "\u0635\u0641\u062d\u0629 \u0645\u0646 \u0627\u0644\u0645\u0635\u062d\u0641"],
         ["images/wallpapers/wp50-dome-old-city.webp", "قبة الصخرة والمدينة القديمة"],
         ["images/wallpapers/wp51-nabawi-wide.webp", "المسجد النبوي من بعيد"],
         ["images/wallpapers/wp52-dome-tiles.webp", "زخارف القبة"],
         ["images/wallpapers/wp53-mosque-rose.webp", "مسجد ووردة"]
     ];
     /* v8.7.69: the Living Mihrab follows the launcher language: English names for the picture, the days and the labels */
-    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Quran page", "Dome of the Rock and the old city", "Al Masjid An Nabawi, wide view", "Dome tilework", "Mosque and a rose"];
+    var PICS_EN = ["Al-Masjid an-Nabawi", "Al-Masjid al-Haram", "Al-Aqsa Mosque", "Madinah umbrellas", "Dome calligraphy", "Mosque hall", "Makkah from above", "Madinah courtyard", "Dome of the Rock", "The Kaaba", "Madinah at dusk", "Dome of the Rock and the old city", "Al Masjid An Nabawi, wide view", "Dome tilework", "Mosque and a rose"];
     var DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
     function isAr() { return String(APL.lang || "en").indexOf("ar") === 0; }
     var DAYS = ["\u0627\u0644\u0623\u062d\u062f", "\u0627\u0644\u0627\u062b\u0646\u064a\u0646", "\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621", "\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621", "\u0627\u0644\u062e\u0645\u064a\u0633", "\u0627\u0644\u062c\u0645\u0639\u0629", "\u0627\u0644\u0633\u0628\u062a"];
@@ -26844,21 +26888,37 @@ window.APL_DEVICES = [
         root.appendChild(box);
     }
 
-    function pic() {
+    /* v8.8.2: the next picture is kept in preImg (a local variable could be dropped by the browser during the 10 minutes), and the switch waits up to
+       4 s for it if it is not ready, so the new picture never fades in from black. The first picture after start() has no preload and shows at once. */
+    var preImg = null, preSrc = "", picWait = 0, picGen = 0;
+    function showPic() {
         var nextLayer = pcur ? imgA : imgB, oldLayer = pcur ? imgB : imgA, p = PICS[pi % PICS.length];
         nextLayer.style.backgroundImage = "url('" + p[0] + "')";
         nextLayer.classList.remove("is-on", "is-pan-a", "is-pan-b");
         void nextLayer.offsetWidth;
-        nextLayer.classList.add("is-on", pi % 2 === 0 ? "is-pan-a" : "is-pan-b");
+        /* v8.8.2: the slow zoom/pan of the picture cost about one CPU core on the TV, so it is OFF by default
+           (Settings > Screen Saver > Slow zoom of the Living Mihrab picture). */
+        nextLayer.classList.add("is-on");
+        if (APL.sys.pref("mihrabPan") === true) nextLayer.classList.add(pi % 2 === 0 ? "is-pan-a" : "is-pan-b");
         oldLayer.classList.remove("is-on");
         elP.textContent = isAr() ? p[1] : (PICS_EN[(pi % PICS.length)] || p[1]);
         pcur = 1 - pcur; pi++;
-        try { var pre = new Image(); pre.src = PICS[pi % PICS.length][0]; } catch (e) {}   // the next one is ready before the fade
+        try { preSrc = PICS[pi % PICS.length][0]; preImg = new Image(); preImg.src = preSrc; } catch (e) {}   // the next one is ready before the fade
+    }
+    function pic() {
+        var p = PICS[pi % PICS.length], done = false, gen = picGen;
+        if (picWait) { clearTimeout(picWait); picWait = 0; }
+        if (preImg && preSrc === p[0] && !preImg.complete) {
+            var go = function () { if (done) return; done = true; if (gen !== picGen) return; if (picWait) { clearTimeout(picWait); picWait = 0; } if (box && box.style.display !== "none") showPic(); };
+            preImg.onload = go; preImg.onerror = go; picWait = setTimeout(go, 4000);
+            return;
+        }
+        showPic();
     }
 
-    function phase(now) {
+    function phase(now, list) {   /* v8.8.2: tick() passes the list it already has, so prayer.list() runs once a second, not twice */
         var L = [], i, at = {};
-        try { L = APL.prayer && APL.prayer.list ? APL.prayer.list() : []; } catch (e) { L = []; }
+        if (list) L = list; else try { L = APL.prayer && APL.prayer.list ? APL.prayer.list() : []; } catch (e) { L = []; }
         for (i = 0; i < L.length; i++) if (L[i].at) at[L[i].key] = L[i].at.getTime();
         if (!at.fajr || !at.maghrib) {                                  // no times at all: a plain day / night split
             var h = new Date(now).getHours();
@@ -26896,13 +26956,20 @@ window.APL_DEVICES = [
         elRow.innerHTML = html;
     }
 
+    /* v8.8.2: write to the page only when the value really changed. The 1 s tick used to rewrite the clock, the date and the next-prayer block every
+       second, which repaints the big text (and its blurred shadow) for nothing. Now only the countdown (and the clock once a minute) change. */
+    function setV(el, prop, v) {
+        if (el["__v_" + prop] === v) return;
+        el["__v_" + prop] = v;
+        if (prop === "dash") el.style.strokeDashoffset = v; else el[prop] = v;
+    }
     function tick() {
         if (!box) return;
         var d = new Date(), now = d.getTime(), n = null, adhan = "", adhanKey = "", L = [], i, c = hm(d);
-        elT.innerHTML = "<span class=\"amb__tn\">" + c.t + "</span>" + (c.ap ? "<span class=\"amb__ap\">" + c.ap + "</span>" : "");
+        setV(elT, "innerHTML", "<span class=\"amb__tn\">" + c.t + "</span>" + (c.ap ? "<span class=\"amb__ap\">" + c.ap + "</span>" : ""));
         var hj = "";
         try { hj = (APL.prayer && APL.prayer.hijri && APL.prayer.hijri()) || ""; } catch (e) { hj = ""; }
-        elD.textContent = (isAr() ? DAYS[d.getDay()] : DAYS_EN[d.getDay()]) + (hj ? "  \u00B7  " + hj : "");
+        setV(elD, "textContent", (isAr() ? DAYS[d.getDay()] : DAYS_EN[d.getDay()]) + (hj ? "  \u00B7  " + hj : ""));
         try {
             n = APL.prayer && APL.prayer.next ? APL.prayer.next() : null;
             L = APL.prayer && APL.prayer.list ? APL.prayer.list() : [];
@@ -26913,24 +26980,24 @@ window.APL_DEVICES = [
             }
         } catch (e) {}
         if (adhan) {
-            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>";
-            elC.textContent = isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"; elRing.style.strokeDashoffset = "0";
+            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>");
+            setV(elC, "textContent", isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"); setV(elRing, "dash", "0");
         } else if (n) {
             var s = Math.max(0, Math.floor(n.ms / 1000)), nt = n.at ? hm(n.at) : { t: dg(n.time), ap: "" };
-            elN.innerHTML = "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
-                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>";
-            elC.textContent = dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60));
+            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
+                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>");
+            setV(elC, "textContent", dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60)));
             /* the ring fills between the previous prayer (or sunrise) and the next one */
             var prev = 0;
             for (i = 0; i < L.length; i++) if (L[i].at && L[i].at.getTime() <= now && L[i].at.getTime() > prev) prev = L[i].at.getTime();
             var span = prev ? (n.at.getTime() - prev) : 6 * 3600000;
             if (span <= 0 || span > 20 * 3600000) span = 6 * 3600000;
             var f = Math.min(1, Math.max(0, 1 - n.ms / span));
-            elRing.style.strokeDashoffset = String(Math.round(CIRC * (1 - f)));
-        } else { elN.innerHTML = ""; elC.textContent = ""; elRing.style.strokeDashoffset = String(CIRC); }
+            setV(elRing, "dash", String(Math.round(CIRC * (1 - f))));
+        } else { setV(elN, "innerHTML", ""); setV(elC, "textContent", ""); setV(elRing, "dash", String(CIRC)); }
         paintRow(L, adhanKey || (n ? n.key : ""), now);       /* v8.7.0: while the adhan is on, the card of the prayer that just came is the lit one */
         box.classList.toggle("is-adhan", !!adhan);
-        setSky(phase(now));
+        setSky(phase(now, L));
     }
 
     function nudge() {
@@ -26963,9 +27030,12 @@ window.APL_DEVICES = [
         if (!box) build(root);
         noMotion = !!APL.sys.pref("reduceMotion") || !APL.sys.pref("ambientFx");   // glow pulse / tint fade follow "Living Mihrab motion"
         box.classList.toggle("no-motion", noMotion);
-        box.classList.toggle("no-pan", !!APL.sys.pref("reduceMotion"));
+        box.classList.toggle("no-pan", !!APL.sys.pref("reduceMotion") || APL.sys.pref("mihrabPan") !== true);
         box.style.display = "block"; phaseNow = ""; rowKey = "";
         pi = Math.floor(Math.random() * PICS.length); pcur = 0;
+        picGen++;
+        if (picWait) { clearTimeout(picWait); picWait = 0; }
+        preImg = null; preSrc = "";
         pic(); tick(); nudge();
         clearInterval(timer); clearInterval(drift); clearInterval(rot);
         stopShared();
@@ -26974,17 +27044,19 @@ window.APL_DEVICES = [
         if (APL.sys.pref("liteTimers") !== false && APL.timers && APL.timers.every) {
             APL.timers.every("ambient_tick", 1000, tick);
             APL.timers.every("ambient_nudge", 60000, nudge);
-            APL.timers.every("ambient_pic", 28000, pic);
+            APL.timers.every("ambient_pic", PIC_EVERY_MS, pic);
         } else {
             timer = setInterval(tick, 1000);
             drift = setInterval(nudge, 60000);
-            rot = setInterval(pic, 28000);
+            rot = setInterval(pic, PIC_EVERY_MS);
         }
     }
     function stopShared() {
         if (APL.timers && APL.timers.cancel) { APL.timers.cancel("ambient_tick"); APL.timers.cancel("ambient_nudge"); APL.timers.cancel("ambient_pic"); }
     }
     function stop() {
+        picGen++;   /* v8.8.2: a late onload from the old session's preImg must not touch the new one */
+        if (picWait) { clearTimeout(picWait); picWait = 0; }
         clearInterval(timer); clearInterval(drift); clearInterval(rot); timer = drift = rot = 0;
         stopShared();
         if (box) {

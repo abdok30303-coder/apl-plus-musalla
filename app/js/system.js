@@ -30,6 +30,7 @@
         reduceMotion: false,
         bigText: false,             // v3.3.3
         highContrast: false,        // v3.3.3
+        mihrabPan: false,           // v8.8.2: slow zoom/pan of the Living Mihrab picture, off by default (it used a whole CPU core)
         ambientFx: false,           // v3.4.2: Living Mihrab motion (sky fade, adhan glow pulse)
         wallTint: false,            // v3.4.1: soft colour wash taken from the local wallpaper
         focusFx: false,             // v3.4.2: heavy feature, closed by default (was true) // v1.2.91: white ring + dimmed neighbours around the selected icon

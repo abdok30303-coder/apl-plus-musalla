@@ -1,3 +1,7 @@
+## 8.8.2
+
+- the Living Mihrab screen no longer zooms its picture all the time (it kept the TV processor at about one full core). The picture now stays still and changes every 10 minutes (was every 28 seconds). The slow zoom is an optional setting: Settings > Screen Saver > Slow zoom of the Living Mihrab picture. Also: the Home Screen and its glass panes are not drawn under the Living Mihrab (the wisdom card stays), the clock writes to the screen only when its text changes, the picture fills the screen exactly when it is still, and the next picture is loaded before the switch.
+
 ## 8.8.1
 
 - Arabic wording fix: the word for missed prayers is now written correctly everywhere (الصلوات الفائتة, الفائتة) in the tracking picture, the settings row, the menus, the About page and the notices. No other change from 8.8.0. Guidance, not a fatwa; not reviewed by a scholar.

@@ -1068,13 +1068,20 @@
        task card and the weather are brought up to date at once. Before, they waited for their next tick (the
        shared timer made every job wait a full period after the launcher came back to the front). Only the jobs
        that are cheap and safe to run now are run (never the screen saver, wallpapers or Control Center jobs). */
-    var lastRefreshHome = 0;
+    var lastRefreshHome = 0, refreshSoon = 0;
     /* v1.99.0 FIX: this function was called APL.refreshHome, but a second APL.refreshHome (reload of the app list,
        further down) replaced it, so on Home / coming back the prayer and task cards waited for their 15 s tick.
        It is now APL.refreshWidgets and every return path calls it: the cards are redrawn at once (< 1 s). */
     APL.refreshWidgets = function (force) {
         var now = Date.now();
-        if (!force && now - lastRefreshHome < 250) return;
+        /* v8.8.2: forced calls get the same 250 ms guard, but instead of being dropped they are
+           merged into one refresh right after the window (coming back from an app used to run the
+           full widget refresh 6-8 times inside 2 seconds, from visibilitychange + focus + pageshow + goHome). */
+        if (now - lastRefreshHome < 250) {
+            if (!force) return;
+            if (!refreshSoon) refreshSoon = setTimeout(function () { refreshSoon = 0; APL.refreshWidgets(true); }, 260 - (now - lastRefreshHome));
+            return;
+        }
         try { if (APL.homeClock && APL.homeClock.update) APL.homeClock.update(); } catch (e) {}
         try { if (APL.hekamOnHome) APL.hekamOnHome(); } catch (e) {}      // v8.6.4: a new random wisdom each time the Home Screen comes back
         lastRefreshHome = now;
@@ -1572,17 +1579,31 @@
         "images/devices/firetv-tile.png"
     ];
 
+    var customIconsRaw = null, customIconsMap = null;
     function getCustomIcons() {
+        /* v8.8.2: parse once per change, not once per tile in every render() (custom icons can
+           hold big data URLs, and render() asks for the map once per app). */
         try {
-            var m = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
+            var rawNow = global.localStorage.getItem("apl.customIcons") || "{}";
+            if (customIconsMap && rawNow === customIconsRaw) return customIconsMap;
+            var m = JSON.parse(rawNow) || {};
             for (var k in m) { if (typeof m[k] === "string") m[k] = m[k].replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp"); }
+            customIconsRaw = rawNow; customIconsMap = m;
             return m;
         } catch (e) { return {}; }
     }
     function setCustomIcon(id, val) {
         var map = getCustomIcons();
         if (val) map[id] = val; else delete map[id];
-        try { global.localStorage.setItem("apl.customIcons", JSON.stringify(map)); } catch (e) {}
+        /* v8.8.2: a custom icon can be a whole base64 picture, which can cross the localStorage
+           quota. The write used to fail silently inside an empty catch while the caller still
+           toasted "Icon updated". Verify the write and say so when it did not land. */
+        try {
+            var raw = JSON.stringify(map);
+            global.localStorage.setItem("apl.customIcons", raw);
+            if (global.localStorage.getItem("apl.customIcons") === raw) { customIconsRaw = raw; customIconsMap = map; return true; }
+        } catch (e) {}
+        return false;
     }
     function resetAppIcon(app) {
         setCustomIcon(app.id, null);
@@ -1634,7 +1655,7 @@
                         ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
                         var url = cvs.toDataURL("image/webp", 0.92);
                         if (!url || url.length < 50) url = cvs.toDataURL("image/png");
-                        setCustomIcon(app.id, url);
+                        if (!setCustomIcon(app.id, url)) { toast(APL.t("Icon could not be saved - storage is full"), false); return; }
                         app.tile = url;
                         app.customTile = true;
                         delete app.tileHtml;
@@ -1681,7 +1702,7 @@
                 g.style.transform = "translateY(" + (-Math.max(0, Math.round(t.offsetTop / ROW) - 2) * ROW) + "px)";
             },
             onSelect: function (i, t) {
-                setCustomIcon(app.id, t._path);
+                if (!setCustomIcon(app.id, t._path)) { toast(APL.t("Icon could not be saved - storage is full"), false); return; }
                 app.tile = t._path;
                 app.customTile = true;
                 delete app.tileHtml;

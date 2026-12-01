@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;background:#000;overflow:hidden}#root{position:relative;width:1920px;height:1080px}.amb__img,.amb__tint,.amb__sky{transition:none!important}</style></head>
+<body><div id="root"></div><pre id="o" style="position:fixed;left:0;bottom:0;color:#0f0;font:14px monospace;z-index:99;background:#000a"></pre>
+<script>
+/* Mihrab check: picture stays still by default, changes every 10 minutes, pan only when mihrabPan is on. Usage: #pan turns the pan on. */
+var PAN=location.hash==="#pan", jobs={}, fns={};
+window.APL={lang:"en",t:function(s){return s;},digits:String,
+ sys:{pref:function(k){return k==="mihrabPan"?PAN:(k==="reduceMotion"?false:(k==="liteTimers"?true:undefined));}},
+ prayer:{list:function(){return [];}},
+ timers:{every:function(n,ms,f){jobs[n]=ms;fns[n]=f;},cancel:function(n){delete jobs[n];}}};
+</script>
+<script src="js/ambient.js"></script>
+<script>
+APL.ambient.start(document.getElementById("root"));
+setTimeout(function(){
+ var im=[].slice.call(document.querySelectorAll(".amb__img")), out=[];
+ im.forEach(function(e,i){out.push("layer"+i+" class="+e.className+" anim="+getComputedStyle(e).animationName+" bg="+(e.style.backgroundImage||"none"));});
+ out.push("jobs="+JSON.stringify(jobs));
+ out.push("pan option="+PAN);
+ document.getElementById("o").textContent=out.join("\n");
+},500);
+/* tick writes only on change: three more ticks in the same second must not touch the clock/date/next-prayer nodes */
+var muts=0, mo=new MutationObserver(function(r){muts+=r.length;}); [".amb__t",".amb__d",".amb__n",".amb__c"].forEach(function(q){mo.observe(document.querySelector(q),{childList:true,subtree:true,characterData:true});});
+setTimeout(function(){ fns.ambient_tick(); fns.ambient_tick(); fns.ambient_tick(); },600);
+/* the 10-minute switch waits for the preloaded picture, then changes the picture */
+var before="";
+setTimeout(function(){ before=document.querySelector(".amb__img.is-on").style.backgroundImage; fns.ambient_pic(); },700);
+setTimeout(function(){
+ var now=document.querySelector(".amb__img.is-on").style.backgroundImage;
+ document.getElementById("o").textContent+="\nDOM writes by 3 extra ticks="+muts+"\npicture switched="+(before!==now)+" ("+now.slice(-30)+")\nimg inset="+getComputedStyle(document.querySelector(".amb__img")).top;
+},2500);
+</script></body></html>
