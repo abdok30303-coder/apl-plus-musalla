@@ -242,7 +242,10 @@
             "Crop and fruit zakat is due on harvest day, with no hawl, once the harvest reaches 5 awsuq (about 612 kg per Egypt's Dar al-Ifta): 10% for rain-fed, 5% for irrigated at cost, 7.5% for mixed. Grazing livestock: camels from five (one sheep), cattle from thirty (a tabi'), sheep from forty (one sheep), with known tables beyond that, and a hawl is required. Rikaz (pre-Islamic buried treasure) owes a fifth, with no nisab and no hawl. Details and differences are on the About page and with scholars."],
         ["أسئلة شائعة: متى أدفع؟", "FAQ: when to pay",
             "زكاة المال تجب عند تمام الحول، ويجوز تعجيلها قبله، ولا يجوز تأخيرها بلا عذر. وتحسب القيمة يوم وجوبها. وزكاة الفطر تخرج من أول رمضان (عند دار الإفتاء المصرية) إلى قبيل صلاة العيد. ويُستحب إخراجها سراً ومباشرة إلى مستحقيها أو عبر جهة موثوقة.",
-            "Zakat on wealth falls due when the year is complete; it may be paid earlier but should not be delayed without a reason. The value is taken on the day it falls due. Zakat al-Fitr may be paid from the start of Ramadan (per Egypt's Dar al-Ifta) until just before the Eid prayer. Paying quietly, directly to those who qualify or through a trusted body, is encouraged."]
+            "Zakat on wealth falls due when the year is complete; it may be paid earlier but should not be delayed without a reason. The value is taken on the day it falls due. Zakat al-Fitr may be paid from the start of Ramadan (per Egypt's Dar al-Ifta) until just before the Eid prayer. Paying quietly, directly to those who qualify or through a trusted body, is encouraged."],
+        ["أسئلة معاصرة: المعاش والأسهم والعقار المؤجر", "Contemporary questions: pensions, shares, rentals",
+            "المعاش: إن كان صندوقاً تملكه (مساهمات محددة) حُسب هنا ٢٥٪ من قيمته تقديراً لنصيب الأسهم فيه (طريقة NZF)، وإن كان معاشاً شهرياً كالتأمينات فلا تُحسب له قيمة، وما يصلك منه يدخل في نقودك. الأسهم: للمتاجرة تُزكّى بالقيمة السوقية كاملة، وللاستثمار طويل الأجل يُحسب إما الأرباح الموزعة فقط على رأي، أو نحو ٣٠٪ من القيمة تقديراً تقريبياً (NZF) على رأي آخر. العقار المؤجر لا زكاة في قيمته، والإيجار المدخر يدخل في النقد. والفواتير المستحقة خلال السنة تُخصم كالديون. هذه مواضع خلاف معاصر وليست فتوى، فاسأل مختصاً.",
+            "A pension: a fund you own (defined contribution) is counted here at 25% of its value as a proxy for its share portion (the NZF method); a monthly pension such as social insurance carries no value, and what you receive from it joins your cash. Shares: trading shares are zakated at full market value; long-term investment shares are counted either by the paid-out profits (one view) or at about 30% of the value as an approximate proxy (NZF, another view). A rented property carries no zakat on its value; saved rent joins your cash. Bills due within the year are deducted like debts. These are contemporary questions with scholarly differences, not a fatwa; ask a specialist."]
     ];
 
     var CSS = ".zk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
@@ -481,7 +484,7 @@
     function drawHist() {
         var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
         body.appendChild(el("h2", "", esc(typeName("hist"))));
-        var list = el("div", "zk-list"); list.style.height = "66%"; body.appendChild(list);
+        var list = el("div", "zk-list"); list.style.height = "66%"; body.appendChild(list); moreCue(list);
         if (!h.length) body.appendChild(el("div", "zk-ban", esc(T("histEmpty"))));
         h.forEach(function (e, i) { var r = el("div", "zk-row", "<div>" + esc(typeName(e.t)) + "<small>" + esc(e.d + " · " + e.c) + "</small></div>"); r.setAttribute("data-h", i); st.items.push(r); list.appendChild(r); });
         if (h.length) { var c = el("div", "zk-row", "<div>" + esc(T("histClear")) + "</div>"); c.setAttribute("data-clear", "1"); st.items.push(c); list.appendChild(c); }
@@ -491,7 +494,7 @@
     }
     function drawGuide() {
         body.appendChild(el("h2", "", esc(T("guidePick"))));
-        var list = el("div", "zk-list"); list.style.height = "72%"; body.appendChild(list);
+        var list = el("div", "zk-list"); list.style.height = "72%"; body.appendChild(list); moreCue(list);
         GUIDE.forEach(function (g, i) { var r = el("div", "zk-row", "<div>" + esc(g[ar() ? 0 : 1]) + "</div>"); r.setAttribute("data-g", i); st.items.push(r); list.appendChild(r); });
         foot.textContent = ar() ? "▲▼ للتنقل · OK للقراءة · رجوع" : "▲▼ move · OK read · Back";
     }
