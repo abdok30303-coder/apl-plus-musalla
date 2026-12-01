@@ -560,6 +560,8 @@ window.APL_LANG_AR_EXTRA = {
     "Move the Clock": "تحريك الساعة",
     "Black screen": "شاشة سوداء",
     "Slow zoom of the Living Mihrab picture": "تقريب بطيء لصورة المحراب الحي",
+    "Slow zoom of the screen saver picture": "تقريب بطيء لصورة شاشة التوقف",
+    "Off by default. On: the wallpaper or artwork of the screen saver zooms and drifts slowly. It looks nice but keeps the TV processor busy the whole time the saver is on.": "مقفول افتراضياً. لو شغّلته: الخلفية أو صورة التطبيقات في شاشة التوقف بتقرّب وتتحرك ببطء. شكلها حلو بس بتخلي معالج التلفزيون شغال طول ما شاشة التوقف شغالة.",
     "Off by default. On: the picture of the Living Mihrab zooms and drifts slowly. It looks nice but keeps the TV processor busy all the time. The picture changes every 10 minutes either way.": "مقفول افتراضياً. لو شغّلته: صورة المحراب الحي بتقرّب وتتحرك ببطء. شكلها حلو بس بتخلي معالج التلفزيون شغال طول الوقت. الصورة بتتغير كل ١٠ دقايق في الحالتين.",
     "Shift the Living Mihrab": "تحريك المحراب الحي",
     "Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).": "مقفول افتراضياً. لو شغّلته: المحراب الحي بيحرك الأيقونات والكتابات والويدجت شوية كل دقيقة تقريباً، فمفيش مكان يفضل منوّر لساعات (لشاشات OLED).",

@@ -67,6 +67,7 @@
     }
 
     function crossfade(url, pan) {
+        pan = pan && sys.pref("saverPan") === true;   /* v8.8.3: the pan/zoom used a whole CPU core - opt-in now, like the Mihrab */
         var nextLayer = layers[1 - cur];
         nextLayer.style.backgroundImage = url ? "url('" + url + "')" : "none";
         nextLayer.classList.remove("is-on", "is-pan-a", "is-pan-b");
@@ -181,6 +182,7 @@
         if (APL.updateHekam) APL.updateHekam();
         if (style === "mihrab" && APL.armHekam) APL.armHekam();      /* v8.7.69: in the Living Mihrab the wisdom changes every 2 minutes */
         root.classList.toggle("no-motion", !!sys.pref("reduceMotion"));
+        root.classList.toggle("no-pan", !!sys.pref("reduceMotion") || sys.pref("saverPan") !== true);
         root.classList.add("is-active");
         clock();
         root.classList.toggle("is-dark", style === "dark" || style === "black");

@@ -1144,6 +1144,8 @@ window.APL_LANG_AR_EXTRA = {
     "Move the Clock": "تحريك الساعة",
     "Black screen": "شاشة سوداء",
     "Slow zoom of the Living Mihrab picture": "تقريب بطيء لصورة المحراب الحي",
+    "Slow zoom of the screen saver picture": "تقريب بطيء لصورة شاشة التوقف",
+    "Off by default. On: the wallpaper or artwork of the screen saver zooms and drifts slowly. It looks nice but keeps the TV processor busy the whole time the saver is on.": "مقفول افتراضياً. لو شغّلته: الخلفية أو صورة التطبيقات في شاشة التوقف بتقرّب وتتحرك ببطء. شكلها حلو بس بتخلي معالج التلفزيون شغال طول ما شاشة التوقف شغالة.",
     "Off by default. On: the picture of the Living Mihrab zooms and drifts slowly. It looks nice but keeps the TV processor busy all the time. The picture changes every 10 minutes either way.": "مقفول افتراضياً. لو شغّلته: صورة المحراب الحي بتقرّب وتتحرك ببطء. شكلها حلو بس بتخلي معالج التلفزيون شغال طول الوقت. الصورة بتتغير كل ١٠ دقايق في الحالتين.",
     "Shift the Living Mihrab": "تحريك المحراب الحي",
     "Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).": "مقفول افتراضياً. لو شغّلته: المحراب الحي بيحرك الأيقونات والكتابات والويدجت شوية كل دقيقة تقريباً، فمفيش مكان يفضل منوّر لساعات (لشاشات OLED).",
@@ -3643,6 +3645,7 @@ window.APL_CATALOG = [
         bigText: false,             // v3.3.3
         highContrast: false,        // v3.3.3
         mihrabPan: false,           // v8.8.2: slow zoom/pan of the Living Mihrab picture, off by default (it used a whole CPU core)
+        saverPan: false,            // v8.8.3: slow zoom/pan of the wallpaper/art screen saver, off by default (same whole-core animation the Mihrab had)
         ambientFx: false,           // v3.4.2: Living Mihrab motion (sky fade, adhan glow pulse)
         wallTint: false,            // v3.4.1: soft colour wash taken from the local wallpaper
         focusFx: false,             // v3.4.2: heavy feature, closed by default (was true) // v1.2.91: white ring + dimmed neighbours around the selected icon
@@ -21377,6 +21380,7 @@ window.APL_DEVICES = [
     }
 
     function crossfade(url, pan) {
+        pan = pan && sys.pref("saverPan") === true;   /* v8.8.3: the pan/zoom used a whole CPU core - opt-in now, like the Mihrab */
         var nextLayer = layers[1 - cur];
         nextLayer.style.backgroundImage = url ? "url('" + url + "')" : "none";
         nextLayer.classList.remove("is-on", "is-pan-a", "is-pan-b");
@@ -21491,6 +21495,7 @@ window.APL_DEVICES = [
         if (APL.updateHekam) APL.updateHekam();
         if (style === "mihrab" && APL.armHekam) APL.armHekam();      /* v8.7.69: in the Living Mihrab the wisdom changes every 2 minutes */
         root.classList.toggle("no-motion", !!sys.pref("reduceMotion"));
+        root.classList.toggle("no-pan", !!sys.pref("reduceMotion") || sys.pref("saverPan") !== true);
         root.classList.add("is-active");
         clock();
         root.classList.toggle("is-dark", style === "dark" || style === "black");
