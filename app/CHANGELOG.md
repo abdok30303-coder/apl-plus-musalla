@@ -1,3 +1,11 @@
+## 8.9.0
+
+- Prayer tracking: the 40-day table anchors to the day you start (was: a rolling window of the last 40 calendar days), restarts after 4 or more idle days or from a menu button, and keeps your earned certificate.
+- New fasting calculator on the Prayer page: missed-fasting qada days, fidya in kilos of food, and the kaffara paths for oaths and deliberate breaking, fully matching the ahsebli reference the user supplied.
+- New financial health score calculator: income vs expenses, savings and debts, with a letter grade and a breakdown.
+- New 'Other' (أخرى) service on the Prayer page: a child activities tracker (13 picture cards, a Saturday-Friday star chart that banks earned stars each week), a lessons timetable filled in straight on its picture with an editable grade title, and the original tasks poster.
+- New retirement calculator inside 'Other': plan your savings one question per screen, with lump sums, post-retirement income and a spending step-down; the wanted income can be a direct amount or a percent of your current income (the 70-80% rule). The result adds the savings depletion age, the 4%-rule sustainable income, today's-value figures, a year-by-year table, the earliest fully funded retirement age, and an optional market-volatility (Monte Carlo) success rate. Guidance, not a fatwa; not reviewed by a scholar.
+
 ## 8.8.6
 
 - Inheritance results with more than one heir of the same kind (like 2 sons) now show the total for the whole group as the main figure, and under the heir's name the written share of each single person (like 'each one person: 50,000 · 1/2 · 50%'), so there is no doubt whose number is whose. The inheritance, zakat, qada and tracking windows lost the tinted strips behind numbers, hints and warnings, and their text is now white on the plain brown background. Zakat calculator: with no gold price typed, the trading-shares engine result no longer reports a payable amount as if zakat were certain (engine only; the calculator screen already showed it correctly as not decidable). Guidance, not a fatwa; not reviewed by a scholar.
