@@ -1,8 +1,8 @@
 {
-  "version": "8.9.3",
+  "version": "8.9.4",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.3: zakat calculator grows: crops/livestock/rikaz calculator, pension fund question (25% proxy, opt-in), long-term shares 30% proxy option, per-food zakat al-Fitr weights, hawl anniversary date helper, 8 more currencies (16 total), the currency choice now persists, a new guide page on pensions/shares/rentals, and a fully bilingual test suite. Fiqh fixes: cattle table corrected for 50-59 and 90 head, crops verdict names harvest day not the lunar year.",
+  "notes": "v8.9.4: the DRIP investment calculator now works on the TV - when the market-data provider refuses the TV's request, the same data is fetched through a public reading relay. UX audit fixes: the Other menu now shows a scroll cue (its last rows were clipped), the scroll cue in every window hides once you scroll and returns at the top, the hawl date note follows one digit style, and a stray suffix was removed from a question title. No page of the app names any website or data provider anymore; sources are described generically.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
