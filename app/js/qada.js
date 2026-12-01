@@ -55,20 +55,29 @@
             "من حلف بالله ثم حنث: يُطعم عشرة مساكين من أوسط ما يطعم أهله، أو يكسوهم، أو يعتق رقبة. فإن عجز عن الثلاثة صام ثلاثة أيام. ولا كفارة في لغو اليمين بلا قصد. والتتابع في الصيام الأحوط وبعضهم لا يشترطه.",
             "Whoever swears by Allah and then breaks the oath feeds ten poor people from the average of what he feeds his family, or clothes them, or frees a slave. If he cannot do any of these he fasts three days. There is no kaffara for an unintended oath. Fasting the three days in a row is the safer way; some scholars do not require it.", true],
         ["كفارة الجماع في نهار رمضان", "Kaffara for intercourse in a day of Ramadan",
-            "على الترتيب: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً، مع قضاء اليوم. والكفارة عن كل يوم عند الجمهور.",
-            "In this order: free a slave; if he cannot, fast two months in a row; if he cannot, feed sixty poor people; and the day is also made up. Most scholars say it is due for each such day.", false],
+            "عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً، مع قضاء اليوم. والكفارة عن كل يوم حصل فيه ذلك عند جمهور العلماء.",
+            "Free a slave; if he cannot, fast two months in a row; if he cannot, feed sixty poor people; and the day is also made up. Most scholars say it is due for each such day.", false],
         ["الأكل أو الشرب عمداً في رمضان", "Eating or drinking on purpose in Ramadan",
-            "عند الشافعية والحنابلة: التوبة وقضاء اليوم بلا كفارة. وعند الحنفية والمالكية: عليه كذلك الكفارة الكبرى. فهذا موضع خلاف بين العلماء.",
-            "Shafi'i and Hanbali: repentance and making up the day, without the major kaffara. Hanafi and Maliki: the major kaffara as well. Scholars differ here.", true],
-        ["الفدية", "Fidya (feeding instead of fasting)",
-            "الفدية إطعام مسكين عن كل يوم لمن عجز عن الصيام عجزاً دائماً كالكبير والمريض مرضاً مزمناً، ولا قضاء عليه. وتُقدَّر بمُدّ من الطعام عند الجمهور أو نصف صاع عند بعضهم، ومصدر القيمة بالجنيه دار الإفتاء المصرية كل عام، فأدخل أنت القيمة المعلنة.",
-            "Fidya is feeding one poor person for each day, for someone permanently unable to fast, such as the elderly or the chronically ill, with no make-up. Most scholars measure it as one mudd of food, some as half a sa'. Egypt's Dar al-Ifta announces a value in Egyptian pounds each year: enter the announced value yourself.", true],
+            "اللي أكل أو شرب عمداً في نهار رمضان من غير عذر عليه التوبة وقضاء اليوم عند الشافعية والحنابلة. وعند الحنفية والمالكية عليه كمان الكفارة الكبرى.",
+            "Whoever ate or drank on purpose in a day of Ramadan without an excuse owes repentance and making up the day, per Shafi'i and Hanbali. Hanafi and Maliki add the major kaffara.", true],
+        ["مقدار الفدية ومن تجب عليه", "The fidya amount, and who owes it",
+            "الفدية إطعام مسكين عن كل يوم. قدّرها جمهور العلماء بمُدّ من الطعام (حوالي ٠٫٧٥ كجم)، وقدّرتها اللجنة الدائمة للإفتاء في السعودية بنصف صاع، أي حوالي ١٫٥ كجم من الأرز أو غالب قوت البلد، والحاسبة تستخدم هذا التقدير لأنه الأحوط. وتعلن دار الإفتاء المصرية قيمتها بالجنيه كل سنة، فلو حابب تطلعها فلوس اكتب القيمة المعلنة في بلدك.\n\nواللي عليه الفدية هو العاجز عن الصيام عجزاً دائماً، زي كبير السن اللي مايقدرش يصوم والمريض بمرض مزمن لا يُرجى شفاؤه. ده بيطعم عن كل يوم مسكين ومافيش عليه قضاء.",
+            "Fidya is feeding one poor person per day. Most scholars measure it as a mudd (about 0.75 kg); the Saudi Permanent Committee measured it as half a sa', about 1.5 kg of rice or the staple food, and the calculator uses this measure as the careful choice. Egypt's Dar al-Ifta announces its value in pounds every year.\n\nIt is due on whoever is permanently unable to fast, such as the elderly who cannot fast and the chronically ill with no hoped-for cure: one poor person fed per day, with no make-up.", true],
         ["قضاء الصيام وتأخيره", "Making up fasts, and delaying them",
-            "من أفطر بعذر مؤقت (مرض أو سفر أو حيض أو نفاس) يقضي عدد الأيام قبل رمضان القادم. فمن أخّر بلا عذر حتى دخل رمضان آخر: عند المالكية والشافعية والحنابلة يقضي ويُطعم مسكيناً عن كل يوم، وعند الحنفية يقضي فقط. والحامل والمرضع تقضيان، وفي الفدية معهما خلاف إن كان الخوف على الولد وحده.",
-            "Whoever broke the fast with a temporary excuse (illness, travel, period, postnatal bleeding) makes up the days before the next Ramadan. If he delayed without an excuse until another Ramadan came: Maliki, Shafi'i and Hanbali say he makes up the days and feeds a poor person for each; Hanafi says make-up only. A pregnant or nursing woman makes up the days; whether feeding is due as well when she feared only for the child is disputed.", true],
+            "يُستحب قضاء رمضان بدري، ويجوز تأخيره لحد قبل رمضان اللي بعده. لو أخّرته من غير عذر لحد ما دخل رمضان التاني، فعند المالكية والشافعية والحنابلة تقضي وتطعم مسكيناً عن كل يوم، وعند الحنفية القضاء بس. ولو التأخير بعذر زي مرض مستمر، فالقضاء بس.",
+            "Making up Ramadan early is recommended, and delaying it until before the following Ramadan is allowed. Delayed without an excuse until another Ramadan came: Maliki, Shafi'i and Hanbali say make up the days and feed a poor person for each; Hanafi says make-up only. If the delay had a continuing excuse such as illness, make-up only.", true],
+        ["الحامل والمرضع: قضاء ولا فدية؟", "Pregnancy and nursing: make-up or fidya?",
+            "عليها القضاء عند جمهور العلماء. ولو أفطرت خوفاً على الجنين أو الرضيع وحده، فعند الشافعية والحنابلة تقضي وتطعم مسكيناً عن كل يوم، وعند الحنفية تقضي فقط.",
+            "She makes up the days, per most scholars. If she broke the fast out of fear for the child alone, Shafi'i and Hanbali say she makes up the days and feeds a poor person for each; Hanafi says make-up only.", true],
+        ["هل يجوز صيام القضاء متفرقاً؟", "Can the make-up fasts be split?",
+            "نعم، يجوز قضاء رمضان متتابعاً أو متفرقاً، والتتابع أفضل. ويُستحب المبادرة بالقضاء قبل رمضان الجاي. أما صيام الكفارة فلازم يكون شهرين متتابعين.",
+            "Yes: Ramadan make-up may be fasted in a row or split up, in a row being better, and starting before the next Ramadan is recommended. Kaffara fasting, though, must be two months in a row.", false],
+        ["الفرق بين القضاء والفدية والكفارة", "Qada, fidya and kaffara: the difference",
+            "اللي فطر أيام من رمضان عليه واحد من تلات حاجات، وده بيتحدد بسبب الإفطار:\nالقضاء: صيام يوم مكان كل يوم فطرته. ده على اللي فطر بعذر مؤقت زي المرض والسفر والحيض والنفاس، وعلى الحامل والمرضع.\nالفدية: إطعام مسكين عن كل يوم بدل الصيام. ده على العاجز عن الصيام عجزاً دائماً، زي كبير السن والمريض بمرض مزمن.\nالكفارة: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً. وهي كفارة الجماع في نهار رمضان، مع قضاء اليوم.",
+            "Whoever broke days of Ramadan owes one of three things, decided by the reason. Make-up: fasting a day for each day missed, for a temporary excuse (illness, travel, period, postnatal) and for pregnancy and nursing. Fidya: feeding a poor person per day instead of fasting, for the permanently unable such as the elderly and the chronically ill. Kaffara: free a slave, else fast two months in a row, else feed sixty poor people; it is the kaffara of intercourse in a day of Ramadan, with the day made up.", false],
         ["كفارة الظهار والقتل الخطأ", "Zihar and accidental killing",
-            "كفارة الظهار: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً قبل المساس. وكفارة القتل الخطأ: عتق رقبة مؤمنة، فإن لم يجد فصيام شهرين متتابعين، مع الدية. وهذه حالات خاصة اسأل فيها دار الإفتاء.",
-            "Zihar: free a slave; if he cannot, fast two months in a row; if he cannot, feed sixty poor people, before any intimacy. Accidental killing: free a believing slave, else fast two months in a row, besides the blood money. These are special cases: ask Dar al-Ifta.", false]
+            "الظهار أن يقول الرجل لزوجته «أنتِ عليَّ كظهر أمي» أو ما يشبهه من تشبيهها بمحرم نسباً، وكان طلاقاً في الجاهلية فحرّمه الإسلام وجعل له كفارة. وهي ذاتها كفارة الإفطار في رمضان على الترتيب: عتق رقبة مؤمنة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً؛ وتجب قبل أن يعود إلى زوجته (يمسّها)، وهذا فارق مهم عن كفارة الإفطار. وأحكام الظهار دقيقة، فللحالات المعقدة استشر عالماً ثقة.\n\nوالقتل الخطأ إزهاق الروح بغير قصد كحادث سيارة، وفيه ثلاثة: الدية تُدفع لأهل القتيل (قدّرها الفقهاء بمئة من الإبل أو ما يعادلها)، والكفارة عتق رقبة مؤمنة فإن لم يجد فصيام شهرين متتابعين ولم يُذكر فيها الإطعام لقطعية النص، والتوبة الصادقة. وهذه حالات خاصة اسأل فيها دار الإفتاء.",
+            "Zihar is a man telling his wife \"you are to me like my mother's back\" or likening her to a blood-relative he may not marry; it counted as divorce before Islam, so Islam forbade it and set a kaffara for it. It is the same as the Ramadan kaffara, in order: free a believing slave, else fast two months in a row, else feed sixty poor people; and it is due before he returns to his wife, an important difference from the fasting kaffara. Zihar rulings are delicate, so complex cases need a trusted scholar.\n\nAccidental killing is taking a life without intent, such as a car accident, and three things are due: the blood money paid to the victim's family (the scholars set it at one hundred camels or their equal), the kaffara of freeing a believing slave, else fasting two months in a row, feeding not being an option here since the text is decisive, and sincere repentance. These are special cases: ask Dar al-Ifta.", false]
     ];
     var SRC_Q = ["المصادر: صفحات حاسبة الكفارة وحاسبة قضاء الصيام على موقع احسبلي، وعداد قضاء الصلوات على hijri-calendars.com، وصفحة قضاء الصلوات في تطبيق طريقتي، ومقال متتبع القضاء في Deeny. أُخذت منها ترتيب الأسئلة وأقوال الجمهور وخلافهم، وكتبنا الشرح بصياغتنا. لم نتحقق منها بأنفسنا من كتب الفقه ولم تُراجع من عالم.",
         "Sources: the kaffara calculator and fasting-qada calculator pages at ahsebli.com, the prayer qada counter at hijri-calendars.com, the missed-prayers page of the Tariqati app and the qada-tracker article of Deeny. We took from them the order of the questions and the majority view and the disagreements, and wrote the text in our own words. We did not check them ourselves against the fiqh books and no scholar reviewed them."];
@@ -99,8 +108,23 @@
         var e = l[st.f], host = e.parentNode;
         if (host && host.classList.contains("qd-list")) { var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect(); if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 6; else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 6; }
     }
-    function title() { return mode === "track" ? T("متابعة الصلوات", "Prayer tracking") : T("القضاء والكفارة", "Qada and kaffara"); }
-    function sub() { return mode === "track" ? T("٤٠ يوماً من يوم بدايتك · صورة وشهادة إتمام · بلا إنترنت", "40 days from your start day · picture and completion certificate · offline") : T("إرشاد · يعمل بلا إنترنت", "Guidance · works offline"); }
+    /* window header: while the fasting calculator runs it carries the reference site's title and intro verbatim (his spec, Telegram 43601196) */
+    function title() {
+        if (mode === "track") return T("متابعة الصلوات", "Prayer tracking");
+        if (st && (st.kind === "num" || st.kind === "cho" || st.kind === "result")) {
+            if (st.type === "fast") return T("حاسبة قضاء الصيام والفدية والكفارة", "Fasting qada, fidya and kaffara calculator");
+            if (st.type === "oath") return T("كفارة اليمين", "Oath kaffara");
+        }
+        return T("القضاء والكفارة", "Qada and kaffara");
+    }
+    function sub() {
+        if (mode === "track") return T("٤٠ يوماً من يوم بدايتك · صورة وشهادة إتمام · بلا إنترنت", "40 days from your start day · picture and completion certificate · offline");
+        if (st && (st.kind === "num" || st.kind === "cho" || st.kind === "result")) {
+            if (st.type === "fast") return T("اكتب عدد الأيام اللي فطرتها وسببها، وهتعرف عليك قضاء ولا فدية ولا كفارة، وبكام، وإزاي تقضيهم قبل رمضان الجاي.", "Enter the days you broke the fast and the reason, and you will know whether you owe make-up, fidya or kaffara, the cost, and how to make them up before the next Ramadan.");
+            if (st.type === "oath") return T("كم يميناً نقضت وما يلزمك من إطعام أو كسوة أو صيام", "How many oaths you broke and what is due: feeding, clothing or fasting");
+        }
+        return T("إرشاد · يعمل بلا إنترنت", "Guidance · works offline");
+    }
     function foot0(t) { foot.textContent = t; }
     function row(html, attrs) { var r = el("div", "qd-row", html); if (attrs) for (var k in attrs) r.setAttribute(k, attrs[k]); st.items.push(r); return r; }
     function buttons(list, small) { var bar = el("div", "qd-btns"); list.forEach(function (t, i) { var b = el("div", "qd-btn", esc(t)); if (small && i === list.length - 1) b.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center"; st.items.push(b); bar.appendChild(b); }); body.appendChild(bar); }
@@ -166,7 +190,8 @@
     var QMENU = [
         ["calc", "حساب الصلوات الفائتة وخطة القضاء", "Count missed prayers and plan the make-up", "سنين وشهور وأيام ← العدد وخطة يومية", "Years, months, days: the total and a daily plan"],
         ["counter", "عدّاد القضاء الخاص بي", "My qada counter", "تابع المتبقي من كل صلاة", "Follow what is left of each prayer"],
-        ["fast", "قضاء الصيام والفدية والكفارة", "Fasting make-up, fidya and kaffara", "كم يوماً وكم مسكيناً وكم تكلفة", "How many days, how many poor people, the cost"],
+        ["fast", "حاسبة قضاء الصيام والفدية والكفارة", "Fasting qada, fidya and kaffara calculator", "قضاء ولا فدية ولا كفارة، وبكام، وإزاي تقضيهم قبل رمضان الجاي", "Make-up, fidya or kaffara, the cost, and how to finish before the next Ramadan"],
+        ["oath", "كفارة اليمين", "Oath kaffara", "كم يميناً نقضت وما يلزمك من إطعام أو كسوة أو صيام", "How many oaths you broke and what is due: feeding, clothing or fasting"],
         ["rules", "دليل قضاء الصلاة", "Prayer qada guide", "أحكام وخلاف العلماء وخطة عملية", "Rulings, where scholars differ, a practical plan"],
         ["kaf", "دليل الكفارات", "Kaffara guide", "يمين وإفطار ورمضان وفدية وظهار", "Oath, Ramadan, fidya, zihar"],
         ["auto", "", "", "", ""],
@@ -201,22 +226,29 @@
         m: [["وكم شهراً إضافياً؟", "And how many extra months?"], 0, "اختياري، يمكنك التخطي (الافتراضي صفر).", "Optional, you can skip (default 0)."],
         d: [["وكم يوماً إضافياً؟", "And how many extra days?"], 0, "اختياري، يمكنك التخطي (الافتراضي صفر). ابدأ العد من البلوغ أو من توقفك عن الصلاة.", "Optional, you can skip (default 0). Count from puberty or from when you stopped praying."],
         per: [["كم صلاة قضاء تصلي يومياً غير الفرائض؟", "How many make-up prayers a day, besides the obligatory ones?"], 5, "اختياري، يمكنك التخطي (الافتراضي ٥، أي يوم كامل كل يوم). الصفر يُعدّ ٥.", "Optional, you can skip (default 5, one full day each day). Entering 0 counts as 5."],
-        n: [["كم عدد الأيام (أو الأيمان المنقوضة)؟", "How many days (or broken oaths)?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
-        price: [["كم قيمة إطعام مسكين واحد بالجنيه المصري؟", "What is the cost of feeding one poor person in EGP?"], 0, "اختياري، يمكنك التخطي. اكتب القيمة المعلنة (مثلاً من دار الإفتاء) لتظهر التكلفة.", "Optional, you can skip. Enter the announced value (for example Dar al-Ifta's) to see the cost."]
+        n: [["كم عدد الأيام اللي فطرتها؟", "How many days did you break the fast?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
+        oathn: [["كم عدد الأيمان المنقوضة؟", "How many broken oaths?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
+        /* label and hint verbatim from the reference calculator, at his request (Telegram 43604226) */
+        price: [["قيمة إطعام مسكين ليوم واحد (اختياري)", "The cost of feeding one poor person for one day (optional)"], 0, "بعملة بلدك. سيبها فاضية (تخطي) لو عايز الكمية بالكيلو بس.", "In your country's currency. Leave it empty (Skip) if you want the amount in kilos only."]
     };
+    /* the five reasons and their order match the reference calculator (ahsebli.com) word for word, at his request (Telegram 43598602); oaths left this window and have their own calculator */
+    var DEFC = { reason: "temp", late: "no" };
     var CH = {
-        reason: [["ما سبب الإفطار أو الكفارة؟", "What is the reason?"], [
-            ["temp", "عذر مؤقت (مرض أو سفر أو حيض أو نفاس)", "A temporary excuse (illness, travel, period, postnatal)"],
-            ["perm", "عجز دائم عن الصيام (كِبَر أو مرض مزمن)", "Permanently unable to fast (age, chronic illness)"],
-            ["preg", "حمل أو إرضاع", "Pregnancy or nursing"],
-            ["late", "أخّرت القضاء حتى دخل رمضان آخر بلا عذر", "Delayed the make-up past the next Ramadan, no excuse"],
-            ["eat", "أكل أو شرب عمداً في رمضان", "Ate or drank on purpose in Ramadan"],
+        reason: [["ما سبب الإفطار؟", "What is the reason?"], [
+            ["temp", "عذر مؤقت: مرض أو سفر أو حيض أو نفاس", "A temporary excuse: illness, travel, period, postnatal"],
+            ["preg", "حمل أو رضاعة", "Pregnancy or nursing"],
+            ["perm", "عجز دائم: كبر سن أو مرض مزمن", "Permanent inability: old age or chronic illness"],
             ["jima", "جماع في نهار رمضان", "Intercourse in a day of Ramadan"],
-            ["oath", "نقض يمين (كفارة اليمين)", "A broken oath (kaffara)"]], "اختر الأقرب لحالتك. الأحكام تختلف بين المذاهب وسنذكر الخلاف.", "Choose the closest to your case. Schools differ and we state where."]
+            ["eat", "أكل أو شرب عمداً بغير عذر", "Ate or drank on purpose, without an excuse"]], "اختر الأقرب لحالتك. الأحكام تختلف بين المذاهب وسنذكر الخلاف. اختياري؛ التخطي يبقي العذر المؤقت الافتراضي.", "Choose the closest to your case. Schools differ and we state where. Optional; Skip keeps the default temporary excuse."],
+        late: [["أخّرت القضاء لحد ما دخل رمضان تاني من غير عذر؟", "Did you delay the make-up until another Ramadan came, without an excuse?"], [
+            ["no", "لا", "No"],
+            ["yes", "نعم، أخّرت بلا عذر", "Yes, I delayed without an excuse"]], "عند المالكية والشافعية والحنابلة يُطعم مسكين عن كل يوم مع القضاء، وعند الحنفية القضاء فقط. اختياري؛ التخطي يبقي «لا».", "Maliki, Shafi'i and Hanbali: a poor person is fed per day besides the make-up; Hanafi: make-up only. Optional; Skip keeps No."]
     };
-    var FLOW = { calc: ["y", "m", "d", "per"], fast: ["reason", "n", "price"] };
-    function curId() { return FLOW[st.type][st.qi]; }
-    function qtitle(q) { return dg(st.qi + 1) + "/" + dg(FLOW[st.type].length) + "  " + T(q[0][0], q[0][1]); }
+    var FLOW = { calc: ["y", "m", "d", "per"], fast: ["reason", "n", "late", "price"], oath: ["oathn", "price"] };
+    /* the late question does not apply to permanent inability (no make-up to delay), so it drops out of the path */
+    function flowIds() { var f = FLOW[st.type]; return (st.type === "fast" && st.v.reason === "perm") ? f.filter(function (x) { return x !== "late"; }) : f; }
+    function curId() { return flowIds()[st.qi]; }
+    function qtitle(q) { return dg(st.qi + 1) + "/" + dg(flowIds().length) + "  " + T(q[0][0], q[0][1]); }
     function drawNum() {
         var id = curId(), q = F[id];
         body.appendChild(el("h2", "", esc(qtitle(q))));
@@ -236,16 +268,16 @@
         var id = curId(), q = CH[id];
         body.appendChild(el("h2", "", esc(qtitle(q))));
         var list = el("div", "qd-list"); list.style.height = "70%"; body.appendChild(list);
-        q[1].forEach(function (o, i) { var r = el("div", "qd-row", "<div>" + esc(T(o[1], o[2])) + (o[0] === (st.v[id] || "temp") ? " \u2713" : "") + "</div>"); r.setAttribute("data-o", o[0]); r.style.fontSize = "30px"; r.style.padding = "12px 24px"; st.items.push(r); list.appendChild(r); });
-        body.appendChild(el("div", "qd-ban", esc(T(q[2], q[3]) + T(" اختياري؛ التخطي يبقي العذر المؤقت الافتراضي.", " Optional; Skip keeps the default temporary excuse."))));
+        q[1].forEach(function (o, i) { var r = el("div", "qd-row", "<div>" + esc(T(o[1], o[2])) + (o[0] === (st.v[id] || DEFC[id]) ? " \u2713" : "") + "</div>"); r.setAttribute("data-o", o[0]); r.style.fontSize = "30px"; r.style.padding = "12px 24px"; st.items.push(r); list.appendChild(r); });
+        body.appendChild(el("div", "qd-ban", esc(T(q[2], q[3]))));
         foot0(T("▲▼ للتنقل · OK للاختيار · رجوع · CH: تخطي", "▲▼ move · OK select · Back · CH: Skip"));
     }
     function showQ() { show(CH[curId()] ? "cho" : "num"); }
     function V(id) { var x = parseFloat(st.v[id] || ""); if (!(x >= 0)) x = F[id][1]; return x; }
     function advance(skip) {
         var id = curId();
-        if (skip) st.v[id] = CH[id] ? "temp" : "";
-        if (st.qi + 1 < FLOW[st.type].length) { st.qi++; showQ(); } else show("result");
+        if (skip) st.v[id] = CH[id] ? DEFC[id] : "";
+        if (st.qi + 1 < flowIds().length) { st.qi++; showQ(); } else show("result");
     }
 
     /* ---------- results ---------- */
@@ -261,25 +293,64 @@
         h += '<div class="qd-ban qd-warn">' + esc(T("تقدير. إن شككت فخذ بما يغلب على ظنك. لا تُحسب أيام الحيض والنفاس. " + DISC[0], "An estimate. If unsure, take what you think most likely. Do not count days of period or postnatal bleeding. " + DISC[1])) + "</div>";
         return h;
     }
+    /* half a sa' of food per poor person (the Saudi Permanent Committee's measure, the careful choice): about 1.5 kg;
+       the majority's mudd is about 0.75 kg. The kilos are always shown, with or without a price, like the reference calculator. */
+    var KG_HALF_SAA = 1.5, KG_MUDD = 0.75;
+    function num1(x) { return dg(String(Math.round(x * 10) / 10)); }
+    function kg(c) { return T(" نحو ", " about ") + num1(c * KG_HALF_SAA) + T(" كجم من الأرز أو غالب قوت البلد (نصف صاع عن اليوم، وهو الأحوط؛ وعند الجمهور مُدّ نحو ", " kg of rice or the staple food (half a sa' a day, the careful choice; the majority's mudd is about ") + num1(c * KG_MUDD) + T(" كجم)", " kg)"); }
+    /* days left until 1 Ramadan on this device's own Hijri calendar (0 when unknown) */
+    function daysToRamadan() {
+        try {
+            if (!APL.islamic || !APL.islamic.toHijri) return 0;
+            var t = new Date(), i, h;
+            for (i = 0; i < 380; i++) { h = APL.islamic.toHijri(t.getFullYear(), t.getMonth() + 1, t.getDate()); if (h && h.m === 9 && h.d === 1) return i; t.setDate(t.getDate() + 1); }
+        } catch (e) {}
+        return 0;
+    }
+    function planLine(h, n) {
+        var weeks = Math.ceil(n / 2);
+        h += '<div class="qd-abi">' + esc(T("الخطة: لو صمت الاثنين والخميس تنتهي في نحو ", "The plan: fasting Mondays and Thursdays finishes them in about ")) + "<b>" + num(weeks) + "</b>" + esc(T(" أسابيع.", " weeks."));
+        var d2r = daysToRamadan();
+        if (d2r > 0) h += esc(T(" والمتاح حتى رمضان القادم نحو ", " The time left until the next Ramadan is about ")) + "<b>" + num(d2r) + "</b>" + esc(T(" يوماً.", " days."));
+        return h + "</div>";
+    }
     function fastResult() {
-        var r = st.v.reason || "temp", n = Math.round(V("n")), p = V("price"), h = "";
-        if (n < 1) return '<div class="qd-ban qd-warn">' + esc(T("لم تُدخل أي أيام أو أيمان، فلا شيء يُحسب.", "No days or oaths were entered, so nothing is calculated.")) + "</div>";
-        function cost(c) { return p > 0 ? " (" + num(c * p) + T(" جنيه مصري", " EGP") + ")" : ""; }
+        var r = st.v.reason || "temp", n = Math.round(V("n")), p = V("price"), late = st.v.late === "yes", h = "";
+        if (n < 1) return '<div class="qd-ban qd-warn">' + esc(T("لم تُدخل أي أيام، فلا شيء يُحسب.", "No days were entered, so nothing is calculated.")) + "</div>";
+        function cost(c) { return p > 0 ? " (" + num(c * p) + esc(T(" بعملة بلدك", " in your currency")) + ")" : ""; }
         function line(t) { h += '<div class="qd-abi">' + t + "</div>"; }
         var bn = "<b>" + num(n) + "</b>";
-        if (r === "temp") line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً قبل رمضان القادم، متتابعاً أو متفرقاً.", " days before the next Ramadan, in a row or spread out.")));
-        else if (r === "perm") line(esc(T("الفدية: إطعام ", "Fidya: feed ")) + "<b>" + num(n) + "</b>" + esc(T(" مسكيناً (مسكين عن كل يوم)", " poor people (one for each day)")) + cost(n) + esc(T("، ولا قضاء.", ", and no make-up.")));
-        else if (r === "preg") { line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً.", " days."))); line("⚖ " + esc(T("إن كان خوفك على الولد وحده: عند الشافعية والحنابلة مع القضاء إطعام مسكين عن كل يوم (", "If you feared only for the child: Shafi'i and Hanbali add feeding a poor person per day (")) + "<b>" + num(n) + "</b>" + cost(n) + esc(T(")، وعند الحنفية القضاء فقط.", "); Hanafi: make-up only."))); }
-        else if (r === "late") { line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً.", " days."))); line("⚖ " + esc(T("مالكي وشافعي وحنبلي: مع القضاء إطعام ", "Maliki, Shafi'i, Hanbali: also feed ")) + "<b>" + num(n) + "</b>" + esc(T(" مسكيناً", " poor people")) + cost(n) + esc(T("؛ حنفي: القضاء فقط.", "; Hanafi: make-up only."))); }
-        else if (r === "eat") { line(esc(T("التوبة وقضاء ", "Repentance and make-up of ")) + bn + esc(T(" يوماً.", " days."))); line("⚖ " + esc(T("حنفي ومالكي: مع القضاء الكفارة الكبرى (عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً) عن كل يوم، أي ", "Hanafi and Maliki: also the major kaffara (free a slave, else fast two months in a row, else feed sixty poor people) for each day, that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " poor people")) + cost(n * 60) + esc(T(" إن اخترت الإطعام.", " if you choose feeding."))); }
-        else if (r === "jima") { line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً.", " days."))); line(esc(T("الكفارة عن كل يوم على الترتيب: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً، أي ", "Kaffara for each day, in order: free a slave, else fast two months in a row, else feed sixty poor people, that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " poor people")) + cost(n * 60) + esc(T(" إن كان الإطعام.", " if it is feeding."))); line("⚖ " + esc(T("للحنفية كفارة واحدة إن تكرر الإفطار في رمضان واحد ما لم يُكفِّر بينهما، وعند المالكية الكفارة على التخيير لا الترتيب، فقد يكون العدد أقل. اسأل مختصاً.", "Hanafis count one kaffara if the breaking is repeated in the same Ramadan before expiating, and the Maliki kaffara is a free choice, not an order, so the number may be lower. Ask a specialist."))); }
-        else { line(esc(T("كفارة اليمين (لكل يمين): إطعام عشرة مساكين", "Kaffara for an oath (each oath): feed ten poor people")) + cost(10 * n) + esc(T("، أو كسوتهم، أو عتق رقبة، فإن عجز فصيام ثلاثة أيام.", ", or clothe them, or free a slave; if unable, fast three days.")) + (n > 1 ? " (" + esc(T("عدد الأيمان ", "number of oaths ")) + num(n) + ")" : "")); line(esc(T("الإجمالي إن كان إطعاماً: ", "Total if feeding: ")) + "<b>" + num(10 * n) + "</b>" + esc(T(" مسكيناً", " poor people"))); }
+        if (r === "perm") {
+            line(esc(T("الفدية: إطعام ", "Fidya: feed ")) + bn + esc(T(" مسكيناً (مسكين عن كل يوم)، ولا قضاء عليك.", " poor people (one for each day), and no make-up.")) + cost(n));
+            line(esc(T("الكمية بالكيلو:", "The amount in kilos:")) + esc(kg(n)) + esc(T(" وتقدر تطعمهم مرة واحدة أو على أيام.", " You can feed them at once or over days.")));
+        } else {
+            if (r === "eat") line(esc(T("التوبة وقضاء ", "Repentance and making up ")) + bn + esc(T(" يوماً.", " days.")));
+            else line(esc(T("القضاء: صيام ", "Make-up: fast ")) + bn + esc(T(" يوماً قبل رمضان القادم، متتابعاً أو متفرقاً.", " days before the next Ramadan, in a row or spread out.")));
+            if (r === "preg") line("⚖ " + esc(T("إن كان الإفطار خوفاً على الجنين أو الرضيع وحده: عند الشافعية والحنابلة مع القضاء إطعام مسكين عن كل يوم (", "If the fast was broken out of fear for the child alone: Shafi'i and Hanbali add feeding a poor person per day (")) + bn + esc(kg(n)) + cost(n) + esc(T(")، وعند الحنفية القضاء فقط.", "); Hanafi: make-up only.")));
+            if (r === "eat") line("⚖ " + esc(T("عند الحنفية والمالكية مع القضاء الكفارة الكبرى عن كل يوم (عتق رقبة، فإن لم يجد فصيام شهرين متتابعين، فإن لم يستطع فإطعام ستين مسكيناً)، أي ", "Hanafi and Maliki add the major kaffara for each day (free a slave, else fast two months in a row, else feed sixty poor people), that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " poor people")) + esc(kg(n * 60)) + cost(n * 60) + esc(T(" إن اخترت الإطعام. وعند الشافعية والحنابلة التوبة والقضاء بلا كفارة.", " if you choose feeding. Shafi'i and Hanbali: repentance and make-up only.")));
+            if (r === "jima") {
+                line(esc(T("الكفارة عن كل يوم على الترتيب: عتق رقبة، فإن لم يجد فصيام شهرين متتابعين (صيام الكفارة ", "Kaffara for each day, in order: free a slave, else fast two months in a row (kaffara fasting: ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" يوماً، كل ٦٠ متتابعة)، فإن لم يستطع فإطعام ستين مسكيناً عن كل يوم، أي ", " days, each sixty in a row), else feed sixty poor people per day, that is ")) + "<b>" + num(n * 60) + "</b>" + esc(T(" مسكيناً", " poor people")) + esc(kg(n * 60)) + cost(n * 60) + esc(T(" إن كان الإطعام.", " if it is feeding.")));
+                line("⚖ " + esc(T("للحنفية كفارة واحدة إن تكرر الإفطار في رمضان واحد ما لم يُكفِّر بينهما، وعند المالكية الكفارة على التخيير لا الترتيب، فقد يكون العدد أقل. اسأل مختصاً.", "Hanafis count one kaffara if the breaking is repeated in the same Ramadan before expiating, and the Maliki kaffara is a free choice, not an order, so the number may be lower. Ask a specialist.")));
+            }
+            if (late) line("⚖ " + esc(T("فدية التأخير: مع القضاء إطعام ", "The delay fidya: besides the make-up, feed ")) + bn + esc(T(" مسكيناً (مسكين عن كل يوم)", " poor people (one for each day)")) + esc(kg(n)) + cost(n) + esc(T(" عند المالكية والشافعية والحنابلة، وعند الحنفية القضاء فقط بلا فدية.", " per Maliki, Shafi'i and Hanbali; Hanafi: make-up only, no fidya.")));
+            h = planLine(h, n);
+        }
         h += '<div class="qd-ban qd-warn">' + esc(T("التقدير حسب قول الجمهور وما اشتهر من الخلاف. " + DISC[0], "Based on the majority view and the best-known differences. " + DISC[1])) + "</div>";
+        return h;
+    }
+    /* kaffara for broken oaths: its own path, separate from the fasting window, like the reference site (his request, Telegram 43597110) */
+    function oathResult() {
+        var n = Math.round(V("oathn")), p = V("price"), h = "";
+        if (n < 1) return '<div class="qd-ban qd-warn">' + esc(T("لم تُدخل عدد الأيمان، فلا شيء يُحسب.", "No oaths were entered, so nothing is calculated.")) + "</div>";
+        function cost(c) { return p > 0 ? " (" + num(c * p) + esc(T(" بعملة بلدك", " in your currency")) + ")" : ""; }
+        h += '<div class="qd-abi">' + esc(T("كفارة اليمين لكل يمين: إطعام عشرة مساكين من أوسط ما تطعم أهلك", "For each oath: feed ten poor people from the average of what you feed your family")) + esc(kg(10)) + cost(10) + esc(T("، أو كسوتهم، أو عتق رقبة؛ فإن عجزت فصيام ثلاثة أيام.", ", or clothe them, or free a slave; if unable, fast three days.")) + "</div>";
+        if (n > 1) h += '<div class="qd-abi">' + esc(T("الإجمالي عن ", "The total for ")) + "<b>" + num(n) + "</b>" + esc(T(" أيمان إن كان إطعاماً: ", " oaths, if feeding: ")) + "<b>" + num(10 * n) + "</b>" + esc(T(" مسكيناً", " poor people")) + esc(kg(10 * n)) + cost(10 * n) + ".</div>";
+        h += '<div class="qd-ban qd-warn">' + esc(T("لا كفارة في لغو اليمين بلا قصد، والتتابع في الصيام الأحوط. " + DISC[0], "An unintended oath has no kaffara; fasting the days in a row is the careful way. " + DISC[1])) + "</div>";
         return h;
     }
     function drawResult() {
         body.appendChild(el("h2", "", esc(T("النتيجة", "Result"))));
-        var d = el("div", "qd-txt", st.type === "calc" ? calcResult() : fastResult()); d.style.height = "62%"; body.appendChild(d); st.txtEl = d; moreCue(d);
+        var d = el("div", "qd-txt", st.type === "calc" ? calcResult() : (st.type === "oath" ? oathResult() : fastResult())); d.style.height = "62%"; body.appendChild(d); st.txtEl = d; moreCue(d);
         if (st.type === "calc") { buttons([T("ابدأ العدّاد بهذه الأرقام", "Start the counter with these"), T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["start", "menu", "close"]; }
         else { buttons([T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["menu", "close"]; }
         foot0(T("▲▼ للتمرير · ◀▶ للأزرار · OK · رجوع", "▲▼ scroll · ◀▶ buttons · OK · Back"));
@@ -349,7 +420,7 @@
             sec(T("ما ليس فيها", "What is not included"), T("لا تذكّر بالأذان، ولا تحسب الوقت، ولا ترسل بياناتك إلى أحد، تُنشأ الصورة داخل الجهاز دون رفع، ولا يوجد تنزيل للهاتف أو USB ولا مزامنة بين الأجهزة.", "No adhan reminders, no prayer times, nothing sent to anyone, the picture is generated on-device, with no phone or USB download and no sync between devices."), "", false);
             h += '<div class="qd-abn" style="margin-top:20px">' + esc(T("الفكرة من جدول متابعة مصوّر لأربعين يوماً، والتنفيذ والكلام من عندنا. والمراجع العامة عن تتبع القضاء: تطبيق طريقتي ومقال Deeny. لم تُراجع من عالم.", "The 40-day table idea comes from a tracking chart; the build and the wording are ours. General references on tracking make-up prayers: the Tariqati app page and the Deeny article. Not reviewed by a scholar.")) + "</div>";
         } else {
-            sec(T("ما في هذه النافذة؟", "What is in this window?"), T("حساب الصلوات الفائتة وخطة يومية للقضاء، وعدّاد خاص بك يُحفظ على هذا الجهاز، وحاسبة لقضاء الصيام والفدية والكفارة بعدد الأيام وقيمة إطعام المسكين التي تدخلها، ودليلان لأحكام قضاء الصلاة والكفارات.", "A missed-prayer count and a daily make-up plan, a counter of your own kept on this device, a calculator for fasting make-up, fidya and kaffara using the days and the cost per poor person you enter, and two guides to the rulings."), "", false);
+            sec(T("ما في هذه النافذة؟", "What is in this window?"), T("حساب الصلوات الفائتة وخطة يومية للقضاء، وعدّاد خاص بك يُحفظ على هذا الجهاز، وحاسبة لقضاء الصيام والفدية والكفارة بعدد الأيام مع الكمية بالكيلو وقيمة الإطعام وخطة لإنهائها قبل رمضان، وحاسبة منفصلة لكفارة اليمين، ودليلان لأحكام قضاء الصلاة والكفارات.", "A missed-prayer count and a daily make-up plan, a counter of your own kept on this device, a calculator for fasting make-up, fidya and kaffara with the amount in kilos, the feeding cost and a plan to finish before Ramadan, a separate oath-kaffara calculator, and two guides to the rulings."), "", false);
             RULES.forEach(function (g) { sec(g[L], g[2 + L], T("قضاء الصلاة", "Prayer qada"), g[4]); });
             KAF.forEach(function (g) { sec(g[L], g[2 + L], T("كفارات", "Kaffara"), g[4]); });
             sec(T("ما ليس فيها", "What is not included"), T("لا تتضمن قيمة الفدية الرسمية بالجنيه (تدخلها أنت من إعلان دار الإفتاء)، ولا أحكام فوائت الصلاة لمن غاب عقله أو أُغمي عليه، ولا الحج والنذر والقتل الخطأ بتفصيل، ولا تحقق من كتب كل مذهب. ولم يراجعها عالم.", "It does not include the official fidya value in Egyptian pounds (you enter it from Dar al-Ifta's announcement), rulings on missed prayers for someone who lost consciousness or reason, details of Hajj, vows and accidental killing, or a check against each school's books. No scholar reviewed it."), "", false);
@@ -466,7 +537,7 @@
     function todayCell(s) { var td = dayDiff(parseYmd(s.start), new Date()), wk = Math.max(0, Math.min(5, Math.floor(td / WEEK))); return { wk: wk, cell: Math.max(0, Math.min(td - wk * WEEK, Math.min(WEEK, DAYS - wk * WEEK) - 1)) * 5 }; }
     function startFlow(t) {
         if (t === "auto") { var ix = st.f; autoToggle(); autoRun(); show("menu", ix); return; }
-        if (t === "calc" || t === "fast") { st.type = t; st.qi = 0; st.v = {}; showQ(); return; }
+        if (t === "calc" || t === "fast" || t === "oath") { st.type = t; st.qi = 0; st.v = {}; showQ(); return; }
         if (t === "counter") { show("counter"); return; }
         if (t === "rules" || t === "kaf") { st.list = t; show("list"); return; }
         if (t === "about") { st.tTitle = mode === "track" ? T("عن متابعة الصلوات", "About prayer tracking") : T("عن القضاء والكفارة", "About qada and kaffara"); st.tHtml = aboutHtml(); st.tBack = "menu"; show("text"); return; }
