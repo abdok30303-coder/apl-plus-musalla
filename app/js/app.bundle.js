@@ -797,7 +797,7 @@ window.APL_LANG_AR = {
     "Choose the unit of the temperature and the wind.": "اختر وحدة الحرارة والرياح.",
     "Times from AlAdhan, {method}. Timezone {tz}.": "المواقيت من AlAdhan، {method}. المنطقة الزمنية {tz}.",
     "Weather Place": "مكان الطقس",
-    "Uses Open-Meteo. The screen's location is never requested.": "يستخدم Open-Meteo. لا يُطلب موقع التلفاز أبدًا.",
+    "Uses a public weather service. The screen's location is never requested.": "يستخدم خدمة طقس عامة. لا يُطلب موقع التلفاز أبدًا.",
     "Refresh": "تحديث",
     "Updated {time}": "آخر تحديث {time}",
     "Weather unavailable": "الطقس غير متاح",
@@ -1025,8 +1025,8 @@ window.APL_LANG_AR_EXTRA = {
     "Minutes between two photographs.": "عدد الدقائق بين صورتين.",
     "Goes to the next photograph straight away.": "ينتقل إلى الصورة التالية فورًا.",
     "every 15 minutes": "كل 15 دقيقة",
-    "Asks Open-Meteo again now.": "يسأل Open-Meteo مرة أخرى الآن.",
-    "Open-Meteo, no key, no device location.": "Open-Meteo، بلا مفتاح وبلا طلب لموقع التلفاز.",
+    "Asks the weather service again now.": "يسأل خدمة الطقس مرة أخرى الآن.",
+    "A public weather service, no key, no device location.": "خدمة طقس عامة، بلا مفتاح وبلا طلب لموقع التلفاز.",
     "Films and series in What's Popular. Set it in APL Launcher Setup.": "الأفلام والمسلسلات في «الأكثر رواجًا». يُضبط في APL Launcher Setup.",
     "Optional: trending videos in TizenTube's Top Shelf.": "اختياري: الفيديوهات الرائجة في رف TizenTube.",
     "Optional: HD backgrounds for movies and shows. Set it in APL Launcher Setup.": "اختياري: خلفيات عالية الدقة للأفلام والمسلسلات. تُضبط في APL Launcher Setup.",
@@ -1518,7 +1518,7 @@ window.APL_LANG_AR_EXTRA = {
     "Open Full Weather Forecast": "عرض صفحة الطقس والتوقعات الكاملة",
     "Opens detailed 7-day forecast, humidity, wind, and live conditions.": "يعرض تفاصيل الطقس الكاملة: الرطوبة، سرعة الرياح، وتوقعات الأيام السبعة القادمة.",
     "Weather Forecast": "توقعات الطقس",
-    "Detailed live conditions and 7-day forecast from Open-Meteo": "بيانات الطقس الحية وتوقعات الأيام السبعة القادمة من Open-Meteo",
+    "Detailed live conditions and 7-day forecast from a public weather service": "بيانات الطقس الحية وتوقعات الأيام السبعة القادمة من خدمة طقس عامة",
     "Detailed Weather Forecast": "توقعات وتفاصيل الطقس الكاملة",
     "Current Weather": "الطقس الحالي",
     "Relative air humidity": "الرطوبة النسبية في الجو",
@@ -1553,7 +1553,7 @@ window.APL_LANG_AR_EXTRA = {
 
     /* v8.7.27: automatic location and Hijri calendar source */
     "Detect Location Automatically": "تحديد الموقع تلقائيًا",
-    "The weather always follows the city of the prayer times. Source: Open-Meteo.": "الطقس دايمًا بيتبع مدينة مواقيت الصلاة. المصدر: Open-Meteo.",
+    "The weather always follows the city of the prayer times. Source: a public weather service.": "الطقس دايمًا بيتبع مدينة مواقيت الصلاة. المصدر: خدمة طقس عامة.",
     "Choose Country and City": "اختيار الدولة والمدينة",
     "One city for the prayer times and the weather. Pick the country first, then the city.": "مدينة واحدة لمواقيت الصلاة والطقس. اختار الدولة الأول وبعدين المدينة.",
     "Choose Country": "اختر الدولة",
@@ -16527,7 +16527,7 @@ window.APL_KEYS = {
         var w = APL.weather && APL.weather.get();
         titleEl.textContent = APL.t("Weather Forecast");
         var pName = (APL.weather && APL.weather.placeName && APL.weather.placeName()) || "";
-        subEl.textContent = APL.t("Detailed live conditions and 7-day forecast from Open-Meteo") + (pName ? " · " + pName : "");
+        subEl.textContent = APL.t("Detailed live conditions and 7-day forecast from a public weather service") + (pName ? " · " + pName : "");
 
         var wapi = APL.weather;
         function retry() {

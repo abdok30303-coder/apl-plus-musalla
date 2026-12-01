@@ -147,8 +147,8 @@
     ];
     var DISC = ["إخلاء مسؤولية: هذه الحاسبة تقدم تقييماً مبنياً على أفضل الممارسات العالمية. لا تُعتبر استشارة مالية متخصصة. ظروفك الشخصية قد تتطلب نصيحة من مستشار مالي معتمد. استخدم النتيجة كأداة توجيهية للتحسين وليس كحكم نهائي.",
         "Disclaimer: this calculator gives an assessment built on global best practices. It is not professional financial advice; your circumstances may need a licensed financial adviser. Use the result as guidance for improvement, not a final verdict."];
-    var SRC = ["المصدر: أداة «مقياس الصحة المالية» على موقع احسبلي (ahsebli.com/tools/financial-health-score.html). نُقلت المعايير والعتبات والنصوص كما هي، وأصبحت العملة «بعملتك» بدل الريال.",
-        "Source: the Financial Health Score tool at ahsebli.com (ahsebli.com/tools/financial-health-score.html). Criteria, thresholds and texts carried over as they are; the currency became 'your currency' instead of the riyal."];
+    var SRC = ["المصدر: أداة «مقياس الصحة المالية» على أحد المواقع المالية المتخصصة. نُقلت المعايير والعتبات والنصوص كما هي، وأصبحت العملة «بعملتك» بدل الريال.",
+        "Source: the Financial Health Score tool on a specialist finance website. Criteria, thresholds and texts carried over as they are; the currency became 'your currency' instead of the riyal."];
 
     /* ---------- window chrome: the same brown glass as the qada window ---------- */
     var CSS = ".fh-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +

@@ -1424,7 +1424,7 @@
         var w = APL.weather && APL.weather.get();
         titleEl.textContent = APL.t("Weather Forecast");
         var pName = (APL.weather && APL.weather.placeName && APL.weather.placeName()) || "";
-        subEl.textContent = APL.t("Detailed live conditions and 7-day forecast from Open-Meteo") + (pName ? " · " + pName : "");
+        subEl.textContent = APL.t("Detailed live conditions and 7-day forecast from a public weather service") + (pName ? " · " + pName : "");
 
         var wapi = APL.weather;
         function retry() {

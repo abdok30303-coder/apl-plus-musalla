@@ -558,7 +558,7 @@
                         }
                     }, APL.t("Opens detailed 7-day forecast, humidity, wind, and live conditions."), "sun"),
                     info(APL.t("City"), function () { return curCityText(); },
-                        APL.t("The weather always follows the city of the prayer times. Source: Open-Meteo.")),
+                        APL.t("The weather always follows the city of the prayer times. Source: a public weather service.")),
                     action(APL.t("Choose Country and City"), openCityPicker,
                         APL.t("One city for the prayer times and the weather. Pick the country first, then the city."), "sparkle"),
                     choice(APL.t("Temperature Unit"), "weatherUnit",
@@ -572,8 +572,8 @@
                     }, APL.t("Updated {time}", { time: APL.t("every 15 minutes") })),
                     action(APL.t("Refresh"), function () {
                         if (APL.weather) APL.weather.refresh().then(function () { APL.toast(APL.t("Weather updated successfully"), true); });
-                    }, APL.t("Asks Open-Meteo again now."), "update")
-                ], APL.t("Open-Meteo, no key, no device location.")),
+                    }, APL.t("Asks the weather service again now."), "update")
+                ], APL.t("A public weather service, no key, no device location.")),
                 menu(APL.t("Top Shelf"), "photo", [
                     info(APL.t("Online Content"), function () { return APL.t("Disabled"); },
                         APL.t("What You're Watching, What's Popular and the artwork searched online are removed from this build: no poster, logo or background is fetched from the internet. The shelf shows the apps' own packaged images.")),

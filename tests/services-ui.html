@@ -242,7 +242,7 @@ ok(otherLang==='en'?/start month/i.test(text()):/شهر البداية/.test(tex
 APL.lang=lang;k(10009);k(10009);k(10009);
 ok(!!document.querySelector('.dr-row[data-t=start]'),lang+' drip back at the menu after the language switch');
 click('.dr-row[data-t=guide]');click('.dr-row[data-g="0"]');ok(!!document.querySelector('.dr-txt'),lang+' drip guide opens');k(10009);k(10009);
-click('.dr-row[data-t=about]');ok(/dividendchannel\.com/.test(text()),lang+' drip About names the reference site');
+click('.dr-row[data-t=about]');ok(!/dividendchannel|Yahoo|jina/.test(text()) && /investing website|مواقع الاستثمار/.test(text()),lang+' drip About keeps sources generic, no site names (his 44492330)');
 APL.drip.close();APL.kids.close();
 APL.mawareeth.open();ok(/Start the calculation|ابدأ الحساب/.test(text()),lang+' inheritance start screen');k(40);k(13);ok(!!document.querySelector('.mw-about')||/About inheritance|عن المواريث/.test(text()),lang+' inheritance About reachable');k(10009);ok(/Start the calculation|ابدأ الحساب/.test(text()),lang+' inheritance About returns to start');APL.mawareeth.close();
 });document.getElementById('o').textContent=results.join('\n');
