@@ -173,7 +173,7 @@
         noHawl: ["لم يكتمل الحول، فلا تجب الزكاة الآن. تجب عند مرور سنة هجرية على بلوغ النصاب.", "The year (hawl) is not complete, so zakat is not due yet. It becomes due when a lunar year passes on the nisab."],
         noPrice: ["لم يتوفر سعر للتحقق من النصاب (أو تعذّر تقييم أصل من الأصول). هذه الزكاة إن بلغ المال النصاب:", "No price is available to check the nisab (or an asset could not be valued). This is the zakat if the total reaches the nisab:"],
         fitrStale: ["هذه القيمة المضمّنة لسنة ١٤٤٧هـ / ٢٠٢٦م وقد تكون قديمة؛ تحقق من قيمة هذا العام من دار الإفتاء.", "This is the built-in value for 1447 / 2026 and may be outdated; check this year's value from Dar al-Ifta."],
-        pure: ["ما يعادل الذهب الخالص (٢٤)", "Pure gold equivalent (24k)"], nisabG: ["النصاب بالجرام", "Nisab in grams"], zakatG: ["الزكاة بالجرام", "Zakat in grams"], zakatV: ["قيمة الزكاة", "Zakat value"],
+        pure: ["ما يعادل الذهب الخالص (٢٤)", "Pure gold equivalent (24k)"], nisabG: ["النصاب بالجرام", "Nisab in grams"], zakatG: ["الزكاة بالجرام", "Zakat in grams"], zakatV: ["قيمة الزكاة", "Zakat value"], zakatKgL: ["الزكاة بالكيلو", "Zakat in kilograms"],
         goldNote: ["الحلي المستعمل للزينة: العلماء مختلفون في وجوب الزكاة فيه، فاسأل مختصاً. تُحسب هنا كل أنواع الذهب المُدخلة.", "Jewellery worn for adornment: scholars differ on whether zakat is due on it; ask a specialist. All the gold entered is counted here."],
         stockNote: ["الأسهم والصناديق محسوبة بقيمتها السوقية كاملة. بعض الجهات تحسب الاستثمار طويل الأجل بنسبة جزئية من قيمته؛ اسأل مختصاً.", "Shares and funds are counted at their full market value. Some bodies count long-term investments at a fraction of their value; ask a specialist."],
         tAssets: ["إجمالي الأصول", "Total assets"], tLiab: ["الديون المخصومة", "Debts deducted"], tNisabS: ["للمعلومة: نصاب الفضة (٥٩٥ جم)", "For information: silver nisab (595 g)"], tNisabG: ["للمعلومة: نصاب الذهب (٨٥ جم)", "For information: gold nisab (85 g)"],
@@ -429,9 +429,9 @@
                 var cr = Z.crops(V("harv"), V("cprice"), CD("croptype")), crName = CH.croptype[2].filter(function (o) { return o[0] === CD("croptype"); })[0];
                 line(T("harvest"), dg(cr.kg) + " " + (ar() ? "كجم" : "kg"));
                 line(T("nisabKgL"), dg(cr.nisabKg) + " " + (ar() ? "كجم" : "kg"));
-                line(T("rateL"), dg(cr.rate * 100) + "% - " + esc(crName[ar() ? 1 : 2]));
+                line(T("rateL"), esc(crName[ar() ? 1 : 2]));
                 if (cr.due) note(T("aboveCrop"), false); else note(T("belowN"), false);
-                line(T("zakatG"), dg(cr.zakatKg) + " " + (ar() ? "كجم" : "kg"));
+                line(T("zakatKgL"), dg(cr.zakatKg) + " " + (ar() ? "كجم" : "kg"));
                 if (cr.zakatValue !== null) line(T("zakatV"), mc(cr.zakatValue));
                 note(T("cropNote"), true);
             } else if (w3 === "live") {
