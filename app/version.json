@@ -1,8 +1,8 @@
 {
-  "version": "8.8.5",
+  "version": "8.8.6",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.8.5: inheritance and zakat results keep the amount, the share and the percentage clearly separated on every TV browser (they could still glue together on some older ones). Back on the result screen of the inheritance and zakat calculators now closes the calculator straight back to the Prayer page. Guidance, not a fatwa; not reviewed by a scholar.",
+  "notes": "v8.8.6: inheritance results now show the total for the whole group of heirs and, under the heir's name, the written share of each single person (like 'each one person: 50,000 · 1/2 · 50%'). The inheritance, zakat, qada and tracking windows lost the tinted strips behind numbers and hints, and their text is now white on the plain brown background. Zakat calculator: when no gold price is typed the trading-shares result no longer shows a payable amount as if zakat were certain (engine only; the screen already behaved correctly). Guidance, not a fatwa; not reviewed by a scholar.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
