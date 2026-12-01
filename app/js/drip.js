@@ -111,7 +111,7 @@
     }
     function qHint(q) {
         var m = {
-            symbol: ["أحرف إنجليزية فقط؛ مثلاً AAPL لآبل وMSFT لمايكروسوفت وTSLA لتسلا", "English letters only; e.g. AAPL for Apple, MSFT for Microsoft, TSLA for Tesla"],
+            symbol: ["أحرف إنجليزية ونقطة وشرطة؛ مثلاً AAPL لآبل وBRK.B لبيركشاير", "English letters, dot, dash; e.g. AAPL for Apple, BRK.B for Berkshire"],
             sy: ["يفضل 10 سنوات على الأقل ليظهر أثر إعادة الاستثمار", "10 years or more shows the reinvestment effect best"],
             sm: ["شهر شراء الأسهم", "The month the shares are bought"], sd: ["يوم شراء الأسهم؛ إن لم يكن يوم تداول تُستخدم أقرب جلسة بعده", "The purchase day; if it is not a trading day the next session is used"],
             ey: ["سنة بيع الأسهم (عادة اليوم)", "The selling year (usually today)"], em: ["شهر بيع الأسهم", "The selling month"], ed: ["يوم بيع الأسهم؛ تُستخدم أقرب جلسة قبله", "The selling day; the nearest earlier session is used"],
@@ -122,7 +122,7 @@
     }
 
     /* ---------- symbol pad ---------- */
-    var SPAD = ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-").split("").concat(["<"]);
+    var SPAD = ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-^").split("").concat(["<"]);
     var SCOLS = 8;
     function drawSymbol() {
         var other = st.q === "other";
@@ -319,12 +319,18 @@
         if (kind === "order") return T("لا توجد أيام تداول بين التاريخين؛ وسّع المدة أو عدّل التواريخ.", "No trading days between the two dates; widen the range or adjust the dates.");
         return T("تعذر الوصول لبيانات السوق. تحقق من اتصال التلفزيون بالإنترنت وحاول مرة أخرى.", "Could not reach the market data. Check the TV's internet connection and try again.");
     }
+    function fetchSym(sym, cb) {
+        var fetch = global.APL.dripFetch || xhrFetch;
+        fetch(sym, function (err, h) {
+            if (err === "nodata" && sym.indexOf(".") >= 0) return fetch(sym.replace(/\./g, "-"), cb);   /* Yahoo spells class shares BRK-B, not BRK.B */
+            cb(err, h);
+        });
+    }
     function startFetch() {
         show("loading");
         var req = st.req = (st.req || 0) + 1;                /* stale responses lose */
-        var fetch = global.APL.dripFetch || xhrFetch;
         var sym = st.v.symbol;
-        fetch(sym, function (err, h) {
+        fetchSym(sym, function (err, h) {
             if (!st || st.kind !== "loading" || req !== st.req) return;   /* cancelled, closed or superseded */
             if (err) { st.err = errText(err, sym); show("error"); return; }
             st.res = APL.dripEngine.simulate(h, st.startT, st.endT, +st.v.amount || 10000);
@@ -332,7 +338,7 @@
             st.cur = (h.currency || "USD").toUpperCase();
             if (st.v.compare === "none") { st.res2 = null; st.view = "reinv"; show("result"); return; }
             var csym = st.cmpSymbol = st.v.compare === "other" ? st.v.other : st.v.compare;
-            fetch(csym, function (err2, h2) {
+            fetchSym(csym, function (err2, h2) {
                 if (!st || st.kind !== "loading" || req !== st.req) return;
                 if (err2) { st.err = errText(err2, csym); show("error"); return; }
                 var r2 = APL.dripEngine.simulate(h2, st.startT, st.endT, +st.v.amount || 10000);

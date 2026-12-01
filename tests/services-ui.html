@@ -94,7 +94,7 @@ APL.retire.close();
 var DRIPT0=Date.UTC(2024,0,1), DRIPDAY=86400000;
 function dripHist(step,divs){var prices=[];for(var i=0;i<100;i++)prices.push({t:DRIPT0+i*DRIPDAY,c:100+step*i});return {prices:prices,dividends:(divs||[]).map(function(d){return {t:DRIPT0+d[0]*DRIPDAY,a:d[1]};}),currency:'USD',shortName:'Test'};}
 var ZZZFAIL=1, SPYFAIL=0;
-APL.dripFetch=function(sym,cb){ if(sym==='ZZZ'&&ZZZFAIL){ZZZFAIL=0;return cb('nodata');} if(sym==='SPY'&&SPYFAIL){SPYFAIL=0;return cb('nodata');} if(sym==='HANG'){window.HANGCB=cb;return;} cb(null,sym==='SPY'?dripHist(0):dripHist(1,[[20,2],[50,2]])); };
+APL.dripFetch=function(sym,cb){ if(sym==='ZZZ'&&ZZZFAIL){ZZZFAIL=0;return cb('nodata');} if(sym==='SPY'&&SPYFAIL){SPYFAIL=0;return cb('nodata');} if(sym==='HANG'){window.HANGCB=cb;return;} if(sym==='BAD'||sym==='BRK.B')return cb('nodata'); cb(null,sym==='SPY'?dripHist(0):dripHist(1,[[20,2],[50,2]])); };
 APL.kids.open();ok(!!document.querySelector('.kd-row[data-t=drip]'),lang+' kids menu has the DRIP calculator');
 click('.kd-row[data-t=drip]');
 ok(!!document.querySelector('.dr-row[data-t=start]'),lang+' drip menu has start');
@@ -179,6 +179,68 @@ ok(!hangThrew,lang+' drip closing mid-fetch does not crash when the response lan
 ok(!document.querySelector('.dr-box'),lang+' drip window closed cleanly during the fetch');
 click('.kd-row[data-t=drip]');
 ok(!!document.querySelector('.dr-row[data-t=start]'),lang+' drip reopens cleanly after a mid-fetch close');
+/* adversarial: Back at every step unwinds the whole flow to the menu */
+click('.dr-row[data-t=start]');click('.dr-btn[data-p="A"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+k(428);k(428);k(428);k(428);k(428);k(428);k(428);
+ok(/مبلغ الاستثمار|investment amount/i.test(text()),lang+' drip driven to the amount question');
+k(10009);
+ok(/قارن مع|Compare to/i.test(text()),lang+' drip Back from amount lands on compare');
+k(10009);k(10009);k(10009);k(10009);k(10009);k(10009);k(10009);
+ok(!!document.querySelector('.dr-btn[data-p="A"]'),lang+' drip Back seven more times lands on the symbol pad');
+k(10009);
+ok(!!document.querySelector('.dr-row[data-t=start]'),lang+' drip Back from the first question lands on the menu');
+/* adversarial: Skip at every step keeps every default */
+click('.dr-row[data-t=start]');
+click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+k(428);k(428);k(428);k(428);k(428);k(428);k(428);k(428);
+ok(/Total return|العائد الكلي/.test(text())&&/10,000|١٠,٠٠٠/.test(text()),lang+' drip skipping every question computes with all defaults');
+ok(!/SPY|QQQ|DIA/.test(text()),lang+' drip all-skips means no comparison');
+k(10009);
+/* adversarial: compare symbol equal to the main symbol renders without crashing */
+click('.dr-row[data-t=start]');
+click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);
+click('.dr-row[data-c=other]');
+click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="P"]');click('.dr-btn[data-p="L"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();k(428);
+ok(/Total return|العائد الكلي/.test(text())&&/AAPL/.test(text()),lang+' drip same-symbol comparison renders fine');
+k(10009);
+/* dot symbols: Yahoo spells class shares with a dash, the fallback must kick in */
+click('.dr-row[data-t=start]');
+click('.dr-btn[data-p="B"]');click('.dr-btn[data-p="R"]');click('.dr-btn[data-p="K"]');click('.dr-btn[data-p="."]');click('.dr-btn[data-p="B"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);
+click('.dr-row[data-c=none]');k(428);
+ok(/Total return|العائد الكلي/.test(text())&&/BRK\.B/.test(text()),lang+' drip BRK.B falls back to the BRK-B feed and shows the typed symbol');
+k(10009);
+/* error then Close then reopen: clean state */
+click('.dr-row[data-t=start]');
+click('.dr-btn[data-p="B"]');click('.dr-btn[data-p="A"]');click('.dr-btn[data-p="D"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+k(428);click('.dr-row[data-i="1"]');k(428);k(428);k(428);k(428);
+click('.dr-row[data-c=none]');k(428);
+ok(/No market data|لا توجد بيانات/.test(text()),lang+' drip BAD symbol errors');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+ok(!document.querySelector('.dr-box'),lang+' drip Close on the error screen closes the window');
+click('.kd-row[data-t=drip]');
+ok(!!document.querySelector('.dr-row[data-t=start]'),lang+' drip reopens clean after an error close');
+/* stacked handlers proxy: after open/close cycles one Skip must advance exactly one screen */
+for(var cyc=0;cyc<3;cyc++){APL.drip.close();click('.kd-row[data-t=drip]');}
+click('.dr-row[data-t=start]');click('.dr-btn[data-p="A"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+k(428);
+ok(/شهر البداية|start month/i.test(text())&&!/يوم البداية|start day/i.test(text()),lang+' drip one Skip advances exactly one screen after open/close cycles');
+k(10009);k(10009);k(10009);
+/* language switch mid-flow: the next screen renders in the new language, data intact */
+click('.dr-row[data-t=start]');click('.dr-btn[data-p="A"]');
+db=[].slice.call(document.querySelectorAll('.dr-btn'));db[db.length-1].click();
+var otherLang=lang==='ar'?'en':'ar';APL.lang=otherLang;k(428);
+ok(otherLang==='en'?/start month/i.test(text()):/شهر البداية/.test(text()),lang+' drip mid-flow language switch renders the next screen in the new language');
+APL.lang=lang;k(10009);k(10009);k(10009);
+ok(!!document.querySelector('.dr-row[data-t=start]'),lang+' drip back at the menu after the language switch');
 click('.dr-row[data-t=guide]');click('.dr-row[data-g="0"]');ok(!!document.querySelector('.dr-txt'),lang+' drip guide opens');k(10009);k(10009);
 click('.dr-row[data-t=about]');ok(/dividendchannel\.com/.test(text()),lang+' drip About names the reference site');
 APL.drip.close();APL.kids.close();

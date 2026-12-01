@@ -81,5 +81,20 @@ ok(E.sample([{ t: 1, v: 1 }], 100).length === 1, "sample passes short series thr
 r = E.simulate(hist([100, 101, 102, 103, 104]), T0, T0 + 4 * DAY, 10000);
 ok(r.series.length === 5 && r.seriesNo.length === 5 && r.series[0].v === 10000, "series cover every trading day from the initial amount");
 
+/* 12. tiny and huge amounts scale linearly */
+r = E.simulate(hist([100, 100, 150], [[1, 10]]), T0, T0 + 2 * DAY, 0.01);
+ok(Math.abs(r.endReinv - 0.0165) < 1e-12, "tiny amount 0.01 scales exactly");
+r = E.simulate(hist([100, 100, 150], [[1, 10]]), T0, T0 + 2 * DAY, 999999999);
+ok(Math.abs(r.endReinv / 999999999 - 1.65) < 1e-9, "huge amount 999,999,999 scales exactly");
+
+/* 13. a 40-year daily history stays fast and complete */
+var big = { prices: [], dividends: [], currency: "USD" }, t9 = Date.UTC(1985, 0, 1), bi;
+for (bi = 0; bi < 10400; bi++) big.prices.push({ t: t9 + bi * DAY, c: 10 + bi * 0.01 });
+for (bi = 1; bi <= 160; bi++) big.dividends.push({ t: t9 + bi * 60 * DAY, a: 0.25 });
+var tS = Date.now(); var rB = E.simulate(big, t9, t9 + 10400 * DAY, 10000); var elMs = Date.now() - tS;
+ok(rB.ok && rB.series.length === 10400 && rB.divCount === 160, "40-year history: all 10,400 days and 160 dividends in");
+ok(elMs < 2000, "40-year history computed in " + elMs + "ms (TV-safe)");
+ok(rB.endReinv > rB.endNoReinv, "40-year: reinvestment wins over cash");
+
 console.log(fails ? "FAILURES: " + fails : "ALL DRIP ENGINE TESTS PASSED");
 process.exit(fails ? 1 : 0);
