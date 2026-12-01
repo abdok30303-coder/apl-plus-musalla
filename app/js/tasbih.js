@@ -33,17 +33,23 @@
         ".tb-loop{position:absolute;left:50%;width:66px;margin-left:-33px;top:0;transition:transform 1.1s linear,opacity 1.1s linear;opacity:.95;pointer-events:none}" +
         ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
         ".tb-bead img{height:100%;width:auto}" +
-        ".tb-ring{position:absolute;left:50%;width:64px;margin-left:-32px;z-index:1}" +
+        ".tb-ring{position:absolute;left:50%;width:112px;margin-left:-56px;z-index:1}" +
         ".tb-tasselimg{position:absolute;left:50%;bottom:0;height:280px;width:104px;margin-left:-52px;z-index:3}" +
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
-        ".tb-dhikr{font-size:76px;font-weight:700;color:var(--tb-tint,#f5ead6);line-height:1.5}" +
-        ".tb-translit{font-size:24px;letter-spacing:6px;opacity:.75;margin-top:2px;display:flex;align-items:center;justify-content:center}" +
-        ".tb-num{font-size:170px;font-weight:300;color:var(--tb-tint,#e9dfce);line-height:1.1;margin-top:6px}" +
+        "@font-face{font-family:'TbAmiri';src:url(fonts/amiri.woff2) format('woff2');font-weight:400;font-display:swap}" +
+        "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-400.woff2) format('woff2');font-weight:400;font-display:swap}" +
+        "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-500.woff2) format('woff2');font-weight:500;font-display:swap}" +
+        "@font-face{font-family:'TbNumerals';src:url(fonts/tasbih-numerals.ttf) format('truetype');font-weight:400;font-display:swap}" +
+        ".tb-dhikr{font-size:76px;font-weight:400;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);line-height:1.5}" +
+        ".tb-translit{font-size:26px;font-family:'TbCormorant',serif;font-weight:500;letter-spacing:7px;text-transform:uppercase;opacity:.75;margin-top:2px;display:flex;align-items:center;justify-content:center}" +
+        ".tb-num{font-size:170px;font-weight:400;color:var(--tb-tint,#e9dfce);line-height:1.1;margin-top:6px}" +
+        ".tb-countwrap.tb-ar .tb-num{font-family:'TbAmiri',serif}" +
+        ".tb-countwrap.tb-en .tb-num{font-family:'TbNumerals','TbCormorant',serif}" +
+        ".tb-of{font-family:'TbCormorant','TbAmiri',serif}" +
         ".tb-of{font-size:26px;letter-spacing:4px;opacity:.8;margin-top:2px}" +
         ".tb-dias{display:flex;justify-content:center;margin-top:14px}" +
         ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
         ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
-        ".tb-done{font-size:34px;color:#22c55e;font-weight:700;margin-top:6px}" +
         ".tb-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .tb-box{background:#241818}";
 
     var box, headT, headS, body, foot, handler, st;
@@ -227,10 +233,10 @@
         var dias = el("div", "tb-dias");
         E().diamonds(n).forEach(function (on) { dias.appendChild(el("span", "tb-dia" + (on ? " on" : ""))); });
         txt.appendChild(dias);
-        if (done) txt.appendChild(el("div", "tb-done", esc(T("اضغط OK لجولة جديدة · تقبّل الله", "May Allah accept · OK starts a new round"))));
         txt.style.flex = "1";
         txt.setAttribute("dir", APL.lang === "ar" ? "rtl" : "ltr");
         wrap.style.setProperty("--tb-tint", refs.cfg.tint);
+        wrap.classList.add(APL.lang === "ar" ? "tb-ar" : "tb-en");
         wrap.appendChild(txt);
         wrap.appendChild(refs.col);
         body.appendChild(wrap);
@@ -275,6 +281,9 @@
         for (i = 0; i < L.length; i++) if (L[i].id === st.data.dhikr) ix = i;
         ix = (ix + dir + L.length) % L.length;
         st.data.dhikr = L[ix].id; persist(); show("count");
+        /* changing the dhikr also slides the string one step through the separator ring;
+           the pass marks the change and is NOT a count (his 45370523) */
+        setTimeout(function () { if (st.refs) advanceBeads(st.refs); }, 120);
     }
     function cycleStyle(dir) {
         var L = E().STYLES, ix = L.indexOf(st.data.style);
@@ -291,13 +300,15 @@
         ofEl.textContent = done && d.target === 100 ? T("مائة اليوم", "A HUNDRED TODAY") : (done ? T("أتممت الجولة", "ROUND DONE") : T("من ", "OF ") + dg(d.target));
         var ds = dias.childNodes;
         for (var j = 0; j < ds.length; j++) ds[j].classList.toggle("on", r.diamonds[j]);
-        var doneEl = body.querySelector(".tb-done");
-        if (done && !doneEl) body.querySelector(".tb-textcol").appendChild(el("div", "tb-done", esc(T("اضغط OK لجولة جديدة · تقبّل الله", "May Allah accept · OK starts a new round"))));
-        else if (!done && doneEl) doneEl.parentNode.removeChild(doneEl);
         /* one bead slides down through the cord zone per count, like the reference video */
         advanceBeads(st.refs);
-        /* and every 10 counts the small glass bead shows on the cord (his 45295595) */
-        if (n > 0 && n % 10 === 0) dropLoop(st.refs);
+        /* every 10 counts: the small glass bead shows on the cord (his 45295595), and the string
+           slides one extra step so a bead passes through the separator ring — the pass marks the
+           decade and is NOT itself a count (his 45365064) */
+        if (n > 0 && n % 10 === 0) {
+            dropLoop(st.refs);
+            setTimeout(function () { if (st.refs) advanceBeads(st.refs); }, 650);
+        }
         if (APL.sound && APL.sound.tick) APL.sound.tick();
     }
     function onKey(e) {
