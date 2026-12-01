@@ -334,7 +334,8 @@
         var txt = el("div", "tb-textcol tb-fadein");
         var longFit = null;
         if (d.long) {
-            longFit = el("div", "tb-dhikr-long", esc(d.ar));
+            longFit = el("div", "tb-dhikr-long");
+            longFit.appendChild(el("div", "tb-dhikr-longin", esc(d.ar)));
             txt.appendChild(longFit);
             txt.appendChild(el("div", "tb-setlbl", esc(setName(st.tab) + " · " + dg(d.idx + 1) + " / " + dg(st.adhkarN))));
         } else {
@@ -364,10 +365,16 @@
         if (refs.cfg.tassel) updateEnd(refs, d.target - n);
         laySlots(refs, false);
         placeRing(refs, n, d.target, true);
-        if (longFit) { /* the adhkar are long readings: start large and step down to fit, never below 24px */
-            var limit = Math.max(220, txt.clientHeight - 360), fs = 44;
+        if (longFit) { /* the adhkar are long readings: start large and step down to fit, never below 32px */
+            var limit = Math.max(220, wrap.clientHeight - 360), fs = 44; /* space the column actually has (the column itself grows with content, so it cannot be the measure) */
             longFit.style.fontSize = fs + "px";
             while (longFit.scrollHeight > limit && fs > 32) { fs -= 2; longFit.style.fontSize = fs + "px"; } /* his 45973075: a little shrink is allowed, never tiny (elderly readers) */
+            if (longFit.scrollHeight > limit) { /* still too long at 32px (ayaat al-kursi): SCROLL it, never shrink further (his 45968972) */
+                var over = longFit.scrollHeight - limit;
+                longFit.style.height = limit + "px"; longFit.style.overflow = "hidden";
+                var inn = longFit.firstChild;
+                setTimeout(function () { inn.style.transition = "transform " + Math.max(6, Math.round(over / 40)) + "s linear"; inn.style.transform = "translateY(" + (-over) + "px)"; }, 1600);
+            }
         }
         foot0(T("OK/▶ تسبيحة · مطوّلاً OK الفضل · ◀ شكل الخرز · ▲▼ أو CH الذكر · الأصفر: تصفير · رجوع", "OK/▶ count · hold OK virtue · ◀ beads · ▲▼ or CH dhikr · Yellow: reset · Back"));
     }
