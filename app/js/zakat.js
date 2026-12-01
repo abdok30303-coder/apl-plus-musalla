@@ -141,6 +141,7 @@
         title: ["حاسبة الزكاة", "Zakat Calculator"], sub: ["استرشادية · بدون إنترنت", "Guidance · works offline"],
         pick: ["ما الذي تريد حسابه؟", "What would you like to work out?"],
         optHint: ["اختياري - يمكنك التخطي، والافتراضي صفر.", "Optional - you can skip; the default is 0."],
+        dateHint: ["اختياري - لتظهر لك في النتيجة تاريخ اكتمال الحول بالميلادي والهجري.", "Optional - fills in your hawl completion date (Gregorian and Hijri) in the result."],
         chHint: ["اختياري - يمكنك التخطي، والافتراضي أول خيار.", "Optional - you can skip; the first option is the default."],
         hawlHint: ["اختياري - يمكنك التخطي، والافتراضي نعم. إن لم يكتمل الحول فلا تجب الزكاة بعد.", "Optional - you can skip; the default is Yes. If the year is not complete, zakat is not due yet."],
         dedHint: ["اختياري - يمكنك التخطي. الافتراضي حسب إعدادات الافتراضات (الخصم).", "Optional - you can skip. The default follows your Assumptions setting (deduct)."],
@@ -289,6 +290,7 @@
         body.appendChild(el("h2", "", esc(T("curQ"))));
         var list = el("div", "zk-list"); list.style.height = "70%"; body.appendChild(list);
         CURS.forEach(function (c) { var r = el("div", "zk-row", "<div>" + esc(c[ar() ? 1 : 2]) + (c[0] === st.cur ? " \u2713" : "") + '</div><div class="zk-v">' + c[0] + "</div>"); r.setAttribute("data-c", c[0]); st.items.push(r); list.appendChild(r); });
+        moreCue(list);
         body.appendChild(el("div", "zk-ban", esc(T("curHint"))));
         st.f0 = Math.max(0, CURS.map(function (c) { return c[0]; }).indexOf(st.cur));
         foot.textContent = (ar() ? "▲▼ للتنقل · OK للاختيار · رجوع" : "▲▼ move · OK select · Back") + (ar() ? " · CH: تخطي" : " · CH: Skip");
@@ -297,7 +299,7 @@
         body.appendChild(el("h2", "", esc(T("pick"))));
         var list = el("div", "zk-list"); body.appendChild(list);
         TYPES.forEach(function (t) { var r = el("div", "zk-row", "<div>" + esc(t[ar() ? 1 : 2]) + "<small>" + esc(t[ar() ? 3 : 4]) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r); });
-        list.style.height = "62%";
+        list.style.height = "62%"; moreCue(list);
         var dn = el("div", "zk-ban zk-warn", esc(T("disc"))); dn.style.cssText = "font-size:20px;padding:6px 16px;line-height:1.35"; body.appendChild(dn);
         foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع لتغيير العملة" : "▲▼ move · OK select · Back to change the currency";
     }
@@ -317,7 +319,7 @@
         body.appendChild(pad);
         var bar = el("div", "zk-btns"), sk = el("div", "zk-btn", esc(T("skip"))), nx = el("div", "zk-btn", esc(T("next")));
         bar.appendChild(sk); bar.appendChild(nx); body.appendChild(bar); st.items.push(sk); st.items.push(nx);
-        st.hintEl = el("div", "zk-ban", esc(id === "pp" || id === "gp" || id === "sp" ? priceHint(id) : T("optHint")));
+        st.hintEl = el("div", "zk-ban", esc(id === "pp" || id === "gp" || id === "sp" ? priceHint(id) : (id === "hd" || id === "hm" || id === "hy" ? T("dateHint") : T("optHint"))));
         body.appendChild(st.hintEl);
         st.f0 = 4; refreshNum();
         foot.textContent = T("keys") + (ar() ? " · CH: تخطي" : " · CH: Skip");
@@ -395,7 +397,7 @@
         else if (t === "stocks") note(T("stockNote"), true);
         if (t === "total") note(T("tNote"), true);
         if (wj && t === "total") note(T("jewNote"), true);
-        if (CD("pen") === "fund") note(T("penNote"), true);
+        if (CD("pen") === "fund" && V("penv") > 0) note(T("penNote"), true);
         else if (CD("pen") === "monthly") note(T("monthlyNote"), true);
         if (hawl) hawlDateNote();
         assumedNote(tt.basis, ded);

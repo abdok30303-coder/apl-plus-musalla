@@ -74,6 +74,11 @@ eq("cattle 65 = 2 tabi", JSON.stringify(Z.livestock(0,65,0).cattle), JSON.string
 eq("cattle 75 = musinnah + tabi", JSON.stringify(Z.livestock(0,75,0).cattle), JSON.stringify({musinnah:1,tabi:1}));
 eq("cattle 85 = 2 musinnah", JSON.stringify(Z.livestock(0,85,0).cattle), JSON.stringify({musinnah:2}));
 eq("cattle 100 = musinnah + 2 tabi", JSON.stringify(Z.livestock(0,100,0).cattle), JSON.stringify({musinnah:1,tabi:2}));
+eq("cattle 50-59 still 1 musinnah (waqas up to 29)", JSON.stringify([Z.livestock(0,50,0).cattle,Z.livestock(0,55,0).cattle,Z.livestock(0,59,0).cattle]), JSON.stringify([{musinnah:1},{musinnah:1},{musinnah:1}]));
+eq("cattle 90 = 3 tabi", JSON.stringify(Z.livestock(0,90,0).cattle), JSON.stringify({tabi:3}));
+eq("cattle 120 = 3 musinnah (table allows 4 tabi too)", JSON.stringify(Z.livestock(0,120,0).cattle), JSON.stringify({musinnah:3}));
+eq("cattle 130 = musinnah + 3 tabi", JSON.stringify(Z.livestock(0,130,0).cattle), JSON.stringify({musinnah:1,tabi:3}));
+eq("cattle huge count stays exact", (function(){var c=Z.livestock(0,999999999999,0).cattle;return 40*c.musinnah+30*(c.tabi||0);})(), 999999999990);
 eq("sheep brackets", [Z.livestock(0,0,120).sheep, Z.livestock(0,0,121).sheep, Z.livestock(0,0,200).sheep, Z.livestock(0,0,201).sheep, Z.livestock(0,0,300).sheep, Z.livestock(0,0,301).sheep, Z.livestock(0,0,400).sheep, Z.livestock(0,0,401).sheep], [1,2,2,3,3,4,4,5]);
 eq("total counts pension proxy", Z.total({cash:300000,pension:25000},0,3000,0).net, 325000);
 console.log(bad ? bad + " FAILED" : "ALL " + n + " PASSED"); process.exit(bad ? 1 : 0);

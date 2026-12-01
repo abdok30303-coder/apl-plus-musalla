@@ -81,16 +81,25 @@
         if (n <= 75) return { jadhaah: 1 };
         if (n <= 90) return { bintLabun: 2 };
         if (n <= 120) return { hiqqah: 2 };
-        var a, b, r;   /* over 120: one hiqqah per fifty and one bint labun per forty, leftovers under ten are excused */
-        for (a = Math.floor(n / 50); a >= 0; a--) { b = Math.floor((n - 50 * a) / 40); r = n - 50 * a - 40 * b; if (r <= 9) break; }
+        var m = n - n % 10, q = m / 10, a = Math.floor(m / 50);   /* over 120: one hiqqah per fifty and one bint labun per forty, leftovers under ten are excused; closed form so huge counts stay instant */
+        while ((a % 4) !== (q % 4)) a--;   /* 5a = q (mod 4), at most 3 steps */
+        var b = (m - 50 * a) / 40;
         var out = {}; if (a > 0) out.hiqqah = a; if (b > 0) out.bintLabun = b; return out;
     }
     function cattleDue(n) {
         n = Math.floor(num(n));
         if (n < 30) return null;
-        var m, t, r;   /* one musinnah per forty and one tabi' per thirty, leftovers under ten are excused */
-        for (m = Math.floor(n / 40); m >= 0; m--) { t = Math.floor((n - 40 * m) / 30); r = n - 40 * m - 30 * t; if (r <= 9) break; }
-        var out = {}; if (m > 0) out.musinnah = m; if (t > 0) out.tabi = t; return out;
+        /* one musinnah per forty and one tabi' per thirty; a leftover under thirty is excused (waqas), so pick the decomposition with the smallest leftover and prefer musinnah on ties (e.g. 120 allows 3 musinnah or 4 tabi'). Closed form, instant for any count. */
+        var r0 = n % 10, a = 0, b = 0, found = false;
+        for (var i = 0; i < 3 && !found; i++) {
+            var r = r0 + 10 * i; if (r >= 30) break;
+            var q = (n - r) / 10;   /* need q = 4a + 3b */
+            var aMax = Math.floor(q / 4);
+            while (aMax >= 0 && (aMax % 3) !== (q % 3)) aMax--;   /* 4a = q (mod 3) */
+            if (aMax >= 0) { a = aMax; b = (q - 4 * a) / 3; found = true; }
+        }
+        if (!found) return null;
+        var out = {}; if (a > 0) out.musinnah = a; if (b > 0) out.tabi = b; return out;
     }
     function sheepDue(n) {
         n = Math.floor(num(n));
