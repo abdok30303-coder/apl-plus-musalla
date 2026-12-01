@@ -156,7 +156,7 @@
         longNote: ["للاستثمار طويل الأجل حُسبت أرباح السنة فقط. هذا رأي واحد وغير مؤكد، واختلف العلماء هل يُشترط النصاب في هذه الأرباح؛ اسأل مختصاً.", "For long-term investment only this year's profits were counted. This is one view, not independently verified, and scholars differ on whether nisab applies to such profits; ask a specialist."],
         stale: ["قد يكون السعر قديماً، تأكد منه.", "This price may be out of date, check it."],
         gpHint: ["اختياري - يمكنك التخطي.", "Optional - you can skip."],
-        curQ: ["ما العملة؟", "Which currency?"], curHint: ["اختياري - يمكنك التخطي، والافتراضي الجنيه المصري.", "Optional - you can skip; the default is the Egyptian pound."],
+        curQ: ["ما العملة؟", "Which currency?"], curHint: ["اختياري - يمكنك التخطي، ويُحفظ اختيارك للمرة القادمة.", "Optional - you can skip; your choice is remembered for next time."],
         autoP: ["السعر من الإنترنت الآن:", "Online price now:"], autoUse: ["اضغط تخطي لاستخدامه، أو اكتب سعرك.", "Press Skip to use it, or type your own."],
         delay: ["الأسعار قد تتأخر قليلاً.", "Prices may be slightly delayed."],
         manualP: ["تعذر جلب السعر من الإنترنت، فاكتب السعر بنفسك (اختياري).", "The online price could not be fetched, so type the price yourself (optional)."],
@@ -302,7 +302,7 @@
         body.appendChild(el("h2", "", esc(T("pick"))));
         var list = el("div", "zk-list"); body.appendChild(list);
         TYPES.forEach(function (t) { var r = el("div", "zk-row", "<div>" + esc(t[ar() ? 1 : 2]) + "<small>" + esc(t[ar() ? 3 : 4]) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r); });
-        list.style.height = "62%"; moreCue(list);
+        list.style.height = "68%"; moreCue(list);
         var dn = el("div", "zk-ban zk-warn", esc(T("disc"))); dn.style.cssText = "font-size:20px;padding:6px 16px;line-height:1.35"; body.appendChild(dn);
         foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع لتغيير العملة" : "▲▼ move · OK select · Back to change the currency";
     }
@@ -466,7 +466,7 @@
             note(T("fitrNote"), true);
         }
         note(T("disc"), false);
-        st.list.style.height = "78%"; moreCue(st.list);
+        st.list.style.height = "78%"; st.list.style.paddingBottom = "46px"; moreCue(st.list);
         var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
         bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
         var didSave = !st.fromAbout; if (didSave) saveHist(ty); st.fromAbout = false;
@@ -484,18 +484,20 @@
     function drawHist() {
         var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
         body.appendChild(el("h2", "", esc(typeName("hist"))));
-        var list = el("div", "zk-list"); list.style.height = "66%"; body.appendChild(list); moreCue(list);
+        var list = el("div", "zk-list"); list.style.height = "66%"; body.appendChild(list);
         if (!h.length) body.appendChild(el("div", "zk-ban", esc(T("histEmpty"))));
         h.forEach(function (e, i) { var r = el("div", "zk-row", "<div>" + esc(typeName(e.t)) + "<small>" + esc(e.d + " · " + e.c) + "</small></div>"); r.setAttribute("data-h", i); st.items.push(r); list.appendChild(r); });
         if (h.length) { var c = el("div", "zk-row", "<div>" + esc(T("histClear")) + "</div>"); c.setAttribute("data-clear", "1"); st.items.push(c); list.appendChild(c); }
+        moreCue(list);
         if (!st.items.length) { var b = el("div", "zk-btn", esc(T("menu"))); b.setAttribute("data-back", "1"); st.items.push(b); body.appendChild(b); }
         else body.appendChild(el("div", "zk-ban", esc(T("histNote"))));
         foot.textContent = ar() ? "▲▼ للتنقل · OK للعرض · رجوع" : "▲▼ move · OK open · Back";
     }
     function drawGuide() {
         body.appendChild(el("h2", "", esc(T("guidePick"))));
-        var list = el("div", "zk-list"); list.style.height = "72%"; body.appendChild(list); moreCue(list);
+        var list = el("div", "zk-list"); list.style.height = "72%"; body.appendChild(list);
         GUIDE.forEach(function (g, i) { var r = el("div", "zk-row", "<div>" + esc(g[ar() ? 0 : 1]) + "</div>"); r.setAttribute("data-g", i); st.items.push(r); list.appendChild(r); });
+        moreCue(list);
         foot.textContent = ar() ? "▲▼ للتنقل · OK للقراءة · رجوع" : "▲▼ move · OK read · Back";
     }
     /* ---------- "عن الزكاة": the user's own notebook notes, copied as he wrote them. (؟) marks a word not read with certainty. ---------- */
