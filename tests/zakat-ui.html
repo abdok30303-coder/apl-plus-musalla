@@ -133,6 +133,12 @@ setTimeout(function(){
   reopen();row(1);k(427);ok(/Cash at home/.test(txt()),"money again");
   skips(5);ok(/Deduct the debts/.test(txt()),"deduct question follows");
   k(427);ok(/Price of 1 g of silver/.test(txt())&&!/Debts you will repay/.test(txt()),"silver basis asks the silver price, and no debts screen when 'do not deduct' is the default");
+  /* currency persists across reopen */
+  APL.zakat.close();APL.zakat.open();row(3);
+  ok(JSON.parse(localStorage.getItem("apl.zakat.set")).cur==="KWD","picking KWD stores it in settings");
+  APL.zakat.close();APL.zakat.open();
+  ok(txt().indexOf("Kuwaiti dinar \u2713")>=0||txt().indexOf("دينار كويتي \u2713")>=0,"reopen preselects the stored currency");
+  k(427);ok(/What would you like|ما الذي/.test(txt()),"skip keeps the stored currency and continues to the menu");
   document.getElementById("o").textContent=res.join("\n");
   }
  },100);

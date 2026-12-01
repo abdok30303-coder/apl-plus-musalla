@@ -21,7 +21,7 @@
     function lsGet(k, d) { try { var v = global.localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
     function lsSet(k, v) { try { var raw = JSON.stringify(v); global.localStorage.setItem(k, raw); return global.localStorage.getItem(k) === raw; } catch (e) { return false; } /* false: storage full or blocked */ }
     function saveFail() { if (typeof APL !== "undefined" && APL.toast) APL.toast(ar() ? "تعذّر الحفظ على هذا الجهاز؛ قد لا يبقى هذا التغيير." : "Could not save on this device; this change may not be kept."); }
-    function setting() { var s = lsGet(SKEY, {}); if (!s || typeof s !== "object" || Array.isArray(s)) s = {}; return { basis: s.basis === "silver" ? "silver" : (s.basis === "gold21" ? "gold21" : "gold"), debt: s.debt === "none" ? "none" : "deduct" }; }
+    function setting() { var s = lsGet(SKEY, {}); if (!s || typeof s !== "object" || Array.isArray(s)) s = {}; return { basis: s.basis === "silver" ? "silver" : (s.basis === "gold21" ? "gold21" : "gold"), debt: s.debt === "none" ? "none" : "deduct", cur: typeof s.cur === "string" ? s.cur : "" }; }
     function saveSetting(k, v) { var s = setting(); s[k] = v; if (!lsSet(SKEY, s)) saveFail(); }
 
     var CURS = [["EGP", "جنيه مصري", "Egyptian pound"], ["SAR", "ريال سعودي", "Saudi riyal"], ["AED", "درهم إماراتي", "UAE dirham"], ["KWD", "دينار كويتي", "Kuwaiti dinar"], ["QAR", "ريال قطري", "Qatari riyal"], ["USD", "دولار أمريكي", "US dollar"], ["EUR", "يورو", "Euro"], ["GBP", "جنيه إسترليني", "Pound sterling"], ["JOD", "دينار أردني", "Jordanian dinar"], ["BHD", "دينار بحريني", "Bahraini dinar"], ["OMR", "ريال عماني", "Omani rial"], ["MAD", "درهم مغربي", "Moroccan dirham"], ["DZD", "دينار جزائري", "Algerian dinar"], ["TND", "دينار تونسي", "Tunisian dinar"], ["LYD", "دينار ليبي", "Libyan dinar"], ["TRY", "ليرة تركية", "Turkish lira"]];
@@ -538,8 +538,8 @@
         "الأسهم المشتراة للمتاجرة تُزكّى بقيمتها السوقية وقت الحول. أما الأسهم المحتفَظ بها للاستثمار طويل الأجل فيرى بعضهم الزكاة على الأرباح الموزعة، ويرى آخرون الزكاة على الأصول الزكوية للشركة. والعقار المعدّ للبيع تُزكّى قيمته، أما بيتك الذي تسكنه فلا زكاة فيه. والعقار المؤجَّر يختلف العلماء في زكاة أجرته. غير مؤكد من مصدر مستقل.",
         "Shares bought to trade are zakated on their market value at the hawl. Shares kept as a long-term investment: some count the profits paid out, others the zakatable assets of the company. Property held for sale is zakated on its value; the home you live in carries no zakat. Scholars differ on zakat for rented property. Not independently verified.",
         ["في ملاحظاتك: العقارات والعروض تحسب حسب النية، والأسهم للمضاربة تدخل في الزكاة وليس للاحتفاظ.", "In your notes: property and goods are judged by intention; shares held to trade are in zakat, shares held to keep are not."], 1]];
-    var ABOUT_SRC = ["المصادر: فتاوى دار الإفتاء المصرية (النصاب ٨٥ جم عيار ٢١، وحلي الزينة، وزكاة الفطر ١٤٤٧هـ)، وصفحة حاسبة الزكاة في NZF كندا، وصفحات IslamicFinder وIslamic Relief لترتيب الأسئلة، وتطبيقاتك التي وصفتها. راجعنا الصياغة مع ChatGPT وGemini وPerplexity كنصيحة فقط. حاسبة استرشادية وليست فتوى. عند فتحها يطلب التطبيق من الإنترنت أسعار الذهب والفضة (gold-api.com) وأسعار الصرف (open.er-api.com) وقيمة زكاة الفطر (ملف على GitHub)؛ لا يُرسل إليها أي مبلغ أو بيانات شخصية، وإن تعذر الاتصال تكتب الأسعار بنفسك.",
-        "Sources: Egypt's Dar al-Ifta fatwas (nisab 85 g of 21k, jewellery, zakat al-Fitr 1447), the NZF Canada zakat calculator page, IslamicFinder and Islamic Relief pages for the question order, and the apps you described. The wording was cross-checked with ChatGPT, Gemini and Perplexity as advice only. Guidance, not a fatwa. When opened, the app requests gold and silver prices (gold-api.com), exchange rates (open.er-api.com) and the Fitr value (a file on GitHub) from the internet; no amount or personal data is sent, and if offline you type the prices yourself."];
+    var ABOUT_SRC = ["المصادر: فتاوى دار الإفتاء المصرية (النصاب ٨٥ جم عيار ٢١، وحلي الزينة، وزكاة الفطر السنوية ونصاب الزروع ٦١٢ كجم)، وجداول زكاة الأنعام السائمة والخُمس في الركاز، وتقديرا NZF كندا لصناديق التقاعد (٢٥٪) والأسهم طويلة الأجل (٣٠٪)، وصفحات IslamicFinder وIslamic Relief لترتيب الأسئلة، وتطبيقاتك التي وصفتها. راجعنا الصياغة مع ChatGPT وGemini وPerplexity كنصيحة فقط. حاسبة استرشادية وليست فتوى. عند فتحها يطلب التطبيق من الإنترنت أسعار الذهب والفضة (gold-api.com) وأسعار الصرف (open.er-api.com) وقيمة زكاة الفطر (ملف على GitHub)؛ لا يُرسل إليها أي مبلغ أو بيانات شخصية، وإن تعذر الاتصال تكتب الأسعار بنفسك.",
+        "Sources: Egypt's Dar al-Ifta fatwas (nisab 85 g of 21k, jewellery, the annual Fitr value, the 612 kg crops nisab), the grazing livestock tables and the rikaz fifth, the NZF Canada pension (25%) and long-term shares (30%) proxies, IslamicFinder and Islamic Relief pages for the question order, and the apps you described. The wording was cross-checked with ChatGPT, Gemini and Perplexity as advice only. Guidance, not a fatwa. When opened, the app requests gold and silver prices (gold-api.com), exchange rates (open.er-api.com) and the Fitr value (a file on GitHub) from the internet; no amount or personal data is sent, and if offline you type the prices yourself."];
     function aboutHtml() {
         var n = ["١","٢","٣","٤","٥","٦","٧","٨","٩","١٠","١١","١٢","١٣"], L = ar() ? 0 : 1;
         var h = '<div class="zk-ab">';
@@ -592,7 +592,7 @@
         }
         if (kind === "cur") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
-            else if (c === K.ENTER) { st.cur = it[f].getAttribute("data-c"); show("menu"); }
+            else if (c === K.ENTER) { st.cur = it[f].getAttribute("data-c"); saveSetting("cur", st.cur); show("menu"); }
         } else if (kind === "menu") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
             else if (c === K.ENTER) startFlow(it[f].getAttribute("data-t"));
@@ -627,7 +627,8 @@
     }
     function open(done) {
         ensureCss(); if (box) close();
-        st = { kind: "cur", items: [], f: 0, v: {}, cur: "EGP", done: done };
+        var sc = setting().cur;
+        st = { kind: "cur", items: [], f: 0, v: {}, cur: CURS.some(function (c0) { return c0[0] === sc; }) ? sc : "EGP", done: done };
         px = null; fetchPrices(function () { if (st && st.kind === "num" && st.hintEl && /^(gp|sp|pp)$/.test(curId())) st.hintEl.textContent = priceHint(curId()); });
         box = el("div", "zk-box apl-gbox"); var head = el("div", "zk-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "zk-body"); foot = el("div", "zk-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
