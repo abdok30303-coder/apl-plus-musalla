@@ -15959,13 +15959,15 @@ window.APL_KEYS = {
            The 4th occasion stays in the full list (OK on any card) and on the home widget. Future new buttons go in this slot. */
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
             .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
-        /* The 4th slot of the row holds the service buttons (inheritance, zakat, qada and kaffara, prayer tracking) as a small grid,
-           so they take the place of the removed 4th card and no new line is used (the user's request). */
+        /* The 4th slot of the row holds the service buttons (inheritance, zakat, qada and kaffara, prayer tracking,
+           financial health) as a small grid, so they take the place of the removed 4th card and no new line is used
+           (the user's request). They wrap onto a second row once there are more than 4. */
         var svc = el("div", "svc-cell");
         svc.appendChild(mawCard());
         svc.appendChild(zakatCard());
         svc.appendChild(qadaCard());
         svc.appendChild(trackCard());
+        svc.appendChild(finCard());
         row.appendChild(svc);
         return row;
     }
@@ -15995,7 +15997,8 @@ window.APL_KEYS = {
         qada: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M44 8a24 24 0 1 0 12 30A20 20 0 0 1 44 8z"/><path d="M20 30l8 8 14-16"/></g></svg>',
         track: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v10M44 6v10"/><path d="M18 40l6 6 10-12M40 38h8M40 46h8"/></g></svg>',
         zakat: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round"><path d="M9 38h18l3 18H6z"/><path d="M37 38h18l3 18H34z"/><path d="M23 14h18l3 18H20z"/></g></svg>',
-        maw: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>'
+        maw: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>',
+        fin: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 52a24 24 0 0 1 44 0"/><path d="M32 52L44 30"/><circle cx="32" cy="52" r="4"/></g></svg>'
     };
     function svcMini(nameAr, nameEn, icon, run) {
         var ar = APL.lang === "ar";
@@ -16005,18 +16008,22 @@ window.APL_KEYS = {
         tiles.push({ el: c, run: run });
         return c;
     }
-    function openLazyWin(name) {
+    function openLazyWin(name, file) {
         mainReturn = focusIndex;
         if (APL[name]) { APL[name].open(); return; }
         if (!APL.lazyLoad) return;
-        APL.lazyLoad("js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); });
+        APL.lazyLoad(file || "js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); });
     }
     function openQada() { openLazyWin("qada"); }
     function openTracker() { openLazyWin("tracker"); }
+    /* Financial health score (the user's request, Telegram 43622522/43623411): the 5th service card, lazy-loaded
+       from its own file like the qada window. */
+    function openFin() { openLazyWin("finhealth", "js/finhealth.js"); }
     function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
     function qadaCard() { return svcMini("القضاء", "Qada", SVC_ICON.qada, openQada); }
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
+    function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */
@@ -16903,16 +16910,22 @@ window.APL_KEYS = {
             }
             dir = code === APL.KEY.UP ? -1 : 1;
             /* v8.8.3: inside the service grid UP/DOWN move within the grid's own column first
-               (top-left to bottom-left and so on); only the outer edge leaves the grid */
+               (top-left to bottom-left and so on); only the outer edge leaves the grid.
+               With a 5th service card the grid has 3 rows, so the match is the NEAREST tile in
+               the column, not the first in DOM order (before: the first match won, and the 5th
+               card jumped two rows up). */
             var curTile = nav.tiles[nav.index];
             if (curTile && curTile.classList && curTile.classList.contains("svc-mini")) {
-                var meR = curTile.getBoundingClientRect(), meX = meR.left + meR.width / 2, meY = meR.top + meR.height / 2, sib = -1;
+                var meR = curTile.getBoundingClientRect(), meX = meR.left + meR.width / 2, meY = meR.top + meR.height / 2, sib = -1, sibDy = 0;
                 for (var s2 = 0; s2 < nav.tiles.length; s2++) {
                     var st2 = nav.tiles[s2];
                     if (s2 === nav.index || !st2.classList || !st2.classList.contains("svc-mini")) continue;
                     var sr = st2.getBoundingClientRect(), sy = sr.top + sr.height / 2;
                     if (Math.abs(sr.left + sr.width / 2 - meX) > 6) continue;
-                    if ((dir < 0 && sy < meY - 6) || (dir > 0 && sy > meY + 6)) { sib = s2; break; }
+                    if ((dir < 0 && sy < meY - 6) || (dir > 0 && sy > meY + 6)) {
+                        var dy = Math.abs(sy - meY);
+                        if (sib < 0 || dy < sibDy) { sib = s2; sibDy = dy; }
+                    }
                 }
                 if (sib >= 0) { nav.focus(sib); if (APL.sound) APL.sound.tick(); return true; }
             }

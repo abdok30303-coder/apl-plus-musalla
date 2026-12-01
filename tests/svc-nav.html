@@ -11,6 +11,7 @@
     <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">الزكاة</span></div>
     <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">القضاء</span></div>
     <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">التتبع</span></div>
+    <div class="aplx-card svc-card svc-mini"><span class="evt__name svc-mini__name">الصحة المالية</span></div>
   </div>
 </div>
 <pre id="o" style="color:#0f0;font:13px monospace;background:#000a"></pre>
@@ -18,7 +19,7 @@
 <script>
 setTimeout(function(){
   var tiles=[].slice.call(document.querySelectorAll("#strip > .aplx-card, #strip .svc-mini"));
-  var names=["card1","card2","card3","maw(top-R)","zakat(top-L)","qada(bot-R)","track(bot-L)"];
+  var names=["card1","card2","card3","maw(top-R)","zakat(top-L)","qada(mid-R)","track(mid-L)","fin(bot-R)"];
   /* v8.8.3 algorithm: svc-mini joins the cards' row; horizontal by columns; vertical pairs inside the grid */
   var items=[], i, j, rows=[], r, c;
   for(i=0;i<tiles.length;i++){
@@ -48,12 +49,12 @@ setTimeout(function(){
     var d2=code==="U"?-1:1;
     var curTile=tiles[idx];
     if(curTile.classList.contains("svc-mini")){
-      var meR=curTile.getBoundingClientRect(),meX=meR.left+meR.width/2,meY=meR.top+meR.height/2,sib=-1;
+      var meR=curTile.getBoundingClientRect(),meX=meR.left+meR.width/2,meY=meR.top+meR.height/2,sib=-1,sibDy=0;
       for(var s2=0;s2<tiles.length;s2++){var st2=tiles[s2];
         if(s2===idx||!st2.classList.contains("svc-mini"))continue;
         var sr=st2.getBoundingClientRect(),sy=sr.top+sr.height/2;
         if(Math.abs(sr.left+sr.width/2-meX)>6)continue;
-        if((d2<0&&sy<meY-6)||(d2>0&&sy>meY+6)){sib=s2;break;}}
+        if((d2<0&&sy<meY-6)||(d2>0&&sy>meY+6)){var dy=Math.abs(sy-meY);if(sib<0||dy<sibDy){sib=s2;sibDy=dy;}}}
       if(sib>=0)return names[sib];
     }
     var tr=rows[rr+d2];if(!tr)return"EDGE";
