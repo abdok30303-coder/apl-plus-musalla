@@ -8,7 +8,7 @@
     if (!APL || !APL.zakatEngine) return;
     var Z = APL.zakatEngine;
     var ar = function () { return APL.lang !== "en"; };
-    function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop + host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
+    function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; }   /* v8.9.4: cue is a 'you can scroll' invite - once he scrolls it has done its job, and a floating cue can cover a full-width note mid-scroll */ host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
@@ -82,7 +82,7 @@
         harv: ["كمية المحصول (كجم)", "Harvest quantity (kg)", 1], cprice: ["سعر الكيلو من هذا المحصول يوم الحصاد", "Price per kg of this crop on harvest day", 1],
         cam: ["عدد الإبل السائمة (التي ترعى)", "Number of grazing camels", 0], cow: ["عدد البقر والجاموس السائم", "Number of grazing cattle and buffalo", 0], sho: ["عدد الغنم والماعز السائم", "Number of grazing sheep and goats", 0],
         rkz: ["قيمة الركاز", "Value of the rikaz", 0],
-        hd: ["يوم بلوغ النصاب (اليوم) - اختياري", "Day you reached the nisab (day) - optional", 0], hm: ["شهر بلوغ النصاب (الشهر)", "Month you reached the nisab (month)", 0], hy: ["سنة بلوغ النصاب (السنة الميلادية)", "Year you reached the nisab (Gregorian year)", 0],
+        hd: ["يوم بلوغ النصاب (اليوم)", "Day you reached the nisab (day)", 0], hm: ["شهر بلوغ النصاب (الشهر)", "Month you reached the nisab (month)", 0], hy: ["سنة بلوغ النصاب (السنة الميلادية)", "Year you reached the nisab (Gregorian year)", 0],
         pe: ["عدد أفراد الأسرة الذين تخرج عنهم", "Number of family members you pay for", 0], pp: ["مبلغ زكاة الفطر عن الفرد", "Zakat al-Fitr amount per person", 1],
         fkg: ["الكمية عن الفرد (كجم)", "Quantity per person (kg)", 1], fpr: ["سعر الكيلو من هذا الصنف", "Price per kg of this food", 1]
     };
@@ -367,13 +367,13 @@
         var a = new Date(dt.getTime() + 354 * 86400000), g = "", h = "";
         try { g = a.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = a.toISOString().slice(0, 10); }
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(a); } catch (e2) { h = ""; }
-        note(T("hawlIn").replace("%s", g + (h && h !== g ? " / " + h : "")), false);
+        note(T("hawlIn").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
     }
     function hawlDateNote() {
         var d = new Date(Date.now() + 354 * 86400000), g = "", h = "";
         try { g = d.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = d.toISOString().slice(0, 10); }
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(d); } catch (e2) { h = ""; }
-        note(T("hawlDate").replace("%s", g + (h && h !== g ? " / " + h : "")), false);
+        note(T("hawlDate").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
     }
     function line(a, b) { var r = el("div", "zk-row", "<div>" + esc(a) + '</div><div class="zk-v">' + b + "</div>"); st.items.push(r); st.list.appendChild(r); st.sum.push(a + ": " + r.lastChild.textContent); return r; }
     function note(t, warn) { st.list.appendChild(el("div", "zk-ban" + (warn ? " zk-warn" : ""), esc(t))); }
