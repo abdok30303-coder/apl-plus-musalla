@@ -1,8 +1,8 @@
 {
-  "version": "8.9.4",
+  "version": "8.9.5",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.4: the DRIP investment calculator now works on the TV - when the market-data provider refuses the TV's request, the same data is fetched through a public reading relay. UX audit fixes: the Other menu now shows a scroll cue (its last rows were clipped), the scroll cue in every window hides once you scroll and returns at the top, the hawl date note follows one digit style, and a stray suffix was removed from a question title. No page of the app names any website or data provider anymore; sources are described generically.",
+  "notes": "v8.9.5: the beaded digital tasbih - a vertical bead string with the real beads, cord, ring and end piece extracted from the reference video he sent, in wood, turquoise and amber. OK counts and drops one bead; the threaded separator ring drops every 10 counts (uncounted); when a dhikr finishes the tasbih moves to the next dhikr by itself with the dhikr-change separator drop; in amber the end piece travels with the strand and settles at the bottom on completion. The dhikr list shows each dhikr's meaning. The Prayer page's tasbih button now opens this same tasbih; the old adhkar counter's saved data is untouched.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
