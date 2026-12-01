@@ -857,7 +857,7 @@
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
             .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
         /* The 4th slot of the row holds the service buttons (inheritance, zakat, qada and kaffara, prayer tracking,
-           financial health) as a small grid, so they take the place of the removed 4th card and no new line is used
+           financial health, other) as a small grid, so they take the place of the removed 4th card and no new line is used
            (the user's request). They wrap onto a second row once there are more than 4. */
         var svc = el("div", "svc-cell");
         svc.appendChild(mawCard());
@@ -865,6 +865,7 @@
         svc.appendChild(qadaCard());
         svc.appendChild(trackCard());
         svc.appendChild(finCard());
+        svc.appendChild(othCard());
         row.appendChild(svc);
         return row;
     }
@@ -895,7 +896,8 @@
         track: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="12" width="48" height="44" rx="6"/><path d="M8 24h48M20 6v10M44 6v10"/><path d="M18 40l6 6 10-12M40 38h8M40 46h8"/></g></svg>',
         zakat: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round"><path d="M9 38h18l3 18H6z"/><path d="M37 38h18l3 18H34z"/><path d="M23 14h18l3 18H20z"/></g></svg>',
         maw: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>',
-        fin: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 52a24 24 0 0 1 44 0"/><path d="M32 52L44 30"/><circle cx="32" cy="52" r="4"/></g></svg>'
+        fin: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 52a24 24 0 0 1 44 0"/><path d="M32 52L44 30"/><circle cx="32" cy="52" r="4"/></g></svg>',
+        oth: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M32 8l6 13 14 2-10 9 2.6 14L32 39l-12.6 7 2.6-14-10-9 14-2z"/></g></svg>'
     };
     function svcMini(nameAr, nameEn, icon, run) {
         var ar = APL.lang === "ar";
@@ -916,11 +918,15 @@
     /* Financial health score (the user's request, Telegram 43622522/43623411): the 5th service card, lazy-loaded
        from its own file like the qada window. */
     function openFin() { openLazyWin("finhealth", "js/finhealth.js"); }
+    /* "Other" window (the user's request, Telegram 43668885): the 6th service card; today it holds the
+       child's home-activities star chart, lazy-loaded from js/kids.js like the qada window. */
+    function openOther() { openLazyWin("kids", "js/kids.js"); }
     function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
     function qadaCard() { return svcMini("القضاء", "Qada", SVC_ICON.qada, openQada); }
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
     function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
+    function othCard() { return svcMini("أخرى", "Other", SVC_ICON.oth, openOther); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */
