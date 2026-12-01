@@ -18,10 +18,11 @@
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
     function grp(t) { var a = String(t), o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return o; }
+    function cur() { return st && st.cur && st.cur !== "USD" ? st.cur + " " : "$"; }
     function money(x, dec) {
         var v = isFinite(x) ? x : 0;
         var parts = (dec === 0 ? String(Math.round(v)) : v.toFixed(dec == null ? 2 : dec)).split(".");
-        return "$" + dg(grp(parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
+        return cur() + dg(grp(parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
     }
     function pctv(x) { return dg((isFinite(x) ? x : 0).toFixed(2)) + "%"; }
     function dateStr(t) { var d = new Date(t); return dg(String(d.getUTCMonth() + 1).padStart(2, "0")) + "/" + dg(String(d.getUTCDate()).padStart(2, "0")) + "/" + dg(d.getUTCFullYear()); }
@@ -217,7 +218,7 @@
         for (i = 0; i <= 3; i++) {
             var y = PADT + (H - PADT - PADB) * i / 3, v = hi - (hi - lo) * i / 3;
             h += '<line x1="' + PADL + '" y1="' + y + '" x2="' + (W - PADR) + '" y2="' + y + '" stroke="rgba(255,255,255,.14)" stroke-width="2"/>';
-            h += '<text x="' + (PADL - 10) + '" y="' + (y + 8) + '" fill="rgba(255,255,255,.65)" font-size="24" text-anchor="end">' + "$" + dg(grp(String(Math.round(v)))) + "</text>";
+            h += '<text x="' + (PADL - 10) + '" y="' + (y + 8) + '" fill="rgba(255,255,255,.65)" font-size="24" text-anchor="end">' + cur() + dg(grp(String(Math.round(v)))) + "</text>";
         }
         h += '<text x="' + PADL + '" y="' + (H - 10) + '" fill="rgba(255,255,255,.65)" font-size="24">' + dateStr(res.startT) + "</text>";
         h += '<text x="' + (W - PADR) + '" y="' + (H - 10) + '" fill="rgba(255,255,255,.65)" font-size="24" text-anchor="end">' + dateStr(res.endT) + "</text>";
@@ -313,21 +314,24 @@
     }
     function errText(kind, sym) {
         if (kind === "nodata") return T("لا توجد بيانات للرمز «", "No market data for the symbol \"") + sym + T("». راجع كتابته (الرموز الأمريكية أحرف إنجليزية).", "\". Check its spelling (US symbols are English letters).");
+        if (kind === "order") return T("لا توجد أيام تداول بين التاريخين؛ وسّع المدة أو عدّل التواريخ.", "No trading days between the two dates; widen the range or adjust the dates.");
         return T("تعذر الوصول لبيانات السوق. تحقق من اتصال التلفزيون بالإنترنت وحاول مرة أخرى.", "Could not reach the market data. Check the TV's internet connection and try again.");
     }
     function startFetch() {
         show("loading");
+        var req = st.req = (st.req || 0) + 1;                /* stale responses lose */
         var fetch = global.APL.dripFetch || xhrFetch;
         var sym = st.v.symbol;
         fetch(sym, function (err, h) {
-            if (st.kind !== "loading") return;               /* cancelled */
+            if (st.kind !== "loading" || req !== st.req) return;   /* cancelled or superseded */
             if (err) { st.err = errText(err, sym); show("error"); return; }
             st.res = APL.dripEngine.simulate(h, st.startT, st.endT, +st.v.amount || 10000);
             if (!st.res.ok) { st.err = errText(st.res.reason === "order" ? "order" : "nodata", sym); show("error"); return; }
+            st.cur = (h.currency || "USD").toUpperCase();
             if (st.v.compare === "none") { st.res2 = null; st.view = "reinv"; show("result"); return; }
             var csym = st.cmpSymbol = st.v.compare === "other" ? st.v.other : st.v.compare;
             fetch(csym, function (err2, h2) {
-                if (st.kind !== "loading") return;
+                if (st.kind !== "loading" || req !== st.req) return;
                 if (err2) { st.err = errText(err2, csym); show("error"); return; }
                 var r2 = APL.dripEngine.simulate(h2, st.startT, st.endT, +st.v.amount || 10000);
                 if (!r2.ok) { st.err = errText("nodata", csym); show("error"); return; }
