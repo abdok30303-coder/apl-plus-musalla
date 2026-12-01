@@ -75,7 +75,7 @@
     var DISC = ["إرشاد وليس فتوى، ولم يراجعه عالم. لحالتك الخاصة اسأل دار الإفتاء أو عالماً موثوقاً.", "Guidance, not a fatwa, not reviewed by a scholar. For your own case ask Dar al-Ifta or a trusted scholar."];
 
     /* ---------- CSS ---------- */
-    var CSS = ".qd-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
+    var CSS = ".qd-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
         ".qd-head{padding:28px 56px 8px}.qd-head h1{margin:0;font-size:46px;color:#d9a184}.qd-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".qd-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.qd-body h2{margin:6px 0 10px;font-size:34px}.qd-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".qd-btns{display:flex;margin-top:8px}.qd-btns>*+*{margin-inline-start:28px}.qd-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +

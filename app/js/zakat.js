@@ -212,7 +212,7 @@
             "Zakat on wealth falls due when the year is complete; it may be paid earlier but should not be delayed without a reason. The value is taken on the day it falls due. Zakat al-Fitr may be paid from the start of Ramadan (per Egypt's Dar al-Ifta) until just before the Eid prayer. Paying quietly, directly to those who qualify or through a trusted body, is encouraged."]
     ];
 
-    var CSS = ".zk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35}" +
+    var CSS = ".zk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
         ".zk-head{padding:28px 56px 8px}.zk-head h1{margin:0;font-size:46px;color:#d9a184}.zk-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".zk-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.zk-body h2{margin:6px 0 10px;font-size:34px}.zk-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
         ".zk-btns{display:flex;margin-top:8px}.zk-btns>*+*{margin-inline-start:28px}.zk-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
