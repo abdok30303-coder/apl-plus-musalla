@@ -36,7 +36,7 @@
         var tv = num(tradeValue), gp = num(goldPrice), nisab = gp ? r2(GOLD_NISAB_G * gp) : null;
         var tradeDue = nisab === null ? null : tv >= nisab;
         var profit = num(yearlyProfit);
-        return { trade: { value: r2(tv), nisab: nisab, due: tradeDue, zakat: tradeDue === false ? 0 : r2(tv * RATE) }, invest: { profit: r2(profit), zakat: r2(profit * RATE) },
+        return { trade: { value: r2(tv), nisab: nisab, due: tradeDue, zakat: tradeDue === true ? r2(tv * RATE) : (tradeDue === null ? null : 0) }, invest: { profit: r2(profit), zakat: r2(profit * RATE) },
             total: tradeDue === null && tv > 0 ? null : r2((tradeDue === false ? 0 : tv * RATE) + profit * RATE), totalCertain: tradeDue !== null || tv === 0 };
     }
     /* zakat al-fitr: one amount per person you support, paid before the Eid prayer */

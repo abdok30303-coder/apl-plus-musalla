@@ -43,4 +43,7 @@ eq("missing silver prevents final verdict", Z.total({cash:100000,silverG:1000},0
 eq("missing asset payable is null", Z.total({cash:100000,silverG:1000},0,3000,0).zakat, null);
 eq("below-nisab stock trade field", Z.stocks(100000,0,3000).trade.zakat, 0);
 eq("unknown stock total", Z.stocks(100000,0,0).total, null);
+eq("unknown stock trade due is null", Z.stocks(100000,0,0).trade.due, null);
+eq("unknown stock trade payable is null", Z.stocks(100000,0,0).trade.zakat, null);
+eq("unknown stock trade nisab is null", Z.stocks(100000,0,0).trade.nisab, null);
 console.log(bad ? bad + " FAILED" : "ALL " + n + " PASSED"); process.exit(bad ? 1 : 0);
