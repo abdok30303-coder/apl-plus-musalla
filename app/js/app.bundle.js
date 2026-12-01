@@ -15967,6 +15967,7 @@ window.APL_KEYS = {
         svc.appendChild(zakatCard());
         svc.appendChild(qadaCard());
         svc.appendChild(trackCard());
+        svc.appendChild(tasbihCard());
         svc.appendChild(finCard());
         svc.appendChild(othCard());
         row.appendChild(svc);
@@ -16000,6 +16001,7 @@ window.APL_KEYS = {
         zakat: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round"><path d="M9 38h18l3 18H6z"/><path d="M37 38h18l3 18H34z"/><path d="M23 14h18l3 18H20z"/></g></svg>',
         maw: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M30 34V10A24 24 0 1 0 54 34z"/><path d="M36 28V4a24 24 0 0 1 24 24z"/></g></svg>',
         fin: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 52a24 24 0 0 1 44 0"/><path d="M32 52L44 30"/><circle cx="32" cy="52" r="4"/></g></svg>',
+        tasbih: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"><path d="M32 2v6"/><circle cx="32" cy="16" r="7"/><circle cx="32" cy="31" r="7"/><circle cx="32" cy="46" r="7"/><path d="M32 53v3M32 56l-5 6M32 56l5 6M32 56v7"/></g></svg>',
         oth: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M32 8l6 13 14 2-10 9 2.6 14L32 39l-12.6 7 2.6-14-10-9 14-2z"/></g></svg>'
     };
     function svcMini(nameAr, nameEn, icon, run) {
@@ -16024,11 +16026,23 @@ window.APL_KEYS = {
     /* "Other" window (the user's request, Telegram 43668885): the 6th service card; today it holds the
        child's home-activities star chart, lazy-loaded from js/kids.js like the qada window. */
     function openOther() { openLazyWin("kids", "js/kids.js"); }
+    /* Digital tasbih (his request, Telegram 45112252, after the reference video he sent): the 7th service card;
+       lazy-loaded engine then window, like the zakat calculator. */
+    function openSibhaWin() {
+        mainReturn = focusIndex;
+        if (APL.tasbih) { APL.tasbih.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/tasbih-engine.js", function (ok) {
+            if (!ok) return;
+            APL.lazyLoad("js/tasbih.js", function (ok2) { if (ok2 && APL.tasbih) APL.tasbih.open(); });
+        });
+    }
     function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
     function qadaCard() { return svcMini("القضاء", "Qada", SVC_ICON.qada, openQada); }
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
     function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
+    function tasbihCard() { return svcMini("السبحة", "Tasbih", SVC_ICON.tasbih, openSibhaWin); }
     function othCard() { return svcMini("أخرى", "Other", SVC_ICON.oth, openOther); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts

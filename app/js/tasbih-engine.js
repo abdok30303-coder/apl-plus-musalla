@@ -1,0 +1,110 @@
+/* tasbih-engine.js — the digital tasbih's counting brain (his request, Telegram 45112252, with a reference
+   video: vertical bead string, dhikr + transliteration, big count "29 OF 33", three diamond round markers,
+   a tassel at the end of a round, and a "100 A HUNDRED TODAY" completion state).
+
+   Model: every dhikr has a round target (33/34/100). The store keeps TODAY's total per dhikr; the number on
+   screen is the position inside the current round: total 0 -> 0, then ((today-1) % target) + 1. Pressing the
+   bead past the target simply starts the next round and today keeps growing. The three diamonds fill at 33,
+   66 and 100 of the current round, exactly like the reference frames (29/33 all hollow, 66/100 two filled,
+   99/100 two filled + one hollow, 100/100 all filled). Counts reset on date change; the chosen dhikr and the
+   bead style survive. Nothing leaves the device.
+
+   Environment-agnostic: attaches to APL.tasbihEngine on the TV, module.exports under node. */
+(function (global) {
+    "use strict";
+    var KEY = "apl.sibha.v1"; /* NOT apl.tasbih.v1: the adhkar reader counter owns that key */
+
+    /* id, Arabic calligraphy line, transliteration, round target. Defaults: first dhikr, first style. */
+    var DHIKRS = [
+        { id: "subhan", ar: "سُبْحَانَ الله", en: "SUBHANALLAH", target: 33 },
+        { id: "hamd", ar: "الْحَمْدُ لِلَّه", en: "ALHAMDULILLAH", target: 33 },
+        { id: "akbar", ar: "اللَّهُ أَكْبَر", en: "ALLAHU AKBAR", target: 34 },
+        { id: "istighfar", ar: "أَسْتَغْفِرُ الله", en: "ASTAGHFIRULLAH", target: 100 },
+        { id: "tahlil", ar: "لَا إِلَهَ إِلَّا الله", en: "LA ILAHA ILLALLAH", target: 100 },
+        { id: "subhanbih", ar: "سُبْحَانَ اللهِ وَبِحَمْدِه", en: "SUBHANALLAHI WA BIHAMDIH", target: 100 }
+    ];
+    var STYLES = ["wood", "turquoise", "amber"];
+
+    function dhikr(id) {
+        for (var i = 0; i < DHIKRS.length; i++) if (DHIKRS[i].id === id) return DHIKRS[i];
+        return DHIKRS[0];
+    }
+    function style(s) { return STYLES.indexOf(s) >= 0 ? s : STYLES[0]; }
+
+    function blank(ymd) { return { day: ymd, per: {}, dhikr: DHIKRS[0].id, style: STYLES[0] }; }
+
+    /* Date-change rollover: today's counts reset, choices survive. */
+    function rollover(st, ymd) {
+        if (!st || typeof st !== "object") return blank(ymd);
+        if (st.day !== ymd) { st.day = ymd; st.per = {}; }
+        if (!st.per || typeof st.per !== "object") st.per = {};
+        st.dhikr = dhikr(st.dhikr).id;
+        st.style = style(st.style);
+        return st;
+    }
+
+    function todayOf(st, id) { var n = st.per[id]; return (typeof n === "number" && isFinite(n) && n > 0) ? Math.floor(n) : 0; }
+
+    /* The number on screen: position inside the current round. */
+    function displayCount(today, target) { return today <= 0 ? 0 : ((today - 1) % target) + 1; }
+
+    /* The three round diamonds of the reference: they fill at 33, 66 and 99. */
+    function diamonds(display) { return [display >= 33, display >= 66, display >= 100]; }
+
+    function complete(display, target) { return target > 0 && display === target; }
+
+    /* One press of the bead: today's total grows by one; the round position wraps past the target. */
+    function tick(st, id, ymd) {
+        st = rollover(st, ymd);
+        var d = dhikr(id);
+        st.dhikr = d.id;
+        st.per[d.id] = todayOf(st, d.id) + 1;
+        var disp = displayCount(st.per[d.id], d.target);
+        return { display: disp, target: d.target, complete: complete(disp, d.target), diamonds: diamonds(disp), today: st.per[d.id] };
+    }
+
+    /* Reset today's count for one dhikr (yellow key / menu row). */
+    function reset(st, id, ymd) {
+        st = rollover(st, ymd);
+        st.per[dhikr(id).id] = 0;
+        return st;
+    }
+
+    function grandTotal(st) {
+        var t = 0, k;
+        for (k in st.per) if (st.per.hasOwnProperty(k)) t += todayOf(st, k);
+        return t;
+    }
+
+    /* Corrupt-safe load/save, same contract as the qada store: a damaged record is quarantined
+       to KEY.bad.<ts> when storage allows, never silently deleted. */
+    function load(store, ymd) {
+        var raw = null;
+        try { raw = store.getItem(KEY); } catch (e) { return blank(ymd); }
+        if (raw === null || raw === undefined) return blank(ymd);
+        var st = null;
+        try { st = JSON.parse(raw); } catch (e) { st = null; }
+        if (!st || typeof st !== "object") {
+            try { store.setItem(KEY + ".bad." + Date.now(), raw); } catch (e2) {}
+            try { store.removeItem(KEY); } catch (e3) {}
+            return blank(ymd);
+        }
+        return rollover(st, ymd);
+    }
+    function save(store, st) {
+        try {
+            var s = JSON.stringify(st);
+            store.setItem(KEY, s);
+            return store.getItem(KEY) === s;
+        } catch (e) { return false; }
+    }
+
+    var api = {
+        KEY: KEY, DHIKRS: DHIKRS, STYLES: STYLES,
+        dhikr: dhikr, style: style, blank: blank, rollover: rollover,
+        todayOf: todayOf, displayCount: displayCount, diamonds: diamonds, complete: complete,
+        tick: tick, reset: reset, grandTotal: grandTotal, load: load, save: save
+    };
+    if (typeof module !== "undefined" && module.exports) module.exports = api;
+    else if (global && global.APL) global.APL.tasbihEngine = api;
+})(typeof window !== "undefined" ? window : globalThis);
