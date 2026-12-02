@@ -200,7 +200,16 @@
         return n ? { mean: sum / n, hi: hi, lo: lo } : null;
     }
     function tint(layer, el, r, srcImg, legacy) {
-        var t = TUNE[kindOf(el)], g = lums[srcImg || baked], s = g ? under(g, r) : null;
+        var t = TUNE[kindOf(el)], g = lums[srcImg || baked], s = null;
+        /* v8.9.88 (his 49580276): the strip, the panels, the dome and the clock card of the full-screen widget share ONE brightness read (the whole widget), so none of them is darker than the others */
+        var ur = r;
+        try {
+            if (el.closest && (el.closest(".sx-strip,.sx-panel,.sx-dome") || (el.classList.contains("status") && body.classList.contains("sx-unified")))) {
+                var wb = document.querySelector(".statusx--wide:not(.statusx--qa)");
+                if (wb && wb.offsetWidth) ur = offset(wb);
+            }
+        } catch (eU) {}
+        s = g ? under(g, ur) : null;
         if (kindOf(el) === "widget") {
             var yw = s ? s.mean : 0.2, ylw = yw, sh = 0, vl = 0;
             if (yw > t.y) sh = 1 - Math.pow(t.y / yw, 1 / 2.2);
@@ -223,6 +232,11 @@
                     var sh2 = Math.min(0.6, 1 - Math.pow(lim / s.hi, 1 / 2.2));
                     if (sh2 > sh) { sh = sh2; layer.style.setProperty("--glass-shade", sh.toFixed(3)); }
                 }
+            }
+            /* v8.9.88: a surface whose own patch of wallpaper is darker than the widget as a whole is lifted (a pale veil) to the widget's level, so the strip is never darker than the panels */
+            if (ur !== r && g) {
+                var sl = under(g, r), lwl = sl ? sl.mean * Math.pow(1 - Math.min(0.6, sh), 2.2) : lw;
+                if (lwl < lw) { vl = Math.min(0.5, (lw - lwl) / (1 - lwl)); layer.style.setProperty("--glass-veil", vl.toFixed(3)); }
             }
             try { el.classList.toggle("cg-dark", lw < (legacy ? 0.2 : 0.30)); } catch (eD) {}
             return;
@@ -541,8 +555,8 @@
     /* v8.9.86: only the full-screen widget's sections and the listening-page widget carry the new frost; every other surface keeps the 8.9.80 one */
     function isNewGlass(el) {
         try {
-            if (el.closest && el.closest(".sx-strip,.sx-panel,.sx-dome,.qa-widget-slot")) return true;
-            return el.classList.contains("status") && body.classList.contains("sx-unified");
+            /* v8.9.88 (his 49577063): every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost), so the lighter pane is retired */
+            return false;
         } catch (e) { return false; }
     }
     function paint() {

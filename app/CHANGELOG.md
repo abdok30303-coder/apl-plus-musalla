@@ -1,3 +1,10 @@
+## 8.9.88
+
+- Every widget takes the glass of the listening-page Quran widget (the earlier frost); the lighter 8.9.86 pane is retired.
+- The full-screen widget's strip, panels, dome and clock card share one brightness, so the prayer strip is no longer darker than the cards.
+- The text of the full-screen widget and of the listening-page bar follows Launcher Text Color (Default keeps the gold).
+- The thin straight line above the dome is gone.
+
 ## 8.9.87
 
 - The profile avatar orb is hidden in the clock card of the Home widget (profiles stay available in Control Center). Nothing else changes: the Vetro dot, the Ramadan/Eid card and every widget look stay as in 8.9.86.

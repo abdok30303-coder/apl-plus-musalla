@@ -5321,3 +5321,52 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.s
 /* v8.9.86: the clock sits on the unified widget's own panel pane; a second baked pane under it showed as a lighter rectangle with hard edges */
 html[dir] body.txt-mauve.glass.sx-unified:not(.mihrab-active):not(.quran-audio-active) .status .cg__glass,
 html[dir] body.txt-mauve.glass.sx-unified:not(.mihrab-active):not(.quran-audio-active) .status .cg__glass--w { display: none !important; }
+
+/* v8.9.88 (his 49577063): the full-screen widget's text follows "Launcher Text Color" (uiTextColor) like every other widget; with Default the gold stays.
+   The gold variables take the palette's mid tone, and the gold texts take the gradient. */
+body.txt-mauve.sx-unified { --sxgold: var(--gmid); --sxgold-hi: var(--gm2); }
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__t,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc__h,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__head,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__time,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count__nx,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__t,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__since,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__left,
+html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ayah__s {
+    background-image: -webkit-linear-gradient(left, var(--gs1), var(--gs2)); background-image: linear-gradient(to right, var(--gs1), var(--gs2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none; -webkit-text-stroke: 0;
+    -webkit-filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); opacity: 1;
+}
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__t,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc__h,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__head,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__time,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count__nx,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__t,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__since,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__left,
+html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ayah__s {
+    background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2));
+    -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5));
+}
+body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-dome { border-color: var(--gmid); }
+/* v8.9.88 (his 49585596): the glass pane's top "reflection" hairline is a straight line across the top of the dome's arch: the dome pane has none */
+.sx-dome > .cg__glass::before { display: none; }
+
+/* v8.9.88 (his 49577063): the listening-page bottom bar's gold and green texts follow "Launcher Text Color" too (the Quran widget above it stays as it is) */
+body.txt-mauve.quran-audio-active .qa-widget-slot .qa-occ__h,
+body.txt-mauve.quran-audio-active .qa-widget-slot .tk4__time,
+body.txt-mauve.quran-audio-active .qa-widget-slot .sx-ev__num {
+    background-image: -webkit-linear-gradient(left, var(--gs1), var(--gs2)); background-image: linear-gradient(to right, var(--gs1), var(--gs2));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; text-shadow: none;
+    -webkit-filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); filter: drop-shadow(0 1px 2px rgba(0,0,0,.9));
+}
+body.theme-light.txt-mauve.quran-audio-active .qa-widget-slot .qa-occ__h,
+body.theme-light.txt-mauve.quran-audio-active .qa-widget-slot .tk4__time,
+body.theme-light.txt-mauve.quran-audio-active .qa-widget-slot .sx-ev__num {
+    background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2));
+    -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5));
+}
