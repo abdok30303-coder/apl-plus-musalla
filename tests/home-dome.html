@@ -19,7 +19,7 @@ window.APL={lang:en?"en":"ar",rtl:!en,sys:{pref:function(k){return P[k];},onPref
 <script src="js/ramadan.js"></script>
 <script>
 APL.islamic.occasions=function(){return {all:[{kind:"soon",days:16,name:"المولد النبوي",dateText:"16 سبتمبر",exact:true,ev:{key:"mawlid"}},{kind:"soon",days:40,name:"رأس السنة الهجرية",dateText:"30 أكتوبر",exact:false,ev:{key:"newyear"}}]};};
-APL.personal={list:function(){return [{days:2,name:en?"Ahmed's birthday":"عيد ميلاد أحمد"},{days:67,name:en?"My wedding":"زواجي"}];}};
+APL.personal={list:function(){return h.indexOf("noocc")>=0?[]:[{days:2,name:en?"Ahmed's birthday":"عيد ميلاد أحمد"},{days:67,name:en?"My wedding":"زواجي"}];}};
 var D=function(x){return String(x);};
 var ICONS={fajr:'<path d="M18.5 14.2A7.3 7.3 0 1 1 9.8 5.5a5.8 5.8 0 0 0 8.7 8.7z"/><path d="M20 4L4 20"/>',sunrise:'<path d="M7 18a5 5 0 0 1 10 0M3 18h18M12 4v6M9.2 6.8L12 4l2.8 2.8M5 13.2l1 1M19 13.2l-1 1"/>',dhuhr:'<circle cx="12" cy="12" r="3.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',asr:'<path d="M7 15.5a5 5 0 0 1 10 0M3 15.5h18M6 19h12M9 22h6M12 6v2.5M5.2 9.2l1.4 1.4M18.8 9.2l-1.4 1.4"/>',maghrib:'<path d="M7 18a5 5 0 0 1 10 0M3 18h18M12 4v6M9.2 7.2L12 10l2.8-2.8M5 13.2l1 1M19 13.2l-1 1"/>',isha:'<path d="M17.5 14.6A7 7 0 1 1 9.4 6.5a5.6 5.6 0 0 0 8.1 8.1z"/><path d="M18 2.5v4M16 4.5h4M21 9v2.4M19.8 10.2h2.4"/>'};
 function ic(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';}
@@ -32,6 +32,9 @@ var wx='<span class="statusx__ico"><svg width="50" height="50" viewBox="0 0 24 2
 function tk(t,s,ti,l,n){return '<div class="tk4__row'+(n?" is-next":"")+'"><span class="tk4__time">'+t+'<small>'+s+'</small></span><span class="tk4__title">'+ti+'</span><span class="tk4__left">'+l+'</span></div>';}
 var LONG=h.indexOf('long')>=0;var tks='<div class="statusx__card tk4"><div class="tk4__head">'+(en?"Tasks":"المهام")+'</div>'+tk("1:20",en?"PM":"م",LONG?(en?"Quarterly review meeting with the whole engineering and design department":"اجتماع المراجعة الربع سنوية مع قسم الهندسة والتصميم بالكامل"):(en?"Work / meeting":"عمل / اجتماع"),en?"8h 36m left":"متبقي 8 س و 36 د",1)+tk("6:00",en?"PM":"م",en?"Work / meeting":"عمل / اجتماع",en?"13h 16m left":"متبقي 13 س و 16 د")+tk("12:50",en?"AM":"ص",en?"Work / meeting":"عمل / اجتماع",en?"20h 6m left":"غدا · 20 س و 6 د")+tk("9:00",en?"AM":"ص",LONG?(en?"Read Surat al-Kahf and then review the weekly memorisation plan carefully":"اقرأ سورة الكهف ثم راجع خطة الحفظ الأسبوعية بالتفصيل"):(en?"Read Surat al-Kahf":"اقرأ سورة الكهف"),en?"2 days":"متبقي 2 يوم")+'</div>';
 
-APL.homeStatus.set("prayer",pw,10);APL.homeStatus.set("tasks",tks,20);APL.homeStatus.set("weather",wx,5);
+APL.homeStatus.set("prayer",pw,10);
+if(h.indexOf("notasks")>=0){APL.homeStatus.set("tasks",'<div class="statusx__card tk4"><div class="tk4__head">'+(en?"Tasks":"المهام")+'</div><div class="tk4__row tk4__row--empty"><span class="tk4__title">'+(en?"No upcoming tasks":"مفيش مهام جاية")+'</span></div></div>',30);}
+else APL.homeStatus.set("tasks",tks,20);
+APL.homeStatus.set("weather",wx,5);
 if(APL.ramadanWidget)APL.ramadanWidget.sync();
 setTimeout(function(){var e=document.querySelector(".sx-dome .sx-ayah__t");var o=document.createElement("pre");o.id="fo";o.textContent=e?(getComputedStyle(e).fontFamily+" | "+getComputedStyle(e).fontWeight+" | loaded:"+[].slice.call(document.fonts).filter(function(f){return f.status=="loaded"}).map(function(f){return f.family}).join(",")):"no dome";document.body.appendChild(o);},1500);</script></body></html>

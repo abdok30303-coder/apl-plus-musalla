@@ -366,8 +366,16 @@
         var nx = next();
         if (!nx) {
             if (sys.pref("showEmptyTaskHint") !== false) {
-                APL.homeStatus.set("tasks",
-                    '<div class="statusx__card hc__row hc__row--task"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--task">' + APL.t("Tasks") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Tasks") + '</span><span class="hc__greg">' + esc(APL.t("No upcoming tasks")) + '</span></div></div>', 30);
+                /* v8.9.9 audit: inside the unified panel the empty state wears the same tk4 card as the list
+                   (the clock-row card repeated the title and showed a dead —:— in the cell) */
+                if (sys.pref("prayerWidgetFull") === true) {
+                    APL.homeStatus.set("tasks",
+                        '<div class="statusx__card tk4"><div class="tk4__head">' + APL.t("Tasks") + '</div>' +
+                        '<div class="tk4__row tk4__row--empty"><span class="tk4__title">' + esc(APL.t("No upcoming tasks")) + '</span></div></div>', 30);
+                } else {
+                    APL.homeStatus.set("tasks",
+                        '<div class="statusx__card hc__row hc__row--task"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--task">' + APL.t("Tasks") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Tasks") + '</span><span class="hc__greg">' + esc(APL.t("No upcoming tasks")) + '</span></div></div>', 30);
+                }
             } else {
                 APL.homeStatus.clear("tasks");
             }

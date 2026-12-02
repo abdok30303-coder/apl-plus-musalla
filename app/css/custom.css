@@ -5142,3 +5142,8 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks 
 /* v8.9.9 Muse round 9: corner card 40px inside the screen edge (TV overscan), larger clock digits */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner { margin-inline-start: 40px; margin-top: 8px; }
 body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 116px; }
+
+/* v8.9.9 audit round 9: the empty-tasks state inside the unified panel */
+.tk4__row--empty { justify-content: center; opacity: 0.65; }
+.tk4__row--empty .tk4__title { text-align: center; width: 100%; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__row--empty .tk4__title:before { content: none; margin: 0; }
