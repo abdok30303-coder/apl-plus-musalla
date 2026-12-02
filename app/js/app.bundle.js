@@ -713,7 +713,7 @@ window.APL_LANG_AR = {
     "Plays the short alert of the Isha prayer.": "يشغّل التنبيه القصير لصلاة العشاء.",
     "Alerts are on": "التنبيهات مفعّلة",
     "Alerts are off": "التنبيهات مغلقة",
-    "Times from AlAdhan, Egyptian General Authority of Survey. Timezone Africa/Cairo.": "المواقيت من AlAdhan، طريقة الهيئة المصرية العامة للمساحة، بتوقيت أفريقيا/القاهرة.",
+    "Prayer times: Egyptian General Authority of Survey. Timezone Africa/Cairo.": "المواقيت بطريقة الهيئة المصرية العامة للمساحة، بتوقيت أفريقيا/القاهرة.",
     "Times saved for this month and the next one. Without a network the saved times are used.": "تُحفظ المواقيت لهذا الشهر والشهر القادم محليًا. بدون شبكة تُستخدم المواقيت المحفوظة.",
     "Times unavailable: connect the screen to the internet once.": "المواقيت غير متاحة: وصّل التلفاز بالإنترنت مرة واحدة.",
     "Radio": "الراديو",
@@ -795,7 +795,7 @@ window.APL_LANG_AR = {
     "Celsius (°C), km/h": "مئوية (°C)، كم/س",
     "Fahrenheit (°F), mph": "فهرنهايت (°F)، ميل/س",
     "Choose the unit of the temperature and the wind.": "اختر وحدة الحرارة والرياح.",
-    "Times from AlAdhan, {method}. Timezone {tz}.": "المواقيت من AlAdhan، {method}. المنطقة الزمنية {tz}.",
+    "Prayer times: {method}. Timezone {tz}.": "المواقيت: {method}. المنطقة الزمنية {tz}.",
     "Weather Place": "مكان الطقس",
     "Uses a public weather service. The screen's location is never requested.": "يستخدم خدمة طقس عامة. لا يُطلب موقع التلفاز أبدًا.",
     "Refresh": "تحديث",
@@ -1530,7 +1530,7 @@ window.APL_LANG_AR_EXTRA = {
 
     /* Islamic Calendar & Manual Sync */
     "Update Prayer Times & Islamic Calendar": "تحديث مواقيت الصلاة والتقويم الهجري",
-    "Manually syncs prayer times and Hijri calendar with the Egyptian General Authority of Survey / AlAdhan API.": "تحديث يدوي فوري لمواقيت الصلاة والتقويم الهجري من الهيئة المصرية العامة للمساحة.",
+    "Manually syncs prayer times and Hijri calendar with the Egyptian General Authority of Survey.": "تحديث يدوي فوري لمواقيت الصلاة والتقويم الهجري من الهيئة المصرية العامة للمساحة.",
     "Prayer times and Islamic calendar updated successfully": "تم تحديث مواقيت الصلاة والتقويم الهجري بنجاح",
     "Hijri Date Adjustment": "تعديل التاريخ الهجري (تعديل الأيام)",
     "Opens duck.ai in the TV browser.": "يفتح duck.ai في متصفح التلفزيون.",
@@ -9569,7 +9569,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function calParam() { var s = calSource(); return "&calendarMethod=" + (s === "egypt" ? "HJCoSA" : s); }
     function methodNote() {
         var m = methodInfo();
-        return APL.t("Times from AlAdhan, {method}. Timezone {tz}.", { method: APL.lang === "ar" ? m.ar : m.en, tz: tz() });
+        return APL.t("Prayer times: {method}. Timezone {tz}.", { method: APL.lang === "ar" ? m.ar : m.en, tz: tz() });
     }
     function tzHours(isoDay) { var o = at(isoDay, "12:00"); return o ? cairoOffset(o) / 3600000 : 2; }
     function alertsOn() { return sys.pref("prayerAlerts") !== false; }
@@ -10188,6 +10188,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var alertKey = (key === "maghrib" && isRam && cannonOn()) ? "maghrib_ramadan" : key;
             if (APL.prayerAlert && APL.prayerAlert.play) APL.prayerAlert.play(alertKey);
             if (APL.toast) APL.toast(APL.t("It is time for {prayer}", { prayer: nameOf(key) }) + " — " + hhmmText(t[key]));
+            showAdhanDua();
         };
 
         if (APL.bgAudio && APL.bgAudio.lastFired) {
@@ -10197,6 +10198,83 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             }, doPlay);
         } else {
             doPlay();
+        }
+    }
+
+    /* v8.9.7: the dua after the adhan (his round-9 go, Dec 2 2:36 AM). A calm card with the wording of
+       Sahih al-Bukhari 614; any key or one minute closes it. On by default; pref adhanDua === false disables. */
+    var duaEl = null, duaTimer = 0;
+    var DUA_ADHAN = {
+        ar: "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ",
+        en: "O Allah, Lord of this perfect call and of the prayer about to be established, grant Muhammad the Wasila and the Fadila, and raise him to the praised station You have promised him.",
+        refAr: "دعاء بعد الأذان · صحيح البخاري ٦١٤",
+        refEn: "Dua after the adhan · Sahih al-Bukhari 614"
+    };
+    function hideAdhanDua() { if (duaEl) duaEl.classList.remove("is-open"); clearTimeout(duaTimer); duaTimer = 0; }
+    function showAdhanDua() {
+        if (sys.pref("adhanDua") === false) return;
+        if (!duaEl) {
+            duaEl = document.createElement("div");
+            duaEl.className = "duaadhan";
+            duaEl.innerHTML = "<div class=\"duaadhan__txt\"></div><div class=\"duaadhan__ref\"></div>";
+            document.body.appendChild(duaEl);
+        }
+        var ar = APL.lang === "ar";
+        duaEl.children[0].textContent = ar ? DUA_ADHAN.ar : DUA_ADHAN.en;
+        duaEl.children[1].textContent = ar ? DUA_ADHAN.refAr : DUA_ADHAN.refEn;
+        duaEl.classList.add("is-open");
+        clearTimeout(duaTimer);
+        duaTimer = setTimeout(hideAdhanDua, 60000);
+    }
+    global.addEventListener("keydown", hideAdhanDua, true);
+
+    /* v8.9.7: two small Home Screen status lines (his round-9 go):
+       - after Maghrib, tomorrow's sunnah fast when there is one (Monday/Thursday, the White Days,
+         Ashura with the 9th, Arafah) — the same fast days js/islamic.js already tracks;
+       - from Thursday Maghrib to Friday Maghrib: Surat Al-Kahf and the salawat on the Prophet.
+       Both rows stay empty outside their windows, so the box never moves. */
+    function extrasTick(t, dayIso, now) {
+        var fastHtml = "", fridayHtml = "";
+        try {
+            var mag = t && t.maghrib ? at(dayIso, t.maghrib) : null;
+            if (mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
+                var tm = new Date(now.getTime() + 86400000);
+                var jt = APL.islamic.jdn(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
+                var hj = APL.islamic.toHijri(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
+                var wd = APL.islamic.weekday(jt);
+                var closed = hj.m === 9 || (hj.m === 10 && hj.d === 1) || (hj.m === 12 && hj.d >= 10);
+                var ar = APL.lang === "ar", txt = "";
+                if (!closed) {
+                    if (hj.m === 1 && hj.d === 10) txt = ar ? "غدًا عاشوراء · صيامه يكفّر السنة الماضية (مسلم)" : "Tomorrow is Ashura: its fast atones for the past year (Muslim)";
+                    else if (hj.m === 1 && hj.d === 9) txt = ar ? "غدًا التاسع من محرم · يُستحب صيامه مع عاشوراء" : "Tomorrow is the 9th of Muharram: fasted together with Ashura";
+                    else if (hj.m === 12 && hj.d === 9) txt = ar ? "غدًا يوم عرفة · صيامه لغير الحاج يكفّر السنتين (مسلم)" : "Tomorrow is Arafah: its fast atones for two years, for non-pilgrims (Muslim)";
+                    else if (hj.d >= 13 && hj.d <= 15 && hj.m !== 12) txt = ar ? "غدًا من الأيام البيض · صيام مستحب" : "Tomorrow is a White Day: a sunnah fast";
+                    else if (wd === 1) txt = ar ? "غدًا: صيام الاثنين المستحب" : "Tomorrow: the sunnah Monday fast";
+                    else if (wd === 4) txt = ar ? "غدًا: صيام الخميس المستحب" : "Tomorrow: the sunnah Thursday fast";
+                }
+                if (txt) fastHtml = txt;
+            }
+            if (mag && APL.islamic && APL.islamic.weekday) {
+                var wdNow = APL.islamic.weekday(APL.islamic.jdn(now.getFullYear(), now.getMonth() + 1, now.getDate()));
+                if ((wdNow === 5 && now < mag) || (wdNow === 4 && now >= mag)) {
+                    fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : "Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA";
+                }
+            }
+            /* v8.9.7 (round-9 improvement 8): night dimming from Isha + 2 h until Fajr. A fixed shade
+               over the wallpaper and the dock (z-index 8: under every page, menu and the status box,
+               which all sit at z >= 9/10). On by default; pref nightDim === false disables. */
+            var dimOn = false;
+            if (sys.pref("nightDim") !== false && t) {
+                var isha = t.isha ? at(dayIso, t.isha) : null, fajr = t.fajr ? at(dayIso, t.fajr) : null;
+                if (isha && now >= new Date(isha.getTime() + 2 * 3600000)) dimOn = true;
+                if (fajr && now <= fajr) dimOn = true;
+            }
+            document.body.classList.toggle("night-dim", dimOn);
+        } catch (e) { fastHtml = ""; fridayHtml = ""; }
+        if (APL.homeStatus && APL.homeStatus.set) {
+            var esc2 = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+            APL.homeStatus.set("fast", fastHtml ? esc2(fastHtml) : "", 21);
+            APL.homeStatus.set("friday", fridayHtml ? esc2(fridayHtml) : "", 22);
         }
     }
 
@@ -10213,6 +10291,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var delta = now - when;
             if (delta >= 0 && delta < 120000) fire(key);
         }
+        extrasTick(t, iso(p), now);
         render();
     }
 
@@ -15126,7 +15205,7 @@ window.APL_KEYS = {
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var root, titleEl, subEl, bodyEl, hintEl, netEl, netL, netR, nightRow = null, nav, tiles = [];
+    var root, titleEl, subEl, qiblaEl, bodyEl, hintEl, netEl, netL, netR, nightRow = null, nav, tiles = [];
     var mode = "main", openFlag = false, blackout = null, blackoutArmed = false, blackoutHint = null, tickTimer = null;
     var cityCC = null;   // v8.7.28: the country whose cities are listed (null = the list of countries)
     var focusIndex = 0, mainReturn = 0;      // v1.2.108: the tile to come back to from the City and Auto Off lists
@@ -16452,13 +16531,13 @@ window.APL_KEYS = {
                 return "\n" + (en ? "With manual / Summer Time shift" : "\u0645\u0639 \u062A\u0639\u062F\u064A\u0644 \u064A\u062F\u0648\u064A/\u062A\u0648\u0642\u064A\u062A \u0635\u064A\u0641\u064A");
             }
             if (en) {                                    /* v8.7.69: the English page has no Arabic words */
-                t = s.kind === "aladhan" ? "\u25CF Source: AlAdhan (saved)"
+                t = s.kind === "aladhan" ? "\u25CF Source: saved"
                   : s.kind === "calc" ? "\u2248 Source: calculated on the TV" + (s.calibrated ? " (calibrated)" : "")
                   : "Source: not available";
                 if (s.adjusted) t += " \u00B7 with manual / Summer Time shift";
                 return "\n" + t;
             }
-            t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: AlAdhan (\u0645\u062D\u0641\u0648\u0638\u0629)"
+            t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: \u0645\u062D\u0641\u0648\u0638\u0629"
                   : s.kind === "calc" ? "\u2248 \u0627\u0644\u0645\u0635\u062F\u0631: \u0645\u062D\u0633\u0648\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629" + (s.calibrated ? " (\u0645\u0639\u0627\u064A\u064E\u0631\u0629 \u0639\u0644\u0649 " + APL.digits(String(s.n)) + " \u064A\u0648\u0645)" : " (\u0628\u062F\u0648\u0646 \u0645\u0639\u0627\u064A\u0631\u0629)")
                   : "\u0627\u0644\u0645\u0635\u062F\u0631: \u063A\u064A\u0631 \u0645\u062A\u0627\u062D";
             if (s.adjusted) t += " \u00B7 \u0645\u0639 \u062A\u0639\u062F\u064A\u0644 \u064A\u062F\u0648\u064A/\u062A\u0648\u0642\u064A\u062A \u0635\u064A\u0641\u064A";
@@ -16792,7 +16871,7 @@ window.APL_KEYS = {
         bodyEl.innerHTML = "";
         tiles = [];
         titleEl.textContent = countryLabel(cityCC);
-        subEl.textContent = (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Times from AlAdhan, Egyptian General Authority of Survey. Timezone Africa/Cairo."));
+        subEl.textContent = (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Prayer times: Egyptian General Authority of Survey. Timezone Africa/Cairo."));
         var list = el("div", "aplx-list");
         (global.APL_CITIES || []).filter(function (c) { return c.cc === cityCC; }).forEach(function (c) {
             var on = c.key === p().cityKey();
