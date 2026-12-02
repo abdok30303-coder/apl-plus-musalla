@@ -1,3 +1,7 @@
+## 8.9.82
+
+- Occasions tiles (his 48206958): the small green virtue/hadith line under the date is now 18px semi-bold with room for three lines instead of a clipped 13px line; the same line on the occasions list page got the same size and weight.
+
 ## 8.9.81
 
 - Mostafa Ismail added (all 114 surahs, one continuous file per surah with measured ayah timings: gapless, ayah highlight, repeat and memorise modes) and placed third; Abdul Basit Murattal moved to the end.

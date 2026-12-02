@@ -1,8 +1,8 @@
 {
-  "version": "8.9.81",
+  "version": "8.9.82",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.81: Quran reciters - Mostafa Ismail (all 114 surahs, gapless, ayah highlight from measured timings) and Muhammad Rifat (31 surahs, shown as-is); a larger reciter picker with long-press OK for favourites; the Mushaf page keeps its own reciter; the Home widget corner shows only the Ramadan / Eid wisdom (no calendar), weather stays in the panel, Friday shows Jumu'ah, long wisdom always fits the dome.",
+  "notes": "v8.9.82: the virtue/hadith line on the occasions tiles and the occasions list is bigger, clearer and up to three lines (readable on the TV tiles).",
   "custom": true,
   "scripts": [
     "js/errlog.js",

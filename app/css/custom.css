@@ -1692,7 +1692,7 @@ body.mihrab-active .home, body.mihrab-active .bg, body.mihrab-active .aplpage {
 
 /* ===== v7.1.2 virtue / hadith line of each occasion, in the widget green (#a6f24a dark, darker green on the light theme) ===== */
 .evt__fadl { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(166,242,74,0.25); font-size: 16px; font-weight: 500; line-height: 1.5; color: #a6f24a; white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.aplx-row__sub.occ__fadl { color: #a6f24a; font-size: 16px; line-height: 1.5; white-space: normal; margin-top: 3px; }
+.aplx-row__sub.occ__fadl { color: #a6f24a; font-size: 18px; font-weight: 600; line-height: 1.5; white-space: normal; margin-top: 4px; }
 .sx-ev__fadl { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(166,242,74,0.28); font-size: 18px; font-weight: 500; line-height: 1.4; color: #a6f24a; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .theme-light .evt__fadl, .theme-light .aplx-row__sub.occ__fadl, .theme-light .sx-ev__fadl { color: #1f7a38; border-top-color: rgba(31,122,56,0.3); }
 .aplx-card.evt.is-focused .evt__fadl { color: #d9ffa8; }
@@ -1899,7 +1899,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .evt__name { font-size: 16.5px; font-weight: 700; line-height: 1.25; }
 .evt__val { font-size: 20px; margin: 1px 0; }
 .evt__date { font-size: 13px; opacity: 0.78; }
-.evt__fadl { font-size: 13px; line-height: 1.35; max-height: 35px; overflow: hidden; text-overflow: ellipsis; opacity: 0.88; }
+.evt__fadl { font-size: 18px; font-weight: 600; line-height: 1.45; max-height: 79px; overflow: hidden; text-overflow: ellipsis; opacity: 1; color: #a6f24a; }   /* his 48206958: the virtue/hadith line readable on the real TV tile - bigger, clearer, up to 3 lines */
 
 /* v8.4.0: book search & chapter list item text uses UI font rather than calligraphic Quran font */
 .mq__result-text--book { font-family: inherit; font-size: 23px; line-height: 1.6; }
