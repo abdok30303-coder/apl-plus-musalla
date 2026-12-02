@@ -1,3 +1,10 @@
+## 8.9.85
+
+- Tafsir al-Muyassar (KFGQPC / مجمع الملك فهد) is bundled locally for all 114 surahs and is now the default line under the ayah on the listening page; a new "التفسير" row in the player options switches to the full Tafsir al-Saadi (also local) - his 48319129, with the approved attribution.
+- The listening-page bottom bar (his 48412415) adds a مناسبات إسلامية cell (next Islamic occasions) and a مناسباتي cell (his own occasions with days-left), and the clock joins the weather cell on top of it; it is lifted out safely when the page closes.
+- The unified widget has no frame edges and the dome floats clean on the wallpaper with no pane around it (his 48416698); the strip, panel and clock keep the real frosted-glass panes like the old widgets (his 48384788), and the qa prayer block grows from the weather side at the corrected scale (his 48387484).
+- Quran player fixes (2f3a0d9): playback no longer stops at a surah end, skip icons are RTL-correct, the hidden repeat button is fully removed, the repeat-mode toast says the current state, and the tasks title is smaller.
+
 ## 8.9.84
 
 - His 48220416: the separate "Next prayer / Since" line is gone - the countdown and the since-time now sit inside the prayer-times strip under the times, the strip sits lower, and the dome takes the freed space (min height raised).
