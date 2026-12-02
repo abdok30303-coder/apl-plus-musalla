@@ -1174,6 +1174,7 @@
                     action(APL.t("Capture Any Remote Button"), function () {
                         APL.toast(APL.t("Press any button on the physical remote now… (10s)"), true);
                         sys.captureRemoteKey(10000).then(function (res) {
+                            if (!res) return;           // cancelled with Back: no capture, no alert
                             var code = res.code;
                             var labelName = res.device || code;
                             var choices = getRemapAppChoices().filter(function (c) { return c[0] !== "default"; });

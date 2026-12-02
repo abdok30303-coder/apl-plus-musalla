@@ -2081,8 +2081,8 @@
             function onKeyDown(e) {
                 var code = e.keyCode;
                 if (code === 10009 || code === 27) { // back/return - cancel
-                    isCapturingKey = false;
                     resumeRemap();
+                    finish(null);            // cancel the capture at once: no 10 s hang, and the next key pressed is NOT captured
                     return;
                 }
                 e.preventDefault();
