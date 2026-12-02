@@ -1349,13 +1349,13 @@
                 return "\n" + (en ? "With manual / Summer Time shift" : "\u0645\u0639 \u062A\u0639\u062F\u064A\u0644 \u064A\u062F\u0648\u064A/\u062A\u0648\u0642\u064A\u062A \u0635\u064A\u0641\u064A");
             }
             if (en) {                                    /* v8.7.69: the English page has no Arabic words */
-                t = s.kind === "aladhan" ? "\u25CF Source: AlAdhan (saved)"
+                t = s.kind === "aladhan" ? "\u25CF Source: saved"
                   : s.kind === "calc" ? "\u2248 Source: calculated on the TV" + (s.calibrated ? " (calibrated)" : "")
                   : "Source: not available";
                 if (s.adjusted) t += " \u00B7 with manual / Summer Time shift";
                 return "\n" + t;
             }
-            t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: AlAdhan (\u0645\u062D\u0641\u0648\u0638\u0629)"
+            t = s.kind === "aladhan" ? "\u25CF \u0627\u0644\u0645\u0635\u062F\u0631: \u0645\u062D\u0641\u0648\u0638\u0629"
                   : s.kind === "calc" ? "\u2248 \u0627\u0644\u0645\u0635\u062F\u0631: \u0645\u062D\u0633\u0648\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629" + (s.calibrated ? " (\u0645\u0639\u0627\u064A\u064E\u0631\u0629 \u0639\u0644\u0649 " + APL.digits(String(s.n)) + " \u064A\u0648\u0645)" : " (\u0628\u062F\u0648\u0646 \u0645\u0639\u0627\u064A\u0631\u0629)")
                   : "\u0627\u0644\u0645\u0635\u062F\u0631: \u063A\u064A\u0631 \u0645\u062A\u0627\u062D";
             if (s.adjusted) t += " \u00B7 \u0645\u0639 \u062A\u0639\u062F\u064A\u0644 \u064A\u062F\u0648\u064A/\u062A\u0648\u0642\u064A\u062A \u0635\u064A\u0641\u064A";
@@ -1689,7 +1689,7 @@
         bodyEl.innerHTML = "";
         tiles = [];
         titleEl.textContent = countryLabel(cityCC);
-        subEl.textContent = (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Times from AlAdhan, Egyptian General Authority of Survey. Timezone Africa/Cairo."));
+        subEl.textContent = (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Prayer times: Egyptian General Authority of Survey. Timezone Africa/Cairo."));
         var list = el("div", "aplx-list");
         (global.APL_CITIES || []).filter(function (c) { return c.cc === cityCC; }).forEach(function (c) {
             var on = c.key === p().cityKey();

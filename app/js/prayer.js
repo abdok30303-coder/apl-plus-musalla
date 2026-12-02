@@ -70,7 +70,7 @@
     function calParam() { var s = calSource(); return "&calendarMethod=" + (s === "egypt" ? "HJCoSA" : s); }
     function methodNote() {
         var m = methodInfo();
-        return APL.t("Times from AlAdhan, {method}. Timezone {tz}.", { method: APL.lang === "ar" ? m.ar : m.en, tz: tz() });
+        return APL.t("Prayer times: {method}. Timezone {tz}.", { method: APL.lang === "ar" ? m.ar : m.en, tz: tz() });
     }
     function tzHours(isoDay) { var o = at(isoDay, "12:00"); return o ? cairoOffset(o) / 3600000 : 2; }
     function alertsOn() { return sys.pref("prayerAlerts") !== false; }

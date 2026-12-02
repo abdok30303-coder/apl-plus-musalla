@@ -129,7 +129,7 @@ window.APL_LANG_AR = {
     "Plays the short alert of the Isha prayer.": "يشغّل التنبيه القصير لصلاة العشاء.",
     "Alerts are on": "التنبيهات مفعّلة",
     "Alerts are off": "التنبيهات مغلقة",
-    "Times from AlAdhan, Egyptian General Authority of Survey. Timezone Africa/Cairo.": "المواقيت من AlAdhan، طريقة الهيئة المصرية العامة للمساحة، بتوقيت أفريقيا/القاهرة.",
+    "Prayer times: Egyptian General Authority of Survey. Timezone Africa/Cairo.": "المواقيت بطريقة الهيئة المصرية العامة للمساحة، بتوقيت أفريقيا/القاهرة.",
     "Times saved for this month and the next one. Without a network the saved times are used.": "تُحفظ المواقيت لهذا الشهر والشهر القادم محليًا. بدون شبكة تُستخدم المواقيت المحفوظة.",
     "Times unavailable: connect the screen to the internet once.": "المواقيت غير متاحة: وصّل التلفاز بالإنترنت مرة واحدة.",
     "Radio": "الراديو",
@@ -211,7 +211,7 @@ window.APL_LANG_AR = {
     "Celsius (°C), km/h": "مئوية (°C)، كم/س",
     "Fahrenheit (°F), mph": "فهرنهايت (°F)، ميل/س",
     "Choose the unit of the temperature and the wind.": "اختر وحدة الحرارة والرياح.",
-    "Times from AlAdhan, {method}. Timezone {tz}.": "المواقيت من AlAdhan، {method}. المنطقة الزمنية {tz}.",
+    "Prayer times: {method}. Timezone {tz}.": "المواقيت: {method}. المنطقة الزمنية {tz}.",
     "Weather Place": "مكان الطقس",
     "Uses a public weather service. The screen's location is never requested.": "يستخدم خدمة طقس عامة. لا يُطلب موقع التلفاز أبدًا.",
     "Refresh": "تحديث",
@@ -946,7 +946,7 @@ window.APL_LANG_AR_EXTRA = {
 
     /* Islamic Calendar & Manual Sync */
     "Update Prayer Times & Islamic Calendar": "تحديث مواقيت الصلاة والتقويم الهجري",
-    "Manually syncs prayer times and Hijri calendar with the Egyptian General Authority of Survey / AlAdhan API.": "تحديث يدوي فوري لمواقيت الصلاة والتقويم الهجري من الهيئة المصرية العامة للمساحة.",
+    "Manually syncs prayer times and Hijri calendar with the Egyptian General Authority of Survey.": "تحديث يدوي فوري لمواقيت الصلاة والتقويم الهجري من الهيئة المصرية العامة للمساحة.",
     "Prayer times and Islamic calendar updated successfully": "تم تحديث مواقيت الصلاة والتقويم الهجري بنجاح",
     "Hijri Date Adjustment": "تعديل التاريخ الهجري (تعديل الأيام)",
     "Opens duck.ai in the TV browser.": "يفتح duck.ai في متصفح التلفزيون.",

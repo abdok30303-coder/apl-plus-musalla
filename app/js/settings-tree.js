@@ -671,7 +671,7 @@
                             APL.toast(APL.t("Prayer times and Islamic calendar updated successfully"), true);
                         }).catch(function (e) { APL.toast(e.message); });
                     }
-                }, APL.t("Manually syncs prayer times and Hijri calendar with the Egyptian General Authority of Survey / AlAdhan API."), "refresh"),
+                }, APL.t("Manually syncs prayer times and Hijri calendar with the Egyptian General Authority of Survey."), "refresh"),
                 choice(APL.t("Hijri Date Adjustment"), "hijriOffset", [
                     [-2, "-2 " + APL.t("days")],
                     [-1, "-1 " + APL.t("day")],
@@ -769,9 +769,9 @@
                     var n = APL.prayer && APL.prayer.next();
                     if (!n) return APL.t("Loading…");
                     return n.name + " " + APL.prayer.hhmm(n.time) + " · " + APL.prayer.left(n.ms);
-                }, (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Times from AlAdhan, Egyptian General Authority of Survey. Timezone Africa/Cairo."))),
+                }, (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Prayer times: Egyptian General Authority of Survey. Timezone Africa/Cairo."))),
                 info(APL.t("City"), function () { return curCityText(); },
-                    (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Times from AlAdhan, Egyptian General Authority of Survey. Timezone Africa/Cairo."))),
+                    (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Prayer times: Egyptian General Authority of Survey. Timezone Africa/Cairo."))),
                 action(APL.t("Choose Country and City"), openCityPicker,
                     APL.t("One city for the prayer times and the weather. Pick the country first, then the city."), "sparkle"),
                 action(APL.t("Search for a city anywhere"), searchCity,
