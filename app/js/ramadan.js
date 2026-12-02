@@ -222,6 +222,7 @@
          "a"  the day before Ramadan and days 1-20: general duas, tips and virtues of Ramadan
          "b"  days 21-30 (the last ten nights): Laylat al-Qadr and night-prayer content only
          "c"  the first 3 days of Eid al-Fitr: Eid tips only
+         "d"  Eid al-Adha (10-13 Dhul Hijjah: the Eid day and the three days of Tashreeq): Eid al-Adha content only
        The Islamic day starts at Maghrib, so after today's Maghrib the "effective" Hijri date is tomorrow's: the night of the 21st
        (the first of the last ten) starts at Maghrib on the 20th, the first night of Ramadan at Maghrib on the 29th/30th of Sha'ban,
        and the Eid eve at Maghrib on the last day of Ramadan. The dates come from islamic.js (Egypt: the announced month starts first,
@@ -234,12 +235,14 @@
         var pv = parseInt(rwPref("ramadanWidgetPreview"), 10) || 0;
         if (pv === 40) return { ph: "pre", day: 0, preview: true };
         if (pv === 31) return { ph: "c", day: 1, preview: true };
+        if (pv === 32) return { ph: "d", day: 1, preview: true };   /* v8.9.8: Eid al-Adha preview */
         if (pv > 0) return { ph: pv >= 21 ? "b" : "a", day: Math.min(30, pv), preview: true };
         var t = times(), shift = (t.maghrib && Date.now() >= t.maghrib) ? 1 : 0;
         var e = rwHijriAt(shift);
         if (!e) return null;
         if (e.m === 9) return { ph: e.d >= 21 ? "b" : "a", day: Math.max(1, Math.min(30, e.d)), preview: false };
         if (e.m === 10 && e.d <= 3) return { ph: "c", day: e.d, preview: false };
+        if (e.m === 12 && e.d >= 10 && e.d <= 13) return { ph: "d", day: e.d - 9, preview: false };   /* v8.9.8: Eid al-Adha: the 10th of Dhul Hijjah (from Maghrib of the 9th) and the three days of Tashreeq */
         var n = rwHijriAt(shift + 1);
         if (n && n.m === 9 && n.d === 1) return { ph: "pre", day: 0, preview: false };
         return null;
@@ -403,6 +406,7 @@
         kindTxt = it.k === "count" ? (ar ? "الإفطار والسحور" : "Iftar and Suhoor") : it.k === "odd" ? (ar ? "ليلة وترية" : "Odd night") : it.k === "qadr" ? (ar ? "ليلة القدر" : "Laylat al-Qadr") : it.k === "eid" ? (ar ? "العيد" : "Eid") : it.k === "qiyam" ? (ar ? "قيام الليل" : "Night prayer") : it.k === "fadl" ? (ar ? "فضل رمضان" : "Virtue of Ramadan") : it.k === "dua" ? (ar ? "دعاء" : "Dua") : (ar ? "نصيحة رمضانية" : "Ramadan tip");
         dayTxt = st.ph === "pre" ? (ar ? "رمضان غدًا إن شاء الله" : "Ramadan begins tomorrow, God willing") :
             st.ph === "c" ? ((ar ? "عيد الفطر · اليوم " : "Eid al-Fitr · Day ") + dg(st.day)) :
+            st.ph === "d" ? ((ar ? "عيد الأضحى · اليوم " : "Eid al-Adha · Day ") + dg(st.day)) :
             (ar ? "رمضان · اليوم " : "Ramadan · Day ") + dg(st.day) + (st.ph === "b" ? (ar ? " · العشر الأواخر" : " · last ten nights") : "");
         if (st.preview) dayTxt += ar ? " · معاينة" : " · preview";
         el.querySelector(".rw__kind").textContent = kindTxt;
@@ -419,7 +423,7 @@
        the wisdom window. Both follow the same switch as the Ramadan widget: on by themselves while it is Ramadan (and the
        day before it), off with Ramadan Widget = Off, and shown outside Ramadan by Ramadan Widget Preview. Not in the Eid days. */
     var RD = { el: null, on: false, gt: "" };
-    function rdOn() { if (rwPref("ramadanDeco") === false) return false; var st = rwState(); return !!st && st.ph !== "c"; }
+    function rdOn() { if (rwPref("ramadanDeco") === false) return false; var st = rwState(); return !!st && st.ph !== "c" && st.ph !== "d"; }
     var RD_CRES = '<svg class="hk-cres" viewBox="0 0 120 120" aria-hidden="true"><path d="M78 14A47 47 0 1 0 106 80A38 38 0 1 1 78 14Z" fill="#f3c969"/><path d="M92 34l3.2 7.4 8 .8-6 5.4 1.8 7.9-7-4.1-7 4.1 1.8-7.9-6-5.4 8-.8z" fill="#fff3c4"/></svg>';
     /* the Egyptian Ramadan bunting (khayameya-style fabric triangles on ropes), drawn here in SVG: four flag designs reused with <use> */
     function rdCoins(cols) {
@@ -501,7 +505,7 @@
     function rdGreetText() {
         var st = rwState(), ar = APL.lang === "ar";
         if (!st) return "";
-        return st.ph === "c" ? (ar ? "عيد مبارك" : "Eid Mubarak") : (ar ? "رمضان كريم" : "Ramadan Kareem");
+        return (st.ph === "c" || st.ph === "d") ? (ar ? "عيد مبارك" : "Eid Mubarak") : (ar ? "رمضان كريم" : "Ramadan Kareem");
     }
     /* v8.7.87: a small ornament hanging over the clock card: a lantern (fanous) in Ramadan, a star at Eid. It is a separate fixed element that only READS the card's position,
        so the card is never moved, resized or restyled. Shown only on the Home screen and only for those occasions (Ramadan decorations setting still applies). */
@@ -512,7 +516,7 @@
     var DC2 = { el: null, kind: "" };
     function dcSync() {
         var body = global.document.body, st = rwState(), card = global.document.querySelector(".status"), digits = global.document.getElementById("hcT"), kind = "";
-        if (st && rwPref("ramadanDeco") !== false) kind = st.ph === "c" ? "star" : "lantern";
+        if (st && rwPref("ramadanDeco") !== false) kind = (st.ph === "c" || st.ph === "d") ? "star" : "lantern";
         if (!kind || !card) { if (DC.el) DC.el.style.display = "none"; if (DC2.el) DC2.el.style.display = "none"; return; }
         var k = body.offsetWidth ? body.getBoundingClientRect().width / body.offsetWidth : 1, r = card.getBoundingClientRect(), bx = body.getBoundingClientRect(), by = bx.top, bl = bx.left;
         if (!r.width || !k) return;

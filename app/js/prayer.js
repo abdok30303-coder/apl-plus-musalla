@@ -646,7 +646,9 @@
             var cls = "pw__col pw__col--" + t.key + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
             cols += '<div class="' + cls + '"><span class="pw__ico">' + iconSvg(t.key) + "</span>" +
                     (namesOn() ? '<span class="pw__name">' + t.name + "</span>" : "") +
-                    '<span class="pw__time"><span class="pw__t">' + tp.t + "</span>" + (tp.s ? '<span class="pw__s">' + tp.s + "</span>" : "") + "</span></div>";
+                    '<span class="pw__time"><span class="pw__t">' + tp.t + "</span>" + (tp.s ? '<span class="pw__s">' + tp.s + "</span>" : "") + "</span>" +
+                    /* v8.9.9: for the Home dome look the countdown sits under the next prayer and the time since the previous prayer under that one (css shows them only there) */
+                    (t.key === nk && n ? '<span class="pw__nx">' + leftWidget(n.ms, n.name) + "</span>" : (t.key === pk ? '<span class="pw__sn">' + sinceWidget(list, nameOf(pk)) + "</span>" : "")) + "</div>";
         });
         return '<div class="pw pw--' + variant + (namesOn() ? "" : " pw--nonames") + '">' + head + '<div class="pw__grid">' + fillHtml(list, n) + cols + "</div></div>";
     }

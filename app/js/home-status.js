@@ -519,10 +519,11 @@
         if (!box) return;
         var ids = Object.keys(rows).sort(function (a, b) { return rows[a].order - rows[b].order; });
         var wide = APL.sys.pref("prayerWidgetFull") === true && !!rows.prayer && !!rows.prayer.html && rows.prayer.html.indexOf("pw pw--") >= 0;
-        var show = APL.sys.pref("prayerWidgetShow"), occ = wide ? (show === "ayah" ? ayahHtml() : show === "tafsir" ? tafHtml() : show === "hekam" ? hekamHtml() : show === "pers" ? persHtml() : occasionsHtml()) : "";
+        var show = APL.sys.pref("prayerWidgetShow"), occ = wide ? (show === "ayah" ? ayahHtml() : show === "tafsir" ? tafHtml() : show === "hekam" ? hekamHtml() : "") : "";
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
         var hk = (wide && hkInFrame()) ? hekamHtml() : "";
-        var sig = (wide ? "W" : "N") + occ + "\u0004" + hk + "\u0004" + (document.querySelector(".rw.is-on") ? "R" : "") + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
+        var dome = occ || hk, isl = wide ? islListHtml() : "", pers = wide ? persListHtml() : "";
+        var sig = (wide ? "W" : "N") + dome + "\u0004" + isl + "\u0004" + pers + "\u0004" + (document.querySelector(".rw.is-on") ? "R" : "") + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
         if (sig === lastSig) return;
         lastSig = sig;
         try { var keepRw = box.querySelector(".rw"); if (keepRw) document.body.appendChild(keepRw); } catch (eK) {}   /* v8.9.8: the Ramadan / Eid card is rescued before the box is rebuilt */
@@ -531,16 +532,55 @@
         box.classList.toggle("statusx--wide", wide);
         try { document.body.classList.toggle("sx-unified", wide); } catch (eU) {}   /* v8.9.8: the clock card joins the one-surface widget */
         if (wide) {
-            var top = document.createElement("div"), l;
-            top.className = "sx-top";
-            ["prayer", "weather", "tasks", "hekam"].forEach(function (id) { if (id === "hekam" && (hk || show === "hekam")) return; l = makeLine(id); if (l) top.appendChild(l); });   /* v8.9.8: the wisdom is its own layer of the widget (below), not a column */
-            box.appendChild(top);
-            if (occ) { var strip = document.createElement("div"); strip.className = "sx-occ"; strip.innerHTML = occ; box.appendChild(strip); }
-            if (hk) { var hkb = document.createElement("div"); hkb.className = "sx-hk"; hkb.innerHTML = hk; box.appendChild(hkb); }
+            /* v8.9.9 (the dome look): the wisdom sits in the dome, the prayers are one strip, and one glass panel holds the clock, the tasks and the occasions.
+               The Ramadan / Eid card takes the top corner (where the month calendar was in the mock-up); it is the only place that card shows. */
+            var d, l, ln;
+            if (dome) {
+                d = document.createElement("div"); var dl = dome.replace(/<[^>]*>/g, "").length; d.className = "sx-dome " + (dl > 420 ? "sx-dome--xs" : dl > 330 ? "sx-dome--s" : dl > 190 ? "sx-dome--m" : "sx-dome--l");
+                d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
+                box.appendChild(d);
+            }
+            var corner = document.createElement("div"); corner.className = "sx-corner"; box.appendChild(corner);
+            var strip = document.createElement("div"); strip.className = "sx-strip";
+            l = makeLine("prayer"); if (l) strip.appendChild(l);
+            box.appendChild(strip);
+            var panel = document.createElement("div"); panel.className = "sx-panel";
+            function cell(cls, title, ico, inner) {
+                var c = document.createElement("div"); c.className = "sx-pc " + cls;
+                c.innerHTML = (title ? '<div class="sx-pc__h">' + ico + '<span>' + title + '</span></div>' : "") + (inner || "");
+                panel.appendChild(c); return c;
+            }
+            cell("sx-pc--isl", APL.enx("مناسبات إسلامية"), ICO_CRES, isl);
+            cell("sx-pc--pers", APL.enx("مناسباتي"), ICO_STAR, pers);
+            var tc = cell("sx-pc--tasks", "", "", ""); ln = makeLine("tasks"); if (ln) tc.appendChild(ln);
+            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);
+            box.appendChild(panel);
             adoptRw();
             return;
         }
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
+    }
+    /* v8.9.9: small inline SVG marks for the panel titles (emoji do not render on the TV) */
+    var CRES_SVG = '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 2A11 11 0 1 0 31 14A9 9 0 1 1 20 2Z" fill="currentColor"/><path d="M20 24V34M12 34H28L30 44H10Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    var ICO_CRES = '<svg class="sx-pc__i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3a9 9 0 1 0 6 13A7.5 7.5 0 1 1 15 3Z" fill="currentColor"/><path d="M19 4l.8 1.8 1.9.2-1.4 1.3.4 1.9-1.7-1-1.7 1 .4-1.9L16.3 6l1.9-.2z" fill="currentColor"/></svg>';
+    var ICO_STAR = '<svg class="sx-pc__i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.1 6.4.6-4.8 4.3 1.4 6.4L12 16l-5.6 3.4 1.4-6.4L3 8.7l6.4-.6z" fill="currentColor"/></svg>';
+    /* v8.9.9: the two occasion columns of the panel: the next Islamic occasions and the next personal ones (name, and when) */
+    function islListHtml() {
+        var o = null, html = "";
+        try { o = APL.islamic ? APL.islamic.occasions() : null; } catch (e) { o = null; }
+        if (o && o.all) o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; }).slice(0, 3).forEach(function (st) {
+            var when = st.kind === "today" ? APL.t("Today") : st.kind === "tonight" ? APL.t("Tonight") : st.kind === "soon" ? (st.exact ? "" : "\u2248 ") + APL.digits(String(st.dateText || "")) : APL.digits(String(st.left)) + " " + APL.t("days left");
+            html += '<div class="sx-oc"><div class="sx-oc__n">' + esc(st.name) + '</div><div class="sx-oc__d">' + esc(when) + '</div></div>';
+        });
+        return html;
+    }
+    function persListHtml() {
+        var n = []; try { n = APL.personal && APL.personal.list ? APL.personal.list(3) : []; } catch (e) { n = []; }
+        if (!n.length) return '<div class="sx-oc sx-oc--empty"><div class="sx-oc__d">' + esc(APL.enx("مفيش مناسبات شخصية متسجّلة")) + '</div></div>';
+        return n.map(function (x) {
+            var when = x.days === 0 ? APL.enx("النهارده") : x.days === 1 ? APL.enx("بكرة") : (APL.lang === "ar" ? "باقي " + APL.digits(String(x.days)) + " يوم" : APL.digits(String(x.days)) + " " + APL.t("days"));
+            return '<div class="sx-oc"><div class="sx-oc__n">' + esc(x.name) + '</div><div class="sx-oc__d">' + esc(when) + '</div></div>';
+        }).join("");
     }
     /* v8.9.8: the unified widget holds the Ramadan / Eid card as one of its layers (only while it is on); outside the wide widget the card goes back to its own place */
     function frameWide() {
@@ -553,9 +593,9 @@
         try {
             if (!box || !box.classList.contains("statusx--wide") || box.classList.contains("statusx--qa")) return;
             var rw = document.querySelector(".rw");
-            if (!rw || rw.parentNode === box) return;
-            var occEl = box.querySelector(".sx-occ");
-            box.insertBefore(rw, occEl || null);
+            var corner = box.querySelector(".sx-corner");
+            if (!rw || !corner || rw.parentNode === corner) return;
+            corner.appendChild(rw);
             rw.style.top = ""; rw.style.left = ""; rw.style.right = ""; rw.style.width = ""; rw.style.height = "";
         } catch (e) {}
     }

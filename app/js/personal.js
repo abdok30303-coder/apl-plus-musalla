@@ -186,9 +186,22 @@
         }
         return best;
     }
+    /* v8.9.9: the next n personal occasions (name + days left), nearest first, for the Home panel column */
+    function upcoming(n) {
+        var list = load(), now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), out = [], i, it, d;
+        for (i = 0; i < list.length; i++) {
+            it = list[i];
+            if (!it || typeof it.m !== "number" || typeof it.d !== "number") continue;
+            d = Math.round((nextDate(it, now).getTime() - mid) / 86400000);
+            if (d < 0) continue;
+            out.push({ days: d, name: APL.enxName(it.name) });
+        }
+        out.sort(function (a, b) { return a.days - b.days; });
+        return out.slice(0, n || 3);
+    }
     function cycleRemind() { var v = remindDays(), n = v === 3 ? 7 : v === 7 ? 0 : v === 0 ? 1 : 3; APL.sys.setPref("personalRemindDays", n); return n; }
     function remindSoon() { clearTimeout(remindT); remindT = setTimeout(remindCheck, 4000); }
     document.addEventListener("visibilitychange", function () { if (!document.hidden) remindSoon(); });
     remindSoon();
-    APL.personal = { open: open, close: close, count: function () { return items.length; }, remind: remindCheck, nearest: nearest, remindDays: remindDays, cycleRemind: cycleRemind };
+    APL.personal = { open: open, close: close, count: function () { return items.length; }, remind: remindCheck, nearest: nearest, list: upcoming, remindDays: remindDays, cycleRemind: cycleRemind };
 })(window);

@@ -492,7 +492,8 @@
                             ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                             ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
                             ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
-                            ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]],
+                            ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
+                            ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]],
                         APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
                             "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
                     choice("\u0627\u0644\u062e\u0637", "uiFont", [["default", "\u062a\u062c\u0648\u0651\u0644 \u00b7 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a"], ["cairo", "Cairo \u00b7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629"], ["almarai", "Almarai \u00b7 \u0627\u0644\u0645\u0631\u0627\u0626\u064a"], ["plex", "IBM Plex \u00b7 \u0639\u0635\u0631\u064a"], ["kufi", "Noto Kufi \u00b7 \u0643\u0648\u0641\u064a"], ["naskh", "Noto Naskh \u00b7 \u0646\u0633\u062e"], ["elmessiri", "El Messiri \u00b7 \u0627\u0644\u0645\u0633\u064a\u0631\u064a"], ["readex", "Readex \u00b7 \u0631\u064a\u062f\u0643\u0633"], ["changa", "Changa \u00b7 \u062a\u0634\u0627\u0646\u063a\u0627"], ["amiri", "Amiri \u00b7 \u0623\u0645\u064a\u0631\u064a"], ["classic", "\u0646\u0633\u062e \u0643\u0644\u0627\u0633\u064a\u0643"], ["condensed", "\u0645\u0636\u063a\u0648\u0637"], ["heavy", "\u0639\u0631\u064a\u0636"], ["apl", "APL"], ["system", "\u062e\u0637 \u0627\u0644\u0634\u0627\u0634\u0629 (\u0627\u0644\u0642\u062f\u064a\u0645)"]],
@@ -756,7 +757,7 @@
                 choice(APL.lang === "ar" ? "تجربة وضع رمضان والعيد" : "Try Ramadan and Eid Mode", "ramadanWidgetPreview",
                     [[0, APL.t("Off")],
                      [12, APL.lang === "ar" ? "وضع رمضان" : "Ramadan mode"],
-                     [31, APL.lang === "ar" ? "وضع العيد (الألعاب النارية)" : "Eid mode (fireworks)"],
+                     [31, APL.lang === "ar" ? "وضع عيد الفطر (الألعاب النارية)" : "Eid al-Fitr mode (fireworks)"], [32, APL.lang === "ar" ? "وضع عيد الأضحى" : "Eid al-Adha mode"],
                      [40, APL.t("Day before Ramadan (lantern)")], [1, APL.t("Day 1 (lantern)")], [21, APL.t("Day 21 (last ten nights begin)")], [27, APL.t("Night 27 (Laylat al-Qadr)")]],
                     APL.lang === "ar" ? "يشغّل الوضع الآن لتشوفه في أي وقت: وضع رمضان (زينة الخيامية فوق الشاشة الرئيسية، \"رمضان كريم\" تحت الساعة، هلال في الحكمة، وويدجت رمضان) أو وضع العيد (\"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية). ارجع للشاشة الرئيسية بعد الاختيار، ورجّعه لـ إيقاف بعدها." :
                         "Turns the mode on now so you can see it any time: Ramadan mode (the bunting along the top of the Home Screen, \"Ramadan Kareem\" under the clock, a crescent in the wisdom window and the Ramadan widget) or Eid mode (\"Eid Mubarak\" and fireworks 2.5 seconds after the Home Screen opens). Go back to the Home Screen after choosing, and set it back to Off afterwards.",
@@ -826,7 +827,8 @@
                     ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
                     ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
-                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
+                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
+                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
                     APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
@@ -1457,7 +1459,8 @@
                     ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
                     ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
-                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"]
+                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
+                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")

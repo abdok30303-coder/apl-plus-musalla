@@ -1,0 +1,37 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:radial-gradient(ellipse at 75% 70%,#ffd9a0 0,transparent 30%),linear-gradient(180deg,#46506e 0%,#c98b66 45%,#f0b070 62%,#3a2c30 100%)}
+.dockstub{position:fixed;left:57px;right:57px;top:820px;height:200px;border-radius:40px;background:rgba(255,255,255,.1)}</style></head>
+<body><div class="dockstub"></div>
+<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span class="hc__t">19:57</span></span></div>
+<div id="hcDate" class="hc__date"><span class="hc__dow">الجمعة</span><span class="hc__greg">22 أكتوبر 2021</span><span class="hc__hijri">6 ربيع الآخر 1443 هـ</span></div><span class="status__avatar"></span></div>
+<script>
+/* Dome look check: the REAL home-status.js, ramadan.js and islamic.js with stub data. Hash: en, light, rm12 / eidf / eida (Ramadan, Fitr, Adha preview), nohk, long */
+var h=location.hash, en=h.indexOf("en")>=0, light=h.indexOf("light")>=0;
+document.body.className="glass rich-fx font-default font-ui"+(light?" theme-light":"");
+if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
+var P={prayerWidgetFull:true,hekamWidget:h.indexOf("nohk")<0,prayerWidgetShow:"occ",ramadanWidgetPreview:h.indexOf("rm12")>=0?12:h.indexOf("eidf")>=0?31:h.indexOf("eida")>=0?32:0};
+window.APL_ASSET=function(p){return "../app/"+p};
+window.APL={lang:en?"en":"ar",rtl:!en,sys:{pref:function(k){return P[k];},onPref:function(){},setPref:function(k,v){P[k]=v;}},t:function(x){return x},enx:function(x){return x},enxName:function(x){return x},digits:function(x){return String(x);},toast:function(){},timers:{every:function(){},cancel:function(){}},prayer:{list:function(){return [];}}};
+</script>
+<script src="js/islamic.js"></script>
+<script src="js/home-status.js"></script>
+<script src="js/ramadan.js"></script>
+<script>
+APL.islamic.occasions=function(){return {all:[{kind:"soon",days:16,name:"المولد النبوي",dateText:"16 سبتمبر",exact:true,ev:{key:"mawlid"}},{kind:"soon",days:40,name:"رأس السنة الهجرية",dateText:"30 أكتوبر",exact:false,ev:{key:"newyear"}}]};};
+APL.personal={list:function(){return [{days:2,name:en?"Ahmed's birthday":"عيد ميلاد أحمد"},{days:67,name:en?"My wedding":"زواجي"}];}};
+var D=function(x){return String(x);};
+var ICONS={fajr:'<path d="M18.5 14.2A7.3 7.3 0 1 1 9.8 5.5a5.8 5.8 0 0 0 8.7 8.7z"/><path d="M20 4L4 20"/>',sunrise:'<path d="M7 18a5 5 0 0 1 10 0M3 18h18M12 4v6M9.2 6.8L12 4l2.8 2.8M5 13.2l1 1M19 13.2l-1 1"/>',dhuhr:'<circle cx="12" cy="12" r="3.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',asr:'<path d="M7 15.5a5 5 0 0 1 10 0M3 15.5h18M6 19h12M9 22h6M12 6v2.5M5.2 9.2l1.4 1.4M18.8 9.2l-1.4 1.4"/>',maghrib:'<path d="M7 18a5 5 0 0 1 10 0M3 18h18M12 4v6M9.2 7.2L12 10l2.8-2.8M5 13.2l1 1M19 13.2l-1 1"/>',isha:'<path d="M17.5 14.6A7 7 0 1 1 9.4 6.5a5.6 5.6 0 0 0 8.1 8.1z"/><path d="M18 2.5v4M16 4.5h4M21 9v2.4M19.8 10.2h2.4"/>'};
+function ic(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';}
+var keys=["fajr","sunrise","dhuhr","asr","maghrib","isha"];
+var names=en?["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"]:["الفجر","الشروق","الظهر","العصر","المغرب","العشاء"];
+var times=["05:03","06:36","11:44","02:33","04:51","06:15"];
+var cols="";keys.forEach(function(k,i){cols+='<div class="pw__col pw__col--'+k+(i==0?" is-next":"")+(i==5?" is-prev":"")+(i==5?" is-prev":"")+(i>0&&false?" is-past":"")+'"><span class="pw__ico">'+ic(k)+'</span><span class="pw__name">'+names[i]+'</span><span class="pw__time"><span class="pw__t">'+times[i]+'</span><span class="pw__s">'+(en?(i<2?"AM":"PM"):(i<2?"ص":"م"))+'</span></span>'+(i==0?'<span class="pw__nx">'+(en?"19m until Fajr":"19د حتى الفجر")+'</span>':(i==5?'<span class="pw__sn">'+(en?"10h 29m since Isha":"10س 29د منذ العشاء")+'</span>':""))+'</div>';});
+var pw='<div class="pw pw--home"><div class="pw__head"><span class="pw__since">'+(en?"10h 29m since Isha":"10س 29د منذ العشاء")+'</span><span class="pw__left">'+(en?"19m until Fajr":"19د حتى الفجر")+'</span></div><div class="pw__grid"><div class="pw__fill pw__fill--l" style="width:94%"><i class="pw__dot"></i></div>'+cols+'</div></div>';
+var wx='<span class="statusx__ico"><svg width="50" height="50" viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6-1A4.5 4.5 0 0 1 17 18z"/></svg></span><span class="num">15°</span> <span class="statusx__wtxt">'+(en?"Cloudy":"غائم")+'</span> · '+(en?"Abu Taha":"أبو طه");
+function tk(t,s,ti,l,n){return '<div class="tk4__row'+(n?" is-next":"")+'"><span class="tk4__time">'+t+'<small>'+s+'</small></span><span class="tk4__title">'+ti+'</span><span class="tk4__left">'+l+'</span></div>';}
+var LONG=h.indexOf('long')>=0;var tks='<div class="statusx__card tk4"><div class="tk4__head">'+(en?"Tasks":"المهام")+'</div>'+tk("1:20",en?"PM":"م",LONG?(en?"Quarterly review meeting with the whole engineering and design department":"اجتماع المراجعة الربع سنوية مع قسم الهندسة والتصميم بالكامل"):(en?"Work / meeting":"عمل / اجتماع"),en?"8h 36m left":"متبقي 8 س و 36 د",1)+tk("6:00",en?"PM":"م",en?"Work / meeting":"عمل / اجتماع",en?"13h 16m left":"متبقي 13 س و 16 د")+tk("12:50",en?"AM":"ص",en?"Work / meeting":"عمل / اجتماع",en?"20h 6m left":"غدا · 20 س و 6 د")+tk("9:00",en?"AM":"ص",LONG?(en?"Read Surat al-Kahf and then review the weekly memorisation plan carefully":"اقرأ سورة الكهف ثم راجع خطة الحفظ الأسبوعية بالتفصيل"):(en?"Read Surat al-Kahf":"اقرأ سورة الكهف"),en?"2 days":"متبقي 2 يوم")+'</div>';
+
+APL.homeStatus.set("prayer",pw,10);APL.homeStatus.set("tasks",tks,20);APL.homeStatus.set("weather",wx,5);
+if(APL.ramadanWidget)APL.ramadanWidget.sync();
+setTimeout(function(){var e=document.querySelector(".sx-dome .sx-ayah__t");var o=document.createElement("pre");o.id="fo";o.textContent=e?(getComputedStyle(e).fontFamily+" | "+getComputedStyle(e).fontWeight+" | loaded:"+[].slice.call(document.fonts).filter(function(f){return f.status=="loaded"}).map(function(f){return f.family}).join(",")):"no dome";document.body.appendChild(o);},1500);</script></body></html>

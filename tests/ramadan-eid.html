@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../app/"></head><body><pre id="o">RUNNING</pre>
+<script>
+/* Eid / Ramadan auto-state check: scans every civil day of 2027 with the REAL islamic.js and the REAL ramadan.js and counts the days in each phase. */
+var prefs = {}, RD = Date;
+window.APL = { lang: "ar", t: String, enx: String, digits: String, toast: function () {}, timers: { every: function () {}, cancel: function () {} },
+  sys: { pref: function (k) { return prefs[k]; }, setPref: function (k, v) { prefs[k] = v; }, onPref: function () {} },
+  prayer: { list: function () { return []; } }, homeStatus: { adopt: function () {} } };
+</script>
+<script src="js/islamic.js"></script>
+<script src="js/ramadan.js"></script>
+<script>
+(function () {
+  var out = [], fail = 0;
+  function ok(c, m) { out.push((c ? "PASS " : "FAIL ") + m); if (!c) fail++; }
+  var days = { a: 0, b: 0, c: 0, d: 0, pre: 0, none: 0 }, adha = [], fitr = [], first = {};
+  function setNow(t) { window.Date = function (a, b, c) { var n = arguments.length; return n === 0 ? new RD(t) : n === 1 ? new RD(a) : new RD(a, b, c); }; window.Date.now = function () { return t; }; window.Date.UTC = RD.UTC; window.Date.prototype = RD.prototype; }
+  for (var i = 0; i < 366; i++) {
+    var t = RD.UTC(2027, 0, 1, 9, 0, 0) + i * 86400000;   // 09:00 UTC = noon Cairo, no prayer times: civil day
+    setNow(t);
+    var st = APL.ramadanWidget.state(), k = st ? st.ph : "none", dd = new RD(t).toISOString().slice(0, 10);
+    days[k]++; if (!first[k]) first[k] = dd;
+    if (k === "d") adha.push(dd + ":" + st.day); if (k === "c") fitr.push(dd + ":" + st.day);
+  }
+  window.Date = RD;
+  ok(days.c === 3, "Eid al-Fitr: exactly 3 days automatic (" + fitr.join(", ") + ")");
+  ok(days.d === 4, "Eid al-Adha: exactly 4 days automatic (" + adha.join(", ") + ")");
+  ok(days.a + days.b >= 29 && days.a + days.b <= 30, "Ramadan: " + (days.a + days.b) + " days automatic (a=" + days.a + ", b=" + days.b + ")");
+  ok(days.pre >= 1, "the day before Ramadan shows");
+  ok(days.none > 300, "every other day: nothing (" + days.none + " days)");
+  ok(/:1,.*:2,.*:3,.*:4$/.test(adha.join(",")) || adha.map(function (s) { return s.split(":")[1]; }).join("") === "1234", "Adha days are numbered 1-4");
+  // content: each state has its own items, never mixed
+  var xhr = new XMLHttpRequest(); xhr.open("GET", "data/ramadan/ramadan.json", false); xhr.send();
+  var items = JSON.parse(xhr.responseText).items, cnt = {};
+  items.forEach(function (x) { cnt[x.ph] = (cnt[x.ph] || 0) + 1; });
+  ok(cnt.d >= 8, "Eid al-Adha content: " + cnt.d + " items (own phase d)");
+  ok(cnt.c >= 20 && cnt.a > 0 && cnt.b > 0, "Fitr c=" + cnt.c + ", Ramadan a=" + cnt.a + " b=" + cnt.b);
+  ok(items.filter(function (x) { return x.ph === "d" && !(x.ar && x.en && x.sar && x.sen); }).length === 0, "every Adha item has Arabic, English and both sources");
+  // previews
+  prefs.ramadanWidgetPreview = 32; ok(APL.ramadanWidget.state().ph === "d", "preview 32 = Eid al-Adha");
+  prefs.ramadanWidgetPreview = 31; ok(APL.ramadanWidget.state().ph === "c", "preview 31 = Eid al-Fitr");
+  prefs.ramadanWidgetPreview = 12; ok(APL.ramadanWidget.state().ph === "a", "preview 12 = Ramadan");
+  prefs.ramadanWidgetPreview = 0; prefs.ramadanWidget = false; setNow(RD.UTC(2027, 4, 16, 9)); ok(APL.ramadanWidget.state() === null, "Ramadan Widget = Off: nothing, even on Eid"); window.Date = RD;
+  document.getElementById("o").textContent = (fail ? "FAILED " + fail : "ALL PASS") + "\n" + out.join("\n") + "\nfirst days: " + JSON.stringify(first);
+})();
+</script></body></html>

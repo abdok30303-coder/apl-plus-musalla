@@ -61,7 +61,7 @@
         b.classList.toggle("font-ui", f !== "system");
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "mauve") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
-        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "neon", "gold"];
+        var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "neon", "gold", "mihrabgold"];
         /* v8.7.83: Auto = one gradient per launch (never the same one twice in a row), fixed until the next launch */
         if (tc === "auto") {
             if (!autoCur) {

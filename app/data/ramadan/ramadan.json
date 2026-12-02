@@ -1,6 +1,6 @@
 {
  "v": 1,
- "note": "Ramadan widget content (v8.7.42+). ph = phase, never mixed: a = the day before Ramadan and days 1-20 (k: dua | tip | fadl), b = days 21-30, the last ten nights (k: qadr | qiyam), c = the first three days of Eid al-Fitr (k: eid). All items are Quran verses or hadith (or the Companions’ Eid takbir and greeting) with their source in sar (Arabic) and sen (English).",
+ "note": "Ramadan widget content (v8.7.42+). ph = phase, never mixed: a = the day before Ramadan and days 1-20 (k: dua | tip | fadl), b = days 21-30, the last ten nights (k: qadr | qiyam), c = the first three days of Eid al-Fitr (k: eid), d = Eid al-Adha, 10-13 Dhul Hijjah (k: eid). All items are Quran verses or hadith (or the Companions’ Eid takbir and greeting) with their source in sar (Arabic) and sen (English).",
  "items": [
   {
    "k": "dua",
@@ -1243,6 +1243,78 @@
    "sar": "الأدب المفرد للبخاري · حديث ٥٩٤ (حسّنه الألباني)",
    "sen": "Al-Adab al-Mufrad (al-Bukhari) · Hadith 594 (graded hasan by al-Albani)",
    "ph": "c"
+  },
+  {
+   "k": "eid",
+   "ar": "لَن يَنَالَ اللَّهَ لُحُومُهَا وَلَا دِمَاؤُهَا وَلَٰكِن يَنَالُهُ التَّقْوَىٰ مِنكُمْ",
+   "en": "It is not their meat or blood that reaches Allah, but your piety that reaches Him.",
+   "sar": "القرآن الكريم · الحج ٣٧",
+   "sen": "Quran · Al-Hajj 22:37",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "فَصَلِّ لِرَبِّكَ وَانْحَرْ",
+   "en": "So pray to your Lord and sacrifice.",
+   "sar": "القرآن الكريم · الكوثر ٢",
+   "sen": "Quran · Al-Kawthar 108:2",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "قُلْ إِنَّ صَلَاتِي وَنُسُكِي وَمَحْيَايَ وَمَمَاتِي لِلَّهِ رَبِّ الْعَالَمِينَ",
+   "en": "Say: my prayer, my sacrifice, my living and my dying are all for Allah, Lord of the worlds.",
+   "sar": "القرآن الكريم · الأنعام ١٦٢",
+   "sen": "Quran · Al-An’am 6:162",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "وَاذْكُرُوا اللَّهَ فِي أَيَّامٍ مَّعْدُودَاتٍ",
+   "en": "And remember Allah during the appointed days.",
+   "sar": "القرآن الكريم · البقرة ٢٠٣",
+   "sen": "Quran · Al-Baqarah 2:203",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "وَيَذْكُرُوا اسْمَ اللَّهِ فِي أَيَّامٍ مَّعْلُومَاتٍ عَلَىٰ مَا رَزَقَهُم مِّن بَهِيمَةِ الْأَنْعَامِ فَكُلُوا مِنْهَا وَأَطْعِمُوا الْبَائِسَ الْفَقِيرَ",
+   "en": "...and mention the name of Allah on the appointed days over the livestock He provided them. So eat from it and feed the needy poor.",
+   "sar": "القرآن الكريم · الحج ٢٨",
+   "sen": "Quran · Al-Hajj 22:28",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "أَيَّامُ التَّشْرِيقِ أَيَّامُ أَكْلٍ وَشُرْبٍ وَذِكْرٍ لِلَّهِ",
+   "en": "The days of Tashreeq are days of eating, drinking and remembering Allah.",
+   "sar": "رواه مسلم",
+   "sen": "Narrated by Muslim",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "إِنَّ أَوَّلَ مَا نَبْدَأُ بِهِ فِي يَوْمِنَا هَذَا أَنْ نُصَلِّيَ، ثُمَّ نَرْجِعَ فَنَنْحَرَ",
+   "en": "The first thing we do on this day of ours is to pray, then return and sacrifice.",
+   "sar": "رواه البخاري",
+   "sen": "Narrated by al-Bukhari",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "أَعْظَمُ الْأَيَّامِ عِنْدَ اللَّهِ تَبَارَكَ وَتَعَالَى يَوْمُ النَّحْرِ ثُمَّ يَوْمُ الْقَرِّ",
+   "en": "The greatest day in the sight of Allah is the Day of Sacrifice, then the Day of Rest (the 11th).",
+   "sar": "رواه أبو داود، وصححه الألباني",
+   "sen": "Narrated by Abu Dawud; graded sahih by al-Albani",
+   "ph": "d"
+  },
+  {
+   "k": "eid",
+   "ar": "اللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ، لَا إِلَٰهَ إِلَّا اللَّهُ، وَاللَّهُ أَكْبَرُ اللَّهُ أَكْبَرُ وَلِلَّهِ الْحَمْدُ",
+   "en": "Allahu akbar, Allahu akbar, there is no god but Allah, Allahu akbar, Allahu akbar, and to Allah belongs all praise.",
+   "sar": "تكبير العيد المأثور عن الصحابة",
+   "sen": "The Eid takbir reported from the Companions",
+   "ph": "d"
   }
  ]
 }
