@@ -761,6 +761,16 @@
                     fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : "Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA";
                 }
             }
+            /* v8.9.7 (round-9 improvement 8): night dimming from Isha + 2 h until Fajr. A fixed shade
+               over the wallpaper and the dock (z-index 8: under every page, menu and the status box,
+               which all sit at z >= 9/10). On by default; pref nightDim === false disables. */
+            var dimOn = false;
+            if (sys.pref("nightDim") !== false && t) {
+                var isha = t.isha ? at(dayIso, t.isha) : null, fajr = t.fajr ? at(dayIso, t.fajr) : null;
+                if (isha && now >= new Date(isha.getTime() + 2 * 3600000)) dimOn = true;
+                if (fajr && now <= fajr) dimOn = true;
+            }
+            document.body.classList.toggle("night-dim", dimOn);
         } catch (e) { fastHtml = ""; fridayHtml = ""; }
         if (APL.homeStatus && APL.homeStatus.set) {
             var esc2 = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };

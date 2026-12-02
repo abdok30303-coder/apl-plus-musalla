@@ -252,7 +252,25 @@
     /* The tasbih shows the morning or evening adhkar by the clock (his 45787934: "the tasbih shows
        morning or evening adhkar by the time") — the adhkar reader's own lists and its 4:00-15:00
        rule (prayer-page.js) — then the eight short dhikrs after them. */
-    function adhkarTab() { if (global.__TB_TAB) return global.__TB_TAB; var h = new Date().getHours(); return (h >= 4 && h < 15) ? "morning" : "evening"; }
+    /* v8.9.7 (round-9 improvement 1): within 45 minutes after an adhan the tasbih opens on the guided
+       after-prayer adhkar (js/adhkar.js's afterprayer list; the sources show in the long-press virtue
+       view from js/adhkar-info.js). Outside that window the clock rule of his 45787934 holds. */
+    function adhkarTab() {
+        if (global.__TB_TAB) return global.__TB_TAB;
+        try {
+            var tt = APL.prayer && APL.prayer.today ? APL.prayer.today() : null;
+            if (tt) {
+                var nw = new Date(), mins = nw.getHours() * 60 + nw.getMinutes(), ks = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+                for (var i = 0; i < ks.length; i++) {
+                    var hm = tt[ks[i]];
+                    if (!hm) continue;
+                    var pp = String(hm).split(":"), m2 = parseInt(pp[0], 10) * 60 + parseInt(pp[1], 10);
+                    if (mins >= m2 && mins - m2 <= 45) return "afterprayer";
+                }
+            }
+        } catch (e) {}
+        var h = new Date().getHours(); return (h >= 4 && h < 15) ? "morning" : "evening";
+    }
     /* the display carries no source/narrator tails or (surah:ayah) refs (his 45965371); the
        sources stay in the data and show in the long-press virtue view instead */
     function stripRef(t) {
@@ -264,11 +282,11 @@
         var tab = adhkarTab();
         var src = (APL.adhkar && APL.adhkar[tab]) || [];
         var items = [], i;
-        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : "e") + i, ar: stripRef(src[i].text), en: "", target: src[i].count || 1, long: true, idx: i });
+        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : (tab === "evening" ? "e" : "p")) + i, ar: stripRef(src[i].text), en: "", target: src[i].count || 1, long: true, idx: i });
         for (i = 0; i < E().DHIKRS.length; i++) items.push(E().DHIKRS[i]);
         return { tab: tab, items: items, adhkarN: src.length };
     }
-    function setName(tab) { return tab === "morning" ? T("أذكار الصباح", "Morning adhkar") : T("أذكار المساء", "Evening adhkar"); }
+    function setName(tab) { return tab === "morning" ? T("أذكار الصباح", "Morning adhkar") : (tab === "afterprayer" ? T("أذكار بعد الصلاة", "After-prayer adhkar") : T("أذكار المساء", "Evening adhkar")); }
     function dLabel(d) { return d.long ? setName(st.tab) + " · " + dg(d.idx + 1) : T(d.ar, d.en); }
     function slotAt(refs, p) { for (var i = 0; i < refs.slots.length; i++) if (refs.slots[i].p === p) return refs.slots[i]; return null; }
 
