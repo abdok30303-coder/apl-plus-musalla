@@ -1,8 +1,8 @@
 {
-  "version": "8.9.6",
+  "version": "8.9.7",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.6: the tasbih rebuilt to match the reference video frame by frame - the bead falls onto the pile in real two-phase motion and the counted beads stack with no gaps; the silver ring glides one slot per count with separators at 33 and 66 and the amber end piece is the third separator and falls as the last pull; the tasbih button opens straight onto the first unfinished morning or evening dhikr by time of day; hold OK to read the dhikr's virtue with its source; the narrator/source line no longer crowds the dhikr text; long adhkar keep a large font (Ayat al-Kursi shows complete) and scroll slowly instead of shrinking.",
+  "notes": "v8.9.7: the tasbih bare cord matches the reference video exactly (191px, measured from its frames) and the amber end piece settles to the bottom of the screen at completion; the sahih hadith set grew from 25 to 60 cards, bilingual with book and number, every uncertain citation verified against the source; guided after-prayer adhkar, night dimming, the adhan dua card, Friday and fasting lines, an on-screen qibla and the fadl total; Back mid-motion crashes fixed; no page names a data provider.",
   "custom": true,
   "scripts": [
     "js/errlog.js",

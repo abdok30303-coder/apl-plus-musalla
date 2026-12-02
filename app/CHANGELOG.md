@@ -1,3 +1,14 @@
+## 8.9.7
+
+- Tasbih cord matches the reference video exactly (his 47241614): the bare cord zone is now 191px, measured from the video's own frames, instead of ~290 - and the amber end piece settles deeper when a round completes so the strand bottom meets the footer band exactly like the video's strand meets its frame bottom (f048). Everything derived - slot positions, ring travel, marker drop - followed the new cord automatically.
+- Hadith set 25 -> 60 (his 47241614): 35 new cards, all sahih-grade - Bukhari/Muslim agreed-upon first, otherwise Tirmidhi or Abu Dawud with the grade named in the reference line - bilingual, with book and number on every card. Every uncertain number was verified verbatim against the source, and a later five-round audit fixed three citations: the two different hadith that share Muslim 2564 are now lettered 2564a/2564c, the Ramadan-gates hadith cites Bukhari 3277 (its exact wording; 1899 is the "gates of heaven" variant), and the five-prayers hadith cites Muslim 233a (bare 233 is the wudu hadith).
+- Guided after-prayer adhkar: a third tab walks the post-prayer remembrances one by one with the same beads, counter and virtue cards, and the prayer page dims itself at night.
+- Prayer page additions: the adhan dua card, Friday and fasting status lines, an on-screen qibla direction, and the fadl screen's running total. The fadl today-line is brighter, and every reference line renders its numbers in proper Arabic-Indic digits.
+- Tasbih robustness: Back pressed mid-fall or inside the completion pause can no longer throw (the fall/land/switch timers guard the closed screen, with two regression scenes), and Back leaves the tasbih entirely - no menu (his 46193375).
+- No page names a website or data provider anymore (his 47147072/47147669): the settings and prayer-page time lines keep only the method authority and timezone, the source badge reads "saved", and provider mentions survive only in code comments.
+- Screen saver: every third slide is now a sahih hadith card from the vetted set, bilingual, with book and number.
+- Verification: a five-round whole-app audit - code review, an 11-scene pixel matrix, hadith sourcing against the source site, geometry measured against the video frames, and TV-safety (Chromium 76) scans - plus every suite green: tasbih 64, mawareeth 43, zakat 59, qada, retire, DRIP, track-store, session-resume, services-state.
+
 ## 8.9.6
 
 - Tasbih rebuilt to match the reference video frame by frame (his 45787934 + an external motion audit that watched the video frame by frame): the lowest uncounted bead DETACHES and FALLS through the cord zone onto the pile in real two-phase motion (fall 220ms, count lands at 230ms, the strand shifts at 70ms) - no more vanishing and reappearing - and the counted beads land ON each other and stack with no gaps (his 45979098: pile pitch = visible bead height minus a 3px overlap, bare cord zone widened to the video's ~290px).
