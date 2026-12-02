@@ -5255,3 +5255,14 @@ html[dir="rtl"] .qa-btn--prev svg, html[dir="rtl"] .qa-btn--next svg { transform
 .tk4__title { font-size: 21px; }
 .tk4__left { font-size: 17px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__left { font-size: 19px; max-width: 48%; }
+
+/* v8.9.85 (his 48337942, real QN85B photo): on a gradient theme glass.js paints its baked pane over the WHOLE unified
+   widget (.statusx > .cg__glass--w) and over the clock (.status .cg__glass, re-shown by the mauve rule) -
+   those were the dark frame around the dome and the grey box around the clock. The dome, the strip and the panel
+   carry their own CSS glass, so the injected panes are off inside the unified widget. */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide > .cg__glass--w,
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide > .cg__glass { display: none !important; }
+html[dir] body.sx-unified:not(.quran-audio-active) .status .cg__glass { display: none !important; }
+
+/* v8.9.85 (his 48340914): a touch more see-through on the strip and the panel (text contrast kept), no backdrop-filter cost */
+html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-strip, html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-panel { background: rgba(28, 28, 34, 0.78); }
