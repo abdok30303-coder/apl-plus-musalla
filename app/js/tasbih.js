@@ -412,6 +412,7 @@
         /* phase 2: the count LANDS (number, diamonds, end piece, sound), then the strand shifts one
            step: the pile sinks, a fresh bead enters from the top edge */
         setTimeout(function () {
+            if (!st) return; /* Back during the fall/land pause closes the window and nulls st */
             st.falling = false;
             var numEl = body.querySelector(".tb-num"), ofEl = body.querySelector(".tb-of"), dias = body.querySelector(".tb-dias");
             if (!numEl) return;
@@ -422,16 +423,17 @@
             refs.completed = done;
             if (refs.cfg.tassel) updateEnd(refs, d.target - n);
             if (APL.sound && APL.sound.tick) APL.sound.tick();
-            setTimeout(function () { if (st.refs === refs && !global.__TB_FREEZE_LOOP) { advanceBeads(refs); placeRing(refs, n, d.target, false); } if (refs.end) refs.end.style.transition = ""; }, 70);
+            setTimeout(function () { if (st && st.refs === refs && !global.__TB_FREEZE_LOOP) { advanceBeads(refs); placeRing(refs, n, d.target, false); } if (refs.end) refs.end.style.transition = ""; }, 70);
         }, window.__TB_FREEZE_LOOP ? 0 : 230);
         /* when the dhikr finishes it switches to the next one automatically, and the dhikr-change
            separator drops at that moment, uncounted (his 45506230) */
         if (done) {
             st.pendingSwitch = setTimeout(function () {
+                if (!st) return; /* Back during the completion pause (audit r8) */
                 st.pendingSwitch = null;
                 st.data.dhikr = E().nextDhikr(st.data.dhikr); persist();
                 show("count");
-                setTimeout(function () { if (st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 150);
+                setTimeout(function () { if (st && st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 150);
             }, 2400);
         }
     }

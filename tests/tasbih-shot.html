@@ -5,6 +5,7 @@
 <script src="js/tasbih-engine.js"></script>
 <script src="js/tasbih.js"></script>
 <script>
+window.__errs=[];window.onerror=function(m){window.__errs.push(String(m));};
 function k(c,n){for(var i=0;i<(n||1);i++){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));document.dispatchEvent(new KeyboardEvent("keyup",{keyCode:c,bubbles:true,cancelable:true}));}}
 function kd(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
 function click(sel){var e=document.querySelector(sel);if(e)e.click();}
@@ -20,7 +21,7 @@ if(h==="#adhkar-m"||h==="#en-adhkar-m"){window.__TB_TAB="morning";localStorage.r
 else if(h==="#adhkar-e"||h==="#en-adhkar-e"){window.__TB_TAB="evening";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar3"){window.__TB_TAB="morning";var per={am0:1,am1:1,am2:1,am3:1,am4:1,am5:1,am6:1,am7:1,am8:1,am9:1,am10:1,am11:1};seed(per,"am11");}
 else if(h==="#fadl-am"){window.__TB_TAB="morning";}
-else if(h==="#back-exit"||h==="#back-fadl"){seedShort({});}
+else if(h==="#back-exit"||h==="#back-fadl"||h==="#back-mid"||h==="#back-fall"){seedShort({subhan:32});}
 else if(h==="#count29"){seedShort({subhan:28});}
 else if(h==="#count66"){seedShort({tahlil:66},"tahlil","turquoise");}
 else if(h==="#done100"){seedShort({istighfar:99},"istighfar","amber");}
@@ -46,6 +47,8 @@ else if(h==="#fadl"){kd(13);}
 else if(h==="#fadl-am"){kd(13);}
 else if(h==="#back-exit"){k(10009);}
 else if(h==="#back-fadl"){kd(13);setTimeout(function(){k(10009);},800);}
+else if(h==="#back-mid"){k(13);setTimeout(function(){k(10009);},300); /* Back inside the 2.4s completion pause: pendingSwitch must not throw (audit r8) */}
+else if(h==="#back-fall"){k(13);k(10009);} /* Back during the fall itself: the 230ms land timer must not throw (audit r8) */
 else if(h==="#done100"){k(13);setTimeout(settle,1650); /* freeze after the count+marker beats, before the 1750ms auto-advance, so the still shows the settled completion */}
 else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#fall"||h==="#dbg"){window.__TB_FREEZE_LOOP=true;k(13);}
 else if(h==="#autoswitch"){k(13);
@@ -56,5 +59,6 @@ if(h==="#noreflect"){var _st=document.createElement("style");_st.textContent="*{
 if(h==="#dbg"||h==="#dbg98"){setTimeout(function(){var o=[];document.querySelectorAll(".tb-body *").forEach(function(b,i){var r=b.getBoundingClientRect();var im=b.tagName==="IMG"?b:b.querySelector("img");o.push(b.className+" y="+b.style.transform+" op="+getComputedStyle(b).opacity+" rect="+Math.round(r.top)+","+Math.round(r.height)+" img="+(im&&im.currentSrc?im.currentSrc.split("/").pop():"-"));});for (var px=900; px<=1340; px+=22) { var eX=document.elementFromPoint(px, 700); o.push("X "+px+" -> "+(eX?(eX.tagName+"."+eX.className):"none")); } for (var py=360; py<=560; py+=40) { var elAt=document.elementFromPoint(1248, py); o.push("PT "+py+" -> "+(elAt?(elAt.tagName+"."+elAt.className+(elAt.currentSrc?" "+elAt.currentSrc.split("/").pop():"")):"none")); }
 var pre=document.createElement("pre");pre.id="dbg";pre.textContent=o.join(" | ");document.body.appendChild(pre);},800);window.__TB_FREEZE_LOOP=true;k(13);}
 setTimeout(function(){var lf=document.querySelector(".tb-dhikr-long");if(lf){var pre=document.createElement("pre");pre.id="fit";pre.style.display="none";pre.textContent="LONGFIT fs="+lf.style.fontSize+" scroll="+lf.scrollHeight+" client="+lf.clientHeight;document.body.appendChild(pre);}},900);
-setTimeout(function(){var pre=document.createElement("pre");pre.id="state";pre.style.display="none";pre.textContent="STATE box="+(!!document.querySelector(".tb-box"))+" fadl="+(!!document.querySelector(".tb-fadl"))+" count="+(!!document.querySelector(".tb-num"));document.body.appendChild(pre);},1200);
+function writeState(){var pre=document.getElementById("state")||document.createElement("pre");pre.id="state";pre.style.display="none";pre.textContent="STATE box="+(!!document.querySelector(".tb-box"))+" fadl="+(!!document.querySelector(".tb-fadl"))+" count="+(!!document.querySelector(".tb-num"))+" errs="+(window.__errs.join(";")||"none");document.body.appendChild(pre);}
+setTimeout(writeState,1200);setTimeout(writeState,3400); /* 3400: after the 2.4s completion switch fires, so a throw there is recorded (audit r8) */
 </script></body></html>
