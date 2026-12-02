@@ -2065,7 +2065,11 @@ window.APL_LANG_AR_EXTRA = {
     "Bridge: NOT ANSWERING": "الجسر: لا يستجيب",
     "Blocked, but some steps failed: some services may come back on their own": "تم الحجب، لكن بعض الخطوات فشلت؛ قد تعود بعض الخدمات وحدها",
     "Some services could not be restored; try Restore All again": "تعذّرت استعادة بعض الخدمات؛ جرّب استعادة الكل مرة أخرى",
-    "Vetro did not confirm the restore": "لم يؤكّد Vetro الاستعادة"
+    "Vetro did not confirm the restore": "لم يؤكّد Vetro الاستعادة",
+    /* v8.9.9 audit round 4: the last strings that still showed in English under an Arabic interface */
+    "Could not load settings, try again": "تعذّر تحميل الإعدادات، حاول مرة أخرى",
+    "Auto Off could not turn the screen off: {why}": "تعذّر إطفاء الشاشة بالإيقاف التلقائي: {why}",
+    "Root Diagnostics": "تشخيص الروت"
 };
 
 /* === js/i18n.js === */
