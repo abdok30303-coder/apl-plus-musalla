@@ -525,7 +525,7 @@
         if (wide) {
             var top = document.createElement("div"), l;
             top.className = "sx-top";
-            ["prayer", "weather", "tasks", "hekam"].forEach(function (id) { l = makeLine(id); if (l) top.appendChild(l); });
+            ["prayer", "weather", "tasks", "hekam"].forEach(function (id) { if (id === "hekam" && hk) return; l = makeLine(id); if (l) top.appendChild(l); });   /* v8.9.8: the wisdom is its own layer of the widget (below), not a column */
             box.appendChild(top);
             if (occ) { var strip = document.createElement("div"); strip.className = "sx-occ"; strip.innerHTML = occ; box.appendChild(strip); }
             if (hk) { var hkb = document.createElement("div"); hkb.className = "sx-hk"; hkb.innerHTML = hk; box.appendChild(hkb); }
