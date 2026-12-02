@@ -43,13 +43,17 @@
         ".tb-bead.tb-low img{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.16), transparent 55%)}" +
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
         "@font-face{font-family:'TbAmiri';src:url(fonts/amiri.woff2) format('woff2');font-weight:400;font-display:swap}" +
+        /* the counter face: Amiri's ٠ is a diamond dot identical to the progress diamonds (audit F2,
+           his go via main 47147072/47147669). Every Arabic font draws ٠ as a dot; Noto Kufi's is the
+           biggest ROUND one in the package (0.287em vs Cairo 0.13), clearly not a progress diamond */
+        "@font-face{font-family:'TbCounter';src:url(fonts/ui/noto-kufi-arabic-arabic-700.woff2) format('woff2');font-weight:700;font-display:swap}" +
         "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-400.woff2) format('woff2');font-weight:400;font-display:swap}" +
         "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-500.woff2) format('woff2');font-weight:500;font-display:swap}" +
         "@font-face{font-family:'TbNumerals';src:url(fonts/tasbih-numerals.ttf) format('truetype');font-weight:400;font-display:swap}" +
         ".tb-dhikr{font-size:110px;font-weight:400;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);line-height:1.5}" +
         ".tb-translit{font-size:26px;font-family:'TbCormorant',serif;font-weight:500;letter-spacing:7px;text-transform:uppercase;opacity:.75;margin-top:2px;display:flex;align-items:center;justify-content:center}" +
         ".tb-num{font-size:170px;font-weight:400;color:var(--tb-tint,#e9dfce);line-height:1.1;margin-top:6px}" +
-        ".tb-countwrap.tb-ar .tb-num{font-family:'TbAmiri',serif}" +
+        ".tb-countwrap.tb-ar .tb-num{font-family:'TbCounter','TbAmiri',serif}" +
         ".tb-countwrap.tb-en .tb-num{font-family:'TbNumerals','TbCormorant',serif}" +
         ".tb-of{font-family:'TbCormorant','TbAmiri',serif;font-feature-settings:'lnum' 1}" +  /* lining figures like the reference "OF 33" (audit r4) */
         ".tb-of{font-size:26px;letter-spacing:4px;opacity:.8;margin-top:2px}" +
