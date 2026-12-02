@@ -5470,3 +5470,10 @@ body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc_
 }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc__dow { font-size: 17px !important; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc__greg { font-size: 15px !important; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* v8.9.95 candidate (his 50207463): the original clock card (#clock / .status, top corner of the launcher) takes the launcher font for ALL its digits and letters, and the launcher text colour for every part (time, AM/PM, label, greeting, date lines, second clock). Same gradient as the other texts, nothing new. */
+body.font-ui.font-ui .status, body.font-ui.font-ui .status *, body.font-ui.font-ui #clock, body.font-ui.font-ui #clock * { font-family: var(--ui-font) !important; }
+body.txt-mauve .status .hc__t, body.txt-mauve .status .hc__s, body.txt-mauve .status .hc__label, body.txt-mauve .status .hc__greet, body.txt-mauve .status .hc__dow, body.txt-mauve .status .hc__greg, body.txt-mauve .status .hc__hijri {
+    background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)) !important; background-image: linear-gradient(to right, var(--g1), var(--g2)) !important;
+    -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important;
+}

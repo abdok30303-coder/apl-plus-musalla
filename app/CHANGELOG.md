@@ -1,3 +1,7 @@
+## 8.9.95
+
+- The original clock card (top corner of the launcher): every digit and letter uses the chosen launcher font, and every part (time, AM/PM, label, greeting, date lines) uses the Launcher Text Color.
+
 ## 8.9.94
 
 - The next-task cell in the widget under the listening card is no longer squeezed to a sliver: the time and "Next Task" label sit on top, the task title and the time left under them, centred.
