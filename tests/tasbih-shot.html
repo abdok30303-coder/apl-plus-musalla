@@ -19,6 +19,7 @@ var h=location.hash;
 /* the tasbih opens DIRECTLY on the counter now (his 45787934); menu screens are reached with Back */
 if(h==="#adhkar-m"||h==="#en-adhkar-m"){window.__TB_TAB="morning";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar-e"||h==="#en-adhkar-e"){window.__TB_TAB="evening";localStorage.removeItem("apl.sibha.v1");}
+else if(h==="#adhkar-p"||h==="#en-adhkar-p"){window.__TB_TAB="afterprayer";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar3"){window.__TB_TAB="morning";var per={am0:1,am1:1,am2:1,am3:1,am4:1,am5:1,am6:1,am7:1,am8:1,am9:1,am10:1,am11:1};seed(per,"am11");}
 else if(h==="#fadl-am"){window.__TB_TAB="morning";}
 else if(h==="#back-exit"||h==="#back-fadl"||h==="#back-mid"||h==="#back-fall"){seedShort({subhan:32});}

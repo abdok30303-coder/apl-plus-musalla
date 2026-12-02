@@ -374,7 +374,7 @@
         st.txtEl = el("div", "tb-ftxt", esc(txt));
         w.appendChild(st.txtEl);
         var ref = f && (APL.lang === "ar" ? f.refAr : (f.refEn || f.refAr));
-        if (ref) w.appendChild(el("div", "tb-fref", esc(ref)));
+        if (ref) w.appendChild(el("div", "tb-fref", esc(dg(ref))));   /* v8.9.7: the Arabic UI keeps Arabic-Indic digits (the sources in adhkar-info.js carry Latin ones) */
         /* today's running total across every dhikr, a small line on the virtue screen (approved round-9
            improvement 6: here, not on the video-matched count screen, not a menu). */
         w.appendChild(el("div", "tb-ftotal", esc(T("اليوم: " + dg(E().grandTotal(st.data)), "Today: " + dg(E().grandTotal(st.data))))));
