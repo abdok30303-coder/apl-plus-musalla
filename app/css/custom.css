@@ -534,6 +534,8 @@ html.apl-away .bg {
 .status.is-alone { padding: 18px 40px; }
 .status:not(.is-alone) { padding-inline-end: 16px; }
 .status:not(.is-alone) .status__avatar { margin-inline-start: 28px; }
+/* The profile avatar orb stays out of the clock pill (user request, 2 Dec 2026); profiles remain in Control Center. */
+body .status .status__avatar { display: none; }
 html[dir="rtl"] .status { flex-direction: row; }
 
 .hc__cell { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; }

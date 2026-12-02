@@ -1,3 +1,7 @@
+## 8.9.87
+
+- The profile avatar orb is hidden in the clock card of the Home widget (profiles stay available in Control Center). Nothing else changes: the Vetro dot, the Ramadan/Eid card and every widget look stay as in 8.9.86.
+
 ## 8.9.86
 
 - The full-screen widget and the listening-page widget get lighter frosted glass that follows the reference (blurred wallpaper, soft thin edge, readable gold text), on dark and bright wallpapers.
