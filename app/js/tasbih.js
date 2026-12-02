@@ -168,7 +168,7 @@
     /* The end piece is threaded at the end of the string: hidden above the screen while the round is
        young, it peeks in from the top for the last beads (f036, count 98) and comes to rest at the
        bottom when the round completes (f048, count 100). */
-    function endY(remaining) { return remaining >= 3 ? -320 : remaining === 2 ? -70 : remaining === 1 ? -70 : 450; }
+    function endY(remaining) { return remaining >= 3 ? -320 : remaining === 2 ? -70 : remaining === 1 ? -70 : 625; }
     /* the string drains near the round's end: with 2 beads left the end piece peeks from the top edge
        above one bead (f036); with 1 left it hangs alone above the cord zone */
     function hiddenTop(remaining) { return remaining === 2 ? 2 : remaining === 1 ? TOP_GROUP : 0; }
@@ -183,7 +183,7 @@
         refs.remaining = remaining;
         refs.end.style.transform = "translate(-50%," + endY(remaining) + "px)";
         /* at rest the cord disappears into the knob; mid-round it runs the full column (audit r6) */
-        refs.cord.style.bottom = remaining === 0 ? "195px" : "-2px";
+        refs.cord.style.bottom = remaining === 0 ? "20px" : "-2px";
     }
     function laySlots(refs, animate) {
         for (var j = 0; j < refs.slots.length; j++) {
