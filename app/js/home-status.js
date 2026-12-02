@@ -277,7 +277,7 @@
         });
     }
     function hekamHtml() {
-        if (!hekamCache) { loadHekam(); return ""; }
+        if (!hekamCache && !hkIndex) { loadHekam(); return ""; }   /* v8.9.8: the real app reads the wisdom from the sectioned index (hkIndex), not only the single list */
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
         return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div><div class="sx-ayah__s">' + (cur.ref ? esc(cur.ref) + ' \u00B7 ' : '') + esc(cur.sec || '\u062D\u0643\u0645 \u0648\u0645\u0648\u0627\u0639\u0638 \u0627\u0644\u0643\u0644\u0645 \u0627\u0644\u0637\u064A\u0628') + '</div></div>';
@@ -330,6 +330,13 @@
         if (!hkIndex && !hekamCache) { loadHekam(); return; }
         var it = hekamCur || hekamPick();
         if (!it) return;
+        /* v8.9.8: in the full-screen widget the wisdom is a layer of the unified frame: no standalone card, no inline row, whatever the placement */
+        if (!ssActive && frameWide()) {
+            if (hekamBox && hekamBox.parentNode) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; }
+            if (rows.hekam) delete rows.hekam;
+            lastSig = null; paint();
+            return;
+        }
         var pos = (APL.sys.pref("hekamPos") || "above-dock");
         var scale = Number(APL.sys.pref("hekamScale")) || 100;
 
@@ -520,12 +527,13 @@
         lastSig = sig;
         try { var keepRw = box.querySelector(".rw"); if (keepRw) document.body.appendChild(keepRw); } catch (eK) {}   /* v8.9.8: the Ramadan / Eid card is rescued before the box is rebuilt */
         box.innerHTML = "";
+        try { if (wide && hekamBox && hekamBox.parentNode && !document.body.classList.contains("screensaver-active") && !document.body.classList.contains("mihrab-active")) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; } } catch (eH) {}
         box.classList.toggle("statusx--wide", wide);
         try { document.body.classList.toggle("sx-unified", wide); } catch (eU) {}   /* v8.9.8: the clock card joins the one-surface widget */
         if (wide) {
             var top = document.createElement("div"), l;
             top.className = "sx-top";
-            ["prayer", "weather", "tasks", "hekam"].forEach(function (id) { if (id === "hekam" && hk) return; l = makeLine(id); if (l) top.appendChild(l); });   /* v8.9.8: the wisdom is its own layer of the widget (below), not a column */
+            ["prayer", "weather", "tasks", "hekam"].forEach(function (id) { if (id === "hekam" && (hk || show === "hekam")) return; l = makeLine(id); if (l) top.appendChild(l); });   /* v8.9.8: the wisdom is its own layer of the widget (below), not a column */
             box.appendChild(top);
             if (occ) { var strip = document.createElement("div"); strip.className = "sx-occ"; strip.innerHTML = occ; box.appendChild(strip); }
             if (hk) { var hkb = document.createElement("div"); hkb.className = "sx-hk"; hkb.innerHTML = hk; box.appendChild(hkb); }
@@ -535,6 +543,9 @@
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
     }
     /* v8.9.8: the unified widget holds the Ramadan / Eid card as one of its layers (only while it is on); outside the wide widget the card goes back to its own place */
+    function frameWide() {
+        return APL.sys.pref("prayerWidgetFull") === true && !!rows.prayer && !!rows.prayer.html && rows.prayer.html.indexOf("pw pw--") >= 0;
+    }
     function hkInFrame() {
         return APL.sys.pref("prayerWidgetFull") === true && APL.sys.pref("hekamWidget") === true && APL.sys.pref("prayerWidgetShow") !== "hekam";
     }

@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../app/css/custom.css"><body class="glass rich-fx font-default"><pre id="out" style="position:fixed;bottom:0;font-size:12px;color:#8f8">wait</pre>
+<script>
+var P={prayerWidgetFull:true,hekamWidget:true,prayerWidgetShow:(location.hash.indexOf("show")>=0?"hekam":"occ"),hekamPos:(location.hash.indexOf("inline")>=0?"inline":"above-dock")};
+window.APL_ASSET=function(p){return "../app/"+p};window.APL={lang:"ar",sys:{pref:function(k){return P[k];},onPref:function(){},setPref:function(){}},t:function(x){return x},enx:function(x){return x},digits:function(x){return x},timers:{every:function(){},cancel:function(){}}};
+</script>
+<script src="../app/js/home-status.js"></script>
+<script>
+APL.homeStatus.set("prayer",'<div class="pw pw--home"><span>x</span></div>',10);
+setTimeout(function(){var b=document.body;
+document.getElementById("out").textContent=JSON.stringify({unified:b.classList.contains("sx-unified"),sxhk:b.querySelectorAll(".sx-hk").length,hkText:(b.querySelector(".sx-hk")||{}).textContent,standalone:b.querySelectorAll(".hekam-widget,#hekam-standalone-widget").length,inlineRow:b.querySelectorAll(".statusx__row--hekam").length,occ:b.querySelectorAll(".sx-occ").length});},4000);
+</script>

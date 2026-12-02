@@ -4915,7 +4915,7 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide > .rw .rw__tr { display:
 body.sx-unified:not(.quran-audio-active) .statusx--wide > .rw .rw__top { font-size: 18px; justify-content: flex-start; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide > .rw .rw__top > span + span { margin-inline-start: 18px; }
 /* the floating wisdom card is part of the widget now */
-body.sx-unified:not(.quran-audio-active) .hekam-widget { display: none !important; }
+body.sx-unified:not(.quran-audio-active):not(.screensaver-active):not(.mihrab-active) .hekam-widget { display: none !important; }
 /* the clock card is the header layer of the same surface */
 body.sx-unified:not(.quran-audio-active) .status, body.sx-unified:not(.quran-audio-active).perf .status, body.sx-unified.glass:not(.quran-audio-active) .status {
     top: 66px !important; left: 80px !important; right: auto !important; background: none !important; border: 0 !important;
