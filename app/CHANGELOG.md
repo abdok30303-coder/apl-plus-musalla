@@ -1,3 +1,8 @@
+## 8.9.89
+
+- Widget Glass has new choices: Frost (default), Clear, Lite (the 8.9.86 look), Airy and Deep.
+- Settings > Performance shows the type of the last start: the gap since the last heartbeat, whether the launcher was hidden, and reload or navigate. It tells a page reload from the system closing the app. No visual change.
+
 ## 8.9.88
 
 - Every widget takes the glass of the listening-page Quran widget (the earlier frost); the lighter 8.9.86 pane is retired.

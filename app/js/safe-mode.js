@@ -73,7 +73,9 @@
         } else { autoCur = null; }
         if (TCS.indexOf(tc) < 0) tc = "default";
         b.classList.toggle("txt-mauve", tc !== "default");
-        b.classList.toggle("glass-clear", String(sys.pref("widgetGlass") || "frost") === "clear");
+        var wg = String(sys.pref("widgetGlass") || "frost");
+        b.classList.toggle("glass-clear", wg === "clear");
+        ["lite", "airy", "deep"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: three more Widget Glass choices */
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();

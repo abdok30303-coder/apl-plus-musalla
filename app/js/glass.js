@@ -555,8 +555,11 @@
     /* v8.9.86: only the full-screen widget's sections and the listening-page widget carry the new frost; every other surface keeps the 8.9.80 one */
     function isNewGlass(el) {
         try {
-            /* v8.9.88 (his 49577063): every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost), so the lighter pane is retired */
-            return false;
+            /* v8.9.88 (his 49577063): every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost) by default;
+               v8.9.89 (his 49640448): the lighter 8.9.86 pane is the "Light" choice of Widget Glass */
+            if (!body.classList.contains("glass-lite")) return false;
+            if (el.closest && el.closest(".sx-strip,.sx-panel,.sx-dome,.qa-widget-slot")) return true;
+            return el.classList.contains("status") && body.classList.contains("sx-unified");
         } catch (e) { return false; }
     }
     function paint() {

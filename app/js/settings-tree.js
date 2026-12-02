@@ -478,7 +478,8 @@
             menu(APL.t("Appearance"), "sun", [
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
-                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : "Widget Glass", "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (الحالي)" : "Frosted glass (current)"], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : "Fully transparent (lightest)"]],
+                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : "Widget Glass", "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (الحالي)" : "Frosted glass (current)"], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : "Fully transparent (lightest)"],
+                        ["lite", APL.lang === "ar" ? "ضبابي خفيف (شكل 8.9.86)" : "Light frost (the 8.9.86 look)"], ["airy", APL.lang === "ar" ? "ضبابي شفاف أكتر" : "Airy frost (more see-through)"], ["deep", APL.lang === "ar" ? "ضبابي أغمق" : "Deep frost (darker)"]],
                         APL.lang === "ar" ? "الزجاج الضبابي يتبع الخلفية. الشفاف تماما بدون طبقات، أخف على التلفزيون." : "Frosted follows the wallpaper. Fully transparent builds no pane layers and is the lightest on the TV."),
                     choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
                         [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : "Auto (new gradient each launch)"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
@@ -1492,6 +1493,15 @@
                         if (APL.lang !== "ar") return "Last time: load " + sec(last.load) + " | ready " + sec(last.ready) + "  -  Average (" + bl.length + "): load " + sec(a / bl.length) + " | ready " + sec(b / bl.length);
                         return "\u0622\u062e\u0631 \u0645\u0631\u0629: \u062a\u062d\u0645\u064a\u0644 " + sec(last.load) + " | \u062c\u0627\u0647\u0632\u064a\u0629 " + sec(last.ready) + "  -  \u0627\u0644\u0645\u062a\u0648\u0633\u0637 (" + bl.length + "): \u062a\u062d\u0645\u064a\u0644 " + sec(a / bl.length) + " | \u062c\u0627\u0647\u0632\u064a\u0629 " + sec(b / bl.length);
                     }, "\u062a\u062d\u0645\u064a\u0644 = \u0648\u0635\u0648\u0644 \u0643\u0648\u062f \u0627\u0644\u0644\u0627\u0646\u0634\u0631\u060c \u062c\u0627\u0647\u0632\u064a\u0629 = \u0638\u0647\u0648\u0631 \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629. \u0623\u0631\u0642\u0627\u0645 \u0622\u062e\u0631 5 \u062a\u0634\u063a\u064a\u0644\u0627\u062a \u0639\u0644\u0649 \u0647\u0630\u0627 \u0627\u0644\u062a\u0644\u0641\u0632\u064a\u0648\u0646\u060c \u0644\u0644\u0645\u0642\u0627\u0631\u0646\u0629 \u0642\u0628\u0644 \u0623\u064a \u062a\u0639\u062f\u064a\u0644 \u0648\u0628\u0639\u062f\u0647."),
+                    info(APL.t("Last start type"), function () {
+                        var bl = [], l, ar = APL.lang === "ar";
+                        try { bl = JSON.parse(window.localStorage.getItem("apl.bootlog") || "[]"); } catch (e) { bl = []; }
+                        l = bl[bl.length - 1];
+                        if (!l || l.gap === undefined) return ar ? "\u0644\u0645 \u064a\u064f\u0633\u062c\u064e\u0651\u0644 \u0628\u0639\u062f" : "Not recorded yet";
+                        return (ar ? "\u0627\u0644\u0641\u062c\u0648\u0629 \u0645\u0646\u0630 \u0622\u062e\u0631 \u0646\u0628\u0636\u0629: " : "Gap since last heartbeat: ") + (l.gap < 0 ? "-" : l.gap + (ar ? " \u062b" : " s")) +
+                            (ar ? " | \u0643\u0627\u0646 \u0645\u062e\u0641\u064a\u0627\u064b: " : " | was hidden: ") + (l.hid ? (ar ? "\u0646\u0639\u0645" : "yes") : (ar ? "\u0644\u0627" : "no")) +
+                            (ar ? " | \u0627\u0644\u0646\u0648\u0639: " : " | type: ") + (l.nav === 1 ? "reload" : l.nav === 0 ? "navigate" : "?");
+                    }, APL.t("Tells a reload of the page from a cold start of the app after the system closed it.")),
                     info(APL.t("Note"), function () { return APL.t("Light Mode was not measured on a television: no figure is claimed for it."); })
                 ], APL.t("Fewer background jobs.")),
                 n("homeApp", APL.t("Start on Salah Launcher"), APL.t("The screen opens Salah Launcher at power-on, about a second after the picture, instead of the TV input. Off: the screen starts as before."), ON_OFF),

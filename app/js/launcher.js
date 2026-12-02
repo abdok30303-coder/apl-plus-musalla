@@ -1404,7 +1404,11 @@
             try {
                 var bl = JSON.parse(global.localStorage.getItem("apl.bootlog") || "[]");
                 if (!Array.isArray(bl)) bl = [];
-                bl.push({ v: (global.APL_BUILD && global.APL_BUILD.version) || "", load: global.APL_BOOT_MS || 0, ready: global.APL_READY_MS || 0 });
+                var al = {}, nt = -1;
+                try { al = JSON.parse(global.localStorage.getItem("apl.alive") || "{}") || {}; } catch (eA) { al = {}; }
+                try { nt = global.performance.navigation.type; } catch (eN) {}
+                bl.push({ v: (global.APL_BUILD && global.APL_BUILD.version) || "", load: global.APL_BOOT_MS || 0, ready: global.APL_READY_MS || 0,
+                          gap: al.t ? Math.round((Date.now() - al.t) / 1000) : -1, hid: al.h ? 1 : 0, nav: nt });   // v8.9.89: gap since the last heartbeat, was it hidden, 0 navigate / 1 reload
                 while (bl.length > 5) bl.shift();
                 global.localStorage.setItem("apl.bootlog", JSON.stringify(bl));
             } catch (eBl) {}
@@ -1982,17 +1986,23 @@
     /* Home button (sent here by Vetro): if already on the Home Screen for a while,
        another press opens / closes Control Center, like the TV button on Apple TV. */
     var lastShown = Date.now(), switcherOnShow = false, hiddenAt = 0;
+    /* v8.9.89: heartbeat for the start-up log (Settings > Performance): tells a cold start from a reload */
+    function beat(h) { try { global.localStorage.setItem("apl.alive", JSON.stringify({ t: Date.now(), h: h ? 1 : 0 })); } catch (e) {} }
+    beat(false);
+    setInterval(function () { if (!document.hidden) beat(false); }, 30000);
     document.addEventListener("visibilitychange", function () {
         // An app opens over the Home Screen: coming back, it is at rest again, not still in full screen
         if (document.hidden) {
             if (mode === "full") setMode("shelf");
             stopLive();
             hiddenAt = Date.now();
+            beat(true);
             return;
         }
         // v1.2.91: back from an app (hidden for 2 s or more): the selection is on the middle of the first row
         if (hiddenAt && Date.now() - hiddenAt >= 2000) { try { focusHomeRest(); } catch (e) {} }
         lastShown = Date.now();
+        beat(false);
         try { var cur = apps[nav.index]; if (cur && mode !== "grid" && nav.index < DOCK_SIZE) startLive(cur); } catch (e) {}
         hideVeil();
         try {

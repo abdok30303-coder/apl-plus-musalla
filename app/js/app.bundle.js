@@ -1184,6 +1184,8 @@ window.APL_LANG_AR_EXTRA = {
     "Note": "ملاحظة",
     "Light Mode was not measured on a television: no figure is claimed for it.": "لم يُقس الوضع الخفيف على تلفاز: لا نَصِف له رقمًا.",
     "Fewer background jobs.": "أعمال خلفية أقل.",
+    "Last start type": "نوع آخر تشغيل",
+    "Tells a reload of the page from a cold start of the app after the system closed it.": "يفرّق بين إعادة تحميل الصفحة وبين تشغيل جديد بعد ما النظام قفل التطبيق.",
     "The screen opens Salah Launcher at power-on, about a second after the picture, instead of the TV input. Off: the screen starts as before.": "يفتح التلفاز Salah Launcher عند التشغيل، بعد ثانية تقريبًا من ظهور الصورة، بدلًا من مدخل التلفاز. عند الإيقاف: يبدأ التلفاز كما كان.",
     "Once per full power-on, closes what the system opens on its own: Netflix, TV Plus, Disney+, Samsung Internet, Art Mode, the pieces of the Samsung home screen and the blocked services. Frees about 350 MB.": "مرة واحدة عند كل تشغيل كامل، يغلق ما يفتحه النظام بنفسه: Netflix وTV Plus وDisney+ وSamsung Internet وArt Mode وأجزاء شاشة سامسونج والخدمات المحجوبة. يحرّر نحو 350 م.ب.",
     "Lowers the brightness in a dark room.": "يخفض السطوع في الغرفة المظلمة.",
@@ -3714,7 +3716,7 @@ window.APL_CATALOG = [
         quran_bg_playback: false,   // v8.7.0: Allow Quran audio to continue playing when TV switches apps (default: off)
         hubShelf: true,             // Top Shelf: the apps' own Smart Hub rows first (liveshelf.js)
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
-        widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane) | "clear" (fully transparent, the old look, no pane layers)
+        widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane, default) | v8.9.89 "lite" | "airy" | "deep" | "clear" (fully transparent, the old look, no pane layers)
         visualEffects: true,        // v8.7.28: blur / glass: ON by default (was off)
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
         cleanFrameBackdrops: false, // a poster only where an app shows nothing of its own (app-art.js)
@@ -24310,7 +24312,11 @@ window.APL_DEVICES = [
             try {
                 var bl = JSON.parse(global.localStorage.getItem("apl.bootlog") || "[]");
                 if (!Array.isArray(bl)) bl = [];
-                bl.push({ v: (global.APL_BUILD && global.APL_BUILD.version) || "", load: global.APL_BOOT_MS || 0, ready: global.APL_READY_MS || 0 });
+                var al = {}, nt = -1;
+                try { al = JSON.parse(global.localStorage.getItem("apl.alive") || "{}") || {}; } catch (eA) { al = {}; }
+                try { nt = global.performance.navigation.type; } catch (eN) {}
+                bl.push({ v: (global.APL_BUILD && global.APL_BUILD.version) || "", load: global.APL_BOOT_MS || 0, ready: global.APL_READY_MS || 0,
+                          gap: al.t ? Math.round((Date.now() - al.t) / 1000) : -1, hid: al.h ? 1 : 0, nav: nt });   // v8.9.89: gap since the last heartbeat, was it hidden, 0 navigate / 1 reload
                 while (bl.length > 5) bl.shift();
                 global.localStorage.setItem("apl.bootlog", JSON.stringify(bl));
             } catch (eBl) {}
@@ -24888,17 +24894,23 @@ window.APL_DEVICES = [
     /* Home button (sent here by Vetro): if already on the Home Screen for a while,
        another press opens / closes Control Center, like the TV button on Apple TV. */
     var lastShown = Date.now(), switcherOnShow = false, hiddenAt = 0;
+    /* v8.9.89: heartbeat for the start-up log (Settings > Performance): tells a cold start from a reload */
+    function beat(h) { try { global.localStorage.setItem("apl.alive", JSON.stringify({ t: Date.now(), h: h ? 1 : 0 })); } catch (e) {} }
+    beat(false);
+    setInterval(function () { if (!document.hidden) beat(false); }, 30000);
     document.addEventListener("visibilitychange", function () {
         // An app opens over the Home Screen: coming back, it is at rest again, not still in full screen
         if (document.hidden) {
             if (mode === "full") setMode("shelf");
             stopLive();
             hiddenAt = Date.now();
+            beat(true);
             return;
         }
         // v1.2.91: back from an app (hidden for 2 s or more): the selection is on the middle of the first row
         if (hiddenAt && Date.now() - hiddenAt >= 2000) { try { focusHomeRest(); } catch (e) {} }
         lastShown = Date.now();
+        beat(false);
         try { var cur = apps[nav.index]; if (cur && mode !== "grid" && nav.index < DOCK_SIZE) startLive(cur); } catch (e) {}
         hideVeil();
         try {
@@ -25612,8 +25624,11 @@ window.APL_DEVICES = [
     /* v8.9.86: only the full-screen widget's sections and the listening-page widget carry the new frost; every other surface keeps the 8.9.80 one */
     function isNewGlass(el) {
         try {
-            /* v8.9.88 (his 49577063): every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost), so the lighter pane is retired */
-            return false;
+            /* v8.9.88 (his 49577063): every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost) by default;
+               v8.9.89 (his 49640448): the lighter 8.9.86 pane is the "Light" choice of Widget Glass */
+            if (!body.classList.contains("glass-lite")) return false;
+            if (el.closest && el.closest(".sx-strip,.sx-panel,.sx-dome,.qa-widget-slot")) return true;
+            return el.classList.contains("status") && body.classList.contains("sx-unified");
         } catch (e) { return false; }
     }
     function paint() {
@@ -26868,7 +26883,9 @@ window.APL_DEVICES = [
         } else { autoCur = null; }
         if (TCS.indexOf(tc) < 0) tc = "default";
         b.classList.toggle("txt-mauve", tc !== "default");
-        b.classList.toggle("glass-clear", String(sys.pref("widgetGlass") || "frost") === "clear");
+        var wg = String(sys.pref("widgetGlass") || "frost");
+        b.classList.toggle("glass-clear", wg === "clear");
+        ["lite", "airy", "deep"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: three more Widget Glass choices */
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();

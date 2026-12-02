@@ -5370,3 +5370,14 @@ body.theme-light.txt-mauve.quran-audio-active .qa-widget-slot .sx-ev__num {
     background-image: -webkit-linear-gradient(left, var(--gl1), var(--gl2)); background-image: linear-gradient(to right, var(--gl1), var(--gl2));
     -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5));
 }
+
+/* v8.9.89 (his 49640448 / 49642440): more Widget Glass choices. Frosted (default) and Fully transparent are unchanged.
+   Light frost = the 8.9.86 pane (glass.js isNewGlass). Airy = the same pane, more see-through. Deep = the same pane, darker. */
+body.glass-airy .cg__glass--w.is-on { opacity: 0.55; }
+body.glass-deep .cg__glass--w::after {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+        linear-gradient(rgba(246, 246, 250, var(--glass-veil, 0)), rgba(246, 246, 250, var(--glass-veil, 0))),
+        linear-gradient(rgba(0, 0, 0, 0.30), rgba(0, 0, 0, 0.30)),
+        linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
+}

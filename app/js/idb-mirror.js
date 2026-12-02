@@ -21,7 +21,7 @@
         if (w.__aplMirror) return;
         var idb = w.indexedDB, ls = w.localStorage;
         if (!idb || !ls) return;
-        var SKIP = /^apl\.(backups|backup|errlog|weather\.last|bootlog|bootFails|goodBoots|restoredFor|softReload|softReloadLast|upd\.|mem$|remoteToken|appArt\.v1|onlineIcons|onlineIconsMiss|onlineWallpapers|gen\.|audio\.res\.|hijri\.feed|appsCache|mirrorRestored)/;
+        var SKIP = /^apl\.(backups|backup|errlog|weather\.last|bootlog|alive$|bootFails|goodBoots|restoredFor|softReload|softReloadLast|upd\.|mem$|remoteToken|appArt\.v1|onlineIcons|onlineIconsMiss|onlineWallpapers|gen\.|audio\.res\.|hijri\.feed|appsCache|mirrorRestored)/;
         var DB = "aplx-mirror", ST = "kv", KEY = "snap";
         var lastSig = null, ready = false, busy = false;
 

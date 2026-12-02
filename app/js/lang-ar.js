@@ -600,6 +600,8 @@ window.APL_LANG_AR_EXTRA = {
     "Note": "ملاحظة",
     "Light Mode was not measured on a television: no figure is claimed for it.": "لم يُقس الوضع الخفيف على تلفاز: لا نَصِف له رقمًا.",
     "Fewer background jobs.": "أعمال خلفية أقل.",
+    "Last start type": "نوع آخر تشغيل",
+    "Tells a reload of the page from a cold start of the app after the system closed it.": "يفرّق بين إعادة تحميل الصفحة وبين تشغيل جديد بعد ما النظام قفل التطبيق.",
     "The screen opens Salah Launcher at power-on, about a second after the picture, instead of the TV input. Off: the screen starts as before.": "يفتح التلفاز Salah Launcher عند التشغيل، بعد ثانية تقريبًا من ظهور الصورة، بدلًا من مدخل التلفاز. عند الإيقاف: يبدأ التلفاز كما كان.",
     "Once per full power-on, closes what the system opens on its own: Netflix, TV Plus, Disney+, Samsung Internet, Art Mode, the pieces of the Samsung home screen and the blocked services. Frees about 350 MB.": "مرة واحدة عند كل تشغيل كامل، يغلق ما يفتحه النظام بنفسه: Netflix وTV Plus وDisney+ وSamsung Internet وArt Mode وأجزاء شاشة سامسونج والخدمات المحجوبة. يحرّر نحو 350 م.ب.",
     "Lowers the brightness in a dark room.": "يخفض السطوع في الغرفة المظلمة.",
