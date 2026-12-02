@@ -5121,3 +5121,10 @@ html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .s
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__nx, html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__sn { font-size: 22px; }
 html[dir] body.sx-unified:not(.quran-audio-active) #rw-deco { -webkit-mask-image: -webkit-linear-gradient(left, #000 0, #000 20%, transparent 27%, transparent 73%, #000 80%, #000 100%); mask-image: linear-gradient(to right, #000 0, #000 20%, transparent 27%, transparent 73%, #000 80%, #000 100%); }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome__in { top: 15%; }
+/* v8.9.9 Muse round 6: first wisdom line stays inside the arc (top back to 19%), dome apex 18px higher like the mock, countdown-style sub labels brighter */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome__in { top: 19%; left: 13%; right: 13%; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome { margin-top: 34px; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-oc__d { color: rgba(255, 255, 255, 0.85); opacity: 1; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome__in { bottom: 3%; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome--m .sx-ayah__t { font-size: 30px; line-height: 1.5; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome--s .sx-ayah__t { font-size: 26px; line-height: 1.45; }
