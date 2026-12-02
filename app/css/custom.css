@@ -5099,3 +5099,21 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw { height: auto !important; max-height: none !important; align-items: center; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw .rw__body { height: auto !important; max-height: 230px; overflow: visible; flex-direction: column; justify-content: center; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { font-size: 22px; }
+/* v8.9.9 Muse round 4: no lantern on the clock, bunting stays out of the dome's middle, light theme keeps one text colour on the dark glass */
+html[dir] body.sx-unified:not(.quran-audio-active) #rw-clockdeco { display: none !important; }
+html[dir] body.sx-unified:not(.quran-audio-active) #rw-deco { -webkit-mask-image: -webkit-linear-gradient(left, #000 0, #000 26%, transparent 26%, transparent 74%, #000 74%, #000 100%); mask-image: linear-gradient(to right, #000 0, #000 26%, transparent 26%, transparent 74%, #000 74%, #000 100%); }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { font-weight: 600; }
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .status .hc__time,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .status .hc__dow { color: var(--sxgold-hi); }
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .status .hc__greg,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .status .hc__hijri { color: rgba(249, 230, 180, 0.9); }
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .statusx__row--weather { color: #fff; }
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .tk4__title,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .tk4__time,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .tk4__time small,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .sx-oc__n,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .statusx__row--weather,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .statusx__row--weather .num,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .statusx__wtxt { color: #fff; -webkit-text-fill-color: #fff; }
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .tk4__left,
+html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .sx-oc__d { color: rgba(255, 255, 255, 0.75); -webkit-text-fill-color: rgba(255, 255, 255, 0.75); }
