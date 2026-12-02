@@ -39,7 +39,7 @@ if(h.indexOf("notasks")<0)APL.homeStatus.set("tasks",tks,20);
 APL.homeStatus.set("weather",wx,5);
 if(APL.ramadanWidget)APL.ramadanWidget.sync();
 var slot=document.createElement("div");slot.className="qa-widget-slot";slot.style.display="block";document.body.appendChild(slot);
-setTimeout(function(){var w=APL.homeStatus.wideNode&&APL.homeStatus.wideNode();if(w)slot.appendChild(w);},50);
+setTimeout(function(){var w=APL.homeStatus.wideNode&&APL.homeStatus.wideNode();if(w)slot.appendChild(w);if(APL.homeStatus.qaClock)APL.homeStatus.qaClock();},50);
 setTimeout(function(){var e=document.querySelector(".sx-dome .sx-ayah__t");var o=document.createElement("pre");o.id="fo";o.style.cssText="position:absolute;left:0;top:0;visibility:hidden";o.textContent=e?(getComputedStyle(e).fontFamily+" | "+getComputedStyle(e).fontWeight+" | loaded:"+[].slice.call(document.fonts).filter(function(f){return f.status=="loaded"}).map(function(f){return f.family}).join(",")):"no dome";document.body.appendChild(o);},1500);</script><script>
 setTimeout(function(){
   var out=[];
@@ -65,6 +65,10 @@ setTimeout(function(){
   if(pw){var cs=getComputedStyle(pw);out.push("pwWidth="+cs.width+" pws="+cs.getPropertyValue("--pws"));}
   var slot=document.querySelector(".qa-widget-slot");
   out.push("slot="+slot.offsetWidth+" rules="+document.styleSheets.length);
-  var pre=document.createElement("pre");pre.id="qp";pre.textContent=out.join("\n");document.body.appendChild(pre);
+  var wr=document.querySelector(".qa-widget-slot .statusx__row--weather");
+if(wr){var cs=getComputedStyle(wr);var rr=wr.getBoundingClientRect();out.push("wrow top="+Math.round(rr.top)+" bottom="+Math.round(rr.bottom)+" jc="+cs.justifyContent+" fd="+cs.flexDirection+" fw="+cs.flexWrap+" ai="+cs.alignItems+" gap="+cs.rowGap);
+[".status",".statusx__ico",".num",".statusx__wtxt"].forEach(function(s){var e=wr.querySelector(s);if(e){var b=e.getBoundingClientRect();out.push(s+" top="+Math.round(b.top)+" h="+Math.round(b.height));}});}
+
+var pre=document.createElement("pre");pre.id="qp";pre.textContent=out.join("\n");document.body.appendChild(pre);
 },4500);
 </script></body></html>

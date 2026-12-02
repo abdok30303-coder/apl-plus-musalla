@@ -6906,8 +6906,8 @@ window.APL_CATALOG = [
             var stEl = document.querySelector(".status");
             if (!stEl) return;
             var qaOn = document.body.classList.contains("quran-audio-active");
-            var wRow = box && box.querySelector(".statusx__row--weather");
-            if (qaOn && wRow && stEl.parentNode !== wRow) wRow.appendChild(stEl);
+            var wRow = document.querySelector(".qa-widget-slot .statusx__row--weather") || (box && box.querySelector(".statusx__row--weather"));   /* v8.9.85 (48412415): the clock joins the VISIBLE listening-page bar, not the hidden Home widget */
+            if (qaOn && wRow && (stEl.parentNode !== wRow || wRow.firstChild !== stEl)) wRow.insertBefore(stEl, wRow.firstChild);   /* v8.9.85: clock on TOP of the weather, one compact cell, never clips */
             if (!qaOn && stEl.parentNode !== document.body) document.body.appendChild(stEl);
         } catch (e) {}
     }
@@ -7021,7 +7021,19 @@ window.APL_CATALOG = [
             node.className = "statusx statusx--wide statusx--qa";
             top.className = "sx-top";
             rows.prayer = tmp;
-            try { ["prayer", "weather", "tasks"].forEach(function (id) { l = makeLine(id); if (l) { l.style.cursor = "default"; top.appendChild(l); } }); }
+            try {
+                ["prayer", "weather", "tasks"].forEach(function (id) { l = makeLine(id); if (l) { l.style.cursor = "default"; top.appendChild(l); } });
+                /* v8.9.85 (his 48412415): the listening-page bar also carries the next Islamic occasions and his own occasions */
+                var occCell = function (cls, title, inner) {
+                    var r = document.createElement("div");
+                    r.className = "statusx__row statusx__row--" + cls;
+                    r.innerHTML = '<div class="qa-occ"><div class="qa-occ__h">' + esc(title) + '</div>' + inner + '</div>';
+                    return r;
+                };
+                var wRowEl = top.querySelector(".statusx__row--weather");
+                var islH = islListHtml(); if (islH) top.insertBefore(occCell("occ", APL.enx("مناسبات إسلامية"), islH), wRowEl);
+                top.insertBefore(occCell("pers", APL.enx("مناسباتي"), persListHtml()), wRowEl);
+            }
             finally { if (saved) rows.prayer = saved; else delete rows.prayer; }
             node.appendChild(top);
             var occ = ""; try { occ = occasionsHtml(); } catch (eOc) {}
@@ -7029,7 +7041,7 @@ window.APL_CATALOG = [
             return node;
         } catch (e) { return null; }
     }
-    APL.homeStatus = { set: set, wideNode: wideNode, adopt: function () { if (box && box.classList.contains("statusx--wide")) { lastSig = null; paint(); } }, clear: function (id) { if (rows[id]) { delete rows[id]; paint(); } } };
+    APL.homeStatus = { set: set, wideNode: wideNode, qaClock: qaClock, adopt: function () { if (box && box.classList.contains("statusx--wide")) { lastSig = null; paint(); } }, clear: function (id) { if (rows[id]) { delete rows[id]; paint(); } } };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { build(); armHekamWidget(); });
     else { build(); armHekamWidget(); }
@@ -33463,7 +33475,8 @@ window.APL_DEVICES = [
             widgetSlot.className = "qa-widget-slot";
             document.body.appendChild(widgetSlot);
         }
-        try { addEventRow(node); } catch (eEv) {}
+        /* v8.9.85 (his 48412415): the occasions column in the bar covers the next three - the single countdown cell was dropped as a duplicate */
+        try { if (!node.querySelector(".statusx__row--occ")) addEventRow(node); } catch (eEv) {}
         /* v8.7.89: rebuilt only when the content really changed. Every 15 seconds the whole widget used to be thrown away and built again, and for a few frames
            the new one had no frosted pane (plain transparent) and sat at the wrong scale: the flicker and the shake seen on the TV. */
         var sig = node.innerHTML;
@@ -33472,6 +33485,7 @@ window.APL_DEVICES = [
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
+        try { if (APL.homeStatus && APL.homeStatus.qaClock) APL.homeStatus.qaClock(); } catch (eCk) {}   /* v8.9.85 (48412415): the clock joins the bar at once, not on the next Home refresh */
         placeWidget();
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (eGl) {}   /* the pane goes back in the same frame */
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
@@ -33501,6 +33515,8 @@ window.APL_DEVICES = [
     }
     function removeWidget() {
         if (APL.timers && APL.timers.cancel) APL.timers.cancel("qa_widget");
+        /* v8.9.85: the clock lives inside the bar while the page is open - take it out before the slot goes, or it is removed with it */
+        try { var st = widgetSlot && widgetSlot.querySelector(".status"); if (st) document.body.appendChild(st); } catch (eSt) {}
         if (widgetSlot && widgetSlot.parentNode) widgetSlot.parentNode.removeChild(widgetSlot);
         widgetSlot = null;
     }

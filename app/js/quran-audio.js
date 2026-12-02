@@ -2681,7 +2681,8 @@
             widgetSlot.className = "qa-widget-slot";
             document.body.appendChild(widgetSlot);
         }
-        try { addEventRow(node); } catch (eEv) {}
+        /* v8.9.85 (his 48412415): the occasions column in the bar covers the next three - the single countdown cell was dropped as a duplicate */
+        try { if (!node.querySelector(".statusx__row--occ")) addEventRow(node); } catch (eEv) {}
         /* v8.7.89: rebuilt only when the content really changed. Every 15 seconds the whole widget used to be thrown away and built again, and for a few frames
            the new one had no frosted pane (plain transparent) and sat at the wrong scale: the flicker and the shake seen on the TV. */
         var sig = node.innerHTML;
@@ -2690,6 +2691,7 @@
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
+        try { if (APL.homeStatus && APL.homeStatus.qaClock) APL.homeStatus.qaClock(); } catch (eCk) {}   /* v8.9.85 (48412415): the clock joins the bar at once, not on the next Home refresh */
         placeWidget();
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (eGl) {}   /* the pane goes back in the same frame */
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
@@ -2719,6 +2721,8 @@
     }
     function removeWidget() {
         if (APL.timers && APL.timers.cancel) APL.timers.cancel("qa_widget");
+        /* v8.9.85: the clock lives inside the bar while the page is open - take it out before the slot goes, or it is removed with it */
+        try { var st = widgetSlot && widgetSlot.querySelector(".status"); if (st) document.body.appendChild(st); } catch (eSt) {}
         if (widgetSlot && widgetSlot.parentNode) widgetSlot.parentNode.removeChild(widgetSlot);
         widgetSlot = null;
     }
