@@ -19,7 +19,11 @@
     var RECITERS = [
         { key: "Minshawy_Murattal_128kbps", name_ar: "محمد صديق المنشاوي مرتل", name_en: "Minshawy Murattal" },
         { key: "Minshawy_Mujawwad_192kbps", name_ar: "محمد صديق المنشاوي مجود", name_en: "Minshawy Mujawwad" },
-        { key: "Abdul_Basit_Murattal_64kbps", name_ar: "عبد الباسط مرتل", name_en: "Abdul Basit Murattal" },
+        /* v8.9.9: Sheikh Mostafa Ismail takes Abdul Basit Murattal's place (his 48157601); Abdul Basit Murattal moved to the end.
+           Mostafa Ismail plays from ONE continuous file per surah (surahBase), with each ayah located by the measured time windows
+           in APL.QA_MI_TIMINGS — the per-ayah set of his recording is incomplete (2017 of 6236 ayahs), so the per-ayah URL scheme
+           cannot serve him. The continuous file also removes every ayah-to-ayah seam. */
+        { key: "Mostafa_Ismail_128kbps", name_ar: "مصطفى إسماعيل", name_en: "Mostafa Ismail", surahBase: "https://download.quranicaudio.com/quran/mostafa_ismaeel/" },
         { key: "Abdul_Basit_Mujawwad_128kbps", name_ar: "عبد الباسط مجود", name_en: "Abdul Basit Mujawwad" },
         { key: "Husary_64kbps", name_ar: "محمود خليل الحصري", name_en: "Mahmoud Khalil Al-Husary" },
         { key: "Husary_Mujawwad_64kbps", name_ar: "محمود خليل الحصري - مجود", name_en: "Husary Mujawwad" },
@@ -57,7 +61,8 @@
         { key: "Muhsin_Al_Qasim_192kbps", name_ar: "محسن القاسم", name_en: "Muhsin Al Qasim" },
         { key: "Muhammad_AbdulKareem_128kbps", name_ar: "محمد عبد الكريم", name_en: "Muhammad AbdulKareem" },
         { key: "Yaser_Salamah_128kbps", name_ar: "ياسر سلامة", name_en: "Yaser Salamah" },
-        { key: "Hudhaify_64kbps", name_ar: "علي الحذيفي", name_en: "Hudhaify" }
+        { key: "Hudhaify_64kbps", name_ar: "علي الحذيفي", name_en: "Hudhaify" },
+        { key: "Abdul_Basit_Murattal_64kbps", name_ar: "عبد الباسط مرتل", name_en: "Abdul Basit Murattal" }
     ];
 
     /* --- Surahs Basic Metadata (114 surahs) --- */
@@ -283,6 +288,9 @@
     var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=speed, 7=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
+    /* v8.9.9: long-press OK on a reciter row toggles its favorite (his 48126028) */
+    var lpTimer = null, lpItem = -1, lpFired = false;
+    function lpCancel() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }
 
     /* Helpers */
     function pad3(n) {
@@ -311,6 +319,7 @@
 
     function buildAudioUrl(reciterKey, surah, ayah) {
         var rec = getReciterObj(reciterKey);
+        if (rec.surahBase) return rec.surahBase + pad3(parseInt(surah, 10) || 1) + ".mp3";   /* whole-surah reciter: one file per surah */
         var base = rec.audioBaseUrl || ("https://everyayah.com/data/" + reciterKey);
         if (preferredBase && base.indexOf("https://everyayah.com/data/") === 0) {
             base = base.replace("https://everyayah.com/data/", preferredBase);
@@ -318,9 +327,105 @@
         return base + "/" + pad3(parseInt(surah, 10) || 1) + pad3(parseInt(ayah, 10) || 1) + ".mp3";
     }
 
+    /* ---- Whole-surah reciters (Mostafa Ismail): continuous file + ayah time windows ----
+       Inside a surah the audio never reloads and never seeks at an ayah edge: the highlight follows the audio clock,
+       so the transition between ayahs is the reciter's own unbroken recording (no gap, click or cut by construction).
+       Repeat / block wraps / surah jumps seek inside the same file or load the next surah's file. */
+    function surahRec(rec) { rec = rec || getReciterObj(curReciter); return (rec && rec.surahBase && APL.QA_MI_TIMINGS) ? rec : null; }
+    function miWindow(s, a) {
+        var t = APL.QA_MI_TIMINGS && APL.QA_MI_TIMINGS[(parseInt(s, 10) || 1) - 1];
+        return (t && t[(parseInt(a, 10) || 1) - 1]) || null;
+    }
+    var surahLoaded = 0;            /* the surah whose whole-surah file is on the element now */
+    var surahBoundaryTimer = null;
+    function clearSurahBoundary() { if (surahBoundaryTimer) { clearTimeout(surahBoundaryTimer); surahBoundaryTimer = null; } }
+    function armSurahBoundary() {
+        clearSurahBoundary();
+        if (!surahRec() || !audioEl || !isPlaying) return;
+        if (surahLoaded !== (parseInt(curSurah, 10) || 1)) return;
+        var w = miWindow(curSurah, curAyah); if (!w) return;
+        var left = w[1] - (audioEl.currentTime || 0) * 1000;
+        surahBoundaryTimer = setTimeout(surahBoundary, Math.max(0, left - 40));
+    }
+    function surahTick() {   /* runs on every timeupdate: precision re-arm after seeks, boundary catch if a timer was lost */
+        if (!surahRec() || !audioEl || !isPlaying) return;
+        var w = miWindow(curSurah, curAyah); if (!w) return;
+        if ((audioEl.currentTime || 0) * 1000 >= w[1] - 40) surahBoundary();
+        else armSurahBoundary();
+    }
+    function surahBoundary() {
+        surahBoundaryTimer = null;
+        if (!surahRec() || !audioEl || !isPlaying) return;
+        var w = miWindow(curSurah, curAyah); if (!w) return;
+        if ((audioEl.currentTime || 0) * 1000 < w[1] - 60) { armSurahBoundary(); return; }   /* fired before the real edge: wait on */
+        var sNum = parseInt(curSurah, 10) || 1, aNum = parseInt(curAyah, 10) || 1;
+        var mode = mushafActive ? "continuous" : curMode;
+        var nc = nextCoords(sNum, aNum, mode);
+        var gapNeeded = blockN(mode) && gapMs() > 0;
+        if (nc && nc.s === sNum && nc.a === aNum + 1 && !gapNeeded) {
+            /* rolling into the next ayah of the same unbroken file: no load, no seek — state and highlight only */
+            curAyah = nc.a;
+            sys.setPref("quran_audio_ayah", curAyah);
+            if (isOpen) {
+                renderHeader();
+                renderVerseArea();
+                var reqId = ++verseReq;
+                loadVerseData(curSurah, curAyah, function () { if (reqId === verseReq) renderVerseArea(); });
+            }
+            updateControlsUI();
+            if (mushafActive && mushafCb) { try { mushafCb(curSurah, curAyah, true); } catch (e) {} }
+            armSurahBoundary();
+            return;
+        }
+        /* repeat / block wrap / surah change / stop: pause at the edge and let the shared mode logic decide the next move */
+        try { audioEl.pause(); } catch (e) {}
+        onAudioEnded();
+    }
+    function surahPlayCurrent(rec) {
+        fallbackTried = false;
+        haltChain(); chainResume = false; curWanted = false;
+        clearPreloads();   /* per-ayah buffers mean nothing for a whole-surah reciter */
+        var w = miWindow(curSurah, curAyah);
+        var startSec = w ? w[0] / 1000 : 0;
+        clearSurahBoundary();
+        if (surahLoaded !== curSurah || !audioEl.src || audioEl.src.indexOf(rec.surahBase) === -1) {
+            surahLoaded = 0;
+            audioEl.src = rec.surahBase + pad3(curSurah) + ".mp3";
+            audioEl.defaultPlaybackRate = curSpeed;
+            try { audioEl.load(); } catch (e) {}
+            var onMeta = function () {
+                audioEl.removeEventListener("loadedmetadata", onMeta);
+                if (surahLoaded !== curSurah) return;
+                try { audioEl.currentTime = startSec; } catch (e2) {}
+            };
+            audioEl.addEventListener("loadedmetadata", onMeta);
+            surahLoaded = curSurah;
+        } else if (w) {
+            var nowMs = (audioEl.currentTime || 0) * 1000;
+            if (nowMs < w[0] - 60 || nowMs > w[0] + 600) { try { audioEl.currentTime = startSec; } catch (e3) {} }
+        }
+        audioEl.playbackRate = curSpeed;
+        isLoading = true;
+        updateControlsUI();
+        var p = audioEl.play();
+        if (p && p.catch) {
+            p.catch(function (err) {
+                isLoading = false;
+                isPlaying = false;
+                updateControlsUI();
+                if (err && err.name === "AbortError") return;
+                if (mushafActive) {
+                    var why = (err && (err.name || err.message)) ? String(err.name || err.message) : "unknown";
+                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : "Could not start the recitation: ") + why);
+                }
+            });
+        }
+        armSurahBoundary();
+    }
+
     /* Initialize Audio element */
     function initAudio() {
-        var wantWA = Number(curSpeed) !== 1 && !!getCtx();
+        var wantWA = Number(curSpeed) !== 1 && !!getCtx() && !surahRec();   /* a whole-surah file is far too big to decode into a buffer */
         if (audioEl && !!audioEl.isWA !== wantWA) {   /* the speed moved between 1x and another speed: the other kind of player takes over */
             try { audioEl.pause(); } catch (e0) {}
             try { audioEl.removeAttribute("src"); } catch (e1) {}
@@ -422,7 +527,7 @@
     }
 
     function makeAudio() {
-        var a = (Number(curSpeed) !== 1 && getCtx()) ? makeWAEl() : new Audio();
+        var a = (Number(curSpeed) !== 1 && getCtx() && !surahRec()) ? makeWAEl() : new Audio();
         a.preload = "auto";
         a.defaultPlaybackRate = curSpeed;
 
@@ -516,10 +621,15 @@
         });
         a.addEventListener("ended", function () {
             if (a !== audioEl || chainQ.length) return;
+            if (surahRec()) return;   /* whole-surah reciter: the boundary watcher owns every advance */
             /* the real end of the file (never an estimated duration): start the chain from here if the next ayah is decoded */
             var ncE = nextCoords(curSurah, curAyah, mushafActive ? "continuous" : curMode);
             if (ncE && chainOk() && bufFor(ncE) && chainSchedule(ncE, getCtx().currentTime + 0.005)) return;
             onAudioEnded();
+        });
+        a.addEventListener("timeupdate", function () {
+            if (a !== audioEl) return;
+            if (surahRec()) surahTick();
         });
         a.addEventListener("error", function () {
             if (a !== audioEl) return;
@@ -832,6 +942,7 @@
     function wakeCtx() { var c = getCtx(); if (c && c.state === "suspended" && c.resume) { try { c.resume(); } catch (e) {} } }
     function preloadAhead() {
         if (!audioEl) return;
+        if (surahRec()) return;   /* whole-surah reciter: there are no per-ayah files to fetch */
         var want = [], c = { s: curSurah, a: curAyah }, mode = mushafActive ? "continuous" : curMode, i, k;
         if (curWanted && !chainQ.length) want.push(buildAudioUrl(curReciter, curSurah, curAyah));
         for (i = 0; i < PRELOAD_AHEAD; i++) {
@@ -902,7 +1013,7 @@
     }
     function chainOk() {
         var cx = getCtx();
-        return !!(cx && cx.state === "running" && curSpeed === 1 && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
+        return !!(cx && cx.state === "running" && curSpeed === 1 && !surahRec() && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
     }
     function bufFor(c) {
         var e = c && preMap[buildAudioUrl(curReciter, c.s, c.a)];
@@ -994,6 +1105,9 @@
 
         curSurah = parseInt(curSurah, 10) || 1;
         curAyah = parseInt(curAyah, 10) || 1;
+
+        var srec = surahRec();
+        if (srec) { surahPlayCurrent(srec); return; }   /* whole-surah reciter: continuous-file engine */
 
         var src = buildAudioUrl(curReciter, curSurah, curAyah);
         var pre = preMap[src];
@@ -1463,6 +1577,7 @@
     function closeModal() {
         var wasBg = activeModal === "bg";
         activeModal = null;
+        lpCancel(); lpItem = -1; lpFired = false;
         if (wasBg) applyBg();
         document.body.classList.remove("qa-modal-on");
         if (modalOverlay) modalOverlay.classList.remove("is-open");
@@ -1529,7 +1644,7 @@
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<div><h3>اختر القارئ (٤١ قارئ معتمد)</h3><div class="qa-modal-subhead">تنقل بالأسهم واضغط OK للاختيار والاستماع</div></div><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<div><h3>' + T("اختر القارئ (" + toEastern(RECITERS.length) + " قارئ معتمد)", "Choose a reciter (" + RECITERS.length + " approved reciters)") + '</h3><div class="qa-modal-subhead">' + T("تنقل بالأسهم واضغط OK للاختيار والاستماع، واضغط OK مطولاً لإضافة القارئ للمفضلة ♥", "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥") + '</div></div><button type="button" class="qa-modal-x">✕</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -2141,6 +2256,33 @@
             return;
         }
 
+        /* v8.9.9 reciter picker: OK activates on key-UP; holding OK 600ms toggles the favorite instead */
+        if (activeModal === "reciter") {
+            var lpEnter = (code === 13 || code === 65385 || code === 29443 || code === (K && K.ENTER));
+            if (lpEnter) {
+                if (!e.repeat) {
+                    lpCancel();
+                    lpFired = false;
+                    lpItem = modalFocusIdx;
+                    lpTimer = setTimeout(function () {
+                        lpTimer = null;
+                        lpFired = true;
+                        var items = modalContent.querySelectorAll(".qa-reciter-item");
+                        var it = items && items[lpItem];
+                        if (it && RECITERS[lpItem]) {
+                            var fav = it.querySelector(".qa-fav");
+                            toggleFavReciter(RECITERS[lpItem].key, fav);
+                            var on = fav && fav.classList.contains("is-fav");
+                            if (APL.toast) APL.toast(on ? T("أُضيف إلى المفضلة ♥", "Added to favorites ♥") : T("أُزيل من المفضلة", "Removed from favorites"), true);
+                        }
+                    }, 600);
+                }
+                e.preventDefault();
+                if (e.stopPropagation) e.stopPropagation();
+                return;
+            }
+        }
+
         if (activeModal) {
             handleModalNavigation(code, e);
             return;
@@ -2198,6 +2340,25 @@
                 if (e.stopPropagation) e.stopPropagation();
             }
         }
+    }
+
+    /* keyup completes the reciter picker's OK press: a short press chooses the reciter, a long one already favorited */
+    function onKeyUp(e) {
+        if (!isOpen) return;
+        var code = e.keyCode;
+        if (activeModal !== "reciter") { lpCancel(); return; }
+        var lpEnter = (code === 13 || code === 65385 || code === 29443 || code === (K && K.ENTER));
+        if (!lpEnter) return;
+        if (lpTimer) {
+            lpCancel();
+            if (!lpFired && lpItem >= 0) {
+                var items = modalContent.querySelectorAll(".qa-reciter-item");
+                if (items && items[lpItem]) items[lpItem].click();
+            }
+            lpItem = -1;
+        }
+        e.preventDefault();
+        if (e.stopPropagation) e.stopPropagation();
     }
 
     /* Programmatic scrolling guaranteeing 100% visible movement on TV */
@@ -2347,7 +2508,7 @@
                 var rTitle = document.getElementById("qa-rb-title");
                 var rMeta = document.getElementById("qa-rb-meta");
                 if (rTitle) rTitle.textContent = APL.lang === "ar" ? r.name_ar : (r.name_en || r.name_ar);
-                if (rMeta) rMeta.textContent = "القارئ رقم " + toEastern(modalFocusIdx + 1) + " من ٤١ قارئاً معتمداً";
+                if (rMeta) rMeta.textContent = T("القارئ رقم " + toEastern(modalFocusIdx + 1) + " من " + toEastern(RECITERS.length) + " قارئاً معتمداً", "Reciter no. " + (modalFocusIdx + 1) + " of " + RECITERS.length + " approved reciters");
             }
         }
 
@@ -2536,9 +2697,12 @@
         if (APL.lifecycle && APL.lifecycle.scopeFor && qaNav) {
             var S = APL.lifecycle.scopeFor(qaNav, "quran-audio");
             S.on(window, "keydown", onKeyDown, true);
+            S.on(window, "keyup", onKeyUp, true);
         } else {
             window.removeEventListener("keydown", onKeyDown, true);
             window.addEventListener("keydown", onKeyDown, true);
+            window.removeEventListener("keyup", onKeyUp, true);
+            window.addEventListener("keyup", onKeyUp, true);
         }
 
         armWidget();
@@ -2568,10 +2732,13 @@
         document.body.classList.remove("quran-audio-active");
         try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(""); } catch (eG2) {}
         window.removeEventListener("keydown", onKeyDown, true);
+        window.removeEventListener("keyup", onKeyUp, true);
+        lpCancel(); lpItem = -1; lpFired = false;
         if (stallWatchdog) { clearTimeout(stallWatchdog); stallWatchdog = null; }
         if (bgKeep()) {
             return;
         }
+        clearSurahBoundary();
         clearPreloads();
         if (audioEl) {
             pauseEl();

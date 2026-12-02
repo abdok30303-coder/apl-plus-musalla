@@ -5185,3 +5185,23 @@ body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 116px; }
 .tk4__row--empty { justify-content: center; opacity: 0.65; }
 .tk4__row--empty .tk4__title { text-align: center; width: 100%; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__row--empty .tk4__title:before { content: none; margin: 0; }
+
+/* v8.9.9: bigger reciter picker, bigger names, more rows visible (his 48126028). Scoped to the reciter modal only. */
+.qa-modal-inner--reciter {
+    width: 78% !important;
+    max-width: 1240px !important;
+    max-height: 82vh !important;
+    padding: 24px 30px !important;
+}
+.qa-modal-inner--reciter .qa-modal-header h3 { font-size: 28px !important; }
+.qa-modal-inner--reciter .qa-modal-subhead,
+.qa-modal-inner--reciter .qa-ab-tag,
+.qa-modal-inner--reciter .qa-ab-hint { font-size: 15px !important; }
+.qa-modal-inner--reciter .qa-ab-name { font-size: 26px !important; }
+.qa-modal-inner--reciter .qa-ab-meta,
+.qa-modal-inner--reciter .qa-reciter-count { font-size: 16px !important; }
+.qa-modal-inner--reciter .qa-reciter-grid { max-height: 60vh !important; }
+.qa-modal-inner--reciter .qa-reciter-item { padding: 9px 16px !important; }
+.qa-modal-inner--reciter .qa-rec-name { font-size: 26px !important; }
+.qa-modal-inner--reciter .qa-item-num { font-size: 19px !important; min-width: 38px !important; }
+.qa-modal-inner--reciter .qa-fav { font-size: 24px !important; }

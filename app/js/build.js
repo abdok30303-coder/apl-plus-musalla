@@ -83,6 +83,7 @@ window.APL_BUILD = {
     "js/quran.js",
     "js/personal.js",
     "js/visual-fx.js",
+    "js/qa-mi-timings.js",
     "js/quran-audio.js"
   ],
   "images": [
