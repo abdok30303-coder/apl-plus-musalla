@@ -5095,3 +5095,7 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-a
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__title { font-size: 23px; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome--xs .sx-ayah__t { font-size: 22px; line-height: 1.45; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw .rw__src { font-size: 18px; }
+/* v8.9.9 Muse round 3 (verified by measurement: the card body was 36px high and clipped the source line): the Eid/Ramadan corner card grows to fit its text */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw { height: auto !important; max-height: none !important; align-items: center; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw .rw__body { height: auto !important; max-height: 230px; overflow: visible; flex-direction: column; justify-content: center; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { font-size: 22px; }
