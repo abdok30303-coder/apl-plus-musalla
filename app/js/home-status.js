@@ -540,14 +540,22 @@
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
                 /* his 48194647 / main: long wisdom must fit inside the dome in every state - shrink until the whole text is inside (never clipped) */
+                /* v8.9.89 (his 49714371 "the text in the dome glitches: it grows and snaps back"): the first fit ran before the box had a height or before the Quran font loaded, so the text showed at its full CSS size and shrank 350 ms later. It stays invisible until a real fit has run (or 500 ms at most), and it fits again once the fonts are in. */
+                var domeIn = d.querySelector(".sx-dome__in"), domeShown = false;
+                var showDome = function () { if (!domeShown) { domeShown = true; try { domeIn.style.visibility = ""; } catch (eV) {} } };
+                try { domeIn.style.visibility = "hidden"; } catch (eH0) {}
                 var fitDome = function () {
                     try {
                         var inn = d.querySelector(".sx-dome__in"), t = d.querySelector(".sx-ayah__t") || inn.firstChild; if (!inn || !t || !inn.clientHeight) return;
                         var fs = parseFloat(window.getComputedStyle(t).fontSize) || 24, n = 0;
                         while (inn.firstElementChild && inn.firstElementChild.offsetHeight > inn.clientHeight && fs > 22 && n++ < 30) { fs -= 1.5; t.style.fontSize = fs + "px"; t.style.lineHeight = "1.4"; }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
-                    } catch (eF) {}
+                        showDome();
+                    } catch (eF) { showDome(); }
                 };
-                fitDome(); setTimeout(fitDome, 350);
+                fitDome();
+                try { window.requestAnimationFrame(fitDome); } catch (eR) {}
+                try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDome); } catch (eFo) {}
+                setTimeout(fitDome, 350); setTimeout(showDome, 500);
             }
             qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";

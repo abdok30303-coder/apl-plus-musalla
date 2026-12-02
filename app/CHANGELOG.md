@@ -1,3 +1,11 @@
+## 8.9.90
+
+- Widget Glass: six more choices (Soft, Mid, White mist, Gold, Emerald, Ice).
+- Quran player (Arabic layout): Next sits left of Play and Previous right of it; remote navigation follows.
+- Home Screen prayer widget size defaults to 175%; this device is moved to 175% once, and every size stays selectable.
+- The text in the dome no longer shows at full size for a moment before fitting.
+- The dark rim under the widget below the listening card is softened (smoky base inset, drop shadow removed).
+
 ## 8.9.89
 
 - Widget Glass has new choices: Frost (default), Clear, Lite (the 8.9.86 look), Airy and Deep.

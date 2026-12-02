@@ -289,6 +289,7 @@
     var btnTah = null, btnRep = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
+    function isRtlBar() { try { return document.documentElement.getAttribute("dir") === "rtl"; } catch (e) { return false; } }
     var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=speed, 7=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
@@ -1450,9 +1451,10 @@
         ctrlBar.appendChild(btnMode);
         ctrlBar.appendChild(btnTah);
         ctrlBar.appendChild(btnRep);
-        ctrlBar.appendChild(btnPrev);
+        /* v8.9.89 (his 49691974): in the Arabic layout Next sits left of Play and Previous right of it (the icons are mirrored there); English keeps Previous | Play | Next */
+        ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
-        ctrlBar.appendChild(btnNext);
+        ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
         ctrlBar.appendChild(btnSpeed);
         ctrlBar.appendChild(btnMore);
         rootEl.appendChild(ctrlBar);
@@ -2674,7 +2676,7 @@
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -2687,7 +2689,7 @@
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }

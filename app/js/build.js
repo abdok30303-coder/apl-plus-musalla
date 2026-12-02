@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.9.89 */
+/* Build manifest for Salah Launcher v8.9.90 */
 window.APL_BUILD = {
-  "version": "8.9.89",
+  "version": "8.9.90",
   "custom": true,
   "scripts": [
     "js/errlog.js",

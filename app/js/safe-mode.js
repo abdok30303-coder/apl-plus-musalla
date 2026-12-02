@@ -75,7 +75,7 @@
         b.classList.toggle("txt-mauve", tc !== "default");
         var wg = String(sys.pref("widgetGlass") || "frost");
         b.classList.toggle("glass-clear", wg === "clear");
-        ["lite", "airy", "deep"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: three more Widget Glass choices */
+        ["lite", "airy", "deep", "soft", "mid", "mist", "gold", "emerald", "ice"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: more Widget Glass choices */
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();

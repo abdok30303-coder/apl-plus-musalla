@@ -5381,3 +5381,26 @@ body.glass-deep .cg__glass--w::after {
         linear-gradient(rgba(0, 0, 0, 0.30), rgba(0, 0, 0, 0.30)),
         linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
 }
+
+/* v8.9.89 (his TV photo 49685053: a dark line under the widget below the listening card): the smoky base and the drop shadow sat on the box edge itself, so any sub-pixel gap at the frosted pane's edge showed a dark rim. The base is now inset 12px (still behind the pane, never at its edge) and the drop shadow is gone. */
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
+    background-color: transparent !important;
+    background-image: linear-gradient(rgba(14, 15, 18, 0.5), rgba(14, 15, 18, 0.5)) !important;
+    background-repeat: no-repeat !important; background-position: center !important;
+    background-size: calc(100% - 24px) calc(100% - 24px) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+/* v8.9.89: six more Widget Glass choices on the same frosted pane. Soft = a little more see-through. Mid = a little darker. Mist/Gold/Emerald/Ice = a light colour tint over the pane. */
+body.glass-soft .cg__glass--w.is-on { opacity: 0.78; }
+body.glass-mid .cg__glass--w::after, body.glass-mist .cg__glass--w::after, body.glass-gold .cg__glass--w::after, body.glass-emerald .cg__glass--w::after, body.glass-ice .cg__glass--w::after {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+        linear-gradient(rgba(246, 246, 250, var(--glass-veil, 0)), rgba(246, 246, 250, var(--glass-veil, 0))),
+        linear-gradient(var(--gtint, rgba(0, 0, 0, 0.15)), var(--gtint, rgba(0, 0, 0, 0.15))),
+        linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
+}
+body.glass-mist .cg__glass--w { --gtint: rgba(255, 255, 255, 0.16); }
+body.glass-gold .cg__glass--w { --gtint: rgba(214, 160, 60, 0.20); }
+body.glass-emerald .cg__glass--w { --gtint: rgba(30, 150, 90, 0.22); }
+body.glass-ice .cg__glass--w { --gtint: rgba(70, 140, 230, 0.20); }

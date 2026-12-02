@@ -3770,7 +3770,7 @@ window.APL_CATALOG = [
         hekamScale: 150,            // v8.5.0: 100 | 125 | 150 | 175 | 200
         personalRemindDays: 3,      // v8.1.0: toast days before a personal occasion: 0 (off) | 1 | 3 | 7
         prayerWidgetFull: false,    // v7.1.1: Home Screen: the prayer widget across the whole screen above the apps row, with the next four occasions, tasks and weather
-        prayerWidgetScale: 0,       // v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100
+        prayerWidgetScale: 75,      // v8.9.89 (his 49705559): default 175% (was 0 = 100%). v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100 | 150 | 200
         radioHandoff: true,         // v7.2.0: if the AVPlay radio is cut while another app/HDMI is in front, the background player carries it on
         radioBackground: true,      // v7.0.8: on by default: the AVPlay radio keeps going when another app or an HDMI input is in front (Settings > Accessibility)
         mushafNightColor: "mauve", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
@@ -3813,6 +3813,8 @@ window.APL_CATALOG = [
     function save(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
     var prefs = load("apl.prefs", {});
+    /* v8.9.89 (his 49712195): one time, the Home Screen prayer widget goes to 175% on this device (prayerWidgetScale 75). The flag lives in the prefs themselves, so it is applied once; after that every size stays his to choose and nothing forces it again. */
+    if (!prefs.migPws175) { prefs.migPws175 = 1; prefs.prayerWidgetScale = 75; try { save("apl.prefs", prefs); } catch (eMig) {} }
     var household = load("apl.profiles", null);
     if (!household || !household.list || !household.list.length) {
         // First launch with profiles: the current settings become those of the first profile
@@ -6862,14 +6864,22 @@ window.APL_CATALOG = [
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
                 /* his 48194647 / main: long wisdom must fit inside the dome in every state - shrink until the whole text is inside (never clipped) */
+                /* v8.9.89 (his 49714371 "the text in the dome glitches: it grows and snaps back"): the first fit ran before the box had a height or before the Quran font loaded, so the text showed at its full CSS size and shrank 350 ms later. It stays invisible until a real fit has run (or 500 ms at most), and it fits again once the fonts are in. */
+                var domeIn = d.querySelector(".sx-dome__in"), domeShown = false;
+                var showDome = function () { if (!domeShown) { domeShown = true; try { domeIn.style.visibility = ""; } catch (eV) {} } };
+                try { domeIn.style.visibility = "hidden"; } catch (eH0) {}
                 var fitDome = function () {
                     try {
                         var inn = d.querySelector(".sx-dome__in"), t = d.querySelector(".sx-ayah__t") || inn.firstChild; if (!inn || !t || !inn.clientHeight) return;
                         var fs = parseFloat(window.getComputedStyle(t).fontSize) || 24, n = 0;
                         while (inn.firstElementChild && inn.firstElementChild.offsetHeight > inn.clientHeight && fs > 22 && n++ < 30) { fs -= 1.5; t.style.fontSize = fs + "px"; t.style.lineHeight = "1.4"; }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
-                    } catch (eF) {}
+                        showDome();
+                    } catch (eF) { showDome(); }
                 };
-                fitDome(); setTimeout(fitDome, 350);
+                fitDome();
+                try { window.requestAnimationFrame(fitDome); } catch (eR) {}
+                try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDome); } catch (eFo) {}
+                setTimeout(fitDome, 350); setTimeout(showDome, 500);
             }
             qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";
@@ -26885,7 +26895,7 @@ window.APL_DEVICES = [
         b.classList.toggle("txt-mauve", tc !== "default");
         var wg = String(sys.pref("widgetGlass") || "frost");
         b.classList.toggle("glass-clear", wg === "clear");
-        ["lite", "airy", "deep"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: three more Widget Glass choices */
+        ["lite", "airy", "deep", "soft", "mid", "mist", "gold", "emerald", "ice"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: more Widget Glass choices */
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
@@ -31166,6 +31176,7 @@ window.APL_DEVICES = [
     var btnTah = null, btnRep = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
+    function isRtlBar() { try { return document.documentElement.getAttribute("dir") === "rtl"; } catch (e) { return false; } }
     var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=speed, 7=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
@@ -32327,9 +32338,10 @@ window.APL_DEVICES = [
         ctrlBar.appendChild(btnMode);
         ctrlBar.appendChild(btnTah);
         ctrlBar.appendChild(btnRep);
-        ctrlBar.appendChild(btnPrev);
+        /* v8.9.89 (his 49691974): in the Arabic layout Next sits left of Play and Previous right of it (the icons are mirrored there); English keeps Previous | Play | Next */
+        ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
-        ctrlBar.appendChild(btnNext);
+        ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
         ctrlBar.appendChild(btnSpeed);
         ctrlBar.appendChild(btnMore);
         rootEl.appendChild(ctrlBar);
@@ -33551,7 +33563,7 @@ window.APL_DEVICES = [
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -33564,7 +33576,7 @@ window.APL_DEVICES = [
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, btnPrev, btnPlay, btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }
