@@ -864,7 +864,6 @@
         svc.appendChild(zakatCard());
         svc.appendChild(qadaCard());
         svc.appendChild(trackCard());
-        svc.appendChild(tasbihCard());
         svc.appendChild(finCard());
         svc.appendChild(othCard());
         row.appendChild(svc);
@@ -939,7 +938,6 @@
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
     function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
-    function tasbihCard() { return svcMini("السبحة", "Tasbih", SVC_ICON.tasbih, openSibhaWin); }
     function othCard() { return svcMini("أخرى", "Other", SVC_ICON.oth, openOther); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
