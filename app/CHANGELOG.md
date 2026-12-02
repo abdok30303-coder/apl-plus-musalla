@@ -1,3 +1,10 @@
+## 8.9.86
+
+- The full-screen widget and the listening-page widget get lighter frosted glass that follows the reference (blurred wallpaper, soft thin edge, readable gold text), on dark and bright wallpapers.
+- The tasks list in those two widgets shows two tasks; the listening-page bar shows the clock again at its earlier size.
+- Fix: the clock could vanish after the widget rebuilt itself (it was destroyed with the box). It is now re-attached.
+- Every other widget (the classic Home widgets with full-screen mode off, the wisdom widget, the Ramadan/Eid banner, docks and tiles) returns to exactly its 8.9.80 look: it keeps the earlier glass, the earlier prayer-widget naming and the clock-format setting.
+
 ## 8.9.85
 
 - Tafsir al-Muyassar (KFGQPC / مجمع الملك فهد) is bundled locally for all 114 surahs and is now the default line under the ayah on the listening page; a new "التفسير" row in the player options switches to the full Tafsir al-Saadi (also local) - his 48319129, with the approved attribution.
