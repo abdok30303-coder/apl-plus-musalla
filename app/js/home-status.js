@@ -519,6 +519,7 @@
         lastSig = sig;
         box.innerHTML = "";
         box.classList.toggle("statusx--wide", wide);
+        try { document.body.classList.toggle("sx-unified", wide); } catch (eU) {}   /* v8.9.8: the clock card joins the one-surface widget */
         if (wide) {
             var top = document.createElement("div"), l;
             top.className = "sx-top";

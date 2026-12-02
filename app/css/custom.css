@@ -4852,3 +4852,93 @@ body.night-dim::after { content: ""; position: fixed; top: 0; right: 0; bottom: 
 .saver__hadith-e { font-size: 26px; line-height: 1.6; opacity: 0.82; margin-top: 20px; direction: ltr;
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 .saver__hadith-r { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 24px; opacity: 0.6; margin-top: 18px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
+
+/* ===== v8.9.8 (candidate): ONE unified home widget. The clock card, prayer timeline, weather, tasks and the occasion strip are the
+   layers of a single glass surface: no boxes, no frames, no divider lines. They are told apart only by space, light and type.
+   Layers (bottom to top): smoked glass base, a cool top light, a warm glow under the prayer timeline, a soft glow under the weather,
+   and a darker footer tone for the occasions that fades in with no edge. The frame starts where the clock card started, and the
+   clock card now sits inside it. Home Screen only: the Quran-page widget keeps its own look. No :has, no gap, no unicode-bidi. ===== */
+body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa),
+html[dir="rtl"] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) {
+    top: 44px; left: 40px; right: 40px; padding: 140px 34px 0; gap: 0; border-radius: 44px;
+    max-height: calc(var(--dock-top, 800px) - 44px - 22px);
+    background:
+        radial-gradient(60% 70% at 24% 62%, rgba(255, 196, 96, 0.17) 0%, rgba(255, 196, 96, 0) 70%),
+        radial-gradient(40% 60% at 60% 60%, rgba(120, 170, 255, 0.12) 0%, rgba(120, 170, 255, 0) 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(0, 0, 0, 0) 60%),
+        rgba(24, 25, 32, 0.50) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 22px 60px rgba(0, 0, 0, 0.45);
+    border: 0;
+}
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-top { align-items: center; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-top > .statusx__row {
+    background: none; box-shadow: none; border: 0; border-radius: 0; padding: 6px 22px;
+}
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-top > .statusx__row + .statusx__row { margin: 0; border-top: 0; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .statusx__row--weather {
+    background: radial-gradient(closest-side, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0)); width: 230px;
+}
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .tk4__head { border-bottom: 0; opacity: 0.8; padding-bottom: 6px; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .tk4__row {
+    background: none; box-shadow: none; border-radius: 0; padding-left: 4px; padding-right: 4px;
+}
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .tk4__row.is-next {
+    background: linear-gradient(90deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 85%); box-shadow: none;
+}
+html[dir="rtl"] body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .tk4__row.is-next {
+    background: linear-gradient(270deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 85%);
+}
+/* footer layer: the occasions, one tone darker toward the bottom edge, bleeding to the frame edges */
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-occ {
+    margin: 10px -34px 0; padding: 20px 34px 16px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.26) 100%);
+}
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-ev,
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-ev.is-now {
+    background: none; box-shadow: none; border-radius: 0; padding: 4px 18px;
+}
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-ev.is-now {
+    background: radial-gradient(closest-side, rgba(166, 242, 74, 0.16), rgba(166, 242, 74, 0));
+}
+/* the clock card becomes the header layer of the same surface */
+body.sx-unified:not(.quran-audio-active) .status, body.sx-unified:not(.quran-audio-active).perf .status, body.sx-unified.glass:not(.quran-audio-active) .status {
+    top: 62px !important; left: 76px !important; right: auto !important; background: none !important; border: 0 !important;
+    box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 0 !important;
+    min-height: 110px; padding: 0 !important; z-index: 11;
+}
+html[dir="rtl"] body.sx-unified:not(.quran-audio-active) .status { left: auto !important; right: 76px !important; }
+/* light theme */
+.theme-light.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) {
+    background:
+        radial-gradient(60% 70% at 24% 62%, rgba(255, 180, 70, 0.20) 0%, rgba(255, 180, 70, 0) 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.45) 45%, rgba(255, 255, 255, 0.35) 100%),
+        rgba(236, 238, 244, 0.30) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 46px rgba(0, 0, 0, 0.16);
+}
+.theme-light.sx-unified:not(.quran-audio-active) .sx-occ { background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.07) 100%); }
+.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-ev.is-now { background: radial-gradient(closest-side, rgba(31, 138, 59, 0.16), rgba(31, 138, 59, 0)); }
+.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .statusx__row--weather { background: radial-gradient(closest-side, rgba(0, 0, 0, 0.06), rgba(0, 0, 0, 0)); }
+/* narrow (non-wide) widget: no divider line between rows, space only */
+.statusx:not(.statusx--wide) .statusx__row + .statusx__row { border-top: 0; margin-top: 22px; padding-top: 0; }
+/* v8.9.8: the date block loses its vertical divider inside the unified widget; the warm layer is a little stronger */
+body.sx-unified:not(.quran-audio-active) .status .hc__date { border-inline-start: 0; margin-inline-start: 30px; padding-inline-start: 0; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) {
+    background:
+        radial-gradient(55% 75% at 26% 66%, rgba(255, 190, 90, 0.26) 0%, rgba(255, 190, 90, 0) 72%),
+        radial-gradient(35% 60% at 62% 58%, rgba(120, 170, 255, 0.16) 0%, rgba(120, 170, 255, 0) 70%),
+        radial-gradient(45% 50% at 85% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(0, 0, 0, 0) 60%),
+        rgba(24, 25, 32, 0.46) !important;
+}
+/* v8.9.8: light theme of the unified widget (after the dark layers so it wins) */
+html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) {
+    background:
+        radial-gradient(55% 75% at 26% 66%, rgba(255, 170, 60, 0.24) 0%, rgba(255, 170, 60, 0) 72%),
+        radial-gradient(35% 60% at 62% 58%, rgba(90, 140, 255, 0.14) 0%, rgba(90, 140, 255, 0) 70%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 251, 253, 0.82) 45%, rgba(240, 242, 247, 0.78) 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 46px rgba(0, 0, 0, 0.16);
+}
+body.theme-light.sx-unified:not(.quran-audio-active) .status, body.theme-light.sx-unified:not(.quran-audio-active) .status .hc__time,
+body.theme-light.sx-unified:not(.quran-audio-active) .status .hc__dow { color: #1d1d1f; }
+body.theme-light.sx-unified:not(.quran-audio-active) .status .hc__greg { color: #3a3a3c; }
+body.theme-light.sx-unified:not(.quran-audio-active) .status .hc__hijri { color: #55555a; }

@@ -1,0 +1,25 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#1b1020 0%,#7a3a22 45%,#c9733a 62%,#1a0f10 100%)}
+.dockstub{position:fixed;left:57px;right:57px;top:820px;height:200px;border-radius:40px;background:rgba(255,255,255,.1)}</style></head>
+<body class="glass sx-unified"><div class="dockstub"></div>
+<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span class="hc__t">4:44</span><span class="hc__s">ص</span></span></div>
+<div id="hcDate" class="hc__date"><span class="hc__dow">الأربعاء</span><span class="hc__greg">٢ ديسمبر ٢٠٢٦</span><span class="hc__hijri">٢٢ جمادى الآخرة ١٤٤٨ هـ</span></div><span class="status__avatar"></span></div>
+<div class="statusx statusx--wide" id="sx"></div>
+<script>
+var h=location.hash;if(h.indexOf("light")>=0)document.body.className="glass theme-light sx-unified";
+if(h.indexOf("en")>=0){document.documentElement.dir="ltr";document.documentElement.lang="en";}
+var en=h.indexOf("en")>=0;
+var names=en?["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"]:["الفجر","الشروق","الظهر","العصر","المغرب","العشاء"];
+var times=["05:03","06:36","11:44","02:33","04:51","06:15"];
+var ico='<svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="none" stroke="#fff" stroke-width="3"/></svg>';
+var cols="";names.forEach(function(n,i){cols+='<div class="pw__col'+(i==0?" is-next":"")+'"><span class="pw__ico">'+ico+'</span><span class="pw__name">'+n+'</span><span class="pw__time"><span class="pw__t">'+times[i]+'</span><span class="pw__s">'+(en?(i<2?"AM":"PM"):(i<2?"ص":"م"))+'</span></span></div>';});
+var pw='<div class="pw pw--home"><div class="pw__head"><span class="pw__since">'+(en?"10h 29m since Isha":"10س 29د منذ العشاء")+'</span><span class="pw__left">'+(en?"19m to Fajr":"19د حتى الفجر")+'</span></div><div class="pw__grid"><div class="pw__fill pw__fill--l" style="width:94%"><i class="pw__dot"></i></div>'+cols+'</div></div>';
+var wx='<span class="statusx__ico">☁</span><span class="num">15°</span> <span class="statusx__wtxt">'+(en?"Cloudy":"غائم")+'</span> · '+(en?"Abu Taha":"أبو طه");
+function tk(t,s,ti,l,n){return '<div class="tk4__row'+(n?" is-next":"")+'"><span class="tk4__time">'+t+'<small>'+s+'</small></span><span class="tk4__title">'+ti+'</span><span class="tk4__left">'+l+'</span></div>';}
+var tks='<div class="statusx__card tk4"><div class="tk4__head">'+(en?"Tasks":"المهام")+'</div>'+tk("1:20","م",en?"Work / meeting":"عمل / اجتماع",en?"8h 36m left":"متبقي ٨ س و ٣٦ د",1)+tk("6:00","م",en?"Work / meeting":"عمل / اجتماع",en?"13h 16m left":"متبقي ١٣ س و ١٦ د")+tk("12:50","ص",en?"Work / meeting":"عمل / اجتماع",en?"20h 6m left":"غدا · ٢٠ س و ٦ د")+tk("9:00","ص",en?"Read Surat al-Kahf":"اقرأ سورة الكهف",en?"2 days":"متبقي ٢ يوم")+'</div>';
+var occ='<div class="sx-ev"><div class="sx-ev__name">'+(en?"My wedding":"زواجي")+'</div><div class="sx-ev__val"><span class="sx-ev__num">٦٧</span><span class="sx-ev__unit">'+(en?"days":"يوم")+'</span></div><div class="sx-ev__date">'+(en?"in 67 days":"باقي ٦٧ يوم")+'</div></div>'+
+'<div class="sx-ev is-now"><div class="sx-ev__name">'+(en?"Friday":"الجمعة")+'</div><div class="sx-ev__val"><span class="sx-ev__num">٢</span><span class="sx-ev__unit">'+(en?"days":"يوم")+'</span></div><div class="sx-ev__date">'+(en?"in 2 days":"بعد يومين")+'</div></div>';
+function row(c,hh,extra){return '<div class="statusx__row statusx__row--'+c+(extra||"")+'">'+hh+'</div>';}
+document.getElementById("sx").innerHTML='<div class="sx-top">'+row("prayer",pw," statusx__row--haspw")+row("weather",wx)+row("tasks",tks)+'</div><div class="sx-occ">'+occ+'</div>';
+</script></body></html>
