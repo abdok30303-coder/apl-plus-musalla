@@ -205,7 +205,8 @@
             /* v8.7.83: a dark pane (dark wallpaper) gets no light halo on its gradient text: CSS reads this class (and body.night) */
             /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
             var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
-            if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
+            /* v8.9.86 (his 49065560, 49097845): a bright wallpaper goes to the same smoky pane too (his reference: a bright canopy under a clearly readable frosted panel); before, a bright picture left a pale pane where the gold and gradient text vanished */
+            if (yw >= 0.23) { sh = 1 - Math.pow(0.22 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.6, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.6, sh), 2.2); }
             /* v8.7.87 automatic legibility check: the light gradient text needs a contrast of about 4.5 against the BRIGHTEST spot of the pane, not only its average.
                If a bright patch of the wallpaper sits under the widget and would reach that limit, the pane is deepened just enough (never beyond 0.6) so the text stays readable. */
             if (s && lw < 0.2 && s.hi > yw) {
@@ -215,7 +216,7 @@
                     if (sh2 > sh) { sh = sh2; layer.style.setProperty("--glass-shade", sh.toFixed(3)); }
                 }
             }
-            try { el.classList.toggle("cg-dark", lw < 0.2); } catch (eD) {}
+            try { el.classList.toggle("cg-dark", lw < 0.27); } catch (eD) {}
             return;
         }
         var light = !t.dark && body.classList.contains("theme-light");
