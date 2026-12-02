@@ -6902,9 +6902,12 @@ window.APL_CATALOG = [
         /* v8.9.9 (his 48113226): over the Quran player the clock sits inside the weather cell, right under the weather */
         qaClock();
     }
+    var clockNode = null;   /* v8.9.86: the one clock element, remembered so a lost one can always be put back */
     function qaClock() {
         try {
             var stEl = document.querySelector(".status");
+            if (stEl) clockNode = stEl;
+            else if (clockNode) { document.body.appendChild(clockNode); stEl = clockNode; }   /* v8.9.86 (his 49063389): the clock was detached by a box rebuild - bring it back to the page */
             if (!stEl) return;
             var qaOn = document.body.classList.contains("quran-audio-active");
             if (qaOn) {

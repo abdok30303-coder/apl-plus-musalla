@@ -5293,8 +5293,8 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-panel,
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome { isolation: isolate; }
 body:not(.txt-mauve) .statusx--wide .sx-strip > .cg__glass--w, body:not(.txt-mauve) .statusx--wide .sx-panel > .cg__glass--w,
 body:not(.txt-mauve) .statusx--wide .sx-dome > .cg__glass--w { display: none; }
-/* v8.9.85 (his 48416698): no pane over the dome either - the arch and the wisdom float on the wallpaper, cleanly cut, while the strip, the panel and the clock keep the frosted slices */
-body.txt-mauve .statusx--wide > .sx-dome > .cg__glass--w, body.txt-mauve .statusx--wide > .sx-dome > .cg__glass { display: none !important; }
+/* v8.9.86 (his 49065560): the dome is frosted again, like the strip and the panel - the wisdom must be readable on any wallpaper.
+   (8.9.85 hid its glass pane, which left the text over the bare photo.) The widget has no outer frame or shadow, so the arch still has clean edges. */
 /* v8.9.85 (his 48340914): a touch more see-through on the strip and the panel (text contrast kept), no backdrop-filter cost */
 html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-strip, html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-panel { background: rgba(28, 28, 34, 0.78); }
 
@@ -5310,3 +5310,6 @@ body.quran-audio-active .qa-widget-slot .statusx__row--occ, body.quran-audio-act
 .qa-occ .sx-oc--empty .sx-oc__d { margin: 0; color: rgba(255, 255, 255, 0.6); }
 body.quran-audio-active .qa-widget-slot .statusx__row--occ, body.quran-audio-active .qa-widget-slot .statusx__row--pers,
 body.quran-audio-active .qa-widget-slot .statusx__row--occ .qa-occ, body.quran-audio-active .qa-widget-slot .statusx__row--pers .qa-occ { overflow: hidden !important; }
+
+/* v8.9.86 (his 49065560): the unified widget box itself never draws a frame, edge line or shadow - only the frosted sections read as surfaces (the dome is frosted again, see above) */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) { border: 0 !important; box-shadow: none !important; background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

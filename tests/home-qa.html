@@ -42,6 +42,16 @@ APL.homeStatus.set("weather",wx,5);
 if(APL.ramadanWidget)APL.ramadanWidget.sync();
 var slot=document.createElement("div");slot.className="qa-widget-slot";slot.style.display="block";document.body.appendChild(slot);
 setTimeout(function(){var w=APL.homeStatus.wideNode&&APL.homeStatus.wideNode();if(w)slot.appendChild(w);if(APL.homeStatus.qaClock)APL.homeStatus.qaClock();},50);
+/* #testlost: v8.9.86 regression check - the clock element is gone from the page entirely (detached); qaClock must bring it back */
+if (h.indexOf("testlost") >= 0) setTimeout(function () {
+  var st = document.querySelector(".status"); if (st && st.parentNode) st.parentNode.removeChild(st);
+  APL.homeStatus.qaClock();
+  setTimeout(function () {
+    var st2 = document.querySelector(".status"), pre = document.createElement("pre"); pre.id = "tl";
+    pre.textContent = "CLOCK-AFTER-LOSS=" + (st2 ? (st2.closest(".qa-widget-slot") ? "IN-SLOT" : "AT-BODY") : "GONE") + " visible=" + (st2 ? (getComputedStyle(st2).opacity + "/" + st2.offsetWidth + "x" + st2.offsetHeight) : "-");
+    document.body.appendChild(pre);
+  }, 300);
+}, 900);
 /* #testdestroy: v8.9.86 regression check - park the clock in the HOME box (the stale state), force a paint rebuild, and prove the clock survives */
 if (h.indexOf("testdestroy") >= 0) setTimeout(function () {
   var st = document.querySelector(".status");
