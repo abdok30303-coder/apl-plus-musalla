@@ -1,8 +1,8 @@
 {
-  "version": "8.9.7",
+  "version": "8.9.8",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.7: the tasbih bare cord matches the reference video exactly (191px, measured from its frames) and the amber end piece settles to the bottom of the screen at completion; the sahih hadith set grew from 25 to 60 cards, bilingual with book and number, every uncertain citation verified against the source; guided after-prayer adhkar, night dimming, the adhan dua card, Friday and fasting lines, an on-screen qibla and the fadl total; Back mid-motion crashes fixed; no page names a data provider.",
+  "notes": "v8.9.8: the Home Screen prayer widget is one unified dome panel exactly as the approved design - the six times with Asr, the elapsed time since the previous prayer beside the countdown, the Ramadan/Eid card in the calendar corner, frosted-glass surfaces, the wisdom line inside the same frame and the tasks in their own area; Eid al-Adha appears by itself; ten rounds of external design review and a full ten-round audit: tofu emoji replaced by drawn icons, the Eid check no longer computes the Hijri date twice a second all year, the weather keeps the last good reading on a malformed answer, Back cancels the remote-button capture at once, Edit Home Screen follows Apps per Row, the Quran chain watcher sleeps on pause, the empty-tasks state is a proper panel row, missing Arabic translations added, and the duplicate Tasbih tile is gone.",
   "custom": true,
   "scripts": [
     "js/errlog.js",
