@@ -2,9 +2,11 @@
 <link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/glass.css"><link rel="stylesheet" href="css/custom.css">
 <style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:radial-gradient(ellipse at 75% 70%,#ffd9a0 0,transparent 30%),linear-gradient(180deg,#46506e 0%,#c98b66 45%,#f0b070 62%,#3a2c30 100%)}
 .dockstub{position:fixed;left:57px;right:57px;top:820px;height:200px;border-radius:40px;background:rgba(255,255,255,.1)}</style></head>
-<body><div class="bg is-active" style="background-image:linear-gradient(180deg, rgb(170,160,180) 0%, rgb(140,130,150) 40%, rgb(100,95,110) 70%, rgb(70,65,80) 100%)"></div><div class="dockstub"></div>
-<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span class="hc__t">7:57</span><span class="hc__s">&#1605;</span></span></div>
-<div id="hcDate" class="hc__date"><span class="hc__dow">الجمعة</span><span class="hc__greg">22 أكتوبر 2021</span><span class="hc__hijri">6 ربيع الآخر 1443 هـ</span></div><span class="status__avatar"></span></div>
+<body><div class="bg is-active"><img src="../tests/tex-bg.jpg" style="position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover"></div><div class="dockstub"></div>
+<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span id="hcT" class="hc__t">7:57</span><span id="hcS" class="hc__s">&#1605;</span></span><span id="hcLocalLabel" class="hc__label"></span><span id="hcGreet" class="hc__greet"></span></div>
+<div id="hcDate" class="hc__date"><span class="hc__dow">الجمعة</span><span class="hc__greg">22 أكتوبر 2021</span><span class="hc__hijri">6 ربيع الآخر 1443 هـ</span></div>
+<div class="hc__cell hc__cell--other"><span class="hc__time hc__time--other"><span id="hcT2" class="hc__t"></span><span id="hcS2" class="hc__s"></span></span><span id="hcOtherLabel" class="hc__label hc__label--other"></span></div>
+<span class="status__avatar"></span></div>
 <script>
 /* Dome look check: the REAL home-status.js, ramadan.js and islamic.js with stub data. Hash: en, light, rm12 / eidf / eida (Ramadan, Fitr, Adha preview), nohk, long */
 var h=location.hash, en=h.indexOf("en")>=0, light=h.indexOf("light")>=0;
@@ -35,10 +37,31 @@ function tk(t,s,ti,l,n){return '<div class="tk4__row'+(n?" is-next":"")+'"><span
 var LONG=h.indexOf('long')>=0;var tks='<div class="statusx__card tk4"><div class="tk4__head">'+(en?"Tasks":"المهام")+'</div>'+tk("1:20",en?"PM":"م",LONG?(en?"Quarterly review meeting with the whole engineering and design department":"اجتماع المراجعة الربع سنوية مع قسم الهندسة والتصميم بالكامل"):(en?"Work / meeting":"عمل / اجتماع"),en?"8h 36m left":"متبقي 8 س و 36 د",1)+tk("6:00",en?"PM":"م",en?"Work / meeting":"عمل / اجتماع",en?"13h 16m left":"متبقي 13 س و 16 د")+tk("12:50",en?"AM":"ص",en?"Work / meeting":"عمل / اجتماع",en?"20h 6m left":"غدا · 20 س و 6 د")+tk("9:00",en?"AM":"ص",LONG?(en?"Read Surat al-Kahf and then review the weekly memorisation plan carefully":"اقرأ سورة الكهف ثم راجع خطة الحفظ الأسبوعية بالتفصيل"):(en?"Read Surat al-Kahf":"اقرأ سورة الكهف"),en?"2 days":"متبقي 2 يوم")+'</div>';
 
 APL.homeStatus.set("prayer",pw,10);
-if(h.indexOf("notasks")>=0){APL.homeStatus.set("tasks",'<div class="statusx__card tk4"><div class="tk4__head">'+(en?"Tasks":"المهام")+'</div><div class="tk4__row tk4__row--empty"><span class="tk4__title">'+(en?"No upcoming tasks":"مفيش مهام جاية")+'</span></div></div>',30);}
-else APL.homeStatus.set("tasks",tks,20);
+if(h.indexOf("notasks")<0)APL.homeStatus.set("tasks",tks,20);
 APL.homeStatus.set("weather",wx,5);
 if(APL.ramadanWidget)APL.ramadanWidget.sync();
+/* #testlost: v8.9.86 regression check - the clock element is gone from the page entirely (detached); qaClock must bring it back */
+if (h.indexOf("testlost") >= 0) setTimeout(function () {
+  var st = document.querySelector(".status"); if (st && st.parentNode) st.parentNode.removeChild(st);
+  APL.homeStatus.qaClock();
+  setTimeout(function () {
+    var st2 = document.querySelector(".status"), pre = document.createElement("pre"); pre.id = "tl";
+    pre.textContent = "CLOCK-AFTER-LOSS=" + (st2 ? (st2.closest(".qa-widget-slot") ? "IN-SLOT" : "AT-BODY") : "GONE") + " visible=" + (st2 ? (getComputedStyle(st2).opacity + "/" + st2.offsetWidth + "x" + st2.offsetHeight) : "-");
+    document.body.appendChild(pre);
+  }, 300);
+}, 900);
+/* #testdestroy: v8.9.86 regression check - park the clock in the HOME box (the stale state), force a paint rebuild, and prove the clock survives */
+if (h.indexOf("testdestroy") >= 0) setTimeout(function () {
+  var st = document.querySelector(".status");
+  var homeWx = document.querySelector(".statusx--wide:not(.statusx--qa) .statusx__row--weather");
+  if (st && homeWx) homeWx.appendChild(st);
+  APL.homeStatus.set("weather", wx + " ", 5);   /* changed html -> sig changes -> paint() rebuilds the box */
+  setTimeout(function () {
+    var st2 = document.querySelector(".status");
+    var where = st2 ? (st2.closest(".qa-widget-slot") ? "IN-SLOT" : st2.closest(".statusx--wide") ? "IN-HOME-BOX" : "AT-BODY") : "DESTROYED";
+    var pre = document.createElement("pre"); pre.id = "td"; pre.textContent = "CLOCK-AFTER-REBUILD=" + where; document.body.appendChild(pre);
+  }, 800);
+}, 900);
 setTimeout(function(){var e=document.querySelector(".sx-dome .sx-ayah__t");var o=document.createElement("pre");o.id="fo";o.style.cssText="position:absolute;left:0;top:0;visibility:hidden";o.textContent=e?(getComputedStyle(e).fontFamily+" | "+getComputedStyle(e).fontWeight+" | loaded:"+[].slice.call(document.fonts).filter(function(f){return f.status=="loaded"}).map(function(f){return f.family}).join(",")):"no dome";document.body.appendChild(o);},1500);</script><script>
 setTimeout(function(){
   var out=[];
@@ -54,5 +77,20 @@ setTimeout(function(){
   var st=document.querySelector(".status");
   out.push("statusParent="+(st&&st.parentNode?st.parentNode.className:"?"));
   var pre=document.createElement("pre");pre.id="gp";pre.style.display="none";pre.textContent=out.join("\n");document.body.appendChild(pre);
+},4500);
+</script><script>
+setTimeout(function(){
+  var out=[];
+  var row=document.querySelector(".qa-widget-slot .statusx__row--prayer");
+  var pw=document.querySelector(".qa-widget-slot .pw--home");
+  out.push("row="+(row?row.offsetWidth:"none")+" pw="+(pw?pw.offsetWidth:"none")+" pwClass="+(pw?pw.className:""));
+  if(pw){var cs=getComputedStyle(pw);out.push("pwWidth="+cs.width+" pws="+cs.getPropertyValue("--pws"));}
+  var slot=document.querySelector(".qa-widget-slot");
+  out.push("slot="+slot.offsetWidth+" rules="+document.styleSheets.length);
+  var wr=document.querySelector(".qa-widget-slot .statusx__row--weather");
+if(wr){var cs=getComputedStyle(wr);var rr=wr.getBoundingClientRect();out.push("wrow top="+Math.round(rr.top)+" bottom="+Math.round(rr.bottom)+" jc="+cs.justifyContent+" fd="+cs.flexDirection+" fw="+cs.flexWrap+" ai="+cs.alignItems+" gap="+cs.rowGap);
+[".status",".statusx__ico",".num",".statusx__wtxt"].forEach(function(s){var e=wr.querySelector(s);if(e){var b=e.getBoundingClientRect();out.push(s+" top="+Math.round(b.top)+" h="+Math.round(b.height));}});}
+
+var pre=document.createElement("pre");pre.id="qp";pre.textContent=out.join("\n");document.body.appendChild(pre);
 },4500);
 </script></body></html>

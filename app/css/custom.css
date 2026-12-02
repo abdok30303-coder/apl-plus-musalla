@@ -4266,6 +4266,8 @@ body.glass:not(.mihrab-active) .hekam-widget--grad {
         linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
         linear-gradient(rgba(246, 246, 250, var(--glass-veil, 0)), rgba(246, 246, 250, var(--glass-veil, 0))),
         linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
+    /* v8.9.86 (his 49097845): the thin soft light edge of his reference glass */
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 body.glass.theme-light .cg__glass--w::after {
     background:
@@ -5313,3 +5315,7 @@ body.quran-audio-active .qa-widget-slot .statusx__row--occ .qa-occ, body.quran-a
 
 /* v8.9.86 (his 49065560): the unified widget box itself never draws a frame, edge line or shadow - only the frosted sections read as surfaces (the dome is frosted again, see above) */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) { border: 0 !important; box-shadow: none !important; background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* v8.9.86: the clock sits on the unified widget's own panel pane; a second baked pane under it showed as a lighter rectangle with hard edges */
+html[dir] body.txt-mauve.glass.sx-unified:not(.mihrab-active):not(.quran-audio-active) .status .cg__glass,
+html[dir] body.txt-mauve.glass.sx-unified:not(.mihrab-active):not(.quran-audio-active) .status .cg__glass--w { display: none !important; }

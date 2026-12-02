@@ -29,7 +29,7 @@
     var APL = global.APL = global.APL || {};
 
     var BAKE_W = 480, BAKE_H = 270;      /* 1/4 of the stage */
-    var TINY_W = 48, TINY_H = 27;        /* 1/40: two steps down, no filter */
+    var TINY_W = 96, TINY_H = 54;        /* v8.9.86 (his 49097845): 1/20 - the frost keeps the coarse shapes of the picture behind it, like his reference glass (was 48x27, a smooth smear) */
     var ZOOM = 1.25;                     /* the backdrop is enlarged behind the glass */
     var LIGHT = 1.05;                    /* 5 % brighter: the pane reads as lit, not washed out */
 
@@ -259,7 +259,7 @@
         if ("imageSmoothingQuality" in c) c.imageSmoothingQuality = "high";
         /* Brightness is baked once here: no filter, no redraw, on the TV's
            animation path. */
-        if ("filter" in c) c.filter = "brightness(" + LIGHT + ")";
+        if ("filter" in c) c.filter = "brightness(" + LIGHT + ") saturate(0.55)";
         c.drawImage(tiny, 0, 0, BAKE_W, BAKE_H);
         var data = out.toDataURL("image/jpeg", 0.72), g = grid(tiny);
         if (g) lums[data] = g;
