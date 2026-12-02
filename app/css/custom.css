@@ -5117,3 +5117,7 @@ html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .s
 html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .statusx__wtxt { color: #fff; -webkit-text-fill-color: #fff; }
 html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .tk4__left,
 html[dir] body.sx-unified.theme-light:not(.quran-audio-active) .statusx--wide .sx-oc__d { color: rgba(255, 255, 255, 0.75); -webkit-text-fill-color: rgba(255, 255, 255, 0.75); }
+/* v8.9.9 Muse round 5: countdowns 22px, softer bunting cut, text block sits a little higher in the dome */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__nx, html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__sn { font-size: 22px; }
+html[dir] body.sx-unified:not(.quran-audio-active) #rw-deco { -webkit-mask-image: -webkit-linear-gradient(left, #000 0, #000 20%, transparent 27%, transparent 73%, #000 80%, #000 100%); mask-image: linear-gradient(to right, #000 0, #000 20%, transparent 27%, transparent 73%, #000 80%, #000 100%); }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome__in { top: 15%; }
