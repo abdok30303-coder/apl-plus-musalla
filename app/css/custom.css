@@ -4700,7 +4700,7 @@ body.quran-audio-active .qa-widget-slot .statusx__row--weather .status {
     display: flex !important; flex-direction: column !important; align-items: center !important;
 }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .cg__glass, body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .cg__glass--w { display: none !important; }   /* v8.9.85: the clock's baked pane would cover the weather line under it */
-body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__time { font-size: 34px !important; white-space: nowrap !important; font-variant-numeric: tabular-nums; line-height: 1.1 !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__time { font-size: 42px !important; white-space: nowrap !important; font-variant-numeric: tabular-nums; line-height: 1.1 !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather { row-gap: 4px; padding: 10px 12px !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__ico { font-size: 22px !important; line-height: 1 !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__ico svg { width: 26px !important; height: 26px !important; }
