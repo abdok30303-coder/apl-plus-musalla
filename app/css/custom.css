@@ -5244,3 +5244,14 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { d
    smaller, part of the same band; the strip keeps its place lower and the dome grows into the freed space */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .sx-count { margin-top: 8px; font-size: 24px; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome { min-height: 210px; }
+
+/* his 48321251: in Arabic the skip icons were on the wrong sides - forward points the Arabic reading direction (left), back points right */
+html[dir="rtl"] .qa-btn--prev svg, html[dir="rtl"] .qa-btn--next svg { transform: scaleX(-1); }
+
+/* his 48323195: the repeat-count button lives inside the Memorise (تحفيظ) page only - off the listening controls */
+.qa-btn--rep { display: none !important; }
+
+/* his 48327396/48327789: smaller task titles so the "متبقي" countdown never clips (widget + tasks page) */
+.tk4__title { font-size: 21px; }
+.tk4__left { font-size: 17px; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__left { font-size: 19px; max-width: 48%; }

@@ -31423,7 +31423,14 @@ window.APL_DEVICES = [
         a.addEventListener("ended", function () {
             if (a !== audioEl || chainQ.length) return;
             var srEnd = surahRec();
-            if (srEnd && !srEnd.rifat) return;   /* timed whole-surah reciter: the boundary watcher owns every advance */
+            if (srEnd && !srEnd.rifat) {
+                /* timed whole-surah reciter: the boundary watcher normally advances a little early (gapless).
+                   If we got here, the file truly ended without the watcher firing (throttled timer, hidden tab) -
+                   cancel it and advance the shared way, or the recitation stops dead at every surah end (his 48317066). */
+                clearSurahBoundary();
+                onAudioEnded();
+                return;
+            }
             /* the real end of the file (never an estimated duration): start the chain from here if the next ayah is decoded */
             var ncE = nextCoords(curSurah, curAyah, mushafActive ? "continuous" : curMode);
             if (ncE && chainOk() && bufFor(ncE) && chainSchedule(ncE, getCtx().currentTime + 0.005)) return;
@@ -31470,6 +31477,7 @@ window.APL_DEVICES = [
     var errRetry = { key: "", n: 0, timer: null };
     function onAudioEnded() {
         errRetry.n = 0;
+        clearSurahBoundary();
         if (endedAdvanceTimer) clearTimeout(endedAdvanceTimer);
         var gapDelay = (!mushafActive && blockN(curMode)) ? gapMs() : 0;
         gapNow = gapDelay > 0;
@@ -31910,7 +31918,9 @@ window.APL_DEVICES = [
             o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + 0.9);
         } catch (eW) {}
     }
+    var abortRetry = 0;
     function playCurrentAyah() {
+        abortRetry = 0;
         warmOutput();
         initAudio();
         /* v8.7.61: stop the radio / recording only when one is really running. radio.stop() also runs a "killall" on the TV
@@ -31952,7 +31962,12 @@ window.APL_DEVICES = [
                 isLoading = false;
                 isPlaying = false;
                 updateControlsUI();
-                if (err && err.name === "AbortError") return;   /* a newer load replaced this one */
+                if (err && err.name === "AbortError") {
+                    /* a newer load replaced this one - or the TV aborted play() right after load() (seen on Tizen):
+                       that second case left the player dead at every surah change (his 48317066). Retry bounded. */
+                    if ((abortRetry|0) < 2 && isLoading) { abortRetry++; setTimeout(function () { if (!isPlaying) playCurrentAyah(); }, 350); }
+                    return;
+                }
                 if (mushafActive) {
                     var why = (err && (err.name || err.message)) ? String(err.name || err.message) : "unknown";
                     toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : "Could not start the recitation: ") + why);
@@ -32049,7 +32064,8 @@ window.APL_DEVICES = [
         if (curMode === "repeat_verse") label = "تكرار الآية الحالية";
         else if (curMode === "repeat_surah") label = "تكرار السورة كاملة";
         else if (curMode === "off") label = "إيقاف التكرار";
-        if (APL.toast) APL.toast(label, true);
+        /* his 48325652: the activation hint names the function and its state (~2.5s toast) */
+        if (APL.toast) APL.toast(T("وضع التكرار: ", "Repeat mode: ") + label, true);
     }
 
     /* Build DOM styled exactly as image-1.png */
