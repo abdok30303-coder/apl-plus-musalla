@@ -1,3 +1,8 @@
+## 8.9.92
+
+- Test build for the dark line under the widget below the listening card: that widget has no baked glass pane for now (a plain translucent smoky fill with the same corners replaces it).
+- The tasks column of that widget is no longer a boxed card inside the widget; it sits in the widget like the occasions columns.
+
 ## 8.9.91
 
 - In the full-screen widget the wisdom text (dome and Ramadan / Eid card) is always the Neon green (gradient) look, whatever Launcher Text Color says.

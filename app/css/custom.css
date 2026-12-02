@@ -5417,3 +5417,18 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .
 
 /* v8.9.90+ (his 49754506 / 49755331, the long dark line under the widget below the listening card): the box clipped its content with overflow:hidden + rounded corners while holding a composited, isolated pane. Chromium 76 on the TV draws a thin dark fringe along such a clipped rounded edge (it is not in desktop renders). The clip is dropped (the pane already has the same 24px corners and the cells keep their own clipping), and the isolation stays so the pane still sits behind the text. */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: visible !important; }
+
+/* TEST (his 49817908, the dark band along the bottom of the widget under the listening card, still there on the TV): the baked glass pane is removed on this one widget. A plain translucent smoky fill with the same corners replaces it, no pane, no clip, no shadow. If the band is gone on the TV the pane was the cause. */
+body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass,
+body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass--w { display: none !important; }
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
+    background-image: none !important; background-color: rgba(30, 32, 40, 0.52) !important;
+    box-shadow: none !important; overflow: visible !important; isolation: auto !important;
+}
+
+/* v8.9.91+ (his 49828329): in the widget under the listening card the tasks column looked like a separate card inside the widget (boxed grey and green rows, 16px corners).
+   The full-screen widget already strips that (sx-unified rules, which skip the listening page). Same here: no box, no corners, no frame; the next task only gets the soft green wash. */
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row { background: none !important; box-shadow: none !important; border-radius: 0 !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(left, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; background: linear-gradient(90deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; }
+html[dir="rtl"] body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(right, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; background: linear-gradient(270deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { background: none !important; box-shadow: none !important; border: 0 !important; }
