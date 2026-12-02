@@ -460,7 +460,7 @@
                 st.data.dhikr = E().nextDhikr(st.data.dhikr); persist();
                 show("count");
                 setTimeout(function () { if (st && st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 150);
-            }, 2400);
+            }, window.__TB_FREEZE_LOOP ? 2400 : 380); /* his 47384776: the next dhikr shows right after the count lands (230ms) and the strand shifts (70ms), not after a 2.4s pause */
         }
     }
     function onKey(e) {
