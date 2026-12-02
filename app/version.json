@@ -1,8 +1,8 @@
 {
-  "version": "8.9.8",
+  "version": "8.9.81",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.8: the Home Screen prayer widget is one unified dome panel exactly as the approved design - the six times with Asr, the elapsed time since the previous prayer beside the countdown, the Ramadan/Eid card in the calendar corner, frosted-glass surfaces, the wisdom line inside the same frame and the tasks in their own area; Eid al-Adha appears by itself; ten rounds of external design review and a full ten-round audit: tofu emoji replaced by drawn icons, the Eid check no longer computes the Hijri date twice a second all year, the weather keeps the last good reading on a malformed answer, Back cancels the remote-button capture at once, Edit Home Screen follows Apps per Row, the Quran chain watcher sleeps on pause, the empty-tasks state is a proper panel row, missing Arabic translations added, and the duplicate Tasbih tile is gone.",
+  "notes": "v8.9.81: Quran reciters - Mostafa Ismail (all 114 surahs, gapless, ayah highlight from measured timings) and Muhammad Rifat (31 surahs, shown as-is); a larger reciter picker with long-press OK for favourites; the Mushaf page keeps its own reciter; the Home widget corner shows only the Ramadan / Eid wisdom (no calendar), weather stays in the panel, Friday shows Jumu'ah, long wisdom always fits the dome.",
   "custom": true,
   "scripts": [
     "js/errlog.js",

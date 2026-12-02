@@ -1,3 +1,10 @@
+## 8.9.81
+
+- Mostafa Ismail added (all 114 surahs, one continuous file per surah with measured ayah timings: gapless, ayah highlight, repeat and memorise modes) and placed third; Abdul Basit Murattal moved to the end.
+- Muhammad Rifat added with the 31 surahs that exist (played as-is per surah, no ayah highlight; the other surahs are hidden). Completeness of each file cannot be verified automatically.
+- Bigger reciter picker with larger names and more rows; long-press OK toggles a favourite. Choosing a reciter on the listening page no longer changes the Mushaf page's reciter.
+- Home widget: the corner holds only the Ramadan / Eid wisdom in the old calendar's place (no calendar, no titles); weather stays in the panel; Friday Dhuhr reads Jumu'ah; long wisdom shrinks to fit the dome; the Ramadan card no longer jumps out of its corner.
+
 ## 8.9.8
 
 - The Home Screen prayer widget is one unified dome panel, exactly as the approved design picture (his 47504818, 47512610): the six prayer times with Asr inside the arch, the dome and minarets above, the big clock under the next prayer's name, and the countdown beside the elapsed time since the previous prayer (his 47506527). The Ramadan/Eid card sits in the calendar corner (his 47504818), the wisdom line lives inside the same frame (never a separate card), the tasks stay inside their own area, and every surface is the app's frosted glass.
