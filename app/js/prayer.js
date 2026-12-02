@@ -75,6 +75,8 @@
     function tzHours(isoDay) { var o = at(isoDay, "12:00"); return o ? cairoOffset(o) / 3600000 : 2; }
     function alertsOn() { return sys.pref("prayerAlerts") !== false; }
     function nameOf(key) {
+        /* v8.9.9 (his 48148042): on Friday Dhuhr is shown as الجمعة / Jumu'ah (label only; the time never changes) */
+        if (key === "dhuhr" && new global.Date().getDay() === 5) return APL.lang === "ar" ? "الجمعة" : APL.t("Jumu'ah");
         for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0] === key) return APL.lang === "ar" ? NAMES[i][2] : APL.t(NAMES[i][1]);
         return key;
     }

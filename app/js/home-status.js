@@ -275,7 +275,9 @@
         if (!hekamCache && !hkIndex) { loadHekam(); return ""; }   /* v8.9.8: the real app reads the wisdom from the sectioned index (hkIndex), not only the single list */
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
-        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div><div class="sx-ayah__s">' + (cur.ref ? esc(cur.ref) + ' \u00B7 ' : '') + esc(cur.sec || '\u062D\u0643\u0645 \u0648\u0645\u0648\u0627\u0639\u0638 \u0627\u0644\u0643\u0644\u0645 \u0627\u0644\u0637\u064A\u0628') + '</div></div>';
+        /* v8.9.9 (his 48136018): no category caption under the wisdom — only the source citation, and only where there is one */
+        var cite = cur.ref ? '<div class="sx-ayah__s">' + esc(cur.ref) + '</div>' : "";
+        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div>' + cite + '</div>';
     }
     /* v8.6.4: the launcher is back on the Home Screen (from an app, HDMI or a page): a new random wisdom. Calls that arrive in a burst
        (visibilitychange + focus + the 400 ms / 1.5 s looks) pick only once (4 s), and nothing is picked while a page covers the Home Screen. */
@@ -539,6 +541,10 @@
             }
             qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";
+            /* v8.9.9 (his 48136018/48137752/48138266): during Ramadan/Eid the calendar leaves and the card takes its exact box.
+               The calendar stays rendered (invisible) as the sizer, so the card gets the same footprint to the pixel; long text clips inside. */
+            var rwOnNow = !!document.querySelector(".rw.is-on");
+            if (rwOnNow) corner.className = "sx-corner sx-corner--rw";
             corner.innerHTML = calHtml(); box.appendChild(corner);
             var strip = document.createElement("div"); strip.className = "sx-strip";
             l = makeLine("prayer"); if (l) strip.appendChild(l);
@@ -555,7 +561,7 @@
             cell("sx-pc--isl", APL.enx("مناسبات إسلامية"), ICO_CRES, isl);
             cell("sx-pc--pers", APL.enx("مناسباتي"), ICO_STAR, pers);
             var tc = cell("sx-pc--tasks", "", "", ""); ln = makeLine("tasks"); if (ln) tc.appendChild(ln);
-            var cc = cell("sx-pc--clock", "", "", ""); /* v8.9.9: no weather in the wide widget (approved mock-up) */
+            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);   /* v8.9.9 (his 48148042): the weather stays in the wide panel */
             box.appendChild(panel);
             adoptRw();
             return;

@@ -6594,7 +6594,9 @@ window.APL_CATALOG = [
         if (!hekamCache && !hkIndex) { loadHekam(); return ""; }   /* v8.9.8: the real app reads the wisdom from the sectioned index (hkIndex), not only the single list */
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
-        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div><div class="sx-ayah__s">' + (cur.ref ? esc(cur.ref) + ' \u00B7 ' : '') + esc(cur.sec || '\u062D\u0643\u0645 \u0648\u0645\u0648\u0627\u0639\u0638 \u0627\u0644\u0643\u0644\u0645 \u0627\u0644\u0637\u064A\u0628') + '</div></div>';
+        /* v8.9.9 (his 48136018): no category caption under the wisdom — only the source citation, and only where there is one */
+        var cite = cur.ref ? '<div class="sx-ayah__s">' + esc(cur.ref) + '</div>' : "";
+        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div>' + cite + '</div>';
     }
     /* v8.6.4: the launcher is back on the Home Screen (from an app, HDMI or a page): a new random wisdom. Calls that arrive in a burst
        (visibilitychange + focus + the 400 ms / 1.5 s looks) pick only once (4 s), and nothing is picked while a page covers the Home Screen. */
@@ -6858,6 +6860,10 @@ window.APL_CATALOG = [
             }
             qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";
+            /* v8.9.9 (his 48136018/48137752/48138266): during Ramadan/Eid the calendar leaves and the card takes its exact box.
+               The calendar stays rendered (invisible) as the sizer, so the card gets the same footprint to the pixel; long text clips inside. */
+            var rwOnNow = !!document.querySelector(".rw.is-on");
+            if (rwOnNow) corner.className = "sx-corner sx-corner--rw";
             corner.innerHTML = calHtml(); box.appendChild(corner);
             var strip = document.createElement("div"); strip.className = "sx-strip";
             l = makeLine("prayer"); if (l) strip.appendChild(l);
@@ -6874,7 +6880,7 @@ window.APL_CATALOG = [
             cell("sx-pc--isl", APL.enx("مناسبات إسلامية"), ICO_CRES, isl);
             cell("sx-pc--pers", APL.enx("مناسباتي"), ICO_STAR, pers);
             var tc = cell("sx-pc--tasks", "", "", ""); ln = makeLine("tasks"); if (ln) tc.appendChild(ln);
-            var cc = cell("sx-pc--clock", "", "", ""); /* v8.9.9: no weather in the wide widget (approved mock-up) */
+            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);   /* v8.9.9 (his 48148042): the weather stays in the wide panel */
             box.appendChild(panel);
             adoptRw();
             return;
@@ -9703,6 +9709,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function tzHours(isoDay) { var o = at(isoDay, "12:00"); return o ? cairoOffset(o) / 3600000 : 2; }
     function alertsOn() { return sys.pref("prayerAlerts") !== false; }
     function nameOf(key) {
+        /* v8.9.9 (his 48148042): on Friday Dhuhr is shown as الجمعة / Jumu'ah (label only; the time never changes) */
+        if (key === "dhuhr" && new global.Date().getDay() === 5) return APL.lang === "ar" ? "الجمعة" : APL.t("Jumu'ah");
         for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0] === key) return APL.lang === "ar" ? NAMES[i][2] : APL.t(NAMES[i][1]);
         return key;
     }
@@ -30783,6 +30791,10 @@ window.APL_DEVICES = [
            in APL.QA_MI_TIMINGS — the per-ayah set of his recording is incomplete (2017 of 6236 ayahs), so the per-ayah URL scheme
            cannot serve him. The continuous file also removes every ayah-to-ayah seam. */
         { key: "Mostafa_Ismail_128kbps", name_ar: "مصطفى إسماعيل", name_en: "Mostafa Ismail", surahBase: "https://download.quranicaudio.com/quran/mostafa_ismaeel/" },
+        /* v8.9.9 (his 48169061): Sheikh Muhammad Rifat, whole-surah continuous playback, no per-ayah highlight.
+           Only 31 surahs of his murattal survive; the CDN fills the rest with ANOTHER reciter's files (verified from
+           the embedded ID3 tags), so the whitelist below is enforced everywhere — missing surahs never show or play. */
+        { key: "Muhammad_Refaat", name_ar: "محمد رفعت", name_en: "Muhammad Rifat", surahBase: "https://cdn.mp3quran.net/audio/muhammad-refaat/r1/", rifat: true },
         { key: "Abdul_Basit_Mujawwad_128kbps", name_ar: "عبد الباسط مجود", name_en: "Abdul Basit Mujawwad" },
         { key: "Husary_64kbps", name_ar: "محمود خليل الحصري", name_en: "Mahmoud Khalil Al-Husary" },
         { key: "Husary_Mujawwad_64kbps", name_ar: "محمود خليل الحصري - مجود", name_en: "Husary Mujawwad" },
@@ -31090,31 +31102,41 @@ window.APL_DEVICES = [
        Inside a surah the audio never reloads and never seeks at an ayah edge: the highlight follows the audio clock,
        so the transition between ayahs is the reciter's own unbroken recording (no gap, click or cut by construction).
        Repeat / block wraps / surah jumps seek inside the same file or load the next surah's file. */
-    function surahRec(rec) { rec = rec || getReciterObj(curReciter); return (rec && rec.surahBase && APL.QA_MI_TIMINGS) ? rec : null; }
+    function surahRec(rec) { rec = rec || getReciterObj(curReciter); if (!rec || !rec.surahBase) return null; if (rec.rifat) return rec; return APL.QA_MI_TIMINGS ? rec : null; }
     function miWindow(s, a) {
         var t = APL.QA_MI_TIMINGS && APL.QA_MI_TIMINGS[(parseInt(s, 10) || 1) - 1];
         return (t && t[(parseInt(a, 10) || 1) - 1]) || null;
     }
+    /* v8.9.9: the 31 surahs with a genuine Muhammad Rifat recording (everything else on that server is another reciter's filler) */
+    var RIFAT_SURAHS = [1, 10, 11, 12, 17, 18, 19, 20, 48, 54, 55, 56, 69, 72, 73, 75, 76, 77, 78, 79, 81, 82, 83, 85, 86, 87, 88, 89, 96, 98, 100];
+    function rifatRec() { var r = getReciterObj(curReciter); return r && r.rifat ? r : null; }
+    function rifatHas(s) { return RIFAT_SURAHS.indexOf(parseInt(s, 10) || 1) !== -1; }
+    function rifatNext(s) { for (var i = 0; i < RIFAT_SURAHS.length; i++) if (RIFAT_SURAHS[i] > s) return RIFAT_SURAHS[i]; return 0; }
+    function rifatPrev(s) { for (var i = RIFAT_SURAHS.length - 1; i >= 0; i--) if (RIFAT_SURAHS[i] < s) return RIFAT_SURAHS[i]; return 0; }
+    function rifatFix(s) { if (rifatHas(s)) return s; var n = rifatNext(s); return n || RIFAT_SURAHS[0]; }
     var surahLoaded = 0;            /* the surah whose whole-surah file is on the element now */
     var surahBoundaryTimer = null;
     function clearSurahBoundary() { if (surahBoundaryTimer) { clearTimeout(surahBoundaryTimer); surahBoundaryTimer = null; } }
     function armSurahBoundary() {
         clearSurahBoundary();
-        if (!surahRec() || !audioEl || !isPlaying) return;
+        var rec = surahRec();
+        if (!rec || rec.rifat || !audioEl || !isPlaying) return;   /* Muhammad Rifat has no ayah timings: no boundary watcher */
         if (surahLoaded !== (parseInt(curSurah, 10) || 1)) return;
         var w = miWindow(curSurah, curAyah); if (!w) return;
         var left = w[1] - (audioEl.currentTime || 0) * 1000;
         surahBoundaryTimer = setTimeout(surahBoundary, Math.max(0, left - 40));
     }
     function surahTick() {   /* runs on every timeupdate: precision re-arm after seeks, boundary catch if a timer was lost */
-        if (!surahRec() || !audioEl || !isPlaying) return;
+        var rec = surahRec();
+        if (!rec || rec.rifat || !audioEl || !isPlaying) return;
         var w = miWindow(curSurah, curAyah); if (!w) return;
         if ((audioEl.currentTime || 0) * 1000 >= w[1] - 40) surahBoundary();
         else armSurahBoundary();
     }
     function surahBoundary() {
         surahBoundaryTimer = null;
-        if (!surahRec() || !audioEl || !isPlaying) return;
+        var rec0 = surahRec();
+        if (!rec0 || rec0.rifat || !audioEl || !isPlaying) return;
         var w = miWindow(curSurah, curAyah); if (!w) return;
         if ((audioEl.currentTime || 0) * 1000 < w[1] - 60) { armSurahBoundary(); return; }   /* fired before the real edge: wait on */
         var sNum = parseInt(curSurah, 10) || 1, aNum = parseInt(curAyah, 10) || 1;
@@ -31144,7 +31166,8 @@ window.APL_DEVICES = [
         fallbackTried = false;
         haltChain(); chainResume = false; curWanted = false;
         clearPreloads();   /* per-ayah buffers mean nothing for a whole-surah reciter */
-        var w = miWindow(curSurah, curAyah);
+        if (rec.rifat && !rifatHas(curSurah)) { curSurah = rifatFix(curSurah); curAyah = 1; sys.setPref("quran_audio_surah", curSurah); sys.setPref("quran_audio_ayah", 1); }
+        var w = rec.rifat ? null : miWindow(curSurah, curAyah);   /* Rifat: no timings, always from the top of the surah */
         var startSec = w ? w[0] / 1000 : 0;
         clearSurahBoundary();
         if (surahLoaded !== curSurah || !audioEl.src || audioEl.src.indexOf(rec.surahBase) === -1) {
@@ -31380,7 +31403,8 @@ window.APL_DEVICES = [
         });
         a.addEventListener("ended", function () {
             if (a !== audioEl || chainQ.length) return;
-            if (surahRec()) return;   /* whole-surah reciter: the boundary watcher owns every advance */
+            var srEnd = surahRec();
+            if (srEnd && !srEnd.rifat) return;   /* timed whole-surah reciter: the boundary watcher owns every advance */
             /* the real end of the file (never an estimated duration): start the chain from here if the next ayah is decoded */
             var ncE = nextCoords(curSurah, curAyah, mushafActive ? "continuous" : curMode);
             if (ncE && chainOk() && bufFor(ncE) && chainSchedule(ncE, getCtx().currentTime + 0.005)) return;
@@ -31438,7 +31462,20 @@ window.APL_DEVICES = [
             var aNum = parseInt(curAyah, 10) || 1;
             var mode = mushafActive ? "continuous" : curMode;
             gapNow = false;
-            if (mode === "repeat_verse") {
+            if (rifatRec()) {
+                /* v8.9.9: Muhammad Rifat plays whole surahs — continuous walks the 31 available surahs, repeat replays this one */
+                var sN0 = parseInt(curSurah, 10) || 1;
+                var modeR = mushafActive ? "continuous" : curMode;
+                var nxs0 = (modeR === "repeat_surah" || modeR === "repeat_verse") ? sN0 : rifatNext(sN0);
+                if (!nxs0) {
+                    isPlaying = false; haltChain(); setMushaf(false); updateControlsUI();
+                } else {
+                    curSurah = nxs0; curAyah = 1;
+                    sys.setPref("quran_audio_surah", curSurah);
+                    sys.setPref("quran_audio_ayah", curAyah);
+                    loadAndPlayCurrent();
+                }
+            } else if (mode === "repeat_verse") {
                 playCurrentAyah();
             } else if (blockN(mode) && linkRun && linkRun.s === sNum && aNum >= linkRun.from && aNum <= linkRun.to) {
                 /* linking: the previous block and the new one play once together, then the next block starts */
@@ -31920,7 +31957,7 @@ window.APL_DEVICES = [
                 }
             });
         }
-        if (mushafActive && mushafCb) { try { mushafCb(curSurah, curAyah, true); } catch (e) {} }
+        if (mushafActive && mushafCb && !rifatRec()) { try { mushafCb(curSurah, curAyah, true); } catch (e) {} }   /* v8.9.9: no ayah highlight for Muhammad Rifat */
         playCurrentAyah();
     }
 
@@ -31944,6 +31981,20 @@ window.APL_DEVICES = [
 
     function stepAyah(dir) {
         blockStart = 0;   /* a manual step starts a new block here */
+        if (rifatRec()) {
+            /* v8.9.9: Muhammad Rifat has no ayah sync — prev/next walk the 31 available surahs */
+            var dR = parseInt(dir, 10) || 1;
+            var nxR = dR > 0 ? rifatNext(parseInt(curSurah, 10) || 1) : rifatPrev(parseInt(curSurah, 10) || 1);
+            if (!nxR) {
+                isPlaying = false;
+                updateControlsUI();
+                if (APL.toast) APL.toast(dR > 0 ? "نهاية المصحف الشريف" : "بداية المصحف الشريف", true);
+                return;
+            }
+            curSurah = nxR; curAyah = 1;
+            loadAndPlayCurrent();
+            return;
+        }
         var sNum = parseInt(curSurah, 10) || 1;
         var aNum = parseInt(curAyah, 10) || 1;
         var dNum = parseInt(dir, 10) || 1;
@@ -32368,8 +32419,9 @@ window.APL_DEVICES = [
 
         var list = document.createElement("div");
         list.className = "qa-surah-grid";
+        surahPickList = rifatRec() ? SURAHS.filter(function (s) { return rifatHas(s.id); }) : SURAHS;   /* v8.9.9 (his 48172548): Rifat offers only the 31 recorded surahs */
 
-        for (var i = 0; i < SURAHS.length; i++) {
+        for (var i = 0; i < surahPickList.length; i++) {
             (function (s) {
                 var item = document.createElement("div");
                 item.className = "qa-surah-item" + (s.id === curSurah ? " is-active" : "");
@@ -32383,12 +32435,13 @@ window.APL_DEVICES = [
                     if (APL.toast) APL.toast(APL.lang === "ar" ? "سورة " + s.name_ar : "Surah " + NM(s), true);
                 });
                 list.appendChild(item);
-            })(SURAHS[i]);
+            })(surahPickList[i]);
         }
 
         modalContent.appendChild(list);
         modalOverlay.classList.add("is-open");
-        modalFocusIdx = curSurah - 1;
+        modalFocusIdx = 0;
+        for (var fi = 0; fi < surahPickList.length; fi++) if (surahPickList[fi].id === curSurah) { modalFocusIdx = fi; break; }
         focusArea = "modal";
         scrollModalItemIntoView();
         setTimeout(scrollModalItemIntoView, 60);
@@ -32427,7 +32480,7 @@ window.APL_DEVICES = [
                 item.className = "qa-reciter-item" + (r.key === curReciter ? " is-active" : "");
                 item.tabIndex = 0;
                 var isFav = favReciters.indexOf(r.key) !== -1;
-                item.innerHTML = '<div class="qa-rec-info"><span class="qa-item-num">' + toEastern(idx + 1) + '</span><span class="qa-rec-name">' + r.name_ar + '</span></div><button type="button" class="qa-fav' + (isFav ? " is-fav" : "") + '">♥</button>';
+                item.innerHTML = '<div class="qa-rec-info"><span class="qa-item-num">' + toEastern(idx + 1) + '</span><span class="qa-rec-name">' + r.name_ar + '</span>' + (r.rifat ? '<span class="qa-rec-badge">' + T("٣١ سورة فقط", "31 surahs only") + '</span>' : "") + '</div><button type="button" class="qa-fav' + (isFav ? " is-fav" : "") + '">♥</button>';
                 item.addEventListener("click", function (e) {
                     if (e.target.classList.contains("qa-fav")) {
                         toggleFavReciter(r.key, e.target);
@@ -33101,6 +33154,8 @@ window.APL_DEVICES = [
         }
     }
 
+    var surahPickList = null;   /* the surah picker's current rows (31 for Muhammad Rifat, otherwise all 114) */
+
     /* keyup completes the reciter picker's OK press: a short press chooses the reciter, a long one already favorited */
     function onKeyUp(e) {
         if (!isOpen) return;
@@ -33254,12 +33309,20 @@ window.APL_DEVICES = [
         if (activeModal === "bg" && targetItem.getAttribute("data-bg") !== null) previewBg(targetItem.getAttribute("data-bg"));
         // Update live banner for active modal
         if (activeModal === "surah") {
-            var s = SURAHS[modalFocusIdx];
+            var s = (surahPickList || SURAHS)[modalFocusIdx];
             if (s) {
                 var sTitle = document.getElementById("qa-sb-title");
                 var sMeta = document.getElementById("qa-sb-meta");
                 if (sTitle) sTitle.textContent = APL.lang === "ar" ? "سورة " + s.name_ar : "Surah " + NM(s);
-                if (sMeta) sMeta.textContent = "رقم " + toEastern(s.id) + " من ١١٤ · " + s.type + " · " + toEastern(s.verses) + " آية";
+                if (sMeta) {
+                    if (rifatRec()) {
+                        sMeta.textContent = APL.lang === "ar"
+                            ? "سورة " + toEastern(s.id) + " من " + toEastern(RIFAT_SURAHS.length) + " سورة متاحة · " + s.type + " · " + toEastern(s.verses) + " آية"
+                            : "Surah " + s.id + " of " + RIFAT_SURAHS.length + " available · " + (s.type === "مكية" ? "Meccan" : "Medinan") + " · " + s.verses + " verses";
+                    } else {
+                        sMeta.textContent = "رقم " + toEastern(s.id) + " من ١١٤ · " + s.type + " · " + toEastern(s.verses) + " آية";
+                    }
+                }
             }
         } else if (activeModal === "reciter") {
             var r = RECITERS[modalFocusIdx];
