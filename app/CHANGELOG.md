@@ -1,3 +1,7 @@
+## 8.9.94
+
+- The next-task cell in the widget under the listening card is no longer squeezed to a sliver: the time and "Next Task" label sit on top, the task title and the time left under them, centred.
+
 ## 8.9.93
 
 - The dark line under the widget below the listening card: the baked glass pane was cut from the wallpaper without the widget's 0.85 down-scale, so it drifted up to ~39px at the bottom edge. The pane is gone on that widget.

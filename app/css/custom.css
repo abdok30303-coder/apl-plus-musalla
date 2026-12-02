@@ -5458,3 +5458,15 @@ body.qadbg-noradius .qa-widget-slot, body.qadbg-noradius .qa-widget-slot * { bor
 body.qadbg-nolayer .qa-widget-slot, body.qadbg-nolayer .qa-widget-slot * { will-change: auto !important; -webkit-transform: none !important; transform: none !important; isolation: auto !important; }
 body.qadbg-up10 .qa-widget-slot { margin-top: -10px !important; }
 body.qadbg-noscale .qa-widget-slot { -webkit-transform: none !important; transform: none !important; }
+
+/* v8.9.94 (his 50157771): on his TV the tasks cell under the listening card holds the clock-style "Next Task" card (big time + label, then title and time left) because the full-widget layout is off. In the narrow cell
+   the title block was squeezed to a sliver (20px margin + 20px padding + 34px time). Here it stacks: the time and "Next Task" label on top, the title and the time left under them, centred, no side margin or padding. */
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task { flex-direction: column !important; align-items: center !important; justify-content: center !important; text-align: center; width: 100% !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc__time { font-size: 30px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc__label { font-size: 13px !important; margin-top: 2px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc__date {
+    display: flex !important; flex-direction: column !important; align-items: center !important; flex: none !important; width: 100% !important; min-width: 0 !important;
+    margin: 6px 0 0 !important; padding: 0 !important; border: 0 !important; border-inline-start: 0 !important;
+}
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc__dow { font-size: 17px !important; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .hc__row--task .hc__greg { font-size: 15px !important; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
