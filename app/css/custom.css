@@ -4703,8 +4703,11 @@ body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: hidden 
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { overflow: hidden !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__title, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__left { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row:nth-child(n+5) { display: none !important; }
+/* v8.9.85 (his 48329379 + 48330314): the prayer cell in the listening-page strip grew with flex, but the prayer widget
+   inside stayed pinned at calc(340px * --pws), which left a dead gap between the times and the weather. The widget now
+   fills its cell: the six columns are percentage-based, so they spread evenly and the connector line follows. */
 body.quran-audio-active .qa-widget-slot .statusx__row--prayer { --pws: 1.5; }
-body.quran-audio-active .qa-widget-slot .statusx__row--prayer .pw--home { width: calc(340px * 1.5) !important; max-width: 100%; }
+body.quran-audio-active .qa-widget-slot .statusx__row--prayer .pw--home { width: 100% !important; max-width: 100%; }
 
 /* v8.7.90: adhkar library - situation captions between rows and the category list */
 .adhkar__cap {
