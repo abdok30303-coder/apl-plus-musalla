@@ -1,3 +1,9 @@
+## 8.9.91
+
+- In the full-screen widget the wisdom text (dome and Ramadan / Eid card) is always the Neon green (gradient) look, whatever Launcher Text Color says.
+- Whole-surah reciters: at the end of a surah the next surah now starts (the pause at the edge used to cancel the advance).
+- The widget box under the listening card no longer clips its pane, to remove the thin dark line seen on the TV.
+
 ## 8.9.90
 
 - Widget Glass: six more choices (Soft, Mid, White mist, Gold, Emerald, Ice).

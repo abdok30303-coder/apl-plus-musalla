@@ -5404,3 +5404,16 @@ body.glass-mist .cg__glass--w { --gtint: rgba(255, 255, 255, 0.16); }
 body.glass-gold .cg__glass--w { --gtint: rgba(214, 160, 60, 0.20); }
 body.glass-emerald .cg__glass--w { --gtint: rgba(30, 150, 90, 0.22); }
 body.glass-ice .cg__glass--w { --gtint: rgba(70, 140, 230, 0.20); }
+
+/* v8.9.90+ (his 49758344 / 49767666): in the full-screen widget the wisdom text is FORCED to the "Neon green (gradient)" preset of Launcher Text Color (#c6ff5c to #4cf58f, the same text gradient and shadow the preset paints), whatever the setting says. Covers the dome wisdom (+ its source line) and the Ramadan / Eid wisdom card, only while the widget is full screen. */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__t,
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s,
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw .rw__text {
+    background-image: -webkit-linear-gradient(left, #c6ff5c, #4cf58f) !important; background-image: linear-gradient(to right, #c6ff5c, #4cf58f) !important;
+    -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important;
+    text-shadow: none !important; -webkit-text-stroke: 0 !important;
+    -webkit-filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) !important; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) !important; opacity: 1 !important;
+}
+
+/* v8.9.90+ (his 49754506 / 49755331, the long dark line under the widget below the listening card): the box clipped its content with overflow:hidden + rounded corners while holding a composited, isolated pane. Chromium 76 on the TV draws a thin dark fringe along such a clipped rounded edge (it is not in desktop renders). The clip is dropped (the pane already has the same 24px corners and the cells keep their own clipping), and the isolation stays so the pane still sits behind the text. */
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: visible !important; }

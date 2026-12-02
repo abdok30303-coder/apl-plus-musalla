@@ -354,6 +354,7 @@
     function rifatFix(s) { if (rifatHas(s)) return s; var n = rifatNext(s); return n || RIFAT_SURAHS[0]; }
     var surahLoaded = 0;            /* the surah whose whole-surah file is on the element now */
     var surahBoundaryTimer = null;
+    var boundaryPause = false;   /* v8.9.90+: the next "pause" event comes from surahBoundary itself */
     function clearSurahBoundary() { if (surahBoundaryTimer) { clearTimeout(surahBoundaryTimer); surahBoundaryTimer = null; } }
     function armSurahBoundary() {
         clearSurahBoundary();
@@ -397,6 +398,9 @@
             return;
         }
         /* repeat / block wrap / surah change / stop: pause at the edge and let the shared mode logic decide the next move */
+        /* v8.9.90+ (his 49770386, the reciter stops at the end of every surah): this pause fires its "pause" event AFTER onAudioEnded has set the advance timer, and the
+           pause listener used to clear that timer, so nothing ever started the next surah. The pause is flagged so the listener leaves the timer alone. */
+        boundaryPause = true; setTimeout(function () { boundaryPause = false; }, 1500);
         try { audioEl.pause(); } catch (e) {}
         onAudioEnded();
     }
@@ -602,6 +606,7 @@
         a.addEventListener("pause", function () {
             if (a !== audioEl) return;
             if (chainQ.length) return;   /* the element stopped at its own end while the chain already plays the next ayah */
+            if (boundaryPause) { boundaryPause = false; return; }   /* v8.9.90+ (his 49770386): the pause is ours, at a surah edge: the advance timer set right after it must survive */
             if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
             if (chainTick) { clearInterval(chainTick); chainTick = null; }   /* no 50 ms watcher while paused; "playing" starts it again */
             isPlaying = false;
