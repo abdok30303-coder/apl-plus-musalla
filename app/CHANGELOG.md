@@ -1,3 +1,12 @@
+## 8.9.96
+
+- The temperature number on the Home widget is always the fixed ocean-blue gradient.
+- Tasbih: the morning, evening and after-prayer adhkar show their English translation under the Arabic.
+- Monthly prayer times: month and year no longer collide in the header, the focused row stays in place (no lift or scale), and the list is no longer redrawn needlessly while navigating (the flicker).
+- Quran recitation keeps playing in the background by default, with a switch in the listening page (More) to turn it off.
+- Safe-mode counter: a hidden (prelaunch) start no longer counts as a failed start.
+- The clock card inside the widget follows the Launcher Text Color like the main clock.
+
 ## 8.9.95
 
 - The original clock card (top corner of the launcher): every digit and letter uses the chosen launcher font, and every part (time, AM/PM, label, greeting, date lines) uses the Launcher Text Color.

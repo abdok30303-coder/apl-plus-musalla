@@ -59,6 +59,7 @@
         ".tb-of{font-size:26px;letter-spacing:4px;opacity:.8;margin-top:2px}" +
         ".tb-dhikr-long{font-size:44px;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);line-height:1.65;text-align:center}" +
         ".tb-setlbl{font-size:24px;opacity:.7;margin-top:6px}" +
+        ".tb-longen{font-size:0.5em;font-family:sans-serif;line-height:1.4;opacity:.8;margin-top:10px;text-align:center;letter-spacing:0}" +
         "@keyframes tbfade{from{opacity:0}to{opacity:1}}.tb-fadein{animation:tbfade .45s ease-out}" +
         ".tb-dias{display:flex;justify-content:center;margin-top:14px;direction:ltr}" +  /* the reference fills the diamonds left to right in every UI language (audit r6) */
         ".tb-fadl{position:absolute;left:0;right:0;top:0;bottom:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 120px;text-align:center}" +
@@ -278,11 +279,13 @@
         s2 = s2.replace(/\s*\([^)]*:\d+(?:\s*[-–]\s*\d+)?\)/g, "");
         return s2.replace(/[،,\s]+[.:]?‌?$/, "").replace(/\s+$/, "");
     }
+    /* v8.9.96 (his 50606806): the morning / evening / after-prayer adhkar carried Arabic only here; the English text already lives in adhkar-info.js (the same one the adhkar page shows) */
+    function adhkarEn(tab, i) { try { var inf = APL.adhkarInfo && APL.adhkarInfo.get ? APL.adhkarInfo.get(tab, i) : null; return (inf && inf.en) ? String(inf.en) : ""; } catch (e) { return ""; } }
     function buildList() {
         var tab = adhkarTab();
         var src = (APL.adhkar && APL.adhkar[tab]) || [];
         var items = [], i;
-        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : (tab === "evening" ? "e" : "p")) + i, ar: stripRef(src[i].text), en: "", target: src[i].count || 1, long: true, idx: i });
+        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : (tab === "evening" ? "e" : "p")) + i, ar: stripRef(src[i].text), en: adhkarEn(tab, i), target: src[i].count || 1, long: true, idx: i });
         for (i = 0; i < E().DHIKRS.length; i++) items.push(E().DHIKRS[i]);
         return { tab: tab, items: items, adhkarN: src.length };
     }
@@ -310,6 +313,7 @@
         if (d.long) {
             longFit = el("div", "tb-dhikr-long");
             longFit.appendChild(el("div", "tb-dhikr-longin", esc(d.ar)));
+            if (d.en) { var enL = el("div", "tb-longen", esc(d.en)); enL.setAttribute("dir", "ltr"); longFit.appendChild(enL); }
             txt.appendChild(longFit);
             txt.appendChild(el("div", "tb-setlbl", esc(setName(st.tab) + " · " + dg(d.idx + 1) + " / " + dg(st.adhkarN))));
         } else {

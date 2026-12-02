@@ -5477,3 +5477,24 @@ body.txt-mauve .status .hc__t, body.txt-mauve .status .hc__s, body.txt-mauve .st
     background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)) !important; background-image: linear-gradient(to right, var(--g1), var(--g2)) !important;
     -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important;
 }
+
+/* v8.9.95 candidate (his 50230031): the temperature number is always the blue gradient of the "ocean" look, whatever Launcher Text Color says (fixed, not a setting). */
+html body .statusx .statusx__row--weather .num, html body.txt-mauve .statusx .statusx__row--weather .num, html body.sx-unified .statusx--wide .statusx__row--weather .num {
+    background-image: -webkit-linear-gradient(left, #2fd4e6, #4a8bff) !important; background-image: linear-gradient(to right, #2fd4e6, #4a8bff) !important;
+    -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important;
+}
+
+/* v8.9.96: monthly prayer times. The focused row stays in place (the global .is-focused scale + ring made it jump), the month and year do not collide. */
+.pm-row, .pm-row.is-focused, .pm-row.is-today { -webkit-transform: none !important; transform: none !important; transition: none !important; animation: none !important; }
+.pm-row.is-focused { background: #ffd700 !important; color: #000 !important; box-shadow: inset 0 0 0 2px #fff !important; }
+.pm-row.is-today:not(.is-focused) { box-shadow: inset 0 0 0 1px rgba(120, 190, 255, 0.55) !important; }
+.pm-month { min-width: 260px; white-space: nowrap; text-align: center; font-family: "Samsung Sans", "Segoe UI", Tahoma, sans-serif; letter-spacing: 0; }
+.pm-month .pm-mn { display: inline-block; font-weight: 800; margin: 0 14px; }
+.pm-month .pm-yr { display: inline-block; font-weight: 800; margin: 0 14px; font-variant-numeric: tabular-nums; }
+.pm-nav { gap: 26px; }
+
+/* v8.9.96 (his 50699785): the home clock takes the Launcher Text Color (also Auto) in every clock layout, including the clock card inside the widget (.statusx), not only the big .status clock. */
+body.txt-mauve .statusx .status__clock .hc__t, body.txt-mauve .statusx .status__clock .hc__s, body.txt-mauve .statusx .hc__row--task .hc__time .hc__t, body.txt-mauve .statusx .hc__row--task .hc__time .hc__s {
+    background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)) !important; background-image: linear-gradient(to right, var(--g1), var(--g2)) !important;
+    -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important;
+}

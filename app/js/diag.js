@@ -13,7 +13,13 @@
     try {
         var bf = parseInt(global.localStorage.getItem("apl.bootFails") || "0", 10) || 0;
         global.APL_SAFE = bf >= 3;
-        global.localStorage.setItem("apl.bootFails", String(bf + 1));
+        /* v8.9.96: a prelaunch (hidden) start is not a failed start, so it counts only once the page is really visible */
+        var bfCount = function () { try { global.localStorage.setItem("apl.bootFails", String((parseInt(global.localStorage.getItem("apl.bootFails") || "0", 10) || 0) + 1)); } catch (e0) {} };
+        if (!global.document || !global.document.hidden) bfCount();
+        else {
+            var bfVis = function () { if (!global.document.hidden) { global.document.removeEventListener("visibilitychange", bfVis, false); bfCount(); } };
+            global.document.addEventListener("visibilitychange", bfVis, false);
+        }
         var okWatch = global.setInterval(function () {
             if (global.APL_BOOT_OK) { global.clearInterval(okWatch); try { global.localStorage.setItem("apl.bootFails", "0"); } catch (e) {} }
         }, 2000);

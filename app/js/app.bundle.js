@@ -525,7 +525,13 @@
     try {
         var bf = parseInt(global.localStorage.getItem("apl.bootFails") || "0", 10) || 0;
         global.APL_SAFE = bf >= 3;
-        global.localStorage.setItem("apl.bootFails", String(bf + 1));
+        /* v8.9.96: a prelaunch (hidden) start is not a failed start, so it counts only once the page is really visible */
+        var bfCount = function () { try { global.localStorage.setItem("apl.bootFails", String((parseInt(global.localStorage.getItem("apl.bootFails") || "0", 10) || 0) + 1)); } catch (e0) {} };
+        if (!global.document || !global.document.hidden) bfCount();
+        else {
+            var bfVis = function () { if (!global.document.hidden) { global.document.removeEventListener("visibilitychange", bfVis, false); bfCount(); } };
+            global.document.addEventListener("visibilitychange", bfVis, false);
+        }
         var okWatch = global.setInterval(function () {
             if (global.APL_BOOT_OK) { global.clearInterval(okWatch); try { global.localStorage.setItem("apl.bootFails", "0"); } catch (e) {} }
         }, 2000);
@@ -3713,7 +3719,7 @@ window.APL_CATALOG = [
         quran_audio_volume: 1,
         quran_audio_tafsir: true,
         quran_audio_fav_reciters: ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"],
-        quran_bg_playback: false,   // v8.7.0: Allow Quran audio to continue playing when TV switches apps (default: off)
+        quran_bg_playback: true,    // v8.9.96: Quran audio keeps playing when TV switches apps (default: on; the listening page has a switch)
         hubShelf: true,             // Top Shelf: the apps' own Smart Hub rows first (liveshelf.js)
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
         qaDebug: "off",             // v8.9.92 diagnostic for the dark line under the listening-page widget: "off" | "outline" | "nofilter" | "plaintext" | "noocc" | "nobdf" | "noradius" | "nolayer" | "up10" | "noscale"
@@ -17857,10 +17863,10 @@ window.APL_KEYS = {
         var note = el("div", "pm-note");
         card.appendChild(head); card.appendChild(nav); card.appendChild(thead); card.appendChild(list); card.appendChild(note);
         box.appendChild(card);
-        var rows = [], idx = 0;
+        var rows = [], idx = 0, lastApprox = 0;
         function draw() {
             var ar = APL.lang === "ar", n = new Date(cur.y, cur.m, 0).getDate(), approx = 0;
-            navT.textContent = (ar ? MON_AR : MON_EN)[cur.m - 1] + " " + dg(String(cur.y));
+            navT.innerHTML = "<b class=\"pm-mn\">" + (ar ? MON_AR : MON_EN)[cur.m - 1] + "</b><b class=\"pm-yr\">" + dg(String(cur.y)) + "</b>"; lastApprox = 0;
             city.textContent = p().cityName();
             list.innerHTML = ""; rows = [];
             for (var d = 1; d <= n; d++) {
@@ -17872,7 +17878,7 @@ window.APL_KEYS = {
                 if (t && t.approx) approx++;
                 r.innerHTML = h; list.appendChild(r); rows.push(r);
             }
-            note.textContent = approx ? L("\u2248 بعض الأيام محسوبة داخل اللانشر لأن الإنترنت مش متاح لهذا الشهر.", "\u2248 Some days are worked out inside the launcher because this month was not downloaded.") : "";
+            lastApprox = approx; note.textContent = approx ? L("\u2248 بعض الأيام محسوبة داخل اللانشر لأن الإنترنت مش متاح لهذا الشهر.", "\u2248 Some days are worked out inside the launcher because this month was not downloaded.") : "";
             var ti = -1; for (var i = 0; i < rows.length; i++) if (rows[i].classList.contains("is-today")) ti = i;
             focus(ti >= 0 ? ti : 0);
         }
@@ -17887,7 +17893,7 @@ window.APL_KEYS = {
             cur.m += dm; if (cur.m < 1) { cur.m = 12; cur.y--; } else if (cur.m > 12) { cur.m = 1; cur.y++; }
             draw();
             var y = cur.y, m = cur.m;
-            p().ensureMonth(y, m).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y && cur.m === m) { var keep = idx; draw(); focus(keep); } });
+            p().ensureMonth(y, m).then(function (ok) { if (ok && lastApprox > 0 && pop && pop.box === box && cur.y === y && cur.m === m) { var keep = idx; draw(); focus(keep); } });
         }
         popOpen(box, function (c) {
             var ar = APL.lang === "ar";
@@ -17899,7 +17905,7 @@ window.APL_KEYS = {
         });
         draw();
         var y0 = cur.y, m0 = cur.m;
-        p().ensureMonth(y0, m0).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y0 && cur.m === m0) { var keep = idx; draw(); focus(keep); } });
+        p().ensureMonth(y0, m0).then(function (ok) { if (ok && lastApprox > 0 && pop && pop.box === box && cur.y === y0 && cur.m === m0) { var keep = idx; draw(); focus(keep); } });
     }
 
     function openBgPicker() {
@@ -33056,6 +33062,25 @@ window.APL_DEVICES = [
         tfRow.appendChild(tfLbl);
         tfRow.appendChild(tglBtn);
         opts.appendChild(tfRow);
+
+        /* v8.9.96 (his 50703800): the recitation keeps playing in the background by default; this switch turns that off when he wants */
+        var bgRow = document.createElement("div");
+        bgRow.className = "qa-more-row";
+        var bgTgl = document.createElement("button");
+        bgTgl.type = "button";
+        function bgPaint() { var on = sys.pref("quran_bg_playback") === true; bgTgl.className = "qa-tgl" + (on ? " is-on" : ""); bgTgl.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off"); }
+        bgPaint();
+        bgTgl.addEventListener("click", function () {
+            sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
+            bgPaint();
+            if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من اللانشر", "Recitation stops when you leave the launcher"), true);
+        });
+        var bgLbl = document.createElement("span");
+        bgLbl.className = "qa-more-lbl";
+        bgLbl.textContent = T("تشغيل التلاوة في الخلفية:", "Keep playing in the background:");
+        bgRow.appendChild(bgLbl);
+        bgRow.appendChild(bgTgl);
+        opts.appendChild(bgRow);
         if (APL.lang === "ar") {
             /* v8.9.85 (his 48319129): the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
             var crAr = document.createElement("div");
@@ -33759,6 +33784,8 @@ window.APL_DEVICES = [
     /* v8.7.87: leaving the listening page does not stop a recitation that is playing (or paused only for an adhan). It stops only when the user pauses
        it on the page, or when other audio (adhan, radio, a recording, another app) takes over through pause(). leftPlaying remembers that. */
     var leftPlaying = false;
+    /* v8.9.96: background playback is on by default now; a one-time switch for installs that still carry the old saved "off" */
+    try { if (!sys.pref("quran_bg_mig")) { sys.setPref("quran_bg_playback", true); sys.setPref("quran_bg_mig", 1); } } catch (eBg) {}
     function bgKeep() { return !!(sys.pref("quran_bg_playback") || leftPlaying); }
     function closePage() {
         tahGap = 0; tahChain = false; linkRun = null; gapNow = false;

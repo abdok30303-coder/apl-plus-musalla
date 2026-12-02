@@ -2445,10 +2445,10 @@
         var note = el("div", "pm-note");
         card.appendChild(head); card.appendChild(nav); card.appendChild(thead); card.appendChild(list); card.appendChild(note);
         box.appendChild(card);
-        var rows = [], idx = 0;
+        var rows = [], idx = 0, lastApprox = 0;
         function draw() {
             var ar = APL.lang === "ar", n = new Date(cur.y, cur.m, 0).getDate(), approx = 0;
-            navT.textContent = (ar ? MON_AR : MON_EN)[cur.m - 1] + " " + dg(String(cur.y));
+            navT.innerHTML = "<b class=\"pm-mn\">" + (ar ? MON_AR : MON_EN)[cur.m - 1] + "</b><b class=\"pm-yr\">" + dg(String(cur.y)) + "</b>"; lastApprox = 0;
             city.textContent = p().cityName();
             list.innerHTML = ""; rows = [];
             for (var d = 1; d <= n; d++) {
@@ -2460,7 +2460,7 @@
                 if (t && t.approx) approx++;
                 r.innerHTML = h; list.appendChild(r); rows.push(r);
             }
-            note.textContent = approx ? L("\u2248 بعض الأيام محسوبة داخل اللانشر لأن الإنترنت مش متاح لهذا الشهر.", "\u2248 Some days are worked out inside the launcher because this month was not downloaded.") : "";
+            lastApprox = approx; note.textContent = approx ? L("\u2248 بعض الأيام محسوبة داخل اللانشر لأن الإنترنت مش متاح لهذا الشهر.", "\u2248 Some days are worked out inside the launcher because this month was not downloaded.") : "";
             var ti = -1; for (var i = 0; i < rows.length; i++) if (rows[i].classList.contains("is-today")) ti = i;
             focus(ti >= 0 ? ti : 0);
         }
@@ -2475,7 +2475,7 @@
             cur.m += dm; if (cur.m < 1) { cur.m = 12; cur.y--; } else if (cur.m > 12) { cur.m = 1; cur.y++; }
             draw();
             var y = cur.y, m = cur.m;
-            p().ensureMonth(y, m).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y && cur.m === m) { var keep = idx; draw(); focus(keep); } });
+            p().ensureMonth(y, m).then(function (ok) { if (ok && lastApprox > 0 && pop && pop.box === box && cur.y === y && cur.m === m) { var keep = idx; draw(); focus(keep); } });
         }
         popOpen(box, function (c) {
             var ar = APL.lang === "ar";
@@ -2487,7 +2487,7 @@
         });
         draw();
         var y0 = cur.y, m0 = cur.m;
-        p().ensureMonth(y0, m0).then(function (ok) { if (ok && pop && pop.box === box && cur.y === y0 && cur.m === m0) { var keep = idx; draw(); focus(keep); } });
+        p().ensureMonth(y0, m0).then(function (ok) { if (ok && lastApprox > 0 && pop && pop.box === box && cur.y === y0 && cur.m === m0) { var keep = idx; draw(); focus(keep); } });
     }
 
     function openBgPicker() {

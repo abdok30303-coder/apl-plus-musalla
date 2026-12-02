@@ -2166,6 +2166,25 @@
         tfRow.appendChild(tfLbl);
         tfRow.appendChild(tglBtn);
         opts.appendChild(tfRow);
+
+        /* v8.9.96 (his 50703800): the recitation keeps playing in the background by default; this switch turns that off when he wants */
+        var bgRow = document.createElement("div");
+        bgRow.className = "qa-more-row";
+        var bgTgl = document.createElement("button");
+        bgTgl.type = "button";
+        function bgPaint() { var on = sys.pref("quran_bg_playback") === true; bgTgl.className = "qa-tgl" + (on ? " is-on" : ""); bgTgl.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off"); }
+        bgPaint();
+        bgTgl.addEventListener("click", function () {
+            sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
+            bgPaint();
+            if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من اللانشر", "Recitation stops when you leave the launcher"), true);
+        });
+        var bgLbl = document.createElement("span");
+        bgLbl.className = "qa-more-lbl";
+        bgLbl.textContent = T("تشغيل التلاوة في الخلفية:", "Keep playing in the background:");
+        bgRow.appendChild(bgLbl);
+        bgRow.appendChild(bgTgl);
+        opts.appendChild(bgRow);
         if (APL.lang === "ar") {
             /* v8.9.85 (his 48319129): the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
             var crAr = document.createElement("div");
@@ -2869,6 +2888,8 @@
     /* v8.7.87: leaving the listening page does not stop a recitation that is playing (or paused only for an adhan). It stops only when the user pauses
        it on the page, or when other audio (adhan, radio, a recording, another app) takes over through pause(). leftPlaying remembers that. */
     var leftPlaying = false;
+    /* v8.9.96: background playback is on by default now; a one-time switch for installs that still carry the old saved "off" */
+    try { if (!sys.pref("quran_bg_mig")) { sys.setPref("quran_bg_playback", true); sys.setPref("quran_bg_mig", 1); } } catch (eBg) {}
     function bgKeep() { return !!(sys.pref("quran_bg_playback") || leftPlaying); }
     function closePage() {
         tahGap = 0; tahChain = false; linkRun = null; gapNow = false;
