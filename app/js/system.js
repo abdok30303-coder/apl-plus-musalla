@@ -79,6 +79,7 @@
         fx_edge_vignette: false,
         fx_focus_shine: false,
         quran_audio_reciter: "Minshawy_Murattal_128kbps",
+        quran_audio_reciter_mushaf: "Minshawy_Murattal_128kbps",   /* v8.9.9 (48176234): the Mushaf page reciter, independent of the listening page */
         quran_audio_surah: 45,
         quran_audio_ayah: 17,
         quran_audio_mode: "continuous",

@@ -3703,6 +3703,7 @@ window.APL_CATALOG = [
         fx_edge_vignette: false,
         fx_focus_shine: false,
         quran_audio_reciter: "Minshawy_Murattal_128kbps",
+        quran_audio_reciter_mushaf: "Minshawy_Murattal_128kbps",   /* v8.9.9 (48176234): the Mushaf page reciter, independent of the listening page */
         quran_audio_surah: 45,
         quran_audio_ayah: 17,
         quran_audio_mode: "continuous",
@@ -6940,7 +6941,9 @@ window.APL_CATALOG = [
     function islListHtml() {
         var o = null, html = "";
         try { o = APL.islamic ? APL.islamic.occasions() : null; } catch (e) { o = null; }
-        if (o && o.all) o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; }).slice(0, 3).forEach(function (st) {
+        /* v8.9.9: while the Ramadan/Eid card is on, it already covers that period — never list the same occasion in the column too */
+        var rwOn = !!document.querySelector(".rw.is-on");
+        if (o && o.all) o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu" && !(rwOn && (st.ev.key === "ramadan" || st.ev.key === "fitr" || st.ev.key === "adha")); }).slice(0, 3).forEach(function (st) {
             var when = st.kind === "today" ? APL.t("Today") : st.kind === "tonight" ? APL.t("Tonight") : st.kind === "soon" ? (st.exact ? "" : "\u2248 ") + APL.digits(String(st.dateText || "")) : APL.digits(String(st.left)) + " " + APL.t("days left");
             html += '<div class="sx-oc"><div class="sx-oc__n">' + esc(st.name) + '</div><div class="sx-oc__d">' + esc(when) + '</div></div>';
         });
@@ -6969,6 +6972,7 @@ window.APL_CATALOG = [
             if (!rw || !corner || rw.parentNode === corner) return;
             corner.appendChild(rw);
             rw.style.top = ""; rw.style.left = ""; rw.style.right = ""; rw.style.width = ""; rw.style.height = "";
+            rw.classList.remove("rw--short"); rw.classList.remove("rw--tiny");   /* those belong to the floating placement, not the corner box */
         } catch (e) {}
     }
 
@@ -28116,7 +28120,7 @@ window.APL_DEVICES = [
     }
     /* v8.7.41: centred above the apps row. Measured live: never over the focused app's name / description (it slides to the free side),
        and always a clear 16px gap under the status column (prayer card, tasks): it is pushed down toward the apps row and shortened. */
-    function rwInFrame() { return !!(RW.el && RW.el.parentNode && String(RW.el.parentNode.className).indexOf("statusx") > -1); }   /* v8.9.8: inside the unified Home widget the card is a layer, placed by the widget */
+    function rwInFrame() { return !!(RW.el && ((RW.el.closest && RW.el.closest(".statusx")) || (RW.el.parentNode && String(RW.el.parentNode.className).indexOf("statusx") > -1))); }   /* v8.9.8: inside the unified Home widget the card is a layer, placed by the widget (v8.9.9: the corner slot counts too — it lives inside .statusx but the card's own parent is .sx-corner) */
     function rwGap() {
         var el = RW.el, doc = global.document;
         if (rwInFrame()) return;
@@ -31083,6 +31087,10 @@ window.APL_DEVICES = [
         return RECITERS[0];
     }
 
+    /* v8.9.9 (his 48176234): the Mushaf page keeps its own reciter — a reciter picked on the listening page
+       (e.g. Muhammad Rifat, who has no ayah sync) never changes it. The Mushaf's reciter is the last non-Rifat choice. */
+    function activeRecKey() { return mushafActive ? (sys.pref("quran_audio_reciter_mushaf") || sys.pref("quran_audio_reciter") || curReciter) : curReciter; }
+
     function getSurahObj(id) {
         if (id >= 1 && id <= 114) return SURAHS[id - 1];
         return SURAHS[0];
@@ -31102,7 +31110,7 @@ window.APL_DEVICES = [
        Inside a surah the audio never reloads and never seeks at an ayah edge: the highlight follows the audio clock,
        so the transition between ayahs is the reciter's own unbroken recording (no gap, click or cut by construction).
        Repeat / block wraps / surah jumps seek inside the same file or load the next surah's file. */
-    function surahRec(rec) { rec = rec || getReciterObj(curReciter); if (!rec || !rec.surahBase) return null; if (rec.rifat) return rec; return APL.QA_MI_TIMINGS ? rec : null; }
+    function surahRec(rec) { rec = rec || getReciterObj(activeRecKey()); if (!rec || !rec.surahBase) return null; if (rec.rifat) return rec; return APL.QA_MI_TIMINGS ? rec : null; }
     function miWindow(s, a) {
         var t = APL.QA_MI_TIMINGS && APL.QA_MI_TIMINGS[(parseInt(s, 10) || 1) - 1];
         return (t && t[(parseInt(a, 10) || 1) - 1]) || null;
@@ -31712,7 +31720,7 @@ window.APL_DEVICES = [
         return null;
     }
     function preloadedFor(c) {
-        var e = c && preMap[buildAudioUrl(curReciter, c.s, c.a)];
+        var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
         return !!(e && e.ab);
     }
     function revokeObj(u) { if (u) { try { URL.revokeObjectURL(u); } catch (e) {} } }
@@ -31740,11 +31748,11 @@ window.APL_DEVICES = [
         if (!audioEl) return;
         if (surahRec()) return;   /* whole-surah reciter: there are no per-ayah files to fetch */
         var want = [], c = { s: curSurah, a: curAyah }, mode = mushafActive ? "continuous" : curMode, i, k;
-        if (curWanted && !chainQ.length) want.push(buildAudioUrl(curReciter, curSurah, curAyah));
+        if (curWanted && !chainQ.length) want.push(buildAudioUrl(activeRecKey(), curSurah, curAyah));
         for (i = 0; i < PRELOAD_AHEAD; i++) {
             c = nextCoords(c.s, c.a, mode);
             if (!c) break;
-            want.push(buildAudioUrl(curReciter, c.s, c.a));
+            want.push(buildAudioUrl(activeRecKey(), c.s, c.a));
         }
         for (k in preMap) { if (want.indexOf(k) < 0) dropEntry(k); }
         want.forEach(function (url) {
@@ -31812,7 +31820,7 @@ window.APL_DEVICES = [
         return !!(cx && cx.state === "running" && curSpeed === 1 && !surahRec() && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
     }
     function bufFor(c) {
-        var e = c && preMap[buildAudioUrl(curReciter, c.s, c.a)];
+        var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
         return e && e.buf ? e.buf : null;
     }
     function chainSchedule(c, when) {
@@ -31905,7 +31913,7 @@ window.APL_DEVICES = [
         var srec = surahRec();
         if (srec) { surahPlayCurrent(srec); return; }   /* whole-surah reciter: continuous-file engine */
 
-        var src = buildAudioUrl(curReciter, curSurah, curAyah);
+        var src = buildAudioUrl(activeRecKey(), curSurah, curAyah);
         var pre = preMap[src];
         var useSrc = src;
         fallbackTried = false;
@@ -32489,6 +32497,7 @@ window.APL_DEVICES = [
                     }
                     curReciter = r.key;
                     sys.setPref("quran_audio_reciter", curReciter);
+                    if (!r.rifat) sys.setPref("quran_audio_reciter_mushaf", r.key);   /* v8.9.9 (48176234): the Mushaf keeps the last non-Rifat reciter */
                     closeModal();
                     renderHeader();
                     playCurrentAyah();

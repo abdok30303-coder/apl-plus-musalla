@@ -621,7 +621,9 @@
     function islListHtml() {
         var o = null, html = "";
         try { o = APL.islamic ? APL.islamic.occasions() : null; } catch (e) { o = null; }
-        if (o && o.all) o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; }).slice(0, 3).forEach(function (st) {
+        /* v8.9.9: while the Ramadan/Eid card is on, it already covers that period — never list the same occasion in the column too */
+        var rwOn = !!document.querySelector(".rw.is-on");
+        if (o && o.all) o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu" && !(rwOn && (st.ev.key === "ramadan" || st.ev.key === "fitr" || st.ev.key === "adha")); }).slice(0, 3).forEach(function (st) {
             var when = st.kind === "today" ? APL.t("Today") : st.kind === "tonight" ? APL.t("Tonight") : st.kind === "soon" ? (st.exact ? "" : "\u2248 ") + APL.digits(String(st.dateText || "")) : APL.digits(String(st.left)) + " " + APL.t("days left");
             html += '<div class="sx-oc"><div class="sx-oc__n">' + esc(st.name) + '</div><div class="sx-oc__d">' + esc(when) + '</div></div>';
         });
@@ -650,6 +652,7 @@
             if (!rw || !corner || rw.parentNode === corner) return;
             corner.appendChild(rw);
             rw.style.top = ""; rw.style.left = ""; rw.style.right = ""; rw.style.width = ""; rw.style.height = "";
+            rw.classList.remove("rw--short"); rw.classList.remove("rw--tiny");   /* those belong to the floating placement, not the corner box */
         } catch (e) {}
     }
 

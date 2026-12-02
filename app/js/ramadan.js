@@ -331,7 +331,7 @@
     }
     /* v8.7.41: centred above the apps row. Measured live: never over the focused app's name / description (it slides to the free side),
        and always a clear 16px gap under the status column (prayer card, tasks): it is pushed down toward the apps row and shortened. */
-    function rwInFrame() { return !!(RW.el && RW.el.parentNode && String(RW.el.parentNode.className).indexOf("statusx") > -1); }   /* v8.9.8: inside the unified Home widget the card is a layer, placed by the widget */
+    function rwInFrame() { return !!(RW.el && ((RW.el.closest && RW.el.closest(".statusx")) || (RW.el.parentNode && String(RW.el.parentNode.className).indexOf("statusx") > -1))); }   /* v8.9.8: inside the unified Home widget the card is a layer, placed by the widget (v8.9.9: the corner slot counts too — it lives inside .statusx but the card's own parent is .sx-corner) */
     function rwGap() {
         var el = RW.el, doc = global.document;
         if (rwInFrame()) return;

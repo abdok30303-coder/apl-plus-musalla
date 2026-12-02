@@ -316,6 +316,10 @@
         return RECITERS[0];
     }
 
+    /* v8.9.9 (his 48176234): the Mushaf page keeps its own reciter — a reciter picked on the listening page
+       (e.g. Muhammad Rifat, who has no ayah sync) never changes it. The Mushaf's reciter is the last non-Rifat choice. */
+    function activeRecKey() { return mushafActive ? (sys.pref("quran_audio_reciter_mushaf") || sys.pref("quran_audio_reciter") || curReciter) : curReciter; }
+
     function getSurahObj(id) {
         if (id >= 1 && id <= 114) return SURAHS[id - 1];
         return SURAHS[0];
@@ -335,7 +339,7 @@
        Inside a surah the audio never reloads and never seeks at an ayah edge: the highlight follows the audio clock,
        so the transition between ayahs is the reciter's own unbroken recording (no gap, click or cut by construction).
        Repeat / block wraps / surah jumps seek inside the same file or load the next surah's file. */
-    function surahRec(rec) { rec = rec || getReciterObj(curReciter); if (!rec || !rec.surahBase) return null; if (rec.rifat) return rec; return APL.QA_MI_TIMINGS ? rec : null; }
+    function surahRec(rec) { rec = rec || getReciterObj(activeRecKey()); if (!rec || !rec.surahBase) return null; if (rec.rifat) return rec; return APL.QA_MI_TIMINGS ? rec : null; }
     function miWindow(s, a) {
         var t = APL.QA_MI_TIMINGS && APL.QA_MI_TIMINGS[(parseInt(s, 10) || 1) - 1];
         return (t && t[(parseInt(a, 10) || 1) - 1]) || null;
@@ -945,7 +949,7 @@
         return null;
     }
     function preloadedFor(c) {
-        var e = c && preMap[buildAudioUrl(curReciter, c.s, c.a)];
+        var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
         return !!(e && e.ab);
     }
     function revokeObj(u) { if (u) { try { URL.revokeObjectURL(u); } catch (e) {} } }
@@ -973,11 +977,11 @@
         if (!audioEl) return;
         if (surahRec()) return;   /* whole-surah reciter: there are no per-ayah files to fetch */
         var want = [], c = { s: curSurah, a: curAyah }, mode = mushafActive ? "continuous" : curMode, i, k;
-        if (curWanted && !chainQ.length) want.push(buildAudioUrl(curReciter, curSurah, curAyah));
+        if (curWanted && !chainQ.length) want.push(buildAudioUrl(activeRecKey(), curSurah, curAyah));
         for (i = 0; i < PRELOAD_AHEAD; i++) {
             c = nextCoords(c.s, c.a, mode);
             if (!c) break;
-            want.push(buildAudioUrl(curReciter, c.s, c.a));
+            want.push(buildAudioUrl(activeRecKey(), c.s, c.a));
         }
         for (k in preMap) { if (want.indexOf(k) < 0) dropEntry(k); }
         want.forEach(function (url) {
@@ -1045,7 +1049,7 @@
         return !!(cx && cx.state === "running" && curSpeed === 1 && !surahRec() && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
     }
     function bufFor(c) {
-        var e = c && preMap[buildAudioUrl(curReciter, c.s, c.a)];
+        var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
         return e && e.buf ? e.buf : null;
     }
     function chainSchedule(c, when) {
@@ -1138,7 +1142,7 @@
         var srec = surahRec();
         if (srec) { surahPlayCurrent(srec); return; }   /* whole-surah reciter: continuous-file engine */
 
-        var src = buildAudioUrl(curReciter, curSurah, curAyah);
+        var src = buildAudioUrl(activeRecKey(), curSurah, curAyah);
         var pre = preMap[src];
         var useSrc = src;
         fallbackTried = false;
@@ -1722,6 +1726,7 @@
                     }
                     curReciter = r.key;
                     sys.setPref("quran_audio_reciter", curReciter);
+                    if (!r.rifat) sys.setPref("quran_audio_reciter_mushaf", r.key);   /* v8.9.9 (48176234): the Mushaf keeps the last non-Rifat reciter */
                     closeModal();
                     renderHeader();
                     playCurrentAyah();
