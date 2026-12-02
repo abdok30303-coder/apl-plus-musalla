@@ -6858,6 +6858,15 @@ window.APL_CATALOG = [
                 d = document.createElement("div"); var dl = dome.replace(/<[^>]*>/g, "").length; d.className = "sx-dome " + (dl > 360 ? "sx-dome--xs" : dl > 250 ? "sx-dome--s" : dl > 150 ? "sx-dome--m" : "sx-dome--l");
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
+                /* his 48194647 / main: long wisdom must fit inside the dome in every state - shrink until the whole text is inside (never clipped) */
+                var fitDome = function () {
+                    try {
+                        var inn = d.querySelector(".sx-dome__in"), t = d.querySelector(".sx-ayah__t") || inn.firstChild; if (!inn || !t || !inn.clientHeight) return;
+                        var fs = parseFloat(window.getComputedStyle(t).fontSize) || 24, n = 0;
+                        while (inn.firstElementChild && inn.firstElementChild.offsetHeight > inn.clientHeight && fs > 15 && n++ < 40) { fs -= 1.5; t.style.fontSize = fs + "px"; t.style.lineHeight = "1.4"; }
+                    } catch (eF) {}
+                };
+                fitDome(); setTimeout(fitDome, 350);
             }
             qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";
@@ -6865,7 +6874,7 @@ window.APL_CATALOG = [
                The calendar stays rendered (invisible) as the sizer, so the card gets the same footprint to the pixel; long text clips inside. */
             var rwOnNow = !!document.querySelector(".rw.is-on");
             if (rwOnNow) corner.className = "sx-corner sx-corner--rw";
-            corner.innerHTML = calHtml(); box.appendChild(corner);
+            corner.innerHTML = rwOnNow ? calHtml() : ""; box.appendChild(corner);   /* his 48194647: no calendar at all; the corner holds only the Ramadan / Eid wisdom (the hidden calendar is just the size template), empty otherwise */
             var strip = document.createElement("div"); strip.className = "sx-strip";
             l = makeLine("prayer"); if (l) strip.appendChild(l);
             box.appendChild(strip);

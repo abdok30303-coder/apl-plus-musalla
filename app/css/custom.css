@@ -5228,3 +5228,7 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw
     padding: 2px 10px; margin-left: 4px; white-space: nowrap;   /* physical margin: Chromium 76 */
 }
 .qa-modal-inner--reciter .qa-rec-badge { font-size: 16px; }
+
+/* his 48194647: corner shows the wisdom text only - no kind title, no day/preview line, no source caption */
+body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw__top,
+body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw__src { display: none !important; }
