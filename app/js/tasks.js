@@ -367,7 +367,7 @@
         if (!nx) {
             if (sys.pref("showEmptyTaskHint") !== false) {
                 APL.homeStatus.set("tasks",
-                    '<div class="statusx__card hc__row hc__row--task"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--task">📋 ' + APL.t("Tasks") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Tasks") + '</span><span class="hc__greg">' + esc(APL.t("No upcoming tasks")) + '</span></div></div>', 30);
+                    '<div class="statusx__card hc__row hc__row--task"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--task">' + APL.t("Tasks") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Tasks") + '</span><span class="hc__greg">' + esc(APL.t("No upcoming tasks")) + '</span></div></div>', 30);
             } else {
                 APL.homeStatus.clear("tasks");
             }
@@ -378,7 +378,7 @@
         /* v7.2.0: full-width Home widget: the tasks window lists the next FOUR tasks, tidy rows (time, title, time left) */
         if (sys.pref("prayerWidgetFull") === true) {
             var four = list().filter(function (x) { return x.status === "upcoming" && x.ms > 0; }).slice(0, 4);
-            var h4 = '<div class="statusx__card tk4"><div class="tk4__head">\uD83D\uDCCB ' + APL.t("Tasks") + '</div>';
+            var h4 = '<div class="statusx__card tk4"><div class="tk4__head">' + APL.t("Tasks")   /* v8.9.9 audit: the clipboard emoji is a tofu box on the TV; the checkbox icon comes from css */ + '</div>';
             four.forEach(function (x, i) {
                 var c = clockParts(x.time), pre = x.today ? "" : (dayLabel(x.targetDay, "once") + " \u00B7 ");
                 h4 += '<div class="tk4__row' + (i === 0 ? " is-next" : "") + '"><span class="tk4__time">' + c.t + (c.s ? '<small>' + c.s + '</small>' : "") + '</span>' +
@@ -390,7 +390,7 @@
         var html = '<div class="statusx__card hc__row hc__row--task">' +
             '<div class="hc__cell">' +
                 '<span class="status__clock hc__time"><span class="hc__t">' + tp.t + '</span><span class="hc__s">' + tp.s + '</span></span>' +
-                '<span class="hc__label hc__label--task">📋 ' + APL.t("Next Task") + '</span>' +
+                '<span class="hc__label hc__label--task">' + APL.t("Next Task") + '</span>' +
             '</div>' +
             '<div class="hc__date">' +
                 '<span class="hc__dow">' + esc(nx.title) + '</span>' +

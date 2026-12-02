@@ -658,7 +658,7 @@
         var n = next();
         if (!n) {
             APL.homeStatus.set("prayer", ready && lastError
-                ? '<div class="statusx__card hc__row"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--prayer">🕌 ' + APL.t("Next Prayer") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Prayer Times") + '</span><span class="hc__greg">' + APL.t("Times unavailable: connect the screen to the internet once.") + '</span></div></div>'
+                ? '<div class="statusx__card hc__row"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--prayer">' + APL.t("Next Prayer") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Prayer Times") + '</span><span class="hc__greg">' + APL.t("Times unavailable: connect the screen to the internet once.") + '</span></div></div>'
                 : null, 20);
             return;
         }

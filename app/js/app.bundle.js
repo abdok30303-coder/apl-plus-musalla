@@ -6455,12 +6455,7 @@ window.APL_CATALOG = [
         return h + '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + (tfxCache.text || APL.enx("تفسير الآية")) + '</div><div class="sx-ayah__s">تيسير الكريم الرحمن في تفسير كلام المنان · الشيخ السعدي</div></div>';
     }
 
-    /* v8.1.0: nearest personal occasion (js/personal.js) */
-    function persHtml() {
-        var n = APL.personal && APL.personal.nearest ? APL.personal.nearest() : null;
-        if (!n) return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + APL.enx("مفيش مناسبات شخصية متسجّلة") + '</div><div class="sx-ayah__s">' + APL.enx("ضيف من صفحة الصلاة والقرآن › مناسباتي") + '</div></div>';
-        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + n.name + '</div><div class="sx-ayah__s">' + APL.enx(n.days === 0 ? "النهارده! 🎉" : n.days === 1 ? "بكرة" : "باقي " + APL.digits(String(n.days)) + " يوم") + '</div></div>';
-    }
+    /* v8.9.9 audit: the old persHtml line went away (dead code; it also carried an emoji the TV shows as a tofu box). The personal-occasions column is persListHtml below. */
 
     /* v8.5.0: wisdom from Kalem Tayeb (data/hekam/excerpts.json)
        v8.6.4: the wisdom shown is picked AT RANDOM (never the same one twice in a row): when the data is first read, every time the
@@ -6661,7 +6656,7 @@ window.APL_CATALOG = [
             var sizeCls = tlen > 220 ? " hk-long" : tlen > 150 ? " hk-mid" : "";
             var html = '<div class="statusx__card hc__row hc__row--hekam' + (sizeCls ? " hk-wide" : "") + '" style="--hekam-s:' + (scale / 100) + '">' +
                 '<div class="hc__cell">' +
-                    '<span class="hc__time"><span class="hc__t">💎</span></span>' +
+                    '<span class="hc__time"><span class="hc__t"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:.85em;height:.85em;vertical-align:-.08em"><path d="M7 3h10l4 6-9 12L3 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 9h18M12 21L8.5 9l2-6M12 21L15.5 9l-2-6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span></span>' +
                     '<span class="hc__label hc__label--hekam">' + APL.enx("حكمة اليوم") + '</span>' +
                 '</div>' +
                 '<div class="hc__date hc__date--hekam">' +
@@ -10230,7 +10225,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var n = next();
         if (!n) {
             APL.homeStatus.set("prayer", ready && lastError
-                ? '<div class="statusx__card hc__row"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--prayer">🕌 ' + APL.t("Next Prayer") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Prayer Times") + '</span><span class="hc__greg">' + APL.t("Times unavailable: connect the screen to the internet once.") + '</span></div></div>'
+                ? '<div class="statusx__card hc__row"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--prayer">' + APL.t("Next Prayer") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Prayer Times") + '</span><span class="hc__greg">' + APL.t("Times unavailable: connect the screen to the internet once.") + '</span></div></div>'
                 : null, 20);
             return;
         }
@@ -12558,7 +12553,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (!nx) {
             if (sys.pref("showEmptyTaskHint") !== false) {
                 APL.homeStatus.set("tasks",
-                    '<div class="statusx__card hc__row hc__row--task"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--task">📋 ' + APL.t("Tasks") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Tasks") + '</span><span class="hc__greg">' + esc(APL.t("No upcoming tasks")) + '</span></div></div>', 30);
+                    '<div class="statusx__card hc__row hc__row--task"><div class="hc__cell"><span class="hc__time"><span class="hc__t">—:—</span></span><span class="hc__label hc__label--task">' + APL.t("Tasks") + '</span></div><div class="hc__date"><span class="hc__dow">' + APL.t("Tasks") + '</span><span class="hc__greg">' + esc(APL.t("No upcoming tasks")) + '</span></div></div>', 30);
             } else {
                 APL.homeStatus.clear("tasks");
             }
@@ -12569,7 +12564,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         /* v7.2.0: full-width Home widget: the tasks window lists the next FOUR tasks, tidy rows (time, title, time left) */
         if (sys.pref("prayerWidgetFull") === true) {
             var four = list().filter(function (x) { return x.status === "upcoming" && x.ms > 0; }).slice(0, 4);
-            var h4 = '<div class="statusx__card tk4"><div class="tk4__head">\uD83D\uDCCB ' + APL.t("Tasks") + '</div>';
+            var h4 = '<div class="statusx__card tk4"><div class="tk4__head">' + APL.t("Tasks")   /* v8.9.9 audit: the clipboard emoji is a tofu box on the TV; the checkbox icon comes from css */ + '</div>';
             four.forEach(function (x, i) {
                 var c = clockParts(x.time), pre = x.today ? "" : (dayLabel(x.targetDay, "once") + " \u00B7 ");
                 h4 += '<div class="tk4__row' + (i === 0 ? " is-next" : "") + '"><span class="tk4__time">' + c.t + (c.s ? '<small>' + c.s + '</small>' : "") + '</span>' +
@@ -12581,7 +12576,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var html = '<div class="statusx__card hc__row hc__row--task">' +
             '<div class="hc__cell">' +
                 '<span class="status__clock hc__time"><span class="hc__t">' + tp.t + '</span><span class="hc__s">' + tp.s + '</span></span>' +
-                '<span class="hc__label hc__label--task">📋 ' + APL.t("Next Task") + '</span>' +
+                '<span class="hc__label hc__label--task">' + APL.t("Next Task") + '</span>' +
             '</div>' +
             '<div class="hc__date">' +
                 '<span class="hc__dow">' + esc(nx.title) + '</span>' +
