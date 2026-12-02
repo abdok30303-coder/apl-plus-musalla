@@ -4955,3 +4955,8 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row { max-width: 1
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__left { flex: 0 1 auto; max-width: 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__time { flex: none; }
+
+/* v8.9.8: occasions are one centred group (1, 2 or more cards sit together, not stretched across the frame) */
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-occ { justify-content: center; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-occ > .sx-ev { flex: 0 1 auto; min-width: 220px; padding: 2px 36px; }
+.no-flex-gap body.sx-unified .statusx--wide .sx-occ > * + * { margin-inline-start: 0; }
