@@ -90,6 +90,7 @@
         quran_bg_playback: false,   // v8.7.0: Allow Quran audio to continue playing when TV switches apps (default: off)
         hubShelf: true,             // Top Shelf: the apps' own Smart Hub rows first (liveshelf.js)
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
+        qaDebug: "off",             // v8.9.92 diagnostic for the dark line under the listening-page widget: "off" | "outline" | "nofilter" | "plaintext" | "noocc" | "nobdf" | "noradius" | "nolayer" | "up10" | "noscale"
         widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane, default) | v8.9.89 "lite" | "airy" | "deep" | "clear" (fully transparent, the old look, no pane layers)
         visualEffects: true,        // v8.7.28: blur / glass: ON by default (was off)
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)

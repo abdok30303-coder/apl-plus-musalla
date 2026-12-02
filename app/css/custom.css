@@ -5432,3 +5432,29 @@ body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row { backgro
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(left, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; background: linear-gradient(90deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; }
 html[dir="rtl"] body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(right, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; background: linear-gradient(270deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { background: none !important; box-shadow: none !important; border: 0 !important; }
+
+/* v8.9.92 diagnostic (his 49979448): Settings > Performance > "Diagnostic: Listening-Page Widget". One switch at a time on the widget under the listening card, to find what draws the dark line on the TV. Off = nothing here applies. */
+body.qadbg-outline .qa-widget-slot * { outline: 1px solid rgba(255, 40, 40, 0.8) !important; }
+body.qadbg-outline .qa-widget-slot .statusx--qa { outline: 2px solid #00e5ff !important; }
+body.qadbg-nofilter .qa-widget-slot, body.qadbg-nofilter .qa-widget-slot * { -webkit-filter: none !important; filter: none !important; text-shadow: none !important; box-shadow: none !important; }
+body.qadbg-plaintext .qa-widget-slot * { background-image: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; -webkit-text-fill-color: #fff !important; color: #fff !important; }
+body.qadbg-noocc .qa-widget-slot .sx-occ, body.qadbg-noocc .qa-widget-slot .statusx__row--occ { display: none !important; }
+
+/* v8.9.93 (his 50021804): ONE version that removes every suspect for the dark line under the listening-page widget at once, keeping the look.
+   No filters or shadows (the gradient text is solidified by quran-audio.js), no backdrop blur, no layer promotion, no clip+rounded-corner combination,
+   no frame or shadow at the bottom edge. */
+body.quran-audio-active .qa-widget-slot, body.quran-audio-active .qa-widget-slot * {
+    -webkit-filter: none !important; filter: none !important; text-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    will-change: auto !important; -webkit-mask: none !important; mask: none !important;
+}
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
+    box-shadow: none !important; overflow: visible !important; border-bottom: 0 !important; outline: 0 !important;
+}
+body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass, body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass--w { display: none !important; }
+/* diagnostic switches (Settings > Performance) */
+body.qadbg-nobdf .qa-widget-slot, body.qadbg-nobdf .qa-widget-slot * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.qadbg-noradius .qa-widget-slot, body.qadbg-noradius .qa-widget-slot * { border-radius: 0 !important; overflow: visible !important; }
+body.qadbg-nolayer .qa-widget-slot, body.qadbg-nolayer .qa-widget-slot * { will-change: auto !important; -webkit-transform: none !important; transform: none !important; isolation: auto !important; }
+body.qadbg-up10 .qa-widget-slot { margin-top: -10px !important; }
+body.qadbg-noscale .qa-widget-slot { -webkit-transform: none !important; transform: none !important; }

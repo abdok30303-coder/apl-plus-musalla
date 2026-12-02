@@ -1505,6 +1505,18 @@
                             (ar ? " | \u0643\u0627\u0646 \u0645\u062e\u0641\u064a\u0627\u064b: " : " | was hidden: ") + (l.hid ? (ar ? "\u0646\u0639\u0645" : "yes") : (ar ? "\u0644\u0627" : "no")) +
                             (ar ? " | \u0627\u0644\u0646\u0648\u0639: " : " | type: ") + (l.nav === 1 ? "reload" : l.nav === 0 ? "navigate" : "?");
                     }, APL.t("Tells a reload of the page from a cold start of the app after the system closed it.")),
+                    choice(APL.lang === "ar" ? "تشخيص: ويدجت صفحة الاستماع" : "Diagnostic: Listening-Page Widget", "qaDebug", [
+                        ["off", APL.lang === "ar" ? "إيقاف (الافتراضي)" : "Off (default)"],
+                        ["outline", APL.lang === "ar" ? "رسم حدود كل عنصر داخل الويدجت (أحمر)" : "Outline every element in the widget (red)"],
+                        ["nofilter", APL.lang === "ar" ? "إلغاء الظلال والفلاتر داخل الويدجت" : "Remove shadows and filters in the widget"],
+                        ["plaintext", APL.lang === "ar" ? "نص أبيض عادي (من غير تدرج لون)" : "Plain white text (no colour gradient)"],
+                        ["noocc", APL.lang === "ar" ? "إخفاء صف المناسبات السفلي" : "Hide the lower occasions row"],
+                        ["nobdf", APL.lang === "ar" ? "إلغاء التمويه الخلفي (backdrop) داخل الويدجت" : "Backdrop blur off in the widget"],
+                        ["noradius", APL.lang === "ar" ? "إلغاء الزوايا المدوّرة والقص" : "No rounded corners / clipping"],
+                        ["nolayer", APL.lang === "ar" ? "إلغاء طبقات التسريع (will-change/transform)" : "No layer promotion (will-change/transform)"],
+                        ["up10", APL.lang === "ar" ? "رفع الويدجت 10 بكسل" : "Move the widget up 10px"],
+                        ["noscale", APL.lang === "ar" ? "إلغاء تصغير الويدجت (بدون scale)" : "No widget down-scale"]],
+                        APL.lang === "ar" ? "للبحث عن الخط الأسود تحت ويدجت الاستماع: جرّب خيار خيار وشوف أنهي واحد بيخفّيه. لا يغيّر أي حاجة تانية." : "To find the dark line under the listening-page widget: try one option at a time and see which one removes it. Changes nothing else."),
                     info(APL.t("Note"), function () { return APL.t("Light Mode was not measured on a television: no figure is claimed for it."); })
                 ], APL.t("Fewer background jobs.")),
                 n("homeApp", APL.t("Start on Salah Launcher"), APL.t("The screen opens Salah Launcher at power-on, about a second after the picture, instead of the TV input. Off: the screen starts as before."), ON_OFF),

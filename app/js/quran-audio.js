@@ -2721,6 +2721,32 @@
             }
         } catch (e) {}
     }
+    /* v8.9.93: on the TV (Chromium 76) text painted with a gradient clipped to the glyphs (background-clip:text) plus a drop-shadow filter can paint a dark box.
+       Inside the widget under the listening card every such text gets a plain solid colour (the middle of its own gradient) and no filter. */
+    function mixCol(a, b) {
+        var m = function (c) { var x = String(c).match(/[\d.]+/g); return x ? [+x[0], +x[1], +x[2]] : null; }, p = m(a), q = m(b);
+        if (!p || !q) return p ? a : b;
+        return "rgb(" + Math.round((p[0] + q[0]) / 2) + "," + Math.round((p[1] + q[1]) / 2) + "," + Math.round((p[2] + q[2]) / 2) + ")";
+    }
+    function solidifyWidget() {
+        if (!widgetSlot) return;
+        try {
+            var all = widgetSlot.getElementsByTagName("*"), i, e, cs, bc, bi, cols, c;
+            for (i = 0; i < all.length; i++) {
+                e = all[i]; cs = getComputedStyle(e);
+                bc = cs.webkitBackgroundClip || cs.backgroundClip;
+                if (bc === "text") {
+                    bi = cs.backgroundImage || ""; cols = bi.match(/rgba?\([^)]+\)/g) || [];
+                    c = cols.length > 1 ? mixCol(cols[0], cols[cols.length - 1]) : (cols[0] || "#fff");
+                    e.style.setProperty("background-image", "none", "important");
+                    e.style.setProperty("-webkit-background-clip", "border-box", "important");
+                    e.style.setProperty("-webkit-text-fill-color", c, "important");
+                    e.style.setProperty("color", c, "important");
+                }
+                if (cs.webkitFilter && cs.webkitFilter !== "none") e.style.setProperty("-webkit-filter", "none", "important");
+            }
+        } catch (eS) {}
+    }
     function refreshWidget() {
         if (!isOpen || sys.pref("qaPrayerWidget") === false) { removeWidget(); return; }
         var node = APL.homeStatus && APL.homeStatus.wideNode ? APL.homeStatus.wideNode() : null;
@@ -2741,9 +2767,9 @@
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
         try { if (APL.homeStatus && APL.homeStatus.qaClock) APL.homeStatus.qaClock(); } catch (eCk) {}   /* v8.9.85 (48412415): the clock joins the bar at once, not on the next Home refresh */
-        placeWidget();
+        placeWidget(); solidifyWidget();
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (eGl) {}   /* the pane goes back in the same frame */
-        setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100);
+        setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100); setTimeout(solidifyWidget, 300); setTimeout(solidifyWidget, 1200);
     }
     /* v8.7.88: one more cell in the widget row: the days left to the next Islamic occasion. The dates come from the Hijri calendar code in islamic.js (computed, with the
        user's own month corrections); a date that is only calculated is shown with a "~". Nothing here is typed in by hand. */

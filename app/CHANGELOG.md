@@ -1,3 +1,9 @@
+## 8.9.93
+
+- The dark line under the widget below the listening card: the baked glass pane was cut from the wallpaper without the widget's 0.85 down-scale, so it drifted up to ~39px at the bottom edge. The pane is gone on that widget.
+- Everything else that can draw a dark fringe on the TV is neutralized in that widget: filters, drop shadows, text shadows, gradient-clipped text (now a solid colour of the same hue), backdrop blur, will-change layers, masks, clip with rounded corners, bottom frame and shadow.
+- Settings > Performance: more diagnostic switches for that widget (backdrop, corners and clip, layers, move up 10px, no down-scale).
+
 ## 8.9.92
 
 - Test build for the dark line under the widget below the listening card: that widget has no baked glass pane for now (a plain translucent smoky fill with the same corners replaces it).
