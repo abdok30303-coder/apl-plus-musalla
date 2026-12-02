@@ -24628,7 +24628,7 @@ window.APL_DEVICES = [
             if (APL.sound) APL.sound.select();
             return true;
         }
-        var step = { 37: -1, 39: 1, 38: -6, 40: 6 }[code];
+        var step = { 37: -1, 39: 1, 38: -DOCK_SIZE, 40: DOCK_SIZE }[code];   // follows Settings > Apps per Row (5-7), not a fixed 6
         if (!step) return true;                        // other keys ignored while editing
         var i = -1;
         for (var k = 0; k < apps.length; k++) if (apps[k].id === editing) i = k;
