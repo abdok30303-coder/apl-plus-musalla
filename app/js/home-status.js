@@ -295,7 +295,7 @@
             if (!force && Date.now() - hekamLastPick < 4000) return;
             hekamPick();
             if (widgetOn) updateHekamWidget();
-            if (fullOn) { lastSig = null; paint(); }
+            if (fullOn || hkInFrame()) { lastSig = null; paint(); }
         } catch (e) {}
     }
 
@@ -494,7 +494,7 @@
     function rotateHekam() {
         hekamPick();
         updateHekamWidget();
-        if (hekamFullMode()) { lastSig = null; paint(); }
+        if (hekamFullMode() || hkInFrame()) { lastSig = null; paint(); }
     }
     function armHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
@@ -514,9 +514,11 @@
         var wide = APL.sys.pref("prayerWidgetFull") === true && !!rows.prayer && !!rows.prayer.html && rows.prayer.html.indexOf("pw pw--") >= 0;
         var show = APL.sys.pref("prayerWidgetShow"), occ = wide ? (show === "ayah" ? ayahHtml() : show === "tafsir" ? tafHtml() : show === "hekam" ? hekamHtml() : show === "pers" ? persHtml() : occasionsHtml()) : "";
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
-        var sig = (wide ? "W" : "N") + occ + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
+        var hk = (wide && hkInFrame()) ? hekamHtml() : "";
+        var sig = (wide ? "W" : "N") + occ + "\u0004" + hk + "\u0004" + (document.querySelector(".rw.is-on") ? "R" : "") + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
         if (sig === lastSig) return;
         lastSig = sig;
+        try { var keepRw = box.querySelector(".rw"); if (keepRw) document.body.appendChild(keepRw); } catch (eK) {}   /* v8.9.8: the Ramadan / Eid card is rescued before the box is rebuilt */
         box.innerHTML = "";
         box.classList.toggle("statusx--wide", wide);
         try { document.body.classList.toggle("sx-unified", wide); } catch (eU) {}   /* v8.9.8: the clock card joins the one-surface widget */
@@ -526,9 +528,25 @@
             ["prayer", "weather", "tasks", "hekam"].forEach(function (id) { l = makeLine(id); if (l) top.appendChild(l); });
             box.appendChild(top);
             if (occ) { var strip = document.createElement("div"); strip.className = "sx-occ"; strip.innerHTML = occ; box.appendChild(strip); }
+            if (hk) { var hkb = document.createElement("div"); hkb.className = "sx-hk"; hkb.innerHTML = hk; box.appendChild(hkb); }
+            adoptRw();
             return;
         }
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
+    }
+    /* v8.9.8: the unified widget holds the Ramadan / Eid card as one of its layers (only while it is on); outside the wide widget the card goes back to its own place */
+    function hkInFrame() {
+        return APL.sys.pref("prayerWidgetFull") === true && APL.sys.pref("hekamWidget") === true && APL.sys.pref("prayerWidgetShow") !== "hekam";
+    }
+    function adoptRw() {
+        try {
+            if (!box || !box.classList.contains("statusx--wide") || box.classList.contains("statusx--qa")) return;
+            var rw = document.querySelector(".rw");
+            if (!rw || rw.parentNode === box) return;
+            var occEl = box.querySelector(".sx-occ");
+            box.insertBefore(rw, occEl || null);
+            rw.style.top = ""; rw.style.left = ""; rw.style.right = ""; rw.style.width = ""; rw.style.height = "";
+        } catch (e) {}
     }
 
     /* html: a string, or null to hide the line. order: 0 = first (top). */
@@ -573,7 +591,7 @@
             return node;
         } catch (e) { return null; }
     }
-    APL.homeStatus = { set: set, wideNode: wideNode, clear: function (id) { if (rows[id]) { delete rows[id]; paint(); } } };
+    APL.homeStatus = { set: set, wideNode: wideNode, adopt: function () { if (box && box.classList.contains("statusx--wide")) { lastSig = null; paint(); } }, clear: function (id) { if (rows[id]) { delete rows[id]; paint(); } } };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { build(); armHekamWidget(); });
     else { build(); armHekamWidget(); }

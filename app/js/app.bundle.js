@@ -6605,7 +6605,7 @@ window.APL_CATALOG = [
             if (!force && Date.now() - hekamLastPick < 4000) return;
             hekamPick();
             if (widgetOn) updateHekamWidget();
-            if (fullOn) { lastSig = null; paint(); }
+            if (fullOn || hkInFrame()) { lastSig = null; paint(); }
         } catch (e) {}
     }
 
@@ -6804,7 +6804,7 @@ window.APL_CATALOG = [
     function rotateHekam() {
         hekamPick();
         updateHekamWidget();
-        if (hekamFullMode()) { lastSig = null; paint(); }
+        if (hekamFullMode() || hkInFrame()) { lastSig = null; paint(); }
     }
     function armHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
@@ -6824,9 +6824,11 @@ window.APL_CATALOG = [
         var wide = APL.sys.pref("prayerWidgetFull") === true && !!rows.prayer && !!rows.prayer.html && rows.prayer.html.indexOf("pw pw--") >= 0;
         var show = APL.sys.pref("prayerWidgetShow"), occ = wide ? (show === "ayah" ? ayahHtml() : show === "tafsir" ? tafHtml() : show === "hekam" ? hekamHtml() : show === "pers" ? persHtml() : occasionsHtml()) : "";
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
-        var sig = (wide ? "W" : "N") + occ + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
+        var hk = (wide && hkInFrame()) ? hekamHtml() : "";
+        var sig = (wide ? "W" : "N") + occ + "\u0004" + hk + "\u0004" + (document.querySelector(".rw.is-on") ? "R" : "") + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
         if (sig === lastSig) return;
         lastSig = sig;
+        try { var keepRw = box.querySelector(".rw"); if (keepRw) document.body.appendChild(keepRw); } catch (eK) {}   /* v8.9.8: the Ramadan / Eid card is rescued before the box is rebuilt */
         box.innerHTML = "";
         box.classList.toggle("statusx--wide", wide);
         try { document.body.classList.toggle("sx-unified", wide); } catch (eU) {}   /* v8.9.8: the clock card joins the one-surface widget */
@@ -6836,9 +6838,25 @@ window.APL_CATALOG = [
             ["prayer", "weather", "tasks", "hekam"].forEach(function (id) { l = makeLine(id); if (l) top.appendChild(l); });
             box.appendChild(top);
             if (occ) { var strip = document.createElement("div"); strip.className = "sx-occ"; strip.innerHTML = occ; box.appendChild(strip); }
+            if (hk) { var hkb = document.createElement("div"); hkb.className = "sx-hk"; hkb.innerHTML = hk; box.appendChild(hkb); }
+            adoptRw();
             return;
         }
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
+    }
+    /* v8.9.8: the unified widget holds the Ramadan / Eid card as one of its layers (only while it is on); outside the wide widget the card goes back to its own place */
+    function hkInFrame() {
+        return APL.sys.pref("prayerWidgetFull") === true && APL.sys.pref("hekamWidget") === true && APL.sys.pref("prayerWidgetShow") !== "hekam";
+    }
+    function adoptRw() {
+        try {
+            if (!box || !box.classList.contains("statusx--wide") || box.classList.contains("statusx--qa")) return;
+            var rw = document.querySelector(".rw");
+            if (!rw || rw.parentNode === box) return;
+            var occEl = box.querySelector(".sx-occ");
+            box.insertBefore(rw, occEl || null);
+            rw.style.top = ""; rw.style.left = ""; rw.style.right = ""; rw.style.width = ""; rw.style.height = "";
+        } catch (e) {}
     }
 
     /* html: a string, or null to hide the line. order: 0 = first (top). */
@@ -6883,7 +6901,7 @@ window.APL_CATALOG = [
             return node;
         } catch (e) { return null; }
     }
-    APL.homeStatus = { set: set, wideNode: wideNode, clear: function (id) { if (rows[id]) { delete rows[id]; paint(); } } };
+    APL.homeStatus = { set: set, wideNode: wideNode, adopt: function () { if (box && box.classList.contains("statusx--wide")) { lastSig = null; paint(); } }, clear: function (id) { if (rows[id]) { delete rows[id]; paint(); } } };
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { build(); armHekamWidget(); });
     else { build(); armHekamWidget(); }
@@ -10143,7 +10161,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var cols = "";
         list.forEach(function (t) {
             var tp = wTime(t.time);
-            var cls = "pw__col" + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
+            var cls = "pw__col pw__col--" + t.key + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
             cols += '<div class="' + cls + '"><span class="pw__ico">' + iconSvg(t.key) + "</span>" +
                     (namesOn() ? '<span class="pw__name">' + t.name + "</span>" : "") +
                     '<span class="pw__time"><span class="pw__t">' + tp.t + "</span>" + (tp.s ? '<span class="pw__s">' + tp.s + "</span>" : "") + "</span></div>";
@@ -27940,8 +27958,10 @@ window.APL_DEVICES = [
     }
     /* v8.7.41: centred above the apps row. Measured live: never over the focused app's name / description (it slides to the free side),
        and always a clear 16px gap under the status column (prayer card, tasks): it is pushed down toward the apps row and shortened. */
+    function rwInFrame() { return !!(RW.el && RW.el.parentNode && String(RW.el.parentNode.className).indexOf("statusx") > -1); }   /* v8.9.8: inside the unified Home widget the card is a layer, placed by the widget */
     function rwGap() {
         var el = RW.el, doc = global.document;
+        if (rwInFrame()) return;
         if (!el || el.className.indexOf("is-on") < 0 || el.offsetWidth < 1) return;
         el.style.top = ""; el.style.height = ""; el.style.left = "440px"; el.style.right = "auto";
         el.classList.remove("rw--short"); el.classList.remove("rw--tiny"); el.style.width = "";
@@ -28173,13 +28193,14 @@ window.APL_DEVICES = [
             RW.key = key;
         }
         rwPaint(st);
+        try { if (APL.homeStatus && APL.homeStatus.adopt && !rwInFrame()) APL.homeStatus.adopt(); } catch (eA) {}
         if (!RW.on) { RW.on = true; body.classList.add("rw-on"); try { if (APL.hekamRefit) APL.hekamRefit(); } catch (e) {} }
     }
     /* v8.7.77: the apps row can move after the widget was placed (the TV lays it out later, the focused tile grows): a light live check every
        1.5 s while the widget shows; it only re-places the widget when its bottom is less than 8px above the row or it touches the prayer card. */
     function rwLive() {
         var el = RW.el, doc = global.document;
-        if (!el || el.className.indexOf("is-on") < 0 || doc.hidden || el.offsetWidth < 1) return;
+        if (!el || el.className.indexOf("is-on") < 0 || doc.hidden || el.offsetWidth < 1 || rwInFrame()) return;
         var dk = doc.querySelector(".dock"); if (!dk) return;
         var er = el.getBoundingClientRect(), dr = dk.getBoundingClientRect(), sc = er.width / el.offsetWidth || 1, top = dr.top, tl = dk.querySelectorAll(".tile"), i, sx = doc.querySelector(".statusx"), bad = false;
         for (i = 0; i < tl.length; i++) { var t0 = tl[i].getBoundingClientRect(); if (t0.width > 0 && t0.top < top) top = t0.top; }

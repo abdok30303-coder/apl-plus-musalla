@@ -328,8 +328,10 @@
     }
     /* v8.7.41: centred above the apps row. Measured live: never over the focused app's name / description (it slides to the free side),
        and always a clear 16px gap under the status column (prayer card, tasks): it is pushed down toward the apps row and shortened. */
+    function rwInFrame() { return !!(RW.el && RW.el.parentNode && String(RW.el.parentNode.className).indexOf("statusx") > -1); }   /* v8.9.8: inside the unified Home widget the card is a layer, placed by the widget */
     function rwGap() {
         var el = RW.el, doc = global.document;
+        if (rwInFrame()) return;
         if (!el || el.className.indexOf("is-on") < 0 || el.offsetWidth < 1) return;
         el.style.top = ""; el.style.height = ""; el.style.left = "440px"; el.style.right = "auto";
         el.classList.remove("rw--short"); el.classList.remove("rw--tiny"); el.style.width = "";
@@ -561,13 +563,14 @@
             RW.key = key;
         }
         rwPaint(st);
+        try { if (APL.homeStatus && APL.homeStatus.adopt && !rwInFrame()) APL.homeStatus.adopt(); } catch (eA) {}
         if (!RW.on) { RW.on = true; body.classList.add("rw-on"); try { if (APL.hekamRefit) APL.hekamRefit(); } catch (e) {} }
     }
     /* v8.7.77: the apps row can move after the widget was placed (the TV lays it out later, the focused tile grows): a light live check every
        1.5 s while the widget shows; it only re-places the widget when its bottom is less than 8px above the row or it touches the prayer card. */
     function rwLive() {
         var el = RW.el, doc = global.document;
-        if (!el || el.className.indexOf("is-on") < 0 || doc.hidden || el.offsetWidth < 1) return;
+        if (!el || el.className.indexOf("is-on") < 0 || doc.hidden || el.offsetWidth < 1 || rwInFrame()) return;
         var dk = doc.querySelector(".dock"); if (!dk) return;
         var er = el.getBoundingClientRect(), dr = dk.getBoundingClientRect(), sc = er.width / el.offsetWidth || 1, top = dr.top, tl = dk.querySelectorAll(".tile"), i, sx = doc.querySelector(".statusx"), bad = false;
         for (i = 0; i < tl.length; i++) { var t0 = tl[i].getBoundingClientRect(); if (t0.width > 0 && t0.top < top) top = t0.top; }

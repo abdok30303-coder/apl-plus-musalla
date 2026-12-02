@@ -643,7 +643,7 @@
         var cols = "";
         list.forEach(function (t) {
             var tp = wTime(t.time);
-            var cls = "pw__col" + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
+            var cls = "pw__col pw__col--" + t.key + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
             cols += '<div class="' + cls + '"><span class="pw__ico">' + iconSvg(t.key) + "</span>" +
                     (namesOn() ? '<span class="pw__name">' + t.name + "</span>" : "") +
                     '<span class="pw__time"><span class="pw__t">' + tp.t + "</span>" + (tp.s ? '<span class="pw__s">' + tp.s + "</span>" : "") + "</span></div>";
