@@ -6856,6 +6856,7 @@ window.APL_CATALOG = [
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
             }
+            qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";
             corner.innerHTML = calHtml(); box.appendChild(corner);
             var strip = document.createElement("div"); strip.className = "sx-strip";
@@ -6879,6 +6880,18 @@ window.APL_CATALOG = [
             return;
         }
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
+        /* v8.9.9 (his 48113226): over the Quran player the clock sits inside the weather cell, right under the weather */
+        qaClock();
+    }
+    function qaClock() {
+        try {
+            var stEl = document.querySelector(".status");
+            if (!stEl) return;
+            var qaOn = document.body.classList.contains("quran-audio-active");
+            var wRow = box && box.querySelector(".statusx__row--weather");
+            if (qaOn && wRow && stEl.parentNode !== wRow) wRow.appendChild(stEl);
+            if (!qaOn && stEl.parentNode !== document.body) document.body.appendChild(stEl);
+        } catch (e) {}
     }
     /* v8.9.9: the approved mock-up keeps a رزنامة (this month's calendar) in the corner.
        A live Ramadan/Eid card takes the corner over it (adoptRw runs after and replaces it). */

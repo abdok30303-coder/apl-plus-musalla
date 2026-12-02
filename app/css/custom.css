@@ -4685,6 +4685,24 @@ body.quran-audio-active .qa-widget-slot .statusx__row--prayer  { flex: 3.6 1 0 !
 /* v8.7.90: no padding ring around the cells (it showed as a dark band under the row on the TV): the cells fill the pane edge to edge. The prayer strip is larger. */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { padding: 0 !important; gap: 0 !important; }
 body.quran-audio-active .qa-widget-slot .statusx--wide .sx-top > .statusx__row { padding-top: 14px !important; padding-bottom: 14px !important; }
+/* v8.9.9 (his 48113226): the clock lives inside the weather cell, directly under the weather; the condition text shrinks to make room */
+body.quran-audio-active .qa-widget-slot .statusx__row--weather { flex-direction: column !important; justify-content: center !important; overflow: hidden !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__card { flex: none !important; width: 100% !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__wtxt { font-size: 18px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .status {
+    position: static !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important;
+    width: auto !important; min-height: 0 !important; height: auto !important; padding: 8px 0 0 !important; margin: 0 !important;
+    background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    display: flex !important; flex-direction: column !important; align-items: center !important;
+}
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__time { font-size: 42px !important; white-space: nowrap !important; font-variant-numeric: tabular-nums; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__date, body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .status__avatar { display: none !important; }
+/* v8.9.9 (his 48113226): task text stays inside its cell - one line per row, ellipsis, at most three rows, nothing spills past the pane */
+body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: hidden !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { overflow: hidden !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__title, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__left { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row:nth-child(n+5) { display: none !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--prayer { --pws: 1.5; }
 body.quran-audio-active .qa-widget-slot .statusx__row--prayer .pw--home { width: calc(340px * 1.5) !important; max-width: 100%; }
 
