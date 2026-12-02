@@ -590,8 +590,8 @@
     if (APL.timers && APL.timers.every) APL.timers.every("ramadanWidget", 25000, rwRotate);
     else global.setInterval(rwRotate, 25000);
     ["ramadanDeco"].forEach(function (k) { try { APL.sys.onPref(k, function () { rdSync(); }); } catch (e) {} });
-    ["eidFireworks"].forEach(function (k) { try { APL.sys.onPref(k, function () { if (rwPref(k) === false) { try { APL.fireworks.stop(); } catch (e) {} } else { FW.was = false; } }); } catch (e) {} });
-    ["ramadanWidget", "ramadanWidgetPreview"].forEach(function (k) { try { APL.sys.onPref(k, function () { RW.cur = null; rwSync(true); }); } catch (e) {} });
+    ["eidFireworks"].forEach(function (k) { try { APL.sys.onPref(k, function () { if (rwPref(k) === false) { try { APL.fireworks.stop(); } catch (e) {} } else { FW.was = false; fwEidAt = 0; } }); } catch (e) {} });
+    ["ramadanWidget", "ramadanWidgetPreview"].forEach(function (k) { try { APL.sys.onPref(k, function () { RW.cur = null; fwEidAt = 0; rwSync(true); }); } catch (e) {} });
     global.document.addEventListener("visibilitychange", function () { if (!global.document.hidden) rwSync(false); });
     global.setTimeout(function () { rwSync(false); }, 5000);
     /* ============================================================
@@ -679,11 +679,22 @@
         FW.raf = global.requestAnimationFrame(function (ts) { FW.t0 = ts; fwFrame(ts); });
     }
     function fwEid() { if (rwPref("eidFireworks") === false) return false; var st = rwState(); return !!st && st.ph === "c"; }
+    /* v8.9.9 audit: the 500 ms Home check used to work out the Hijri date every time, all year, for a 3-day feature.
+       Outside Eid there is nothing to do, and the Eid state is now reused for 5 s (the fireworks start 2.5 s after
+       the Home Screen is up anyway, so a few seconds at the Maghrib boundary change nothing). */
+    var fwEidAt = 0, fwEidVal = false;
+    function fwEidCached() {
+        var n = Date.now();
+        if (n - fwEidAt < 5000) return fwEidVal;
+        fwEidAt = n; fwEidVal = fwEid(); return fwEidVal;
+    }
     function fwCheck() {
+        if (global.document.hidden) return;
+        if (!FW.cv && !FW.wait && !FW.was && !fwEidCached()) return;
         var home = fwHome();
         if (home && !FW.was) {
             FW.was = true;
-            if (fwEid()) { fwStop(); FW.wait = global.setTimeout(function () { FW.wait = 0; if (fwHome() && fwEid()) fwPlay(); }, 2500); }
+            if (fwEidCached()) { fwStop(); FW.wait = global.setTimeout(function () { FW.wait = 0; if (fwHome() && fwEid()) fwPlay(); }, 2500); }
         } else if (!home && FW.was) { FW.was = false; fwStop(); }
     }
     global.setInterval(fwCheck, 500);
