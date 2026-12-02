@@ -1,8 +1,8 @@
 {
-  "version": "8.9.82",
+  "version": "8.9.83",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.82: the virtue/hadith line on the occasions tiles and the occasions list is bigger, clearer and up to three lines (readable on the TV tiles).",
+  "notes": "v8.9.83: real-TV fixes - the stray grey glass box behind the unified-widget clock is gone, and the dome wisdom never shrinks below a readable size.",
   "custom": true,
   "scripts": [
     "js/errlog.js",

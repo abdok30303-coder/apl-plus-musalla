@@ -5232,3 +5232,7 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw
 /* his 48194647: corner shows the wisdom text only - no kind title, no day/preview line, no source caption */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw__top,
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw__src { display: none !important; }
+
+/* v8.9.83 (his 48213801/48214481, real QN85B photo): in the unified widget the clock is part of the panel -
+   glass.js's baked pane layer inside .status showed as a stray grey box. Hide it there. */
+body.sx-unified:not(.quran-audio-active) .status > .cg__glass { display: none !important; }

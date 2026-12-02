@@ -543,7 +543,7 @@
                     try {
                         var inn = d.querySelector(".sx-dome__in"), t = d.querySelector(".sx-ayah__t") || inn.firstChild; if (!inn || !t || !inn.clientHeight) return;
                         var fs = parseFloat(window.getComputedStyle(t).fontSize) || 24, n = 0;
-                        while (inn.firstElementChild && inn.firstElementChild.offsetHeight > inn.clientHeight && fs > 15 && n++ < 40) { fs -= 1.5; t.style.fontSize = fs + "px"; t.style.lineHeight = "1.4"; }
+                        while (inn.firstElementChild && inn.firstElementChild.offsetHeight > inn.clientHeight && fs > 22 && n++ < 30) { fs -= 1.5; t.style.fontSize = fs + "px"; t.style.lineHeight = "1.4"; }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
                     } catch (eF) {}
                 };
                 fitDome(); setTimeout(fitDome, 350);

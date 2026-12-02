@@ -1,3 +1,7 @@
+## 8.9.83
+
+- Real-TV fixes from the QN85B photo (his 48213801/48214481): the baked glass layer glass.js inserts inside the clock pill showed as a stray grey box inside the unified panel - hidden there. The dome wisdom no longer shrinks below 22px (the tiny-text case on the real TV); longer text clips instead of becoming unreadable.
+
 ## 8.9.82
 
 - Occasions tiles (his 48206958): the small green virtue/hadith line under the date is now 18px semi-bold with room for three lines instead of a clipped 13px line; the same line on the occasions list page got the same size and weight.
