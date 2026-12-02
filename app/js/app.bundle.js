@@ -6846,6 +6846,7 @@ window.APL_CATALOG = [
         if (sig === lastSig) return;
         lastSig = sig;
         try { var keepRw = box.querySelector(".rw"); if (keepRw) document.body.appendChild(keepRw); } catch (eK) {}   /* v8.9.8: the Ramadan / Eid card is rescued before the box is rebuilt */
+        try { var keepSt = box.querySelector(".status"); if (keepSt) document.body.appendChild(keepSt); } catch (eS) {}   /* v8.9.86: belt and suspenders - the clock never dies with a box rebuild */
         box.innerHTML = "";
         try { if (wide && hekamBox && hekamBox.parentNode && !document.body.classList.contains("screensaver-active") && !document.body.classList.contains("mihrab-active")) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; } } catch (eH) {}
         box.classList.toggle("statusx--wide", wide);
@@ -6906,9 +6907,16 @@ window.APL_CATALOG = [
             var stEl = document.querySelector(".status");
             if (!stEl) return;
             var qaOn = document.body.classList.contains("quran-audio-active");
-            var wRow = document.querySelector(".qa-widget-slot .statusx__row--weather") || (box && box.querySelector(".statusx__row--weather"));   /* v8.9.85 (48412415): the clock joins the VISIBLE listening-page bar, not the hidden Home widget */
-            if (qaOn && wRow && (stEl.parentNode !== wRow || wRow.firstChild !== stEl)) wRow.insertBefore(stEl, wRow.firstChild);   /* v8.9.85: clock on TOP of the weather, one compact cell, never clips */
-            if (!qaOn && stEl.parentNode !== document.body) document.body.appendChild(stEl);
+            if (qaOn) {
+                /* v8.9.85 (48412415) / v8.9.86 (his 48522873): the clock joins ONLY the visible listening-page bar.
+                   Never park it in the hidden Home widget while the slot is not built yet: the next paint()
+                   rebuilds the box with innerHTML="" and the clock element would be destroyed for good
+                   (this is why the clock never showed on the real TV). */
+                var wRow = document.querySelector(".qa-widget-slot .statusx__row--weather");
+                if (wRow && (stEl.parentNode !== wRow || wRow.firstChild !== stEl)) wRow.insertBefore(stEl, wRow.firstChild);
+            } else if (stEl.parentNode !== document.body) {
+                document.body.appendChild(stEl);
+            }
         } catch (e) {}
     }
     /* v8.9.9: the approved mock-up keeps a رزنامة (this month's calendar) in the corner.

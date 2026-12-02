@@ -3,8 +3,10 @@
 <style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:radial-gradient(ellipse at 75% 70%,#ffd9a0 0,transparent 30%),linear-gradient(180deg,#46506e 0%,#c98b66 45%,#f0b070 62%,#3a2c30 100%)}
 .dockstub{position:fixed;left:57px;right:57px;top:820px;height:200px;border-radius:40px;background:rgba(255,255,255,.1)}</style></head>
 <body><div class="bg is-active" style="background-image:linear-gradient(180deg, rgb(58,52,66) 0%, rgb(44,40,54) 45%, rgb(34,31,42) 75%, rgb(24,22,30) 100%)"></div><div class="dockstub"></div>
-<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span class="hc__t">7:57</span><span class="hc__s">&#1605;</span></span></div>
-<div id="hcDate" class="hc__date"><span class="hc__dow">الجمعة</span><span class="hc__greg">22 أكتوبر 2021</span><span class="hc__hijri">6 ربيع الآخر 1443 هـ</span></div><span class="status__avatar"></span></div>
+<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span id="hcT" class="hc__t">7:57</span><span id="hcS" class="hc__s">&#1605;</span></span><span id="hcLocalLabel" class="hc__label"></span><span id="hcGreet" class="hc__greet"></span></div>
+<div id="hcDate" class="hc__date"><span class="hc__dow">الجمعة</span><span class="hc__greg">22 أكتوبر 2021</span><span class="hc__hijri">6 ربيع الآخر 1443 هـ</span></div>
+<div class="hc__cell hc__cell--other"><span class="hc__time hc__time--other"><span id="hcT2" class="hc__t"></span><span id="hcS2" class="hc__s"></span></span><span id="hcOtherLabel" class="hc__label hc__label--other"></span></div>
+<span class="status__avatar"></span></div>
 <script>
 /* Dome look check: the REAL home-status.js, ramadan.js and islamic.js with stub data. Hash: en, light, rm12 / eidf / eida (Ramadan, Fitr, Adha preview), nohk, long */
 var h=location.hash, en=h.indexOf("en")>=0, light=h.indexOf("light")>=0;
@@ -40,6 +42,18 @@ APL.homeStatus.set("weather",wx,5);
 if(APL.ramadanWidget)APL.ramadanWidget.sync();
 var slot=document.createElement("div");slot.className="qa-widget-slot";slot.style.display="block";document.body.appendChild(slot);
 setTimeout(function(){var w=APL.homeStatus.wideNode&&APL.homeStatus.wideNode();if(w)slot.appendChild(w);if(APL.homeStatus.qaClock)APL.homeStatus.qaClock();},50);
+/* #testdestroy: v8.9.86 regression check - park the clock in the HOME box (the stale state), force a paint rebuild, and prove the clock survives */
+if (h.indexOf("testdestroy") >= 0) setTimeout(function () {
+  var st = document.querySelector(".status");
+  var homeWx = document.querySelector(".statusx--wide:not(.statusx--qa) .statusx__row--weather");
+  if (st && homeWx) homeWx.appendChild(st);
+  APL.homeStatus.set("weather", wx + " ", 5);   /* changed html -> sig changes -> paint() rebuilds the box */
+  setTimeout(function () {
+    var st2 = document.querySelector(".status");
+    var where = st2 ? (st2.closest(".qa-widget-slot") ? "IN-SLOT" : st2.closest(".statusx--wide") ? "IN-HOME-BOX" : "AT-BODY") : "DESTROYED";
+    var pre = document.createElement("pre"); pre.id = "td"; pre.textContent = "CLOCK-AFTER-REBUILD=" + where; document.body.appendChild(pre);
+  }, 800);
+}, 900);
 setTimeout(function(){var e=document.querySelector(".sx-dome .sx-ayah__t");var o=document.createElement("pre");o.id="fo";o.style.cssText="position:absolute;left:0;top:0;visibility:hidden";o.textContent=e?(getComputedStyle(e).fontFamily+" | "+getComputedStyle(e).fontWeight+" | loaded:"+[].slice.call(document.fonts).filter(function(f){return f.status=="loaded"}).map(function(f){return f.family}).join(",")):"no dome";document.body.appendChild(o);},1500);</script><script>
 setTimeout(function(){
   var out=[];

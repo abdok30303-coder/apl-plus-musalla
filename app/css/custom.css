@@ -4704,7 +4704,17 @@ body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__ico { f
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__ico svg { width: 26px !important; height: 26px !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .num { font-size: 20px !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__wtxt { font-size: 15px !important; }
-body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__date, body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .status__avatar { display: none !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__date, body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .status__avatar,
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__greet, body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__label,
+body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__cell--other { display: none !important; }   /* v8.9.86: only the bare clock joins the bar cell - the greeting / second zone / labels would push it out of the clipped cell on the real TV */
+
+/* v8.9.86 (his 48522873): in the narrow listening-bar tasks cell a one-line row (time + title + متبقي) always clips the متبقي -
+   two lines: the title alone on top, the task time and the remaining time together under it, so متبقي is always visible */
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row { flex-wrap: wrap !important; padding: 4px 8px !important; min-height: 0 !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__title { flex: 1 1 100% !important; font-size: 17px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__time { flex: 1 1 auto !important; min-width: 0 !important; font-size: 15px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__time small { font-size: 12px !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__left { font-size: 15px !important; }
 /* v8.9.9 (his 48113226): task text stays inside its cell - one line per row, ellipsis, at most three rows, nothing spills past the pane */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: hidden !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { overflow: hidden !important; }
