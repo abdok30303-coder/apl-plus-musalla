@@ -4828,14 +4828,14 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-moda
     background: rgba(8, 12, 16, 0.92); border: 1px solid rgba(233, 217, 176, 0.35); border-radius: 18px;
     padding: 28px 44px 22px; text-align: center; color: #f3e9d2; display: none; }
 .duaadhan.is-open { display: block; }
-.duaadhan__txt { font-size: 40px; line-height: 1.9; font-family: 'TbAmiri', 'Amiri', serif; }
-.duaadhan__ref { font-size: 22px; opacity: 0.6; margin-top: 12px; }
+.duaadhan__txt { font-size: 40px; line-height: 1.9; font-family: 'APLArabic', serif; }
+.duaadhan__ref { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 22px; opacity: 0.6; margin-top: 12px; }
 
 /* v8.9.7: the sunnah-fasts and Friday lines on the Home Screen status (round-9 improvements 2 and 5). */
 .statusx__row--fast, .statusx__row--friday { font-size: 26px; opacity: 0.85; }
 
 /* v8.9.7: the qibla line under the Prayer and Quran page title (round-9 improvement 7). */
-.pp-qibla { font-size: 22px; opacity: 0.72; margin: 4px 0 0; color: inherit; }
+.pp-qibla { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 22px; opacity: 0.72; margin: 4px 0 0; color: inherit; }
 .pp-qibla svg { vertical-align: -3px; }
 
 /* v8.9.7: night dimming (round-9 improvement 8): a fixed shade over the wallpaper and the dock
@@ -4851,4 +4851,4 @@ body.night-dim::after { content: ""; position: fixed; top: 0; right: 0; bottom: 
     text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85); }
 .saver__hadith-e { font-size: 26px; line-height: 1.6; opacity: 0.82; margin-top: 20px; direction: ltr;
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
-.saver__hadith-r { font-size: 24px; opacity: 0.6; margin-top: 18px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
+.saver__hadith-r { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 24px; opacity: 0.6; margin-top: 18px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
