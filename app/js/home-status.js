@@ -558,9 +558,11 @@
             var strip = document.createElement("div"); strip.className = "sx-strip";
             l = makeLine("prayer"); if (l) strip.appendChild(l);
             box.appendChild(strip);
+            /* v8.9.84 (his 48220416): no separate countdown line - it lives inside the prayer strip itself,
+               under the prayer times; the freed space above goes to a bigger dome */
             var cnt = document.createElement("div"); cnt.className = "sx-count"; cnt.id = "sxCount";
             cnt.innerHTML = '<span class="sx-count__nx"></span><span class="sx-count__dot" aria-hidden="true"></span><span class="sx-count__sn"></span>';
-            box.appendChild(cnt); updateCount(); armCount();
+            strip.appendChild(cnt); updateCount(); armCount();
             var panel = document.createElement("div"); panel.className = "sx-panel";
             function cell(cls, title, ico, inner) {
                 var c = document.createElement("div"); c.className = "sx-pc " + cls;

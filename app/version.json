@@ -1,8 +1,8 @@
 {
-  "version": "8.9.83",
+  "version": "8.9.84",
   "loader": 1,
   "reinstall": "1.0.0",
-  "notes": "v8.9.83: real-TV fixes - the stray grey glass box behind the unified-widget clock is gone, and the dome wisdom never shrinks below a readable size.",
+  "notes": "v8.9.84: the next-prayer countdown and the since-previous time live inside the prayer-times strip itself (no separate line), the strip sits lower and the dome grows into the freed space, and the wisdom caption line is hidden inside the dome.",
   "custom": true,
   "scripts": [
     "js/errlog.js",

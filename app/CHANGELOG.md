@@ -1,3 +1,8 @@
+## 8.9.84
+
+- His 48220416: the separate "Next prayer / Since" line is gone - the countdown and the since-time now sit inside the prayer-times strip under the times, the strip sits lower, and the dome takes the freed space (min height raised).
+- His 48228949: the wisdom caption/source line no longer shows inside the dome.
+
 ## 8.9.83
 
 - Real-TV fixes from the QN85B photo (his 48213801/48214481): the baked glass layer glass.js inserts inside the clock pill showed as a stray grey box inside the unified panel - hidden there. The dome wisdom no longer shrinks below 22px (the tiny-text case on the real TV); longer text clips instead of becoming unreadable.

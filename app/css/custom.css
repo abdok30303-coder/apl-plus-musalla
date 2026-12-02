@@ -5239,3 +5239,8 @@ body.sx-unified:not(.quran-audio-active) .status > .cg__glass { display: none !i
 
 /* his 48228949: no caption/source line under the wisdom in the dome at all */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { display: none !important; }
+
+/* v8.9.84 (his 48220416): the countdown line merged into the prayer strip - sits right under the times,
+   smaller, part of the same band; the strip keeps its place lower and the dome grows into the freed space */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .sx-count { margin-top: 8px; font-size: 24px; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome { min-height: 210px; }
