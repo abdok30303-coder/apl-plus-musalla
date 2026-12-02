@@ -38,8 +38,30 @@
         timeEl = el("div", "saver__time");
         labelEl = el("div", "saver__label");
         root.appendChild(timeEl); root.appendChild(labelEl);
+        /* v8.9.7 (round-9 improvement 3): the hadith card, hidden until a hadith slide is up */
+        hadithEl = el("div", "saver__hadith");
+        hadithEl.innerHTML = '<div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-r"></div>';
+        root.appendChild(hadithEl);
         document.body.appendChild(root);
     }
+
+    /* v8.9.7: every third slide sets the pictures aside and shows a sahih hadith on the dark screen —
+       Arabic, the English translation, and the book + number reference (js/hadith-saver.js, lazy-loaded).
+       The wallpaper name label stays out of the way. Until the data file lands, slides stay pictures. */
+    var hadithEl = null, slideN = 0;
+    function showHadith() {
+        if (!APL.hadithSaver || !hadithEl) return false;
+        var hx = APL.hadithSaver.next();
+        if (!hx) return false;
+        crossfade(null, false);
+        hadithEl.children[0].textContent = hx.ar;
+        hadithEl.children[1].textContent = hx.en;
+        hadithEl.children[2].textContent = String(APL.lang || "en").indexOf("ar") === 0 ? hx.refAr : hx.refEn;
+        hadithEl.classList.add("is-on");
+        showLabel("");
+        return true;
+    }
+    function hideHadith() { if (hadithEl) hadithEl.classList.remove("is-on"); }
 
     /* The same clock as the Home Screen: 12h with ص/م (AM/PM) unless the user
        chose 24h in Settings. */
@@ -85,6 +107,9 @@
 
     function nextWallpaper() {
         clock();
+        slideN++;
+        if (slideN % 3 === 0 && showHadith()) return;
+        hideHadith();
         var list = (APL.wallpapers && APL.wallpapers.list()) || [];
         if (!list.length) { startArt(); return; }
         // Start from the wallpaper the Home Screen is showing, then move forward.
@@ -111,6 +136,9 @@
 
     function nextArt() {
         clock();
+        slideN++;
+        if (slideN % 3 === 0 && showHadith()) return;
+        hideHadith();
         var list = slides(), s = list[idx % list.length]; idx++;
         crossfade(s.bg || null, idx % 2 === 0);
         showLabel(s.name);
@@ -173,6 +201,7 @@
     function start() {
         if (active) return;
         if (!root) buildDom();
+        if (APL.lazyLoad) APL.lazyLoad("js/hadith-saver.js");
         active = true;
         document.body.classList.add("screensaver-active");
         var style = sys.pref("screensaverStyle");
@@ -205,6 +234,7 @@
         if (APL.armHekam) APL.armHekam();
         clearInterval(slideTimer);
         if (APL.ambient) APL.ambient.stop();
+        hideHadith();
         root.classList.remove("is-mihrab", "is-black");
         stopMoving();
         layers.forEach(function (l) { l.classList.remove("is-on"); l.style.backgroundImage = "none"; });

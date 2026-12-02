@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../app/css/launcher.css"><link rel="stylesheet" href="../app/css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;background:#000;overflow:hidden}</style></head>
+<body><div class="saver is-active" style="position:fixed;top:0;right:0;bottom:0;left:0;background:#050505">
+<div class="saver__hadith is-on" id="h"><div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-r"></div></div>
+<div class="saver__time" style="position:absolute;top:60px;right:90px;font-size:64px;color:#fff" id="clk"></div>
+</div>
+<script src="../app/js/hadith-saver.js"></script>
+<script>
+var i = parseInt((location.hash||"#0").slice(1),10)||0;
+var hx = APL.hadithSaver.list[i % APL.hadithSaver.list.length];
+var ar = location.hash.indexOf("en")<0;
+document.getElementById("h").children[0].textContent = hx.ar;
+document.getElementById("h").children[1].textContent = hx.en;
+document.getElementById("h").children[2].textContent = ar ? hx.refAr : hx.refEn;
+document.getElementById("clk").textContent = "11:42 م";
+document.title = "hadith " + i;
+</script></body></html>
