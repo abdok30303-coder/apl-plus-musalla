@@ -4703,11 +4703,12 @@ body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: hidden 
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { overflow: hidden !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__title, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__left { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row:nth-child(n+5) { display: none !important; }
-/* v8.9.85 (his 48329379 + 48330314): the prayer cell in the listening-page strip grew with flex, but the prayer widget
-   inside stayed pinned at calc(340px * --pws), which left a dead gap between the times and the weather. The widget now
-   fills its cell: the six columns are percentage-based, so they spread evenly and the connector line follows. */
-body.quran-audio-active .qa-widget-slot .statusx__row--prayer { --pws: 1.5; }
-body.quran-audio-active .qa-widget-slot .statusx__row--prayer .pw--home { width: 100% !important; max-width: 100%; }
+/* v8.9.85 (his 48329379 + 48330314, corrected by 48387484): the prayer cell in the listening-page strip grew with flex,
+   but the prayer widget inside stayed pinned at calc(340px * --pws), which left a dead gap between the times and the
+   weather. Spreading the six columns over the whole cell looked bad, so instead the prayer block grows from the weather
+   side: bigger icons and text (scale 2.2), the cell hugs the block, and the weather cell takes what is left. */
+body.quran-audio-active .qa-widget-slot .statusx__row--prayer { --pws: 2.8; justify-content: flex-end !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--prayer .pw--home { width: auto !important; max-width: 100%; }
 
 /* v8.7.90: adhkar library - situation captions between rows and the category list */
 .adhkar__cap {
@@ -5238,7 +5239,7 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw
 
 /* v8.9.83 (his 48213801/48214481, real QN85B photo): in the unified widget the clock is part of the panel -
    glass.js's baked pane layer inside .status showed as a stray grey box. Hide it there. */
-body.sx-unified:not(.quran-audio-active) .status > .cg__glass { display: none !important; }
+/* (v8.9.85: the clock pane is back - the frosted slice, 48384788) */
 
 /* his 48228949: no caption/source line under the wisdom in the dome at all */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { display: none !important; }
@@ -5265,7 +5266,15 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__left { font-size: 
    carry their own CSS glass, so the injected panes are off inside the unified widget. */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide > .cg__glass--w,
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide > .cg__glass { display: none !important; }
-html[dir] body.sx-unified:not(.quran-audio-active) .status .cg__glass { display: none !important; }
 
+
+/* v8.9.85 (his 48384788): the unified widget gets the SAME frosted glass as the old widgets - one baked pane per
+   section (strip, panel, dome) plus the clock pane, each slicing the wallpaper at its own spot, so adjacent panes
+   blend with no box edges. The widget-level pane stays off (the dark frame). Like the old widgets: gradient themes only. */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip,
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-panel,
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome { isolation: isolate; }
+body:not(.txt-mauve) .statusx--wide .sx-strip > .cg__glass--w, body:not(.txt-mauve) .statusx--wide .sx-panel > .cg__glass--w,
+body:not(.txt-mauve) .statusx--wide .sx-dome > .cg__glass--w { display: none; }
 /* v8.9.85 (his 48340914): a touch more see-through on the strip and the panel (text contrast kept), no backdrop-filter cost */
 html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-strip, html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-panel { background: rgba(28, 28, 34, 0.78); }
