@@ -74,9 +74,10 @@
     }
     function tzHours(isoDay) { var o = at(isoDay, "12:00"); return o ? cairoOffset(o) / 3600000 : 2; }
     function alertsOn() { return sys.pref("prayerAlerts") !== false; }
+    var wLegacy = false;   /* v8.9.86: true only while the classic Home widget is being built - it keeps its 8.9.80 look (Dhuhr name, clock-format setting) */
     function nameOf(key) {
         /* v8.9.9 (his 48148042): on Friday Dhuhr is shown as الجمعة / Jumu'ah (label only; the time never changes) */
-        if (key === "dhuhr" && new global.Date().getDay() === 5) return APL.lang === "ar" ? "الجمعة" : APL.t("Jumu'ah");
+        if (!wLegacy && key === "dhuhr" && new global.Date().getDay() === 5) return APL.lang === "ar" ? "الجمعة" : APL.t("Jumu'ah");
         for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0] === key) return APL.lang === "ar" ? NAMES[i][2] : APL.t(NAMES[i][1]);
         return key;
     }
@@ -660,6 +661,11 @@
     }
     function widgetHtml(opt) {
         var variant = (opt && opt.variant) || "home";
+        var bd = global.document && global.document.body;
+        wLegacy = variant === "home" && !!bd && !bd.classList.contains("sx-unified") && !bd.classList.contains("quran-audio-active");
+        try { return widgetHtmlIn(variant); } finally { wLegacy = false; }
+    }
+    function widgetHtmlIn(variant) {
         var list = listFor(todayKey()), n = nextW();
         if (!list.length) return "";
         var nk = n ? n.key : "", pk = prevKey();
@@ -667,7 +673,7 @@
                    '<span class="pw__left">' + (n ? leftWidget(n.ms, n.name) : "") + "</span></div>";
         var cols = "";
         list.forEach(function (t) {
-            var tp = wTime12(t.time);
+            var tp = wLegacy ? wTime(t.time) : wTime12(t.time);
             var cls = "pw__col pw__col--" + t.key + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
             cols += '<div class="' + cls + '"><span class="pw__ico">' + iconSvg(t.key) + "</span>" +
                     (namesOn() ? '<span class="pw__name">' + t.name + "</span>" : "") +

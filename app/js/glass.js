@@ -30,6 +30,7 @@
 
     var BAKE_W = 480, BAKE_H = 270;      /* 1/4 of the stage */
     var TINY_W = 96, TINY_H = 54;        /* v8.9.86 (his 49097845): 1/20 - the frost keeps the coarse shapes of the picture behind it, like his reference glass (was 48x27, a smooth smear) */
+    var TINY_OW = 48, TINY_OH = 27;      /* v8.9.86: the 8.9.80 frost (1/40, no desaturation) is kept for every surface except the full-screen widget and the listening-page widget */
     var ZOOM = 1.25;                     /* the backdrop is enlarged behind the glass */
     var LIGHT = 1.05;                    /* 5 % brighter: the pane reads as lit, not washed out */
 
@@ -127,7 +128,7 @@
         cache[src] = data;
         while (order.length > CACHE_MAX) {
             var old = order.shift();
-            if (cache[old] !== baked) delete lums[cache[old]];      // the pane on screen keeps its measure
+            if (cache[old] !== baked) { delete lums[cache[old]]; if (oldOf[cache[old]]) { delete lums[oldOf[cache[old]]]; delete oldOf[cache[old]]; } }      // the pane on screen keeps its measure
             delete cache[old];
         }
     }
@@ -138,6 +139,7 @@
        Center's labels barely read. The 48x27 sample the pane is made from is kept as
        a grid of luminances (one cell = 40x40 px of the stage), and each pane is then
        darkened - or, in the light theme, veiled - just enough for its own text. */
+    var oldOf = {};          /* v8.9.86: data URL of a bake -> its 8.9.80-style twin (48x27 frost, no desaturation) */
     var lums = {};           /* luminance grid of each pane, by its data URL */
     /* v8.8.2: when the picture on screen is swapped, drop its luminance grid too - unless a cached
        pane still uses it. Without this, a grid whose pane was evicted from the cache while on
@@ -146,6 +148,7 @@
         if (!old || !lums[old]) return;
         for (var k in cache) if (cache[k] === old) return;
         delete lums[old];
+        if (oldOf[old]) { delete lums[oldOf[old]]; delete oldOf[old]; }
     }
     function chan(c) {
         c = Math.min(1, c / 255 * LIGHT);
@@ -153,8 +156,9 @@
     }
     function grid(canvas) {
         try {
-            var d = canvas.getContext("2d").getImageData(0, 0, TINY_W, TINY_H).data, g = [], i;
+            var d = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data, g = [], i;
             for (i = 0; i < d.length; i += 4) g.push(0.2126 * chan(d[i]) + 0.7152 * chan(d[i + 1]) + 0.0722 * chan(d[i + 2]));
+            g.w = canvas.width; g.h = canvas.height;
             return g;
         } catch (e) { return null; }
     }
@@ -181,12 +185,13 @@
     }
     /* Mean, brightest and darkest cell under a stage rectangle. */
     function under(g, r) {
-        var x0 = Math.max(0, Math.floor(r.x / 40)), x1 = Math.min(TINY_W - 1, Math.floor((r.x + r.w - 1) / 40));
-        var y0 = Math.max(0, Math.floor(r.y / 40)), y1 = Math.min(TINY_H - 1, Math.floor((r.y + r.h - 1) / 40));
+        var gw = g.w || 48, gh = g.h || 27, cw = 1920 / gw, ch = 1080 / gh;
+        var x0 = Math.max(0, Math.floor(r.x / cw)), x1 = Math.min(gw - 1, Math.floor((r.x + r.w - 1) / cw));
+        var y0 = Math.max(0, Math.floor(r.y / ch)), y1 = Math.min(gh - 1, Math.floor((r.y + r.h - 1) / ch));
         var sum = 0, n = 0, hi = 0, lo = 1, x, y, v;
         for (y = y0; y <= y1; y++) {
             for (x = x0; x <= x1; x++) {
-                v = g[y * TINY_W + x];
+                v = g[y * gw + x];
                 sum += v; n++;
                 if (v > hi) hi = v;
                 if (v < lo) lo = v;
@@ -194,8 +199,8 @@
         }
         return n ? { mean: sum / n, hi: hi, lo: lo } : null;
     }
-    function tint(layer, el, r) {
-        var t = TUNE[kindOf(el)], g = lums[baked], s = g ? under(g, r) : null;
+    function tint(layer, el, r, srcImg, legacy) {
+        var t = TUNE[kindOf(el)], g = lums[srcImg || baked], s = g ? under(g, r) : null;
         if (kindOf(el) === "widget") {
             var yw = s ? s.mean : 0.2, ylw = yw, sh = 0, vl = 0;
             if (yw > t.y) sh = 1 - Math.pow(t.y / yw, 1 / 2.2);
@@ -206,7 +211,10 @@
             /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
             var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
             /* v8.9.86 (his 49065560, 49097845): a bright wallpaper goes to the same smoky pane too (his reference: a bright canopy under a clearly readable frosted panel); before, a bright picture left a pale pane where the gold and gradient text vanished */
-            if (yw >= 0.28) { sh = 1 - Math.pow(0.27 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.6, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.6, sh), 2.2); }
+            if (legacy) {
+                /* the 8.9.80 rule, untouched, for every widget except the full-screen one and the listening bar */
+                if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
+            } else if (yw >= 0.28) { sh = 1 - Math.pow(0.27 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.6, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.6, sh), 2.2); }
             /* v8.7.87 automatic legibility check: the light gradient text needs a contrast of about 4.5 against the BRIGHTEST spot of the pane, not only its average.
                If a bright patch of the wallpaper sits under the widget and would reach that limit, the pane is deepened just enough (never beyond 0.6) so the text stays readable. */
             if (s && lw < 0.2 && s.hi > yw) {
@@ -216,7 +224,7 @@
                     if (sh2 > sh) { sh = sh2; layer.style.setProperty("--glass-shade", sh.toFixed(3)); }
                 }
             }
-            try { el.classList.toggle("cg-dark", lw < 0.30); } catch (eD) {}
+            try { el.classList.toggle("cg-dark", lw < (legacy ? 0.2 : 0.30)); } catch (eD) {}
             return;
         }
         var light = !t.dark && body.classList.contains("theme-light");
@@ -264,6 +272,23 @@
         c.drawImage(tiny, 0, 0, BAKE_W, BAKE_H);
         var data = out.toDataURL("image/jpeg", 0.72), g = grid(tiny);
         if (g) lums[data] = g;
+        /* v8.9.86: the twin every other surface keeps (exactly the 8.9.80 bake) */
+        try {
+            var tinyO = document.createElement("canvas");
+            tinyO.width = TINY_OW; tinyO.height = TINY_OH;
+            tinyO.getContext("2d").drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, TINY_OW, TINY_OH);
+            var outO = document.createElement("canvas");
+            outO.width = BAKE_W; outO.height = BAKE_H;
+            var cO = outO.getContext("2d");
+            cO.imageSmoothingEnabled = true;
+            if ("imageSmoothingQuality" in cO) cO.imageSmoothingQuality = "high";
+            if ("filter" in cO) cO.filter = "brightness(" + LIGHT + ")";
+            cO.drawImage(tinyO, 0, 0, BAKE_W, BAKE_H);
+            var dataO = outO.toDataURL("image/jpeg", 0.72), gO = grid(tinyO);
+            if (gO) lums[dataO] = gO;
+            oldOf[data] = dataO;
+            var imO = new global.Image(); imO.src = dataO; if (imO.decode) { try { imO.decode().then(function () {}, function () {}); } catch (eO) {} }
+        } catch (eT) {}
         return data;
     }
 
@@ -513,6 +538,13 @@
         return data;
     }
 
+    /* v8.9.86: only the full-screen widget's sections and the listening-page widget carry the new frost; every other surface keeps the 8.9.80 one */
+    function isNewGlass(el) {
+        try {
+            if (el.closest && el.closest(".sx-strip,.sx-panel,.sx-dome,.qa-widget-slot")) return true;
+            return el.classList.contains("status") && body.classList.contains("sx-unified");
+        } catch (e) { return false; }
+    }
     function paint() {
         if (!skinOn()) { drop(); return; }
         if (!ensure()) return;
@@ -528,13 +560,14 @@
             r = offset(el);
             /* The artwork is part of the key, so a new picture re-slices even when
                the surface has not moved; the theme too, which decides the tint. */
-            key = r.x + "," + r.y + "," + r.w + "," + r.h + ":" + baked.length + ":" + baked.slice(-24) + ":" + theme;
+            var lgc = !isNewGlass(el), useSrc = (lgc && oldOf[baked]) || baked;
+            key = r.x + "," + r.y + "," + r.w + "," + r.h + ":" + baked.length + ":" + baked.slice(-24) + ":" + theme + (lgc ? "o" : "n");
             l = el.__cgLayer;
             if (el.__cgKey === key && l && l.parentNode === el && l.classList.contains("is-on")) continue;
             el.__cgKey = key;
             l = layerFor(el);
             l.classList.toggle("cg__glass--w", isWidget(el));
-            if (l.__src !== baked) {
+            if (l.__src !== useSrc) {
                 /* The pane is already rendered (see the cache above): one style
                    write, laid over the old pane, which leaves on the next frame.
                    Nothing fades over anything and nothing is ever empty, so the
@@ -542,11 +575,12 @@
                 var n = document.createElement("i");
                 n.className = "cg__glass is-on" + (isWidget(el) ? " cg__glass--w" : "");
                 n.setAttribute("aria-hidden", "true");
-                n.__src = baked;
-                n.style.backgroundImage = 'url("' + baked + '")';
+                n.__src = useSrc;
+                n.className += lgc ? "" : " cg__glass--new";
+                n.style.backgroundImage = 'url("' + useSrc + '")';
                 n.style.setProperty("--gx", (-r.x) + "px");
                 n.style.setProperty("--gy", (-r.y) + "px");
-                tint(n, el, r);
+                tint(n, el, r, useSrc, lgc);
                 el.insertBefore(n, l.parentNode === el ? l.nextSibling : el.firstChild);
                 el.__cgLayer = n;
                 (function (old) {
@@ -556,7 +590,7 @@
             }
             l.style.setProperty("--gx", (-r.x) + "px");
             l.style.setProperty("--gy", (-r.y) + "px");
-            tint(l, el, r);
+            tint(l, el, r, useSrc, lgc);
             l.classList.add("is-on");
         }
     }
