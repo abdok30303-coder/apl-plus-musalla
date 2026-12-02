@@ -5091,3 +5091,7 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-a
 html[dir] body.sx-unified:not(.quran-audio-active) #rw-clockdeco2 { display: none !important; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-dome { border-width: 2px; border-color: rgba(241, 211, 148, 0.7); }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { color: #f5d78a; opacity: 0.9; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+/* v8.9.9 Muse round 2: task titles get priority over the remaining-time label; Eid card source line 18px */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__title { font-size: 23px; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome--xs .sx-ayah__t { font-size: 22px; line-height: 1.45; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw .rw__src { font-size: 18px; }
