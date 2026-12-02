@@ -23,7 +23,7 @@
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var root, titleEl, subEl, bodyEl, hintEl, netEl, netL, netR, nightRow = null, nav, tiles = [];
+    var root, titleEl, subEl, qiblaEl, bodyEl, hintEl, netEl, netL, netR, nightRow = null, nav, tiles = [];
     var mode = "main", openFlag = false, blackout = null, blackoutArmed = false, blackoutHint = null, tickTimer = null;
     var cityCC = null;   // v8.7.28: the country whose cities are listed (null = the list of countries)
     var focusIndex = 0, mainReturn = 0;      // v1.2.108: the tile to come back to from the City and Auto Off lists

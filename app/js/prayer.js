@@ -689,6 +689,7 @@
             var alertKey = (key === "maghrib" && isRam && cannonOn()) ? "maghrib_ramadan" : key;
             if (APL.prayerAlert && APL.prayerAlert.play) APL.prayerAlert.play(alertKey);
             if (APL.toast) APL.toast(APL.t("It is time for {prayer}", { prayer: nameOf(key) }) + " — " + hhmmText(t[key]));
+            showAdhanDua();
         };
 
         if (APL.bgAudio && APL.bgAudio.lastFired) {
@@ -698,6 +699,73 @@
             }, doPlay);
         } else {
             doPlay();
+        }
+    }
+
+    /* v8.9.7: the dua after the adhan (his round-9 go, Dec 2 2:36 AM). A calm card with the wording of
+       Sahih al-Bukhari 614; any key or one minute closes it. On by default; pref adhanDua === false disables. */
+    var duaEl = null, duaTimer = 0;
+    var DUA_ADHAN = {
+        ar: "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ",
+        en: "O Allah, Lord of this perfect call and of the prayer about to be established, grant Muhammad the Wasila and the Fadila, and raise him to the praised station You have promised him.",
+        refAr: "دعاء بعد الأذان · صحيح البخاري ٦١٤",
+        refEn: "Dua after the adhan · Sahih al-Bukhari 614"
+    };
+    function hideAdhanDua() { if (duaEl) duaEl.classList.remove("is-open"); clearTimeout(duaTimer); duaTimer = 0; }
+    function showAdhanDua() {
+        if (sys.pref("adhanDua") === false) return;
+        if (!duaEl) {
+            duaEl = document.createElement("div");
+            duaEl.className = "duaadhan";
+            duaEl.innerHTML = "<div class=\"duaadhan__txt\"></div><div class=\"duaadhan__ref\"></div>";
+            document.body.appendChild(duaEl);
+        }
+        var ar = APL.lang === "ar";
+        duaEl.children[0].textContent = ar ? DUA_ADHAN.ar : DUA_ADHAN.en;
+        duaEl.children[1].textContent = ar ? DUA_ADHAN.refAr : DUA_ADHAN.refEn;
+        duaEl.classList.add("is-open");
+        clearTimeout(duaTimer);
+        duaTimer = setTimeout(hideAdhanDua, 60000);
+    }
+    global.addEventListener("keydown", hideAdhanDua, true);
+
+    /* v8.9.7: two small Home Screen status lines (his round-9 go):
+       - after Maghrib, tomorrow's sunnah fast when there is one (Monday/Thursday, the White Days,
+         Ashura with the 9th, Arafah) — the same fast days js/islamic.js already tracks;
+       - from Thursday Maghrib to Friday Maghrib: Surat Al-Kahf and the salawat on the Prophet.
+       Both rows stay empty outside their windows, so the box never moves. */
+    function extrasTick(t, dayIso, now) {
+        var fastHtml = "", fridayHtml = "";
+        try {
+            var mag = t && t.maghrib ? at(dayIso, t.maghrib) : null;
+            if (mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
+                var tm = new Date(now.getTime() + 86400000);
+                var jt = APL.islamic.jdn(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
+                var hj = APL.islamic.toHijri(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
+                var wd = APL.islamic.weekday(jt);
+                var closed = hj.m === 9 || (hj.m === 10 && hj.d === 1) || (hj.m === 12 && hj.d >= 10);
+                var ar = APL.lang === "ar", txt = "";
+                if (!closed) {
+                    if (hj.m === 1 && hj.d === 10) txt = ar ? "غدًا عاشوراء · صيامه يكفّر السنة الماضية (مسلم)" : "Tomorrow is Ashura: its fast atones for the past year (Muslim)";
+                    else if (hj.m === 1 && hj.d === 9) txt = ar ? "غدًا التاسع من محرم · يُستحب صيامه مع عاشوراء" : "Tomorrow is the 9th of Muharram: fasted together with Ashura";
+                    else if (hj.m === 12 && hj.d === 9) txt = ar ? "غدًا يوم عرفة · صيامه لغير الحاج يكفّر السنتين (مسلم)" : "Tomorrow is Arafah: its fast atones for two years, for non-pilgrims (Muslim)";
+                    else if (hj.d >= 13 && hj.d <= 15 && hj.m !== 12) txt = ar ? "غدًا من الأيام البيض · صيام مستحب" : "Tomorrow is a White Day: a sunnah fast";
+                    else if (wd === 1) txt = ar ? "غدًا: صيام الاثنين المستحب" : "Tomorrow: the sunnah Monday fast";
+                    else if (wd === 4) txt = ar ? "غدًا: صيام الخميس المستحب" : "Tomorrow: the sunnah Thursday fast";
+                }
+                if (txt) fastHtml = txt;
+            }
+            if (mag && APL.islamic && APL.islamic.weekday) {
+                var wdNow = APL.islamic.weekday(APL.islamic.jdn(now.getFullYear(), now.getMonth() + 1, now.getDate()));
+                if ((wdNow === 5 && now < mag) || (wdNow === 4 && now >= mag)) {
+                    fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : "Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA";
+                }
+            }
+        } catch (e) { fastHtml = ""; fridayHtml = ""; }
+        if (APL.homeStatus && APL.homeStatus.set) {
+            var esc2 = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
+            APL.homeStatus.set("fast", fastHtml ? esc2(fastHtml) : "", 21);
+            APL.homeStatus.set("friday", fridayHtml ? esc2(fridayHtml) : "", 22);
         }
     }
 
@@ -714,6 +782,7 @@
             var delta = now - when;
             if (delta >= 0 && delta < 120000) fire(key);
         }
+        extrasTick(t, iso(p), now);
         render();
     }
 

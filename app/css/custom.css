@@ -4821,3 +4821,19 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-moda
 .aplpage--glass .svc-mini .svc-mini__name { margin: 0; font-size: 22px; font-weight: 700; color: rgba(255, 255, 255, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aplpage--glass .svc-mini.is-focused .svc-mini__name { color: #1d1d1f; }
 .theme-light .aplpage--glass .svc-mini:not(.is-focused) .svc-mini__name { color: #1d1d1f; }
+
+/* v8.9.7: the dua after the adhan (approved round-9 improvement 4): a calm card at the bottom,
+   shown when the adhan fires, gone on any key or after a minute. */
+.duaadhan { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 54; max-width: 1080px;
+    background: rgba(8, 12, 16, 0.92); border: 1px solid rgba(233, 217, 176, 0.35); border-radius: 18px;
+    padding: 28px 44px 22px; text-align: center; color: #f3e9d2; display: none; }
+.duaadhan.is-open { display: block; }
+.duaadhan__txt { font-size: 40px; line-height: 1.9; font-family: 'TbAmiri', 'Amiri', serif; }
+.duaadhan__ref { font-size: 22px; opacity: 0.6; margin-top: 12px; }
+
+/* v8.9.7: the sunnah-fasts and Friday lines on the Home Screen status (round-9 improvements 2 and 5). */
+.statusx__row--fast, .statusx__row--friday { font-size: 26px; opacity: 0.85; }
+
+/* v8.9.7: the qibla line under the Prayer and Quran page title (round-9 improvement 7). */
+.pp-qibla { font-size: 22px; opacity: 0.72; margin: 4px 0 0; color: inherit; }
+.pp-qibla svg { vertical-align: -3px; }
