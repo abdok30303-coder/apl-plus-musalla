@@ -31027,6 +31027,7 @@ window.APL_DEVICES = [
             if (a !== audioEl) return;
             if (chainQ.length) return;   /* the element stopped at its own end while the chain already plays the next ayah */
             if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
+            if (chainTick) { clearInterval(chainTick); chainTick = null; }   /* no 50 ms watcher while paused; "playing" starts it again */
             isPlaying = false;
             updateControlsUI();
         });
