@@ -3,7 +3,7 @@
 <style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:radial-gradient(ellipse at 75% 70%,#ffd9a0 0,transparent 30%),linear-gradient(180deg,#46506e 0%,#c98b66 45%,#f0b070 62%,#3a2c30 100%)}
 .dockstub{position:fixed;left:57px;right:57px;top:820px;height:200px;border-radius:40px;background:rgba(255,255,255,.1)}</style></head>
 <body><div class="dockstub"></div>
-<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span class="hc__t">19:57</span></span></div>
+<div class="status"><div class="hc__cell"><span id="clock" class="status__clock hc__time"><span class="hc__t">7:57</span><span class="hc__s">&#1605;</span></span></div>
 <div id="hcDate" class="hc__date"><span class="hc__dow">الجمعة</span><span class="hc__greg">22 أكتوبر 2021</span><span class="hc__hijri">6 ربيع الآخر 1443 هـ</span></div><span class="status__avatar"></span></div>
 <script>
 /* Dome look check: the REAL home-status.js, ramadan.js and islamic.js with stub data. Hash: en, light, rm12 / eidf / eida (Ramadan, Fitr, Adha preview), nohk, long */
@@ -12,7 +12,7 @@ document.body.className="glass rich-fx font-default font-ui"+(light?" theme-ligh
 if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
 var P={prayerWidgetFull:true,hekamWidget:h.indexOf("nohk")<0,prayerWidgetShow:"occ",ramadanWidgetPreview:h.indexOf("rm12")>=0?12:h.indexOf("eidf")>=0?31:h.indexOf("eida")>=0?32:0};
 window.APL_ASSET=function(p){return "../app/"+p};
-window.APL={lang:en?"en":"ar",rtl:!en,sys:{pref:function(k){return P[k];},onPref:function(){},setPref:function(k,v){P[k]=v;}},t:function(x){return x},enx:function(x){return x},enxName:function(x){return x},digits:function(x){return String(x);},toast:function(){},timers:{every:function(){},cancel:function(){}},prayer:{list:function(){return [];}}};
+window.APL={lang:en?"en":"ar",rtl:!en,sys:{pref:function(k){return P[k];},onPref:function(){},setPref:function(k,v){P[k]=v;}},t:function(x,v){var M={"Next prayer":"\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u062a\u0627\u0644\u064a\u0629","Since {prayer}":"\u0645\u0646\u0630 {prayer}"};var s=(!en&&M[x])?M[x]:x;if(v){for(var k in v){s=s.split("{"+k+"}").join(v[k]);}}return s;},enx:function(x){var M={"\u0631\u0632\u0646\u0627\u0645\u0629":"Calendar","\u0645\u0646\u0627\u0633\u0628\u0627\u062a \u0625\u0633\u0644\u0627\u0645\u064a\u0629":"Islamic Occasions","\u0645\u0646\u0627\u0633\u0628\u0627\u062a\u064a":"My Occasions"};return (en&&M[x])?M[x]:x;},enxName:function(x){return x},digits:function(x){return String(x);},toast:function(){},timers:{every:function(){},cancel:function(){}},prayer:{list:function(){return [];},countdown:function(){return {next:{key:"fajr",name:en?"Fajr":"\u0627\u0644\u0641\u062c\u0631",ms:32760000},prev:{name:en?"Isha":"\u0627\u0644\u0639\u0634\u0627\u0621",ms:6120000}};},durText:function(ms){var q=Math.max(0,Math.floor(ms/1000)),P=function(n){return (n<10?"0":"")+n;};return P(Math.floor(q/3600))+":"+P(Math.floor((q%3600)/60))+":"+P(q%60);}}};
 </script>
 <script src="js/islamic.js"></script>
 <script src="js/home-status.js"></script>
@@ -25,8 +25,9 @@ var ICONS={fajr:'<path d="M18.5 14.2A7.3 7.3 0 1 1 9.8 5.5a5.8 5.8 0 0 0 8.7 8.7
 function ic(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+ICONS[k]+'</svg>';}
 var keys=["fajr","sunrise","dhuhr","asr","maghrib","isha"];
 var names=en?["Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha"]:["الفجر","الشروق","الظهر","العصر","المغرب","العشاء"];
-var times=["05:03","06:36","11:44","02:33","04:51","06:15"];
-var cols="";keys.forEach(function(k,i){cols+='<div class="pw__col pw__col--'+k+(i==0?" is-next":"")+(i==5?" is-prev":"")+(i==5?" is-prev":"")+(i>0&&false?" is-past":"")+'"><span class="pw__ico">'+ic(k)+'</span><span class="pw__name">'+names[i]+'</span><span class="pw__time"><span class="pw__t">'+times[i]+'</span><span class="pw__s">'+(en?(i<2?"AM":"PM"):(i<2?"ص":"م"))+'</span></span>'+(i==0?'<span class="pw__nx">'+(en?"19m until Fajr":"19د حتى الفجر")+'</span>':(i==5?'<span class="pw__sn">'+(en?"10h 29m since Isha":"10س 29د منذ العشاء")+'</span>':""))+'</div>';});
+var times=["05:03","06:36","11:44","14:33","16:51","18:15"];
+function t12(x){var m=x.split(":"),hh=+m[0];return {t:(((hh%12)||12)<10?"0":"")+((hh%12)||12)+":"+m[1],s:hh<12?(en?"AM":"\u0635"):(en?"PM":"\u0645")};}
+var cols="";keys.forEach(function(k,i){var tp=t12(times[i]);cols+='<div class="pw__col pw__col--'+k+(i==0?" is-next":"")+(i==5?" is-prev":"")+(i==5?" is-prev":"")+(i>0&&false?" is-past":"")+'"><span class="pw__ico">'+ic(k)+'</span><span class="pw__name">'+names[i]+'</span><span class="pw__time"><span class="pw__t">'+tp.t+'</span><span class="pw__s">'+tp.s+'</span></span>'+(i==0?'<span class="pw__nx">'+(en?"19m until Fajr":"19د حتى الفجر")+'</span>':(i==5?'<span class="pw__sn">'+(en?"10h 29m since Isha":"10س 29د منذ العشاء")+'</span>':""))+'</div>';});
 var pw='<div class="pw pw--home"><div class="pw__head"><span class="pw__since">'+(en?"10h 29m since Isha":"10س 29د منذ العشاء")+'</span><span class="pw__left">'+(en?"19m until Fajr":"19د حتى الفجر")+'</span></div><div class="pw__grid"><div class="pw__fill pw__fill--l" style="width:94%"><i class="pw__dot"></i></div>'+cols+'</div></div>';
 var wx='<span class="statusx__ico"><svg width="50" height="50" viewBox="0 0 24 24" fill="#fff"><path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6-1A4.5 4.5 0 0 1 17 18z"/></svg></span><span class="num">15°</span> <span class="statusx__wtxt">'+(en?"Cloudy":"غائم")+'</span> · '+(en?"Abu Taha":"أبو طه");
 function tk(t,s,ti,l,n){return '<div class="tk4__row'+(n?" is-next":"")+'"><span class="tk4__time">'+t+'<small>'+s+'</small></span><span class="tk4__title">'+ti+'</span><span class="tk4__left">'+l+'</span></div>';}
@@ -37,4 +38,4 @@ if(h.indexOf("notasks")>=0){APL.homeStatus.set("tasks",'<div class="statusx__car
 else APL.homeStatus.set("tasks",tks,20);
 APL.homeStatus.set("weather",wx,5);
 if(APL.ramadanWidget)APL.ramadanWidget.sync();
-setTimeout(function(){var e=document.querySelector(".sx-dome .sx-ayah__t");var o=document.createElement("pre");o.id="fo";o.textContent=e?(getComputedStyle(e).fontFamily+" | "+getComputedStyle(e).fontWeight+" | loaded:"+[].slice.call(document.fonts).filter(function(f){return f.status=="loaded"}).map(function(f){return f.family}).join(",")):"no dome";document.body.appendChild(o);},1500);</script></body></html>
+setTimeout(function(){var e=document.querySelector(".sx-dome .sx-ayah__t");var o=document.createElement("pre");o.id="fo";o.style.cssText="position:absolute;left:0;top:0;visibility:hidden";o.textContent=e?(getComputedStyle(e).fontFamily+" | "+getComputedStyle(e).fontWeight+" | loaded:"+[].slice.call(document.fonts).filter(function(f){return f.status=="loaded"}).map(function(f){return f.family}).join(",")):"no dome";document.body.appendChild(o);},1500);</script></body></html>

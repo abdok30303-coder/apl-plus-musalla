@@ -98,9 +98,10 @@
     function setClass(el, name, on) { if (el && el.classList.contains(name) !== on) el.classList.toggle(name, on); }
 
     /* Settings › General & Privacy › Clock Format: 12 hours (default, with ص/م) or 24 */
-    function timeParts(h, m) {
+    function timeParts(h, m, force12) {
         var mm = (m < 10 ? "0" : "") + m;
-        if (sys.pref("clockFormat") === "24") return { t: (h < 10 ? "0" : "") + h + ":" + mm, s: "" };
+        /* the approved widget format is 12-hour with the ص/م mark; the big clock follows it in the unified widget */
+        if (sys.pref("clockFormat") === "24" && !force12) return { t: (h < 10 ? "0" : "") + h + ":" + mm, s: "" };
         var ar = APL.lang === "ar";
         return { t: ((h % 12) || 12) + ":" + mm, s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
     }
@@ -136,7 +137,7 @@
         var now = new Date(), L = lang(), I = APL.islamic;
 
         /* the screen's own time */
-        var lt = timeParts(now.getHours(), now.getMinutes());
+        var lt = timeParts(now.getHours(), now.getMinutes(), document.body.classList.contains("sx-unified"));
         setText(r.t, lt.t);
         setText(r.s, lt.s);
 

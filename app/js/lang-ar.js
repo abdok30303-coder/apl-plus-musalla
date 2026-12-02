@@ -115,6 +115,7 @@ window.APL_LANG_AR = {
     "Prayer and Quran": "الصلاة والقرآن",
     "Prayer Times": "مواقيت الصلاة",
     "Next Prayer": "الصلاة التالية",
+    "Next prayer": "الصلاة التالية",
     "Fajr": "الفجر",
     "Sunrise": "الشروق",
     "Dhuhr": "الظهر",

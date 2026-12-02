@@ -574,6 +574,29 @@
         if (sys.pref("clockFormat") === "24") return { t: digits(pad2(h) + ":" + mm), s: "" };
         return { t: digits(pad2((h % 12) || 12) + ":" + mm), s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
     }
+    /* Approved widget format (his 48064102): the widget is ALWAYS 12-hour with the ص/م (AM/PM) mark,
+       whatever the global clockFormat preference says. */
+    function wTime12(hhmm) {
+        var m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
+        if (!m) return { t: "—", s: "" };
+        var h = +m[1], mm = m[2], ar = APL.lang === "ar";
+        return { t: digits(pad2((h % 12) || 12) + ":" + mm), s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
+    }
+    /* HH:MM:SS duration with the Latin digits the Arabic UI uses on the TV. */
+    function durText(ms) {
+        var s = Math.max(0, Math.floor(ms / 1000));
+        return digits(pad2(Math.floor(s / 3600)) + ":" + pad2(Math.floor((s % 3600) / 60)) + ":" + pad2(s % 60));
+    }
+    /* Live countdown state for the unified widget: ms until the next prayer and ms since the previous one. */
+    function countdown() {
+        var now = new global.Date(), list = listFor(todayKey()), nx = next(), prevAt = null, i;
+        for (i = 0; i < list.length; i++) if (list[i].past && list[i].at) prevAt = list[i].at;
+        if (!prevAt && list.length && list[list.length - 1].at) prevAt = new global.Date(list[list.length - 1].at.getTime() - 86400000);
+        return {
+            next: nx ? { key: nx.key, name: nx.name, ms: nx.ms } : null,
+            prev: prevAt ? { name: nameOf(prevKey()), ms: Math.max(0, now - prevAt) } : null
+        };
+    }
     function prevKey() {
         var last = "isha";
         listFor(todayKey()).forEach(function (t) { if (t.past) last = t.key; });
@@ -642,7 +665,7 @@
                    '<span class="pw__left">' + (n ? leftWidget(n.ms, n.name) : "") + "</span></div>";
         var cols = "";
         list.forEach(function (t) {
-            var tp = wTime(t.time);
+            var tp = wTime12(t.time);
             var cls = "pw__col pw__col--" + t.key + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
             cols += '<div class="' + cls + '"><span class="pw__ico">' + iconSvg(t.key) + "</span>" +
                     (namesOn() ? '<span class="pw__name">' + t.name + "</span>" : "") +
@@ -862,6 +885,8 @@
         },
         alertsOn: alertsOn,
         widgetHtml: widgetHtml,
+        countdown: countdown,
+        durText: durText,
         adjOf: adjOf,
         iqamaOf: iqamaOf,
         setIqama: setIqama,

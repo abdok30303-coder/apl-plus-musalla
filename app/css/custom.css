@@ -4980,9 +4980,9 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.s
     background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0;
 }
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-dome {
-    position: relative; align-self: center; width: 900px; max-width: 100%; flex: 1 1 auto; min-height: 150px; max-height: 400px; box-sizing: border-box; margin-bottom: -1px;
+    position: relative; align-self: center; width: 900px; max-width: 100%; flex: 1 1 auto; min-height: 150px; max-height: 430px; box-sizing: border-box; margin-bottom: -1px;
     border: 2px solid rgba(241, 211, 148, 0.45); border-bottom: 0; border-radius: 450px 450px 0 0 / 100% 100% 0 0;
-    background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03)); background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03));
+    background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05)); background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05));
     box-shadow: inset 0 10px 40px rgba(241, 211, 148, 0.10), 0 -6px 30px rgba(241, 211, 148, 0.12);
     -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);   /* frosted like the widget glass (user 47512610) */
 }
@@ -5009,8 +5009,8 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw .rw__to
 html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-corner > .rw { background: rgba(28, 28, 34, 0.9) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* the prayer strip */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip, html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-panel {
-    box-sizing: border-box; background: rgba(40, 40, 46, 0.45); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);
-    border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 18px 46px rgba(0, 0, 0, 0.42); border-radius: 30px;
+    box-sizing: border-box; background: rgba(26, 28, 42, 0.40); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 48px rgba(0, 0, 0, 0.40); border-radius: 30px;
 }
 html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-strip, html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28, 28, 34, 0.88); }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip { padding: 14px 36px 8px; border-top: 2px solid rgba(241, 211, 148, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 -8px 26px rgba(241, 211, 148, 0.14), 0 18px 46px rgba(0, 0, 0, 0.42); }
@@ -5030,7 +5030,7 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw_
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__col.is-next .pw__name, html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__col.is-next .pw__time { color: var(--sxgold-hi); text-shadow: 0 0 16px rgba(241, 211, 148, 0.55); }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__col.is-prev .pw__ico, html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__col.is-next .pw__ico { color: var(--sxgold-hi); }
 /* the panel */
-html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-panel { margin-top: 14px; height: 226px; padding: 14px 28px; display: -webkit-box; display: flex; align-items: stretch; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-panel { margin-top: 14px; height: 310px; padding: 16px 28px; display: -webkit-box; display: flex; align-items: stretch; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc { position: relative; -webkit-box-flex: 1; flex: 1 1 0; min-width: 0; padding: 0 26px; overflow: hidden; box-sizing: border-box; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc + .sx-pc { border-inline-start: 1px solid rgba(255, 255, 255, 0.14); }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--clock { -webkit-box-flex: 0; flex: 0 0 520px; }
@@ -5055,10 +5055,14 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--clock 
 /* the clock card sits in the first cell of the panel: clock on top, the date in one line under it */
 html[dir] body.sx-unified:not(.quran-audio-active) .status, html[dir] body.sx-unified:not(.quran-audio-active).perf .status, html[dir] body.sx-unified.glass:not(.quran-audio-active) .status {
     top: auto !important; bottom: calc(100vh - var(--dock-top, 800px) + 22px + 18px + 46px) !important; right: auto !important; left: 56px !important;
-    flex-direction: column; align-items: flex-start; min-height: 0; width: 470px;
+    flex-direction: column; align-items: flex-start; min-height: 0; width: 520px; padding: 0; border-radius: 0;
+    /* v8.9.9 (his 48079860): inside the panel the clock is text on the shared glass, not a pill of its own -
+       kill the card chrome AND the pre-blurred bitmap glass.js paints on ".status" (the hard-edged blue patch on the TV) */
+    background: none !important; border: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 html[dir="ltr"] body.sx-unified.glass:not(.quran-audio-active) .status, html[dir="ltr"] body.sx-unified:not(.quran-audio-active) .status { left: auto !important; right: 56px !important; }
-body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 112px; line-height: 1; color: var(--sxgold-hi); text-shadow: 0 0 22px rgba(241, 211, 148, 0.5); }
+body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 96px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--sxgold-hi); text-shadow: 0 0 22px rgba(241, 211, 148, 0.5); }
 body.sx-unified:not(.quran-audio-active) .status .hc__date { display: block; margin: 8px 0 0; padding: 0; white-space: nowrap; }
 body.sx-unified:not(.quran-audio-active) .status .hc__date > span { display: inline; font-size: 21px; font-weight: 600; color: var(--sxgold); }
 body.sx-unified:not(.quran-audio-active) .status .hc__date > span + span:before { content: " \2022 "; opacity: 0.7; }
@@ -5077,12 +5081,28 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome--xs .
 
 .pw__nx, .pw__sn { display: none; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__head { display: none; }
-html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__nx, html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__sn {
-    display: block; grid-area: r; justify-self: center; margin-top: 4px; font-size: 19px; font-weight: 600; white-space: nowrap; color: var(--sxgold); }
-html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__sn { opacity: 0.8; }
-html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__col { grid-template-areas: "n i" "t t" "r r"; }
-html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__nx:before { content: ""; display: inline-block; width: 22px; border-top: 1px solid rgba(241, 211, 148, 0.7); margin: 0 8px; vertical-align: middle; }
+/* v8.9.9: the countdown moved to the approved full-width line under the strip (.sx-count), so the per-column spans stay hidden here */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__nx, html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__sn { display: none; }
 
+/* v8.9.9: the approved countdown line, one full-width line between the prayer strip and the panel */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count { display: flex; align-items: center; justify-content: center; margin-top: 10px; font-size: 27px; font-weight: 700; color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); font-variant-numeric: tabular-nums; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count__nx { color: var(--sxgold-hi); }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count__dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(241, 211, 148, 0.75); margin: 0 18px; flex: none; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count__sn { color: rgba(255, 255, 255, 0.92); font-weight: 600; }
+/* v8.9.9: the corner رزنامة (this month's calendar), the approved mock-up's corner; the Ramadan/Eid card replaces it when live */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal { box-sizing: border-box; width: 340px; padding: 16px 20px 12px; border-radius: 24px; background: rgba(26, 28, 42, 0.40); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 20px 48px rgba(0, 0, 0, 0.40); text-align: center; }
+html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-cal { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28, 28, 34, 0.88); }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__t { color: var(--sxgold); font-size: 17px; font-weight: 700; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__m { color: #fff; font-size: 22px; font-weight: 700; margin: 2px 0 8px; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__g { display: flex; flex-wrap: wrap; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__d { width: calc(100% / 7); box-sizing: border-box; text-align: center; font-size: 15px; font-weight: 600; line-height: 26px; color: rgba(255, 255, 255, 0.82); font-variant-numeric: tabular-nums; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__d.is-today { color: #241d08; background: var(--sxgold); border-radius: 8px; font-weight: 800; }
+html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip, html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-panel, html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal { background: rgba(255, 255, 255, 0.68); border-color: rgba(0, 0, 0, 0.12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 18px 46px rgba(0, 0, 0, 0.15); }
+html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count { color: #1d1d1f; text-shadow: none; }
+html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count__nx { color: #8a6a1f; }
+html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-count__sn { color: rgba(0, 0, 0, 0.72); }
+html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__m { color: #1d1d1f; }
+html[dir] body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-cal__d { color: rgba(0, 0, 0, 0.7); }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__grid { align-items: flex-start; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__col { align-content: start; align-self: flex-start; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__t { -webkit-text-stroke: 0.7px rgba(241, 211, 148, 0.9); }

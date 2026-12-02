@@ -699,6 +699,7 @@ window.APL_LANG_AR = {
     "Prayer and Quran": "الصلاة والقرآن",
     "Prayer Times": "مواقيت الصلاة",
     "Next Prayer": "الصلاة التالية",
+    "Next prayer": "الصلاة التالية",
     "Fajr": "الفجر",
     "Sunrise": "الشروق",
     "Dhuhr": "الظهر",
@@ -2169,6 +2170,7 @@ window.APL_LANG_AR_EXTRA = {
 "النهارده": "Today",
 "يوم": "days",
 "مناسباتي": "My Occasions",
+"رزنامة": "Calendar",
 "النوع": "Type",
 "اليوم": "Day",
 "الشهر": "Month",
@@ -6602,7 +6604,7 @@ window.APL_CATALOG = [
             var cl = document.body.classList;
             if (cl.contains("has-quran") || cl.contains("has-aplpage") || cl.contains("has-settings") || cl.contains("has-cc") || cl.contains("has-search") || cl.contains("blackout-active") || cl.contains("has-blackout")) return;
             var widgetOn = APL.sys.pref("hekamWidget") === true, fullOn = hekamFullMode();
-            if (!widgetOn && !fullOn) return;
+            if (!widgetOn && !fullOn && !frameWide()) return;
             if (!hkIndex && !hekamCache) { loadHekam(); return; }
             if (!force && Date.now() - hekamLastPick < 4000) return;
             hekamPick();
@@ -6817,7 +6819,7 @@ window.APL_CATALOG = [
     }
     function armHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
-        if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive) {
+        if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive || frameWide()) {   /* the dome in the unified widget rotates the wisdom too */
             updateHekamWidget();
             if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", document.body.classList.contains("mihrab-active") ? 120000 : 300000, rotateHekam);   /* v8.7.69: the Living Mihrab changes the wisdom every 2 minutes */
         } else {
@@ -6833,7 +6835,9 @@ window.APL_CATALOG = [
         var wide = APL.sys.pref("prayerWidgetFull") === true && !!rows.prayer && !!rows.prayer.html && rows.prayer.html.indexOf("pw pw--") >= 0;
         var show = APL.sys.pref("prayerWidgetShow"), occ = wide ? (show === "ayah" ? ayahHtml() : show === "tafsir" ? tafHtml() : show === "hekam" ? hekamHtml() : "") : "";
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
-        var hk = (wide && hkInFrame()) ? hekamHtml() : "";
+        /* v8.9.9 (his 48078523, wisdom gone on the TV): in the unified widget the dome IS the wisdom's home -
+           it asks for the wisdom whether or not the separate floating widget is enabled (hkInFrame gated it on that pref) */
+        var hk = wide ? hekamHtml() : "";
         var dome = occ || hk, isl = wide ? islListHtml() : "", pers = wide ? persListHtml() : "";
         var sig = (wide ? "W" : "N") + dome + "\u0004" + isl + "\u0004" + pers + "\u0004" + (document.querySelector(".rw.is-on") ? "R" : "") + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
         if (sig === lastSig) return;
@@ -6852,10 +6856,14 @@ window.APL_CATALOG = [
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
             }
-            var corner = document.createElement("div"); corner.className = "sx-corner"; box.appendChild(corner);
+            var corner = document.createElement("div"); corner.className = "sx-corner";
+            corner.innerHTML = calHtml(); box.appendChild(corner);
             var strip = document.createElement("div"); strip.className = "sx-strip";
             l = makeLine("prayer"); if (l) strip.appendChild(l);
             box.appendChild(strip);
+            var cnt = document.createElement("div"); cnt.className = "sx-count"; cnt.id = "sxCount";
+            cnt.innerHTML = '<span class="sx-count__nx"></span><span class="sx-count__dot" aria-hidden="true"></span><span class="sx-count__sn"></span>';
+            box.appendChild(cnt); updateCount(); armCount();
             var panel = document.createElement("div"); panel.className = "sx-panel";
             function cell(cls, title, ico, inner) {
                 var c = document.createElement("div"); c.className = "sx-pc " + cls;
@@ -6865,12 +6873,45 @@ window.APL_CATALOG = [
             cell("sx-pc--isl", APL.enx("مناسبات إسلامية"), ICO_CRES, isl);
             cell("sx-pc--pers", APL.enx("مناسباتي"), ICO_STAR, pers);
             var tc = cell("sx-pc--tasks", "", "", ""); ln = makeLine("tasks"); if (ln) tc.appendChild(ln);
-            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);
+            var cc = cell("sx-pc--clock", "", "", ""); /* v8.9.9: no weather in the wide widget (approved mock-up) */
             box.appendChild(panel);
             adoptRw();
             return;
         }
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
+    }
+    /* v8.9.9: the approved mock-up keeps a رزنامة (this month's calendar) in the corner.
+       A live Ramadan/Eid card takes the corner over it (adoptRw runs after and replaces it). */
+    function calHtml() {
+        try {
+            var now = new global.Date(), y = now.getFullYear(), mo = now.getMonth(), today = now.getDate(), g = null;
+            try { g = APL.islamic && APL.islamic.gregorian ? APL.islamic.gregorian(now) : null; } catch (e) {}
+            var title = g ? g.month + " " + APL.digits(String(g.year)) : APL.digits(String(mo + 1) + "/" + y);
+            var start = (new global.Date(y, mo, 1).getDay() + 1) % 7, days = new global.Date(y, mo + 1, 0).getDate(), cells = "", i;
+            for (i = 0; i < start; i++) cells += '<span class="sx-cal__d"></span>';
+            for (i = 1; i <= days; i++) cells += '<span class="sx-cal__d' + (i === today ? " is-today" : "") + '">' + APL.digits(String(i)) + "</span>";
+            return '<div class="sx-cal"><div class="sx-cal__t">' + APL.enx("رزنامة") + '</div><div class="sx-cal__m">' + title + '</div><div class="sx-cal__g">' + cells + "</div></div>";
+        } catch (e) { return ""; }
+    }
+    /* v8.9.9: the approved countdown line, one full-width line with live seconds, both parts equally visible:
+       "الصلاة التالية: المغرب 01:23:15 · منذ العشاء 00:10:29". */
+    function updateCount() {
+        var el = document.getElementById("sxCount");
+        if (!el || !APL.prayer || !APL.prayer.countdown) return;
+        var cd = APL.prayer.countdown(), t1 = "", t2 = "";
+        if (cd.next) t1 = APL.t("Next prayer") + ": " + cd.next.name + " " + APL.prayer.durText(cd.next.ms);
+        if (cd.prev) t2 = APL.t("Since {prayer}", { prayer: cd.prev.name }) + " " + APL.prayer.durText(cd.prev.ms);
+        if (el.firstChild && el.firstChild.textContent !== t1) el.firstChild.textContent = t1;
+        if (el.lastChild && el.lastChild.textContent !== t2) el.lastChild.textContent = t2;
+    }
+    var cntTimer = null;
+    function armCount() {
+        if (cntTimer) return;
+        cntTimer = global.setInterval(function () {
+            if (document.hidden) return;
+            if (!document.body.classList.contains("sx-unified")) return;
+            updateCount();
+        }, 1000);
     }
     /* v8.9.9: small inline SVG marks for the panel titles (emoji do not render on the TV) */
     var CRES_SVG = '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 2A11 11 0 1 0 31 14A9 9 0 1 1 20 2Z" fill="currentColor"/><path d="M20 24V34M12 34H28L30 44H10Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -10148,6 +10189,29 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (sys.pref("clockFormat") === "24") return { t: digits(pad2(h) + ":" + mm), s: "" };
         return { t: digits(pad2((h % 12) || 12) + ":" + mm), s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
     }
+    /* Approved widget format (his 48064102): the widget is ALWAYS 12-hour with the ص/م (AM/PM) mark,
+       whatever the global clockFormat preference says. */
+    function wTime12(hhmm) {
+        var m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
+        if (!m) return { t: "—", s: "" };
+        var h = +m[1], mm = m[2], ar = APL.lang === "ar";
+        return { t: digits(pad2((h % 12) || 12) + ":" + mm), s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
+    }
+    /* HH:MM:SS duration with the Latin digits the Arabic UI uses on the TV. */
+    function durText(ms) {
+        var s = Math.max(0, Math.floor(ms / 1000));
+        return digits(pad2(Math.floor(s / 3600)) + ":" + pad2(Math.floor((s % 3600) / 60)) + ":" + pad2(s % 60));
+    }
+    /* Live countdown state for the unified widget: ms until the next prayer and ms since the previous one. */
+    function countdown() {
+        var now = new global.Date(), list = listFor(todayKey()), nx = next(), prevAt = null, i;
+        for (i = 0; i < list.length; i++) if (list[i].past && list[i].at) prevAt = list[i].at;
+        if (!prevAt && list.length && list[list.length - 1].at) prevAt = new global.Date(list[list.length - 1].at.getTime() - 86400000);
+        return {
+            next: nx ? { key: nx.key, name: nx.name, ms: nx.ms } : null,
+            prev: prevAt ? { name: nameOf(prevKey()), ms: Math.max(0, now - prevAt) } : null
+        };
+    }
     function prevKey() {
         var last = "isha";
         listFor(todayKey()).forEach(function (t) { if (t.past) last = t.key; });
@@ -10216,7 +10280,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                    '<span class="pw__left">' + (n ? leftWidget(n.ms, n.name) : "") + "</span></div>";
         var cols = "";
         list.forEach(function (t) {
-            var tp = wTime(t.time);
+            var tp = wTime12(t.time);
             var cls = "pw__col pw__col--" + t.key + (t.key === nk ? " is-next" : "") + (t.key === pk && t.key !== nk ? " is-prev" : "") + (t.past && t.key !== nk && t.key !== pk ? " is-past" : "");
             cols += '<div class="' + cls + '"><span class="pw__ico">' + iconSvg(t.key) + "</span>" +
                     (namesOn() ? '<span class="pw__name">' + t.name + "</span>" : "") +
@@ -10436,6 +10500,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         },
         alertsOn: alertsOn,
         widgetHtml: widgetHtml,
+        countdown: countdown,
+        durText: durText,
         adjOf: adjOf,
         iqamaOf: iqamaOf,
         setIqama: setIqama,
@@ -12093,9 +12159,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function setClass(el, name, on) { if (el && el.classList.contains(name) !== on) el.classList.toggle(name, on); }
 
     /* Settings › General & Privacy › Clock Format: 12 hours (default, with ص/م) or 24 */
-    function timeParts(h, m) {
+    function timeParts(h, m, force12) {
         var mm = (m < 10 ? "0" : "") + m;
-        if (sys.pref("clockFormat") === "24") return { t: (h < 10 ? "0" : "") + h + ":" + mm, s: "" };
+        /* the approved widget format is 12-hour with the ص/م mark; the big clock follows it in the unified widget */
+        if (sys.pref("clockFormat") === "24" && !force12) return { t: (h < 10 ? "0" : "") + h + ":" + mm, s: "" };
         var ar = APL.lang === "ar";
         return { t: ((h % 12) || 12) + ":" + mm, s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
     }
@@ -12131,7 +12198,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var now = new Date(), L = lang(), I = APL.islamic;
 
         /* the screen's own time */
-        var lt = timeParts(now.getHours(), now.getMinutes());
+        var lt = timeParts(now.getHours(), now.getMinutes(), document.body.classList.contains("sx-unified"));
         setText(r.t, lt.t);
         setText(r.s, lt.s);
 
