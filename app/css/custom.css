@@ -4924,8 +4924,8 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ayah__s { fon
 body.sx-unified:not(.quran-audio-active) .statusx--wide > .rw {
     position: static; width: auto; height: auto; top: auto; left: auto; right: auto; border-radius: 0; border: 0 !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none;
-    background: linear-gradient(90deg, rgba(243, 201, 105, 0.15), rgba(243, 201, 105, 0) 85%) !important;
-    padding: 12px 40px; gap: 22px; margin-top: 8px;
+    background: linear-gradient(180deg, rgba(243, 201, 105, 0) 0%, rgba(243, 201, 105, 0.07) 50%, rgba(243, 201, 105, 0) 100%) !important;
+    padding: 22px 40px; gap: 22px; margin-top: 6px;
 }
 body.sx-unified:not(.quran-audio-active) .statusx--wide > .rw .rw__art { width: 86px; max-height: 86px; height: 86px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide > .rw .rw__text { font-size: 25px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -4962,5 +4962,17 @@ body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .pw__col--dh
 body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .pw__col--asr .pw__ico { color: #4a2f00; }
 body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide > .rw { color: #1d1d1f; }
 body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ayah__t { color: #1d1d1f; }
+/* v8.9.8 v2.1 (from the design review): bigger clock, readable secondary text, brighter times, thicker ring, neutral temperature colour */
+body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 78px; }
+body.sx-unified:not(.quran-audio-active) .status .hc__dow { font-size: 34px; }
+body.sx-unified:not(.quran-audio-active) .status .hc__greg { font-size: 25px; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home .pw__time { font-size: 22px; color: rgba(255, 255, 255, 0.92); }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__left { font-size: 21px; opacity: 0.78; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .pw__col.is-next .pw__ico { box-shadow: 0 0 0 4px #b6ff4d, 0 0 28px rgba(166, 242, 74, 0.65); }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ayah__t { font-size: 28px; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ayah__s { font-size: 21px; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .statusx__row--weather .num { color: #fff; }
+body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home .pw__time { color: #3a3a3c; }
+body.theme-light.sx-unified:not(.quran-audio-active) .statusx--wide .statusx__row--weather .num { color: #1d1d1f; }
 /* narrow (non-wide) widget: no divider line between rows, space only */
 .statusx:not(.statusx--wide) .statusx__row + .statusx__row { border-top: 0; margin-top: 22px; padding-top: 0; }
