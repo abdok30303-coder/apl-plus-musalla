@@ -5128,3 +5128,8 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-oc__d { co
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome__in { bottom: 3%; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome--m .sx-ayah__t { font-size: 30px; line-height: 1.5; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome--s .sx-ayah__t { font-size: 26px; line-height: 1.45; }
+/* v8.9.9 Muse round 7: bolder wisdom strokes and glow (colour kept at the sampled #F1D394), arc clearance, every occasion label equally bright */
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__t { -webkit-text-stroke: 0.95px rgba(241, 211, 148, 0.95); text-shadow: 0 0 14px rgba(255, 215, 130, 0.4), 0 2px 10px rgba(0, 0, 0, 0.5); }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome__in { left: 15%; right: 15%; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-oc { opacity: 1; }
+html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-oc:nth-child(n) .sx-oc__d { opacity: 1; color: rgba(255, 255, 255, 0.85); }
