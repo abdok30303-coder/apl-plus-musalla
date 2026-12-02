@@ -174,6 +174,9 @@
                 hours: hoursForecast,
                 at: Date.now()
             };
+            /* a malformed answer (no temperature) must not replace the last good reading:
+               NaN would have been shown as "NaN°" and saved over the good one */
+            if (!isFinite(last.temp)) { busy = false; throw new Error("weather payload without a temperature"); }
             saveSaved(last);
             render();
             if (again) { again = false; global.setTimeout(fetchNow, 0); }
