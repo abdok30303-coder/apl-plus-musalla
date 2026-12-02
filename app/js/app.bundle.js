@@ -6849,7 +6849,7 @@ window.APL_CATALOG = [
                The Ramadan / Eid card takes the top corner (where the month calendar was in the mock-up); it is the only place that card shows. */
             var d, l, ln;
             if (dome) {
-                d = document.createElement("div"); var dl = dome.replace(/<[^>]*>/g, "").length; d.className = "sx-dome " + (dl > 420 ? "sx-dome--xs" : dl > 330 ? "sx-dome--s" : dl > 190 ? "sx-dome--m" : "sx-dome--l");
+                d = document.createElement("div"); var dl = dome.replace(/<[^>]*>/g, "").length; d.className = "sx-dome " + (dl > 360 ? "sx-dome--xs" : dl > 250 ? "sx-dome--s" : dl > 150 ? "sx-dome--m" : "sx-dome--l");
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
             }
