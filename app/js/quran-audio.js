@@ -820,9 +820,11 @@
         });
     }
 
+    function tafsirKind() { return sys.pref("quran_audio_tafsir_kind") === "saadi" ? "saadi" : "muyassar"; }   /* v8.9.85 (his 48319129): al-Muyassar (KFGQPC) is the default under the ayah; al-Saadi is the optional long tafsir - both local */
     function loadOfflineVerseAndTafsir(surah, ayah, cb) {
         var vText = "", tText = "";
-        var cachedSurahTafsir = lruGet(tafsirSurahCache, tafsirOrder, surah);
+        var tfKind = tafsirKind(), sKey = tfKind + ":" + surah;
+        var cachedSurahTafsir = lruGet(tafsirSurahCache, tafsirOrder, sKey);
         if (cachedSurahTafsir) {
             var tf = cachedSurahTafsir[String(ayah)];
             if (tf) {
@@ -834,11 +836,11 @@
             return;
         }
         var xhrT = new XMLHttpRequest();
-        xhrT.open("GET", "data/tafsir/" + surah + ".json", true);
+        xhrT.open("GET", (tfKind === "saadi" ? "data/tafsir/" : "data/tafsir-muyassar/") + surah + ".json", true);
         xhrT.responseType = "json";
         xhrT.onload = function () {
             if (xhrT.status === 200 && xhrT.response && xhrT.response.ayahs) {
-                lruSet(tafsirSurahCache, tafsirOrder, surah, xhrT.response.ayahs, 2);
+                lruSet(tafsirSurahCache, tafsirOrder, sKey, xhrT.response.ayahs, 2);
                 var tf = xhrT.response.ayahs[String(ayah)];
                 if (tf) {
                     tText = String(tf).replace(/\{[0-9]+\}\s*/g, "").replace(/\{([^}]+)\}/g, "$1").trim();
@@ -2157,6 +2159,46 @@
         tfRow.appendChild(tfLbl);
         tfRow.appendChild(tglBtn);
         opts.appendChild(tfRow);
+        if (APL.lang === "ar") {
+            /* v8.9.85 (his 48319129): the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
+            var crAr = document.createElement("div");
+            crAr.className = "qa-more-credit";
+            var kindCredit = function () {
+                return tafsirKind() === "saadi"
+                    ? "التفسير المطوّل: تيسير الكريم الرحمن في تفسير كلام المنان للسعدي، محفوظ محلياً على الجهاز."
+                    : "التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف (موسوعة القرآن الكريم)، محفوظ محلياً على الجهاز.";
+            };
+            var kindRow = document.createElement("div");
+            kindRow.className = "qa-more-row";
+            var kindLbl = document.createElement("span");
+            kindLbl.className = "qa-more-lbl";
+            kindLbl.textContent = "التفسير:";
+            kindRow.appendChild(kindLbl);
+            var kindWrap = document.createElement("div");
+            kindWrap.className = "qa-spd-pills";
+            var kindDefs = [["muyassar", "الميسر (مختصر)"], ["saadi", "السعدي (مطوّل)"]];
+            var kindBtns = [];
+            kindDefs.forEach(function (kd) {
+                var b = document.createElement("button");
+                b.type = "button";
+                b.className = "qa-spd-btn" + (tafsirKind() === kd[0] ? " is-on" : "");
+                b.textContent = kd[1];
+                b.addEventListener("click", function () {
+                    sys.setPref("quran_audio_tafsir_kind", kd[0]);
+                    tafsirCache = {}; tafsirAyahOrder = [];   /* the per-ayah cache holds the other tafsir's text */
+                    for (var kb = 0; kb < kindBtns.length; kb++) kindBtns[kb].classList.toggle("is-on", kindBtns[kb] === b);
+                    crAr.textContent = kindCredit();
+                    if (curSurah) { loadVerseData(curSurah, curAyah, function () { renderVerseArea(); }); }
+                    if (APL.toast) APL.toast("التفسير: " + kd[1], true);
+                });
+                kindBtns.push(b);
+                kindWrap.appendChild(b);
+            });
+            kindRow.appendChild(kindWrap);
+            opts.appendChild(kindRow);
+            crAr.textContent = kindCredit();
+            opts.appendChild(crAr);
+        }
         if (APL.lang !== "ar") {
             var crNote = document.createElement("div");
             crNote.className = "qa-more-credit";
