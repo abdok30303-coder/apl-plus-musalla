@@ -5275,8 +5275,8 @@ html[dir="rtl"] .qa-btn--prev svg, html[dir="rtl"] .qa-btn--next svg { transform
 .qa-btn--rep { display: none !important; }
 
 /* his 48327396/48327789: smaller task titles so the "متبقي" countdown never clips (widget + tasks page) */
-.tk4__title { font-size: 21px; }
-.tk4__left { font-size: 17px; }
+body.sx-unified .tk4__title, body.quran-audio-active .tk4__title { font-size: 21px; }   /* v8.9.86: scoped - the classic widget (full-screen mode off) keeps its 8.9.82 sizes */
+body.sx-unified .tk4__left, body.quran-audio-active .tk4__left { font-size: 17px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__left { font-size: 19px; max-width: 48%; }
 
 /* v8.9.85 (his 48337942, real QN85B photo): on a gradient theme glass.js paints its baked pane over the WHOLE unified
