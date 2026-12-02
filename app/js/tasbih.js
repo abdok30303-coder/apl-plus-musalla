@@ -95,9 +95,9 @@
        back around at the top edge with the next look. ---------- */
     var IMG = "images/tasbih/";
     var STYLE_CFG = {
-        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 115, gap: 290, cord: "cord-gold.png", marker: "wood-marker.png", markerW: 76, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 133, topBase: -124 },
-        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 124, gap: 290, cord: "cord-blue.png", marker: "ring.png", markerW: 94, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 133, topBase: -124 },
-        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 124, gap: 290, cord: "cord-red.png", marker: "loop-red.png", markerW: 52, tassel: true, tint: "#f5d5a2", slots: 5, beadW: 120, topBase: -60 }
+        wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 115, gap: 191, cord: "cord-gold.png", marker: "wood-marker.png", markerW: 76, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 133, topBase: -124 },
+        turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 124, gap: 191, cord: "cord-blue.png", marker: "ring.png", markerW: 94, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 133, topBase: -124 },
+        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 124, gap: 191, cord: "cord-red.png", marker: "loop-red.png", markerW: 52, tassel: true, tint: "#f5d5a2", slots: 5, beadW: 120, topBase: -60 }
     };
     var TOP_GROUP = 3;
     function topBase(cfg) { return cfg.topBase || -Math.round(cfg.pitch * 0.9); }
@@ -168,7 +168,7 @@
     /* The end piece is threaded at the end of the string: hidden above the screen while the round is
        young, it peeks in from the top for the last beads (f036, count 98) and comes to rest at the
        bottom when the round completes (f048, count 100). */
-    function endY(remaining) { return remaining >= 3 ? -320 : remaining === 2 ? -70 : remaining === 1 ? -70 : 549; }
+    function endY(remaining) { return remaining >= 3 ? -320 : remaining === 2 ? -70 : remaining === 1 ? -70 : 450; }
     /* the string drains near the round's end: with 2 beads left the end piece peeks from the top edge
        above one bead (f036); with 1 left it hangs alone above the cord zone */
     function hiddenTop(remaining) { return remaining === 2 ? 2 : remaining === 1 ? TOP_GROUP : 0; }
@@ -183,7 +183,7 @@
         refs.remaining = remaining;
         refs.end.style.transform = "translate(-50%," + endY(remaining) + "px)";
         /* at rest the cord disappears into the knob; mid-round it runs the full column (audit r6) */
-        refs.cord.style.bottom = remaining === 0 ? "96px" : "-2px";
+        refs.cord.style.bottom = remaining === 0 ? "195px" : "-2px";
     }
     function laySlots(refs, animate) {
         for (var j = 0; j < refs.slots.length; j++) {
