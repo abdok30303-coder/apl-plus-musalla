@@ -71,7 +71,10 @@
         ".tb-fadl .tb-ftotal{font-size:24px;opacity:.65;margin-top:14px}" +
         ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
         ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
-        ".tb-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .tb-box{background:#241818}";
+        ".tb-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .tb-box{background:#241818}" +
+        /* v8.9.99: the window starts at 60px and the prayer page header sits at 49-100, so a strip of the page
+           title showed above the window's top edge. While the window is open the page header is hidden. */
+        "body.tb-modal .aplpage__title,body.tb-modal .aplpage__sub{visibility:hidden}";
 
     var box, headT, headS, body, foot, handler, handlerUp, st;
     function ensureCss() { if (document.getElementById("tb-css")) return; var s = el("style"); s.id = "tb-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
@@ -556,7 +559,7 @@
         load();
         box = el("div", "tb-box apl-gbox"); var head = el("div", "tb-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "tb-body"); foot = el("div", "tb-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
-        document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);
+        document.body.appendChild(box); document.body.classList.add("tb-modal"); handler = onKey; document.addEventListener("keydown", handler, true);
         handlerUp = function (e) {
             if (e.keyCode !== APL.KEY.ENTER || !st) return;
             clearTimeout(st.holdT);
@@ -591,6 +594,7 @@
         document.removeEventListener("keydown", handler, true);
         if (handlerUp) document.removeEventListener("keyup", handlerUp, true);
         if (box.parentNode) box.parentNode.removeChild(box);
+        document.body.classList.remove("tb-modal");
         box = null; var d = st && st.done; st = null; if (d) d();
     }
     APL.tasbih = { open: open, close: close };
