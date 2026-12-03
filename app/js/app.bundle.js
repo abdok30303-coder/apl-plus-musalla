@@ -8928,24 +8928,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
 /* === js/radio.js === */
 /* ============================================================
-   radio.js — Qur'an Cairo (Egyptian Quran Radio), background-capable playback.
+   radio.js — Qur'an Cairo (Egyptian Quran Radio), foreground playback.
 
-   v1.3.0 (his request, Dec 3): the station plays through the Vetro root
-   daemon (GStreamer -> Pulse), so it keeps sounding while the launcher is in
-   the background and over HDMI. The page is a controller: it starts the
-   daemon, watches its status, and rotates the address if the stream stays
-   dead. AVPlay/HTML5 in-page playback remains the fallback when the
-   background engine is unavailable (that path is still foreground-only).
-   Earlier (v1.2.37): the station played through Samsung AVPlay only, while
-   APL Launcher is in front. What changed:
-     - several direct MP3 stream URLs (site-config.js radio.urls) are tried
-       in turn instead of one web-page address; the last good one goes first;
-     - once playing, any error, end of stream, stall, or a player the TV
-       released triggers an automatic reconnect with back-off, for as long as
-       the radio is wanted and the launcher is in front;
-     - the network coming back reconnects at once;
-     - a failed resume after a prayer alert reconnects instead of throwing.
-   Prayer alerts remain on their separate Pulse sample route.
+   v8.9.107: the radio is back to in-page playback (Samsung AVPlay, with the
+   page's own audio element as the fallback engine), the 8.9.103 design: it
+   sounds while Salah Launcher is in front and stops when it is not. The
+   background engine is reserved for prayer/task alerts; a background radio
+   left over from the 8.9.104-106 builds is stopped once on load. Kids
+   episode stations keep their in-page ordered playback with the saved
+   position. Prayer alerts pause and resume the radio from the page.
    ============================================================ */
 (function (global) {
     "use strict";
@@ -9031,12 +9022,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             mode: mode,
             url: url(),
             why: why,
-            background: mode === "daemon",
-            solid: mode === "daemon" ? "daemon" : (mode === "avplay" || mode === "html5" ? "launcher" : ""),
+            background: false,
+            solid: mode === "avplay" || mode === "html5" ? "launcher" : "",
             wanted: wanted(),
             bgReport: bgReport,
             pausedForAlert: pausedForAlert,
-            engine: mode === "daemon" ? "Vetro" : (mode === "html5" ? "HTML5 audio" : "AVPlay")
+            engine: mode === "html5" ? "HTML5 audio" : "AVPlay"
         };
     }
     function changed() {
@@ -9329,99 +9320,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     /* ---- the background engine drives playback (v1.3.0) ---- */
-    var DAEMON_DEAD_LIMIT = 3, daemonDead = 0;
-    function daemonOK() { return !!(APL.bgAudio && typeof APL.bgAudio.start === "function" && typeof APL.bgAudio.status === "function"); }
-
-    function daemonPoll(token) {
-        APL.bgAudio.status().then(function (st) {
-            if (token !== session || mode !== "daemon") return;
-            if (st.playing || st.starting) {
-                daemonDead = 0;
-                /* the daemon may be on a fallback mirror: say so when the live address differs */
-                var backup = !!(st.playing && st.url && curUrl && st.url !== curUrl);
-                /* only a proven playback of the requested address earns the good-address mark
-                   (BUSY/DEFERRED/YIELDED do not, and a fallback mirror proves nothing about it).
-                   onDaemonUp flips playing before the first poll, so this must not sit behind
-                   the !playing/preparing gate, and an adopted session can have an empty curUrl */
-                if (st.playing && curUrl && !backup) storeSet(GOOD_KEY, curUrl);
-                var newWhy = backup ? T("Playing from a backup source") : "";
-                if (!playing || preparing || why !== newWhy) {
-                    playing = true; preparing = !!st.starting; why = newWhy;
-                    changed();
-                }
-                return;
-            }
-            if (st.paused || st.yielded) {
-                /* the daemon pauses around alerts itself; YIELDED means a media app is in front (v4.18) */
-                daemonDead = 0;
-                if (playing || preparing) {
-                    playing = false; preparing = false;
-                    why = st.yielded ? T("Paused while a media app is open") : T("Paused");
-                    changed();
-                }
-                return;
-            }
-            /* stopped underneath us: the daemon's supervisor usually revives a wanted stream
-               within seconds; give it a few polls, then rotate the address */
-            if (!wanted() || pausedForAlert) return;
-            if (!why) { why = T("Reconnecting through the background engine…"); changed(); }
-            daemonDead++;
-            if (daemonDead < (epStation() ? 1 : DAEMON_DEAD_LIMIT)) return;
-            daemonDead = 0;
-            playing = false; preparing = false;
-            rot++;
-            var list = urls();
-            if (epStation()) epSet(rot % list.length);
-            curUrl = list[rot % list.length];
-            why = T("Reconnecting through the background engine…");
-            changed();
-            APL.bgAudio.start(curUrl).then(function () {
-                if (token !== session || mode !== "daemon") return;
-                playing = true; preparing = false; why = "";
-                changed();
-            }, function (e) {
-                if (token !== session || mode !== "daemon") return;
-                why = errorText(e);
-                changed();
-            });
-        }, function () {});
-    }
-
-    function onDaemonUp(token, st0) {
-        if (token !== session) return;
-        preparing = false;
-        playing = !(st0 && (st0.yielded || st0.paused));
-        mode = "daemon";
-        why = (st0 && st0.yielded) ? T("Paused while a media app is open") : ((st0 && st0.paused) ? T("Paused") : "");
-        retryCount = 0;
-        daemonDead = 0;
-        clearRetry();
-        if (watchTimer) clearInterval(watchTimer);
-        watchTimer = setInterval(function () {
-            if (token !== session || mode !== "daemon") return;
-            daemonPoll(token);
-        }, WATCH_EVERY);
-        daemonPoll(token);
-        changed();
-    }
-
-    function startDaemon(targetUrl) {
-        var token = ++session;
-        preparing = true;
-        playing = false;
-        mode = "daemon";
-        why = T("Starting through the background engine…");
-        changed();
-        return APL.bgAudio.available().then(function (ok) {
-            if (!ok) throw new Error((APL.bgAudio.state && APL.bgAudio.state().why) || "background engine unavailable");
-            return APL.bgAudio.start(targetUrl);
-        }).then(function (res) {
-            if (token !== session) throw new Error("stopped");
-            onDaemonUp(token, res === "yielded" ? { yielded: true } : null);
-            return true;
-        });
-    }
-
     /* ---- public controls ---- */
     function playAvPlay(targetUrl) {
         var token = ++session;
@@ -9462,23 +9360,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var targetUrl = forcedUrl || url();
         curUrl = targetUrl;
         if (epStation()) {
-            /* episode lists (kids stories) play in-page so the saved position can be
-               restored exactly; the daemon gains seeking with the v2 playlist player */
+            /* episode lists (kids stories) play in-page so the saved position can be restored exactly */
             pendingSeekMs = epPos() * 1000;
-            bgReport = "";
-            return playAvPlay(targetUrl);
         }
-        if (daemonOK()) {
-            return startDaemon(targetUrl).then(null, function (e) {
-                preparing = false;
-                mode = "";
-                if (!av && typeof global.Audio !== "function") throw e;
-                /* the engine failed: in-page playback still works, in front only */
-                bgReport = T("Background engine unavailable: the radio stops when an app opens.");
-                return playAvPlay(targetUrl);
-            });
-        }
-        bgReport = T("Background engine unavailable: the radio stops when an app opens.");
         return playAvPlay(targetUrl);
     }
 
@@ -9487,7 +9371,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         clearRetry();
         clearTimers();
         if (clearIntent !== false) setWanted(false);
-        var wasDaemon = mode === "daemon";
         curUrl = "";
         preparing = false;
         playing = false;
@@ -9501,7 +9384,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         abortAttempt = null;
         closeAvPlay();
         if (abort) { try { abort(); } catch (e) {} }
-        if (wasDaemon && daemonOK()) { try { APL.bgAudio.stop().catch(function () {}); } catch (e2) {} }
         changed();
         return Promise.resolve(true);
     }
@@ -9527,7 +9409,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function pauseForAlert() {
-        if (mode === "daemon") return Promise.resolve(false);   /* the daemon pauses the radio around alerts itself (PAUSE_RADIO) */
         if (!isPlaying() || !wanted() || sys.pref("radioDuringAlert") === false) return Promise.resolve(false);
         pausedForAlert = true;
         why = "Paused for prayer alert";
@@ -9545,7 +9426,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function resumeAfterAlert() {
-        if (mode === "daemon") return Promise.resolve(false);
         if (!pausedForAlert) return Promise.resolve(false);
         pausedForAlert = false;
         if (!wanted()) return Promise.resolve(false);
@@ -9568,17 +9448,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         stopHoWatch();
         if (!hiddenAt) return;
         hiddenAt = 0;
-        if (mode === "daemon") {
-            /* re-attach: read the engine's real state and resume watching */
-            if (daemonOK()) onDaemonUp(++session);
-            return;
-        }
         if (!wanted() || pausedForAlert) return;
         scheduleRetry(true);
     }
 
     function releaseForVideo() {
-        if (mode === "daemon") return false;   /* GStreamer holds no AVPlay resource; the radio plays over HDMI */
         if (!playing && !preparing && !avOpen) return false;
         stop(true);
         why = "Stopped because an input was opened.";
@@ -9589,14 +9463,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function leftLauncher() {
         if (!playing && !preparing && !pausedForAlert && !wanted()) return;
         hiddenAt = Date.now();
-        if (mode === "daemon") {
-            /* the daemon keeps the stream alive; the page only stops watching until it is back */
-            clearTimers();
-            clearRetry();
-            why = T("Keeps the radio playing while other apps are open, through Vetro.");
-            changed();
-            return;
-        }
         closeAvPlay();
         playing = false;
         mode = "";
@@ -9620,15 +9486,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
     });
 
-    /* v8.9.104: the daemon may already be playing (page reload, keeper restart):
-       adopt its state instead of showing a silent stopped radio */
-    if (daemonOK() && wanted()) {
-        APL.bgAudio.status().then(function (st) {
-            if (!st || playing || preparing || mode === "daemon") return;
-            if (st.playing || st.starting) onDaemonUp(++session);
-            else if (st.yielded) onDaemonUp(++session, { yielded: true });
-            else if (st.paused) onDaemonUp(++session, { paused: true });
-        }, function () {});
+    /* v8.9.107: a background radio left over from the 8.9.104-106 builds must not keep
+       sounding (or being revived by the supervisor) with no page controlling it. Stop it
+       once on load; the in-page engine takes over from the saved intent. Alerts do not
+       ride this command. */
+    if (APL.bgAudio && typeof APL.bgAudio.stop === "function") {
+        try { APL.bgAudio.stop().catch(function () {}); } catch (e) {}
     }
 
     APL.radio = {

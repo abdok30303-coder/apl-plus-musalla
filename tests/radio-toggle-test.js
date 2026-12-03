@@ -199,61 +199,20 @@ async function started(opts) {
     check("epReset clears progress", b.radio.episodeInfo("kids_x") === null, "not null");
   }
 
-  // 7. daemon mode with APL.t present (real app): play() must reach bgAudio (T() once recursed forever)
+  // 7. v8.9.107 rollback: the radio never touches the background engine for playback
   {
-    let started1 = 0, stopped1 = 0, st = { playing: true };
+    let started1 = 0, stopped1 = 0;
     const bg = { available: () => Promise.resolve(true), start: () => { started1++; return Promise.resolve(); },
-                 status: () => Promise.resolve(st), stop: () => { stopped1++; return Promise.resolve(); }, state: () => ({}) };
-    const b = boot({ bgAudio: bg });
-    let err = null;
-    try { await b.radio.play(); } catch (e) { err = e; }
-    await b.flush();
-    check("daemon mode: play() reaches bgAudio.start, no throw", started1 === 1 && !err, "starts=" + started1 + " err=" + (err && err.message));
-    check("daemon mode: state is daemon", b.radio.state().mode === "daemon", JSON.stringify(b.radio.state()));
-    // YIELDED: the page must not restart the daemon (that would put radio back over the media app)
-    st = { yielded: true, phase: "YIELDED" };
-    for (let i = 0; i < 5; i++) { b.fire(8000); await b.flush(); }
-    check("yielded: page never calls bgAudio.start again", started1 === 1, "starts=" + started1);
-    // stop() in daemon mode must stop the daemon too (was: mode cleared before wasDaemon was read)
+                 status: () => Promise.resolve({ playing: false }), stop: () => { stopped1++; return Promise.resolve(); }, state: () => ({}) };
+    const b = await started({ bgAudio: bg });
+    check("rollback: play() never reaches bgAudio.start", started1 === 0, "starts=" + started1);
+    check("rollback: the engine is in-page", b.radio.state().mode === "avplay" || b.radio.state().mode === "html5", b.radio.state().mode);
+    check("rollback: state() is never background", b.radio.state().background === false, JSON.stringify(b.radio.state().background));
+    // a background radio left over from the 8.9.104-106 builds is stopped once on load
+    check("rollback: a leftover background radio is stopped once on load", stopped1 === 1, "stops=" + stopped1);
     b.radio.stop();
-    check("daemon mode: stop() reaches bgAudio.stop", stopped1 === 1, "stops=" + stopped1);
-    check("daemon mode: stop() clears wanted", b.radio.wanted() === false, "wanted=" + b.radio.wanted());
-  }
-
-  // 9. the daemon answers YIELDED: stay in daemon mode, no in-page fallback (no double audio)
-  {
-    const bg = { available: () => Promise.resolve(true), start: () => Promise.resolve("yielded"),
-                 status: () => Promise.resolve({ yielded: true, phase: "YIELDED" }), stop: () => Promise.resolve(), state: () => ({}) };
-    const b = boot({ bgAudio: bg });
-    b.radio.play().catch(function () {});
-    await settle(b);
-    check("yielded start: daemon mode kept", b.radio.state().mode === "daemon", b.radio.state().mode);
-    check("yielded start: no in-page fallback", b.av.opened === null, String(b.av.opened));
-    check("yielded start: not playing, with a reason", b.radio.state().playing === false && /media app/.test(b.radio.state().why), JSON.stringify(b.radio.state()));
-  }
-
-  // 10. daemon mode: proven playback stores the good address even when onDaemonUp already
-  // flipped playing (the poll gate used to skip it), and a live fallback address is announced
-  {
-    let st = { playing: false, starting: true, phase: "STARTING" };
-    const bg = { available: () => Promise.resolve(true), start: () => Promise.resolve("started"),
-                 status: () => Promise.resolve(st), stop: () => Promise.resolve(), state: () => ({}) };
-    const b = boot({ bgAudio: bg });
-    b.radio.play().catch(function () {});
-    await settle(b);
-    st = { playing: true, phase: "PLAYING", url: "https://example.test/a.mp3" };
-    for (let i = 0; i < 3; i++) { b.fire(8000); await b.flush(); }
-    check("daemon: proven playback stores the good address", b.store["apl.radio.good"] === "https://example.test/a.mp3", String(b.store["apl.radio.good"]));
-    check("daemon: the station's own address shows no backup note", !/backup/.test(b.radio.state().why || ""), b.radio.state().why);
-    b.store["apl.radio.good"] = "https://sentinel.test/old.mp3";   /* prove a mirror does not overwrite it */
-    st = { playing: true, phase: "PLAYING", url: "https://mirror.test/fallback.mp3" };
-    b.fire(8000); await b.flush();
-    check("daemon: a live fallback address says backup source", /backup source/.test(b.radio.state().why || ""), b.radio.state().why);
-    check("daemon: a fallback mirror never earns the good-address mark", b.store["apl.radio.good"] === "https://sentinel.test/old.mp3", String(b.store["apl.radio.good"]));
-    st = { playing: true, phase: "PLAYING", url: "https://example.test/a.mp3" };
-    b.fire(8000); await b.flush();
-    check("daemon: the note clears back on the chosen address", !b.radio.state().why, String(b.radio.state().why));
-    check("daemon: the chosen address earns the mark back", b.store["apl.radio.good"] === "https://example.test/a.mp3", String(b.store["apl.radio.good"]));
+    check("rollback: stop() clears wanted", b.radio.wanted() === false, "wanted=" + b.radio.wanted());
+    check("rollback: stop() does not call the engine again", stopped1 === 1, "stops=" + stopped1);
   }
 
   console.log((fail ? "FAILED" : "OK") + "  " + pass + " passed, " + fail + " failed");
