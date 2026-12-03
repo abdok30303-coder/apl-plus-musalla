@@ -138,6 +138,7 @@
         clearTimeout(h.t);
         if (h.release) clearTimeout(h.release);
         this._hold = null; holding = null;
+        if (top() !== this) return;                                /* v8.9.99: another screen opened while OK was held; the press must not land on it */
         this.press(true);
     };
 

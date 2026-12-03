@@ -181,7 +181,7 @@
         var msg = "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
             "\nقرأت النهاردة: " + dg(today()) + " صفحة (الهدف " + dg(S.plan) + ")" +
             "\nأيام متتالية: " + dg(streak()) + " • ختمات كاملة: " + dg(S.done) +
-            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات ٢٩٣ – ٣٠٤)") : "");
+            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dg(KAHF_FROM) + " – " + dg(KAHF_TO) + ")") : "");
         var b = [
             { label: "افتح المصحف", run: function () { openReader(); } },
             { label: "قرأت صفحة", run: function () { readPage(); panel(1); } },

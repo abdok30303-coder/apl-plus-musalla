@@ -15358,6 +15358,7 @@ window.APL_KEYS = {
         clearTimeout(h.t);
         if (h.release) clearTimeout(h.release);
         this._hold = null; holding = null;
+        if (top() !== this) return;                                /* v8.9.99: another screen opened while OK was held; the press must not land on it */
         this.press(true);
     };
 
@@ -22882,16 +22883,27 @@ window.APL_DEVICES = [
         sys.vetroGet("/remap").then(function (r) {
             var rules = (r && r.rules) || [], changed = false, home = false, freed = [];
             rules = rules.filter(function (rule) {
-                var mine = (rule.actions || []).filter(function (a) { return a.type === "launch" && OVERLAY_IDS.indexOf(a.appId) !== -1; });
-                if (!mine.length) return true;
+                /* v8.9.99: take out only the overlay's own launch. A rule the user gave other actions keeps
+                   them (the old code dropped the whole rule and lost them). */
+                var a = rule.actions || [], out = [], mine = 0, put = false;
+                for (var i = 0; i < a.length; i++) {
+                    var x = a[i];
+                    if (x && x.type === "launch" && OVERLAY_IDS.indexOf(x.appId) !== -1) {
+                        mine++;
+                        if (rule.id === HOME_RULE && !put) { out.push({ type: "launch", appId: LAUNCHER }); put = true; }
+                        continue;
+                    }
+                    out.push(x);
+                }
+                if (!mine) return true;
                 changed = true;
-                mine.forEach(function (a) { a.appId = LAUNCHER; });
-                if (rule.id === HOME_RULE) { home = true; return true; }
-                freed.push(keyName(rule));
-                return false;
+                if (rule.id === HOME_RULE) { home = true; rule.actions = out; return true; }
+                if (!out.length) { freed.push(keyName(rule)); return false; }   /* the rule existed only for the overlay */
+                rule.actions = out;
+                return true;
             });
             if (!changed) return;
-            sys.vetroPost("/remap", { rules: rules }).then(function () { tellRepaired(home, freed); }).catch(function () {});
+            sys.vetroPost("/remap", { rules: rules }).then(function () { if (home || freed.length) tellRepaired(home, freed); }).catch(function () {});
         }, function () {});
     }
     function tellRepaired(home, freed) {
@@ -28378,7 +28390,7 @@ window.APL_DEVICES = [
         var msg = "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
             "\nقرأت النهاردة: " + dg(today()) + " صفحة (الهدف " + dg(S.plan) + ")" +
             "\nأيام متتالية: " + dg(streak()) + " • ختمات كاملة: " + dg(S.done) +
-            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات ٢٩٣ – ٣٠٤)") : "");
+            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dg(KAHF_FROM) + " – " + dg(KAHF_TO) + ")") : "");
         var b = [
             { label: "افتح المصحف", run: function () { openReader(); } },
             { label: "قرأت صفحة", run: function () { readPage(); panel(1); } },
