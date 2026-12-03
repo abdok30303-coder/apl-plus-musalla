@@ -10178,6 +10178,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     var retryAt = 0, retryStep = 0;
     function backOff() { retryStep = Math.min(retryStep + 1, 5); retryAt = Date.now() + Math.min(15000 * Math.pow(2, retryStep - 1), 300000); }
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { retryAt = 0; } });
+    /* A hung Vetro relay must not wedge the sync (same fix as tasks.js): without these timeouts,
+       available() or syncPrayerSchedule() never answering leaves syncingVetro true forever and the
+       prayer alerts silently stop reaching the daemon. */
+    function withTimeout(p, ms) {
+        return new Promise(function (res, rej) {
+            var t = setTimeout(function () { rej(new Error("vetro sync timeout")); }, ms);
+            p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+        });
+    }
     function syncToVetro(force) {
         if (!APL.bgAudio || !APL.bgAudio.syncPrayerSchedule || syncingVetro) return;
         var p = cairoParts();
@@ -10220,13 +10229,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
         if (!force && Date.now() < retryAt) return;          // Vetro was not ready: wait before asking again
         syncingVetro = true;
-        APL.bgAudio.available().then(function (ok) {
+        withTimeout(APL.bgAudio.available(), 10000).then(function (ok) {
             if (!ok) { syncingVetro = false; backOff(); return; }
-            return APL.bgAudio.syncPrayerSchedule(entries, {
+            return withTimeout(APL.bgAudio.syncPrayerSchedule(entries, {
                 prayerAlerts: on,
                 pauseRadio: pauseRad,
                 alertVol: vol
-            }).then(function () {
+            }), 10000).then(function () {
                 syncedSig = sig;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
@@ -10730,7 +10739,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function tick() {
         var p = cairoParts(), t = view(iso(p));
-        if (!syncedSig) syncToVetro(false);
+        /* Always re-check, not only while unsynced: a past failure retries once its backoff passed and
+           the date rollover changes the signature (the sig check inside skips a real no-op). */
+        syncToVetro(false);
         if (!t) { render(); return; }
         var now = new global.Date();
         for (var i = 0; i < NAMES.length; i++) {
