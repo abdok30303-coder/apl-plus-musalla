@@ -28,7 +28,7 @@
         ["monthly", "ما تدخره شهرياً الآن (بعملتك)", "What you save each month now (your currency)", "مساهمتك الشهرية الثابتة", "Your fixed monthly contribution", 0],
         ["raisePct", "الزيادة السنوية في ادخارك (%)", "Yearly increase of your saving (%)", "مثلاً مع زيادة الراتب كل سنة؛ 0 بلا زيادة", "For example with a yearly raise; 0 means none", 1],
         ["roiPre", "العائد الاستثماري السنوي قبل التقاعد (%)", "Yearly investment return before retirement (%)", "متوسط متوقع؛ مثلاً 7", "Expected average; for example 7", 1],
-        ["roiPost", "العائد الاستثماري السنوي بعد التقاعد (%)", "Yearly investment return after retirement (%)", "عادة أقل تحفظاً بعد التقاعد", "Usually more conservative after retirement", 1],
+        ["roiPost", "العائد الاستثماري السنوي بعد التقاعد (%)", "Yearly investment return after retirement (%)", "عادةً أكثر تحفظاً بعد التقاعد", "Usually more conservative after retirement", 1],
         ["inflPct", "معدل التضخم السنوي (%)", "Yearly inflation rate (%)", "متوسط التضخم المتوقع؛ مثلاً 3", "Expected average inflation; for example 3", 1],
         ["taxPct", "الضريبة على السحب بعد التقاعد (%)", "Tax on withdrawals in retirement (%)", "0 إن لم تكن هناك ضريبة", "0 if there is no tax", 1],
         ["estate", "ما تريد تركه عند الوفاة (بعملتك)", "What you want to leave behind (your currency)", "ميراث أو وقف؛ 0 يعني إنفاق كل شيء", "An inheritance or endowment; 0 spends everything", 0]
