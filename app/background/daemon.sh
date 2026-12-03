@@ -475,8 +475,8 @@ remap_loop() {
                 if [ -n "$target" ] && [ "$target" != "none" ] && [ "$target" != "$fg" ]; then
                     log_msg "remap intercepted $fg -> launching $target"
                     pkg=$(awk -v app="$fg" '$1 != "" && (index(app, $1) > 0 || index($1, app) > 0) { print $1; exit }' "$REMAPTABLE" 2>/dev/null)
-                    [ -n "$pkg" ] && /usr/bin/app_launcher -k "$pkg" >/dev/null 2>&1 || true
-                    /usr/bin/app_launcher -s "$target" >/dev/null 2>&1 || true
+                    [ -n "$pkg" ] && oom_child /usr/bin/app_launcher -k "$pkg" >/dev/null 2>&1 || true
+                    oom_child /usr/bin/app_launcher -s "$target" >/dev/null 2>&1 || true
                     sleep 1
                     last_fg=""
                 fi
@@ -663,7 +663,7 @@ route_fail_reason() {
 }
 
 try_url_pipelines() {
-    bin="$1"; turl="$2"; start_at="$3"
+    bin="$1"; turl="$2"; start_at="$3"; requrl="$4"
     total_pipes=$PIPELINE_TOTAL
     tried=0
     while [ "$tried" -lt "$total_pipes" ]; do
@@ -684,7 +684,7 @@ try_url_pipelines() {
                 rm -f "$PIDFILE"
                 return 1
             fi
-            if [ "$turl" != "$(cat "$URLFILE" 2>/dev/null)" ]; then
+            if [ -n "$requrl" ] && [ "$requrl" != "$(cat "$URLFILE" 2>/dev/null)" ]; then
                 log_msg "station changed during spawn; dropping the old stream"
                 kill_group "$newpid"
                 rm -f "$PIDFILE"
@@ -760,13 +760,16 @@ spawn_player_inner() {
     start_at=$(cat "$PIPEFILE" 2>/dev/null)
     case "$start_at" in ''|*[!0-9]*) start_at=0 ;; esac
 
-    if try_url_pipelines "$bin" "$url" "$start_at"; then
+    if try_url_pipelines "$bin" "$url" "$start_at" "$url"; then
         return 0
     fi
 
     for fb in $FALLBACK_URLS; do
         [ "$fb" = "$url" ] && continue
-        if try_url_pipelines "$bin" "$fb" 0; then
+        if try_url_pipelines "$bin" "$fb" 0 "$url"; then
+            # the station's own stream failed and a mirror is playing: keep it
+            log_msg "radio on fallback url $fb (requested $url)"
+            echo "$fb" > "$URLFILE"
             return 0
         fi
     done
@@ -1664,6 +1667,7 @@ guard_check() {
             airplay_deactivate_pkgs
             pkgcmd -k -n com.samsung.tv.airplay-app >/dev/null 2>&1 || true
             for p in $apids; do kill "$p" 2>/dev/null; done
+            log_msg "guard: AirPlay found running (pids: $apids); packages re-deactivated and processes killed"
             guard_mark_bad airplay "airplay-redisabled why=found-running"
         else
             # Every ~5 minutes (15 passes x 20 s) re-assert the deactivate, so a
@@ -1688,7 +1692,7 @@ guard_check() {
     if app_proc_alive "APLMusalla.Bridge"; then
         guard_mark_ok bridge "bridge-back"
     else
-        app_launcher -s APLMusalla.Bridge >/dev/null 2>&1 || true
+        oom_child app_launcher -s APLMusalla.Bridge >/dev/null 2>&1 || true
         guard_mark_bad bridge "bridge-restarted why=missing"
     fi
     if app_ui_alive; then
@@ -1710,7 +1714,7 @@ guard_check() {
                         fg2=$(foreground_app_read 2>/dev/null)
                         case "$fg2" in
                             ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
-                                app_launcher -s APLMusalla.Home >/dev/null 2>&1 || true
+                                oom_child app_launcher -s APLMusalla.Home >/dev/null 2>&1 || true
                                 guard_mark_bad launcher "launcher-relaunched fg=${fg2:-none}"
                                 ;;
                             *)

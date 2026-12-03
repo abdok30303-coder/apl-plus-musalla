@@ -2155,7 +2155,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var r = APL.radio, prev = sys.pref("radioStation") || "", rs = null;
         /* v8.7.71: OK again on the station that is playing stops the radio (another station switches as before) */
         try { rs = r && r.state ? r.state() : null; } catch (e0) { rs = null; }
-        if (r && (id || "") === prev && rs && (rs.playing || rs.starting)) {
+        if (r && (id || "") === prev && rs && (rs.playing || rs.starting || rs.wanted)) {
             try { r.stop(); } catch (e1) {}
             if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : "Radio stopped", true);
             setTimeout(function () { if (openFlag && mode === "main") render(); }, 150);

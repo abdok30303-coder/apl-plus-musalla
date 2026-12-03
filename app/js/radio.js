@@ -408,7 +408,12 @@
             if (token !== session || mode !== "daemon") return;
             if (st.playing || st.starting) {
                 daemonDead = 0;
-                if (!playing || preparing) { playing = true; preparing = !!st.starting; why = ""; changed(); }
+                if (!playing || preparing) {
+                    playing = true; preparing = !!st.starting; why = "";
+                    /* only a proven playback earns the good-address mark (BUSY/DEFERRED/YIELDED do not) */
+                    if (st.playing) storeSet(GOOD_KEY, curUrl);
+                    changed();
+                }
                 return;
             }
             if (st.paused || st.yielded) {
@@ -456,7 +461,6 @@
         retryCount = 0;
         daemonDead = 0;
         clearRetry();
-        storeSet(GOOD_KEY, curUrl);
         if (watchTimer) clearInterval(watchTimer);
         watchTimer = setInterval(function () {
             if (token !== session || mode !== "daemon") return;
