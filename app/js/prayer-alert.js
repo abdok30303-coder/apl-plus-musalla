@@ -181,34 +181,64 @@
         daemonResume = setTimeout(function () { daemonResume = null; finish(); }, customMs || DAEMON_ALERT_MS);
     }
 
+    /* v8.9.100: an alert that fires while the launcher is behind another app cannot come out of the WebView.
+       The TV gives the sound to the app in front, and system.js suspends our AudioContext the moment the page
+       is hidden, so playHtml() only looks like it played and the alert was lost. In the background the alert
+       goes through the root daemon or it does not play at all: one more install/availability attempt, then the
+       reason is recorded (Settings > Error Log) instead of falling back to an element nobody can hear. */
+    function hiddenNow() { try { return !!(global.document && global.document.hidden); } catch (e) { return false; } }
+    function bgWhy() {
+        try { var st = APL.bgAudio && APL.bgAudio.state && APL.bgAudio.state(); return (st && st.why) || "vetro unreachable"; } catch (e) { return "vetro unreachable"; }
+    }
+    function bgFailed(key) {
+        var rec = { at: Date.now(), key: key, why: bgWhy() };
+        try { APL.prayerAlert.bgFailure = rec; } catch (e) {}
+        try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("alert", "no background audio route: " + rec.why, "prayer-alert.js"); } catch (e2) {}
+    }
+    /* install() starts the bridge and re-deposits the daemon, so it is the one repair worth trying before giving up */
+    function daemonReadyAgain() {
+        if (!APL.bgAudio || !APL.bgAudio.install) return Promise.resolve(false);
+        return Promise.resolve(APL.bgAudio.install()).then(function () { return APL.bgAudio.available(); }, function () { return false; });
+    }
+
     function play(key) {
         var rawKey = key;
         var validKey = (rawKey === "maghrib_ramadan") ? "maghrib_ramadan" : (FILES[key] ? key : "isha");
         var pauseRad = sys.pref("radioDuringAlert") !== false;
         var isMagRam = (validKey === "maghrib_ramadan");
         var resumeHold = isMagRam ? 22000 : DAEMON_ALERT_MS;
+        var hidden = hiddenNow();
+
+        function htmlOrNothing() {
+            if (hidden) { bgFailed(validKey); return; }
+            playHtml(validKey);
+        }
 
         if (APL.bgAudio && APL.bgAudio.playAlert) {
             APL.bgAudio.available().then(function (ok) {
-                if (!ok) { playHtml(validKey); return; }
+                if (ok) return true;
+                if (!hidden) return false;
+                return daemonReadyAgain();
+            }, function () {
+                return hidden ? daemonReadyAgain() : false;
+            }).then(function (ok) {
+                if (!ok) { htmlOrNothing(); return; }
                 return pauseRadioFirst(pauseRad).then(function (paused) {
                     playingKey = validKey;
                     clearTimeout(resumeTimer);
                     resumeTimer = setTimeout(function () { playingKey = ""; }, isMagRam ? 24000 : 12000);
                     return APL.bgAudio.playAlert(validKey, volume(), pauseRad).then(function (started) {
-                        if (!started) { cancelDaemonResume(); playHtml(validKey); }
+                        if (!started) { cancelDaemonResume(); htmlOrNothing(); }
                         else if (paused) scheduleDaemonResume(resumeHold);
                     }, function () {
                         cancelDaemonResume();
-                        playHtml(validKey);
+                        htmlOrNothing();
                     });
                 });
-            }, function () {
-                playHtml(validKey);
-            });
+            }, function () { htmlOrNothing(); });
             return;
         }
-        playHtml(validKey);
+        htmlOrNothing();
     }
 
     APL.prayerAlert = {
