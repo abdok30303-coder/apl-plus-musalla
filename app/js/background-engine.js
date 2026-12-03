@@ -514,14 +514,20 @@
         function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
         return health().then(function (h) {
             if (h && h.keeper && !force) return h;
+            h.cfg = null;
             installed = false;
             return install().then(function () { return command("tick"); }).then(function () { return pause(2500); })
                 .then(function () { return health(); }).then(function (h2) {
                     if (h2 && h2.keeper) { h2.repaired = true; return h2; }
-                    return runExec("tail -n 60 /run/apl-bg/audio.log /tmp/apl-bg/audio.log 2>/dev/null | grep -iE 'rejected|gone|keeper|spawn|source' | tail -n 2").then(function (t) {
+                    /* what the daemon itself reads, so the screen does not guess from the settings screen's own values */
+                    var cfgP = runExec("cat '" + DATA_DIR + "/alert-config.env' 2>/dev/null").then(function (t) {
+                        var c = {}; String(t || "").split(/\r?\n/).forEach(function (l) { var m = /^(PRAYER_ALERTS|TASK_ALERTS)=([01])$/.exec(l); if (m) c[m[1]] = m[2] === "1"; });
+                        h2.cfg = (c.PRAYER_ALERTS !== undefined || c.TASK_ALERTS !== undefined) ? c : null;
+                    }, function () {});
+                    return cfgP.then(function () { return runExec("tail -n 60 /run/apl-bg/audio.log /tmp/apl-bg/audio.log 2>/dev/null | grep -iE 'rejected|gone|keeper|spawn|source' | tail -n 2").then(function (t) {
                         h2.why = h2.why || String(t || "").replace(/[\r\n]+/g, " | ").slice(0, 160) || "tick sent, keeper did not start";
                         return h2;
-                    }, function (e) { h2.why = h2.why || (e && e.message) || "keeper did not start"; return h2; });
+                    }, function (e) { h2.why = h2.why || (e && e.message) || "keeper did not start"; return h2; }); });
                 }, function (e) { return { keeper: false, supervisor: false, alert: false, pulse: "", why: (e && e.message) || "repair failed" }; });
         }, function (e) { return { keeper: false, supervisor: false, alert: false, pulse: "", why: (e && e.message) || "vetro" }; });
     }

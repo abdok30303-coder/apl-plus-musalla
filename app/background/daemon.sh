@@ -1027,7 +1027,9 @@ play_pulse_sample() {
     # v4.17: record where the sound is going. "pactl play-sample" exits 0 even when the stream is dropped
     # or goes to an output nobody listens to, so the log must say which sink, its state and its volume.
     log_msg "alert route=pulse-sample default_sink=${sink:-none} sinks=$(sh -c "$penv $PTMO pactl list short sinks" 2>/dev/null | awk '{printf "%s=%s ", $2, $NF}')"
-    in_before=$(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | wc -l | tr -dc '0-9'); [ -n "$in_before" ] || in_before=0
+    # Stream ids that exist before ours starts. A stream of ours is any id that was not in this list, so another
+    # app's stream ending (the radio) can never hide it, and it cannot be mistaken for ours.
+    ids_before=" $(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | awk '{printf "%s ", $1}')"
     sh -c "$penv $PTMO pactl upload-sample '$wav' '$sample'" >>"$LOGFILE" 2>&1 || return 1
     if [ -n "$sink" ]; then
         sh -c "$penv $PTMO pactl play-sample '$sample' '$sink'" >>"$LOGFILE" 2>&1 || sh -c "$penv $PTMO pactl play-sample '$sample'" >>"$LOGFILE" 2>&1 || {
@@ -1040,17 +1042,27 @@ play_pulse_sample() {
             return 1
         }
     fi
-    # v4.17: a success exit is not proof that a stream exists. Every alert sound is longer than 1.4 s, so if
-    # no NEW sink input is there after 1 s, nothing is playing: say so and let the GStreamer routes
-    # (event role, ALSA, auto) try, instead of reporting "completed" in silence.
-    sleep 1
-    in_after=$(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | wc -l | tr -dc '0-9'); [ -n "$in_after" ] || in_after=0
-    if [ "$in_after" -le "$in_before" ]; then
-        log_msg "alert route=pulse-sample produced no stream (inputs before=$in_before after=$in_after); trying the next route"
+    # v4.17: a success exit is not proof that a stream exists. Look for a NEW sink input every 200 ms for up to
+    # 1.6 s (8 looks): the first one seen means it is playing, and the route is done at once. Only when no new
+    # stream ever showed, and the sample's own name is not in the full listing either, is the route treated as
+    # silent and the next one tried. A sound is never started a second time while there is any sign of the first.
+    seen=""
+    n=0
+    while [ "$n" -lt 8 ]; do
+        n=$((n + 1))
+        for sid in $(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | awk '{print $1}'); do
+            case "$ids_before" in *" $sid "*) ;; *) seen="$sid"; break ;; esac
+        done
+        [ -n "$seen" ] && break
+        busybox usleep 200000 2>/dev/null || usleep 200000 2>/dev/null || sleep 0.2 2>/dev/null || sleep 1
+    done
+    if [ -z "$seen" ] && sh -c "$penv $PTMO pactl list sink-inputs" 2>/dev/null | grep -q "$sample"; then seen="by-name"; fi
+    if [ -z "$seen" ]; then
+        log_msg "alert route=pulse-sample produced no stream in 1.6 s (no new sink input, sample name not listed); trying the next route"
         sh -c "$penv pactl remove-sample '$sample'" >/dev/null 2>&1 || true
         return 1
     fi
-    log_msg "alert route=pulse-sample stream up (inputs before=$in_before after=$in_after) sink=${sink:-default}"
+    log_msg "alert route=pulse-sample stream up (sink input $seen) sink=${sink:-default}"
     # v4.12: wait for the whole sound from the real PCM rate (16-bit mono 22050 Hz = 44100 bytes a second):
     # the cannon is 7.7 s, so it waits 8 s now (v4.11 waited 10), the adhan after it starts ~2 s sooner.
     bytes=$(wc -c < "$wav" 2>/dev/null | tr -dc '0-9'); [ -n "$bytes" ] || bytes=0
