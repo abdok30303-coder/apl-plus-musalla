@@ -1,3 +1,16 @@
+## 8.9.99
+
+- Du'as & Adhkar: a pictogram for every one of the 29 sections (12 new icons, five redrawn) in the same thin gold line, 46px so it reads from across the room; a label long enough to need a third line drops a step instead of spilling out of its tile.
+- Du'as & Adhkar: the grid itself: frosted cards with a gold hairline, six columns, all 29 sections on one screen.
+- Zakat: the gold nisab is 85 g of pure (24k) gold everywhere, with the labels to match; the 21k basis is gone. Sheep above 300 follow the full-hundred rule (301-399 = 3, 401 = 4).
+- Inheritance: mass-death cases are listed as not covered.
+- Adhkar library: 77 citation and text corrections; the marriage du'a in Abu Dawud 2160's exact words with its number; the sleep tasbih cites the 33/33/34 of Bukhari and Muslim; the illness dhikr keeps its seven repetitions (Muslim 2202).
+- Background radio: the start-up audio clean-up leaves a wanted radio playing instead of killing it on every reload.
+- Tasbih: the window hides the page header behind it; a strip of the page title used to show above its top edge.
+- Remote buttons: Set Up keeps the user's Vetro actions and enabled state, and the message says when a rule is registered but switched off.
+- Khatma: Arabic-Indic digits for the Kahf page line in Arabic; the Kahf page range comes from the constants.
+- Radio: Playing means playing, and the stall message names the real limit.
+
 ## 8.9.98
 
 - Prayer tools: a Hijri date converter (a typed Hijri or Gregorian date, converted both ways, with weekday).
