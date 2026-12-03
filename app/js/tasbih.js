@@ -579,8 +579,14 @@
         for (i0 = 0; i0 < bl.items.length; i0++) if (bl.items[i0].id === st.data.dhikr) { ix = i0; break; }
         /* an unfinished adhkar item always wins, unless the stored dhikr is itself an unfinished
            adhkar item (resume the reading flow); after the adhkar are all done the stored dhikr
-           (or the first short one) is where it lands */
-        if (nx >= 0 && !(ix >= 0 && ix < bl.adhkarN)) ix = nx;
+           (or the first short one) is where it lands. A stored adhkar item that is FINISHED must not
+           reopen on its round-done screen while other adhkar are still unfinished. */
+        var storedUnf = false;
+        if (ix >= 0 && ix < bl.adhkarN) {
+            var itS = bl.items[ix];
+            storedUnf = !E().complete(E().displayCount(E().todayOf(st.data, itS.id), itS.target), itS.target);
+        }
+        if (nx >= 0 && !(ix >= 0 && ix < bl.adhkarN && storedUnf)) ix = nx;
         else if (ix < 0) ix = nx >= 0 ? nx : bl.adhkarN;
         /* v8.9.98: the adhkar chooser can open one chosen item straight in this window
            (open(null, {tab: "morning", idx: 7})); anything out of range falls back to the rule above. */
