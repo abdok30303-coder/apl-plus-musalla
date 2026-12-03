@@ -22930,10 +22930,14 @@ window.APL_DEVICES = [
             function point(code, always) {
                 var rule = ruleFor(code), launch = [{ type: "launch", appId: target }];
                 if (rule) {
+                    if (!always) return;
                     var a = rule.actions || [];
-                    if (!always || (rule.enabled !== false && a.length === 1 && a[0].type === "launch" && a[0].appId === target)) return;
-                    rule.enabled = true;
-                    rule.actions = launch;
+                    /* v8.9.99: the user's rule keeps its own actions and its own enabled switch. Only add our
+                       launch, and only when the rule has none for this app yet. */
+                    for (var i = 0; i < a.length; i++) {
+                        if (a[i] && a[i].type === "launch" && a[i].appId === target) return;
+                    }
+                    rule.actions = a.concat(launch);
                 } else {
                     var id = "physical_" + code;
                     if (ids[id]) id += "_apl";
