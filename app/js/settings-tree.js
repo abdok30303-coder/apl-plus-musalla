@@ -265,6 +265,123 @@
         });
     }
     APL.vetroInfo = { open: openVetroInfo };
+
+    /* Persistence guard & AirPlay keep-off (daemon.sh _guard). The guard is a tiny root loop that
+       re-spawns the alert keeper, restarts the bridge service headless, and relaunches this
+       launcher only when no intended app is in the foreground, never over YouTube, HDMI or live TV. */
+    function daemonCmd(sub) {
+        return "cat /opt/usr/home/owner/APL/bg-daemon.sh | APL_DAEMON_SOURCE=/opt/usr/home/owner/APL/bg-daemon.sh sh -s -- " + sub + " 2>&1";
+    }
+    function guardRun(sub) {
+        return sys.exec(daemonCmd(sub)).then(function (r) { return String((r && r.output) || ""); });
+    }
+    function parseKvLine(line) {
+        var o = {}, re = /(\w+)=([^\s]*)/g, m;
+        while ((m = re.exec(line))) o[m[1]] = m[2];
+        return o;
+    }
+    function splitStatus(out, head) {
+        var kv = null, events = [], inEv = false;
+        String(out).split("\n").forEach(function (ln) {
+            if (ln.indexOf(head + " ") === 0) kv = parseKvLine(ln);
+            else if (ln === head.replace(/_STATUS/, "_EVENTS_BEGIN")) inEv = true;
+            else if (ln === head.replace(/_STATUS/, "_EVENTS_END")) inEv = false;
+            else if (inEv && ln) events.push(ln);
+        });
+        return { kv: kv, events: events };
+    }
+    function guardEventText(line) {
+        var m = /^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\s+(\S+)(.*)$/.exec(line);
+        if (!m) return line;
+        var map = {
+            "keeper-respawned": APL.t("the alert daemon was killed and revived"),
+            "launcher-relaunched": APL.t("the launcher was closed and revived"),
+            "launcher-held": APL.t("the launcher was closed and left off (something else is on the screen)"),
+            "bridge-restarted": APL.t("the bridge service was revived"),
+            "guard-started": APL.t("guard started"),
+            "guard-stopped": APL.t("guard stopped"),
+            "guard-enabled": APL.t("guard enabled"),
+            "guard-uninstalled": APL.t("guard uninstalled"),
+            "airplay-redisabled": APL.t("AirPlay came back and was disabled again"),
+            "airplay-keepoff-enabled": APL.t("AirPlay keep-off switched on"),
+            "airplay-keepoff-disabled": APL.t("AirPlay keep-off switched off")
+        };
+        return m[1] + ": " + (map[m[2]] || (m[2] + m[3]));
+    }
+    function runState(v) { return v === "1" ? APL.t("Running") : APL.t("Stopped"); }
+
+    function openGuardStatus() {
+        APL.toast(APL.t("Checking the persistence guard…"), true);
+        guardRun("guard-status").then(function (out) {
+            var st = splitStatus(out, "GUARD_STATUS"), kv = st.kv, L = [];
+            if (!kv) { APL.toast(APL.t("Vetro is not responding")); return; }
+            if (kv.disabled === "1") L.push(APL.t("Persistence guard: uninstalled (disabled by you)"));
+            else L.push(APL.t("Persistence guard: ") + (kv.alive === "1" ? APL.t("running (process {p}, memory protection {o})", { p: kv.pid, o: kv.oom }) : APL.t("NOT running")));
+            L.push(APL.t("Alert daemon:") + " " + runState(kv.keeper));
+            L.push(APL.t("Bridge service:") + " " + runState(kv.bridge));
+            L.push(APL.t("Launcher app:") + " " + runState(kv.launcher));
+            L.push(APL.t("Starts again after a TV restart:") + " " + (kv.boot_unit === "installed" ? APL.t("registered") : APL.t("not registered")));
+            L.push("");
+            L.push(APL.t("Last events:"));
+            if (!st.events.length) L.push(APL.t("No events recorded yet."));
+            else st.events.forEach(function (e) { L.push(guardEventText(e)); });
+            var buttons = [{ label: APL.t("OK") }];
+            if (kv.disabled === "1") {
+                buttons.push({ label: APL.t("Enable"), run: function () {
+                    APL.toast(APL.t("Enabling the guard…"), true);
+                    guardRun("guard-enable").then(function () { openGuardStatus(); }, function () { APL.toast(APL.t("Vetro is not responding")); });
+                } });
+            } else {
+                buttons.push({ label: APL.t("Uninstall"), destructive: true, run: function () {
+                    APL.alert({ title: APL.t("Uninstall the persistence guard?"),
+                        message: APL.t("The daemon and the launcher will no longer be revived when the system cleans memory. Alerts keep working while the daemon is alive. You can enable it again any time from the same row."),
+                        buttons: [{ label: APL.t("Cancel") }, { label: APL.t("Uninstall"), destructive: true, run: function () {
+                            APL.toast(APL.t("Uninstalling the guard…"), true);
+                            guardRun("guard-uninstall").then(function () { APL.toast(APL.t("Persistence guard uninstalled"), true); }, function () { APL.toast(APL.t("Vetro is not responding")); });
+                        } }] });
+                } });
+            }
+            APL.alert({ title: APL.t("Persistence Guard"), message: L.join("\n"), buttons: buttons });
+        }, function (e) { APL.toast((e && e.message) || APL.t("Vetro is not responding")); });
+    }
+    function guardRowStatus() {
+        return guardRun("guard-status").then(function (out) {
+            var st = splitStatus(out, "GUARD_STATUS");
+            if (!st.kv) return APL.t("No answer");
+            if (st.kv.disabled === "1") return APL.t("Uninstalled");
+            return runState(st.kv.alive);
+        }, function () { return APL.t("No answer"); });
+    }
+
+    function openAirPlayKeepOff() {
+        APL.toast(APL.t("Checking AirPlay…"), true);
+        guardRun("airplay-status").then(function (out) {
+            var st = splitStatus(out, "AIRPLAY_STATUS"), kv = st.kv, L = [];
+            if (!kv) { APL.toast(APL.t("Vetro is not responding")); return; }
+            L.push(APL.t("Keep AirPlay disabled:") + " " + (kv.keepoff === "1" ? APL.t("Enabled") : APL.t("Disabled")));
+            L.push(APL.t("AirPlay service now:") + " " + (kv.running === "0" ? APL.t("Stopped") : APL.t("Running") + " (" + kv.running + ")"));
+            L.push(APL.t("AirPlay package:") + " " + (kv["package"] === "installed" ? APL.t("installed") : kv["package"] === "absent" ? APL.t("not installed") : APL.t("unknown")));
+            L.push("");
+            L.push(APL.t("Last times it was disabled:"));
+            if (!st.events.length) L.push(APL.t("No events recorded yet."));
+            else st.events.forEach(function (e) { L.push(guardEventText(e)); });
+            L.push("");
+            L.push(kv.keepoff === "1" ? APL.t("Switching the option off only stops the enforcement: AirPlay is left exactly as it is, never re-activated from here.")
+                                      : APL.t("While on, AirPlay is deactivated, and any time it comes back (from the system or anywhere) it is disabled again by itself."));
+            var buttons = [{ label: APL.t("OK") }, { label: kv.keepoff === "1" ? APL.t("Switch the option off") : APL.t("Switch the option on"), run: function () {
+                APL.toast(APL.t("Applying…"), true);
+                guardRun(kv.keepoff === "1" ? "airplay-keepoff-off" : "airplay-keepoff-on").then(function () { openAirPlayKeepOff(); }, function () { APL.toast(APL.t("Vetro is not responding")); });
+            } }];
+            APL.alert({ title: APL.t("Keep AirPlay Disabled"), message: L.join("\n"), buttons: buttons });
+        }, function (e) { APL.toast((e && e.message) || APL.t("Vetro is not responding")); });
+    }
+    function airplayRowStatus() {
+        return guardRun("airplay-status").then(function (out) {
+            var st = splitStatus(out, "AIRPLAY_STATUS");
+            if (!st.kv) return APL.t("No answer");
+            return (st.kv.keepoff === "1" ? APL.t("Enabled") : APL.t("Disabled")) + " · " + (st.kv.running === "0" ? APL.t("service stopped") : APL.t("service running"));
+        }, function () { return APL.t("No answer"); });
+    }
     /* v8.7.21: world support for the prayer times and the weather. */
     function weatherOptions() { return [["same", APL.t("Same as prayer city")]].concat(cityOptions()); }
     function methodOptions() {
@@ -1103,6 +1220,20 @@
                         APL.alert({ title: APL.t("Vetro Health"), message: APL.t("Read-only check. It changes nothing on the screen."), node: node, buttons: [{ label: APL.t("OK") }] });
                     });
                 }, APL.t("Shows if the bridge and Vetro are answering, how fast, and the last good answer."), "info"),
+
+                (function () {
+                    var it = vetro(action(APL.t("Persistence Guard"), openGuardStatus,
+                        APL.t("Keeps the alert daemon and this launcher alive when the system cleans memory. The launcher comes back only when nothing else is on the screen."), "shield"));
+                    it.get = guardRowStatus;
+                    return it;
+                })(),
+
+                (function () {
+                    var it = vetro(action(APL.t("Keep AirPlay Disabled"), openAirPlayKeepOff,
+                        APL.t("Deactivates AirPlay and keeps it deactivated even if the system turns it back on. Off by default; switching it off leaves AirPlay exactly as it is."), "power"));
+                    it.get = airplayRowStatus;
+                    return it;
+                })(),
 
                 /* -------- v1.2.85: more Vetro tools (each runs only when chosen) -------- */
                 action(APL.t("Reconnect to Vetro"), function () {
