@@ -140,19 +140,6 @@
         }
         avOpen = false;
     }
-    function stopLegacyRadio() {
-        // A prior package may have left the old root player wanted. Stop only
-        // that radio worker; the alert keeper remains available for alerts.
-        if (APL.bgAudio && typeof APL.bgAudio.stop === "function") {
-            try { APL.bgAudio.stop().catch(function () {}); } catch (e) {}
-        }
-        if (sys && typeof sys.exec === "function" && !sys.PREVIEW) {
-            try {
-                sys.exec("killall -9 gst-launch-1.0 pacat aplay 2>/dev/null; pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null; pkill -9 -f 'pacat.*APL' 2>/dev/null; rm -f /run/apl-bg/radio.* /tmp/apl-bg/radio.* /opt/usr/home/owner/APL/bg/radio.* 2>/dev/null; true").catch(function () {});
-            } catch (e) {}
-        }
-    }
-
     /* ---- one attempt on one address ---- */
     function openOne(targetUrl, token) {
         return new Promise(function (resolve, reject) {
@@ -389,7 +376,6 @@
         if (global.APL && global.APL.quranAudio && global.APL.quranAudio.pause) {
             try { global.APL.quranAudio.pause(); } catch (e) {}
         }
-        stopLegacyRadio();
         pausedForAlert = false;
         clearRetry();
         retryCount = 0;
@@ -417,7 +403,6 @@
         abortAttempt = null;
         closeAvPlay();
         if (abort) { try { abort(); } catch (e) {} }
-        stopLegacyRadio();
         changed();
         return Promise.resolve(true);
     }
@@ -480,7 +465,6 @@
 
     function backInFront() {
         stopHoWatch();
-        stopLegacyRadio();
         if (!hiddenAt) return;
         hiddenAt = 0;
         if (!wanted() || pausedForAlert) return;
@@ -504,9 +488,6 @@
         why = "Stopped because Salah Launcher is no longer in front.";
         changed();
     }
-
-    // Clean up any lingering background radio worker on startup
-    stopLegacyRadio();
 
     document.addEventListener("visibilitychange", function () {
         if (document.hidden) leftLauncher();
