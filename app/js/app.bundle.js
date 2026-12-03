@@ -4933,9 +4933,25 @@ window.APL_CATALOG = [
         });
     }
 
+    /* v8.9.99: the start-up clean-up is for a DEAD player only. The background daemon plays the radio as
+       "gst-launch-1.0 -q playbin uri=<station url>", and the station addresses contain radio/quran, so the
+       pkill below used to kill a radio the user had running in the background on every reload or return
+       from HDMI. When the radio is wanted or the daemon says it is playing, nothing is touched: not the
+       player, not the pipe or pid files it is using. */
+    function radioShouldKeepRunning() {
+        try {
+            if (APL.radio && APL.radio.wanted && APL.radio.wanted()) return true;
+        } catch (e) {}
+        try {
+            var st = APL.bgAudio && APL.bgAudio.state && APL.bgAudio.state();
+            if (st && (st.playing || st.starting || st.paused)) return true;
+        } catch (e) {}
+        return false;
+    }
     function sanitizeAudioState() {
         if (PREVIEW) return;
         setTimeout(function () {
+            if (radioShouldKeepRunning()) return;
             tvExec("pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null; pkill -9 -f 'pacat.*APL' 2>/dev/null; rm -f /run/apl-bg/radio.* /tmp/apl-bg/radio.* /opt/usr/home/owner/APL/bg/radio.* 2>/dev/null; true").catch(function () {});
         }, 2000);
     }
