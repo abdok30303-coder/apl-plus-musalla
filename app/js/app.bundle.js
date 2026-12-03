@@ -8901,10 +8901,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                             if (token !== session) return;
                             if (settled && playing) {
                                 if (stallTimer) clearTimeout(stallTimer);
+                                /* v8.9.99: the message said 20 seconds while a picked station gives up after 10 (review R4) */
+                                var stallMs = isStation() ? 10000 : STALL_LIMIT;
                                 stallTimer = setTimeout(function () {
                                     stallTimer = null;
-                                    runtimeFailure("stalled", "buffering for over " + (STALL_LIMIT / 1000) + " seconds");
-                                }, isStation() ? 10000 : STALL_LIMIT);
+                                    runtimeFailure("stalled", "buffering for over " + (stallMs / 1000) + " seconds");
+                                }, stallMs);
                             }
                         },
                         onbufferingcomplete: function () {
@@ -9136,25 +9138,18 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return Promise.resolve(true);
     }
 
-    function isActive() {
-        if (playing || preparing || wanted()) return true;
+    /* v8.9.99: "playing" means sounding or connecting, not merely wanted (review R1). isPlaying() and toggle()
+       follow what the radio is really doing, the way the Living Mihrab's OK already does (ambient.js v8.7.44):
+       with "wanted" alone in here, the control centre said "Playing" over a silent radio and the first OK
+       stopped nothing. The wanted / leftover-player reading is gone; nothing else used it. */
+    function isPlaying() {
+        if (playing || preparing) return true;
         if (h5 && !h5.paused) return true;
-        var p = global.webapis && global.webapis.avplay;
-        if (p) {
-            try {
-                var s = String(p.getState());
-                if (s === "PLAYING" || s === "PAUSED" || s === "READY") return true;
-            } catch (e) {}
-        }
         return false;
     }
 
-    function isPlaying() {
-        return isActive();
-    }
-
     function toggle() {
-        return isActive() ? stop() : play();
+        return isPlaying() ? stop() : play();
     }
 
     function ensure() {
@@ -28240,6 +28235,13 @@ window.APL_DEVICES = [
     function p2(n) { return (n < 10 ? "0" : "") + n; }
     function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function dg(x) { try { return APL.digits ? APL.digits(String(x)) : String(x); } catch (e) { return String(x); } }
+    /* v8.9.99: the Kahf page range in the Friday line keeps the old Arabic-Indic numerals in Arabic (٢٩٣ – ٣٠٤)
+       whatever the Digits setting says, and Western numerals in English. Every other number on this screen keeps dg(). */
+    function dgAr(x) {
+        var s = String(x);
+        try { if (APL.lang !== "ar") return s; } catch (e) { return s; }
+        return s.replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
+    }
     function say(m) { try { APL.toast(m, true); } catch (e) {} }
     function load() {
         var o = null;
@@ -28390,7 +28392,7 @@ window.APL_DEVICES = [
         var msg = "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
             "\nقرأت النهاردة: " + dg(today()) + " صفحة (الهدف " + dg(S.plan) + ")" +
             "\nأيام متتالية: " + dg(streak()) + " • ختمات كاملة: " + dg(S.done) +
-            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dg(KAHF_FROM) + " – " + dg(KAHF_TO) + ")") : "");
+            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dgAr(KAHF_FROM) + " – " + dgAr(KAHF_TO) + ")") : "");
         var b = [
             { label: "افتح المصحف", run: function () { openReader(); } },
             { label: "قرأت صفحة", run: function () { readPage(); panel(1); } },

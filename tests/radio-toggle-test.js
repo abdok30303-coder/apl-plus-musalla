@@ -1,0 +1,183 @@
+/* Runs the real js/radio.js in a stubbed window: the control centre's "Playing / Stopped" reading
+   (isPlaying) and the first OK (toggle) must follow what the radio is really doing, not the saved
+   "wanted" flag; and the stall message must name the limit that actually fires.
+   node tests/radio-toggle-test.js [app/js/radio.js] */
+const fs = require("fs");
+const vm = require("vm");
+const path = require("path");
+const file = process.argv[2] || path.join(__dirname, "..", "app", "js", "radio.js");
+const src = fs.readFileSync(file, "utf8");
+
+let pass = 0, fail = 0;
+function check(name, cond, detail) {
+  if (cond) { pass++; console.log("PASS  " + name); }
+  else { fail++; console.log("FAIL  " + name + "  ->  " + detail); }
+}
+
+function boot(opts) {
+  opts = opts || {};
+  const timers = [];
+  let tid = 1;
+  function add(kind, fn, delay) { const t = { id: tid++, kind, fn, delay: delay || 0 }; timers.push(t); return t.id; }
+  function drop(id) { for (let i = 0; i < timers.length; i++) if (timers[i].id === id) { timers.splice(i, 1); return; } }
+
+  const av = {
+    opened: null, state: "IDLE", listeners: null, pos: 0,
+    open(u) { this.opened = u; this.state = "IDLE"; },
+    setListener(l) { this.listeners = l; },
+    prepareAsync(ok) { add("t", () => { this.state = "READY"; ok(); }, 0); },
+    play() { this.state = "PLAYING"; },
+    getState() { return this.state; },
+    getCurrentTime() { return this.pos; },
+    stop() { this.state = "IDLE"; },
+    close() { this.state = "IDLE"; }
+  };
+  const store = {};
+  const prefs = Object.assign({ radioStation: "cairo", radioDuringAlert: true }, opts.prefs || {});
+  const handlers = {};
+  const doc = { hidden: false, addEventListener: (n, fn) => { handlers["doc:" + n] = fn; } };
+  const ctx = {};
+  ctx.window = ctx;
+  ctx.console = console;
+  ctx.Promise = Promise;
+  ctx.Date = Date;
+  ctx.Math = Math;
+  ctx.String = String;
+  ctx.Number = Number;
+  ctx.Object = Object;
+  ctx.JSON = JSON;
+  ctx.Array = Array;
+  ctx.setTimeout = (fn, d) => add("t", fn, d);
+  ctx.setInterval = (fn, d) => add("i", fn, d);
+  ctx.clearTimeout = drop;
+  ctx.clearInterval = drop;
+  ctx.localStorage = {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: k => { delete store[k]; }
+  };
+  ctx.document = doc;
+  ctx.addEventListener = (n, fn) => { handlers["win:" + n] = fn; };
+  ctx.webapis = { avplay: av };
+  ctx.APL_SITE = { radio: { urls: ["https://example.test/a.mp3", "https://example.test/b.mp3"] } };
+  ctx.APL = {
+    sys: { PREVIEW: true, exec: null, pref: k => (k in prefs ? prefs[k] : undefined) },
+    toast: () => {},
+    radioStations: {
+      get: id => (id === "cairo" ? { id: "cairo", name: "Cairo" } : null),
+      urls: () => ["https://example.test/a.mp3"]
+    },
+    bgAudio: null,
+    quranAudio: null
+  };
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx, { filename: file });
+
+  return {
+    radio: ctx.APL.radio, av, store, handlers, doc, timers, prefs,
+    fire(delay) {
+      const t = timers.find(x => x.delay === delay);
+      if (!t) return false;
+      drop(t.id);
+      t.fn();
+      return true;
+    },
+    flush: () => new Promise(r => setImmediate(r)),
+    delays: () => timers.map(t => t.delay)
+  };
+}
+
+/* the stub's timers are ours, so a promise chain that waits on one needs the timer fired by hand */
+async function settle(b) {
+  for (let i = 0; i < 12; i++) {
+    await b.flush();
+    if (!b.fire(0)) break;
+  }
+  await b.flush();
+  return b;
+}
+async function started(opts) {
+  const b = boot(opts);
+  b.radio.play().catch(function () {});
+  await settle(b);
+  return b;
+}
+
+(async function () {
+  // 1. nothing wanted, nothing playing
+  {
+    const b = boot();
+    check("fresh: isPlaying() is false", b.radio.isPlaying() === false, String(b.radio.isPlaying()));
+    check("fresh: state() says not playing, not wanted",
+      b.radio.state().playing === false && b.radio.state().wanted === false, JSON.stringify(b.radio.state()));
+  }
+
+  // 2. playing, then the launcher goes to the background: wanted stays, the sound does not
+  {
+    const b = await started();
+    check("after play(): playing and wanted",
+      b.radio.state().playing === true && b.radio.state().wanted === true, JSON.stringify(b.radio.state()));
+    b.doc.hidden = true;
+    b.handlers["doc:visibilitychange"]();
+    check("left the launcher: wanted stays, playing stops",
+      b.radio.wanted() === true && b.radio.state().playing === false,
+      "wanted=" + b.radio.wanted() + " playing=" + b.radio.state().playing);
+    check("wanted but silent: isPlaying() is false (was true before the fix)",
+      b.radio.isPlaying() === false, "isPlaying=" + b.radio.isPlaying());
+  }
+
+  // 3. the first OK over a wanted-but-silent radio starts it; it does not "stop" nothing
+  {
+    const b = await started();
+    b.doc.hidden = true;
+    b.handlers["doc:visibilitychange"]();
+    b.doc.hidden = false;
+    const before = b.av.opened;
+    const p = b.radio.toggle();
+    check("toggle() over a wanted-but-silent radio returns play()'s promise", p && typeof p.then === "function", String(p));
+    if (p && p.catch) p.catch(function () {});
+    await settle(b);
+    check("toggle() started the radio", b.radio.state().playing === true, JSON.stringify(b.radio.state()));
+    check("toggle() did not clear the intent", b.radio.wanted() === true, "wanted=" + b.radio.wanted());
+    check("toggle() opened a stream", !!b.av.opened, String(before) + " -> " + String(b.av.opened));
+  }
+
+  // 4. while it is really playing, OK still stops it and clears the intent
+  {
+    const b = await started();
+    const p = b.radio.toggle();
+    if (p && p.catch) p.catch(function () {});
+    await settle(b);
+    check("toggle() while playing stops and clears the intent",
+      b.radio.state().playing === false && b.radio.wanted() === false && b.radio.isPlaying() === false,
+      JSON.stringify(b.radio.state()));
+  }
+
+  // 5. R4: a picked station gives up after 10 s, and the message must say 10
+  {
+    const b = await started();
+    b.av.listeners.onbufferingstart();
+    check("station stall timer is 10 s", b.delays().indexOf(10000) >= 0, JSON.stringify(b.delays()));
+    check("station stall timer is not 20 s", b.delays().indexOf(20000) < 0, JSON.stringify(b.delays()));
+    b.fire(10000);
+    const why = b.radio.state().why;
+    check("station stall message says 10 seconds", /over 10 seconds/.test(why), why);
+    check("station stall message does not say 20 seconds", !/over 20 seconds/.test(why), why);
+  }
+
+  // 6. no station picked: the 20 s limit stands, and the message says 20
+  {
+    const b = await started({ prefs: { radioStation: "", radioDuringAlert: true } });
+    b.av.listeners.onbufferingstart();
+    check("no station: stall timer is 20 s", b.delays().indexOf(20000) >= 0, JSON.stringify(b.delays()));
+    b.fire(20000);
+    const why = b.radio.state().why;
+    check("no station: message says 20 seconds", /over 20 seconds/.test(why), why);
+  }
+
+  console.log((fail ? "FAILED" : "OK") + "  " + pass + " passed, " + fail + " failed");
+  process.exit(fail ? 1 : 0);
+})().catch(function (e) {
+  console.log("ERROR  " + (e && e.stack || e));
+  process.exit(2);
+});

@@ -31,6 +31,13 @@
     function p2(n) { return (n < 10 ? "0" : "") + n; }
     function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function dg(x) { try { return APL.digits ? APL.digits(String(x)) : String(x); } catch (e) { return String(x); } }
+    /* v8.9.99: the Kahf page range in the Friday line keeps the old Arabic-Indic numerals in Arabic (٢٩٣ – ٣٠٤)
+       whatever the Digits setting says, and Western numerals in English. Every other number on this screen keeps dg(). */
+    function dgAr(x) {
+        var s = String(x);
+        try { if (APL.lang !== "ar") return s; } catch (e) { return s; }
+        return s.replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
+    }
     function say(m) { try { APL.toast(m, true); } catch (e) {} }
     function load() {
         var o = null;
@@ -181,7 +188,7 @@
         var msg = "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
             "\nقرأت النهاردة: " + dg(today()) + " صفحة (الهدف " + dg(S.plan) + ")" +
             "\nأيام متتالية: " + dg(streak()) + " • ختمات كاملة: " + dg(S.done) +
-            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dg(KAHF_FROM) + " – " + dg(KAHF_TO) + ")") : "");
+            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dgAr(KAHF_FROM) + " – " + dgAr(KAHF_TO) + ")") : "");
         var b = [
             { label: "افتح المصحف", run: function () { openReader(); } },
             { label: "قرأت صفحة", run: function () { readPage(); panel(1); } },
