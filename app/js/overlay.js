@@ -78,7 +78,7 @@
        the person at the screen is told what changed: nothing happens behind their back. */
     var KEY_NAMES = { "63": "Home", "244": "⏯", "560": "Samsung TV Plus", "221": "Prime Video" };
     function keyName(rule) {
-        var code = rule.trigger && String(rule.trigger.value);
+        var code = typeof rule === "string" ? rule : (rule && rule.trigger && String(rule.trigger.value));
         return KEY_NAMES[code] || APL.t("key {code}", { code: code });
     }
     function checkHomeRule() {
@@ -122,7 +122,7 @@
         if (sys.PREVIEW) return Promise.resolve({ preview: true });
         var target = installed ? OVERLAY : LAUNCHER;
         return Promise.all([sys.vetroGet("/remap"), APL.isInstalled(EXTRA_KEYS[0][1]), APL.isInstalled(EXTRA_KEYS[1][1])]).then(function (got) {
-            var rules = (got[0] && got[0].rules) || [], changed = [], ids = {};
+            var rules = (got[0] && got[0].rules) || [], changed = [], paused = [], ids = {};
             rules.forEach(function (r) { ids[r.id] = true; });
             function ruleFor(code) {
                 for (var i = 0; i < rules.length; i++) {
@@ -142,6 +142,7 @@
                         if (a[i] && a[i].type === "launch" && a[i].appId === target) return;
                     }
                     rule.actions = a.concat(launch);
+                    if (rule.enabled === false) paused.push(code);   /* the key is registered, the user's rule is still off */
                 } else {
                     var id = "physical_" + code;
                     if (ids[id]) id += "_apl";
@@ -165,7 +166,7 @@
                     return !!(store.input && store.input.enabled === true && store.input.device);
                 }, function () { return null; });
             }).then(function (intercepting) {
-                return { changed: changed, target: target, intercepting: intercepting };
+                return { changed: changed, paused: paused, target: target, intercepting: intercepting };
             });
         });
     }
@@ -175,7 +176,14 @@
             if (r.preview) { APL.toast(APL.t("Preview: the buttons are set on the screen"), true); return; }
             var done = r.target === LAUNCHER ? APL.t("Home opens Salah Launcher.")
                 : APL.t("Home and ⏯ open APL Overlay: hold Home for the Control Center, press it twice for the open apps.");
-            var lines = [r.changed.length ? done : APL.t("The buttons were already set up.") + " " + done];
+            var paused = r.paused || [];
+            var live = r.changed.filter(function (c) { return paused.indexOf(c) === -1; });
+            var lines = [];
+            if (!r.changed.length) lines.push(APL.t("The buttons were already set up.") + " " + done);
+            else if (live.length) lines.push(done);
+            /* v8.9.99: a rule the user switched off in Vetro stays off. Say so instead of claiming the key works. */
+            if (paused.length) lines.push(APL.t("{keys}: the key is set up in Vetro, but its rule is switched off there, so nothing happens yet. Switch the rule on in Vetro and it works.",
+                { keys: paused.map(function (c) { return keyName(c); }).join(", ") }));
             if (r.intercepting === false) {
                 var ip = (sys.network().ip || "").replace(/^—$/, "");
                 lines.push(APL.t("One step left, in Vetro: on a phone or a computer, open {url}, then Remapper. Choose your remote (Smart Control when it is paired over Bluetooth, rc device by infrared) and turn on Remote interception.",

@@ -1322,6 +1322,7 @@ window.APL_LANG_AR_EXTRA = {
     "{free} free of {total}": "{free} متوفر من {total}",
     "{keys} are back to Samsung. Run APL Launcher Setup again to get the overlay back.": "عادت أزرار {keys} لسامسونج. أعد تشغيل إعداد المشغل لاستعادتها.",
     "{keys} is back to Samsung. Run APL Launcher Setup again to get the overlay back.": "عاد زر {keys} لسامسونج. أعد تشغيل إعداد المشغل لاستعادته.",
+    "{keys}: the key is set up in Vetro, but its rule is switched off there, so nothing happens yet. Switch the rule on in Vetro and it works.": "{keys}: الزرار متسجّل في Vetro، لكن القاعدة مقفولة هناك، فمفيش حاجة بتحصل لسه. افتح القاعدة من Vetro وهو يشتغل.",
     "{name} is no longer on the Home Screen.": "تمت إزالة {name} من الشاشة الرئيسية.",
     "{name} is on the Home Screen: hold OK on it to move it.": "{name} موجود على الشاشة الرئيسية: اضغط مطولاً على OK لتحريكه.",
     "{n} GB": "{n} جيجابايت",
