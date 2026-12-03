@@ -335,6 +335,36 @@
         return binaryReport("APL_AUDIO_DIAGNOSTIC_BOOTSTRAP", reason);
     }
 
+    /* v2 (his go, Dec 3): Quran recitation runs in the daemon. The page writes the playlist
+       file (mode + bitrate, the stream URL, then one per-ayah millisecond offset per line) and
+       asks the daemon to start the gapless pipeline; ayah tracking comes back through
+       quran-status. Only digits and a vetted-charset URL ever reach the file. */
+    function quranPlay(mode, url, timings) {
+        var u = String(url || "");
+        if (!/^[a-zA-Z0-9:/?&=._%+\-~]+$/.test(u)) return Promise.reject(new Error("quran: bad url"));
+        var m = Math.floor(+mode) || 0; if (m < 64 || m > 256) m = 128;
+        var lines = ["surah " + m, u];
+        for (var i = 0; i < (timings || []).length; i++) lines.push(String(Math.max(0, Math.floor(+timings[i]) || 0)));
+        var quoted = lines.map(function (l) { return safeArg(l); }).join(" ");
+        var pid = "/run/apl-daemon.quran-playlist";
+        return install().then(function () {
+            return runExec("printf '%s\\n' " + quoted + " > " + pid);
+        }).then(function () {
+            return command("quran-play", safeArg(pid));
+        });
+    }
+    function quranStatus() {
+        return command("quran-status").then(function (out) {
+            var o = {};
+            String(out || "").split("\n").forEach(function (l) {
+                var m = /^([a-z_]+)=(.*)$/.exec(l); if (m) o[m[1]] = m[2];
+            });
+            o.ayah = +o.ayah || 0; o.ayahs = +o.ayahs || 0;
+            o.audio_pos_sec = +o.audio_pos_sec || 0; o.byte_pos = +o.byte_pos || 0;
+            return o;
+        });
+    }
+
     function safeArg(s) {
         return "'" + String(s || "").replace(/'/g, "%27") + "'";
     }
@@ -747,6 +777,14 @@
         state: function () { return state; },
         playAlert: playAlert,
         playAlertIn: playAlertIn,
+        quranPlay: quranPlay,
+        quranStatus: quranStatus,
+        quranPause: function () { return command("quran-pause"); },
+        quranResume: function () { return command("quran-resume"); },
+        quranStop: function () { return command("quran-stop"); },
+        quranNext: function () { return command("quran-next"); },
+        quranPrev: function () { return command("quran-prev"); },
+        quranJump: function (i) { return command("quran-jump", String(Math.max(0, Math.floor(+i) || 0))); },
         soundsOk: soundsOk,
         test: function (key) { return playAlert(key || "dhuhr"); },
         syncPrayerSchedule: syncPrayerSchedule,
