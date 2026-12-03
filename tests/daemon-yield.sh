@@ -92,5 +92,28 @@ ok "not wanted: no marker" "$([ -f "$YIELDFILE" ] && echo y || echo n)" "n"
 : > "$WANTFILE"
 do_status | grep -q '^STARTING '; ok "wanted without marker reads STARTING" "$?" "0"
 
+# -- do_start defers while an alert holds the lock --
+exfn do_start > "$T/fns2.sh"
+ALERTLOCK="$RUNDIR/alert.lock"
+valid_url() { return 0; }
+spawn_player() { echo "PLAYING 9 $1"; }
+start_supervisor() { :; }
+unmute_pulse_streams() { :; }
+. "$T/fns2.sh"
+mkdir "$ALERTLOCK"
+out=$(do_start "https://x/y")
+ok "alert active: start is deferred" "$out" "DEFERRED"
+ok "alert active: want is still recorded" "$([ -f "$WANTFILE" ] && echo y || echo n)" "y"
+rmdir "$ALERTLOCK"
+out=$(do_start "https://x/y")
+ok "after the alert: start spawns" "${out%% *}" "PLAYING"
+
+# -- do_start respects the yield marker --
+: > "$YIELDFILE"
+out=$(do_start "https://x/y")
+ok "yielded: start is recorded, not played" "$out" "YIELDED https://x/y"
+ok "yielded: marker survives a start" "$([ -f "$YIELDFILE" ] && echo y || echo n)" "y"
+rm -f "$YIELDFILE"
+
 echo "$([ $FAIL -eq 0 ] && echo PASS || echo FAIL) ($PASS checks)"
 [ $FAIL -eq 0 ]

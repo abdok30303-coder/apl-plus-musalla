@@ -530,6 +530,8 @@
         }
         if (daemonOK()) {
             return startDaemon(targetUrl).then(null, function (e) {
+                preparing = false;
+                mode = "";
                 if (!av && typeof global.Audio !== "function") throw e;
                 /* the engine failed: in-page playback still works, in front only */
                 bgReport = T("Background engine unavailable: the radio stops when an app opens.");
@@ -545,6 +547,8 @@
         clearRetry();
         clearTimers();
         if (clearIntent !== false) setWanted(false);
+        var wasDaemon = mode === "daemon";
+        curUrl = "";
         preparing = false;
         playing = false;
         mode = "";
@@ -553,7 +557,6 @@
         why = "";
         stopHoWatch();
         handedOff = false;
-        var wasDaemon = mode === "daemon";
         var abort = abortAttempt;
         abortAttempt = null;
         closeAvPlay();
@@ -676,6 +679,14 @@
             scheduleRetry(true);
         }
     });
+
+    /* v8.9.104: the daemon may already be playing (page reload, keeper restart):
+       adopt its state instead of showing a silent stopped radio */
+    if (daemonOK() && wanted()) {
+        APL.bgAudio.status().then(function (st) {
+            if (st && (st.playing || st.starting) && !playing && !preparing && mode !== "daemon") onDaemonUp(++session);
+        }, function () {});
+    }
 
     APL.radio = {
         play: play,

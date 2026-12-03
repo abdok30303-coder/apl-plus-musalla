@@ -200,9 +200,9 @@ async function started(opts) {
 
   // 7. daemon mode with APL.t present (real app): play() must reach bgAudio (T() once recursed forever)
   {
-    let started1 = 0, st = { playing: true };
+    let started1 = 0, stopped1 = 0, st = { playing: true };
     const bg = { available: () => Promise.resolve(true), start: () => { started1++; return Promise.resolve(); },
-                 status: () => Promise.resolve(st), stop: () => Promise.resolve(), state: () => ({}) };
+                 status: () => Promise.resolve(st), stop: () => { stopped1++; return Promise.resolve(); }, state: () => ({}) };
     const b = boot({ bgAudio: bg });
     let err = null;
     try { await b.radio.play(); } catch (e) { err = e; }
@@ -213,6 +213,10 @@ async function started(opts) {
     st = { yielded: true, phase: "YIELDED" };
     for (let i = 0; i < 5; i++) { b.fire(8000); await b.flush(); }
     check("yielded: page never calls bgAudio.start again", started1 === 1, "starts=" + started1);
+    // stop() in daemon mode must stop the daemon too (was: mode cleared before wasDaemon was read)
+    b.radio.stop();
+    check("daemon mode: stop() reaches bgAudio.stop", stopped1 === 1, "stops=" + stopped1);
+    check("daemon mode: stop() clears wanted", b.radio.wanted() === false, "wanted=" + b.radio.wanted());
   }
 
   console.log((fail ? "FAILED" : "OK") + "  " + pass + " passed, " + fail + " failed");

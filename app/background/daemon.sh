@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.18"
+DAEMON_VER="4.19"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -268,6 +268,8 @@ LOGFILE="$RUNDIR/audio.log"
 PIPEFILE="$DATADIR/radio.pipe"
 ROUTECHECK="$DATADIR/pulse-repair-at"
 RETRYFILE="$RUNDIR/audio.retry"
+SPAWNLOCK="$RUNDIR/spawn.lock"
+BACKOFFLOG="$RUNDIR/audio.backoff.logged"
 BYTESFILE="$RUNDIR/audio.bytes"
 STALLFILE="$RUNDIR/audio.stall"
 HDMIFILE="$RUNDIR/audio.in_hdmi"
@@ -605,8 +607,8 @@ pipe_cmd() {
         1) dec=$(pick_decoder aac) || { echo ""; return 0; }
            echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink" ;;
         2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
-        3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
-        4) echo "$penv $bin -q playbin uri='$url'" ;;
+        3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! autoaudiosink'" ;;
+        4) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! autoaudiosink'" ;;
         *) echo "" ;;
     esac
 }
@@ -635,7 +637,6 @@ route_fail_reason() {
 try_url_pipelines() {
     bin="$1"; turl="$2"; start_at="$3"
     total_pipes=$PIPELINE_TOTAL
-    has_curl || total_pipes=6
     tried=0
     while [ "$tried" -lt "$total_pipes" ]; do
         nth=$(( (start_at + tried) % total_pipes ))
@@ -650,6 +651,11 @@ try_url_pipelines() {
             newpid=$!
             echo "$newpid" > "$PIDFILE"
             sleep 2
+            if ! wanted; then
+                kill_group "$newpid"
+                rm -f "$PIDFILE"
+                return 1
+            fi
             if alive "$newpid" && group_has_player "$newpid"; then
                 case "$nth" in
                     0|1|2|3|4|5|6)
@@ -674,7 +680,7 @@ try_url_pipelines() {
                 esac
                 unmute_pulse_streams
                 echo "$nth" > "$PIPEFILE"
-                rm -f "$RETRYFILE" "$BYTESFILE" "$STALLFILE"
+                rm -f "$RETRYFILE" "$BYTESFILE" "$STALLFILE" "$BACKOFFLOG"
                 log_msg "radio playing pid=$newpid pipe=$nth url=$turl"
                 # The process being alive is insufficient evidence of audible
                 # output. Capture the actual Pulse sink-input state shortly after.
@@ -692,6 +698,24 @@ try_url_pipelines() {
 }
 
 spawn_player() {
+    if ! mkdir "$SPAWNLOCK" 2>/dev/null; then
+        sp=$(cat "$SPAWNLOCK/pid" 2>/dev/null)
+        if [ -n "$sp" ] && ! alive "$sp"; then
+            rm -rf "$SPAWNLOCK"
+            mkdir "$SPAWNLOCK" 2>/dev/null || { echo "BUSY"; return 1; }
+        else
+            echo "BUSY"
+            return 1
+        fi
+    fi
+    echo $$ > "$SPAWNLOCK/pid" 2>/dev/null
+    spawn_player_inner "$1"
+    rc=$?
+    rm -rf "$SPAWNLOCK"
+    return $rc
+}
+
+spawn_player_inner() {
     url="$1"
     [ -n "$url" ] || url=$(cat "$URLFILE" 2>/dev/null)
     [ -n "$url" ] || { echo "NOURL"; return 1; }
@@ -726,7 +750,7 @@ radio_pulse_stream_present() {
     # genuine failure; a missing name alone must not cause a restart loop.
     [ -n "$pdir" ] || return 0
     PULSE_RUNTIME_PATH="$pdir" PULSE_SERVER="unix:$pdir/native" \
-        pactl list sink-inputs 2>/dev/null | grep -Eq 'APL Quran Radio|application.name = "APL Launcher"|application.id = "APLMusalla.Home"'
+        pactl list sink-inputs 2>/dev/null | grep -Eq 'APL Quran Radio|application.name = "APL[ _]Launcher"|application.id = "APLMusalla.Home"'
 }
 
 check_radio_health() {
@@ -742,7 +766,7 @@ check_radio_health() {
     fi
     route=$(cat "$PIPEFILE" 2>/dev/null)
     case "$route" in
-        0|1|2|3)
+        0|1|2)
             if ! radio_pulse_stream_present; then
                 log_msg "radio Pulse stream vanished; advancing route"
                 advance_pipeline "$route" "$PIPELINE_TOTAL"
@@ -1340,6 +1364,10 @@ run_alert_worker() {
         if wanted && [ ! -f "$YIELDFILE" ]; then
             spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
         fi
+    elif wanted && [ -z "$(running_pid)" ] && [ ! -f "$YIELDFILE" ]; then
+        # play was pressed during the alert (do_start deferred to here)
+        log_msg "starting the radio deferred by this alert"
+        spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
     fi
     cleanup_alert_worker
     trap - HUP INT TERM
@@ -1453,11 +1481,15 @@ supervise_loop() {
                     if wanted && ! paused && [ ! -d "$ALERTLOCK" ] && [ ! -f "$YIELDFILE" ]; then
                         spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
                         waitfor=$((waitfor * 2))
-                        [ "$waitfor" -gt 20 ] && waitfor=20
+                        [ "$waitfor" -gt 300 ] && waitfor=300
                         echo "$waitfor" > "$RETRYFILE"
+                        if [ "$waitfor" -ge 60 ] && [ ! -f "$BACKOFFLOG" ]; then
+                            log_msg "radio unreachable: retrying every ${waitfor}s"
+                            : > "$BACKOFFLOG"
+                        fi
                     fi
                 else
-                    rm -f "$RETRYFILE"
+                    rm -f "$RETRYFILE" "$BACKOFFLOG"
                 fi
             fi
         fi
@@ -1553,8 +1585,22 @@ do_start() {
     old=$(cat "$URLFILE" 2>/dev/null)
     pid=$(running_pid)
     echo "$url" > "$URLFILE"
-    rm -f "$PAUSEFILE" "$YIELDFILE"
+    rm -f "$PAUSEFILE"
     : > "$WANTFILE"
+
+    # a media app owns the audio right now: an explicit start is recorded, and
+    # playback begins on its own when the foreground leaves the media app
+    if [ -f "$YIELDFILE" ]; then
+        log_msg "start recorded while yielded ($url)"
+        echo "YIELDED $url"
+        return 0
+    fi
+
+    if [ -d "$ALERTLOCK" ]; then
+        log_msg "play requested during an alert; the alert worker starts the radio when it ends"
+        echo "DEFERRED"
+        return 0
+    fi
 
     if [ -n "$pid" ] && [ "$old" = "$url" ] && group_has_player "$pid"; then
         unmute_pulse_streams

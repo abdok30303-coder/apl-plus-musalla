@@ -47,15 +47,17 @@ ok "route 0: explicit mp3 chain, pinned caps" "$r" "y"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 1)
 case "$p" in *souphttpsrc*aacparse*avdec_aac*pulsesink*) r=y ;; *) r=n ;; esac
 ok "route 1: explicit aac chain" "$r" "y"
-bad=0
-for n in 2 3; do
-  p=$(pipe_cmd gst-launch-1.0 "https://x/y" "$n")
-  case "$p" in *audioconvert*audioresample*S16LE*pulsesink*) : ;; *) bad=1; echo "FAIL route $n lacks converters/caps: $p" ;; esac
-done
-ok "playbin pulse routes 2/3 pinned to S16LE stereo" "$bad" "0"
+p=$(pipe_cmd gst-launch-1.0 "https://x/y" 2)
+case "$p" in *playbin*audioconvert*"audioresample quality=8"*S16LE*pulsesink*) r=y ;; *) r=n ;; esac
+ok "route 2: playbin pinned to pulsesink S16LE stereo" "$r" "y"
+p=$(pipe_cmd gst-launch-1.0 "https://x/y" 3)
+case "$p" in *playbin*audioconvert*audioresample*autoaudiosink*) r=y ;; *) r=n ;; esac
+ok "route 3: playbin with converters to autoaudiosink" "$r" "y"
+case "$p" in *pulsesink*) r=n ;; *) r=y ;; esac
+ok "route 3 differs from route 2" "$r" "y"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 4)
-case "$p" in *playbin*) r=y ;; *) r=n ;; esac
-ok "route 4: bare playbin last resort" "$r" "y"
+case "$p" in *playbin*audioconvert*audioresample*S16LE*autoaudiosink*) r=y ;; *) r=n ;; esac
+ok "route 4: pinned caps to autoaudiosink (no u8 mono route)" "$r" "y"
 
 # every alert/chime Pulse path in the daemon is pinned too (no u8 anywhere)
 n=$(grep -c 'PULSECAPS' "$SRC")
