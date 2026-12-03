@@ -1521,6 +1521,7 @@ window.APL_LANG_AR_EXTRA = {
     "Clears all custom remote bindings.": "إلغاء جميع التخصيصات لأزرار الريموت.",
     "All buttons restored to default": "تمت استعادة أزرار الريموت لوظائفها الأصلية",
     "Restored {name} to default action": "تمت استعادة زر {name} لوظيفته الأصلية",
+    "Could not set {n} of the button codes for {name}": "تعذر ضبط {n} من أكواد زر {name}",
     "Remapped {name} button successfully": "تم تخصيص زر {name} بنجاح",
     "Default (Original TV Action)": "الافتراضي (وظيفة التلفاز الأصلية)",
     "Block Samsung Auto-Updates": "حظر تحديثات سامسونج التلقائية (OTA)",
@@ -17179,7 +17180,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
             { key: "neon", label: APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)" },
             { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" },
-            { key: "mihrabgold", label: APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)" },
+            { key: "mihrabgold", label: APL.lang === "ar" ? "ذهبي المحراب (#F1D394)" : "Mihrab gold (#F1D394)" },
             { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)" }
         ];
         var curColor = sys.pref("hekamColor") || "auto";

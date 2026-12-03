@@ -475,16 +475,19 @@
 
     function applyRemap(primaryCode, altCodes, btnName) {
         return function (appId) {
-            if (!appId || appId === "default") {
-                sys.setRemapRule(primaryCode, "none").then(function () {
-                    (altCodes || []).forEach(function (c) { sys.setRemapRule(c, "none"); });
-                    APL.toast(APL.t("Restored {name} to default action", { name: btnName }), true);
-                }).catch(function (e) { APL.toast(e.message); });
-                return;
-            }
-            sys.setRemapRule(primaryCode, appId, btnName).then(function () {
-                (altCodes || []).forEach(function (c) { sys.setRemapRule(c, appId, btnName); });
-                APL.toast(APL.t("Remapped {name} button successfully", { name: btnName }), true);
+            /* v8.9.103: the alternate codes are waited for, one after the other (each call builds on the saved list, so
+               two at once could overwrite each other), and the toast says failure when any code failed */
+            var restore = !appId || appId === "default";
+            function setOne(code) { return restore ? sys.setRemapRule(code, "none") : sys.setRemapRule(code, appId, btnName); }
+            setOne(primaryCode).then(function () {
+                var failed = 0, chain = Promise.resolve();
+                (altCodes || []).forEach(function (c) {
+                    chain = chain.then(function () { return setOne(c); }).then(null, function () { failed++; });
+                });
+                return chain.then(function () { return failed; });
+            }).then(function (failed) {
+                if (failed) { APL.toast(APL.t("Could not set {n} of the button codes for {name}", { n: failed, name: btnName })); return; }
+                APL.toast(restore ? APL.t("Restored {name} to default action", { name: btnName }) : APL.t("Remapped {name} button successfully", { name: btnName }), true);
             }).catch(function (e) { APL.toast(e.message); });
         };
     }
@@ -525,7 +528,7 @@
                             ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
                             ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                             ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
-                            ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]],
+                            ["mihrabgold", APL.lang === "ar" ? "ذهبي المحراب (#F1D394)" : "Mihrab gold (#F1D394)"]],
                         APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
                             "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
                     choice("\u0627\u0644\u062e\u0637", "uiFont", [["default", "\u062a\u062c\u0648\u0651\u0644 \u00b7 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a"], ["cairo", "Cairo \u00b7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629"], ["almarai", "Almarai \u00b7 \u0627\u0644\u0645\u0631\u0627\u0626\u064a"], ["plex", "IBM Plex \u00b7 \u0639\u0635\u0631\u064a"], ["kufi", "Noto Kufi \u00b7 \u0643\u0648\u0641\u064a"], ["naskh", "Noto Naskh \u00b7 \u0646\u0633\u062e"], ["elmessiri", "El Messiri \u00b7 \u0627\u0644\u0645\u0633\u064a\u0631\u064a"], ["readex", "Readex \u00b7 \u0631\u064a\u062f\u0643\u0633"], ["changa", "Changa \u00b7 \u062a\u0634\u0627\u0646\u063a\u0627"], ["amiri", "Amiri \u00b7 \u0623\u0645\u064a\u0631\u064a"], ["classic", "\u0646\u0633\u062e \u0643\u0644\u0627\u0633\u064a\u0643"], ["condensed", "\u0645\u0636\u063a\u0648\u0637"], ["heavy", "\u0639\u0631\u064a\u0636"], ["apl", "APL"], ["system", "\u062e\u0637 \u0627\u0644\u0634\u0627\u0634\u0629 (\u0627\u0644\u0642\u062f\u064a\u0645)"]],
@@ -862,7 +865,7 @@
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
                     ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                     ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
-                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
+                    ["mihrabgold", APL.lang === "ar" ? "ذهبي المحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
                     APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
@@ -1519,7 +1522,7 @@
                     ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
                     ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
                     ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
-                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
+                    ["mihrabgold", APL.lang === "ar" ? "ذهبي المحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")

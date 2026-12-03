@@ -510,6 +510,7 @@
     }
     function onKey(e) {
         var c = e.keyCode, K = APL.KEY;
+        if (!st) return;                       /* v8.9.103: a late click or key after the window closed must not throw */
         if (c === 447 || c === 448 || c === 449) return;
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         var _now = Date.now();
@@ -549,6 +550,20 @@
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }
+    /* Where the window opens. An unfinished adhkar item always wins, unless the stored dhikr is itself an UNFINISHED
+       adhkar item (resume the reading flow). v8.9.103: a stored adhkar item that is already finished no longer
+       counts as "resume" (it used to reopen on the finished item); it moves to the first unfinished adhkar item, or
+       to the first short dhikr once the adhkar are all done. A stored short dhikr stays where it was. */
+    function pickStart(bl, stored, isDone) {
+        var ix = -1, nx = -1, i0;
+        for (i0 = 0; i0 < bl.adhkarN; i0++) if (!isDone(bl.items[i0])) { nx = i0; break; }
+        for (i0 = 0; i0 < bl.items.length; i0++) if (bl.items[i0].id === stored) { ix = i0; break; }
+        var ixAdhkar = ix >= 0 && ix < bl.adhkarN;
+        if (ixAdhkar && !isDone(bl.items[ix])) return ix;
+        if (nx >= 0) return nx;
+        if (ix < 0 || ixAdhkar) return bl.adhkarN;
+        return ix;
+    }
     function open(done, opts) {
         ensureCss(); if (box) close();
         forceTab = (opts && opts.tab) || "";
@@ -571,17 +586,7 @@
            dhikr resumes when it is still in today's list; a finished adhkar item (or a dhikr from the
            other time's set) lands on the first unfinished dhikr of this time's adhkar, and once those
            are all done it lands on the first short dhikr. */
-        var ix = -1, i0, nx = -1;
-        for (i0 = 0; i0 < bl.adhkarN; i0++) {
-            var it1 = bl.items[i0];
-            if (!E().complete(E().displayCount(E().todayOf(st.data, it1.id), it1.target), it1.target)) { nx = i0; break; }
-        }
-        for (i0 = 0; i0 < bl.items.length; i0++) if (bl.items[i0].id === st.data.dhikr) { ix = i0; break; }
-        /* an unfinished adhkar item always wins, unless the stored dhikr is itself an unfinished
-           adhkar item (resume the reading flow); after the adhkar are all done the stored dhikr
-           (or the first short one) is where it lands */
-        if (nx >= 0 && !(ix >= 0 && ix < bl.adhkarN)) ix = nx;
-        else if (ix < 0) ix = nx >= 0 ? nx : bl.adhkarN;
+        var ix = pickStart(bl, st.data.dhikr, function (it1) { return E().complete(E().displayCount(E().todayOf(st.data, it1.id), it1.target), it1.target); });
         /* v8.9.98: the adhkar chooser can open one chosen item straight in this window
            (open(null, {tab: "morning", idx: 7})); anything out of range falls back to the rule above. */
         if (opts && typeof opts.idx === "number" && opts.idx >= 0 && opts.idx < bl.items.length) ix = opts.idx;
@@ -597,5 +602,5 @@
         document.body.classList.remove("tb-modal");
         box = null; var d = st && st.done; st = null; if (d) d();
     }
-    APL.tasbih = { open: open, close: close };
+    APL.tasbih = { open: open, close: close, _pickStart: pickStart };
 })(window);

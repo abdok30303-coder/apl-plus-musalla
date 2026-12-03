@@ -906,6 +906,7 @@ window.APL_LANG_AR_EXTRA = {
     "Clears all custom remote bindings.": "إلغاء جميع التخصيصات لأزرار الريموت.",
     "All buttons restored to default": "تمت استعادة أزرار الريموت لوظائفها الأصلية",
     "Restored {name} to default action": "تمت استعادة زر {name} لوظيفته الأصلية",
+    "Could not set {n} of the button codes for {name}": "تعذر ضبط {n} من أكواد زر {name}",
     "Remapped {name} button successfully": "تم تخصيص زر {name} بنجاح",
     "Default (Original TV Action)": "الافتراضي (وظيفة التلفاز الأصلية)",
     "Block Samsung Auto-Updates": "حظر تحديثات سامسونج التلقائية (OTA)",
