@@ -228,6 +228,16 @@
         tiles.push({ el: t, run: run });
         grid.appendChild(t);
     }
+    /* v8.9.99: a label that needs a third line (a longer UI font, a longer translation) drops one step in CSS
+       (.adhh-tile.is-3l) so the pictogram, the name and the count never spill out of the 150px tile. */
+    function fitAdhkarTiles() {
+        for (var i = 0; i < tiles.length; i++) {
+            var t = tiles[i].el, n = t.querySelector(".adhh-name");
+            if (!n) continue;
+            if (n.offsetHeight > 52) t.classList.add("is-3l");
+            else t.classList.remove("is-3l");
+        }
+    }
     function buildAdhkarHome() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -243,6 +253,9 @@
             adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
         });
         bodyEl.appendChild(grid);
+        fitAdhkarTiles();
+        /* the bundled UI font can land after the first layout; measure again once it is in */
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
         hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : "OK: open the section in the tasbih · Back";
     }
     function openSibhaFor(tab) {
