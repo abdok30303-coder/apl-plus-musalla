@@ -14,6 +14,9 @@ trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
 
+# v4.18: routes 0/1 carry no stream-properties on purpose: the tags reach the player through the
+# PULSE_PROP environment (exported by try_url_pipelines around every route), which libpulse applies
+# without any GstStructure parsing of a space-bearing value.
 # v4.18: the QN85B's OpenMAX audio decoder dies on Shoutcast MP3 streams ("GStreamer
 # encountered a general stream error" from omxaudiodec0, verified on the owner's TV
 # 2026-12-03). playbin picks decoders by feature rank, so demote omxaudiodec to 0 and
@@ -571,7 +574,8 @@ pick_decoder() {
     dfile="$RUNDIR/dec.$kind"
     if [ -f "$dfile" ]; then
         d=$(cat "$dfile" 2>/dev/null)
-        [ -n "$d" ] && { echo "$d"; return 0; }
+        if [ "$d" = "none" ]; then rm -f "$dfile" 2>/dev/null
+        elif [ -n "$d" ]; then echo "$d"; return 0; fi
     fi
     ibin=$(command -v gst-inspect-1.0 2>/dev/null || command -v gst-inspect 2>/dev/null)
     if [ -n "$ibin" ]; then
@@ -595,13 +599,12 @@ pipe_cmd() {
     if [ -n "$pdir" ]; then
         penv="PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'"
     fi
-    pprops="props,media.role=event,media.name=APL Quran Radio,application.name=APL Launcher,application.id=APLMusalla.Home"
     case "$nth" in
         0) dec=$(pick_decoder mp3) || { echo ""; return 0; }
-           echo "$penv $bin -q souphttpsrc location='$url' ! mpegaudioparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties='$pprops'" ;;
+           echo "$penv $bin -q souphttpsrc location='$url' ! mpegaudioparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink" ;;
         1) dec=$(pick_decoder aac) || { echo ""; return 0; }
-           echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties='$pprops'" ;;
-        2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties=\\\"$pprops\\\"'" ;;
+           echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink" ;;
+        2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
         3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
         4) echo "$penv $bin -q playbin uri='$url'" ;;
         *) echo "" ;;
@@ -618,7 +621,8 @@ snapshot_radio_route() {
 }
 
 route_fail_reason() {
-    t=$(tail -n 25 "$LOGFILE" 2>/dev/null)
+    mark="$1"
+    t=$(tail -n +$(( ${mark:-0} + 1 )) "$LOGFILE" 2>/dev/null)
     case "$t" in
         *[Tt][Ll][Ss]*|*[Ss][Ss][Ll]*|*certificate*|*gio*) echo "TLS" ;;
         *[Ii][Cc][Yy]*|*icy*) echo "ICY" ;;
@@ -637,6 +641,7 @@ try_url_pipelines() {
         nth=$(( (start_at + tried) % total_pipes ))
         cmd=$(pipe_cmd "$bin" "$turl" "$nth")
         if [ -n "$cmd" ]; then
+            logmark=$(wc -l < "$LOGFILE" 2>/dev/null || echo 0)
             if command -v setsid >/dev/null 2>&1; then
                 setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
             else
@@ -659,7 +664,7 @@ try_url_pipelines() {
                             j=$((j + 1))
                         done
                         if [ "$psok" != "1" ]; then
-                            log_msg "radio Pulse route $nth has no sink input ($(route_fail_reason)); trying fallback"
+                            log_msg "radio Pulse route $nth has no sink input ($(route_fail_reason "$logmark")); trying fallback"
                             kill_group "$newpid"
                             rm -f "$PIDFILE"
                             tried=$((tried + 1))
@@ -677,7 +682,7 @@ try_url_pipelines() {
                 echo "PLAYING $newpid $turl"
                 return 0
             fi
-            log_msg "radio route $nth failed: $(route_fail_reason)"
+            log_msg "radio route $nth failed: $(route_fail_reason "$logmark")"
             kill_group "$newpid"
             rm -f "$PIDFILE"
         fi
@@ -869,6 +874,8 @@ check_foreground_transition() {
     [ -n "$prev_fg" ] || return 0
     if is_apl_foreground "$now_fg"; then
         log_msg "foreground returned to launcher"
+        [ -f "$YIELDFILE" ] && log_msg "yield marker cleared on launcher return"
+        rm -f "$YIELDFILE"
         repair_pulse_streams
         return 0
     fi

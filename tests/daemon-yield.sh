@@ -63,6 +63,13 @@ FG="vetrotvapp.ui"; check_foreground_transition
 ok "home after media: marker cleared" "$([ -f "$YIELDFILE" ] && echo y || echo n)" "n"
 ok "home after media: no extra kill" "$KILLED" "1"
 
+# returning straight to the launcher clears the yield too (was: early return kept the marker)
+FG="org.tizen.netflix-app"; check_foreground_transition
+ok "media app again: marker set" "$([ -f "$YIELDFILE" ] && echo y || echo n)" "y"
+FG="APLMusalla.Home"; check_foreground_transition
+ok "launcher after media: marker cleared" "$([ -f "$YIELDFILE" ] && echo y || echo n)" "n"
+KILLED=1
+
 # Vetro home from the launcher never yields
 FG="APLMusalla.Home"; check_foreground_transition
 FG="vetrotvapp.ui"; check_foreground_transition

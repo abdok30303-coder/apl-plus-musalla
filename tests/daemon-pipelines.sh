@@ -42,8 +42,8 @@ case "$1" in avdec_mp3|avdec_aac) exit 0 ;; *) exit 1 ;; esac
 G
 rm -f "$RUNDIR/dec.mp3" "$RUNDIR/dec.aac"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 0)
-case "$p" in *souphttpsrc*mpegaudioparse*avdec_mp3*audioconvert*"audioresample quality=8"*"S16LE"*"channels=2"*pulsesink*stream-properties*) r=y ;; *) r=n ;; esac
-ok "route 0: explicit mp3 chain, pinned caps, tagged sink" "$r" "y"
+case "$p" in *souphttpsrc*mpegaudioparse*avdec_mp3*audioconvert*"audioresample quality=8"*"S16LE"*"channels=2"*pulsesink*) r=y ;; *) r=n ;; esac
+ok "route 0: explicit mp3 chain, pinned caps" "$r" "y"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 1)
 case "$p" in *souphttpsrc*aacparse*avdec_aac*pulsesink*) r=y ;; *) r=n ;; esac
 ok "route 1: explicit aac chain" "$r" "y"
@@ -76,16 +76,14 @@ for a in "$@"; do printf 'ARG[%s]\n' "$a"; done
 G
 chmod +x "$T/bin/gst-launch-1.0"
 rm -f "$RUNDIR/dec.mp3" "$RUNDIR/dec.aac"
-PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'
-for n in 0 1; do
+for n in 0 1 2 3 4; do
   p=$(pipe_cmd gst-launch-1.0 "https://x/y" "$n")
-  out=$(sh -c "$p" 2>&1)
-  sp=$(printf '%s\n' "$out" | grep -c 'stream-properties=')
-  ok "route $n runs on sh: one stream-properties arg" "$sp" "1"
-  one=$(printf '%s\n' "$out" | grep 'stream-properties=' | grep -c 'media.name=.*application.id=APLMusalla.Home\]$')
-  ok "route $n runs on sh: property value kept in one argv" "$one" "1"
+  case "$p" in *stream-properties*) sp=1 ;; *) sp=0 ;; esac
+  ok "route $n: no stream-properties (tags travel in PULSE_PROP env)" "$sp" "0"
+  out=$(sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $p" 2>&1)
   bare=$(printf '%s\n' "$out" | grep -vc '^ARG\[')
   ok "route $n runs on sh: no stray words" "$bare" "0"
 done
+grep -c "export PULSE_PROP=" "$SRC" | grep -q . || exit 1
 echo "pass=$PASS fail=$FAIL"
 [ "$FAIL" = 0 ]
