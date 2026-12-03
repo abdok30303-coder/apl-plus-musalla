@@ -4,7 +4,9 @@
 "use strict";
 var fs = require("fs"), assert = require("assert"), cp = require("child_process");
 var newSrc = fs.readFileSync(__dirname + "/../app/js/prayer.js", "utf8");
-var oldSrc = cp.execSync("git show HEAD:app/js/prayer.js", { cwd: __dirname + "/..", encoding: "utf8" });
+/* pinned pre-fix source: HEAD moves past the fix commit, so HEAD: would silently compare the
+   new code against itself. bb42024 is the last commit with the wedging syncToVetro. */
+var oldSrc = cp.execSync("git show bb42024:app/js/prayer.js", { cwd: __dirname + "/..", encoding: "utf8" });
 
 function load(src, bgAudio) {
   var store = {}, timeouts = [], prefHandlers = {}, visFn = null;
