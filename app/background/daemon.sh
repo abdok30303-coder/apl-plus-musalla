@@ -290,6 +290,9 @@ GUARDUNITDIR="${APL_GUARD_UNITDIR:-/opt/usr/home/owner/.config/systemd/user}"
 GUARDUNIT="$GUARDUNITDIR/apl-guard.service"
 GUARDWATCH="/opt/usr/home/owner/APL/apl-guard-watch.sh"
 AIRPLAYOFF="$DATADIR/airplay-off.enabled"
+# Set only when OUR pkgcmd -D succeeded: uninstall and status key the restore to it,
+# so we never re-activate an AirPlay that Samsung or the owner disabled for another reason.
+AIRPLAYWEDIS="$DATADIR/airplay.we-disabled"
 
 FALLBACK_URLS="https://radio.xecod.com/station/quran-cairo https://backup.qurango.net/radio/tarateel"
 PIPELINE_TOTAL=4
@@ -1495,8 +1498,14 @@ airplay_pids() {
 }
 
 airplay_deactivate_pkgs() {
-    pkgcmd -D -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1 || true
-    pkgcmd -D -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1 || true
+    command -v pkgcmd >/dev/null 2>&1 || return 0
+    pkgcmd -D -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
+    pkgcmd -D -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
+    if [ "$rc1" = 0 ] && [ "$rc2" = 0 ]; then
+        : > "$AIRPLAYWEDIS" 2>/dev/null
+    else
+        guard_mark_bad airplay "airplay-disable-failed rc=$rc1/$rc2"
+    fi
 }
 
 guard_check() {
@@ -1683,12 +1692,17 @@ do_guard_uninstall() {
     [ -n "$gp" ] && kill "$gp" 2>/dev/null
     rm -f "$GUARDPID" "$GUARDBEAT" "$RUNDIR"/guard.once.* 2>/dev/null
     rm -rf "$GUARDLOCK" 2>/dev/null
-    # Uninstall also undoes the AirPlay deactivation if we applied it (a no-op for
-    # packages we never touched), so the TV comes back the way it was.
-    if command -v pkgcmd >/dev/null 2>&1; then
-        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1 || true
-        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1 || true
-        guard_event "airplay-restored why=uninstall"
+    # Uninstall undoes the AirPlay deactivation ONLY when our marker says we applied
+    # it: an AirPlay that Samsung or the owner disabled for another reason stays as it is.
+    if [ -f "$AIRPLAYWEDIS" ] && command -v pkgcmd >/dev/null 2>&1; then
+        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
+        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
+        if [ "$rc1" = 0 ] && [ "$rc2" = 0 ]; then
+            rm -f "$AIRPLAYWEDIS" 2>/dev/null
+            guard_event "airplay-restored why=uninstall"
+        else
+            guard_event "airplay-restore-failed why=uninstall rc=$rc1/$rc2"
+        fi
     fi
     rm -f "$GUARDUNIT" "$GUARDUNITDIR/default.target.wants/apl-guard.service" "$GUARDWATCH" 2>/dev/null
     kp=$(cat "$KEEPERPID" 2>/dev/null); sp=$(cat "$SUPFILE" 2>/dev/null)
@@ -1733,12 +1747,21 @@ do_airplay_off() {
 
 do_airplay_restore() {
     # Explicit user action (the Vetro window's restore button): re-activate the two
-    # AirPlay packages. pkgcmd -A mirrors the verified -D form above. Never called on
-    # option cancel: cancelling only stops the enforcement, per the owner's instruction.
+    # AirPlay packages. pkgcmd -A mirrors the -D form above, pending the on-device
+    # pkgcmd --help check. Never called on option cancel: cancelling only stops the
+    # enforcement, per the owner's instruction. The success event is logged only when
+    # both commands actually succeed.
     if command -v pkgcmd >/dev/null 2>&1; then
-        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1 || true
-        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1 || true
-        guard_event "airplay-restored why=user-restore"
+        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
+        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
+        if [ "$rc1" = 0 ] && [ "$rc2" = 0 ]; then
+            rm -f "$AIRPLAYWEDIS" 2>/dev/null
+            guard_event "airplay-restored why=user-restore"
+        else
+            guard_event "airplay-restore-failed why=user-restore rc=$rc1/$rc2"
+        fi
+    else
+        guard_event "airplay-restore-failed why=no-pkgcmd"
     fi
     do_airplay_status
     return 0
@@ -1752,7 +1775,8 @@ do_airplay_status() {
     if command -v pkgcmd >/dev/null 2>&1; then
         if pkgcmd -l 2>/dev/null | grep -q "com.samsung.tv.airplay-app"; then pkg="installed"; else pkg="absent"; fi
     fi
-    echo "AIRPLAY_STATUS keepoff=$on running=$nrun package=$pkg"
+    wed=0; [ -f "$AIRPLAYWEDIS" ] && wed=1
+    echo "AIRPLAY_STATUS keepoff=$on running=$nrun package=$pkg wedisabled=$wed"
     echo "AIRPLAY_EVENTS_BEGIN"
     grep "airplay" "$GUARDSTATE" 2>/dev/null | tail -n 5
     echo "AIRPLAY_EVENTS_END"

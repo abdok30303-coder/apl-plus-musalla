@@ -24,9 +24,9 @@ DATADIR=$T/data; RUNDIR=$T/run; mkdir -p "$DATADIR" "$RUNDIR"
 GUARDPID="$DATADIR/guard.pid"; GUARDLOCK="$RUNDIR/guard.lock"; GUARDBEAT="$DATADIR/guard.beat"
 GUARDSTATE="$DATADIR/guard-events.log"; GUARDOFF="$DATADIR/guard.disabled"
 GUARDUNITDIR="$T/unit"; GUARDUNIT="$GUARDUNITDIR/apl-guard.service"; GUARDWATCH="$T/apl-guard-watch.sh"
-AIRPLAYOFF="$DATADIR/airplay-off.enabled"
+AIRPLAYOFF="$DATADIR/airplay-off.enabled"; AIRPLAYWEDIS="$DATADIR/airplay.we-disabled"
 KEEPERPID="$DATADIR/alert-keeper.pid"; SUPFILE="$RUNDIR/audio.sup"
-export DATADIR RUNDIR GUARDPID GUARDLOCK GUARDBEAT GUARDSTATE GUARDOFF GUARDUNITDIR GUARDUNIT GUARDWATCH AIRPLAYOFF KEEPERPID SUPFILE CALLS
+export DATADIR RUNDIR GUARDPID GUARDLOCK GUARDBEAT GUARDSTATE GUARDOFF GUARDUNITDIR GUARDUNIT GUARDWATCH AIRPLAYOFF AIRPLAYWEDIS KEEPERPID SUPFILE CALLS
 
 # ---- TV primitive stubs (shell functions beat PATH lookups) ----
 ps() {  # PS_MODE: both|nohome|none ; AIRPLAY=1 adds a live airplay-service
@@ -41,7 +41,7 @@ ps() {  # PS_MODE: both|nohome|none ; AIRPLAY=1 adds a live airplay-service
 }
 vconftool() { [ -n "$FG" ] && echo "$FG" || echo "Error: no value"; }
 app_launcher() { echo "app_launcher $*" >> "$CALLS"; }
-pkgcmd() { echo "pkgcmd $*" >> "$CALLS"; }
+pkgcmd() { echo "pkgcmd $*" >> "$CALLS"; [ "$PKGFAIL" = 1 ] && return 1; return 0; }
 is_hdmi_fg() { [ "$HDMI" = 1 ]; }
 FGN=0
 foreground_app_read() {
@@ -103,6 +103,7 @@ do_airplay_on >/dev/null
 [ -f "$AIRPLAYOFF" ]; chk "keep-off flag created" $?
 grep -q "pkgcmd -D -t tpk -n com.samsung.tv.airplay-app --global" "$CALLS"; chk "enabling deactivates the package once" $?
 grep -q "pkgcmd -D -t wgt -n NRi6kdBYJ0 --global" "$CALLS"; chk "enabling deactivates the AirPlay web app too" $?
+[ -f "$AIRPLAYWEDIS" ]; chk "our disable leaves the we-disabled marker" $?
 : > "$CALLS"
 PS_MODE=both AIRPLAY=1 FG= HDMI=0 guard_check
 grep -q "pkgcmd -k -n com.samsung.tv.airplay-app" "$CALLS"; chk "a live AirPlay is killed" $?
@@ -154,8 +155,22 @@ do_airplay_restore >/dev/null
 grep -q "pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global" "$CALLS"; chk "restore re-activates the AirPlay package" $?
 grep -q "pkgcmd -A -t wgt -n NRi6kdBYJ0 --global" "$CALLS"; chk "restore re-activates the AirPlay web app" $?
 grep -q "airplay-restored why=user-restore" "$GUARDSTATE"; chk "restore is logged" $?
+[ ! -f "$AIRPLAYWEDIS" ]; chk "a successful restore clears the marker" $?
+: > "$AIRPLAYWEDIS"; : > "$CALLS"
+PKGFAIL=1 do_airplay_restore >/dev/null; unset PKGFAIL
+grep -q "airplay-restore-failed why=user-restore rc=" "$GUARDSTATE"; chk "a failed restore is logged as failed, not restored" $?
+[ -f "$AIRPLAYWEDIS" ]; chk "a failed restore keeps the marker" $?
+rm -f "$AIRPLAYWEDIS"
+n1=$(grep -c "airplay-restored" "$GUARDSTATE"); n2=$(grep -c "pkgcmd -A" "$CALLS")
+[ "$n2" = "2" ]; chk "the failed restore still issued both commands" $?
+# uninstall without our marker must NOT touch AirPlay (Samsung/user may have disabled it)
+: > "$CALLS"
+do_guard_uninstall >/dev/null
+grep -q "pkgcmd -A" "$CALLS"; not "uninstall without our marker never re-activates AirPlay" $?
+rm -f "$GUARDOFF"
 
 # 10) uninstall wins over re-arm: disable file first, guard-arm spawns nothing
+: > "$AIRPLAYWEDIS"
 : > "$CALLS"
 do_guard_uninstall >/dev/null
 [ -f "$GUARDOFF" ]; chk "uninstall writes the disable file first" $?

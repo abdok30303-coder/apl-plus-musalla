@@ -361,6 +361,7 @@
             L.push(APL.t("Keep AirPlay disabled:") + " " + (kv.keepoff === "1" ? APL.t("Enabled") : APL.t("Disabled")));
             L.push(APL.t("AirPlay service now:") + " " + (kv.running === "0" ? APL.t("Stopped") : APL.t("Running") + " (" + kv.running + ")"));
             L.push(APL.t("AirPlay package:") + " " + (kv["package"] === "installed" ? APL.t("installed") : kv["package"] === "absent" ? APL.t("not installed") : APL.t("unknown")));
+            L.push(APL.t("Disabled by this launcher:") + " " + (kv.wedisabled === "1" ? APL.t("Yes") : APL.t("No")));
             L.push("");
             L.push(APL.t("Last times it was disabled:"));
             if (!st.events.length) L.push(APL.t("No events recorded yet."));
