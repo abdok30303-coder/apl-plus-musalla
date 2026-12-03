@@ -1,3 +1,9 @@
+## 8.9.103
+
+- Fixed what stopped background alerts: the background service file had open permissions, so it refused to start itself. The app now sets safe permissions and re-deposits the file on its own.
+- Safer start-up of the service files: owner and permission checks, and no file from /tmp is ever run.
+- Safe permissions for the settings and schedule files and their folders, and every root command now starts with a safe file-creation mask.
+
 ## 8.9.102
 
 - Background sound alerts: the root alert keeper is restarted automatically after an update, and the alert checks that its sound really started instead of recording success while silent. The daemon log now says which sound route was used.
