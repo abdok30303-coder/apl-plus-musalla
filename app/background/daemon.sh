@@ -290,7 +290,7 @@ REMAPLOCK="$RUNDIR/remap.lock"
 REMAPPID="$DATADIR/remap-watcher.pid"
 
 FALLBACK_URLS="https://radio.xecod.com/station/quran-cairo https://backup.qurango.net/radio/tarateel"
-PIPELINE_TOTAL=4
+PIPELINE_TOTAL=5
 # A late wake after a heavy HDMI/app transition still gets a chance to play.
 ALERT_GRACE=600
 
@@ -556,6 +556,39 @@ advance_pipeline() {
 
 # ---------------------------------------------------------------- radio pipelines (Pulse only; strictly no ALSA hijacking)
 
+# v4.18: this TV's Pulse server defaults to u8 mono, so a pipeline that lets pulsesink
+# negotiate freely lands on 8-bit mono (owner's probe: sink input "u8 1ch 44100Hz",
+# 2026-12-03) - that was the audible "bad quality". Pin every Pulse route to 16-bit
+# stereo 44.1k; the server remixes down for the hardware if it must.
+PULSECAPS='audio/x-raw,format=S16LE,rate=44100,channels=2'
+
+# v4.18: playbin auto-plugs the QN85B's OpenMAX audio decoder, which dies on Shoutcast
+# MP3 ("general stream error" from omxaudiodec0, owner's probe 2026-12-03) and the
+# feature-rank demotion did not move it. The first two routes name a SOFTWARE decoder
+# explicitly - whichever the build actually ships, probed once and cached on disk.
+pick_decoder() {
+    kind="$1"
+    dfile="$RUNDIR/dec.$kind"
+    if [ -f "$dfile" ]; then
+        d=$(cat "$dfile" 2>/dev/null)
+        [ "$d" = "none" ] && return 1
+        [ -n "$d" ] && { echo "$d"; return 0; }
+    fi
+    ibin=$(command -v gst-inspect-1.0 2>/dev/null || command -v gst-inspect 2>/dev/null)
+    if [ -n "$ibin" ]; then
+        if [ "$kind" = "aac" ]; then list="faad avdec_aac"; else list="mpg123audiodec avdec_mp3 mad flump3dec"; fi
+        for d in $list; do
+            if "$ibin" "$d" >/dev/null 2>&1; then
+                echo "$d" > "$dfile" 2>/dev/null
+                echo "$d"
+                return 0
+            fi
+        done
+    fi
+    echo "none" > "$dfile" 2>/dev/null
+    return 1
+}
+
 pipe_cmd() {
     bin="$1"; url="$2"; nth="$3"
     pdir=$(find_pulse_dir 2>/dev/null || echo "")
@@ -565,10 +598,13 @@ pipe_cmd() {
     fi
     pprops="props,media.role=event,media.name=APL Quran Radio,application.name=APL Launcher,application.id=APLMusalla.Home"
     case "$nth" in
-        0) echo "$penv $bin -q playbin uri='$url' audio-sink='pulsesink stream-properties=\\\"$pprops\\\"'" ;;
-        1) echo "$penv $bin -q playbin uri='$url' audio-sink=pulsesink" ;;
-        2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! pulsesink'" ;;
-        3) echo "$penv $bin -q playbin uri='$url'" ;;
+        0) dec=$(pick_decoder mp3) || { echo ""; return 0; }
+           echo "$penv $bin -q souphttpsrc location='$url' ! mpegaudioparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties=\\\"$pprops\\\"" ;;
+        1) dec=$(pick_decoder aac) || { echo ""; return 0; }
+           echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties=\\\"$pprops\\\"" ;;
+        2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties=\\\"$pprops\\\"'" ;;
+        3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
+        4) echo "$penv $bin -q playbin uri='$url'" ;;
         *) echo "" ;;
     esac
 }
@@ -1169,13 +1205,13 @@ play_file_blocking() {
                     default)      cmd="$bin -q playbin uri='$uri' volume=$vol" ;;
                     auto)         cmd="$bin -q playbin uri='$uri' volume=$vol audio-sink=autoaudiosink" ;;
                     pulse_notif)
-                        cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='pulsesink stream-properties=\"props,media.role=event,media.name=APL Alert,application.name=APL Launcher,application.id=APLMusalla.Home\"'"
+                        cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink stream-properties=\"props,media.role=event,media.name=APL Alert,application.name=APL Launcher,application.id=APLMusalla.Home\"'"
                         ;;
                     pulse_plain)
                         if [ -n "$pdir" ]; then
-                            cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink"
+                            cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink'"
                         else
-                            cmd="$bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink"
+                            cmd="$bin -q playbin uri='$uri' volume=$vol audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink'"
                         fi
                         ;;
                 esac
@@ -1204,8 +1240,8 @@ play_file_blocking() {
         fi
         # Synthesized chime fallback if the packaged audio file was unavailable.
         for sink in "pulsesink" "alsasink" "alsasink device=default" "autoaudiosink"; do
-            $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1 && {
-                $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1
+            $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $PULSECAPS ! $sink >/dev/null 2>&1 && {
+                $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $PULSECAPS ! $sink >/dev/null 2>&1
                 return 0
             }
         done
