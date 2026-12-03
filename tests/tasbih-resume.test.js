@@ -5,7 +5,9 @@
 "use strict";
 var fs = require("fs"), assert = require("assert"), cp = require("child_process");
 var newSrc = fs.readFileSync(__dirname + "/../app/js/tasbih.js", "utf8");
-var oldSrc = cp.execSync("git show HEAD:app/js/tasbih.js", { cwd: __dirname + "/..", encoding: "utf8" });
+/* pinned pre-fix source: HEAD moves past the fix commit, so HEAD: would silently compare the
+   new code against itself. f5d96db (release v8.9.103) is the last commit with the old check. */
+var oldSrc = cp.execSync("git show f5d96db:app/js/tasbih.js", { cwd: __dirname + "/..", encoding: "utf8" });
 
 function picker(src) {
   var m = /var ix = -1[\s\S]*?else if \(ix < 0\) ix = nx >= 0 \? nx : bl\.adhkarN;/.exec(src);
