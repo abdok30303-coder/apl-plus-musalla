@@ -41,7 +41,12 @@ ps() {  # PS_MODE: both|nohome|none ; AIRPLAY=1 adds a live airplay-service
 }
 vconftool() { [ -n "$FG" ] && echo "$FG" || echo "Error: no value"; }
 app_launcher() { echo "app_launcher $*" >> "$CALLS"; }
-pkgcmd() { echo "pkgcmd $*" >> "$CALLS"; [ "$PKGFAIL" = 1 ] && return 1; return 0; }
+pkgcmd() { echo "pkgcmd $*" >> "$CALLS"
+    case "$PKGFAIL" in
+      1)   return 1 ;;
+      wgt) case "$*" in *"-t wgt"*) return 1 ;; esac ;;
+    esac
+    return 0; }
 is_hdmi_fg() { [ "$HDMI" = 1 ]; }
 FGN=0
 foreground_app_read() {
@@ -104,6 +109,10 @@ do_airplay_on >/dev/null
 grep -q "pkgcmd -D -t tpk -n com.samsung.tv.airplay-app --global" "$CALLS"; chk "enabling deactivates the package once" $?
 grep -q "pkgcmd -D -t wgt -n NRi6kdBYJ0 --global" "$CALLS"; chk "enabling deactivates the AirPlay web app too" $?
 [ -f "$AIRPLAYWEDIS" ]; chk "our disable leaves the we-disabled marker" $?
+rm -f "$AIRPLAYWEDIS"; : > "$CALLS"
+PKGFAIL=wgt do_airplay_on >/dev/null; unset PKGFAIL
+[ -f "$AIRPLAYWEDIS" ]; chk "a missing widget package does not block the marker (tpk is what counts)" $?
+grep -q "airplay-widget-disable-failed" "$GUARDSTATE"; chk "the widget failure is logged on its own" $?
 : > "$CALLS"
 PS_MODE=both AIRPLAY=1 FG= HDMI=0 guard_check
 grep -q "pkgcmd -k -n com.samsung.tv.airplay-app" "$CALLS"; chk "a live AirPlay is killed" $?
@@ -156,6 +165,10 @@ grep -q "pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global" "$CALLS"; chk 
 grep -q "pkgcmd -A -t wgt -n NRi6kdBYJ0 --global" "$CALLS"; chk "restore re-activates the AirPlay web app" $?
 grep -q "airplay-restored why=user-restore" "$GUARDSTATE"; chk "restore is logged" $?
 [ ! -f "$AIRPLAYWEDIS" ]; chk "a successful restore clears the marker" $?
+: > "$AIRPLAYWEDIS"; : > "$GUARDSTATE"
+PKGFAIL=wgt do_airplay_restore >/dev/null; unset PKGFAIL
+[ ! -f "$AIRPLAYWEDIS" ]; chk "restore clears the marker on tpk success even with the widget absent" $?
+grep -q "airplay-restored why=user-restore widget_rc=1" "$GUARDSTATE"; chk "the widget's own status is in the restore event" $?
 : > "$AIRPLAYWEDIS"; : > "$CALLS"
 PKGFAIL=1 do_airplay_restore >/dev/null; unset PKGFAIL
 grep -q "airplay-restore-failed why=user-restore rc=" "$GUARDSTATE"; chk "a failed restore is logged as failed, not restored" $?

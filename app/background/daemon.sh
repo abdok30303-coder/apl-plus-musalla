@@ -1501,11 +1501,14 @@ airplay_deactivate_pkgs() {
     command -v pkgcmd >/dev/null 2>&1 || return 0
     pkgcmd -D -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
     pkgcmd -D -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
-    if [ "$rc1" = 0 ] && [ "$rc2" = 0 ]; then
+    # The tpk is the actual AirPlay service: its success alone sets the marker. The
+    # web-app widget is best-effort (absent on some models, where its command fails).
+    if [ "$rc1" = 0 ]; then
         : > "$AIRPLAYWEDIS" 2>/dev/null
     else
         guard_mark_bad airplay "airplay-disable-failed rc=$rc1/$rc2"
     fi
+    if [ "$rc2" = 0 ]; then guard_mark_ok airplayw; else guard_mark_bad airplayw "airplay-widget-disable-failed rc=$rc2"; fi
 }
 
 guard_check() {
@@ -1697,9 +1700,9 @@ do_guard_uninstall() {
     if [ -f "$AIRPLAYWEDIS" ] && command -v pkgcmd >/dev/null 2>&1; then
         pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
         pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
-        if [ "$rc1" = 0 ] && [ "$rc2" = 0 ]; then
+        if [ "$rc1" = 0 ]; then
             rm -f "$AIRPLAYWEDIS" 2>/dev/null
-            guard_event "airplay-restored why=uninstall"
+            guard_event "airplay-restored why=uninstall widget_rc=$rc2"
         else
             guard_event "airplay-restore-failed why=uninstall rc=$rc1/$rc2"
         fi
@@ -1754,9 +1757,9 @@ do_airplay_restore() {
     if command -v pkgcmd >/dev/null 2>&1; then
         pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
         pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
-        if [ "$rc1" = 0 ] && [ "$rc2" = 0 ]; then
+        if [ "$rc1" = 0 ]; then
             rm -f "$AIRPLAYWEDIS" 2>/dev/null
-            guard_event "airplay-restored why=user-restore"
+            guard_event "airplay-restored why=user-restore widget_rc=$rc2"
         else
             guard_event "airplay-restore-failed why=user-restore rc=$rc1/$rc2"
         fi
