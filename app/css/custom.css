@@ -5044,6 +5044,7 @@ body.night-dim::after { content: ""; position: fixed; top: 0; right: 0; bottom: 
 .saver__hadith-e { font-size: 26px; line-height: 1.6; opacity: 0.82; margin-top: 20px; direction: ltr;
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 .saver__hadith-b { font-family: "APLArabic", serif; font-size: 30px; line-height: 1.8; color: #dcc9a2; opacity: 0.9;
+    margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 211, 107, 0.28); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 .saver__hadith-r { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 24px; opacity: 0.6; margin-top: 18px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 
 /* ===== v8.9.8 (candidate, v2): ONE unified home widget. Clock and date, weather, prayer timeline, tasks, the occasions, the wisdom card and the
@@ -5673,9 +5674,22 @@ body.qa-night-on::after { content: ""; position: fixed; top: 0; left: 0; right: 
 
 /* v8.9.98: the Du'as & Adhkar category grid (his 52120389): icon tiles like his reference,
    the same sections unchanged. Grid (not flex) so Chromium 76 lays it out with real gaps. */
-.adhh-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; padding-bottom: 30px; }
-.adhh-tile { background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 30px 14px 22px; text-align: center; cursor: pointer; transition: transform .18s ease, background .18s ease; }
-.adhh-ico { color: #e8b64c; margin-bottom: 16px; }
-.adhh-name { font-size: 27px; font-weight: 600; line-height: 1.35; }
-.adhh-n { font-size: 20px; opacity: .55; margin-top: 8px; }
-.adhh-tile.is-focused { transform: scale(1.045); background: var(--aplx-panel-2, rgba(255,255,255,.12)); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 16px 36px rgba(0, 0, 0, 0.55); }
+/* v8.9.99: the Du'as & Adhkar grid in the app's glass + gold language: frosted cards with a gold hairline,
+   and six columns so all 29 sections fit on one screen (five rows) instead of a sixth row below the edge. */
+.adhh-grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 146px; gap: 10px; padding-bottom: 18px; }
+.adhh-tile { position: relative; min-height: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.055) 52%, rgba(232, 182, 76, 0.07) 100%);
+    border: 1px solid rgba(232, 182, 76, 0.3); border-radius: 18px; padding: 12px 10px 10px; text-align: center; cursor: pointer;
+    -webkit-backdrop-filter: blur(26px) saturate(1.6); backdrop-filter: blur(26px) saturate(1.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 12px 30px rgba(0, 0, 0, 0.3);
+    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease, background .16s ease; }
+.adhh-tile::before { content: ""; position: absolute; left: 14%; right: 14%; top: 0; height: 1px;
+    background: linear-gradient(90deg, rgba(232, 182, 76, 0), rgba(232, 182, 76, 0.85), rgba(232, 182, 76, 0)); }
+.adhh-ico { color: #e8b64c; height: 34px; display: flex; align-items: center; margin-bottom: 6px; filter: drop-shadow(0 2px 8px rgba(232, 182, 76, 0.35)); }
+.adhh-name { font-size: 20px; font-weight: 600; line-height: 1.28; color: #f6f1e6; }
+.adhh-n { font-size: 16px; margin-top: 4px; color: rgba(232, 182, 76, 0.9); font-weight: 600; letter-spacing: 0.5px; }
+.adhh-tile.is-focused { transform: scale(1.05); border-color: rgba(232, 182, 76, 0.95);
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.1) 55%, rgba(232, 182, 76, 0.16) 100%);
+    box-shadow: 0 0 0 2px rgba(232, 182, 76, 0.9), 0 20px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+    box-shadow: 0 0 0 2px rgba(232, 182, 76, 0.85), 0 18px 40px rgba(0, 0, 0, 0.42); }
