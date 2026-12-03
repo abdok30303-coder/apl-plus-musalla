@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.17"
+DAEMON_VER="4.18"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -262,6 +262,7 @@ BYTESFILE="$RUNDIR/audio.bytes"
 STALLFILE="$RUNDIR/audio.stall"
 HDMIFILE="$RUNDIR/audio.in_hdmi"
 HDMINUDGE="$RUNDIR/audio.hdmi_nudge"
+YIELDFILE="$RUNDIR/audio.yielded"
 FOREGROUNDFILE="$DATADIR/foreground-app"
 
 ALERTLOCK="$RUNDIR/alert.lock"
@@ -744,6 +745,25 @@ is_apl_foreground() {
     return 1
 }
 
+# v4.18: only a known external media app makes us yield the radio. The Vetro home screen,
+# HDMI/tv-viewer and other system surfaces must NOT stop it (his request, Dec 3: the radio
+# keeps playing in the background). Extra substrings can be added on-device, one per line,
+# in yield-apps.list under the data dir, without a release.
+is_media_app() {
+    lc=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    case "$lc" in
+        *youtube*|*tizentube*|*tizenbrew*|*netflix*|*primevideo*|*prime.video*|*aria-video*|*disney*|*appletv*|*apple.tv*|*plex*|*shahid*|*crunchyroll*|*twitch*|*stremio*|*spotify*|*iptv*|*tvplus*|*tv.plus*|*kodi*|*vlc*|*hbo*|*applemusic*|*apple.music*) return 0 ;;
+    esac
+    if [ -f "$DATADIR/yield-apps.list" ]; then
+        while IFS= read -r pat; do
+            case "$pat" in ''|'#'*) continue ;; esac
+            pl=$(printf '%s' "$pat" | tr '[:upper:]' '[:lower:]')
+            case "$lc" in *"$pl"*) return 0 ;; esac
+        done < "$DATADIR/yield-apps.list"
+    fi
+    return 1
+}
+
 audio_snapshot() {
     tag="$1"
     {
@@ -798,10 +818,18 @@ check_foreground_transition() {
         repair_pulse_streams
         return 0
     fi
-    # When an external media app (YouTube, Netflix, etc.) opens, yield audio to avoid conflicts
-    if wanted; then
-        log_msg "external app in foreground ($now_fg); yielding audio to prevent conflicts"
-        kill_player >/dev/null 2>&1
+    # v4.18: yield only to a known external media app, and make the yield sticky through a
+    # marker the supervisor respects (a plain kill never was: the supervisor respawns a wanted
+    # player within seconds). The marker clears on the next foreground change off the media app,
+    # so the radio comes back on its own when the user leaves YouTube & co.
+    if is_media_app "$now_fg"; then
+        if wanted; then
+            log_msg "media app in foreground ($now_fg); yielding audio to prevent conflicts"
+            : > "$YIELDFILE"
+            kill_player >/dev/null 2>&1
+        fi
+    else
+        rm -f "$YIELDFILE"
     fi
 }
 
@@ -1351,12 +1379,12 @@ supervise_loop() {
         sup_tick=$((sup_tick + 1))
         if [ "$sup_tick" -ge 2 ]; then
             sup_tick=0
-            if wanted && ! paused && [ ! -d "$ALERTLOCK" ]; then
+            if wanted && ! paused && [ ! -d "$ALERTLOCK" ] && [ ! -f "$YIELDFILE" ]; then
                 if ! check_radio_health; then
                     waitfor=$(cat "$RETRYFILE" 2>/dev/null)
                     case "$waitfor" in ''|*[!0-9]*) waitfor=2 ;; esac
                     sleep "$waitfor"
-                    if wanted && ! paused && [ ! -d "$ALERTLOCK" ]; then
+                    if wanted && ! paused && [ ! -d "$ALERTLOCK" ] && [ ! -f "$YIELDFILE" ]; then
                         spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
                         waitfor=$((waitfor * 2))
                         [ "$waitfor" -gt 20 ] && waitfor=20
@@ -1459,7 +1487,7 @@ do_start() {
     old=$(cat "$URLFILE" 2>/dev/null)
     pid=$(running_pid)
     echo "$url" > "$URLFILE"
-    rm -f "$PAUSEFILE"
+    rm -f "$PAUSEFILE" "$YIELDFILE"
     : > "$WANTFILE"
 
     if [ -n "$pid" ] && [ "$old" = "$url" ] && group_has_player "$pid"; then
@@ -1478,7 +1506,7 @@ do_start() {
 }
 
 do_stop() {
-    rm -f "$WANTFILE" "$PAUSEFILE"
+    rm -f "$WANTFILE" "$PAUSEFILE" "$YIELDFILE"
     kill_player >/dev/null 2>&1
     rm -f "$RETRYFILE"
     if ! supervise_needed; then
@@ -1491,6 +1519,7 @@ do_stop() {
 }
 
 do_pause() {
+    rm -f "$YIELDFILE"
     url=$(cat "$URLFILE" 2>/dev/null)
     if wanted; then
         : > "$PAUSEFILE"
@@ -1505,7 +1534,7 @@ do_pause() {
 do_resume() {
     url=$(cat "$URLFILE" 2>/dev/null)
     if [ -z "$url" ]; then echo "NOTHING"; return 1; fi
-    rm -f "$PAUSEFILE"
+    rm -f "$PAUSEFILE" "$YIELDFILE"
     do_start "$url"
 }
 
@@ -1540,6 +1569,7 @@ do_status() {
     pid=$(running_pid)
     if [ -n "$pid" ] && group_has_player "$pid"; then echo "PLAYING $pid $url"; return 0; fi
     if paused; then echo "PAUSED $url"; return 0; fi
+    if wanted && [ -f "$YIELDFILE" ]; then echo "YIELDED $url"; return 0; fi
     if wanted; then echo "STARTING $url"; return 0; fi
     echo "STOPPED"
     return 0
