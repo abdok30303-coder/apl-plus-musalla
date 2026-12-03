@@ -79,6 +79,8 @@ eq("cattle 90 = 3 tabi", JSON.stringify(Z.livestock(0,90,0).cattle), JSON.string
 eq("cattle 120 = 3 musinnah (table allows 4 tabi too)", JSON.stringify(Z.livestock(0,120,0).cattle), JSON.stringify({musinnah:3}));
 eq("cattle 130 = musinnah + 3 tabi", JSON.stringify(Z.livestock(0,130,0).cattle), JSON.stringify({musinnah:1,tabi:3}));
 eq("cattle huge count stays exact", (function(){var c=Z.livestock(0,999999999999,0).cattle;return 40*c.musinnah+30*(c.tabi||0);})(), 999999999990);
-eq("sheep brackets", [Z.livestock(0,0,120).sheep, Z.livestock(0,0,121).sheep, Z.livestock(0,0,200).sheep, Z.livestock(0,0,201).sheep, Z.livestock(0,0,300).sheep, Z.livestock(0,0,301).sheep, Z.livestock(0,0,400).sheep, Z.livestock(0,0,401).sheep], [1,2,2,3,3,4,4,5]);
+/* the published brackets: 40-120 = 1, 121-200 = 2, 201-399 = 3, then one for each full hundred (400 = 4 ... 599 = 5).
+   v8.9.99: this line used to expect 301 = 4 and 401 = 5, the same mistake the engine made, which is why it never failed. */
+eq("sheep brackets", [39,40,120,121,200,201,299,300,301,399,400,401,499,500,599,600,1000].map(function(x){return Z.livestock(0,0,x).sheep;}), [0,1,1,2,2,3,3,3,3,3,4,4,4,5,5,6,10]);
 eq("total counts pension proxy", Z.total({cash:300000,pension:25000},0,3000,0).net, 325000);
 console.log(bad ? bad + " FAILED" : "ALL " + n + " PASSED"); process.exit(bad ? 1 : 0);

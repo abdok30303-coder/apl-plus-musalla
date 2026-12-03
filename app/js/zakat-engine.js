@@ -106,8 +106,8 @@
         if (n < 40) return 0;
         if (n <= 120) return 1;
         if (n <= 200) return 2;
-        if (n <= 300) return 3;
-        return 3 + Math.ceil((n - 300) / 100);   /* then one sheep per hundred */
+        if (n < 300) return 3;                   /* 201-299: three sheep */
+        return Math.floor(n / 100);              /* v8.9.99: one more sheep for each FULL hundred above 300, so 301-399 = 3, 400-499 = 4, 500-599 = 5 (the old 3 + ceil((n-300)/100) made 301 = 4 and 401 = 5) */
     }
     function livestock(camels, cattle, sheep) { return { camels: camelsDue(camels), cattle: cattleDue(cattle), sheep: sheepDue(sheep) }; }
     /* defined-contribution pension pot you own: the NZF proxy counts 25% of the fund when it is held in shares (one view; scholars differ). */
