@@ -1,3 +1,13 @@
+## 8.9.102
+
+- Background sound alerts: the root alert keeper is restarted automatically after an update, and the alert checks that its sound really started instead of recording success while silent. The daemon log now says which sound route was used.
+- Snoozing a repeating task no longer changes its repeat time or drops its before-Dhuhr rule; editing a prayer-linked task keeps that rule.
+- Arabic letters typed on a physical keyboard now work in search.
+- Waking dhikr label corrected, and the English description of one supplication completed.
+- Prayer make-up (qada): invalid dates are rejected, and the completion certificate keeps its real date.
+- Tafsir al-Saadi search results are in surah and verse order.
+- Wording: "Per person".
+
 ## 8.9.101
 
 - Sound alerts (adhan and reminders) now play when the app is in the background: they go through the background player and no longer fall back silently to page audio, which cannot be heard once the app is behind another one.
