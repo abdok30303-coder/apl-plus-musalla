@@ -6,25 +6,27 @@
 cd "$(dirname "$0")/.." || exit 1
 T=$(mktemp -d); D=app/background/daemon.sh
 CALLS=$T/calls; : > "$CALLS"
-for fn in guard_event guard_log_once app_proc_alive airplay_pids airplay_deactivate_pkgs \
+for fn in guard_event guard_mark_bad guard_mark_ok app_proc_alive app_ui_alive oom_child \
+          airplay_pids airplay_deactivate_pkgs \
           guard_check guard_alive start_guard install_boot_unit \
           do_guard_status do_guard_uninstall do_guard_enable \
-          do_airplay_on do_airplay_off do_airplay_status; do
+          do_airplay_on do_airplay_off do_airplay_status do_airplay_restore; do
     awk -v f="$fn" 'index($0, f"()")==1, /^}/' $D >> $T/fns.sh
 done
-for fn in guard_event guard_log_once app_proc_alive airplay_pids airplay_deactivate_pkgs \
+for fn in guard_event guard_mark_bad guard_mark_ok app_proc_alive app_ui_alive oom_child \
+          airplay_pids airplay_deactivate_pkgs \
           guard_check start_guard do_guard_status do_guard_uninstall do_guard_enable \
-          do_airplay_on do_airplay_off do_airplay_status; do
+          do_airplay_on do_airplay_off do_airplay_status do_airplay_restore; do
     grep -q "^$fn()" $T/fns.sh || { echo "FAIL: $fn not extracted"; exit 1; }
 done
 
 DATADIR=$T/data; RUNDIR=$T/run; mkdir -p "$DATADIR" "$RUNDIR"
 GUARDPID="$DATADIR/guard.pid"; GUARDLOCK="$RUNDIR/guard.lock"; GUARDBEAT="$DATADIR/guard.beat"
-GUARDSTATE="$DATADIR/guard-events.log"; GUARDOFF="$DATADIR/guard.disabled"; GUARDLAST="$RUNDIR/guard.last"
+GUARDSTATE="$DATADIR/guard-events.log"; GUARDOFF="$DATADIR/guard.disabled"
 GUARDUNITDIR="$T/unit"; GUARDUNIT="$GUARDUNITDIR/apl-guard.service"; GUARDWATCH="$T/apl-guard-watch.sh"
 AIRPLAYOFF="$DATADIR/airplay-off.enabled"
 KEEPERPID="$DATADIR/alert-keeper.pid"; SUPFILE="$RUNDIR/audio.sup"
-export DATADIR RUNDIR GUARDPID GUARDLOCK GUARDBEAT GUARDSTATE GUARDOFF GUARDLAST GUARDUNITDIR GUARDUNIT GUARDWATCH AIRPLAYOFF KEEPERPID SUPFILE CALLS
+export DATADIR RUNDIR GUARDPID GUARDLOCK GUARDBEAT GUARDSTATE GUARDOFF GUARDUNITDIR GUARDUNIT GUARDWATCH AIRPLAYOFF KEEPERPID SUPFILE CALLS
 
 # ---- TV primitive stubs (shell functions beat PATH lookups) ----
 ps() {  # PS_MODE: both|nohome|none ; AIRPLAY=1 adds a live airplay-service
@@ -32,6 +34,7 @@ ps() {  # PS_MODE: both|nohome|none ; AIRPLAY=1 adds a live airplay-service
       both)   echo "  101 /opt/usr/apps/APLMusalla/bin/APLMusalla.Home"
               echo "  102 /opt/usr/apps/APLMusalla/bin/APLMusalla.Bridge" ;;
       nohome) echo "  102 /opt/usr/apps/APLMusalla/bin/APLMusalla.Bridge" ;;
+      wrap)   echo "  210 sh -c export PULSE_PROP=media.role=event application.name=APL_Launcher application.id=APLMusalla.Home; paplay /tmp/a.wav" ;;
       none)   : ;;
     esac
     [ "$AIRPLAY" = 1 ] && echo "  555 /usr/bin/airplay-service --daemon"
@@ -40,7 +43,14 @@ vconftool() { [ -n "$FG" ] && echo "$FG" || echo "Error: no value"; }
 app_launcher() { echo "app_launcher $*" >> "$CALLS"; }
 pkgcmd() { echo "pkgcmd $*" >> "$CALLS"; }
 is_hdmi_fg() { [ "$HDMI" = 1 ]; }
-foreground_app_read() { [ -n "$FG" ] && printf '%s' "$FG" || return 1; }
+FGN=0
+foreground_app_read() {
+    # Command substitution runs this in a subshell, so the read counter lives in a file.
+    FGN=$(( $(cat "$T/fgn" 2>/dev/null || echo 0) + 1 )); echo "$FGN" > "$T/fgn"
+    local v="$FG"
+    [ "$FGN" -gt 1 ] && [ "${FG2+x}" = x ] && v="$FG2"
+    [ -n "$v" ] && printf '%s' "$v" || return 1
+}
 keeper_needed() { return 1; }
 keeper_alive() { return 1; }
 start_keeper() { echo "start_keeper" >> "$CALLS"; }
@@ -48,6 +58,9 @@ app_uninstalled() { return 1; }
 alive() { [ -n "$1" ] && [ -d "/proc/$1" ]; }
 daemon_spawn() { echo "daemon_spawn $*" >> "$CALLS"; return 0; }
 log_msg() { :; }
+sleep() { :; }
+FG2SET=   # when set, the second foreground read returns FG2 instead of FG
+foreground_app_read_real() { :; }
 
 . $T/fns.sh
 bad=0
@@ -107,9 +120,48 @@ grep -q "pkgcmd -A" "$CALLS"; not "option off never re-activates AirPlay" $?
 PS_MODE=both AIRPLAY=1 FG= HDMI=0 guard_check
 grep -q "pkgcmd" "$CALLS"; not "no AirPlay command while the option is off" $?
 
+# 9b) a player wrapper must not fool the launcher check (Claude 1: application.id in PULSE_PROP)
+: > "$CALLS"
+echo 0 > "$T/fgn"; PS_MODE=wrap FG= HDMI=0 guard_check
+grep -q "app_launcher -s APLMusalla.Home" "$CALLS"; chk "wrapper args are not a living launcher (relaunch happens)" $?
+out=$(PS_MODE=wrap do_guard_status)
+echo "$out" | grep -q "launcher=0"; chk "status reports the launcher dead under a wrapper" $?
+PS_MODE=wrap app_proc_alive "APLMusalla.Home"; chk "loose bridge-style match would have matched (bug proven on old logic)" $?
+PS_MODE=wrap app_ui_alive; not "strict UI match stays dead under a wrapper" $?
+
+# 9c) mid-transition empty read: a second read that finds a real app blocks the relaunch
+: > "$CALLS"
+echo 0 > "$T/fgn"; PS_MODE=nohome FG= FG2=com.google.youtube HDMI=0 guard_check
+grep -q "app_launcher -s APLMusalla.Home" "$CALLS"; not "no relaunch when the second read finds a real app" $?
+grep -q "launcher-held why=foreground-busy fg=com.google.youtube" "$GUARDSTATE"; chk "the conflicting second read is logged as held" $?
+unset FG2
+
+# 9d) recovery is logged once, and a repeated outage stays quiet
+: > "$GUARDSTATE"
+echo 0 > "$T/fgn"; PS_MODE=none FG= HDMI=0 guard_check
+echo 0 > "$T/fgn"; PS_MODE=none FG= HDMI=0 guard_check
+n=$(grep -c "bridge-restarted" "$GUARDSTATE")
+[ "$n" = "1" ]; chk "a standing bridge outage logs once, not every pass" $?
+echo 0 > "$T/fgn"; PS_MODE=both FG= HDMI=0 guard_check
+grep -q "bridge-back" "$GUARDSTATE"; chk "a real recovery is logged" $?
+echo 0 > "$T/fgn"; PS_MODE=none FG= HDMI=0 guard_check
+n=$(grep -c "bridge-restarted" "$GUARDSTATE")
+[ "$n" = "2" ]; chk "a new outage after recovery logs again" $?
+
+# 9e) explicit restore command: both packages re-activated, logged
+: > "$CALLS"
+do_airplay_restore >/dev/null
+grep -q "pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global" "$CALLS"; chk "restore re-activates the AirPlay package" $?
+grep -q "pkgcmd -A -t wgt -n NRi6kdBYJ0 --global" "$CALLS"; chk "restore re-activates the AirPlay web app" $?
+grep -q "airplay-restored why=user-restore" "$GUARDSTATE"; chk "restore is logged" $?
+
 # 10) uninstall wins over re-arm: disable file first, guard-arm spawns nothing
+: > "$CALLS"
 do_guard_uninstall >/dev/null
 [ -f "$GUARDOFF" ]; chk "uninstall writes the disable file first" $?
+grep -q "pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global" "$CALLS"; chk "uninstall restores the AirPlay package" $?
+grep -q "pkgcmd -A -t wgt -n NRi6kdBYJ0 --global" "$CALLS"; chk "uninstall restores the AirPlay web app" $?
+grep -q "airplay-restored why=uninstall" "$GUARDSTATE"; chk "the uninstall restore is logged" $?
 out=$(guard_check; echo "rc=$?")
 [ "$out" = "rc=1" ]; chk "guard_check refuses while disabled" $?
 : > "$CALLS"
@@ -138,6 +190,11 @@ rm -f "$GUARDPID"
 # 13) players never inherit the OOM protection of the guards
 n=$(grep -c 'OOM_RESET' $D)
 [ "$n" -ge 5 ]; chk "player spawns reset their own oom score ($n spots)" $?
+n=$(grep -c '${OOM_RESET}exec' $D)
+[ "$n" -eq 2 ]; chk "run_single_alert_cmd braces the reset (${OOM_RESET}exec x$n)" $?
+grep -q '[$]OOM_RESETexec' $D; not "no bare \$OOM_RESETexec anywhere" $?
+n=$(grep -c 'oom_child ' $D)
+[ "$n" -ge 5 ]; chk "direct player spawns reset via oom_child ($n calls)" $?
 
 rm -rf $T
 exit $bad

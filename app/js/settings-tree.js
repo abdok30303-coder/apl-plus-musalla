@@ -368,9 +368,14 @@
             L.push("");
             L.push(kv.keepoff === "1" ? APL.t("Switching the option off only stops the enforcement: AirPlay is left exactly as it is, never re-activated from here.")
                                       : APL.t("While on, AirPlay is deactivated, and any time it comes back (from the system or anywhere) it is disabled again by itself."));
+            L.push("");
+            L.push(APL.t("To bring AirPlay back at any time, use the Restore AirPlay button."));
             var buttons = [{ label: APL.t("OK") }, { label: kv.keepoff === "1" ? APL.t("Switch the option off") : APL.t("Switch the option on"), run: function () {
                 APL.toast(APL.t("Applying…"), true);
                 guardRun(kv.keepoff === "1" ? "airplay-keepoff-off" : "airplay-keepoff-on").then(function () { openAirPlayKeepOff(); }, function () { APL.toast(APL.t("Vetro is not responding")); });
+            } }, { label: APL.t("Restore AirPlay"), run: function () {
+                APL.toast(APL.t("Applying…"), true);
+                guardRun("airplay-restore").then(function () { openAirPlayKeepOff(); }, function () { APL.toast(APL.t("Vetro is not responding")); });
             } }];
             APL.alert({ title: APL.t("Keep AirPlay Disabled"), message: L.join("\n"), buttons: buttons });
         }, function (e) { APL.toast((e && e.message) || APL.t("Vetro is not responding")); });

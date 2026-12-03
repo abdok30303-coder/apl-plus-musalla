@@ -286,7 +286,6 @@ GUARDLOCK="$RUNDIR/guard.lock"
 GUARDBEAT="$DATADIR/guard.beat"
 GUARDSTATE="$DATADIR/guard-events.log"
 GUARDOFF="$DATADIR/guard.disabled"
-GUARDLAST="$RUNDIR/guard.last"
 GUARDUNITDIR="${APL_GUARD_UNITDIR:-/opt/usr/home/owner/.config/systemd/user}"
 GUARDUNIT="$GUARDUNITDIR/apl-guard.service"
 GUARDWATCH="/opt/usr/home/owner/APL/apl-guard-watch.sh"
@@ -305,6 +304,9 @@ ALERT_GRACE=600
 # process that gets reclaimed instead. Every player spawn resets its own score.
 protect_oom() { echo -1000 > /proc/self/oom_score_adj 2>/dev/null || true; }
 OOM_RESET='echo 0 > /proc/self/oom_score_adj 2>/dev/null; '
+# Direct player spawns (no sh -c wrapper): reset the inherited -1000 in a subshell
+# that then execs the player, so the protected worker's score stays its own.
+oom_child() { echo 0 > /proc/self/oom_score_adj 2>/dev/null; exec "$@"; }
 
 log_msg() {
     if [ -f "$LOGFILE" ]; then
@@ -1003,9 +1005,9 @@ run_single_alert_cmd() {
     attempt="$LOGFILE.alert.$$"
     rm -f "$attempt"
     if command -v setsid >/dev/null 2>&1; then
-        setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $OOM_RESETexec $cmd" </dev/null >>"$attempt" 2>&1 &
+        setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; ${OOM_RESET}exec $cmd" </dev/null >>"$attempt" 2>&1 &
     else
-        sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $OOM_RESETexec $cmd" </dev/null >>"$attempt" 2>&1 &
+        sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; ${OOM_RESET}exec $cmd" </dev/null >>"$attempt" 2>&1 &
     fi
     apid=$!
     # ALERTPID belongs to the worker. Keeping the two PIDs separate prevents a
@@ -1184,20 +1186,20 @@ play_file_blocking() {
         fi
         # Synthesized chime fallback if the packaged audio file was unavailable.
         for sink in "pulsesink" "alsasink" "alsasink device=default" "autoaudiosink"; do
-            $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1 && {
-                $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1
+            ( oom_child $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $sink ) >/dev/null 2>&1 && {
+                ( oom_child $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $sink ) >/dev/null 2>&1
                 return 0
             }
         done
     fi
     if [ -n "$sfile" ] && command -v aplay >/dev/null 2>&1; then
-        aplay -q "$sfile" >/dev/null 2>&1 && return 0
+        ( oom_child aplay -q "$sfile" ) >/dev/null 2>&1 && return 0
     fi
     if [ -n "$sfile" ] && command -v paplay >/dev/null 2>&1; then
         if [ -n "$pdir" ]; then
-            PULSE_RUNTIME_PATH="$pdir" PULSE_SERVER="unix:$pdir/native" PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home" paplay "$sfile" >/dev/null 2>&1 && return 0
+            ( export PULSE_RUNTIME_PATH="$pdir" PULSE_SERVER="unix:$pdir/native" PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home"; oom_child paplay "$sfile" ) >/dev/null 2>&1 && return 0
         else
-            PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home" paplay "$sfile" >/dev/null 2>&1 && return 0
+            ( export PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home"; oom_child paplay "$sfile" ) >/dev/null 2>&1 && return 0
         fi
     fi
     return 1
@@ -1455,18 +1457,33 @@ guard_event() {
 
 # Log an event only when its dedup key changed since the last one, so a launcher
 # left dead under another foreground app does not rewrite the log every 20 s.
-guard_log_once() {
-    last=$(cat "$GUARDLAST" 2>/dev/null)
-    [ "$last" = "$1" ] && return 0
-    printf '%s' "$1" > "$GUARDLAST" 2>/dev/null
+# Rate-limited guard logging: one event per continuous outage (the once-file marks
+# it), and one recovery event when the watched process is seen alive again.
+guard_mark_bad() {
+    # Dedup by the exact message: a repeated state logs once, a CHANGED state logs again.
+    [ "$(cat "$RUNDIR/guard.once.$1" 2>/dev/null)" = "$2" ] && return 0
+    printf '%s' "$2" > "$RUNDIR/guard.once.$1" 2>/dev/null
     guard_event "$2"
+}
+guard_mark_ok() {
+    if [ -f "$RUNDIR/guard.once.$1" ]; then
+        rm -f "$RUNDIR/guard.once.$1" 2>/dev/null
+        [ -n "$2" ] && guard_event "$2"
+    fi
 }
 
 app_proc_alive() {
-    # The app id is matched anywhere in the process arguments: the UI app shows as
-    # /opt/usr/apps/APLMusalla/bin/APLMusalla.Home, while the nodejs bridge service
-    # can appear under its runtime with the id further down the command line.
+    # Bridge service only: the nodejs runtime can carry the id anywhere down its
+    # command line, so a loose args match is right here. The launcher UI must NOT
+    # use this (see app_ui_alive).
     ps -eo args 2>/dev/null | grep -v grep | grep -q "$1"
+}
+
+app_ui_alive() {
+    # The launcher UI process, matched by its executable path only. The alert-player
+    # wrappers carry "application.id=APLMusalla.Home" in their PULSE_PROP string, and
+    # a loose args match would mistake a playing alert for a living UI app.
+    ps -eo args 2>/dev/null | grep -v grep | grep -Eq '(^|/)APLMusalla[.]Home([[:space:]]|$)'
 }
 
 # AirPlay keep-off (opt-in): pkgcmd -D deactivates the package without
@@ -1490,7 +1507,7 @@ guard_check() {
             airplay_deactivate_pkgs
             pkgcmd -k -n com.samsung.tv.airplay-app >/dev/null 2>&1 || true
             for p in $apids; do kill "$p" 2>/dev/null; done
-            guard_log_once "airplay:down" "airplay-redisabled why=found-running"
+            guard_mark_bad airplay "airplay-redisabled why=found-running"
         else
             # Every ~5 minutes (15 passes x 20 s) re-assert the deactivate, so a
             # preload Samsung silently re-activated at boot is turned off even
@@ -1506,27 +1523,47 @@ guard_check() {
         fi
     fi
     if keeper_needed && ! keeper_alive; then
-        guard_event "keeper-respawned why=missing"
+        guard_mark_bad keeper "keeper-respawned why=missing"
         start_keeper
+    else
+        guard_mark_ok keeper "keeper-back"
     fi
-    if ! app_proc_alive "APLMusalla.Bridge"; then
+    if app_proc_alive "APLMusalla.Bridge"; then
+        guard_mark_ok bridge "bridge-back"
+    else
         app_launcher -s APLMusalla.Bridge >/dev/null 2>&1 || true
-        guard_event "bridge-restarted why=missing"
+        guard_mark_bad bridge "bridge-restarted why=missing"
     fi
-    if app_proc_alive "APLMusalla.Home"; then
-        rm -f "$GUARDLAST" 2>/dev/null
+    if app_ui_alive; then
+        guard_mark_ok launcher "launcher-recovered"
     else
         if is_hdmi_fg; then
-            guard_log_once "held:hdmi" "launcher-held why=hdmi-foreground"
+            guard_mark_bad launcher "launcher-held why=hdmi-foreground"
         else
             fg=$(foreground_app_read 2>/dev/null)
             case "$fg" in
                 ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
-                    app_launcher -s APLMusalla.Home >/dev/null 2>&1 || true
-                    guard_event "launcher-relaunched fg=${fg:-none}"
+                    # An empty read can be a mid-transition glimpse while another app is
+                    # still going fullscreen: only relaunch when a second read, taken a
+                    # moment later and with HDMI re-checked, agrees nothing else is up.
+                    sleep 3
+                    if is_hdmi_fg; then
+                        guard_mark_bad launcher "launcher-held why=hdmi-foreground"
+                    else
+                        fg2=$(foreground_app_read 2>/dev/null)
+                        case "$fg2" in
+                            ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
+                                app_launcher -s APLMusalla.Home >/dev/null 2>&1 || true
+                                guard_mark_bad launcher "launcher-relaunched fg=${fg2:-none}"
+                                ;;
+                            *)
+                                guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg2"
+                                ;;
+                        esac
+                    fi
                     ;;
                 *)
-                    guard_log_once "held:$fg" "launcher-held why=foreground-busy fg=$fg"
+                    guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg"
                     ;;
             esac
         fi
@@ -1625,7 +1662,7 @@ do_guard_status() {
     if [ "$galive" = "1" ]; then goom=$(cat "/proc/$gp/oom_score_adj" 2>/dev/null || echo "?"); fi
     kalive=0; keeper_alive && kalive=1
     balive=0; app_proc_alive "APLMusalla.Bridge" && balive=1
-    lalive=0; app_proc_alive "APLMusalla.Home" && lalive=1
+    lalive=0; app_ui_alive && lalive=1
     off=0; [ -f "$GUARDOFF" ] && off=1
     unit=missing; [ -f "$GUARDUNIT" ] && unit=installed
     beat=$(cat "$GUARDBEAT" 2>/dev/null); now=$(date +%s 2>/dev/null)
@@ -1644,8 +1681,15 @@ do_guard_uninstall() {
     : > "$GUARDOFF" 2>/dev/null
     gp=$(cat "$GUARDPID" 2>/dev/null)
     [ -n "$gp" ] && kill "$gp" 2>/dev/null
-    rm -f "$GUARDPID" "$GUARDBEAT" "$GUARDLAST" 2>/dev/null
+    rm -f "$GUARDPID" "$GUARDBEAT" "$RUNDIR"/guard.once.* 2>/dev/null
     rm -rf "$GUARDLOCK" 2>/dev/null
+    # Uninstall also undoes the AirPlay deactivation if we applied it (a no-op for
+    # packages we never touched), so the TV comes back the way it was.
+    if command -v pkgcmd >/dev/null 2>&1; then
+        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1 || true
+        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1 || true
+        guard_event "airplay-restored why=uninstall"
+    fi
     rm -f "$GUARDUNIT" "$GUARDUNITDIR/default.target.wants/apl-guard.service" "$GUARDWATCH" 2>/dev/null
     kp=$(cat "$KEEPERPID" 2>/dev/null); sp=$(cat "$SUPFILE" 2>/dev/null)
     for p in "$kp" "$sp"; do
@@ -1684,6 +1728,19 @@ do_airplay_off() {
     rm -f "$AIRPLAYOFF" 2>/dev/null
     guard_event "airplay-keepoff-disabled"
     echo "AIRPLAY_KEEP_OFF_OFF"
+    return 0
+}
+
+do_airplay_restore() {
+    # Explicit user action (the Vetro window's restore button): re-activate the two
+    # AirPlay packages. pkgcmd -A mirrors the verified -D form above. Never called on
+    # option cancel: cancelling only stops the enforcement, per the owner's instruction.
+    if command -v pkgcmd >/dev/null 2>&1; then
+        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1 || true
+        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1 || true
+        guard_event "airplay-restored why=user-restore"
+    fi
+    do_airplay_status
     return 0
 }
 
@@ -1990,6 +2047,7 @@ case "$1" in
     airplay-keepoff-on)   do_airplay_on ;;
     airplay-keepoff-off)  do_airplay_off ;;
     airplay-status)       do_airplay_status ;;
+    airplay-restore)      do_airplay_restore ;;
     guard-enable)    do_guard_enable ;;
     guard-uninstall) do_guard_uninstall ;;
     guard-arm)       start_guard; echo "GUARD_ARMED" ;;
@@ -2001,7 +2059,7 @@ case "$1" in
     _alert_worker)   run_alert_worker "$2" "$3" "$4" ;;
     _alert_later)    run_alert_later "$2" "$3" "$4" "$5" ;;
     *)
-        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log|guard-status|guard-enable|guard-uninstall|guard-arm|guard-check|airplay-keepoff-on|airplay-keepoff-off|airplay-status"
+        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log|guard-status|guard-enable|guard-uninstall|guard-arm|guard-check|airplay-keepoff-on|airplay-keepoff-off|airplay-status|airplay-restore"
         ;;
 esac
 exit 0
