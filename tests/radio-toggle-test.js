@@ -245,12 +245,15 @@ async function started(opts) {
     for (let i = 0; i < 3; i++) { b.fire(8000); await b.flush(); }
     check("daemon: proven playback stores the good address", b.store["apl.radio.good"] === "https://example.test/a.mp3", String(b.store["apl.radio.good"]));
     check("daemon: the station's own address shows no backup note", !/backup/.test(b.radio.state().why || ""), b.radio.state().why);
+    b.store["apl.radio.good"] = "https://sentinel.test/old.mp3";   /* prove a mirror does not overwrite it */
     st = { playing: true, phase: "PLAYING", url: "https://mirror.test/fallback.mp3" };
     b.fire(8000); await b.flush();
     check("daemon: a live fallback address says backup source", /backup source/.test(b.radio.state().why || ""), b.radio.state().why);
+    check("daemon: a fallback mirror never earns the good-address mark", b.store["apl.radio.good"] === "https://sentinel.test/old.mp3", String(b.store["apl.radio.good"]));
     st = { playing: true, phase: "PLAYING", url: "https://example.test/a.mp3" };
     b.fire(8000); await b.flush();
     check("daemon: the note clears back on the chosen address", !b.radio.state().why, String(b.radio.state().why));
+    check("daemon: the chosen address earns the mark back", b.store["apl.radio.good"] === "https://example.test/a.mp3", String(b.store["apl.radio.good"]));
   }
 
   console.log((fail ? "FAILED" : "OK") + "  " + pass + " passed, " + fail + " failed");

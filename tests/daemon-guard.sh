@@ -43,9 +43,11 @@ vconftool() { [ -n "$FG" ] && echo "$FG" || echo "Error: no value"; }
 # app_launcher must be a PATH binary, not a shell function: the relaunch path execs it
 # through the real oom_child, and dash cannot exec a shell function.
 mkdir -p "$T/bin"
-cat > "$T/bin/app_launcher" <<'STUB'
+# the log path is baked into the script, not read from the environment: a stub call that
+# runs with CALLS unset would be silently unrecorded and the greps below would pass blind
+cat > "$T/bin/app_launcher" <<STUB
 #!/bin/sh
-echo "app_launcher $*" >> "$CALLS"
+echo "app_launcher \$*" >> "$CALLS" || { echo "STUB-UNRECORDED \$*" >&2; exit 1; }
 STUB
 chmod +x "$T/bin/app_launcher"
 PATH="$T/bin:$PATH"; export PATH
