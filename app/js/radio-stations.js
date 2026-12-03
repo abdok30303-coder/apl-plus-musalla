@@ -13,6 +13,7 @@
     var ROWS = [
         ["kids", "kids_mamaroza", "حكايات ماما روزا (للأطفال)", "Mama Roza Stories (kids, Arabic)"],
         ["kids", "kids_granny", "حكايات جدتي (للأطفال)", "Granny's Tales (kids, Arabic)"],
+        ["kids", "kids_kalila", "كليلة ودمنة", "Kalila wa-Dimna"],
         ["kids", "kids_bedtime_en", "قصص ما قبل النوم للأطفال (بالإنجليزية)", "Kids Bedtime Stories (live, English)"],
         ["quran", "ahmad_alhawashi", "أحمد الحواشي", "Ahmad Al-Hawashi"],
         ["quran", "ahmed_altrabulsi", "أحمد الطرابلسي", "Ahmed Al-trabulsi"],
@@ -202,7 +203,7 @@
         ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
     ];
     var LANG_OF = {
-        kids_bedtime_en: "en", translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
         translation_quran_french: "fr",
         translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
         translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
@@ -212,8 +213,36 @@
     };
     var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"],
         /* v8.9.97: kids stories. The two podcasts are lists of episodes (radio.js moves to the next address when one ends); the third is a live stream */
-        kids_bedtime_en: ["https://drive.uber.radio/uber/forkidzbedtimestories/icecast.audio"],
+        kids_bedtime_en: ["https://drive.uber.radio/uber/forkidzbedtimestories/icecast.audio"], /* v8.9.104: back in the main kids list; it was in LANG_OF, which hid it from the Arabic list and mislabeled it "Translation of the meanings" in the languages view (its name has no " - ") */
         kids_mamaroza: ["https://media.podeo.co/episodes/MzA4MTQ/audio.mp3", "https://media.podeo.co/episodes/MzA4MTU/audio.mp3", "https://media.podeo.co/episodes/MzA4MTY/audio.mp3", "https://media.podeo.co/episodes/MzA4MTc/audio.mp3", "https://media.podeo.co/episodes/MzA4MTg/audio.mp3", "https://media.podeo.co/episodes/MzA4MTk/audio.mp3", "https://media.podeo.co/episodes/MzA4MjA/audio.mp3", "https://media.podeo.co/episodes/MzA4MjE/audio.mp3", "https://media.podeo.co/episodes/MzA4MjI/audio.mp3", "https://media.podeo.co/episodes/MzA4MjM/audio.mp3"],
+        kids_kalila: [
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_06_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_07_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_08_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_09_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_10_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_11_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_12_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_13_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_14_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_15_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_16_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_17_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_18_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_19_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_20_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_21_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_22_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_23_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_24_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_25_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_01_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_02_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_03_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_04_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_05_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_26_ibnalmuqaffa_64kb.mp3"
+        ],
         kids_granny: ["https://www.buzzsprout.com/2073248/episodes/17239522-.mp3", "https://www.buzzsprout.com/2073248/episodes/17142888-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814444-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814445-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814426-.mp3", "https://www.buzzsprout.com/2073248/episodes/11922637-.mp3", "https://www.buzzsprout.com/2073248/episodes/11779928-.mp3"] };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
@@ -222,11 +251,41 @@
         list.push(o);
         byId[o.id] = o;
     }
+    /* v8.9.104: Kalila wa-Dimna chapter names, in playback order (stories first: the lion and
+       the ox, then the remaining fables; the five introductions and the closing chapter last).
+       Source: LibriVox recording of Ibn al-Muqaffa's Kalila wa-Dimna, Public Domain Mark 1.0,
+       https://archive.org/details/kalilawadimna_2608_librivox */
+    var EP_NAMES = {
+        kids_kalila: [
+            "باب الأسد والثور، الجزء الأول", "باب الأسد والثور، الجزء الثاني", "باب الأسد والثور، الجزء الثالث", "باب الأسد والثور، الجزء الرابع",
+            "باب الفحص عن أمر دمنة، الجزء الأول", "باب الفحص عن أمر دمنة، الجزء الثاني",
+            "باب الغراب والمطوقة والجرذ والسلحفاة والظبي", "باب البوم والغربان، الجزء الأول", "باب البوم والغربان، الجزء الثاني",
+            "باب القرد والغيلم", "باب الناسك وابن عرس", "باب إيلاذ وشادرم وأبراخت", "باب السنور والجرذ", "باب الملك والطير فانزة",
+            "باب الأسد والشعهر الصوام", "باب السائح والصائغ والقرد والببر والحية", "باب ابن الملك وابن الشريف وابن التاجر وابن الأكار",
+            "باب الإسوار واللبؤة الشعهر", "باب الناسك والضيف", "باب الحمامة والثعلب ومالك الحزين",
+            "مقدمة صاحب النسخة", "مقدمة علي بن الشاه الفارسي: سبب وضع الكتاب", "بعثة الملك أنو شروان لبرزويه المتطبب إلى الهند",
+            "باب برزويه المتطبب", "باب غرض الكتاب لابن المقفع", "خاتمة الكتاب"
+        ]
+    };
+    var SOURCES = {
+        kids_kalila: { by: "LibriVox", license: "Public Domain Mark 1.0", url: "https://archive.org/details/kalilawadimna_2608_librivox" }
+    };
+
     APL.radioStations = {
         cats: CATS,
         list: list,
         /* the non-Arabic stations grouped by language, in the LANGS order: [{ key, ar, en, items: [station, ...] }] */
         isForeign: function (id) { return LANG_OF.hasOwnProperty(id); },
+        /* v8.9.104: stations whose addresses are a finite list of episodes (played in order,
+           position remembered), as opposed to live streams */
+        episodic: function (id) { return id === "kids_mamaroza" || id === "kids_granny" || id === "kids_kalila"; },
+        /* v8.9.104: display name of episode i (0-based) for episode-list stations, "" when unknown */
+        epName: function (id, i) {
+            var a = EP_NAMES[id];
+            return (a && i >= 0 && i < a.length) ? a[i] : "";
+        },
+        /* v8.9.104: where an episode list came from (kept in the data, never shown on a page) */
+        source: function (id) { return SOURCES[id] || null; },
         langGroups: function () {
             var out = [], k, j;
             for (k = 0; k < LANGS.length; k++) {

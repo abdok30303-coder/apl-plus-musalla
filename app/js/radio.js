@@ -50,6 +50,16 @@
        a stall the other host (backup.qurango.net) is tried first. Cairo keeps the old settings. */
     var avLast = -1, avStill = 0, avMoved = false, rot = 0;
     function isStation() { return !!(sys.pref("radioStation") && APL.radioStations && APL.radioStations.get(sys.pref("radioStation"))); }
+    /* v8.9.104: episode-list stations (kids stories) remember where they stopped */
+    function epStation() {
+        var st = sys.pref("radioStation");
+        return (st && APL.radioStations && typeof APL.radioStations.episodic === "function" && APL.radioStations.episodic(st)) ? st : "";
+    }
+    function epIndex() { var i = parseInt(storeGet("radio_ep_" + epStation()), 10); return (i > 0) ? i : 0; }
+    function epSet(i) { var st = epStation(); if (st) storeSet("radio_ep_" + st, i > 0 ? String(i) : ""); }
+    function epPos() { var i = parseInt(storeGet("radio_eppos_" + epStation()), 10); return (i > 0) ? i : 0; }
+    function epPosSet(sec) { var st = epStation(); if (st) storeSet("radio_eppos_" + st, sec > 2 ? String(Math.round(sec)) : ""); }
+    var pendingSeekMs = 0, epSaveTimer = null;
 
     function storeGet(k) { try { return global.localStorage.getItem(k) || ""; } catch (e) { return ""; } }
     function storeSet(k, v) { try { if (v) global.localStorage.setItem(k, v); else global.localStorage.removeItem(k); } catch (e) {} }
@@ -112,6 +122,7 @@
         if (prepareTimer) { clearTimeout(prepareTimer); prepareTimer = null; }
         if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
         if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+        if (epSaveTimer) { clearInterval(epSaveTimer); epSaveTimer = null; }
     }
     function clearRetry() { if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } }
     function closeH5() {
@@ -190,7 +201,10 @@
                         onbufferingcomplete: function () {
                             if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
                         },
-                        onstreamcompleted: function () { runtimeFailure("stream ended", "the station closed the stream"); },
+                        onstreamcompleted: function () {
+                            if (epStation()) { episodeNext(token); return; }
+                            runtimeFailure("stream ended", "the station closed the stream");
+                        },
                         onerror: function (e) { runtimeFailure("error", e); }
                     });
                 }
@@ -284,6 +298,7 @@
             if (token !== session || !playing) return;
             var st = "";
             if (h5) {                                   // HTML5 engine: the clock must keep moving
+                if (h5.ended && epStation()) { episodeNext(token); return; }
                 var ct = h5.currentTime;
                 h5Still = (ct === h5Last || h5.paused || h5.ended) ? h5Still + 1 : 0;
                 h5Last = ct;
@@ -311,7 +326,40 @@
                 lostStream(token, "player state", st);
             }
         }, isStation() ? 4000 : WATCH_EVERY);
+        if (pendingSeekMs > 0) {
+            var sk = pendingSeekMs; pendingSeekMs = 0;
+            try {
+                if (h5) h5.currentTime = sk / 1000;
+                else if (av) av.seekTo(sk);
+            } catch (esk) {}
+        }
+        if (epStation() && !epSaveTimer) {
+            epSaveTimer = setInterval(function () {
+                if (!playing) return;
+                var c = -1;
+                try {
+                    if (h5) c = h5.currentTime;
+                    else if (av) c = Number(av.getCurrentTime()) / 1000;
+                } catch (ec2) {}
+                if (c > 0) epPosSet(c);
+            }, 5000);
+        }
         changed();
+    }
+
+    /* v8.9.104: one episode ended: move to the next (wrapping at the end) and keep playing */
+    function episodeNext(token) {
+        if (token !== session) return;
+        var n = urls().length;
+        if (!n) return;
+        var idx = (epIndex() + 1) % n;
+        epSet(idx);
+        epPosSet(0);
+        rot = idx;
+        curUrl = "";
+        connectChain(token).then(function () { onConnected(token); }, function (e) {
+            if (token === session) runtimeFailure("episode", e);
+        });
     }
 
     /* The stream dropped while we wanted it: reconnect, for as long as the
@@ -377,11 +425,12 @@
                within seconds; give it a few polls, then rotate the address */
             if (!wanted() || pausedForAlert) return;
             daemonDead++;
-            if (daemonDead < DAEMON_DEAD_LIMIT) return;
+            if (daemonDead < (epStation() ? 1 : DAEMON_DEAD_LIMIT)) return;
             daemonDead = 0;
             playing = false; preparing = false;
             rot++;
             var list = urls();
+            if (epStation()) epSet(rot % list.length);
             curUrl = list[rot % list.length];
             why = T("Reconnecting through the background engine…");
             changed();
@@ -468,10 +517,17 @@
         pausedForAlert = false;
         clearRetry();
         retryCount = 0;
-        rot = 0;
+        rot = epStation() ? epIndex() : 0;
         setWanted(true);
         var targetUrl = forcedUrl || url();
         curUrl = targetUrl;
+        if (epStation()) {
+            /* episode lists (kids stories) play in-page so the saved position can be
+               restored exactly; the daemon gains seeking with the v2 playlist player */
+            pendingSeekMs = epPos() * 1000;
+            bgReport = "";
+            return playAvPlay(targetUrl);
+        }
         if (daemonOK()) {
             return startDaemon(targetUrl).then(null, function (e) {
                 if (!av && typeof global.Audio !== "function") throw e;
@@ -643,6 +699,21 @@
         onChange: listeners,
         name: CFG.name || "إذاعة القرآن الكريم من القاهرة",
         url: url,
-        urls: urls
+        urls: urls,
+        /* v8.9.104: kids episode progress for the stations picker: { i, n, pos } or null */
+        episodeInfo: function (id) {
+            if (!APL.radioStations || typeof APL.radioStations.episodic !== "function" || !APL.radioStations.episodic(id)) return null;
+            var n = APL.radioStations.urls(id).length;
+            var i = parseInt(storeGet("radio_ep_" + id), 10) || 0;
+            var pos = parseInt(storeGet("radio_eppos_" + id), 10) || 0;
+            if (!i && !pos) return null;
+            var nm = (typeof APL.radioStations.epName === "function") ? APL.radioStations.epName(id, i) : "";
+            return { i: i, n: n, pos: pos, name: nm };
+        },
+        epReset: function (id) {
+            storeSet("radio_ep_" + id, "");
+            storeSet("radio_eppos_" + id, "");
+            if (id && id === sys.pref("radioStation")) { rot = 0; curUrl = ""; pendingSeekMs = 0; }
+        }
     };
 })(window);

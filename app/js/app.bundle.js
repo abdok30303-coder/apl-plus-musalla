@@ -8560,6 +8560,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     var ROWS = [
         ["kids", "kids_mamaroza", "حكايات ماما روزا (للأطفال)", "Mama Roza Stories (kids, Arabic)"],
         ["kids", "kids_granny", "حكايات جدتي (للأطفال)", "Granny's Tales (kids, Arabic)"],
+        ["kids", "kids_kalila", "كليلة ودمنة", "Kalila wa-Dimna"],
         ["kids", "kids_bedtime_en", "قصص ما قبل النوم للأطفال (بالإنجليزية)", "Kids Bedtime Stories (live, English)"],
         ["quran", "ahmad_alhawashi", "أحمد الحواشي", "Ahmad Al-Hawashi"],
         ["quran", "ahmed_altrabulsi", "أحمد الطرابلسي", "Ahmed Al-trabulsi"],
@@ -8749,7 +8750,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
     ];
     var LANG_OF = {
-        kids_bedtime_en: "en", translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
         translation_quran_french: "fr",
         translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
         translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
@@ -8759,8 +8760,36 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     };
     var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"],
         /* v8.9.97: kids stories. The two podcasts are lists of episodes (radio.js moves to the next address when one ends); the third is a live stream */
-        kids_bedtime_en: ["https://drive.uber.radio/uber/forkidzbedtimestories/icecast.audio"],
+        kids_bedtime_en: ["https://drive.uber.radio/uber/forkidzbedtimestories/icecast.audio"], /* v8.9.104: back in the main kids list; it was in LANG_OF, which hid it from the Arabic list and mislabeled it "Translation of the meanings" in the languages view (its name has no " - ") */
         kids_mamaroza: ["https://media.podeo.co/episodes/MzA4MTQ/audio.mp3", "https://media.podeo.co/episodes/MzA4MTU/audio.mp3", "https://media.podeo.co/episodes/MzA4MTY/audio.mp3", "https://media.podeo.co/episodes/MzA4MTc/audio.mp3", "https://media.podeo.co/episodes/MzA4MTg/audio.mp3", "https://media.podeo.co/episodes/MzA4MTk/audio.mp3", "https://media.podeo.co/episodes/MzA4MjA/audio.mp3", "https://media.podeo.co/episodes/MzA4MjE/audio.mp3", "https://media.podeo.co/episodes/MzA4MjI/audio.mp3", "https://media.podeo.co/episodes/MzA4MjM/audio.mp3"],
+        kids_kalila: [
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_06_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_07_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_08_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_09_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_10_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_11_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_12_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_13_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_14_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_15_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_16_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_17_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_18_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_19_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_20_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_21_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_22_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_23_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_24_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_25_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_01_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_02_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_03_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_04_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_05_ibnalmuqaffa_64kb.mp3",
+            "https://archive.org/download/kalilawadimna_2608_librivox/kalilawadimna_26_ibnalmuqaffa_64kb.mp3"
+        ],
         kids_granny: ["https://www.buzzsprout.com/2073248/episodes/17239522-.mp3", "https://www.buzzsprout.com/2073248/episodes/17142888-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814444-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814445-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814426-.mp3", "https://www.buzzsprout.com/2073248/episodes/11922637-.mp3", "https://www.buzzsprout.com/2073248/episodes/11779928-.mp3"] };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
@@ -8769,11 +8798,41 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         list.push(o);
         byId[o.id] = o;
     }
+    /* v8.9.104: Kalila wa-Dimna chapter names, in playback order (stories first: the lion and
+       the ox, then the remaining fables; the five introductions and the closing chapter last).
+       Source: LibriVox recording of Ibn al-Muqaffa's Kalila wa-Dimna, Public Domain Mark 1.0,
+       https://archive.org/details/kalilawadimna_2608_librivox */
+    var EP_NAMES = {
+        kids_kalila: [
+            "باب الأسد والثور، الجزء الأول", "باب الأسد والثور، الجزء الثاني", "باب الأسد والثور، الجزء الثالث", "باب الأسد والثور، الجزء الرابع",
+            "باب الفحص عن أمر دمنة، الجزء الأول", "باب الفحص عن أمر دمنة، الجزء الثاني",
+            "باب الغراب والمطوقة والجرذ والسلحفاة والظبي", "باب البوم والغربان، الجزء الأول", "باب البوم والغربان، الجزء الثاني",
+            "باب القرد والغيلم", "باب الناسك وابن عرس", "باب إيلاذ وشادرم وأبراخت", "باب السنور والجرذ", "باب الملك والطير فانزة",
+            "باب الأسد والشعهر الصوام", "باب السائح والصائغ والقرد والببر والحية", "باب ابن الملك وابن الشريف وابن التاجر وابن الأكار",
+            "باب الإسوار واللبؤة الشعهر", "باب الناسك والضيف", "باب الحمامة والثعلب ومالك الحزين",
+            "مقدمة صاحب النسخة", "مقدمة علي بن الشاه الفارسي: سبب وضع الكتاب", "بعثة الملك أنو شروان لبرزويه المتطبب إلى الهند",
+            "باب برزويه المتطبب", "باب غرض الكتاب لابن المقفع", "خاتمة الكتاب"
+        ]
+    };
+    var SOURCES = {
+        kids_kalila: { by: "LibriVox", license: "Public Domain Mark 1.0", url: "https://archive.org/details/kalilawadimna_2608_librivox" }
+    };
+
     APL.radioStations = {
         cats: CATS,
         list: list,
         /* the non-Arabic stations grouped by language, in the LANGS order: [{ key, ar, en, items: [station, ...] }] */
         isForeign: function (id) { return LANG_OF.hasOwnProperty(id); },
+        /* v8.9.104: stations whose addresses are a finite list of episodes (played in order,
+           position remembered), as opposed to live streams */
+        episodic: function (id) { return id === "kids_mamaroza" || id === "kids_granny" || id === "kids_kalila"; },
+        /* v8.9.104: display name of episode i (0-based) for episode-list stations, "" when unknown */
+        epName: function (id, i) {
+            var a = EP_NAMES[id];
+            return (a && i >= 0 && i < a.length) ? a[i] : "";
+        },
+        /* v8.9.104: where an episode list came from (kept in the data, never shown on a page) */
+        source: function (id) { return SOURCES[id] || null; },
         langGroups: function () {
             var out = [], k, j;
             for (k = 0; k < LANGS.length; k++) {
@@ -8845,6 +8904,16 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        a stall the other host (backup.qurango.net) is tried first. Cairo keeps the old settings. */
     var avLast = -1, avStill = 0, avMoved = false, rot = 0;
     function isStation() { return !!(sys.pref("radioStation") && APL.radioStations && APL.radioStations.get(sys.pref("radioStation"))); }
+    /* v8.9.104: episode-list stations (kids stories) remember where they stopped */
+    function epStation() {
+        var st = sys.pref("radioStation");
+        return (st && APL.radioStations && typeof APL.radioStations.episodic === "function" && APL.radioStations.episodic(st)) ? st : "";
+    }
+    function epIndex() { var i = parseInt(storeGet("radio_ep_" + epStation()), 10); return (i > 0) ? i : 0; }
+    function epSet(i) { var st = epStation(); if (st) storeSet("radio_ep_" + st, i > 0 ? String(i) : ""); }
+    function epPos() { var i = parseInt(storeGet("radio_eppos_" + epStation()), 10); return (i > 0) ? i : 0; }
+    function epPosSet(sec) { var st = epStation(); if (st) storeSet("radio_eppos_" + st, sec > 2 ? String(Math.round(sec)) : ""); }
+    var pendingSeekMs = 0, epSaveTimer = null;
 
     function storeGet(k) { try { return global.localStorage.getItem(k) || ""; } catch (e) { return ""; } }
     function storeSet(k, v) { try { if (v) global.localStorage.setItem(k, v); else global.localStorage.removeItem(k); } catch (e) {} }
@@ -8907,6 +8976,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (prepareTimer) { clearTimeout(prepareTimer); prepareTimer = null; }
         if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
         if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+        if (epSaveTimer) { clearInterval(epSaveTimer); epSaveTimer = null; }
     }
     function clearRetry() { if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } }
     function closeH5() {
@@ -8985,7 +9055,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                         onbufferingcomplete: function () {
                             if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
                         },
-                        onstreamcompleted: function () { runtimeFailure("stream ended", "the station closed the stream"); },
+                        onstreamcompleted: function () {
+                            if (epStation()) { episodeNext(token); return; }
+                            runtimeFailure("stream ended", "the station closed the stream");
+                        },
                         onerror: function (e) { runtimeFailure("error", e); }
                     });
                 }
@@ -9079,6 +9152,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (token !== session || !playing) return;
             var st = "";
             if (h5) {                                   // HTML5 engine: the clock must keep moving
+                if (h5.ended && epStation()) { episodeNext(token); return; }
                 var ct = h5.currentTime;
                 h5Still = (ct === h5Last || h5.paused || h5.ended) ? h5Still + 1 : 0;
                 h5Last = ct;
@@ -9106,7 +9180,40 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 lostStream(token, "player state", st);
             }
         }, isStation() ? 4000 : WATCH_EVERY);
+        if (pendingSeekMs > 0) {
+            var sk = pendingSeekMs; pendingSeekMs = 0;
+            try {
+                if (h5) h5.currentTime = sk / 1000;
+                else if (av) av.seekTo(sk);
+            } catch (esk) {}
+        }
+        if (epStation() && !epSaveTimer) {
+            epSaveTimer = setInterval(function () {
+                if (!playing) return;
+                var c = -1;
+                try {
+                    if (h5) c = h5.currentTime;
+                    else if (av) c = Number(av.getCurrentTime()) / 1000;
+                } catch (ec2) {}
+                if (c > 0) epPosSet(c);
+            }, 5000);
+        }
         changed();
+    }
+
+    /* v8.9.104: one episode ended: move to the next (wrapping at the end) and keep playing */
+    function episodeNext(token) {
+        if (token !== session) return;
+        var n = urls().length;
+        if (!n) return;
+        var idx = (epIndex() + 1) % n;
+        epSet(idx);
+        epPosSet(0);
+        rot = idx;
+        curUrl = "";
+        connectChain(token).then(function () { onConnected(token); }, function (e) {
+            if (token === session) runtimeFailure("episode", e);
+        });
     }
 
     /* The stream dropped while we wanted it: reconnect, for as long as the
@@ -9172,11 +9279,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                within seconds; give it a few polls, then rotate the address */
             if (!wanted() || pausedForAlert) return;
             daemonDead++;
-            if (daemonDead < DAEMON_DEAD_LIMIT) return;
+            if (daemonDead < (epStation() ? 1 : DAEMON_DEAD_LIMIT)) return;
             daemonDead = 0;
             playing = false; preparing = false;
             rot++;
             var list = urls();
+            if (epStation()) epSet(rot % list.length);
             curUrl = list[rot % list.length];
             why = T("Reconnecting through the background engine…");
             changed();
@@ -9263,10 +9371,17 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         pausedForAlert = false;
         clearRetry();
         retryCount = 0;
-        rot = 0;
+        rot = epStation() ? epIndex() : 0;
         setWanted(true);
         var targetUrl = forcedUrl || url();
         curUrl = targetUrl;
+        if (epStation()) {
+            /* episode lists (kids stories) play in-page so the saved position can be
+               restored exactly; the daemon gains seeking with the v2 playlist player */
+            pendingSeekMs = epPos() * 1000;
+            bgReport = "";
+            return playAvPlay(targetUrl);
+        }
         if (daemonOK()) {
             return startDaemon(targetUrl).then(null, function (e) {
                 if (!av && typeof global.Audio !== "function") throw e;
@@ -9438,7 +9553,22 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         onChange: listeners,
         name: CFG.name || "إذاعة القرآن الكريم من القاهرة",
         url: url,
-        urls: urls
+        urls: urls,
+        /* v8.9.104: kids episode progress for the stations picker: { i, n, pos } or null */
+        episodeInfo: function (id) {
+            if (!APL.radioStations || typeof APL.radioStations.episodic !== "function" || !APL.radioStations.episodic(id)) return null;
+            var n = APL.radioStations.urls(id).length;
+            var i = parseInt(storeGet("radio_ep_" + id), 10) || 0;
+            var pos = parseInt(storeGet("radio_eppos_" + id), 10) || 0;
+            if (!i && !pos) return null;
+            var nm = (typeof APL.radioStations.epName === "function") ? APL.radioStations.epName(id, i) : "";
+            return { i: i, n: n, pos: pos, name: nm };
+        },
+        epReset: function (id) {
+            storeSet("radio_ep_" + id, "");
+            storeSet("radio_eppos_" + id, "");
+            if (id && id === sys.pref("radioStation")) { rot = 0; curUrl = ""; pendingSeekMs = 0; }
+        }
     };
 })(window);
 
@@ -18112,6 +18242,32 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", i, o, h, n = 0;
         list.innerHTML = "";
         var favSet = {}; favList().forEach(function (x) { favSet[x] = 1; });
+        /* v8.9.104: kids episode lists resume where they stopped; this row restarts them */
+        if (!stLang && cur && APL.radioStations.episodic && APL.radioStations.episodic(cur) && APL.radio && APL.radio.episodeInfo) {
+            var ep = null;
+            try { ep = APL.radio.episodeInfo(cur); } catch (e0) {}
+            if (ep) {
+                var eo = S.get(cur);
+                var rl = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span><span class="aplx-row__sub"></span></div>');
+                rl.querySelector(".aplx-row__label").textContent = ar ? "من الأول" : "From the beginning";
+                rl.querySelector(".aplx-row__sub").textContent = eo ? (ar ? eo.ar : (eo.en || eo.ar)) : "";
+                var rrun = function () {
+                    try { APL.radio.epReset(cur); } catch (e1) {}
+                    var rs2 = null;
+                    try { rs2 = APL.radio.state ? APL.radio.state() : null; } catch (e2) {}
+                    if (rs2 && (rs2.playing || rs2.starting || rs2.wanted)) {
+                        try { APL.radio.stop(); } catch (e3) {}
+                        setTimeout(function () {
+                            APL.radio.play().then(function () { if (openFlag && mode === "main") render(); }, function () {});
+                        }, 400);
+                    } else if (openFlag && mode === "main") render();
+                };
+                rl.addEventListener("click", rrun);
+                tiles.push({ el: rl, run: rrun });
+                list.appendChild(rl);
+                n++;
+            }
+        }
         function row(label, sub, on, id) {
             var r = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span>' + (sub ? '<span class="aplx-row__sub"></span>' : "") + "</div>" + (on ? '<span class="aplx-badge aplx-badge--on">✓</span>' : ""));
             r.querySelector(".aplx-row__label").textContent = label;
@@ -18143,7 +18299,13 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             o = S.list[i];
             if (S.isForeign(o.id)) continue;                  /* v8.7.69: the non-Arabic stations live under their own button */
             if (stFilter && stLetter(o, ar) !== stFilter) continue;
-            row(ar ? o.ar : (o.en || o.ar), "", o.id === cur, o.id);
+            var sub2 = "";
+            if (S.episodic && S.episodic(o.id) && APL.radio && APL.radio.episodeInfo) {
+                var ei = null;
+                try { ei = APL.radio.episodeInfo(o.id); } catch (e4) {}
+                if (ei) sub2 = (ar ? ("الحلقة " + (ei.i + 1) + " من " + ei.n) : ("Episode " + (ei.i + 1) + " of " + ei.n)) + (ei.name ? ": " + ei.name : "");
+            }
+            row(ar ? o.ar : (o.en || o.ar), sub2, o.id === cur, o.id);
         }
         if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : "No stations for this letter"; list.appendChild(h); }
     }

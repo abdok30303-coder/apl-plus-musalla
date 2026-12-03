@@ -29,10 +29,11 @@ function boot(opts) {
     play() { this.state = "PLAYING"; },
     getState() { return this.state; },
     getCurrentTime() { return this.pos; },
+    seekTo(p) { this.seeked = p; },
     stop() { this.state = "IDLE"; },
     close() { this.state = "IDLE"; }
   };
-  const store = {};
+  const store = Object.assign({}, opts.store || {});
   const prefs = Object.assign({ radioStation: "cairo", radioDuringAlert: true }, opts.prefs || {});
   const handlers = {};
   const doc = { hidden: false, addEventListener: (n, fn) => { handlers["doc:" + n] = fn; } };
@@ -64,8 +65,9 @@ function boot(opts) {
     sys: { PREVIEW: true, exec: null, pref: k => (k in prefs ? prefs[k] : undefined) },
     toast: () => {},
     radioStations: {
-      get: id => (id === "cairo" ? { id: "cairo", name: "Cairo" } : null),
-      urls: () => ["https://example.test/a.mp3"]
+      get: id => (id === (opts.station || "cairo") ? { id: id, name: id } : null),
+      urls: () => opts.stationUrls || ["https://example.test/a.mp3"],
+      episodic: id => !!opts.episodic && id === opts.station
     },
     t: x => x,
     bgAudio: opts.bgAudio || null,
@@ -174,6 +176,26 @@ async function started(opts) {
     b.fire(20000);
     const why = b.radio.state().why;
     check("no station: message says 20 seconds", /over 20 seconds/.test(why), why);
+  }
+
+  // 8. episodic kids station: resumes the stored episode + position, advances on episode end
+  {
+    const eps = ["https://x.test/ep1.mp3", "https://x.test/ep2.mp3", "https://x.test/ep3.mp3"];
+    const bg = { available: () => Promise.resolve(true), start: () => Promise.resolve(), status: () => Promise.resolve({ playing: true }), stop: () => Promise.resolve(), state: () => ({}) };
+    const b = boot({ prefs: { radioStation: "kids_x", radioDuringAlert: true }, station: "kids_x", stationUrls: eps, episodic: true, bgAudio: bg, store: { radio_ep_kids_x: "1", radio_eppos_kids_x: "120" } });
+    b.radio.play().catch(function () {});
+    await settle(b);
+    check("episodic: resumes at the stored episode", b.av.opened === eps[1], String(b.av.opened));
+    check("episodic: in-page engine even with a daemon (seek needs it)", b.radio.state().mode !== "daemon", b.radio.state().mode);
+    check("episodic: seeks to the stored position", b.av.seeked === 120000, String(b.av.seeked));
+    b.av.listeners.onstreamcompleted();
+    await settle(b);
+    check("episode end advances to the next episode", b.av.opened === eps[2], String(b.av.opened));
+    check("episode end stores the new index", b.store.radio_ep_kids_x === "2", String(b.store.radio_ep_kids_x));
+    const info = b.radio.episodeInfo("kids_x");
+    check("episodeInfo reports progress", !!info && info.i === 2 && info.n === 3, JSON.stringify(info));
+    b.radio.epReset("kids_x");
+    check("epReset clears progress", b.radio.episodeInfo("kids_x") === null, "not null");
   }
 
   // 7. daemon mode with APL.t present (real app): play() must reach bgAudio (T() once recursed forever)
