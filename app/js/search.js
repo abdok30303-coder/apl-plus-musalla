@@ -137,7 +137,7 @@
                 }
                 if (code >= 48 && code <= 57) { type(String(code - 48)); return true; }             // the remote's digits
                 if (code === K.BACKSPACE && e.key === "Backspace") { erase(); return true; }        // a keyboard's ⌫
-                if (e.key && e.key.length === 1 && /[\w ]/.test(e.key)) { type(norm(e.key)); return true; }
+                if (e.key && e.key.length === 1 && /[\w \u0600-\u06FF]/.test(e.key)) { type(norm(e.key)); return true; }
                 return false;
             }
         });
