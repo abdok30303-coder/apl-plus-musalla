@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.21"
+DAEMON_VER="4.22"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -269,6 +269,10 @@ SUPFILE="$RUNDIR/audio.sup"
 LOCKDIR="$RUNDIR/audio.lock"
 LOGFILE="$RUNDIR/audio.log"
 PIPEFILE="$DATADIR/radio.pipe"
+# v4.22: per-address route memory (survives kill_player, which drops PIPEFILE) and the
+# per-boot list of routes that already failed for an address (skipped on later sweeps).
+ROUTECACHEFILE="$DATADIR/radio.routecache"
+BADROUTES="$RUNDIR/radio.badroutes"
 ROUTECHECK="$DATADIR/pulse-repair-at"
 RETRYFILE="$RUNDIR/audio.retry"
 SPAWNLOCK="$RUNDIR/spawn.lock"
@@ -312,7 +316,7 @@ AIRPLAYOFF="$DATADIR/airplay-off.enabled"
 AIRPLAYWEDIS="$DATADIR/airplay.we-disabled"
 
 FALLBACK_URLS="https://radio.xecod.com/station/quran-cairo https://backup.qurango.net/radio/tarateel"
-PIPELINE_TOTAL=5
+PIPELINE_TOTAL=6
 # A late wake after a heavy HDMI/app transition still gets a chance to play.
 ALERT_GRACE=600
 
@@ -509,6 +513,17 @@ keeper_alive() {
     alive "$kp"
 }
 
+# A child that already exited is a zombie until this shell reaps it: kill -0 still
+# succeeds on it, so aliveness alone cannot see an instantly-dead route.
+proc_gone() {
+    [ -n "$1" ] || return 0
+    kill -0 "$1" 2>/dev/null || return 0
+    gline=$(cat "/proc/$1/stat" 2>/dev/null) || return 0
+    gafter=${gline#*)}
+    set -- $gafter
+    [ "$1" = "Z" ]
+}
+
 group_has_player() {
     grp="$1"
     [ -n "$grp" ] || return 1
@@ -636,6 +651,10 @@ pipe_cmd() {
         # unpinned last resort.
         3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink'" ;;
         4) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! pulsesink'" ;;
+        # v4.22: the last resort leaves Pulse. On some TVs the HDMI output never reaches the
+        # Pulse server, so every pulsesink route dies while HDMI is the output. This runs only
+        # after every Pulse route failed, so it cannot take a healthy card from the alerts.
+        5) echo "$penv $bin -q playbin uri='$url' audio-sink='autoaudiosink'" ;;
         *) echo "" ;;
     esac
 }
@@ -665,12 +684,37 @@ route_fail_reason() {
     esac
 }
 
+# v4.22: the route that played an address is remembered per address, so the next start of a
+# station begins on its proven route instead of sweeping from route 0. Addresses carry no
+# spaces (valid_url), so the file is "address route" per line.
+route_cache_get() {
+    cu="$1"
+    [ -f "$ROUTECACHEFILE" ] || return 1
+    while read -r ru rn; do
+        if [ "$ru" = "$cu" ]; then echo "$rn"; return 0; fi
+    done < "$ROUTECACHEFILE"
+    return 1
+}
+route_cache_put() {
+    pu="$1"; pn="$2"
+    ctmp="$ROUTECACHEFILE.tmp"
+    grep -vF "$pu " "$ROUTECACHEFILE" 2>/dev/null > "$ctmp"
+    echo "$pu $pn" >> "$ctmp"
+    mv "$ctmp" "$ROUTECACHEFILE"
+}
+
 try_url_pipelines() {
     bin="$1"; turl="$2"; start_at="$3"; requrl="$4"
     total_pipes=$PIPELINE_TOTAL
     tried=0
     while [ "$tried" -lt "$total_pipes" ]; do
         nth=$(( (start_at + tried) % total_pipes ))
+        # v4.22: a route that already failed for this address this boot is skipped, so a
+        # flaky early route does not add its seconds to every respawn.
+        if grep -qsF "$turl $nth" "$BADROUTES" 2>/dev/null; then
+            tried=$((tried + 1))
+            continue
+        fi
         cmd=$(pipe_cmd "$bin" "$turl" "$nth")
         if [ -n "$cmd" ]; then
             logmark=$(wc -c < "$LOGFILE" 2>/dev/null || echo 0)
@@ -681,7 +725,26 @@ try_url_pipelines() {
             fi
             newpid=$!
             echo "$newpid" > "$PIDFILE"
-            sleep 2
+            # v4.22: no blind 2s wait. An early death is caught at the next 0.2s poll (a
+            # dead route fails in well under a second, not five), and the first sighting of
+            # our Pulse sink-input declares the route audible (about a second, not 2-5).
+            # The non-Pulse last resort has no sink-input to wait for: 1s alive is enough.
+            psok=0
+            j=0
+            while [ "$j" -lt 15 ]; do
+                proc_gone "$newpid" && break
+                case "$j" in
+                    5|10|14)
+                        case "$nth" in
+                            0|1|2|3|4) radio_pulse_stream_present && psok=1 ;;
+                            *) psok=1 ;;
+                        esac
+                        [ "$psok" = "1" ] && break
+                        ;;
+                esac
+                busybox usleep 200000 2>/dev/null || usleep 200000 2>/dev/null || sleep 1
+                j=$((j + 1))
+            done
             if ! wanted; then
                 kill_group "$newpid"
                 rm -f "$PIDFILE"
@@ -693,31 +756,11 @@ try_url_pipelines() {
                 rm -f "$PIDFILE"
                 return 1
             fi
-            if alive "$newpid" && group_has_player "$newpid"; then
-                case "$nth" in
-                    0|1|2|3|4|5|6)
-                        # PulseSink can leave a gst-launch process alive even after
-                        # its server terminates the stream. Wait briefly for the
-                        # named sink input before declaring this route playable.
-                        psok=0
-                        j=0
-                        while [ "$j" -lt 3 ]; do
-                            if radio_pulse_stream_present; then psok=1; break; fi
-                            sleep 1
-                            j=$((j + 1))
-                        done
-                        if [ "$psok" != "1" ]; then
-                            log_msg "radio Pulse route $nth has no sink input ($(route_fail_reason "$logmark")); trying fallback"
-                            kill_group "$newpid"
-                            rm -f "$PIDFILE"
-                            tried=$((tried + 1))
-                            continue
-                        fi
-                        ;;
-                esac
+            if [ "$psok" = "1" ] && ! proc_gone "$newpid" && group_has_player "$newpid"; then
                 unmute_pulse_streams
                 echo "$nth" > "$PIPEFILE"
                 echo "$turl" > "$PLAYURLFILE"
+                route_cache_put "$turl" "$nth"
                 rm -f "$RETRYFILE" "$RETRYAT" "$BYTESFILE" "$STALLFILE" "$BACKOFFLOG"
                 log_msg "radio playing pid=$newpid pipe=$nth url=$turl"
                 # The process being alive is insufficient evidence of audible
@@ -726,7 +769,12 @@ try_url_pipelines() {
                 echo "PLAYING $newpid $turl"
                 return 0
             fi
-            log_msg "radio route $nth failed: $(route_fail_reason "$logmark")"
+            echo "$turl $nth" >> "$BADROUTES"
+            if proc_gone "$newpid"; then
+                log_msg "radio route $nth died at spawn: $(route_fail_reason "$logmark")"
+            else
+                log_msg "radio route $nth has no sink input ($(route_fail_reason "$logmark")); trying fallback"
+            fi
             kill_group "$newpid"
             rm -f "$PIDFILE"
         fi
@@ -761,7 +809,8 @@ spawn_player_inner() {
     bin=$(player_bin)
     [ -n "$bin" ] || { echo "NOGST"; return 1; }
 
-    start_at=$(cat "$PIPEFILE" 2>/dev/null)
+    start_at=$(route_cache_get "$url")
+    case "$start_at" in ''|*[!0-9]*) start_at=$(cat "$PIPEFILE" 2>/dev/null) ;; esac
     case "$start_at" in ''|*[!0-9]*) start_at=0 ;; esac
 
     if try_url_pipelines "$bin" "$url" "$start_at" "$url"; then
@@ -770,7 +819,9 @@ spawn_player_inner() {
 
     for fb in $FALLBACK_URLS; do
         [ "$fb" = "$url" ] && continue
-        if try_url_pipelines "$bin" "$fb" 0 "$url"; then
+        fbstart=$(route_cache_get "$fb")
+        case "$fbstart" in ''|*[!0-9]*) fbstart=0 ;; esac
+        if try_url_pipelines "$bin" "$fb" "$fbstart" "$url"; then
             # the station's own stream failed and a mirror is playing. URLFILE keeps the
             # requested station (the page rotates its own addresses; the next start tries
             # the chosen one first); the playing address lives in PLAYURLFILE for status.
@@ -1499,6 +1550,7 @@ supervise_loop() {
     protect_oom
     echo $$ > "$SUPFILE"
     log_msg "supervisor v$DAEMON_VER started pid=$$"
+    rm -f "$BADROUTES"
     sup_tick=0
     while supervise_needed; do
         FGSNAP_SET=0
