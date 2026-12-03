@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.20"
+DAEMON_VER="4.21"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -259,6 +259,9 @@ if [ -z "$RUNDIR" ]; then
 fi
 
 PIDFILE="$RUNDIR/audio.pid"
+# the address actually playing right now (can be a fallback mirror); URLFILE
+# always keeps the user's chosen station so every start tries it first
+PLAYURLFILE="$RUNDIR/radio.playurl"
 URLFILE="$DATADIR/radio.url"
 WANTFILE="$DATADIR/radio.want"
 PAUSEFILE="$DATADIR/radio.paused"
@@ -475,8 +478,8 @@ remap_loop() {
                 if [ -n "$target" ] && [ "$target" != "none" ] && [ "$target" != "$fg" ]; then
                     log_msg "remap intercepted $fg -> launching $target"
                     pkg=$(awk -v app="$fg" '$1 != "" && (index(app, $1) > 0 || index($1, app) > 0) { print $1; exit }' "$REMAPTABLE" 2>/dev/null)
-                    [ -n "$pkg" ] && oom_child /usr/bin/app_launcher -k "$pkg" >/dev/null 2>&1 || true
-                    oom_child /usr/bin/app_launcher -s "$target" >/dev/null 2>&1 || true
+                    [ -n "$pkg" ] && ( oom_child /usr/bin/app_launcher -k "$pkg" ) >/dev/null 2>&1 || true
+                    ( oom_child /usr/bin/app_launcher -s "$target" ) >/dev/null 2>&1 || true
                     sleep 1
                     last_fg=""
                 fi
@@ -570,7 +573,7 @@ kill_player() {
     pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null || true
     pkill -9 -f 'pacat.*APL' 2>/dev/null || true
     pkill -9 -f 'curl.*(quran-cairo|radiojar)' 2>/dev/null || true
-    rm -f "$PIDFILE" "$BYTESFILE" "$STALLFILE" "$PIPEFILE"
+    rm -f "$PIDFILE" "$BYTESFILE" "$STALLFILE" "$PIPEFILE" "$PLAYURLFILE"
 }
 
 advance_pipeline() {
@@ -714,6 +717,7 @@ try_url_pipelines() {
                 esac
                 unmute_pulse_streams
                 echo "$nth" > "$PIPEFILE"
+                echo "$turl" > "$PLAYURLFILE"
                 rm -f "$RETRYFILE" "$RETRYAT" "$BYTESFILE" "$STALLFILE" "$BACKOFFLOG"
                 log_msg "radio playing pid=$newpid pipe=$nth url=$turl"
                 # The process being alive is insufficient evidence of audible
@@ -767,9 +771,10 @@ spawn_player_inner() {
     for fb in $FALLBACK_URLS; do
         [ "$fb" = "$url" ] && continue
         if try_url_pipelines "$bin" "$fb" 0 "$url"; then
-            # the station's own stream failed and a mirror is playing: keep it
+            # the station's own stream failed and a mirror is playing. URLFILE keeps the
+            # requested station (the page rotates its own addresses; the next start tries
+            # the chosen one first); the playing address lives in PLAYURLFILE for status.
             log_msg "radio on fallback url $fb (requested $url)"
-            echo "$fb" > "$URLFILE"
             return 0
         fi
     done
@@ -1567,6 +1572,9 @@ keeper_loop() {
         # tick is idempotent: it repairs the sink, reaps a stale alert lock and
         # recreates the schedule supervisor if the OS reclaimed it.
         daemon_pipe tick >/dev/null 2>&1 || true
+        # the guard must outlive anything: re-arm it from the keeper as well, not
+        # only from the page-driven tick, so it comes back with the launcher closed
+        guard_alive 2>/dev/null || start_guard 2>/dev/null || true
         sleep 60
     done
     log_msg "alert keeper stopped (all alerts disabled)"
@@ -1692,7 +1700,7 @@ guard_check() {
     if app_proc_alive "APLMusalla.Bridge"; then
         guard_mark_ok bridge "bridge-back"
     else
-        oom_child app_launcher -s APLMusalla.Bridge >/dev/null 2>&1 || true
+        ( oom_child app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
         guard_mark_bad bridge "bridge-restarted why=missing"
     fi
     if app_ui_alive; then
@@ -1714,7 +1722,7 @@ guard_check() {
                         fg2=$(foreground_app_read 2>/dev/null)
                         case "$fg2" in
                             ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
-                                oom_child app_launcher -s APLMusalla.Home >/dev/null 2>&1 || true
+                                ( oom_child app_launcher -s APLMusalla.Home ) >/dev/null 2>&1 || true
                                 guard_mark_bad launcher "launcher-relaunched fg=${fg2:-none}"
                                 ;;
                             *)
@@ -1993,7 +2001,9 @@ do_start() {
     if [ -n "$pid" ] && [ "$old" = "$url" ] && group_has_player "$pid"; then
         unmute_pulse_streams
         start_supervisor
-        echo "PLAYING $pid $url"
+        purl=$(cat "$PLAYURLFILE" 2>/dev/null)
+        [ -n "$purl" ] || purl="$url"
+        echo "PLAYING $pid $purl"
         return 0
     fi
 
@@ -2047,7 +2057,9 @@ do_ensure() {
     paused && { echo "PAUSED $(cat "$URLFILE" 2>/dev/null)"; return 1; }
     pid=$(running_pid)
     if [ -n "$pid" ] && group_has_player "$pid"; then
-        echo "PLAYING $pid $(cat "$URLFILE" 2>/dev/null)"
+        purl=$(cat "$PLAYURLFILE" 2>/dev/null)
+        [ -n "$purl" ] || purl=$(cat "$URLFILE" 2>/dev/null)
+        echo "PLAYING $pid $purl"
         return 0
     fi
     do_start "$(cat "$URLFILE" 2>/dev/null)"
@@ -2067,7 +2079,12 @@ do_hdmi_recover() {
 do_status() {
     url=$(cat "$URLFILE" 2>/dev/null)
     pid=$(running_pid)
-    if [ -n "$pid" ] && group_has_player "$pid"; then echo "PLAYING $pid $url"; return 0; fi
+    if [ -n "$pid" ] && group_has_player "$pid"; then
+        purl=$(cat "$PLAYURLFILE" 2>/dev/null)
+        [ -n "$purl" ] || purl="$url"
+        echo "PLAYING $pid $purl"
+        return 0
+    fi
     if paused; then echo "PAUSED $url"; return 0; fi
     if wanted && [ -f "$YIELDFILE" ]; then echo "YIELDED $url"; return 0; fi
     if wanted; then echo "STARTING $url"; return 0; fi

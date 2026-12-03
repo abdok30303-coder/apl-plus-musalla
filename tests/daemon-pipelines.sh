@@ -92,5 +92,13 @@ for n in 0 1 2 3 4; do
   ok "route $n runs on sh: no stray words" "$bare" "0"
 done
 grep -c "export PULSE_PROP=" "$SRC" | grep -q . || exit 1
+
+# a fallback mirror never overwrites the chosen station in URLFILE; the playing
+# address is tracked in PLAYURLFILE so status can show it (and the page can say so)
+ok "fallback keeps the requested url in URLFILE" "$(exfn spawn_player_inner | grep -cF '> "$URLFILE"')" "0"
+ok "the playing address is recorded on success" "$(exfn try_url_pipelines | grep -cF '> "$PLAYURLFILE"')" "1"
+ok "status reports the actual playing address" "$(exfn do_status | grep -cF 'PLAYURLFILE')" "1"
+ok "killing the player forgets the playing address" "$(exfn kill_player | grep -cF 'PLAYURLFILE')" "1"
+
 echo "pass=$PASS fail=$FAIL"
 [ "$FAIL" = 0 ]

@@ -81,7 +81,8 @@ function boot(opts) {
     fire(delay) {
       const t = timers.find(x => x.delay === delay);
       if (!t) return false;
-      drop(t.id);
+      /* intervals stay queued like a real setInterval; timeouts are one-shot */
+      if (t.kind !== "i") drop(t.id);
       t.fn();
       return true;
     },
@@ -229,6 +230,27 @@ async function started(opts) {
     check("yielded start: daemon mode kept", b.radio.state().mode === "daemon", b.radio.state().mode);
     check("yielded start: no in-page fallback", b.av.opened === null, String(b.av.opened));
     check("yielded start: not playing, with a reason", b.radio.state().playing === false && /media app/.test(b.radio.state().why), JSON.stringify(b.radio.state()));
+  }
+
+  // 10. daemon mode: proven playback stores the good address even when onDaemonUp already
+  // flipped playing (the poll gate used to skip it), and a live fallback address is announced
+  {
+    let st = { playing: false, starting: true, phase: "STARTING" };
+    const bg = { available: () => Promise.resolve(true), start: () => Promise.resolve("started"),
+                 status: () => Promise.resolve(st), stop: () => Promise.resolve(), state: () => ({}) };
+    const b = boot({ bgAudio: bg });
+    b.radio.play().catch(function () {});
+    await settle(b);
+    st = { playing: true, phase: "PLAYING", url: "https://example.test/a.mp3" };
+    for (let i = 0; i < 3; i++) { b.fire(8000); await b.flush(); }
+    check("daemon: proven playback stores the good address", b.store["apl.radio.good"] === "https://example.test/a.mp3", String(b.store["apl.radio.good"]));
+    check("daemon: the station's own address shows no backup note", !/backup/.test(b.radio.state().why || ""), b.radio.state().why);
+    st = { playing: true, phase: "PLAYING", url: "https://mirror.test/fallback.mp3" };
+    b.fire(8000); await b.flush();
+    check("daemon: a live fallback address says backup source", /backup source/.test(b.radio.state().why || ""), b.radio.state().why);
+    st = { playing: true, phase: "PLAYING", url: "https://example.test/a.mp3" };
+    b.fire(8000); await b.flush();
+    check("daemon: the note clears back on the chosen address", !b.radio.state().why, String(b.radio.state().why));
   }
 
   console.log((fail ? "FAILED" : "OK") + "  " + pass + " passed, " + fail + " failed");

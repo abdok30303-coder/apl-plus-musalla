@@ -187,6 +187,7 @@ window.APL_LANG_AR = {
     "Starting through the background engine…": "جاري التشغيل عبر محرك الخلفية…",
     "Reconnecting through the background engine…": "إعادة الاتصال عبر محرك الخلفية…",
     "Paused while a media app is open": "متوقف مؤقتًا طالما تطبيق ميديا مفتوح",
+    "Playing from a backup source": "بيتشغّل من مصدر احتياطي",
     "Weather": "الطقس",
     "Search for a city anywhere": "ابحث عن أي مدينة في العالم",
     "Needs internet. Finds any city in the world for the prayer times and the weather.": "يحتاج إنترنت. يجد أي مدينة في العالم لمواقيت الصلاة والطقس.",

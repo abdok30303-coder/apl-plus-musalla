@@ -40,7 +40,15 @@ ps() {  # PS_MODE: both|nohome|none ; AIRPLAY=1 adds a live airplay-service
     [ "$AIRPLAY" = 1 ] && echo "  555 /usr/bin/airplay-service --daemon"
 }
 vconftool() { [ -n "$FG" ] && echo "$FG" || echo "Error: no value"; }
-app_launcher() { echo "app_launcher $*" >> "$CALLS"; }
+# app_launcher must be a PATH binary, not a shell function: the relaunch path execs it
+# through the real oom_child, and dash cannot exec a shell function.
+mkdir -p "$T/bin"
+cat > "$T/bin/app_launcher" <<'STUB'
+#!/bin/sh
+echo "app_launcher $*" >> "$CALLS"
+STUB
+chmod +x "$T/bin/app_launcher"
+PATH="$T/bin:$PATH"; export PATH
 pkgcmd() { echo "pkgcmd $*" >> "$CALLS"
     case "$PKGFAIL" in
       1)   return 1 ;;
@@ -223,6 +231,47 @@ n=$(grep -c '${OOM_RESET}exec' $D)
 grep -q '[$]OOM_RESETexec' $D; not "no bare \$OOM_RESETexec anywhere" $?
 n=$(grep -c 'oom_child ' $D)
 [ "$n" -ge 5 ]; chk "direct player spawns reset via oom_child ($n calls)" $?
+
+# 14) oom_child relaunch calls must be subshell-wrapped (it execs, so a bare call
+# inside the guard/remap loops would replace the loop with app_launcher)
+bare=$(grep -n 'oom_child \(app_launcher\|/usr/bin/app_launcher\)' $D | grep -v '( oom_child' | wc -l)
+if [ "$bare" != 0 ]; then echo "unwrapped at:"; grep -n 'oom_child \(app_launcher\|/usr/bin/app_launcher\)' $D | grep -v '( oom_child'; fi
+[ "$bare" = 0 ]; chk "every oom_child app_launcher call is subshell-wrapped" $?
+
+# 15) behavioral, with the REAL extracted oom_child and a real PATH binary:
+# the caller loop stays alive after the relaunch, and the command really runs
+: > "$CALLS"
+GUARD_ALIVE_AFTER=0
+sim_guard() {
+    ( oom_child app_launcher -s APLMusalla.Home ) >/dev/null 2>&1 || true
+    GUARD_ALIVE_AFTER=1
+}
+sim_guard
+[ "$GUARD_ALIVE_AFTER" = 1 ]; chk "guard loop survives its own Home relaunch" $?
+grep -q "app_launcher -s APLMusalla.Home" "$CALLS"; chk "the relaunch really ran through the real oom_child" $?
+: > "$CALLS"
+sim_remap() {
+    ( oom_child app_launcher -s some.target ) >/dev/null 2>&1 || true
+    echo "remap-still-running" >> "$CALLS"
+}
+sim_remap
+grep -q "remap-still-running" "$CALLS"; chk "remap loop survives a remap" $?
+grep -q "app_launcher -s some.target" "$CALLS"; chk "remap launch really ran through the real oom_child" $?
+
+# 16) the keeper re-arms a dead guard even with the launcher page closed
+awk -v f=keeper_loop 'index($0, f"()")==1, /^}/' $D > $T/fns2.sh
+grep -q "^keeper_loop()" $T/fns2.sh || { echo "FAIL: keeper_loop not extracted"; bad=1; }
+KEEPERBEAT="$DATADIR/alert-keeper.beat"; KEEPERLOCK="$RUNDIR/keeper.lock"
+GUARDOFF=""; DAEMON_VER=test; export KEEPERBEAT KEEPERLOCK GUARDOFF DAEMON_VER
+KN=0
+keeper_needed() { KN=$((KN+1)); [ $KN -le 1 ]; }
+daemon_pipe() { :; }
+guard_alive() { return 1; }
+start_guard() { echo "start_guard" >> "$CALLS"; }
+protect_oom() { :; }
+: > "$CALLS"
+( . $T/fns2.sh; keeper_loop )
+grep -q "start_guard" "$CALLS"; chk "keeper re-arms a dead guard" $?
 
 rm -rf $T
 exit $bad
