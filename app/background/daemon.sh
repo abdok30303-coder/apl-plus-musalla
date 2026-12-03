@@ -14,6 +14,13 @@ trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
 
+# v4.18: the QN85B's OpenMAX audio decoder dies on Shoutcast MP3 streams ("GStreamer
+# encountered a general stream error" from omxaudiodec0, verified on the owner's TV
+# 2026-12-03). playbin picks decoders by feature rank, so demote omxaudiodec to 0 and
+# let the software MP3 decoder (avdec/mpg123/mad, whatever the build ships) take over.
+GST_PLUGIN_FEATURE_RANK="omxaudiodec:0${GST_PLUGIN_FEATURE_RANK:+,$GST_PLUGIN_FEATURE_RANK}"
+export GST_PLUGIN_FEATURE_RANK
+
 # Tizen 6.5 User Execution Prevention refuses an unsigned shell file when it is
 # passed to bash as a pathname, even after Vetro has written it as root. The
 # daemon is deliberately loaded from its readable source through standard input

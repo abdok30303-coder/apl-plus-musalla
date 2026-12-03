@@ -1,8 +1,14 @@
 /* ============================================================
-   radio.js — Qur'an Cairo (Egyptian Quran Radio), foreground playback.
+   radio.js — Qur'an Cairo (Egyptian Quran Radio), background-capable playback.
 
-   v1.2.37: the station is played through Samsung AVPlay only, while APL
-   Launcher is in front (it stops on leaving, by design). What changed:
+   v1.3.0 (his request, Dec 3): the station plays through the Vetro root
+   daemon (GStreamer -> Pulse), so it keeps sounding while the launcher is in
+   the background and over HDMI. The page is a controller: it starts the
+   daemon, watches its status, and rotates the address if the stream stays
+   dead. AVPlay/HTML5 in-page playback remains the fallback when the
+   background engine is unavailable (that path is still foreground-only).
+   Earlier (v1.2.37): the station played through Samsung AVPlay only, while
+   APL Launcher is in front. What changed:
      - several direct MP3 stream URLs (site-config.js radio.urls) are tried
        in turn instead of one web-page address; the last good one goes first;
      - once playing, any error, end of stream, stall, or a player the TV
@@ -18,6 +24,7 @@
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
+    function T(x) { return APL.t ? T(x) : x; }
     var SITE = global.APL_SITE || {};
     var CFG = SITE.radio || {};
     var DEFAULT_URLS = [
@@ -85,12 +92,12 @@
             mode: mode,
             url: url(),
             why: why,
-            background: false,
-            solid: mode === "avplay" || mode === "html5" ? "launcher" : "",
+            background: mode === "daemon",
+            solid: mode === "daemon" ? "daemon" : (mode === "avplay" || mode === "html5" ? "launcher" : ""),
             wanted: wanted(),
             bgReport: bgReport,
             pausedForAlert: pausedForAlert,
-            engine: mode === "html5" ? "HTML5 audio" : "AVPlay"
+            engine: mode === "daemon" ? "Vetro" : (mode === "html5" ? "HTML5 audio" : "AVPlay")
         };
     }
     function changed() {
@@ -344,6 +351,88 @@
         }, delay);
     }
 
+    /* ---- the background engine drives playback (v1.3.0) ---- */
+    var DAEMON_DEAD_LIMIT = 3, daemonDead = 0;
+    function daemonOK() { return !!(APL.bgAudio && typeof APL.bgAudio.start === "function" && typeof APL.bgAudio.status === "function"); }
+
+    function daemonPoll(token) {
+        APL.bgAudio.status().then(function (st) {
+            if (token !== session || mode !== "daemon") return;
+            if (st.playing || st.starting) {
+                daemonDead = 0;
+                if (!playing || preparing) { playing = true; preparing = !!st.starting; why = ""; changed(); }
+                return;
+            }
+            if (st.paused || st.yielded) {
+                /* the daemon pauses around alerts itself; YIELDED means a media app is in front (v4.18) */
+                daemonDead = 0;
+                if (playing || preparing) {
+                    playing = false; preparing = false;
+                    why = st.yielded ? T("Paused while a media app is open") : T("Paused");
+                    changed();
+                }
+                return;
+            }
+            /* stopped underneath us: the daemon's supervisor usually revives a wanted stream
+               within seconds; give it a few polls, then rotate the address */
+            if (!wanted() || pausedForAlert) return;
+            daemonDead++;
+            if (daemonDead < DAEMON_DEAD_LIMIT) return;
+            daemonDead = 0;
+            playing = false; preparing = false;
+            rot++;
+            var list = urls();
+            curUrl = list[rot % list.length];
+            why = T("Reconnecting through the background engine…");
+            changed();
+            APL.bgAudio.start(curUrl).then(function () {
+                if (token !== session || mode !== "daemon") return;
+                playing = true; preparing = false; why = "";
+                changed();
+            }, function (e) {
+                if (token !== session || mode !== "daemon") return;
+                why = errorText(e);
+                changed();
+            });
+        }, function () {});
+    }
+
+    function onDaemonUp(token) {
+        if (token !== session) return;
+        preparing = false;
+        playing = true;
+        mode = "daemon";
+        why = "";
+        retryCount = 0;
+        daemonDead = 0;
+        clearRetry();
+        storeSet(GOOD_KEY, curUrl);
+        if (watchTimer) clearInterval(watchTimer);
+        watchTimer = setInterval(function () {
+            if (token !== session || mode !== "daemon") return;
+            daemonPoll(token);
+        }, WATCH_EVERY);
+        daemonPoll(token);
+        changed();
+    }
+
+    function startDaemon(targetUrl) {
+        var token = ++session;
+        preparing = true;
+        playing = false;
+        mode = "daemon";
+        why = T("Starting through the background engine…");
+        changed();
+        return APL.bgAudio.available().then(function (ok) {
+            if (!ok) throw new Error((APL.bgAudio.state && APL.bgAudio.state().why) || "background engine unavailable");
+            return APL.bgAudio.start(targetUrl);
+        }).then(function () {
+            if (token !== session) throw new Error("stopped");
+            onDaemonUp(token);
+            return true;
+        });
+    }
+
     /* ---- public controls ---- */
     function playAvPlay(targetUrl) {
         var token = ++session;
@@ -383,6 +472,15 @@
         setWanted(true);
         var targetUrl = forcedUrl || url();
         curUrl = targetUrl;
+        if (daemonOK()) {
+            return startDaemon(targetUrl).then(null, function (e) {
+                if (!av && typeof global.Audio !== "function") throw e;
+                /* the engine failed: in-page playback still works, in front only */
+                bgReport = T("Background engine unavailable: the radio stops when an app opens.");
+                return playAvPlay(targetUrl);
+            });
+        }
+        bgReport = T("Background engine unavailable: the radio stops when an app opens.");
         return playAvPlay(targetUrl);
     }
 
@@ -399,10 +497,12 @@
         why = "";
         stopHoWatch();
         handedOff = false;
+        var wasDaemon = mode === "daemon";
         var abort = abortAttempt;
         abortAttempt = null;
         closeAvPlay();
         if (abort) { try { abort(); } catch (e) {} }
+        if (wasDaemon && daemonOK()) { try { APL.bgAudio.stop().catch(function () {}); } catch (e2) {} }
         changed();
         return Promise.resolve(true);
     }
@@ -428,6 +528,7 @@
     }
 
     function pauseForAlert() {
+        if (mode === "daemon") return Promise.resolve(false);   /* the daemon pauses the radio around alerts itself (PAUSE_RADIO) */
         if (!isPlaying() || !wanted() || sys.pref("radioDuringAlert") === false) return Promise.resolve(false);
         pausedForAlert = true;
         why = "Paused for prayer alert";
@@ -445,6 +546,7 @@
     }
 
     function resumeAfterAlert() {
+        if (mode === "daemon") return Promise.resolve(false);
         if (!pausedForAlert) return Promise.resolve(false);
         pausedForAlert = false;
         if (!wanted()) return Promise.resolve(false);
@@ -467,11 +569,17 @@
         stopHoWatch();
         if (!hiddenAt) return;
         hiddenAt = 0;
+        if (mode === "daemon") {
+            /* re-attach: read the engine's real state and resume watching */
+            if (daemonOK()) onDaemonUp(++session);
+            return;
+        }
         if (!wanted() || pausedForAlert) return;
         scheduleRetry(true);
     }
 
     function releaseForVideo() {
+        if (mode === "daemon") return false;   /* GStreamer holds no AVPlay resource; the radio plays over HDMI */
         if (!playing && !preparing && !avOpen) return false;
         stop(true);
         why = "Stopped because an input was opened.";
@@ -482,6 +590,14 @@
     function leftLauncher() {
         if (!playing && !preparing && !pausedForAlert && !wanted()) return;
         hiddenAt = Date.now();
+        if (mode === "daemon") {
+            /* the daemon keeps the stream alive; the page only stops watching until it is back */
+            clearTimers();
+            clearRetry();
+            why = T("Keeps the radio playing while other apps are open, through Vetro.");
+            changed();
+            return;
+        }
         closeAvPlay();
         playing = false;
         mode = "";
