@@ -478,7 +478,15 @@
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
     function drawCert() {
         var s = tstate(), done = s ? tdone(s) : 0, earned = null;
-        if (s && done >= TOTAL) { try { APL.trackStore.certificate(); } catch (e0) {} }
+        if (s && done >= TOTAL) {
+            /* the date on the certificate is the day it was earned (saved by certificate()), not today's date:
+               read the saved record for this window back, or the end date changes every time the page opens */
+            try {
+                APL.trackStore.certificate();
+                var saved = APL.trackStore.load().certificates || [];
+                for (var ci = saved.length - 1; ci >= 0; ci--) { if (saved[ci].start === s.start) { s.finished = saved[ci].end; break; } }
+            } catch (e0) {}
+        }
         else { try { earned = APL.trackStore.latestCertificate(); } catch (e1) { earned = null; } }
         if (earned) { s = { start: earned.start }; done = TOTAL; }
         if (!s || done < TOTAL) {

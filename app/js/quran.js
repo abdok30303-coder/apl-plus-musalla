@@ -880,6 +880,8 @@
             sbLoading = false;
             var cb = sbOnReady;
             sbOnReady = null; sbOnProgress = null;
+            /* the 12 files of a batch finish in any order, so put the records in surah / ayah order before use */
+            records.sort(function (a, b) { return (a.surah - b.surah) || (a.ayah - b.ayah); });
             sbIndexTafsir = records.length ? records : null;
             if (records.length) {
                 if (cb) cb(records);
