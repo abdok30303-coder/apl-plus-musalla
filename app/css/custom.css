@@ -18,6 +18,11 @@
     --aplx-ink: #ffffff;
     --aplx-ink-2: rgba(255, 255, 255, 0.66);
     --aplx-accent: #30d158;
+    /* v8.9.98 (his 52131433): launcher accent colour - one variable set, chosen in Settings > Launcher colour */
+    --aplx-acc: #a6f24a;
+    --aplx-acc-rgb: 166, 242, 74;
+    --aplx-acc-ink: #0f2208;
+    --aplx-acc-hi: #b6ff4d;
     --aplx-warn: #ff9f0a;
     --aplx-radius: 28px;
 }
@@ -645,6 +650,27 @@ html[dir="rtl"] .statusx { right: auto; left: 40px; }
     z-index: 2;
 }
 
+body.acc-gold {
+    --aplx-acc: #e8b64c;
+    --aplx-acc-rgb: 232, 182, 76;
+    --aplx-acc-ink: #241a05;
+    --aplx-acc-hi: #ffd36b;
+}
+
+body.acc-blue {
+    --aplx-acc: #4aa8f2;
+    --aplx-acc-rgb: 74, 168, 242;
+    --aplx-acc-ink: #061e33;
+    --aplx-acc-hi: #8ecbff;
+}
+
+body.theme-light:not(.acc-gold):not(.acc-blue) {
+    --aplx-acc: #30d158;
+    --aplx-acc-rgb: 48, 209, 88;
+    --aplx-acc-ink: #082710;
+    --aplx-acc-hi: #0a7a2f;
+}
+
 
 /* ===================== v1.2.89 — CALM MOTION =====================
    One motion language for the whole launcher: the same soft ease-out everywhere, no bounce past the end point,
@@ -913,10 +939,10 @@ body.night .bg.is-slide > img { animation: none; }
 .pw__col.is-past .pw__ico { opacity: 0.55; }
 .pw__col.is-past .pw__name, .pw__col.is-past .pw__time { opacity: 0.6; }
 .pw__col.is-next .pw__ico {
-    background: rgba(163, 255, 74, 0.14); color: #b6ff4d;
-    box-shadow: 0 0 0 3px #a6f24a, 0 0 22px rgba(166, 242, 74, 0.55);
+    background: rgba(163, 255, 74, 0.14); color: var(--aplx-acc-hi);
+    box-shadow: 0 0 0 3px var(--aplx-acc), 0 0 22px rgba(var(--aplx-acc-rgb), 0.55);
 }
-.pw__col.is-next .pw__name, .pw__col.is-next .pw__time { color: #b6ff4d; }
+.pw__col.is-next .pw__name, .pw__col.is-next .pw__time { color: var(--aplx-acc-hi); }
 
 /* Home Screen: the widget sits in the glass box under the clock */
 .statusx .pw--home { --ico: 50px; width: 600px; }
@@ -931,7 +957,7 @@ body.night .bg.is-slide > img { animation: none; }
 .theme-light .statusx .pw__since, .theme-light .statusx .pw__name { color: #1d1d1f; }
 .theme-light .statusx .pw__left, .theme-light .statusx .pw__time { color: #3a3a3c; }
 .theme-light .statusx .pw__ico { background: rgba(0, 0, 0, 0.08); color: #1d1d1f; }
-.theme-light .statusx .pw__col.is-next .pw__ico { background: rgba(48, 209, 88, 0.2); color: #0a7a2f; box-shadow: 0 0 0 3px #30d158; }
+.theme-light .statusx .pw__col.is-next .pw__ico { background: rgba(var(--aplx-acc-rgb), 0.2); color: var(--aplx-acc-hi); box-shadow: 0 0 0 3px var(--aplx-acc); }
 .theme-light .statusx .pw__col.is-next .pw__name, .theme-light .statusx .pw__col.is-next .pw__time { color: #0a7a2f; }
 
 /* Prayer page: a big glass card */
@@ -947,7 +973,7 @@ body.night .bg.is-slide > img { animation: none; }
 .theme-light .aplpage--glass .pw--page .pw__since, .theme-light .aplpage--glass .pw--page .pw__name { color: #1d1d1f; }
 .theme-light .aplpage--glass .pw--page .pw__left, .theme-light .aplpage--glass .pw--page .pw__time { color: #3a3a3c; }
 .theme-light .aplpage--glass .pw--page .pw__ico { background: rgba(0, 0, 0, 0.08); color: #1d1d1f; }
-.theme-light .aplpage--glass .pw--page .pw__col.is-next .pw__ico { color: #0a7a2f; background: rgba(48, 209, 88, 0.2); box-shadow: 0 0 0 3px #30d158; }
+.theme-light .aplpage--glass .pw--page .pw__col.is-next .pw__ico { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.2); box-shadow: 0 0 0 3px var(--aplx-acc); }
 .theme-light .aplpage--glass .pw--page .pw__col.is-next .pw__name, .theme-light .aplpage--glass .pw--page .pw__col.is-next .pw__time { color: #0a7a2f; }
 
 /* the pills */
@@ -964,7 +990,7 @@ body.night .bg.is-slide > img { animation: none; }
 }
 .pw-btn svg { width: 18px; height: 18px; flex: none; }
 .pw-btn--round { flex: 0 0 44px; width: 44px; padding: 0; margin-inline-start: auto; }
-.pw-btn.is-on { color: #b6ff4d; background: rgba(166, 242, 74, 0.16); }
+.pw-btn.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.16); }
 .pw-btn.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.06); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
 .theme-light .pw-btn { color: #1d1d1f; background: rgba(255, 255, 255, 0.62); }
 .theme-light .pw-btn.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); }
@@ -996,8 +1022,8 @@ body.night .bg.is-slide > img { animation: none; }
 .theme-light .aplpage--glass .task-stepper__val, .theme-light .aplpage--glass .task-stepper__btn { color: #1d1d1f; }
 
 /* the green part of the line (width set by js/prayer.js on each refresh; nothing animates) */
-.pw__fill { position: absolute; top: calc(var(--ico) / 2 - 1px); height: 2px; border-radius: 2px; background: #a6f24a; }
-.theme-light .statusx .pw__fill, .theme-light .aplpage--glass .pw__fill { background: #30d158; }
+.pw__fill { position: absolute; top: calc(var(--ico) / 2 - 1px); height: 2px; border-radius: 2px; background: var(--aplx-acc); }
+.theme-light .statusx .pw__fill, .theme-light .aplpage--glass .pw__fill { background: var(--aplx-acc); }
 
 /* v1.2.96 look: segments of line between the icons, solid green for the prayer that just passed,
    a dark disc with a glowing green ring for the next one */
@@ -1012,8 +1038,8 @@ body.night .bg.is-slide > img { animation: none; }
 .pw__col:first-child::before, .pw__col:last-child::after { display: none; }
 .pw__ico { background: rgba(120, 120, 126, 0.55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 .pw__col.is-past .pw__ico { opacity: 1; background: rgba(120, 120, 126, 0.4); }
-.pw__col.is-prev .pw__ico { background: #a6f24a; color: #0f2208; box-shadow: none; }
-.pw__col.is-next .pw__ico { background: rgba(10, 14, 8, 0.55); color: #b6ff4d; box-shadow: 0 0 0 3px #a6f24a, 0 0 20px rgba(166, 242, 74, 0.5); }
+.pw__col.is-prev .pw__ico { background: var(--aplx-acc); color: var(--aplx-acc-ink); box-shadow: none; }
+.pw__col.is-next .pw__ico { background: rgba(10, 14, 8, 0.55); color: var(--aplx-acc-hi); box-shadow: 0 0 0 3px var(--aplx-acc), 0 0 20px rgba(var(--aplx-acc-rgb), 0.5); }
 .pw__col.is-next .pw__name, .pw__col.is-next .pw__time { font-weight: 800; }
 .pw__left { font-weight: 500; }
 .statusx .pw--home { --ico: 60px; width: 680px; }
@@ -1023,7 +1049,7 @@ body.night .bg.is-slide > img { animation: none; }
 .statusx .pw--home .pw__name { font-size: 25px; margin-top: 12px; }
 .statusx .pw--home .pw__time { font-size: 21px; }
 .theme-light .statusx .pw__ico, .theme-light .aplpage--glass .pw--page .pw__ico { background: rgba(0, 0, 0, 0.1); }
-.theme-light .statusx .pw__col.is-prev .pw__ico, .theme-light .aplpage--glass .pw--page .pw__col.is-prev .pw__ico { background: #30d158; color: #fff; }
+.theme-light .statusx .pw__col.is-prev .pw__ico, .theme-light .aplpage--glass .pw--page .pw__col.is-prev .pw__ico { background: var(--aplx-acc); color: #fff; }
 .theme-light .statusx .pw__col::before, .theme-light .statusx .pw__col::after { background: rgba(0, 0, 0, 0.2); }
 
 /* ===================== v1.2.97 — WEATHER AND OCCASIONS PAGES =====================
@@ -1103,7 +1129,7 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
 .statusx .pw--home .pw__col { gap: calc(4px * var(--pws, 1)); }
 .statusx .pw--home .pw__name { font-size: calc(12.5px * var(--pws, 1)); margin-top: calc(9px * var(--pws, 1)); }
 .statusx .pw--home .pw__time { font-size: calc(10.5px * var(--pws, 1)); gap: calc(3px * var(--pws, 1)); }
-.statusx .pw--home .pw__col.is-next .pw__ico { box-shadow: 0 0 0 calc(2px * var(--pws, 1)) #a6f24a, 0 0 calc(10px * var(--pws, 1)) rgba(166, 242, 74, 0.5); }
+.statusx .pw--home .pw__col.is-next .pw__ico { box-shadow: 0 0 0 calc(2px * var(--pws, 1)) var(--aplx-acc), 0 0 calc(10px * var(--pws, 1)) rgba(var(--aplx-acc-rgb), 0.5); }
 
 .statusx .hc__row .hc__time { font-size: 27px; gap: 5px; letter-spacing: -0.5px; }
 .statusx .hc__row .hc__s { font-size: 10px; }
@@ -1160,11 +1186,11 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
    pw__fill--r (grows to the right) or pw__fill--l (grows to the left); the dot sits on the growing end. */
 .pw__dot {
     position: absolute; top: 50%; width: calc(var(--pwline) * 2); height: calc(var(--pwline) * 2);
-    margin-top: calc(var(--pwline) * -1); border-radius: 50%; pointer-events: none; background: #a6f24a; box-shadow: none;
+    margin-top: calc(var(--pwline) * -1); border-radius: 50%; pointer-events: none; background: var(--aplx-acc); box-shadow: none;
 }
 .pw__fill--r .pw__dot { right: calc(var(--pwline) * -1); }
 .pw__fill--l .pw__dot { left: calc(var(--pwline) * -1); }
-.theme-light .statusx .pw__dot, .theme-light .aplpage--glass .pw--page .pw__dot { background: #30d158; box-shadow: none; }
+.theme-light .statusx .pw__dot, .theme-light .aplpage--glass .pw--page .pw__dot { background: var(--aplx-acc); box-shadow: none; }
 
 /* v1.2.107: Next Task card under the clock: bigger text, the time left the most (it was 11 px) */
 .statusx .hc__row--task .hc__time { font-size: 34px; gap: 6px; }
@@ -1197,7 +1223,7 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
 }
 .pw-ic svg { width: 24px; height: 24px; flex: none; }
 .pw-ic span { font-size: 13px; font-weight: 600; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pw-ic.is-on { color: #b6ff4d; background: rgba(166, 242, 74, 0.16); }
+.pw-ic.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.16); }
 .pw-ic.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.06); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
 .theme-light .pw-ic { color: #1d1d1f; background: rgba(255, 255, 255, 0.62); }
 .theme-light .pw-ic.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); }
@@ -1297,6 +1323,14 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
     font-size: 15px;
     color: var(--aplx-ink-2);
 }
+.adhkar__meta-ref { font-size: 17px; font-weight: 700; color: #e8b64c; opacity: 0.95; font-variant-numeric: tabular-nums; margin-inline-start: 2px; }
+.adhkar-row.is-focused .adhkar__meta-ref { color: inherit; opacity: 0.85; }
+.theme-light .adhkar__meta-ref { color: #8a5a00; }
+.adhkar__when { font-size: 17px; line-height: 1.45; color: rgba(255, 255, 255, 0.6); margin-top: 2px; direction: rtl; }
+.adhkar-row.is-focused .adhkar__when { color: inherit; opacity: 0.85; }
+.theme-light .adhkar__when { color: #5b5b60; }
+.adhkar__num { unicode-bidi: isolate; }
+.adhkar__quran { font-family: "APL Hafs", "AmiriQuran", serif; font-size: 1.04em; line-height: 1.9; }
 .adhkar-row.is-done {
     opacity: 0.68;
 }
@@ -1425,22 +1459,22 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .pflow--dim .pflow__b { font-size: 22px; opacity: 0.25; }
 
 /* ===================== v7.0.0 — MATCHED ADHKAR GREEN =====================
-   Same prayer-widget palette: #a6f24a (dark), #30d158 (light).
+   Same prayer-widget palette: var(--aplx-acc) (dark), #30d158 (light).
    Limited to adhkar, its tabs and entry pill. Other focused controls unchanged. */
 .aplpage--glass .adhkar-row.is-focused,
 .aplpage--glass .adhkar-tabs .pw-btn.is-focused,
 .aplpage--glass .pw-btn--adhkar.is-focused {
-    background: #a6f24a;
-    color: #0f2208;
+    background: var(--aplx-acc);
+    color: var(--aplx-acc-ink);
     box-shadow: 0 12px 32px rgba(0,0,0,.24), inset 0 0 0 1px rgba(255,255,255,.3);
 }
 .aplpage--glass .adhkar-row.is-focused .adhkar__text,
-.aplpage--glass .adhkar-row.is-focused .adhkar__meta { color: #0f2208; }
+.aplpage--glass .adhkar-row.is-focused .adhkar__meta { color: var(--aplx-acc-ink); }
 .aplpage--glass .adhkar-row.is-focused .adhkar__chip,
-.aplpage--glass .adhkar-row.is-focused .adhkar__chip.is-done { background: rgba(15,34,8,.13); color: #0f2208; box-shadow: none; }
+.aplpage--glass .adhkar-row.is-focused .adhkar__chip.is-done { background: rgba(var(--aplx-acc-rgb),.25); color: var(--aplx-acc-ink); box-shadow: none; }
 .theme-light .aplpage--glass .adhkar-row.is-focused,
 .theme-light .aplpage--glass .adhkar-tabs .pw-btn.is-focused,
-.theme-light .aplpage--glass .pw-btn--adhkar.is-focused { background: #30d158; color: #082710; }
+.theme-light .aplpage--glass .pw-btn--adhkar.is-focused { background: var(--aplx-acc); color: var(--aplx-acc-ink); }
 .theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__text,
 .theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__meta,
 .theme-light .aplpage--glass .adhkar-row.is-focused .adhkar__chip { color: #082710; }
@@ -1450,7 +1484,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
    CSS Grid gaps (not unsupported Chromium 76 flex gap) are used for new layouts. */
 @font-face { font-family: "APL Hafs"; src: url("../fonts/AmiriQuran.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 .mq {
-    --mq-green: #a6f24a; --mq-ink: #f4f7f2; --mq-muted: #aebcb3;
+    --mq-green: var(--aplx-acc); --mq-ink: #f4f7f2; --mq-muted: #aebcb3;
     --mq-card: rgba(255,255,255,.055); --mq-stroke: rgba(217,242,225,.14);
     display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 34;
     padding: 38px; box-sizing: border-box; color: var(--mq-ink); direction: rtl;
@@ -1468,16 +1502,16 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 }
 .mq__side { display: flex; flex-direction: column; padding: 30px 18px 22px; }
 .mq__brand { text-align: center; padding-bottom: 26px; margin-bottom: 18px; border-bottom: 1px solid var(--mq-stroke); }
-.mq__emblem { color: var(--mq-green); border: 1px solid rgba(166,242,74,.3); background: rgba(166,242,74,.06); width: 68px; height: 68px; border-radius: 22px; margin: 0 auto 16px; padding: 15px; }
+.mq__emblem { color: var(--mq-green); border: 1px solid rgba(var(--aplx-acc-rgb),.3); background: rgba(var(--aplx-acc-rgb),.06); width: 68px; height: 68px; border-radius: 22px; margin: 0 auto 16px; padding: 15px; }
 .mq__emblem svg { width: 36px; height: 36px; }
 .mq__brand-title { font-size: 28px; font-weight: 700; line-height: 1.6; }
 .mq__brand-sub { color: var(--mq-muted); font-size: 20px; line-height: 1.8; }
-.mq__offline { display: inline-block; font-size: 16px; color: var(--mq-green); background: rgba(166,242,74,.06); padding: 6px 14px; margin-top: 12px; border-radius: 20px; }
+.mq__offline { display: inline-block; font-size: 16px; color: var(--mq-green); background: rgba(var(--aplx-acc-rgb),.06); padding: 6px 14px; margin-top: 12px; border-radius: 20px; }
 .mq__menus { display: grid; grid-row-gap: 9px; }
 .mq__button { cursor: pointer; border: 1px solid var(--mq-stroke); border-radius: 17px; background: var(--mq-card); color: var(--mq-ink); padding: 13px 20px; font-size: 23px; line-height: 1.4; user-select: none; }
 .mq__menu { display: flex; align-items: center; border-color: transparent; background: transparent; padding: 17px 16px; }
 .mq__menu svg { width: 27px; height: 27px; flex: none; margin-left: 15px; opacity: .82; }
-.mq__menu.is-active { background: rgba(166,242,74,.1); color: var(--mq-green); border-color: rgba(166,242,74,.2); }
+.mq__menu.is-active { background: rgba(var(--aplx-acc-rgb),.1); color: var(--mq-green); border-color: rgba(var(--aplx-acc-rgb),.2); }
 .mq__focus.is-focused { outline: none; border-color: var(--mq-green); box-shadow: inset 0 0 0 1px var(--mq-green); }
 .mq__button.is-focused { background: var(--mq-green); color: #102409; box-shadow: 0 8px 26px rgba(0,0,0,.16); }
 .mq__side-foot { margin-top: auto; padding: 24px 10px 0; color: var(--mq-muted); font-size: 17px; line-height: 1.9; text-align: center; white-space: pre-line; }
@@ -1490,22 +1524,22 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq__footer { flex: none; padding: 16px 30px 22px; color: var(--mq-muted); font-size: 17px; line-height: 1.7; border-top: 1px solid var(--mq-stroke); }
 .mq__toolbar { display: grid; grid-template-columns: repeat(6, auto) minmax(150px,1fr); grid-column-gap: 8px; margin-bottom: 18px; flex: none; }
 .mq__toolbar .mq__button { text-align: center; padding: 11px 12px; font-size: 20px; white-space: nowrap; }
-.mq__button--green { background: rgba(166,242,74,.08); color: var(--mq-green); }
+.mq__button--green { background: rgba(var(--aplx-acc-rgb),.08); color: var(--mq-green); }
 .mq__paper { flex: 1; min-height: 0; padding: 25px 40px 36px; overflow-y: auto; border-radius: 24px; border: 1px solid var(--mq-stroke); background: rgba(5,15,16,.43); font-family: "APL Hafs",serif; font-size: 42px; font-weight: 400; line-height: 2.2; cursor: default; overscroll-behavior: contain; }
-.mq__paper.is-focused { border-color: rgba(166,242,74,.6); box-shadow: inset 0 0 0 1px rgba(166,242,74,.18); }
-.mq__surah-title { font-family: "Segoe UI",Tahoma,sans-serif; display: flex; align-items: center; justify-content: space-between; font-size: 23px; line-height: 1.8; background: linear-gradient(90deg,rgba(166,242,74,.025),rgba(166,242,74,.11)); border: 1px solid rgba(166,242,74,.16); border-radius: 15px; color: var(--mq-green); padding: 11px 22px; margin: 12px 0 20px; }
+.mq__paper.is-focused { border-color: rgba(var(--aplx-acc-rgb),.6); box-shadow: inset 0 0 0 1px rgba(var(--aplx-acc-rgb),.18); }
+.mq__surah-title { font-family: "Segoe UI",Tahoma,sans-serif; display: flex; align-items: center; justify-content: space-between; font-size: 23px; line-height: 1.8; background: linear-gradient(90deg,rgba(var(--aplx-acc-rgb),.025),rgba(var(--aplx-acc-rgb),.11)); border: 1px solid rgba(var(--aplx-acc-rgb),.16); border-radius: 15px; color: var(--mq-green); padding: 11px 22px; margin: 12px 0 20px; }
 .mq__surah-note { color: var(--mq-muted); font-size: 17px; margin-right: 20px; }
 .mq__basmala { text-align: center; color: var(--mq-ink); line-height: 2.5; margin: 3px 0 12px; }
 .mq__flow { text-align: justify; text-align-last: right; padding-bottom: 22px; }
 .mq__ayah { border-radius: 8px; padding-top: 7px; padding-bottom: 8px; }
-.mq__ayah.is-target { background: rgba(166,242,74,.15); box-shadow: 0 2px 0 var(--mq-green); }
+.mq__ayah.is-target { background: rgba(var(--aplx-acc-rgb),.15); box-shadow: 0 2px 0 var(--mq-green); }
 .mq__ayah-number { color: var(--mq-green); font-size: .7em; white-space: nowrap; }
 .mq__progress { background: rgba(255,255,255,.07); height: 4px; border-radius: 5px; overflow: hidden; margin: 16px 4px 8px; flex: none; }
 .mq__progress i { display: block; height: 100%; background: var(--mq-green); }
 .mq__reading-stat { color: var(--mq-muted); text-align: center; font-size: 17px; padding-bottom: 6px; }
 .mq__index { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-gap: 14px; align-content: start; overflow-y: auto; min-height: 0; padding: 5px 5px 20px; }
 .mq__index-card { display: flex; align-items: center; min-height: 111px; padding: 17px 18px; border-radius: 20px; }
-.mq__index-num { flex: none; min-width: 47px; height: 47px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: rgba(166,242,74,.07); color: var(--mq-green); font-size: 22px; margin-left: 16px; }
+.mq__index-num { flex: none; min-width: 47px; height: 47px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: rgba(var(--aplx-acc-rgb),.07); color: var(--mq-green); font-size: 22px; margin-left: 16px; }
 .mq__index-copy { min-width: 0; flex: 1; }
 .mq__index-name { font-size: 24px; font-weight: 600; line-height: 1.6; }
 .mq__index-meta { color: var(--mq-muted); font-size: 16px; line-height: 1.8; margin-top: 3px; }
@@ -1544,7 +1578,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .rich-fx:not(.perf):not(.auto-perf) .mq__side { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 .theme-light .mq { --mq-green: #16813a; --mq-ink: #10291c; --mq-muted: #4a6254; --mq-card: rgba(255,255,255,.45); --mq-stroke: rgba(28,82,46,.18); background: linear-gradient(135deg,rgba(218,237,225,.97),rgba(239,244,235,.96)); }
 .theme-light .mq__paper, .theme-light .mq__input { background: rgba(255,255,255,.61); }
-.theme-light .mq__button.is-focused { background: #30d158; color: #082710; }
+.theme-light .mq__button.is-focused { background: var(--aplx-acc); color: var(--aplx-acc-ink); }
 .theme-light .mq__source.mq__button.is-focused { background: var(--mq-card); color: var(--mq-ink); }
 .hi-contrast .mq { --mq-ink: #fff; --mq-muted: #dfebe1; --mq-stroke: rgba(255,255,255,.6); background: #030c08; }
 .hi-contrast .mq__paper { background: #030c08; }
@@ -1580,7 +1614,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
    The reader (.mq, z-index 34) is opened from the Prayer and Quran page (.aplpage, z-index 60):
    while that page is open the reader must sit above it. Its entry pill uses the same green as Adhkar. */
 .has-aplpage .mq { z-index: 75; }
-.pw-btn--quran svg { color: #a6f24a; }
+.pw-btn--quran svg { color: var(--aplx-acc); }
 .pw-btn--quran.is-focused svg { color: inherit; }
 
 /* v7.0.3 - Mushaf reading comfort on a TV: calm paper theme, big-text and high-contrast reach the reader */
@@ -1682,20 +1716,20 @@ body.mihrab-active .home, body.mihrab-active .bg, body.mihrab-active .aplpage {
 .statusx--wide .statusx__row--tasks .hc__greg { white-space: normal; }
 .statusx--wide .sx-occ { display: flex; flex-direction: row; gap: 18px; }
 .sx-ev { flex: 1; min-width: 0; box-sizing: border-box; padding: 14px 20px; border-radius: 26px; background: rgba(255,255,255,0.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10); text-align: center; }
-.sx-ev.is-now { background: rgba(166,242,74,0.13); box-shadow: inset 0 0 0 1px rgba(166,242,74,0.45); }
+.sx-ev.is-now { background: rgba(var(--aplx-acc-rgb),0.13); box-shadow: inset 0 0 0 1px rgba(var(--aplx-acc-rgb),0.45); }
 .sx-ev__name { font-size: 27px; font-weight: 700; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sx-ev__val { display: flex; flex-direction: row; justify-content: center; align-items: baseline; margin-top: 2px; }
-.sx-ev__num { font-size: 50px; font-weight: 700; line-height: 1.1; color: #a6f24a; }
+.sx-ev__num { font-size: 50px; font-weight: 700; line-height: 1.1; color: var(--aplx-acc); }
 .sx-ev__unit { font-size: 24px; margin-right: 10px; margin-left: 10px; opacity: 0.85; }
 .sx-ev__date { font-size: 21px; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .theme-light .statusx--wide .sx-top > .statusx__row, .theme-light .sx-ev { background: rgba(0,0,0,0.06); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.10); }
 .theme-light .sx-ev__num { color: #1f8a3b; }
 .perf .statusx--wide { background: rgba(16, 19, 32, 0.92); }
 
-/* ===== v7.1.2 virtue / hadith line of each occasion, in the widget green (#a6f24a dark, darker green on the light theme) ===== */
-.evt__fadl { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(166,242,74,0.25); font-size: 16px; font-weight: 500; line-height: 1.5; color: #a6f24a; white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.aplx-row__sub.occ__fadl { color: #a6f24a; font-size: 18px; font-weight: 600; line-height: 1.5; white-space: normal; margin-top: 4px; }
-.sx-ev__fadl { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(166,242,74,0.28); font-size: 18px; font-weight: 500; line-height: 1.4; color: #a6f24a; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* ===== v7.1.2 virtue / hadith line of each occasion, in the widget green (var(--aplx-acc) dark, darker green on the light theme) ===== */
+.evt__fadl { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(var(--aplx-acc-rgb),0.25); font-size: 16px; font-weight: 500; line-height: 1.5; color: var(--aplx-acc); white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.aplx-row__sub.occ__fadl { color: var(--aplx-acc); font-size: 18px; font-weight: 600; line-height: 1.5; white-space: normal; margin-top: 4px; }
+.sx-ev__fadl { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(var(--aplx-acc-rgb),0.28); font-size: 18px; font-weight: 500; line-height: 1.4; color: var(--aplx-acc); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .theme-light .evt__fadl, .theme-light .aplx-row__sub.occ__fadl, .theme-light .sx-ev__fadl { color: #1f7a38; border-top-color: rgba(31,122,56,0.3); }
 .aplx-card.evt.is-focused .evt__fadl { color: #d9ffa8; }
 .statusx.statusx--wide, html[dir="rtl"] .statusx.statusx--wide { --pws: 1.9; padding: 16px 24px; gap: 14px; }
@@ -1828,8 +1862,8 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .tk4 { display: flex; flex-direction: column; width: 100%; gap: 6px; }
 .tk4__head { font-size: 24px; font-weight: 700; opacity: .85; line-height: 1.3; padding: 0 6px 2px; border-bottom: 1px solid rgba(255,255,255,.14); }
 .tk4__row { display: flex; align-items: center; gap: 14px; padding: 5px 10px; border-radius: 16px; background: rgba(255,255,255,.06); min-height: 44px; }
-.tk4__row.is-next { background: rgba(166,242,74,.14); box-shadow: inset 0 0 0 1px rgba(166,242,74,.4); }
-.tk4__time { flex: none; min-width: 92px; font-size: 26px; font-weight: 700; line-height: 1.2; color: #a6f24a; white-space: nowrap; }
+.tk4__row.is-next { background: rgba(var(--aplx-acc-rgb),.14); box-shadow: inset 0 0 0 1px rgba(var(--aplx-acc-rgb),.4); }
+.tk4__time { flex: none; min-width: 92px; font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--aplx-acc); white-space: nowrap; }
 .tk4__time small { font-size: 15px; margin-inline-start: 4px; opacity: .85; }
 .tk4__title { flex: 1; min-width: 0; font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk4__left { flex: none; font-size: 18px; opacity: .8; white-space: nowrap; }
@@ -1842,7 +1876,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 /* ===== v7.2.1: the time LEFT until the next prayer (sunrise included) is the big line, "since the last prayer" is the small one;
    the Prayer page widget is slimmer so the options below it show without scrolling ===== */
 .pw__since { font-size: 20px; opacity: .8; }
-.pw__left { font-size: 30px; font-weight: 700; color: #b6ff4d; }
+.pw__left { font-size: 30px; font-weight: 700; color: var(--aplx-acc-hi); }
 .statusx .pw--home .pw__since { font-size: calc(11.5px * var(--pws, 1)); }
 .statusx .pw--home .pw__left { font-size: calc(17.5px * var(--pws, 1)); font-weight: 700; }
 /* ===== v8.6.3: Prayer page spacious, full-screen spread layout: 100% scroll-free ===== */
@@ -1901,7 +1935,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .evt__name { font-size: 16.5px; font-weight: 700; line-height: 1.25; }
 .evt__val { font-size: 20px; margin: 1px 0; }
 .evt__date { font-size: 13px; opacity: 0.78; }
-.evt__fadl { font-size: 18px; font-weight: 600; line-height: 1.45; max-height: 79px; overflow: hidden; text-overflow: ellipsis; opacity: 1; color: #a6f24a; }   /* his 48206958: the virtue/hadith line readable on the real TV tile - bigger, clearer, up to 3 lines */
+.evt__fadl { font-size: 18px; font-weight: 600; line-height: 1.45; max-height: 79px; overflow: hidden; text-overflow: ellipsis; opacity: 1; color: var(--aplx-acc); }   /* his 48206958: the virtue/hadith line readable on the real TV tile - bigger, clearer, up to 3 lines */
 
 /* v8.4.0: book search & chapter list item text uses UI font rather than calligraphic Quran font */
 .mq__result-text--book { font-family: inherit; font-size: 23px; line-height: 1.6; }
@@ -1914,14 +1948,14 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .pe__f { box-sizing: border-box; border-radius: 22px; background: rgba(255,255,255,.09); }
 .pe__f.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.02); }
 .pe__btn { display: inline-block; padding: 12px 30px; font-size: 26px; font-weight: 700; margin: 6px 0 6px 12px; }
-.pe__ok { background: rgba(166,242,74,.2); color: #b6ff4d; } .pe__del { background: rgba(255,90,90,.18); color: #ff9a9a; }
+.pe__ok { background: rgba(var(--aplx-acc-rgb),.2); color: var(--aplx-acc-hi); } .pe__del { background: rgba(255,90,90,.18); color: #ff9a9a; }
 .pe__grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 10px; }
 .pe__card { padding: 16px 24px; } .pe__cname { font-size: 29px; font-weight: 700; } .pe__cdate { font-size: 20px; opacity: .7; }
-.pe__age { font-size: 23px; margin-top: 8px; color: #b6ff4d; } .pe__left { font-size: 22px; opacity: .9; }
+.pe__age { font-size: 23px; margin-top: 8px; color: var(--aplx-acc-hi); } .pe__left { font-size: 22px; opacity: .9; }
 .pe__card.is-focused .pe__age { color: #1c6b1c; }
 .pe__empty { font-size: 26px; opacity: .7; padding: 40px 0; }
 .pe__lbl { font-size: 22px; opacity: .75; margin: 12px 0 6px; } .pe__chips { display: flex; flex-wrap: wrap; gap: 10px; }
-.pe__chip { padding: 8px 20px; font-size: 24px; } .pe__chip.is-sel { box-shadow: inset 0 0 0 3px #a6f24a; }
+.pe__chip { padding: 8px 20px; font-size: 24px; } .pe__chip.is-sel { box-shadow: inset 0 0 0 3px var(--aplx-acc); }
 .pe__input { width: 100%; margin-top: 10px; padding: 10px 20px; font-size: 24px; color: inherit; border: 0; outline: 0; font-family: inherit; }
 .pe__input.is-focused { color: #1d1d1f; }
 .pe__steps { display: flex; gap: 16px; } .pe__step { flex: 1; padding: 10px; text-align: center; }
@@ -1946,7 +1980,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 /* In-page Hekam list & cards */
 .hekam-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 24px; text-align: right; }
 .hekam__head { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-.hekam__badge { font-size: 19px; font-weight: 700; color: #b6ff4d; background: rgba(166,242,74,.12); padding: 4px 14px; border-radius: 12px; }
+.hekam__badge { font-size: 19px; font-weight: 700; color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb),.12); padding: 4px 14px; border-radius: 12px; }
 .hekam__text { font-size: 24px; line-height: 1.7; color: #f4f7f2; white-space: pre-line; word-break: break-word; }
 .theme-light .hekam__badge { color: #0a7a2f; background: rgba(10,122,47,.1); }
 .theme-light .hekam__text { color: #1a1a1a; }
@@ -1954,7 +1988,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 /* Featured random quote card */
 .hekam-featured-card { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 28px; padding: 40px 48px; margin: 20px 0; text-align: center; }
 .hekam-featured__text { font-size: 32px; line-height: 1.9; color: #fff; white-space: pre-line; margin-bottom: 24px; font-family: inherit; }
-.hekam-featured__ref { display: flex; justify-content: center; gap: 20px; font-size: 22px; font-weight: 700; color: #b6ff4d; }
+.hekam-featured__ref { display: flex; justify-content: center; gap: 20px; font-size: 22px; font-weight: 700; color: var(--aplx-acc-hi); }
 .theme-light .hekam-featured-card { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.12); }
 .theme-light .hekam-featured__text { color: #111; }
 .theme-light .hekam-featured__ref { color: #0a7a2f; }
@@ -2031,7 +2065,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .hekam-widget--color-white  { --hekam-color: #ffffff; --hekam-glow: rgba(255, 255, 255, 0.22); }
 .hekam-widget--color-sky    { --hekam-color: #38bdf8; --hekam-glow: rgba(56, 189, 248, 0.45); }
 .hekam-widget--color-galaxy { --hekam-color: #c084fc; --hekam-glow: rgba(192, 132, 252, 0.48); }
-.hekam-widget--color-green  { --hekam-color: #b6ff4d; --hekam-glow: rgba(182, 255, 77, 0.45); }
+.hekam-widget--color-green  { --hekam-color: var(--aplx-acc-hi); --hekam-glow: rgba(182, 255, 77, 0.45); }
 
 /* In Screensaver mode */
 body.screensaver-active .hekam-widget {
@@ -2085,7 +2119,7 @@ body.mihrab-active .hekam-w__text {
 }
 
 /* Inline mode in statusx */
-.hc__text--green { color: #b6ff4d !important; font-weight: 700 !important; font-size: calc(22px * var(--hekam-s, 1)) !important; line-height: 1.45 !important; }
+.hc__text--green { color: var(--aplx-acc-hi) !important; font-weight: 700 !important; font-size: calc(22px * var(--hekam-s, 1)) !important; line-height: 1.45 !important; }
 .hc__dow--hekam { color: #ffd700 !important; }
 
 /* ===== v8.5.0: Ayah selection & Tafsir Al-Saadi modal in Mushaf ===== */
@@ -2097,7 +2131,7 @@ body.mihrab-active .hekam-w__text {
 /* v8.7.28: the verse frame is hidden by default (js/quran.js adds .hl-on while the viewer moves down verse by verse); a soft fill only: no
    box-shadow ring, no transition, no hover, so moving it costs one cheap repaint. */
 .mq__paper.hl-on .mq__ayah.is-active-ayah {
-    background: rgba(166, 242, 74, 0.11);
+    background: rgba(var(--aplx-acc-rgb), 0.11);
 }
 .theme-light .mq__paper.hl-on .mq__ayah.is-active-ayah {
     background: rgba(48, 209, 88, 0.12);
@@ -2136,7 +2170,7 @@ body.mihrab-active .hekam-w__text {
 }
 .mq__tf-meta {
     font-size: 22px;
-    color: #b6ff4d;
+    color: var(--aplx-acc-hi);
     font-weight: 600;
 }
 .mq__tf-body {
@@ -2149,7 +2183,7 @@ body.mihrab-active .hekam-w__text {
 }
 .mq__tf-verse-card {
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(166, 242, 74, 0.35);
+    border: 1px solid rgba(var(--aplx-acc-rgb), 0.35);
     border-radius: 20px;
     padding: 18px 26px;
     text-align: center;
@@ -2269,7 +2303,7 @@ body.mihrab-active .hekam-w__text {
 .pp-row .pw-btns { gap: 12px; }
 .pp-row .pw-btn { height: 60px; border-radius: 18px; font-size: 18px; font-weight: 700; padding: 0 14px; gap: 9px; background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 .pp-row .pw-btn svg { width: 21px; height: 21px; }
-.pp-row .pw-btn.is-on, .pp-row .pw-ic.is-on { color: #b6ff4d; background: rgba(166, 242, 74, 0.15); box-shadow: inset 0 0 0 1.5px rgba(166, 242, 74, 0.5); }
+.pp-row .pw-btn.is-on, .pp-row .pw-ic.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.15); box-shadow: inset 0 0 0 1.5px rgba(var(--aplx-acc-rgb), 0.5); }
 .pp-row .pw-btn.is-focused, .pp-row .pw-ic.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.04); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42); }
 
 /* occasions + night line + hint */
@@ -3441,29 +3475,6 @@ body.perf .quran-audio-screen.is-open {
 .no-flex-gap .setting-row > * + * { margin-inline-start: 12px; }
 .no-flex-gap .dock > * + * { margin-inline-start: 16px; }
 
-[dir="rtl"] .no-flex-gap .aplpage__head > * + * { margin-right: 40px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .ptimes > * + * { margin-right: 18px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .aplx-cards > * + * { margin-right: 20px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .pw__head > * + * { margin-right: 24px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .pw__time > * + * { margin-right: 6px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .pw-btns > * + * { margin-right: 8px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .pw-ics > * + * { margin-right: 8px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .pw-btn > * + * { margin-right: 6px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .evt-strip > * + * { margin-right: 16px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .evt__val > * + * { margin-right: 8px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .qa-head > * + * { margin-right: 16px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .qa-pills > * + * { margin-right: 12px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .qa-pill > * + * { margin-right: 8px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .qa-ctrls > * + * { margin-right: 14px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .qa-btn > * + * { margin-right: 8px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .qa-sr-item > * + * { margin-right: 12px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .amb__pt > * + * { margin-right: 12px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .amb__cards > * + * { margin-right: 16px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .diag-row > * + * { margin-right: 12px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .cc__grid > * + * { margin-right: 14px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .setting-row > * + * { margin-right: 12px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .dock > * + * { margin-right: 16px; margin-left: 0; }
-
 /* ===== v8.7.5: generated flex-gap fallbacks (Chromium < 84). Logical margin only, so RTL is correct. ===== */
 .no-flex-gap .brandcard > * + * { margin-inline-start: 70px; }
 .no-flex-gap .status > * + * { margin-inline-start: 16px; }
@@ -3518,6 +3529,168 @@ body.perf .quran-audio-screen.is-open {
 .no-flex-gap .pe__chips > * { margin-inline-end: 10px; margin-bottom: 10px; }
 .no-flex-gap .sources__row.is-picking > * { margin-inline-end: 30px; margin-bottom: 26px; }
 .no-flex-gap .qa-active-banner > * { margin-inline-end: 12px; margin-bottom: 12px; }
+/* cgn-317: the Ramadan / Laylat al-Qadr card (.rw) spaces its art, body and text lines with flex gap (Chromium 84+): margins for the TV's Chromium 76. */
+.no-flex-gap .rw > * + * { margin-inline-start: 26px; }
+.no-flex-gap .rw--short > * + * { margin-inline-start: 20px; }
+.no-flex-gap .rw--tiny > * + * { margin-inline-start: 14px; }
+.no-flex-gap .rw__body > * + * { margin-top: 6px; }
+.no-flex-gap .rw--short .rw__body > * + * { margin-top: 1px; }
+.no-flex-gap .rw__top > * + * { margin-inline-start: 18px; }
+
+/* cgn-318: the rest of the flex containers that space their children with gap (Chromium 84+) get the same
+   spacing as margins, for the TV's Chromium 76. Kept in source order, so where two rules set the same
+   container the later one still wins, exactly as the gap rules above do. */
+.no-flex-gap .brandcard > * + * { margin-inline-start: 70px; }
+.no-flex-gap .status > * + * { margin-inline-start: 16px; }
+.no-flex-gap .hint > * + * { margin-top: 8px; }
+.no-flex-gap .srow__value > * + * { margin-inline-start: 14px; }
+.no-flex-gap .cc__heads > * + * { margin-inline-start: 14px; }
+.no-flex-gap .cc__t--big > * + * { margin-top: 16px; }
+.no-flex-gap .cc__t--pill > * + * { margin-inline-start: 14px; }
+.no-flex-gap .cc__t--wide > * + * { margin-inline-start: 14px; }
+.no-flex-gap .cc__rounds > * + * { margin-inline-start: 18px; }
+.no-flex-gap .cc__t--slider > * + * { margin-inline-start: 20px; }
+.no-flex-gap .cc__t--row > * + * { margin-inline-start: 18px; }
+.no-flex-gap .cc__sheethead > * + * { margin-inline-start: 12px; }
+.no-flex-gap .appmenu__item > * + * { margin-inline-start: 40px; }
+.no-flex-gap .aplalert__buttons > * + * { margin-top: 16px; }
+.no-flex-gap .sources__row > * + * { margin-inline-start: 44px; }
+.no-flex-gap .sources__row.is-picking > * { margin-inline-end: 30px; margin-bottom: 26px; }
+.no-flex-gap .scard > * + * { margin-top: 10px; }
+.no-flex-gap .search__keys > * + * { margin-inline-start: 6px; }
+.no-flex-gap .search-hint > * + * { margin-inline-start: 10px; }
+.no-flex-gap .scard--small > * + * { margin-top: 6px; }
+.no-flex-gap .pitem > * + * { margin-top: 12px; }
+.no-flex-gap .sw__row > * + * { margin-inline-start: 70px; }
+.no-flex-gap .sw__widgets > * + * { margin-inline-start: 14px; }
+.no-flex-gap .statusx > * + * { margin-top: 0; }
+.no-flex-gap .statusx__row > * + * { margin-inline-start: 0; }
+.no-flex-gap .statusx__card > * + * { margin-inline-start: 0; }
+.no-flex-gap .statusx .hc__time > * + * { margin-inline-start: 9px; }
+.no-flex-gap .statusx .hc__date > * + * { margin-top: 4px; }
+.no-flex-gap .aplpage__head > * + * { margin-inline-start: 40px; }
+.no-flex-gap .aplpage__titlewrap > * + * { margin-top: 10px; }
+.no-flex-gap .aplpage__body > * + * { margin-top: 22px; }
+.no-flex-gap .praynext > * + * { margin-inline-start: 34px; }
+.no-flex-gap .ptimes > * + * { margin-inline-start: 18px; }
+.no-flex-gap .ptime > * + * { margin-top: 10px; }
+.no-flex-gap .aplx-cards > * + * { margin-inline-start: 20px; }
+.no-flex-gap .aplx-card > * + * { margin-top: 10px; }
+.no-flex-gap .aplx-list > * + * { margin-top: 12px; }
+.no-flex-gap .aplx-row > * + * { margin-inline-start: 18px; }
+.no-flex-gap .aplx-row__main > * + * { margin-top: 4px; }
+.no-flex-gap .task-stepper__ctrl > * + * { margin-inline-start: 14px; }
+.no-flex-gap .task-kbd > * + * { margin-top: 10px; }
+.no-flex-gap .task-kbd__row > * { margin-inline-end: 10px; margin-bottom: 10px; }
+.no-flex-gap .status > * + * { margin-inline-start: 0; }
+.no-flex-gap .status .hc__time > * + * { margin-inline-start: 9px; }
+.no-flex-gap .hc__date > * + * { margin-top: 4px; }
+.no-flex-gap .evt-strip > * + * { margin-inline-start: 16px; }
+.no-flex-gap .aplx-card.evt > * + * { margin-top: 2px; }
+.no-flex-gap .evt__val > * + * { margin-inline-start: 8px; }
+.no-flex-gap .pw__head > * + * { margin-inline-start: 24px; }
+.no-flex-gap .pw__col > * + * { margin-top: 8px; }
+.no-flex-gap .pw__time > * + * { margin-inline-start: 6px; }
+.no-flex-gap .pw-btns > * + * { margin-inline-start: 8px; }
+.no-flex-gap .pw-btn > * + * { margin-inline-start: 6px; }
+.no-flex-gap .wx-meta > * + * { margin-inline-start: 6px; }
+.no-flex-gap .wx-range > * + * { margin-inline-start: 14px; }
+.no-flex-gap .aplpage--glass .occ .aplx-row__main > * + * { margin-top: 2px; }
+.no-flex-gap .statusx .pw--home .pw__head > * + * { margin-inline-start: calc(12px * var(--pws, 1)); }
+.no-flex-gap .statusx .pw--home .pw__col > * + * { margin-top: calc(4px * var(--pws, 1)); }
+.no-flex-gap .statusx .pw--home .pw__time > * + * { margin-inline-start: calc(3px * var(--pws, 1)); }
+.no-flex-gap .statusx .hc__row .hc__time > * + * { margin-inline-start: 5px; }
+.no-flex-gap .statusx .hc__row--task .hc__time > * + * { margin-inline-start: 6px; }
+.no-flex-gap .statusx .hc__row--task .hc__date > * + * { margin-top: 3px; }
+.no-flex-gap .pw-btns > * + * { margin-inline-start: 8px; }
+.no-flex-gap .pw-btn > * + * { margin-inline-start: 6px; }
+.no-flex-gap .pw-ics > * + * { margin-inline-start: 8px; }
+.no-flex-gap .pw-ic > * + * { margin-top: 4px; }
+.no-flex-gap .adhkar-tabs > * + * { margin-inline-start: 14px; }
+.no-flex-gap .adhkar-list > * + * { margin-top: 16px; }
+.no-flex-gap .adhkar-row > * + * { margin-inline-start: 22px; }
+.no-flex-gap .adhkar__main > * + * { margin-top: 10px; }
+.no-flex-gap .adhkar__meta > * + * { margin-inline-start: 12px; }
+.no-flex-gap .statusx.statusx--wide > * + *, html.no-flex-gap[dir="rtl"] .statusx.statusx--wide > * + * { margin-top: 18px; }
+.no-flex-gap .statusx--wide .sx-top > * + * { margin-inline-start: 20px; }
+.no-flex-gap .statusx--wide .sx-occ > * + * { margin-inline-start: 18px; }
+.no-flex-gap .statusx.statusx--wide > * + *, html.no-flex-gap[dir="rtl"] .statusx.statusx--wide > * + * { margin-top: 14px; }
+.no-flex-gap .pw-mini > * + * { margin-top: 4px; }
+.no-flex-gap .pw-ics .pw-ic.pw-ic--mini > * + * { margin-inline-start: 5px; }
+.no-flex-gap .statusx.statusx--wide > * + *, html.no-flex-gap[dir="rtl"] .statusx.statusx--wide > * + * { margin-top: 12px; }
+.no-flex-gap .tk4 > * + * { margin-top: 6px; }
+.no-flex-gap .tk4__row > * + * { margin-inline-start: 14px; }
+.no-flex-gap .aplpage--glass .aplpage__head > * + * { margin-inline-start: 18px; }
+.no-flex-gap .aplpage--glass .aplpage__body > * + * { margin-top: 10px; }
+.no-flex-gap .pw--page .pw__col > * + * { margin-top: 3px; }
+.no-flex-gap .pw-ics > * + * { margin-inline-start: 10px; }
+.no-flex-gap .pw-ics .pw-ic > * + * { margin-top: 4px; }
+.no-flex-gap .pw-mini > * + * { margin-top: 3px; }
+.no-flex-gap .pw-ics .pw-ic.pw-ic--mini > * + * { margin-inline-start: 4px; }
+.no-flex-gap .pw-btns > * + * { margin-inline-start: 9px; }
+.no-flex-gap .pw-btn > * + * { margin-inline-start: 7px; }
+.no-flex-gap .evt-strip > * + * { margin-inline-start: 10px; }
+.no-flex-gap .aplx-card.evt > * + * { margin-top: 2px; }
+.no-flex-gap .pe__chips > * { margin-inline-end: 10px; margin-bottom: 10px; }
+.no-flex-gap .pe__steps > * + * { margin-inline-start: 16px; }
+.no-flex-gap .hekam-row > * + * { margin-top: 8px; }
+.no-flex-gap .hekam-featured__ref > * + * { margin-inline-start: 20px; }
+.no-flex-gap .mq__tf-body > * + * { margin-top: 18px; }
+.no-flex-gap .mq__tf-btns > * + * { margin-inline-start: 14px; }
+.no-flex-gap .aplpage--glass .aplpage__body > * + * { margin-top: 16px; }
+.no-flex-gap .pw-ics > * + * { margin-inline-start: 12px; }
+.no-flex-gap .pw-ics .pw-ic > * + * { margin-top: 6px; }
+.no-flex-gap .pw-btns > * + * { margin-inline-start: 12px; }
+.no-flex-gap .pw-btn > * + * { margin-inline-start: 8px; }
+.no-flex-gap .evt-strip > * + * { margin-inline-start: 12px; }
+.no-flex-gap .aplpage--glass .aplpage__body > * + * { margin-top: 13px; }
+.no-flex-gap .pw-ics > * + * { margin-inline-start: 10px; }
+.no-flex-gap .pw-btns > * + * { margin-inline-start: 10px; }
+.no-flex-gap .aplpage--glass .aplpage__body > * + * { margin-top: 14px; }
+.no-flex-gap .pw--page .pw__col > * + * { margin-top: 0; }
+.no-flex-gap .pp-row .pw-ics > * + * { margin-inline-start: 12px; }
+.no-flex-gap .pp-row .pw-ics .pw-ic > * + * { margin-top: 7px; }
+.no-flex-gap .pp-row .pw-mini > * + * { margin-top: 6px; }
+.no-flex-gap .pp-row .pw-btns > * + * { margin-inline-start: 12px; }
+.no-flex-gap .pp-row .pw-btn > * + * { margin-inline-start: 9px; }
+.no-flex-gap .evt-strip > * + * { margin-inline-start: 14px; }
+.no-flex-gap .qa-top-bar > * + * { margin-inline-start: 18px; }
+.no-flex-gap .qa-pill > * + * { margin-inline-start: 12px; }
+.no-flex-gap .qa-bottom-bar > * + * { margin-inline-start: 32px; }
+.no-flex-gap .qa-active-banner > * { margin-inline-end: 12px; margin-bottom: 12px; }
+.no-flex-gap .qa-rec-info > * + * { margin-inline-start: 10px; }
+.no-flex-gap .qa-search-results > * + * { margin-top: 10px; }
+.no-flex-gap .qa-more-list > * + * { margin-top: 18px; }
+.no-flex-gap .qa-spd-pills > * + * { margin-inline-start: 10px; }
+.no-flex-gap .quran-audio-screen > * + * { margin-top: 14px; }
+.no-flex-gap .qa-widget-slot .statusx.statusx--qa > * + *, html.no-flex-gap[dir="rtl"] .qa-widget-slot .statusx.statusx--qa > * + * { margin-top: 12px; }
+.no-flex-gap .rw > * + * { margin-inline-start: 26px; }
+.no-flex-gap .rw__body > * + * { margin-top: 6px; }
+.no-flex-gap .rw__top > * + * { margin-inline-start: 18px; }
+.no-flex-gap .rw--short > * + * { margin-inline-start: 20px; }
+.no-flex-gap .rw--short .rw__body > * + * { margin-top: 1px; }
+.no-flex-gap .rw--tiny > * + * { margin-inline-start: 14px; }
+.no-flex-gap .stn > * + * { margin-top: 18px; }
+.no-flex-gap .stn__cairo > * + * { margin-inline-start: 14px; }
+.no-flex-gap .stn__bar > * + * { margin-inline-start: 8px; }
+.no-flex-gap .stn__list > * + * { margin-top: 12px; }
+.no-flex-gap .stn__list > * + * { margin-top: 6px; }
+.no-flex-gap .stn__bar > * + * { margin-inline-start: 6px; }
+.no-flex-gap .ts > * + * { margin-inline-start: 44px; }
+.no-flex-gap body.quran-audio-active .qa-widget-slot .statusx--wide .sx-top > * + * { margin-inline-start: 0; }
+.no-flex-gap body.quran-audio-active .qa-widget-slot .statusx.statusx--qa > * + * { margin-top: 0; }
+.no-flex-gap body.quran-audio-active .qa-widget-slot .statusx__row--weather > * + * { margin-top: 4px; }
+.no-flex-gap .pm-nav > * + * { margin-inline-start: 22px; }
+.no-flex-gap .stn__top > * { margin-bottom: 10px; }
+.no-flex-gap .qa-modal-inner--tahfeez .qa-spd-pills > * { margin-bottom: 6px; }
+.no-flex-gap .qa-modal-inner--bg .qa-bg-prev > * + * { margin-inline-start: 14px; }
+.no-flex-gap .evt-block > * + * { margin-top: 14px; }
+.no-flex-gap .aplx-card.svc-mini > * + * { margin-top: 2px; }
+html.no-flex-gap[dir] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) > * + * { margin-top: 0; }
+.no-flex-gap body.sx-unified:not(.quran-audio-active) .statusx--wide > .rw > * + * { margin-inline-start: 22px; }
+.no-flex-gap body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw > * + * { margin-inline-start: 16px; }
+html.no-flex-gap[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .pw__col > * + * { margin-top: 2px; }
+.no-flex-gap .pm-nav > * + * { margin-inline-start: 26px; }
 
 /* v8.7.5: live backdrop-filter (GPU-heavy on Mali 1-1.5GB) only when the user turns on Settings > Enhanced Glass & Motion.
    Panels keep their opaque gradient backgrounds (see "Cost-Free Glass Layering"). */
@@ -4042,7 +4215,7 @@ html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl;
     box-shadow: none !important;
 }
 .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
-    background: rgba(166, 242, 74, 0.11) !important;
+    background: rgba(var(--aplx-acc-rgb), 0.11) !important;
     box-shadow: none !important;
 }
 .theme-light .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
@@ -4724,7 +4897,7 @@ body .aplpage--glass .adhkar-row.aplx-row.is-focused {
     -webkit-transition: none !important; transition: none !important;
     background: rgba(255, 255, 255, 0.12) !important;
     color: inherit;
-    box-shadow: inset 0 0 0 2px rgba(166, 242, 74, 0.55) !important;
+    box-shadow: inset 0 0 0 2px rgba(var(--aplx-acc-rgb), 0.55) !important;
 }
 body .aplpage--glass .adhkar-row.aplx-row { -webkit-transition: none; transition: none; }
 .aplpage--glass .adhkar-row .adhkar__main { -webkit-transform-origin: right center; transform-origin: right center; }
@@ -4763,7 +4936,8 @@ body .aplpage--glass .adhkar-row.aplx-row { -webkit-transition: none; transition
 .pm-nav { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 6px 0 10px; position: relative; font-size: 22px; font-weight: 700; }
 .pm-arrow { width: 44px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(255, 255, 255, 0.1); font-size: 28px; color: #ffd700; }
 .pm-month { min-width: 220px; text-align: center; }
-.pm-city { position: absolute; inset-inline-end: 0; font-size: 15px; font-weight: 600; opacity: 0.75; }
+.pm-city { position: absolute; right: 0; inset-inline-end: 0; font-size: 15px; font-weight: 600; opacity: 0.75; }
+html[dir="rtl"] .pm-city { left: 0; right: auto; }   /* cgn-324: Chromium 76 has no inset-inline-* */
 .pm-list { overflow: hidden; max-height: 52vh; position: relative; }
 .pm-row { display: flex; align-items: center; min-height: 46px; padding: 0 12px; border-radius: 12px; margin-bottom: 4px; background: rgba(255, 255, 255, 0.05); font-size: 20px; box-sizing: border-box; }
 .pm-row--h { background: rgba(60, 90, 180, 0.28); font-weight: 800; font-size: 17px; min-height: 40px; margin-bottom: 6px; }
@@ -4814,6 +4988,7 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-more-row { flex-direction: row; }
 html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-sum { direction: ltr; }
 .qa-modal-inner--tahfeez .qa-spd-btn { white-space: nowrap; }
 .qa-modal-inner--tahfeez .qa-spd-pills { flex-wrap: wrap; row-gap: 6px; }
+.no-flex-gap .qa-modal-inner--tahfeez .qa-spd-pills > * { margin-bottom: 6px; }   /* cgn-315: row-gap is flex-gap too (Chromium 84+): wrapped pills get their row space as a margin */
 .qa-modal-inner--tahfeez .qa-spd-btn[data-t], .qa-modal-inner--tahfeez .qa-spd-btn[data-g] { padding-left: 11px; padding-right: 11px; }
 
 /* v8.7.94: listening page background picker: a live preview beside the name */
@@ -4868,6 +5043,7 @@ body.night-dim::after { content: ""; position: fixed; top: 0; right: 0; bottom: 
     text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85); }
 .saver__hadith-e { font-size: 26px; line-height: 1.6; opacity: 0.82; margin-top: 20px; direction: ltr;
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
+.saver__hadith-b { font-family: "APLArabic", serif; font-size: 30px; line-height: 1.8; color: #dcc9a2; opacity: 0.9;
 .saver__hadith-r { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 24px; opacity: 0.6; margin-top: 18px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 
 /* ===== v8.9.8 (candidate, v2): ONE unified home widget. Clock and date, weather, prayer timeline, tasks, the occasions, the wisdom card and the
@@ -4889,22 +5065,24 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .statu
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .statusx__row--hekam { flex: none; width: 360px; margin-inline-start: 40px; }
 /* weather: moves up into the header, on the far side from the clock, in one line */
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .statusx__row--weather {
-    position: absolute; top: 40px; inset-inline-end: 44px; width: auto; max-width: 620px; flex-direction: row; align-items: center;
+    position: absolute; top: 40px; right: 44px; inset-inline-end: 44px; width: auto; max-width: 620px; flex-direction: row; align-items: center;
     font-size: 28px; font-weight: 600; text-align: start; white-space: nowrap; padding: 0;
 }
+/* cgn-324: Chromium 76 has no inset-inline-*: the same 44 px from the other edge in Arabic */
+html[dir="rtl"] body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .statusx__row--weather { left: 44px; right: auto; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .statusx__row--weather .statusx__ico { display: inline-block; font-size: 50px; line-height: 1; margin-inline-end: 14px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .statusx__row--weather .num { font-size: 54px; margin-inline-end: 12px; }
 /* the prayer timeline: bigger icons, each tinted by its time of day, the next one lit */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home { width: 100%; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home .pw__since { font-size: 24px; opacity: 0.8; }
-body.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home .pw__left { font-size: 34px; font-weight: 800; color: #b6ff4d; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home .pw__left { font-size: 34px; font-weight: 800; color: var(--aplx-acc-hi); }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home .pw__name { font-size: 24px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .pw--home .pw__time { font-size: 20px; }
 /* tasks: a flat list, the next one lit with a soft green wash that fades out */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__head { border-bottom: 0; opacity: 0.85; padding: 0 4px 8px; font-size: 26px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row { background: none; box-shadow: none; border-radius: 0; padding: 5px 8px; }
-body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row.is-next { background: linear-gradient(90deg, rgba(166, 242, 74, 0.22), rgba(166, 242, 74, 0) 90%); box-shadow: none; }
-html[dir="rtl"] body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row.is-next { background: linear-gradient(270deg, rgba(166, 242, 74, 0.22), rgba(166, 242, 74, 0) 90%); }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row.is-next { background: linear-gradient(90deg, rgba(var(--aplx-acc-rgb), 0.22), rgba(var(--aplx-acc-rgb), 0) 90%); box-shadow: none; }
+html[dir="rtl"] body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row.is-next { background: linear-gradient(270deg, rgba(var(--aplx-acc-rgb), 0.22), rgba(var(--aplx-acc-rgb), 0) 90%); }
 /* bottom layers: one tone darker toward the bottom edge, bleeding to the frame edges, with no edge lines */
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-occ,
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-hk,
@@ -4914,7 +5092,7 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) > .rw 
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-occ { margin-top: 12px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-ev,
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-ev.is-now { background: none; box-shadow: none; border-radius: 0; padding: 2px 18px; }
-body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-ev.is-now { background: radial-gradient(closest-side, rgba(166, 242, 74, 0.18), rgba(166, 242, 74, 0)); }
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-ev.is-now { background: radial-gradient(closest-side, rgba(var(--aplx-acc-rgb), 0.18), rgba(var(--aplx-acc-rgb), 0)); }
 /* wisdom layer */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ev { padding: 0; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-hk .sx-ayah__t { font-family: inherit; font-size: 25px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -4982,7 +5160,7 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-oc
 body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 104px; line-height: 1; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) { box-shadow: none; }   /* v8.9.85 (his 48416698): no visible frame edges - only the frosted sections read as surfaces */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__title:before { content: ""; display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; margin-inline-end: 10px; vertical-align: -1px; box-sizing: border-box; }
-body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row.is-next .tk4__title:before { border-color: #a6f24a; background: #a6f24a; }
+body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row.is-next .tk4__title:before { border-color: var(--aplx-acc); background: var(--aplx-acc); }
 
 /* ===== v8.9.9: the dome look (adopted from the user's mock-up, Telegram 47504818). Under the unified widget: a dome with the wisdom in gold calligraphy
    (UthmanicHafs), one prayer strip (six times, Asr included, with "since the previous prayer" and "left to the next"), and one glass panel with the
@@ -5401,8 +5579,8 @@ body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
 /* v8.9.91+ (his 49828329): in the widget under the listening card the tasks column looked like a separate card inside the widget (boxed grey and green rows, 16px corners).
    The full-screen widget already strips that (sx-unified rules, which skip the listening page). Same here: no box, no corners, no frame; the next task only gets the soft green wash. */
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row { background: none !important; box-shadow: none !important; border-radius: 0 !important; }
-body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(left, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; background: linear-gradient(90deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; }
-html[dir="rtl"] body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(right, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; background: linear-gradient(270deg, rgba(166, 242, 74, 0.20), rgba(166, 242, 74, 0) 90%) !important; }
+body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(left, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; background: linear-gradient(90deg, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; }
+html[dir="rtl"] body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(right, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; background: linear-gradient(270deg, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { background: none !important; box-shadow: none !important; border: 0 !important; }
 
 /* v8.9.92 diagnostic (his 49979448): Settings > Performance > "Diagnostic: Listening-Page Widget". One switch at a time on the widget under the listening card, to find what draws the dark line on the TV. Off = nothing here applies. */
@@ -5485,6 +5663,19 @@ body.txt-mauve .statusx .status__clock .hc__t, body.txt-mauve .statusx .status__
 .mq__paper.is-paper .mq__ayah.is-bookmarked .mq__ayah-number { color: #8a5a00; }
 
 /* v8.9.97: night listening mode on the Quran listening page */
+/* fixed, not absolute (his 52162398): night mode must dim the whole screen - the prayer widget and the launcher background behind the glass card too, not only the card's own contents. z-index 1 keeps it under the card's modals (z 5); the card stacking context (z 10000) keeps it over the home screen. */
 .quran-audio-screen.qa-night::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.55); pointer-events: none; z-index: 1; }
 .quran-audio-screen.qa-night .qa-verse-main { color: #e8c98a; }
 .quran-audio-screen.qa-night .qa-modal-box { z-index: 5; }
+/* the rest of the screen dims too (his 52162398): the card's transform traps a fixed pseudo-element,
+   so the full-screen dimmer lives on body - over the home widgets, under the listening card */
+body.qa-night-on::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.55); pointer-events: none; z-index: 9999; }
+
+/* v8.9.98: the Du'as & Adhkar category grid (his 52120389): icon tiles like his reference,
+   the same sections unchanged. Grid (not flex) so Chromium 76 lays it out with real gaps. */
+.adhh-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; padding-bottom: 30px; }
+.adhh-tile { background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 30px 14px 22px; text-align: center; cursor: pointer; transition: transform .18s ease, background .18s ease; }
+.adhh-ico { color: #e8b64c; margin-bottom: 16px; }
+.adhh-name { font-size: 27px; font-weight: 600; line-height: 1.35; }
+.adhh-n { font-size: 20px; opacity: .55; margin-top: 8px; }
+.adhh-tile.is-focused { transform: scale(1.045); background: var(--aplx-panel-2, rgba(255,255,255,.12)); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 16px 36px rgba(0, 0, 0, 0.55); }

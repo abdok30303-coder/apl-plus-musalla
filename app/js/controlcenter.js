@@ -130,10 +130,13 @@
             if (now && now.connected) APL.toast(APL.t("Sound on “{name}”", { name: now.name }), true);
             else APL.toast(APL.t("“{name}” isn't responding: open the case or turn on the headphones, then try again.", { name: dev.name }));
             btDone();
+        }, function (e) {   /* cgn-19/Claude-5 M2: any rejection must still free bt.busy */
+            try { if (global.console && console.error) console.error("btConnect failed: " + (e && e.message)); } catch (eC) {}
+            btDone();
         });
     }
 
-    function btDisconnect(dev) {
+    function btDisconnect(dev, after) {
         bt.busy = true;
         APL.toast(APL.t("Disconnecting “{name}”…", { name: dev.name }), true);
         // buds_switching_disconnect returns 12 and disconnects nothing
@@ -143,6 +146,11 @@
             if (now && now.connected) APL.toast(APL.t("“{name}” is still connected: try again in a moment.", { name: dev.name }));
             else APL.toast(APL.t("Sound on the screen's speakers"), true);
             btDone();
+            if (after) after(now);
+        }, function (e) {   /* cgn-19/Claude-5 M3: any rejection must still free bt.busy */
+            try { if (global.console && console.error) console.error("btDisconnect failed: " + (e && e.message)); } catch (eC) {}
+            btDone();
+            if (after) after(null);
         });
     }
 
@@ -184,11 +192,14 @@
     function scanStop() {
         if (!scan.on) return;
         scan.on = false;
+        ++scanGen;   /* cgn-19: callbacks from the stopped scan are ignored */
         var a = adapter();
         if (a) { try { a.stopDiscovery(function () {}, function () {}); } catch (e) {} }
     }
 
+    var scanGen = 0;
     function scanStart() {
+        var gen = ++scanGen;
         scan.found = {};
         if (sys.PREVIEW) {
             scan.on = false;
@@ -198,12 +209,13 @@
         }
         var a = adapter();
         if (!a) { APL.toast(APL.t("Bluetooth unavailable on this screen")); return; }
-        function ended() { scan.on = false; paintPair(); }
+        function ended() { if (gen !== scanGen) return; scan.on = false; paintPair(); }
         try {
             scan.on = true;
             a.discoverDevices({
-                onstarted: function () { paintPair(); },
+                onstarted: function () { if (gen === scanGen) paintPair(); },
                 ondevicefound: function (d) {
+                    if (gen !== scanGen) return;                     /* cgn-19: a stale session's device */
                     if (d.isBonded || !d.name) return;               // already paired: it is in the Audio list
                     var dev = devOf(d);
                     if (!dev.kind || scan.found[dev.address]) return;
@@ -230,8 +242,8 @@
                 var done = devOf(d);
                 APL.toast(APL.t("“{name}” is paired", { name: done.name }), true);
                 btRefresh(true).then(function () {
-                    if (isOpen && view === "pair") show("audio");
-                    btConnect(done);
+                    /* cgn-19: connecting after the user left the panel hijacks the TV's sound */
+                    if (isOpen && view === "pair") { show("audio"); btConnect(done); }
                 });
             }, function (e) {
                 scan.pairing = null;
@@ -278,7 +290,14 @@
     function speakersToTv() {
         var on = (bt.list || []).filter(function (d) { return d.connected; });
         if (!on.length) { APL.toast(APL.t("Sound is already coming from the screen"), true); return; }
-        on.forEach(btToggle);
+        if (bt.busy) return;
+        /* cgn-19: on.forEach(btToggle) silently disconnected only the first speaker (btToggle's
+           busy guard swallowed the rest). One at a time, re-reading the list between rounds. */
+        (function one() {
+            var cur = (bt.list || []).filter(function (d) { return d.connected; })[0];
+            if (!cur) return;
+            btDisconnect(cur, function () { setTimeout(one, 400); });
+        })();
     }
 
     function outputName() {

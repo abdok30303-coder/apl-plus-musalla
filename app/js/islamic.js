@@ -297,7 +297,8 @@
                 o.at = o.tried; o.upd = parsed.upd; o.n = parsed.n; o.data = parsed.data;
                 feedSave(o, isoOf2(parsed.data));
                 if (JSON.stringify(o.data) !== before) {
-                    clearCache();
+                    /* claude-10a H1: the feed is applied downstream of ruleList (anchor + location only), so keep the rule list: no 30-month crescent rebuild on the main thread */
+                    cache = { sig: "", data: null }; version++;
                     try { APL.sys && APL.sys.setPref("hijriFeedStamp", o.at); } catch (e) {}
                 }
             } else feedSave(o, isoOf2(o.data));
@@ -447,6 +448,7 @@
         last10: { s: "كان ﷺ إذا دخل العشر أحيا ليله وأيقظ أهله وشدّ مئزره.", f: "كان ﷺ إذا دخل العشر أحيا ليله وأيقظ أهله وشدّ مئزره (متفق عليه)؛ وفيها ليلة القدر." },
         qadr: { s: "«من قام ليلة القدر إيمانًا واحتسابًا غُفر له»؛ ادعُ: اللهم إنك عفوّ تحب العفو فاعفُ عني.", f: "«من قام ليلة القدر إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه» (متفق عليه)، وهي خير من ألف شهر. والدعاء: «اللهم إنك عفوّ تحب العفو فاعفُ عني» (الترمذي وصححه)." },
         fitr: { s: "«للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه»؛ وزكاة الفطر قبل الصلاة.", f: "«للصائم فرحتان يفرحهما: إذا أفطر فرح، وإذا لقي ربه فرح بصومه» (متفق عليه)؛ ومن سنّته إخراج زكاة الفطر قبل صلاة العيد." },
+        zakatfitr: { s: "زكاة الفطر طُهرة للصائم وطُعمة للمساكين؛ تُخرج قبل صلاة العيد.", f: "«فرض رسول الله ﷺ زكاة الفطر طُهرةً للصائم من اللغو والرفث وطُعمةً للمساكين؛ فمن أدّاها قبل الصلاة فهي زكاة مقبولة، ومن أدّاها بعد الصلاة فهي صدقة من الصدقات» (أبو داود، وابن ماجه، وحسّنه الألباني). وأمر ﷺ بأن تُؤدّى قبل خروج الناس إلى الصلاة (مسلم، والبخاري)، ويجوز تقديمها قبل العيد بيوم أو يومين (البخاري)." },
         shawwal6: { s: "من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر.", f: "«من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر» (مسلم)." },
         first10: { s: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام» يعني أيام العشر.", f: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام» يعني أيام العشر (البخاري)؛ فأكثروا فيها من التهليل والتكبير والتحميد." },
         arafah: { s: "صيامه لغير الحاج يكفّر السنة الماضية والباقية.", f: "«أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده» (مسلم)، لغير الحاج." },
@@ -463,6 +465,7 @@
         { key: "ramadan", m: 9,  d: 1,  span: "month", core: true, names: ["رمضان", "Ramadan", "Ramadan"] },
         { key: "last10",  m: 9,  d: 20, evening: true, night: 21, span: "month", core: true, names: ["العشر الأواخر", "Last 10 nights", "10 dernières nuits"] },
         { key: "qadr",    m: 9,  d: 26, evening: true, night: 27, names: ["ليلة القدر (27)", "Laylat al-Qadr (27th)", "Nuit du Destin (27e)"] },
+        { key: "zakatfitr", m: 9, d: 28, span: "month", names: ["تذكير زكاة الفطر", "Zakat al-Fitr reminder", "Rappel de la Zakât al-Fitr"] },
         { key: "fitr",    m: 10, d: 1,  core: true, names: ["عيد الفطر", "Eid al-Fitr", "Aïd al-Fitr"] },
         { key: "shawwal6", m: 10, d: 2, span: "month", names: ["ست من شوال", "Six days of Shawwal", "Six jours de Chawwal"] },
         { key: "first10", m: 12, d: 1,  span: 10, names: ["العشر من ذي الحجة", "First 10 of Dhul-Hijjah", "10 premiers jours de Dhou al-Hijja"] },

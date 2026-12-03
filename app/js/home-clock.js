@@ -66,11 +66,20 @@
     ];
     /* The screen's own country: this is the Egypt build (js/site-config.js, Africa/Cairo). */
     var HOME_NAME = ["مصر", "Egypt", "Égypte"];
+    /* claude-8a M8: the label said "Egypt" even when the user had set another city */
+    function homeName(L) {
+        try {
+            var c = APL.prayer && APL.prayer.city ? APL.prayer.city() : null;
+            if (c && (c.ar || c.en)) return L === 0 ? (c.ar || c.en) : (c.en || c.ar);
+        } catch (eH) {}
+        return HOME_NAME[L];
+    }
     var TOMORROW = ["غدًا", "tomorrow", "demain"], YESTERDAY = ["أمس", "yesterday", "hier"];
 
     var R = null;                                   // the elements, found once
     var formatters = {};
     var BORN = new Date().getTime();                // when this file ran
+    try { document.addEventListener("visibilitychange", function () { if (!document.hidden) BORN = new Date().getTime(); }); } catch (eV) {}   /* claude-8a M11: Tizen resumes hours later need the same guard */
 
     function lang() { return APL.lang === "ar" ? 0 : APL.lang === "fr" ? 2 : 1; }          // ar, en, fr
     function $(id) { return document.getElementById(id); }
@@ -118,7 +127,15 @@
         formatters[tz] = f;
         return f;
     }
+    var zoneCache = { at: -1, key: "", val: null };   /* claude-8a M7: formatToParts every 10 s for a value that changes once a minute */
     function zoneNow(z, now) {
+        var minute = Math.floor(now.getTime() / 60000);
+        if (zoneCache.at === minute && zoneCache.key === z[0]) return zoneCache.val;
+        var result = zoneCompute(z, now);
+        zoneCache = { at: minute, key: z[0], val: result };
+        return result;
+    }
+    function zoneCompute(z, now) {
         var f = formatterFor(z[4]);
         if (f) {
             var o = {}, list = f.formatToParts(now);
@@ -169,7 +186,7 @@
                 setText(r.s2, zt.s);
                 var diff = zn.day - dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());
                 setText(r.other, zoneName(z) + (diff > 0 ? " · " + TOMORROW[L] : diff < 0 ? " · " + YESTERDAY[L] : ""));
-                setText(r.local, HOME_NAME[L]);
+                setText(r.local, homeName(L));
             } else {
                 setText(r.local, "");
             }

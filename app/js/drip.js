@@ -12,7 +12,7 @@
     "use strict";
     var APL = global.APL;
     if (!APL) return;
-    var ar = function () { return APL.lang !== "en"; };
+    var ar = function () { return String(APL.lang || "en").indexOf("ar") === 0; };
     function T(a, e) { return ar() ? a : e; }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
@@ -22,7 +22,8 @@
     function money(x, dec) {
         var v = isFinite(x) ? x : 0;
         var parts = (dec === 0 ? String(Math.round(v)) : v.toFixed(dec == null ? 2 : dec)).split(".");
-        return cur() + dg(grp(parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
+        var ng = parts[0].charAt(0) === "-";
+        return (ng ? "-" : "") + cur() + dg(grp(ng ? parts[0].slice(1) : parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
     }
     function pctv(x) { return dg((isFinite(x) ? x : 0).toFixed(2)) + "%"; }
     function dateStr(t) { var d = new Date(t); return dg(String(d.getUTCMonth() + 1).padStart(2, "0")) + "/" + dg(String(d.getUTCDate()).padStart(2, "0")) + "/" + dg(d.getUTCFullYear()); }
@@ -43,8 +44,8 @@
             "في البداية تُشترى الأسهم = المبلغ ÷ سعر أول يوم تداول في المدة. مع إعادة الاستثمار: عند كل توزيع، النقدية = الأسهم المملوكة × التوزيع للسهم، وتُشترى بها أسهم جديدة بسعر إغلاق ذلك اليوم (أو أول يوم تداول بعده). القيمة النهائية = الأسهم النهائية × سعر الإغلاق الأخير. بدون إعادة الاستثمار: القيمة النهائية = الأسهم الأولى × السعر الأخير + الأسهم الأولى × مجموع التوزيعات للسهم. العائد الكلي = (النهاية ÷ البداية - 1) × 100. متوسط العائد السنوي = (النهاية ÷ البداية)^(1 ÷ السنوات) - 1، والسنوات تُحسب بالأيام ÷ 365.25.",
             "At the start the shares bought = the amount / the first trading day's close. With reinvestment: at each dividend, the cash = shares held x the dividend per share, and new shares are bought at that day's close (or the first trading day after it). The ending value = the final shares x the last close. Without reinvestment: the ending value = the initial shares x the last close + the initial shares x the summed dividends per share. Total return = (end / start - 1) x 100. The average annual total return = (end / start)^(1 / years) - 1, with years counted as days / 365.25."],
         ["من أين تأتي البيانات؟", "Where does the data come from?",
-            "أسعار الإغلاق اليومية (معدلة بالتجزئة) والتوزيعات النقدية للسهم تأتي من مصدر بيانات سوق عام ومجاني، لأن بيانات الموقع الأصلي خاصة به. لذلك قد تختلف الأرقام قليلاً عن الموقع (فروق تقريب أو مصدر بيانات). إن حجبت الشبكة الطلب المباشر يمر عبر وسيط قراءة عام ليجلب نفس البيانات. الحاسبة تحتاج اتصالاً بالإنترنت لحظة الحساب فقط، ولا يُحفظ ولا يُرسل أي شيء عنك.",
-            "Daily (split-adjusted) closing prices and per-share cash dividends come from a free public market-data source, because the original site's data feed is proprietary. Figures can differ slightly from the site (rounding or data-source differences). If the network blocks the direct request, it goes through a public reader relay for the same data. The calculator needs the internet only while it computes; nothing about you is saved or sent."],
+            "أسعار الإغلاق اليومية (معدلة بالتجزئة) والتوزيعات النقدية للسهم تأتي من مصدر بيانات سوق عام ومجاني، لأن بيانات الموقع الأصلي خاصة به. لذلك قد تختلف الأرقام قليلاً عن الموقع (فروق تقريب أو مصدر بيانات). إن حجبت الشبكة الطلب المباشر يمر عبر وسيط قراءة عام ليجلب نفس البيانات، والوسيط يرى رمز السهم الذي كتبته فقط. الحاسبة تحتاج اتصالاً بالإنترنت لحظة الحساب فقط، ولا يُحفظ ولا يُرسل أي شيء عنك.",
+            "Daily (split-adjusted) closing prices and per-share cash dividends come from a free public market-data source, because the original site's data feed is proprietary. Figures can differ slightly from the site (rounding or data-source differences). If the network blocks the direct request, it goes through a public reader relay for the same data, and that relay sees only the symbol you typed. The calculator needs the internet only while it computes; nothing about you is saved or sent."],
         ["ما حدود هذه الحاسبة؟", "What are its limits?",
             "لا تحسب ضرائب على التوزيعات ولا عمولات شراء، والتوزيعات المأخوذة نقداً لا تكسب أي عائد حتى نهاية المدة. الأسعار معدلة بتجزئة السهم فقط. النتائج تاريخية: الأداء السابق لا يضمن المستقبل. البيانات قد تحمل أخطاء مصدرها أحياناً، فراجع الأرقام المهمة من أكثر من مصدر.",
             "It counts no dividend taxes and no trading commissions, and dividends taken as cash earn no return until the end of the period. Prices are adjusted for splits only. Results are historical: past performance does not guarantee the future. Market data can carry source errors, so verify important figures with more than one source."],
@@ -91,8 +92,9 @@
         var now = new Date();
         return {
             symbol: "",
-            sy: String(now.getUTCFullYear() - 10), sm: "1", sd: "1",
-            ey: String(now.getUTCFullYear()), em: String(now.getUTCMonth() + 1), ed: String(now.getUTCDate()),
+            /* cgn-25: the TV's local date (UTC gave yesterday between 00:00 and 02:59 in Egypt) */
+            sy: String(now.getFullYear() - 10), sm: "1", sd: "1",
+            ey: String(now.getFullYear()), em: String(now.getMonth() + 1), ed: String(now.getDate()),
             compare: "none", other: "",
             amount: "10000"
         };
@@ -252,8 +254,8 @@
         } else {
             h += row(T("التوزيعات المُحصّلة للسهم", "Dividends collected/share"), money(r.divPerShare), r2 ? money(r2.divPerShare) : null);
         }
-        h += row(T("العائد الكلي", "Total return"), pctv(r.reinv ? r.trReinv : r.trNoReinv), r2 ? pctv(r2.reinv ? r2.trReinv : r2.trNoReinv) : null);
-        h += row(T("متوسط العائد السنوي الكلي", "Average annual total return"), pctv(r.reinv ? r.cagrReinv : r.cagrNoReinv), r2 ? pctv(r2.reinv ? r2.cagrReinv : r2.cagrNoReinv) : null);
+        h += row(T("العائد الكلي", "Total return"), pctv(reinv ? r.trReinv : r.trNoReinv), r2 ? pctv(reinv ? r2.trReinv : r2.trNoReinv) : null);
+        h += row(T("متوسط العائد السنوي الكلي", "Average annual total return"), pctv(reinv ? r.cagrReinv : r.cagrNoReinv), r2 ? pctv(reinv ? r2.cagrReinv : r2.cagrNoReinv) : null);
         h += row(T("الاستثمار في البداية", "Starting investment"), money(r.amount), r2 ? money(r2.amount) : null);
         h += row(T("الاستثمار في النهاية", "Ending investment"), money(reinv ? r.endReinv : r.endNoReinv), r2 ? money(reinv ? r2.endReinv : r2.endNoReinv) : null);
         h += row(T("السنوات", "Years"), dg(r.years.toFixed(2)), r2 ? dg(r2.years.toFixed(2)) : null);
@@ -309,19 +311,30 @@
             get("https://r.jina.ai/" + url, 45000, cb);
         });
     }
+    var inflight = [], reqGen = 0;   /* cgn-25/M3: leaving the loading screen aborts the requests instead of waiting up to 130 s */
+    function dropXhr(x) { var i = inflight.indexOf(x); if (i >= 0) inflight.splice(i, 1); }
+    function abortFetches() {
+        reqGen++;
+        for (var i = 0; i < inflight.length; i++) { try { inflight[i].abort(); } catch (e) {} }
+        inflight = [];
+    }
     function get(url, timeout, cb) {
+        var myGen = reqGen;
+        function once(err, h) { if (myGen === reqGen) cb(err, h); }
         var x = new XMLHttpRequest();
         x.open("GET", url, true);
         x.timeout = timeout;
         x.onload = function () {
-            if (x.status !== 200 || !x.responseText) return cb("http");
+            dropXhr(x);
+            if (x.status !== 200 || !x.responseText) return once("http");
             var j = APL.dripEngine.parsePayload(x.responseText);
-            if (!j) return cb("http");
+            if (!j) return once("http");
             var h = APL.dripEngine.parseYahoo(j);
-            cb(h ? null : "nodata", h);
+            once(h ? null : "nodata", h);
         };
-        x.onerror = x.ontimeout = function () { cb("http"); };
-        try { x.send(); } catch (e) { cb("http"); }
+        x.onerror = x.ontimeout = function () { dropXhr(x); once("http"); };
+        inflight.push(x);
+        try { x.send(); } catch (e) { dropXhr(x); once("http"); }
     }
     function errText(kind, sym) {
         if (kind === "nodata") return T("لا توجد بيانات للرمز «", "No market data for the symbol \"") + sym + T("». راجع كتابته (الرموز الأمريكية أحرف إنجليزية).", "\". Check its spelling (US symbols are English letters).");
@@ -395,7 +408,7 @@
     function back() {
         var kind = st.kind;
         if (kind === "menu") { close(); return; }
-        if (kind === "loading") { show("menu"); return; }
+        if (kind === "loading") { abortFetches(); show("menu"); return; }
         if (kind === "result" || kind === "error") { show("menu"); return; }
         if (kind === "text") { show("guide"); return; }
         if (kind === "guide" || kind === "about") { show("menu"); return; }
@@ -411,6 +424,8 @@
         show("symbol");
     }
     function onKey(e) {
+        /* cgn-25/M4: while an alert or a context menu is open it owns the keys; swallowing them here made it deaf */
+        if ((APL.alert && APL.alert.isOpen && APL.alert.isOpen()) || (APL.contextMenu && APL.contextMenu.isOpen && APL.contextMenu.isOpen())) return;
         var c = e.keyCode, K = APL.KEY;
         if (c === 447 || c === 448 || c === 449) return;
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
@@ -485,14 +500,20 @@
         box = el("div", "dr-box apl-gbox"); var head = el("div", "dr-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "dr-body"); foot = el("div", "dr-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
         document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);
+        try { global.addEventListener("tizenhwkey", hwBack, true); } catch (e) {}
         box.addEventListener("click", function (ev) { var t = ev.target, host = t.closest ? (t.closest(".dr-row") || t.closest(".dr-btn")) : t, i = st.items.indexOf(host); if (i >= 0) { setFocus(i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
         show("menu");
     }
+    function hwBack(e) { if (!box || !st) return; if (e && e.keyName === "back") { if (e.preventDefault) e.preventDefault(); back(); } }
     function close() {
         if (!box) return;
+        abortFetches();
+        try { global.removeEventListener("tizenhwkey", hwBack, true); } catch (e) {}
         document.removeEventListener("keydown", handler, true);
         if (box.parentNode) box.parentNode.removeChild(box);
         box = null; var d = st && st.done; st = null; if (d) d();
     }
-    APL.drip = { open: open, close: close };
+    APL.drip = { open: open, close: close,
+        /* CH = Skip on the number/month/compare steps; the global "CH opens Settings" hotkey yields in those kinds */
+        usesChannelKeys: function () { return !!(box && st && (st.kind === "num" || st.kind === "month" || st.kind === "compare")); } };
 })(window);

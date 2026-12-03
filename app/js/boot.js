@@ -44,8 +44,14 @@
         (function next() {
             if (i >= list.length) return;
             var s = document.createElement("script");
-            s.src = list[i++];
-            s.onload = s.onerror = next;
+            var src = list[i++];
+            s.src = src;
+            s.onload = next;
+            s.onerror = function () {   /* cgn-18: a missing file used to pass in silence */
+                try { (global.APL_BOOT_FAILED = global.APL_BOOT_FAILED || []).push(src); } catch (eF) {}
+                try { if (global.console && console.error) console.error("boot: failed to load " + src); } catch (eC) {}
+                next();
+            };
             document.body.appendChild(s);
         })();
     }
@@ -54,7 +60,15 @@
         b.src = BUILD.bundle;
         b.onerror = separate;
         /* v1.2.101: time from the start of the page to the end of the bundle (shown in Settings > Performance > Error Report) */
-        b.onload = function () { try { global.APL_BOOT_MS = Math.round(global.performance.now()); } catch (e) {} };
+        b.onload = function () {
+            try { global.APL_BOOT_MS = Math.round(global.performance.now()); } catch (e) {}
+            /* cgn-18: a bundle that loads but throws before its end marker leaves a half-started
+               launcher with no recovery - onload fires either way, so check the marker. */
+            if (!global.APL_BUNDLE_END) {
+                try { if (global.console && console.error) console.error("boot: app.bundle.js did not run to its end; loading the separate files"); } catch (eC) {}
+                separate();
+            }
+        };
         document.body.appendChild(b);
     } else {
         separate();

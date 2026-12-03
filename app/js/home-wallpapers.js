@@ -72,12 +72,19 @@
     var state = null;
 
     /* ---------- online pictures (opt-in) ---------- */
-    var BLOCK = /nud|naked|nsfw|erotic|sexual|sex\b|porn|lingerie|bikini|topless|explicit|gore|corpse|war dead|massacre|عار|اباح|إباح/i;
+    var BLOCK = /\bnude|\bnudity|desnud|naked|nsfw|erotic|sexual|\bsex\b|porn|lingerie|bikini|topless|explicit|gore|corpse|war dead|massacre|عار|اباح|إباح/i;   /* claude-9a M9: "Sussex"/"Essex" matched sex\\b, and bare nud matched innocent words */
     var online = { at: 0, list: [] }, ready = {}, fetching = false, preloading = false;
     function srcMode() { var m = sys.pref("wallpaperSource"); return (m === "mixed" || m === "online") ? m : "local"; }
     function srcKind() { var k = sys.pref("onlineWallpaperSource"); return (k === "bing" || k === "nasa") ? k : "both"; }
     function loadOnline() {
-        try { var o = JSON.parse(global.localStorage.getItem(ONLINE_KEY) || "null"); if (o && o.list) online = o; } catch (e) {}
+        try {
+            var o = JSON.parse(global.localStorage.getItem(ONLINE_KEY) || "null");
+            if (o && o.list) {
+                o.list = o.list.filter(function (x) { return !x.bad; });              /* claude-9a M8: dead URLs used to be retried after every restart */
+                o.list.forEach(function (x) { if (x.ok) ready[x.url] = true; });
+                online = o;
+            }
+        } catch (e) {}
     }
     function saveOnline() { try { global.localStorage.setItem(ONLINE_KEY, JSON.stringify(online)); } catch (e) {} }
     function get(url) {
@@ -138,7 +145,8 @@
             var x = todo[i++], im = new global.Image(), settled = false;
             function end(ok) {
                 if (settled) return; settled = true; clearTimeout(tm);
-                if (ok) ready[x.url] = true; else x.bad = true;
+                if (ok) { ready[x.url] = true; x.ok = 1; } else x.bad = 1;
+                saveOnline();   /* claude-9a M8: keep the outcome across restarts */
                 setTimeout(step, 600);
             }
             var tm = setTimeout(function () { end(false); }, 30000);
@@ -171,15 +179,24 @@
     }
     function on() { return sys.pref("wallpapers") !== false; }
 
+    /* claude-9a H3: the state remembers WHICH picture (its file), not its position — items() grows and
+       reorders while online pictures finish loading, so a stored index silently pointed at another picture. */
+    function idxOf(f) {
+        var L = items();
+        for (var i = 0; i < L.length; i++) if (L[i].file === f) return i;
+        return -1;
+    }
     function read() {
         if (state) return state;
         var saved = null;
         try { saved = JSON.parse(global.localStorage.getItem(KEY) || "null"); } catch (e) {}
-        var i = saved && typeof saved.i === "number" ? saved.i % items().length : 0;
-        if (i < 0) i = 0;
-        state = { i: i, at: (saved && saved.at) || Date.now() };
+        var L = items(), i = 0;
+        if (saved && typeof saved.f === "string") { var j = idxOf(saved.f); i = j >= 0 ? j : 0; }   /* a pruned picture: start over, stable */
+        else { i = saved && typeof saved.i === "number" ? saved.i % L.length : 0; if (i < 0) i = 0; }   /* old index-only saves convert once */
+        state = { f: L.length ? L[i].file : "", at: (saved && saved.at) || Date.now() };
         return state;
     }
+    function curIdx() { var i = idxOf(read().f); return i >= 0 ? i : 0; }
     function write() {
         try { global.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
     }
@@ -218,31 +235,34 @@
     function current() {
         if (!on()) return null;
         if (previewFile) return asset(previewFile);
-        return pinned() || pic(read().i);
+        return pinned() || pic(curIdx());
     }
 
     // Pre-decode only the next compact wallpaper for a smooth changeover.
     var warmImg = null;
     function warm() {
+        if (previewFile || (pick() && pinned())) return;   /* claude-9a M10: the rotation never advances while pinned, so that decode is waste */
         try {
             warmImg = new Image();
-            warmImg.src = pic(read().i + 1);
+            warmImg.src = pic(curIdx() + 1);
             if (warmImg.decode) warmImg.decode().then(function () {}, function () {});
         } catch (e) {}
     }
 
     var listeners = [];
+    var warmT = 0;
     function notify() {
         var pic = current();
         listeners.forEach(function (fn) { try { fn(pic); } catch (e) {} });
-        setTimeout(warm, 800);
+        global.clearTimeout(warmT); warmT = setTimeout(warm, 800);   /* claude-9a M10: rapid pref changes used to queue several 1080p decodes */
     }
 
     function next() {
         if (pick() && pinned()) return current();
-        var s = read();
-        s.i = (s.i + 1) % items().length;
-        s.at = Date.now();
+        var L = items();
+        if (!L.length) return current();
+        var i = (curIdx() + 1) % L.length;
+        state = { f: L[i].file, at: Date.now() };
         write();
         notify();
         preload();
@@ -263,11 +283,14 @@
     APL.wallpapers = {
         list: function () { return items().map(function (w, i) { return { index: i, file: w.online ? w.file : asset(w.file), ar: w.ar, en: w.en, online: !!w.online }; }); },
         current: current,
-        currentName: function () { return name(read().i); },
-        index: function () { return read().i; },
+        currentName: function () { return name(curIdx()); },
+        index: function () { return curIdx(); },
         next: next,
         show: function (i) {
-            state = { i: ((parseInt(i, 10) || 0) % items().length + items().length) % items().length, at: Date.now() };
+            var L = items();
+            if (!L.length) return current();
+            i = ((parseInt(i, 10) || 0) % L.length + L.length) % L.length;
+            state = { f: L[i].file, at: Date.now() };
             write();
             notify();
             return current();

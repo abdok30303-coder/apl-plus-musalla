@@ -76,7 +76,7 @@
         return "";
     }
     function srCheck() {
-        if (sys.pref("softReload") === false) return;
+        if (sys.pref("softReload") === false || sys.pref("keepHome") === true) return;
         var d = new Date(), today = srDayKey();
         if (d.getHours() !== 4) return;
         if (d.getMinutes() < 30) {

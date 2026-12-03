@@ -37,6 +37,7 @@
         focusFx: false,             // v3.4.2: heavy feature, closed by default (was true) // v1.2.91: white ring + dimmed neighbours around the selected icon
         ringColour: "white",         // v1.2.92: focus ring colour: white | app | green
         ringSize: "medium",          // v1.2.92: focus ring thickness: thin | medium | thick
+        keepHome: false,            // v8.9.98: Keep Home in memory: no nightly reload and no cache trimming while another app is in front (off by default: weak TV)
         softReload: true,           // v1.2.119: one page reload a day at 04:00 when the radio is stopped, no alert is near and nobody uses the screen
         nightDim: "off",            // v1.2.92: Night Dimming from this hour ("21", "22"...) until 6:00, or "off"
         numberKeys: true,           // v1.2.92: 1-6 jump to the dock icons
@@ -92,7 +93,7 @@
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
         qaDebug: "off",             // v8.9.92 diagnostic for the dark line under the listening-page widget: "off" | "outline" | "nofilter" | "plaintext" | "noocc" | "nobdf" | "noradius" | "nolayer" | "up10" | "noscale"
         windowBlur: true,           // v8.9.97: frosted blur behind the calculator and tool windows (apl-gbox); off = plain dark pane, lighter on the TV
-        widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane, default) | v8.9.89 "lite" | "airy" | "deep" | "clear" (fully transparent, the old look, no pane layers)
+        widgetGlass: "soft",        // v8.9.98 (his 52166685): "soft" (smoother frost, between frost and airy) is the default | "frost" (the 8.9.97 look) | "lite" | "airy" | "deep" | "clear" (no pane layers)
         visualEffects: true,        // v8.7.28: blur / glass: ON by default (was off)
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
         cleanFrameBackdrops: false, // a poster only where an app shows nothing of its own (app-art.js)
@@ -152,6 +153,7 @@
         mushafNightColor: "mauve", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
         uiTextColor: "auto",     // v8.7.77: "default" | "violetpink" (the purple-pink gradient for the main launcher texts)
         uiFont: "default",          // v7.0.8: "default" | "tahoma" | "naskh" | "kufi" | "serif" | "apl" (css/custom.css, js/safe-mode.js)
+        uiAccent: "green",          // v8.9.98 (his 52131433): "green" | "gold" | "blue" launcher accent (css/custom.css vars, js/safe-mode.js)
         radioDuringAlert: true,     // pause the radio while a prayer alert plays, then resume
         radioStation: "",           // v8.7.65: id of a station from js/radio-stations.js; empty = Cairo
         radioUrl: "",               // empty: the station of js/site-config.js

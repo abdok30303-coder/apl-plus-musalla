@@ -633,5 +633,7 @@
         if (box.parentNode) box.parentNode.removeChild(box);
         box = null; var d = st && st.done; st = null; if (d) d();
     }
-    APL.mawareeth = { open: open, close: close };
+    APL.mawareeth = { open: open, close: close,
+        /* CH = Skip on the optional questions; the global "CH opens Settings" hotkey yields in exactly those steps */
+        usesChannelKeys: function () { if (!box || !st) return false; var k = st.kind; return k === "amount" || k === "school" || k === "preg" || k === "miss" || k === "misswho" || k === "fetus" || k === "bq" || (k === "pair" && !!st.bqStep); } };
 })(window);

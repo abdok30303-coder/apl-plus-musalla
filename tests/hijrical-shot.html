@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#16202c;height:1080px">
+<script>
+var H=location.hash.replace("#","").split("-"), EN=H[0]==="en", N=parseInt((H[1]||"n0").slice(1),10)||0, SEL=parseInt((H[2]||"s0").slice(1),10)||0;
+document.documentElement.dir=EN?"ltr":"rtl";
+window.APL={lang:EN?"en":"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},sys:{pref:function(){return undefined;},setPref:function(){}}};
+</script>
+<script src="../app/js/islamic.js"></script>
+<script src="../app/js/hijrical.js"></script>
+<script>
+function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+APL.hijrical.open();
+for(var i=0;i<N;i++)k(427);
+for(var s=0;s<SEL;s++)k(EN?39:37);
+window.__ok=document.querySelector(".hc-title h1").textContent;
+</script>
+</body></html>

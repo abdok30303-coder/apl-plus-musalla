@@ -90,21 +90,25 @@
         r.send();
     }
     function dayKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+    function ayahFail() {   /* claude-9a M1: an uncached failure used to re-issue both XHRs on every repaint */
+        ayahLoading = false;
+        ayahCache = { day: dayKey(), text: "", name: "", n: 0, s: 0 };
+    }
     function loadAyah() {
         if (ayahLoading || (ayahCache && ayahCache.day === dayKey())) return;
         ayahLoading = true;
-        var d = new Date(), doy = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5);
+        var d = new Date(), doy = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5);   /* claude-9a L2: Egypt has DST again - floor() drops a day across the spring switch */
         var idx = (doy * 97 + d.getFullYear() * 13) % 6236;
         getJ("data/quran/meta.json", function (e, m) {
-            if (e || !m || !m.juz || !m.surahs) { ayahLoading = false; return; }
+            if (e || !m || !m.juz || !m.surahs || m.juz.length !== 30) { ayahFail(); return; }   /* claude-9a L3: a short juz table used to load juz 1 for every ayah */
             var j = 0, i;
             for (i = 0; i < 30; i++) if (m.juz[i] <= idx) j = i;
             getJ("data/quran/juz/" + (j + 1 < 10 ? "0" : "") + (j + 1) + ".json", function (e2, jd) {
                 ayahLoading = false;
-                if (e2 || !jd || !jd.verses) return;
+                if (e2 || !jd || !jd.verses) { ayahFail(); return; }
                 var k = idx, v = jd.verses[k - jd.start], tries = 0, s = 0;
                 while (v && v.length > 240 && tries < 40 && k + 1 - jd.start < jd.verses.length) { k++; tries++; v = jd.verses[k - jd.start]; }
-                if (!v) return;
+                if (!v) { ayahFail(); return; }
                 for (i = 0; i < 114; i++) if (m.surahs[i] && m.surahs[i][1] <= k) s = i;
                 var n = k - m.surahs[s][1] + 1;
                 if (n === 1 && s !== 0 && m.opening && v.indexOf(m.opening) === 0) v = v.slice(m.opening.length).replace(/^\s+/, "");
@@ -118,8 +122,8 @@
         return ayahBlock();
     }
     function ayahBlock() {
-        var a = ayahCache; if (!a) return "";
-        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">\uFD3F ' + a.text + ' \uFD3E</div><div class="sx-ayah__s">' + APL.enx("سورة ") + a.name + APL.enx(" · آية ") + APL.digits(String(a.n)) + '</div></div>';
+        var a = ayahCache; if (!a || !a.text) return "";
+        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">\uFD3F ' + esc(a.text) + ' \uFD3E</div><div class="sx-ayah__s">' + APL.enx("سورة ") + esc(a.name) + APL.enx(" · آية ") + APL.digits(String(a.n)) + '</div></div>';
     }
 
     /* v8.2.0/v8.5.0: fifth choice, today's ayah + its Saadi tafsir excerpt (verified data/tafsir/NN.json). */
@@ -164,8 +168,9 @@
     function pickFromSection(sec, d) {
         var items = d && d.items;
         if (!items || !items.length) return null;
-        for (var t = 0; t < 15; t++) {
-            var x = items[Math.floor(Math.random() * items.length)];
+        var n2 = items.length, st0 = Math.floor(Math.random() * n2), t;
+        for (t = 0; t < n2; t++) {   /* claude-9a M4: random sampling could miss every short wisdom in a long-text section */
+            var x = items[(st0 + t) % n2];
             if (!x || !x.text) continue;
             var tx = String(x.text);
             if (tx.length > HK_MAXLEN) continue;
@@ -197,7 +202,17 @@
             var r = Math.floor(Math.random() * hkTotal), sec = hkIndex[hkIndex.length - 1];
             for (var i = 0; i < hkIndex.length; i++) { r -= hkIndex[i].count; if (r < 0) { sec = hkIndex[i]; break; } }
             var d = hkSecCache[sec.id];
-            if (!d) { hekamLastPick = Date.now(); loadHekamSection(sec); return hekamCur; }
+            if (!d) {
+                /* claude-9a M3: a miss used to mark the pick done and show the OLD wisdom for a whole
+                   rotation. Load it for next time, and rotate from a cached section meanwhile. */
+                loadHekamSection(sec);
+                var q;
+                for (q = hkSecOrder.length - 1; q >= 0; q--) {
+                    var alt = hkSecCache[hkSecOrder[q]];
+                    if (alt) { var got = pickFromSection({ id: hkSecOrder[q], name: "" }, alt); if (got) return got; }
+                }
+                return hekamCur;
+            }
             var oi = hkSecOrder.indexOf(sec.id);
             if (oi !== -1) { hkSecOrder.splice(oi, 1); hkSecOrder.push(sec.id); }
             return pickFromSection(sec, d) || hekamCur;
@@ -442,7 +457,7 @@
                 hb.style.maxWidth = cap + "px";
                 if (free) {
                     rect = stageRect(hb, sbx);
-                    segs = gapsFor(hekamObstacles(), rect.top - 6, rect.bottom + 6, margin, vw - margin, gap);
+                    segs = gapsFor(hekamObstacles(), rect.t - 6, rect.b + 6, margin, vw - margin, gap);   /* claude-9a H1: stageRect names are l/t/r/b - .top/.bottom were undefined, so every obstacle carved a gap and the box was squeezed */
                     anchor = centered ? vw / 2 : (/left/.test(pos) ? margin : vw - margin);
                     pick = null;
                     for (k = 0; k < segs.length; k++) if (segs[k][0] <= anchor + 1 && segs[k][1] >= anchor - 1 && segs[k][1] - segs[k][0] >= minW) pick = segs[k];
@@ -466,8 +481,8 @@
                 }
                 if (!free) break;
                 /* 3) the height may have changed, so the free gap may have changed too: look again (a few rounds) */
-                var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.top - 6, r2.bottom + 6, margin, vw - margin, gap), ok = false;
-                for (k = 0; k < s2.length; k++) if (r2.left >= s2[k][0] - 2 && r2.right <= s2[k][1] + 2) ok = true;
+                var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.t - 6, r2.b + 6, margin, vw - margin, gap), ok = false;
+                for (k = 0; k < s2.length; k++) if (r2.l >= s2[k][0] - 2 && r2.r <= s2[k][1] + 2) ok = true;   /* claude-9a H1: undefined .left/.right kept ok false, so all 5 rounds always ran */
                 if (ok) break;
             }
             /* v8.7.82: still tall at the minimum font: the box never covers the screen. It keeps a 24px gap above the Ramadan tip and the text is clamped to the lines that fit (the ellipsis shows it continues; the next wisdom is a few minutes away) */
@@ -487,7 +502,8 @@
         } catch (e) {}
     }
     /* the widgets next to it can change size (prayer card, tasks): look again every few seconds, only when they moved */
-    global.setInterval(function () {
+    /* claude-9a M5: the shared timer instead of a private interval (it already skips while hidden, like the check below did) */
+    APL.timers.every("hekam-fit", 2500, function () {
         try {
             if (!lastFit || !lastFit[0] || !lastFit[0].parentNode || document.hidden) return;
             var sig = hekamObstacles().map(function (o) { return [o.l, o.t, o.r, o.b].map(Math.round).join(","); }).join(";") + "|" + (global.innerWidth || 0);
@@ -495,7 +511,7 @@
             obsSig = sig;
             fitHekam(lastFit[0], lastFit[1], lastFit[2], lastFit[3]);
         } catch (e) {}
-    }, 2500);
+    });
     function rotateHekam() {
         hekamPick();
         updateHekamWidget();
@@ -503,7 +519,8 @@
     }
     function armHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
-        if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive || frameWide()) {   /* the dome in the unified widget rotates the wisdom too */
+        var show2 = APL.sys && APL.sys.pref("prayerWidgetShow");
+        if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive || (frameWide() && show2 !== "ayah" && show2 !== "tafsir")) {   /* the dome in the unified widget rotates the wisdom too - unless it shows the ayah/tafsir (claude-9a H2) */
             updateHekamWidget();
             if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", document.body.classList.contains("mihrab-active") ? 120000 : 300000, rotateHekam);   /* v8.7.69: the Living Mihrab changes the wisdom every 2 minutes */
         } else {
@@ -521,7 +538,7 @@
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
         /* v8.9.9 (his 48078523, wisdom gone on the TV): in the unified widget the dome IS the wisdom's home -
            it asks for the wisdom whether or not the separate floating widget is enabled (hkInFrame gated it on that pref) */
-        var hk = wide ? hekamHtml() : "";
+        var hk = (wide && !occ) ? hekamHtml() : "";   /* claude-9a H2: with the dome on ayah/tafsir this fetched and parsed 1.8 MB sections for a wisdom that is never shown */
         var dome = occ || hk, isl = wide ? islListHtml() : "", pers = wide ? persListHtml() : "";
         var sig = (wide ? "W" : "N") + dome + "\u0004" + isl + "\u0004" + pers + "\u0004" + (document.querySelector(".rw.is-on") ? "R" : "") + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
         if (sig === lastSig) return;
@@ -641,14 +658,15 @@
         if (el.firstChild && el.firstChild.textContent !== t1) el.firstChild.textContent = t1;
         if (el.lastChild && el.lastChild.textContent !== t2) el.lastChild.textContent = t2;
     }
-    var cntTimer = null;
+    /* claude-9a L15: the shared timer instead of a private interval (it already skips while hidden) */
+    var cntArmed = false;
     function armCount() {
-        if (cntTimer) return;
-        cntTimer = global.setInterval(function () {
-            if (document.hidden) return;
+        if (cntArmed) return;
+        cntArmed = true;
+        APL.timers.every("sx-count", 1000, function () {
             if (!document.body.classList.contains("sx-unified")) return;
             updateCount();
-        }, 1000);
+        });
     }
     /* v8.9.9: small inline SVG marks for the panel titles (emoji do not render on the TV) */
     var CRES_SVG = '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 2A11 11 0 1 0 31 14A9 9 0 1 1 20 2Z" fill="currentColor"/><path d="M20 24V34M12 34H28L30 44H10Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';

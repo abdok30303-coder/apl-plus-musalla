@@ -29,10 +29,13 @@
     function push(kind, msg, where) {
         try {
             var m = String(msg || "").replace(/\s+/g, " ").slice(0, 160);
-            var last = buf[buf.length - 1];
-            if (last && last.m === m && last.k === kind) { last.n = (last.n || 1) + 1; last.t = Date.now(); }
-            else {
-                buf.push({ t: Date.now(), k: kind, m: m, w: String(where || "").slice(0, 80), n: 1 });
+            var w = String(where || "").slice(0, 80);
+            for (var i = buf.length - 1, lim = Math.max(0, buf.length - 5); i >= lim; i--) {   // alternating errors must dedupe too; the where keeps same-message different-file apart
+                var e2 = buf[i];
+                if (e2.m === m && e2.k === kind && e2.w === w) { e2.n = (e2.n || 1) + 1; e2.t = Date.now(); break; }
+            }
+            if (i < lim) {
+                buf.push({ t: Date.now(), k: kind, m: m, w: w, n: 1 });
                 if (buf.length > MAX) buf.splice(0, buf.length - MAX);
             }
             dirty = true;
@@ -53,12 +56,15 @@
     }, false);
     global.addEventListener("unhandledrejection", function (ev) {
         var r = ev && ev.reason;
-        push("promise", (r && (r.message || r)) || "rejected", "");
+        var txt = r && r.message ? r.message : (typeof r === "string" ? r : (r && r.name) || "rejected");
+        var wl = "";
+        if (r && r.stack) { var sl = String(r.stack).split("\n"); if (sl.length > 1) wl = sl[1].replace(/^.*\//, "").trim(); }
+        push("promise", txt, wl);
     }, false);
 
     global.APL_ERRLOG = {
         list: function () { return buf.slice(); },
-        clear: function () { buf = []; dirty = false; try { global.localStorage.removeItem(KEY); } catch (e) {} },
+        clear: function () { buf = []; dirty = false; if (timer) { clearTimeout(timer); timer = null; } try { global.localStorage.removeItem(KEY); } catch (e) {} },
         push: push
     };
 })(window);
@@ -308,8 +314,12 @@
         return fn;
     };
 
+    /* cgn-415: a disposed scope takes nothing new. `on` always refused; a timer or an audio element
+       registered afterwards was kept in an array nobody reads, so it ran forever. The handle is still
+       returned (with id 0) so callers that store it and clear() it later keep working. */
     Scope.prototype.timeout = function (fn, ms, keep) {
         var t = { fn: fn, ms: ms, due: Date.now() + ms, keep: !!keep, id: 0, once: true };
+        if (this.dead) return t;
         this._arm(t);
         this.timers.push(t);
         return t;
@@ -317,6 +327,7 @@
 
     Scope.prototype.interval = function (fn, ms, keep) {
         var t = { fn: fn, ms: ms, keep: !!keep, id: 0, once: false };
+        if (this.dead) return t;
         this._arm(t);
         this.timers.push(t);
         return t;
@@ -344,11 +355,13 @@
     };
 
     Scope.prototype.audio = function (el) {
+        if (this.dead) return el;
         if (el && this.audios.indexOf(el) < 0) this.audios.push(el);
         return el;
     };
 
     Scope.prototype.own = function (disposeFn) {
+        if (this.dead) return;
         if (typeof disposeFn === "function") this.items.push(disposeFn);
     };
 
@@ -443,7 +456,7 @@
             Object.keys(scopes).forEach(function (k) {
                 scopes[k][hid ? "suspend" : "resume"]();
             });
-            if (hid) APL.lifecycle.trim("suspend");
+            if (hid && !(APL.sys && APL.sys.pref && APL.sys.pref("keepHome") === true)) APL.lifecycle.trim("suspend");   /* v8.9.98: Keep Home in memory */
         });
     }
 
@@ -834,6 +847,7 @@ window.APL_LANG_AR = {
     "Backups on this Screen": "النسخ الاحتياطية على هذا التلفاز",
     "No backup yet": "لا توجد نسخة احتياطية بعد",
     "Backup created": "تم إنشاء النسخة الاحتياطية",
+    "Not enough storage to save the backup": "مفيش مساحة كفاية لحفظ النسخة الاحتياطية",
     "Settings and app order restored": "تمت استعادة الإعدادات وترتيب التطبيقات",
     "Backup exported to {path}": "صُدّرت النسخة إلى {path}",
     "Backup imported from {path}": "استُوردت النسخة من {path}",
@@ -852,7 +866,7 @@ window.APL_LANG_AR = {
     "Statistics reset": "تم تصفير الإحصاءات",
     "Reset the Use Statistics": "تصفير إحصاءات الاستخدام",
     "Channel Up / Down": "زر تقليب القنوات",
-    "Opens Salah Launcher Settings with Channel Up or Channel Down. Samsung may keep these buttons for itself.": "يفتح إعدادات Salah Launcher بزر القناة الأعلى أو الأسفل. قد تحتفظ سامسونج بهذين الزرين.",
+    "Opens Salah Launcher Settings with Channel Up or Channel Down. Samsung may keep these buttons for itself. Inside the Mushaf they bookmark the selected ayah, in the Hijri calendar they flip the month, and in the question windows they skip the step.": "يفتح إعدادات Salah Launcher بزر القناة الأعلى أو الأسفل. قد تحتفظ سامسونج بهذين الزرين. وداخل المصحف نفس الزر بيعلّم على الآية المحددة، وفي التقويم الهجري بيقلّب الشهر، وفي نوافذ الأسئلة بيتخطى الخطوة.",
     "Clock Format": "صيغة الساعة",
     "12-Hour Time": "12 ساعة",
     "24-Hour Time": "24 ساعة",
@@ -940,6 +954,17 @@ window.APL_LANG_AR = {
     "Set Up the Remote Buttons": "ضبط أزرار الريموت",
     "Apps": "التطبيقات",
     "Installed Apps": "التطبيقات المثبّتة",
+    "Launcher Storage": "مساحة اللانشر المحفوظة",
+    "Image Cache": "كاش الصور",
+    "Memory in Use": "الذاكرة المستخدمة",
+    "Clear Image Cache": "مسح كاش الصور",
+    "Image cache cleared": "تم مسح كاش الصور",
+    "Deletes the saved app pictures. They are made again when needed.": "بيمسح صور التطبيقات المحفوظة، وبتتعمل تاني لما تحتاج.",
+    "Restart the Launcher": "إعادة تشغيل اللانشر",
+    "The launcher reloads now. Radio and Quran playback stop.": "اللانشر هيعيد التحميل دلوقتي، والراديو وتشغيل القرآن هيقفوا.",
+    "A clean reload of the launcher, for when the screen feels slow.": "إعادة تحميل نظيفة للانشر لما الشاشة تبقى تقيلة.",
+    "Keep Home in Memory": "الاحتفاظ بالرئيسية في الذاكرة",
+    "Off by default. When on, the launcher does not reload itself at night and does not free its caches while another app is in front, so coming back to Home is faster. It uses more memory: turn it off if the screen gets slow.": "مقفول افتراضياً. لما يتفعل اللانشر مش بيعيد تحميل نفسه بالليل ومش بيفرّغ الكاش وقت ما تطبيق تاني قدامه، فالرجوع للرئيسية أسرع. بيستهلك ذاكرة أكتر: اقفله لو الشاشة بقت تقيلة.",
     "Free Up Memory": "تفريغ الذاكرة",
     "Close Unused Apps": "إغلاق التطبيقات غير المستخدمة",
     "Find Logos and Artwork Online": "البحث عن الشعارات والصور",
@@ -1620,6 +1645,19 @@ window.APL_LANG_AR_EXTRA = {
     "If the announcement differs by a day, shift Ramadan or an Eid by hand.": "لو الإعلان الرسمي اختلف بيوم، قدّم أو أخّر رمضان أو العيد يدويًا.",
     "automatic": "تلقائي",
     "Reset all corrections": "إلغاء كل التصحيحات",
+    "Inheritance calculator": "حاسبة المواريث",
+    "Zakat calculator": "حاسبة الزكاة",
+    "Qada and kaffara": "القضاء والكفارة",
+    "Prayer tracking": "متابعة الصلاة",
+    "Financial health": "الصحة المالية",
+    "Retirement calculator": "حاسبة التقاعد",
+    "Dividend calculator": "حاسبة الأرباح (DRIP)",
+    "Hijri calendar": "التقويم الهجري",
+    "Hijri date converter": "محوّل التاريخ الهجري",
+    "Digital tasbih": "المسبحة الرقمية",
+    "Kids tracker": "متابعة الطفل",
+    "Yes, remove every correction": "نعم، الغِ كل التصحيحات",
+    "Import replaces every setting. Press again to confirm.": "الاستيراد بيستبدل كل الإعدادات. اضغط تاني للتأكيد.",
     "Corrections removed": "اتلغت التصحيحات",
     "Islamic Occasions & Holidays": "المناسبات والأعياد الإسلامية",
     "Browse Islamic occasions, Ramadan countdown, and Eid dates.": "استعراض المناسبات الدينية والعد التنازلي لرمضان والأعياد.",
@@ -2528,7 +2566,17 @@ window.APL_LANG_AR_EXTRA = {
     }
 
     /* ---------- measured: XMLHttpRequest and fetch ---------- */
-    function isRemote(url) { return /^https?:\/\//i.test(String(url || "")) && String(url).indexOf(global.location.origin) !== 0; }
+    /* cgn-21: a prefix match treated https://example.com.evil.test/... as same-origin (its bytes vanished from the
+       stats), and protocol-relative //host/... URLs were skipped entirely. Compare the real boundary after the origin. */
+    function isRemote(url) {
+        var u = String(url || ""), o;
+        if (/^\/\//.test(u)) { try { u = String(global.location.protocol || "https:") + u; } catch (e0) { u = "https:" + u; } }
+        if (!/^https?:\/\//i.test(u)) return false;
+        try { o = String(global.location.origin || ""); } catch (e1) { o = ""; }
+        if (!o || o === "null" || u.indexOf(o) !== 0) return true;
+        var next = u.charAt(o.length);
+        return next !== "" && next !== "/" && next !== "?" && next !== "#";
+    }
     function classify(url) {
         var u = String(url || "");
         if (/github|githubusercontent|apl-plus-musalla|\/releases\//i.test(u)) return "updates";
@@ -2819,7 +2867,7 @@ window.APL_LANG_AR_EXTRA = {
     }
     function dClose() {
         if (!dp || !dp.open) return;
-        dp.open = false; dp.armed = false;
+        dp.open = false; dp.armed = false; dp.gen = (dp.gen || 0) + 1;
         dp.root.classList.remove("is-open");
         APL.popNav(dp.nav);
     }
@@ -2846,7 +2894,8 @@ window.APL_LANG_AR_EXTRA = {
                 if (i < 3) { dp.view = vs[i]; setView(dp.view); dp.probe = null; dFill(); return; }
                 if (i === 3) {
                     dp.probe = APL.lang === "ar" ? "جاري الفحص..." : "Checking..."; dFill();
-                    probeRun().then(function (t) { if (dp.open) { dp.probe = t; dFill(); } });
+                    var gen = (dp.gen = (dp.gen || 0) + 1);      /* cgn-22 #3: an old probe must not overwrite a panel that was closed and reopened */
+                    probeRun().then(function (t) { if (dp.open && dp.gen === gen) { dp.probe = t; dFill(); } });
                     return;
                 }
                 if (i === 4) {
@@ -3679,6 +3728,7 @@ window.APL_CATALOG = [
         focusFx: false,             // v3.4.2: heavy feature, closed by default (was true) // v1.2.91: white ring + dimmed neighbours around the selected icon
         ringColour: "white",         // v1.2.92: focus ring colour: white | app | green
         ringSize: "medium",          // v1.2.92: focus ring thickness: thin | medium | thick
+        keepHome: false,            // v8.9.98: Keep Home in memory: no nightly reload and no cache trimming while another app is in front (off by default: weak TV)
         softReload: true,           // v1.2.119: one page reload a day at 04:00 when the radio is stopped, no alert is near and nobody uses the screen
         nightDim: "off",            // v1.2.92: Night Dimming from this hour ("21", "22"...) until 6:00, or "off"
         numberKeys: true,           // v1.2.92: 1-6 jump to the dock icons
@@ -3734,7 +3784,7 @@ window.APL_CATALOG = [
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
         qaDebug: "off",             // v8.9.92 diagnostic for the dark line under the listening-page widget: "off" | "outline" | "nofilter" | "plaintext" | "noocc" | "nobdf" | "noradius" | "nolayer" | "up10" | "noscale"
         windowBlur: true,           // v8.9.97: frosted blur behind the calculator and tool windows (apl-gbox); off = plain dark pane, lighter on the TV
-        widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane, default) | v8.9.89 "lite" | "airy" | "deep" | "clear" (fully transparent, the old look, no pane layers)
+        widgetGlass: "soft",        // v8.9.98 (his 52166685): "soft" (smoother frost, between frost and airy) is the default | "frost" (the 8.9.97 look) | "lite" | "airy" | "deep" | "clear" (no pane layers)
         visualEffects: true,        // v8.7.28: blur / glass: ON by default (was off)
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
         cleanFrameBackdrops: false, // a poster only where an app shows nothing of its own (app-art.js)
@@ -3794,6 +3844,7 @@ window.APL_CATALOG = [
         mushafNightColor: "mauve", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
         uiTextColor: "auto",     // v8.7.77: "default" | "violetpink" (the purple-pink gradient for the main launcher texts)
         uiFont: "default",          // v7.0.8: "default" | "tahoma" | "naskh" | "kufi" | "serif" | "apl" (css/custom.css, js/safe-mode.js)
+        uiAccent: "green",          // v8.9.98 (his 52131433): "green" | "gold" | "blue" launcher accent (css/custom.css vars, js/safe-mode.js)
         radioDuringAlert: true,     // pause the radio while a prayer alert plays, then resume
         radioStation: "",           // v8.7.65: id of a station from js/radio-stations.js; empty = Cairo
         radioUrl: "",               // empty: the station of js/site-config.js
@@ -6439,21 +6490,25 @@ window.APL_CATALOG = [
         r.send();
     }
     function dayKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+    function ayahFail() {   /* claude-9a M1: an uncached failure used to re-issue both XHRs on every repaint */
+        ayahLoading = false;
+        ayahCache = { day: dayKey(), text: "", name: "", n: 0, s: 0 };
+    }
     function loadAyah() {
         if (ayahLoading || (ayahCache && ayahCache.day === dayKey())) return;
         ayahLoading = true;
-        var d = new Date(), doy = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5);
+        var d = new Date(), doy = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5);   /* claude-9a L2: Egypt has DST again - floor() drops a day across the spring switch */
         var idx = (doy * 97 + d.getFullYear() * 13) % 6236;
         getJ("data/quran/meta.json", function (e, m) {
-            if (e || !m || !m.juz || !m.surahs) { ayahLoading = false; return; }
+            if (e || !m || !m.juz || !m.surahs || m.juz.length !== 30) { ayahFail(); return; }   /* claude-9a L3: a short juz table used to load juz 1 for every ayah */
             var j = 0, i;
             for (i = 0; i < 30; i++) if (m.juz[i] <= idx) j = i;
             getJ("data/quran/juz/" + (j + 1 < 10 ? "0" : "") + (j + 1) + ".json", function (e2, jd) {
                 ayahLoading = false;
-                if (e2 || !jd || !jd.verses) return;
+                if (e2 || !jd || !jd.verses) { ayahFail(); return; }
                 var k = idx, v = jd.verses[k - jd.start], tries = 0, s = 0;
                 while (v && v.length > 240 && tries < 40 && k + 1 - jd.start < jd.verses.length) { k++; tries++; v = jd.verses[k - jd.start]; }
-                if (!v) return;
+                if (!v) { ayahFail(); return; }
                 for (i = 0; i < 114; i++) if (m.surahs[i] && m.surahs[i][1] <= k) s = i;
                 var n = k - m.surahs[s][1] + 1;
                 if (n === 1 && s !== 0 && m.opening && v.indexOf(m.opening) === 0) v = v.slice(m.opening.length).replace(/^\s+/, "");
@@ -6467,8 +6522,8 @@ window.APL_CATALOG = [
         return ayahBlock();
     }
     function ayahBlock() {
-        var a = ayahCache; if (!a) return "";
-        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">\uFD3F ' + a.text + ' \uFD3E</div><div class="sx-ayah__s">' + APL.enx("سورة ") + a.name + APL.enx(" · آية ") + APL.digits(String(a.n)) + '</div></div>';
+        var a = ayahCache; if (!a || !a.text) return "";
+        return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">\uFD3F ' + esc(a.text) + ' \uFD3E</div><div class="sx-ayah__s">' + APL.enx("سورة ") + esc(a.name) + APL.enx(" · آية ") + APL.digits(String(a.n)) + '</div></div>';
     }
 
     /* v8.2.0/v8.5.0: fifth choice, today's ayah + its Saadi tafsir excerpt (verified data/tafsir/NN.json). */
@@ -6513,8 +6568,9 @@ window.APL_CATALOG = [
     function pickFromSection(sec, d) {
         var items = d && d.items;
         if (!items || !items.length) return null;
-        for (var t = 0; t < 15; t++) {
-            var x = items[Math.floor(Math.random() * items.length)];
+        var n2 = items.length, st0 = Math.floor(Math.random() * n2), t;
+        for (t = 0; t < n2; t++) {   /* claude-9a M4: random sampling could miss every short wisdom in a long-text section */
+            var x = items[(st0 + t) % n2];
             if (!x || !x.text) continue;
             var tx = String(x.text);
             if (tx.length > HK_MAXLEN) continue;
@@ -6546,7 +6602,17 @@ window.APL_CATALOG = [
             var r = Math.floor(Math.random() * hkTotal), sec = hkIndex[hkIndex.length - 1];
             for (var i = 0; i < hkIndex.length; i++) { r -= hkIndex[i].count; if (r < 0) { sec = hkIndex[i]; break; } }
             var d = hkSecCache[sec.id];
-            if (!d) { hekamLastPick = Date.now(); loadHekamSection(sec); return hekamCur; }
+            if (!d) {
+                /* claude-9a M3: a miss used to mark the pick done and show the OLD wisdom for a whole
+                   rotation. Load it for next time, and rotate from a cached section meanwhile. */
+                loadHekamSection(sec);
+                var q;
+                for (q = hkSecOrder.length - 1; q >= 0; q--) {
+                    var alt = hkSecCache[hkSecOrder[q]];
+                    if (alt) { var got = pickFromSection({ id: hkSecOrder[q], name: "" }, alt); if (got) return got; }
+                }
+                return hekamCur;
+            }
             var oi = hkSecOrder.indexOf(sec.id);
             if (oi !== -1) { hkSecOrder.splice(oi, 1); hkSecOrder.push(sec.id); }
             return pickFromSection(sec, d) || hekamCur;
@@ -6791,7 +6857,7 @@ window.APL_CATALOG = [
                 hb.style.maxWidth = cap + "px";
                 if (free) {
                     rect = stageRect(hb, sbx);
-                    segs = gapsFor(hekamObstacles(), rect.top - 6, rect.bottom + 6, margin, vw - margin, gap);
+                    segs = gapsFor(hekamObstacles(), rect.t - 6, rect.b + 6, margin, vw - margin, gap);   /* claude-9a H1: stageRect names are l/t/r/b - .top/.bottom were undefined, so every obstacle carved a gap and the box was squeezed */
                     anchor = centered ? vw / 2 : (/left/.test(pos) ? margin : vw - margin);
                     pick = null;
                     for (k = 0; k < segs.length; k++) if (segs[k][0] <= anchor + 1 && segs[k][1] >= anchor - 1 && segs[k][1] - segs[k][0] >= minW) pick = segs[k];
@@ -6815,8 +6881,8 @@ window.APL_CATALOG = [
                 }
                 if (!free) break;
                 /* 3) the height may have changed, so the free gap may have changed too: look again (a few rounds) */
-                var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.top - 6, r2.bottom + 6, margin, vw - margin, gap), ok = false;
-                for (k = 0; k < s2.length; k++) if (r2.left >= s2[k][0] - 2 && r2.right <= s2[k][1] + 2) ok = true;
+                var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.t - 6, r2.b + 6, margin, vw - margin, gap), ok = false;
+                for (k = 0; k < s2.length; k++) if (r2.l >= s2[k][0] - 2 && r2.r <= s2[k][1] + 2) ok = true;   /* claude-9a H1: undefined .left/.right kept ok false, so all 5 rounds always ran */
                 if (ok) break;
             }
             /* v8.7.82: still tall at the minimum font: the box never covers the screen. It keeps a 24px gap above the Ramadan tip and the text is clamped to the lines that fit (the ellipsis shows it continues; the next wisdom is a few minutes away) */
@@ -6836,7 +6902,8 @@ window.APL_CATALOG = [
         } catch (e) {}
     }
     /* the widgets next to it can change size (prayer card, tasks): look again every few seconds, only when they moved */
-    global.setInterval(function () {
+    /* claude-9a M5: the shared timer instead of a private interval (it already skips while hidden, like the check below did) */
+    APL.timers.every("hekam-fit", 2500, function () {
         try {
             if (!lastFit || !lastFit[0] || !lastFit[0].parentNode || document.hidden) return;
             var sig = hekamObstacles().map(function (o) { return [o.l, o.t, o.r, o.b].map(Math.round).join(","); }).join(";") + "|" + (global.innerWidth || 0);
@@ -6844,7 +6911,7 @@ window.APL_CATALOG = [
             obsSig = sig;
             fitHekam(lastFit[0], lastFit[1], lastFit[2], lastFit[3]);
         } catch (e) {}
-    }, 2500);
+    });
     function rotateHekam() {
         hekamPick();
         updateHekamWidget();
@@ -6852,7 +6919,8 @@ window.APL_CATALOG = [
     }
     function armHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
-        if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive || frameWide()) {   /* the dome in the unified widget rotates the wisdom too */
+        var show2 = APL.sys && APL.sys.pref("prayerWidgetShow");
+        if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive || (frameWide() && show2 !== "ayah" && show2 !== "tafsir")) {   /* the dome in the unified widget rotates the wisdom too - unless it shows the ayah/tafsir (claude-9a H2) */
             updateHekamWidget();
             if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", document.body.classList.contains("mihrab-active") ? 120000 : 300000, rotateHekam);   /* v8.7.69: the Living Mihrab changes the wisdom every 2 minutes */
         } else {
@@ -6870,7 +6938,7 @@ window.APL_CATALOG = [
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
         /* v8.9.9 (his 48078523, wisdom gone on the TV): in the unified widget the dome IS the wisdom's home -
            it asks for the wisdom whether or not the separate floating widget is enabled (hkInFrame gated it on that pref) */
-        var hk = wide ? hekamHtml() : "";
+        var hk = (wide && !occ) ? hekamHtml() : "";   /* claude-9a H2: with the dome on ayah/tafsir this fetched and parsed 1.8 MB sections for a wisdom that is never shown */
         var dome = occ || hk, isl = wide ? islListHtml() : "", pers = wide ? persListHtml() : "";
         var sig = (wide ? "W" : "N") + dome + "\u0004" + isl + "\u0004" + pers + "\u0004" + (document.querySelector(".rw.is-on") ? "R" : "") + "\u0003" + ids.map(function (id) { return id + "\u0001" + rows[id].html; }).join("\u0002");
         if (sig === lastSig) return;
@@ -6990,14 +7058,15 @@ window.APL_CATALOG = [
         if (el.firstChild && el.firstChild.textContent !== t1) el.firstChild.textContent = t1;
         if (el.lastChild && el.lastChild.textContent !== t2) el.lastChild.textContent = t2;
     }
-    var cntTimer = null;
+    /* claude-9a L15: the shared timer instead of a private interval (it already skips while hidden) */
+    var cntArmed = false;
     function armCount() {
-        if (cntTimer) return;
-        cntTimer = global.setInterval(function () {
-            if (document.hidden) return;
+        if (cntArmed) return;
+        cntArmed = true;
+        APL.timers.every("sx-count", 1000, function () {
             if (!document.body.classList.contains("sx-unified")) return;
             updateCount();
-        }, 1000);
+        });
     }
     /* v8.9.9: small inline SVG marks for the panel titles (emoji do not render on the TV) */
     var CRES_SVG = '<svg viewBox="0 0 40 52" aria-hidden="true"><path d="M20 2A11 11 0 1 0 31 14A9 9 0 1 1 20 2Z" fill="currentColor"/><path d="M20 24V34M12 34H28L30 44H10Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -7452,12 +7521,19 @@ window.APL_CATALOG = [
     var state = null;
 
     /* ---------- online pictures (opt-in) ---------- */
-    var BLOCK = /nud|naked|nsfw|erotic|sexual|sex\b|porn|lingerie|bikini|topless|explicit|gore|corpse|war dead|massacre|عار|اباح|إباح/i;
+    var BLOCK = /\bnude|\bnudity|desnud|naked|nsfw|erotic|sexual|\bsex\b|porn|lingerie|bikini|topless|explicit|gore|corpse|war dead|massacre|عار|اباح|إباح/i;   /* claude-9a M9: "Sussex"/"Essex" matched sex\\b, and bare nud matched innocent words */
     var online = { at: 0, list: [] }, ready = {}, fetching = false, preloading = false;
     function srcMode() { var m = sys.pref("wallpaperSource"); return (m === "mixed" || m === "online") ? m : "local"; }
     function srcKind() { var k = sys.pref("onlineWallpaperSource"); return (k === "bing" || k === "nasa") ? k : "both"; }
     function loadOnline() {
-        try { var o = JSON.parse(global.localStorage.getItem(ONLINE_KEY) || "null"); if (o && o.list) online = o; } catch (e) {}
+        try {
+            var o = JSON.parse(global.localStorage.getItem(ONLINE_KEY) || "null");
+            if (o && o.list) {
+                o.list = o.list.filter(function (x) { return !x.bad; });              /* claude-9a M8: dead URLs used to be retried after every restart */
+                o.list.forEach(function (x) { if (x.ok) ready[x.url] = true; });
+                online = o;
+            }
+        } catch (e) {}
     }
     function saveOnline() { try { global.localStorage.setItem(ONLINE_KEY, JSON.stringify(online)); } catch (e) {} }
     function get(url) {
@@ -7518,7 +7594,8 @@ window.APL_CATALOG = [
             var x = todo[i++], im = new global.Image(), settled = false;
             function end(ok) {
                 if (settled) return; settled = true; clearTimeout(tm);
-                if (ok) ready[x.url] = true; else x.bad = true;
+                if (ok) { ready[x.url] = true; x.ok = 1; } else x.bad = 1;
+                saveOnline();   /* claude-9a M8: keep the outcome across restarts */
                 setTimeout(step, 600);
             }
             var tm = setTimeout(function () { end(false); }, 30000);
@@ -7551,15 +7628,24 @@ window.APL_CATALOG = [
     }
     function on() { return sys.pref("wallpapers") !== false; }
 
+    /* claude-9a H3: the state remembers WHICH picture (its file), not its position — items() grows and
+       reorders while online pictures finish loading, so a stored index silently pointed at another picture. */
+    function idxOf(f) {
+        var L = items();
+        for (var i = 0; i < L.length; i++) if (L[i].file === f) return i;
+        return -1;
+    }
     function read() {
         if (state) return state;
         var saved = null;
         try { saved = JSON.parse(global.localStorage.getItem(KEY) || "null"); } catch (e) {}
-        var i = saved && typeof saved.i === "number" ? saved.i % items().length : 0;
-        if (i < 0) i = 0;
-        state = { i: i, at: (saved && saved.at) || Date.now() };
+        var L = items(), i = 0;
+        if (saved && typeof saved.f === "string") { var j = idxOf(saved.f); i = j >= 0 ? j : 0; }   /* a pruned picture: start over, stable */
+        else { i = saved && typeof saved.i === "number" ? saved.i % L.length : 0; if (i < 0) i = 0; }   /* old index-only saves convert once */
+        state = { f: L.length ? L[i].file : "", at: (saved && saved.at) || Date.now() };
         return state;
     }
+    function curIdx() { var i = idxOf(read().f); return i >= 0 ? i : 0; }
     function write() {
         try { global.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
     }
@@ -7598,31 +7684,34 @@ window.APL_CATALOG = [
     function current() {
         if (!on()) return null;
         if (previewFile) return asset(previewFile);
-        return pinned() || pic(read().i);
+        return pinned() || pic(curIdx());
     }
 
     // Pre-decode only the next compact wallpaper for a smooth changeover.
     var warmImg = null;
     function warm() {
+        if (previewFile || (pick() && pinned())) return;   /* claude-9a M10: the rotation never advances while pinned, so that decode is waste */
         try {
             warmImg = new Image();
-            warmImg.src = pic(read().i + 1);
+            warmImg.src = pic(curIdx() + 1);
             if (warmImg.decode) warmImg.decode().then(function () {}, function () {});
         } catch (e) {}
     }
 
     var listeners = [];
+    var warmT = 0;
     function notify() {
         var pic = current();
         listeners.forEach(function (fn) { try { fn(pic); } catch (e) {} });
-        setTimeout(warm, 800);
+        global.clearTimeout(warmT); warmT = setTimeout(warm, 800);   /* claude-9a M10: rapid pref changes used to queue several 1080p decodes */
     }
 
     function next() {
         if (pick() && pinned()) return current();
-        var s = read();
-        s.i = (s.i + 1) % items().length;
-        s.at = Date.now();
+        var L = items();
+        if (!L.length) return current();
+        var i = (curIdx() + 1) % L.length;
+        state = { f: L[i].file, at: Date.now() };
         write();
         notify();
         preload();
@@ -7643,11 +7732,14 @@ window.APL_CATALOG = [
     APL.wallpapers = {
         list: function () { return items().map(function (w, i) { return { index: i, file: w.online ? w.file : asset(w.file), ar: w.ar, en: w.en, online: !!w.online }; }); },
         current: current,
-        currentName: function () { return name(read().i); },
-        index: function () { return read().i; },
+        currentName: function () { return name(curIdx()); },
+        index: function () { return curIdx(); },
         next: next,
         show: function (i) {
-            state = { i: ((parseInt(i, 10) || 0) % items().length + items().length) % items().length, at: Date.now() };
+            var L = items();
+            if (!L.length) return current();
+            i = ((parseInt(i, 10) || 0) % L.length + L.length) % L.length;
+            state = { f: L[i].file, at: Date.now() };
             write();
             notify();
             return current();
@@ -7676,7 +7768,7 @@ window.APL_CATALOG = [
 })(window);
 
 /* === js/bg-daemon.js === */
-window.APL_BG_DAEMON = "#!/bin/sh\n# ============================================================\n# APL Vetro Background Audio & Alert Supervisor Daemon (v4.13)\n#   - Runs independently of the launcher UI through Vetro's root agent.\n#   - Keeps the alert schedule and a detached root keeper alive across apps,\n#     YouTube, Samsung TV+, IPTV and HDMI inputs.\n#   - Uses PulseAudio's standard event role for Quran radio and alerts, then\n#     re-binds them after every external foreground-app/source transition.\n#   - Records compact, on-device diagnostics at each foreground audio handoff.\n# ============================================================\n\nDAEMON_VER=\"4.14\"\ntrap '' HUP 2>/dev/null || true\n\nexport PATH=\"/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH\"\n\n# Tizen 6.5 User Execution Prevention refuses an unsigned shell file when it is\n# passed to bash as a pathname, even after Vetro has written it as root. The\n# daemon is deliberately loaded from its readable source through standard input\n# to the signed system shell instead. Never execute $APL_DAEMON_SOURCE directly.\nDAEMON_SOURCE=\"${APL_DAEMON_SOURCE:-/opt/usr/home/owner/APL/bg-daemon.sh}\"\nexport APL_DAEMON_SOURCE=\"$DAEMON_SOURCE\"\n# v4.7: a file cannot carry a valid hash of itself (the old embedded SHA-256 never matched and blocked every\n# spawn). Integrity is enforced OUTSIDE this file: the bridge/launcher refuse to pipe it unless it is a non-symlink\n# owned by root ([ -O ], root is the effective uid). The same rule is re-checked here before every re-spawn.\nverify_daemon_source() {\n    if [ -L \"$APL_DAEMON_SOURCE\" ] || [ ! -r \"$APL_DAEMON_SOURCE\" ] || [ ! -f \"$APL_DAEMON_SOURCE\" ]; then\n        type log_msg >/dev/null 2>&1 && log_msg \"daemon source rejected (symlink, unreadable or missing): $APL_DAEMON_SOURCE\"\n        return 1\n    fi\n    return 0\n}\n\n# Radio URLs reach \"sh -c\" as root: allow only a plain http(s) URL without quotes, spaces, backticks, $ or backslashes.\nvalid_url() {\n    case \"$1\" in http://?*|https://?*) ;; *) return 1 ;; esac\n    case \"$1\" in *[!A-Za-z0-9._~:/?#@%+=,\\&-]*) return 1 ;; esac\n    return 0\n}\n\ndaemon_pipe() {\n    verify_daemon_source || return 1\n    cat \"$APL_DAEMON_SOURCE\" | APL_DAEMON_SOURCE=\"$APL_DAEMON_SOURCE\" sh -s -- \"$@\"\n}\n\ndaemon_spawn() {\n    verify_daemon_source || return 1\n    # A POSIX shell function cannot be passed to setsid/nohup. Start a clean\n    # signed /bin/sh, then feed it this same daemon source on stdin.\n    if command -v setsid >/dev/null 2>&1; then\n        setsid sh -c 'cat \"$APL_DAEMON_SOURCE\" | APL_DAEMON_SOURCE=\"$APL_DAEMON_SOURCE\" sh -s -- \"$@\"' apl-daemon \"$@\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n    else\n        nohup sh -c 'cat \"$APL_DAEMON_SOURCE\" | APL_DAEMON_SOURCE=\"$APL_DAEMON_SOURCE\" sh -s -- \"$@\"' apl-daemon \"$@\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n    fi\n}\n\n# IMPORTANT FOR HDMI and external video apps:\n#   1) Do NOT pin PULSE_SERVER globally. Foreground apps can replace the TV's\n#      audio session; each GStreamer pipeline selects a freshly validated socket.\n#   2) \"notification\" is not a standard PulseAudio media.role. Use the standard\n#      event role for our alert-style stream, so the system policy can classify it\n#      instead of silently treating it as ordinary background media.\nunset PULSE_SERVER PULSE_RUNTIME_PATH 2>/dev/null || true\nexport PULSE_PROP=\"media.role=event application.name=APL_Launcher application.id=APLMusalla.Home\"\n\nsetup_tls_env() {\n    if [ -z \"$XDG_RUNTIME_DIR\" ] && [ -d /run ]; then\n        export XDG_RUNTIME_DIR=/run\n    fi\n    for cert in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/cert.pem /etc/pki/tls/cert.pem; do\n        if [ -f \"$cert\" ]; then\n            export SSL_CERT_FILE=\"$cert\"\n            export CURL_CA_BUNDLE=\"$cert\"\n            export GTLS_SYSTEM_CA_FILE=\"$cert\"\n            break\n        fi\n    done\n}\nsetup_tls_env\n\n# Tizen builds put their Pulse socket in different per-user directories. Check the\n# known locations first, then make one cheap fallback scan. This is only called by\n# the detached supervisor / alert worker, never by the visible launcher UI.\npulse_socket_usable() {\n    pdir=\"$1\"\n    [ -n \"$pdir\" ] && [ -S \"$pdir/native\" ] || return 1\n    # A socket pathname may survive an app/source transition while its server\n    # does not. When pactl is available, accept only the live session it can\n    # actually query. Builds without pactl still let GStreamer test the socket.\n    if command -v pactl >/dev/null 2>&1; then\n        PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" pactl info >/dev/null 2>&1 || return 1\n    fi\n    return 0\n}\n\n# Tizen builds put their live Pulse socket in different per-user directories.\n# Revalidate it on each route repair: YouTube and HDMI can recreate the session.\nfind_pulse_dir() {\n    if [ -n \"${APL_PULSE_DIR:-}\" ] && pulse_socket_usable \"$APL_PULSE_DIR\"; then\n        echo \"$APL_PULSE_DIR\"\n        return 0\n    fi\n    for pdir in /run/user/*/pulse /var/run/user/*/pulse /run/pulse /var/run/pulse /tmp/pulse-* /home/*/.config/pulse; do\n        if pulse_socket_usable \"$pdir\"; then\n            APL_PULSE_DIR=\"$pdir\"\n            echo \"$pdir\" > \"$RUNDIR/pulse.dir\" 2>/dev/null\n            echo \"$pdir\"\n            return 0\n        fi\n    done\n    for sock in $(find /run /var/run /tmp -type s -path '*/pulse*/native' 2>/dev/null | head -n 12); do\n        pdir=${sock%/native}\n        if pulse_socket_usable \"$pdir\"; then\n            APL_PULSE_DIR=\"$pdir\"\n            echo \"$pdir\" > \"$RUNDIR/pulse.dir\" 2>/dev/null\n            echo \"$pdir\"\n            return 0\n        fi\n    done\n    APL_PULSE_DIR=\"\"\n    rm -f \"$RUNDIR/pulse.dir\" 2>/dev/null\n    return 1\n}\n\n# v4.13: the alert must start fast. The full search above runs \"pactl info\" against every candidate folder and\n# can wait on a dead socket; this one trusts the folder that worked last time (its socket must still exist).\n# If playing through it fails, the slower full search is used by the fallback routes.\nfind_pulse_dir_fast() {\n    fp=$(cat \"$RUNDIR/pulse.dir\" 2>/dev/null)\n    if [ -n \"$fp\" ] && [ -S \"$fp/native\" ]; then echo \"$fp\"; return 0; fi\n    find_pulse_dir\n}\n\n# v4.13: a pactl that waits on a dead Pulse socket must not freeze the alert (old busybox: \"timeout -t N\").\nPTMO=\"\"\npick_timeout() {\n    if command -v timeout >/dev/null 2>&1; then\n        if timeout 1 true >/dev/null 2>&1; then PTMO=\"timeout 5\"; elif timeout -t 1 true >/dev/null 2>&1; then PTMO=\"timeout -t 5\"; fi\n    fi\n}\n\n# Keep our APL-owned event stream audible when a foreground app or HDMI transition\n# changes the active sink. The APL name/role is set on every alert pipeline below,\n# so this never changes the foreground app's own stream.\nrepair_pulse_streams() {\n    command -v pactl >/dev/null 2>&1 || return 0\n    pdir=$(find_pulse_dir) || return 0\n    (\n        export PULSE_RUNTIME_PATH=\"$pdir\"\n        export PULSE_SERVER=\"unix:$pdir/native\"\n        sink=$(pactl get-default-sink 2>/dev/null)\n        [ -n \"$sink\" ] || sink=$(pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}')\n        pactl list sink-inputs 2>/dev/null | awk '\n            /^Sink Input #/ { sub(/#/, \"\", $3); id=$3; ours=0 }\n            /media.name = \"APL|application.name = \"APL Launcher\"|application.id = \"APLMusalla.Home\"|APL-Alert|APL Alert/ { ours=1 }\n            /^$/ { if (id != \"\" && ours) print id; id=\"\" }\n            END { if (id != \"\" && ours) print id }\n        ' | while read -r sid; do\n            [ -n \"$sid\" ] || continue\n            pactl set-sink-input-mute \"$sid\" 0 >/dev/null 2>&1\n            pactl set-sink-input-volume \"$sid\" 100% >/dev/null 2>&1\n            [ -n \"$sink\" ] && pactl move-sink-input \"$sid\" \"$sink\" >/dev/null 2>&1 || true\n        done\n    ) >/dev/null 2>&1 || true\n}\n\nunmute_pulse_streams() { repair_pulse_streams; }\n\n# A compact view of only APL's Pulse stream. This deliberately does not dump the\n# foreground app's media properties: the report is for routing state, not content.\npulse_stream_summary() {\n    command -v pactl >/dev/null 2>&1 || { echo \"PULSE_STREAM=pactl-missing\"; return 0; }\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    [ -n \"$pdir\" ] || { echo \"PULSE_STREAM=server-unavailable\"; return 0; }\n    PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" pactl list sink-inputs 2>/dev/null | awk '\n        /^Sink Input #/ { emit(); id=$3; sub(/#/, \"\", id); sink=\"?\"; cork=\"?\"; mute=\"?\"; role=\"?\"; name=\"?\"; app=\"?\"; ours=0; seen=1 }\n        /^[[:space:]]*Sink:/ { sink=$2 }\n        /^[[:space:]]*Corked:/ { cork=$2 }\n        /^[[:space:]]*Mute:/ { mute=$2 }\n        /media.role =/ { role=$0; sub(/^.*media.role = \"/, \"\", role); sub(/\".*$/, \"\", role) }\n        /media.name = \"APL|application.name = \"APL Launcher\"|application.id = \"APLMusalla.Home\"/ { ours=1 }\n        /media.name =/ { name=$0; sub(/^.*media.name = \"/, \"\", name); sub(/\".*$/, \"\", name) }\n        /application.name =/ { app=$0; sub(/^.*application.name = \"/, \"\", app); sub(/\".*$/, \"\", app) }\n        /^$/ { emit(); seen=0 }\n        function emit() { if (seen && ours) { printf(\"APL_STREAM id=%s sink=%s corked=%s mute=%s role=%s name=%s app=%s\\n\", id, sink, cork, mute, role, name, app); found=1 } }\n        END { emit(); if (!found) print \"APL_STREAM=none\" }\n    '\n}\n\n# Pulse's full sink-input listing is expensive on several TV firmwares. The\n# detached keeper, supervisor and bridge can all ask for a tick, so coalesce\n# background maintenance without delaying an explicit source/alert repair.\nrepair_pulse_if_due() {\n    now=$(date +%s 2>/dev/null || echo 0)\n    prev=$(cat \"$ROUTECHECK\" 2>/dev/null)\n    case \"$now\" in ''|*[!0-9]*) now=0 ;; esac\n    case \"$prev\" in ''|*[!0-9]*) prev=0 ;; esac\n    if [ \"$now\" -gt 0 ] && [ \"$prev\" -gt 0 ] && [ $((now - prev)) -lt 25 ]; then\n        return 0\n    fi\n    [ \"$now\" -gt 0 ] && echo \"$now\" > \"$ROUTECHECK\" 2>/dev/null\n    repair_pulse_streams\n}\n\n# Persistent state directory (survives /tmp cleanups and reboots)\nDATADIR=\"/opt/usr/home/owner/APL/bg\"\nif ! mkdir -p \"$DATADIR\" 2>/dev/null; then\n    DATADIR=\"/tmp/apl-bg-data\"\n    mkdir -p \"$DATADIR\" 2>/dev/null\nfi\nmkdir -p \"$DATADIR/sounds/prayer\" 2>/dev/null\n\n# Secure runtime directory\nRUNDIR=\"\"\nif [ -d /run ]; then\n    mkdir -p /run/apl-bg 2>/dev/null\n    chmod 755 /run/apl-bg 2>/dev/null\n    if [ ! -L /run/apl-bg ] && [ -d /run/apl-bg ]; then\n        RUNDIR=\"/run/apl-bg\"\n    fi\nfi\nif [ -z \"$RUNDIR\" ]; then\n    mkdir -p /tmp/apl-bg 2>/dev/null\n    chmod 755 /tmp/apl-bg 2>/dev/null\n    if [ ! -L /tmp/apl-bg ] && [ -d /tmp/apl-bg ]; then\n        RUNDIR=\"/tmp/apl-bg\"\n    fi\nfi\n\nPIDFILE=\"$RUNDIR/audio.pid\"\nURLFILE=\"$DATADIR/radio.url\"\nWANTFILE=\"$DATADIR/radio.want\"\nPAUSEFILE=\"$DATADIR/radio.paused\"\nSUPFILE=\"$RUNDIR/audio.sup\"\nLOCKDIR=\"$RUNDIR/audio.lock\"\nLOGFILE=\"$RUNDIR/audio.log\"\nPIPEFILE=\"$DATADIR/radio.pipe\"\nROUTECHECK=\"$DATADIR/pulse-repair-at\"\nRETRYFILE=\"$RUNDIR/audio.retry\"\nBYTESFILE=\"$RUNDIR/audio.bytes\"\nSTALLFILE=\"$RUNDIR/audio.stall\"\nHDMIFILE=\"$RUNDIR/audio.in_hdmi\"\nHDMINUDGE=\"$RUNDIR/audio.hdmi_nudge\"\nFOREGROUNDFILE=\"$DATADIR/foreground-app\"\n\nALERTLOCK=\"$RUNDIR/alert.lock\"\nALERTPID=\"$RUNDIR/alert.pid\"\nALERTPLAYPID=\"$RUNDIR/alert.play.pid\"\nKEEPERPID=\"$DATADIR/alert-keeper.pid\"\nKEEPERLOCK=\"$RUNDIR/alert-keeper.lock\"\nKEEPERBEAT=\"$DATADIR/alert-keeper.beat\"\nPRAYERSCHED=\"$DATADIR/prayer-schedule.tsv\"\nTASKSCHED=\"$DATADIR/task-schedule.tsv\"\nALERTCFG=\"$DATADIR/alert-config.env\"\nFIREDFILE=\"$DATADIR/alerts-fired.log\"\nLASTPRAYER=\"$DATADIR/last-prayer-fired\"\nLASTTASK=\"$DATADIR/last-task-fired\"\nWGTDIRCACHE=\"$DATADIR/wgt-root\"\nREMAPTABLE=\"$DATADIR/remap-table.tsv\"\nREMAPLOCK=\"$RUNDIR/remap.lock\"\nREMAPPID=\"$DATADIR/remap-watcher.pid\"\n\nFALLBACK_URLS=\"https://radio.xecod.com/station/quran-cairo https://backup.qurango.net/radio/tarateel\"\nPIPELINE_TOTAL=4\n# A late wake after a heavy HDMI/app transition still gets a chance to play.\nALERT_GRACE=600\n\n# Do not protect root-side player/keeper processes from the OOM killer. On a\n# memory-constrained TV, protecting a GStreamer child can make WebRuntime (the\n# visible launcher) the process that gets reclaimed instead.\nprotect_oom() { :; }\n\nlog_msg() {\n    if [ -f \"$LOGFILE\" ]; then\n        sz=$(wc -c < \"$LOGFILE\" 2>/dev/null || echo 0)\n        case \"$sz\" in ''|*[!0-9]*) sz=0 ;; esac\n        if [ \"$sz\" -gt 32768 ]; then\n            tail -n 80 \"$LOGFILE\" > \"$LOGFILE.tmp\" 2>/dev/null && mv \"$LOGFILE.tmp\" \"$LOGFILE\" 2>/dev/null\n        fi\n    fi\n    printf '%s %s\\n' \"$(date '+%H:%M:%S' 2>/dev/null || echo '--')\" \"$1\" >> \"$LOGFILE\" 2>/dev/null\n}\n\nalive() {\n    [ -n \"$1\" ] && kill -0 \"$1\" 2>/dev/null\n}\n\nrunning_pid() {\n    if [ -f \"$PIDFILE\" ]; then\n        pid=$(cat \"$PIDFILE\" 2>/dev/null)\n        if alive \"$pid\"; then\n            echo \"$pid\"\n            return 0\n        fi\n    fi\n    return 1\n}\n\nplayer_bin() {\n    if command -v gst-launch-1.0 >/dev/null 2>&1; then echo \"gst-launch-1.0\"; return 0; fi\n    if command -v gst-launch >/dev/null 2>&1; then echo \"gst-launch\"; return 0; fi\n    echo \"\"\n    return 1\n}\n\nhas_curl() {\n    command -v curl >/dev/null 2>&1\n}\n\nwanted() { [ -f \"$WANTFILE\" ]; }\npaused() { [ -f \"$PAUSEFILE\" ]; }\n\nis_hdmi_fg() {\n    fg=\"\"\n    if [ \"${FGSNAP_SET:-0}\" = \"1\" ]; then\n        fg=\"$FGSNAP\"\n    elif command -v vconftool >/dev/null 2>&1; then\n        fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)\n    fi\n    case \"$fg\" in\n        *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) return 0 ;;\n    esac\n    return 1\n}\n\nload_alert_cfg() {\n    PRAYER_ALERTS=1\n    TASK_ALERTS=1\n    PAUSE_RADIO=1\n    ALERT_VOL=\"0.92\"\n    if [ -f \"$ALERTCFG\" ]; then\n        while IFS='=' read -r k v; do\n            case \"$k\" in\n                PRAYER_ALERTS) PRAYER_ALERTS=\"$v\" ;;\n                TASK_ALERTS)   TASK_ALERTS=\"$v\" ;;\n                PAUSE_RADIO)   PAUSE_RADIO=\"$v\" ;;\n                ALERT_VOL)     ALERT_VOL=\"$v\" ;;\n            esac\n        done < \"$ALERTCFG\"\n    fi\n}\n\nsupervise_needed() {\n    [ -s \"$REMAPTABLE\" ] && return 0\n    if wanted || paused; then return 0; fi\n    load_alert_cfg\n    if [ \"$PRAYER_ALERTS\" = \"1\" ] && [ -s \"$PRAYERSCHED\" ]; then return 0; fi\n    if [ \"$TASK_ALERTS\" = \"1\" ] && [ -s \"$TASKSCHED\" ]; then return 0; fi\n    return 1\n}\n\n# Unlike the old supervisor, this keeper stays alive while either class of alert\n# is enabled even if a schedule was briefly empty during a refresh. It is a root\n# process, detached from the WGT WebView, so suspension behind another app cannot\n# stop the alert clock. The bridge heartbeat can also recreate it if firmware\n# reclaims a background process.\nkeeper_needed() {\n    [ -s \"$REMAPTABLE\" ] && return 0\n    if wanted || paused; then return 0; fi\n    load_alert_cfg\n    [ \"$PRAYER_ALERTS\" = \"1\" ] || [ \"$TASK_ALERTS\" = \"1\" ]\n}\n\nremap_loop() {\n    protect_oom\n    echo $$ > \"$REMAPPID\"\n    log_msg \"remap supervisor started pid=$$\"\n    last_fg=\"\"\n    while [ -s \"$REMAPTABLE\" ]; do\n        fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)\n        case \"$fg\" in\n            ''|*Error*|*error*)\n                fg=$(vconftool get memory/appfw/foreground_appid 2>/dev/null)\n                ;;\n        esac\n        case \"$fg\" in\n            ''|*Error*|*error*) ;;\n            \"$last_fg\") ;;\n            *APLMusalla*|*APLauncher*)\n                last_fg=\"$fg\"\n                ;;\n            *)\n                last_fg=\"$fg\"\n                target=$(awk -v app=\"$fg\" '\n                    $1 != \"\" && $2 != \"\" {\n                        if (index(app, $1) > 0 || index($1, app) > 0) {\n                            print $2;\n                            exit;\n                        }\n                    }\n                ' \"$REMAPTABLE\" 2>/dev/null)\n                if [ -n \"$target\" ] && [ \"$target\" != \"none\" ] && [ \"$target\" != \"$fg\" ]; then\n                    log_msg \"remap intercepted $fg -> launching $target\"\n                    pkg=$(awk -v app=\"$fg\" '$1 != \"\" && (index(app, $1) > 0 || index($1, app) > 0) { print $1; exit }' \"$REMAPTABLE\" 2>/dev/null)\n                    [ -n \"$pkg\" ] && /usr/bin/app_launcher -k \"$pkg\" >/dev/null 2>&1 || true\n                    /usr/bin/app_launcher -s \"$target\" >/dev/null 2>&1 || true\n                    sleep 1\n                    last_fg=\"\"\n                fi\n                ;;\n        esac\n        busybox usleep 300000 2>/dev/null || usleep 300000 2>/dev/null || sleep 0.3 2>/dev/null || sleep 1\n    done\n    rm -f \"$REMAPPID\"\n    rmdir \"$REMAPLOCK\" 2>/dev/null || true\n    log_msg \"remap supervisor stopped (no rules)\"\n    exit 0\n}\n\nstart_remap_watcher() {\n    [ -s \"$REMAPTABLE\" ] || return 0\n    rp=$(cat \"$REMAPPID\" 2>/dev/null)\n    if [ -n \"$rp\" ] && alive \"$rp\"; then return 0; fi\n    rm -rf \"$REMAPLOCK\" 2>/dev/null\n    daemon_spawn _remap_watcher\n    rp=$!\n    echo \"$rp\" > \"$REMAPPID\" 2>/dev/null || true\n    return 0\n}\n\nkeeper_alive() {\n    kp=$(cat \"$KEEPERPID\" 2>/dev/null)\n    alive \"$kp\"\n}\n\ngroup_has_player() {\n    grp=\"$1\"\n    [ -n \"$grp\" ] || return 1\n    for st in /proc/[0-9]*/stat; do\n        [ -r \"$st\" ] || continue\n        line=$(cat \"$st\" 2>/dev/null) || continue\n        after=${line#*)}\n        set -- $after\n        pgrp=\"$3\"\n        if [ \"$pgrp\" = \"$grp\" ]; then\n            case \"$line\" in\n                *gst-launch*|*ffplay*|*ffmpeg*|*mpg123*|*paplay*|*aplay*)\n                    return 0\n                    ;;\n            esac\n        fi\n    done\n    alive \"$grp\"\n}\n\ngroup_bytes() {\n    grp=\"$1\"\n    total=0\n    has_io=0\n    for st in /proc/[0-9]*/stat; do\n        [ -r \"$st\" ] || continue\n        line=$(cat \"$st\" 2>/dev/null) || continue\n        p=${st#/proc/}\n        p=${p%/stat}\n        after=${line#*)}\n        set -- $after\n        if [ \"$3\" = \"$grp\" ] && [ -r \"/proc/$p/io\" ]; then\n            has_io=1\n            rb=$(awk '/^rchar:/{print $2}' \"/proc/$p/io\" 2>/dev/null)\n            case \"$rb\" in ''|*[!0-9]*) rb=0 ;; esac\n            total=$((total + rb))\n        fi\n    done\n    if [ \"$has_io\" = \"0\" ]; then\n        echo \"-1\"\n    else\n        echo \"$total\"\n    fi\n}\n\nkill_group() {\n    pid=\"$1\"\n    if [ -n \"$pid\" ]; then\n        kill -TERM \"-$pid\" 2>/dev/null || kill -TERM -- \"-$pid\" 2>/dev/null || kill -TERM \"$pid\" 2>/dev/null\n        i=0\n        while alive \"$pid\" && [ $i -lt 5 ]; do sleep 1; i=$((i + 1)); done\n        if alive \"$pid\"; then\n            kill -KILL \"-$pid\" 2>/dev/null || kill -KILL -- \"-$pid\" 2>/dev/null || kill -KILL \"$pid\" 2>/dev/null\n            sleep 1\n        fi\n    fi\n}\n\nkill_player() {\n    pid=$(running_pid)\n    [ -n \"$pid\" ] && kill_group \"$pid\"\n    pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null || true\n    pkill -9 -f 'pacat.*APL' 2>/dev/null || true\n    pkill -9 -f 'curl.*(quran-cairo|radiojar)' 2>/dev/null || true\n    rm -f \"$PIDFILE\" \"$BYTESFILE\" \"$STALLFILE\" \"$PIPEFILE\"\n}\n\nadvance_pipeline() {\n    n=\"$1\"; total=\"$2\"\n    case \"$n\" in ''|*[!0-9]*) n=0 ;; esac\n    case \"$total\" in ''|*[!0-9]*|0) total=1 ;; esac\n    echo $(( (n + 1) % total )) > \"$PIPEFILE\" 2>/dev/null\n}\n\n# ---------------------------------------------------------------- radio pipelines (Pulse only; strictly no ALSA hijacking)\n\npipe_cmd() {\n    bin=\"$1\"; url=\"$2\"; nth=\"$3\"\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    penv=\"\"\n    if [ -n \"$pdir\" ]; then\n        penv=\"PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'\"\n    fi\n    pprops=\"props,media.role=event,media.name=APL Quran Radio,application.name=APL Launcher,application.id=APLMusalla.Home\"\n    case \"$nth\" in\n        0) echo \"$penv $bin -q playbin uri='$url' audio-sink='pulsesink stream-properties=\\\\\\\"$pprops\\\\\\\"'\" ;;\n        1) echo \"$penv $bin -q playbin uri='$url' audio-sink=pulsesink\" ;;\n        2) echo \"$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! pulsesink'\" ;;\n        3) echo \"$penv $bin -q playbin uri='$url'\" ;;\n        *) echo \"\" ;;\n    esac\n}\n\nsnapshot_radio_route() {\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    {\n        echo \"AUDIO_SNAPSHOT after-radio-spawn\"\n        echo \"PULSE=${pdir:-none}\"\n        pulse_stream_summary\n    } >> \"$LOGFILE\" 2>/dev/null\n}\n\ntry_url_pipelines() {\n    bin=\"$1\"; turl=\"$2\"; start_at=\"$3\"\n    total_pipes=$PIPELINE_TOTAL\n    has_curl || total_pipes=6\n    tried=0\n    while [ \"$tried\" -lt \"$total_pipes\" ]; do\n        nth=$(( (start_at + tried) % total_pipes ))\n        cmd=$(pipe_cmd \"$bin\" \"$turl\" \"$nth\")\n        if [ -n \"$cmd\" ]; then\n            if command -v setsid >/dev/null 2>&1; then\n                setsid sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n            else\n                nohup sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n            fi\n            newpid=$!\n            echo \"$newpid\" > \"$PIDFILE\"\n            sleep 2\n            if alive \"$newpid\" && group_has_player \"$newpid\"; then\n                case \"$nth\" in\n                    0|1|2|3|4|5|6)\n                        # PulseSink can leave a gst-launch process alive even after\n                        # its server terminates the stream. Wait briefly for the\n                        # named sink input before declaring this route playable.\n                        psok=0\n                        j=0\n                        while [ \"$j\" -lt 3 ]; do\n                            if radio_pulse_stream_present; then psok=1; break; fi\n                            sleep 1\n                            j=$((j + 1))\n                        done\n                        if [ \"$psok\" != \"1\" ]; then\n                            log_msg \"radio Pulse route $nth has no sink input; trying fallback\"\n                            kill_group \"$newpid\"\n                            rm -f \"$PIDFILE\"\n                            tried=$((tried + 1))\n                            continue\n                        fi\n                        ;;\n                esac\n                unmute_pulse_streams\n                echo \"$nth\" > \"$PIPEFILE\"\n                rm -f \"$RETRYFILE\" \"$BYTESFILE\" \"$STALLFILE\"\n                log_msg \"radio playing pid=$newpid pipe=$nth url=$turl\"\n                # The process being alive is insufficient evidence of audible\n                # output. Capture the actual Pulse sink-input state shortly after.\n                ( sleep 3; snapshot_radio_route ) >/dev/null 2>&1 &\n                echo \"PLAYING $newpid $turl\"\n                return 0\n            fi\n            kill_group \"$newpid\"\n            rm -f \"$PIDFILE\"\n        fi\n        tried=$((tried + 1))\n    done\n    return 1\n}\n\nspawn_player() {\n    url=\"$1\"\n    [ -n \"$url\" ] || url=$(cat \"$URLFILE\" 2>/dev/null)\n    [ -n \"$url\" ] || { echo \"NOURL\"; return 1; }\n    valid_url \"$url\" || { echo \"BADURL\"; return 1; }\n    bin=$(player_bin)\n    [ -n \"$bin\" ] || { echo \"NOGST\"; return 1; }\n\n    start_at=$(cat \"$PIPEFILE\" 2>/dev/null)\n    case \"$start_at\" in ''|*[!0-9]*) start_at=0 ;; esac\n\n    if try_url_pipelines \"$bin\" \"$url\" \"$start_at\"; then\n        return 0\n    fi\n\n    for fb in $FALLBACK_URLS; do\n        [ \"$fb\" = \"$url\" ] && continue\n        if try_url_pipelines \"$bin\" \"$fb\" 0; then\n            return 0\n        fi\n    done\n\n    rm -f \"$PIPEFILE\"\n    log_msg \"radio spawn failed for $url\"\n    echo \"FAILED\"\n    return 1\n}\n\nradio_pulse_stream_present() {\n    command -v pactl >/dev/null 2>&1 || return 0\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    # If the active server cannot be queried, leave GStreamer to report a\n    # genuine failure; a missing name alone must not cause a restart loop.\n    [ -n \"$pdir\" ] || return 0\n    PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" \\\n        pactl list sink-inputs 2>/dev/null | grep -Eq 'APL Quran Radio|application.name = \"APL Launcher\"|application.id = \"APLMusalla.Home\"'\n}\n\ncheck_radio_health() {\n    pid=$(running_pid)\n    if [ -z \"$pid\" ]; then\n        return 1\n    fi\n    if ! group_has_player \"$pid\"; then\n        log_msg \"player child exited in group $pid; advancing route\"\n        advance_pipeline \"$(cat \"$PIPEFILE\" 2>/dev/null)\" \"$PIPELINE_TOTAL\"\n        kill_player\n        return 1\n    fi\n    route=$(cat \"$PIPEFILE\" 2>/dev/null)\n    case \"$route\" in\n        0|1|2|3)\n            if ! radio_pulse_stream_present; then\n                log_msg \"radio Pulse stream vanished; advancing route\"\n                advance_pipeline \"$route\" \"$PIPELINE_TOTAL\"\n                kill_player\n                return 1\n            fi\n            ;;\n    esac\n    repair_pulse_if_due\n    b=$(group_bytes \"$pid\")\n    if [ \"$b\" != \"-1\" ]; then\n        prev=$(cat \"$BYTESFILE\" 2>/dev/null)\n        echo \"$b\" > \"$BYTESFILE\"\n        if [ -n \"$prev\" ] && [ \"$b\" = \"$prev\" ]; then\n            st=$(cat \"$STALLFILE\" 2>/dev/null)\n            case \"$st\" in ''|*[!0-9]*) st=0 ;; esac\n            st=$((st + 1))\n            echo \"$st\" > \"$STALLFILE\"\n            if [ \"$st\" -ge 2 ]; then\n                log_msg \"radio stalled ($st checks, bytes=$b), advancing route & restarting\"\n                advance_pipeline \"$(cat \"$PIPEFILE\" 2>/dev/null)\" \"$PIPELINE_TOTAL\"\n                kill_player\n                return 1\n            fi\n        else\n            rm -f \"$STALLFILE\"\n        fi\n    fi\n    return 0\n}\n\n# A Samsung TV can keep a Pulse client process alive but revoke its audible\n# route when *any* external video app acquires the foreground\u2014not only HDMI.\n# Save the raw vconf value because its exact formatting varies by firmware.\nforeground_app_read() {\n    command -v vconftool >/dev/null 2>&1 || return 1\n    for key in memory/appfw/current_fullscreen_appid memory/appfw/current_appid memory/appfw/foreground_appid; do\n        value=$(vconftool get \"$key\" 2>/dev/null)\n        case \"$value\" in ''|*Error*|*error*) continue ;; esac\n        printf '%s' \"$value\" | tr '\\r\\n' ' '\n        return 0\n    done\n    return 1\n}\n\n# v4.9: the supervisor reads the foreground app ONCE per tick (FGSNAP) and every check in that tick reuses it,\n# instead of forking vconftool two or three times per tick. Outside the supervisor loop nothing is cached.\nforeground_app() {\n    if [ \"${FGSNAP_SET:-0}\" = \"1\" ]; then\n        [ -n \"$FGSNAP\" ] || return 1\n        printf '%s' \"$FGSNAP\"\n        return 0\n    fi\n    foreground_app_read\n}\n\nis_apl_foreground() {\n    case \"$1\" in *APLMusalla*|*APLauncher*|*apl-launcher*) return 0 ;; esac\n    return 1\n}\n\naudio_snapshot() {\n    tag=\"$1\"\n    {\n        printf '%s AUDIO_SNAPSHOT %s\\n' \"$(date '+%H:%M:%S' 2>/dev/null || echo '--')\" \"$tag\"\n        printf 'FOREGROUND=%s\\n' \"$(foreground_app 2>/dev/null || echo unavailable)\"\n        printf 'RADIO wanted=%s paused=%s pid=%s pipe=%s\\n' \\\n            \"$(wanted && echo yes || echo no)\" \"$(paused && echo yes || echo no)\" \\\n            \"$(running_pid 2>/dev/null || echo none)\" \"$(cat \"$PIPEFILE\" 2>/dev/null || echo none)\"\n        pulse_stream_summary\n    } >> \"$LOGFILE\" 2>/dev/null\n}\n\nrebind_radio_after_foreground_change() {\n    # Let the TV finish its output/device change before creating a new event\n    # stream. Recreating the client is required because an uncork/move does not\n    # revive a stream attached to the previous foreground audio session.\n    sleep 2\n    repair_pulse_streams\n    check_all_schedules\n    if wanted && ! paused && [ ! -d \"$ALERTLOCK\" ]; then\n        rm -f \"$PIPEFILE\"\n        kill_player >/dev/null 2>&1\n        spawn_player \"$(cat \"$URLFILE\" 2>/dev/null)\" >/dev/null 2>&1\n        repair_pulse_streams\n    fi\n}\n\ncheck_foreground_transition() {\n    APL_FG_REBOUND=0\n    now_fg=$(foreground_app 2>/dev/null || echo \"\")\n    [ -n \"$now_fg\" ] || return 0\n    # Check remapped apps table\n    if [ -f \"$DATADIR/remap-table.tsv\" ]; then\n        for fg_part in $now_fg; do\n            target_app=$(awk -v app=\"$fg_part\" '$1 == app { print $2; exit }' \"$DATADIR/remap-table.tsv\" 2>/dev/null)\n            if [ -n \"$target_app\" ] && [ \"$target_app\" != \"none\" ]; then\n                log_msg \"foreground transition: intercepted $fg_part -> launching $target_app\"\n                /usr/bin/app_launcher -k \"$fg_part\" >/dev/null 2>&1 || true\n                /usr/bin/app_launcher -s \"$target_app\" >/dev/null 2>&1 || true\n                return 0\n            fi\n        done\n    fi\n    prev_fg=$(cat \"$FOREGROUNDFILE\" 2>/dev/null)\n    [ \"$now_fg\" = \"$prev_fg\" ] && return 0\n    printf '%s\\n' \"$now_fg\" > \"$FOREGROUNDFILE\" 2>/dev/null\n    # First observation merely establishes the baseline. The next external app\n    # change does the actual recovery.\n    [ -n \"$prev_fg\" ] || return 0\n    if is_apl_foreground \"$now_fg\"; then\n        log_msg \"foreground returned to launcher\"\n        repair_pulse_streams\n        return 0\n    fi\n    # When an external media app (YouTube, Netflix, etc.) opens, yield audio to avoid conflicts\n    if wanted; then\n        log_msg \"external app in foreground ($now_fg); yielding audio to prevent conflicts\"\n        kill_player >/dev/null 2>&1\n    fi\n}\n\n# Detect transition into HDMI (org.tizen.tv-viewer) or explicit HDMI recovery nudge\ncheck_hdmi_transition() {\n    prev_hdmi=$(cat \"$HDMIFILE\" 2>/dev/null)\n    [ -z \"$prev_hdmi\" ] && prev_hdmi=\"0\"\n    now_hdmi=\"0\"\n    if is_hdmi_fg; then\n        now_hdmi=\"1\"\n    fi\n    nudge=\"0\"\n    if [ -f \"$HDMINUDGE\" ]; then\n        rm -f \"$HDMINUDGE\"\n        nudge=\"1\"\n    fi\n    echo \"$now_hdmi\" > \"$HDMIFILE\"\n\n    # Entered HDMI just now (or explicit switchSource nudge): wait for AVOC hardware\n    # audio routing to settle, unmute streams, and re-bind radio cleanly onto post-HDMI mixer\n    if { [ \"$now_hdmi\" = \"1\" ] && [ \"$prev_hdmi\" = \"0\" ]; } || [ \"$nudge\" = \"1\" ]; then\n        if [ \"${APL_FG_REBOUND:-0}\" = \"1\" ]; then\n            log_msg \"HDMI transition already recovered by foreground watcher\"\n        else\n            log_msg \"HDMI transition detected (now=$now_hdmi nudge=$nudge) \u2014 settling audio route\"\n            rebind_radio_after_foreground_change\n        fi\n    elif [ \"$now_hdmi\" = \"0\" ] && [ \"$prev_hdmi\" = \"1\" ]; then\n        log_msg \"Returned from HDMI \u2014 verifying audio route\"\n        unmute_pulse_streams\n    fi\n}\n\n# ---------------------------------------------------------------- prayer & task alerts\n\nfind_wgt_root() {\n    if [ -f \"$WGTDIRCACHE\" ]; then\n        cached=$(cat \"$WGTDIRCACHE\" 2>/dev/null)\n        if [ -n \"$cached\" ] && { [ -f \"$cached/sounds/prayer/isha.wav\" ] || [ -f \"$cached/sounds/prayer/isha.mp3\" ]; }; then\n            echo \"$cached\"\n            return 0\n        fi\n    fi\n    for d in \\\n        \"$DATADIR\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/usr/apps/APLMusalla/res/wgt\" \\\n        \"/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla\" \\\n        \"/opt/usr/apps/APLMusalla.Home\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/apps_rw/APLMusalla\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/share/APLMusalla\" \\\n        \"/home/owner/share/APLMusalla.Home\"\n    do\n        if [ -f \"$d/sounds/prayer/isha.wav\" ] || [ -f \"$d/sounds/prayer/isha.mp3\" ]; then\n            echo \"$d\" > \"$WGTDIRCACHE\" 2>/dev/null\n            echo \"$d\"\n            return 0\n        fi\n    done\n    found=$(find /opt /usr /home -maxdepth 14 -name \"isha.wav\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n    [ -n \"$found\" ] || found=$(find /opt /usr /home -maxdepth 14 -name \"isha.wav\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n    if [ -n \"$found\" ]; then\n        root=${found%/sounds/prayer/isha.*}\n        echo \"$root\" > \"$WGTDIRCACHE\" 2>/dev/null\n        echo \"$root\"\n        return 0\n    fi\n    echo \"\"\n    return 1\n}\n\nfind_real_wgt_root() {\n    if [ -f \"$WGTDIRCACHE\" ]; then\n        cached=$(cat \"$WGTDIRCACHE\" 2>/dev/null)\n        if [ -n \"$cached\" ] && [ -f \"$cached/sounds/prayer/isha.wav\" ]; then\n            echo \"$cached\"\n            return 0\n        fi\n    fi\n    for d in \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/usr/apps/APLMusalla/res/wgt\" \\\n        \"/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla\" \\\n        \"/opt/usr/apps/APLMusalla.Home\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/apps_rw/APLMusalla\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/share/APLMusalla\" \\\n        \"/home/owner/share/APLMusalla.Home\"\n    do\n        if [ -f \"$d/sounds/prayer/isha.wav\" ]; then\n            echo \"$d\" > \"$WGTDIRCACHE\" 2>/dev/null\n            echo \"$d\"\n            return 0\n        fi\n    done\n    found=$(find /opt /usr /home -maxdepth 14 -path \"*/sounds/prayer/isha.wav\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n    if [ -n \"$found\" ]; then\n        root=\"${found%/sounds/prayer/isha.wav}\"\n        echo \"$root\" > \"$WGTDIRCACHE\" 2>/dev/null\n        echo \"$root\"\n        return 0\n    fi\n    echo \"\"\n    return 1\n}\n\nfind_sound_file() {\n    key=\"$1\"\n    case \"$key\" in\n        fajr|dhuhr|asr|maghrib|isha)\n            for ext in wav mp3; do\n                rel=\"sounds/prayer/$key.$ext\"\n                if [ -f \"$DATADIR/$rel\" ]; then echo \"$DATADIR/$rel\"; return 0; fi\n                root=$(find_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then echo \"$root/$rel\"; return 0; fi\n            done\n            ;;\n        ramadan-cannon|cannon)\n            rel=\"sounds/ramadan-cannon.wav\"\n            # v4.12: the place that worked last time is tried first - the slow filesystem search below\n            # took about 7 s on a real TV, and it ran twice per cannon (worker + player).\n            cache=\"$DATADIR/cannon.path\"\n            cp=$(cat \"$cache\" 2>/dev/null)\n            if [ -n \"$cp\" ] && [ -f \"$cp\" ]; then echo \"$cp\"; return 0; fi\n            found=\"\"\n            if [ -f \"$DATADIR/$rel\" ]; then found=\"$DATADIR/$rel\"; fi\n            if [ -z \"$found\" ]; then\n                root=$(find_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then found=\"$root/$rel\"; fi\n            fi\n            # v4.11: the exact package folder the launcher wrote down, then the real package folders, then a search by name\n            if [ -z \"$found\" ]; then\n                root=$(cat \"$DATADIR/wgt-root\" 2>/dev/null)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then found=\"$root/$rel\"; fi\n            fi\n            if [ -z \"$found\" ]; then\n                root=$(find_real_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then found=\"$root/$rel\"; fi\n            fi\n            if [ -z \"$found\" ]; then\n                f=$(find /opt /usr /home -maxdepth 14 -name ramadan-cannon.wav -path \"*/sounds/*\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n                if [ -n \"$f\" ] && [ -f \"$f\" ]; then found=\"$f\"; fi\n            fi\n            if [ -n \"$found\" ]; then echo \"$found\" > \"$cache\" 2>/dev/null; echo \"$found\"; return 0; fi\n            ;;\n        task)\n            rel=\"sounds/task-alert.wav\"\n            if [ -f \"$DATADIR/$rel\" ]; then echo \"$DATADIR/$rel\"; return 0; fi\n            root=$(find_wgt_root)\n            if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then echo \"$root/$rel\"; return 0; fi\n            ;;\n        *)\n            for ext in wav mp3; do\n                rel=\"sounds/prayer/isha.$ext\"\n                if [ -f \"$DATADIR/$rel\" ]; then echo \"$DATADIR/$rel\"; return 0; fi\n                root=$(find_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then echo \"$root/$rel\"; return 0; fi\n            done\n            ;;\n    esac\n    echo \"\"\n    return 1\n}\n\nrun_single_alert_cmd() {\n    cmd=\"$1\"\n    attempt=\"$LOGFILE.alert.$$\"\n    rm -f \"$attempt\"\n    if command -v setsid >/dev/null 2>&1; then\n        setsid sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; exec $cmd\" </dev/null >>\"$attempt\" 2>&1 &\n    else\n        sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; exec $cmd\" </dev/null >>\"$attempt\" 2>&1 &\n    fi\n    apid=$!\n    # ALERTPID belongs to the worker. Keeping the two PIDs separate prevents a\n    # second scheduled event from racing in while the worker is between routes.\n    echo \"$apid\" > \"$ALERTPLAYPID\"\n    ( sleep 1; repair_pulse_streams; sleep 2; repair_pulse_streams ) >/dev/null 2>&1 &\n    ( sleep 28; if kill -0 \"$apid\" 2>/dev/null; then kill -TERM \"-$apid\" 2>/dev/null || kill -TERM \"$apid\" 2>/dev/null; fi ) >/dev/null 2>&1 &\n    wd=$!\n    wait \"$apid\" 2>/dev/null\n    rc=$?\n    kill \"$wd\" 2>/dev/null\n    cat \"$attempt\" >> \"$LOGFILE\" 2>/dev/null\n    if grep -Eqi 'ERROR:|Failed to|doesn.t want to preroll|Connection terminated|GStreamer-CRITICAL' \"$attempt\" 2>/dev/null; then\n        rc=1\n    fi\n    rm -f \"$attempt\" \"$ALERTPLAYPID\"\n    return \"$rc\"\n}\n\nplay_pulse_sample() {\n    wav=\"$1\"\n    pdir=$(find_pulse_dir_fast 2>/dev/null || echo \"\")\n    pick_timeout\n    [ -n \"$pdir\" ] && [ -f \"$wav\" ] || return 1\n    sample=\"apl-alert-$$\"\n    penv=\"PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native'\"\n    # Unmute and set default sink volume if possible\n    sink=$(PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" $PTMO pactl get-default-sink 2>/dev/null)\n    [ -n \"$sink\" ] || sink=$(PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" $PTMO pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}')\n    if [ -n \"$sink\" ]; then\n        sh -c \"$penv $PTMO pactl set-sink-mute '$sink' 0\" >/dev/null 2>&1 || true\n        sh -c \"$penv $PTMO pactl set-sink-volume '$sink' 100%\" >/dev/null 2>&1 || true\n    fi\n    sh -c \"$penv $PTMO pactl upload-sample '$wav' '$sample'\" >>\"$LOGFILE\" 2>&1 || return 1\n    if [ -n \"$sink\" ]; then\n        sh -c \"$penv $PTMO pactl play-sample '$sample' '$sink'\" >>\"$LOGFILE\" 2>&1 || sh -c \"$penv $PTMO pactl play-sample '$sample'\" >>\"$LOGFILE\" 2>&1 || {\n            sh -c \"$penv pactl remove-sample '$sample'\" >/dev/null 2>&1\n            return 1\n        }\n    else\n        sh -c \"$penv $PTMO pactl play-sample '$sample'\" >>\"$LOGFILE\" 2>&1 || {\n            sh -c \"$penv pactl remove-sample '$sample'\" >/dev/null 2>&1\n            return 1\n        }\n    fi\n    # v4.12: wait for the whole sound from the real PCM rate (16-bit mono 22050 Hz = 44100 bytes a second):\n    # the cannon is 7.7 s, so it waits 8 s now (v4.11 waited 10), the adhan after it starts ~2 s sooner.\n    bytes=$(wc -c < \"$wav\" 2>/dev/null | tr -dc '0-9'); [ -n \"$bytes\" ] || bytes=0\n    secs=$((bytes / 44100 + 1)); [ \"$secs\" -lt 6 ] && secs=6; [ \"$secs\" -gt 25 ] && secs=25\n    sleep \"$secs\"\n    sh -c \"$penv pactl remove-sample '$sample'\" >/dev/null 2>&1 || true\n    return 0\n}\n\nplay_file_blocking() {\n    sfile=\"$1\"; vol=\"$2\"\n    bin=$(player_bin)\n    [ -z \"$vol\" ] && vol=\"0.92\"\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n\n    if [ -n \"$bin\" ]; then\n        # Prefer the verified Pulse server for the bundled PCM chime. Direct\n        # ALSA is busy on this TV and GStreamer PulseSink is terminated.\n        # v4.5: a prayer key plays its own adhan PCM wav (the TV cannot decode\n        # MP3 in the background); anything else keeps the task chime.\n        wav=\"\"\n        case \"$key\" in\n            fajr|dhuhr|asr|maghrib|isha)\n                wav=\"$DATADIR/sounds/prayer/$key.wav\"\n                if [ ! -f \"$wav\" ]; then\n                    wroot=$(find_real_wgt_root)\n                    if [ -n \"$wroot\" ] && [ -f \"$wroot/sounds/prayer/$key.wav\" ]; then wav=\"$wroot/sounds/prayer/$key.wav\"; else wav=\"\"; fi\n                fi\n                ;;\n            ramadan-cannon|cannon)\n                # v4.12: the worker already found the file and passes it in $sfile - use it instead of\n                # searching the whole filesystem a second time (that second search cost ~7 s on the TV).\n                # A lookup only runs when nothing usable was passed. NEVER the task chime for the cannon:\n                # if the file cannot be found, say so in the log and stay silent instead of playing the wrong sound.\n                if [ -n \"$sfile\" ] && [ -f \"$sfile\" ]; then\n                    wav=\"$sfile\"\n                else\n                    wav=\"$(find_sound_file ramadan-cannon)\"\n                fi\n                if [ -z \"$wav\" ] || [ ! -f \"$wav\" ]; then\n                    log_msg \"cannon wav NOT FOUND (DATADIR=$DATADIR wgt-root=$(cat \"$DATADIR/wgt-root\" 2>/dev/null))\"\n                    return 1\n                fi\n                log_msg \"cannon wav: $wav ($(wc -c < \"$wav\" 2>/dev/null) bytes)\"\n                ;;\n        esac\n        if [ -z \"$wav\" ]; then\n            wav=\"$DATADIR/sounds/task-alert.wav\"\n            [ -f \"$wav\" ] || wav=\"$(find_sound_file task)\"\n        fi\n        if [ -n \"$wav\" ] && [ -f \"$wav\" ] && play_pulse_sample \"$wav\"; then\n            log_msg \"alert Pulse sample completed key=$key file=$wav\"\n            return 0\n        fi\n        if [ -n \"$sfile\" ] && [ -f \"$sfile\" ]; then\n            uri=\"file://$sfile\"\n            # event is a standard PulseAudio role (unlike \"notification\"). On TV\n            # firmware it is the closest system-event path for mixing over a video;\n            # direct ALSA remains the fallback if no live Pulse server exists.\n            if [ -n \"$pdir\" ]; then\n                modes=\"pulse_notif pulse_plain alsasink alsasink_def default auto\"\n            else\n                modes=\"alsasink alsasink_def default auto pulse_plain\"\n            fi\n            for mode in $modes; do\n                case \"$mode\" in\n                    alsasink)     cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink=alsasink\" ;;\n                    alsasink_def) cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink='alsasink device=default'\" ;;\n                    default)      cmd=\"$bin -q playbin uri='$uri' volume=$vol\" ;;\n                    auto)         cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink=autoaudiosink\" ;;\n                    pulse_notif)\n                        cmd=\"env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='pulsesink stream-properties=\\\"props,media.role=event,media.name=APL Alert,application.name=APL Launcher,application.id=APLMusalla.Home\\\"'\"\n                        ;;\n                    pulse_plain)\n                        if [ -n \"$pdir\" ]; then\n                            cmd=\"env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink\"\n                        else\n                            cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink\"\n                        fi\n                        ;;\n                esac\n                if run_single_alert_cmd \"$cmd\"; then\n                    repair_pulse_streams\n                    return 0\n                fi\n            done\n        fi\n        # The TV's OMX MP3 decoder can fail with caps/buffer errors. The bundled\n        # PCM task chime bypasses it and remains an audible prayer-time fallback.\n        wav=\"$DATADIR/sounds/task-alert.wav\"\n        [ -f \"$wav\" ] || wav=\"$(find_sound_file task)\"\n        if [ -n \"$wav\" ] && [ -f \"$wav\" ]; then\n            if command -v aplay >/dev/null 2>&1 && run_single_alert_cmd \"aplay -q '$wav'\"; then\n                log_msg \"alert PCM fallback completed key=$key via=aplay\"\n                return 0\n            fi\n            for wsink in \"alsasink\" \"alsasink device=default\" \"autoaudiosink\"; do\n                if run_single_alert_cmd \"$bin -q playbin uri='file://$wav' volume=$vol audio-sink='$wsink'\"; then\n                    log_msg \"alert PCM fallback completed key=$key sink=$wsink\"\n                    return 0\n                fi\n            done\n        fi\n        # Synthesized chime fallback if the packaged audio file was unavailable.\n        for sink in \"pulsesink\" \"alsasink\" \"alsasink device=default\" \"autoaudiosink\"; do\n            $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1 && {\n                $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1\n                return 0\n            }\n        done\n    fi\n    if [ -n \"$sfile\" ] && command -v aplay >/dev/null 2>&1; then\n        aplay -q \"$sfile\" >/dev/null 2>&1 && return 0\n    fi\n    if [ -n \"$sfile\" ] && command -v paplay >/dev/null 2>&1; then\n        if [ -n \"$pdir\" ]; then\n            PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" PULSE_PROP=\"media.role=event application.name=APL_Launcher application.id=APLMusalla.Home\" paplay \"$sfile\" >/dev/null 2>&1 && return 0\n        else\n            PULSE_PROP=\"media.role=event application.name=APL_Launcher application.id=APLMusalla.Home\" paplay \"$sfile\" >/dev/null 2>&1 && return 0\n        fi\n    fi\n    return 1\n}\ncleanup_alert_worker() {\n    rm -f \"$ALERTPID\" \"$ALERTPLAYPID\"\n    rmdir \"$ALERTLOCK\" 2>/dev/null || rm -rf \"$ALERTLOCK\"\n}\n\nrun_alert_worker() {\n    key=\"$1\"; vol=\"$2\"; pause_rad=\"$3\"\n    if ! mkdir \"$ALERTLOCK\" 2>/dev/null; then\n        ap=$(cat \"$ALERTPID\" 2>/dev/null)\n        if alive \"$ap\"; then exit 0; fi\n        rm -rf \"$ALERTLOCK\"\n        mkdir \"$ALERTLOCK\" 2>/dev/null || exit 0\n    fi\n    protect_oom\n    echo $$ > \"$ALERTPID\"\n    trap 'cleanup_alert_worker; exit 1' HUP INT TERM\n    load_alert_cfg\n    [ -z \"$vol\" ] && vol=\"$ALERT_VOL\"\n    [ -z \"$pause_rad\" ] && pause_rad=\"$PAUSE_RADIO\"\n\n    did_pause=0\n    if [ \"$pause_rad\" = \"1\" ] && wanted && ! paused; then\n        : > \"$PAUSEFILE\"\n        kill_player >/dev/null 2>&1\n        did_pause=1\n        sleep 1\n    fi\n\n    if [ \"$key\" = \"maghrib_ramadan\" ]; then\n        cfile=$(find_sound_file \"ramadan-cannon\")\n        if [ -n \"$cfile\" ] && [ -f \"$cfile\" ]; then\n            log_msg \"playing Ramadan cannon before Maghrib Adhan: $cfile\"\n            # v4.10: play_file_blocking picks its wav from $key. While the key was still \"maghrib_ramadan\" it matched no\n            # case and fell back to the task chime, so the cannon was never heard (the task alert sounded instead).\n            key=\"ramadan-cannon\"\n            play_file_blocking \"$cfile\" \"$vol\"\n            sleep 1\n        fi\n        key=\"maghrib\"\n    fi\n\n    sfile=$(find_sound_file \"$key\")\n    log_msg \"playing alert key=$key file=${sfile:-tone} paused_radio=$did_pause\"\n    played=0\n    if play_file_blocking \"$sfile\" \"$vol\"; then\n        played=1\n    elif [ \"$did_pause\" = \"0\" ] && [ -n \"$(running_pid)\" ]; then\n        # Single-open ALSA cards are yielded as a final fallback. This is reached\n        # only after event-role Pulse and direct routes were already tried.\n        : > \"$PAUSEFILE\"\n        kill_player >/dev/null 2>&1\n        did_pause=1\n        sleep 1\n        play_file_blocking \"$sfile\" \"$vol\" && played=1\n    fi\n    repair_pulse_streams\n    [ \"$played\" = \"1\" ] && log_msg \"alert completed key=$key\" || log_msg \"alert playback failed key=$key\"\n\n    if [ \"$did_pause\" = \"1\" ]; then\n        rm -f \"$PAUSEFILE\"\n        if wanted; then\n            spawn_player \"$(cat \"$URLFILE\" 2>/dev/null)\" >/dev/null 2>&1\n        fi\n    fi\n    cleanup_alert_worker\n    trap - HUP INT TERM\n    exit 0\n}\n\n# v4.13: a test that must play a few seconds later, while another app is in front. The wait happens here, in the\n# root process, because the launcher's own timer stops when the launcher goes behind another app.\nrun_alert_later() {\n    secs=\"$1\"; key=\"$2\"; vol=\"$3\"; pause_rad=\"$4\"\n    case \"$secs\" in ''|*[!0-9]*) secs=8 ;; esac\n    [ \"$secs\" -gt 120 ] && secs=120\n    log_msg \"delayed test alert key=$key in ${secs}s\"\n    sleep \"$secs\"\n    run_alert_worker \"$key\" \"$vol\" \"$pause_rad\"\n}\n\ntrigger_alert_later() {\n    daemon_spawn _alert_later \"$1\" \"$2\" \"$3\" \"$4\"\n    echo \"SCHEDULED $2 in $1\"\n}\n\ntrigger_alert_bg() {\n    key=\"$1\"; vol=\"$2\"; pause_rad=\"$3\"\n    daemon_spawn _alert_worker \"$key\" \"$vol\" \"$pause_rad\"\n    echo \"ALERTING $key\"\n}\n\nalready_fired() {\n    [ -f \"$FIREDFILE\" ] && grep -Fqx \"$1\" \"$FIREDFILE\" 2>/dev/null\n}\n\nmark_fired() {\n    stamp=\"$1\"; kind=\"$2\"\n    echo \"$stamp\" >> \"$FIREDFILE\" 2>/dev/null\n    if [ -f \"$FIREDFILE\" ]; then\n        tail -n 200 \"$FIREDFILE\" > \"$FIREDFILE.tmp\" 2>/dev/null && mv \"$FIREDFILE.tmp\" \"$FIREDFILE\" 2>/dev/null\n    fi\n    if [ \"$kind\" = \"prayer\" ]; then\n        echo \"$stamp\" > \"$LASTPRAYER\" 2>/dev/null\n    else\n        echo \"$stamp\" > \"$LASTTASK\" 2>/dev/null\n    fi\n}\n\ncheck_schedule_file() {\n    sfile=\"$1\"; expected_kind=\"$2\"; now_ts=\"$3\"\n    [ -s \"$sfile\" ] || return 0\n    while IFS='\t' read -r ts stamp kind skey; do\n        case \"$ts\" in ''|*[!0-9]*) continue ;; esac\n        diff=$((now_ts - ts))\n        if [ \"$diff\" -ge 0 ] && [ \"$diff\" -le \"$ALERT_GRACE\" ]; then\n            if ! already_fired \"$stamp\"; then\n                mark_fired \"$stamp\" \"$expected_kind\"\n                log_msg \"scheduled $expected_kind alert due: $stamp (delta=${diff}s)\"\n                trigger_alert_bg \"${skey:-$expected_kind}\" \"$ALERT_VOL\" \"$PAUSE_RADIO\" >/dev/null 2>&1\n                return 2\n            fi\n        fi\n    done < \"$sfile\"\n    return 0\n}\n\ncheck_all_schedules() {\n    # Wait if an alert is currently playing so simultaneous prayer + task alerts play sequentially\n    if [ -d \"$ALERTLOCK\" ]; then\n        ap=$(cat \"$ALERTPID\" 2>/dev/null)\n        if alive \"$ap\"; then return 0; fi\n        # A process reclaimed by firmware must never leave alerts permanently locked.\n        cleanup_alert_worker\n    fi\n    load_alert_cfg\n    now_ts=$(date +%s 2>/dev/null)\n    case \"$now_ts\" in ''|*[!0-9]*) return 0 ;; esac\n    if [ \"$PRAYER_ALERTS\" = \"1\" ]; then\n        check_schedule_file \"$PRAYERSCHED\" \"prayer\" \"$now_ts\"\n        [ $? -eq 2 ] && return 0\n    fi\n    if [ \"$TASK_ALERTS\" = \"1\" ]; then\n        check_schedule_file \"$TASKSCHED\" \"task\" \"$now_ts\"\n    fi\n}\n\n# ---------------------------------------------------------------- supervisor\n\nsupervise_loop() {\n    protect_oom\n    echo $$ > \"$SUPFILE\"\n    log_msg \"supervisor v$DAEMON_VER started pid=$$\"\n    sup_tick=0\n    while supervise_needed; do\n        FGSNAP_SET=0\n        FGSNAP=$(foreground_app_read 2>/dev/null)\n        FGSNAP_SET=1\n        check_all_schedules\n        check_foreground_transition\n        check_hdmi_transition\n\n        sup_tick=$((sup_tick + 1))\n        if [ \"$sup_tick\" -ge 2 ]; then\n            sup_tick=0\n            if wanted && ! paused && [ ! -d \"$ALERTLOCK\" ]; then\n                if ! check_radio_health; then\n                    waitfor=$(cat \"$RETRYFILE\" 2>/dev/null)\n                    case \"$waitfor\" in ''|*[!0-9]*) waitfor=2 ;; esac\n                    sleep \"$waitfor\"\n                    if wanted && ! paused && [ ! -d \"$ALERTLOCK\" ]; then\n                        spawn_player \"$(cat \"$URLFILE\" 2>/dev/null)\" >/dev/null 2>&1\n                        waitfor=$((waitfor * 2))\n                        [ \"$waitfor\" -gt 20 ] && waitfor=20\n                        echo \"$waitfor\" > \"$RETRYFILE\"\n                    fi\n                else\n                    rm -f \"$RETRYFILE\"\n                fi\n            fi\n        fi\n        sleep 5\n    done\n    log_msg \"supervisor exiting cleanly (nothing to watch)\"\n    rm -f \"$SUPFILE\"\n    rmdir \"$LOCKDIR\" 2>/dev/null\n    exit 0\n}\n\nstart_supervisor() {\n    supervise_needed || return 0\n    if mkdir \"$LOCKDIR\" 2>/dev/null; then\n        :\n    else\n        sp=$(cat \"$SUPFILE\" 2>/dev/null)\n        if alive \"$sp\"; then return 0; fi\n        rm -rf \"$LOCKDIR\"\n        mkdir \"$LOCKDIR\" 2>/dev/null || return 0\n    fi\n    daemon_spawn _supervise\n    sleep 1\n    return 0\n}\n\nkeeper_loop() {\n    protect_oom\n    echo $$ > \"$KEEPERPID\"\n    log_msg \"alert keeper v$DAEMON_VER started pid=$$\"\n    while keeper_needed; do\n        date +%s > \"$KEEPERBEAT\" 2>/dev/null || true\n        # tick is idempotent: it repairs the sink, reaps a stale alert lock and\n        # recreates the schedule supervisor if the OS reclaimed it.\n        daemon_pipe tick >/dev/null 2>&1 || true\n        sleep 60\n    done\n    log_msg \"alert keeper stopped (all alerts disabled)\"\n    rm -f \"$KEEPERPID\" \"$KEEPERBEAT\"\n    rmdir \"$KEEPERLOCK\" 2>/dev/null || true\n    exit 0\n}\n\nstart_keeper() {\n    keeper_needed || return 0\n    if mkdir \"$KEEPERLOCK\" 2>/dev/null; then\n        :\n    else\n        if keeper_alive; then return 0; fi\n        rm -rf \"$KEEPERLOCK\"\n        mkdir \"$KEEPERLOCK\" 2>/dev/null || return 0\n    fi\n    daemon_spawn _keeper\n    kp=$!\n    echo \"$kp\" > \"$KEEPERPID\" 2>/dev/null || true\n    return 0\n}\n\n# ---------------------------------------------------------------- commands\n\n# Keep the launcher on Vetro's Extra-performance keep-open list, so that mode's\n# 15-minute background cleanup never closes it (his ask: always on, no switch).\n# The file is Vetro's own saved state; the merge keeps every other entry.\nvetro_guard() {\n    vf=\"/opt/usr/home/owner/share/vetro-performance.json\"\n    vtmp=\"$RUNDIR/vetro-performance.apltmp\"\n    if [ -f \"$vf\" ]; then\n        grep -q '\"APLMusalla.Home\"' \"$vf\" 2>/dev/null && return 0\n        if grep -q '\"keepOpen\":\\[\\]' \"$vf\" 2>/dev/null; then\n            sed 's/\"keepOpen\":\\[\\]/\"keepOpen\":[\"APLMusalla.Home\"]/' \"$vf\" > \"$vtmp\" 2>/dev/null\n        elif grep -q '\"keepOpen\":\\[' \"$vf\" 2>/dev/null; then\n            sed 's/\"keepOpen\":\\[/\"keepOpen\":[\"APLMusalla.Home\",/' \"$vf\" > \"$vtmp\" 2>/dev/null\n        else\n            return 0\n        fi\n        # overwrite Vetro's file only through a verified non-empty temp (cat keeps the inode, owner and mode)\n        if [ -s \"$vtmp\" ] && grep -q '\"APLMusalla.Home\"' \"$vtmp\" 2>/dev/null; then\n            cat \"$vtmp\" > \"$vf\" 2>/dev/null && log_msg \"vetro guard: launcher added to the performance keep-open list\"\n        fi\n        rm -f \"$vtmp\" 2>/dev/null\n    else\n        printf '%s\\n' '{\"on\":false,\"keepOpen\":[\"APLMusalla.Home\"]}' > \"$vf\" 2>/dev/null && log_msg \"vetro guard: keep-open list created for the launcher\"\n    fi\n    return 0\n}\n\ndo_start() {\n    url=\"$1\"\n    [ -n \"$url\" ] || url=$(cat \"$URLFILE\" 2>/dev/null)\n    [ -n \"$url\" ] || { echo \"NOURL\"; return 1; }\n    valid_url \"$url\" || { echo \"BADURL\"; return 1; }\n\n    old=$(cat \"$URLFILE\" 2>/dev/null)\n    pid=$(running_pid)\n    echo \"$url\" > \"$URLFILE\"\n    rm -f \"$PAUSEFILE\"\n    : > \"$WANTFILE\"\n\n    if [ -n \"$pid\" ] && [ \"$old\" = \"$url\" ] && group_has_player \"$pid\"; then\n        unmute_pulse_streams\n        start_supervisor\n        echo \"PLAYING $pid $url\"\n        return 0\n    fi\n\n    [ -n \"$pid\" ] && kill_player >/dev/null 2>&1\n    out=$(spawn_player \"$url\")\n    start_supervisor\n    echo \"$out\"\n    [ \"${out%% *}\" = \"PLAYING\" ] && return 0\n    return 1\n}\n\ndo_stop() {\n    rm -f \"$WANTFILE\" \"$PAUSEFILE\"\n    kill_player >/dev/null 2>&1\n    rm -f \"$RETRYFILE\"\n    if ! supervise_needed; then\n        sp=$(cat \"$SUPFILE\" 2>/dev/null)\n        [ -n \"$sp\" ] && kill \"$sp\" 2>/dev/null\n        rm -f \"$SUPFILE\"\n        rmdir \"$LOCKDIR\" 2>/dev/null\n    fi\n    echo \"STOPPED\"\n}\n\ndo_pause() {\n    url=$(cat \"$URLFILE\" 2>/dev/null)\n    if wanted; then\n        : > \"$PAUSEFILE\"\n        kill_player >/dev/null 2>&1\n        echo \"PAUSED $url\"\n        return 0\n    fi\n    echo \"NOTHING\"\n    return 1\n}\n\ndo_resume() {\n    url=$(cat \"$URLFILE\" 2>/dev/null)\n    if [ -z \"$url\" ]; then echo \"NOTHING\"; return 1; fi\n    rm -f \"$PAUSEFILE\"\n    do_start \"$url\"\n}\n\ndo_ensure() {\n    vetro_guard\n    start_keeper\n    start_supervisor\n    repair_pulse_streams\n    wanted || { echo \"STOPPED\"; return 1; }\n    paused && { echo \"PAUSED $(cat \"$URLFILE\" 2>/dev/null)\"; return 1; }\n    pid=$(running_pid)\n    if [ -n \"$pid\" ] && group_has_player \"$pid\"; then\n        echo \"PLAYING $pid $(cat \"$URLFILE\" 2>/dev/null)\"\n        return 0\n    fi\n    do_start \"$(cat \"$URLFILE\" 2>/dev/null)\"\n}\n\ndo_hdmi_recover() {\n    : > \"$HDMINUDGE\"\n    repair_pulse_streams\n    check_all_schedules\n    start_keeper\n    start_supervisor\n    # If supervisor wasn't running (no schedules/radio), nothing else to do;\n    # if radio is wanted and supervisor is running, check_hdmi_transition will re-bind cleanly.\n    echo \"HDMI_RECOVER\"\n}\n\ndo_status() {\n    url=$(cat \"$URLFILE\" 2>/dev/null)\n    pid=$(running_pid)\n    if [ -n \"$pid\" ] && group_has_player \"$pid\"; then echo \"PLAYING $pid $url\"; return 0; fi\n    if paused; then echo \"PAUSED $url\"; return 0; fi\n    if wanted; then echo \"STARTING $url\"; return 0; fi\n    echo \"STOPPED\"\n    return 0\n}\n\ndo_tick() {\n    vetro_guard\n    repair_pulse_if_due\n    check_all_schedules\n    start_keeper\n    start_supervisor\n    start_remap_watcher\n    do_status\n}\n\ndo_health() {\n    kp=$(cat \"$KEEPERPID\" 2>/dev/null); sp=$(cat \"$SUPFILE\" 2>/dev/null); ap=$(cat \"$ALERTPID\" 2>/dev/null)\n    kstate=0; sstate=0; astate=0; hstate=0\n    alive \"$kp\" && kstate=1\n    alive \"$sp\" && sstate=1\n    alive \"$ap\" && astate=1\n    is_hdmi_fg && hstate=1\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    echo \"HEALTH keeper=$kstate supervisor=$sstate alert=$astate hdmi=$hstate pulse=${pdir:-none}\"\n}\n\ndo_decoder_snapshot() {\n    echo \"APL_DECODER_CAPABILITY_SNAPSHOT\"\n    if ! command -v gst-inspect-1.0 >/dev/null 2>&1; then\n        echo \"GST_INSPECT=missing\"\n        return 0\n    fi\n    echo \"GST_INSPECT=present\"\n    for element in avdec_mp3 mpg123audiodec mad omxaudiodec omxaudiodeco mpegaudioparse decodebin uridecodebin pulsesink alsasink; do\n        if gst-inspect-1.0 \"$element\" >/dev/null 2>&1; then\n            echo \"$element=yes\"\n        else\n            echo \"$element=no\"\n        fi\n    done\n}\n\ndo_pulse_snapshot() {\n    echo \"APL_PULSE_CONNECTION_SNAPSHOT\"\n    echo \"ID=$(id 2>/dev/null || echo unknown)\"\n    echo \"DEFAULT_PACTL=$(pactl info >/dev/null 2>&1; echo $?)\"\n    tools=\"\"\n    for tool in pactl paplay pacat mpg123 ffplay ffmpeg aplay gst-launch-1.0; do\n        command -v \"$tool\" >/dev/null 2>&1 && tools=\"$tools $tool\"\n    done\n    echo \"AUDIO_TOOLS=${tools# }\"\n    seen=\"\"\n    for pdir in /run/pulse /var/run/pulse /run/user/*/pulse /var/run/user/*/pulse; do\n        [ -S \"$pdir/native\" ] || continue\n        case \" $seen \" in *\" $pdir \"*) continue ;; esac\n        seen=\"$seen $pdir\"\n        perms=$(ls -ld \"$pdir\" \"$pdir/native\" 2>/dev/null | tr '\\n' '|')\n        info=$(PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" pactl info 2>&1)\n        rc=$?\n        server=$(printf '%s\\n' \"$info\" | awk -F': ' '/^Server String:/{print $2; exit}')\n        sink=$(printf '%s\\n' \"$info\" | awk -F': ' '/^Default Sink:/{print $2; exit}')\n        err=$(printf '%s' \"$info\" | tr '\\r\\n' '  ' | tail -c 180)\n        echo \"SOCKET=$pdir/native\"\n        echo \"PERMS=$perms\"\n        echo \"PACTL_RC=$rc\"\n        echo \"SERVER=${server:-none}\"\n        echo \"DEFAULT_SINK=${sink:-none}\"\n        [ \"$rc\" = \"0\" ] || echo \"PACTL_ERROR=${err:-none}\"\n    done\n    [ -n \"$seen\" ] || echo \"SOCKET=none\"\n}\n\ndo_diagnostic() {\n    echo \"APL_AUDIO_DIAGNOSTIC daemon=$DAEMON_VER\"\n    echo \"TIME=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo unknown)\"\n    echo \"FOREGROUND=$(foreground_app 2>/dev/null || echo unavailable)\"\n    echo \"RADIO wanted=$(wanted && echo yes || echo no) paused=$(paused && echo yes || echo no) pid=$(running_pid 2>/dev/null || echo none) pipe=$(cat \"$PIPEFILE\" 2>/dev/null || echo none)\"\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    echo \"PULSE=${pdir:-none} pactl=$(command -v pactl >/dev/null 2>&1 && echo yes || echo no)\"\n    echo \"PLAYER_BIN=$(player_bin 2>/dev/null || echo none)\"\n    echo \"PLAYER_PID=$(running_pid 2>/dev/null || echo none)\"\n    echo \"KEEPER_PID=$(cat \"$KEEPERPID\" 2>/dev/null || echo none)\"\n    echo \"SUPERVISOR_PID=$(cat \"$SUPFILE\" 2>/dev/null || echo none)\"\n    pulse_stream_summary\n    echo \"RECENT_EVENTS\"\n    tail -n 48 \"$LOGFILE\" 2>/dev/null || true\n}\n\ndo_sounds_check() {\n    for k in fajr dhuhr asr maghrib isha task; do\n        f=$(find_sound_file \"$k\")\n        if [ -z \"$f\" ] || [ ! -f \"$f\" ]; then\n            echo \"MISSING $k\"\n            return 1\n        fi\n    done\n    rroot=$(find_real_wgt_root)\n    for k in fajr dhuhr asr maghrib isha; do\n        if [ ! -f \"$DATADIR/sounds/prayer/$k.wav\" ] && { [ -z \"$rroot\" ] || [ ! -f \"$rroot/sounds/prayer/$k.wav\" ]; }; then\n            echo \"MISSING $k.wav\"\n            return 1\n        fi\n    done\n    echo \"OK $(find_wgt_root)\"\n    return 0\n}\n\n# v4.6: the root daemon copies the sounds from the installed package itself\n# (one fast cp per file) instead of the launcher uploading them in many chunks.\ndo_sounds_sync() {\n    rroot=$(find_real_wgt_root)\n    if [ -z \"$rroot\" ]; then echo \"NOROOT\"; return 1; fi\n    mkdir -p \"$DATADIR/sounds/prayer\" 2>/dev/null\n    for k in fajr dhuhr asr maghrib isha; do\n        for ext in wav mp3; do\n            src=\"$rroot/sounds/prayer/$k.$ext\"\n            dst=\"$DATADIR/sounds/prayer/$k.$ext\"\n            [ -f \"$src\" ] || continue\n            cmp -s \"$src\" \"$dst\" 2>/dev/null || cp -f \"$src\" \"$dst\" 2>/dev/null\n        done\n    done\n    if [ -f \"$rroot/sounds/task-alert.wav\" ]; then\n        cmp -s \"$rroot/sounds/task-alert.wav\" \"$DATADIR/sounds/task-alert.wav\" 2>/dev/null || cp -f \"$rroot/sounds/task-alert.wav\" \"$DATADIR/sounds/task-alert.wav\" 2>/dev/null\n    fi\n    if [ -f \"$rroot/sounds/ramadan-cannon.wav\" ]; then\n        cmp -s \"$rroot/sounds/ramadan-cannon.wav\" \"$DATADIR/sounds/ramadan-cannon.wav\" 2>/dev/null || cp -f \"$rroot/sounds/ramadan-cannon.wav\" \"$DATADIR/sounds/ramadan-cannon.wav\" 2>/dev/null\n    fi\n    echo \"SYNCED $rroot\"\n    return 0\n}\n\ndo_last_fired() {\n    lp=$(cat \"$LASTPRAYER\" 2>/dev/null | tr -d '\\r\\n')\n    lt=$(cat \"$LASTTASK\" 2>/dev/null | tr -d '\\r\\n')\n    printf 'PRAYER=%s\\tTASK=%s\\n' \"$lp\" \"$lt\"\n}\n\ncase \"$1\" in\n    start)         do_start \"$2\" ;;\n    stop)          do_stop ;;\n    pause)         do_pause ;;\n    resume)        do_resume ;;\n    ensure)        do_ensure ;;\n    hdmi-recover)  do_hdmi_recover ;;\n    status)        do_status ;;\n    tick|heartbeat) do_tick ;;\n    alert)           trigger_alert_bg \"$2\" \"$3\" \"$4\"; start_keeper ;;\n    alert-in)        trigger_alert_later \"$2\" \"$3\" \"$4\" \"$5\"; start_keeper ;;\n    repair)           repair_pulse_streams; echo REPAIRED ;;\n    health)           do_health ;;\n    diagnostic)       do_diagnostic ;;\n    pulse-snapshot)   do_pulse_snapshot ;;\n    decoder-snapshot) do_decoder_snapshot ;;\n    sounds-ok)        do_sounds_check ;;\n    sounds-sync)      do_sounds_sync ;;\n    last-fired)    do_last_fired ;;\n    version)       echo \"$DAEMON_VER\" ;;\n    log)           tail -n 25 \"$LOGFILE\" 2>/dev/null ;;\n    remap-ensure)  start_remap_watcher; echo \"REMAP_OK\" ;;\n    remap-stop)    rm -f \"$REMAPPID\"; echo \"REMAP_STOPPED\" ;;\n    _supervise)     supervise_loop ;;\n    _keeper)         keeper_loop ;;\n    _remap_watcher)  remap_loop ;;\n    _alert_worker)   run_alert_worker \"$2\" \"$3\" \"$4\" ;;\n    _alert_later)    run_alert_later \"$2\" \"$3\" \"$4\" \"$5\" ;;\n    *)\n        echo \"USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log\"\n        ;;\nesac\nexit 0\n";
+window.APL_BG_DAEMON = "#!/bin/sh\n# ============================================================\n# APL Vetro Background Audio & Alert Supervisor Daemon (v4.13)\n#   - Runs independently of the launcher UI through Vetro's root agent.\n#   - Keeps the alert schedule and a detached root keeper alive across apps,\n#     YouTube, Samsung TV+, IPTV and HDMI inputs.\n#   - Uses PulseAudio's standard event role for Quran radio and alerts, then\n#     re-binds them after every external foreground-app/source transition.\n#   - Records compact, on-device diagnostics at each foreground audio handoff.\n# ============================================================\n\nDAEMON_VER=\"4.16\"\ntrap '' HUP 2>/dev/null || true\n\nexport PATH=\"/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH\"\n\n# Tizen 6.5 User Execution Prevention refuses an unsigned shell file when it is\n# passed to bash as a pathname, even after Vetro has written it as root. The\n# daemon is deliberately loaded from its readable source through standard input\n# to the signed system shell instead. Never execute $APL_DAEMON_SOURCE directly.\nDAEMON_SOURCE=\"${APL_DAEMON_SOURCE:-/opt/usr/home/owner/APL/bg-daemon.sh}\"\nexport APL_DAEMON_SOURCE=\"$DAEMON_SOURCE\"\n# v4.7: a file cannot carry a valid hash of itself (the old embedded SHA-256 never matched and blocked every\n# spawn). Integrity is enforced OUTSIDE this file: the bridge/launcher refuse to pipe it unless it is a non-symlink\n# owned by root ([ -O ], root is the effective uid).\n# v4.16: that ownership rule is now re-checked here before every re-spawn, not just claimed in this comment\n# (cgn-17 #3: the old check only looked at symlink/readable/regular, so a file that became writable by another\n# account after the bridge validated it would still be piped into a root shell). The check runs only when this\n# shell is root, which is the case the rule is about; a group/other-writable file is always rejected.\nverify_daemon_source() {\n    if [ -L \"$APL_DAEMON_SOURCE\" ] || [ ! -r \"$APL_DAEMON_SOURCE\" ] || [ ! -f \"$APL_DAEMON_SOURCE\" ]; then\n        type log_msg >/dev/null 2>&1 && log_msg \"daemon source rejected (symlink, unreadable or missing): $APL_DAEMON_SOURCE\"\n        return 1\n    fi\n    # POSIX sh only: dash/ash have no test -g/-o/-O, so read the permission bits from ls instead.\n    src_bits=$(ls -l \"$APL_DAEMON_SOURCE\" 2>/dev/null | cut -c5-10)\n    case \"$src_bits\" in\n        *w*) type log_msg >/dev/null 2>&1 && log_msg \"daemon source rejected (writable by group or other): $APL_DAEMON_SOURCE $(ls -l \"$APL_DAEMON_SOURCE\" 2>/dev/null | cut -c1-10)\"\n             return 1 ;;\n    esac\n    if [ \"$(id -u 2>/dev/null)\" = \"0\" ]; then\n        src_uid=$(stat -c '%u' \"$APL_DAEMON_SOURCE\" 2>/dev/null || echo \"\")\n        if [ -n \"$src_uid\" ] && [ \"$src_uid\" != \"0\" ]; then\n            type log_msg >/dev/null 2>&1 && log_msg \"daemon source rejected (not owned by root): $APL_DAEMON_SOURCE uid=$src_uid\"\n            return 1\n        fi\n    fi\n    return 0\n}\n\n# Radio URLs reach \"sh -c\" as root: allow only a plain http(s) URL without quotes, spaces, backticks, $ or backslashes.\nvalid_url() {\n    case \"$1\" in http://?*|https://?*) ;; *) return 1 ;; esac\n    case \"$1\" in *[!A-Za-z0-9._~:/?#@%+=,\\&-]*) return 1 ;; esac\n    return 0\n}\n\ndaemon_pipe() {\n    verify_daemon_source || return 1\n    cat \"$APL_DAEMON_SOURCE\" | APL_DAEMON_SOURCE=\"$APL_DAEMON_SOURCE\" sh -s -- \"$@\"\n}\n\ndaemon_spawn() {\n    verify_daemon_source || return 1\n    # A POSIX shell function cannot be passed to setsid/nohup. Start a clean\n    # signed /bin/sh, then feed it this same daemon source on stdin.\n    if command -v setsid >/dev/null 2>&1; then\n        setsid sh -c 'cat \"$APL_DAEMON_SOURCE\" | APL_DAEMON_SOURCE=\"$APL_DAEMON_SOURCE\" sh -s -- \"$@\"' apl-daemon \"$@\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n    else\n        nohup sh -c 'cat \"$APL_DAEMON_SOURCE\" | APL_DAEMON_SOURCE=\"$APL_DAEMON_SOURCE\" sh -s -- \"$@\"' apl-daemon \"$@\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n    fi\n}\n\n# IMPORTANT FOR HDMI and external video apps:\n#   1) Do NOT pin PULSE_SERVER globally. Foreground apps can replace the TV's\n#      audio session; each GStreamer pipeline selects a freshly validated socket.\n#   2) \"notification\" is not a standard PulseAudio media.role. Use the standard\n#      event role for our alert-style stream, so the system policy can classify it\n#      instead of silently treating it as ordinary background media.\nunset PULSE_SERVER PULSE_RUNTIME_PATH 2>/dev/null || true\nexport PULSE_PROP=\"media.role=event application.name=APL_Launcher application.id=APLMusalla.Home\"\n\nsetup_tls_env() {\n    if [ -z \"$XDG_RUNTIME_DIR\" ] && [ -d /run ]; then\n        export XDG_RUNTIME_DIR=/run\n    fi\n    for cert in /etc/ssl/certs/ca-certificates.crt /etc/pki/tls/certs/ca-bundle.crt /etc/ssl/cert.pem /etc/pki/tls/cert.pem; do\n        if [ -f \"$cert\" ]; then\n            export SSL_CERT_FILE=\"$cert\"\n            export CURL_CA_BUNDLE=\"$cert\"\n            export GTLS_SYSTEM_CA_FILE=\"$cert\"\n            break\n        fi\n    done\n}\nsetup_tls_env\n\n# Tizen builds put their Pulse socket in different per-user directories. Check the\n# known locations first, then make one cheap fallback scan. This is only called by\n# the detached supervisor / alert worker, never by the visible launcher UI.\npulse_socket_usable() {\n    pdir=\"$1\"\n    [ -n \"$pdir\" ] && [ -S \"$pdir/native\" ] || return 1\n    # A socket pathname may survive an app/source transition while its server\n    # does not. When pactl is available, accept only the live session it can\n    # actually query. Builds without pactl still let GStreamer test the socket.\n    if command -v pactl >/dev/null 2>&1; then\n        PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" pactl info >/dev/null 2>&1 || return 1\n    fi\n    return 0\n}\n\n# Tizen builds put their live Pulse socket in different per-user directories.\n# Revalidate it on each route repair: YouTube and HDMI can recreate the session.\nfind_pulse_dir() {\n    if [ -n \"${APL_PULSE_DIR:-}\" ] && pulse_socket_usable \"$APL_PULSE_DIR\"; then\n        echo \"$APL_PULSE_DIR\"\n        return 0\n    fi\n    for pdir in /run/user/*/pulse /var/run/user/*/pulse /run/pulse /var/run/pulse /tmp/pulse-* /home/*/.config/pulse; do\n        if pulse_socket_usable \"$pdir\"; then\n            APL_PULSE_DIR=\"$pdir\"\n            echo \"$pdir\" > \"$RUNDIR/pulse.dir\" 2>/dev/null\n            echo \"$pdir\"\n            return 0\n        fi\n    done\n    for sock in $(find /run /var/run /tmp -type s -path '*/pulse*/native' 2>/dev/null | head -n 12); do\n        pdir=${sock%/native}\n        if pulse_socket_usable \"$pdir\"; then\n            APL_PULSE_DIR=\"$pdir\"\n            echo \"$pdir\" > \"$RUNDIR/pulse.dir\" 2>/dev/null\n            echo \"$pdir\"\n            return 0\n        fi\n    done\n    APL_PULSE_DIR=\"\"\n    rm -f \"$RUNDIR/pulse.dir\" 2>/dev/null\n    return 1\n}\n\n# v4.13: the alert must start fast. The full search above runs \"pactl info\" against every candidate folder and\n# can wait on a dead socket; this one trusts the folder that worked last time (its socket must still exist).\n# If playing through it fails, the slower full search is used by the fallback routes.\nfind_pulse_dir_fast() {\n    fp=$(cat \"$RUNDIR/pulse.dir\" 2>/dev/null)\n    if [ -n \"$fp\" ] && [ -S \"$fp/native\" ]; then echo \"$fp\"; return 0; fi\n    find_pulse_dir\n}\n\n# v4.13: a pactl that waits on a dead Pulse socket must not freeze the alert (old busybox: \"timeout -t N\").\nPTMO=\"\"\npick_timeout() {\n    if command -v timeout >/dev/null 2>&1; then\n        if timeout 1 true >/dev/null 2>&1; then PTMO=\"timeout 5\"; elif timeout -t 1 true >/dev/null 2>&1; then PTMO=\"timeout -t 5\"; fi\n    fi\n}\n\n# Keep our APL-owned event stream audible when a foreground app or HDMI transition\n# changes the active sink. The APL name/role is set on every alert pipeline below,\n# so this never changes the foreground app's own stream.\nrepair_pulse_streams() {\n    command -v pactl >/dev/null 2>&1 || return 0\n    pdir=$(find_pulse_dir) || return 0\n    (\n        export PULSE_RUNTIME_PATH=\"$pdir\"\n        export PULSE_SERVER=\"unix:$pdir/native\"\n        sink=$(pactl get-default-sink 2>/dev/null)\n        [ -n \"$sink\" ] || sink=$(pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}')\n        pactl list sink-inputs 2>/dev/null | awk '\n            /^Sink Input #/ { sub(/#/, \"\", $3); id=$3; ours=0 }\n            /media.name = \"APL|application.name = \"APL Launcher\"|application.id = \"APLMusalla.Home\"|APL-Alert|APL Alert/ { ours=1 }\n            /^$/ { if (id != \"\" && ours) print id; id=\"\" }\n            END { if (id != \"\" && ours) print id }\n        ' | while read -r sid; do\n            [ -n \"$sid\" ] || continue\n            pactl set-sink-input-mute \"$sid\" 0 >/dev/null 2>&1\n            pactl set-sink-input-volume \"$sid\" 100% >/dev/null 2>&1\n            [ -n \"$sink\" ] && pactl move-sink-input \"$sid\" \"$sink\" >/dev/null 2>&1 || true\n        done\n    ) >/dev/null 2>&1 || true\n}\n\nunmute_pulse_streams() { repair_pulse_streams; }\n\n# A compact view of only APL's Pulse stream. This deliberately does not dump the\n# foreground app's media properties: the report is for routing state, not content.\npulse_stream_summary() {\n    command -v pactl >/dev/null 2>&1 || { echo \"PULSE_STREAM=pactl-missing\"; return 0; }\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    [ -n \"$pdir\" ] || { echo \"PULSE_STREAM=server-unavailable\"; return 0; }\n    PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" pactl list sink-inputs 2>/dev/null | awk '\n        /^Sink Input #/ { emit(); id=$3; sub(/#/, \"\", id); sink=\"?\"; cork=\"?\"; mute=\"?\"; role=\"?\"; name=\"?\"; app=\"?\"; ours=0; seen=1 }\n        /^[[:space:]]*Sink:/ { sink=$2 }\n        /^[[:space:]]*Corked:/ { cork=$2 }\n        /^[[:space:]]*Mute:/ { mute=$2 }\n        /media.role =/ { role=$0; sub(/^.*media.role = \"/, \"\", role); sub(/\".*$/, \"\", role) }\n        /media.name = \"APL|application.name = \"APL Launcher\"|application.id = \"APLMusalla.Home\"/ { ours=1 }\n        /media.name =/ { name=$0; sub(/^.*media.name = \"/, \"\", name); sub(/\".*$/, \"\", name) }\n        /application.name =/ { app=$0; sub(/^.*application.name = \"/, \"\", app); sub(/\".*$/, \"\", app) }\n        /^$/ { emit(); seen=0 }\n        function emit() { if (seen && ours) { printf(\"APL_STREAM id=%s sink=%s corked=%s mute=%s role=%s name=%s app=%s\\n\", id, sink, cork, mute, role, name, app); found=1 } }\n        END { emit(); if (!found) print \"APL_STREAM=none\" }\n    '\n}\n\n# Pulse's full sink-input listing is expensive on several TV firmwares. The\n# detached keeper, supervisor and bridge can all ask for a tick, so coalesce\n# background maintenance without delaying an explicit source/alert repair.\nrepair_pulse_if_due() {\n    now=$(date +%s 2>/dev/null || echo 0)\n    prev=$(cat \"$ROUTECHECK\" 2>/dev/null)\n    case \"$now\" in ''|*[!0-9]*) now=0 ;; esac\n    case \"$prev\" in ''|*[!0-9]*) prev=0 ;; esac\n    if [ \"$now\" -gt 0 ] && [ \"$prev\" -gt 0 ] && [ $((now - prev)) -lt 25 ]; then\n        return 0\n    fi\n    [ \"$now\" -gt 0 ] && echo \"$now\" > \"$ROUTECHECK\" 2>/dev/null\n    repair_pulse_streams\n}\n\n# Persistent state directory (survives /tmp cleanups and reboots)\nDATADIR=\"/opt/usr/home/owner/APL/bg\"\nif ! mkdir -p \"$DATADIR\" 2>/dev/null; then\n    DATADIR=\"/tmp/apl-bg-data\"\n    mkdir -p \"$DATADIR\" 2>/dev/null\nfi\nmkdir -p \"$DATADIR/sounds/prayer\" 2>/dev/null\n# Keep the state folder to its owner. Every reader and writer goes through the root bridge (tvExec) or this\n# daemon, both root, so this changes nothing for the launcher; it stops other apps on the TV from reading the\n# prayer schedule, the alert config and the fired-alert log. Non-fatal: a chmod failure must never stop the daemon.\nchmod 700 \"$DATADIR\" 2>/dev/null\n\n# Secure runtime directory\nRUNDIR=\"\"\nif [ -d /run ]; then\n    mkdir -p /run/apl-bg 2>/dev/null\n    chmod 755 /run/apl-bg 2>/dev/null\n    if [ ! -L /run/apl-bg ] && [ -d /run/apl-bg ]; then\n        RUNDIR=\"/run/apl-bg\"\n    fi\nfi\nif [ -z \"$RUNDIR\" ]; then\n    mkdir -p /tmp/apl-bg 2>/dev/null\n    chmod 755 /tmp/apl-bg 2>/dev/null\n    if [ ! -L /tmp/apl-bg ] && [ -d /tmp/apl-bg ]; then\n        RUNDIR=\"/tmp/apl-bg\"\n    fi\nfi\n\nPIDFILE=\"$RUNDIR/audio.pid\"\nURLFILE=\"$DATADIR/radio.url\"\nWANTFILE=\"$DATADIR/radio.want\"\nPAUSEFILE=\"$DATADIR/radio.paused\"\nSUPFILE=\"$RUNDIR/audio.sup\"\nLOCKDIR=\"$RUNDIR/audio.lock\"\nLOGFILE=\"$RUNDIR/audio.log\"\nPIPEFILE=\"$DATADIR/radio.pipe\"\nROUTECHECK=\"$DATADIR/pulse-repair-at\"\nRETRYFILE=\"$RUNDIR/audio.retry\"\nBYTESFILE=\"$RUNDIR/audio.bytes\"\nSTALLFILE=\"$RUNDIR/audio.stall\"\nHDMIFILE=\"$RUNDIR/audio.in_hdmi\"\nHDMINUDGE=\"$RUNDIR/audio.hdmi_nudge\"\nFOREGROUNDFILE=\"$DATADIR/foreground-app\"\n\nALERTLOCK=\"$RUNDIR/alert.lock\"\nALERTPID=\"$RUNDIR/alert.pid\"\nALERTPLAYPID=\"$RUNDIR/alert.play.pid\"\nKEEPERPID=\"$DATADIR/alert-keeper.pid\"\nKEEPERLOCK=\"$RUNDIR/alert-keeper.lock\"\nKEEPERBEAT=\"$DATADIR/alert-keeper.beat\"\nPRAYERSCHED=\"$DATADIR/prayer-schedule.tsv\"\nTASKSCHED=\"$DATADIR/task-schedule.tsv\"\nALERTCFG=\"$DATADIR/alert-config.env\"\nFIREDFILE=\"$DATADIR/alerts-fired.log\"\nLASTPRAYER=\"$DATADIR/last-prayer-fired\"\nLASTTASK=\"$DATADIR/last-task-fired\"\nWGTDIRCACHE=\"$DATADIR/wgt-root\"\nREMAPTABLE=\"$DATADIR/remap-table.tsv\"\nREMAPLOCK=\"$RUNDIR/remap.lock\"\nREMAPPID=\"$DATADIR/remap-watcher.pid\"\n\nFALLBACK_URLS=\"https://radio.xecod.com/station/quran-cairo https://backup.qurango.net/radio/tarateel\"\nPIPELINE_TOTAL=4\n# A late wake after a heavy HDMI/app transition still gets a chance to play.\nALERT_GRACE=600\n\n# Do not protect root-side player/keeper processes from the OOM killer. On a\n# memory-constrained TV, protecting a GStreamer child can make WebRuntime (the\n# visible launcher) the process that gets reclaimed instead.\nprotect_oom() { :; }\n\nlog_msg() {\n    if [ -f \"$LOGFILE\" ]; then\n        sz=$(wc -c < \"$LOGFILE\" 2>/dev/null || echo 0)\n        case \"$sz\" in ''|*[!0-9]*) sz=0 ;; esac\n        if [ \"$sz\" -gt 32768 ]; then\n            tail -n 80 \"$LOGFILE\" > \"$LOGFILE.tmp\" 2>/dev/null && mv \"$LOGFILE.tmp\" \"$LOGFILE\" 2>/dev/null\n        fi\n    fi\n    printf '%s %s\\n' \"$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '--')\" \"$1\" >> \"$LOGFILE\" 2>/dev/null\n}\n\nalive() {\n    [ -n \"$1\" ] && kill -0 \"$1\" 2>/dev/null\n}\n\nrunning_pid() {\n    if [ -f \"$PIDFILE\" ]; then\n        pid=$(cat \"$PIDFILE\" 2>/dev/null)\n        if alive \"$pid\"; then\n            echo \"$pid\"\n            return 0\n        fi\n    fi\n    return 1\n}\n\nplayer_bin() {\n    if command -v gst-launch-1.0 >/dev/null 2>&1; then echo \"gst-launch-1.0\"; return 0; fi\n    if command -v gst-launch >/dev/null 2>&1; then echo \"gst-launch\"; return 0; fi\n    echo \"\"\n    return 1\n}\n\nhas_curl() {\n    command -v curl >/dev/null 2>&1\n}\n\nwanted() { [ -f \"$WANTFILE\" ]; }\npaused() { [ -f \"$PAUSEFILE\" ]; }\n\nis_hdmi_fg() {\n    fg=\"\"\n    if [ \"${FGSNAP_SET:-0}\" = \"1\" ]; then\n        fg=\"$FGSNAP\"\n    elif command -v vconftool >/dev/null 2>&1; then\n        fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)\n    fi\n    case \"$fg\" in\n        *tv-viewer*|*tvviewer*|*live-tv*|*live_tv*|*source*) return 0 ;;\n    esac\n    return 1\n}\n\nload_alert_cfg() {\n    PRAYER_ALERTS=1\n    TASK_ALERTS=1\n    PAUSE_RADIO=1\n    ALERT_VOL=\"0.92\"\n    if [ -f \"$ALERTCFG\" ]; then\n        while IFS='=' read -r k v; do\n            case \"$k\" in\n                PRAYER_ALERTS) PRAYER_ALERTS=\"$v\" ;;\n                TASK_ALERTS)   TASK_ALERTS=\"$v\" ;;\n                PAUSE_RADIO)   PAUSE_RADIO=\"$v\" ;;\n                ALERT_VOL)     ALERT_VOL=\"$v\" ;;\n            esac\n        done < \"$ALERTCFG\"\n    fi\n}\n\n# Uninstall cleanup: once the app is gone its root loops must not keep running forever. Conservative on purpose:\n# it needs BOTH the deposited daemon source and the cached package folder to be missing, six checks in a row, so a\n# transient read failure can never stop a real alert. Any sign of life resets the counter.\nGONEFILE=\"$DATADIR/app-gone.count\"\napp_uninstalled() {\n    if [ -f \"$APL_DAEMON_SOURCE\" ]; then rm -f \"$GONEFILE\" 2>/dev/null; return 1; fi\n    wr=$(cat \"$WGTDIRCACHE\" 2>/dev/null)\n    if [ -n \"$wr\" ] && [ -d \"$wr\" ]; then rm -f \"$GONEFILE\" 2>/dev/null; return 1; fi\n    gc=$(cat \"$GONEFILE\" 2>/dev/null)\n    case \"$gc\" in ''|*[!0-9]*) gc=0 ;; esac\n    gc=$((gc + 1))\n    echo \"$gc\" > \"$GONEFILE\" 2>/dev/null\n    if [ \"$gc\" -ge 6 ]; then\n        log_msg \"the app is gone (daemon source and package folder both missing): stopping this loop\"\n        return 0\n    fi\n    return 1\n}\n\nsupervise_needed() {\n    app_uninstalled && return 1\n    [ -s \"$REMAPTABLE\" ] && return 0\n    if wanted || paused; then return 0; fi\n    load_alert_cfg\n    if [ \"$PRAYER_ALERTS\" = \"1\" ] && [ -s \"$PRAYERSCHED\" ]; then return 0; fi\n    if [ \"$TASK_ALERTS\" = \"1\" ] && [ -s \"$TASKSCHED\" ]; then return 0; fi\n    return 1\n}\n\n# Unlike the old supervisor, this keeper stays alive while either class of alert\n# is enabled even if a schedule was briefly empty during a refresh. It is a root\n# process, detached from the WGT WebView, so suspension behind another app cannot\n# stop the alert clock. The bridge heartbeat can also recreate it if firmware\n# reclaims a background process.\nkeeper_needed() {\n    app_uninstalled && return 1\n    [ -s \"$REMAPTABLE\" ] && return 0\n    if wanted || paused; then return 0; fi\n    load_alert_cfg\n    [ \"$PRAYER_ALERTS\" = \"1\" ] || [ \"$TASK_ALERTS\" = \"1\" ]\n}\n\nremap_loop() {\n    protect_oom\n    echo $$ > \"$REMAPPID\"\n    log_msg \"remap supervisor started pid=$$\"\n    last_fg=\"\"\n    while [ -s \"$REMAPTABLE\" ] && ! app_uninstalled; do\n        fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)\n        case \"$fg\" in\n            ''|*Error*|*error*)\n                fg=$(vconftool get memory/appfw/foreground_appid 2>/dev/null)\n                ;;\n        esac\n        case \"$fg\" in\n            ''|*Error*|*error*) ;;\n            \"$last_fg\") ;;\n            *APLMusalla*|*APLauncher*)\n                last_fg=\"$fg\"\n                ;;\n            *)\n                last_fg=\"$fg\"\n                target=$(awk -v app=\"$fg\" '\n                    $1 != \"\" && $2 != \"\" {\n                        if (index(app, $1) > 0 || index($1, app) > 0) {\n                            print $2;\n                            exit;\n                        }\n                    }\n                ' \"$REMAPTABLE\" 2>/dev/null)\n                if [ -n \"$target\" ] && [ \"$target\" != \"none\" ] && [ \"$target\" != \"$fg\" ]; then\n                    log_msg \"remap intercepted $fg -> launching $target\"\n                    pkg=$(awk -v app=\"$fg\" '$1 != \"\" && (index(app, $1) > 0 || index($1, app) > 0) { print $1; exit }' \"$REMAPTABLE\" 2>/dev/null)\n                    [ -n \"$pkg\" ] && /usr/bin/app_launcher -k \"$pkg\" >/dev/null 2>&1 || true\n                    /usr/bin/app_launcher -s \"$target\" >/dev/null 2>&1 || true\n                    sleep 1\n                    last_fg=\"\"\n                fi\n                ;;\n        esac\n        busybox usleep 300000 2>/dev/null || usleep 300000 2>/dev/null || sleep 0.3 2>/dev/null || sleep 1\n    done\n    rm -f \"$REMAPPID\"\n    rmdir \"$REMAPLOCK\" 2>/dev/null || true\n    log_msg \"remap supervisor stopped (no rules)\"\n    exit 0\n}\n\nstart_remap_watcher() {\n    [ -s \"$REMAPTABLE\" ] || return 0\n    rp=$(cat \"$REMAPPID\" 2>/dev/null)\n    if [ -n \"$rp\" ] && alive \"$rp\"; then return 0; fi\n    rm -rf \"$REMAPLOCK\" 2>/dev/null\n    daemon_spawn _remap_watcher\n    rp=$!\n    echo \"$rp\" > \"$REMAPPID\" 2>/dev/null || true\n    return 0\n}\n\nkeeper_alive() {\n    kp=$(cat \"$KEEPERPID\" 2>/dev/null)\n    alive \"$kp\"\n}\n\ngroup_has_player() {\n    grp=\"$1\"\n    [ -n \"$grp\" ] || return 1\n    for st in /proc/[0-9]*/stat; do\n        [ -r \"$st\" ] || continue\n        line=$(cat \"$st\" 2>/dev/null) || continue\n        after=${line#*)}\n        set -- $after\n        pgrp=\"$3\"\n        if [ \"$pgrp\" = \"$grp\" ]; then\n            case \"$line\" in\n                *gst-launch*|*ffplay*|*ffmpeg*|*mpg123*|*paplay*|*aplay*)\n                    return 0\n                    ;;\n            esac\n        fi\n    done\n    alive \"$grp\"\n}\n\ngroup_bytes() {\n    grp=\"$1\"\n    total=0\n    has_io=0\n    for st in /proc/[0-9]*/stat; do\n        [ -r \"$st\" ] || continue\n        line=$(cat \"$st\" 2>/dev/null) || continue\n        p=${st#/proc/}\n        p=${p%/stat}\n        after=${line#*)}\n        set -- $after\n        if [ \"$3\" = \"$grp\" ] && [ -r \"/proc/$p/io\" ]; then\n            has_io=1\n            rb=$(awk '/^rchar:/{print $2}' \"/proc/$p/io\" 2>/dev/null)\n            case \"$rb\" in ''|*[!0-9]*) rb=0 ;; esac\n            total=$((total + rb))\n        fi\n    done\n    if [ \"$has_io\" = \"0\" ]; then\n        echo \"-1\"\n    else\n        echo \"$total\"\n    fi\n}\n\nkill_group() {\n    pid=\"$1\"\n    if [ -n \"$pid\" ]; then\n        kill -TERM \"-$pid\" 2>/dev/null || kill -TERM -- \"-$pid\" 2>/dev/null || kill -TERM \"$pid\" 2>/dev/null\n        i=0\n        while alive \"$pid\" && [ $i -lt 5 ]; do sleep 1; i=$((i + 1)); done\n        if alive \"$pid\"; then\n            kill -KILL \"-$pid\" 2>/dev/null || kill -KILL -- \"-$pid\" 2>/dev/null || kill -KILL \"$pid\" 2>/dev/null\n            sleep 1\n        fi\n    fi\n}\n\nkill_player() {\n    pid=$(running_pid)\n    [ -n \"$pid\" ] && kill_group \"$pid\"\n    pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null || true\n    pkill -9 -f 'pacat.*APL' 2>/dev/null || true\n    pkill -9 -f 'curl.*(quran-cairo|radiojar)' 2>/dev/null || true\n    rm -f \"$PIDFILE\" \"$BYTESFILE\" \"$STALLFILE\" \"$PIPEFILE\"\n}\n\nadvance_pipeline() {\n    n=\"$1\"; total=\"$2\"\n    case \"$n\" in ''|*[!0-9]*) n=0 ;; esac\n    case \"$total\" in ''|*[!0-9]*|0) total=1 ;; esac\n    echo $(( (n + 1) % total )) > \"$PIPEFILE\" 2>/dev/null\n}\n\n# ---------------------------------------------------------------- radio pipelines (Pulse only; strictly no ALSA hijacking)\n\npipe_cmd() {\n    bin=\"$1\"; url=\"$2\"; nth=\"$3\"\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    penv=\"\"\n    if [ -n \"$pdir\" ]; then\n        penv=\"PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'\"\n    fi\n    pprops=\"props,media.role=event,media.name=APL Quran Radio,application.name=APL Launcher,application.id=APLMusalla.Home\"\n    case \"$nth\" in\n        0) echo \"$penv $bin -q playbin uri='$url' audio-sink='pulsesink stream-properties=\\\\\\\"$pprops\\\\\\\"'\" ;;\n        1) echo \"$penv $bin -q playbin uri='$url' audio-sink=pulsesink\" ;;\n        2) echo \"$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! pulsesink'\" ;;\n        3) echo \"$penv $bin -q playbin uri='$url'\" ;;\n        *) echo \"\" ;;\n    esac\n}\n\nsnapshot_radio_route() {\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    {\n        echo \"AUDIO_SNAPSHOT after-radio-spawn\"\n        echo \"PULSE=${pdir:-none}\"\n        pulse_stream_summary\n    } >> \"$LOGFILE\" 2>/dev/null\n}\n\ntry_url_pipelines() {\n    bin=\"$1\"; turl=\"$2\"; start_at=\"$3\"\n    total_pipes=$PIPELINE_TOTAL\n    has_curl || total_pipes=6\n    tried=0\n    while [ \"$tried\" -lt \"$total_pipes\" ]; do\n        nth=$(( (start_at + tried) % total_pipes ))\n        cmd=$(pipe_cmd \"$bin\" \"$turl\" \"$nth\")\n        if [ -n \"$cmd\" ]; then\n            if command -v setsid >/dev/null 2>&1; then\n                setsid sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n            else\n                nohup sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd\" </dev/null >>\"$LOGFILE\" 2>&1 3>&- 4>&- 5>&- &\n            fi\n            newpid=$!\n            echo \"$newpid\" > \"$PIDFILE\"\n            sleep 2\n            if alive \"$newpid\" && group_has_player \"$newpid\"; then\n                case \"$nth\" in\n                    0|1|2|3|4|5|6)\n                        # PulseSink can leave a gst-launch process alive even after\n                        # its server terminates the stream. Wait briefly for the\n                        # named sink input before declaring this route playable.\n                        psok=0\n                        j=0\n                        while [ \"$j\" -lt 3 ]; do\n                            if radio_pulse_stream_present; then psok=1; break; fi\n                            sleep 1\n                            j=$((j + 1))\n                        done\n                        if [ \"$psok\" != \"1\" ]; then\n                            log_msg \"radio Pulse route $nth has no sink input; trying fallback\"\n                            kill_group \"$newpid\"\n                            rm -f \"$PIDFILE\"\n                            tried=$((tried + 1))\n                            continue\n                        fi\n                        ;;\n                esac\n                unmute_pulse_streams\n                echo \"$nth\" > \"$PIPEFILE\"\n                rm -f \"$RETRYFILE\" \"$BYTESFILE\" \"$STALLFILE\"\n                log_msg \"radio playing pid=$newpid pipe=$nth url=$turl\"\n                # The process being alive is insufficient evidence of audible\n                # output. Capture the actual Pulse sink-input state shortly after.\n                ( sleep 3; snapshot_radio_route ) >/dev/null 2>&1 &\n                echo \"PLAYING $newpid $turl\"\n                return 0\n            fi\n            kill_group \"$newpid\"\n            rm -f \"$PIDFILE\"\n        fi\n        tried=$((tried + 1))\n    done\n    return 1\n}\n\nspawn_player() {\n    url=\"$1\"\n    [ -n \"$url\" ] || url=$(cat \"$URLFILE\" 2>/dev/null)\n    [ -n \"$url\" ] || { echo \"NOURL\"; return 1; }\n    valid_url \"$url\" || { echo \"BADURL\"; return 1; }\n    bin=$(player_bin)\n    [ -n \"$bin\" ] || { echo \"NOGST\"; return 1; }\n\n    start_at=$(cat \"$PIPEFILE\" 2>/dev/null)\n    case \"$start_at\" in ''|*[!0-9]*) start_at=0 ;; esac\n\n    if try_url_pipelines \"$bin\" \"$url\" \"$start_at\"; then\n        return 0\n    fi\n\n    for fb in $FALLBACK_URLS; do\n        [ \"$fb\" = \"$url\" ] && continue\n        if try_url_pipelines \"$bin\" \"$fb\" 0; then\n            return 0\n        fi\n    done\n\n    rm -f \"$PIPEFILE\"\n    log_msg \"radio spawn failed for $url\"\n    echo \"FAILED\"\n    return 1\n}\n\nradio_pulse_stream_present() {\n    command -v pactl >/dev/null 2>&1 || return 0\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    # If the active server cannot be queried, leave GStreamer to report a\n    # genuine failure; a missing name alone must not cause a restart loop.\n    [ -n \"$pdir\" ] || return 0\n    PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" \\\n        pactl list sink-inputs 2>/dev/null | grep -Eq 'APL Quran Radio|application.name = \"APL Launcher\"|application.id = \"APLMusalla.Home\"'\n}\n\ncheck_radio_health() {\n    pid=$(running_pid)\n    if [ -z \"$pid\" ]; then\n        return 1\n    fi\n    if ! group_has_player \"$pid\"; then\n        log_msg \"player child exited in group $pid; advancing route\"\n        advance_pipeline \"$(cat \"$PIPEFILE\" 2>/dev/null)\" \"$PIPELINE_TOTAL\"\n        kill_player\n        return 1\n    fi\n    route=$(cat \"$PIPEFILE\" 2>/dev/null)\n    case \"$route\" in\n        0|1|2|3)\n            if ! radio_pulse_stream_present; then\n                log_msg \"radio Pulse stream vanished; advancing route\"\n                advance_pipeline \"$route\" \"$PIPELINE_TOTAL\"\n                kill_player\n                return 1\n            fi\n            ;;\n    esac\n    repair_pulse_if_due\n    b=$(group_bytes \"$pid\")\n    if [ \"$b\" != \"-1\" ]; then\n        prev=$(cat \"$BYTESFILE\" 2>/dev/null)\n        echo \"$b\" > \"$BYTESFILE\"\n        if [ -n \"$prev\" ] && [ \"$b\" = \"$prev\" ]; then\n            st=$(cat \"$STALLFILE\" 2>/dev/null)\n            case \"$st\" in ''|*[!0-9]*) st=0 ;; esac\n            st=$((st + 1))\n            echo \"$st\" > \"$STALLFILE\"\n            if [ \"$st\" -ge 2 ]; then\n                log_msg \"radio stalled ($st checks, bytes=$b), advancing route & restarting\"\n                advance_pipeline \"$(cat \"$PIPEFILE\" 2>/dev/null)\" \"$PIPELINE_TOTAL\"\n                kill_player\n                return 1\n            fi\n        else\n            rm -f \"$STALLFILE\"\n        fi\n    fi\n    return 0\n}\n\n# A Samsung TV can keep a Pulse client process alive but revoke its audible\n# route when *any* external video app acquires the foreground\u2014not only HDMI.\n# Save the raw vconf value because its exact formatting varies by firmware.\nforeground_app_read() {\n    command -v vconftool >/dev/null 2>&1 || return 1\n    for key in memory/appfw/current_fullscreen_appid memory/appfw/current_appid memory/appfw/foreground_appid; do\n        value=$(vconftool get \"$key\" 2>/dev/null)\n        case \"$value\" in ''|*Error*|*error*) continue ;; esac\n        printf '%s' \"$value\" | tr '\\r\\n' ' '\n        return 0\n    done\n    return 1\n}\n\n# v4.9: the supervisor reads the foreground app ONCE per tick (FGSNAP) and every check in that tick reuses it,\n# instead of forking vconftool two or three times per tick. Outside the supervisor loop nothing is cached.\nforeground_app() {\n    if [ \"${FGSNAP_SET:-0}\" = \"1\" ]; then\n        [ -n \"$FGSNAP\" ] || return 1\n        printf '%s' \"$FGSNAP\"\n        return 0\n    fi\n    foreground_app_read\n}\n\nis_apl_foreground() {\n    case \"$1\" in *APLMusalla*|*APLauncher*|*apl-launcher*) return 0 ;; esac\n    return 1\n}\n\naudio_snapshot() {\n    tag=\"$1\"\n    {\n        printf '%s AUDIO_SNAPSHOT %s\\n' \"$(date '+%H:%M:%S' 2>/dev/null || echo '--')\" \"$tag\"\n        printf 'FOREGROUND=%s\\n' \"$(foreground_app 2>/dev/null || echo unavailable)\"\n        printf 'RADIO wanted=%s paused=%s pid=%s pipe=%s\\n' \\\n            \"$(wanted && echo yes || echo no)\" \"$(paused && echo yes || echo no)\" \\\n            \"$(running_pid 2>/dev/null || echo none)\" \"$(cat \"$PIPEFILE\" 2>/dev/null || echo none)\"\n        pulse_stream_summary\n    } >> \"$LOGFILE\" 2>/dev/null\n}\n\nrebind_radio_after_foreground_change() {\n    # Let the TV finish its output/device change before creating a new event\n    # stream. Recreating the client is required because an uncork/move does not\n    # revive a stream attached to the previous foreground audio session.\n    sleep 2\n    repair_pulse_streams\n    check_all_schedules\n    if wanted && ! paused && [ ! -d \"$ALERTLOCK\" ]; then\n        rm -f \"$PIPEFILE\"\n        kill_player >/dev/null 2>&1\n        spawn_player \"$(cat \"$URLFILE\" 2>/dev/null)\" >/dev/null 2>&1\n        repair_pulse_streams\n    fi\n}\n\ncheck_foreground_transition() {\n    APL_FG_REBOUND=0\n    now_fg=$(foreground_app 2>/dev/null || echo \"\")\n    [ -n \"$now_fg\" ] || return 0\n    # Check remapped apps table\n    if [ -f \"$DATADIR/remap-table.tsv\" ]; then\n        for fg_part in $now_fg; do\n            target_app=$(awk -v app=\"$fg_part\" '$1 == app { print $2; exit }' \"$DATADIR/remap-table.tsv\" 2>/dev/null)\n            if [ -n \"$target_app\" ] && [ \"$target_app\" != \"none\" ]; then\n                log_msg \"foreground transition: intercepted $fg_part -> launching $target_app\"\n                /usr/bin/app_launcher -k \"$fg_part\" >/dev/null 2>&1 || true\n                /usr/bin/app_launcher -s \"$target_app\" >/dev/null 2>&1 || true\n                return 0\n            fi\n        done\n    fi\n    prev_fg=$(cat \"$FOREGROUNDFILE\" 2>/dev/null)\n    [ \"$now_fg\" = \"$prev_fg\" ] && return 0\n    printf '%s\\n' \"$now_fg\" > \"$FOREGROUNDFILE\" 2>/dev/null\n    # First observation merely establishes the baseline. The next external app\n    # change does the actual recovery.\n    [ -n \"$prev_fg\" ] || return 0\n    if is_apl_foreground \"$now_fg\"; then\n        log_msg \"foreground returned to launcher\"\n        repair_pulse_streams\n        return 0\n    fi\n    # When an external media app (YouTube, Netflix, etc.) opens, yield audio to avoid conflicts\n    if wanted; then\n        log_msg \"external app in foreground ($now_fg); yielding audio to prevent conflicts\"\n        kill_player >/dev/null 2>&1\n    fi\n}\n\n# Detect transition into HDMI (org.tizen.tv-viewer) or explicit HDMI recovery nudge\ncheck_hdmi_transition() {\n    prev_hdmi=$(cat \"$HDMIFILE\" 2>/dev/null)\n    [ -z \"$prev_hdmi\" ] && prev_hdmi=\"0\"\n    now_hdmi=\"0\"\n    if is_hdmi_fg; then\n        now_hdmi=\"1\"\n    fi\n    nudge=\"0\"\n    if [ -f \"$HDMINUDGE\" ]; then\n        rm -f \"$HDMINUDGE\"\n        nudge=\"1\"\n    fi\n    echo \"$now_hdmi\" > \"$HDMIFILE\"\n\n    # Entered HDMI just now (or explicit switchSource nudge): wait for AVOC hardware\n    # audio routing to settle, unmute streams, and re-bind radio cleanly onto post-HDMI mixer\n    if { [ \"$now_hdmi\" = \"1\" ] && [ \"$prev_hdmi\" = \"0\" ]; } || [ \"$nudge\" = \"1\" ]; then\n        if [ \"${APL_FG_REBOUND:-0}\" = \"1\" ]; then\n            log_msg \"HDMI transition already recovered by foreground watcher\"\n        else\n            log_msg \"HDMI transition detected (now=$now_hdmi nudge=$nudge) \u2014 settling audio route\"\n            rebind_radio_after_foreground_change\n        fi\n    elif [ \"$now_hdmi\" = \"0\" ] && [ \"$prev_hdmi\" = \"1\" ]; then\n        log_msg \"Returned from HDMI \u2014 verifying audio route\"\n        unmute_pulse_streams\n    fi\n}\n\n# ---------------------------------------------------------------- prayer & task alerts\n\nfind_wgt_root() {\n    if [ -f \"$WGTDIRCACHE\" ]; then\n        cached=$(cat \"$WGTDIRCACHE\" 2>/dev/null)\n        if [ -n \"$cached\" ] && { [ -f \"$cached/sounds/prayer/isha.wav\" ] || [ -f \"$cached/sounds/prayer/isha.mp3\" ]; }; then\n            echo \"$cached\"\n            return 0\n        fi\n    fi\n    for d in \\\n        \"$DATADIR\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/usr/apps/APLMusalla/res/wgt\" \\\n        \"/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla\" \\\n        \"/opt/usr/apps/APLMusalla.Home\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/apps_rw/APLMusalla\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/share/APLMusalla\" \\\n        \"/home/owner/share/APLMusalla.Home\"\n    do\n        if [ -f \"$d/sounds/prayer/isha.wav\" ] || [ -f \"$d/sounds/prayer/isha.mp3\" ]; then\n            echo \"$d\" > \"$WGTDIRCACHE\" 2>/dev/null\n            echo \"$d\"\n            return 0\n        fi\n    done\n    found=$(find /opt /usr /home -maxdepth 14 -name \"isha.wav\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n    [ -n \"$found\" ] || found=$(find /opt /usr /home -maxdepth 14 -name \"isha.wav\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n    if [ -n \"$found\" ]; then\n        root=${found%/sounds/prayer/isha.*}\n        echo \"$root\" > \"$WGTDIRCACHE\" 2>/dev/null\n        echo \"$root\"\n        return 0\n    fi\n    echo \"\"\n    return 1\n}\n\nfind_real_wgt_root() {\n    if [ -f \"$WGTDIRCACHE\" ]; then\n        cached=$(cat \"$WGTDIRCACHE\" 2>/dev/null)\n        if [ -n \"$cached\" ] && [ -f \"$cached/sounds/prayer/isha.wav\" ]; then\n            echo \"$cached\"\n            return 0\n        fi\n    fi\n    for d in \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla/res/wgt\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/usr/apps/APLMusalla/res/wgt\" \\\n        \"/usr/apps/APLMusalla.Home/res/wgt\" \\\n        \"/opt/usr/apps/APLMusalla\" \\\n        \"/opt/usr/apps/APLMusalla.Home\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla\" \\\n        \"/opt/usr/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/apps_rw/APLMusalla\" \\\n        \"/home/owner/apps_rw/APLMusalla.Home\" \\\n        \"/home/owner/share/APLMusalla\" \\\n        \"/home/owner/share/APLMusalla.Home\"\n    do\n        if [ -f \"$d/sounds/prayer/isha.wav\" ]; then\n            echo \"$d\" > \"$WGTDIRCACHE\" 2>/dev/null\n            echo \"$d\"\n            return 0\n        fi\n    done\n    found=$(find /opt /usr /home -maxdepth 14 -path \"*/sounds/prayer/isha.wav\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n    if [ -n \"$found\" ]; then\n        root=\"${found%/sounds/prayer/isha.wav}\"\n        echo \"$root\" > \"$WGTDIRCACHE\" 2>/dev/null\n        echo \"$root\"\n        return 0\n    fi\n    echo \"\"\n    return 1\n}\n\nfind_sound_file() {\n    key=\"$1\"\n    case \"$key\" in\n        fajr|dhuhr|asr|maghrib|isha)\n            for ext in wav mp3; do\n                rel=\"sounds/prayer/$key.$ext\"\n                if [ -f \"$DATADIR/$rel\" ]; then echo \"$DATADIR/$rel\"; return 0; fi\n                root=$(find_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then echo \"$root/$rel\"; return 0; fi\n            done\n            ;;\n        ramadan-cannon|cannon)\n            rel=\"sounds/ramadan-cannon.wav\"\n            # v4.12: the place that worked last time is tried first - the slow filesystem search below\n            # took about 7 s on a real TV, and it ran twice per cannon (worker + player).\n            cache=\"$DATADIR/cannon.path\"\n            cp=$(cat \"$cache\" 2>/dev/null)\n            if [ -n \"$cp\" ] && [ -f \"$cp\" ]; then echo \"$cp\"; return 0; fi\n            found=\"\"\n            if [ -f \"$DATADIR/$rel\" ]; then found=\"$DATADIR/$rel\"; fi\n            if [ -z \"$found\" ]; then\n                root=$(find_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then found=\"$root/$rel\"; fi\n            fi\n            # v4.11: the exact package folder the launcher wrote down, then the real package folders, then a search by name\n            if [ -z \"$found\" ]; then\n                root=$(cat \"$DATADIR/wgt-root\" 2>/dev/null)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then found=\"$root/$rel\"; fi\n            fi\n            if [ -z \"$found\" ]; then\n                root=$(find_real_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then found=\"$root/$rel\"; fi\n            fi\n            if [ -z \"$found\" ]; then\n                f=$(find /opt /usr /home -maxdepth 14 -name ramadan-cannon.wav -path \"*/sounds/*\" 2>/dev/null | grep -v \"$DATADIR\" | head -n 1)\n                if [ -n \"$f\" ] && [ -f \"$f\" ]; then found=\"$f\"; fi\n            fi\n            if [ -n \"$found\" ]; then echo \"$found\" > \"$cache\" 2>/dev/null; echo \"$found\"; return 0; fi\n            ;;\n        task)\n            rel=\"sounds/task-alert.wav\"\n            if [ -f \"$DATADIR/$rel\" ]; then echo \"$DATADIR/$rel\"; return 0; fi\n            root=$(find_wgt_root)\n            if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then echo \"$root/$rel\"; return 0; fi\n            ;;\n        *)\n            for ext in wav mp3; do\n                rel=\"sounds/prayer/isha.$ext\"\n                if [ -f \"$DATADIR/$rel\" ]; then echo \"$DATADIR/$rel\"; return 0; fi\n                root=$(find_wgt_root)\n                if [ -n \"$root\" ] && [ -f \"$root/$rel\" ]; then echo \"$root/$rel\"; return 0; fi\n            done\n            ;;\n    esac\n    echo \"\"\n    return 1\n}\n\nrun_single_alert_cmd() {\n    cmd=\"$1\"\n    attempt=\"$LOGFILE.alert.$$\"\n    rm -f \"$attempt\"\n    if command -v setsid >/dev/null 2>&1; then\n        setsid sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; exec $cmd\" </dev/null >>\"$attempt\" 2>&1 &\n    else\n        sh -c \"export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; exec $cmd\" </dev/null >>\"$attempt\" 2>&1 &\n    fi\n    apid=$!\n    # ALERTPID belongs to the worker. Keeping the two PIDs separate prevents a\n    # second scheduled event from racing in while the worker is between routes.\n    echo \"$apid\" > \"$ALERTPLAYPID\"\n    ( sleep 1; repair_pulse_streams; sleep 2; repair_pulse_streams ) >/dev/null 2>&1 &\n    ( sleep 28; if kill -0 \"$apid\" 2>/dev/null; then kill -TERM \"-$apid\" 2>/dev/null || kill -TERM \"$apid\" 2>/dev/null; fi ) >/dev/null 2>&1 &\n    wd=$!\n    wait \"$apid\" 2>/dev/null\n    rc=$?\n    kill \"$wd\" 2>/dev/null\n    cat \"$attempt\" >> \"$LOGFILE\" 2>/dev/null\n    if grep -Eqi 'ERROR:|Failed to|doesn.t want to preroll|Connection terminated|GStreamer-CRITICAL' \"$attempt\" 2>/dev/null; then\n        rc=1\n    fi\n    rm -f \"$attempt\" \"$ALERTPLAYPID\"\n    return \"$rc\"\n}\n\nplay_pulse_sample() {\n    wav=\"$1\"\n    pdir=$(find_pulse_dir_fast 2>/dev/null || echo \"\")\n    pick_timeout\n    [ -n \"$pdir\" ] && [ -f \"$wav\" ] || return 1\n    sample=\"apl-alert-$$\"\n    penv=\"PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native'\"\n    # Unmute and set default sink volume if possible\n    sink=$(PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" $PTMO pactl get-default-sink 2>/dev/null)\n    [ -n \"$sink\" ] || sink=$(PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" $PTMO pactl info 2>/dev/null | awk -F': ' '/Default Sink:/{print $2; exit}')\n    if [ -n \"$sink\" ]; then\n        sh -c \"$penv $PTMO pactl set-sink-mute '$sink' 0\" >/dev/null 2>&1 || true\n        sh -c \"$penv $PTMO pactl set-sink-volume '$sink' 100%\" >/dev/null 2>&1 || true\n    fi\n    sh -c \"$penv $PTMO pactl upload-sample '$wav' '$sample'\" >>\"$LOGFILE\" 2>&1 || return 1\n    if [ -n \"$sink\" ]; then\n        sh -c \"$penv $PTMO pactl play-sample '$sample' '$sink'\" >>\"$LOGFILE\" 2>&1 || sh -c \"$penv $PTMO pactl play-sample '$sample'\" >>\"$LOGFILE\" 2>&1 || {\n            sh -c \"$penv pactl remove-sample '$sample'\" >/dev/null 2>&1\n            return 1\n        }\n    else\n        sh -c \"$penv $PTMO pactl play-sample '$sample'\" >>\"$LOGFILE\" 2>&1 || {\n            sh -c \"$penv pactl remove-sample '$sample'\" >/dev/null 2>&1\n            return 1\n        }\n    fi\n    # v4.12: wait for the whole sound from the real PCM rate (16-bit mono 22050 Hz = 44100 bytes a second):\n    # the cannon is 7.7 s, so it waits 8 s now (v4.11 waited 10), the adhan after it starts ~2 s sooner.\n    bytes=$(wc -c < \"$wav\" 2>/dev/null | tr -dc '0-9'); [ -n \"$bytes\" ] || bytes=0\n    secs=$((bytes / 44100 + 1)); [ \"$secs\" -lt 6 ] && secs=6; [ \"$secs\" -gt 25 ] && secs=25\n    sleep \"$secs\"\n    sh -c \"$penv pactl remove-sample '$sample'\" >/dev/null 2>&1 || true\n    return 0\n}\n\nplay_file_blocking() {\n    sfile=\"$1\"; vol=\"$2\"\n    bin=$(player_bin)\n    [ -z \"$vol\" ] && vol=\"0.92\"\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n\n    if [ -n \"$bin\" ]; then\n        # Prefer the verified Pulse server for the bundled PCM chime. Direct\n        # ALSA is busy on this TV and GStreamer PulseSink is terminated.\n        # v4.5: a prayer key plays its own adhan PCM wav (the TV cannot decode\n        # MP3 in the background); anything else keeps the task chime.\n        wav=\"\"\n        case \"$key\" in\n            fajr|dhuhr|asr|maghrib|isha)\n                wav=\"$DATADIR/sounds/prayer/$key.wav\"\n                if [ ! -f \"$wav\" ]; then\n                    wroot=$(find_real_wgt_root)\n                    if [ -n \"$wroot\" ] && [ -f \"$wroot/sounds/prayer/$key.wav\" ]; then wav=\"$wroot/sounds/prayer/$key.wav\"; else wav=\"\"; fi\n                fi\n                ;;\n            ramadan-cannon|cannon)\n                # v4.12: the worker already found the file and passes it in $sfile - use it instead of\n                # searching the whole filesystem a second time (that second search cost ~7 s on the TV).\n                # A lookup only runs when nothing usable was passed. NEVER the task chime for the cannon:\n                # if the file cannot be found, say so in the log and stay silent instead of playing the wrong sound.\n                if [ -n \"$sfile\" ] && [ -f \"$sfile\" ]; then\n                    wav=\"$sfile\"\n                else\n                    wav=\"$(find_sound_file ramadan-cannon)\"\n                fi\n                if [ -z \"$wav\" ] || [ ! -f \"$wav\" ]; then\n                    log_msg \"cannon wav NOT FOUND (DATADIR=$DATADIR wgt-root=$(cat \"$DATADIR/wgt-root\" 2>/dev/null))\"\n                    return 1\n                fi\n                log_msg \"cannon wav: $wav ($(wc -c < \"$wav\" 2>/dev/null) bytes)\"\n                ;;\n        esac\n        if [ -z \"$wav\" ]; then\n            wav=\"$DATADIR/sounds/task-alert.wav\"\n            [ -f \"$wav\" ] || wav=\"$(find_sound_file task)\"\n        fi\n        if [ -n \"$wav\" ] && [ -f \"$wav\" ] && play_pulse_sample \"$wav\"; then\n            log_msg \"alert Pulse sample completed key=$key file=$wav\"\n            return 0\n        fi\n        if [ -n \"$sfile\" ] && [ -f \"$sfile\" ]; then\n            uri=\"file://$sfile\"\n            # event is a standard PulseAudio role (unlike \"notification\"). On TV\n            # firmware it is the closest system-event path for mixing over a video;\n            # direct ALSA remains the fallback if no live Pulse server exists.\n            if [ -n \"$pdir\" ]; then\n                modes=\"pulse_notif pulse_plain alsasink alsasink_def default auto\"\n            else\n                modes=\"alsasink alsasink_def default auto pulse_plain\"\n            fi\n            for mode in $modes; do\n                case \"$mode\" in\n                    alsasink)     cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink=alsasink\" ;;\n                    alsasink_def) cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink='alsasink device=default'\" ;;\n                    default)      cmd=\"$bin -q playbin uri='$uri' volume=$vol\" ;;\n                    auto)         cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink=autoaudiosink\" ;;\n                    pulse_notif)\n                        cmd=\"env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='pulsesink stream-properties=\\\"props,media.role=event,media.name=APL Alert,application.name=APL Launcher,application.id=APLMusalla.Home\\\"'\"\n                        ;;\n                    pulse_plain)\n                        if [ -n \"$pdir\" ]; then\n                            cmd=\"env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink\"\n                        else\n                            cmd=\"$bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink\"\n                        fi\n                        ;;\n                esac\n                if run_single_alert_cmd \"$cmd\"; then\n                    repair_pulse_streams\n                    return 0\n                fi\n            done\n        fi\n        # The TV's OMX MP3 decoder can fail with caps/buffer errors. The bundled\n        # PCM task chime bypasses it and remains an audible prayer-time fallback.\n        wav=\"$DATADIR/sounds/task-alert.wav\"\n        [ -f \"$wav\" ] || wav=\"$(find_sound_file task)\"\n        if [ -n \"$wav\" ] && [ -f \"$wav\" ]; then\n            if command -v aplay >/dev/null 2>&1 && run_single_alert_cmd \"aplay -q '$wav'\"; then\n                log_msg \"alert PCM fallback completed key=$key via=aplay\"\n                return 0\n            fi\n            for wsink in \"alsasink\" \"alsasink device=default\" \"autoaudiosink\"; do\n                if run_single_alert_cmd \"$bin -q playbin uri='file://$wav' volume=$vol audio-sink='$wsink'\"; then\n                    log_msg \"alert PCM fallback completed key=$key sink=$wsink\"\n                    return 0\n                fi\n            done\n        fi\n        # Synthesized chime fallback if the packaged audio file was unavailable.\n        for sink in \"pulsesink\" \"alsasink\" \"alsasink device=default\" \"autoaudiosink\"; do\n            $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1 && {\n                $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1\n                return 0\n            }\n        done\n    fi\n    if [ -n \"$sfile\" ] && command -v aplay >/dev/null 2>&1; then\n        aplay -q \"$sfile\" >/dev/null 2>&1 && return 0\n    fi\n    if [ -n \"$sfile\" ] && command -v paplay >/dev/null 2>&1; then\n        if [ -n \"$pdir\" ]; then\n            PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" PULSE_PROP=\"media.role=event application.name=APL_Launcher application.id=APLMusalla.Home\" paplay \"$sfile\" >/dev/null 2>&1 && return 0\n        else\n            PULSE_PROP=\"media.role=event application.name=APL_Launcher application.id=APLMusalla.Home\" paplay \"$sfile\" >/dev/null 2>&1 && return 0\n        fi\n    fi\n    return 1\n}\ncleanup_alert_worker() {\n    rm -f \"$ALERTPID\" \"$ALERTPLAYPID\"\n    rmdir \"$ALERTLOCK\" 2>/dev/null || rm -rf \"$ALERTLOCK\"\n}\n\nrun_alert_worker() {\n    key=\"$1\"; vol=\"$2\"; pause_rad=\"$3\"\n    if ! mkdir \"$ALERTLOCK\" 2>/dev/null; then\n        ap=$(cat \"$ALERTPID\" 2>/dev/null)\n        if alive \"$ap\"; then exit 0; fi\n        rm -rf \"$ALERTLOCK\"\n        mkdir \"$ALERTLOCK\" 2>/dev/null || exit 0\n    fi\n    protect_oom\n    echo $$ > \"$ALERTPID\"\n    trap 'cleanup_alert_worker; exit 1' HUP INT TERM\n    load_alert_cfg\n    [ -z \"$vol\" ] && vol=\"$ALERT_VOL\"\n    [ -z \"$pause_rad\" ] && pause_rad=\"$PAUSE_RADIO\"\n\n    did_pause=0\n    if [ \"$pause_rad\" = \"1\" ] && wanted && ! paused; then\n        : > \"$PAUSEFILE\"\n        kill_player >/dev/null 2>&1\n        did_pause=1\n        sleep 1\n    fi\n\n    if [ \"$key\" = \"maghrib_ramadan\" ]; then\n        cfile=$(find_sound_file \"ramadan-cannon\")\n        if [ -n \"$cfile\" ] && [ -f \"$cfile\" ]; then\n            log_msg \"playing Ramadan cannon before Maghrib Adhan: $cfile\"\n            # v4.10: play_file_blocking picks its wav from $key. While the key was still \"maghrib_ramadan\" it matched no\n            # case and fell back to the task chime, so the cannon was never heard (the task alert sounded instead).\n            key=\"ramadan-cannon\"\n            play_file_blocking \"$cfile\" \"$vol\"\n            sleep 1\n        fi\n        key=\"maghrib\"\n    fi\n\n    sfile=$(find_sound_file \"$key\")\n    log_msg \"playing alert key=$key file=${sfile:-tone} paused_radio=$did_pause\"\n    played=0\n    if play_file_blocking \"$sfile\" \"$vol\"; then\n        played=1\n    elif [ \"$did_pause\" = \"0\" ] && [ -n \"$(running_pid)\" ]; then\n        # Single-open ALSA cards are yielded as a final fallback. This is reached\n        # only after event-role Pulse and direct routes were already tried.\n        : > \"$PAUSEFILE\"\n        kill_player >/dev/null 2>&1\n        did_pause=1\n        sleep 1\n        play_file_blocking \"$sfile\" \"$vol\" && played=1\n    fi\n    repair_pulse_streams\n    [ \"$played\" = \"1\" ] && log_msg \"alert completed key=$key\" || log_msg \"alert playback failed key=$key\"\n\n    if [ \"$did_pause\" = \"1\" ]; then\n        rm -f \"$PAUSEFILE\"\n        if wanted; then\n            spawn_player \"$(cat \"$URLFILE\" 2>/dev/null)\" >/dev/null 2>&1\n        fi\n    fi\n    cleanup_alert_worker\n    trap - HUP INT TERM\n    exit 0\n}\n\n# v4.13: a test that must play a few seconds later, while another app is in front. The wait happens here, in the\n# root process, because the launcher's own timer stops when the launcher goes behind another app.\nrun_alert_later() {\n    secs=\"$1\"; key=\"$2\"; vol=\"$3\"; pause_rad=\"$4\"\n    case \"$secs\" in ''|*[!0-9]*) secs=8 ;; esac\n    [ \"$secs\" -gt 120 ] && secs=120\n    log_msg \"delayed test alert key=$key in ${secs}s\"\n    sleep \"$secs\"\n    run_alert_worker \"$key\" \"$vol\" \"$pause_rad\"\n}\n\ntrigger_alert_later() {\n    daemon_spawn _alert_later \"$1\" \"$2\" \"$3\" \"$4\"\n    echo \"SCHEDULED $2 in $1\"\n}\n\ntrigger_alert_bg() {\n    key=\"$1\"; vol=\"$2\"; pause_rad=\"$3\"\n    daemon_spawn _alert_worker \"$key\" \"$vol\" \"$pause_rad\"\n    echo \"ALERTING $key\"\n}\n\nalready_fired() {\n    [ -f \"$FIREDFILE\" ] && grep -Fqx \"$1\" \"$FIREDFILE\" 2>/dev/null\n}\n\nmark_fired() {\n    stamp=\"$1\"; kind=\"$2\"\n    echo \"$stamp\" >> \"$FIREDFILE\" 2>/dev/null\n    if [ -f \"$FIREDFILE\" ]; then\n        tail -n 200 \"$FIREDFILE\" > \"$FIREDFILE.tmp\" 2>/dev/null && mv \"$FIREDFILE.tmp\" \"$FIREDFILE\" 2>/dev/null\n    fi\n    if [ \"$kind\" = \"prayer\" ]; then\n        echo \"$stamp\" > \"$LASTPRAYER\" 2>/dev/null\n    else\n        echo \"$stamp\" > \"$LASTTASK\" 2>/dev/null\n    fi\n}\n\ncheck_schedule_file() {\n    sfile=\"$1\"; expected_kind=\"$2\"; now_ts=\"$3\"\n    [ -s \"$sfile\" ] || return 0\n    while IFS='\t' read -r ts stamp kind skey; do\n        case \"$ts\" in ''|*[!0-9]*) continue ;; esac\n        diff=$((now_ts - ts))\n        if [ \"$diff\" -ge 0 ] && [ \"$diff\" -le \"$ALERT_GRACE\" ]; then\n            if ! already_fired \"$stamp\"; then\n                mark_fired \"$stamp\" \"$expected_kind\"\n                log_msg \"scheduled $expected_kind alert due: $stamp (delta=${diff}s)\"\n                trigger_alert_bg \"${skey:-$expected_kind}\" \"$ALERT_VOL\" \"$PAUSE_RADIO\" >/dev/null 2>&1\n                return 2\n            fi\n        fi\n    done < \"$sfile\"\n    return 0\n}\n\ncheck_all_schedules() {\n    # Wait if an alert is currently playing so simultaneous prayer + task alerts play sequentially\n    if [ -d \"$ALERTLOCK\" ]; then\n        ap=$(cat \"$ALERTPID\" 2>/dev/null)\n        if alive \"$ap\"; then return 0; fi\n        # A process reclaimed by firmware must never leave alerts permanently locked.\n        cleanup_alert_worker\n    fi\n    load_alert_cfg\n    now_ts=$(date +%s 2>/dev/null)\n    case \"$now_ts\" in ''|*[!0-9]*) return 0 ;; esac\n    if [ \"$PRAYER_ALERTS\" = \"1\" ]; then\n        check_schedule_file \"$PRAYERSCHED\" \"prayer\" \"$now_ts\"\n        [ $? -eq 2 ] && return 0\n    fi\n    if [ \"$TASK_ALERTS\" = \"1\" ]; then\n        check_schedule_file \"$TASKSCHED\" \"task\" \"$now_ts\"\n    fi\n}\n\n# ---------------------------------------------------------------- supervisor\n\nsupervise_loop() {\n    protect_oom\n    echo $$ > \"$SUPFILE\"\n    log_msg \"supervisor v$DAEMON_VER started pid=$$\"\n    sup_tick=0\n    while supervise_needed; do\n        FGSNAP_SET=0\n        FGSNAP=$(foreground_app_read 2>/dev/null)\n        FGSNAP_SET=1\n        check_all_schedules\n        check_foreground_transition\n        check_hdmi_transition\n\n        sup_tick=$((sup_tick + 1))\n        if [ \"$sup_tick\" -ge 2 ]; then\n            sup_tick=0\n            if wanted && ! paused && [ ! -d \"$ALERTLOCK\" ]; then\n                if ! check_radio_health; then\n                    waitfor=$(cat \"$RETRYFILE\" 2>/dev/null)\n                    case \"$waitfor\" in ''|*[!0-9]*) waitfor=2 ;; esac\n                    sleep \"$waitfor\"\n                    if wanted && ! paused && [ ! -d \"$ALERTLOCK\" ]; then\n                        spawn_player \"$(cat \"$URLFILE\" 2>/dev/null)\" >/dev/null 2>&1\n                        waitfor=$((waitfor * 2))\n                        [ \"$waitfor\" -gt 20 ] && waitfor=20\n                        echo \"$waitfor\" > \"$RETRYFILE\"\n                    fi\n                else\n                    rm -f \"$RETRYFILE\"\n                fi\n            fi\n        fi\n        sleep 5\n    done\n    log_msg \"supervisor exiting cleanly (nothing to watch)\"\n    rm -f \"$SUPFILE\"\n    rmdir \"$LOCKDIR\" 2>/dev/null\n    exit 0\n}\n\nstart_supervisor() {\n    supervise_needed || return 0\n    if mkdir \"$LOCKDIR\" 2>/dev/null; then\n        :\n    else\n        sp=$(cat \"$SUPFILE\" 2>/dev/null)\n        if alive \"$sp\"; then return 0; fi\n        rm -rf \"$LOCKDIR\"\n        mkdir \"$LOCKDIR\" 2>/dev/null || return 0\n    fi\n    daemon_spawn _supervise\n    sleep 1\n    return 0\n}\n\nkeeper_loop() {\n    protect_oom\n    echo $$ > \"$KEEPERPID\"\n    log_msg \"alert keeper v$DAEMON_VER started pid=$$\"\n    while keeper_needed; do\n        date +%s > \"$KEEPERBEAT\" 2>/dev/null || true\n        # tick is idempotent: it repairs the sink, reaps a stale alert lock and\n        # recreates the schedule supervisor if the OS reclaimed it.\n        daemon_pipe tick >/dev/null 2>&1 || true\n        sleep 60\n    done\n    log_msg \"alert keeper stopped (all alerts disabled)\"\n    rm -f \"$KEEPERPID\" \"$KEEPERBEAT\"\n    rmdir \"$KEEPERLOCK\" 2>/dev/null || true\n    exit 0\n}\n\nstart_keeper() {\n    keeper_needed || return 0\n    if mkdir \"$KEEPERLOCK\" 2>/dev/null; then\n        :\n    else\n        if keeper_alive; then return 0; fi\n        rm -rf \"$KEEPERLOCK\"\n        mkdir \"$KEEPERLOCK\" 2>/dev/null || return 0\n    fi\n    daemon_spawn _keeper\n    kp=$!\n    echo \"$kp\" > \"$KEEPERPID\" 2>/dev/null || true\n    return 0\n}\n\n# ---------------------------------------------------------------- commands\n\n# Keep the launcher on Vetro's Extra-performance keep-open list, so that mode's\n# 15-minute background cleanup never closes it (his ask: always on, no switch).\n# The file is Vetro's own saved state; the merge keeps every other entry.\nvetro_guard() {\n    vf=\"/opt/usr/home/owner/share/vetro-performance.json\"\n    vtmp=\"$RUNDIR/vetro-performance.apltmp\"\n    if [ -f \"$vf\" ]; then\n        grep -q '\"APLMusalla.Home\"' \"$vf\" 2>/dev/null && return 0\n        if grep -q '\"keepOpen\":\\[\\]' \"$vf\" 2>/dev/null; then\n            sed 's/\"keepOpen\":\\[\\]/\"keepOpen\":[\"APLMusalla.Home\"]/' \"$vf\" > \"$vtmp\" 2>/dev/null\n        elif grep -q '\"keepOpen\":\\[' \"$vf\" 2>/dev/null; then\n            sed 's/\"keepOpen\":\\[/\"keepOpen\":[\"APLMusalla.Home\",/' \"$vf\" > \"$vtmp\" 2>/dev/null\n        else\n            return 0\n        fi\n        # overwrite Vetro's file only through a verified non-empty temp (cat keeps the inode, owner and mode)\n        if [ -s \"$vtmp\" ] && grep -q '\"APLMusalla.Home\"' \"$vtmp\" 2>/dev/null; then\n            cat \"$vtmp\" > \"$vf\" 2>/dev/null && log_msg \"vetro guard: launcher added to the performance keep-open list\"\n        fi\n        rm -f \"$vtmp\" 2>/dev/null\n    else\n        printf '%s\\n' '{\"on\":false,\"keepOpen\":[\"APLMusalla.Home\"]}' > \"$vf\" 2>/dev/null && log_msg \"vetro guard: keep-open list created for the launcher\"\n    fi\n    return 0\n}\n\ndo_start() {\n    url=\"$1\"\n    [ -n \"$url\" ] || url=$(cat \"$URLFILE\" 2>/dev/null)\n    [ -n \"$url\" ] || { echo \"NOURL\"; return 1; }\n    valid_url \"$url\" || { echo \"BADURL\"; return 1; }\n\n    old=$(cat \"$URLFILE\" 2>/dev/null)\n    pid=$(running_pid)\n    echo \"$url\" > \"$URLFILE\"\n    rm -f \"$PAUSEFILE\"\n    : > \"$WANTFILE\"\n\n    if [ -n \"$pid\" ] && [ \"$old\" = \"$url\" ] && group_has_player \"$pid\"; then\n        unmute_pulse_streams\n        start_supervisor\n        echo \"PLAYING $pid $url\"\n        return 0\n    fi\n\n    [ -n \"$pid\" ] && kill_player >/dev/null 2>&1\n    out=$(spawn_player \"$url\")\n    start_supervisor\n    echo \"$out\"\n    [ \"${out%% *}\" = \"PLAYING\" ] && return 0\n    return 1\n}\n\ndo_stop() {\n    rm -f \"$WANTFILE\" \"$PAUSEFILE\"\n    kill_player >/dev/null 2>&1\n    rm -f \"$RETRYFILE\"\n    if ! supervise_needed; then\n        sp=$(cat \"$SUPFILE\" 2>/dev/null)\n        [ -n \"$sp\" ] && kill \"$sp\" 2>/dev/null\n        rm -f \"$SUPFILE\"\n        rmdir \"$LOCKDIR\" 2>/dev/null\n    fi\n    echo \"STOPPED\"\n}\n\ndo_pause() {\n    url=$(cat \"$URLFILE\" 2>/dev/null)\n    if wanted; then\n        : > \"$PAUSEFILE\"\n        kill_player >/dev/null 2>&1\n        echo \"PAUSED $url\"\n        return 0\n    fi\n    echo \"NOTHING\"\n    return 1\n}\n\ndo_resume() {\n    url=$(cat \"$URLFILE\" 2>/dev/null)\n    if [ -z \"$url\" ]; then echo \"NOTHING\"; return 1; fi\n    rm -f \"$PAUSEFILE\"\n    do_start \"$url\"\n}\n\ndo_ensure() {\n    vetro_guard\n    start_keeper\n    start_supervisor\n    repair_pulse_streams\n    wanted || { echo \"STOPPED\"; return 1; }\n    paused && { echo \"PAUSED $(cat \"$URLFILE\" 2>/dev/null)\"; return 1; }\n    pid=$(running_pid)\n    if [ -n \"$pid\" ] && group_has_player \"$pid\"; then\n        echo \"PLAYING $pid $(cat \"$URLFILE\" 2>/dev/null)\"\n        return 0\n    fi\n    do_start \"$(cat \"$URLFILE\" 2>/dev/null)\"\n}\n\ndo_hdmi_recover() {\n    : > \"$HDMINUDGE\"\n    repair_pulse_streams\n    check_all_schedules\n    start_keeper\n    start_supervisor\n    # If supervisor wasn't running (no schedules/radio), nothing else to do;\n    # if radio is wanted and supervisor is running, check_hdmi_transition will re-bind cleanly.\n    echo \"HDMI_RECOVER\"\n}\n\ndo_status() {\n    url=$(cat \"$URLFILE\" 2>/dev/null)\n    pid=$(running_pid)\n    if [ -n \"$pid\" ] && group_has_player \"$pid\"; then echo \"PLAYING $pid $url\"; return 0; fi\n    if paused; then echo \"PAUSED $url\"; return 0; fi\n    if wanted; then echo \"STARTING $url\"; return 0; fi\n    echo \"STOPPED\"\n    return 0\n}\n\ndo_tick() {\n    vetro_guard\n    repair_pulse_if_due\n    check_all_schedules\n    start_keeper\n    start_supervisor\n    start_remap_watcher\n    do_status\n}\n\ndo_health() {\n    kp=$(cat \"$KEEPERPID\" 2>/dev/null); sp=$(cat \"$SUPFILE\" 2>/dev/null); ap=$(cat \"$ALERTPID\" 2>/dev/null)\n    kstate=0; sstate=0; astate=0; hstate=0\n    alive \"$kp\" && kstate=1\n    alive \"$sp\" && sstate=1\n    alive \"$ap\" && astate=1\n    is_hdmi_fg && hstate=1\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    echo \"HEALTH keeper=$kstate supervisor=$sstate alert=$astate hdmi=$hstate pulse=${pdir:-none}\"\n}\n\ndo_decoder_snapshot() {\n    echo \"APL_DECODER_CAPABILITY_SNAPSHOT\"\n    if ! command -v gst-inspect-1.0 >/dev/null 2>&1; then\n        echo \"GST_INSPECT=missing\"\n        return 0\n    fi\n    echo \"GST_INSPECT=present\"\n    for element in avdec_mp3 mpg123audiodec mad omxaudiodec omxaudiodeco mpegaudioparse decodebin uridecodebin pulsesink alsasink; do\n        if gst-inspect-1.0 \"$element\" >/dev/null 2>&1; then\n            echo \"$element=yes\"\n        else\n            echo \"$element=no\"\n        fi\n    done\n}\n\ndo_pulse_snapshot() {\n    echo \"APL_PULSE_CONNECTION_SNAPSHOT\"\n    echo \"ID=$(id 2>/dev/null || echo unknown)\"\n    echo \"DEFAULT_PACTL=$(pactl info >/dev/null 2>&1; echo $?)\"\n    tools=\"\"\n    for tool in pactl paplay pacat mpg123 ffplay ffmpeg aplay gst-launch-1.0; do\n        command -v \"$tool\" >/dev/null 2>&1 && tools=\"$tools $tool\"\n    done\n    echo \"AUDIO_TOOLS=${tools# }\"\n    seen=\"\"\n    for pdir in /run/pulse /var/run/pulse /run/user/*/pulse /var/run/user/*/pulse; do\n        [ -S \"$pdir/native\" ] || continue\n        case \" $seen \" in *\" $pdir \"*) continue ;; esac\n        seen=\"$seen $pdir\"\n        perms=$(ls -ld \"$pdir\" \"$pdir/native\" 2>/dev/null | tr '\\n' '|')\n        info=$(PULSE_RUNTIME_PATH=\"$pdir\" PULSE_SERVER=\"unix:$pdir/native\" pactl info 2>&1)\n        rc=$?\n        server=$(printf '%s\\n' \"$info\" | awk -F': ' '/^Server String:/{print $2; exit}')\n        sink=$(printf '%s\\n' \"$info\" | awk -F': ' '/^Default Sink:/{print $2; exit}')\n        err=$(printf '%s' \"$info\" | tr '\\r\\n' '  ' | tail -c 180)\n        echo \"SOCKET=$pdir/native\"\n        echo \"PERMS=$perms\"\n        echo \"PACTL_RC=$rc\"\n        echo \"SERVER=${server:-none}\"\n        echo \"DEFAULT_SINK=${sink:-none}\"\n        [ \"$rc\" = \"0\" ] || echo \"PACTL_ERROR=${err:-none}\"\n    done\n    [ -n \"$seen\" ] || echo \"SOCKET=none\"\n}\n\ndo_diagnostic() {\n    echo \"APL_AUDIO_DIAGNOSTIC daemon=$DAEMON_VER\"\n    echo \"DATADIR=$DATADIR mode=$(stat -c '%a' \"$DATADIR\" 2>/dev/null || echo unknown) uid=$(stat -c '%u' \"$DATADIR\" 2>/dev/null || echo unknown)\"\n    echo \"DAEMON_SOURCE=$APL_DAEMON_SOURCE mode=$(stat -c '%a' \"$APL_DAEMON_SOURCE\" 2>/dev/null || echo unknown) uid=$(stat -c '%u' \"$APL_DAEMON_SOURCE\" 2>/dev/null || echo unknown) euid=$(id -u 2>/dev/null || echo unknown) verify=$(verify_daemon_source && echo pass || echo reject)\"\n    echo \"TIME=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo unknown)\"\n    echo \"FOREGROUND=$(foreground_app 2>/dev/null || echo unavailable)\"\n    echo \"RADIO wanted=$(wanted && echo yes || echo no) paused=$(paused && echo yes || echo no) pid=$(running_pid 2>/dev/null || echo none) pipe=$(cat \"$PIPEFILE\" 2>/dev/null || echo none)\"\n    pdir=$(find_pulse_dir 2>/dev/null || echo \"\")\n    echo \"PULSE=${pdir:-none} pactl=$(command -v pactl >/dev/null 2>&1 && echo yes || echo no)\"\n    echo \"PLAYER_BIN=$(player_bin 2>/dev/null || echo none)\"\n    echo \"PLAYER_PID=$(running_pid 2>/dev/null || echo none)\"\n    echo \"KEEPER_PID=$(cat \"$KEEPERPID\" 2>/dev/null || echo none)\"\n    echo \"SUPERVISOR_PID=$(cat \"$SUPFILE\" 2>/dev/null || echo none)\"\n    pulse_stream_summary\n    echo \"RECENT_EVENTS\"\n    tail -n 48 \"$LOGFILE\" 2>/dev/null || true\n}\n\ndo_sounds_check() {\n    for k in fajr dhuhr asr maghrib isha task; do\n        f=$(find_sound_file \"$k\")\n        if [ -z \"$f\" ] || [ ! -f \"$f\" ]; then\n            echo \"MISSING $k\"\n            return 1\n        fi\n    done\n    rroot=$(find_real_wgt_root)\n    for k in fajr dhuhr asr maghrib isha; do\n        if [ ! -f \"$DATADIR/sounds/prayer/$k.wav\" ] && { [ -z \"$rroot\" ] || [ ! -f \"$rroot/sounds/prayer/$k.wav\" ]; }; then\n            echo \"MISSING $k.wav\"\n            return 1\n        fi\n    done\n    echo \"OK $(find_wgt_root)\"\n    return 0\n}\n\n# v4.6: the root daemon copies the sounds from the installed package itself\n# (one fast cp per file) instead of the launcher uploading them in many chunks.\ndo_sounds_sync() {\n    rroot=$(find_real_wgt_root)\n    if [ -z \"$rroot\" ]; then echo \"NOROOT\"; return 1; fi\n    mkdir -p \"$DATADIR/sounds/prayer\" 2>/dev/null\n    for k in fajr dhuhr asr maghrib isha; do\n        for ext in wav mp3; do\n            src=\"$rroot/sounds/prayer/$k.$ext\"\n            dst=\"$DATADIR/sounds/prayer/$k.$ext\"\n            [ -f \"$src\" ] || continue\n            cmp -s \"$src\" \"$dst\" 2>/dev/null || cp -f \"$src\" \"$dst\" 2>/dev/null\n        done\n    done\n    if [ -f \"$rroot/sounds/task-alert.wav\" ]; then\n        cmp -s \"$rroot/sounds/task-alert.wav\" \"$DATADIR/sounds/task-alert.wav\" 2>/dev/null || cp -f \"$rroot/sounds/task-alert.wav\" \"$DATADIR/sounds/task-alert.wav\" 2>/dev/null\n    fi\n    if [ -f \"$rroot/sounds/ramadan-cannon.wav\" ]; then\n        cmp -s \"$rroot/sounds/ramadan-cannon.wav\" \"$DATADIR/sounds/ramadan-cannon.wav\" 2>/dev/null || cp -f \"$rroot/sounds/ramadan-cannon.wav\" \"$DATADIR/sounds/ramadan-cannon.wav\" 2>/dev/null\n    fi\n    echo \"SYNCED $rroot\"\n    return 0\n}\n\ndo_last_fired() {\n    lp=$(cat \"$LASTPRAYER\" 2>/dev/null | tr -d '\\r\\n')\n    lt=$(cat \"$LASTTASK\" 2>/dev/null | tr -d '\\r\\n')\n    printf 'PRAYER=%s\\tTASK=%s\\n' \"$lp\" \"$lt\"\n}\n\ncase \"$1\" in\n    start)         do_start \"$2\" ;;\n    stop)          do_stop ;;\n    pause)         do_pause ;;\n    resume)        do_resume ;;\n    ensure)        do_ensure ;;\n    hdmi-recover)  do_hdmi_recover ;;\n    status)        do_status ;;\n    tick|heartbeat) do_tick ;;\n    alert)           trigger_alert_bg \"$2\" \"$3\" \"$4\"; start_keeper ;;\n    alert-in)        trigger_alert_later \"$2\" \"$3\" \"$4\" \"$5\"; start_keeper ;;\n    repair)           repair_pulse_streams; echo REPAIRED ;;\n    health)           do_health ;;\n    diagnostic)       do_diagnostic ;;\n    pulse-snapshot)   do_pulse_snapshot ;;\n    decoder-snapshot) do_decoder_snapshot ;;\n    sounds-ok)        do_sounds_check ;;\n    sounds-sync)      do_sounds_sync ;;\n    last-fired)    do_last_fired ;;\n    version)       echo \"$DAEMON_VER\" ;;\n    log)           tail -n 25 \"$LOGFILE\" 2>/dev/null ;;\n    remap-ensure)  start_remap_watcher; echo \"REMAP_OK\" ;;\n    remap-stop)    rm -f \"$REMAPPID\"; echo \"REMAP_STOPPED\" ;;\n    _supervise)     supervise_loop ;;\n    _keeper)         keeper_loop ;;\n    _remap_watcher)  remap_loop ;;\n    _alert_worker)   run_alert_worker \"$2\" \"$3\" \"$4\" ;;\n    _alert_later)    run_alert_later \"$2\" \"$3\" \"$4\" \"$5\" ;;\n    *)\n        echo \"USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log\"\n        ;;\nesac\nexit 0\n";
 
 /* === js/background-engine.js === */
 /* ============================================================
@@ -7696,7 +7788,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     var PERSIST_SCRIPT = PERSIST_DIR + "/bg-daemon.sh";
     var RUN_SCRIPT = "/run/apl-bg/bg-daemon.sh";
     var DATA_DIR = PERSIST_DIR + "/bg";
-    var DAEMON_VERSION = "4.14";
+    var DAEMON_VERSION = "4.16";
 
     var installed = false, installing = null, checking = null, queues = {};
     var soundsChecked = false, soundsSyncing = null, soundsFallbackTried = false;
@@ -8009,17 +8101,31 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return "'" + String(s || "").replace(/'/g, "%27") + "'";
     }
 
+    /* v8.9.98 (his go, Dec 3): "cmd 2>&1 | tail -1" made the pipeline's exit status tail's, never the
+       daemon's, so a silently dying daemon looked successful. Carry the daemon's own status as a marker
+       line through the pipe and strip it here; a failed command with no output is now an error. */
+    function runDaemonCmd(fullArgs) {
+        return runExec("{ " + runner(fullArgs) + " 2>&1; echo \"__RC=$?\"; } | tail -2").then(function (out) {
+            var m = /__RC=(\d+)\s*$/.exec(out || "");
+            if (m) {
+                out = String(out).slice(0, m.index).replace(/\s+$/, "");
+                if (+m[1] !== 0 && !out) throw new Error("The background player command failed (exit " + m[1] + ")");
+            }
+            return out;
+        });
+    }
+
     function command(action, argLine) {
         var qk = action + "|" + (argLine || "");   /* v8.9.97: keyed by the arguments too, so a second call with other arguments is not answered with the first one's result */
         if (queues[qk]) return queues[qk];
         var fullArgs = action + (argLine ? " " + argLine : "");
         var p = install().then(function () {
-            return runExec(runner(fullArgs) + " 2>&1 | tail -1");
+            return runDaemonCmd(fullArgs);
         }).then(function (out) {
             if (out === "MISSING_DAEMON") {
                 installed = false;
                 return install().then(function () {
-                    return runExec(runner(fullArgs) + " 2>&1 | tail -1");
+                    return runDaemonCmd(fullArgs);
                 });
             }
             return out;
@@ -8036,10 +8142,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function start(url) {
         return command("start", safeArg(url)).then(function (out) {
-            // A successful root command with no stdout is the normal response on
-            // this Vetro agent. do_start exits non-zero if GStreamer could not
-            // start, so reaching here is sufficient to enter background mode.
-            if (!out || /^PLAYING|^STARTING/.test(out)) {
+            // v8.9.98: empty output is NOT proof of success - a daemon that dies silently
+            // produces exactly that. Only an explicit PLAYING/STARTING is; silence and
+            // anything else is settled by the real status query below.
+            if (out && /^PLAYING|^STARTING/.test(out)) {
                 state.playing = true; state.starting = !/^PLAYING/.test(out || "STARTING");
                 state.paused = false; state.phase = state.starting ? "STARTING" : "PLAYING";
                 state.url = url; state.why = "";
@@ -8062,7 +8168,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function resume() {
         return command("resume").then(function (out) {
-            if (!out || /^PLAYING/.test(out)) { state.playing = true; state.paused = false; state.phase = "PLAYING"; return true; }
+            if (out && /^PLAYING/.test(out)) { state.playing = true; state.paused = false; state.phase = "PLAYING"; return true; }
             return status().then(function (s) { state.playing = s.playing; return s.playing; });
         });
     }
@@ -9651,10 +9757,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function pad(x) { return (x < 10 ? "0" : "") + x; }
     function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+    /* cgn-416: a hand-corrupted storage value must never stop the counter */
+    function plain(o) { return !!o && typeof o === "object" && !Array.isArray(o) && Object.prototype.toString.call(o) === "[object Object]"; }
+    function num(v) { return (typeof v === "number" && isFinite(v) && v > 0) ? v : 0; }
     function load() {
         if (store) return store;
         try { store = JSON.parse(global.localStorage.getItem(KEY) || "null"); } catch (e) { store = null; }
-        if (!store || typeof store !== "object" || !store.days) store = { days: {} };
+        if (!plain(store) || !plain(store.days)) store = { days: {} };
         return store;
     }
     function save() {
@@ -9687,7 +9796,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         } catch (e) {}
         if (any && step > 0) {
             var s = load(), k = dayKey();
-            s.days[k] = (s.days[k] || 0) + step;
+            s.days[k] = num(s.days[k]) + step;
             dirty = true;
         }
         n++;
@@ -9698,8 +9807,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
     function totals() {
         var s = load(), today = dayKey(), month = today.slice(0, 7), k, m = 0;
-        for (k in s.days) { if (k.slice(0, 7) === month) m += s.days[k]; }
-        return { day: s.days[today] || 0, month: m };
+        for (k in s.days) { if (k.slice(0, 7) === month) m += num(s.days[k]); }
+        return { day: num(s.days[today]), month: m };
     }
     function hm(ms) {
         var mins = Math.floor(ms / 60000), h = Math.floor(mins / 60), mm = mins % 60, ar = APL.lang === "ar";
@@ -9721,7 +9830,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     global.setInterval(tick, TICK);
     try { global.addEventListener("pagehide", function () { dirty = true; save(); }); } catch (e1) {}
     try { document.addEventListener("visibilitychange", function () { if (document.hidden) { dirty = true; save(); } }); } catch (e2) {}
-    APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = (s.days[k] || 0) + ms; dirty = true; save(); } };
+    APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = num(s.days[k]) + num(ms); dirty = true; save(); } };
 })(window);
 
 /* === js/prayer.js === */
@@ -11220,7 +11329,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 o.at = o.tried; o.upd = parsed.upd; o.n = parsed.n; o.data = parsed.data;
                 feedSave(o, isoOf2(parsed.data));
                 if (JSON.stringify(o.data) !== before) {
-                    clearCache();
+                    /* claude-10a H1: the feed is applied downstream of ruleList (anchor + location only), so keep the rule list: no 30-month crescent rebuild on the main thread */
+                    cache = { sig: "", data: null }; version++;
                     try { APL.sys && APL.sys.setPref("hijriFeedStamp", o.at); } catch (e) {}
                 }
             } else feedSave(o, isoOf2(o.data));
@@ -11370,6 +11480,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         last10: { s: "كان ﷺ إذا دخل العشر أحيا ليله وأيقظ أهله وشدّ مئزره.", f: "كان ﷺ إذا دخل العشر أحيا ليله وأيقظ أهله وشدّ مئزره (متفق عليه)؛ وفيها ليلة القدر." },
         qadr: { s: "«من قام ليلة القدر إيمانًا واحتسابًا غُفر له»؛ ادعُ: اللهم إنك عفوّ تحب العفو فاعفُ عني.", f: "«من قام ليلة القدر إيمانًا واحتسابًا غُفر له ما تقدّم من ذنبه» (متفق عليه)، وهي خير من ألف شهر. والدعاء: «اللهم إنك عفوّ تحب العفو فاعفُ عني» (الترمذي وصححه)." },
         fitr: { s: "«للصائم فرحتان: فرحة عند فطره، وفرحة عند لقاء ربه»؛ وزكاة الفطر قبل الصلاة.", f: "«للصائم فرحتان يفرحهما: إذا أفطر فرح، وإذا لقي ربه فرح بصومه» (متفق عليه)؛ ومن سنّته إخراج زكاة الفطر قبل صلاة العيد." },
+        zakatfitr: { s: "زكاة الفطر طُهرة للصائم وطُعمة للمساكين؛ تُخرج قبل صلاة العيد.", f: "«فرض رسول الله ﷺ زكاة الفطر طُهرةً للصائم من اللغو والرفث وطُعمةً للمساكين؛ فمن أدّاها قبل الصلاة فهي زكاة مقبولة، ومن أدّاها بعد الصلاة فهي صدقة من الصدقات» (أبو داود، وابن ماجه، وحسّنه الألباني). وأمر ﷺ بأن تُؤدّى قبل خروج الناس إلى الصلاة (مسلم، والبخاري)، ويجوز تقديمها قبل العيد بيوم أو يومين (البخاري)." },
         shawwal6: { s: "من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر.", f: "«من صام رمضان ثم أتبعه ستًّا من شوال كان كصيام الدهر» (مسلم)." },
         first10: { s: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام» يعني أيام العشر.", f: "«ما من أيام العمل الصالح فيها أحب إلى الله من هذه الأيام» يعني أيام العشر (البخاري)؛ فأكثروا فيها من التهليل والتكبير والتحميد." },
         arafah: { s: "صيامه لغير الحاج يكفّر السنة الماضية والباقية.", f: "«أحتسب على الله أن يكفّر السنة التي قبله والسنة التي بعده» (مسلم)، لغير الحاج." },
@@ -11386,6 +11497,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         { key: "ramadan", m: 9,  d: 1,  span: "month", core: true, names: ["رمضان", "Ramadan", "Ramadan"] },
         { key: "last10",  m: 9,  d: 20, evening: true, night: 21, span: "month", core: true, names: ["العشر الأواخر", "Last 10 nights", "10 dernières nuits"] },
         { key: "qadr",    m: 9,  d: 26, evening: true, night: 27, names: ["ليلة القدر (27)", "Laylat al-Qadr (27th)", "Nuit du Destin (27e)"] },
+        { key: "zakatfitr", m: 9, d: 28, span: "month", names: ["تذكير زكاة الفطر", "Zakat al-Fitr reminder", "Rappel de la Zakât al-Fitr"] },
         { key: "fitr",    m: 10, d: 1,  core: true, names: ["عيد الفطر", "Eid al-Fitr", "Aïd al-Fitr"] },
         { key: "shawwal6", m: 10, d: 2, span: "month", names: ["ست من شوال", "Six days of Shawwal", "Six jours de Chawwal"] },
         { key: "first10", m: 12, d: 1,  span: 10, names: ["العشر من ذي الحجة", "First 10 of Dhul-Hijjah", "10 premiers jours de Dhou al-Hijja"] },
@@ -11903,89 +12015,89 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 })(window);
 
 /* === js/adhkar.js === */
-/* adhkar.js - authentic morning and evening adhkar (v1.2.121) */
+/* adhkar.js - authentic morning and evening adhkar (v8.9.98) */
 (function (global) {
     "use strict";
     var APL = global.APL = global.APL || {};
 
     var MORNING = [
-        { text: "قراءة آية الكرسي: {الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم له ما في السماوات وما في الأرض من ذا الذي يشفع عنده إلا بإذنه يعلم ما بين أيديهم وما خلفهم ولا يحيطون بشيء من علمه إلا بما شاء وسع كرسيه السماوات والأرض ولا يؤده حفظهما وهو العلي العظيم} (البقرة:255)، رواه الحاكم وابن حبان.", count: 1 },
-        { text: "أصبحنا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد صلى الله عليه وسلم، وعلى ملة أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد.", count: 1 },
-        { text: "رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبياً. رواه أصحاب السنن.", count: 1 },
-        { text: "اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً. رواه ابن ماجه.", count: 1 },
-        { text: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور. رواه أصحاب السنن عدا النسائي.", count: 1 },
-        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير. رواه البزار والطبراني في \"الدعاء\".", count: 1 },
-        { text: "يا حيُّ يا قيوم برحمتك أستغيثُ، أصلح لي شأني كله، ولا تَكلني إلى نفسي طَرْفَةَ عين أبدًا. رواه البزار.", count: 1 },
-        { text: "اللهم أنت ربي، لا إله إلا أنت، خلقتني وأنا عبدُك, وأنا على عهدِك ووعدِك ما استطعتُ، أعوذ بك من شر ما صنعتُ، أبوءُ لَكَ بنعمتكَ عَلَيَّ، وأبوء بذنبي، فاغفر لي، فإنه لا يغفرُ الذنوب إلا أنت. رواه البخاري.", count: 1 },
-        { text: "اللهم فاطر السموات والأرض، عالم الغيب والشهادة، رب كل شيء ومليكه، أشهد أن لا إله إلا أنت, أعوذ بك من شرّ نفسي، ومن شرّ الشيطان وشركه، وأن أقترف على نفسي سوءا، أو أجره إلى مسلم. رواه الترمذي.", count: 1 },
-        { text: "أصبحنا وأصبح الملك لله، والحمد لله ولا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير، أسألك خير ما في هذا اليوم، وخير ما بعده، وأعوذ بك من شر هذا اليوم، وشر ما بعده، وأعوذ بك من الكسل وسوء الكبر، وأعوذ بك من عذاب النار وعذاب القبر. رواه مسلم.", count: 1 },
-        { text: "اللهم إني أسألك العفو والعافية في الدنيا والآخرة، اللهم أسألك العفو والعافية في ديني ودنياي وأهلي ومالي، اللهم استر عوراتي، وآمن روعاتي، واحفظني من بين يدي، ومن خلفي، وعن يميني، وعن شمالي، ومن فوقي، وأعوذ بك أن أغتال من تحتي. رواه أبو داود وابن ماجه.", count: 1 },
-        { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء، وهو السميع العليم. (ثلاث مرات). رواه أصحاب السنن عدا النسائي.", count: 3 },
-        { text: "سبحان الله عدد خلقه، سبحان الله رضا نفسه، سبحان الله زنة عرشه، سبحان الله مداد كلماته. (ثلاث مرات). رواه مسلم.", count: 3 },
-        { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت، اللهم إني أعوذ بك من الكفر والفقر، اللهم إني أعوذ بك من عذاب القبر، لا إله إلا أنت. (ثلاث مرات). رواه أبو داود.", count: 3 },
-        { text: "قراءة سور: الإخلاص، والفلق، والناس. ثلاث مرّات. رواه الترمذي.", count: 3 },
-        { text: "{حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم} (التوبة:129). (سبع مرات). رواه أبو داود.", count: 7 },
-        { text: "اللهم إني أصبحت، أُشهدك وأُشهد حملة عرشك وملائكتك وجميع خلقك أنك أنت الله، وحدك لا شريك لك وأن محمداً عبدك ورسولك. (أربع مرات). أبو داود والترمذي.", count: 4 },
-        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، يحيي ويميت، وهو على كل شيء قدير. (عشر مرات). رواه ابن حبان.", count: 10 },
-        { text: "سبحان الله وبحمده. أو: سبحان الله العظيم وبحمده. (مائة مرة أو أكثر). رواه مسلم.", count: 100 },
-        { text: "أستغفر الله. (مائة مرة). رواه ابن أبي شيبة.", count: 100 },
-        { text: "سبحان الله، والحمد لله، والله أكبر, لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهوعلى كل شيء قدير. (مائة مرّةٍ أو أكثر). رواه الترمذي.", count: 100 }
+        { text: "قراءة آية الكرسي: {الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم له ما في السماوات وما في الأرض من ذا الذي يشفع عنده إلا بإذنه يعلم ما بين أيديهم وما خلفهم ولا يحيطون بشيء من علمه إلا بما شاء وسع كرسيه السماوات والأرض ولا يؤده حفظهما وهو العلي العظيم} (البقرة:255)، رواه الحاكم (1/562)، وصححه الألباني في صحيح الترغيب (1/273)، وعزاه إلى النسائي والطبراني.", count: 1  },
+        { text: "أصبحنا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد صلى الله عليه وسلم، وعلى ملة أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد (3/406-7)، والنسائي في عمل اليوم والليلة (34)، والترمذي (4/209).", count: 1  },
+        { text: "رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبياً. رواه أصحاب السنن.", count: 3  },
+        { text: "اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً. رواه ابن ماجه.", count: 1  },
+        { text: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور. رواه أصحاب السنن عدا النسائي.", count: 1  },
+        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير. رواه البخاري ومسلم.", count: 100  },
+        { text: "يا حيُّ يا قيوم برحمتك أستغيثُ، أصلح لي شأني كله، ولا تَكلني إلى نفسي طَرْفَةَ عين أبدًا. رواه الحاكم (1/545)، وصححه الألباني في صحيح الترغيب (1/273).", count: 1  },
+        { text: "اللهم أنت ربي، لا إله إلا أنت، خلقتني وأنا عبدُك، وأنا على عهدِك ووعدِك ما استطعتُ، أعوذ بك من شر ما صنعتُ، أبوءُ لَكَ بنعمتكَ عَلَيَّ، وأبوء بذنبي، فاغفر لي، فإنه لا يغفرُ الذنوب إلا أنت. رواه البخاري (7/150)، وورد نحوه في النسائي والترمذي.", count: 1  },
+        { text: "اللهم فاطر السموات والأرض، عالم الغيب والشهادة، رب كل شيء ومليكه، أشهد أن لا إله إلا أنت، أعوذ بك من شرّ نفسي، ومن شرّ الشيطان وشركه، وأن أقترف على نفسي سوءا، أو أجره إلى مسلم. رواه الترمذي (3/142) وأبو داود، وصححه الألباني في صحيح الترمذي.", count: 1  },
+        { text: "أصبحنا وأصبح الملك لله، والحمد لله ولا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير، رب أسألك خير ما في هذا اليوم، وخير ما بعده، وأعوذ بك من شر ما في هذا اليوم وشر ما بعده، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر. رواه مسلم.", count: 1  },
+        { text: "اللهم إني أسألك العفو والعافية في الدنيا والآخرة، اللهم إني أسألك العفو والعافية في ديني ودنياي وأهلي ومالي، اللهم استر عوراتي، وآمن روعاتي، واحفظني من بين يدي، ومن خلفي، وعن يميني، وعن شمالي، ومن فوقي، وأعوذ بعظمتك أن أغتال من تحتي. رواه أبو داود، وابن ماجه (2/332)، وصححه الألباني في صحيح ابن ماجه.", count: 1  },
+        { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء، وهو السميع العليم. (ثلاث مرات). رواه أبو داود (4/323)، والترمذي (5/465)، وابن ماجه (2/332)، وأحمد، وحسّن إسناد ابن ماجه الألباني.", count: 3  },
+        { text: "سبحان الله عدد خلقه، سبحان الله رضا نفسه، سبحان الله زنة عرشه، سبحان الله مداد كلماته. (ثلاث مرات). رواه مسلم.", count: 3  },
+        { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت، اللهم إني أعوذ بك من الكفر والفقر، اللهم إني أعوذ بك من عذاب القبر، لا إله إلا أنت. (ثلاث مرات). رواه أبو داود (4/324)، وأحمد (5/42)، والنسائي في عمل اليوم والليلة (22)، وابن السني (69)، والبخاري في الأدب المفرد، وحسّنه الألباني.", count: 3  },
+        { text: "قراءة سور: الإخلاص، والفلق، والناس. ثلاث مرّات. رواه الترمذي.", count: 3  },
+        { text: "{حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم} (التوبة:129). (سبع مرات).", count: 7, r: ["رواه أبو داود (4/321)، وابن السني (71)، وصححه الألباني.", "Narrated in Sunan Abu Dawud"] },
+        { text: "اللهم إني أصبحت، أُشهدك وأُشهد حملة عرشك وملائكتك وجميع خلقك أنك أنت الله، وحدك لا شريك لك وأن محمداً عبدك ورسولك. (أربع مرات). رواه أبو داود (4/317)، والنسائي في عمل اليوم والليلة، وابن السني، والبخاري في الأدب المفرد، وحسّن إسناده الألباني.", count: 4  },
+        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، يحيي ويميت، وهو على كل شيء قدير. (عشر مرات). رواه النسائي في عمل اليوم والليلة (24)، وصححه الألباني (1/272)، وأحمد، وأبو داود (4/319)، وابن ماجه (2/331).", count: 10  },
+        { text: "سبحان الله وبحمده. أو: سبحان الله العظيم وبحمده. (مائة مرة أو أكثر). رواه مسلم.", count: 100  },
+        { text: "أستغفر الله. (مائة مرة). رواه ابن أبي شيبة.", count: 100  },
+        { text: "سبحان الله، والحمد لله، والله أكبر، لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير. (مائة مرّةٍ أو أكثر). رواه الترمذي.", count: 100  }
     ];
 
     var EVENING = [
-        { text: "قراءة آية الكرسي: {الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم له ما في السماوات وما في الأرض من ذا الذي يشفع عنده إلا بإذنه يعلم ما بين أيديهم وما خلفهم ولا يحيطون بشيء من علمه إلا بما شاء وسع كرسيه السماوات والأرض ولا يؤده حفظهما وهو العلي العظيم} (البقرة:255). رواه الحاكم وابن حبان.", count: 1 },
-        { text: "أمسينا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد صلى الله عليه وسلم، وعلى ملة أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد.", count: 1 },
-        { text: "رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبياً. رواه أصحاب السنن.", count: 1 },
-        { text: "اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير. رواه أصحاب السنن عدا النسائي.", count: 1 },
-        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير. رواه البزار والطبراني في \"الدعاء\".", count: 1 },
-        { text: "يا حيُّ يا قيوم برحمتك أستغيثُ، أصلح لي شأني كله، ولا تَكلني إلى نفسي طَرْفَةَ عين أبدًا. رواه البزار.", count: 1 },
-        { text: "اللهم أنت ربي، لا إله إلا أنت، خلقتني وأنا عبدُك, وأنا على عهدِك ووعدِك ما استطعتُ، أعوذ بك من شر ما صنعتُ، أبوءُ لَكَ بنعمتكَ عَلَيَّ، وأبوء بذنبي، فاغفر لي، فإنه لا يغفرُ الذنوب إلا أنت. رواه البخاري.", count: 1 },
-        { text: "اللهم فاطر السموات والأرض، عالم الغيب والشهادة، رب كل شيء ومليكه، أشهد أن لا إله إلا أنت, أعوذ بك من شرّ نفسي، ومن شرّ الشيطان وشركه، وأن أقترف على نفسي سوءا، أو أجرُّه إلى مسلم. رواه الترمذي.", count: 1 },
-        { text: "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، اللهم إني أسألك من خير ما في هذه الليلة، وخير ما بعدها، اللهم إني أعوذ بك من شر هذه الليلة وشر ما بعدها، اللهم إني أعوذ بك من الكسل وسوء الكبر، وأعوذ بك من عذاب في النار وعذاب في القبر. رواه مسلم.", count: 1 },
-        { text: "اللهم إني أسألك العفو والعافية في الدنيا والآخرة، اللهم أسألك العفو والعافية في ديني ودنياي وأهلي ومالي، اللهم استر عوراتي، وآمن روعاتي، واحفظني من بين يدي، ومن خلفي، وعن يميني، وعن شمالي، ومن فوقي، وأعوذ بك أن أغتال من تحتي. رواه أبو داود وابن ماجه.", count: 1 },
-        { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء، وهو السميع العليم. (ثلاث مرات). رواه أصحاب السنن عدا النسائي.", count: 3 },
-        { text: "أعوذ بكلمات الله التامَّات من شر ما خلق. (ثلاث مرات). رواه مسلم.", count: 3 },
-        { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت، اللهم إني أعوذ بك من الكفر والفقر، اللهم إني أعوذ بك من عذاب القبر، لا إله إلا أنت. (ثلاث مرات). رواه أبو داود.", count: 3 },
-        { text: "قراءة سور: الإخلاص، والفلق، والناس. (ثلاث مرّات). رواه الترمذي.", count: 3 },
-        { text: "قوله تعالى: {حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم} (التوبة:129). (سبع مرات). رواه أبو داود.", count: 7 },
-        { text: "اللهم إني أمسيت أُشهدك، وأُشهد حملة عرشك، وملائكتك وجميع خلقك، أنك أنت الله، وحدك لا شريك لك، وأن محمداً عبدك ورسولك. (أربع مرات). رواه أبو داود والترمذي.", count: 4 },
-        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، يحيي ويميت، وهو على كل شيء قدير. (عشر مرات). رواه ابن حبان.", count: 10 },
-        { text: "سبحان الله وبحمده. أو: سبحان الله العظيم وبحمده. (مائة مرة أو أكثر). رواه مسلم.", count: 100 },
-        { text: "أستغفر الله. (مائة مرة). رواه ابن أبي شيبة.", count: 100 },
-        { text: "سبحان الله، والحمد لله، والله أكبر, لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهوعلى كل شيء قدير. (مائة مرة أو أكثر). رواه الترمذي.", count: 100 }
+        { text: "قراءة آية الكرسي: {الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم له ما في السماوات وما في الأرض من ذا الذي يشفع عنده إلا بإذنه يعلم ما بين أيديهم وما خلفهم ولا يحيطون بشيء من علمه إلا بما شاء وسع كرسيه السماوات والأرض ولا يؤده حفظهما وهو العلي العظيم} (البقرة:255). رواه الحاكم (1/562)، وصححه الألباني في صحيح الترغيب (1/273)، وعزاه إلى النسائي والطبراني.", count: 1  },
+        { text: "أمسينا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد صلى الله عليه وسلم، وعلى ملة أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد (3/406-7)، والنسائي في عمل اليوم والليلة (34)، والترمذي (4/209).", count: 1  },
+        { text: "رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبياً. رواه أصحاب السنن.", count: 3  },
+        { text: "اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير. رواه أصحاب السنن عدا النسائي.", count: 1  },
+        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير. رواه البخاري (4/95) ومسلم (4/2071).", count: 1  },
+        { text: "يا حيُّ يا قيوم برحمتك أستغيثُ، أصلح لي شأني كله، ولا تَكلني إلى نفسي طَرْفَةَ عين أبدًا. رواه الحاكم (1/545)، وصححه الألباني في صحيح الترغيب (1/273).", count: 1  },
+        { text: "اللهم أنت ربي، لا إله إلا أنت، خلقتني وأنا عبدُك، وأنا على عهدِك ووعدِك ما استطعتُ، أعوذ بك من شر ما صنعتُ، أبوءُ لَكَ بنعمتكَ عَلَيَّ، وأبوء بذنبي، فاغفر لي، فإنه لا يغفرُ الذنوب إلا أنت. رواه البخاري (7/150)، وورد نحوه في النسائي والترمذي.", count: 1  },
+        { text: "اللهم فاطر السموات والأرض، عالم الغيب والشهادة، رب كل شيء ومليكه، أشهد أن لا إله إلا أنت، أعوذ بك من شرّ نفسي، ومن شرّ الشيطان وشركه، وأن أقترف على نفسي سوءا، أو أجرُّه إلى مسلم. رواه الترمذي (3/142) وأبو داود، وصححه الألباني في صحيح الترمذي.", count: 1  },
+        { text: "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، رب أسألك خير ما في هذه الليلة، وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة وشر ما بعدها، رب أعوذ بك من الكسل وسوء الكبر، رب أعوذ بك من عذاب في النار وعذاب في القبر. رواه مسلم.", count: 1  },
+        { text: "اللهم إني أسألك العفو والعافية في الدنيا والآخرة، اللهم إني أسألك العفو والعافية في ديني ودنياي وأهلي ومالي، اللهم استر عوراتي، وآمن روعاتي، واحفظني من بين يدي، ومن خلفي، وعن يميني، وعن شمالي، ومن فوقي، وأعوذ بعظمتك أن أغتال من تحتي. رواه أبو داود، وابن ماجه (2/332)، وصححه الألباني في صحيح ابن ماجه.", count: 1  },
+        { text: "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء، وهو السميع العليم. (ثلاث مرات). رواه أبو داود (4/323)، والترمذي (5/465)، وابن ماجه (2/332)، وأحمد، وحسّن إسناد ابن ماجه الألباني.", count: 3  },
+        { text: "أعوذ بكلمات الله التامَّات من شر ما خلق. (ثلاث مرات). رواه مسلم.", count: 3  },
+        { text: "اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت، اللهم إني أعوذ بك من الكفر والفقر، اللهم إني أعوذ بك من عذاب القبر، لا إله إلا أنت. (ثلاث مرات). رواه أبو داود (4/324)، وأحمد (5/42)، والنسائي في عمل اليوم والليلة (22)، وابن السني (69)، والبخاري في الأدب المفرد، وحسّنه الألباني.", count: 3  },
+        { text: "قراءة سور: الإخلاص، والفلق، والناس. (ثلاث مرّات). رواه الترمذي.", count: 3  },
+        { text: "قوله تعالى: {حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم} (التوبة:129). (سبع مرات).", count: 7, r: ["رواه أبو داود (4/321)، وابن السني (71)، وصححه الألباني.", "Narrated in Sunan Abu Dawud"] },
+        { text: "اللهم إني أمسيت أُشهدك، وأُشهد حملة عرشك، وملائكتك وجميع خلقك، أنك أنت الله، وحدك لا شريك لك، وأن محمداً عبدك ورسولك. (أربع مرات). رواه أبو داود (4/317)، والنسائي في عمل اليوم والليلة، وابن السني، والبخاري في الأدب المفرد، وحسّن إسناده الألباني.", count: 4  },
+        { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، يحيي ويميت، وهو على كل شيء قدير. (عشر مرات). رواه النسائي في عمل اليوم والليلة (24)، وصححه الألباني (1/272)، وأحمد، وأبو داود (4/319)، وابن ماجه (2/331).", count: 10  },
+        { text: "سبحان الله وبحمده. أو: سبحان الله العظيم وبحمده. (مائة مرة أو أكثر). رواه مسلم.", count: 100  },
+        { text: "أستغفر الله. (مائة مرة). رواه ابن أبي شيبة.", count: 100  },
+        { text: "سبحان الله، والحمد لله، والله أكبر، لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير. (مائة مرة أو أكثر). رواه الترمذي.", count: 100  }
     ];
 
     /* v8.7.70: more authentic adhkar. Each was checked against sunnah.com (hadith text and grade); the texts and their sources are in adhkar-info.js */
     var AFTERPRAYER = [
-        { text: "أستغفر الله. (ثلاث مرات). رواه مسلم.", count: 3 },
-        { text: "اللهم أنت السلام، ومنك السلام، تباركت ذا الجلال والإكرام. رواه مسلم.", count: 1 },
-        { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، اللهم لا مانع لما أعطيت، ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد. رواه البخاري.", count: 1 },
-        { text: "سبحان الله. (ثلاثاً وثلاثين مرة). رواه مسلم.", count: 33 },
-        { text: "الحمد لله. (ثلاثاً وثلاثين مرة). رواه مسلم.", count: 33 },
-        { text: "الله أكبر. (ثلاثاً وثلاثين مرة). رواه مسلم.", count: 33 },
-        { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير. تمام المائة. رواه مسلم.", count: 1 },
-        { text: "اللهم أعني على ذكرك وشكرك وحسن عبادتك. رواه أبو داود.", count: 1 },
-        { text: "قراءة المعوذات: قل هو الله أحد، وقل أعوذ برب الفلق، وقل أعوذ برب الناس. رواه أبو داود والترمذي.", count: 1 },
-        { text: "اللهم إني أعوذ بك من الجبن، وأعوذ بك أن أُرَدَّ إلى أرذل العمر، وأعوذ بك من فتنة الدنيا، وأعوذ بك من عذاب القبر. رواه البخاري.", count: 1 }
+        { text: "أستغفر الله. (ثلاث مرات). رواه مسلم.", count: 3 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "اللهم أنت السلام، ومنك السلام، تباركت ذا الجلال والإكرام. رواه مسلم.", count: 1 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، اللهم لا مانع لما أعطيت، ولا معطي لما منعت، ولا ينفع ذا الجد منك الجد. متفق عليه.", count: 1 , r: ["البخاري (1/255) ومسلم (1/414)", "al-Bukhari (1/255) and Muslim (1/414)"] , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "سبحان الله. (ثلاثاً وثلاثين مرة). رواه مسلم.", count: 33 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "الحمد لله. (ثلاثاً وثلاثين مرة). رواه مسلم.", count: 33 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "الله أكبر. (ثلاثاً وثلاثين مرة). رواه مسلم.", count: 33 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير. تمام المائة. رواه مسلم.", count: 1 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "اللهم أعني على ذكرك وشكرك وحسن عبادتك. رواه أبو داود.", count: 1 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "قراءة المعوذات: قل هو الله أحد، وقل أعوذ برب الفلق، وقل أعوذ برب الناس. رواه أبو داود والترمذي.", count: 1 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" },
+        { text: "اللهم إني أعوذ بك من الجبن، وأعوذ بك أن أُرَدَّ إلى أرذل العمر، وأعوذ بك من فتنة الدنيا، وأعوذ بك من عذاب القبر. رواه البخاري.", count: 1 , wa: "يُقال دبر كل صلاة", we: "Said after every prayer" }
     ];
 
     var SLEEP = [
-        { text: "باسمك اللهم أموت وأحيا. رواه البخاري.", count: 1 },
-        { text: "قراءة الإخلاص والفلق والناس، ثم النفث في الكفين ومسح الجسد بهما. (ثلاث مرات). رواه البخاري.", count: 3 },
-        { text: "{آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِ ۚ وَقَالُوا سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ} (البقرة:285-286). رواه البخاري.", count: 1 },
-        { text: "اللهم إني أسلمت وجهي إليك، وفوضت أمري إليك، وألجأت ظهري إليك، رغبة ورهبة إليك، لا ملجأ ولا منجا منك إلا إليك، آمنت بكتابك الذي أنزلت، وبنبيك الذي أرسلت. رواه مسلم.", count: 1 },
-        { text: "الله أكبر. (أربعاً وثلاثين مرة). رواه البخاري.", count: 34 },
-        { text: "سبحان الله. (ثلاثاً وثلاثين مرة). رواه البخاري.", count: 33 },
-        { text: "الحمد لله. (ثلاثاً وثلاثين مرة). رواه البخاري.", count: 33 },
-        { text: "الحمد لله الذي أطعمنا وسقانا وكفانا وآوانا، فكم ممن لا كافي له ولا مؤوي. رواه مسلم.", count: 1 },
-        { text: "عند الاستيقاظ: الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور. رواه البخاري.", count: 1 }
+        { text: "باسمك اللهم أموت وأحيا. متفق عليه.", count: 1 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 11/113) ومسلم (4/2083)", "al-Bukhari (Fath al-Bari 11/113) and Muslim (4/2083)"] },
+        { text: "قراءة الإخلاص والفلق والناس، ثم النفث في الكفين ومسح الجسد بهما. (ثلاث مرات). متفق عليه.", count: 3 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 9/62) ومسلم (4/1723)", "al-Bukhari (Fath al-Bari 9/62) and Muslim (4/1723)"] },
+        { text: "{آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِ ۚ وَقَالُوا سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ} (البقرة:285-286).", count: 1 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 9/94) ومسلم (1/554)", "al-Bukhari (Fath al-Bari 9/94) and Muslim (1/554)"] },
+        { text: "اللّهُـمَّ أَسْـلَمْتُ نَفْـسي إِلَـيْكَ، وَفَوَّضْـتُ أَمْـري إِلَـيْكَ، وَوَجَّـهْتُ وَجْـهي إِلَـيْكَ، وَأَلْـجَـاْتُ ظَهـري إِلَـيْكَ، رَغْبَـةً وَرَهْـبَةً إِلَـيْكَ، لا مَلْجَـأَ وَلا مَنْـجـا مِنْـكَ إِلاّ إِلَـيْكَ، آمَنْـتُ بِكِتـابِكَ الّـذي أَنْزَلْـتَ وَبِنَبِـيِّـكَ الّـذي أَرْسَلْـت. متفق عليه.", count: 1, r: ["البخاري (فتح الباري 11/113) ومسلم (4/2081)", "al-Bukhari (Fath al-Bari 11/113) and Muslim (4/2081)"] },
+        { text: "الله أكبر. (أربعاً وثلاثين مرة). متفق عليه.", count: 34 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 7/71) ومسلم (4/2091)", "al-Bukhari (Fath al-Bari 7/71) and Muslim (4/2091)"] },
+        { text: "سبحان الله. (ثلاثاً وثلاثين مرة). متفق عليه.", count: 33 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 7/71) ومسلم (4/2091)", "al-Bukhari (Fath al-Bari 7/71) and Muslim (4/2091)"] },
+        { text: "الحمد لله. (ثلاثاً وثلاثين مرة). متفق عليه.", count: 33 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 7/71) ومسلم (4/2091)", "al-Bukhari (Fath al-Bari 7/71) and Muslim (4/2091)"] },
+        { text: "الحمد لله الذي أطعمنا وسقانا وكفانا وآوانا، فكم ممن لا كافي له ولا مؤوي. رواه مسلم.", count: 1 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["مسلم (4/2085)", "Muslim (4/2085)"] },
+        { text: "عند الاستيقاظ: الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور. متفق عليه.", count: 1 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 11/113) ومسلم (4/2083)", "al-Bukhari (Fath al-Bari 11/113) and Muslim (4/2083)"] }
     ];
 
     var DUAS = [
-        { text: "{رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ} (البقرة:201). رواه البخاري.", count: 1 },
-        { text: "{رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ} (البقرة:286). رواه مسلم.", count: 1 },
+        { text: "{رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ} (البقرة:201).", count: 1 , r: ["رواه البخاري", "Narrated in Sahih al-Bukhari"] },
+        { text: "{رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنتَ مَوْلَانَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ} (البقرة:286).", count: 1 , r: ["رواه مسلم", "Narrated in Sahih Muslim"] },
         { text: "{رَبَّنَا ظَلَمْنَا أَنفُسَنَا وَإِن لَّمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ} (الأعراف:23).", count: 1 },
-        { text: "{لَّا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ} (الأنبياء:87). رواه الترمذي.", count: 1 },
+        { text: "{لَّا إِلَٰهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ} (الأنبياء:87).", count: 1 , r: ["رواه الترمذي", "Narrated in Jami' at-Tirmidhi"] },
         { text: "{رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي وَاحْلُلْ عُقْدَةً مِّن لِّسَانِي يَفْقَهُوا قَوْلِي} (طه:25-28).", count: 1 },
         { text: "{رَّبِّ زِدْنِي عِلْمًا} (طه:114).", count: 1 },
         { text: "{رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ الْوَهَّابُ} (آل عمران:8).", count: 1 },
@@ -12009,6 +12121,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         APL.lazyLoad("js/adhkar-more.js", function () {
             if (APL.prayerPage && APL.prayerPage.refresh) APL.prayerPage.refresh();
         });
+    } else if (window.console && console.warn) {
+        console.warn("[adhkar] APL.lazyLoad missing - adhkar-more.js not loaded, the 24 library categories are unavailable");
     }
 })(window);
 
@@ -12172,18 +12286,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* v8.9.97: a short explanation under each virtue (what the dhikr means, why it is encouraged). XP is keyed by the text id or virtue id, XT by the Arabic text start; each line cites the site page or commentary it came from; a line marked as plain meaning has no source found. */
     var XP = {"kursi": {"ar": "فيها توحيد الله وصفاته: الحي القيوم، لا تأخذه سنة ولا نوم، وله ما في السماوات والأرض، وسع كرسيه السماوات والأرض.", "en": "It holds the oneness of Allah and His attributes: the Ever-Living, the Sustainer; neither drowsiness nor sleep overtakes Him; to Him belongs all that is in the heavens and the earth."}, "fitraM": {"ar": "الفطرة: الخلقة القابلة لدين الحق السالمة من دنس الشرك، وكلمة الإخلاص: لا إله إلا الله، وملة إبراهيم: التوحيد حنيفاً أي مائلاً عن الشرك. صححه النووي والعراقي وابن باز (شرح أذكار الصباح، الكلم الطيب kalemtayeb.com؛ شرح الحديث، surahquran.com).", "en": "Fitra is the natural disposition open to the true religion and free of shirk; the word of sincerity is La ilaha illallah; Ibrahim's creed is pure monotheism (hanif: turning away from shirk). An-Nawawi, al-Iraqi and Ibn Baz graded it Sahih (lecture on the morning adhkar, kalemtayeb.com; hadith commentary, surahquran.com)."}, "fitraE": {"ar": "الفطرة: الخلقة القابلة لدين الحق السالمة من دنس الشرك، وكلمة الإخلاص: لا إله إلا الله، وملة إبراهيم: التوحيد حنيفاً أي مائلاً عن الشرك. صححه النووي والعراقي وابن باز (شرح أذكار الصباح، الكلم الطيب kalemtayeb.com؛ شرح الحديث، surahquran.com).", "en": "Fitra is the natural disposition open to the true religion and free of shirk; the word of sincerity is La ilaha illallah; Ibrahim's creed is pure monotheism (hanif: turning away from shirk). An-Nawawi, al-Iraqi and Ibn Baz graded it Sahih (lecture on the morning adhkar, kalemtayeb.com; hadith commentary, surahquran.com)."}, "rida": {"ar": "حديث صحيح رواه مسلم 1884 وأبو داود 1529: ثلاث كلمات يرضى بها العبد بالله ورسوله ودينه فتجب له الجنة (د. حلمي الفقي، الألوكة؛ إسلام سؤال وجواب 177593).", "en": "A Sahih hadith in Muslim 1884 and Abu Dawud 1529: three statements of contentment with Allah, His Messenger and His religion make Paradise due for him (Dr. Helmy al-Fiqi, Alukah; IslamQA 177593)."}, "ilm": {"ar": "يقال بعد سلام الفجر. طرق الحديث لا تخلو من ضعف، وقوّاها بعض أهل العلم بمجموعها، وحسّنه ابن حجر (إسلام سؤال وجواب 657795؛ الدرر السنية). فهو مختلف في درجته.", "en": "Said after the Salam of Fajr. Its chains are not free of weakness, some scholars strengthened them together, and Ibn Hajar graded it Hasan (IslamQA 657795; dorar.net). So its grading is disputed."}, "bika": {"ar": "تذكير بأن الصباح والمساء والحياة والموت والبعث كلها بيد الله.", "en": "A reminder that morning, evening, life, death and resurrection are all in Allah's hands."}, "lailaha1": {"ar": "تهليل وتوحيد: لا إله إلا الله وحده، له الملك وله الحمد وهو على كل شيء قدير.", "en": "Tahlil and tawhid: no deity but Allah alone; the dominion and the praise are His, and He is able to do all things."}, "yahayy": {"ar": "من أعظم الأدعية التي تحقق العبودية لله وتتوسل بأسمائه وصفاته؛ والعبد يستمد العون من قيوميته. إسناده صحيح (المنذري) وحسن (الألباني) (إسلام سؤال وجواب 109609).", "en": "One of the greatest supplications; it fulfils servanthood to Allah and appeals to Him by His names and attributes, the servant drawing help from His being the Sustainer. Its chain is Sahih (al-Mundhiri) and Hasan (al-Albani) (IslamQA 109609)."}, "sayyid": {"ar": "«على عهدك ووعدك ما استطعت»: على ما عاهدتك عليه من الإيمان وإخلاص الطاعة، واشتراط الاستطاعة اعتراف بالعجز. «أبوء»: أعترف وألتزم (الخطابي وابن حجر في فتح الباري، إسلام ويب 76236).", "en": "«On Your covenant and promise as best I can»: on what I pledged to You of faith and sincere obedience; the condition «as best I can» admits my weakness. «Abu'u» means I acknowledge and commit (al-Khattabi and Ibn Hajar in Fath al-Bari, Islamweb 76236)."}, "fatir": {"ar": "يا فاطر السماوات والأرض: خالقهما على غير مثال، عالم الغيب والشهادة: ما غاب وما شوهد فلا يخفى عليه شيء. علّمه النبي صلى الله عليه وسلم لأبي بكر ليقوله صباحاً ومساءً، ورواه الترمذي وأبو داود وصححه الألباني (الموسوعة الحديثية hadeethenc.com رقم 3006).", "en": "O Creator of the heavens and earth: who made them without a model; Knower of the unseen and the seen: nothing is hidden from Him. The Prophet taught it to Abu Bakr to say every morning and evening; narrated by at-Tirmidhi and Abu Dawud and graded Sahih by al-Albani (hadeethenc.com, hadith 3006)."}, "asbahnaM": {"ar": "إقرار بأن الملك كله لله وأن العبد مملوك له، ثم سؤال خير اليوم: فتحه (في العلم والهداية والرزق والرحمة) ونصره ونوره وبركته وهداه، والاستعاذة من شره (الشيخ خالد السبت، khaledalsabt.com). الدرجة مختلفة: النووي: أبو داود لم يضعفه، وقال ابن حجر إنه ضعّفه خارج السنن، وقال ابن القيم: حسن.", "en": "An acknowledgement that all dominion belongs to Allah and the servant is His, then asking for the good of the day: its opening (in knowledge, guidance, provision and mercy), victory, light, blessing and guidance, and refuge from its evil (Sheikh Khalid as-Sabt, khaledalsabt.com). Grading differs: an-Nawawi said Abu Dawud did not call it weak, Ibn Hajar said he weakened it outside the Sunan, Ibn al-Qayyim said Hasan."}, "asbahnaE": {"ar": "إقرار بأن الملك كله لله وأن العبد مملوك له، ثم سؤال خير اليوم: فتحه (في العلم والهداية والرزق والرحمة) ونصره ونوره وبركته وهداه، والاستعاذة من شره (الشيخ خالد السبت، khaledalsabt.com). الدرجة مختلفة: النووي: أبو داود لم يضعفه، وقال ابن حجر إنه ضعّفه خارج السنن، وقال ابن القيم: حسن.", "en": "An acknowledgement that all dominion belongs to Allah and the servant is His, then asking for the good of the day: its opening (in knowledge, guidance, provision and mercy), victory, light, blessing and guidance, and refuge from its evil (Sheikh Khalid as-Sabt, khaledalsabt.com). Grading differs: an-Nawawi said Abu Dawud did not call it weak, Ibn Hajar said he weakened it outside the Sunan, Ibn al-Qayyim said Hasan."}, "afw": {"ar": "العفو: التجاوز عن الذنوب وعدم العقاب عليها. والعافية: السلامة في الدين من الفتن، وفي البدن من الأسقام، وفي الأهل والمال من الابتلاءات (إسلام ويب 52802، عن عون المعبود وتحفة الأحوذي وفيض القدير).", "en": "Pardon is overlooking sins and not punishing them. Well-being is safety in religion from trials, in the body from illness, and in family and wealth from afflictions (Islamweb 52802, citing Awn al-Ma'bud, Tuhfat al-Ahwadhi and Fayd al-Qadir)."}, "bismillah": {"ar": "ذكر عظيم يُحفظ به قائله بإذن الله من فجأة بلاء أو مصيبة. قال الترمذي: حسن صحيح غريب، وصححه ابن القيم والألباني (إسلام سؤال وجواب 126587).", "en": "A great dhikr by which, with Allah's permission, the one who says it is kept from sudden affliction or calamity. At-Tirmidhi said Hasan Sahih Gharib; Ibn al-Qayyim and al-Albani graded it Sahih (IslamQA 126587)."}, "adad": {"ar": "المراد بالعدد والرضى والزنة والمداد: المبالغة في كثرة التسبيح والثناء على الله، بلا انقطاع ولا انقضاء؛ ومداد كلماته مثل عددها أو قدر البحار. ذكر هذه المعاني النووي والسيوطي (إسلام ويب 50694).", "en": "The number, pleasure, weight and ink express the greatest possible abundance of glorifying and praising Allah, without end; the ink of His words is like their number or the measure of the seas. An-Nawawi and as-Suyuti mention these meanings (Islamweb 50694)."}, "audhu": {"ar": "كلمات الله: القرآن (النووي)، والتامات: الكاملات التي لا نقص فيها ولا عيب، وقيل النافعة الشافية؛ وفسّرها الزرقاني والمناوي بالأسماء الحسنى والصفات العلى (إسلام ويب 50004). والتعوذ بصفات الله مشروع (ابن باز، binbaz.org.sa/fatwas/12773).", "en": "Allah's words: the Qur'an (an-Nawawi); perfect: complete, with no deficiency or fault, or beneficial and healing; az-Zurqani and al-Munawi explained them as the Beautiful Names and Exalted Attributes (Islamweb 50004). Seeking refuge in Allah's attributes is lawful (Ibn Baz, binbaz.org.sa/fatwas/12773)."}, "afini": {"ar": "طلب العافية في البدن والسمع والبصر، لأنها أعظم النعم. حسّنه ابن باز (تحفة الأخيار، عن binwahaf.com رقم 82)، والألباني حسّن إسناده؛ وله شرح صوتي ضمن شرح حصن المسلم (أيمن الشعبان، islamway.net) لم أقرأ نصه. لم أجد له فضلاً مخصوصاً.", "en": "Asking for well-being in the body, hearing and sight, the greatest of blessings. Ibn Baz graded it Hasan (Tuhfat al-Akhyar, via binwahaf.com no. 82), and al-Albani graded its chain Hasan; there is an audio commentary in Ayman ash-Sha'ban's Hisn al-Muslim series (islamway.net) whose text I did not read. I found no specific virtue for it."}, "quls": {"ar": "من السنة قراءة الإخلاص والمعوذتين عند الصباح والمساء وبعد الصلوات. قال الترمذي: حسن صحيح غريب (إسلام ويب 57139).", "en": "It is Sunnah to recite Al-Ikhlas and the two Mu'awwidhat in the morning, the evening and after the prayers. At-Tirmidhi said Hasan Sahih Gharib (Islamweb 57139)."}, "hasbi": {"ar": "رواه ابن السني مرفوعاً وأبو داود موقوفاً على أبي الدرداء؛ صحح شعيب الأرناؤوط إسناده (إسلام ويب 126233)، وحكم الألباني بوضعه (sunnah.com)، فالفضل مختلف فيه ولم أثبته. المعنى: توكل على الله وتفويض الأمر إليه.", "en": "Narrated by Ibn as-Sunni as raised to the Prophet and by Abu Dawud as a statement of Abu ad-Darda'; Shu'ayb al-Arna'ut graded its chain Sahih (Islamweb 126233) while al-Albani called it fabricated (sunnah.com), so the virtue is disputed and I did not include it. Meaning: relying on Allah and entrusting the matter to Him."}, "ushM": {"ar": "إشهاد وإقرار بالتوحيد بين يدي الله، وليس فيه نداء لغير الله، فـ«اللهم» معناها: يا الله (إسلام سؤال وجواب 644655). فضله المروي مختلف فيه: ضعّفه الألباني وحسّنه ابن حجر (إسلام ويب 34520).", "en": "A declaration and affirmation of tawhid before Allah; it calls on none but Allah, since «Allahumma» means «O Allah» (IslamQA 644655). Its reported virtue is disputed: al-Albani called it weak and Ibn Hajar graded it Hasan (Islamweb 34520)."}, "ushE": {"ar": "إشهاد وإقرار بالتوحيد بين يدي الله، وليس فيه نداء لغير الله، فـ«اللهم» معناها: يا الله (إسلام سؤال وجواب 644655). فضله المروي مختلف فيه: ضعّفه الألباني وحسّنه ابن حجر (إسلام ويب 34520).", "en": "A declaration and affirmation of tawhid before Allah; it calls on none but Allah, since «Allahumma» means «O Allah» (IslamQA 644655). Its reported virtue is disputed: al-Albani called it weak and Ibn Hajar graded it Hasan (Islamweb 34520)."}, "lailaha10": {"ar": "تهليل عشر مرات: لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، يحيي ويميت، وهو على كل شيء قدير.", "en": "Ten tahlils: no deity but Allah alone, with no partner; His is the dominion and the praise, He gives life and causes death, and He is able to do all things."}, "subhan100": {"ar": "غفران الخطايا بهذا الذكر المقصود به الصغائر دون الكبائر، لقوله تعالى: إن تجتنبوا كبائر ما تنهون عنه نكفر عنكم سيئاتكم (ابن باز، binbaz.org.sa/fatwas/10733). ويُستحب مائة في الصباح ومائة في المساء (ابن عثيمين في شرح رياض الصالحين، إسلام ويب 278200؛ والحديث متفق عليه).", "en": "The forgiveness of sins by this dhikr means the minor sins, not the major ones, because Allah says: if you avoid the major sins you are forbidden, We will remove your lesser sins (Ibn Baz, binbaz.org.sa/fatwas/10733). It is recommended to say it 100 times in the morning and 100 in the evening (Ibn Uthaymeen in Sharh Riyad as-Salihin, Islamweb 278200; the hadith is agreed upon)."}, "istighfar": {"ar": "الاستغفار مأمور به ومشروع، والنبي سيد ولد آدم وقد غُفر له ومع هذا يكثر منه. والمقصود طلب المغفرة بأي صيغة (ابن باز، binbaz.org.sa/fatwas/10241).", "en": "Istighfar is commanded and legislated; the Prophet, the master of mankind, was forgiven and still did it often. What matters is asking forgiveness in any wording (Ibn Baz, binbaz.org.sa/fatwas/10241)."}, "tasbih100": {"ar": "التسبيح والتحميد والتكبير والتهليل من أحب الكلام إلى الله، ولهذه الصيغ صور صحيحة متعددة بعد الصلاة (إسلام سؤال وجواب 228520). وفضل الذكر بعد الصلاة: غُفرت خطاياه وإن كانت مثل زبد البحر (مسلم، شرح النووي في إسلام ويب). لم أجد فضلاً مخصوصاً بهذه الصيغة نفسها صباحاً ومساءً.", "en": "Tasbih, tahmid, takbir and tahlil have several authentic forms after the prayer (IslamQA 228520), and the reward after the prayer is that one's sins are forgiven even if like the foam of the sea (Muslim, an-Nawawi's chapter on islamweb.net). I found no virtue specific to this exact combination in the morning and evening."}, "apIst": {"ar": "صح أنه كان يستغفر ثلاثاً عند السلام، والظاهر أنه كان بعد السلام مباشرة قبل أن يقبل على المصلين. صيغته: أستغفر الله أستغفر الله أستغفر الله (إسلام ويب 109915، عن صحيح مسلم والأوزاعي).", "en": "It is authentic that he asked forgiveness three times at the Salam, apparently right after the Salam before turning to the worshippers. The wording is: Astaghfirullah three times (Islamweb 109915, citing Sahih Muslim and al-Awza'i)."}, "apSalam": {"ar": "«اللهم أنت السلام»: السالم من العيوب والآفات والتغيّر، «ومنك السلام»: منك يُرجى ويُستوهب، «تباركت»: تعاليت (إسلام ويب 171749، عن عون المعبود).", "en": "«O Allah, You are As-Salam»: free of faults, afflictions and change; «from You is peace»: it is hoped for and requested from You; «tabarakta»: You are exalted (Islamweb 171749, citing Awn al-Ma'bud)."}, "apMani": {"ar": "من الدعاء المشروع بعد الركوع ودبر الصلاة المكتوبة، رواه مسلم عن أبي سعيد (إسلام ويب 4784). المعنى: الله وحده المعطي المانع.", "en": "Part of the supplication prescribed after rising from ruku and after the obligatory prayer, narrated by Muslim from Abu Sa'id (Islamweb 4784). Meaning: Allah alone gives and withholds."}, "apFoam": {"ar": "تسبيح وتحميد وتكبير ثلاثاً وثلاثين، ثم تمام المائة بالتهليل. وقال ابن باز: الذي يُغفر بهذا هو الصغائر دون الكبائر (فتوى ابن باز، binbaz.org.sa).", "en": "Thirty-three tasbih, tahmid and takbir, then the hundred is completed with tahlil. Ibn Baz said what is forgiven by such dhikr is the minor sins, not the major ones (Ibn Baz fatwa, binbaz.org.sa)."}, "apAin": {"ar": "من الأذكار المأثورة بعد الفريضة خاصة، والمراد دبر كل صلاة مكتوبة (ابن عثيمين، فتح ذي الجلال والإكرام، في إسلام ويب 370609). ومحله بعد السلام عند بعض أهل العلم.", "en": "One of the adhkar reported specifically after the obligatory prayer, meaning after every obligatory prayer (Ibn Uthaymeen, Fath Dhi al-Jalal wal-Ikram, in Islamweb 370609); according to some scholars its place is after the Salam."}, "apMuaw": {"ar": "أمر النبي عقبة بن عامر أن يقرأ المعوذات دبر كل صلاة، قال الترمذي: حسن غريب. قال النووي: ينبغي أن يقرأ قل هو الله أحد مع المعوذتين (إسلام ويب 57139).", "en": "The Prophet commanded Uqba ibn Amir to recite the Mu'awwidhat after every prayer; at-Tirmidhi said Hasan Gharib. An-Nawawi said one should recite Al-Ikhlas together with the two Mu'awwidhat (Islamweb 57139)."}, "apJubn": {"ar": "صح عنه الدعاء بهذه الأدعية في دبر الصلاة (رواه أحمد والنسائي وغيرهما عن أبي بكرة، إسلام ويب 303958). ودبر الصلاة يطلق على آخرها قبل السلام وعلى ما بعد السلام (ابن باز، binbaz.org.sa/fatwas/4150).", "en": "It is authentic that he made these supplications at the end of the prayer (Ahmad and An-Nasa'i from Abu Bakra, Islamweb 303958). «Duburu as-salah» means the end of the prayer before the Salam or right after it (Ibn Baz, binbaz.org.sa/fatwas/4150)."}, "bikaM": {"ar": "يعني: لا حول لنا ولا قوة في حياتنا ومماتنا، كلنا في قبضة الله، لا نصبح إلا به ولا نمسي إلا به (شرح صحيح مسلم للشيخ حسن أبو الأشبال الزهيري، إسلام ويب). الصيغة الراجحة: «النشور» في الصباح و«المصير» في المساء (إسلام سؤال وجواب 543628).", "en": "It means: we have no power or strength in our life or death, we are all in Allah's grip, we cannot reach morning or evening except by Him (Sheikh Hasan Abu al-Ashbal az-Zuhairi's lecture on Sahih Muslim, Islamweb). The preferred wording is «resurrection» in the morning and «the final return» in the evening (IslamQA 543628)."}, "bikaE": {"ar": "يعني: لا حول لنا ولا قوة في حياتنا ومماتنا، كلنا في قبضة الله، لا نصبح إلا به ولا نمسي إلا به (شرح صحيح مسلم للشيخ حسن أبو الأشبال الزهيري، إسلام ويب). الصيغة الراجحة: «النشور» في الصباح و«المصير» في المساء (إسلام سؤال وجواب 543628).", "en": "It means: we have no power or strength in our life or death, we are all in Allah's grip, we cannot reach morning or evening except by Him (Sheikh Hasan Abu al-Ashbal az-Zuhairi's lecture on Sahih Muslim, Islamweb). The preferred wording is «resurrection» in the morning and «the final return» in the evening (IslamQA 543628)."}};
     var XT = [["ويقرأ آية الكرسي", "قال المناوي: لم يبق من شرائط دخوله الجنة إلا الموت، وكأن الموت يمنعه (فيض القدير، نقلاً عن فتوى إسلام ويب 117471).", "Al-Munawi said: nothing remains of the conditions of entering Paradise except death, as if death is the only barrier (Fayd al-Qadir, quoted in Islamweb fatwa 117471)."], ["ويقول بعد صلاة الصبح وبعد صلاة المغرب", "تُقال قبل أن يثني رجليه ويتكلم. يحفظه الله بها من الشيطان ومن المكروه: بعد الفجر طوال اليوم، وبعد المغرب إلى الصباح. رواه الترمذي وحسّنه.", "Said before he folds his legs and speaks. Allah protects him by it from Satan and from what he dislikes: after Fajr for the whole day, after Maghrib until morning. At-Tirmidhi narrated it and graded it Hasan."], ["اللهم صل على محمد", "أي أعطاه الله بالصلاة الواحدة عشراً من الرحمة (تحفة الأحوذي، في فتوى إسلام ويب 128920). وصلاتك عليه أن تسأل الله له مزيداً من الرحمة والثناء.", "Allah gives him ten mercies for that one blessing (Tuhfat al-Ahwadhi, in Islamweb fatwa 128920). Your blessing upon him is asking Allah to grant him more mercy and honor."], ["أصبحتُ أثني عليك", "إسناده حسن، رواه النسائي في عمل اليوم والليلة 571 (إسلام سؤال وجواب 392454، عن الصحيح المسند). لم أجد لها فضلاً مخصوصاً.", "Its chain is Hasan, narrated by An-Nasa'i in Amal al-Yawm wal-Layla 571 (IslamQA 392454, citing as-Sahih al-Musnad). I found no specific virtue for it."], ["أمسيتُ أثني عليك", "إسناده حسن، رواه النسائي في عمل اليوم والليلة 571 (إسلام سؤال وجواب 392454، عن الصحيح المسند). لم أجد لها فضلاً مخصوصاً.", "Its chain is Hasan, narrated by An-Nasa'i in Amal al-Yawm wal-Layla 571 (IslamQA 392454, citing as-Sahih al-Musnad). I found no specific virtue for it."], ["لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير، لا حول", "للحوقلة معنى: لا حركة ولا استطاعة إلا بمشيئة الله وقدرته، فهي تسليم وتفويض إليه (إسلام سؤال وجواب 292339). لم أجد لهذا الذكر بهذه الصيغة فضلاً مخصوصاً.", "La hawla means: no movement and no ability except by Allah's will and power, so it is surrender and entrusting to Him (IslamQA 292339). I found no specific virtue for this exact wording."], ["أستغفر الله، أستغفر الله", "استغفار ثلاثاً ثم ثناء على الله باسم السلام. لم يرد لها فضل مخصوص بهذه الصيغة.", "Three istighfars then praise of Allah by the name As-Salam. No specific virtue is reported for this wording."], ["ويقرأ المعوذات", "قراءة الإخلاص والمعوذتين بعد الصلوات سنة (إسلام ويب 57139). لم يرد لهذا الموضع فضل مخصوص غير ما في أذكار الصباح والمساء.", "Reciting Al-Ikhlas and the two Mu'awwidhat after the prayers is Sunnah (Islamweb 57139). No specific virtue is reported for this place beyond the morning and evening one."], ["اللهم إني أعوذ بك من الكفر والفقر", "صح عنه الدعاء به في دبر الصلاة (رواه أحمد والنسائي عن أبي بكرة، إسلام ويب 303958).", "It is authentic that he supplicated with it at the end of the prayer (Ahmad and An-Nasa'i from Abu Bakra, Islamweb 303958)."], ["اللهم إني أعوذ بك من الهم", "الهم: ما يؤلم القلب من أمر مستقبل، والحزن: على أمر مضى، وضلع الدين: ثقله، وفيه استعاذة من ضعف البدن والقلب وتشويش الفكر والانشغال عن الطاعة (الكلم الطيب kalemtayeb.com)؛ وفائدته أن كثرة الدعاء به تفرج الهم وتيسر قضاء الدين (إسلام ويب 120538). رواه البخاري.", "Hamm is the heart's pain over a future matter, huzn over a past one, and the weight of debt; it seeks refuge from what weakens body and heart, scatters the mind and distracts from obedience (kalemtayeb.com); and its benefit is that saying it often relieves worry and eases paying debt (Islamweb 120538). Narrated by al-Bukhari."], ["اللهم إني أسألك فعل الخيرات", "قال الترمذي: حسن صحيح، وكذا البخاري. «حب المساكين»: المتواضعين، وفيه دليل على أن حب المسلم للمسلمين خالص لله؛ و«فتنة»: دينية مضلة (إسلام سؤال وجواب 343809).", "At-Tirmidhi said Hasan Sahih, and so did al-Bukhari. «Love of the poor»: the humble; it shows the Muslim's love for Muslims is purely for Allah; «trial»: a religious, misleading one (IslamQA 343809)."], ["سبحانك اللهم وبحمدك", "ذكر كفارة المجلس؛ والإكثار منه طيب ويدخل في عموم فضل ذكر الله، ولا يعتبر تشريعاً لعبادة خاصة (إسلام ويب 454516).", "The dhikr that atones for a gathering; saying it often is good and falls under the general virtue of remembering Allah, without making it a special act of worship (Islamweb 454516)."], ["إذا سلّم من الوتر", "يستحب بعد السلام من الوتر قول «سبحان الملك القدوس» ثلاثاً مع رفع الصوت بالثالثة (ابن قدامة في المغني، وابن عثيمين، إسلام ويب 295987).", "After the Salam of witr it is recommended to say «Subhan al-Malik al-Quddus» three times, raising the voice on the third (Ibn Qudama in al-Mughni, and Ibn Uthaymeen, Islamweb 295987)."], ["اللهم إني أعوذ برضاك", "حديث صحيح؛ فيه مشروعية التعوذ بصفات الله من صفاته، وبالله منه: يتعوذ برضاه من سخطه وبعفوه من عقوبته (ابن باز، binbaz.org.sa/fatwas/12773).", "A Sahih hadith; it shows it is lawful to seek refuge in Allah's attributes from His attributes, and in Allah from Himself: refuge in His pleasure from His anger and in His pardon from His punishment (Ibn Baz, binbaz.org.sa/fatwas/12773)."]];
+    /* cgn: a source reference follows the screen's digit style ("1 2 3" or "١ ٢ ٣") like every other number */
+    function dg(x) { return (APL.digits && x) ? APL.digits(String(x)) : String(x); }
     function xOf(prefix) { for (var i = 0; i < XT.length; i++) if (String(prefix || "").indexOf(XT[i][0]) === 0) return { ar: XT[i][1], en: XT[i][2] }; return null; }
     function get(tab, idx) {
         /* v8.7.90: library items and the extra quick-list items carry their own English, source and virtue (js/adhkar-more.js) */
         var own = (APL.adhkar && APL.adhkar[tab]) ? APL.adhkar[tab][idx] : null;
         if (own && typeof own.e === "string") {
-            return { x: xOf(own.text), ar: own.text, en: own.e, srcAr: own.r ? own.r[0] : "", srcEn: own.r ? own.r[1] : "",
-                v: own.v ? { ar: own.v[0], en: own.v[1], refAr: own.r ? own.r[0] : "", refEn: own.r ? own.r[1] : "" } : null };
+            return { x: xOf(own.text), ar: own.text, en: own.e, srcAr: own.r ? dg(own.r[0]) : "", srcEn: own.r ? own.r[1] : "",
+                v: own.v ? { ar: own.v[0], en: own.v[1], refAr: own.r ? dg(own.r[0]) : "", refEn: own.r ? own.r[1] : "" } : null };
         }
         var list = LISTS[tab] || MORNING, row = list[idx], src = (APL.adhkar && APL.adhkar[tab] && APL.adhkar[tab][idx]) ? APL.adhkar[tab][idx].text : "";
-        if (!row) return { ar: clean(src), en: "", srcAr: srcAr(src), srcEn: srcEn(src), v: null, x: xOf(src) };
+        if (!row) return { ar: clean(src), en: "", srcAr: dg(srcAr(src)), srcEn: srcEn(src), v: null, x: xOf(src) };
         var v = row[1] ? V[row[1]] : null;
-        return { x: XP[row[0]] || (row[1] ? XP[row[1]] : null) || xOf(src), ar: clean(src), en: (EN[row[0]] || "").replace(/\s*\((?:one|two|three|four|seven|ten)[^)]*\)\s*$/, ""), srcAr: srcAr(src), srcEn: srcEn(src), v: v ? { ar: v[0], en: v[1], refAr: v[2], refEn: v[3] } : null };
+        return { x: XP[row[0]] || (row[1] ? XP[row[1]] : null) || xOf(src), ar: clean(src), en: (EN[row[0]] || "").replace(/\s*\((?:one|two|three|four|seven|ten)[^)]*\)\s*$/, ""), srcAr: dg(srcAr(src)), srcEn: srcEn(src), v: v ? { ar: v[0], en: v[1], refAr: dg(v[2]), refEn: v[3] } : null };
     }
     APL.adhkarInfo = { get: get, clean: clean };
 })(window);
@@ -12257,11 +12373,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     ];
     /* The screen's own country: this is the Egypt build (js/site-config.js, Africa/Cairo). */
     var HOME_NAME = ["مصر", "Egypt", "Égypte"];
+    /* claude-8a M8: the label said "Egypt" even when the user had set another city */
+    function homeName(L) {
+        try {
+            var c = APL.prayer && APL.prayer.city ? APL.prayer.city() : null;
+            if (c && (c.ar || c.en)) return L === 0 ? (c.ar || c.en) : (c.en || c.ar);
+        } catch (eH) {}
+        return HOME_NAME[L];
+    }
     var TOMORROW = ["غدًا", "tomorrow", "demain"], YESTERDAY = ["أمس", "yesterday", "hier"];
 
     var R = null;                                   // the elements, found once
     var formatters = {};
     var BORN = new Date().getTime();                // when this file ran
+    try { document.addEventListener("visibilitychange", function () { if (!document.hidden) BORN = new Date().getTime(); }); } catch (eV) {}   /* claude-8a M11: Tizen resumes hours later need the same guard */
 
     function lang() { return APL.lang === "ar" ? 0 : APL.lang === "fr" ? 2 : 1; }          // ar, en, fr
     function $(id) { return document.getElementById(id); }
@@ -12309,7 +12434,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         formatters[tz] = f;
         return f;
     }
+    var zoneCache = { at: -1, key: "", val: null };   /* claude-8a M7: formatToParts every 10 s for a value that changes once a minute */
     function zoneNow(z, now) {
+        var minute = Math.floor(now.getTime() / 60000);
+        if (zoneCache.at === minute && zoneCache.key === z[0]) return zoneCache.val;
+        var result = zoneCompute(z, now);
+        zoneCache = { at: minute, key: z[0], val: result };
+        return result;
+    }
+    function zoneCompute(z, now) {
         var f = formatterFor(z[4]);
         if (f) {
             var o = {}, list = f.formatToParts(now);
@@ -12360,7 +12493,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 setText(r.s2, zt.s);
                 var diff = zn.day - dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());
                 setText(r.other, zoneName(z) + (diff > 0 ? " · " + TOMORROW[L] : diff < 0 ? " · " + YESTERDAY[L] : ""));
-                setText(r.local, HOME_NAME[L]);
+                setText(r.local, homeName(L));
             } else {
                 setText(r.local, "");
             }
@@ -13068,8 +13201,8 @@ window.APL_KEYS = {
         var filter = { objectTypes: ["MOVIE", "SHOW"] }; if (pkgs) filter.packages = pkgs;
         return global.fetch(GQL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl && ctl.signal,
             body: JSON.stringify({ query: QUERY, variables: { country: state.country, language: lang(), filter: filter, first: 24 } }) })
-            .then(function (r) { clearTimeout(to); if (!r.ok) throw new Error("JustWatch " + r.status); return r.json(); })
-            .then(function (j) { if (j && j.errors && !j.data) throw new Error("JustWatch query error"); return parse(j); },
+            .then(function (r) { if (!r.ok) throw new Error("JustWatch " + r.status); return r.json(); })   /* v8.9.98: the 9 s timeout also covers reading the body */
+            .then(function (j) { clearTimeout(to); if (j && j.errors && !j.data) throw new Error("JustWatch query error"); return parse(j); },
                   function (e) { clearTimeout(to); throw e; });
     }
 
@@ -13081,6 +13214,7 @@ window.APL_KEYS = {
             started = true; if (onReady) setTimeout(onReady, 0); return Promise.resolve(true);
         }
         if (state.loading) return Promise.resolve(false);
+        if (state.country && state.country !== c) { state.general = []; state.at = 0; started = false; }   /* v8.9.98: another country: the old country's artwork must not stay if the new fetch fails */
         state.loading = true; state.country = c; state.by = {};
         return fetchList(null).then(function (l) {
             state.general = l; state.at = Date.now(); state.loading = false; started = true; lsSet();
@@ -13179,7 +13313,22 @@ window.APL_KEYS = {
         chevron:    '<path d="M9 5l7 7-7 7"/>',
         external:   '<path d="M9 5h10v10"/><path d="M19 5 7.5 16.5"/><path d="M5 9v10h10"/>',
         check:      '<path d="M5 12.5l4.5 4.5L19 7"/>',
-        hdmi:       '<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>'
+        hdmi:       '<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>',
+        sunrise:    '<path d="M7 17a5 5 0 0 1 10 0"/><path d="M12 4v4"/><path d="M4.9 8.9l2 2"/><path d="M19.1 8.9l-2 2"/><path d="M2.5 17h2"/><path d="M19.5 17h2"/><path d="M3 21h18"/>',
+        drop:       '<path d="M12 3s6.2 6.8 6.2 11a6.2 6.2 0 0 1-12.4 0C5.8 9.8 12 3 12 3z"/>',
+        shirt:      '<path d="M8.5 4L3.5 7.5 6 11l2.5-1.5V20h7V9.5L18 11l2.5-3.5L15.5 4a3 3 0 0 1-7 0z"/>',
+        home:       '<path d="M4 11.5L12 4l8 7.5"/><path d="M6.5 10v10h11V10"/><path d="M10.5 20v-5h3v5"/>',
+        mosque:     '<path d="M3 21h18"/><path d="M7 21v-6.5a5 5 0 0 1 10 0V21"/><path d="M12 4.5v3"/><path d="M4.5 21v-9"/><path d="M19.5 21v-9"/><path d="M4.5 9.5v-1"/><path d="M19.5 9.5v-1"/>',
+        mihrab:     '<path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21v-6.5a3 3 0 0 1 6 0V21"/>',
+        plane:      '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+        bowl:       '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.6 2-1.6 2-3.2"/><path d="M14 8.5c0-1.6 2-1.6 2-3.2"/>',
+        wind:       '<path d="M3 8h10.5a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h6.5a2.3 2.3 0 1 1-2.3 2.3"/>',
+        ring:       '<circle cx="12" cy="14.5" r="5.5"/><path d="M9.8 6L12 3.5 14.2 6 12 8.5z"/>',
+        heart:      '<path d="M12 20s-7.5-4.6-7.5-10a4.2 4.2 0 0 1 7.5-2.6A4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+        kaaba:      '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/><path d="M12 12v8"/><path d="M4 11.5l8 4 8-4"/>',
+        zzz:        '<path d="M4 7h6l-6 7h6"/><path d="M14 4h7l-7 8h7"/>',
+        cloud:      '<path d="M6.5 19a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 11 1.5A3.5 3.5 0 0 1 17.5 19z"/>',
+        flag:       '<path d="M5.5 21V4"/><path d="M5.5 5h12l-2.5 3.5L17.5 12h-12"/>',
     };
 
     function icon(name, size, strokeWidth) {
@@ -14178,9 +14327,11 @@ window.APL_KEYS = {
         try { global.localStorage.setItem(key(), JSON.stringify(o)); } catch (e) {}
     }
 
-    var cache = null;
+    var cache = null, cacheKey = "";
 
-    function counts() { if (!cache) cache = load(); return cache; }
+    /* cgn-406: the cache belongs to one profile. A live profile switch changes key(), so re-read instead of
+       sorting (and saving) the previous profile's counts under the new one. */
+    function counts() { var k = key(); if (!cache || cacheKey !== k) { cacheKey = k; cache = load(); } return cache; }
     function count(id) { var c = counts(); return c[id] || 0; }
 
     /* A press in APL. Virtual tiles (Settings, Sources, the prayer page) are not apps:
@@ -14194,6 +14345,7 @@ window.APL_KEYS = {
     }
 
     function reset() {
+        cacheKey = key();
         cache = {};
         save(cache);
     }
@@ -14305,16 +14457,33 @@ window.APL_KEYS = {
     }
 
     /* The exact-name match in the catalogue: "Netflix" is "Netflix" or "Netflix: Watch TV…", never a different app */
+    function pickFrom(txt, name) {
+        var list = [], want = norm(name), nl = String(name).toLowerCase(), i, tn, best = null;
+        try { list = JSON.parse(txt).results || []; } catch (e) {}
+        for (i = 0; i < list.length && !best; i++) {
+            tn = String(list[i].trackName || "");
+            if (list[i].artworkUrl512 && (norm(tn) === want || (want.length >= 4 && tn.toLowerCase().indexOf(nl) === 0 && /^\s*[:\-–—|(]/.test(tn.slice(nl.length))))) best = list[i];
+        }
+        return best ? String(best.artworkUrl512).replace(/\/\d+x\d+(bb|sr)?\.(jpg|png)$/, "/256x256bb.jpg") : "";
+    }
+    /* cgn: the catalogue used to be the US one only, so an app sold in another store was never found. The US
+       catalogue is still tried first; the screen's own country is a second chance, never a replacement. */
+    function countryCode() {
+        try {
+            var l = String((global.navigator && global.navigator.language) || "").split("-"), c = l.length > 1 ? l[l.length - 1].toUpperCase() : "";
+            return /^[A-Z]{2}$/.test(c) ? c.toLowerCase() : "";
+        } catch (e) { return ""; }
+    }
+    function searchUrl(name, cc) {
+        return "https://itunes.apple.com/search?media=software&entity=software&limit=8&country=" + (cc || "us") + "&term=" + encodeURIComponent(name);
+    }
     function findIcon(name) {
-        var url = "https://itunes.apple.com/search?media=software&entity=software&limit=8&country=us&term=" + encodeURIComponent(name);
-        return xhr(url, "text").then(function (txt) {
-            var list = [], want = norm(name), nl = String(name).toLowerCase(), i, tn, best = null;
-            try { list = JSON.parse(txt).results || []; } catch (e) {}
-            for (i = 0; i < list.length && !best; i++) {
-                tn = String(list[i].trackName || "");
-                if (list[i].artworkUrl512 && (norm(tn) === want || (want.length >= 4 && tn.toLowerCase().indexOf(nl) === 0 && /^\s*[:\-–—|(]/.test(tn.slice(nl.length))))) best = list[i];
-            }
-            return best ? String(best.artworkUrl512).replace(/\/\d+x\d+(bb|sr)?\.(jpg|png)$/, "/256x256bb.jpg") : "";
+        return xhr(searchUrl(name, "us"), "text").then(function (txt) {
+            var hit = pickFrom(txt, name);
+            if (hit) return hit;
+            var cc = countryCode();
+            if (!cc || cc === "us") return "";
+            return xhr(searchUrl(name, cc), "text").then(function (t2) { return pickFrom(t2, name); }, function () { return ""; });
         });
     }
 
@@ -14323,7 +14492,10 @@ window.APL_KEYS = {
         return xhr(url, "blob").then(function (blob) {
             return new Promise(function (resolve) {
                 var img = new global.Image(), obj = global.URL.createObjectURL(blob);
+                /* v8.9.97: a picture that never finishes decoding must not stall the whole run */
+                var guard = setTimeout(function () { try { global.URL.revokeObjectURL(obj); } catch (e3) {} img.onload = img.onerror = null; resolve(url); }, 8000);
                 img.onload = function () {
+                    clearTimeout(guard);
                     var d = url;
                     try {
                         var c = global.document.createElement("canvas"); c.width = c.height = 256;
@@ -14333,7 +14505,7 @@ window.APL_KEYS = {
                     global.URL.revokeObjectURL(obj);
                     resolve(d);
                 };
-                img.onerror = function () { global.URL.revokeObjectURL(obj); resolve(url); };
+                img.onerror = function () { clearTimeout(guard); global.URL.revokeObjectURL(obj); resolve(url); };
                 img.src = obj;
             });
         }, function () { return url; });
@@ -14356,9 +14528,10 @@ window.APL_KEYS = {
     function run(apps, onChange) {
         function done(v) { running = false; return v; }
         if (!on() || running || !apps) { ping(onChange); return Promise.resolve(false); }
-        if (global.navigator && global.navigator.onLine === false) return Promise.resolve(false);
+        if (global.navigator && global.navigator.onLine === false) { ping(onChange); return Promise.resolve(false); }
         running = true;
         var cache = load(KEY), miss = load(MISS), changed = 0, todo;
+        Object.keys(miss).forEach(function (k) { if (Date.now() - miss[k] >= WEEK) delete miss[k]; });   /* the "no match" list does not grow forever */
         applyCached(apps);
         todo = apps.filter(function (a) {
             return eligible(a) && !(cache[a.id] && norm(cache[a.id].n) === norm(a.name)) && !(miss[a.id] && Date.now() - miss[a.id] < WEEK);
@@ -14471,8 +14644,9 @@ window.APL_KEYS = {
         return new Promise(function (resolve) {
             var i = new global.Image();
             if (/^https?:/.test(src)) i.crossOrigin = "anonymous";      // otherwise its pixels can't be read
-            i.onload = function () { resolve(i.naturalWidth ? i : null); };
-            i.onerror = function () { resolve(null); };
+            var done = false, t = setTimeout(function () { if (!done) { done = true; try { i.src = ""; } catch (e0) {} resolve(null); } }, 6000);   // a stalled decode must not hang the whole chain
+            i.onload = function () { if (!done) { done = true; clearTimeout(t); resolve(i.naturalWidth ? i : null); } };
+            i.onerror = function () { if (!done) { done = true; clearTimeout(t); resolve(null); } };
             i.src = src;
         });
     }
@@ -14698,7 +14872,7 @@ window.APL_KEYS = {
         for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
         return function () {
             h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
-            return (h ^= h >>> 16) / 4294967296 + 0.5;
+            return ((h ^= h >>> 16) >>> 0) / 4294967296;   /* was +0.5: r() lived in [0.5,1.5), so several "random" sheet decisions were constants */
         };
     }
     function edgePoint(t) {                              // t in [0, 4): top, right, bottom, left, clockwise
@@ -14950,7 +15124,20 @@ window.APL_KEYS = {
         } catch (e) { return null; }
     }
     function put(app, r) {
-        try { global.localStorage.setItem(PREFIX + app.id, JSON.stringify(r)); } catch (e) {}   // full: made again at the next start-up
+        r.at = Date.now();
+        try { global.localStorage.setItem(PREFIX + app.id, JSON.stringify(r)); return; } catch (e) {}
+        /* quota full: without this the paint re-ran on every start-up forever. Drop the oldest
+           half of our own records (they regenerate on demand) and retry once */
+        try {
+            var keys = [], i, k, v;
+            for (i = 0; i < global.localStorage.length; i++) {
+                k = global.localStorage.key(i);
+                if (k && k.indexOf(PREFIX) === 0) { try { v = JSON.parse(global.localStorage.getItem(k)); } catch (e2) { v = null; } keys.push([k, (v && v.at) || 0]); }
+            }
+            keys.sort(function (a2, b2) { return a2[1] - b2[1]; });
+            keys.slice(0, Math.ceil(keys.length / 2)).forEach(function (p2) { try { global.localStorage.removeItem(p2[0]); } catch (e3) {} });
+            global.localStorage.setItem(PREFIX + app.id, JSON.stringify(r));
+        } catch (e4) {}
     }
     function bgOf(r) { return r.bgDark ? (lightTheme() ? r.bgLight : r.bgDark) : r.bg; }
     function use(app, r) {
@@ -15689,18 +15876,51 @@ window.APL_KEYS = {
         tsStore();
     }
 
+    /* v8.9.98 (his 52120389 + 52121412): the page is "Du'as & Adhkar" and opens on a grid of the
+       categories (the same sections, unchanged); picking one opens the beaded tasbih on its content */
     function openAdhkar(tab) {
         if (!root) buildDom();
         mainReturn = focusIndex;
-        if (ADH_TABS.indexOf(tab) >= 0) {
-            adhkarTab = tab;
-        } else if (!adhkarTab) {
-            var h = new Date().getHours();
-            adhkarTab = (h >= 4 && h < 15) ? "morning" : "evening";
-        }
-        mode = "adhkar";
+        mode = "adhkar-home";
         focusIndex = 0;
         render();
+    }
+    var ADHH_CAT_ICONS = ["sunrise", "eyeOff", "drop", "shirt", "home", "mosque", "mic", "mihrab", "sparkle", "book", "zzz", "shield", "heart", "leaf", "moon", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "grid", "sparkle"];
+    function adhkarCatTile(grid, tab, name, icon, n) {
+        var t = el("div", "adhh-tile",
+            '<div class="adhh-ico">' + APL.icon(icon, 46, 1.5) + '</div>' +
+            '<div class="adhh-name">' + name + '</div>' +
+            '<div class="adhh-n">' + dg(n) + '</div>');
+        var run = function () { openSibhaFor(tab); };
+        t.addEventListener("click", run);
+        tiles.push({ el: t, run: run });
+        grid.appendChild(t);
+    }
+    function buildAdhkarHome() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
+        subEl.textContent = "";
+        var grid = el("div", "adhh-grid");
+        var QI = { morning: "sun", evening: "moon", afterprayer: "mosque", sleep: "zzz", dua: "sparkle" };
+        ADH_TABS.forEach(function (tb) {
+            adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
+        });
+        (APL.adhkarLib || []).forEach(function (c, k) {
+            adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
+        });
+        bodyEl.appendChild(grid);
+        hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : "OK: open the section in the tasbih · Back";
+    }
+    function openSibhaFor(tab) {
+        var go = function () { if (APL.tasbih) APL.tasbih.open(null, { tab: tab }); };
+        if (APL.tasbih) { go(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/tasbih-engine.js", function (ok) {
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/tasbih.js", function (ok2) { if (ok2 && APL.tasbih) go(); else loadFail(); });
+        });
     }
 
 
@@ -15829,13 +16049,35 @@ window.APL_KEYS = {
 
 
     /* ---------- v8.7.69: the dhikr text (Arabic without the narrator; English under it in English mode) and its virtue view ---------- */
+    /* v8.9.98: Quranic verses inside a dhikr render in the bundled Quran font (APL Hafs / AmiriQuran),
+       so waqf marks (U+06D6..U+06DA) have glyphs; the braces stay outside the span. */
+        /* v8.9.98: a digit range like 285-286 sits in RTL text; without an isolate the hyphen
+       flips the two numbers on screen. The span forces the range to read left to right. */
+    function __bidiNums(t) {
+        return String(t || "").replace(/(\d+)\s*[-\u2013]\s*(\d+)/g, function (m, a, b) {
+            return '<span dir="ltr" class="adhkar__num">' + a + "-" + b + '</span>';
+        });
+    }
+/* v8.9.98: the repetition label reads properly in both languages: once, twice, n times. */
+function __targetLabel(n) {
+    var head = APL.t("Target:") + " ";
+    if (APL.lang === "ar") {
+        return head + (n === 1 ? "مرة واحدة" : (n === 2 ? "مرتان" : (n <= 10 ? dg(n) + " مرات" : dg(n) + " مرة")));
+    }
+    return head + (n === 1 ? "once" : (n === 2 ? "twice" : dg(n) + " times"));
+}
+function __quranSpans(t) {
+        return String(t || "").replace(/\{([^}]{8,})\}/g, function (m, v) {
+            return "{" + '<span class="adhkar__quran">' + v + '</span>' + "}";
+        });
+    }
     function dhikrHtml(tab, idx, pre) {
         var inf = APL.adhkarInfo ? APL.adhkarInfo.get(tab, idx) : null;
         if (!inf) return "";
         var en = APL.lang !== "ar" && inf.en;
         var len = inf.ar.length + (en ? inf.en.length : 0);
         var sz = len > 520 ? "--xs" : (len > 260 ? "--s" : "");
-        return '<div class="' + pre + '__text' + (sz ? " " + pre + "__text" + sz : "") + '">' + inf.ar + '</div>' + (en ? '<div class="' + pre + '__en' + (sz ? " " + pre + "__en" + sz : "") + '">' + inf.en + '</div>' : "");
+        return '<div class="' + pre + '__text' + (sz ? " " + pre + "__text" + sz : "") + '">' + __bidiNums(__quranSpans(inf.ar)) + '</div>' + (en ? '<div class="' + pre + '__en' + (sz ? " " + pre + "__en" + sz : "") + '">' + inf.en + '</div>' : "");
     }
     var infoFrom = "tasbih", infoTab = "morning", infoIdx = 0, infoFocus = 0;
     function openDhikrInfo(from, tab, idx) {
@@ -15870,7 +16112,7 @@ window.APL_KEYS = {
         hintEl.textContent = ar ? "رجوع أو موافق للعودة" : "Back or OK to return";
     }
     function dhikrInfoBack() {
-        mode = infoFrom === "tasbih" ? "tasbih" : "adhkar";
+        mode = infoFrom === "tasbih" ? "tasbih" : "adhkar-home";   /* v8.9.98: Back from a dhikr info returns to the category grid, never the removed reader */
         focusIndex = infoFocus;
         render();
     }
@@ -15924,6 +16166,9 @@ window.APL_KEYS = {
         bodyEl.appendChild(tabs);
 
         var list = el("div", "aplx-list adhkar-list");
+        /* v8.9.98: two adhkar whose opening text is identical must still be tellable apart in a one-line row */
+        var __adhkarPfx = {};
+        listData.forEach(function (it) { var k = String(it.text || "").slice(0, 60); __adhkarPfx[k] = (__adhkarPfx[k] || 0) + 1; });
         listData.forEach(function (item, idx) {
             var target = item.count || 1;
             var rem = getAdhkarRemaining(adhkarTab, idx, target);
@@ -15938,19 +16183,29 @@ window.APL_KEYS = {
             }
 
             var metaHtml = "";
+            if (__adhkarPfx[String(item.text || "").slice(0, 60)] > 1) {
+                metaHtml += '<span class="adhkar__meta-ref">#' + dg(idx + 1) + '</span>';
+            }
             if (target > 1) {
-                metaHtml += '<span class="adhkar__meta-rep">' + APL.t("Target:") + " " + dg(target) + " " + ((target <= 10 || APL.lang !== "ar") ? APL.t("times") : APL.t("time")) + '</span>';
+                metaHtml += '<span class="adhkar__meta-rep">' + __targetLabel(target) + '</span>';
             }
             if (isDone) {
                 metaHtml += '<span class="aplx-badge aplx-badge--on">' + APL.t("Completed") + '</span>';
             }
 
+/* v8.9.98: when this dhikr is said, from the Hisn al-Muslim chapter heading or the
+   entry's own text. Smaller than the translation line, and never inside the dhikr body. */
+var catIx = /^c\d+$/.test(String(adhkarTab)) ? Number(String(adhkarTab).slice(1)) : -1;
+var whenPair = item.wa ? [item.wa, item.we || ""] : ((catIx >= 0 && APL.adhkarWhen && APL.adhkarWhen[catIx]) ? APL.adhkarWhen[catIx] : null);
+var whenTxt = whenPair ? (APL.lang === "ar" ? whenPair[0] : (whenPair[1] || whenPair[0])) : "";
+var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var capTxt = APL.lang === "ar" ? item.c : item.ce;
             if (capTxt) list.appendChild(el("div", "adhkar__cap", capTxt));
             var row = el("div", "aplx-row adhkar-row" + (isDone ? " is-done" : ""),
                 '<div class="adhkar__chip' + (isDone ? " is-done" : "") + '">' + chipHtml + '</div>' +
                 '<div class="aplx-row__main adhkar__main">' +
                     dhikrHtml(adhkarTab, idx, "adhkar") +
+                    whenHtml +
                     (metaHtml ? '<div class="adhkar__meta">' + metaHtml + '</div>' : '') +
                 '</div>'
             );
@@ -15999,10 +16254,8 @@ window.APL_KEYS = {
                 '<div class="adhkar__chip"><span class="adhkar__chip-num">' + dg(n) + '</span></div>');
             var run = function () {
                 adhkarTab = "c" + k;
-                mode = "adhkar";
-                focusIndex = NT;
                 if (APL.sound) APL.sound.tick();
-                render();
+                openSibhaFor("c" + k);   /* v8.9.98: every category opens the tasbih window, never the old reader */
             };
             row.addEventListener("click", run);
             tiles.push({ el: row, run: run });
@@ -16406,7 +16659,34 @@ window.APL_KEYS = {
     function openFin() { openLazyWin("finhealth", "js/finhealth.js"); }
     /* "Other" window (the user's request, Telegram 43668885): the 6th service card; today it holds the
        child's home-activities star chart, lazy-loaded from js/kids.js like the qada window. */
-    function openOther() { openLazyWin("kids", "js/kids.js"); }
+    /* cgn-C5: "Other" opens one Tools menu that gathers every calculator and small tool in one place.
+       The child's tracker that used to be behind this card is the last item, so nothing that was here is lost. */
+    function openDripTool() {
+        mainReturn = focusIndex;
+        if (APL.drip) { APL.drip.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/drip-engine.js", function (ok) {
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) APL.drip.open(); else loadFail(); });
+        });
+    }
+    function openOther() {
+        var anchor = document.querySelector(".svc-cell .svc-mini.is-focused") || document.querySelector(".svc-cell") || document.body;
+        if (!APL.contextMenu) { openLazyWin("kids", "js/kids.js"); return; }
+        APL.contextMenu.open(anchor, [
+            { label: APL.t("Inheritance calculator"), icon: "info", run: openMaw },
+            { label: APL.t("Zakat calculator"), icon: "info", run: openZakat },
+            { label: APL.t("Qada and kaffara"), icon: "info", run: openQada },
+            { label: APL.t("Prayer tracking"), icon: "info", run: openTracker },
+            { label: APL.t("Financial health"), icon: "info", run: openFin },
+            { label: APL.t("Retirement calculator"), icon: "info", run: function () { openLazyWin("retire", "js/retire.js"); } },
+            { label: APL.t("Dividend calculator"), icon: "info", run: openDripTool },
+            { label: APL.t("Hijri calendar"), icon: "info", run: function () { openLazyWin("hijrical", "js/hijrical.js"); } },
+            { label: APL.t("Hijri date converter"), icon: "info", run: function () { openLazyWin("hijriConvert", "js/hijri-convert.js"); } },
+            { label: APL.t("Digital tasbih"), icon: "info", run: openSibhaWin },
+            { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } }
+        ]);
+    }
     /* Digital tasbih (his request, Telegram 45112252, after the reference video he sent): the 7th service card;
        lazy-loaded engine then window, like the zakat calculator. */
     function openSibhaWin() {
@@ -16423,7 +16703,7 @@ window.APL_KEYS = {
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
     function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
-    function othCard() { return svcMini("أخرى", "Other", SVC_ICON.oth, openOther); }
+    function othCard() { return svcMini("أدوات", "Tools", SVC_ICON.oth, openOther); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */
@@ -16621,7 +16901,7 @@ window.APL_KEYS = {
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
 
-        var adhkarEntry = pwBtn((APL.lang === "ar" ? "\u0627\u0644\u0623\u0630\u0643\u0627\u0631" : "Adhkar"), "book", false, false, function () { openAdhkar(); });
+        var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : "Du'as & Adhkar"), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
 
@@ -17256,7 +17536,7 @@ window.APL_KEYS = {
             }
             return false;
         }
-        if (mode === "main" && nav && nav.tiles && nav.tiles.length &&
+        if ((mode === "main" || mode === "adhkar-home") && nav && nav.tiles && nav.tiles.length &&
             (code === APL.KEY.UP || code === APL.KEY.DOWN || code === APL.KEY.LEFT || code === APL.KEY.RIGHT)) {
             /* v7.0.1: all four arrows follow the VISIBLE rows. The tiles are clustered by their vertical centre
                (so a wrapped row is two rows, and a focused tile that grows does not change its row); inside a row
@@ -17800,7 +18080,7 @@ window.APL_KEYS = {
             rawArrowKeys: true,
             onBack: function () {
                 if (mode === "dhikr-info") { dhikrInfoBack(); return; }
-                if (mode === "adhkar-cats") { mode = "adhkar"; focusIndex = ADH_TABS.length; render(); return; }
+                if (mode === "adhkar-cats") { mode = "adhkar-home"; focusIndex = 0; render(); return; }   /* v8.9.98: no path back into the old reader */
                 if (mode === "wxday") { mode = "weather"; focusIndex = wxReturn; render(); return; }
                 if (mode === "hekam-items") { mode = "hekam"; focusIndex = hekamReturn; render(); return; }
                 if (mode === "hekam-random") { mode = "hekam"; focusIndex = 0; render(); return; }
@@ -17808,7 +18088,7 @@ window.APL_KEYS = {
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hekam") { focusIndex = mainReturn; mode = "main"; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
-                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "tasbih") {
+                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
                     focusIndex = mainReturn;
                     mode = "main";
                     render();
@@ -17821,6 +18101,13 @@ window.APL_KEYS = {
 
     function render() {
         var keep = Math.min(focusIndex, 999);
+        /* v8.9.98: a background load can grow the adhkar list under the reader, so remember the dhikr
+           they are on by its text, not by its position, and put the highlight back on it after the rebuild. */
+        var keepText = null;
+        if (mode === "adhkar" && tiles.length && tiles[focusIndex] && tiles[focusIndex].el && tiles[focusIndex].el.querySelector) {
+            var kt = tiles[focusIndex].el.querySelector(".adhkar__text");
+            if (kt) keepText = (kt.textContent || "").slice(0, 60);
+        }
         if (mode !== "stations") { if (subEl) subEl.style.fontSize = ""; if (hintEl) { hintEl.style.fontSize = ""; hintEl.style.color = ""; hintEl.style.fontWeight = ""; } }
         if (mode === "city") buildCity();
         else if (mode === "sleep") buildSleep();
@@ -17829,7 +18116,8 @@ window.APL_KEYS = {
         else if (mode === "weather") buildWeather();
         else if (mode === "wxday") buildWxDay();
         else if (mode === "adjust") buildAdjust();
-        else if (mode === "adhkar") buildAdhkar();
+        else if (mode === "adhkar") { var tb0 = adhkarTab; mode = "adhkar-home"; render(); openSibhaFor(tb0); }   /* v8.9.98: the old reader is unreachable; anything that lands here opens the tasbih */
+        else if (mode === "adhkar-home") buildAdhkarHome();
         else if (mode === "adhkar-cats") buildAdhkarCats();
         else if (mode === "tasbih") buildTasbih();
         else if (mode === "dhikr-info") buildDhikrInfo();
@@ -17843,6 +18131,13 @@ window.APL_KEYS = {
             netL.textContent = nl; netR.textContent = nr;
             netR.className = "aplpage__netr" + (nightRow && nightRow.on ? " is-on" : "");
             netEl.style.display = (nl || nr) ? "" : "none";
+        }
+        if (keepText) {
+            for (var kk = 0; kk < tiles.length; kk++) {
+                var kel = tiles[kk].el;
+                var kte = (kel && kel.querySelector) ? kel.querySelector(".adhkar__text") : null;
+                if (kte && (kte.textContent || "").slice(0, 60) === keepText) { keep = kk; focusIndex = kk; break; }
+            }
         }
         stQuiet = true;                      /* v8.7.69: rebuilding the stations screen must not re-filter by the old focus */
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);
@@ -18783,12 +19078,14 @@ window.APL_KEYS = {
     var running = false;
 
     /* ---------- what a backup holds ---------- */
+    /* v8.9.97: caches and the backups' own copies are not part of a backup (they are rebuilt, and they filled the storage), and a restore leaves them alone */
+    var SKIP = /^apl\.(backups|appsCache|onlineIcons|onlineIconsMiss|appArt|errlog|gen)/;
     function collect() {
         var data = {};
         try {
             for (var i = 0; i < global.localStorage.length; i++) {
                 var k = global.localStorage.key(i);
-                if (!k || k.indexOf("apl.") !== 0 || k === STORE || k === "apl.appsCache.v1") continue;
+                if (!k || k.indexOf("apl.") !== 0 || SKIP.test(k)) continue;
                 data[k] = global.localStorage.getItem(k);
             }
         } catch (e) {}
@@ -18827,11 +19124,13 @@ window.APL_KEYS = {
             try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt", raw); } catch (e2) {}
             all = [];
         }
+        /* cgn-15: a damaged index can hold non-entries (null, numbers) that crashed sort/add/buildMain */
+        all = all.filter(function (b) { return b && typeof b === "object" && typeof b.at === "number" && b.data && typeof b.data === "object" && !Array.isArray(b.data); });
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {
         try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt", cur); } } } catch (e1) {}
-        try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); } catch (e) {}
+        try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); return true; } catch (e) { return false; }
     }
     function add(pack) {
         var all = list();
@@ -18843,7 +19142,14 @@ window.APL_KEYS = {
             autos.slice(3).forEach(function (b) { drop[b.at] = true; });
             all = all.filter(function (b) { return !drop[b.at]; });
         }
-        writeList(all);
+        /* only the newest before-restore snapshot is kept: it must not push the manual backups out */
+        var undo = all.filter(function (b) { return b.reason === "before-restore"; });
+        if (undo.length > 1) {
+            var d2 = {};
+            undo.slice(1).forEach(function (b) { d2[b.at] = true; });
+            all = all.filter(function (b) { return !d2[b.at]; });
+        }
+        pack.saved = writeList(all) !== false;
         return pack;
     }
 
@@ -18873,7 +19179,12 @@ window.APL_KEYS = {
 
     /* ---------- restore ---------- */
     function apply(pack) {
-        if (!pack || !pack.data) return false;
+        /* cgn-15: a structurally invalid backup (data not a plain object, or holding no apl.* string
+           value at all) is rejected - applying one would erase every launcher setting below */
+        if (!pack || !pack.data || typeof pack.data !== "object" || Array.isArray(pack.data)) return false;
+        var anyValid = false, vk;
+        for (vk in pack.data) { if (Object.prototype.hasOwnProperty.call(pack.data, vk) && vk.indexOf("apl.") === 0 && typeof pack.data[vk] === "string") { anyValid = true; break; } }
+        if (!anyValid) return false;
         // A snapshot of the current state first: a restore can be undone
         add(make("before-restore"));
         var keys = Object.keys(pack.data);
@@ -18888,7 +19199,7 @@ window.APL_KEYS = {
         try {
             for (var i = global.localStorage.length - 1; i >= 0; i--) {
                 var k2 = global.localStorage.key(i);
-                if (k2 && k2.indexOf("apl.") === 0 && k2 !== STORE && !have[k2]) global.localStorage.removeItem(k2);
+                if (k2 && k2.indexOf("apl.") === 0 && !SKIP.test(k2) && !have[k2]) global.localStorage.removeItem(k2);
             }
         } catch (e) {}
         return true;
@@ -18968,7 +19279,7 @@ window.APL_KEYS = {
     }
 
     /* ---------- the page ---------- */
-    var root, bodyEl, titleEl, subEl, hintEl, nav, tiles = [], openFlag = false, mode = "main";
+    var root, bodyEl, titleEl, subEl, hintEl, nav, tiles = [], openFlag = false, mode = "main", importArmedUntil = 0;
 
     function el(tag, cls, html) {
         var e = document.createElement(tag);
@@ -19005,8 +19316,8 @@ window.APL_KEYS = {
         var row1 = el("div", "aplx-cards");
         row1.appendChild(card(APL.t("Back Up Now"), "⤓", APL.t("A snapshot of every setting and every profile, kept on this screen."),
             function () {
-                backupNow("manual");
-                if (APL.toast) APL.toast(APL.t("Backup created"), true);
+                var made = backupNow("manual");
+                if (APL.toast) APL.toast(made.saved === false ? APL.t("Not enough storage to save the backup") : APL.t("Backup created"), true);
                 render();
             }));
         row1.appendChild(card(APL.t("Export to the Screen's Storage"), "↗", DIR,
@@ -19026,6 +19337,14 @@ window.APL_KEYS = {
         var row2 = el("div", "aplx-cards");
         row2.appendChild(card(APL.t("Import from the Screen's Storage"), "↘", DIR + "/*.json",
             function () {
+                /* cgn: an import replaces every setting on this profile, so the first press only arms it */
+                var now = Date.now();
+                if (now > importArmedUntil) {
+                    importArmedUntil = now + 8000;
+                    if (APL.toast) APL.toast(APL.t("Import replaces every setting. Press again to confirm."), true);
+                    return;
+                }
+                importArmedUntil = 0;
                 importLatest().then(function () {
                     if (APL.toast) APL.toast(APL.t("Backup imported from {path}", { path: DIR }), true);
                 }, function (e) { if (APL.toast) APL.toast(e.message); });
@@ -19077,6 +19396,7 @@ window.APL_KEYS = {
     }
 
     function open() {
+        if (openFlag) { render(); return; }
         if (!root) {
             root = el("section", "aplpage aplpage--glass");
             var head = el("div", "aplpage__head"), wrap = el("div", "aplpage__titlewrap");
@@ -20076,10 +20396,13 @@ window.APL_KEYS = {
             if (now && now.connected) APL.toast(APL.t("Sound on “{name}”", { name: now.name }), true);
             else APL.toast(APL.t("“{name}” isn't responding: open the case or turn on the headphones, then try again.", { name: dev.name }));
             btDone();
+        }, function (e) {   /* cgn-19/Claude-5 M2: any rejection must still free bt.busy */
+            try { if (global.console && console.error) console.error("btConnect failed: " + (e && e.message)); } catch (eC) {}
+            btDone();
         });
     }
 
-    function btDisconnect(dev) {
+    function btDisconnect(dev, after) {
         bt.busy = true;
         APL.toast(APL.t("Disconnecting “{name}”…", { name: dev.name }), true);
         // buds_switching_disconnect returns 12 and disconnects nothing
@@ -20089,6 +20412,11 @@ window.APL_KEYS = {
             if (now && now.connected) APL.toast(APL.t("“{name}” is still connected: try again in a moment.", { name: dev.name }));
             else APL.toast(APL.t("Sound on the screen's speakers"), true);
             btDone();
+            if (after) after(now);
+        }, function (e) {   /* cgn-19/Claude-5 M3: any rejection must still free bt.busy */
+            try { if (global.console && console.error) console.error("btDisconnect failed: " + (e && e.message)); } catch (eC) {}
+            btDone();
+            if (after) after(null);
         });
     }
 
@@ -20130,11 +20458,14 @@ window.APL_KEYS = {
     function scanStop() {
         if (!scan.on) return;
         scan.on = false;
+        ++scanGen;   /* cgn-19: callbacks from the stopped scan are ignored */
         var a = adapter();
         if (a) { try { a.stopDiscovery(function () {}, function () {}); } catch (e) {} }
     }
 
+    var scanGen = 0;
     function scanStart() {
+        var gen = ++scanGen;
         scan.found = {};
         if (sys.PREVIEW) {
             scan.on = false;
@@ -20144,12 +20475,13 @@ window.APL_KEYS = {
         }
         var a = adapter();
         if (!a) { APL.toast(APL.t("Bluetooth unavailable on this screen")); return; }
-        function ended() { scan.on = false; paintPair(); }
+        function ended() { if (gen !== scanGen) return; scan.on = false; paintPair(); }
         try {
             scan.on = true;
             a.discoverDevices({
-                onstarted: function () { paintPair(); },
+                onstarted: function () { if (gen === scanGen) paintPair(); },
                 ondevicefound: function (d) {
+                    if (gen !== scanGen) return;                     /* cgn-19: a stale session's device */
                     if (d.isBonded || !d.name) return;               // already paired: it is in the Audio list
                     var dev = devOf(d);
                     if (!dev.kind || scan.found[dev.address]) return;
@@ -20176,8 +20508,8 @@ window.APL_KEYS = {
                 var done = devOf(d);
                 APL.toast(APL.t("“{name}” is paired", { name: done.name }), true);
                 btRefresh(true).then(function () {
-                    if (isOpen && view === "pair") show("audio");
-                    btConnect(done);
+                    /* cgn-19: connecting after the user left the panel hijacks the TV's sound */
+                    if (isOpen && view === "pair") { show("audio"); btConnect(done); }
                 });
             }, function (e) {
                 scan.pairing = null;
@@ -20224,7 +20556,14 @@ window.APL_KEYS = {
     function speakersToTv() {
         var on = (bt.list || []).filter(function (d) { return d.connected; });
         if (!on.length) { APL.toast(APL.t("Sound is already coming from the screen"), true); return; }
-        on.forEach(btToggle);
+        if (bt.busy) return;
+        /* cgn-19: on.forEach(btToggle) silently disconnected only the first speaker (btToggle's
+           busy guard swallowed the rest). One at a time, re-reading the list between rounds. */
+        (function one() {
+            var cur = (bt.list || []).filter(function (d) { return d.connected; })[0];
+            if (!cur) return;
+            btDisconnect(cur, function () { setTimeout(one, 400); });
+        })();
     }
 
     function outputName() {
@@ -21890,7 +22229,7 @@ window.APL_DEVICES = [
         root.appendChild(timeEl); root.appendChild(labelEl);
         /* v8.9.7 (round-9 improvement 3): the hadith card, hidden until a hadith slide is up */
         hadithEl = el("div", "saver__hadith");
-        hadithEl.innerHTML = '<div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-r"></div>';
+        hadithEl.innerHTML = '<div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-b"></div><div class="saver__hadith-r"></div>';
         root.appendChild(hadithEl);
         document.body.appendChild(root);
     }
@@ -21904,9 +22243,16 @@ window.APL_DEVICES = [
         var hx = APL.hadithSaver.next();
         if (!hx) return false;
         crossfade(null, false);
+        var arUI = String(APL.lang || "en").indexOf("ar") === 0;
         hadithEl.children[0].textContent = hx.ar;
         hadithEl.children[1].textContent = hx.en;
-        hadithEl.children[2].textContent = String(APL.lang || "en").indexOf("ar") === 0 ? hx.refAr : hx.refEn;
+        /* v8.9.98: the reward, or the narration around a dhikr, is a note under the text — never inside the line
+           the viewer recites. Entries without one simply leave this line out. */
+        var ben = arUI ? (hx.bn || "") : (hx.bnEn || hx.bn || "");
+        hadithEl.children[2].textContent = ben;
+        hadithEl.children[2].setAttribute("dir", arUI ? "rtl" : "ltr");
+        hadithEl.children[2].style.display = ben ? "" : "none";
+        hadithEl.children[3].textContent = arUI ? hx.refAr : hx.refEn;
         hadithEl.classList.add("is-on");
         showLabel("");
         return true;
@@ -22151,15 +22497,19 @@ window.APL_DEVICES = [
     function byId(id) { return all().filter(function (f) { return f.id === id; })[0] || null; }
     function holding(appId) { return all().filter(function (f) { return f.apps.indexOf(appId) !== -1; })[0] || null; }
     function members(f) {
-        var apps = APL.allApps();
-        return f.apps.map(function (id) { return apps.filter(function (a) { return a.id === id; })[0]; }).filter(Boolean);
+        var apps = APL.allApps(), by = {}, i;
+        for (i = 0; i < apps.length; i++) by[apps[i].id] = apps[i];
+        return f.apps.map(function (id) { return by[id]; }).filter(Boolean);
     }
 
     /* The folder's tile: its first six apps in miniature. */
     function tileHtml(f) {
         var html = members(f).slice(0, 6).map(function (a) {
             var pic = a.tile || a.icon;
-            return pic ? '<i style="background-image:url(\'' + pic + '\')"></i>' : '<i style="background-color:' + (a.accent || "#555") + '"></i>';
+            /* claude-7a M6: pic/accent reach a style attribute raw; a quote in either breaks out of it */
+            var picOk = String(pic).replace(/[\\'"()\s]/g, function (ch) { return "%" + ch.charCodeAt(0).toString(16); });
+            var accOk = /^#[0-9a-f]{3,8}$/i.test(a.accent || "") ? a.accent : "#555";
+            return pic ? '<i style="background-image:url(\'' + picOk + '\')"></i>' : '<i style="background-color:' + accOk + '"></i>';
         }).join("");
         return '<div class="ftile">' + html + "</div>";
     }
@@ -22171,26 +22521,35 @@ window.APL_DEVICES = [
     }
 
     function create(firstApp) {
-        var list = all(), n = list.length + 1;
-        while (list.some(function (f) { return f.name === APL.t("Folder {n}", { n: n }); })) n++;
+        var list = all(), n = list.length + 1, guard = 0;
+        while (list.some(function (f) { return f.name === APL.t("Folder {n}", { n: n }); }) && ++guard < 200) n++;   /* a translation without {n} must not hang the TV */
         var f = { id: "f" + Date.now(), name: APL.t("Folder {n}", { n: n }), apps: [firstApp] };
         save(list.concat([f]));
         return f;
     }
+    function withApps(f, apps) {   /* claude-7a M9: keep any future field instead of rebuilding {id,name,apps} and dropping it */
+        var o = {}, k;
+        for (k in f) if (Object.prototype.hasOwnProperty.call(f, k)) o[k] = f[k];
+        o.apps = apps;
+        return o;
+    }
     function addTo(folderId, appId) {
         save(all().map(function (f) {
             if (f.id !== folderId) return f;
-            return { id: f.id, name: f.name, apps: f.apps.filter(function (a) { return a !== appId; }).concat([appId]) };
+            return withApps(f, f.apps.filter(function (a) { return a !== appId; }).concat([appId]));
         }));
     }
     function removeFrom(folderId, appId) {
         save(all().map(function (f) {
-            return f.id !== folderId ? f : { id: f.id, name: f.name, apps: f.apps.filter(function (a) { return a !== appId; }) };
+            return f.id !== folderId ? f : withApps(f, f.apps.filter(function (a) { return a !== appId; }));
         }));
     }
     function destroy(folderId) { save(all().filter(function (f) { return f.id !== folderId; })); }
     function rename(folderId, name) {
-        save(all().map(function (f) { return f.id !== folderId ? f : { id: f.id, name: name, apps: f.apps }; }));
+        save(all().map(function (f) {
+            if (f.id !== folderId) return f;
+            var o = withApps(f, f.apps); o.name = name; return o;
+        }));
     }
 
     /* ---------- open folder ---------- */
@@ -23211,7 +23570,8 @@ window.APL_DEVICES = [
             else paintBlur();
             global.setTimeout(paintBlur, 400);            // a decode that never settles
         };
-        img.onerror = function () { if (token === blurToken) dom.bgBlur.style.background = backdropFor(app); };
+        /* cgn-407: a failed image must also hide the canvas, or the previous app's blurred art stays over the new backdrop */
+        img.onerror = function () { if (token === blurToken) { dom.bgBlur.style.background = backdropFor(app); if (blurCanvas) blurCanvas.style.opacity = "0"; } };
         img.src = src;
     }
 
@@ -23392,6 +23752,9 @@ window.APL_DEVICES = [
         /* App-art cache layers may each hold an FHD bitmap from before wallpapers
            were enabled. Retire them now; wallpaper mode owns only bgA and bgB. */
         if ((!bgActive.dataset || !bgActive.dataset.wallpaper) && Object.keys(layers).length) dropLayers();
+        /* cgn-408: a poster layer is not in `layers`, so dropLayers never retires it. Mark it stale here or the
+           layer that was on screen keeps a full-screen decoded image in the page for good. */
+        if (bgActive.dataset && bgActive.dataset.poster) bgActive._stale = true;
         var token = ++backdropToken;
         whenDecoded(wall, function (decoded) {
             if (token !== backdropToken) return;
@@ -23738,13 +24101,15 @@ window.APL_DEVICES = [
 
     /* The artwork is loaded before being shown: an image that can't be found is skipped
        (on to the next item) instead of leaving a black screen. */
-    function setLiveBackdrop(app, item, n, items, tries) {
-        if (item.bad) { if (items && (tries || 0) < items.length) setLiveBackdrop(app, items[(n + 1) % items.length], (n + 1) % items.length, items, (tries || 0) + 1); return; }
-        if (item.ok) { swapLive(app, item, n); return; }
+    var liveSeq = 0;                                      /* cgn-409: only the newest request may show its item */
+    function setLiveBackdrop(app, item, n, items, tries, seq) {
+        if (seq === undefined) seq = ++liveSeq;
+        if (item.bad) { if (items && (tries || 0) < items.length) setLiveBackdrop(app, items[(n + 1) % items.length], (n + 1) % items.length, items, (tries || 0) + 1, seq); return; }
+        if (item.ok) { if (seq === liveSeq) swapLive(app, item, n); return; }
         var im = new Image();
-        function shown() { item.ok = true; if (apps[nav.index] === app && mode !== "grid") swapLive(app, item, n); }
+        function shown() { item.ok = true; if (seq === liveSeq && apps[nav.index] === app && mode !== "grid") swapLive(app, item, n); }
         im.onload = function () { if (im.decode) im.decode().then(shown, shown); else shown(); };
-        im.onerror = function () { item.bad = true; if (apps[nav.index] === app) setLiveBackdrop(app, item, n, items, tries); };
+        im.onerror = function () { item.bad = true; if (apps[nav.index] === app) setLiveBackdrop(app, item, n, items, tries, seq); };
         im.src = item.bg;
     }
     var liveShown = null;                                 // the Top Shelf item on screen: in full screen, OK opens it if it can
@@ -24618,7 +24983,9 @@ window.APL_DEVICES = [
         return false;
     }
     function resetAppIcon(app) {
-        setCustomIcon(app.id, null);
+        /* cgn-413: setCustomIcon returns false and rolls the map back when the write fails (v8.9.97),
+           so do not claim the icon was reset when it is still there. */
+        if (!setCustomIcon(app.id, null)) { toast(APL.t("Icon could not be saved - storage is full"), false); return; }
         delete app.customTile;
         APL.refreshHome();
         toast(APL.t("Icon reset"), true);
@@ -24683,6 +25050,11 @@ window.APL_DEVICES = [
                     if (inp.parentNode) inp.parentNode.removeChild(inp);
                 };
                 img.src = ev.target.result;
+            };
+            /* cgn-413: a failed read used to leave the hidden input in the page and say nothing */
+            reader.onerror = function () {
+                toast(APL.t("Couldn't read the image"));
+                if (inp.parentNode) inp.parentNode.removeChild(inp);
             };
             reader.readAsDataURL(file);
         };
@@ -25100,6 +25472,13 @@ window.APL_DEVICES = [
     APL.addHotkey(function (code) {
         if (code !== CH_UP && code !== CH_DOWN) return false;
         if (APL.sys.pref("channelKeys") === false) return false;
+        /* v8.9.98 (his 52143170): the Mushaf reader marks ayah bookmarks with the channel keys -
+           it gets them while it is open in the read or bookmarks view, Settings does not open */
+        var _cku = ["quran", "hijrical", "mawareeth", "qada", "drip", "finhealth"];   /* windows that use the Channel keys while open */
+        for (var _cki = 0; _cki < _cku.length; _cki++) {
+            var _ckm = APL[_cku[_cki]];
+            if (_ckm && _ckm.usesChannelKeys && _ckm.usesChannelKeys()) return false;
+        }
         if (APL.prayerPage && APL.prayerPage.isBlackout && APL.prayerPage.isBlackout()) return false;
         if (APL.alert && APL.alert.isOpen && APL.alert.isOpen()) return false;       // the box keeps its keys
         if (APL.settings && APL.settings.isOpen()) return false;
@@ -25296,12 +25675,13 @@ window.APL_DEVICES = [
     var cache = {}, order = [], CACHE_MAX = 12;
     function remember(src, data) {
         if (!src || !data) return;
+        if (cache[src] && cache[src] !== data) unbake(cache[src]);   /* claude-8a M2: a re-render used to orphan the old grid and twin */
         if (!cache[src]) order.push(src);
         cache[src] = data;
         while (order.length > CACHE_MAX) {
-            var old = order.shift();
-            if (cache[old] !== baked) { delete lums[cache[old]]; if (oldOf[cache[old]]) { delete lums[oldOf[cache[old]]]; delete oldOf[cache[old]]; } }      // the pane on screen keeps its measure
+            var old = order.shift(), d = cache[old];
             delete cache[old];
+            if (d !== baked) unbake(d);      // the pane on screen keeps its measure; unbake() also protects a grid shared with a live entry
         }
     }
 
@@ -25371,15 +25751,12 @@ window.APL_DEVICES = [
         }
         return n ? { mean: sum / n, hi: hi, lo: lo } : null;
     }
-    function tint(layer, el, r, srcImg, legacy) {
+    function tint(layer, el, r, srcImg, legacy, wideRect) {
         var t = TUNE[kindOf(el)], g = lums[srcImg || baked], s = null;
         /* v8.9.88 (his 49580276): the strip, the panels, the dome and the clock card of the full-screen widget share ONE brightness read (the whole widget), so none of them is darker than the others */
         var ur = r;
         try {
-            if (el.closest && (el.closest(".sx-strip,.sx-panel,.sx-dome") || (el.classList.contains("status") && body.classList.contains("sx-unified")))) {
-                var wb = document.querySelector(".statusx--wide:not(.statusx--qa)");
-                if (wb && wb.offsetWidth) ur = offset(wb);
-            }
+            if (wideRect && el.closest && (el.closest(".sx-strip,.sx-panel,.sx-dome") || (el.classList.contains("status") && body.classList.contains("sx-unified")))) ur = wideRect;
         } catch (eU) {}
         s = g ? under(g, ur) : null;
         if (kindOf(el) === "widget") {
@@ -25479,16 +25856,19 @@ window.APL_DEVICES = [
     }
 
     var rendering = {};
+    var failed = {};   /* claude-8a H1: a bake that comes back empty used to be retried on every sync() forever */
     /* One render per artwork, however many ask for it: a bake finishing after
        the focus moved on still answers everybody, and nothing is dropped. */
     function render(src, cb, el) {
         if (cache[src]) { cb(cache[src]); return; }
+        if (failed[src]) { if (Date.now() - failed[src] < 30000) { cb(""); return; } delete failed[src]; }   /* 30 s before a retry */
         if (rendering[src]) { rendering[src].push(cb); return; }
         rendering[src] = [cb];
         function finish(data) {
             var list = rendering[src] || [], i;
             delete rendering[src];
             if (data) remember(src, data);
+            else { failed[src] = Date.now(); var fk = 0, fs; for (fs in failed) if (++fk > 40) { failed = {}; break; } }   /* keep the map bounded */
             for (i = 0; i < list.length; i++) { try { list[i](data); } catch (e) {} }
         }
         var img = null, started = false, objectUrl = "";
@@ -25627,7 +26007,7 @@ window.APL_DEVICES = [
         wanted = "";
         for (i = 0; i < list.length; i++) {
             l = list[i].__cgLayer;
-            if (l) l.classList.remove("is-on");
+            if (l) { l.classList.remove("is-on"); try { l.style.backgroundImage = "none"; } catch (eB) {} }   /* claude-8a L8: drop the decoded bitmap too */
             list[i].__cgKey = "";
         }
         notify();
@@ -25743,6 +26123,8 @@ window.APL_DEVICES = [
         if (!ensure()) return;
         if (!baked) return;
         var list = document.querySelectorAll(targets()), i, el, r, key, l;
+        var wideRect = null;   /* claude-8a M5: the shared widget read was re-run per surface */
+        try { var wb0 = document.querySelector(".statusx--wide:not(.statusx--qa)"); if (wb0 && wb0.offsetWidth) wideRect = offset(wb0); } catch (eW) {}
         var clear = body.classList.contains("glass-clear");
         var theme = body.className.indexOf("theme-light") > -1 ? "l" : "d";
         if (body.classList.contains("perf")) theme += "p";
@@ -25773,7 +26155,7 @@ window.APL_DEVICES = [
                 n.style.backgroundImage = 'url("' + useSrc + '")';
                 n.style.setProperty("--gx", (-r.x) + "px");
                 n.style.setProperty("--gy", (-r.y) + "px");
-                tint(n, el, r, useSrc, lgc);
+                tint(n, el, r, useSrc, lgc, wideRect);
                 el.insertBefore(n, l.parentNode === el ? l.nextSibling : el.firstChild);
                 el.__cgLayer = n;
                 (function (old) {
@@ -25783,7 +26165,7 @@ window.APL_DEVICES = [
             }
             l.style.setProperty("--gx", (-r.x) + "px");
             l.style.setProperty("--gy", (-r.y) + "px");
-            tint(l, el, r, useSrc, lgc);
+            tint(l, el, r, useSrc, lgc, wideRect);
             l.classList.add("is-on");
         }
     }
@@ -25792,8 +26174,8 @@ window.APL_DEVICES = [
        swap the picture and the glass in the same frame (launcher.js setPoster). */
     function prepare(src, done, el) {
         if (!done) { if (src) bake(src, null, el); return; }
-        var called = false;
-        function call() { if (called) return; called = true; done(); }
+        var called = false, tmo = 0;
+        function call() { if (called) return; called = true; if (tmo) { global.clearTimeout(tmo); tmo = 0; } done(); }
         if (!src) { call(); return; }
         if (src === bakedFrom && baked) { call(); return; }
         bake(src, call, el);
@@ -25804,7 +26186,7 @@ window.APL_DEVICES = [
            a 1080p file, and cutting it off at 450 ms swapped the picture while
            the dock still sliced the one before it - the pane that caught up a
            second later, on the first pass through the apps only. */
-        global.setTimeout(call, 1200);
+        tmo = global.setTimeout(call, 1200);
     }
 
     function refresh() {
@@ -25879,6 +26261,7 @@ window.APL_DEVICES = [
 
     /* A page that opens over the Home Screen re-slices after its own layout
        has settled: one call, and its panes carry the material. */
+    var afterT = [];
     APL.glassAfter = function (el) {
         if (el && el.classList) el.classList.add("has-glass");
         /* A panel's tiles have no geometry until they have slid in, so one look
@@ -25887,8 +26270,10 @@ window.APL_DEVICES = [
         /* Two later looks as well: a panel opened during a cold scroll can
            arrive before the poster's pane has been baked, and it used to keep
            whatever the dock had until the next key. */
-        [0, 120, 400, 900, 1600, 2600].forEach(function (ms) {
-            global.setTimeout(function () { sync(); paint(); }, ms);
+        var iA;
+        for (iA = 0; iA < afterT.length; iA++) global.clearTimeout(afterT[iA]);   /* claude-8a M4: panels opened in a row used to multiply the looks */
+        afterT = [0, 120, 400, 900, 1600, 2600].map(function (ms) {
+            return global.setTimeout(function () { sync(); paint(); }, ms);
         });
     };
 
@@ -25971,8 +26356,16 @@ window.APL_DEVICES = [
            tiles on every move) get their lens back within a frame: no flash of
            the plain fill, no glass that appears and is gone again. */
         if (global.MutationObserver) {
-            var observer = new global.MutationObserver(function () {
+            var observer = new global.MutationObserver(function (recs) {
                 if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2 */
+                /* claude-8a H2: the pane insert/remove of a swap is our own work - without this
+                   filter every paint() re-armed the observer while the backdrop was changing */
+                var iO, jO, nO, real = false;
+                for (iO = 0; iO < recs.length && !real; iO++) {
+                    for (jO = 0; jO < recs[iO].addedNodes.length; jO++) { nO = recs[iO].addedNodes[jO]; if (nO && nO.classList && !nO.classList.contains("cg__glass")) { real = true; break; } }
+                    for (jO = 0; !real && jO < recs[iO].removedNodes.length; jO++) { nO = recs[iO].removedNodes[jO]; if (nO && nO.classList && !nO.classList.contains("cg__glass")) { real = true; break; } }
+                }
+                if (!real) return;
                 global.clearTimeout(observer._t);
                 observer._t = global.setTimeout(paint, 40);
             });
@@ -26441,7 +26834,7 @@ window.APL_DEVICES = [
         return "";
     }
     function srCheck() {
-        if (sys.pref("softReload") === false) return;
+        if (sys.pref("softReload") === false || sys.pref("keepHome") === true) return;
         var d = new Date(), today = srDayKey();
         if (d.getHours() !== 4) return;
         if (d.getMinutes() < 30) {
@@ -26977,6 +27370,10 @@ window.APL_DEVICES = [
         if (f !== "system" && NAMES.indexOf(f) < 0) f = "default";
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
+        var acc = String(sys.pref("uiAccent") || "green");   /* v8.9.98 (his 52131433): launcher accent colour */
+        if (["green", "gold", "blue"].indexOf(acc) < 0) acc = "green";
+        b.classList.toggle("acc-gold", acc === "gold");
+        b.classList.toggle("acc-blue", acc === "blue");
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "mauve") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
         var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "neon", "gold", "mihrabgold"];
@@ -26991,7 +27388,7 @@ window.APL_DEVICES = [
         } else { autoCur = null; }
         if (TCS.indexOf(tc) < 0) tc = "default";
         b.classList.toggle("txt-mauve", tc !== "default");
-        var wg = String(sys.pref("widgetGlass") || "frost");
+        var wg = String(sys.pref("widgetGlass") || "soft");
         b.classList.toggle("glass-clear", wg === "clear");
         ["lite", "airy", "deep", "soft", "mid", "mist", "gold", "emerald", "ice"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: more Widget Glass choices */
         b.classList.toggle("no-wblur", sys.pref("windowBlur") === false);   /* v8.9.97 */
@@ -27000,7 +27397,7 @@ window.APL_DEVICES = [
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
-    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiAccent", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
     try {
         if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
         if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }
@@ -27265,10 +27662,10 @@ window.APL_DEVICES = [
     var P = APL.sys.profiles, KEY = "apl.kidlim", TICK_MS = 15000, MUTE = 449;
     var BED = [
         [0, T("مقفول"), null],
-        [1, "8 م → 6 ص", [20, 6]],
-        [2, "9 م → 6 ص", [21, 6]],
-        [3, "10 م → 6 ص", [22, 6]],
-        [4, "10 م → 7 ص", [22, 7]]
+        [1, T("8 م → 6 ص"), [20, 6]],
+        [2, T("9 م → 6 ص"), [21, 6]],
+        [3, T("10 م → 6 ص"), [22, 6]],
+        [4, T("10 م → 7 ص"), [22, 7]]
     ];
     var LIMITS = [0, 30, 60, 90, 120, 180];
     var PRAY = [0, 10, 15, 20, 30];
@@ -27278,7 +27675,7 @@ window.APL_DEVICES = [
         var o = {};
         try { o = JSON.parse(global.localStorage.getItem(KEY) || "{}") || {}; } catch (e) { o = {}; }
         return { apps: Array.isArray(o.apps) ? o.apps : null, limit: o.limit | 0, bed: Math.max(0, Math.min(BED.length - 1, o.bed | 0)), pray: o.pray | 0,
-                 day: o.day || "", used: o.used | 0 };
+                 day: o.day || "", used: Math.max(0, o.used | 0) };
     }
     function save() { try { global.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
     function p2(n) { return (n < 10 ? "0" : "") + n; }
@@ -27355,7 +27752,7 @@ window.APL_DEVICES = [
         var now = Date.now();
         if (kid()) {
             rollDay();
-            if (lastTick) S.used += Math.min(60, Math.round((now - lastTick) / 1000));
+            if (lastTick) S.used += Math.max(0, Math.min(60, Math.round((now - lastTick) / 1000)));   /* cgn-403: a clock that jumps backwards must not refund the child's used time */
             lastTick = now; save();
             if (S.limit > 0 && !warned && S.used >= S.limit * 60 - 300 && S.used < S.limit * 60) {
                 warned = true; say(T("باقي 5 دقايق على وقت النهاردة"));
@@ -27834,8 +28231,10 @@ window.APL_DEVICES = [
     function save() {
         try {
             /* keep only the last 400 days of the log */
-            var ks = Object.keys(S.log).sort();
-            while (ks.length > 400) { delete S.log[ks.shift()]; }
+            if (Object.keys(S.log).length > 400) {      /* claude-10a M8: sort only when the trim can apply (page turns call save() many times a second) */
+                var ks = Object.keys(S.log).sort();
+                while (ks.length > 400) { delete S.log[ks.shift()]; }
+            }
             global.localStorage.setItem(KEY, JSON.stringify(S));
         } catch (e) {}
     }
@@ -27883,19 +28282,24 @@ window.APL_DEVICES = [
         for (i = 0; i < DIRS.length; i++) for (j = 0; j < EXTS.length; j++) out.push("file://" + DIRS[i] + "/" + FOLDER + "/" + pad3(p) + "." + EXTS[j]);
         return out;
     }
+    var noPicsAt = 0;   /* claude-10a H3: all candidates failed recently: do not re-probe 12 file:// paths on every page turn (retry after 30 s, in case pictures were just copied) */
     function loadPicture(p) {
+        if (!hit && noPicsAt && Date.now() - noPicsAt < 30000) { el.pic.style.display = "none"; el.ph.style.display = ""; return; }
         var list = candidates(p), idx = 0, img = new Image(), token = (loadPicture.t = (loadPicture.t || 0) + 1);
         el.pic.style.display = "none"; el.ph.style.display = "";
         img.onload = function () {
             if (token !== loadPicture.t) return;
             var m = /^file:\/\/(.*)\/APL-Quran\/\d+\.(\w+)$/.exec(img.src);
             if (m) hit = { dir: m[1], ext: m[2] };
+            noPicsAt = 0;
             el.pic.src = img.src; el.pic.style.display = ""; el.ph.style.display = "none";
         };
         img.onerror = function () {
             if (token !== loadPicture.t) return;
             idx++;
-            if (idx < list.length) img.src = list[idx];
+            if (idx < list.length) { img.src = list[idx]; return; }
+            if (!hit) noPicsAt = Date.now();
+            hit = null;      /* a remembered folder that stopped working: probe everything again next time */
         };
         img.src = list[0];
     }
@@ -27944,6 +28348,7 @@ window.APL_DEVICES = [
         APL.pushNav(nav); paint();
     }
     function close() {
+        if (!open) return;      /* claude-10a L28: a second close() must not pop the nav twice */
         open = false;
         if (root) root.classList.remove("is-open");
         APL.popNav(nav);
@@ -30489,6 +30894,9 @@ window.APL_DEVICES = [
     }
     APL.quran = {
         open: open, close: close,
+        /* v8.9.98 (his 52143170): true while the channel keys mark/remove ayah bookmarks, so the
+           launcher-wide "Channel Up/Down opens Settings" hotkey (js/launcher.js) lets them through */
+        usesChannelKeys: function () { return !!(opened && (view === "read" || view === "bookmarks")); },
         tafsir: function (n) { if (n >= 1 && n <= 114) tfSurah = n; open(null, "tafsir"); },
         ayahTafsir: openAyahTafsir,
         searchBook: function (s) { sbQuery = String(s || "").slice(0, 180); open(null, "search-book"); },
@@ -30525,7 +30933,19 @@ window.APL_DEVICES = [
     };
     var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
     var items = load(), root, body, nav, mode = "list", draft = null, tick = null, opened = false, ageEls = [];
-    function load() { try { var a = JSON.parse(global.localStorage.getItem(STORE) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    /* v8.9.98: one malformed stored entry must not stop the screen from opening, so anything that is not an
+       object carrying a usable month and day is dropped before the sort runs. */
+    function load() {
+        try {
+            var a = JSON.parse(global.localStorage.getItem(STORE) || "[]");
+            if (!Array.isArray(a)) return [];
+            return a.filter(function (it) {
+                if (!it || typeof it !== "object") return false;
+                var m = Number(it.m), d = Number(it.d);
+                return isFinite(m) && isFinite(d) && m >= 0 && m <= 11 && d >= 1 && d <= 31;
+            });
+        } catch (e) { return []; }
+    }
     function save() { try { global.localStorage.setItem(STORE, JSON.stringify(items)); } catch (e) {} }
     function dg(n) { return APL.digits ? APL.digits(String(n)) : String(n); }
     function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = APL.enx(text); return n; }
@@ -31501,7 +31921,7 @@ window.APL_DEVICES = [
     /* v8.9.97 (his 50968857): the recitation's own volume (the audio element, not the TV master volume) in steps of 10%, and a
        visible background-play switch on the player bar. Both keep their value across sessions. */
     function curVol() { var v = Number(sys.pref("quran_vol")); return (v >= 0 && v <= 1) ? v : 1; }
-    function applyVol(a) { try { if (a) a.volume = curVol(); } catch (e) {} }
+    function applyVol(a) { try { if (a) a.volume = curVol(); } catch (e) {} try { if (chainGain) chainGain.gain.value = curVol(); } catch (e2) {} }
     var qSleepTimer = null, qSleepMin = 0;
     function setQuranSleep(min) {
         if (qSleepTimer) { clearTimeout(qSleepTimer); qSleepTimer = null; }
@@ -32050,12 +32470,20 @@ window.APL_DEVICES = [
         var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
         return e && e.buf ? e.buf : null;
     }
+    /* v8.9.98 (his 52160810): chained ayahs play through Web Audio, where the element's volume
+       does not reach - the recitation-volume buttons only affected the first ayah. Route the
+       chain through one master gain that follows the same quran_vol setting. */
+    var chainGain = null;
+    function gainNode(cx) {
+        if (!chainGain) { chainGain = cx.createGain(); chainGain.gain.value = curVol(); chainGain.connect(cx.destination); }
+        return chainGain;
+    }
     function chainSchedule(c, when) {
         var cx = getCtx(), buf = bufFor(c);
         if (!cx || !buf) return false;
         var src = cx.createBufferSource();
         src.buffer = buf;
-        src.connect(cx.destination);
+        src.connect(gainNode(cx));
         try { src.start(when); } catch (e) { return false; }
         var q = { src: src, c: c, when: when, end: when + buf.duration, timer: null };
         q.timer = setTimeout(function () { chainEnter(q); }, Math.max(0, (when - cx.currentTime) * 1000));
@@ -32416,14 +32844,7 @@ window.APL_DEVICES = [
         btnNext.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="m5.5 18 9-6-9-6v12zM15.5 6H18v12h-2.5z"/></svg>';
         btnNext.addEventListener("click", function () { stepAyah(1); });
 
-        // Background play switch and recitation volume (v8.9.97)
-        btnBg = document.createElement("button");
-        btnBg.type = "button";
-        btnBg.className = "qa-btn qa-btn--tah qa-btn--bg";
-        btnBg.title = T("تشغيل التلاوة في الخلفية", "Keep playing in the background");
-        btnBg.innerHTML = '<span class="qa-tah-t">' + T("بالخلفية", "Background") + '</span><span class="qa-tah-s"></span>';
-        btnBg.addEventListener("click", toggleBgPlay);
-        paintBgBtn();
+        // Recitation volume (v8.9.97). Background play stays in the ... menu only (his 52164355).
         var spk = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3z"/></svg>';
         btnVolDn = document.createElement("button");
         btnVolDn.type = "button";
@@ -32454,7 +32875,6 @@ window.APL_DEVICES = [
         ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
-        ctrlBar.appendChild(btnBg);
         ctrlBar.appendChild(btnVolDn);
         ctrlBar.appendChild(btnVolUp);
         ctrlBar.appendChild(btnMore);
@@ -33076,7 +33496,7 @@ window.APL_DEVICES = [
         if (nm) nm.textContent = bgName(v);
     }
 
-    function applyNight() { try { if (rootEl) rootEl.classList.toggle("qa-night", sys.pref("quran_night") === true); } catch (eN) {} }
+    function applyNight() { var on = sys.pref("quran_night") === true; try { if (rootEl) rootEl.classList.toggle("qa-night", on); } catch (eN) {} try { document.body.classList.toggle("qa-night-on", on && !!(rootEl && rootEl.classList.contains("is-open"))); } catch (eB) {} }
     function openMoreOptions() {
         activeModal = "more";
         buildUI();
@@ -33687,7 +34107,7 @@ window.APL_DEVICES = [
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -33700,7 +34120,7 @@ window.APL_DEVICES = [
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }
@@ -33894,6 +34314,7 @@ window.APL_DEVICES = [
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");
         document.body.classList.remove("quran-audio-active");
+        document.body.classList.remove("qa-night-on");
         try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(""); } catch (eG2) {}
         window.removeEventListener("keydown", onKeyDown, true);
         window.removeEventListener("keyup", onKeyUp, true);
@@ -34071,3 +34492,6 @@ window.APL_DEVICES = [
         });
     }
 })(window);
+
+/* bundle end: boot.js checks this ran (cgn-18) */
+window.APL_BUNDLE_END = true;

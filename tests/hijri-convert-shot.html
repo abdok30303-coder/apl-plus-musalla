@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#16202c}
+.apl-gbox{border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.5);background:rgba(16,22,34,.9);-webkit-backdrop-filter:blur(44px) saturate(1.5);backdrop-filter:blur(44px) saturate(1.5);color:#fff;overflow:hidden}</style>
+</head><body class="glass rich-fx font-default font-ui">
+<script>
+var H=location.hash.replace("#","").split("-"), EN=H[0]==="en", TYPE=H[1]||"19961006", DIR=(H[2]||"g");
+document.documentElement.dir=EN?"ltr":"rtl";
+window.APL={lang:EN?"en":"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},sys:{pref:function(){return undefined;},setPref:function(){}}};
+</script>
+<script src="js/islamic.js"></script>
+<script src="js/hijri-convert.js"></script>
+<script>
+function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+APL.hijriConvert.open();
+if(DIR==="h") k(39);
+for(var i=0;i<TYPE.length;i++)k(48+parseInt(TYPE.charAt(i),10));
+window.__ok=document.body.textContent;
+</script>
+</body></html>

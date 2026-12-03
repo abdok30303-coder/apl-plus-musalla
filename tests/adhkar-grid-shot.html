@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/glass.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#16202c}
+.adhh-wrap{padding:60px 90px}</style></head>
+<body class="glass rich-fx font-default font-ui">
+<script>
+var H=location.hash.replace("#",""), EN=H.indexOf("en")===0;
+document.documentElement.dir=EN?"ltr":"rtl"; document.documentElement.lang=EN?"en":"ar";
+window.APL={lang:EN?"en":"ar",digits:function(s){return String(s);},icon:function(){return "";}};
+</script>
+<script src="js/adhkar.js"></script>
+<script src="js/adhkar-more.js"></script>
+<script>
+var NAMES={morning:["أذكار الصباح","Morning adhkar"],evening:["أذكار المساء","Evening adhkar"],afterprayer:["أذكار بعد الصلاة","After prayer"],sleep:["أذكار النوم والاستيقاظ","Sleep and waking"],dua:["أدعية من القرآن والسنة","Du'as from the Qur'an and Sunnah"]};
+var TABS=["morning","evening","afterprayer","sleep","dua"], lib=APL.adhkarLib||[], L=EN?1:0;
+var w=document.createElement("div"); w.className="adhh-wrap";
+var h1=document.createElement("div"); h1.textContent=EN?"Du'as & Adhkar":"الأدعية والأذكار";
+h1.style.cssText="font-size:46px;font-weight:700;margin:0 0 26px;color:#fff"; w.appendChild(h1);
+var g=document.createElement("div"); g.className="adhh-grid";
+function tile(name,n){var t=document.createElement("div");t.className="adhh-tile";
+ t.innerHTML='<div class="adhh-ico"></div><div class="adhh-name">'+name+'</div><div class="adhh-n">'+APL.digits(n)+'</div>';g.appendChild(t);}
+TABS.forEach(function(tb){tile(NAMES[tb][L],((APL.adhkar&&APL.adhkar[tb])||[]).length);});
+lib.forEach(function(c,k){tile(c[L],((APL.adhkar&&APL.adhkar["c"+k])||[]).length);});
+w.appendChild(g); document.body.appendChild(w);
+</script>
+</body></html>

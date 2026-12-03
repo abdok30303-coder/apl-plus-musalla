@@ -22,7 +22,19 @@
     };
     var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
     var items = load(), root, body, nav, mode = "list", draft = null, tick = null, opened = false, ageEls = [];
-    function load() { try { var a = JSON.parse(global.localStorage.getItem(STORE) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    /* v8.9.98: one malformed stored entry must not stop the screen from opening, so anything that is not an
+       object carrying a usable month and day is dropped before the sort runs. */
+    function load() {
+        try {
+            var a = JSON.parse(global.localStorage.getItem(STORE) || "[]");
+            if (!Array.isArray(a)) return [];
+            return a.filter(function (it) {
+                if (!it || typeof it !== "object") return false;
+                var m = Number(it.m), d = Number(it.d);
+                return isFinite(m) && isFinite(d) && m >= 0 && m <= 11 && d >= 1 && d <= 31;
+            });
+        } catch (e) { return []; }
+    }
     function save() { try { global.localStorage.setItem(STORE, JSON.stringify(items)); } catch (e) {} }
     function dg(n) { return APL.digits ? APL.digits(String(n)) : String(n); }
     function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = APL.enx(text); return n; }

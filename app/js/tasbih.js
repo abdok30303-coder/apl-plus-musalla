@@ -99,7 +99,8 @@
     var STYLE_CFG = {
         wood: { beads: ["wood-0.png", "wood-1.png", "wood-2.png", "wood-3.png"], pitch: 115, gap: 191, cord: "cord-gold.png", marker: "wood-marker.png", markerW: 76, tassel: false, tint: "#e9dfc9", slots: 6, beadW: 133, topBase: -124 },
         turquoise: { beads: ["turq-0.png", "turq-1.png", "turq-2.png", "turq-3.png"], pitch: 124, gap: 191, cord: "cord-blue.png", marker: "ring.png", markerW: 94, tassel: false, tint: "#e8ecf0", slots: 6, beadW: 133, topBase: -124 },
-        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 124, gap: 191, cord: "cord-red.png", marker: "loop-red.png", markerW: 52, tassel: true, tint: "#f5d5a2", slots: 5, beadW: 120, topBase: -60 }
+        amber: { beads: ["amber-0.png", "amber-1.png", "amber-2.png", "amber-3.png"], pitch: 124, gap: 191, cord: "cord-red.png", marker: "loop-red.png", markerW: 52, tassel: true, tint: "#f5d5a2", slots: 5, beadW: 120, topBase: -60 },
+        ruby: { beads: ["ruby-0.png", "ruby-1.png", "ruby-2.png", "ruby-3.png"], pitch: 124, gap: 191, cord: "cord-ruby.png", marker: "ring.png", markerW: 94, tassel: false, tint: "#f3e4e4", slots: 6, beadW: 133, topBase: -124 } /* his 52109070: a red copy of the blue bead, same shape and effects, as a 4th style */
     };
     var TOP_GROUP = 3;
     function topBase(cfg) { return cfg.topBase || -Math.round(cfg.pitch * 0.9); }
@@ -257,7 +258,9 @@
     /* v8.9.7 (round-9 improvement 1): within 45 minutes after an adhan the tasbih opens on the guided
        after-prayer adhkar (js/adhkar.js's afterprayer list; the sources show in the long-press virtue
        view from js/adhkar-info.js). Outside that window the clock rule of his 45787934 holds. */
+    var forceTab = "";   /* his 52121412: a category picked in the Du'as & Adhkar grid opens the tasbih on it */
     function adhkarTab() {
+        if (forceTab) return forceTab;
         if (global.__TB_TAB) return global.__TB_TAB;
         try {
             var tt = APL.prayer && APL.prayer.today ? APL.prayer.today() : null;
@@ -285,13 +288,25 @@
     function buildList() {
         var tab = adhkarTab();
         var src = (APL.adhkar && APL.adhkar[tab]) || [];
+        var pfx = tab === "morning" ? "am" : (tab === "evening" ? "ae" : (tab === "afterprayer" ? "ap" : "a_" + tab + "_"));
         var items = [], i;
-        for (i = 0; i < src.length; i++) items.push({ id: "a" + (tab === "morning" ? "m" : (tab === "evening" ? "e" : "p")) + i, ar: stripRef(src[i].text), en: adhkarEn(tab, i), target: src[i].count || 1, long: true, idx: i });
+        for (i = 0; i < src.length; i++) items.push({ id: pfx + i, ar: stripRef(src[i].text), en: src[i].e || adhkarEn(tab, i), target: src[i].count || 1, long: true, idx: i });
         for (i = 0; i < E().DHIKRS.length; i++) items.push(E().DHIKRS[i]);
         return { tab: tab, items: items, adhkarN: src.length };
     }
-    function setName(tab) { return tab === "morning" ? T("أذكار الصباح", "Morning adhkar") : (tab === "afterprayer" ? T("أذكار بعد الصلاة", "After-prayer adhkar") : T("أذكار المساء", "Evening adhkar")); }
-    function dLabel(d) { return d.long ? setName(st.tab) + " · " + dg(d.idx + 1) : T(d.ar, d.en); }
+    function setName(tab) {
+        if (tab === "morning") return T("أذكار الصباح", "Morning adhkar");
+        if (tab === "evening") return T("أذكار المساء", "Evening adhkar");
+        if (tab === "afterprayer") return T("أذكار بعد الصلاة", "After-prayer adhkar");
+        if (tab === "sleep") return T("أذكار النوم والاستيقاظ", "Sleep and waking");
+        if (tab === "dua") return T("أدعية من القرآن والسنة", "Du'as from the Qur'an and Sunnah");
+        var cm = /^c(\d+)$/.exec(tab);
+        if (cm && APL.adhkarLib && APL.adhkarLib[Number(cm[1])]) return APL.adhkarLib[Number(cm[1])][APL.lang === "ar" ? 0 : 1];
+        return T("الأدعية والأذكار", "Du'as & Adhkar");
+    }
+    /* "· ١" on the virtue screen read as "١٠٠" at that size, so the position carries its total now — the same
+       "1 / 21" the count screen shows. */
+    function dLabel(d) { return d.long ? setName(st.tab) + " · " + dg(d.idx + 1) + " / " + dg(st.adhkarN) : T(d.ar, d.en); }
     function slotAt(refs, p) { for (var i = 0; i < refs.slots.length; i++) if (refs.slots[i].p === p) return refs.slots[i]; return null; }
 
     /* ---------- state ---------- */
@@ -313,8 +328,17 @@
         var longFit = null;
         if (d.long) {
             longFit = el("div", "tb-dhikr-long");
-            longFit.appendChild(el("div", "tb-dhikr-longin", esc(d.ar)));
-            if (d.en) { var enL = el("div", "tb-longen", esc(d.en)); enL.setAttribute("dir", "ltr"); longFit.appendChild(enL); }
+            if (d.en && APL.lang !== "ar") {
+                /* v8.9.98 (his 52103204): English launcher: the English is the big text and the Arabic is the small line under it */
+                /* his 52111558: the Arabic is the BIG text, the English one notch smaller under it */
+                var enP = el("div", "tb-dhikr-longin", esc(d.en)); enP.setAttribute("dir", "ltr"); enP.style.fontFamily = "sans-serif"; enP.style.fontSize = "0.72em"; enP.style.lineHeight = "1.4"; enP.style.marginTop = "10px";
+                var arS = el("div", "tb-dhikr-arb", esc(d.ar)); arS.setAttribute("dir", "rtl"); arS.style.fontFamily = "'TbAmiri',serif"; arS.style.fontSize = "1.15em"; /* his 52118515: Arabic a notch bigger, English smaller */ arS.style.lineHeight = "1.6";
+                /* his 52106803: the Arabic line sits ABOVE the English; one wrapper so the long-text scroll moves both */
+                var both = el("div", "tb-dhikr-both", ""); both.appendChild(arS); both.appendChild(enP);
+                longFit.appendChild(both);
+            } else {
+                longFit.appendChild(el("div", "tb-dhikr-longin", esc(d.ar)));
+            }
             txt.appendChild(longFit);
             txt.appendChild(el("div", "tb-setlbl", esc(setName(st.tab) + " · " + dg(d.idx + 1) + " / " + dg(st.adhkarN))));
         } else {
@@ -345,7 +369,13 @@
         laySlots(refs, false);
         placeRing(refs, n, d.target, true);
         if (longFit) { /* the adhkar are long readings: start large and step down to fit, never below 32px */
-            var limit = Math.max(220, wrap.clientHeight - 360), fs = 44; /* space the column actually has (the column itself grows with content, so it cannot be the measure) */
+            /* v8.9.98: the space the reading actually has is the wrap minus what the count block below it really
+               takes. The old fixed 360 reserve under-counted in English, where the translation sits under the Arabic
+               in the same block: the ayah clipped at the top and auto-scrolled, so its first lines were never on
+               screen while the English was read. Measure instead of assuming. */
+            var reserve = 300;
+            try { reserve = (num.offsetHeight || 0) + (of.offsetHeight || 0) + (dias.offsetHeight || 0) + 90; } catch (e) { reserve = 300; }
+            var limit = Math.max(220, wrap.clientHeight - reserve), fs = 44; /* space the column actually has (the column itself grows with content, so it cannot be the measure) */
             longFit.style.fontSize = fs + "px";
             while (longFit.scrollHeight > limit && fs > 32) { fs -= 2; longFit.style.fontSize = fs + "px"; } /* his 45973075: a little shrink is allowed, never tiny (elderly readers) */
             if (longFit.scrollHeight > limit) { /* still too long at 32px (ayaat al-kursi): SCROLL it, never shrink further (his 45968972) */
@@ -386,7 +416,10 @@
         if (xp) w.appendChild(el("div", "tb-fexp", esc(dg(xp))));   /* v8.9.7: the Arabic UI keeps Arabic-Indic digits (the sources in adhkar-info.js carry Latin ones) */
         /* today's running total across every dhikr, a small line on the virtue screen (approved round-9
            improvement 6: here, not on the video-matched count screen, not a menu). */
-        w.appendChild(el("div", "tb-ftotal", esc(T("اليوم: " + dg(E().grandTotal(st.data)), "Today: " + dg(E().grandTotal(st.data))))));
+        /* v8.9.98: a bare ٠ at the end of this line reads as a full stop in Amiri ("اليوم."), so the number
+           carries its noun. */
+        var gt = E().grandTotal(st.data);
+        w.appendChild(el("div", "tb-ftotal", esc(gt > 0 ? T("اليوم: " + dg(gt) + " تسبيحة", "Today: " + dg(gt) + " tasbih") : T("اليوم: لم تُسبّح بعد", "Today: none yet"))));
         body.appendChild(w);
         box.classList.add("tb-scene-black");
         foot0(T("رجوع · CH: الفضل التالي", "Back · CH: next virtue"));
@@ -495,9 +528,11 @@
                by direction (CH flips it too, handled above) */
             if (c === K.ENTER) {
                 if (e.repeat) return; /* a held OK opens the virtue view; it does not rapid-count (his 45965371) */
-                pressBead();
+                /* v8.9.98 (his 52096401): the bead is counted when OK is RELEASED, so a long press no longer counts first
+                   (a finished dhikr jumped to the next one and the virtue then opened for that one, late) */
+                st.okDown = true;
                 clearTimeout(st.holdT);
-                st.holdT = setTimeout(function () { if (st && st.kind === "count") show("fadl"); }, 650);
+                st.holdT = setTimeout(function () { if (st && st.kind === "count" && st.okDown) { st.okDown = false; show("fadl"); } }, 450);
             }
             else if (c === K.RIGHT) pressBead();
             else if (c === K.LEFT) cycleStyle(1);
@@ -511,8 +546,9 @@
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }
-    function open(done) {
+    function open(done, opts) {
         ensureCss(); if (box) close();
+        forceTab = (opts && opts.tab) || "";
         st = { kind: "count", items: [], f: 0, data: null, done: done };
         var bl = buildList();
         st.tab = bl.tab; st.adhkarN = bl.adhkarN;
@@ -521,7 +557,11 @@
         box = el("div", "tb-box apl-gbox"); var head = el("div", "tb-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "tb-body"); foot = el("div", "tb-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
         document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);
-        handlerUp = function (e) { if (e.keyCode === APL.KEY.ENTER && st) clearTimeout(st.holdT); };
+        handlerUp = function (e) {
+            if (e.keyCode !== APL.KEY.ENTER || !st) return;
+            clearTimeout(st.holdT);
+            if (st.okDown) { st.okDown = false; if (st.kind === "count") pressBead(); }   /* a short press: count one */
+        };
         document.addEventListener("keyup", handlerUp, true);
         box.addEventListener("click", function (ev) { var t = ev.target, host = t.closest ? (t.closest(".tb-row") || t.closest(".tb-btn")) : t, i = st.items.indexOf(host); if (i >= 0) { setFocus(i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
         /* it opens DIRECTLY on the counter, no style or options page first (his 45787934): the stored
@@ -539,6 +579,9 @@
            (or the first short one) is where it lands */
         if (nx >= 0 && !(ix >= 0 && ix < bl.adhkarN)) ix = nx;
         else if (ix < 0) ix = nx >= 0 ? nx : bl.adhkarN;
+        /* v8.9.98: the adhkar chooser can open one chosen item straight in this window
+           (open(null, {tab: "morning", idx: 7})); anything out of range falls back to the rule above. */
+        if (opts && typeof opts.idx === "number" && opts.idx >= 0 && opts.idx < bl.items.length) ix = opts.idx;
         st.data.dhikr = bl.items[ix].id;
         persist();
         show("count");

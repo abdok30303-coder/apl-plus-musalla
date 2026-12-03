@@ -46,7 +46,9 @@ def render(app_dir=APP):
             sys.exit("make-bundle: missing script " + rel)
         text = open(path, encoding="utf-8").read()
         parts.append("/* === %s === */\n" % rel + text)
-    return "\n".join(parts)
+    # cgn-18: a bundle that throws mid-way still fires onload; boot.js falls back to the
+    # separate files only when this end marker is missing.
+    return "\n".join(parts) + "\n/* bundle end: boot.js checks this ran (cgn-18) */\nwindow.APL_BUNDLE_END = true;\n"
 
 
 def main(argv):

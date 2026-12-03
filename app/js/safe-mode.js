@@ -59,6 +59,10 @@
         if (f !== "system" && NAMES.indexOf(f) < 0) f = "default";
         NAMES.forEach(function (n) { b.classList.toggle("font-" + n, f === n); });
         b.classList.toggle("font-ui", f !== "system");
+        var acc = String(sys.pref("uiAccent") || "green");   /* v8.9.98 (his 52131433): launcher accent colour */
+        if (["green", "gold", "blue"].indexOf(acc) < 0) acc = "green";
+        b.classList.toggle("acc-gold", acc === "gold");
+        b.classList.toggle("acc-blue", acc === "blue");
         b.classList.toggle("mq-night-mauve", String(sys.pref("mushafNightColor") || "mauve") === "mauve");
         var tc = String(sys.pref("uiTextColor") || "default");
         var TCS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "neon", "gold", "mihrabgold"];
@@ -73,7 +77,7 @@
         } else { autoCur = null; }
         if (TCS.indexOf(tc) < 0) tc = "default";
         b.classList.toggle("txt-mauve", tc !== "default");
-        var wg = String(sys.pref("widgetGlass") || "frost");
+        var wg = String(sys.pref("widgetGlass") || "soft");
         b.classList.toggle("glass-clear", wg === "clear");
         ["lite", "airy", "deep", "soft", "mid", "mist", "gold", "emerald", "ice"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: more Widget Glass choices */
         b.classList.toggle("no-wblur", sys.pref("windowBlur") === false);   /* v8.9.97 */
@@ -82,7 +86,7 @@
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
-    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiAccent", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
     try {
         if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
         if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }

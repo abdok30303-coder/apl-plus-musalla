@@ -26,14 +26,16 @@ else if(h==="#back-exit"||h==="#back-fadl"||h==="#back-mid"||h==="#back-fall"){s
 else if(h==="#count29"){seedShort({subhan:28});}
 else if(h==="#count66"){seedShort({tahlil:66},"tahlil","turquoise");}
 else if(h==="#done100"){seedShort({istighfar:99},"istighfar","amber");}
-else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#fall"||h==="#dbg"){seedShort({subhan:9},"subhan",h==="#loop-turq"?"turquoise":(h==="#loop-amber"?"amber":"wood"));}
+else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#loop-ruby"||h==="#fall"||h==="#dbg"){seedShort({subhan:9},"subhan",h==="#loop-turq"?"turquoise":(h==="#loop-amber"?"amber":(h==="#loop-ruby"?"ruby":"wood")));}
 else if(h==="#dbg98"||h==="#noreflect"){seedShort({istighfar:97},"istighfar","amber");}
 else if(h==="#autoswitch"){seedShort({subhan:32});}
 else if(h==="#amber98"){seedShort({istighfar:97},"istighfar","amber");}
 else if(h==="#amber96"){seedShort({istighfar:95},"istighfar","amber");}
 else if(h==="#first"||h==="#en-first"){localStorage.removeItem("apl.sibha.v1");}
+else if(h==="#en-fadl"){seedShort({subhan:5});}
 else if(h==="#en-count29"){seedShort({subhan:28});}
 else if(h==="#move3"||h==="#move7"){seedShort({subhan:28});}
+var fxm=h.match(/^#(?:en-)?fx-(\w+)$/); if(fxm){seedShort({},fxm[1]);}
 APL.tasbih.open();
 function settle(){var bs=document.querySelectorAll('.tb-bead,.tb-tasselimg,.tb-marker');for(var i=0;i<bs.length;i++){bs[i].style.transition='none';}}
 if(h==="#count29"||h==="#en-count29"){k(13);}
@@ -44,14 +46,14 @@ else if(h==="#move3"||h==="#move7"){
   setTimeout(settle,100);
 }
 else if(h==="#count66"){/* opens on the seeded dhikr directly */}
-else if(h==="#fadl"){kd(13);}
+else if(h==="#fadl"||h==="#en-fadl"||fxm){kd(13);}
 else if(h==="#fadl-am"){kd(13);}
 else if(h==="#back-exit"){k(10009);}
 else if(h==="#back-fadl"){kd(13);setTimeout(function(){k(10009);},800);}
 else if(h==="#back-mid"){k(13);setTimeout(function(){k(10009);},300); /* Back inside the 2.4s completion pause: pendingSwitch must not throw (audit r8) */}
 else if(h==="#back-fall"){k(13);k(10009);} /* Back during the fall itself: the 230ms land timer must not throw (audit r8) */
 else if(h==="#done100"){k(13);setTimeout(settle,1650); /* freeze after the count+marker beats, before the 1750ms auto-advance, so the still shows the settled completion */}
-else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#fall"||h==="#dbg"){window.__TB_FREEZE_LOOP=true;k(13);}
+else if(h==="#loop"||h==="#loop-turq"||h==="#loop-amber"||h==="#loop-ruby"||h==="#fall"||h==="#dbg"){window.__TB_FREEZE_LOOP=true;k(13);}
 else if(h==="#autoswitch"){k(13);
   setTimeout(settle,2900);}
 else if(h==="#amber98"||h==="#noreflect"){k(13);setTimeout(settle,100);}

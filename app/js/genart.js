@@ -60,8 +60,9 @@
         return new Promise(function (resolve) {
             var i = new global.Image();
             if (/^https?:/.test(src)) i.crossOrigin = "anonymous";      // otherwise its pixels can't be read
-            i.onload = function () { resolve(i.naturalWidth ? i : null); };
-            i.onerror = function () { resolve(null); };
+            var done = false, t = setTimeout(function () { if (!done) { done = true; try { i.src = ""; } catch (e0) {} resolve(null); } }, 6000);   // a stalled decode must not hang the whole chain
+            i.onload = function () { if (!done) { done = true; clearTimeout(t); resolve(i.naturalWidth ? i : null); } };
+            i.onerror = function () { if (!done) { done = true; clearTimeout(t); resolve(null); } };
             i.src = src;
         });
     }
@@ -287,7 +288,7 @@
         for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
         return function () {
             h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
-            return (h ^= h >>> 16) / 4294967296 + 0.5;
+            return ((h ^= h >>> 16) >>> 0) / 4294967296;   /* was +0.5: r() lived in [0.5,1.5), so several "random" sheet decisions were constants */
         };
     }
     function edgePoint(t) {                              // t in [0, 4): top, right, bottom, left, clockwise
@@ -539,7 +540,20 @@
         } catch (e) { return null; }
     }
     function put(app, r) {
-        try { global.localStorage.setItem(PREFIX + app.id, JSON.stringify(r)); } catch (e) {}   // full: made again at the next start-up
+        r.at = Date.now();
+        try { global.localStorage.setItem(PREFIX + app.id, JSON.stringify(r)); return; } catch (e) {}
+        /* quota full: without this the paint re-ran on every start-up forever. Drop the oldest
+           half of our own records (they regenerate on demand) and retry once */
+        try {
+            var keys = [], i, k, v;
+            for (i = 0; i < global.localStorage.length; i++) {
+                k = global.localStorage.key(i);
+                if (k && k.indexOf(PREFIX) === 0) { try { v = JSON.parse(global.localStorage.getItem(k)); } catch (e2) { v = null; } keys.push([k, (v && v.at) || 0]); }
+            }
+            keys.sort(function (a2, b2) { return a2[1] - b2[1]; });
+            keys.slice(0, Math.ceil(keys.length / 2)).forEach(function (p2) { try { global.localStorage.removeItem(p2[0]); } catch (e3) {} });
+            global.localStorage.setItem(PREFIX + app.id, JSON.stringify(r));
+        } catch (e4) {}
     }
     function bgOf(r) { return r.bgDark ? (lightTheme() ? r.bgLight : r.bgDark) : r.bg; }
     function use(app, r) {

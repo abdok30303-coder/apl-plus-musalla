@@ -16,10 +16,13 @@
 
     function pad(x) { return (x < 10 ? "0" : "") + x; }
     function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+    /* cgn-416: a hand-corrupted storage value must never stop the counter */
+    function plain(o) { return !!o && typeof o === "object" && !Array.isArray(o) && Object.prototype.toString.call(o) === "[object Object]"; }
+    function num(v) { return (typeof v === "number" && isFinite(v) && v > 0) ? v : 0; }
     function load() {
         if (store) return store;
         try { store = JSON.parse(global.localStorage.getItem(KEY) || "null"); } catch (e) { store = null; }
-        if (!store || typeof store !== "object" || !store.days) store = { days: {} };
+        if (!plain(store) || !plain(store.days)) store = { days: {} };
         return store;
     }
     function save() {
@@ -52,7 +55,7 @@
         } catch (e) {}
         if (any && step > 0) {
             var s = load(), k = dayKey();
-            s.days[k] = (s.days[k] || 0) + step;
+            s.days[k] = num(s.days[k]) + step;
             dirty = true;
         }
         n++;
@@ -63,8 +66,8 @@
     }
     function totals() {
         var s = load(), today = dayKey(), month = today.slice(0, 7), k, m = 0;
-        for (k in s.days) { if (k.slice(0, 7) === month) m += s.days[k]; }
-        return { day: s.days[today] || 0, month: m };
+        for (k in s.days) { if (k.slice(0, 7) === month) m += num(s.days[k]); }
+        return { day: num(s.days[today]), month: m };
     }
     function hm(ms) {
         var mins = Math.floor(ms / 60000), h = Math.floor(mins / 60), mm = mins % 60, ar = APL.lang === "ar";
@@ -86,5 +89,5 @@
     global.setInterval(tick, TICK);
     try { global.addEventListener("pagehide", function () { dirty = true; save(); }); } catch (e1) {}
     try { document.addEventListener("visibilitychange", function () { if (document.hidden) { dirty = true; save(); } }); } catch (e2) {}
-    APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = (s.days[k] || 0) + ms; dirty = true; save(); } };
+    APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = num(s.days[k]) + num(ms); dirty = true; save(); } };
 })(window);

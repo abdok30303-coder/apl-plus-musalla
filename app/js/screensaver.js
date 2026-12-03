@@ -40,7 +40,7 @@
         root.appendChild(timeEl); root.appendChild(labelEl);
         /* v8.9.7 (round-9 improvement 3): the hadith card, hidden until a hadith slide is up */
         hadithEl = el("div", "saver__hadith");
-        hadithEl.innerHTML = '<div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-r"></div>';
+        hadithEl.innerHTML = '<div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-b"></div><div class="saver__hadith-r"></div>';
         root.appendChild(hadithEl);
         document.body.appendChild(root);
     }
@@ -54,9 +54,16 @@
         var hx = APL.hadithSaver.next();
         if (!hx) return false;
         crossfade(null, false);
+        var arUI = String(APL.lang || "en").indexOf("ar") === 0;
         hadithEl.children[0].textContent = hx.ar;
         hadithEl.children[1].textContent = hx.en;
-        hadithEl.children[2].textContent = String(APL.lang || "en").indexOf("ar") === 0 ? hx.refAr : hx.refEn;
+        /* v8.9.98: the reward, or the narration around a dhikr, is a note under the text — never inside the line
+           the viewer recites. Entries without one simply leave this line out. */
+        var ben = arUI ? (hx.bn || "") : (hx.bnEn || hx.bn || "");
+        hadithEl.children[2].textContent = ben;
+        hadithEl.children[2].setAttribute("dir", arUI ? "rtl" : "ltr");
+        hadithEl.children[2].style.display = ben ? "" : "none";
+        hadithEl.children[3].textContent = arUI ? hx.refAr : hx.refEn;
         hadithEl.classList.add("is-on");
         showLabel("");
         return true;

@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b0f16}
+.saver__hadith{display:block!important;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}</style>
+</head><body>
+<div class="saver__hadith"><div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-b"></div><div class="saver__hadith-r"></div></div>
+<script>
+var H=location.hash.replace("#","").split("-"), EN=H[0]==="en", IDX=parseInt(H[1]||"25",10);
+document.documentElement.dir=EN?"ltr":"rtl";
+window.APL={lang:EN?"en":"ar"};
+</script>
+<script src="js/hadith-saver.js"></script>
+<script>
+var hx=APL.hadithSaver.list[IDX], b=document.querySelector(".saver__hadith");
+var arUI=!EN, ben=arUI?(hx.bn||""):(hx.bnEn||hx.bn||"");
+b.children[0].textContent=hx.ar; b.children[1].textContent=hx.en;
+b.children[2].textContent=ben; b.children[2].setAttribute("dir",arUI?"rtl":"ltr"); b.children[2].style.display=ben?"":"none";
+b.children[3].textContent=arUI?hx.refAr:hx.refEn;
+</script>
+</body></html>

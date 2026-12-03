@@ -18,10 +18,10 @@
     var P = APL.sys.profiles, KEY = "apl.kidlim", TICK_MS = 15000, MUTE = 449;
     var BED = [
         [0, T("مقفول"), null],
-        [1, "8 م → 6 ص", [20, 6]],
-        [2, "9 م → 6 ص", [21, 6]],
-        [3, "10 م → 6 ص", [22, 6]],
-        [4, "10 م → 7 ص", [22, 7]]
+        [1, T("8 م → 6 ص"), [20, 6]],
+        [2, T("9 م → 6 ص"), [21, 6]],
+        [3, T("10 م → 6 ص"), [22, 6]],
+        [4, T("10 م → 7 ص"), [22, 7]]
     ];
     var LIMITS = [0, 30, 60, 90, 120, 180];
     var PRAY = [0, 10, 15, 20, 30];
@@ -31,7 +31,7 @@
         var o = {};
         try { o = JSON.parse(global.localStorage.getItem(KEY) || "{}") || {}; } catch (e) { o = {}; }
         return { apps: Array.isArray(o.apps) ? o.apps : null, limit: o.limit | 0, bed: Math.max(0, Math.min(BED.length - 1, o.bed | 0)), pray: o.pray | 0,
-                 day: o.day || "", used: o.used | 0 };
+                 day: o.day || "", used: Math.max(0, o.used | 0) };
     }
     function save() { try { global.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
     function p2(n) { return (n < 10 ? "0" : "") + n; }
@@ -108,7 +108,7 @@
         var now = Date.now();
         if (kid()) {
             rollDay();
-            if (lastTick) S.used += Math.min(60, Math.round((now - lastTick) / 1000));
+            if (lastTick) S.used += Math.max(0, Math.min(60, Math.round((now - lastTick) / 1000)));   /* cgn-403: a clock that jumps backwards must not refund the child's used time */
             lastTick = now; save();
             if (S.limit > 0 && !warned && S.used >= S.limit * 60 - 300 && S.used < S.limit * 60) {
                 warned = true; say(T("باقي 5 دقايق على وقت النهاردة"));

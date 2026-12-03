@@ -136,6 +136,27 @@
     }
     function HT(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(HT_D, s)) ? HT_D[s] : s; }
 
+    /* v8.9.98: sizes for the Performance page (localStorage counts two bytes per character) */
+    function perfBytes(k) { var v = ""; try { v = global.localStorage.getItem(k) || ""; } catch (e) {} return (String(k).length + v.length) * 2; }
+    function perfMB(b) { return (b / 1048576).toFixed(1) + " MB"; }
+    function perfStorage() {
+        var total = 0, img = 0, i, k;
+        try {
+            for (i = 0; i < global.localStorage.length; i++) {
+                k = global.localStorage.key(i);
+                if (!k || k.indexOf("apl.") !== 0) continue;
+                var b = perfBytes(k);
+                total += b;
+                if (k.indexOf("apl.gen.") === 0 || k === "apl.onlineIcons" || k === "apl.appArt.v1") img += b;
+            }
+        } catch (e) {}
+        return { total: perfMB(total) + " / ~5 MB", images: perfMB(img) };
+    }
+    function perfMemory() {
+        var m = global.performance && global.performance.memory;
+        return m && m.usedJSHeapSize ? Math.round(m.usedJSHeapSize / 1048576) + " MB" : APL.t("Unavailable");
+    }
+
     function menu(label, icon, children, desc) { return { type: "menu", label: label, icon: icon, children: children, desc: desc }; }
     function info(label, get, desc) { return { type: "info", label: label, get: get, desc: desc }; }
     function toggle(label, key, desc) { return { type: "toggle", label: label, key: key, desc: desc }; }
@@ -366,7 +387,12 @@
             return { label: k.name + " \u00b7 " + I.gregorian(k.start).date + (k.fix ? " (" + signed(k.fix) + ")" : "") + (k.exact ? "" : " \u2248"), icon: "calendar",
                      run: function () { setTimeout(function () { fixPick(k); }, 120); } };
         });
-        items.push({ label: APL.t("Reset all corrections"), icon: "refresh", run: function () { APL.sys.setPref("hijriFixBase", {}); APL.sys.setPref("hijriFix", {}); APL.toast(APL.t("Corrections removed"), true); } });
+        items.push({ label: APL.t("Reset all corrections"), icon: "refresh", run: function () {   /* cgn: ask once before wiping every manual Hijri correction */
+            APL.contextMenu.open(document.querySelector(".srow.is-focused") || document.body, [
+                { label: APL.t("Yes, remove every correction"), icon: "refresh", run: function () { APL.sys.setPref("hijriFixBase", {}); APL.sys.setPref("hijriFix", {}); APL.toast(APL.t("Corrections removed"), true); } },
+                { label: APL.t("Cancel"), icon: "close", run: function () {} }
+            ]);
+        } });
         APL.contextMenu.open(document.querySelector(".srow.is-focused") || document.body, items);
     }
     /* v8.7.42: the Ramadan & Eid songs open on YouTube (online, with picture): Dummy, then TizenTube, then the YouTube app. */
@@ -478,9 +504,9 @@
             menu(APL.t("Appearance"), "sun", [
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
-                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : "Widget Glass", "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (الحالي)" : "Frosted glass (current)"], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : "Fully transparent (lightest)"],
+                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : "Widget Glass", "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (شكل 8.9.97)" : "Frosted glass (the 8.9.97 look)"], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : "Fully transparent (lightest)"],
                         ["lite", APL.lang === "ar" ? "ضبابي خفيف (شكل 8.9.86)" : "Light frost (the 8.9.86 look)"], ["airy", APL.lang === "ar" ? "ضبابي شفاف أكتر" : "Airy frost (more see-through)"], ["deep", APL.lang === "ar" ? "ضبابي أغمق" : "Deep frost (darker)"],
-                        ["soft", APL.lang === "ar" ? "ضبابي أنعم (بين الحالي والأكتر شفافية)" : "Soft frost (between current and airy)"], ["mid", APL.lang === "ar" ? "ضبابي أغمق شوية (بين الحالي والأغمق)" : "Mid frost (between current and deep)"],
+                        ["soft", APL.lang === "ar" ? "ضبابي أنعم (الافتراضي - بين الضبابي والأكتر شفافية)" : "Soft frost (default - between frost and airy)"], ["mid", APL.lang === "ar" ? "ضبابي أغمق شوية (بين الحالي والأغمق)" : "Mid frost (between current and deep)"],
                         ["mist", APL.lang === "ar" ? "ضباب أبيض (أفتح، تينت أبيض)" : "White mist (lighter, white tint)"], ["gold", APL.lang === "ar" ? "ضبابي ذهبي (تينت دافي)" : "Gold frost (warm tint)"],
                         ["emerald", APL.lang === "ar" ? "ضبابي أخضر (تينت زمردي)" : "Emerald frost (green tint)"], ["ice", APL.lang === "ar" ? "ضبابي أزرق (تينت بارد)" : "Ice frost (cool tint)"]],
                         APL.lang === "ar" ? "الزجاج الضبابي يتبع الخلفية. الشفاف تماما بدون طبقات، أخف على التلفزيون." : "Frosted follows the wallpaper. Fully transparent builds no pane layers and is the lightest on the TV."),
@@ -504,6 +530,8 @@
                             "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
                     choice("\u0627\u0644\u062e\u0637", "uiFont", [["default", "\u062a\u062c\u0648\u0651\u0644 \u00b7 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a"], ["cairo", "Cairo \u00b7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629"], ["almarai", "Almarai \u00b7 \u0627\u0644\u0645\u0631\u0627\u0626\u064a"], ["plex", "IBM Plex \u00b7 \u0639\u0635\u0631\u064a"], ["kufi", "Noto Kufi \u00b7 \u0643\u0648\u0641\u064a"], ["naskh", "Noto Naskh \u00b7 \u0646\u0633\u062e"], ["elmessiri", "El Messiri \u00b7 \u0627\u0644\u0645\u0633\u064a\u0631\u064a"], ["readex", "Readex \u00b7 \u0631\u064a\u062f\u0643\u0633"], ["changa", "Changa \u00b7 \u062a\u0634\u0627\u0646\u063a\u0627"], ["amiri", "Amiri \u00b7 \u0623\u0645\u064a\u0631\u064a"], ["classic", "\u0646\u0633\u062e \u0643\u0644\u0627\u0633\u064a\u0643"], ["condensed", "\u0645\u0636\u063a\u0648\u0637"], ["heavy", "\u0639\u0631\u064a\u0636"], ["apl", "APL"], ["system", "\u062e\u0637 \u0627\u0644\u0634\u0627\u0634\u0629 (\u0627\u0644\u0642\u062f\u064a\u0645)"]],
                         "\u0628\u064a\u063a\u064a\u0651\u0631 \u062e\u0637 \u0627\u0644\u0644\u0627\u0646\u0634\u0631 \u0643\u0644\u0647 (\u0627\u0644\u0648\u062f\u062c\u0627\u062a \u0648\u0627\u0644\u0642\u0648\u0627\u064a\u0645 \u0648\u0627\u0644\u0633\u0627\u0639\u0629) \u0645\u0627\u0639\u062f\u0627 \u0646\u0635 \u0627\u0644\u0645\u0635\u062d\u0641. \u0627\u0644\u062e\u0637\u0648\u0637 \u062c\u0648\u0651\u0647 \u0627\u0644\u062d\u0632\u0645\u0629 \u0641\u0639\u0644\u064b\u0627 \u0648\u0645\u0634 \u0628\u062a\u0639\u062a\u0645\u062f \u0639\u0644\u0649 \u062e\u0637\u0648\u0637 \u0627\u0644\u0634\u0627\u0634\u0629\u060c \u0641\u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0628\u064a\u0628\u0627\u0646 \u0639\u0644\u0649 \u0637\u0648\u0644."),
+                    choice(APL.lang === "ar" ? "لون اللانشر" : "Launcher colour", "uiAccent", [["green", APL.lang === "ar" ? "أخضر · الافتراضي" : "Green · default"], ["gold", APL.lang === "ar" ? "ذهبي" : "Gold"], ["blue", APL.lang === "ar" ? "أزرق" : "Blue"]],
+                        APL.lang === "ar" ? "اللون الأساسي للانشر كله: توهج التحديد وتمييز الصلاة الجاية والعدادات وخطوط التقدم. الافتراضي الأخضر الحالي." : "The main colour of the whole launcher: the focus glow, the next-prayer highlight, counters and progress lines. Default is the current green."),
                 menu(APL.lang === "ar" ? "التحسينات والمؤثرات البصرية الفاخرة" : "Visual Enhancements & FX", "sparkle", [
                     toggle(APL.lang === "ar" ? "الهالة النورانية المتفاعلة مع التركيز (Aurora Glow)" : "Aurora Focus Glow", "fx_aurora_glow",
                         APL.lang === "ar" ? "هالة ضوئية زمردية وذهبية متفاعلة ونابضة حول العنصر المحدد بالريموت." : "Breathing luminous ambient aura around focused tiles and cards."),
@@ -739,7 +767,7 @@
 
                 action(APL.lang === "ar" ? "استهلاك الإنترنت" : "Internet data used", function () { if (APL.dataUsage) APL.dataUsage.panel(); },
                     APL.lang === "ar" ? "كم استهلك اللانشر من الإنترنت في آخر ٧ أيام وآخر ٣٠ يوم، حسب المصدر (تقديري للراديو والقرآن والصور)." : "How much internet the launcher itself used in the last 7 days and the last 30 days, by source (estimated for radio, Quran audio and pictures).", "info"),
-                action(APL.t("Morning & Evening Adhkar"), function () {
+                action(APL.lang === "ar" ? "الأدعية والأذكار" : "Du'as & Adhkar", function () {
                     APL.settings.close();
                     if (APL.prayerPage) {
                         APL.prayerPage.open();
@@ -890,7 +918,7 @@
                     APL.t("Do this once: in the Voice menu, choose Amazon Alexa and sign in to your Amazon account. Then hold the microphone button on the remote and talk to Alexa."), "mic")),
                 toggle("Alexa (Echo Dot)", "alexaBridge", APL.t("Say “Alexa, discover my devices” once. Then: “Alexa, turn on TizenTube”, “Alexa, turn off the screen”, “Alexa, turn on the AirPods”, “Alexa, turn on game mode”.")),
                 toggle(APL.t("Channel Up / Down"), "channelKeys",
-                    APL.t("Opens Salah Launcher Settings with Channel Up or Channel Down. Samsung may keep these buttons for itself.")),
+                    APL.t("Opens Salah Launcher Settings with Channel Up or Channel Down. Samsung may keep these buttons for itself. Inside the Mushaf they bookmark the selected ayah, in the Hijri calendar they flip the month, and in the question windows they skip the step.")),
                 action("Bluetooth", openAudio, APL.t("Connect or pair AirPods, headphones or a speaker."), "bluetooth")
             ], APL.t("The remote's buttons, Alexa, Bluetooth.")),
 
@@ -1253,6 +1281,9 @@
                     APL.t("Stops interactive broadcast tracking services and red-button overlays."))),
 
                 /* -------- Performance & Memory -------- */
+                vetro(toggle(APL.t("Keep Home in Memory"), "keepHome",
+                        APL.t("Off by default. When on, the launcher does not reload itself at night and does not free its caches while another app is in front, so coming back to Home is faster. It uses more memory: turn it off if the screen gets slow."))),
+
                 vetro(action(APL.t("Free Up Memory"), function () { APL.freeMemory(); },
                     APL.t("Closes background apps left open behind the launcher and drops system caches."), "trash")),
 
@@ -1421,6 +1452,22 @@
                         "\u064a\u0638\u0647\u0631 \u0648\u064a\u062f\u062c\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0643\u0627\u0645\u0644 (\u0627\u0644\u0645\u0648\u0627\u0642\u064a\u062a \u0648\u0627\u0644\u0637\u0642\u0633 \u0648\u0627\u0644\u0645\u0647\u0627\u0645 \u0648\u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0627\u062a) \u0623\u0633\u0641\u0644 \u0645\u0634\u063a\u0644 \u0627\u0644\u0642\u0631\u0622\u0646. \u0645\u0641\u0639\u0651\u0644 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u0627\u064b."),
                     toggle("\u0645\u0624\u0642\u062a\u0627\u062a \u062e\u0641\u064a\u0641\u0629", "liteTimers",
                         "\u0645\u0624\u0642\u062a\u0627\u062a \u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u062d\u0631\u0627\u0628 \u0627\u0644\u062d\u064a\u0629 \u062a\u0639\u0645\u0644 \u0639\u0644\u0649 \u0645\u0624\u0642\u062a \u0645\u0634\u062a\u0631\u0643 \u0648\u062a\u062a\u0648\u0642\u0641 \u0648\u0642\u062a \u063a\u064a\u0627\u0628 \u0627\u0644\u0644\u0627\u0646\u0634\u0631 (\u064a\u0648\u062a\u064a\u0648\u0628 \u0623\u0648 HDMI). \u0645\u0641\u0639\u0651\u0644 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u0627\u064b. \u0644\u0627 \u064a\u0645\u0633 \u0627\u0644\u0623\u0630\u0627\u0646 \u0648\u0644\u0627 \u0627\u0644\u0631\u0627\u062f\u064a\u0648 \u0648\u0644\u0627 \u0627\u0644\u0645\u0647\u0627\u0645. \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u064a\u0633\u0631\u064a \u0639\u0646\u062f \u0641\u062a\u062d \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u0631\u0629 \u0627\u0644\u0642\u0627\u062f\u0645\u0629."),
+                    /* v8.9.98: what the launcher keeps on the screen, the memory it uses, and a clean restart */
+                    info(APL.t("Launcher Storage"), function () { return perfStorage().total; }),
+                    info(APL.t("Image Cache"), function () { return perfStorage().images; }),
+                    info(APL.t("Memory in Use"), function () { return perfMemory(); }),
+                    action(APL.t("Clear Image Cache"), function () {
+                        try { if (APL.genArt && APL.genArt.clear) APL.genArt.clear(); } catch (e0) {}
+                        ["apl.onlineIcons", "apl.onlineIconsMiss", "apl.appArt.v1"].forEach(function (k) { try { global.localStorage.removeItem(k); } catch (e1) {} });
+                        if (APL.toast) APL.toast(APL.t("Image cache cleared"), true);
+                        try { if (APL.refreshHome) APL.refreshHome(); } catch (e2) {}
+                    }, APL.t("Deletes the saved app pictures. They are made again when needed."), "trash"),
+                    action(APL.t("Restart the Launcher"), function () {
+                        APL.alert({ title: APL.t("Restart the Launcher"), focus: 0,
+                            message: APL.t("The launcher reloads now. Radio and Quran playback stop."),
+                            buttons: [{ label: APL.t("Cancel") },
+                                      { label: APL.t("Restart"), run: function () { setTimeout(function () { global.location.reload(); }, 300); } }] });
+                    }, APL.t("A clean reload of the launcher, for when the screen feels slow."), "sliders"),
                     toggle(APL.t("Nightly Refresh"), "softReload",
                         APL.t("Once a night, around 4 AM, the launcher reloads itself to free memory, only if the radio is stopped, no alert is due within 10 minutes and nobody has used the screen for 30 minutes.")),
                     menu("\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062a\u062d\u0633\u064a\u0646 \u0627\u0644\u062b\u0642\u064a\u0644\u0629", "sliders", [

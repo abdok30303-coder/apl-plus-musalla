@@ -211,7 +211,8 @@
             else paintBlur();
             global.setTimeout(paintBlur, 400);            // a decode that never settles
         };
-        img.onerror = function () { if (token === blurToken) dom.bgBlur.style.background = backdropFor(app); };
+        /* cgn-407: a failed image must also hide the canvas, or the previous app's blurred art stays over the new backdrop */
+        img.onerror = function () { if (token === blurToken) { dom.bgBlur.style.background = backdropFor(app); if (blurCanvas) blurCanvas.style.opacity = "0"; } };
         img.src = src;
     }
 
@@ -392,6 +393,9 @@
         /* App-art cache layers may each hold an FHD bitmap from before wallpapers
            were enabled. Retire them now; wallpaper mode owns only bgA and bgB. */
         if ((!bgActive.dataset || !bgActive.dataset.wallpaper) && Object.keys(layers).length) dropLayers();
+        /* cgn-408: a poster layer is not in `layers`, so dropLayers never retires it. Mark it stale here or the
+           layer that was on screen keeps a full-screen decoded image in the page for good. */
+        if (bgActive.dataset && bgActive.dataset.poster) bgActive._stale = true;
         var token = ++backdropToken;
         whenDecoded(wall, function (decoded) {
             if (token !== backdropToken) return;
@@ -738,13 +742,15 @@
 
     /* The artwork is loaded before being shown: an image that can't be found is skipped
        (on to the next item) instead of leaving a black screen. */
-    function setLiveBackdrop(app, item, n, items, tries) {
-        if (item.bad) { if (items && (tries || 0) < items.length) setLiveBackdrop(app, items[(n + 1) % items.length], (n + 1) % items.length, items, (tries || 0) + 1); return; }
-        if (item.ok) { swapLive(app, item, n); return; }
+    var liveSeq = 0;                                      /* cgn-409: only the newest request may show its item */
+    function setLiveBackdrop(app, item, n, items, tries, seq) {
+        if (seq === undefined) seq = ++liveSeq;
+        if (item.bad) { if (items && (tries || 0) < items.length) setLiveBackdrop(app, items[(n + 1) % items.length], (n + 1) % items.length, items, (tries || 0) + 1, seq); return; }
+        if (item.ok) { if (seq === liveSeq) swapLive(app, item, n); return; }
         var im = new Image();
-        function shown() { item.ok = true; if (apps[nav.index] === app && mode !== "grid") swapLive(app, item, n); }
+        function shown() { item.ok = true; if (seq === liveSeq && apps[nav.index] === app && mode !== "grid") swapLive(app, item, n); }
         im.onload = function () { if (im.decode) im.decode().then(shown, shown); else shown(); };
-        im.onerror = function () { item.bad = true; if (apps[nav.index] === app) setLiveBackdrop(app, item, n, items, tries); };
+        im.onerror = function () { item.bad = true; if (apps[nav.index] === app) setLiveBackdrop(app, item, n, items, tries, seq); };
         im.src = item.bg;
     }
     var liveShown = null;                                 // the Top Shelf item on screen: in full screen, OK opens it if it can
@@ -1618,7 +1624,9 @@
         return false;
     }
     function resetAppIcon(app) {
-        setCustomIcon(app.id, null);
+        /* cgn-413: setCustomIcon returns false and rolls the map back when the write fails (v8.9.97),
+           so do not claim the icon was reset when it is still there. */
+        if (!setCustomIcon(app.id, null)) { toast(APL.t("Icon could not be saved - storage is full"), false); return; }
         delete app.customTile;
         APL.refreshHome();
         toast(APL.t("Icon reset"), true);
@@ -1683,6 +1691,11 @@
                     if (inp.parentNode) inp.parentNode.removeChild(inp);
                 };
                 img.src = ev.target.result;
+            };
+            /* cgn-413: a failed read used to leave the hidden input in the page and say nothing */
+            reader.onerror = function () {
+                toast(APL.t("Couldn't read the image"));
+                if (inp.parentNode) inp.parentNode.removeChild(inp);
             };
             reader.readAsDataURL(file);
         };
@@ -2100,6 +2113,13 @@
     APL.addHotkey(function (code) {
         if (code !== CH_UP && code !== CH_DOWN) return false;
         if (APL.sys.pref("channelKeys") === false) return false;
+        /* v8.9.98 (his 52143170): the Mushaf reader marks ayah bookmarks with the channel keys -
+           it gets them while it is open in the read or bookmarks view, Settings does not open */
+        var _cku = ["quran", "hijrical", "mawareeth", "qada", "drip", "finhealth"];   /* windows that use the Channel keys while open */
+        for (var _cki = 0; _cki < _cku.length; _cki++) {
+            var _ckm = APL[_cku[_cki]];
+            if (_ckm && _ckm.usesChannelKeys && _ckm.usesChannelKeys()) return false;
+        }
         if (APL.prayerPage && APL.prayerPage.isBlackout && APL.prayerPage.isBlackout()) return false;
         if (APL.alert && APL.alert.isOpen && APL.alert.isOpen()) return false;       // the box keeps its keys
         if (APL.settings && APL.settings.isOpen()) return false;

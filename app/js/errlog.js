@@ -28,10 +28,13 @@
     function push(kind, msg, where) {
         try {
             var m = String(msg || "").replace(/\s+/g, " ").slice(0, 160);
-            var last = buf[buf.length - 1];
-            if (last && last.m === m && last.k === kind) { last.n = (last.n || 1) + 1; last.t = Date.now(); }
-            else {
-                buf.push({ t: Date.now(), k: kind, m: m, w: String(where || "").slice(0, 80), n: 1 });
+            var w = String(where || "").slice(0, 80);
+            for (var i = buf.length - 1, lim = Math.max(0, buf.length - 5); i >= lim; i--) {   // alternating errors must dedupe too; the where keeps same-message different-file apart
+                var e2 = buf[i];
+                if (e2.m === m && e2.k === kind && e2.w === w) { e2.n = (e2.n || 1) + 1; e2.t = Date.now(); break; }
+            }
+            if (i < lim) {
+                buf.push({ t: Date.now(), k: kind, m: m, w: w, n: 1 });
                 if (buf.length > MAX) buf.splice(0, buf.length - MAX);
             }
             dirty = true;
@@ -52,12 +55,15 @@
     }, false);
     global.addEventListener("unhandledrejection", function (ev) {
         var r = ev && ev.reason;
-        push("promise", (r && (r.message || r)) || "rejected", "");
+        var txt = r && r.message ? r.message : (typeof r === "string" ? r : (r && r.name) || "rejected");
+        var wl = "";
+        if (r && r.stack) { var sl = String(r.stack).split("\n"); if (sl.length > 1) wl = sl[1].replace(/^.*\//, "").trim(); }
+        push("promise", txt, wl);
     }, false);
 
     global.APL_ERRLOG = {
         list: function () { return buf.slice(); },
-        clear: function () { buf = []; dirty = false; try { global.localStorage.removeItem(KEY); } catch (e) {} },
+        clear: function () { buf = []; dirty = false; if (timer) { clearTimeout(timer); timer = null; } try { global.localStorage.removeItem(KEY); } catch (e) {} },
         push: push
     };
 })(window);

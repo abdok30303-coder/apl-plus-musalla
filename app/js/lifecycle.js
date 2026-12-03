@@ -26,8 +26,12 @@
         return fn;
     };
 
+    /* cgn-415: a disposed scope takes nothing new. `on` always refused; a timer or an audio element
+       registered afterwards was kept in an array nobody reads, so it ran forever. The handle is still
+       returned (with id 0) so callers that store it and clear() it later keep working. */
     Scope.prototype.timeout = function (fn, ms, keep) {
         var t = { fn: fn, ms: ms, due: Date.now() + ms, keep: !!keep, id: 0, once: true };
+        if (this.dead) return t;
         this._arm(t);
         this.timers.push(t);
         return t;
@@ -35,6 +39,7 @@
 
     Scope.prototype.interval = function (fn, ms, keep) {
         var t = { fn: fn, ms: ms, keep: !!keep, id: 0, once: false };
+        if (this.dead) return t;
         this._arm(t);
         this.timers.push(t);
         return t;
@@ -62,11 +67,13 @@
     };
 
     Scope.prototype.audio = function (el) {
+        if (this.dead) return el;
         if (el && this.audios.indexOf(el) < 0) this.audios.push(el);
         return el;
     };
 
     Scope.prototype.own = function (disposeFn) {
+        if (this.dead) return;
         if (typeof disposeFn === "function") this.items.push(disposeFn);
     };
 
@@ -161,7 +168,7 @@
             Object.keys(scopes).forEach(function (k) {
                 scopes[k][hid ? "suspend" : "resume"]();
             });
-            if (hid) APL.lifecycle.trim("suspend");
+            if (hid && !(APL.sys && APL.sys.pref && APL.sys.pref("keepHome") === true)) APL.lifecycle.trim("suspend");   /* v8.9.98: Keep Home in memory */
         });
     }
 

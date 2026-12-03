@@ -29,8 +29,8 @@
         ["insurance", "التأمين", "Insurance", 100]
     ];
     function scIncome(d) {
-        if (!(d.income > 0)) return { score: 0, tips: [] };   /* v8.9.97: 0/0 used to give the full 200 */
-        if (d.expGiven === false) return { score: 0, tips: [T("أدخل مصاريفك الشهرية عشان نحسب هذا البند", "Enter your monthly expenses so this item can be scored")] };   /* v8.9.97: a skipped expenses question is not zero expenses (it gave 200/200) */
+        if (!(d.income > 0)) return { score: 0, tips: [], na: true };   /* v8.9.97: 0/0 used to give the full 200 */
+        if (d.expGiven === false) return { score: 0, tips: [T("أدخل مصاريفك الشهرية عشان نحسب هذا البند", "Enter your monthly expenses so this item can be scored")], na: true };   /* v8.9.97: a skipped expenses question is not zero expenses (it gave 200/200) */
         if (d.expenses > d.income) return { score: 0, tips: [T("مصاريفك أكبر من دخلك! هذا خطر مالي كبير — ابدأ بتقليل المصاريف الآن", "Your expenses exceed your income! That is a serious risk - start cutting expenses now")] };
         var ratio = d.expenses / d.income, score;
         if (ratio > 0.9) score = 40; else if (ratio > 0.8) score = 80; else if (ratio > 0.7) score = 135; else if (ratio > 0.5) score = 175; else score = 200;
@@ -39,7 +39,7 @@
         return { score: score, tips: tips };
     }
     function scEmergency(d) {
-        if (d.expenses <= 0) return { score: 0, tips: [] };
+        if (d.expenses <= 0) return { score: 0, tips: [], na: true };
         var months = d.emergency / d.expenses, score;
         if (months < 0.5) score = 0; else if (months < 1) score = 30; else if (months < 3) score = 70; else if (months < 6) score = 120; else score = 150;
         var tips = [];
@@ -48,7 +48,7 @@
         return { score: score, tips: tips };
     }
     function scDebt(d) {
-        if (d.income <= 0) return { score: 0, tips: [] };
+        if (d.income <= 0) return { score: 0, tips: [], na: true };
         var ratio = d.debtPayment / d.income, score;
         if (ratio > 0.5) score = 0; else if (ratio > 0.33) score = 40; else if (ratio > 0.2) score = 80; else if (ratio > 0.1) score = 120; else score = 150;
         var tips = [];
@@ -57,7 +57,7 @@
         return { score: score, tips: tips };
     }
     function scSavings(d) {
-        if (d.income <= 0) return { score: 0, tips: [] };
+        if (d.income <= 0) return { score: 0, tips: [], na: true };
         var rate = d.savings / d.income, score;
         if (rate <= 0) score = 0; else if (rate < 0.05) score = 40; else if (rate < 0.10) score = 80; else if (rate < 0.15) score = 110; else if (rate < 0.20) score = 135; else score = 150;
         var tips = [];
@@ -66,7 +66,7 @@
         return { score: score, tips: tips };
     }
     function scInvest(d) {
-        if (d.income <= 0) return { score: 0, tips: [] };
+        if (d.income <= 0) return { score: 0, tips: [], na: true };
         var ratio = d.investments / (d.income * 12), score;
         if (ratio <= 0) score = 0; else if (ratio < 0.25) score = 30; else if (ratio < 0.5) score = 55; else if (ratio < 1) score = 80; else score = 100;
         var tips = [];
@@ -74,7 +74,7 @@
         return { score: score, tips: tips };
     }
     function scRetire(d) {
-        if (d.income <= 0 || d.age <= 0) return { score: 0, tips: [] };
+        if (d.income <= 0 || d.age <= 0) return { score: 0, tips: [], na: true };
         var targetMult;
         if (d.age < 30) targetMult = 0.5; else if (d.age < 35) targetMult = 1; else if (d.age < 40) targetMult = 2; else if (d.age < 45) targetMult = 3;
         else if (d.age < 50) targetMult = 4; else if (d.age < 55) targetMult = 6; else if (d.age < 60) targetMult = 7; else if (d.age < 65) targetMult = 8; else targetMult = 10;
@@ -221,7 +221,7 @@
     function drawResult() {
         var d = { income: val("income"), expenses: val("expenses"), expGiven: String(st.v.expenses || "") !== "", emergency: val("emergency"), debtPayment: val("debtPayment"), savings: val("savings"), investments: val("investments"), age: Math.round(val("age")), retirement: val("retirement"), insurance: st.v.insurance || "none" };
         var total = 0, rows = "", tips = [], i, r;
-        for (i = 0; i < CATS.length; i++) { r = SCORERS[CATS[i][0]](d); total += r.score; var pct = Math.round(r.score * 100 / CATS[i][3]); rows += '<div class="fh-cat"><span>' + esc(T(CATS[i][1], CATS[i][2])) + '</span><b>' + num(r.score) + " / " + num(CATS[i][3]) + "</b></div>"; for (var t = 0; t < r.tips.length; t++) tips.push(r.tips[t]); }
+        for (i = 0; i < CATS.length; i++) { r = SCORERS[CATS[i][0]](d); total += r.score; var pct = Math.round(r.score * 100 / CATS[i][3]); rows += '<div class="fh-cat"><span>' + esc(T(CATS[i][1], CATS[i][2])) + (r.na ? ' <i style="font-style:normal;font-size:20px;opacity:.62">(' + esc(T("بيانات ناقصة", "no data")) + ')</i>' : "") + '</span><b>' + num(r.score) + " / " + num(CATS[i][3]) + "</b></div>"; for (var t = 0; t < r.tips.length; t++) tips.push(r.tips[t]); }
         var g = gradeOf(total);
         body.appendChild(el("h2", "", esc(T("درجتك المالية", "Your financial score"))));
         var wrap = el("div", "fh-txt"); wrap.style.height = "62%";
@@ -301,7 +301,7 @@
             var d = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
             if (d >= 0) press(String(d));
             else if (c === K.LEFT || c === K.RIGHT) { var rtlBar = ar() && f >= 11; setFocus(f + ((c === K.RIGHT) !== rtlBar ? 1 : -1)); }
-            else if (c === K.DOWN) setFocus(f < 8 ? f + 3 : (f < 11 ? 11 : f)); else if (c === K.UP) setFocus(f < 3 ? f : (f < 11 ? f - 3 : 9));
+            else if (c === K.DOWN) setFocus(f < 8 ? f + 3 : (f < 11 ? 11 : f)); else if (c === K.UP) setFocus(f < 3 ? f : (f < 11 ? f - 3 : 9 + (f - 11)));   /* claude-7a M3 nit: UP from the second bar button lands above it ("<"), not always on "0" */
             else if (c === K.ENTER) { if (f < 11) press(PAD[f]); else advance(f === 11); }
         } else if (kind === "text" || kind === "result" || kind === "about") {
             if (kind !== "text" && st.resBtn) {
@@ -331,5 +331,7 @@
         if (box.parentNode) box.parentNode.removeChild(box);
         box = null; var d = st && st.done; st = null; if (d) d();
     }
-    APL.finhealth = { open: open, close: close };
+    APL.finhealth = { open: open, close: close,
+        /* CH = Skip on the number/installment steps; the global "CH opens Settings" hotkey yields in those kinds */
+        usesChannelKeys: function () { return !!(box && st && (st.kind === "num" || st.kind === "ins")); } };
 })(window);

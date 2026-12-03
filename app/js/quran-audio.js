@@ -452,7 +452,7 @@
     /* v8.9.97 (his 50968857): the recitation's own volume (the audio element, not the TV master volume) in steps of 10%, and a
        visible background-play switch on the player bar. Both keep their value across sessions. */
     function curVol() { var v = Number(sys.pref("quran_vol")); return (v >= 0 && v <= 1) ? v : 1; }
-    function applyVol(a) { try { if (a) a.volume = curVol(); } catch (e) {} }
+    function applyVol(a) { try { if (a) a.volume = curVol(); } catch (e) {} try { if (chainGain) chainGain.gain.value = curVol(); } catch (e2) {} }
     var qSleepTimer = null, qSleepMin = 0;
     function setQuranSleep(min) {
         if (qSleepTimer) { clearTimeout(qSleepTimer); qSleepTimer = null; }
@@ -1001,12 +1001,20 @@
         var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
         return e && e.buf ? e.buf : null;
     }
+    /* v8.9.98 (his 52160810): chained ayahs play through Web Audio, where the element's volume
+       does not reach - the recitation-volume buttons only affected the first ayah. Route the
+       chain through one master gain that follows the same quran_vol setting. */
+    var chainGain = null;
+    function gainNode(cx) {
+        if (!chainGain) { chainGain = cx.createGain(); chainGain.gain.value = curVol(); chainGain.connect(cx.destination); }
+        return chainGain;
+    }
     function chainSchedule(c, when) {
         var cx = getCtx(), buf = bufFor(c);
         if (!cx || !buf) return false;
         var src = cx.createBufferSource();
         src.buffer = buf;
-        src.connect(cx.destination);
+        src.connect(gainNode(cx));
         try { src.start(when); } catch (e) { return false; }
         var q = { src: src, c: c, when: when, end: when + buf.duration, timer: null };
         q.timer = setTimeout(function () { chainEnter(q); }, Math.max(0, (when - cx.currentTime) * 1000));
@@ -1367,14 +1375,7 @@
         btnNext.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="m5.5 18 9-6-9-6v12zM15.5 6H18v12h-2.5z"/></svg>';
         btnNext.addEventListener("click", function () { stepAyah(1); });
 
-        // Background play switch and recitation volume (v8.9.97)
-        btnBg = document.createElement("button");
-        btnBg.type = "button";
-        btnBg.className = "qa-btn qa-btn--tah qa-btn--bg";
-        btnBg.title = T("تشغيل التلاوة في الخلفية", "Keep playing in the background");
-        btnBg.innerHTML = '<span class="qa-tah-t">' + T("بالخلفية", "Background") + '</span><span class="qa-tah-s"></span>';
-        btnBg.addEventListener("click", toggleBgPlay);
-        paintBgBtn();
+        // Recitation volume (v8.9.97). Background play stays in the ... menu only (his 52164355).
         var spk = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3z"/></svg>';
         btnVolDn = document.createElement("button");
         btnVolDn.type = "button";
@@ -1405,7 +1406,6 @@
         ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
-        ctrlBar.appendChild(btnBg);
         ctrlBar.appendChild(btnVolDn);
         ctrlBar.appendChild(btnVolUp);
         ctrlBar.appendChild(btnMore);
@@ -2027,7 +2027,7 @@
         if (nm) nm.textContent = bgName(v);
     }
 
-    function applyNight() { try { if (rootEl) rootEl.classList.toggle("qa-night", sys.pref("quran_night") === true); } catch (eN) {} }
+    function applyNight() { var on = sys.pref("quran_night") === true; try { if (rootEl) rootEl.classList.toggle("qa-night", on); } catch (eN) {} try { document.body.classList.toggle("qa-night-on", on && !!(rootEl && rootEl.classList.contains("is-open"))); } catch (eB) {} }
     function openMoreOptions() {
         activeModal = "more";
         buildUI();
@@ -2638,7 +2638,7 @@
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -2651,7 +2651,7 @@
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }
@@ -2845,6 +2845,7 @@
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");
         document.body.classList.remove("quran-audio-active");
+        document.body.classList.remove("qa-night-on");
         try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(""); } catch (eG2) {}
         window.removeEventListener("keydown", onKeyDown, true);
         window.removeEventListener("keyup", onKeyUp, true);

@@ -42,6 +42,9 @@ for(i=0;i<40;i++){r=s.days[plus(start,i)]||{};for(p=0;p<5;p++)if(r[p]&&r[p].done
 if(done0<200){
 if(!last){if(start!==today){start=today;changed=true;}}
 else if(diff(last,today)>=4){if(start!==today){start=today;s.cutoff=today;changed=true;}}
+/* his request (Dec 3, 2026): an expired incomplete window must not leave the table stuck on day 40
+   while new records fall outside it - if the 40 are over and he is still recording, a fresh 40 starts from today */
+else if(diff(start,today)>=40){if(start!==today){start=today;s.cutoff=today;changed=true;}}
 else{var floor=s.cutoff&&s.cutoff>plus(today,-39)?s.cutoff:plus(today,-39);var cur=start;for(i=ks.length-1;i>=0;i--){if(ks[i]>=cur)continue;if(diff(ks[i],cur)<=3&&ks[i]>=floor)cur=ks[i];else break;}if(cur!==start){start=cur;changed=true;}}
 }
 if(changed){s.anchor=start;try{save(s);}catch(eS){}}

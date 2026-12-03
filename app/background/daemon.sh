@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.13"
+DAEMON_VER="4.16"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -22,11 +22,28 @@ DAEMON_SOURCE="${APL_DAEMON_SOURCE:-/opt/usr/home/owner/APL/bg-daemon.sh}"
 export APL_DAEMON_SOURCE="$DAEMON_SOURCE"
 # v4.7: a file cannot carry a valid hash of itself (the old embedded SHA-256 never matched and blocked every
 # spawn). Integrity is enforced OUTSIDE this file: the bridge/launcher refuse to pipe it unless it is a non-symlink
-# owned by root ([ -O ], root is the effective uid). The same rule is re-checked here before every re-spawn.
+# owned by root ([ -O ], root is the effective uid).
+# v4.16: that ownership rule is now re-checked here before every re-spawn, not just claimed in this comment
+# (cgn-17 #3: the old check only looked at symlink/readable/regular, so a file that became writable by another
+# account after the bridge validated it would still be piped into a root shell). The check runs only when this
+# shell is root, which is the case the rule is about; a group/other-writable file is always rejected.
 verify_daemon_source() {
     if [ -L "$APL_DAEMON_SOURCE" ] || [ ! -r "$APL_DAEMON_SOURCE" ] || [ ! -f "$APL_DAEMON_SOURCE" ]; then
         type log_msg >/dev/null 2>&1 && log_msg "daemon source rejected (symlink, unreadable or missing): $APL_DAEMON_SOURCE"
         return 1
+    fi
+    # POSIX sh only: dash/ash have no test -g/-o/-O, so read the permission bits from ls instead.
+    src_bits=$(ls -l "$APL_DAEMON_SOURCE" 2>/dev/null | cut -c5-10)
+    case "$src_bits" in
+        *w*) type log_msg >/dev/null 2>&1 && log_msg "daemon source rejected (writable by group or other): $APL_DAEMON_SOURCE $(ls -l "$APL_DAEMON_SOURCE" 2>/dev/null | cut -c1-10)"
+             return 1 ;;
+    esac
+    if [ "$(id -u 2>/dev/null)" = "0" ]; then
+        src_uid=$(stat -c '%u' "$APL_DAEMON_SOURCE" 2>/dev/null || echo "")
+        if [ -n "$src_uid" ] && [ "$src_uid" != "0" ]; then
+            type log_msg >/dev/null 2>&1 && log_msg "daemon source rejected (not owned by root): $APL_DAEMON_SOURCE uid=$src_uid"
+            return 1
+        fi
     fi
     return 0
 }
@@ -209,6 +226,10 @@ if ! mkdir -p "$DATADIR" 2>/dev/null; then
     mkdir -p "$DATADIR" 2>/dev/null
 fi
 mkdir -p "$DATADIR/sounds/prayer" 2>/dev/null
+# Keep the state folder to its owner. Every reader and writer goes through the root bridge (tvExec) or this
+# daemon, both root, so this changes nothing for the launcher; it stops other apps on the TV from reading the
+# prayer schedule, the alert config and the fired-alert log. Non-fatal: a chmod failure must never stop the daemon.
+chmod 700 "$DATADIR" 2>/dev/null
 
 # Secure runtime directory
 RUNDIR=""
@@ -278,7 +299,7 @@ log_msg() {
             tail -n 80 "$LOGFILE" > "$LOGFILE.tmp" 2>/dev/null && mv "$LOGFILE.tmp" "$LOGFILE" 2>/dev/null
         fi
     fi
-    printf '%s %s\n' "$(date '+%H:%M:%S' 2>/dev/null || echo '--')" "$1" >> "$LOGFILE" 2>/dev/null
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo '--')" "$1" >> "$LOGFILE" 2>/dev/null
 }
 
 alive() {
@@ -340,7 +361,27 @@ load_alert_cfg() {
     fi
 }
 
+# Uninstall cleanup: once the app is gone its root loops must not keep running forever. Conservative on purpose:
+# it needs BOTH the deposited daemon source and the cached package folder to be missing, six checks in a row, so a
+# transient read failure can never stop a real alert. Any sign of life resets the counter.
+GONEFILE="$DATADIR/app-gone.count"
+app_uninstalled() {
+    if [ -f "$APL_DAEMON_SOURCE" ]; then rm -f "$GONEFILE" 2>/dev/null; return 1; fi
+    wr=$(cat "$WGTDIRCACHE" 2>/dev/null)
+    if [ -n "$wr" ] && [ -d "$wr" ]; then rm -f "$GONEFILE" 2>/dev/null; return 1; fi
+    gc=$(cat "$GONEFILE" 2>/dev/null)
+    case "$gc" in ''|*[!0-9]*) gc=0 ;; esac
+    gc=$((gc + 1))
+    echo "$gc" > "$GONEFILE" 2>/dev/null
+    if [ "$gc" -ge 6 ]; then
+        log_msg "the app is gone (daemon source and package folder both missing): stopping this loop"
+        return 0
+    fi
+    return 1
+}
+
 supervise_needed() {
+    app_uninstalled && return 1
     [ -s "$REMAPTABLE" ] && return 0
     if wanted || paused; then return 0; fi
     load_alert_cfg
@@ -355,6 +396,7 @@ supervise_needed() {
 # stop the alert clock. The bridge heartbeat can also recreate it if firmware
 # reclaims a background process.
 keeper_needed() {
+    app_uninstalled && return 1
     [ -s "$REMAPTABLE" ] && return 0
     if wanted || paused; then return 0; fi
     load_alert_cfg
@@ -366,7 +408,7 @@ remap_loop() {
     echo $$ > "$REMAPPID"
     log_msg "remap supervisor started pid=$$"
     last_fg=""
-    while [ -s "$REMAPTABLE" ]; do
+    while [ -s "$REMAPTABLE" ] && ! app_uninstalled; do
         fg=$(vconftool get memory/appfw/current_fullscreen_appid 2>/dev/null)
         case "$fg" in
             ''|*Error*|*error*)
@@ -1347,6 +1389,32 @@ start_keeper() {
 
 # ---------------------------------------------------------------- commands
 
+# Keep the launcher on Vetro's Extra-performance keep-open list, so that mode's
+# 15-minute background cleanup never closes it (his ask: always on, no switch).
+# The file is Vetro's own saved state; the merge keeps every other entry.
+vetro_guard() {
+    vf="/opt/usr/home/owner/share/vetro-performance.json"
+    vtmp="$RUNDIR/vetro-performance.apltmp"
+    if [ -f "$vf" ]; then
+        grep -q '"APLMusalla.Home"' "$vf" 2>/dev/null && return 0
+        if grep -q '"keepOpen":\[\]' "$vf" 2>/dev/null; then
+            sed 's/"keepOpen":\[\]/"keepOpen":["APLMusalla.Home"]/' "$vf" > "$vtmp" 2>/dev/null
+        elif grep -q '"keepOpen":\[' "$vf" 2>/dev/null; then
+            sed 's/"keepOpen":\[/"keepOpen":["APLMusalla.Home",/' "$vf" > "$vtmp" 2>/dev/null
+        else
+            return 0
+        fi
+        # overwrite Vetro's file only through a verified non-empty temp (cat keeps the inode, owner and mode)
+        if [ -s "$vtmp" ] && grep -q '"APLMusalla.Home"' "$vtmp" 2>/dev/null; then
+            cat "$vtmp" > "$vf" 2>/dev/null && log_msg "vetro guard: launcher added to the performance keep-open list"
+        fi
+        rm -f "$vtmp" 2>/dev/null
+    else
+        printf '%s\n' '{"on":false,"keepOpen":["APLMusalla.Home"]}' > "$vf" 2>/dev/null && log_msg "vetro guard: keep-open list created for the launcher"
+    fi
+    return 0
+}
+
 do_start() {
     url="$1"
     [ -n "$url" ] || url=$(cat "$URLFILE" 2>/dev/null)
@@ -1407,6 +1475,7 @@ do_resume() {
 }
 
 do_ensure() {
+    vetro_guard
     start_keeper
     start_supervisor
     repair_pulse_streams
@@ -1442,6 +1511,7 @@ do_status() {
 }
 
 do_tick() {
+    vetro_guard
     repair_pulse_if_due
     check_all_schedules
     start_keeper
@@ -1509,6 +1579,8 @@ do_pulse_snapshot() {
 
 do_diagnostic() {
     echo "APL_AUDIO_DIAGNOSTIC daemon=$DAEMON_VER"
+    echo "DATADIR=$DATADIR mode=$(stat -c '%a' "$DATADIR" 2>/dev/null || echo unknown) uid=$(stat -c '%u' "$DATADIR" 2>/dev/null || echo unknown)"
+    echo "DAEMON_SOURCE=$APL_DAEMON_SOURCE mode=$(stat -c '%a' "$APL_DAEMON_SOURCE" 2>/dev/null || echo unknown) uid=$(stat -c '%u' "$APL_DAEMON_SOURCE" 2>/dev/null || echo unknown) euid=$(id -u 2>/dev/null || echo unknown) verify=$(verify_daemon_source && echo pass || echo reject)"
     echo "TIME=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo unknown)"
     echo "FOREGROUND=$(foreground_app 2>/dev/null || echo unavailable)"
     echo "RADIO wanted=$(wanted && echo yes || echo no) paused=$(paused && echo yes || echo no) pid=$(running_pid 2>/dev/null || echo none) pipe=$(cat "$PIPEFILE" 2>/dev/null || echo none)"

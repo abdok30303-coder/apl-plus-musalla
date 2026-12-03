@@ -15,7 +15,7 @@
     var PERSIST_SCRIPT = PERSIST_DIR + "/bg-daemon.sh";
     var RUN_SCRIPT = "/run/apl-bg/bg-daemon.sh";
     var DATA_DIR = PERSIST_DIR + "/bg";
-    var DAEMON_VERSION = "4.14";
+    var DAEMON_VERSION = "4.16";
 
     var installed = false, installing = null, checking = null, queues = {};
     var soundsChecked = false, soundsSyncing = null, soundsFallbackTried = false;
@@ -328,17 +328,31 @@
         return "'" + String(s || "").replace(/'/g, "%27") + "'";
     }
 
+    /* v8.9.98 (his go, Dec 3): "cmd 2>&1 | tail -1" made the pipeline's exit status tail's, never the
+       daemon's, so a silently dying daemon looked successful. Carry the daemon's own status as a marker
+       line through the pipe and strip it here; a failed command with no output is now an error. */
+    function runDaemonCmd(fullArgs) {
+        return runExec("{ " + runner(fullArgs) + " 2>&1; echo \"__RC=$?\"; } | tail -2").then(function (out) {
+            var m = /__RC=(\d+)\s*$/.exec(out || "");
+            if (m) {
+                out = String(out).slice(0, m.index).replace(/\s+$/, "");
+                if (+m[1] !== 0 && !out) throw new Error("The background player command failed (exit " + m[1] + ")");
+            }
+            return out;
+        });
+    }
+
     function command(action, argLine) {
         var qk = action + "|" + (argLine || "");   /* v8.9.97: keyed by the arguments too, so a second call with other arguments is not answered with the first one's result */
         if (queues[qk]) return queues[qk];
         var fullArgs = action + (argLine ? " " + argLine : "");
         var p = install().then(function () {
-            return runExec(runner(fullArgs) + " 2>&1 | tail -1");
+            return runDaemonCmd(fullArgs);
         }).then(function (out) {
             if (out === "MISSING_DAEMON") {
                 installed = false;
                 return install().then(function () {
-                    return runExec(runner(fullArgs) + " 2>&1 | tail -1");
+                    return runDaemonCmd(fullArgs);
                 });
             }
             return out;
@@ -355,10 +369,10 @@
 
     function start(url) {
         return command("start", safeArg(url)).then(function (out) {
-            // A successful root command with no stdout is the normal response on
-            // this Vetro agent. do_start exits non-zero if GStreamer could not
-            // start, so reaching here is sufficient to enter background mode.
-            if (!out || /^PLAYING|^STARTING/.test(out)) {
+            // v8.9.98: empty output is NOT proof of success - a daemon that dies silently
+            // produces exactly that. Only an explicit PLAYING/STARTING is; silence and
+            // anything else is settled by the real status query below.
+            if (out && /^PLAYING|^STARTING/.test(out)) {
                 state.playing = true; state.starting = !/^PLAYING/.test(out || "STARTING");
                 state.paused = false; state.phase = state.starting ? "STARTING" : "PLAYING";
                 state.url = url; state.why = "";
@@ -381,7 +395,7 @@
 
     function resume() {
         return command("resume").then(function (out) {
-            if (!out || /^PLAYING/.test(out)) { state.playing = true; state.paused = false; state.phase = "PLAYING"; return true; }
+            if (out && /^PLAYING/.test(out)) { state.playing = true; state.paused = false; state.phase = "PLAYING"; return true; }
             return status().then(function (s) { state.playing = s.playing; return s.playing; });
         });
     }

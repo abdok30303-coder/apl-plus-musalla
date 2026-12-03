@@ -99,6 +99,12 @@
         }
         function tick() {
             if (!ready || busy) return;
+            /* claude-10a M5: hash first; the IndexedDB read is only needed when something changed AND the prefs key is missing (the one case that check guards) */
+            try {
+                var c = collect();
+                if (!c.count || sig(c.data) === lastSig) return;
+                if (c.data["apl.prefs"] !== undefined) { save(null); return; }
+            } catch (e) { return; }
             read(function (cur) { save(cur); });
         }
 

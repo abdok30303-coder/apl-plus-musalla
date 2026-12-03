@@ -53,7 +53,7 @@
         var wk = iso(saturday());
         if (s.week !== wk) {
             var bank = 0, id;
-            for (id in s.marks) (s.marks[id] || []).forEach(function (v) { if (v) bank++; });
+            for (id in s.marks) { var row = s.marks[id]; if (Array.isArray(row)) row.forEach(function (v) { if (v) bank++; }); }   /* cgn-404: a saved row that is not an array must not throw */
             s.stars += bank; s.marks = {}; s.week = wk;
         }
         return s;
@@ -77,7 +77,8 @@
         ".kd-card>*+*{margin-top:4px}" +
         ".kd-card svg{width:64px;height:64px}" +
         ".kd-card .kd-cn{font-size:24px;font-weight:700;text-align:center}" +
-        ".kd-card .kd-cs{position:absolute;top:8px;inset-inline-end:10px;width:34px;height:34px}" +
+        ".kd-card .kd-cs{position:absolute;top:8px;right:10px;inset-inline-end:10px;width:34px;height:34px}" +
+        "[dir=\"rtl\"] .kd-card .kd-cs{left:10px;right:auto}" +   /* cgn-324: Chromium 76 has no inset-inline-* */
         ".kd-grid{width:100%;border-collapse:separate;border-spacing:6px}" +
         ".kd-grid th{font-size:22px;color:#d9a184;font-weight:700;padding:2px}" +
         ".kd-grid th.kd-today{color:#fff;background:rgba(177,124,106,.35);border-radius:10px}" +

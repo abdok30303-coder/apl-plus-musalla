@@ -18,15 +18,19 @@
     function byId(id) { return all().filter(function (f) { return f.id === id; })[0] || null; }
     function holding(appId) { return all().filter(function (f) { return f.apps.indexOf(appId) !== -1; })[0] || null; }
     function members(f) {
-        var apps = APL.allApps();
-        return f.apps.map(function (id) { return apps.filter(function (a) { return a.id === id; })[0]; }).filter(Boolean);
+        var apps = APL.allApps(), by = {}, i;
+        for (i = 0; i < apps.length; i++) by[apps[i].id] = apps[i];
+        return f.apps.map(function (id) { return by[id]; }).filter(Boolean);
     }
 
     /* The folder's tile: its first six apps in miniature. */
     function tileHtml(f) {
         var html = members(f).slice(0, 6).map(function (a) {
             var pic = a.tile || a.icon;
-            return pic ? '<i style="background-image:url(\'' + pic + '\')"></i>' : '<i style="background-color:' + (a.accent || "#555") + '"></i>';
+            /* claude-7a M6: pic/accent reach a style attribute raw; a quote in either breaks out of it */
+            var picOk = String(pic).replace(/[\\'"()\s]/g, function (ch) { return "%" + ch.charCodeAt(0).toString(16); });
+            var accOk = /^#[0-9a-f]{3,8}$/i.test(a.accent || "") ? a.accent : "#555";
+            return pic ? '<i style="background-image:url(\'' + picOk + '\')"></i>' : '<i style="background-color:' + accOk + '"></i>';
         }).join("");
         return '<div class="ftile">' + html + "</div>";
     }
@@ -38,26 +42,35 @@
     }
 
     function create(firstApp) {
-        var list = all(), n = list.length + 1;
-        while (list.some(function (f) { return f.name === APL.t("Folder {n}", { n: n }); })) n++;
+        var list = all(), n = list.length + 1, guard = 0;
+        while (list.some(function (f) { return f.name === APL.t("Folder {n}", { n: n }); }) && ++guard < 200) n++;   /* a translation without {n} must not hang the TV */
         var f = { id: "f" + Date.now(), name: APL.t("Folder {n}", { n: n }), apps: [firstApp] };
         save(list.concat([f]));
         return f;
     }
+    function withApps(f, apps) {   /* claude-7a M9: keep any future field instead of rebuilding {id,name,apps} and dropping it */
+        var o = {}, k;
+        for (k in f) if (Object.prototype.hasOwnProperty.call(f, k)) o[k] = f[k];
+        o.apps = apps;
+        return o;
+    }
     function addTo(folderId, appId) {
         save(all().map(function (f) {
             if (f.id !== folderId) return f;
-            return { id: f.id, name: f.name, apps: f.apps.filter(function (a) { return a !== appId; }).concat([appId]) };
+            return withApps(f, f.apps.filter(function (a) { return a !== appId; }).concat([appId]));
         }));
     }
     function removeFrom(folderId, appId) {
         save(all().map(function (f) {
-            return f.id !== folderId ? f : { id: f.id, name: f.name, apps: f.apps.filter(function (a) { return a !== appId; }) };
+            return f.id !== folderId ? f : withApps(f, f.apps.filter(function (a) { return a !== appId; }));
         }));
     }
     function destroy(folderId) { save(all().filter(function (f) { return f.id !== folderId; })); }
     function rename(folderId, name) {
-        save(all().map(function (f) { return f.id !== folderId ? f : { id: f.id, name: name, apps: f.apps }; }));
+        save(all().map(function (f) {
+            if (f.id !== folderId) return f;
+            var o = withApps(f, f.apps); o.name = name; return o;
+        }));
     }
 
     /* ---------- open folder ---------- */

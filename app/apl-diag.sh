@@ -97,6 +97,15 @@ else
     echo "audio.log not found or unreadable"
 fi
 
+echo "\n--- STATE FOLDER (DATADIR) ---"
+for dd in /opt/usr/home/owner/APL/bg /tmp/apl-bg-data; do
+    if [ -d "$dd" ]; then
+        echo "path=$dd mode=$(stat -c '%a' "$dd" 2>/dev/null || echo unknown) uid=$(stat -c '%u' "$dd" 2>/dev/null || echo unknown) files=$(ls -1 "$dd" 2>/dev/null | wc -l)"
+    else
+        echo "path=$dd missing"
+    fi
+done
+
 echo "\n--- MEMORY INFO ---"
 if [ -r /proc/meminfo ]; then
     grep -E '^(MemTotal|MemFree|MemAvailable|Buffers|Cached|SwapTotal|SwapFree):' /proc/meminfo 2>/dev/null

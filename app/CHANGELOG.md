@@ -1,3 +1,12 @@
+## 8.9.98
+
+- Prayer tools: a Hijri date converter (a typed Hijri or Gregorian date, converted both ways, with weekday).
+- Adhkar: every category now opens in the tasbih window (the old reader is gone); the reference shows on the item, the cursor stays on the dhikr you were on, Qur'anic verses use the bundled Qur'an font, number ranges read correctly in RTL, and the repetition label reads once/twice/n times in both languages.
+- Tasbih: a today total on the virtue screen, a set title with the item's place in the list, long dhikr text sized to fit.
+- Screensaver hadith: the reward or narration note is its own line under the hadith.
+- Background service: the daemon refuses a source that another user could write to.
+- Adhkar English labels: machine-translated titles replaced with plain English.
+
 ## 8.9.96
 
 ## 8.9.97

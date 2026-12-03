@@ -205,18 +205,51 @@
         tsStore();
     }
 
+    /* v8.9.98 (his 52120389 + 52121412): the page is "Du'as & Adhkar" and opens on a grid of the
+       categories (the same sections, unchanged); picking one opens the beaded tasbih on its content */
     function openAdhkar(tab) {
         if (!root) buildDom();
         mainReturn = focusIndex;
-        if (ADH_TABS.indexOf(tab) >= 0) {
-            adhkarTab = tab;
-        } else if (!adhkarTab) {
-            var h = new Date().getHours();
-            adhkarTab = (h >= 4 && h < 15) ? "morning" : "evening";
-        }
-        mode = "adhkar";
+        mode = "adhkar-home";
         focusIndex = 0;
         render();
+    }
+    var ADHH_CAT_ICONS = ["sunrise", "eyeOff", "drop", "shirt", "home", "mosque", "mic", "mihrab", "sparkle", "book", "zzz", "shield", "heart", "leaf", "moon", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "grid", "sparkle"];
+    function adhkarCatTile(grid, tab, name, icon, n) {
+        var t = el("div", "adhh-tile",
+            '<div class="adhh-ico">' + APL.icon(icon, 46, 1.5) + '</div>' +
+            '<div class="adhh-name">' + name + '</div>' +
+            '<div class="adhh-n">' + dg(n) + '</div>');
+        var run = function () { openSibhaFor(tab); };
+        t.addEventListener("click", run);
+        tiles.push({ el: t, run: run });
+        grid.appendChild(t);
+    }
+    function buildAdhkarHome() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
+        subEl.textContent = "";
+        var grid = el("div", "adhh-grid");
+        var QI = { morning: "sun", evening: "moon", afterprayer: "mosque", sleep: "zzz", dua: "sparkle" };
+        ADH_TABS.forEach(function (tb) {
+            adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
+        });
+        (APL.adhkarLib || []).forEach(function (c, k) {
+            adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
+        });
+        bodyEl.appendChild(grid);
+        hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : "OK: open the section in the tasbih · Back";
+    }
+    function openSibhaFor(tab) {
+        var go = function () { if (APL.tasbih) APL.tasbih.open(null, { tab: tab }); };
+        if (APL.tasbih) { go(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/tasbih-engine.js", function (ok) {
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/tasbih.js", function (ok2) { if (ok2 && APL.tasbih) go(); else loadFail(); });
+        });
     }
 
 
@@ -345,13 +378,35 @@
 
 
     /* ---------- v8.7.69: the dhikr text (Arabic without the narrator; English under it in English mode) and its virtue view ---------- */
+    /* v8.9.98: Quranic verses inside a dhikr render in the bundled Quran font (APL Hafs / AmiriQuran),
+       so waqf marks (U+06D6..U+06DA) have glyphs; the braces stay outside the span. */
+        /* v8.9.98: a digit range like 285-286 sits in RTL text; without an isolate the hyphen
+       flips the two numbers on screen. The span forces the range to read left to right. */
+    function __bidiNums(t) {
+        return String(t || "").replace(/(\d+)\s*[-\u2013]\s*(\d+)/g, function (m, a, b) {
+            return '<span dir="ltr" class="adhkar__num">' + a + "-" + b + '</span>';
+        });
+    }
+/* v8.9.98: the repetition label reads properly in both languages: once, twice, n times. */
+function __targetLabel(n) {
+    var head = APL.t("Target:") + " ";
+    if (APL.lang === "ar") {
+        return head + (n === 1 ? "مرة واحدة" : (n === 2 ? "مرتان" : (n <= 10 ? dg(n) + " مرات" : dg(n) + " مرة")));
+    }
+    return head + (n === 1 ? "once" : (n === 2 ? "twice" : dg(n) + " times"));
+}
+function __quranSpans(t) {
+        return String(t || "").replace(/\{([^}]{8,})\}/g, function (m, v) {
+            return "{" + '<span class="adhkar__quran">' + v + '</span>' + "}";
+        });
+    }
     function dhikrHtml(tab, idx, pre) {
         var inf = APL.adhkarInfo ? APL.adhkarInfo.get(tab, idx) : null;
         if (!inf) return "";
         var en = APL.lang !== "ar" && inf.en;
         var len = inf.ar.length + (en ? inf.en.length : 0);
         var sz = len > 520 ? "--xs" : (len > 260 ? "--s" : "");
-        return '<div class="' + pre + '__text' + (sz ? " " + pre + "__text" + sz : "") + '">' + inf.ar + '</div>' + (en ? '<div class="' + pre + '__en' + (sz ? " " + pre + "__en" + sz : "") + '">' + inf.en + '</div>' : "");
+        return '<div class="' + pre + '__text' + (sz ? " " + pre + "__text" + sz : "") + '">' + __bidiNums(__quranSpans(inf.ar)) + '</div>' + (en ? '<div class="' + pre + '__en' + (sz ? " " + pre + "__en" + sz : "") + '">' + inf.en + '</div>' : "");
     }
     var infoFrom = "tasbih", infoTab = "morning", infoIdx = 0, infoFocus = 0;
     function openDhikrInfo(from, tab, idx) {
@@ -386,7 +441,7 @@
         hintEl.textContent = ar ? "رجوع أو موافق للعودة" : "Back or OK to return";
     }
     function dhikrInfoBack() {
-        mode = infoFrom === "tasbih" ? "tasbih" : "adhkar";
+        mode = infoFrom === "tasbih" ? "tasbih" : "adhkar-home";   /* v8.9.98: Back from a dhikr info returns to the category grid, never the removed reader */
         focusIndex = infoFocus;
         render();
     }
@@ -440,6 +495,9 @@
         bodyEl.appendChild(tabs);
 
         var list = el("div", "aplx-list adhkar-list");
+        /* v8.9.98: two adhkar whose opening text is identical must still be tellable apart in a one-line row */
+        var __adhkarPfx = {};
+        listData.forEach(function (it) { var k = String(it.text || "").slice(0, 60); __adhkarPfx[k] = (__adhkarPfx[k] || 0) + 1; });
         listData.forEach(function (item, idx) {
             var target = item.count || 1;
             var rem = getAdhkarRemaining(adhkarTab, idx, target);
@@ -454,19 +512,29 @@
             }
 
             var metaHtml = "";
+            if (__adhkarPfx[String(item.text || "").slice(0, 60)] > 1) {
+                metaHtml += '<span class="adhkar__meta-ref">#' + dg(idx + 1) + '</span>';
+            }
             if (target > 1) {
-                metaHtml += '<span class="adhkar__meta-rep">' + APL.t("Target:") + " " + dg(target) + " " + ((target <= 10 || APL.lang !== "ar") ? APL.t("times") : APL.t("time")) + '</span>';
+                metaHtml += '<span class="adhkar__meta-rep">' + __targetLabel(target) + '</span>';
             }
             if (isDone) {
                 metaHtml += '<span class="aplx-badge aplx-badge--on">' + APL.t("Completed") + '</span>';
             }
 
+/* v8.9.98: when this dhikr is said, from the Hisn al-Muslim chapter heading or the
+   entry's own text. Smaller than the translation line, and never inside the dhikr body. */
+var catIx = /^c\d+$/.test(String(adhkarTab)) ? Number(String(adhkarTab).slice(1)) : -1;
+var whenPair = item.wa ? [item.wa, item.we || ""] : ((catIx >= 0 && APL.adhkarWhen && APL.adhkarWhen[catIx]) ? APL.adhkarWhen[catIx] : null);
+var whenTxt = whenPair ? (APL.lang === "ar" ? whenPair[0] : (whenPair[1] || whenPair[0])) : "";
+var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var capTxt = APL.lang === "ar" ? item.c : item.ce;
             if (capTxt) list.appendChild(el("div", "adhkar__cap", capTxt));
             var row = el("div", "aplx-row adhkar-row" + (isDone ? " is-done" : ""),
                 '<div class="adhkar__chip' + (isDone ? " is-done" : "") + '">' + chipHtml + '</div>' +
                 '<div class="aplx-row__main adhkar__main">' +
                     dhikrHtml(adhkarTab, idx, "adhkar") +
+                    whenHtml +
                     (metaHtml ? '<div class="adhkar__meta">' + metaHtml + '</div>' : '') +
                 '</div>'
             );
@@ -515,10 +583,8 @@
                 '<div class="adhkar__chip"><span class="adhkar__chip-num">' + dg(n) + '</span></div>');
             var run = function () {
                 adhkarTab = "c" + k;
-                mode = "adhkar";
-                focusIndex = NT;
                 if (APL.sound) APL.sound.tick();
-                render();
+                openSibhaFor("c" + k);   /* v8.9.98: every category opens the tasbih window, never the old reader */
             };
             row.addEventListener("click", run);
             tiles.push({ el: row, run: run });
@@ -922,7 +988,34 @@
     function openFin() { openLazyWin("finhealth", "js/finhealth.js"); }
     /* "Other" window (the user's request, Telegram 43668885): the 6th service card; today it holds the
        child's home-activities star chart, lazy-loaded from js/kids.js like the qada window. */
-    function openOther() { openLazyWin("kids", "js/kids.js"); }
+    /* cgn-C5: "Other" opens one Tools menu that gathers every calculator and small tool in one place.
+       The child's tracker that used to be behind this card is the last item, so nothing that was here is lost. */
+    function openDripTool() {
+        mainReturn = focusIndex;
+        if (APL.drip) { APL.drip.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/drip-engine.js", function (ok) {
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) APL.drip.open(); else loadFail(); });
+        });
+    }
+    function openOther() {
+        var anchor = document.querySelector(".svc-cell .svc-mini.is-focused") || document.querySelector(".svc-cell") || document.body;
+        if (!APL.contextMenu) { openLazyWin("kids", "js/kids.js"); return; }
+        APL.contextMenu.open(anchor, [
+            { label: APL.t("Inheritance calculator"), icon: "info", run: openMaw },
+            { label: APL.t("Zakat calculator"), icon: "info", run: openZakat },
+            { label: APL.t("Qada and kaffara"), icon: "info", run: openQada },
+            { label: APL.t("Prayer tracking"), icon: "info", run: openTracker },
+            { label: APL.t("Financial health"), icon: "info", run: openFin },
+            { label: APL.t("Retirement calculator"), icon: "info", run: function () { openLazyWin("retire", "js/retire.js"); } },
+            { label: APL.t("Dividend calculator"), icon: "info", run: openDripTool },
+            { label: APL.t("Hijri calendar"), icon: "info", run: function () { openLazyWin("hijrical", "js/hijrical.js"); } },
+            { label: APL.t("Hijri date converter"), icon: "info", run: function () { openLazyWin("hijriConvert", "js/hijri-convert.js"); } },
+            { label: APL.t("Digital tasbih"), icon: "info", run: openSibhaWin },
+            { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } }
+        ]);
+    }
     /* Digital tasbih (his request, Telegram 45112252, after the reference video he sent): the 7th service card;
        lazy-loaded engine then window, like the zakat calculator. */
     function openSibhaWin() {
@@ -939,7 +1032,7 @@
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
     function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
-    function othCard() { return svcMini("أخرى", "Other", SVC_ICON.oth, openOther); }
+    function othCard() { return svcMini("أدوات", "Tools", SVC_ICON.oth, openOther); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */
@@ -1137,7 +1230,7 @@
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
 
-        var adhkarEntry = pwBtn((APL.lang === "ar" ? "\u0627\u0644\u0623\u0630\u0643\u0627\u0631" : "Adhkar"), "book", false, false, function () { openAdhkar(); });
+        var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : "Du'as & Adhkar"), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
 
@@ -1772,7 +1865,7 @@
             }
             return false;
         }
-        if (mode === "main" && nav && nav.tiles && nav.tiles.length &&
+        if ((mode === "main" || mode === "adhkar-home") && nav && nav.tiles && nav.tiles.length &&
             (code === APL.KEY.UP || code === APL.KEY.DOWN || code === APL.KEY.LEFT || code === APL.KEY.RIGHT)) {
             /* v7.0.1: all four arrows follow the VISIBLE rows. The tiles are clustered by their vertical centre
                (so a wrapped row is two rows, and a focused tile that grows does not change its row); inside a row
@@ -2316,7 +2409,7 @@
             rawArrowKeys: true,
             onBack: function () {
                 if (mode === "dhikr-info") { dhikrInfoBack(); return; }
-                if (mode === "adhkar-cats") { mode = "adhkar"; focusIndex = ADH_TABS.length; render(); return; }
+                if (mode === "adhkar-cats") { mode = "adhkar-home"; focusIndex = 0; render(); return; }   /* v8.9.98: no path back into the old reader */
                 if (mode === "wxday") { mode = "weather"; focusIndex = wxReturn; render(); return; }
                 if (mode === "hekam-items") { mode = "hekam"; focusIndex = hekamReturn; render(); return; }
                 if (mode === "hekam-random") { mode = "hekam"; focusIndex = 0; render(); return; }
@@ -2324,7 +2417,7 @@
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hekam") { focusIndex = mainReturn; mode = "main"; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
-                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "tasbih") {
+                if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
                     focusIndex = mainReturn;
                     mode = "main";
                     render();
@@ -2337,6 +2430,13 @@
 
     function render() {
         var keep = Math.min(focusIndex, 999);
+        /* v8.9.98: a background load can grow the adhkar list under the reader, so remember the dhikr
+           they are on by its text, not by its position, and put the highlight back on it after the rebuild. */
+        var keepText = null;
+        if (mode === "adhkar" && tiles.length && tiles[focusIndex] && tiles[focusIndex].el && tiles[focusIndex].el.querySelector) {
+            var kt = tiles[focusIndex].el.querySelector(".adhkar__text");
+            if (kt) keepText = (kt.textContent || "").slice(0, 60);
+        }
         if (mode !== "stations") { if (subEl) subEl.style.fontSize = ""; if (hintEl) { hintEl.style.fontSize = ""; hintEl.style.color = ""; hintEl.style.fontWeight = ""; } }
         if (mode === "city") buildCity();
         else if (mode === "sleep") buildSleep();
@@ -2345,7 +2445,8 @@
         else if (mode === "weather") buildWeather();
         else if (mode === "wxday") buildWxDay();
         else if (mode === "adjust") buildAdjust();
-        else if (mode === "adhkar") buildAdhkar();
+        else if (mode === "adhkar") { var tb0 = adhkarTab; mode = "adhkar-home"; render(); openSibhaFor(tb0); }   /* v8.9.98: the old reader is unreachable; anything that lands here opens the tasbih */
+        else if (mode === "adhkar-home") buildAdhkarHome();
         else if (mode === "adhkar-cats") buildAdhkarCats();
         else if (mode === "tasbih") buildTasbih();
         else if (mode === "dhikr-info") buildDhikrInfo();
@@ -2359,6 +2460,13 @@
             netL.textContent = nl; netR.textContent = nr;
             netR.className = "aplpage__netr" + (nightRow && nightRow.on ? " is-on" : "");
             netEl.style.display = (nl || nr) ? "" : "none";
+        }
+        if (keepText) {
+            for (var kk = 0; kk < tiles.length; kk++) {
+                var kel = tiles[kk].el;
+                var kte = (kel && kel.querySelector) ? kel.querySelector(".adhkar__text") : null;
+                if (kte && (kte.textContent || "").slice(0, 60) === keepText) { keep = kk; focusIndex = kk; break; }
+            }
         }
         stQuiet = true;                      /* v8.7.69: rebuilding the stations screen must not re-filter by the old focus */
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);

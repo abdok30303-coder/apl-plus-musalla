@@ -70,7 +70,17 @@
     }
 
     /* ---------- measured: XMLHttpRequest and fetch ---------- */
-    function isRemote(url) { return /^https?:\/\//i.test(String(url || "")) && String(url).indexOf(global.location.origin) !== 0; }
+    /* cgn-21: a prefix match treated https://example.com.evil.test/... as same-origin (its bytes vanished from the
+       stats), and protocol-relative //host/... URLs were skipped entirely. Compare the real boundary after the origin. */
+    function isRemote(url) {
+        var u = String(url || ""), o;
+        if (/^\/\//.test(u)) { try { u = String(global.location.protocol || "https:") + u; } catch (e0) { u = "https:" + u; } }
+        if (!/^https?:\/\//i.test(u)) return false;
+        try { o = String(global.location.origin || ""); } catch (e1) { o = ""; }
+        if (!o || o === "null" || u.indexOf(o) !== 0) return true;
+        var next = u.charAt(o.length);
+        return next !== "" && next !== "/" && next !== "?" && next !== "#";
+    }
     function classify(url) {
         var u = String(url || "");
         if (/github|githubusercontent|apl-plus-musalla|\/releases\//i.test(u)) return "updates";
@@ -361,7 +371,7 @@
     }
     function dClose() {
         if (!dp || !dp.open) return;
-        dp.open = false; dp.armed = false;
+        dp.open = false; dp.armed = false; dp.gen = (dp.gen || 0) + 1;
         dp.root.classList.remove("is-open");
         APL.popNav(dp.nav);
     }
@@ -388,7 +398,8 @@
                 if (i < 3) { dp.view = vs[i]; setView(dp.view); dp.probe = null; dFill(); return; }
                 if (i === 3) {
                     dp.probe = APL.lang === "ar" ? "جاري الفحص..." : "Checking..."; dFill();
-                    probeRun().then(function (t) { if (dp.open) { dp.probe = t; dFill(); } });
+                    var gen = (dp.gen = (dp.gen || 0) + 1);      /* cgn-22 #3: an old probe must not overwrite a panel that was closed and reopened */
+                    probeRun().then(function (t) { if (dp.open && dp.gen === gen) { dp.probe = t; dFill(); } });
                     return;
                 }
                 if (i === 4) {

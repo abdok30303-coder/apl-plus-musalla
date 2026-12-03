@@ -47,8 +47,10 @@
     function save() {
         try {
             /* keep only the last 400 days of the log */
-            var ks = Object.keys(S.log).sort();
-            while (ks.length > 400) { delete S.log[ks.shift()]; }
+            if (Object.keys(S.log).length > 400) {      /* claude-10a M8: sort only when the trim can apply (page turns call save() many times a second) */
+                var ks = Object.keys(S.log).sort();
+                while (ks.length > 400) { delete S.log[ks.shift()]; }
+            }
             global.localStorage.setItem(KEY, JSON.stringify(S));
         } catch (e) {}
     }
@@ -96,19 +98,24 @@
         for (i = 0; i < DIRS.length; i++) for (j = 0; j < EXTS.length; j++) out.push("file://" + DIRS[i] + "/" + FOLDER + "/" + pad3(p) + "." + EXTS[j]);
         return out;
     }
+    var noPicsAt = 0;   /* claude-10a H3: all candidates failed recently: do not re-probe 12 file:// paths on every page turn (retry after 30 s, in case pictures were just copied) */
     function loadPicture(p) {
+        if (!hit && noPicsAt && Date.now() - noPicsAt < 30000) { el.pic.style.display = "none"; el.ph.style.display = ""; return; }
         var list = candidates(p), idx = 0, img = new Image(), token = (loadPicture.t = (loadPicture.t || 0) + 1);
         el.pic.style.display = "none"; el.ph.style.display = "";
         img.onload = function () {
             if (token !== loadPicture.t) return;
             var m = /^file:\/\/(.*)\/APL-Quran\/\d+\.(\w+)$/.exec(img.src);
             if (m) hit = { dir: m[1], ext: m[2] };
+            noPicsAt = 0;
             el.pic.src = img.src; el.pic.style.display = ""; el.ph.style.display = "none";
         };
         img.onerror = function () {
             if (token !== loadPicture.t) return;
             idx++;
-            if (idx < list.length) img.src = list[idx];
+            if (idx < list.length) { img.src = list[idx]; return; }
+            if (!hit) noPicsAt = Date.now();
+            hit = null;      /* a remembered folder that stopped working: probe everything again next time */
         };
         img.src = list[0];
     }
@@ -157,6 +164,7 @@
         APL.pushNav(nav); paint();
     }
     function close() {
+        if (!open) return;      /* claude-10a L28: a second close() must not pop the nav twice */
         open = false;
         if (root) root.classList.remove("is-open");
         APL.popNav(nav);

@@ -58,7 +58,22 @@
         chevron:    '<path d="M9 5l7 7-7 7"/>',
         external:   '<path d="M9 5h10v10"/><path d="M19 5 7.5 16.5"/><path d="M5 9v10h10"/>',
         check:      '<path d="M5 12.5l4.5 4.5L19 7"/>',
-        hdmi:       '<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>'
+        hdmi:       '<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M7 11h10"/>',
+        sunrise:    '<path d="M7 17a5 5 0 0 1 10 0"/><path d="M12 4v4"/><path d="M4.9 8.9l2 2"/><path d="M19.1 8.9l-2 2"/><path d="M2.5 17h2"/><path d="M19.5 17h2"/><path d="M3 21h18"/>',
+        drop:       '<path d="M12 3s6.2 6.8 6.2 11a6.2 6.2 0 0 1-12.4 0C5.8 9.8 12 3 12 3z"/>',
+        shirt:      '<path d="M8.5 4L3.5 7.5 6 11l2.5-1.5V20h7V9.5L18 11l2.5-3.5L15.5 4a3 3 0 0 1-7 0z"/>',
+        home:       '<path d="M4 11.5L12 4l8 7.5"/><path d="M6.5 10v10h11V10"/><path d="M10.5 20v-5h3v5"/>',
+        mosque:     '<path d="M3 21h18"/><path d="M7 21v-6.5a5 5 0 0 1 10 0V21"/><path d="M12 4.5v3"/><path d="M4.5 21v-9"/><path d="M19.5 21v-9"/><path d="M4.5 9.5v-1"/><path d="M19.5 9.5v-1"/>',
+        mihrab:     '<path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21v-6.5a3 3 0 0 1 6 0V21"/>',
+        plane:      '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+        bowl:       '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.6 2-1.6 2-3.2"/><path d="M14 8.5c0-1.6 2-1.6 2-3.2"/>',
+        wind:       '<path d="M3 8h10.5a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h6.5a2.3 2.3 0 1 1-2.3 2.3"/>',
+        ring:       '<circle cx="12" cy="14.5" r="5.5"/><path d="M9.8 6L12 3.5 14.2 6 12 8.5z"/>',
+        heart:      '<path d="M12 20s-7.5-4.6-7.5-10a4.2 4.2 0 0 1 7.5-2.6A4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+        kaaba:      '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/><path d="M12 12v8"/><path d="M4 11.5l8 4 8-4"/>',
+        zzz:        '<path d="M4 7h6l-6 7h6"/><path d="M14 4h7l-7 8h7"/>',
+        cloud:      '<path d="M6.5 19a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 11 1.5A3.5 3.5 0 0 1 17.5 19z"/>',
+        flag:       '<path d="M5.5 21V4"/><path d="M5.5 5h12l-2.5 3.5L17.5 12h-12"/>',
     };
 
     function icon(name, size, strokeWidth) {

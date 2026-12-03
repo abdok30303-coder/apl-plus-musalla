@@ -1,0 +1,24 @@
+<!doctype html><html dir="rtl"><head><base href="../app/"><meta charset="utf-8"><link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/glass.css"><link rel="stylesheet" href="css/custom.css"></head><body class="quran-audio-active" style="margin:0;width:1920px;height:1080px;background:#16202c;overflow:hidden">
+<script>
+var en=location.hash.indexOf("en")>=0;if(en){document.documentElement.dir="ltr";}
+var P={};window.__errs=[];window.onerror=function(m){window.__errs.push(String(m));};
+function nop(){}
+window.APL={lang:en?"en":"ar",rtl:!en,KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+ t:function(x){return x;},digits:String,toast:function(m){var d=document.createElement("div");d.id="toast";d.textContent=m;d.style.cssText="position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;font:30px Tahoma;padding:14px 30px;border-radius:30px;z-index:99";var o=document.getElementById("toast");if(o)o.remove();document.body.appendChild(d);},
+ sys:{pref:function(k){return P[k];},setPref:function(k,v){P[k]=v;},onPref:nop,PREVIEW:true},
+ radio:{state:function(){return {};},isPlaying:function(){return false;},stop:nop,on:nop},timers:{every:nop,after:nop,cancel:nop},glass:{paint:nop},glassAfter:nop,lifecycle:{on:nop,onHide:nop,onShow:nop},
+ wallpapers:{list:function(){return [];}},homeStatus:{},audioPack:{},pushNav:nop,popNav:nop,tip:nop,islamic:{},prayerAlert:{},QA:{}};
+if(location.hash.indexOf("bgon")>=0)P.quran_bg_playback=true;
+if(location.hash.indexOf("night")>=0)P.quran_night=true;
+if(location.hash.indexOf("v6")>=0)P.quran_vol=0.6;
+</script>
+<script src="js/quran-audio.js"></script>
+<script>
+try{APL.quranAudio.open(1,1);}catch(e){window.__errs.push("open:"+e.message);}
+setTimeout(function(){var h=location.hash;
+ if(h.indexOf("dn")>=0){document.querySelector(".qa-btn--vol").click();}
+ if(h.indexOf("up")>=0){document.querySelectorAll(".qa-btn--vol")[1].click();}
+ var b=document.querySelector(".qa-btn--bg");if(h.indexOf("focus")>=0&&b){b.classList.add("is-focused");}
+ if(h.indexOf("more")>=0){var mb=document.querySelector(".qa-btn--more");if(mb)mb.click();}
+ var e=document.createElement("pre");e.id="errs";e.style.cssText="position:fixed;top:0;left:0;color:#f88;font:14px monospace";e.textContent=window.__errs.join("\n");document.body.appendChild(e);},300);
+</script></body></html>

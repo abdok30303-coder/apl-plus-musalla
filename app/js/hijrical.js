@@ -161,5 +161,7 @@
         if (box.parentNode) box.parentNode.removeChild(box);
         box = null; var d = st && st.done; st = null; if (d) d();
     }
-    APL.hijrical = { open: open, close: close };
+    APL.hijrical = { open: open, close: close,
+        /* CH flips the month here, so the global "CH opens Settings" hotkey yields while this window is open */
+        usesChannelKeys: function () { return !!box; } };
 })(window);

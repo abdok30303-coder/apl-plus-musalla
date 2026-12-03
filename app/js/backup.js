@@ -29,12 +29,14 @@
     var running = false;
 
     /* ---------- what a backup holds ---------- */
+    /* v8.9.97: caches and the backups' own copies are not part of a backup (they are rebuilt, and they filled the storage), and a restore leaves them alone */
+    var SKIP = /^apl\.(backups|appsCache|onlineIcons|onlineIconsMiss|appArt|errlog|gen)/;
     function collect() {
         var data = {};
         try {
             for (var i = 0; i < global.localStorage.length; i++) {
                 var k = global.localStorage.key(i);
-                if (!k || k.indexOf("apl.") !== 0 || k === STORE || k === "apl.appsCache.v1") continue;
+                if (!k || k.indexOf("apl.") !== 0 || SKIP.test(k)) continue;
                 data[k] = global.localStorage.getItem(k);
             }
         } catch (e) {}
@@ -73,11 +75,13 @@
             try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt", raw); } catch (e2) {}
             all = [];
         }
+        /* cgn-15: a damaged index can hold non-entries (null, numbers) that crashed sort/add/buildMain */
+        all = all.filter(function (b) { return b && typeof b === "object" && typeof b.at === "number" && b.data && typeof b.data === "object" && !Array.isArray(b.data); });
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {
         try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt", cur); } } } catch (e1) {}
-        try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); } catch (e) {}
+        try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); return true; } catch (e) { return false; }
     }
     function add(pack) {
         var all = list();
@@ -89,7 +93,14 @@
             autos.slice(3).forEach(function (b) { drop[b.at] = true; });
             all = all.filter(function (b) { return !drop[b.at]; });
         }
-        writeList(all);
+        /* only the newest before-restore snapshot is kept: it must not push the manual backups out */
+        var undo = all.filter(function (b) { return b.reason === "before-restore"; });
+        if (undo.length > 1) {
+            var d2 = {};
+            undo.slice(1).forEach(function (b) { d2[b.at] = true; });
+            all = all.filter(function (b) { return !d2[b.at]; });
+        }
+        pack.saved = writeList(all) !== false;
         return pack;
     }
 
@@ -119,7 +130,12 @@
 
     /* ---------- restore ---------- */
     function apply(pack) {
-        if (!pack || !pack.data) return false;
+        /* cgn-15: a structurally invalid backup (data not a plain object, or holding no apl.* string
+           value at all) is rejected - applying one would erase every launcher setting below */
+        if (!pack || !pack.data || typeof pack.data !== "object" || Array.isArray(pack.data)) return false;
+        var anyValid = false, vk;
+        for (vk in pack.data) { if (Object.prototype.hasOwnProperty.call(pack.data, vk) && vk.indexOf("apl.") === 0 && typeof pack.data[vk] === "string") { anyValid = true; break; } }
+        if (!anyValid) return false;
         // A snapshot of the current state first: a restore can be undone
         add(make("before-restore"));
         var keys = Object.keys(pack.data);
@@ -134,7 +150,7 @@
         try {
             for (var i = global.localStorage.length - 1; i >= 0; i--) {
                 var k2 = global.localStorage.key(i);
-                if (k2 && k2.indexOf("apl.") === 0 && k2 !== STORE && !have[k2]) global.localStorage.removeItem(k2);
+                if (k2 && k2.indexOf("apl.") === 0 && !SKIP.test(k2) && !have[k2]) global.localStorage.removeItem(k2);
             }
         } catch (e) {}
         return true;
@@ -214,7 +230,7 @@
     }
 
     /* ---------- the page ---------- */
-    var root, bodyEl, titleEl, subEl, hintEl, nav, tiles = [], openFlag = false, mode = "main";
+    var root, bodyEl, titleEl, subEl, hintEl, nav, tiles = [], openFlag = false, mode = "main", importArmedUntil = 0;
 
     function el(tag, cls, html) {
         var e = document.createElement(tag);
@@ -251,8 +267,8 @@
         var row1 = el("div", "aplx-cards");
         row1.appendChild(card(APL.t("Back Up Now"), "⤓", APL.t("A snapshot of every setting and every profile, kept on this screen."),
             function () {
-                backupNow("manual");
-                if (APL.toast) APL.toast(APL.t("Backup created"), true);
+                var made = backupNow("manual");
+                if (APL.toast) APL.toast(made.saved === false ? APL.t("Not enough storage to save the backup") : APL.t("Backup created"), true);
                 render();
             }));
         row1.appendChild(card(APL.t("Export to the Screen's Storage"), "↗", DIR,
@@ -272,6 +288,14 @@
         var row2 = el("div", "aplx-cards");
         row2.appendChild(card(APL.t("Import from the Screen's Storage"), "↘", DIR + "/*.json",
             function () {
+                /* cgn: an import replaces every setting on this profile, so the first press only arms it */
+                var now = Date.now();
+                if (now > importArmedUntil) {
+                    importArmedUntil = now + 8000;
+                    if (APL.toast) APL.toast(APL.t("Import replaces every setting. Press again to confirm."), true);
+                    return;
+                }
+                importArmedUntil = 0;
                 importLatest().then(function () {
                     if (APL.toast) APL.toast(APL.t("Backup imported from {path}", { path: DIR }), true);
                 }, function (e) { if (APL.toast) APL.toast(e.message); });
@@ -323,6 +347,7 @@
     }
 
     function open() {
+        if (openFlag) { render(); return; }
         if (!root) {
             root = el("section", "aplpage aplpage--glass");
             var head = el("div", "aplpage__head"), wrap = el("div", "aplpage__titlewrap");

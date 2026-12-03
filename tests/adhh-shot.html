@@ -1,0 +1,43 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%)}</style></head>
+<body>
+<script>
+/* Du'as & Adhkar grid harness (his 52120389/52121412). Hash: #en for English. */
+window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+var en=location.hash.indexOf("en")>=0;
+if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
+window.APL={
+  lang:en?"en":"ar", rtl:!en,
+  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+  digits:function(x){return String(x);},
+  t:function(x){return x;},
+  enx:function(x){return x;},
+  toast:function(){},
+  sound:{tick:function(){}},
+  lazyLoad:function(p,cb){ /* synchronous load for the harness */
+    var sc=document.createElement("script"); sc.src=p; sc.onload=function(){cb(true);}; sc.onerror=function(){cb(false);}; document.head.appendChild(sc);
+  },
+  prayer:{ today:function(){return null;} },
+  sys:{pref:function(){return null;},onPref:function(){}},
+  dataUsage:null
+};
+</script>
+<script src="js/icons.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/adhkar.js"></script>
+<script src="js/adhkar-info.js"></script>
+<script src="js/prayer-page.js"></script>
+<script>
+setTimeout(function(){
+ try {
+  APL.prayerPage.openAdhkar();
+  var pg=document.querySelector(".aplpage"); if(pg) pg.classList.add("is-open");
+  document.body.classList.add("has-aplpage");
+ } catch(e) { __errs.push("OPEN: "+e.message+" "+(e.stack||"").split("\n")[1]); }
+  var pre=document.createElement("pre"); pre.id="state"; pre.style.display="none";
+  pre.textContent="STATE tiles="+document.querySelectorAll(".adhh-tile").length+" title="+(document.querySelector(".aplpage__title")||{}).textContent+" errs="+(__errs.join(";")||"none");
+  document.body.appendChild(pre);
+},600);
+</script>
+</body></html>

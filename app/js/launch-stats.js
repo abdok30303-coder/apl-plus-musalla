@@ -31,9 +31,11 @@
         try { global.localStorage.setItem(key(), JSON.stringify(o)); } catch (e) {}
     }
 
-    var cache = null;
+    var cache = null, cacheKey = "";
 
-    function counts() { if (!cache) cache = load(); return cache; }
+    /* cgn-406: the cache belongs to one profile. A live profile switch changes key(), so re-read instead of
+       sorting (and saving) the previous profile's counts under the new one. */
+    function counts() { var k = key(); if (!cache || cacheKey !== k) { cacheKey = k; cache = load(); } return cache; }
     function count(id) { var c = counts(); return c[id] || 0; }
 
     /* A press in APL. Virtual tiles (Settings, Sources, the prayer page) are not apps:
@@ -47,6 +49,7 @@
     }
 
     function reset() {
+        cacheKey = key();
         cache = {};
         save(cache);
     }

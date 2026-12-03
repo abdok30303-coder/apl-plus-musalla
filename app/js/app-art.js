@@ -46,8 +46,8 @@
         var filter = { objectTypes: ["MOVIE", "SHOW"] }; if (pkgs) filter.packages = pkgs;
         return global.fetch(GQL, { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl && ctl.signal,
             body: JSON.stringify({ query: QUERY, variables: { country: state.country, language: lang(), filter: filter, first: 24 } }) })
-            .then(function (r) { clearTimeout(to); if (!r.ok) throw new Error("JustWatch " + r.status); return r.json(); })
-            .then(function (j) { if (j && j.errors && !j.data) throw new Error("JustWatch query error"); return parse(j); },
+            .then(function (r) { if (!r.ok) throw new Error("JustWatch " + r.status); return r.json(); })   /* v8.9.98: the 9 s timeout also covers reading the body */
+            .then(function (j) { clearTimeout(to); if (j && j.errors && !j.data) throw new Error("JustWatch query error"); return parse(j); },
                   function (e) { clearTimeout(to); throw e; });
     }
 
@@ -59,6 +59,7 @@
             started = true; if (onReady) setTimeout(onReady, 0); return Promise.resolve(true);
         }
         if (state.loading) return Promise.resolve(false);
+        if (state.country && state.country !== c) { state.general = []; state.at = 0; started = false; }   /* v8.9.98: another country: the old country's artwork must not stay if the new fetch fails */
         state.loading = true; state.country = c; state.by = {};
         return fetchList(null).then(function (l) {
             state.general = l; state.at = Date.now(); state.loading = false; started = true; lsSet();

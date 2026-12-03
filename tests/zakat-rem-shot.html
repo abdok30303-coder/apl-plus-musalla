@@ -1,0 +1,47 @@
+<!doctype html><html><body style="margin:0;background:#16202c;height:1080px">
+<script>
+var H=location.hash.slice(1).split("-");window.APL={tasks:{list:function(){return [];},add:function(x){window.__added=x;}},lang:H[0],KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:H[0]==="ar"?function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});}:String};
+window.XMLHttpRequest=function(){var s=this;s.open=function(m,u){s.u=u;};s.send=function(){setTimeout(function(){if(H[2]==='fail'){s.onerror();return;}s.status=200;s.responseText=/fitr-values/.test(s.u)?'{"year":"1447 / 2026","egp":40,"kg":2.04}':/XAU/.test(s.u)?'{"price":3110.35}':(/XAG/.test(s.u)?'{"price":31.1035}':'{"rates":{"USD":1,"EGP":50}}');s.onload();},5);};};
+</script>
+<script src="../app/js/zakat-engine.js"></script><script src="../app/js/zakat.js"></script>
+<script>
+function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+function num(s){for(var i=0;i<s.length;i++)k(48+ +s[i]);}
+function nxt(){k(40);k(40);k(40);k(H[0]==="ar"?37:39);k(13);}
+APL.zakat.open();k(427);
+var w=H[1];
+setTimeout(function(){
+ if(w==="menu"){} else if(w==="price"){k(40);k(13);k(427);num("400000");nxt();for(var q=0;q<5;q++)k(427);num("100000");nxt();}
+ else if(w==="gold"){k(40);k(40);k(13);k(427);k(427);num("50");nxt();k(427);num("40");nxt();num("10");nxt();k(427);}
+ else if(w==="money"){k(40);k(13);k(427);num("400000");nxt();for(var q2=0;q2<40;q2++)k(427);}
+ else if(w==="silver"){k(40);k(40);k(40);k(13);k(427);k(427);num("700");nxt();}
+ else if(w==="fitr"){for(var q=0;q<5;q++)k(40);k(13);num("4");nxt();}
+ else if(w==="fitrres"){for(var q=0;q<5;q++)k(40);k(13);num("4");nxt();k(427);}
+ else if(w==="jewel"){k(40);k(40);k(13);k(427);}
+ else if(w==="shr"){for(var q=0;q<4;q++)k(40);k(13);k(427);}
+ else if(w==="jres"){k(40);k(40);k(13);k(427);k(40);k(13);k(427);}
+ else if(w==="sres"){for(var q=0;q<3;q++)k(40);k(13);k(427);k(427);num("1000");nxt();k(427);}
+ else if(w==="hawl"){k(40);k(13);}
+ else if(w==="food"){for(var q=0;q<5;q++)k(40);k(13);num("3");nxt();k(40);k(13);}
+ else if(w==="recip"){for(var q=0;q<8;q++)k(40);k(13);for(var q=0;q<4;q++)k(40);k(13);}
+ else if(w==="about"){for(var q=0;q<8;q++)k(40);k(13);}
+ else if(/^abt\d+$/.test(w)){for(var q=0;q<8;q++)k(40);k(13);for(var q=0;q<+w.slice(3);q++)k(40);}
+ else if(w==="about2"){for(var q=0;q<8;q++)k(40);k(13);for(var q=0;q<12;q++)k(40);}
+ else if(w==="assume"){for(var q=0;q<9;q++)k(40);k(13);}
+ else if(w==="cmenu"){for(var q=0;q<6;q++)k(40);}
+ else if(w==="shrq"){for(var q=0;q<4;q++)k(40);k(13);k(427);}
+ else if(w==="penq"){for(var q=0;q<4;q++)k(40);k(13);k(427);k(427);}
+ else if(w==="cropres"){for(var q=0;q<6;q++)k(40);k(13);k(13);k(427);num("1000");nxt();num("10");nxt();}
+ else if(w==="livres"){for(var q=0;q<6;q++)k(40);k(13);k(40);k(13);num("7");nxt();num("45");nxt();num("39");nxt();}
+ else if(w==="rikres"){for(var q=0;q<6;q++)k(40);k(13);k(40);k(40);k(13);num("1000");nxt();}
+ else if(w==="w3cho"){for(var q=0;q<6;q++)k(40);k(13);}
+ else if(w==="croptype"){for(var q=0;q<6;q++)k(40);k(13);k(13);}
+ else if(w==="livq"){for(var q=0;q<6;q++)k(40);k(13);k(40);k(13);}
+ else if(w==="dateq"){k(13);k(40);k(13);}
+ else if(w==="monres"){k(40);k(13);k(427);num("400000");nxt();for(var q=0;q<5;q++)k(427);num("100000");nxt();k(427);for(var q3=0;q3<7;q3++)k(40);}
+ else if(w==="histscr"){k(40);k(13);k(427);num("400000");nxt();for(var q=0;q<5;q++)k(427);num("100000");nxt();k(427);APL.zakat.close();APL.zakat.open();k(427);for(var q2=0;q2<7;q2++)k(40);k(13);}
+ else if(w==="fullmenu"){k(40);k(40);k(40);k(40);k(40);k(40);k(40);}
+ else if(w==="cur"){k(10009);}
+ else if(w==="total"){k(13);k(427);for(var i=0;i<4;i++)k(427);num("100000");nxt();num("40");nxt();for(var i2=0;i2<3;i2++)k(427);num("50000");nxt();}
+},60);
+</script></body></html>

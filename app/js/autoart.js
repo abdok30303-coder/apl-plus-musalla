@@ -57,16 +57,33 @@
     }
 
     /* The exact-name match in the catalogue: "Netflix" is "Netflix" or "Netflix: Watch TV…", never a different app */
+    function pickFrom(txt, name) {
+        var list = [], want = norm(name), nl = String(name).toLowerCase(), i, tn, best = null;
+        try { list = JSON.parse(txt).results || []; } catch (e) {}
+        for (i = 0; i < list.length && !best; i++) {
+            tn = String(list[i].trackName || "");
+            if (list[i].artworkUrl512 && (norm(tn) === want || (want.length >= 4 && tn.toLowerCase().indexOf(nl) === 0 && /^\s*[:\-–—|(]/.test(tn.slice(nl.length))))) best = list[i];
+        }
+        return best ? String(best.artworkUrl512).replace(/\/\d+x\d+(bb|sr)?\.(jpg|png)$/, "/256x256bb.jpg") : "";
+    }
+    /* cgn: the catalogue used to be the US one only, so an app sold in another store was never found. The US
+       catalogue is still tried first; the screen's own country is a second chance, never a replacement. */
+    function countryCode() {
+        try {
+            var l = String((global.navigator && global.navigator.language) || "").split("-"), c = l.length > 1 ? l[l.length - 1].toUpperCase() : "";
+            return /^[A-Z]{2}$/.test(c) ? c.toLowerCase() : "";
+        } catch (e) { return ""; }
+    }
+    function searchUrl(name, cc) {
+        return "https://itunes.apple.com/search?media=software&entity=software&limit=8&country=" + (cc || "us") + "&term=" + encodeURIComponent(name);
+    }
     function findIcon(name) {
-        var url = "https://itunes.apple.com/search?media=software&entity=software&limit=8&country=us&term=" + encodeURIComponent(name);
-        return xhr(url, "text").then(function (txt) {
-            var list = [], want = norm(name), nl = String(name).toLowerCase(), i, tn, best = null;
-            try { list = JSON.parse(txt).results || []; } catch (e) {}
-            for (i = 0; i < list.length && !best; i++) {
-                tn = String(list[i].trackName || "");
-                if (list[i].artworkUrl512 && (norm(tn) === want || (want.length >= 4 && tn.toLowerCase().indexOf(nl) === 0 && /^\s*[:\-–—|(]/.test(tn.slice(nl.length))))) best = list[i];
-            }
-            return best ? String(best.artworkUrl512).replace(/\/\d+x\d+(bb|sr)?\.(jpg|png)$/, "/256x256bb.jpg") : "";
+        return xhr(searchUrl(name, "us"), "text").then(function (txt) {
+            var hit = pickFrom(txt, name);
+            if (hit) return hit;
+            var cc = countryCode();
+            if (!cc || cc === "us") return "";
+            return xhr(searchUrl(name, cc), "text").then(function (t2) { return pickFrom(t2, name); }, function () { return ""; });
         });
     }
 
@@ -75,7 +92,10 @@
         return xhr(url, "blob").then(function (blob) {
             return new Promise(function (resolve) {
                 var img = new global.Image(), obj = global.URL.createObjectURL(blob);
+                /* v8.9.97: a picture that never finishes decoding must not stall the whole run */
+                var guard = setTimeout(function () { try { global.URL.revokeObjectURL(obj); } catch (e3) {} img.onload = img.onerror = null; resolve(url); }, 8000);
                 img.onload = function () {
+                    clearTimeout(guard);
                     var d = url;
                     try {
                         var c = global.document.createElement("canvas"); c.width = c.height = 256;
@@ -85,7 +105,7 @@
                     global.URL.revokeObjectURL(obj);
                     resolve(d);
                 };
-                img.onerror = function () { global.URL.revokeObjectURL(obj); resolve(url); };
+                img.onerror = function () { clearTimeout(guard); global.URL.revokeObjectURL(obj); resolve(url); };
                 img.src = obj;
             });
         }, function () { return url; });
@@ -108,9 +128,10 @@
     function run(apps, onChange) {
         function done(v) { running = false; return v; }
         if (!on() || running || !apps) { ping(onChange); return Promise.resolve(false); }
-        if (global.navigator && global.navigator.onLine === false) return Promise.resolve(false);
+        if (global.navigator && global.navigator.onLine === false) { ping(onChange); return Promise.resolve(false); }
         running = true;
         var cache = load(KEY), miss = load(MISS), changed = 0, todo;
+        Object.keys(miss).forEach(function (k) { if (Date.now() - miss[k] >= WEEK) delete miss[k]; });   /* the "no match" list does not grow forever */
         applyCached(apps);
         todo = apps.filter(function (a) {
             return eligible(a) && !(cache[a.id] && norm(cache[a.id].n) === norm(a.name)) && !(miss[a.id] && Date.now() - miss[a.id] < WEEK);

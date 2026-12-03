@@ -1,0 +1,27 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c,#1d2a3a);padding:80px;box-sizing:border-box}
+.demo-row{display:flex;gap:60px;align-items:center;margin-bottom:70px}
+.pw-demo{width:600px}</style></head>
+<body>
+<h2 style="color:#fff;font-family:sans-serif" id="t"></h2>
+<div class="demo-row">
+  <div class="pw-demo">
+    <div class="pw__grid" style="--ico:56px">
+      <span class="pw__fill" style="width:45%"></span>
+      <div class="pw__col is-prev"><span class="pw__ico" style="width:56px;height:56px;border-radius:50%;display:inline-block"></span><b style="color:#fff">الفجر</b></div>
+      <div class="pw__col is-next"><span class="pw__ico" style="width:56px;height:56px;border-radius:50%;display:inline-block"></span><b style="color:#fff">الظهر</b></div>
+      <div class="pw__col"><span class="pw__ico" style="width:56px;height:56px;border-radius:50%;display:inline-block;background:rgba(255,255,255,.08)"></span><b style="color:#fff">العصر</b></div>
+    </div>
+  </div>
+  <div class="tk4__time">12:30</div>
+  <div class="sx-ev__num">7</div>
+  <div class="pe__chip is-sel">القاهرة</div>
+  <div class="evt__fadl" style="width:400px">خير يوم طلعت عليه الشمس يوم الجمعة</div>
+</div>
+<script>
+var h=location.hash;
+document.body.className="glass rich-fx font-default font-ui"+(h.indexOf("gold")>=0?" acc-gold":"")+(h.indexOf("blue")>=0?" acc-blue":"");
+document.getElementById("t").textContent=h.indexOf("gold")>=0?"ذهبي":(h.indexOf("blue")>=0?"أزرق":"أخضر (افتراضي)");
+</script>
+</body></html>

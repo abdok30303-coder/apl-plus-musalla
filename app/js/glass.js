@@ -124,12 +124,13 @@
     var cache = {}, order = [], CACHE_MAX = 12;
     function remember(src, data) {
         if (!src || !data) return;
+        if (cache[src] && cache[src] !== data) unbake(cache[src]);   /* claude-8a M2: a re-render used to orphan the old grid and twin */
         if (!cache[src]) order.push(src);
         cache[src] = data;
         while (order.length > CACHE_MAX) {
-            var old = order.shift();
-            if (cache[old] !== baked) { delete lums[cache[old]]; if (oldOf[cache[old]]) { delete lums[oldOf[cache[old]]]; delete oldOf[cache[old]]; } }      // the pane on screen keeps its measure
+            var old = order.shift(), d = cache[old];
             delete cache[old];
+            if (d !== baked) unbake(d);      // the pane on screen keeps its measure; unbake() also protects a grid shared with a live entry
         }
     }
 
@@ -199,15 +200,12 @@
         }
         return n ? { mean: sum / n, hi: hi, lo: lo } : null;
     }
-    function tint(layer, el, r, srcImg, legacy) {
+    function tint(layer, el, r, srcImg, legacy, wideRect) {
         var t = TUNE[kindOf(el)], g = lums[srcImg || baked], s = null;
         /* v8.9.88 (his 49580276): the strip, the panels, the dome and the clock card of the full-screen widget share ONE brightness read (the whole widget), so none of them is darker than the others */
         var ur = r;
         try {
-            if (el.closest && (el.closest(".sx-strip,.sx-panel,.sx-dome") || (el.classList.contains("status") && body.classList.contains("sx-unified")))) {
-                var wb = document.querySelector(".statusx--wide:not(.statusx--qa)");
-                if (wb && wb.offsetWidth) ur = offset(wb);
-            }
+            if (wideRect && el.closest && (el.closest(".sx-strip,.sx-panel,.sx-dome") || (el.classList.contains("status") && body.classList.contains("sx-unified")))) ur = wideRect;
         } catch (eU) {}
         s = g ? under(g, ur) : null;
         if (kindOf(el) === "widget") {
@@ -307,16 +305,19 @@
     }
 
     var rendering = {};
+    var failed = {};   /* claude-8a H1: a bake that comes back empty used to be retried on every sync() forever */
     /* One render per artwork, however many ask for it: a bake finishing after
        the focus moved on still answers everybody, and nothing is dropped. */
     function render(src, cb, el) {
         if (cache[src]) { cb(cache[src]); return; }
+        if (failed[src]) { if (Date.now() - failed[src] < 30000) { cb(""); return; } delete failed[src]; }   /* 30 s before a retry */
         if (rendering[src]) { rendering[src].push(cb); return; }
         rendering[src] = [cb];
         function finish(data) {
             var list = rendering[src] || [], i;
             delete rendering[src];
             if (data) remember(src, data);
+            else { failed[src] = Date.now(); var fk = 0, fs; for (fs in failed) if (++fk > 40) { failed = {}; break; } }   /* keep the map bounded */
             for (i = 0; i < list.length; i++) { try { list[i](data); } catch (e) {} }
         }
         var img = null, started = false, objectUrl = "";
@@ -455,7 +456,7 @@
         wanted = "";
         for (i = 0; i < list.length; i++) {
             l = list[i].__cgLayer;
-            if (l) l.classList.remove("is-on");
+            if (l) { l.classList.remove("is-on"); try { l.style.backgroundImage = "none"; } catch (eB) {} }   /* claude-8a L8: drop the decoded bitmap too */
             list[i].__cgKey = "";
         }
         notify();
@@ -571,6 +572,8 @@
         if (!ensure()) return;
         if (!baked) return;
         var list = document.querySelectorAll(targets()), i, el, r, key, l;
+        var wideRect = null;   /* claude-8a M5: the shared widget read was re-run per surface */
+        try { var wb0 = document.querySelector(".statusx--wide:not(.statusx--qa)"); if (wb0 && wb0.offsetWidth) wideRect = offset(wb0); } catch (eW) {}
         var clear = body.classList.contains("glass-clear");
         var theme = body.className.indexOf("theme-light") > -1 ? "l" : "d";
         if (body.classList.contains("perf")) theme += "p";
@@ -601,7 +604,7 @@
                 n.style.backgroundImage = 'url("' + useSrc + '")';
                 n.style.setProperty("--gx", (-r.x) + "px");
                 n.style.setProperty("--gy", (-r.y) + "px");
-                tint(n, el, r, useSrc, lgc);
+                tint(n, el, r, useSrc, lgc, wideRect);
                 el.insertBefore(n, l.parentNode === el ? l.nextSibling : el.firstChild);
                 el.__cgLayer = n;
                 (function (old) {
@@ -611,7 +614,7 @@
             }
             l.style.setProperty("--gx", (-r.x) + "px");
             l.style.setProperty("--gy", (-r.y) + "px");
-            tint(l, el, r, useSrc, lgc);
+            tint(l, el, r, useSrc, lgc, wideRect);
             l.classList.add("is-on");
         }
     }
@@ -620,8 +623,8 @@
        swap the picture and the glass in the same frame (launcher.js setPoster). */
     function prepare(src, done, el) {
         if (!done) { if (src) bake(src, null, el); return; }
-        var called = false;
-        function call() { if (called) return; called = true; done(); }
+        var called = false, tmo = 0;
+        function call() { if (called) return; called = true; if (tmo) { global.clearTimeout(tmo); tmo = 0; } done(); }
         if (!src) { call(); return; }
         if (src === bakedFrom && baked) { call(); return; }
         bake(src, call, el);
@@ -632,7 +635,7 @@
            a 1080p file, and cutting it off at 450 ms swapped the picture while
            the dock still sliced the one before it - the pane that caught up a
            second later, on the first pass through the apps only. */
-        global.setTimeout(call, 1200);
+        tmo = global.setTimeout(call, 1200);
     }
 
     function refresh() {
@@ -707,6 +710,7 @@
 
     /* A page that opens over the Home Screen re-slices after its own layout
        has settled: one call, and its panes carry the material. */
+    var afterT = [];
     APL.glassAfter = function (el) {
         if (el && el.classList) el.classList.add("has-glass");
         /* A panel's tiles have no geometry until they have slid in, so one look
@@ -715,8 +719,10 @@
         /* Two later looks as well: a panel opened during a cold scroll can
            arrive before the poster's pane has been baked, and it used to keep
            whatever the dock had until the next key. */
-        [0, 120, 400, 900, 1600, 2600].forEach(function (ms) {
-            global.setTimeout(function () { sync(); paint(); }, ms);
+        var iA;
+        for (iA = 0; iA < afterT.length; iA++) global.clearTimeout(afterT[iA]);   /* claude-8a M4: panels opened in a row used to multiply the looks */
+        afterT = [0, 120, 400, 900, 1600, 2600].map(function (ms) {
+            return global.setTimeout(function () { sync(); paint(); }, ms);
         });
     };
 
@@ -799,8 +805,16 @@
            tiles on every move) get their lens back within a frame: no flash of
            the plain fill, no glass that appears and is gone again. */
         if (global.MutationObserver) {
-            var observer = new global.MutationObserver(function () {
+            var observer = new global.MutationObserver(function (recs) {
                 if (document.body.classList.contains("mihrab-active")) return;   /* v8.8.2 */
+                /* claude-8a H2: the pane insert/remove of a swap is our own work - without this
+                   filter every paint() re-armed the observer while the backdrop was changing */
+                var iO, jO, nO, real = false;
+                for (iO = 0; iO < recs.length && !real; iO++) {
+                    for (jO = 0; jO < recs[iO].addedNodes.length; jO++) { nO = recs[iO].addedNodes[jO]; if (nO && nO.classList && !nO.classList.contains("cg__glass")) { real = true; break; } }
+                    for (jO = 0; !real && jO < recs[iO].removedNodes.length; jO++) { nO = recs[iO].removedNodes[jO]; if (nO && nO.classList && !nO.classList.contains("cg__glass")) { real = true; break; } }
+                }
+                if (!real) return;
                 global.clearTimeout(observer._t);
                 observer._t = global.setTimeout(paint, 40);
             });
