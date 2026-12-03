@@ -5671,6 +5671,8 @@ body.txt-mauve .statusx .status__clock .hc__t, body.txt-mauve .statusx .status__
 /* the rest of the screen dims too (his 52162398): the card's transform traps a fixed pseudo-element,
    so the full-screen dimmer lives on body - over the home widgets, under the listening card */
 body.qa-night-on::after { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.55); pointer-events: none; z-index: 9999; }
+/* the prayer widget under the listening card sits at z 10000, above the body dimmer: it gets the same dim itself */
+body.qa-night-on .qa-widget-slot::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.55); pointer-events: none; z-index: 10; border-radius: 24px; }
 
 /* v8.9.98: the Du'as & Adhkar category grid (his 52120389): icon tiles like his reference,
    the same sections unchanged. Grid (not flex) so Chromium 76 lays it out with real gaps. */
