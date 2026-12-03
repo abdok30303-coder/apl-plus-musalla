@@ -223,17 +223,30 @@
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
         if (availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
         if (checking) return checking;
-        checking = sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1").then(function (r) {
-            checking = null;
-            if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) { state.why = "vetro unreachable (port 8099)"; return false; }
-            if (r.ok !== true || Number(r.exit_code) !== 0) { state.why = "no gstreamer"; return false; }
-            state.why = "";
-            availOkAt = Date.now();
-            return true;
-        }, function (e) {
-            checking = null;
-            state.why = (e && e.message) || "vetro";
-            return false;
+        var probe = sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1");
+        var selfP;
+        /* A hung relay answer must not poison every later probe: without this timeout the
+           cached `checking` promise never settles and available() hangs forever. */
+        selfP = checking = new Promise(function (resolve) {
+            var t = setTimeout(function () {
+                if (checking === selfP) checking = null;
+                state.why = "vetro probe timeout";
+                resolve(false);
+            }, 10000);
+            probe.then(function (r) {
+                clearTimeout(t);
+                if (checking === selfP) checking = null;
+                if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) { state.why = "vetro unreachable (port 8099)"; return resolve(false); }
+                if (r.ok !== true || Number(r.exit_code) !== 0) { state.why = "no gstreamer"; return resolve(false); }
+                state.why = "";
+                availOkAt = Date.now();
+                resolve(true);
+            }, function (e) {
+                clearTimeout(t);
+                if (checking === selfP) checking = null;
+                state.why = (e && e.message) || "vetro";
+                resolve(false);
+            });
         });
         return checking;
     }
@@ -356,15 +369,28 @@
                 });
             }
             return out;
-        }).then(function (out) {
-            queues[qk] = null;
-            return out;
-        }, function (e) {
-            queues[qk] = null;
-            throw e;
         });
-        queues[qk] = p;
-        return p;
+        /* 45 s settle watchdog: the queue cache is only safe if every entry settles. A hung
+           relay answer used to wedge the entry forever, so every later identical command
+           (for example the task-schedule tick) silently reused the dead promise. */
+        var selfP;
+        selfP = new Promise(function (resolve, reject) {
+            var t = setTimeout(function () {
+                if (queues[qk] === selfP) queues[qk] = null;
+                reject(new Error("daemon command timeout"));
+            }, 45000);
+            p.then(function (out) {
+                clearTimeout(t);
+                if (queues[qk] === selfP) queues[qk] = null;
+                resolve(out);
+            }, function (e) {
+                clearTimeout(t);
+                if (queues[qk] === selfP) queues[qk] = null;
+                reject(e);
+            });
+        });
+        queues[qk] = selfP;
+        return selfP;
     }
 
     function start(url) {

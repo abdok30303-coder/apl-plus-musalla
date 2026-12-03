@@ -424,6 +424,15 @@
     var retryAt = 0, retryStep = 0;
     function backOff() { retryStep = Math.min(retryStep + 1, 5); retryAt = Date.now() + Math.min(15000 * Math.pow(2, retryStep - 1), 300000); }
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { retryAt = 0; } });
+    /* A hung Vetro relay must not wedge the sync: without these timeouts, available()
+       or syncTaskSchedule() never answering leaves syncingVetro true forever and task
+       alerts silently stop reaching the daemon. */
+    function withTimeout(p, ms) {
+        return new Promise(function (res, rej) {
+            var t = setTimeout(function () { rej(new Error("vetro sync timeout")); }, ms);
+            p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+        });
+    }
     function syncToVetro(force) {
         if (!APL.bgAudio || !APL.bgAudio.syncTaskSchedule || syncingVetro) return;
         var alertsOn = sys.pref("taskAlerts") !== false;
@@ -465,9 +474,9 @@
 
         if (!force && Date.now() < retryAt) return;          // Vetro was not ready: wait before asking again
         syncingVetro = true;
-        APL.bgAudio.available().then(function (ok) {
+        withTimeout(APL.bgAudio.available(), 10000).then(function (ok) {
             if (!ok) { syncingVetro = false; backOff(); return; }
-            return APL.bgAudio.syncTaskSchedule(entries, alertsOn).then(function () {
+            return withTimeout(APL.bgAudio.syncTaskSchedule(entries, alertsOn), 10000).then(function () {
                 syncedSig = sig;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
@@ -539,7 +548,10 @@
     function tick() {
         render();
         checkDueTasks();
-        if (!syncedSig) syncToVetro(false);
+        /* Always re-check, not only while syncedSig is empty: a date rollover changes the
+           schedule signature without any save, and a failed push retries once its backoff
+           has passed. syncToVetro itself returns early when the signature still matches. */
+        syncToVetro(false);
     }
 
     loadTasks();

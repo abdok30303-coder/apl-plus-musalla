@@ -271,7 +271,7 @@
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
         st.kind = kind; st.items = []; st.txtEl = null; st.resBtn = null; st.cells = null; st.onBtns = false; body.innerHTML = "";
         headT.textContent = T("أخرى", "Other");
-        headS.textContent = T("متابعة أنشطة الطفل بالنجوم وجدول الحصص بالصور · يُحفظ على الجهاز", "The child's star chart and the lessons timetable on the pin pictures · kept on the device");
+        headS.textContent = T("متابعة أنشطة الطفل بالنجوم وجدول الحصص بالصور · يُحفظ على الجهاز", "The child's star chart and illustrated lessons timetable · kept on this device");
         if (kind === "menu") drawMenu(); else if (kind === "grid") drawToday(); else if (kind === "week") drawWeek(); else if (kind === "tasks") drawTasks(); else if (kind === "lessons") drawLessons(); else if (kind === "subject") drawPick(); else if (kind === "poster") drawPoster(); else if (kind === "about") drawAbout();
         setFocus(f0 !== undefined ? f0 : (st.f0 || 0));
     }

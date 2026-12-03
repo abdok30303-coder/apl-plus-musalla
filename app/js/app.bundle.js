@@ -8016,17 +8016,30 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
         if (availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
         if (checking) return checking;
-        checking = sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1").then(function (r) {
-            checking = null;
-            if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) { state.why = "vetro unreachable (port 8099)"; return false; }
-            if (r.ok !== true || Number(r.exit_code) !== 0) { state.why = "no gstreamer"; return false; }
-            state.why = "";
-            availOkAt = Date.now();
-            return true;
-        }, function (e) {
-            checking = null;
-            state.why = (e && e.message) || "vetro";
-            return false;
+        var probe = sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1");
+        var selfP;
+        /* A hung relay answer must not poison every later probe: without this timeout the
+           cached `checking` promise never settles and available() hangs forever. */
+        selfP = checking = new Promise(function (resolve) {
+            var t = setTimeout(function () {
+                if (checking === selfP) checking = null;
+                state.why = "vetro probe timeout";
+                resolve(false);
+            }, 10000);
+            probe.then(function (r) {
+                clearTimeout(t);
+                if (checking === selfP) checking = null;
+                if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) { state.why = "vetro unreachable (port 8099)"; return resolve(false); }
+                if (r.ok !== true || Number(r.exit_code) !== 0) { state.why = "no gstreamer"; return resolve(false); }
+                state.why = "";
+                availOkAt = Date.now();
+                resolve(true);
+            }, function (e) {
+                clearTimeout(t);
+                if (checking === selfP) checking = null;
+                state.why = (e && e.message) || "vetro";
+                resolve(false);
+            });
         });
         return checking;
     }
@@ -8149,15 +8162,28 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 });
             }
             return out;
-        }).then(function (out) {
-            queues[qk] = null;
-            return out;
-        }, function (e) {
-            queues[qk] = null;
-            throw e;
         });
-        queues[qk] = p;
-        return p;
+        /* 45 s settle watchdog: the queue cache is only safe if every entry settles. A hung
+           relay answer used to wedge the entry forever, so every later identical command
+           (for example the task-schedule tick) silently reused the dead promise. */
+        var selfP;
+        selfP = new Promise(function (resolve, reject) {
+            var t = setTimeout(function () {
+                if (queues[qk] === selfP) queues[qk] = null;
+                reject(new Error("daemon command timeout"));
+            }, 45000);
+            p.then(function (out) {
+                clearTimeout(t);
+                if (queues[qk] === selfP) queues[qk] = null;
+                resolve(out);
+            }, function (e) {
+                clearTimeout(t);
+                if (queues[qk] === selfP) queues[qk] = null;
+                reject(e);
+            });
+        });
+        queues[qk] = selfP;
+        return selfP;
     }
 
     function start(url) {
@@ -13039,6 +13065,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     var retryAt = 0, retryStep = 0;
     function backOff() { retryStep = Math.min(retryStep + 1, 5); retryAt = Date.now() + Math.min(15000 * Math.pow(2, retryStep - 1), 300000); }
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { retryAt = 0; } });
+    /* A hung Vetro relay must not wedge the sync: without these timeouts, available()
+       or syncTaskSchedule() never answering leaves syncingVetro true forever and task
+       alerts silently stop reaching the daemon. */
+    function withTimeout(p, ms) {
+        return new Promise(function (res, rej) {
+            var t = setTimeout(function () { rej(new Error("vetro sync timeout")); }, ms);
+            p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+        });
+    }
     function syncToVetro(force) {
         if (!APL.bgAudio || !APL.bgAudio.syncTaskSchedule || syncingVetro) return;
         var alertsOn = sys.pref("taskAlerts") !== false;
@@ -13080,9 +13115,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
         if (!force && Date.now() < retryAt) return;          // Vetro was not ready: wait before asking again
         syncingVetro = true;
-        APL.bgAudio.available().then(function (ok) {
+        withTimeout(APL.bgAudio.available(), 10000).then(function (ok) {
             if (!ok) { syncingVetro = false; backOff(); return; }
-            return APL.bgAudio.syncTaskSchedule(entries, alertsOn).then(function () {
+            return withTimeout(APL.bgAudio.syncTaskSchedule(entries, alertsOn), 10000).then(function () {
                 syncedSig = sig;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
@@ -13154,7 +13189,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function tick() {
         render();
         checkDueTasks();
-        if (!syncedSig) syncToVetro(false);
+        /* Always re-check, not only while syncedSig is empty: a date rollover changes the
+           schedule signature without any save, and a failed push retries once its backoff
+           has passed. syncToVetro itself returns early when the signature still matches. */
+        syncToVetro(false);
     }
 
     loadTasks();
