@@ -67,7 +67,8 @@ function boot(opts) {
       get: id => (id === "cairo" ? { id: "cairo", name: "Cairo" } : null),
       urls: () => ["https://example.test/a.mp3"]
     },
-    bgAudio: null,
+    t: x => x,
+    bgAudio: opts.bgAudio || null,
     quranAudio: null
   };
   vm.createContext(ctx);
@@ -173,6 +174,23 @@ async function started(opts) {
     b.fire(20000);
     const why = b.radio.state().why;
     check("no station: message says 20 seconds", /over 20 seconds/.test(why), why);
+  }
+
+  // 7. daemon mode with APL.t present (real app): play() must reach bgAudio (T() once recursed forever)
+  {
+    let started1 = 0, st = { playing: true };
+    const bg = { available: () => Promise.resolve(true), start: () => { started1++; return Promise.resolve(); },
+                 status: () => Promise.resolve(st), stop: () => Promise.resolve(), state: () => ({}) };
+    const b = boot({ bgAudio: bg });
+    let err = null;
+    try { await b.radio.play(); } catch (e) { err = e; }
+    await b.flush();
+    check("daemon mode: play() reaches bgAudio.start, no throw", started1 === 1 && !err, "starts=" + started1 + " err=" + (err && err.message));
+    check("daemon mode: state is daemon", b.radio.state().mode === "daemon", JSON.stringify(b.radio.state()));
+    // YIELDED: the page must not restart the daemon (that would put radio back over the media app)
+    st = { yielded: true, phase: "YIELDED" };
+    for (let i = 0; i < 5; i++) { b.fire(8000); await b.flush(); }
+    check("yielded: page never calls bgAudio.start again", started1 === 1, "starts=" + started1);
   }
 
   console.log((fail ? "FAILED" : "OK") + "  " + pass + " passed, " + fail + " failed");

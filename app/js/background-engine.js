@@ -182,6 +182,7 @@
         state.playing = phase === "PLAYING";
         state.starting = phase === "STARTING";
         state.paused = phase === "PAUSED";
+        state.yielded = phase === "YIELDED";
         if (phase === "PLAYING") {
             state.pid = f[1] || "";
             state.url = f[2] || "";

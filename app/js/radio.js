@@ -24,7 +24,7 @@
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    function T(x) { return APL.t ? T(x) : x; }
+    function T(x) { return APL.t ? APL.t(x) : x; }
     var SITE = global.APL_SITE || {};
     var CFG = SITE.radio || {};
     var DEFAULT_URLS = [

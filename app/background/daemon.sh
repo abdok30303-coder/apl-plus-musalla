@@ -571,7 +571,6 @@ pick_decoder() {
     dfile="$RUNDIR/dec.$kind"
     if [ -f "$dfile" ]; then
         d=$(cat "$dfile" 2>/dev/null)
-        [ "$d" = "none" ] && return 1
         [ -n "$d" ] && { echo "$d"; return 0; }
     fi
     ibin=$(command -v gst-inspect-1.0 2>/dev/null || command -v gst-inspect 2>/dev/null)
@@ -585,7 +584,7 @@ pick_decoder() {
             fi
         done
     fi
-    echo "none" > "$dfile" 2>/dev/null
+    # not cached: gst-inspect may be missing now and found later
     return 1
 }
 
@@ -599,9 +598,9 @@ pipe_cmd() {
     pprops="props,media.role=event,media.name=APL Quran Radio,application.name=APL Launcher,application.id=APLMusalla.Home"
     case "$nth" in
         0) dec=$(pick_decoder mp3) || { echo ""; return 0; }
-           echo "$penv $bin -q souphttpsrc location='$url' ! mpegaudioparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties=\\\"$pprops\\\"" ;;
+           echo "$penv $bin -q souphttpsrc location='$url' ! mpegaudioparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties='$pprops'" ;;
         1) dec=$(pick_decoder aac) || { echo ""; return 0; }
-           echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties=\\\"$pprops\\\"" ;;
+           echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties='$pprops'" ;;
         2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink stream-properties=\\\"$pprops\\\"'" ;;
         3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
         4) echo "$penv $bin -q playbin uri='$url'" ;;
@@ -616,6 +615,17 @@ snapshot_radio_route() {
         echo "PULSE=${pdir:-none}"
         pulse_stream_summary
     } >> "$LOGFILE" 2>/dev/null
+}
+
+route_fail_reason() {
+    t=$(tail -n 25 "$LOGFILE" 2>/dev/null)
+    case "$t" in
+        *[Tt][Ll][Ss]*|*[Ss][Ss][Ll]*|*certificate*|*gio*) echo "TLS" ;;
+        *[Ii][Cc][Yy]*|*icy*) echo "ICY" ;;
+        *omx*|*decoder*|*OpenMAX*|*not-negotiated*) echo "decoder" ;;
+        *pulse*|*socket*|*Connection\ refused*) echo "socket" ;;
+        *) echo "unknown" ;;
+    esac
 }
 
 try_url_pipelines() {
@@ -649,7 +659,7 @@ try_url_pipelines() {
                             j=$((j + 1))
                         done
                         if [ "$psok" != "1" ]; then
-                            log_msg "radio Pulse route $nth has no sink input; trying fallback"
+                            log_msg "radio Pulse route $nth has no sink input ($(route_fail_reason)); trying fallback"
                             kill_group "$newpid"
                             rm -f "$PIDFILE"
                             tried=$((tried + 1))
@@ -667,6 +677,7 @@ try_url_pipelines() {
                 echo "PLAYING $newpid $turl"
                 return 0
             fi
+            log_msg "radio route $nth failed: $(route_fail_reason)"
             kill_group "$newpid"
             rm -f "$PIDFILE"
         fi
@@ -1318,7 +1329,8 @@ run_alert_worker() {
 
     if [ "$did_pause" = "1" ]; then
         rm -f "$PAUSEFILE"
-        if wanted; then
+        # a media app in front (YIELDED) is treated like paused: do not bring the radio back over it
+        if wanted && [ ! -f "$YIELDFILE" ]; then
             spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
         fi
     fi
@@ -1415,6 +1427,10 @@ supervise_loop() {
         FGSNAP_SET=0
         FGSNAP=$(foreground_app_read 2>/dev/null)
         FGSNAP_SET=1
+        if [ -z "$FG_LOGGED" ]; then
+            FG_LOGGED=1
+            if [ -n "$FGSNAP" ]; then log_msg "foreground read OK: $FGSNAP"; else log_msg "foreground read EMPTY (no vconftool/appid?): yield rule cannot work"; fi
+        fi
         check_all_schedules
         check_foreground_transition
         check_hdmi_transition

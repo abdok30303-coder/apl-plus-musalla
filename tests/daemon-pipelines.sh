@@ -32,7 +32,7 @@ exit 1
 G
 rm -f "$RUNDIR/dec.mp3" "$RUNDIR/dec.aac"
 if pick_decoder mp3 >/dev/null 2>&1; then r=0; else r=1; fi; ok "no decoder: pick fails" "$r" "1"
-ok "no decoder: cached as none" "$(cat "$RUNDIR/dec.mp3")" "none"
+ok "no decoder: nothing cached (re-probed later)" "$([ -f "$RUNDIR/dec.mp3" ] && echo cached || echo none)" "none"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 0); ok "no decoder: route 0 empty" "[-$p-]" "[--]"
 
 # with decoders: routes 0/1 are explicit, every pulse route carries converters + caps
@@ -64,3 +64,28 @@ ok "PULSECAPS used across radio+alert+chime routes ($n refs)" "$r" "y"
 
 echo "$([ $FAIL -eq 0 ] && echo PASS || echo FAIL) ($PASS checks)"
 [ $FAIL -eq 0 ]
+
+# v4.18 fix: actually run the route command through sh -c with a stub gst-launch that prints argv
+cat > "$T/bin/gst-inspect-1.0" <<'G'
+#!/bin/sh
+case "$1" in avdec_mp3|avdec_aac) exit 0 ;; *) exit 1 ;; esac
+G
+cat > "$T/bin/gst-launch-1.0" <<'G'
+#!/bin/sh
+for a in "$@"; do printf 'ARG[%s]\n' "$a"; done
+G
+chmod +x "$T/bin/gst-launch-1.0"
+rm -f "$RUNDIR/dec.mp3" "$RUNDIR/dec.aac"
+PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'
+for n in 0 1; do
+  p=$(pipe_cmd gst-launch-1.0 "https://x/y" "$n")
+  out=$(sh -c "$p" 2>&1)
+  sp=$(printf '%s\n' "$out" | grep -c 'stream-properties=')
+  ok "route $n runs on sh: one stream-properties arg" "$sp" "1"
+  one=$(printf '%s\n' "$out" | grep 'stream-properties=' | grep -c 'media.name=.*application.id=APLMusalla.Home\]$')
+  ok "route $n runs on sh: property value kept in one argv" "$one" "1"
+  bare=$(printf '%s\n' "$out" | grep -vc '^ARG\[')
+  ok "route $n runs on sh: no stray words" "$bare" "0"
+done
+echo "pass=$PASS fail=$FAIL"
+[ "$FAIL" = 0 ]
