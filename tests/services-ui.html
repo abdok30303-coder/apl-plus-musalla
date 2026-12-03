@@ -33,7 +33,7 @@ click('.fh-row[data-t=start]');
 function fv(n){for(var i=0;i<n.length;i++)k(48+ +n[i]);var a=[].slice.call(document.querySelectorAll('.fh-btn'));a[a.length-1].click();}
 fv('6000');fv('3000');fv('18000');fv('0');fv('1200');fv('36000');fv('30');fv('72000');
 click('.fh-row[data-o=comprehensive]');
-ok(/980 \/ 1000|٩٨٠ \/ ١٠٠٠/.test(text()),lang+' finhealth 980/1000');
+ok(/980 \/ 1,000|980 \/ 1000|٩٨٠ \/ ١٬٠٠٠|٩٨٠ \/ ١٠٠٠/.test(text()),lang+' finhealth 980/1000');
 ok(/A\+/.test(text()),lang+' finhealth grade A+');
 ok(/الدخل مقابل المصاريف|Income vs expenses/.test(text()),lang+' finhealth breakdown rows');
 bottom('.fh-txt');
