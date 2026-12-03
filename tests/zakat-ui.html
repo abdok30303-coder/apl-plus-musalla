@@ -1,6 +1,6 @@
 <!doctype html><html><body><pre id="o"></pre>
 <script>window.onerror=function(m,u,l){document.title+=" ERR:"+m+"@"+l;};
-window.APL={lang:(location.hash==="#ar"?"ar":"en"),KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:String};
+window.APL={lang:(location.hash==="#ar"?"ar":"en"),KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:String,tasks:{list:function(){return [];},add:function(){}}};
 /* stub the price sources so the test does not need a network */
 var FAIL=location.hash==="#fail";
 window.XMLHttpRequest=function(){var s=this;s.open=function(m,u){s.u=u;};s.send=function(){setTimeout(function(){
@@ -39,7 +39,7 @@ setTimeout(function(){
  /* hawl = No */
  reopen();row(1);k(40);k(13);                       /* hawl: No */
  num("1");nxt();num("1");nxt();num("2025");nxt();    /* nisab reached 1/1/2025 */
- num("999");nxt();skips(5);                         /* cash, bank.. */
+ num("900000");nxt();skips(5);                      /* cash above the nisab (425,000 at the stubbed 5,000/g), bank.. */
  setTimeout(function(){
   var t0=txt();ok(/not due yet|\u0644\u0627 \u062a\u062c\u0628 \u0627\u0644\u0632\u0643\u0627\u0629/.test(t0)||/Debts and overdue bills|\u062f\u064a\u0648\u0646 \u0639\u0644\u064a\u0643|Online price|\u0627\u0644\u0633\u0639\u0631 \u0645\u0646|Price of 1 g|\u0633\u0639\u0631 \u062c\u0631\u0627\u0645/.test(t0),"hawl No path continues");
   k(427);k(427);                                    /* debts, gold price */
@@ -77,7 +77,7 @@ setTimeout(function(){
   reopen();row(2);k(427);
   ok(/wear for adornment|\u062d\u0644\u064a \u062a\u0644\u0628\u0633\u0647/.test(txt()),"gold: jewellery question after hawl");
   k(40);k(13);ok(!/Gold weight, 24k|\u0648\u0632\u0646 \u0627\u0644\u0630\u0647\u0628 \u0639\u064a\u0627\u0631 24/.test(txt()),"worn jewellery skips the weights");
-  k(427);ok(/Worn jewellery was not counted|\u0644\u0645 \u064a\u064f\u062d\u0633\u0628 \u0627\u0644\u062d\u0644\u064a/.test(txt())&&/next zakat date|\u0645\u0648\u0639\u062f \u0632\u0643\u0627\u062a\u0643/.test(txt()),"worn jewellery note and hawl date helper");
+  k(427);ok(/Worn jewellery was not counted|\u0644\u0645 \u064a\u064f\u062d\u0633\u0628 \u0627\u0644\u062d\u0644\u064a/.test(txt())&&!/next zakat date|\u0645\u0648\u0639\u062f \u0632\u0643\u0627\u062a\u0643/.test(txt()),"worn jewellery: exemption note, and no hawl date for an exempt amount (v8.9.99)");
   /* long-term shares: dividends instead of market value */
   reopen();row(4);k(427);
   ok(/trading or long-term|\u0644\u0644\u0645\u062a\u0627\u062c\u0631\u0629 \u0623\u0645/.test(txt()),"stocks: trading vs long-term question");
@@ -142,7 +142,41 @@ setTimeout(function(){
   APL.zakat.close();APL.zakat.open();
   ok(txt().indexOf("Kuwaiti dinar \u2713")>=0||txt().indexOf("دينار كويتي \u2713")>=0,"reopen preselects the stored currency");
   k(427);ok(/What would you like|ما الذي/.test(txt()),"skip keeps the stored currency and continues to the menu");
-  document.getElementById("o").textContent=res.join("\n");
+  /* v8.9.99 (audit C3): the zakat due-date line and its reminder button belong to a zakat that is
+     actually due - not to a total below the nisab, and not to exempt worn jewellery */
+  localStorage.setItem("apl.zakat.set",JSON.stringify({basis:"gold",debt:"deduct",cur:"EGP"}));
+  APL.zakat.close();APL.zakat.open();k(427);
+  row(1);k(427);num("50000");nxt();skips(4);k(427);k(427);   /* money, hawl Yes, cash 50,000 (nisab 425,000), debts, price */
+  setTimeout(function(){
+    k(427);                                                   /* price screen was up: the stubbed fetch has landed */
+    setTimeout(function(){
+      var tA=txt();
+      ok(/Below the nisab|\u0644\u0645 \u064a\u0628\u0644\u063a \u0627\u0644\u0646\u0635\u0627\u0628/.test(tA),"C3 below nisab: verdict is below the nisab (a price was available)");
+      ok(!/Your next zakat date|\u0645\u0648\u0639\u062f \u0632\u0643\u0627\u062a\u0643 \u0627\u0644\u0642\u0627\u062f\u0645/.test(tA),"C3 below nisab: no zakat due-date line");
+      ok(!/Remind me of the zakat date|\u0630\u0643\u0651\u0631\u0646\u064a \u0628\u0645\u0648\u0639\u062f \u0627\u0644\u0632\u0643\u0627\u0629/.test(tA),"C3 below nisab: no reminder button");
+      reopen();row(2);k(427);k(40);k(13);                     /* gold, hawl Yes, jewellery worn (exempt) */
+      setTimeout(function(){
+        k(427);                                               /* price */
+        setTimeout(function(){
+          var tB=txt();
+          ok(/Worn jewellery was not counted|\u0644\u0645 \u064a\u064f\u062d\u0633\u0628 \u0627\u0644\u062d\u0644\u064a/.test(tB),"C3 worn jewellery: the exemption note is shown");
+          ok(!/Your next zakat date|\u0645\u0648\u0639\u062f \u0632\u0643\u0627\u062a\u0643 \u0627\u0644\u0642\u0627\u062f\u0645/.test(tB),"C3 worn jewellery: no zakat due-date line");
+          ok(!/Remind me of the zakat date|\u0630\u0643\u0651\u0631\u0646\u064a \u0628\u0645\u0648\u0639\u062f \u0627\u0644\u0632\u0643\u0627\u0629/.test(tB),"C3 worn jewellery: no reminder button");
+          reopen();row(1);k(427);num("900000");nxt();skips(4);k(427);k(427);   /* money above the nisab */
+          setTimeout(function(){
+            k(427);
+            setTimeout(function(){
+              var tC=txt();
+              ok(/At or above the nisab|\u0628\u0644\u063a \u0627\u0644\u0646\u0635\u0627\u0628/.test(tC),"C3 above nisab: verdict is at or above the nisab");
+              ok(/Your next zakat date|\u0645\u0648\u0639\u062f \u0632\u0643\u0627\u062a\u0643 \u0627\u0644\u0642\u0627\u062f\u0645/.test(tC),"C3 above nisab: the zakat due-date line is shown");
+              ok(/Remind me of the zakat date|\u0630\u0643\u0651\u0631\u0646\u064a \u0628\u0645\u0648\u0639\u062f \u0627\u0644\u0632\u0643\u0627\u0629/.test(tC),"C3 above nisab: the reminder button is shown");
+              document.getElementById("o").textContent=res.join("\n");
+            },60);
+          },60);
+        },60);
+      },60);
+    },60);
+  },60);
   }
  },100);
 },200);

@@ -98,12 +98,42 @@ def _manifest_version():
     return m.group(1) if m else None
 
 
+def _css_structure_problem():
+    """v8.9.99: refuse to build a package whose CSS is structurally broken. v8.9.98 shipped
+    .saver__hadith-b { never closed (custom.css:5046): the browser dropped every rule after it,
+    636 lines including the whole new adhkar grid, and the adhkar page fell back to one column.
+    An unclosed /* does the same. Both are silent at runtime, so they are checked here."""
+    import glob
+    for f in sorted(glob.glob(os.path.join(APP, "css", "*.css"))):
+        raw = open(f, encoding="utf-8", errors="replace").read()
+        i = raw.find("/*")
+        while i >= 0:
+            j = raw.find("*/", i + 2)
+            if j < 0:
+                return "%s:%d: unclosed /* comment - every rule after it is dropped" % (os.path.relpath(f, ROOT), raw.count("\n", 0, i) + 1)
+            i = raw.find("/*", j + 2)
+        clean = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), raw, flags=re.S)
+        depth = last_zero = 0
+        for idx, line in enumerate(clean.split("\n"), 1):
+            depth += line.count("{") - line.count("}")
+            if depth < 0:
+                return "%s:%d: extra } - the rules around it are dropped" % (os.path.relpath(f, ROOT), idx)
+            if depth == 0:
+                last_zero = idx
+        if depth > 0:
+            return "%s:%d: this rule is never closed (%d unclosed at end of file) - every rule after it is dropped" % (os.path.relpath(f, ROOT), last_zero + 1, depth)
+    return None
+
+
 def main():
     cfg = open(os.path.join(APP, "config.xml"), encoding="utf-8").read()
     m = re.search(r'version="(\d+\.\d+\.\d+)"', cfg)
     if not m:
         sys.exit("build-wgt: no version in app/config.xml")
     version = m.group(1)
+    bad = _css_structure_problem()
+    if bad:
+        sys.exit("build-wgt: CSS is structurally broken, fix it before packaging - %s" % bad)
     mv = _manifest_version()
     if mv != version:
         sys.exit("build-wgt: js/build.js version %r does not match config.xml %r - the TV installer would refuse the package (wrong-version-in-package)" % (mv, version))

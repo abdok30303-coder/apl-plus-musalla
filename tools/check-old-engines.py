@@ -112,6 +112,37 @@ def main():
                     if ("%s:%d" % (rel, line)) in allow or ("%s:%s" % (rel, name)) in allow:
                         skipped += 1; continue
                     found.append((rel, line, name, ver))
+    # v8.9.99: a CSS file that is structurally broken is worse than a feature an old engine
+    # lacks, because both failures are silent. v8.9.98 shipped .saver__hadith-b { never closed
+    # (custom.css:5046): every rule after it, 636 lines including the whole new .adhh-* grid
+    # block, was swallowed and dropped, and the adhkar page fell back to one column. An
+    # unclosed /* does the same thing. These are errors, not notes.
+    struct = []
+    for f in cssfiles:
+        rel = os.path.relpath(f, os.path.join(ROOT, "app"))
+        try: raw = open(f, encoding="utf-8", errors="replace").read()
+        except Exception: continue
+        i = raw.find("/*")
+        while i >= 0:
+            j = raw.find("*/", i + 2)
+            if j < 0:
+                struct.append((rel, raw.count("\n", 0, i) + 1, "unclosed CSS comment (swallows every rule after it)"))
+                break
+            i = raw.find("/*", j + 2)
+        clean = blank_css(raw)
+        depth = last_zero = 0
+        extra_close = 0
+        for idx, line in enumerate(clean.split("\n"), 1):
+            depth += line.count("{") - line.count("}")
+            if depth < 0 and not extra_close: extra_close = idx
+            if depth == 0: last_zero = idx
+        if extra_close:
+            struct.append((rel, extra_close, "extra } closes a block that was never opened (kills the rules around it)"))
+        elif depth > 0:
+            struct.append((rel, last_zero + 1, "unclosed rule block: the rule opened here is never closed, so every rule after it is dropped (%d unclosed at end of file)" % depth))
+    for rel, line, name in struct:
+        print("ERROR %s:%d  %s" % (rel, line, name))
+
     errs = [x for x in found if x[0].startswith("js/")]
     notes = [x for x in found if not x[0].startswith("js/")]
     for rel, line, name, ver in errs:
@@ -121,7 +152,7 @@ def main():
         counts.setdefault((name, ver), []).append("%s:%d" % (rel, line))
     for (name, ver), where in sorted(counts.items()):
         print("note  CSS %s (Chromium %d+): %d uses, first %s" % (name, ver, len(where), ", ".join(where[:3])))
-    print("target Chromium %d: %d JS files, %d CSS files scanned, %d JS errors, %d CSS notes, %d allowed" % (target, len(jsfiles), len(cssfiles), len(errs), len(notes), skipped))
-    sys.exit(1 if errs else 0)
+    print("target Chromium %d: %d JS files, %d CSS files scanned, %d JS errors, %d CSS notes, %d CSS structure errors, %d allowed" % (target, len(jsfiles), len(cssfiles), len(errs), len(notes), len(struct), skipped))
+    sys.exit(1 if (errs or struct) else 0)
 
 main()
