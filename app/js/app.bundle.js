@@ -9337,12 +9337,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (token !== session || mode !== "daemon") return;
             if (st.playing || st.starting) {
                 daemonDead = 0;
-                /* only a proven playback earns the good-address mark (BUSY/DEFERRED/YIELDED do not).
-                   onDaemonUp flips playing before the first poll, so this must not sit behind
-                   the !playing/preparing gate, and an adopted session can have an empty curUrl */
-                if (st.playing && curUrl) storeSet(GOOD_KEY, curUrl);
                 /* the daemon may be on a fallback mirror: say so when the live address differs */
                 var backup = !!(st.playing && st.url && curUrl && st.url !== curUrl);
+                /* only a proven playback of the requested address earns the good-address mark
+                   (BUSY/DEFERRED/YIELDED do not, and a fallback mirror proves nothing about it).
+                   onDaemonUp flips playing before the first poll, so this must not sit behind
+                   the !playing/preparing gate, and an adopted session can have an empty curUrl */
+                if (st.playing && curUrl && !backup) storeSet(GOOD_KEY, curUrl);
                 var newWhy = backup ? T("Playing from a backup source") : "";
                 if (!playing || preparing || why !== newWhy) {
                     playing = true; preparing = !!st.starting; why = newWhy;
