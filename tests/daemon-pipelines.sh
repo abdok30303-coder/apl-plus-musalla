@@ -58,6 +58,11 @@ ok "route 3 differs from route 2 (default resampler)" "$r" "y"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 4)
 case "$p" in *playbin*audioconvert*audioresample*pulsesink*) r=y ;; *) r=n ;; esac
 ok "route 4: converters to pulsesink, unpinned last resort" "$r" "y"
+p=$(pipe_cmd gst-launch-1.0 "https://x/y" 5)
+case "$p" in *playbin*autoaudiosink*) r=y ;; *) r=n ;; esac
+ok "route 5: non-pulse last resort for outputs Pulse cannot reach (HDMI)" "$r" "y"
+n=$(grep -c '^PIPELINE_TOTAL=6' "$SRC")
+ok "the sweep covers 6 routes" "$n" "1"
 for n in 2 3 4; do
   p=$(pipe_cmd gst-launch-1.0 "https://x/y" "$n")
   case "$p" in *autoaudiosink*|*alsasink*) r=n ;; *) r=y ;; esac
@@ -83,7 +88,7 @@ for a in "$@"; do printf 'ARG[%s]\n' "$a"; done
 G
 chmod +x "$T/bin/gst-launch-1.0"
 rm -f "$RUNDIR/dec.mp3" "$RUNDIR/dec.aac"
-for n in 0 1 2 3 4; do
+for n in 0 1 2 3 4 5; do
   p=$(pipe_cmd gst-launch-1.0 "https://x/y" "$n")
   case "$p" in *stream-properties*) sp=1 ;; *) sp=0 ;; esac
   ok "route $n: no stream-properties (tags travel in PULSE_PROP env)" "$sp" "0"
@@ -99,6 +104,17 @@ ok "fallback keeps the requested url in URLFILE" "$(exfn spawn_player_inner | gr
 ok "the playing address is recorded on success" "$(exfn try_url_pipelines | grep -cF '> "$PLAYURLFILE"')" "1"
 ok "status reports the actual playing address" "$(exfn do_status | grep -cF 'PLAYURLFILE')" "1"
 ok "killing the player forgets the playing address" "$(exfn kill_player | grep -cF 'PLAYURLFILE')" "1"
+
+# v4.22: fast sweep + route learning
+ok "no blind sleep before the aliveness poll" "$(exfn try_url_pipelines | grep -c ' sleep 2$')" "0"
+ok "early death polled with usleep" "$(exfn try_url_pipelines | grep -c 'usleep 200000')" "1"
+ok "a failed route is remembered for this boot" "$(exfn try_url_pipelines | grep -cF '>> "$BADROUTES"')" "1"
+ok "known-bad routes are skipped" "$(exfn try_url_pipelines | grep -cF 'grep -qsF "$turl $nth" "$BADROUTES"')" "1"
+ok "a proven route is remembered per address" "$(exfn try_url_pipelines | grep -c 'route_cache_put')" "1"
+ok "spawning starts from the remembered route" "$(exfn spawn_player_inner | grep -c 'route_cache_get')" "2"
+ok "the sink-input wait never applies off Pulse" "$(exfn try_url_pipelines | grep -cF '0|1|2|3|4) radio_pulse_stream_present')" "1"
+ok "learning resets with the supervisor" "$(exfn supervise_loop | grep -cF 'rm -f "$BADROUTES"')" "1"
+ok "kill_player still drops PIPEFILE (cache replaces it)" "$(exfn kill_player | grep -cF '"$PIPEFILE"')" "1"
 
 echo "pass=$PASS fail=$FAIL"
 [ "$FAIL" = 0 ]
