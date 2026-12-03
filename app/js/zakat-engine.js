@@ -7,7 +7,7 @@
     else { root.APL = root.APL || {}; root.APL.zakatEngine = factory(); }
 })(typeof window !== "undefined" ? window : this, function () {
     "use strict";
-    var RATE = 0.025, GOLD_NISAB_G = 85, SILVER_NISAB_G = 595, FITR_KG = 2.04, GOLD21_PURE_G = 85 * 21 / 24;
+    var RATE = 0.025, GOLD_NISAB_G = 85, SILVER_NISAB_G = 595, FITR_KG = 2.04;   /* v8.9.99: the gold nisab is 85 g of PURE (24k) gold, his decision; the 85 g of 21k basis (74.375 g pure) is gone */
     function num(x) { x = +x; return isFinite(x) && x > 0 ? x : 0; }
     function r2(x) { return Math.round(x * 100) / 100; }
     function r3(x) { return Math.round(x * 1000) / 1000; }
@@ -53,11 +53,11 @@
         if (!gp && gl.pureGrams > 0) miss.push("gold");
         if (!sp && sv.grams > 0) miss.push("silver");
         var assets = num(a.cash) + goldV + silverV + num(a.shares) + num(a.crypto) + num(a.property) + num(a.business) + num(a.owed) + num(a.pension);
-        var liab = num(debts), net = Math.max(0, assets - liab), nisab = gp ? r2((basis === "gold21" ? GOLD21_PURE_G : GOLD_NISAB_G) * gp) : null;
+        var liab = num(debts), net = Math.max(0, assets - liab), nisab = gp ? r2(GOLD_NISAB_G * gp) : null;
         if (basis === "silver") nisab = sp ? r2(SILVER_NISAB_G * sp) : null;
         var due = nisab === null ? null : net >= nisab;
         if (miss.length) due = null;   /* an unpriced asset could still lift the sum over the nisab: never a plain "no" */
-        return { basis: basis === "silver" ? "silver" : (basis === "gold21" ? "gold21" : "gold"), assets: r2(assets), goldValue: r2(goldV), silverValue: r2(silverV), liabilities: r2(liab), net: r2(net), nisab: nisab, silverNisab: sp ? r2(SILVER_NISAB_G * sp) : null, goldNisab: gp ? r2(GOLD_NISAB_G * gp) : null,
+        return { basis: basis === "silver" ? "silver" : "gold", assets: r2(assets), goldValue: r2(goldV), silverValue: r2(silverV), liabilities: r2(liab), net: r2(net), nisab: nisab, silverNisab: sp ? r2(SILVER_NISAB_G * sp) : null, goldNisab: gp ? r2(GOLD_NISAB_G * gp) : null,
             due: due, zakat: due === true ? r2(net * RATE) : (due === null ? null : 0), zakatIfDue: r2(net * RATE), missing: miss };
     }
     /* crops and fruit: nisab 5 awsuq, about 612 kg of good wheat per Egypt's Dar al-Ifta (other bodies say about 653 g).
@@ -106,8 +106,8 @@
         if (n < 40) return 0;
         if (n <= 120) return 1;
         if (n <= 200) return 2;
-        if (n <= 300) return 3;
-        return 3 + Math.ceil((n - 300) / 100);   /* then one sheep per hundred */
+        if (n < 300) return 3;                   /* 201-299: three sheep */
+        return Math.floor(n / 100);              /* v8.9.99: one more sheep for each FULL hundred above 300, so 301-399 = 3, 400-499 = 4, 500-599 = 5 (the old 3 + ceil((n-300)/100) made 301 = 4 and 401 = 5) */
     }
     function livestock(camels, cattle, sheep) { return { camels: camelsDue(camels), cattle: cattleDue(cattle), sheep: sheepDue(sheep) }; }
     /* defined-contribution pension pot you own: the NZF proxy counts 25% of the fund when it is held in shares (one view; scholars differ). */
@@ -116,5 +116,5 @@
     /* long-term shares proxy: 30% of the market value as the zakatable portion (NZF Canada style; one view; scholars differ). */
     var SHARE_PROXY = 0.30;
     return { total: total, money: money, gold: gold, silver: silver, stocks: stocks, fitr: fitr, crops: crops, rikaz: rikaz, livestock: livestock, pension: pension,
-        RATE: RATE, GOLD_NISAB_G: GOLD_NISAB_G, GOLD21_PURE_G: GOLD21_PURE_G, SILVER_NISAB_G: SILVER_NISAB_G, FITR_KG: FITR_KG, CROP_NISAB_KG: CROP_NISAB_KG, CROP_RATES: CROP_RATES, RIKAZ_RATE: RIKAZ_RATE, PENSION_PROXY: PENSION_PROXY, SHARE_PROXY: SHARE_PROXY };
+        RATE: RATE, GOLD_NISAB_G: GOLD_NISAB_G, SILVER_NISAB_G: SILVER_NISAB_G, FITR_KG: FITR_KG, CROP_NISAB_KG: CROP_NISAB_KG, CROP_RATES: CROP_RATES, RIKAZ_RATE: RIKAZ_RATE, PENSION_PROXY: PENSION_PROXY, SHARE_PROXY: SHARE_PROXY };
 });

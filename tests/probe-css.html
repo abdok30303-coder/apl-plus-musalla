@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/custom.css">
+</head><body><div id="o">pending</div>
+<script>
+var out = [];
+function walk(rules, ancestors) {
+  for (var i = 0; i < rules.length; i++) {
+    var r = rules[i];
+    if (r.selectorText && r.selectorText.indexOf("adhh-grid") !== -1) {
+      out.push("ancestors=[" + ancestors.join(" >> ").slice(0, 200) + "] self=" + r.selectorText.slice(0, 40));
+    }
+    if (r.cssRules) walk(r.cssRules, ancestors.concat([String(r.selectorText || ("@" + (r.conditionText || r.type))).slice(0, 80)]));
+  }
+}
+try { walk(document.styleSheets[0].cssRules, []); } catch (e) { out.push("ERR " + e); }
+document.getElementById("o").textContent = out.join(" | ") || "not found";
+</script></body></html>

@@ -78,23 +78,34 @@
        the person at the screen is told what changed: nothing happens behind their back. */
     var KEY_NAMES = { "63": "Home", "244": "⏯", "560": "Samsung TV Plus", "221": "Prime Video" };
     function keyName(rule) {
-        var code = rule.trigger && String(rule.trigger.value);
+        var code = typeof rule === "string" ? rule : (rule && rule.trigger && String(rule.trigger.value));
         return KEY_NAMES[code] || APL.t("key {code}", { code: code });
     }
     function checkHomeRule() {
         sys.vetroGet("/remap").then(function (r) {
             var rules = (r && r.rules) || [], changed = false, home = false, freed = [];
             rules = rules.filter(function (rule) {
-                var mine = (rule.actions || []).filter(function (a) { return a.type === "launch" && OVERLAY_IDS.indexOf(a.appId) !== -1; });
-                if (!mine.length) return true;
+                /* v8.9.99: take out only the overlay's own launch. A rule the user gave other actions keeps
+                   them (the old code dropped the whole rule and lost them). */
+                var a = rule.actions || [], out = [], mine = 0, put = false;
+                for (var i = 0; i < a.length; i++) {
+                    var x = a[i];
+                    if (x && x.type === "launch" && OVERLAY_IDS.indexOf(x.appId) !== -1) {
+                        mine++;
+                        if (rule.id === HOME_RULE && !put) { out.push({ type: "launch", appId: LAUNCHER }); put = true; }
+                        continue;
+                    }
+                    out.push(x);
+                }
+                if (!mine) return true;
                 changed = true;
-                mine.forEach(function (a) { a.appId = LAUNCHER; });
-                if (rule.id === HOME_RULE) { home = true; return true; }
-                freed.push(keyName(rule));
-                return false;
+                if (rule.id === HOME_RULE) { home = true; rule.actions = out; return true; }
+                if (!out.length) { freed.push(keyName(rule)); return false; }   /* the rule existed only for the overlay */
+                rule.actions = out;
+                return true;
             });
             if (!changed) return;
-            sys.vetroPost("/remap", { rules: rules }).then(function () { tellRepaired(home, freed); }).catch(function () {});
+            sys.vetroPost("/remap", { rules: rules }).then(function () { if (home || freed.length) tellRepaired(home, freed); }).catch(function () {});
         }, function () {});
     }
     function tellRepaired(home, freed) {
@@ -122,7 +133,7 @@
         if (sys.PREVIEW) return Promise.resolve({ preview: true });
         var target = installed ? OVERLAY : LAUNCHER;
         return Promise.all([sys.vetroGet("/remap"), APL.isInstalled(EXTRA_KEYS[0][1]), APL.isInstalled(EXTRA_KEYS[1][1])]).then(function (got) {
-            var rules = (got[0] && got[0].rules) || [], changed = [], ids = {};
+            var rules = (got[0] && got[0].rules) || [], changed = [], paused = [], ids = {};
             rules.forEach(function (r) { ids[r.id] = true; });
             function ruleFor(code) {
                 for (var i = 0; i < rules.length; i++) {
@@ -134,10 +145,15 @@
             function point(code, always) {
                 var rule = ruleFor(code), launch = [{ type: "launch", appId: target }];
                 if (rule) {
+                    if (!always) return;
                     var a = rule.actions || [];
-                    if (!always || (rule.enabled !== false && a.length === 1 && a[0].type === "launch" && a[0].appId === target)) return;
-                    rule.enabled = true;
-                    rule.actions = launch;
+                    /* v8.9.99: the user's rule keeps its own actions and its own enabled switch. Only add our
+                       launch, and only when the rule has none for this app yet. */
+                    for (var i = 0; i < a.length; i++) {
+                        if (a[i] && a[i].type === "launch" && a[i].appId === target) return;
+                    }
+                    rule.actions = a.concat(launch);
+                    if (rule.enabled === false) paused.push(code);   /* the key is registered, the user's rule is still off */
                 } else {
                     var id = "physical_" + code;
                     if (ids[id]) id += "_apl";
@@ -161,7 +177,7 @@
                     return !!(store.input && store.input.enabled === true && store.input.device);
                 }, function () { return null; });
             }).then(function (intercepting) {
-                return { changed: changed, target: target, intercepting: intercepting };
+                return { changed: changed, paused: paused, target: target, intercepting: intercepting };
             });
         });
     }
@@ -171,7 +187,14 @@
             if (r.preview) { APL.toast(APL.t("Preview: the buttons are set on the screen"), true); return; }
             var done = r.target === LAUNCHER ? APL.t("Home opens Salah Launcher.")
                 : APL.t("Home and ⏯ open APL Overlay: hold Home for the Control Center, press it twice for the open apps.");
-            var lines = [r.changed.length ? done : APL.t("The buttons were already set up.") + " " + done];
+            var paused = r.paused || [];
+            var live = r.changed.filter(function (c) { return paused.indexOf(c) === -1; });
+            var lines = [];
+            if (!r.changed.length) lines.push(APL.t("The buttons were already set up.") + " " + done);
+            else if (live.length) lines.push(done);
+            /* v8.9.99: a rule the user switched off in Vetro stays off. Say so instead of claiming the key works. */
+            if (paused.length) lines.push(APL.t("{keys}: the key is set up in Vetro, but its rule is switched off there, so nothing happens yet. Switch the rule on in Vetro and it works.",
+                { keys: paused.map(function (c) { return keyName(c); }).join(", ") }));
             if (r.intercepting === false) {
                 var ip = (sys.network().ip || "").replace(/^—$/, "");
                 lines.push(APL.t("One step left, in Vetro: on a phone or a computer, open {url}, then Remapper. Choose your remote (Smart Control when it is paired over Bluetooth, rc device by infrared) and turn on Remote interception.",

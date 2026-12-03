@@ -214,7 +214,10 @@
         focusIndex = 0;
         render();
     }
-    var ADHH_CAT_ICONS = ["sunrise", "eyeOff", "drop", "shirt", "home", "mosque", "mic", "mihrab", "sparkle", "book", "zzz", "shield", "heart", "leaf", "moon", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "grid", "sparkle"];
+    /* v8.9.99: one pictogram per section, matching what the section is for (thin gold line, no text, no cross or other faith's marks).
+       Order follows APL.adhkarLib: waking, toilet, wudu, clothing, home, mosque, adhan, prayer, Eid, night recitation, sleep,
+       situations, illness, death, fasting, hajj, travel, jihad, eating, sneezing, marriage, weather, miscellaneous, general duas. */
+    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "sparkle"];
     function adhkarCatTile(grid, tab, name, icon, n) {
         var t = el("div", "adhh-tile",
             '<div class="adhh-ico">' + APL.icon(icon, 46, 1.5) + '</div>' +
@@ -225,6 +228,16 @@
         tiles.push({ el: t, run: run });
         grid.appendChild(t);
     }
+    /* v8.9.99: a label that needs a third line (a longer UI font, a longer translation) drops one step in CSS
+       (.adhh-tile.is-3l) so the pictogram, the name and the count never spill out of the 150px tile. */
+    function fitAdhkarTiles() {
+        for (var i = 0; i < tiles.length; i++) {
+            var t = tiles[i].el, n = t.querySelector(".adhh-name");
+            if (!n) continue;
+            if (n.offsetHeight > 52) t.classList.add("is-3l");
+            else t.classList.remove("is-3l");
+        }
+    }
     function buildAdhkarHome() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -232,7 +245,7 @@
         titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
         subEl.textContent = "";
         var grid = el("div", "adhh-grid");
-        var QI = { morning: "sun", evening: "moon", afterprayer: "mosque", sleep: "zzz", dua: "sparkle" };
+        var QI = { morning: "sunrise", evening: "moon", afterprayer: "prayerRug", sleep: "zzz", dua: "mushaf" };
         ADH_TABS.forEach(function (tb) {
             adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
         });
@@ -240,6 +253,9 @@
             adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
         });
         bodyEl.appendChild(grid);
+        fitAdhkarTiles();
+        /* the bundled UI font can land after the first layout; measure again once it is in */
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
         hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : "OK: open the section in the tasbih · Back";
     }
     function openSibhaFor(tab) {

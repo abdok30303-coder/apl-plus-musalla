@@ -1937,6 +1937,7 @@ window.APL_LANG_AR_EXTRA = {
     "{free} free of {total}": "{free} متوفر من {total}",
     "{keys} are back to Samsung. Run APL Launcher Setup again to get the overlay back.": "عادت أزرار {keys} لسامسونج. أعد تشغيل إعداد المشغل لاستعادتها.",
     "{keys} is back to Samsung. Run APL Launcher Setup again to get the overlay back.": "عاد زر {keys} لسامسونج. أعد تشغيل إعداد المشغل لاستعادته.",
+    "{keys}: the key is set up in Vetro, but its rule is switched off there, so nothing happens yet. Switch the rule on in Vetro and it works.": "{keys}: الزرار متسجّل في Vetro، لكن القاعدة مقفولة هناك، فمفيش حاجة بتحصل لسه. افتح القاعدة من Vetro وهو يشتغل.",
     "{name} is no longer on the Home Screen.": "تمت إزالة {name} من الشاشة الرئيسية.",
     "{name} is on the Home Screen: hold OK on it to move it.": "{name} موجود على الشاشة الرئيسية: اضغط مطولاً على OK لتحريكه.",
     "{n} GB": "{n} جيجابايت",
@@ -4932,9 +4933,25 @@ window.APL_CATALOG = [
         });
     }
 
+    /* v8.9.99: the start-up clean-up is for a DEAD player only. The background daemon plays the radio as
+       "gst-launch-1.0 -q playbin uri=<station url>", and the station addresses contain radio/quran, so the
+       pkill below used to kill a radio the user had running in the background on every reload or return
+       from HDMI. When the radio is wanted or the daemon says it is playing, nothing is touched: not the
+       player, not the pipe or pid files it is using. */
+    function radioShouldKeepRunning() {
+        try {
+            if (APL.radio && APL.radio.wanted && APL.radio.wanted()) return true;
+        } catch (e) {}
+        try {
+            var st = APL.bgAudio && APL.bgAudio.state && APL.bgAudio.state();
+            if (st && (st.playing || st.starting || st.paused)) return true;
+        } catch (e) {}
+        return false;
+    }
     function sanitizeAudioState() {
         if (PREVIEW) return;
         setTimeout(function () {
+            if (radioShouldKeepRunning()) return;
             tvExec("pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null; pkill -9 -f 'pacat.*APL' 2>/dev/null; rm -f /run/apl-bg/radio.* /tmp/apl-bg/radio.* /opt/usr/home/owner/APL/bg/radio.* 2>/dev/null; true").catch(function () {});
         }, 2000);
     }
@@ -8900,10 +8917,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                             if (token !== session) return;
                             if (settled && playing) {
                                 if (stallTimer) clearTimeout(stallTimer);
+                                /* v8.9.99: the message said 20 seconds while a picked station gives up after 10 (review R4) */
+                                var stallMs = isStation() ? 10000 : STALL_LIMIT;
                                 stallTimer = setTimeout(function () {
                                     stallTimer = null;
-                                    runtimeFailure("stalled", "buffering for over " + (STALL_LIMIT / 1000) + " seconds");
-                                }, isStation() ? 10000 : STALL_LIMIT);
+                                    runtimeFailure("stalled", "buffering for over " + (stallMs / 1000) + " seconds");
+                                }, stallMs);
                             }
                         },
                         onbufferingcomplete: function () {
@@ -9135,25 +9154,18 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return Promise.resolve(true);
     }
 
-    function isActive() {
-        if (playing || preparing || wanted()) return true;
+    /* v8.9.99: "playing" means sounding or connecting, not merely wanted (review R1). isPlaying() and toggle()
+       follow what the radio is really doing, the way the Living Mihrab's OK already does (ambient.js v8.7.44):
+       with "wanted" alone in here, the control centre said "Playing" over a silent radio and the first OK
+       stopped nothing. The wanted / leftover-player reading is gone; nothing else used it. */
+    function isPlaying() {
+        if (playing || preparing) return true;
         if (h5 && !h5.paused) return true;
-        var p = global.webapis && global.webapis.avplay;
-        if (p) {
-            try {
-                var s = String(p.getState());
-                if (s === "PLAYING" || s === "PAUSED" || s === "READY") return true;
-            } catch (e) {}
-        }
         return false;
     }
 
-    function isPlaying() {
-        return isActive();
-    }
-
     function toggle() {
-        return isActive() ? stop() : play();
+        return isPlaying() ? stop() : play();
     }
 
     function ensure() {
@@ -13323,12 +13335,25 @@ window.APL_KEYS = {
         plane:      '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
         bowl:       '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.6 2-1.6 2-3.2"/><path d="M14 8.5c0-1.6 2-1.6 2-3.2"/>',
         wind:       '<path d="M3 8h10.5a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h6.5a2.3 2.3 0 1 1-2.3 2.3"/>',
-        ring:       '<circle cx="12" cy="14.5" r="5.5"/><path d="M9.8 6L12 3.5 14.2 6 12 8.5z"/>',
+        ring:       '<circle cx="9.2" cy="14.4" r="5.4"/><circle cx="14.8" cy="14.4" r="5.4"/>',
         heart:      '<path d="M12 20s-7.5-4.6-7.5-10a4.2 4.2 0 0 1 7.5-2.6A4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
         kaaba:      '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/><path d="M12 12v8"/><path d="M4 11.5l8 4 8-4"/>',
         zzz:        '<path d="M4 7h6l-6 7h6"/><path d="M14 4h7l-7 8h7"/>',
         cloud:      '<path d="M6.5 19a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 11 1.5A3.5 3.5 0 0 1 17.5 19z"/>',
         flag:       '<path d="M5.5 21V4"/><path d="M5.5 5h12l-2.5 3.5L17.5 12h-12"/>',
+        /* v8.9.99: one pictogram per adhkar section, drawn in the same thin line as the rest (24x24, currentColor). */
+        bed:        '<path d="M2.6 4.4v15.2"/><path d="M2.6 8.8h16.8a2.2 2.2 0 0 1 2.2 2.2v8.6"/><path d="M2.6 17.6h19"/><path d="M6.6 8.8v8.8"/>',
+        sunBed:     '<circle cx="7.6" cy="6.4" r="2.6"/><path d="M7.6 1.7v1.4M2.9 6.4H1.5M13.7 6.4h1.4M4.3 3.1 3.3 2.1M11 3.1l1-1"/><path d="M3 20.5v-4.9h18v4.9"/><path d="M3 15.6v-2.1"/><path d="M21 20.5v-4.9"/><path d="M5.6 13.5h4.2"/>',
+        toilet:     '<ellipse cx="12" cy="7.4" rx="6" ry="2.6"/><path d="M6 7.4v8.8c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6V7.4"/><ellipse cx="12" cy="7.4" rx="2.2" ry="1"/><path d="M18 16.2v3.6c0 .8-1 1.4-2.2 1.4"/>',
+        door:       '<path d="M4.5 20.6V4.4a1.2 1.2 0 0 1 1.2-1.2h8.6a1.2 1.2 0 0 1 1.2 1.2v16.2"/><path d="M3 20.6h18"/><circle cx="12.6" cy="12.2" r="1" fill="currentColor" stroke="none"/>',
+        minaret:    '<path d="M9.4 21V10.4h5.2V21"/><path d="M8 10.4h8"/><path d="M9.8 10.4V8.6a2.2 2.2 0 0 1 4.4 0v1.8"/><path d="M12 6.4V3.6"/><path d="M7.4 21h9.2"/>',
+        prayerRug:  '<rect x="4.6" y="3.4" width="14.8" height="17.2" rx="2"/><path d="M8.4 20.6v-8.4a3.6 3.6 0 0 1 7.2 0v8.4"/><path d="M4.6 6.6h14.8"/><path d="M6.9 20.6v1.3M17.1 20.6v1.3"/>',
+        mushaf:     '<path d="M12 6.6C10.2 5.2 7.6 4.8 4.4 5.2v13.4c3.2-.4 5.8 0 7.6 1.4 1.8-1.4 4.4-1.8 7.6-1.4V5.2c-3.2-.4-5.8 0-7.6 1.4z"/><path d="M12 6.6v13.4"/>',
+        moonStar:   '<path d="M18.9 15.4A7.4 7.4 0 0 1 9.1 5.6 7.4 7.4 0 1 0 18.9 15.4z"/><path d="M17.6 3.1l.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1-1.8 1.1.5-2-1.5-1.3 2-.2z"/>',
+        eid:        '<path d="M18.8 15.2A7.2 7.2 0 0 1 9.2 5.6 7.2 7.2 0 1 0 18.8 15.2z"/><path d="M15.4 3.4v2.1M18.5 5.2l-1.4 1.5M18.2 8.5h2.1"/>',
+        lantern:    '<path d="M12 2.4v1.8"/><path d="M8.6 4.2h6.8"/><path d="M9.4 4.2 8.2 6.8h7.6L14.6 4.2"/><path d="M8.2 6.8v7.6a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V6.8"/><path d="M10.4 9.8v3.8M13.6 9.8v3.8"/><path d="M10 18.8h4"/><path d="M12 18.8v2.4"/>',
+        pulse:      '<path d="M14.2 13.6V5.4a2.6 2.6 0 0 0-5.2 0v8.2a4.6 4.6 0 1 0 5.2 0z"/><path d="M11.6 8.2v8.4"/><circle cx="11.6" cy="17.2" r="1.9" fill="currentColor" stroke="none"/>',
+        dots:       '<circle cx="6.4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
     };
 
     function icon(name, size, strokeWidth) {
@@ -15357,6 +15382,7 @@ window.APL_KEYS = {
         clearTimeout(h.t);
         if (h.release) clearTimeout(h.release);
         this._hold = null; holding = null;
+        if (top() !== this) return;                                /* v8.9.99: another screen opened while OK was held; the press must not land on it */
         this.press(true);
     };
 
@@ -15885,7 +15911,10 @@ window.APL_KEYS = {
         focusIndex = 0;
         render();
     }
-    var ADHH_CAT_ICONS = ["sunrise", "eyeOff", "drop", "shirt", "home", "mosque", "mic", "mihrab", "sparkle", "book", "zzz", "shield", "heart", "leaf", "moon", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "grid", "sparkle"];
+    /* v8.9.99: one pictogram per section, matching what the section is for (thin gold line, no text, no cross or other faith's marks).
+       Order follows APL.adhkarLib: waking, toilet, wudu, clothing, home, mosque, adhan, prayer, Eid, night recitation, sleep,
+       situations, illness, death, fasting, hajj, travel, jihad, eating, sneezing, marriage, weather, miscellaneous, general duas. */
+    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "sparkle"];
     function adhkarCatTile(grid, tab, name, icon, n) {
         var t = el("div", "adhh-tile",
             '<div class="adhh-ico">' + APL.icon(icon, 46, 1.5) + '</div>' +
@@ -15896,6 +15925,16 @@ window.APL_KEYS = {
         tiles.push({ el: t, run: run });
         grid.appendChild(t);
     }
+    /* v8.9.99: a label that needs a third line (a longer UI font, a longer translation) drops one step in CSS
+       (.adhh-tile.is-3l) so the pictogram, the name and the count never spill out of the 150px tile. */
+    function fitAdhkarTiles() {
+        for (var i = 0; i < tiles.length; i++) {
+            var t = tiles[i].el, n = t.querySelector(".adhh-name");
+            if (!n) continue;
+            if (n.offsetHeight > 52) t.classList.add("is-3l");
+            else t.classList.remove("is-3l");
+        }
+    }
     function buildAdhkarHome() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -15903,7 +15942,7 @@ window.APL_KEYS = {
         titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
         subEl.textContent = "";
         var grid = el("div", "adhh-grid");
-        var QI = { morning: "sun", evening: "moon", afterprayer: "mosque", sleep: "zzz", dua: "sparkle" };
+        var QI = { morning: "sunrise", evening: "moon", afterprayer: "prayerRug", sleep: "zzz", dua: "mushaf" };
         ADH_TABS.forEach(function (tb) {
             adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
         });
@@ -15911,6 +15950,9 @@ window.APL_KEYS = {
             adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
         });
         bodyEl.appendChild(grid);
+        fitAdhkarTiles();
+        /* the bundled UI font can land after the first layout; measure again once it is in */
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
         hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : "OK: open the section in the tasbih · Back";
     }
     function openSibhaFor(tab) {
@@ -22874,23 +22916,34 @@ window.APL_DEVICES = [
        the person at the screen is told what changed: nothing happens behind their back. */
     var KEY_NAMES = { "63": "Home", "244": "⏯", "560": "Samsung TV Plus", "221": "Prime Video" };
     function keyName(rule) {
-        var code = rule.trigger && String(rule.trigger.value);
+        var code = typeof rule === "string" ? rule : (rule && rule.trigger && String(rule.trigger.value));
         return KEY_NAMES[code] || APL.t("key {code}", { code: code });
     }
     function checkHomeRule() {
         sys.vetroGet("/remap").then(function (r) {
             var rules = (r && r.rules) || [], changed = false, home = false, freed = [];
             rules = rules.filter(function (rule) {
-                var mine = (rule.actions || []).filter(function (a) { return a.type === "launch" && OVERLAY_IDS.indexOf(a.appId) !== -1; });
-                if (!mine.length) return true;
+                /* v8.9.99: take out only the overlay's own launch. A rule the user gave other actions keeps
+                   them (the old code dropped the whole rule and lost them). */
+                var a = rule.actions || [], out = [], mine = 0, put = false;
+                for (var i = 0; i < a.length; i++) {
+                    var x = a[i];
+                    if (x && x.type === "launch" && OVERLAY_IDS.indexOf(x.appId) !== -1) {
+                        mine++;
+                        if (rule.id === HOME_RULE && !put) { out.push({ type: "launch", appId: LAUNCHER }); put = true; }
+                        continue;
+                    }
+                    out.push(x);
+                }
+                if (!mine) return true;
                 changed = true;
-                mine.forEach(function (a) { a.appId = LAUNCHER; });
-                if (rule.id === HOME_RULE) { home = true; return true; }
-                freed.push(keyName(rule));
-                return false;
+                if (rule.id === HOME_RULE) { home = true; rule.actions = out; return true; }
+                if (!out.length) { freed.push(keyName(rule)); return false; }   /* the rule existed only for the overlay */
+                rule.actions = out;
+                return true;
             });
             if (!changed) return;
-            sys.vetroPost("/remap", { rules: rules }).then(function () { tellRepaired(home, freed); }).catch(function () {});
+            sys.vetroPost("/remap", { rules: rules }).then(function () { if (home || freed.length) tellRepaired(home, freed); }).catch(function () {});
         }, function () {});
     }
     function tellRepaired(home, freed) {
@@ -22918,7 +22971,7 @@ window.APL_DEVICES = [
         if (sys.PREVIEW) return Promise.resolve({ preview: true });
         var target = installed ? OVERLAY : LAUNCHER;
         return Promise.all([sys.vetroGet("/remap"), APL.isInstalled(EXTRA_KEYS[0][1]), APL.isInstalled(EXTRA_KEYS[1][1])]).then(function (got) {
-            var rules = (got[0] && got[0].rules) || [], changed = [], ids = {};
+            var rules = (got[0] && got[0].rules) || [], changed = [], paused = [], ids = {};
             rules.forEach(function (r) { ids[r.id] = true; });
             function ruleFor(code) {
                 for (var i = 0; i < rules.length; i++) {
@@ -22930,10 +22983,15 @@ window.APL_DEVICES = [
             function point(code, always) {
                 var rule = ruleFor(code), launch = [{ type: "launch", appId: target }];
                 if (rule) {
+                    if (!always) return;
                     var a = rule.actions || [];
-                    if (!always || (rule.enabled !== false && a.length === 1 && a[0].type === "launch" && a[0].appId === target)) return;
-                    rule.enabled = true;
-                    rule.actions = launch;
+                    /* v8.9.99: the user's rule keeps its own actions and its own enabled switch. Only add our
+                       launch, and only when the rule has none for this app yet. */
+                    for (var i = 0; i < a.length; i++) {
+                        if (a[i] && a[i].type === "launch" && a[i].appId === target) return;
+                    }
+                    rule.actions = a.concat(launch);
+                    if (rule.enabled === false) paused.push(code);   /* the key is registered, the user's rule is still off */
                 } else {
                     var id = "physical_" + code;
                     if (ids[id]) id += "_apl";
@@ -22957,7 +23015,7 @@ window.APL_DEVICES = [
                     return !!(store.input && store.input.enabled === true && store.input.device);
                 }, function () { return null; });
             }).then(function (intercepting) {
-                return { changed: changed, target: target, intercepting: intercepting };
+                return { changed: changed, paused: paused, target: target, intercepting: intercepting };
             });
         });
     }
@@ -22967,7 +23025,14 @@ window.APL_DEVICES = [
             if (r.preview) { APL.toast(APL.t("Preview: the buttons are set on the screen"), true); return; }
             var done = r.target === LAUNCHER ? APL.t("Home opens Salah Launcher.")
                 : APL.t("Home and ⏯ open APL Overlay: hold Home for the Control Center, press it twice for the open apps.");
-            var lines = [r.changed.length ? done : APL.t("The buttons were already set up.") + " " + done];
+            var paused = r.paused || [];
+            var live = r.changed.filter(function (c) { return paused.indexOf(c) === -1; });
+            var lines = [];
+            if (!r.changed.length) lines.push(APL.t("The buttons were already set up.") + " " + done);
+            else if (live.length) lines.push(done);
+            /* v8.9.99: a rule the user switched off in Vetro stays off. Say so instead of claiming the key works. */
+            if (paused.length) lines.push(APL.t("{keys}: the key is set up in Vetro, but its rule is switched off there, so nothing happens yet. Switch the rule on in Vetro and it works.",
+                { keys: paused.map(function (c) { return keyName(c); }).join(", ") }));
             if (r.intercepting === false) {
                 var ip = (sys.network().ip || "").replace(/^—$/, "");
                 lines.push(APL.t("One step left, in Vetro: on a phone or a computer, open {url}, then Remapper. Choose your remote (Smart Control when it is paired over Bluetooth, rc device by infrared) and turn on Remote interception.",
@@ -28215,6 +28280,13 @@ window.APL_DEVICES = [
     function p2(n) { return (n < 10 ? "0" : "") + n; }
     function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function dg(x) { try { return APL.digits ? APL.digits(String(x)) : String(x); } catch (e) { return String(x); } }
+    /* v8.9.99: the Kahf page range in the Friday line keeps the old Arabic-Indic numerals in Arabic (٢٩٣ – ٣٠٤)
+       whatever the Digits setting says, and Western numerals in English. Every other number on this screen keeps dg(). */
+    function dgAr(x) {
+        var s = String(x);
+        try { if (APL.lang !== "ar") return s; } catch (e) { return s; }
+        return s.replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
+    }
     function say(m) { try { APL.toast(m, true); } catch (e) {} }
     function load() {
         var o = null;
@@ -28365,7 +28437,7 @@ window.APL_DEVICES = [
         var msg = "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
             "\nقرأت النهاردة: " + dg(today()) + " صفحة (الهدف " + dg(S.plan) + ")" +
             "\nأيام متتالية: " + dg(streak()) + " • ختمات كاملة: " + dg(S.done) +
-            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات ٢٩٣ – ٣٠٤)") : "");
+            (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dgAr(KAHF_FROM) + " – " + dgAr(KAHF_TO) + ")") : "");
         var b = [
             { label: "افتح المصحف", run: function () { openReader(); } },
             { label: "قرأت صفحة", run: function () { readPage(); panel(1); } },
