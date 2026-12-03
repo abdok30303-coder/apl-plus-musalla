@@ -6,22 +6,25 @@
 <script>
 var H=location.hash.replace("#",""), EN=H.indexOf("en")===0;
 document.documentElement.dir=EN?"ltr":"rtl"; document.documentElement.lang=EN?"en":"ar";
-window.APL={lang:EN?"en":"ar",digits:function(s){return String(s);},icon:function(){return "";}};
+window.APL={lang:EN?"en":"ar",digits:function(s){return String(s);}};
 </script>
+<script src="js/icons.js"></script>
 <script src="js/adhkar.js"></script>
 <script src="js/adhkar-more.js"></script>
 <script>
-window.ICON='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l2.4 6.2 6.6.4-5 4.2 1.6 6.4L12 16.8 6.4 20.2 8 13.8l-5-4.2 6.6-.4L12 3z"/></svg>';
+/* v8.9.99: the real icons, exactly as js/prayer-page.js picks them */
+var QI={morning:"sunrise",evening:"moon",afterprayer:"prayerRug",sleep:"zzz",dua:"mushaf"};
+var CAT=["sunBed","toilet","drop","shirt","door","mosque","minaret","mihrab","eid","moonStar","bed","shield","pulse","leaf","lantern","kaaba","plane","flag","bowl","wind","ring","cloud","dots","sparkle"];
 var NAMES={morning:["أذكار الصباح","Morning adhkar"],evening:["أذكار المساء","Evening adhkar"],afterprayer:["أذكار بعد الصلاة","After prayer"],sleep:["أذكار النوم والاستيقاظ","Sleep and waking"],dua:["أدعية من القرآن والسنة","Du'as from the Qur'an and Sunnah"]};
 var TABS=["morning","evening","afterprayer","sleep","dua"], lib=APL.adhkarLib||[], L=EN?1:0;
 var w=document.createElement("div"); w.className="adhh-wrap";
 var h1=document.createElement("div"); h1.textContent=EN?"Du'as & Adhkar":"الأدعية والأذكار";
 h1.style.cssText="font-size:46px;font-weight:700;margin:0 0 26px;color:#fff"; w.appendChild(h1);
 var g=document.createElement("div"); g.className="adhh-grid";
-function tile(name,n){var t=document.createElement("div");t.className="adhh-tile";
- t.innerHTML='<div class="adhh-ico">'+(window.ICON||'')+'</div><div class="adhh-name">'+name+'</div><div class="adhh-n">'+APL.digits(n)+'</div>';g.appendChild(t);}
-TABS.forEach(function(tb){tile(NAMES[tb][L],((APL.adhkar&&APL.adhkar[tb])||[]).length);});
-lib.forEach(function(c,k){tile(c[L],((APL.adhkar&&APL.adhkar["c"+k])||[]).length);});
+function tile(name,n,icon){var t=document.createElement("div");t.className="adhh-tile";
+ t.innerHTML='<div class="adhh-ico">'+APL.icon(icon,46,1.5)+'</div><div class="adhh-name">'+name+'</div><div class="adhh-n">'+APL.digits(n)+'</div>';g.appendChild(t);}
+TABS.forEach(function(tb){tile(NAMES[tb][L],((APL.adhkar&&APL.adhkar[tb])||[]).length,QI[tb]);});
+lib.forEach(function(c,k){tile(c[L],((APL.adhkar&&APL.adhkar["c"+k])||[]).length,CAT[k]||"book");});
 w.appendChild(g); if (H.indexOf("f") >= 0 && g.firstChild) g.firstChild.classList.add("is-focused"); document.body.appendChild(w);
 </script>
 </body></html>

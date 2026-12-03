@@ -13335,12 +13335,25 @@ window.APL_KEYS = {
         plane:      '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
         bowl:       '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.6 2-1.6 2-3.2"/><path d="M14 8.5c0-1.6 2-1.6 2-3.2"/>',
         wind:       '<path d="M3 8h10.5a2.8 2.8 0 1 0-2.8-2.8"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h6.5a2.3 2.3 0 1 1-2.3 2.3"/>',
-        ring:       '<circle cx="12" cy="14.5" r="5.5"/><path d="M9.8 6L12 3.5 14.2 6 12 8.5z"/>',
+        ring:       '<circle cx="9.2" cy="14.4" r="5.4"/><circle cx="14.8" cy="14.4" r="5.4"/>',
         heart:      '<path d="M12 20s-7.5-4.6-7.5-10a4.2 4.2 0 0 1 7.5-2.6A4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
         kaaba:      '<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/><path d="M12 12v8"/><path d="M4 11.5l8 4 8-4"/>',
         zzz:        '<path d="M4 7h6l-6 7h6"/><path d="M14 4h7l-7 8h7"/>',
         cloud:      '<path d="M6.5 19a4 4 0 1 1 .3-8 5.5 5.5 0 0 1 11 1.5A3.5 3.5 0 0 1 17.5 19z"/>',
         flag:       '<path d="M5.5 21V4"/><path d="M5.5 5h12l-2.5 3.5L17.5 12h-12"/>',
+        /* v8.9.99: one pictogram per adhkar section, drawn in the same thin line as the rest (24x24, currentColor). */
+        bed:        '<path d="M2.6 4.4v15.2"/><path d="M2.6 8.8h16.8a2.2 2.2 0 0 1 2.2 2.2v8.6"/><path d="M2.6 17.6h19"/><path d="M6.6 8.8v8.8"/>',
+        sunBed:     '<circle cx="7.6" cy="6.4" r="2.6"/><path d="M7.6 1.7v1.4M2.9 6.4H1.5M13.7 6.4h1.4M4.3 3.1 3.3 2.1M11 3.1l1-1"/><path d="M3 20.5v-4.9h18v4.9"/><path d="M3 15.6v-2.1"/><path d="M21 20.5v-4.9"/><path d="M5.6 13.5h4.2"/>',
+        toilet:     '<ellipse cx="12" cy="7.4" rx="6" ry="2.6"/><path d="M6 7.4v8.8c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6V7.4"/><ellipse cx="12" cy="7.4" rx="2.2" ry="1"/><path d="M18 16.2v3.6c0 .8-1 1.4-2.2 1.4"/>',
+        door:       '<path d="M4.5 20.6V4.4a1.2 1.2 0 0 1 1.2-1.2h8.6a1.2 1.2 0 0 1 1.2 1.2v16.2"/><path d="M3 20.6h18"/><circle cx="12.6" cy="12.2" r="1" fill="currentColor" stroke="none"/>',
+        minaret:    '<path d="M9.4 21V10.4h5.2V21"/><path d="M8 10.4h8"/><path d="M9.8 10.4V8.6a2.2 2.2 0 0 1 4.4 0v1.8"/><path d="M12 6.4V3.6"/><path d="M7.4 21h9.2"/>',
+        prayerRug:  '<rect x="4.6" y="3.4" width="14.8" height="17.2" rx="2"/><path d="M8.4 20.6v-8.4a3.6 3.6 0 0 1 7.2 0v8.4"/><path d="M4.6 6.6h14.8"/><path d="M6.9 20.6v1.3M17.1 20.6v1.3"/>',
+        mushaf:     '<path d="M12 6.6C10.2 5.2 7.6 4.8 4.4 5.2v13.4c3.2-.4 5.8 0 7.6 1.4 1.8-1.4 4.4-1.8 7.6-1.4V5.2c-3.2-.4-5.8 0-7.6 1.4z"/><path d="M12 6.6v13.4"/>',
+        moonStar:   '<path d="M18.9 15.4A7.4 7.4 0 0 1 9.1 5.6 7.4 7.4 0 1 0 18.9 15.4z"/><path d="M17.6 3.1l.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1-1.8 1.1.5-2-1.5-1.3 2-.2z"/>',
+        eid:        '<path d="M18.8 15.2A7.2 7.2 0 0 1 9.2 5.6 7.2 7.2 0 1 0 18.8 15.2z"/><path d="M15.4 3.4v2.1M18.5 5.2l-1.4 1.5M18.2 8.5h2.1"/>',
+        lantern:    '<path d="M12 2.4v1.8"/><path d="M8.6 4.2h6.8"/><path d="M9.4 4.2 8.2 6.8h7.6L14.6 4.2"/><path d="M8.2 6.8v7.6a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V6.8"/><path d="M10.4 9.8v3.8M13.6 9.8v3.8"/><path d="M10 18.8h4"/><path d="M12 18.8v2.4"/>',
+        pulse:      '<path d="M14.2 13.6V5.4a2.6 2.6 0 0 0-5.2 0v8.2a4.6 4.6 0 1 0 5.2 0z"/><path d="M11.6 8.2v8.4"/><circle cx="11.6" cy="17.2" r="1.9" fill="currentColor" stroke="none"/>',
+        dots:       '<circle cx="6.4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
     };
 
     function icon(name, size, strokeWidth) {
@@ -15898,7 +15911,10 @@ window.APL_KEYS = {
         focusIndex = 0;
         render();
     }
-    var ADHH_CAT_ICONS = ["sunrise", "eyeOff", "drop", "shirt", "home", "mosque", "mic", "mihrab", "sparkle", "book", "zzz", "shield", "heart", "leaf", "moon", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "grid", "sparkle"];
+    /* v8.9.99: one pictogram per section, matching what the section is for (thin gold line, no text, no cross or other faith's marks).
+       Order follows APL.adhkarLib: waking, toilet, wudu, clothing, home, mosque, adhan, prayer, Eid, night recitation, sleep,
+       situations, illness, death, fasting, hajj, travel, jihad, eating, sneezing, marriage, weather, miscellaneous, general duas. */
+    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "sparkle"];
     function adhkarCatTile(grid, tab, name, icon, n) {
         var t = el("div", "adhh-tile",
             '<div class="adhh-ico">' + APL.icon(icon, 46, 1.5) + '</div>' +
@@ -15916,7 +15932,7 @@ window.APL_KEYS = {
         titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
         subEl.textContent = "";
         var grid = el("div", "adhh-grid");
-        var QI = { morning: "sun", evening: "moon", afterprayer: "mosque", sleep: "zzz", dua: "sparkle" };
+        var QI = { morning: "sunrise", evening: "moon", afterprayer: "prayerRug", sleep: "zzz", dua: "mushaf" };
         ADH_TABS.forEach(function (tb) {
             adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
         });

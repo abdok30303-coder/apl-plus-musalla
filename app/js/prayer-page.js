@@ -214,7 +214,10 @@
         focusIndex = 0;
         render();
     }
-    var ADHH_CAT_ICONS = ["sunrise", "eyeOff", "drop", "shirt", "home", "mosque", "mic", "mihrab", "sparkle", "book", "zzz", "shield", "heart", "leaf", "moon", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "grid", "sparkle"];
+    /* v8.9.99: one pictogram per section, matching what the section is for (thin gold line, no text, no cross or other faith's marks).
+       Order follows APL.adhkarLib: waking, toilet, wudu, clothing, home, mosque, adhan, prayer, Eid, night recitation, sleep,
+       situations, illness, death, fasting, hajj, travel, jihad, eating, sneezing, marriage, weather, miscellaneous, general duas. */
+    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "sparkle"];
     function adhkarCatTile(grid, tab, name, icon, n) {
         var t = el("div", "adhh-tile",
             '<div class="adhh-ico">' + APL.icon(icon, 46, 1.5) + '</div>' +
@@ -232,7 +235,7 @@
         titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
         subEl.textContent = "";
         var grid = el("div", "adhh-grid");
-        var QI = { morning: "sun", evening: "moon", afterprayer: "mosque", sleep: "zzz", dua: "sparkle" };
+        var QI = { morning: "sunrise", evening: "moon", afterprayer: "prayerRug", sleep: "zzz", dua: "mushaf" };
         ADH_TABS.forEach(function (tb) {
             adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
         });
