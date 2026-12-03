@@ -1493,10 +1493,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));
         icons.appendChild(audioBtn("kahf", "kahf", APL.t("Al-Kahf")));
         icons.appendChild(kahfMini());      /* v7.2.0: Resume / Restart, two small buttons stacked beside the Al-Kahf tile */
-        icons.appendChild(actBtn(alertsOn ? "bell" : "bellOff", APL.t("Alerts"), alertsOn, function () { p().setAlerts(!p().alertsOn()); render(); }));
+        icons.appendChild(actBtn("sleep", sl ? minText(sys.pref("sleepTimer")) : APL.t("Auto Off"), sl, openSleep));  /* swapped with the Alerts button (user request, ui/swap-alerts-autooff) */
         icons.appendChild(actBtn("pause", APL.t("Pause on alert"), pauseOn, function () { sys.setPref("radioDuringAlert", sys.pref("radioDuringAlert") === false); render(); }));
         icons.appendChild(actBtn("test", APL.t("Test Alert"), false, function () { if (APL.prayerAlert) APL.prayerAlert.test(); }));
-        icons.appendChild(actBtn("sleep", sl ? minText(sys.pref("sleepTimer")) : APL.t("Auto Off"), sl, openSleep));
+        icons.appendChild(actBtn(alertsOn ? "bell" : "bellOff", APL.t("Alerts"), alertsOn, function () { p().setAlerts(!p().alertsOn()); render(); }));
         icons.appendChild(audioBtn("takbeer", "takbeer", APL.t("Eid Takbeer")));
         icons.appendChild(actBtn("refresh", APL.t("Refresh"), false, function () {
             p().refresh(); render();
