@@ -1354,13 +1354,15 @@
                 vetro(action(APL.t("Alert Readiness Check"), function () {
                     APL.toast(APL.t("Checking Vetro, daemon and Pulse…"), true);
                     if (APL.bgAudio && APL.bgAudio.health) {
-                        Promise.all([APL.bgAudio.health(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true)]).then(function (both) {
+                        /* v8.9.101: a stopped keeper is started again here, then the result is shown */
+                        Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true)]).then(function (both) {
                             var st = both[0], soundsGood = !!both[1];
-                            var msg = (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
+                            var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") + (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
                                       (st.pulse ? APL.t("✓ PulseAudio Sound Socket: {p}", { p: st.pulse }) : APL.t("✗ PulseAudio Sound Socket: Missing")) + "\n" +
                                       (soundsGood ? APL.t("✓ Alert Sound Files: Verified & Synced") : APL.t("✗ Alert Sound Files: Not on the TV yet")) + "\n" +
                                       (st.why ? APL.t("Why: {w}", { w: String(st.why).slice(0, 120) }) + "\n" : "") +
+                                      ((!st.keeper && sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
                                       APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch");
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });

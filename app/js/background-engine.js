@@ -503,6 +503,38 @@
         });
     }
 
+    /* v8.9.101: the readiness screen showed the root keeper stopped and the supervisor disconnected after an
+       update, and nothing started them again until a schedule changed. This checks, and when the keeper is down
+       it re-deposits the daemon, asks it to tick (a tick starts the keeper and the supervisor) and checks again.
+       The result says whether it was repaired, or why not (the last matching lines of the daemon log). */
+    var lastEnsureAt = 0;
+    function ensureRunning(force) {
+        if (preview()) return Promise.resolve({ keeper: false, supervisor: false, alert: false, pulse: "" });
+        lastEnsureAt = Date.now();
+        function pause(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+        return health().then(function (h) {
+            if (h && h.keeper && !force) return h;
+            installed = false;
+            return install().then(function () { return command("tick"); }).then(function () { return pause(2500); })
+                .then(function () { return health(); }).then(function (h2) {
+                    if (h2 && h2.keeper) { h2.repaired = true; return h2; }
+                    return runExec("tail -n 60 /run/apl-bg/audio.log /tmp/apl-bg/audio.log 2>/dev/null | grep -iE 'rejected|gone|keeper|spawn|source' | tail -n 2").then(function (t) {
+                        h2.why = h2.why || String(t || "").replace(/[\r\n]+/g, " | ").slice(0, 160) || "tick sent, keeper did not start";
+                        return h2;
+                    }, function (e) { h2.why = h2.why || (e && e.message) || "keeper did not start"; return h2; });
+                }, function (e) { return { keeper: false, supervisor: false, alert: false, pulse: "", why: (e && e.message) || "repair failed" }; });
+        }, function (e) { return { keeper: false, supervisor: false, alert: false, pulse: "", why: (e && e.message) || "vetro" }; });
+    }
+    /* a quiet self-check: shortly after start and when the app comes back to the front after 10 minutes or more */
+    if (!preview()) {
+        setTimeout(function () { ensureRunning(false).then(null, function () {}); }, 20000);
+        try {
+            document.addEventListener("visibilitychange", function () {
+                if (!document.hidden && Date.now() - lastEnsureAt > 600000) ensureRunning(false).then(null, function () {});
+            });
+        } catch (e0) {}
+    }
+
     function soundsOk() {
         if (preview()) return Promise.resolve(false);
         return install().then(function () { return execCheck(runner("sounds-ok") + " >/dev/null 2>&1"); }, function () { return false; });
@@ -675,6 +707,7 @@
         pulseSnapshot: pulseSnapshot,
         diagnostic: diagnostic,
         health: health,
+        ensureRunning: ensureRunning,
         readiness: readiness,
         pause: pause,
         resume: resume,

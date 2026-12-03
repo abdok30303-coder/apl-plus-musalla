@@ -369,12 +369,19 @@ app_uninstalled() {
     if [ -f "$APL_DAEMON_SOURCE" ]; then rm -f "$GONEFILE" 2>/dev/null; return 1; fi
     wr=$(cat "$WGTDIRCACHE" 2>/dev/null)
     if [ -n "$wr" ] && [ -d "$wr" ]; then rm -f "$GONEFILE" 2>/dev/null; return 1; fi
-    gc=$(cat "$GONEFILE" 2>/dev/null)
-    case "$gc" in ''|*[!0-9]*) gc=0 ;; esac
-    gc=$((gc + 1))
-    echo "$gc" > "$GONEFILE" 2>/dev/null
-    if [ "$gc" -ge 6 ]; then
-        log_msg "the app is gone (daemon source and package folder both missing): stopping this loop"
+    # v4.17: the first miss is stored as a time and the loop stops only after 30 minutes of continuous
+    # absence. The old rule (6 misses in a row) is ~1 minute for the 10 s supervisor, which is shorter than
+    # an app update on a slow TV: the keeper and supervisor stopped during the update and never came back.
+    now=$(date +%s 2>/dev/null)
+    case "$now" in ''|*[!0-9]*) return 1 ;; esac
+    first=$(cat "$GONEFILE" 2>/dev/null)
+    case "$first" in ''|*[!0-9]*) first=0 ;; esac
+    if [ "$first" -lt 1000000000 ] || [ "$first" -gt "$now" ]; then
+        echo "$now" > "$GONEFILE" 2>/dev/null
+        return 1
+    fi
+    if [ $((now - first)) -ge 1800 ]; then
+        log_msg "the app is gone (daemon source and package folder both missing for 30 min): stopping this loop"
         return 0
     fi
     return 1
