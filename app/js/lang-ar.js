@@ -676,6 +676,7 @@ window.APL_LANG_AR_EXTRA = {
     "AirPlay keep-off switched off": "خيار إبقاء AirPlay معطلة اتقفل",
     "Keep AirPlay Disabled": "إبقاء AirPlay معطلة",
         "Restore AirPlay": "إرجاع AirPlay",
+        "Note: AirPlay stays disabled after switching the option off, until you press Restore AirPlay.": "ملحوظة: AirPlay هتفضل متعطلة بعد إيقاف الخيار، لحد ما تدوس زرار «إرجاع AirPlay».",
         "To bring AirPlay back at any time, use the Restore AirPlay button.": "لو حبيت ترجّع AirPlay في أي وقت، استخدم زرار إرجاع AirPlay.",
     "Checking AirPlay…": "بنفحص AirPlay…",
     "Keep AirPlay disabled:": "إبقاء AirPlay معطلة:",

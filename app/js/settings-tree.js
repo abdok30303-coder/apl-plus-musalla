@@ -369,6 +369,7 @@
             L.push(kv.keepoff === "1" ? APL.t("Switching the option off only stops the enforcement: AirPlay is left exactly as it is, never re-activated from here.")
                                       : APL.t("While on, AirPlay is deactivated, and any time it comes back (from the system or anywhere) it is disabled again by itself."));
             L.push("");
+            L.push(APL.t("Note: AirPlay stays disabled after switching the option off, until you press Restore AirPlay."));
             L.push(APL.t("To bring AirPlay back at any time, use the Restore AirPlay button."));
             var buttons = [{ label: APL.t("OK") }, { label: kv.keepoff === "1" ? APL.t("Switch the option off") : APL.t("Switch the option on"), run: function () {
                 APL.toast(APL.t("Applying…"), true);
