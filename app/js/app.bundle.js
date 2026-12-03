@@ -4843,6 +4843,12 @@ window.APL_CATALOG = [
         });
     }
     function vetroPost(path, body) {
+        /* v8.9.103: every root command starts with umask 022. The relay's own umask is open (000), which made files written
+           through the bridge come out 666 and folders 777; the daemon then refused its own source file. */
+        if (path === "/exec" && body && typeof body.cmd === "string" && body.cmd.indexOf("umask 022") !== 0) {
+            var b2 = {}, k2; for (k2 in body) if (Object.prototype.hasOwnProperty.call(body, k2)) b2[k2] = body[k2];
+            b2.cmd = "umask 022; " + body.cmd; body = b2;
+        }
         var text = JSON.stringify(body);
         return bridgeRequest("POST", path, text).then(function (r) {
             if (!r || r.status === 0) {
