@@ -9,7 +9,7 @@ function swap(c) { return c.split("/opt/usr/home/owner/APL").join(persist).split
 var sys = { PREVIEW: false, pref: function () {}, onPref: function () {}, exec: function (cmd) {
   try { var out = cp.execSync("umask 000; " + swap(cmd), { shell: "/bin/sh", encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); return Promise.resolve({ ok: true, exit_code: 0, output: out }); }
   catch (e) { return Promise.resolve({ ok: false, exit_code: e.status, output: String(e.stdout || ""), stderr: String(e.stderr || "") }); } } };
-var g = { APL: { sys: sys, t: function (s) { return s; }, lang: "en", toast: function () {} }, APL_BG_DAEMON: "#!/bin/sh\ncase \"$1\" in version) echo 4.19;; *) echo \"HEALTH keeper=0 supervisor=0 alert=0 hdmi=0 pulse=none\";; esac\n",
+var g = { APL: { sys: sys, t: function (s) { return s; }, lang: "en", toast: function () {} }, APL_BG_DAEMON: "#!/bin/sh\ncase \"$1\" in version) echo 4.20;; *) echo \"HEALTH keeper=0 supervisor=0 alert=0 hdmi=0 pulse=none\";; esac\n",
   document: { addEventListener: function () {}, hidden: false }, btoa: function (s) { return Buffer.from(s, "binary").toString("base64"); } };
 new Function("window", "document", "btoa", "setTimeout", src)(g, g.document, g.btoa, function () {});
 function mode(f) { return (fs.statSync(f).mode & 0o777).toString(8); }
@@ -44,7 +44,7 @@ function mode(f) { return (fs.statSync(f).mode & 0o777).toString(8); }
   var hb = new Function("packageRoots", "DAEMON_PERSIST", "DAEMON_TMP", "DAEMON_LOG", fn + "; return heartbeatCommand;")(function () { return []; }, persist + "/bg-daemon.sh", run + "/bg-daemon.sh", tmp + "/log")(persist + "/bg-daemon.sh", run + "/bg-daemon.sh", [], tmp + "/log");
   assert.ok(hb.indexOf("/tmp/apl-bg") < 0, "no /tmp path in the heartbeat");
   var marker = tmp + "/ran";
-  var daemonSrc = "#!/bin/sh\ncase \"$1\" in version) echo 4.19;; heartbeat) : > " + marker + ";; esac\n";
+  var daemonSrc = "#!/bin/sh\ncase \"$1\" in version) echo 4.20;; heartbeat) : > " + marker + ";; esac\n";
   function runHb() { try { fs.unlinkSync(marker); } catch (e) {} cp.execSync(hb, { shell: "/bin/sh" }); return fs.existsSync(marker); }
   fs.writeFileSync(persist + "/bg-daemon.sh", daemonSrc, { mode: 0o755 }); fs.chmodSync(persist + "/bg-daemon.sh", 0o755);
   assert.equal(runHb(), true, "safe file runs");

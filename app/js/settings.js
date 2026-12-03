@@ -60,6 +60,7 @@
     function valueHtml(item) {
         switch (item.type) {
             case "info": return item.get();
+            case "action": return (typeof item.get === "function") ? item.get() : "";
             case "toggle": return onOff(sys.pref(item.key));
             case "choice":
                 var v = sys.pref(item.key);
