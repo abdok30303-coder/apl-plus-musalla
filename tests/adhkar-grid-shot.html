@@ -22,6 +22,6 @@ function tile(name,n){var t=document.createElement("div");t.className="adhh-tile
  t.innerHTML='<div class="adhh-ico">'+(window.ICON||'')+'</div><div class="adhh-name">'+name+'</div><div class="adhh-n">'+APL.digits(n)+'</div>';g.appendChild(t);}
 TABS.forEach(function(tb){tile(NAMES[tb][L],((APL.adhkar&&APL.adhkar[tb])||[]).length);});
 lib.forEach(function(c,k){tile(c[L],((APL.adhkar&&APL.adhkar["c"+k])||[]).length);});
-w.appendChild(g); document.body.appendChild(w);
+w.appendChild(g); if (H.indexOf("f") >= 0 && g.firstChild) g.firstChild.classList.add("is-focused"); document.body.appendChild(w);
 </script>
 </body></html>
