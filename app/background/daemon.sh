@@ -1463,7 +1463,10 @@ guard_log_once() {
 }
 
 app_proc_alive() {
-    ps -eo args 2>/dev/null | grep -v grep | grep -q "/opt/usr/apps/APLMusalla/bin/$1"
+    # The app id is matched anywhere in the process arguments: the UI app shows as
+    # /opt/usr/apps/APLMusalla/bin/APLMusalla.Home, while the nodejs bridge service
+    # can appear under its runtime with the id further down the command line.
+    ps -eo args 2>/dev/null | grep -v grep | grep -q "$1"
 }
 
 # AirPlay keep-off (opt-in): pkgcmd -D deactivates the package without
