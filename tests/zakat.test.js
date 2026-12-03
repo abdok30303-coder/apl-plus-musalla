@@ -82,5 +82,14 @@ eq("cattle huge count stays exact", (function(){var c=Z.livestock(0,999999999999
 /* the published brackets: 40-120 = 1, 121-200 = 2, 201-399 = 3, then one for each full hundred (400 = 4 ... 599 = 5).
    v8.9.99: this line used to expect 301 = 4 and 401 = 5, the same mistake the engine made, which is why it never failed. */
 eq("sheep brackets", [39,40,120,121,200,201,299,300,301,399,400,401,499,500,599,600,1000].map(function(x){return Z.livestock(0,0,x).sheep;}), [0,1,1,2,2,3,3,3,3,3,4,4,4,5,5,6,10]);
+/* v8.9.99: the gold nisab is 85 g of PURE (24k) gold, his decision (it used to offer 85 g of 21k = 74.375 g pure) */
+eq("nisab is 85 g pure", [Z.GOLD_NISAB_G, Z.GOLD21_PURE_G], [85, undefined]);
+eq("18k 113.34 g = 85.005 g pure -> due", [Z.gold({18:113.34}, 0).pureGrams, Z.gold({18:113.34}, 0).due], [85.005, true]);
+eq("18k 113.32 g = 84.99 g pure -> not due", [Z.gold({18:113.32}, 0).pureGrams, Z.gold({18:113.32}, 0).due], [84.99, false]);
+eq("85 g of 24k exactly -> due", [Z.gold({24:85}, 0).pureGrams, Z.gold({24:85}, 0).due], [85, true]);
+eq("84.99 g of 24k -> not due", Z.gold({24:84.99}, 0).due, false);
+/* a saved "gold21" basis must no longer lower the nisab: 80 000 against 85 000 is not due */
+eq("old gold21 basis now uses 85 g pure", [Z.total({cash:80000}, 0, 1000, 0, "gold21").nisab, Z.total({cash:80000}, 0, 1000, 0, "gold21").due, Z.total({cash:80000}, 0, 1000, 0, "gold21").basis], [85000, false, "gold"]);
+eq("gold basis 85 g: 86 000 is due", Z.total({cash:86000}, 0, 1000, 0, "gold").due, true);
 eq("total counts pension proxy", Z.total({cash:300000,pension:25000},0,3000,0).net, 325000);
 console.log(bad ? bad + " FAILED" : "ALL " + n + " PASSED"); process.exit(bad ? 1 : 0);
