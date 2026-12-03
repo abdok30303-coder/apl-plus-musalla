@@ -163,14 +163,17 @@
         var now = refDate || new Date();
         var tk = dateToIso(now);
         if (recurs(t)) {
+            var snz = null, regular = null;
+            if (t.snoozeUntil > now.getTime()) { var sd = new Date(t.snoozeUntil); snz = { at: sd, dayIso: dateToIso(sd) }; }
             for (var off = 0; off < 9; off++) {
                 var di = dayPlus(off, tk);
                 if (!occursOn(t, di)) continue;
                 if (t.doneDate === di) continue;
                 var w = at(di, taskTime(t, di));
-                if (w && w.getTime() > now.getTime()) return { at: w, dayIso: di };
+                if (w && w.getTime() > now.getTime()) { regular = { at: w, dayIso: di }; break; }
             }
-            return null;
+            if (snz && (!regular || snz.at.getTime() < regular.at.getTime())) return snz;
+            return regular;
         }
         if (t.done) return null;
         var onceAt = at(t.date || tk, t.time);
@@ -284,7 +287,7 @@
                 if (patch.repeat !== undefined) tasks[i].repeat = patch.repeat === "daily" ? "daily" : patch.repeat === "weekly" ? "weekly" : "once";
                 if (patch.wd !== undefined) { var wdp = parseInt(patch.wd, 10); if (wdp >= 0 && wdp <= 6) tasks[i].wd = wdp; }
                 if (tasks[i].repeat === "weekly" && !(tasks[i].wd >= 0 && tasks[i].wd <= 6)) tasks[i].wd = weekdayOf(tasks[i].date || todayKey());
-                if (patch.time !== undefined) { delete tasks[i].rel; delete tasks[i].relMin; }     // a time typed by hand replaces "before Dhuhr"
+                if (patch.time !== undefined) { delete tasks[i].rel; delete tasks[i].relMin; delete tasks[i].snoozeUntil; }     // a time typed by hand replaces "before Dhuhr"
                 if (patch.done !== undefined) tasks[i].done = !!patch.done;
                 if (patch.doneDate !== undefined) tasks[i].doneDate = patch.doneDate;
                 saveTasks();
@@ -307,6 +310,7 @@
             if (t.id !== id) continue;
             if (recurs(t)) {
                 t.doneDate = (t.doneDate === tk) ? "" : tk;
+                if (t.doneDate) delete t.snoozeUntil;
             } else {
                 t.done = !t.done;
             }
@@ -321,6 +325,14 @@
         for (var i = 0; i < tasks.length; i++) {
             var t = tasks[i];
             if (t.id !== id) continue;
+            if (recurs(t)) {
+                /* v8.9.101: snoozing a repeating task is a one-off extra alert. It must not rewrite the task's own
+                   time (that moved every future repeat) nor drop its "before Dhuhr" rule (rel / relMin). */
+                t.snoozeUntil = Date.now() + mins * 60000;
+                t.doneDate = "";
+                saveTasks();
+                return t;
+            }
             var base = new Date(Date.now() + mins * 60000);
             t.date = dateToIso(base);
             t.time = pad(base.getHours()) + ":" + pad(base.getMinutes());
@@ -432,6 +444,10 @@
                         entries.push({ epoch: sec, id: t.id + "@" + di + "_" + tt });
                     }
                 }
+                if (t.snoozeUntil > 0) {      /* the one-off snoozed alert of a repeating task */
+                    var sz = new Date(t.snoozeUntil), szSec = Math.floor(t.snoozeUntil / 1000);
+                    if (szSec >= nowSec) entries.push({ epoch: szSec, id: t.id + "@" + dateToIso(sz) + "_" + pad(sz.getHours()) + ":" + pad(sz.getMinutes()) });
+                }
             } else if (!t.done) {
                 var wOnce = at(t.date || tk, t.time);
                 if (wOnce) {
@@ -473,6 +489,19 @@
         for (var i = 0; i < tasks.length; i++) {
             var t = tasks[i];
             var isDaily = recurs(t);
+            if (isDaily && t.snoozeUntil > 0) {
+                var sw = new Date(t.snoozeUntil), sDelta = now - t.snoozeUntil;
+                var sStamp = t.id + "@" + dateToIso(sw) + "_" + pad(sw.getHours()) + ":" + pad(sw.getMinutes());
+                if (sDelta >= 0 && sDelta < 120000 && lastFired !== sStamp) {
+                    (function (taskObj, dueStamp, hhmmSnz) {
+                        markFired(dueStamp);
+                        if (APL.toast) APL.toast(APL.t("Task time: {title}", { title: taskObj.title }) + " — " + hhmmText(hhmmSnz));
+                        if (sys.pref("taskAlerts") !== false && APL.prayerAlert) APL.prayerAlert.play("task");
+                        notify();
+                    })(t, sStamp, pad(sw.getHours()) + ":" + pad(sw.getMinutes()));
+                    break;
+                }
+            }
             var dayIso = isDaily ? tk : (t.date || tk);
             if (isDaily && !occursOn(t, tk)) continue;
             if (isDaily && t.doneDate === tk) continue;

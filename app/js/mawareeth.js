@@ -169,7 +169,7 @@
         if (net) pp.push(moneyC(E.centsOf(net.net, each)));
         pp.push(dg(each.n) + (each.d === 1 ? "" : "/" + dg(each.d)));
         pp.push(pct(each));
-        return "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Each one person: ") + '<span dir="ltr">' + pp.join(" \u00B7 ") + "</span></small>";
+        return "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Per person: ") + '<span dir="ltr">' + pp.join(" \u00B7 ") + "</span></small>";
     }
     function pct(f) { return dg((f.n * 100 / f.d).toFixed(2).replace(/\.?0+$/, "")) + "%"; }
     function nm(k) { return NAMES[k][ar() ? 0 : 1]; }
@@ -489,7 +489,7 @@
                     if (net) pparts.push(moneyC(E.centsOf(net.net, r.each)));
                     pparts.push(dg(r.each.n) + (r.each.d === 1 ? "" : "/" + dg(r.each.d)));
                     pparts.push(pct(r.each));
-                    per = "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Each one person: ") + '<span dir="ltr">' + pparts.join(" \u00B7 ") + "</span></small>";
+                    per = "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Per person: ") + '<span dir="ltr">' + pparts.join(" \u00B7 ") + "</span></small>";
                 }
                 var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "") + per;
                 var grp = r.count > 1 ? r.share : r.each;

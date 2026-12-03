@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.16"
+DAEMON_VER="4.17"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -369,12 +369,19 @@ app_uninstalled() {
     if [ -f "$APL_DAEMON_SOURCE" ]; then rm -f "$GONEFILE" 2>/dev/null; return 1; fi
     wr=$(cat "$WGTDIRCACHE" 2>/dev/null)
     if [ -n "$wr" ] && [ -d "$wr" ]; then rm -f "$GONEFILE" 2>/dev/null; return 1; fi
-    gc=$(cat "$GONEFILE" 2>/dev/null)
-    case "$gc" in ''|*[!0-9]*) gc=0 ;; esac
-    gc=$((gc + 1))
-    echo "$gc" > "$GONEFILE" 2>/dev/null
-    if [ "$gc" -ge 6 ]; then
-        log_msg "the app is gone (daemon source and package folder both missing): stopping this loop"
+    # v4.17: the first miss is stored as a time and the loop stops only after 30 minutes of continuous
+    # absence. The old rule (6 misses in a row) is ~1 minute for the 10 s supervisor, which is shorter than
+    # an app update on a slow TV: the keeper and supervisor stopped during the update and never came back.
+    now=$(date +%s 2>/dev/null)
+    case "$now" in ''|*[!0-9]*) return 1 ;; esac
+    first=$(cat "$GONEFILE" 2>/dev/null)
+    case "$first" in ''|*[!0-9]*) first=0 ;; esac
+    if [ "$first" -lt 1000000000 ] || [ "$first" -gt "$now" ]; then
+        echo "$now" > "$GONEFILE" 2>/dev/null
+        return 1
+    fi
+    if [ $((now - first)) -ge 1800 ]; then
+        log_msg "the app is gone (daemon source and package folder both missing for 30 min): stopping this loop"
         return 0
     fi
     return 1
@@ -1017,6 +1024,12 @@ play_pulse_sample() {
         sh -c "$penv $PTMO pactl set-sink-mute '$sink' 0" >/dev/null 2>&1 || true
         sh -c "$penv $PTMO pactl set-sink-volume '$sink' 100%" >/dev/null 2>&1 || true
     fi
+    # v4.17: record where the sound is going. "pactl play-sample" exits 0 even when the stream is dropped
+    # or goes to an output nobody listens to, so the log must say which sink, its state and its volume.
+    log_msg "alert route=pulse-sample default_sink=${sink:-none} sinks=$(sh -c "$penv $PTMO pactl list short sinks" 2>/dev/null | awk '{printf "%s=%s ", $2, $NF}')"
+    # Stream ids that exist before ours starts. A stream of ours is any id that was not in this list, so another
+    # app's stream ending (the radio) can never hide it, and it cannot be mistaken for ours.
+    ids_before=" $(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | awk '{printf "%s ", $1}')"
     sh -c "$penv $PTMO pactl upload-sample '$wav' '$sample'" >>"$LOGFILE" 2>&1 || return 1
     if [ -n "$sink" ]; then
         sh -c "$penv $PTMO pactl play-sample '$sample' '$sink'" >>"$LOGFILE" 2>&1 || sh -c "$penv $PTMO pactl play-sample '$sample'" >>"$LOGFILE" 2>&1 || {
@@ -1029,6 +1042,27 @@ play_pulse_sample() {
             return 1
         }
     fi
+    # v4.17: a success exit is not proof that a stream exists. Look for a NEW sink input every 200 ms for up to
+    # 1.6 s (8 looks): the first one seen means it is playing, and the route is done at once. Only when no new
+    # stream ever showed, and the sample's own name is not in the full listing either, is the route treated as
+    # silent and the next one tried. A sound is never started a second time while there is any sign of the first.
+    seen=""
+    n=0
+    while [ "$n" -lt 8 ]; do
+        n=$((n + 1))
+        for sid in $(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | awk '{print $1}'); do
+            case "$ids_before" in *" $sid "*) ;; *) seen="$sid"; break ;; esac
+        done
+        [ -n "$seen" ] && break
+        busybox usleep 200000 2>/dev/null || usleep 200000 2>/dev/null || sleep 0.2 2>/dev/null || sleep 1
+    done
+    if [ -z "$seen" ] && sh -c "$penv $PTMO pactl list sink-inputs" 2>/dev/null | grep -q "$sample"; then seen="by-name"; fi
+    if [ -z "$seen" ]; then
+        log_msg "alert route=pulse-sample produced no stream in 1.6 s (no new sink input, sample name not listed); trying the next route"
+        sh -c "$penv pactl remove-sample '$sample'" >/dev/null 2>&1 || true
+        return 1
+    fi
+    log_msg "alert route=pulse-sample stream up (sink input $seen) sink=${sink:-default}"
     # v4.12: wait for the whole sound from the real PCM rate (16-bit mono 22050 Hz = 44100 bytes a second):
     # the cannon is 7.7 s, so it waits 8 s now (v4.11 waited 10), the adhan after it starts ~2 s sooner.
     bytes=$(wc -c < "$wav" 2>/dev/null | tr -dc '0-9'); [ -n "$bytes" ] || bytes=0
@@ -1111,6 +1145,7 @@ play_file_blocking() {
                         ;;
                 esac
                 if run_single_alert_cmd "$cmd"; then
+                    log_msg "alert route=$mode completed key=$key"
                     repair_pulse_streams
                     return 0
                 fi

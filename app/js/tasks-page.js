@@ -92,6 +92,9 @@
             }
             draft = {
                 editId: existing.id,
+                rel: existing.rel || "",
+                hour0: m ? parseInt(m[1], 10) : 18,
+                minute0: m ? parseInt(m[2], 10) : 0,
                 title: existing.title || "",
                 presetIdx: -1,
                 dayMode: dm,
@@ -436,10 +439,11 @@
         }
 
         if (draft.editId) {
+            var keepRel = !!draft.rel && draft.hour === draft.hour0 && draft.minute === draft.minute0;
             tApi().update(draft.editId, {
                 title: cleanTitle,
                 date: dateIso,
-                time: hhmm,
+                time: keepRel ? undefined : hhmm,
                 repeat: repeat,
                 wd: weekdayNo,
                 done: false,

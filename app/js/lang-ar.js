@@ -1104,6 +1104,8 @@ window.APL_LANG_AR_EXTRA = {
     "Can't open Internet": "تعذر فتح المتصفح",
     "Change Color": "تغيير اللون",
     "Checking Vetro, daemon and Pulse\u2026": "جارٍ فحص Vetro والخدمة وPulse…",
+    "Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.": "تنبيهات الصلاة وتنبيهات المهام الاتنين مقفولين في الإعدادات، فمفيش حاجة للحارس يشغّلها.",
+    "Repaired: the alert keeper was restarted": "تم الإصلاح: اتعمل إعادة تشغيل للحارس الجذري",
     "Choose Avatar": "اختر الصورة الرمزية",
     "Choose Your Avatar": "اختر صورتك الرمزية",
     "Choose a quick template\u2026": "اختر قالباً سريعاً…",
