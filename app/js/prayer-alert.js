@@ -181,34 +181,72 @@
         daemonResume = setTimeout(function () { daemonResume = null; finish(); }, customMs || DAEMON_ALERT_MS);
     }
 
+    /* v8.9.100: an alert that fires while the launcher is behind another app cannot come out of the WebView.
+       The TV gives the sound to the app in front, and system.js suspends our AudioContext the moment the page
+       is hidden, so playHtml() only looks like it played and the alert was lost. In the background the alert
+       goes through the root daemon or it does not play at all: one more install/availability attempt, then the
+       reason is recorded (Settings > Error Log) instead of falling back to an element nobody can hear. */
+    function hiddenNow() { try { return !!(global.document && global.document.hidden); } catch (e) { return false; } }
+    function bgWhy() {
+        try { var st = APL.bgAudio && APL.bgAudio.state && APL.bgAudio.state(); return (st && st.why) || "vetro unreachable"; } catch (e) { return "vetro unreachable"; }
+    }
+    function bgFailed(key) {
+        var rec = { at: Date.now(), key: key, why: bgWhy() };
+        try { APL.prayerAlert.bgFailure = rec; } catch (e) {}
+        try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("alert", "no background audio route: " + rec.why, "prayer-alert.js"); } catch (e2) {}
+    }
+    /* install() starts the bridge and re-deposits the daemon, so it is the one repair worth trying before giving up */
+    function daemonReadyAgain() {
+        if (!APL.bgAudio || !APL.bgAudio.install) return Promise.resolve(false);
+        return Promise.resolve(APL.bgAudio.install()).then(function () { return APL.bgAudio.available(); }, function () { return false; });
+    }
+
     function play(key) {
         var rawKey = key;
         var validKey = (rawKey === "maghrib_ramadan") ? "maghrib_ramadan" : (FILES[key] ? key : "isha");
         var pauseRad = sys.pref("radioDuringAlert") !== false;
         var isMagRam = (validKey === "maghrib_ramadan");
         var resumeHold = isMagRam ? 22000 : DAEMON_ALERT_MS;
+        var hidden = hiddenNow();
+
+        /* failure before anything was paused: hidden = record why and stop, visible = HTML fallback as before */
+        function htmlOrNothing() {
+            if (hidden) { bgFailed(validKey); return; }
+            playHtml(validKey);
+        }
+        /* failure AFTER the radio / recitation was paused: give them back, or they stay silent with no alert */
+        function failedAfterPause(paused) {
+            cancelDaemonResume();
+            if (hidden) { bgFailed(validKey); if (paused) finish(); return; }
+            playHtml(validKey);   /* pauses again if needed and calls finish() itself */
+        }
 
         if (APL.bgAudio && APL.bgAudio.playAlert) {
-            APL.bgAudio.available().then(function (ok) {
-                if (!ok) { playHtml(validKey); return; }
+            var chain, attempted = false;
+            try { chain = APL.bgAudio.available(); } catch (e0) { chain = Promise.resolve(false); }
+            chain.then(function (ok) {
+                if (ok) return true;
+                return hidden ? daemonReadyAgain() : false;
+            }, function () {
+                return hidden ? daemonReadyAgain() : false;
+            }).then(function (ok) {
+                if (!ok) { htmlOrNothing(); return; }
                 return pauseRadioFirst(pauseRad).then(function (paused) {
                     playingKey = validKey;
                     clearTimeout(resumeTimer);
                     resumeTimer = setTimeout(function () { playingKey = ""; }, isMagRam ? 24000 : 12000);
-                    return APL.bgAudio.playAlert(validKey, volume(), pauseRad).then(function (started) {
-                        if (!started) { cancelDaemonResume(); playHtml(validKey); }
+                    var started;
+                    attempted = true;
+                    try { started = Promise.resolve(APL.bgAudio.playAlert(validKey, volume(), pauseRad)); } catch (e1) { started = Promise.reject(e1); }
+                    return started.then(function (st) {
+                        if (!st) failedAfterPause(paused);
                         else if (paused) scheduleDaemonResume(resumeHold);
-                    }, function () {
-                        cancelDaemonResume();
-                        playHtml(validKey);
-                    });
+                    }, function () { failedAfterPause(paused); });
                 });
-            }, function () {
-                playHtml(validKey);
-            });
+            }).then(null, function () { if (!attempted) htmlOrNothing(); });   /* once the daemon was asked, never add HTML on top (double sound) */
             return;
         }
-        playHtml(validKey);
+        htmlOrNothing();
     }
 
     APL.prayerAlert = {
