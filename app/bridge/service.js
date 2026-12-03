@@ -666,8 +666,10 @@ function heartbeatCommand(persist, tmpPath, roots, logPath) {
     var usable = 'case "$v" in 4.[0-9]*) [ "${v#4.}" -ge 6 ] 2>/dev/null ;; *) false ;; esac';
     var ver = 'APL_DAEMON_SOURCE="$F" sh -c \'cat "$APL_DAEMON_SOURCE" | sh -s -- version\' 2>/dev/null';
     return [
-        'found=""; for p in ' + persist + ' ' + tmpPath + ' /tmp/apl-bg/bg-daemon.sh; do',
+        'found=""; for p in ' + persist + ' ' + tmpPath + '; do',   /* v8.9.103: never a file under /tmp: that folder is writable by others */
         '[ -f "$p" ] && [ -r "$p" ] && [ ! -L "$p" ] || continue;',
+        '[ -O "$p" ] || continue;',   /* owned by the user running this (root on the TV) */
+        '[ -z "$(ls -l "$p" 2>/dev/null | cut -c5-10 | grep w)" ] || continue;',   /* v8.9.103: a source others can write is not run, it is restored from the package below */
         'v=$(' + ver.replace("$F", "$p") + ');',
         'if ' + usable + '; then found=1; APL_DAEMON_SOURCE="$p"; export APL_DAEMON_SOURCE; cat "$p" | sh -s -- heartbeat; break; fi;',
         'done;',
@@ -677,9 +679,10 @@ function heartbeatCommand(persist, tmpPath, roots, logPath) {
         'mkdir -p "${d%/*}" 2>/dev/null || break;',
         'rm -f "$d.apl-bridge";',
         'cp -f "$s" "$d.apl-bridge" 2>/dev/null && [ -s "$d.apl-bridge" ] || { rm -f "$d.apl-bridge"; continue; };',
+        'chmod 755 "$d.apl-bridge" 2>/dev/null;',
         'v=$(' + ver.replace("$F", "$d.apl-bridge") + ');',
         'if ' + usable + '; then',
-        'mv -f "$d.apl-bridge" "$d" 2>/dev/null && { for l in ' + logPath + ' /tmp/apl-bg/audio.log /tmp/apl-bg-audio.log; do echo "$(date +%H:%M:%S 2>/dev/null) bridge restored the daemon file from the package" >> "$l" 2>/dev/null && break; done; APL_DAEMON_SOURCE="$d"; export APL_DAEMON_SOURCE; cat "$d" | sh -s -- heartbeat; };',
+        'mv -f "$d.apl-bridge" "$d" 2>/dev/null && { for l in ' + logPath + '; do echo "$(date +%H:%M:%S 2>/dev/null) bridge restored the daemon file from the package" >> "$l" 2>/dev/null && break; done; APL_DAEMON_SOURCE="$d"; export APL_DAEMON_SOURCE; cat "$d" | sh -s -- heartbeat; };',
         'break; fi;',
         'rm -f "$d.apl-bridge";',
         'done; fi; true'

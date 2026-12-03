@@ -694,7 +694,7 @@
             /* This detached audio-only nudge never blocks or participates in the
                picture hand-off above. It exists solely to restore background radio. */
             vetroPost("/exec", {
-                cmd: "(sleep 2; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then v=$(APL_DAEMON_SOURCE=\"$p\" sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null); if case \"$v\" in 4.[0-9]*) [ \"${v#4.}\" -ge 6 ] 2>/dev/null ;; *) false ;; esac; then APL_DAEMON_SOURCE=\"$p\"; export APL_DAEMON_SOURCE; cat \"$p\" | sh -s -- hdmi-recover; break; fi; fi; done) >/dev/null 2>&1 & true"
+                cmd: "(sleep 2; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then v=$(APL_DAEMON_SOURCE=\"$p\" sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null); if case \"$v\" in 4.[0-9]*) [ \"${v#4.}\" -ge 6 ] 2>/dev/null ;; *) false ;; esac; then APL_DAEMON_SOURCE=\"$p\"; export APL_DAEMON_SOURCE; cat \"$p\" | sh -s -- hdmi-recover; break; fi; fi; done) >/dev/null 2>&1 & true"
             }).catch(function () {});
         }
         snapshotSource("before", wanted, null);
@@ -1148,6 +1148,12 @@
         });
     }
     function vetroPost(path, body) {
+        /* v8.9.103: every root command starts with umask 022. The relay's own umask is open (000), which made files written
+           through the bridge come out 666 and folders 777; the daemon then refused its own source file. */
+        if (path === "/exec" && body && typeof body.cmd === "string" && body.cmd.indexOf("umask 022") !== 0) {
+            var b2 = {}, k2; for (k2 in body) if (Object.prototype.hasOwnProperty.call(body, k2)) b2[k2] = body[k2];
+            b2.cmd = "umask 022; " + body.cmd; body = b2;
+        }
         var text = JSON.stringify(body);
         return bridgeRequest("POST", path, text).then(function (r) {
             if (!r || r.status === 0) {
@@ -1665,7 +1671,7 @@
 
     function restartAlertDaemon() {
         if (PREVIEW) return Promise.resolve("OK");
-        var cmd = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- start; cat \"$p\" | sh -s -- repair; break; fi; done; true";
+        var cmd = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- start; cat \"$p\" | sh -s -- repair; break; fi; done; true";
         return tvExec(cmd);
     }
 
@@ -1679,7 +1685,7 @@
                    "cp -f '" + wgtDir + "/sounds/prayer/'*.wav /opt/usr/home/owner/APL/bg/sounds/prayer/ 2>/dev/null && " +
                    "cp -f '" + wgtDir + "/sounds/'*.wav /opt/usr/home/owner/APL/bg/sounds/ 2>/dev/null && ";
         }
-        var cmd = seed + "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- sounds-sync; break; fi; done; true";
+        var cmd = seed + "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- sounds-sync; break; fi; done; true";
         return tvExec(cmd);
     }
 
@@ -1768,7 +1774,7 @@
     var remapHold = null;
     var RT = "/opt/usr/home/owner/APL/bg/remap-table.tsv";
     var REMAP_RESUME_SH = "if [ -f " + RT + ".paused ]; then touch " + RT + "; cat " + RT + ".paused >> " + RT + "; rm -f " + RT + ".paused; fi; ";
-    var REMAP_ENSURE_SH = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; true";
+    var REMAP_ENSURE_SH = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; true";
 
     function holdRemap() {
         if (remapHold) { clearTimeout(remapHold.timer); }
@@ -1951,7 +1957,7 @@
             }
         });
         if (hasOtt) {
-            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
+            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
             tvExec(sh).catch(function () {});
         }
     }
@@ -1988,7 +1994,7 @@
                     sh += "printf '%s\\t%s\\n' '" + pkg + "' '" + appId + "' >> /opt/usr/home/owner/APL/bg/remap-table.tsv; ";
                 }
             });
-            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
+            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
             tvExec(sh).catch(function () {});
         } else if (held && !PREVIEW) {
             tvExec(REMAP_RESUME_SH + REMAP_ENSURE_SH).catch(function () {});
@@ -2044,7 +2050,7 @@
 
     function clearAllRemapRules() {
         setPref("hdmiRemap", {});                       // v1.2.103: the HDMI bindings go too
-        tvExec("rm -f /opt/usr/home/owner/APL/bg/remap-table.tsv; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-stop; break; fi; done").catch(function () {});
+        tvExec("rm -f /opt/usr/home/owner/APL/bg/remap-table.tsv; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-stop; break; fi; done").catch(function () {});
         if (PREVIEW) {
             setPref("mockRemapRules", []);
             return Promise.resolve({ ok: true });

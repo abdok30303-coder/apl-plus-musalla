@@ -61,7 +61,9 @@
         // strips the final newline from v, then compares the exact version.
         // Quotes below are shell quotes, not literal backslash-quote characters.
         var versionRun = "APL_DAEMON_SOURCE='" + path + "' sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null";
-        return "[ -r '" + path + "' ] && [ ! -L '" + path + "' ] && [ -O '" + path + "' ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
+        // v8.9.103: a file group or others can write is not valid either (the daemon rejects it), so it is
+        // re-deposited with safe permissions instead of being trusted because its version number matches.
+        return "[ -r '" + path + "' ] && [ ! -L '" + path + "' ] && [ -O '" + path + "' ] && [ -z \"$(ls -l '" + path + "' 2>/dev/null | cut -c5-10 | grep w)\" ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
     }
 
     // Prefer the persistent copy, but only if its stdin-loaded command reports
@@ -119,14 +121,17 @@
         var stage = destPath + ".apl-next";
         var parts = [];
         for (var i = 0; i < b64.length; i += chunkLen) parts.push(b64.slice(i, i + chunkLen));
-        var p = runExec("mkdir -p '" + dir + "' && rm -f '" + stage + "' '" + stage + ".b64' && : > '" + stage + ".b64'");
+        /* v8.9.103: the relay runs with an open umask. Nobody but root may write in the folder (a file in a folder
+           others can write can be replaced), and the schedule / config files are readable by root only. */
+        var dirMode = (dir === DATA_DIR) ? "700" : "go-w";
+        var p = runExec("mkdir -p '" + dir + "' && chmod " + dirMode + " '" + dir + "' && rm -f '" + stage + "' '" + stage + ".b64' && : > '" + stage + ".b64'");
         parts.forEach(function (part) {
             p = p.then(function () {
                 return runExec("printf '%s' '" + part + "' >> '" + stage + ".b64'");
             });
         });
         return p.then(function () {
-            var tail = executable ? " && chmod 755 '" + stage + "'" : "";
+            var tail = executable ? " && chmod 755 '" + stage + "'" : " && chmod 600 '" + stage + "'";
             var exists = executable ? "[ -x '" + destPath + "' ]" : "[ -f '" + destPath + "' ]";
             // Do not depend on echo output here: this TV's Vetro relay returns
             // a reliable exit code but an empty stdout even for `echo`.
@@ -247,7 +252,9 @@
     }
 
     function deployDaemonAt(path, b64, label) {
-        return writeRemoteBase64(path, b64, false).then(function () {
+        /* v8.9.103: written executable (chmod 755). A file written with the relay's open umask came out 666 and the
+           daemon refuses to run a source that group or others can write, so nothing in the background ever started. */
+        return writeRemoteBase64(path, b64, true).then(function () {
             return execCheck(validDaemonTest(path));
         }).then(function (ok) {
             if (!ok) throw new Error(label + " verification failed");
@@ -263,7 +270,10 @@
         if (!text) return Promise.reject(new Error("daemon script missing"));
 
         installing = daemonReady().then(function (ready) {
-            if (ready) return true;
+            if (ready) {
+                /* v8.9.103: once per session, make sure the folders holding the daemon are not writable by others */
+                return execCheck("chmod go-w '" + PERSIST_DIR + "' '/run/apl-bg' 2>/dev/null; true").then(function () { return true; });
+            }
             var b64 = toBase64Utf8(text);
             // /opt is preferred because it survives a reboot. If this firmware or
             // root agent rejects that location, a verified /run copy still lets us
@@ -525,6 +535,7 @@
                         h2.cfg = (c.PRAYER_ALERTS !== undefined || c.TASK_ALERTS !== undefined) ? c : null;
                     }, function () {});
                     return cfgP.then(function () { return runExec("tail -n 60 /run/apl-bg/audio.log /tmp/apl-bg/audio.log 2>/dev/null | grep -iE 'rejected|gone|keeper|spawn|source' | tail -n 2").then(function (t) {
+                        if (/writable by group or other/.test(String(t || ""))) h2.permsFix = true;
                         h2.why = h2.why || String(t || "").replace(/[\r\n]+/g, " | ").slice(0, 160) || "tick sent, keeper did not start";
                         return h2;
                     }, function (e) { h2.why = h2.why || (e && e.message) || "keeper did not start"; return h2; }); });

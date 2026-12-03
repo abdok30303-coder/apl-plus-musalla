@@ -1720,6 +1720,7 @@ window.APL_LANG_AR_EXTRA = {
     "Change Color": "تغيير اللون",
     "Checking Vetro, daemon and Pulse\u2026": "جارٍ فحص Vetro والخدمة وPulse…",
     "Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.": "تنبيهات الصلاة وتنبيهات المهام الاتنين مقفولين في الإعدادات، فمفيش حاجة للحارس يشغّلها.",
+    "The daemon file had unsafe permissions: the app rewrites it with safe ones. Run the check again.": "ملف الخدمة كانت صلاحياته مفتوحة وغير آمنة: التطبيق بيعيد كتابته بصلاحيات آمنة. شغّل الفحص تاني.",
     "Repaired: the alert keeper was restarted": "تم الإصلاح: اتعمل إعادة تشغيل للحارس الجذري",
     "Choose Avatar": "اختر الصورة الرمزية",
     "Choose Your Avatar": "اختر صورتك الرمزية",
@@ -4388,7 +4389,7 @@ window.APL_CATALOG = [
             /* This detached audio-only nudge never blocks or participates in the
                picture hand-off above. It exists solely to restore background radio. */
             vetroPost("/exec", {
-                cmd: "(sleep 2; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then v=$(APL_DAEMON_SOURCE=\"$p\" sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null); if case \"$v\" in 4.[0-9]*) [ \"${v#4.}\" -ge 6 ] 2>/dev/null ;; *) false ;; esac; then APL_DAEMON_SOURCE=\"$p\"; export APL_DAEMON_SOURCE; cat \"$p\" | sh -s -- hdmi-recover; break; fi; fi; done) >/dev/null 2>&1 & true"
+                cmd: "(sleep 2; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then v=$(APL_DAEMON_SOURCE=\"$p\" sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null); if case \"$v\" in 4.[0-9]*) [ \"${v#4.}\" -ge 6 ] 2>/dev/null ;; *) false ;; esac; then APL_DAEMON_SOURCE=\"$p\"; export APL_DAEMON_SOURCE; cat \"$p\" | sh -s -- hdmi-recover; break; fi; fi; done) >/dev/null 2>&1 & true"
             }).catch(function () {});
         }
         snapshotSource("before", wanted, null);
@@ -4842,6 +4843,12 @@ window.APL_CATALOG = [
         });
     }
     function vetroPost(path, body) {
+        /* v8.9.103: every root command starts with umask 022. The relay's own umask is open (000), which made files written
+           through the bridge come out 666 and folders 777; the daemon then refused its own source file. */
+        if (path === "/exec" && body && typeof body.cmd === "string" && body.cmd.indexOf("umask 022") !== 0) {
+            var b2 = {}, k2; for (k2 in body) if (Object.prototype.hasOwnProperty.call(body, k2)) b2[k2] = body[k2];
+            b2.cmd = "umask 022; " + body.cmd; body = b2;
+        }
         var text = JSON.stringify(body);
         return bridgeRequest("POST", path, text).then(function (r) {
             if (!r || r.status === 0) {
@@ -5359,7 +5366,7 @@ window.APL_CATALOG = [
 
     function restartAlertDaemon() {
         if (PREVIEW) return Promise.resolve("OK");
-        var cmd = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- start; cat \"$p\" | sh -s -- repair; break; fi; done; true";
+        var cmd = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- start; cat \"$p\" | sh -s -- repair; break; fi; done; true";
         return tvExec(cmd);
     }
 
@@ -5373,7 +5380,7 @@ window.APL_CATALOG = [
                    "cp -f '" + wgtDir + "/sounds/prayer/'*.wav /opt/usr/home/owner/APL/bg/sounds/prayer/ 2>/dev/null && " +
                    "cp -f '" + wgtDir + "/sounds/'*.wav /opt/usr/home/owner/APL/bg/sounds/ 2>/dev/null && ";
         }
-        var cmd = seed + "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- sounds-sync; break; fi; done; true";
+        var cmd = seed + "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- sounds-sync; break; fi; done; true";
         return tvExec(cmd);
     }
 
@@ -5462,7 +5469,7 @@ window.APL_CATALOG = [
     var remapHold = null;
     var RT = "/opt/usr/home/owner/APL/bg/remap-table.tsv";
     var REMAP_RESUME_SH = "if [ -f " + RT + ".paused ]; then touch " + RT + "; cat " + RT + ".paused >> " + RT + "; rm -f " + RT + ".paused; fi; ";
-    var REMAP_ENSURE_SH = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; true";
+    var REMAP_ENSURE_SH = "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; true";
 
     function holdRemap() {
         if (remapHold) { clearTimeout(remapHold.timer); }
@@ -5645,7 +5652,7 @@ window.APL_CATALOG = [
             }
         });
         if (hasOtt) {
-            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
+            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
             tvExec(sh).catch(function () {});
         }
     }
@@ -5682,7 +5689,7 @@ window.APL_CATALOG = [
                     sh += "printf '%s\\t%s\\n' '" + pkg + "' '" + appId + "' >> /opt/usr/home/owner/APL/bg/remap-table.tsv; ";
                 }
             });
-            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
+            sh += "for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-ensure; break; fi; done; ";
             tvExec(sh).catch(function () {});
         } else if (held && !PREVIEW) {
             tvExec(REMAP_RESUME_SH + REMAP_ENSURE_SH).catch(function () {});
@@ -5738,7 +5745,7 @@ window.APL_CATALOG = [
 
     function clearAllRemapRules() {
         setPref("hdmiRemap", {});                       // v1.2.103: the HDMI bindings go too
-        tvExec("rm -f /opt/usr/home/owner/APL/bg/remap-table.tsv; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh /tmp/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-stop; break; fi; done").catch(function () {});
+        tvExec("rm -f /opt/usr/home/owner/APL/bg/remap-table.tsv; for p in /opt/usr/home/owner/APL/bg-daemon.sh /run/apl-bg/bg-daemon.sh; do if [ -r \"$p\" ] && [ -O \"$p\" ] && [ -z \"$(ls -l \"$p\" 2>/dev/null | cut -c5-10 | grep w)\" ] && [ ! -L \"$p\" ] && [ -f \"$p\" ]; then cat \"$p\" | sh -s -- remap-stop; break; fi; done").catch(function () {});
         if (PREVIEW) {
             setPref("mockRemapRules", []);
             return Promise.resolve({ ok: true });
@@ -7853,7 +7860,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         // strips the final newline from v, then compares the exact version.
         // Quotes below are shell quotes, not literal backslash-quote characters.
         var versionRun = "APL_DAEMON_SOURCE='" + path + "' sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null";
-        return "[ -r '" + path + "' ] && [ ! -L '" + path + "' ] && [ -O '" + path + "' ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
+        // v8.9.103: a file group or others can write is not valid either (the daemon rejects it), so it is
+        // re-deposited with safe permissions instead of being trusted because its version number matches.
+        return "[ -r '" + path + "' ] && [ ! -L '" + path + "' ] && [ -O '" + path + "' ] && [ -z \"$(ls -l '" + path + "' 2>/dev/null | cut -c5-10 | grep w)\" ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
     }
 
     // Prefer the persistent copy, but only if its stdin-loaded command reports
@@ -7911,14 +7920,17 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var stage = destPath + ".apl-next";
         var parts = [];
         for (var i = 0; i < b64.length; i += chunkLen) parts.push(b64.slice(i, i + chunkLen));
-        var p = runExec("mkdir -p '" + dir + "' && rm -f '" + stage + "' '" + stage + ".b64' && : > '" + stage + ".b64'");
+        /* v8.9.103: the relay runs with an open umask. Nobody but root may write in the folder (a file in a folder
+           others can write can be replaced), and the schedule / config files are readable by root only. */
+        var dirMode = (dir === DATA_DIR) ? "700" : "go-w";
+        var p = runExec("mkdir -p '" + dir + "' && chmod " + dirMode + " '" + dir + "' && rm -f '" + stage + "' '" + stage + ".b64' && : > '" + stage + ".b64'");
         parts.forEach(function (part) {
             p = p.then(function () {
                 return runExec("printf '%s' '" + part + "' >> '" + stage + ".b64'");
             });
         });
         return p.then(function () {
-            var tail = executable ? " && chmod 755 '" + stage + "'" : "";
+            var tail = executable ? " && chmod 755 '" + stage + "'" : " && chmod 600 '" + stage + "'";
             var exists = executable ? "[ -x '" + destPath + "' ]" : "[ -f '" + destPath + "' ]";
             // Do not depend on echo output here: this TV's Vetro relay returns
             // a reliable exit code but an empty stdout even for `echo`.
@@ -8039,7 +8051,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function deployDaemonAt(path, b64, label) {
-        return writeRemoteBase64(path, b64, false).then(function () {
+        /* v8.9.103: written executable (chmod 755). A file written with the relay's open umask came out 666 and the
+           daemon refuses to run a source that group or others can write, so nothing in the background ever started. */
+        return writeRemoteBase64(path, b64, true).then(function () {
             return execCheck(validDaemonTest(path));
         }).then(function (ok) {
             if (!ok) throw new Error(label + " verification failed");
@@ -8055,7 +8069,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (!text) return Promise.reject(new Error("daemon script missing"));
 
         installing = daemonReady().then(function (ready) {
-            if (ready) return true;
+            if (ready) {
+                /* v8.9.103: once per session, make sure the folders holding the daemon are not writable by others */
+                return execCheck("chmod go-w '" + PERSIST_DIR + "' '/run/apl-bg' 2>/dev/null; true").then(function () { return true; });
+            }
             var b64 = toBase64Utf8(text);
             // /opt is preferred because it survives a reboot. If this firmware or
             // root agent rejects that location, a verified /run copy still lets us
@@ -8317,6 +8334,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                         h2.cfg = (c.PRAYER_ALERTS !== undefined || c.TASK_ALERTS !== undefined) ? c : null;
                     }, function () {});
                     return cfgP.then(function () { return runExec("tail -n 60 /run/apl-bg/audio.log /tmp/apl-bg/audio.log 2>/dev/null | grep -iE 'rejected|gone|keeper|spawn|source' | tail -n 2").then(function (t) {
+                        if (/writable by group or other/.test(String(t || ""))) h2.permsFix = true;
                         h2.why = h2.why || String(t || "").replace(/[\r\n]+/g, " | ").slice(0, 160) || "tick sent, keeper did not start";
                         return h2;
                     }, function (e) { h2.why = h2.why || (e && e.message) || "keeper did not start"; return h2; }); });
