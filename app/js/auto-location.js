@@ -98,7 +98,7 @@
             try {                                              // Samsung: the Smart Hub country
                 var wa = global.webapis;
                 if (wa && wa.productinfo && wa.productinfo.getSystemConfig && wa.productinfo.ProductInfoConfigKey) {
-                    var c = global.APL_CC_FROM(wa.productinfo.getSystemConfig(wa.productinfo.ProductInfoConfigKey.CONFIG_KEY_SERVICE_COUNTRY));
+                    var c = !global.APL_CC_FROM ? "" : global.APL_CC_FROM(wa.productinfo.getSystemConfig(wa.productinfo.ProductInfoConfigKey.CONFIG_KEY_SERVICE_COUNTRY));
                     if (c) info.cc = c;
                 }
             } catch (e) {}
@@ -300,12 +300,14 @@
                     }
                 }
             }
+            /* v8.9.97: a detection that gave no usable, consistent place breaks the "seen twice in a row" chain */
+            if (out.status === "conflict" || out.status === "nozone" || out.status === "offline") rec.pending = null;
             rec.status = out.status;
             save(rec);
             report(out, force);
             try { if (APL.prayerPage && APL.prayerPage.refresh) APL.prayerPage.refresh(); } catch (e) {}
             return out;
-        }).then(function (r) { inflight = null; return r; }, function () { inflight = null; return null; });
+        }).then(function (r) { inflight = null; return r; }, function (err) { inflight = null; try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("auto-location", String(err && err.message || err), "run"); } catch (e2) {} return null; });
         return inflight;
     }
     function report(out, force) {

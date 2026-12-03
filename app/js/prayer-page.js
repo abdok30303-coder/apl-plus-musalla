@@ -117,7 +117,7 @@
 
     function radioState() {
         var s = APL.radio.state();
-        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : "Playing in background · LIVE") : APL.t("Stopped"));
+        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : "Playing in background · LIVE") : (APL.lang === "ar" ? "يعمل · مباشر" : "Playing · LIVE")) : APL.t("Stopped"));
         var note = s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة تعمل في الخلفية بدون انقطاع عبر التطبيقات والمداخل" : "Playing continuously in background across apps & inputs") : APL.t("Playing in the launcher only")) :
             (s.why || (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة — تشغيل مستمر في الخلفية" : "Cairo Quran Radio — Continuous background playback"));
         return { text: text, note: note, playing: s.playing, starting: s.starting };
@@ -455,7 +455,7 @@
 
             var metaHtml = "";
             if (target > 1) {
-                metaHtml += '<span class="adhkar__meta-rep">' + APL.t("Target:") + " " + dg(target) + " " + (target <= 10 ? APL.t("times") : APL.t("time")) + '</span>';
+                metaHtml += '<span class="adhkar__meta-rep">' + APL.t("Target:") + " " + dg(target) + " " + ((target <= 10 || APL.lang !== "ar") ? APL.t("times") : APL.t("time")) + '</span>';
             }
             if (isDone) {
                 metaHtml += '<span class="aplx-badge aplx-badge--on">' + APL.t("Completed") + '</span>';
@@ -636,7 +636,7 @@
         subEl.textContent = HK("موسوعة الحكم والمواعظ والفوائد والأقوال المأثورة · أوفلاين بالكامل (٣٥ ألف مادة عبر ٥٣ قسماً)");
 
         var topBar = el("div", "pw-btns");
-        var rndBtn = pwBtn(HK("🎲 حكمة اليوم العشوائية"), "sparkle", false, false, function () {
+        var rndBtn = pwBtn(HK("حكمة اليوم العشوائية"), "sparkle", false, false, function () {
             mode = "hekam-random";
             focusIndex = 0;
             render();
@@ -651,7 +651,7 @@
                 if (!e && d && d.length) {
                     hekamSectionsData = d;
                     if (mode === "hekam") render();
-                }
+                } else { loadingEl.textContent = L("\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A. \u0627\u0631\u062C\u0639 \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649", "Couldn't load the data. Go back and try again"); }
             });
             hintEl.textContent = HK("رجوع للقائمة الرئيسية");
             return;
@@ -679,7 +679,7 @@
         });
 
         bodyEl.appendChild(list);
-        hintEl.textContent = HK("OK لفتح القسم وقراءة الحكم · 🎲 حكمة عشوائية · رجوع للصلاة والقرآن");
+        hintEl.textContent = HK("OK لفتح القسم وقراءة الحكم · حكمة عشوائية · رجوع للصلاة والقرآن");
     }
 
     function buildHekamItems() {
@@ -709,7 +709,7 @@
                 if (!e && d && d.items) {
                     hekamCacheSet(sid, d);
                     if (mode === "hekam-items") render();
-                }
+                } else { loadingEl.textContent = L("\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A. \u0627\u0631\u062C\u0639 \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649", "Couldn't load the data. Go back and try again"); }
             });
             hintEl.textContent = HK("رجوع لقائمة الأقسام");
             return;
@@ -733,7 +733,7 @@
             navRow.appendChild(prevBtn);
         }
         if (start + pageSize < total) {
-            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : "◄ More (") + dg(total - start - pageSize) + ")", "next", false, false, function () {
+            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : "More ► (") + dg(total - start - pageSize) + ")", "next", false, false, function () {
                 hekamPage++;
                 focusIndex = 1;
                 render();
@@ -769,7 +769,7 @@
         subEl.textContent = HK("مقتطفات مختارة من أقوال أئمة السلف وحكم العلماء والمواعظ");
 
         var navRow = el("div", "pw-btns");
-        var rndBtn = pwBtn(HK("🔄 حكمة أخرى"), "refresh", false, false, function () {
+        var rndBtn = pwBtn(HK("حكمة أخرى"), "refresh", false, false, function () {
             if (hekamRandomList && hekamRandomList.length) {
                 var rIdx = Math.floor(Math.random() * hekamRandomList.length);
                 hekamRandomCur = hekamRandomList[rIdx];
@@ -779,7 +779,7 @@
             }
         });
         navRow.appendChild(rndBtn);
-        var secBtn = pwBtn(HK("📚 تصفح كل الأقسام"), "book", false, false, function () {
+        var secBtn = pwBtn(HK("تصفح كل الأقسام"), "book", false, false, function () {
             mode = "hekam";
             focusIndex = 0;
             render();
@@ -796,7 +796,7 @@
                     var rIdx = Math.floor(Math.random() * d.length);
                     hekamRandomCur = d[rIdx];
                     if (mode === "hekam-random") render();
-                }
+                } else { loadingEl.textContent = L("\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A. \u0627\u0631\u062C\u0639 \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649", "Couldn't load the data. Go back and try again"); }
             });
             hintEl.textContent = HK("رجوع للصلاة والقرآن");
             return;
@@ -810,7 +810,7 @@
                 '<span style="opacity:0.75; font-size:16px;">' + (it.sec || "") + '</span>' +
             '</div>');
         bodyEl.appendChild(card);
-        hintEl.textContent = HK("OK لتغيير الحكمة · 📚 لتصفح الأقسام الـ ٥٣ · رجوع للخروج");
+        hintEl.textContent = HK("OK لتغيير الحكمة · لتصفح الأقسام الـ ٥٣ · رجوع للخروج");
     }
 
     /* what the big figure of a card says: the days left, or a word */
@@ -875,8 +875,8 @@
         if (APL.mawareeth) { APL.mawareeth.open(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/mawareeth-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); });
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); else loadFail(); });
         });
     }
     /* Zakat calculator (the user's request): the 4th card, next to the inheritance calculator; lazy-loaded the same way */
@@ -885,8 +885,8 @@
         if (APL.zakat) { APL.zakat.open(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/zakat-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); });
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); else loadFail(); });
         });
     }
     /* Compact service buttons (inheritance, zakat, and later qada, kaffara, prayer tracking): icon + short title, the widgets' frosted glass.
@@ -908,11 +908,12 @@
         tiles.push({ el: c, run: run });
         return c;
     }
+    function loadFail() { if (APL.toast) APL.toast(APL.lang === "ar" ? "\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629" : "Couldn't open this page", true); }   /* v8.9.97: a failed lazy load used to be a dead tap */
     function openLazyWin(name, file) {
         mainReturn = focusIndex;
         if (APL[name]) { APL[name].open(); return; }
         if (!APL.lazyLoad) return;
-        APL.lazyLoad(file || "js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); });
+        APL.lazyLoad(file || "js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); else loadFail(); });
     }
     function openQada() { openLazyWin("qada"); }
     function openTracker() { openLazyWin("tracker"); }
@@ -929,8 +930,8 @@
         if (APL.tasbih) { APL.tasbih.open(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/tasbih-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/tasbih.js", function (ok2) { if (ok2 && APL.tasbih) APL.tasbih.open(); });
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/tasbih.js", function (ok2) { if (ok2 && APL.tasbih) APL.tasbih.open(); else loadFail(); });
         });
     }
     function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
@@ -956,7 +957,7 @@
     function markReminder(row, on) {
         var b = row.querySelector(".occ__bell");
         if (on && !b) {
-            b = el("span", "aplx-badge occ__bell", "🔔 " + APL.t("Reminder"));
+            b = el("span", "aplx-badge occ__bell", "" + APL.t("Reminder"));
             row.appendChild(b);
         } else if (!on && b) {
             b.parentNode.removeChild(b);
@@ -1302,7 +1303,7 @@
             var row = el("div", "aplx-row",
                 '<div class="aplx-row__main"><span class="aplx-row__label">' + n.name + "</span>" +
                 '<span class="aplx-row__sub num">' + tp + "</span></div>" +
-                '<span class="aplx-badge ' + (v ? "aplx-badge--on" : "aplx-badge--off") + ' num">◀ ' + (v > 0 ? "+" : "") + v + " " + APL.t("min") + " ▶</span>");
+                '<span class="aplx-badge ' + (v ? "aplx-badge--on" : "aplx-badge--off") + ' num">◀ ' + (v > 0 ? "+" : "") + dg(v) + " " + APL.t("min") + " ▶</span>");
             var run = function () { p().setAdj(n.key, 0); };
             row.addEventListener("click", run);
             tiles.push({ el: row, run: run, key: n.key });
@@ -1734,7 +1735,7 @@
         if (mode === "adhkar" && nav && tiles.length) {
             if (code === APL.KEY.LEFT || code === APL.KEY.RIGHT) {
                 if (nav.index < NT) {
-                    var nextTab = nav.index + (code === APL.KEY.RIGHT ? -1 : 1);
+                    var nextTab = nav.index + ((code === APL.KEY.RIGHT) === (APL.lang === "ar") ? -1 : 1);
                     if (nextTab >= 0 && nextTab < NT) {
                         nav.focus(nextTab);
                         if (APL.sound) APL.sound.tick();
@@ -1742,7 +1743,7 @@
                 } else {
                     var ci = ADH_TABS.indexOf(adhkarTab);
                     if (ci < 0) ci = 0;
-                    ci = (ci + (code === APL.KEY.RIGHT ? -1 : 1) + ADH_TABS.length) % ADH_TABS.length;
+                    ci = (ci + ((code === APL.KEY.RIGHT) === (APL.lang === "ar") ? -1 : 1) + ADH_TABS.length) % ADH_TABS.length;
                     adhkarTab = ADH_TABS[ci];
                     focusIndex = ci;
                     if (APL.sound) APL.sound.tick();
@@ -1885,24 +1886,24 @@
         "رجوع للقائمة الرئيسية": "Back to the main list",
         "مادة وفائدة": "items",
         "باب": "chapters",
-        "OK لفتح القسم وقراءة الحكم · 🎲 حكمة عشوائية · رجوع للصلاة والقرآن": "OK to open the section and read · 🎲 random wisdom · Back to Prayer & Quran",
+        "OK لفتح القسم وقراءة الحكم · حكمة عشوائية · رجوع للصلاة والقرآن": "OK to open the section and read · random wisdom · Back to Prayer & Quran",
         "حكم ومواعظ الكلم الطيب": "Wisdom & Sermons (Kalem Tayeb)",
         "موسوعة الحكم والمواعظ والفوائد والأقوال المأثورة · أوفلاين بالكامل (٣٥ ألف مادة عبر ٥٣ قسماً)": "Encyclopedia of wisdom, sermons, benefits and sayings · fully offline (35 thousand items in 53 sections) · text in Arabic",
-        "🎲 حكمة اليوم العشوائية": "🎲 Random wisdom",
+        "حكمة اليوم العشوائية": "Random wisdom",
         "جارٍ قراءة قائمة الأقسام من الحزمة…": "Reading the section list from the package…",
         "◄ رجوع للأقسام": "◄ Back to sections",
         "جارٍ تحميل المواد والفوائد أوفلاين…": "Loading the items offline…",
         "رجوع لقائمة الأقسام": "Back to the section list",
-        "السابقة ►": "Previous ►",
+        "السابقة ►": "◄ Previous",
         "▲▼ للتمرير · ◄ المزيد للصفحة التالية · رجوع للأقسام": "▲▼ scroll · ◄ More for the next page · Back to sections",
         "حكمة اليوم · الكلم الطيب": "Wisdom of the day · Kalem Tayeb",
         "مقتطفات مختارة من أقوال أئمة السلف وحكم العلماء والمواعظ": "Selected sayings of the early imams, wisdom of scholars and sermons (text in Arabic)",
-        "🔄 حكمة أخرى": "🔄 Another one",
-        "📚 تصفح كل الأقسام": "📚 Browse all sections",
+        "حكمة أخرى": "Another one",
+        "تصفح كل الأقسام": "Browse all sections",
         "جارٍ تحميل المقتطفات…": "Loading the excerpts…",
         "رجوع للصلاة والقرآن": "Back to Prayer & Quran",
         "الكلم الطيب": "Kalem Tayeb",
-        "OK لتغيير الحكمة · 📚 لتصفح الأقسام الـ ٥٣ · رجوع للخروج": "OK for another one · 📚 browse the 53 sections · Back to exit",
+        "OK لتغيير الحكمة · لتصفح الأقسام الـ ٥٣ · رجوع للخروج": "OK for another one · browse the 53 sections · Back to exit",
         "عرض كامل بالرئيسية": "Full width on Home",
         "آية اليوم": "Verse of the day",
         "آية وتفسير": "Verse and tafsir",
@@ -2237,7 +2238,7 @@
             return true;
         }
         if (idx < stTop) {                                             /* the buttons side by side: the original radio, the non-Arabic stations, the favourites */
-            if (down) go(stActiveChip);
+            if (down) go(stLang ? stRowStart : stActiveChip);   /* v8.9.97: no letter chips in the non-Arabic view */
             else if (left || right) {
                 var me0 = stCenter(tiles[idx].el).x, bo = -1, bdx = 1e9;
                 for (k = 0; k < stTop; k++) {
@@ -2506,7 +2507,6 @@
         card.appendChild(list);
         card.appendChild(el("div", "pm-note", L("الصورة اللي وراك بتتغير مباشرة. OK للتثبيت · رجوع للإلغاء", "The picture behind changes live. OK to keep · Back to cancel")));
         box.appendChild(card);
-        var chosen = false;
         function focus(i) {
             idx = Math.max(0, Math.min(rows.length - 1, i));
             for (var j = 0; j < rows.length; j++) rows[j].classList.toggle("is-focused", j === idx);
@@ -2516,7 +2516,6 @@
             W.preview(items[idx][0] || null);
         }
         function choose() {
-            chosen = true;
             sys.setPref("wallpaperPick", items[idx][0]);
             if (sys.pref("wallpapers") === false) sys.setPref("wallpapers", true);
             if (APL.toast) APL.toast(items[idx][1], true);

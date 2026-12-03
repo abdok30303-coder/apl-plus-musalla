@@ -772,7 +772,7 @@
         try {
             var mag = t && t.maghrib ? at(dayIso, t.maghrib) : null;
             if (mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
-                var tm = new Date(now.getTime() + 86400000);
+                var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);   /* v8.9.97: calendar parts, not +24 h (DST) */
                 var jt = APL.islamic.jdn(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
                 var hj = APL.islamic.toHijri(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
                 var wd = APL.islamic.weekday(jt);

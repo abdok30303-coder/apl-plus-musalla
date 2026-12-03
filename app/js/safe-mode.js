@@ -76,12 +76,13 @@
         var wg = String(sys.pref("widgetGlass") || "frost");
         b.classList.toggle("glass-clear", wg === "clear");
         ["lite", "airy", "deep", "soft", "mid", "mist", "gold", "emerald", "ice"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: more Widget Glass choices */
+        b.classList.toggle("no-wblur", sys.pref("windowBlur") === false);   /* v8.9.97 */
         var qd = String(sys.pref("qaDebug") || "off");   /* v8.9.92: diagnostic switches for the widget under the listening card */
         ["outline", "nofilter", "plaintext", "noocc", "nobdf", "noradius", "nolayer", "up10", "noscale"].forEach(function (m) { b.classList.toggle("qadbg-" + m, qd === m); });
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
-    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor", "widgetGlass", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
     try {
         if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
         if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }

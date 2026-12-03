@@ -83,14 +83,15 @@
         quran_audio_surah: 45,
         quran_audio_ayah: 17,
         quran_audio_mode: "continuous",
-        quran_audio_speed: 1,
         quran_audio_volume: 1,
         quran_audio_tafsir: true,
         quran_audio_fav_reciters: ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"],
+        quran_night: false,         // v8.9.97: night listening mode on the Quran listening page (dimmed, warm text)
         quran_bg_playback: true,    // v8.9.96: Quran audio keeps playing when TV switches apps (default: on; the listening page has a switch)
         hubShelf: true,             // Top Shelf: the apps' own Smart Hub rows first (liveshelf.js)
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
         qaDebug: "off",             // v8.9.92 diagnostic for the dark line under the listening-page widget: "off" | "outline" | "nofilter" | "plaintext" | "noocc" | "nobdf" | "noradius" | "nolayer" | "up10" | "noscale"
+        windowBlur: true,           // v8.9.97: frosted blur behind the calculator and tool windows (apl-gbox); off = plain dark pane, lighter on the TV
         widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane, default) | v8.9.89 "lite" | "airy" | "deep" | "clear" (fully transparent, the old look, no pane layers)
         visualEffects: true,        // v8.7.28: blur / glass: ON by default (was off)
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
@@ -210,6 +211,13 @@
         if (pp.appBackgrounds === false && p.id === household.current) { prefs.shelfArt = "black"; save("apl.prefs", prefs); }
         delete pp.appBackgrounds;
         save("apl.prefs." + p.id, pp);
+    });
+
+    /* v8.9.97: the Quran recitation speed feature was removed: drop its saved value */
+    if ("quran_audio_speed" in prefs) { delete prefs.quran_audio_speed; save("apl.prefs", prefs); }
+    household.list.forEach(function (p) {
+        var pp = p.id === household.current ? pprefs : load("apl.prefs." + p.id, {});
+        if ("quran_audio_speed" in pp) { delete pp.quran_audio_speed; save("apl.prefs." + p.id, pp); }
     });
 
     function currentProfile() {

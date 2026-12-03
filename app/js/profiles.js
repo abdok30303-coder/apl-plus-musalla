@@ -107,7 +107,7 @@
         // The profile's history: its latest apps
         var all = APL.allApps ? APL.allApps() : [], byId = {};
         all.forEach(function (a) { byId[a.id] = a; });
-        var recent = (sys.pref("recentApps") || []).map(function (id) { return byId[id]; }).filter(Boolean).slice(0, 6);
+        var recent = (Array.isArray(sys.pref("recentApps")) ? sys.pref("recentApps") : []).map(function (id) { return byId[id]; }).filter(Boolean).slice(0, 6);
         recentTitle.textContent = recent.length ? APL.t("Recently Opened · {name}", { name: cur.name }) : "";
         recent.forEach(function (a) {
             var t = el("div", "precent");

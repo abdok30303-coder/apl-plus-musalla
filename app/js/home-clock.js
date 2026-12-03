@@ -164,7 +164,7 @@
             var zn = z ? zoneNow(z, now) : null;
             setClass(r.root, "has-other", !!zn);
             if (zn) {
-                var zt = timeParts(zn.h, zn.m);
+                var zt = timeParts(zn.h, zn.m, document.body.classList.contains("sx-unified"));
                 setText(r.t2, zt.t);
                 setText(r.s2, zt.s);
                 var diff = zn.day - dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());

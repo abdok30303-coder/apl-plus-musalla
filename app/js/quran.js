@@ -30,6 +30,7 @@
     /* v8.7.22: English text for strings that were written in Arabic only */
     var QEN = {
         "قراءة المصحف": "Read the Mushaf",
+        "علاماتي": "My Bookmarks",
         "كمّل من آخر آية": "Continue from last verse",
         "فهرس السور": "Surah index",
         "تفسير السعدي": "Tafsir al-Saadi",
@@ -143,6 +144,7 @@
     var MENU = [
         ["read", T("قراءة المصحف"), "book"],
         ["resume", T("كمّل من آخر آية"), "back"],
+        ["bookmarks", T("علاماتي"), "check"],
         ["surahs", T("فهرس السور"), "list"],
         ["tafsir", T("تفسير السعدي"), "book"],
         ["search-book", T("بحث تفسير السعدي"), "search"],
@@ -314,7 +316,8 @@
        Separate it for layout only (Fatihah 1:1 remains a numbered verse).
        No string in the distributed corpus is changed. */
     function splitOpening(n, m) {
-        var text = data.verses[n], at;
+        var text = data.verses && data.verses[n], at;
+        if (!text) return { opening: "", body: "" };   /* v8.9.97: the verse text may not be loaded yet (tafsir search opened before any page) */
         if (m.ayah === 1 && m.surah !== 1 && m.surah !== 9) {
             at = text.indexOf(basmalaEnd + " ");
             if (at >= 0 && at < 90) return { opening: text.slice(0, at + basmalaEnd.length), body: text.slice(at + basmalaEnd.length + 1) };
@@ -503,6 +506,7 @@
         if (name !== "read" && name !== "tafsir" && brandTitle) { brandTitle.textContent = T("المصحف الشريف"); brandSub.textContent = T("رواية حفص عن عاصم"); brandWird.textContent = ""; }
         if (name === "read") renderReader();
         else if (name === "surahs" || name === "juz") renderIndex(name);
+        else if (name === "bookmarks") renderBookmarks();
         else if (name === "search") renderSearch();
         else if (name === "search-book") renderSearchBook();
         else if (name === "tafsir") renderTafsir();
@@ -670,7 +674,7 @@
             openAyahTafsir(v.surah, v.ayah, v.name, txt);
         };
         readBody.setAttribute("aria-label", Q("نص الصفحة؛ أعلى وأسفل للتنقل بين الآيات، OK لتفسير السعدي، OK مطوّلة لتشغيل أو إيقاف التلاوة، ويسار للصفحة التالية، ويمين للقائمة", "Page text; up and down to move between verses, OK for the tafsir, hold OK to start or stop the recitation, left for the next page, right for the menu"));
-        var flow = null, last = -1, i;
+        var flow = null, last = -1, i, bmSet = bmLoad();
         for (i = from; i < end; i++) {
             var info = meta(i), split = splitOpening(i, info);
             if (info.surah !== last) {
@@ -681,7 +685,7 @@
                 flow = el("div", "mq__flow"); readBody.appendChild(flow); last = info.surah;
             }
             var isActive = (i === activeVerseIdx);
-            var verse = el("span", "mq__ayah" + (i === target ? " is-target" : "") + (isActive ? " is-active-ayah" : ""));
+            var verse = el("span", "mq__ayah" + (i === target ? " is-target" : "") + (isActive ? " is-active-ayah" : "") + (bmSet.indexOf(i) >= 0 ? " is-bookmarked" : ""));
             if (isActive) hlEl = verse;
             verse.setAttribute("data-ayah-index", String(i));
             verse.style.cursor = "pointer";
@@ -722,6 +726,50 @@
         if (origin) returnTo = { view: origin, focus: originFocus };
         target = n; savedScroll = 0;
         APL.khatma.goTo(meta(n).page, true); show("read");
+    }
+    /* v8.9.97: ayah bookmarks. CH Up / CH Down on the Mushaf page marks or unmarks the selected ayah; "My Bookmarks" lists them. */
+    var BMKEY = "apl.quran.bm", lastBm = 0;
+    function bmLoad() {
+        try { var a = JSON.parse(global.localStorage.getItem(BMKEY) || "[]"); if (!Array.isArray(a)) return []; return a.filter(function (n) { return typeof n === "number" && n >= 0 && n < TOTAL && n === Math.floor(n); }); } catch (e) { return []; }
+    }
+    function bmSave(a) { try { global.localStorage.setItem(BMKEY, JSON.stringify(a)); } catch (e) {} }
+    function bmHas(n) { return bmLoad().indexOf(n) >= 0; }
+    function toggleBookmark() {
+        var nowT = Date.now();
+        if (nowT - lastBm < 500 || !data) return;      /* the remote repeats a held key */
+        lastBm = nowT;
+        var n = activeVerseIdx; if (typeof n !== "number" || n < 0 || n >= TOTAL) return;
+        var a = bmLoad(), i = a.indexOf(n), m = meta(n), added = i < 0;
+        if (added) { a.push(n); if (a.length > 300) a.shift(); } else a.splice(i, 1);
+        bmSave(a);
+        var node = readBody ? readBody.querySelector('.mq__ayah[data-ayah-index="' + n + '"]') : null;
+        if (node) node.classList.toggle("is-bookmarked", added);
+        if (APL.toast) APL.toast((added ? Q("اتضافت علامة: ", "Bookmark added: ") : Q("اتشالت العلامة: ", "Bookmark removed: ")) + SN(m.name) + " · " + dg(m.ayah), true);
+    }
+    function renderBookmarks() {
+        var a = bmLoad().sort(function (x, y) { return x - y; });
+        header(Q("علاماتي", "My Bookmarks"), a.length ? dg(a.length) + Q(" آية معلّم عليها", " bookmarked verses") : Q("مفيش علامات لسه", "No bookmarks yet"),
+            Q("OK لفتح الآية  ·  زر القنوات يشيل العلامة  ·  على صفحة المصحف اختار آية واضغط زر القنوات لإضافتها", "OK opens the verse  ·  the channel button removes a bookmark  ·  on the Mushaf page select a verse and press the channel button to add it"));
+        if (!a.length) { var em = el("div", "mq__empty", Q("اختار آية في المصحف واضغط زر تقليب القنوات لتتعلّم هنا.", "Select a verse in the Mushaf and press the channel button to bookmark it here.")); em._qid = "entry-0"; em.tabIndex = 0; main.appendChild(em); return; }
+        var grid = el("div", "mq__index");
+        for (var i = 0; i < a.length; i++) (function (n, k) {
+            var m = meta(n);
+            var card = button("", "entry-" + k, function () { jump(n, "bookmarks", "entry-" + k); }, "mq__index-card");
+            card.appendChild(el("span", "mq__index-num", dg(k + 1)));
+            var content = el("div", "mq__index-copy");
+            content.appendChild(el("div", "mq__index-name", Q("سورة ", "Surah ") + SN(m.name) + Q(" · آية ", " · verse ") + dg(m.ayah)));
+            content.appendChild(el("div", "mq__index-meta", Q("صفحة ", "Page ") + dg(m.page) + Q(" · الجزء ", " · Juz ") + dg(m.juz)));
+            card.appendChild(content); card.appendChild(el("span", "mq__index-arrow", "\u2039")); card._bm = n; grid.appendChild(card);
+        })(a[i], i);
+        main.appendChild(grid);
+    }
+    function removeBookmarkCard(c) {
+        var nowT = Date.now(); if (nowT - lastBm < 500) return; lastBm = nowT;
+        var a = bmLoad(), i = a.indexOf(c._bm); if (i < 0) return;
+        a.splice(i, 1); bmSave(a);
+        var k = parseInt(String(c._qid).slice(6), 10) || 0;
+        show("bookmarks", "entry-" + Math.max(0, Math.min(k, a.length - 1)));
+        if (APL.toast) APL.toast(Q("اتشالت العلامة", "Bookmark removed"), true);
     }
     function renderIndex(kind) {
         var surahs = kind === "surahs", count = surahs ? 114 : 30;
@@ -1336,6 +1384,10 @@
 
     function onKey(code, e) {
         var c = nav.current(), id = c && c._qid;
+        if ((code === 427 || code === 428) && !tafModal) {
+            if (view === "read") { toggleBookmark(); return true; }
+            if (view === "bookmarks" && c && c._bm !== undefined) { removeBookmarkCard(c); return true; }
+        }
         if (view === "source" && id === "source-text" && (code === K.UP || code === K.DOWN)) {
             if (code === K.UP && c.scrollTop <= 2) focusID("menu-source");
             else c.scrollTop += (code === K.DOWN ? 1 : -1) * Math.max(100, c.clientHeight * 0.62);
@@ -1401,8 +1453,9 @@
             curTools.forEach(function (tr) { rows.push(tr); });
             for (r = 0; r < rows.length; r++) { c = rows[r].indexOf(id); if (c >= 0) { row = r; col = c; break; } }
             if (row < 0) { setSide(false); return true; }
-            if (code === K.LEFT) { if (rows[row].length === 2 && col === 0) step(rows[row][1]); else setSide(false); return true; }
-            if (code === K.RIGHT) { if (col === 1) step(rows[row][0]); return true; }
+            var toolFwd = APL.lang === "ar" ? K.LEFT : K.RIGHT, toolBack = APL.lang === "ar" ? K.RIGHT : K.LEFT;   /* the aside is ltr in English, so the 2-button row mirrors */
+            if (code === toolFwd) { if (rows[row].length === 2 && col === 0) step(rows[row][1]); else if (APL.lang === "ar") setSide(false); return true; }
+            if (code === toolBack) { if (col === 1) step(rows[row][0]); else if (APL.lang !== "ar") setSide(false); return true; }
             if (code === K.UP || code === K.DOWN) {
                 nr = row + (code === K.DOWN ? 1 : -1);
                 if (nr >= 0 && nr < rows.length) step(rows[nr][Math.min(col, rows[nr].length - 1)]);

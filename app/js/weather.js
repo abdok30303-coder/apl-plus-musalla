@@ -53,10 +53,13 @@
         [96, "عاصفة رعدية مع برد", "Thunderstorm with hail", "⛈️"],
         [99, "عاصفة رعدية شديدة", "Severe thunderstorm", "⛈️"]
     ];
-    function describe(code) {
+    var MOON = '<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-0.12em" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="#f3d98b"/></svg>';
+    var NEUTRAL = '<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-0.12em" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z" fill="none" stroke="#cfd6e4" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="17" r="2" fill="#cfd6e4"/></svg>';
+    function describe(code, night) {
+        if (typeof code !== "number" || isNaN(code)) return { ar: "غير متاح", en: "Unavailable", icon: NEUTRAL };   /* no code: a neutral thermometer (SVG), never a sun */
         var best = CODES[CODES.length - 1];
         for (var i = 0; i < CODES.length; i++) if (code >= CODES[i][0]) best = CODES[i];
-        return { ar: best[1], en: best[2], icon: best[3] };
+        return { ar: best[1], en: best[2], icon: (night && best[0] <= 1) ? MOON : best[3] };   /* clear / mostly clear at night: an SVG moon (emoji can be tofu on the TV) */
     }
 
     function place() {
@@ -89,7 +92,7 @@
                   "&longitude=" + p.lon.toFixed(4) +
                   "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,surface_pressure" +
                   "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_probability_max,wind_speed_10m_max" +
-                  "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code" +
+                  "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day" +
                   "&timezone=" + encodeURIComponent(p.tz || (p.key === "custom" ? "auto" : ((SITE.prayer && SITE.prayer.timezone) || "Africa/Cairo"))) + unitParams();
         busy = true;
         return APL.fetchJSON(url, 12000).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever)
@@ -104,12 +107,12 @@
             var cur = (j && j.current) || {};
             var daily = (j && j.daily) || {};
             var hourly = (j && j.hourly) || {};
-            var d = describe(parseInt(cur.weather_code, 10) || 0);
+            var d = describe(parseInt(cur.weather_code, 10), cur.is_day === 0);
 
             var daysForecast = [];
             var times = daily.time || [];
             for (var i = 0; i < times.length; i++) {
-                var cDesc = describe(parseInt(daily.weather_code && daily.weather_code[i], 10) || 0);
+                var cDesc = describe(parseInt(daily.weather_code && daily.weather_code[i], 10));
                 daysForecast.push({
                     date: times[i],
                     code: daily.weather_code && daily.weather_code[i],
@@ -127,7 +130,7 @@
             var hoursForecast = [];
             var hTimes = hourly.time || [];
             for (var h = 0; h < Math.min(24, hTimes.length); h++) {
-                var hDesc = describe(parseInt(hourly.weather_code && hourly.weather_code[h], 10) || 0);
+                var hDesc = describe(parseInt(hourly.weather_code && hourly.weather_code[h], 10), hourly.is_day && hourly.is_day[h] === 0);
                 var rawT = String(hTimes[h] || "");
                 var hrStr = rawT.split("T")[1] || rawT;
                 hoursForecast.push({

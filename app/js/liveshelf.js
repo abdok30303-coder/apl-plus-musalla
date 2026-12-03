@@ -18,7 +18,7 @@
     "use strict";
     var APL = global.APL || (global.APL = {});
 
-    function noItems() { return []; }
+    function noItems() { return Promise.resolve([]); }
 
     APL.live = {
         /* No service is configured: the launcher never asks this module again. */

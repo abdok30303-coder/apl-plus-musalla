@@ -257,6 +257,7 @@
         h += row(T("الاستثمار في البداية", "Starting investment"), money(r.amount), r2 ? money(r2.amount) : null);
         h += row(T("الاستثمار في النهاية", "Ending investment"), money(reinv ? r.endReinv : r.endNoReinv), r2 ? money(reinv ? r2.endReinv : r2.endNoReinv) : null);
         h += row(T("السنوات", "Years"), dg(r.years.toFixed(2)), r2 ? dg(r2.years.toFixed(2)) : null);
+        if (r2 && st.cur2 && st.cur2 !== (st.cur || "USD")) h += '<div class="dr-ban dr-warn">' + esc(T("عملة رمز المقارنة (" + st.cur2 + ") تختلف عن عملة رمزك (" + (st.cur || "USD") + ")، فالمبالغ في عمود المقارنة بعملتها هي وليست بعملة رمزك.", "The comparison symbol trades in " + st.cur2 + ", your symbol in " + (st.cur || "USD") + ": the comparison column's amounts are in its own currency, not yours.")) + "</div>";
         if (!r.divCount) h += '<div class="dr-ban dr-warn">' + esc(T("هذا الرمز لم يوزع أرباحاً في المدة، فالطريقتان متساويتان.", "This symbol paid no dividends in the period, so both views are equal.")) + "</div>";
         h += '<div class="dr-ban" style="font-size:21px;opacity:.7">' + esc(T("أرقام تاريخية إرشادية وليست توصية استثمارية؛ الافتراضات والمعادلات في الدليل.", "Historical guidance figures, not investment advice; assumptions and formulas are in the guide.")) + "</div>";
         wrap.innerHTML = h; st.txtEl = wrap; fillRest(wrap, 100); moreCue(wrap);
@@ -344,6 +345,7 @@
             st.res = APL.dripEngine.simulate(h, st.startT, st.endT, +st.v.amount || 10000);
             if (!st.res.ok) { st.err = errText(st.res.reason === "nodata" ? "nodata" : "order", sym); show("error"); return; }
             st.cur = (h.currency || "USD").toUpperCase();
+            if (st.v.compare === "other" && !/^[A-Za-z0-9.^=-]{1,12}$/.test(st.v.other || "")) st.v.compare = "none";   // an empty or odd comparison symbol is not fetched
             if (st.v.compare === "none") { st.res2 = null; st.view = "reinv"; show("result"); return; }
             var csym = st.cmpSymbol = st.v.compare === "other" ? st.v.other : st.v.compare;
             fetchSym(csym, function (err2, h2) {
@@ -351,6 +353,7 @@
                 if (err2) { st.err = errText(err2, csym); show("error"); return; }
                 var r2 = APL.dripEngine.simulate(h2, st.startT, st.endT, +st.v.amount || 10000);
                 if (!r2.ok) { st.err = errText(r2.reason === "nodata" ? "nodata" : "order", csym); show("error"); return; }
+                st.cur2 = (h2.currency || "USD").toUpperCase();
                 st.res2 = r2; st.view = "reinv"; show("result");
             });
         });

@@ -65,8 +65,9 @@
         ".tb-fadl{position:absolute;left:0;right:0;top:0;bottom:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 120px;text-align:center}" +
         ".tb-fadl .tb-fdhikr{font-size:56px;font-family:'TbAmiri',serif;color:var(--tb-tint,#f5ead6);margin-bottom:10px;line-height:1.5}" +
         ".tb-fadl .tb-fhead{font-size:26px;letter-spacing:3px;opacity:.7;margin-bottom:16px}" +
-        ".tb-fadl .tb-ftxt{font-size:36px;font-family:'TbAmiri',serif;line-height:1.8;max-height:470px;overflow:hidden}" +
-        ".tb-fadl .tb-fref{font-size:24px;opacity:.65;margin-top:20px}" +
+        ".tb-fadl .tb-ftxt{font-size:34px;font-family:'TbAmiri',serif;line-height:1.7;max-height:330px;overflow:hidden}" +
+        ".tb-fadl .tb-fref{font-size:24px;opacity:.65;margin-top:14px}" +
+        ".tb-fadl .tb-fexp{font-size:26px;line-height:1.55;opacity:.85;margin-top:14px;max-height:200px;overflow:hidden;color:var(--tb-tint,#f5ead6)}" +
         ".tb-fadl .tb-ftotal{font-size:24px;opacity:.65;margin-top:14px}" +
         ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
         ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
@@ -361,11 +362,12 @@
     function fadlFor(d) {
         if (d.long && APL.adhkarInfo) {
             var info = APL.adhkarInfo.get(st.tab, d.idx);
-            if (info && info.v) return { ar: info.v.ar, en: info.v.en, refAr: info.v.refAr || info.srcAr || "", refEn: info.v.refEn || info.srcEn || "" };
-            if (info && info.srcAr) return { ar: "", en: "", refAr: info.srcAr, refEn: info.srcEn || "" };
+            var xa = (info && info.x) ? info.x.ar : "", xe = (info && info.x) ? info.x.en : "";
+            if (info && info.v) return { ar: info.v.ar, en: info.v.en, refAr: info.v.refAr || info.srcAr || "", refEn: info.v.refEn || info.srcEn || "", xAr: xa, xEn: xe };
+            if (info && (info.srcAr || xa)) return { ar: "", en: "", refAr: info.srcAr || "", refEn: info.srcEn || "", xAr: xa, xEn: xe };
             return null;
         }
-        if (d.fadlAr) return { ar: d.fadlAr, en: d.fadlEn || "", refAr: d.fadlRefAr || "", refEn: d.fadlRefEn || "" };
+        if (d.fadlAr) return { ar: d.fadlAr, en: d.fadlEn || "", refAr: d.fadlRefAr || "", refEn: d.fadlRefEn || "", xAr: d.xAr || "", xEn: d.xEn || "" };
         return { ar: d.mAr || "", en: d.mEn || "", refAr: "", refEn: "" }; /* short dhikrs at least show their meaning */
     }
     function drawFadl() {
@@ -378,13 +380,16 @@
         st.txtEl = el("div", "tb-ftxt", esc(txt));
         w.appendChild(st.txtEl);
         var ref = f && (APL.lang === "ar" ? f.refAr : (f.refEn || f.refAr));
-        if (ref) w.appendChild(el("div", "tb-fref", esc(dg(ref))));   /* v8.9.7: the Arabic UI keeps Arabic-Indic digits (the sources in adhkar-info.js carry Latin ones) */
+        if (ref) w.appendChild(el("div", "tb-fref", esc(dg(ref))));
+        /* v8.9.97: the short explanation of the virtue (what it means, why it is encouraged) under the source */
+        var xp = f && (APL.lang === "ar" ? f.xAr : (f.xEn || f.xAr));
+        if (xp) w.appendChild(el("div", "tb-fexp", esc(dg(xp))));   /* v8.9.7: the Arabic UI keeps Arabic-Indic digits (the sources in adhkar-info.js carry Latin ones) */
         /* today's running total across every dhikr, a small line on the virtue screen (approved round-9
            improvement 6: here, not on the video-matched count screen, not a menu). */
         w.appendChild(el("div", "tb-ftotal", esc(T("اليوم: " + dg(E().grandTotal(st.data)), "Today: " + dg(E().grandTotal(st.data))))));
         body.appendChild(w);
         box.classList.add("tb-scene-black");
-        foot0(T("رجوع", "Back"));
+        foot0(T("رجوع · CH: الفضل التالي", "Back · CH: next virtue"));
     }
     function show(kind, f0) {
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
@@ -396,11 +401,11 @@
         setFocus(f0 !== undefined ? f0 : (st.f0 || 0));
     }
 
-    function cycleDhikr(dir) {
+    function cycleDhikr(dir, stay) {
         var L = E().list(), i, ix = 0;
         for (i = 0; i < L.length; i++) if (L[i].id === st.data.dhikr) ix = i;
         ix = (ix + dir + L.length) % L.length;
-        st.data.dhikr = L[ix].id; persist(); show("count");
+        st.data.dhikr = L[ix].id; persist(); show(stay ? "fadl" : "count");
         /* a MANUAL dhikr change drops nothing: the dhikr-change separator drops only when a dhikr
            finishes by itself (his 45506230: "it does NOT need to drop when skipping") */
     }
@@ -476,7 +481,8 @@
         if (st) { st._lk = c; st._lt = _now; }
         var it = st.items, f = st.f, kind = st.kind;
         if (c === 427 || c === 428) {
-            if (kind === "count") cycleDhikr(c === 427 ? 1 : -1); /* CH flips the dhikr (his 45787934); a no-op elsewhere */
+            if (kind === "count") cycleDhikr(c === 427 ? 1 : -1); /* CH flips the dhikr (his 45787934) */
+            else if (kind === "fadl") cycleDhikr(c === 427 ? 1 : -1, true);   /* v8.9.97: on the virtue screen CH moves to the next/previous dhikr's virtue */
             return;
         }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {

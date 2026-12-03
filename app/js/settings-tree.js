@@ -484,6 +484,8 @@
                         ["mist", APL.lang === "ar" ? "ضباب أبيض (أفتح، تينت أبيض)" : "White mist (lighter, white tint)"], ["gold", APL.lang === "ar" ? "ضبابي ذهبي (تينت دافي)" : "Gold frost (warm tint)"],
                         ["emerald", APL.lang === "ar" ? "ضبابي أخضر (تينت زمردي)" : "Emerald frost (green tint)"], ["ice", APL.lang === "ar" ? "ضبابي أزرق (تينت بارد)" : "Ice frost (cool tint)"]],
                         APL.lang === "ar" ? "الزجاج الضبابي يتبع الخلفية. الشفاف تماما بدون طبقات، أخف على التلفزيون." : "Frosted follows the wallpaper. Fully transparent builds no pane layers and is the lightest on the TV."),
+                    toggle(APL.lang === "ar" ? "تمويه نوافذ الأدوات" : "Tool Window Blur", "windowBlur",
+                        APL.lang === "ar" ? "تمويه زجاجي خلف نوافذ الحاسبات والأدوات. أطفئه لو الشاشة تقيلة، وتبقى النافذة داكنة سادة." : "Frosted blur behind the calculator and tool windows. Turn it off if the screen feels slow: the window becomes a plain dark pane."),
                     choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
                         [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : "Auto (new gradient each launch)"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
                             ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
@@ -836,6 +838,9 @@
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
                     APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
+                choice(APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة" : "Prayer Alert Volume", "prayerAlertVolume",
+                    [[0.3, "30%"], [0.5, "50%"], [0.7, "70%"], [0.92, APL.lang === "ar" ? "92% (الافتراضي)" : "92% (default)"], [1, "100%"]],
+                    APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة نفسه، يشمل التنبيه في الخلفية. جرّبه بزر اختبار التنبيه بعده." : "The level of the prayer alert itself, including the background alert. Try it with the test button right after."),
                 action(APL.t("Test the Isha Alert"), function () {
                     if (APL.prayerAlert) APL.prayerAlert.test();
                 }, APL.t("Plays the short alert of the Isha prayer."), "speaker"),

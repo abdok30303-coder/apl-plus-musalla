@@ -3252,31 +3252,6 @@ body.quran-audio-active .hint {
     transform: scale(1.1) !important;
 }
 
-/* Speed indicator button on bottom bar */
-.qa-btn--speed {
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffd700;
-    border: 1.5px solid rgba(255, 215, 0, 0.5);
-    border-radius: 18px;
-    padding: 6px 14px;
-    background: rgba(255, 215, 0, 0.10);
-    cursor: pointer;
-    outline: none;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
-}
-.qa-btn--speed.is-focused,
-.qa-btn--speed:hover {
-    color: #000000 !important;
-    background: #ffd700 !important;
-    transform: scale(1.18);
-    box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
-}
-
 .qa-btn--tah {
     font-size: 15px; font-weight: 700; color: #ffd700;
     border: 1.5px solid rgba(255, 215, 0, 0.5); border-radius: 18px; padding: 6px 14px;
@@ -3342,7 +3317,6 @@ a:focus {
 .aplx-card.is-focused,
 .qa-pill.is-focused,
 .qa-btn.is-focused,
-.qa-pill-speed.is-focused,
 .dock__item.is-focused,
 .is-focused {
     transform: scale(1.055) !important;
@@ -3455,7 +3429,6 @@ body.perf .quran-audio-screen.is-open {
 .no-flex-gap .qa-pill > * + * { margin-inline-start: 8px; }
 .no-flex-gap .qa-ctrls > * + * { margin-inline-start: 14px; }
 .no-flex-gap .qa-btn > * + * { margin-inline-start: 8px; }
-.no-flex-gap .qa-speed-row > * + * { margin-inline-start: 10px; }
 .no-flex-gap .qa-modal-box > * + * { margin-top: 16px; }
 .no-flex-gap .qa-sr-item > * + * { margin-inline-start: 12px; }
 .no-flex-gap .qa-reciter-card > * + * { margin-top: 10px; }
@@ -3483,7 +3456,6 @@ body.perf .quran-audio-screen.is-open {
 [dir="rtl"] .no-flex-gap .qa-pill > * + * { margin-right: 8px; margin-left: 0; }
 [dir="rtl"] .no-flex-gap .qa-ctrls > * + * { margin-right: 14px; margin-left: 0; }
 [dir="rtl"] .no-flex-gap .qa-btn > * + * { margin-right: 8px; margin-left: 0; }
-[dir="rtl"] .no-flex-gap .qa-speed-row > * + * { margin-right: 10px; margin-left: 0; }
 [dir="rtl"] .no-flex-gap .qa-sr-item > * + * { margin-right: 12px; margin-left: 0; }
 [dir="rtl"] .no-flex-gap .amb__pt > * + * { margin-right: 12px; margin-left: 0; }
 [dir="rtl"] .no-flex-gap .amb__cards > * + * { margin-right: 16px; margin-left: 0; }
@@ -5498,3 +5470,21 @@ body.txt-mauve .statusx .status__clock .hc__t, body.txt-mauve .statusx .status__
     background-image: -webkit-linear-gradient(left, var(--g1), var(--g2)) !important; background-image: linear-gradient(to right, var(--g1), var(--g2)) !important;
     -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important;
 }
+
+/* v8.9.97: background-play switch and recitation volume buttons on the Quran player bar */
+.qa-btn--vol { flex-direction: row; padding: 6px 12px; }
+.qa-btn--vol svg { display: block; }
+.qa-vol-s { font-size: 24px; font-weight: 800; line-height: 1; margin-inline-start: 4px; }
+.qa-btn--bg.is-active { background: rgba(255, 215, 0, 0.28); }
+.qa-vol-p { font-size: 13px; font-weight: 700; margin-inline-start: 6px; opacity: .9; min-width: 34px; text-align: center; }
+
+/* v8.9.97: bookmarked ayah on the Mushaf page */
+.mq__ayah.is-bookmarked { border-bottom: 3px solid #ffd36b; }
+.mq__ayah.is-bookmarked .mq__ayah-number { color: #ffd36b; font-weight: 700; }
+.mq__paper.is-paper .mq__ayah.is-bookmarked { border-bottom-color: #b8860b; }
+.mq__paper.is-paper .mq__ayah.is-bookmarked .mq__ayah-number { color: #8a5a00; }
+
+/* v8.9.97: night listening mode on the Quran listening page */
+.quran-audio-screen.qa-night::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.55); pointer-events: none; z-index: 1; }
+.quran-audio-screen.qa-night .qa-verse-main { color: #e8c98a; }
+.quran-audio-screen.qa-night .qa-modal-box { z-index: 5; }

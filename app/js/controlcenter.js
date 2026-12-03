@@ -47,6 +47,7 @@
     function remaining() {
         var at = sys.pref("sleepAt");
         if (!at) return APL.t("Not set");
+        if (at <= Date.now()) return APL.t("Not set");        // expired: no "1 min" left on the label
         return Math.max(1, Math.round((at - Date.now()) / 60000)) + " min";
     }
 
@@ -266,7 +267,7 @@
             if (isOpen) refresh();
             // Game Mode has its own brightness: the slider picks up the screen's
             nav.tiles.forEach(function (t) {
-                if (t._item.type === "backlight") sys.tvItem("backlight").then(function (m) { if (m) drawBacklight(t, m.value, m); }, function () {});
+                if (t._item.type === "backlight") sys.tvItem("backlight").then(function (m) { if (m && isOpen) drawBacklight(t, m.value, m); }, function () {});
             });
         }, function (e) {
             gameState.busy = false;
@@ -426,6 +427,8 @@
         for (i = panes.length - 1; i >= 0; i--) t.insertBefore(panes[i], t.firstChild);
     }
 
+    function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
     function draw(it, t) {
         if (it.cls === "avatar") return;
         var on = it.on && it.on();
@@ -434,13 +437,13 @@
         if (it.cls === "slider") { drawBacklight(t, null, null); return; }
         if (it.cls === "round") { fill(t, APL.icon(it.icon, 44, 1.9)); return; }
         if (it.cls === "big") {
-            fill(t, '<span class="cc__bigico">' + APL.icon(it.icon, 92, 1.7) + '</span><span class="cc__title">' + it.title + '</span>');
+            fill(t, '<span class="cc__bigico">' + APL.icon(it.icon, 92, 1.7) + '</span><span class="cc__title">' + esc(it.title) + '</span>');
             return;
         }
         var check = it.check ? '<span class="cc__check">' + (it.check() ? APL.icon("check", 30, 2.6) : "") + '</span>' : "";
         fill(t, '<span class="cc__ico">' + APL.icon(it.icon, it.cls === "row" ? 32 : 38, 2) + '</span>' +
-            '<span class="cc__txt"><span class="cc__title">' + it.title + '</span>' +
-            (it.sub ? '<span class="cc__sub">' + it.sub() + '</span>' : '') + '</span>' + check);
+            '<span class="cc__txt"><span class="cc__title">' + esc(it.title) + '</span>' +
+            (it.sub ? '<span class="cc__sub">' + esc(it.sub()) + '</span>' : '') + '</span>' + check);
     }
 
     function drawBacklight(t, v, meta) {
@@ -505,7 +508,7 @@
         focusables.forEach(function (t) {
             if (t._item.type === "backlight") {
                 sys.tvItem("backlight").then(function (m) {
-                    if (m) drawBacklight(t, m.target !== undefined ? m.target : m.value, m);
+                    if (m && isOpen) drawBacklight(t, m.target !== undefined ? m.target : m.value, m);
                 }, function () {});
             }
         });
@@ -641,7 +644,7 @@
     APL.controlCenter = {
         open: open, close: close, isOpen: function () { return isOpen; },
         toggle: function () { if (isOpen) close(); else open(); },
-        openAirPlay: function () { open(); show("airplay"); },
-        openAudio: function () { open(); show("audio"); }
+        openAirPlay: function () { if (!isOpen) open(); show("airplay"); },     // no second pushNav when already open
+        openAudio: function () { if (!isOpen) open(); show("audio"); }
     };
 })(window);

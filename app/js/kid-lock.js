@@ -17,7 +17,7 @@
     function sync() {
         var want = !!(P.isKid && P.isKid());
         if (want === registered) return;
-        try { var t = tz(); if (t) { if (want) t.registerKey("VolumeMute"); else t.unregisterKey("VolumeMute"); } } catch (e) {}
+        try { var t = tz(); if (t) { if (want) t.registerKey("VolumeMute"); else t.unregisterKey("VolumeMute"); } } catch (e) { return; }   /* v8.9.97: a failed (un)register must be retried on the next sync */
         registered = want;
         if (!want) { clearTimeout(holdTimer); clearTimeout(releaseTimer); holdTimer = releaseTimer = 0; active = false; }
     }

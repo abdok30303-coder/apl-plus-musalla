@@ -70,13 +70,13 @@
         var all = [];
         try { all = JSON.parse(global.localStorage.getItem(STORE) || "[]") || []; } catch (e) { all = []; }
         if (!Array.isArray(all)) {
-            try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt." + Date.now(), raw); } catch (e2) {}
+            try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt", raw); } catch (e2) {}
             all = [];
         }
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {
-        try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt." + Date.now(), cur); } } } catch (e1) {}
+        try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt", cur); } } } catch (e1) {}
         try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); } catch (e) {}
     }
     function add(pack) {
@@ -125,6 +125,7 @@
         var keys = Object.keys(pack.data);
         keys.forEach(function (k) {
             if (k.indexOf("apl.") !== 0 || k === STORE) return;
+            if (typeof pack.data[k] !== "string") return;   /* v8.9.97: only strings are valid saved values */
             try { global.localStorage.setItem(k, pack.data[k]); } catch (e) {}
         });
         var have = {};
@@ -193,6 +194,7 @@
     function importFromFile(path) {
         if (sys.PREVIEW) return Promise.reject(new Error(APL.t("This needs Vetro and the bridge: without them the backups stay on this screen.")));
         if (!/^[A-Za-z0-9_.\/ -]+$/.test(String(path))) return Promise.reject(new Error(APL.t("Vetro is not responding")));
+        if (String(path).indexOf("..") >= 0 || String(path).indexOf(DIR + "/") !== 0) return Promise.reject(new Error(APL.t("Vetro is not responding")));   /* v8.9.97: only files inside the backup folder */
         return sys.exec("cat '" + path + "' 2>/dev/null").then(function (r) {
             var text = String((r && r.output) || "");
             var pack = null;
@@ -313,9 +315,11 @@
     }
 
     function render() {
-        if (mode === "main") buildMain();
+        /* v8.9.97: the "Restore" card used to set mode "restore" and nothing drew it; the list of backups is on this screen, so it now jumps to the first one */
+        var jump = (mode === "restore"); mode = "main";
+        buildMain();
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);
-        if (tiles.length) nav.focus(0);
+        if (tiles.length) nav.focus(jump && tiles.length > 5 ? 5 : 0);
     }
 
     function open() {

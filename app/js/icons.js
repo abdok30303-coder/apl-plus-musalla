@@ -11,6 +11,7 @@
         wifi:       '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.4a9.6 9.6 0 0 1 13 0"/><path d="M8.6 15.8a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.3" r="1.3" fill="currentColor" stroke="none"/>',
         wifiOff:    '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.4a9.6 9.6 0 0 1 13 0"/><path d="M3 3l18 18"/>',
         search:     '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>',
+        tasks:      '<rect x="5" y="4.5" width="14" height="17" rx="2.2"/><path d="M9 3h6v3H9z"/><path d="M8.5 12l1.8 1.8L14 10"/><path d="M8.5 17.5h7"/>',
         source:     '<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8 21h8"/><path d="M12 7.5v6"/><path d="M9.3 10.9 12 13.6l2.7-2.7"/>',
         tv:         '<rect x="2.5" y="7.5" width="19" height="12.5" rx="2.2"/><path d="M8.5 3 12 6.5 15.5 3"/><path d="M9 22h6"/>',
         speaker:    '<path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>',
@@ -80,10 +81,6 @@
         if (rHole) d += "M0 " + (-rHole) + "A" + rHole + " " + rHole + " 0 1 0 0 " + rHole + "A" + rHole + " " + rHole + " 0 1 0 0 " + (-rHole) + "Z";
         return d;
     }
-    function ring(r1, r2) {
-        return "M0 " + (-r1) + "A" + r1 + " " + r1 + " 0 1 1 0 " + r1 + "A" + r1 + " " + r1 + " 0 1 1 0 " + (-r1) + "Z" +
-               "M0 " + (-r2) + "A" + r2 + " " + r2 + " 0 1 0 0 " + r2 + "A" + r2 + " " + r2 + " 0 1 0 0 " + (-r2) + "Z";
-    }
     function settingsArt(size) {
         var k = "aplg" + (++artN), spokes = "";
         for (var i = 0; i < 6; i++) {
@@ -111,13 +108,13 @@
         var s = size || 100;
         var mode = (global.APL && global.APL.sys && global.APL.sys.pref("prayerTileIcon")) || "mosaly";
         if (mode === "mosaly") {
-            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "mosque") {
-            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "topcinema") {
-            return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="توب سينما" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Top Cinema" : "توب سينما") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         var k = "aplp" + (++artN);
         return '<svg class="prayer-art" width="' + s + '" height="' + s + '" viewBox="0 0 100 100" aria-hidden="true">' +
@@ -166,7 +163,7 @@
 
     /* Epic HDMI icon with port badge and gold connector */
     function hdmiArt(portNumber, size) {
-        var num = portNumber || 1;
+        var num = parseInt(portNumber, 10) || 1;
         var s = size || 100;
         var k = "aplhdmi" + num + "_" + (++artN);
         var is1 = (num === 1);

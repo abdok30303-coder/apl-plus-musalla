@@ -55,6 +55,7 @@
     /* ---------- colours ---------- */
     function rgba(hex, a) {
         var h = (hex || "#2a2a2e").replace("#", "");
+        if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) h = "2a2a2e";   /* v8.9.97: a gradient or a colour name must not give rgba(NaN...) */
         if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
         return "rgba(" + parseInt(h.substr(0,2),16) + "," + parseInt(h.substr(2,2),16) + "," +
                parseInt(h.substr(4,2),16) + "," + a + ")";
@@ -80,9 +81,9 @@
     }
     function backdropFor(app) {
         var wall = wallpaperFor();
-        if (wall) return "#000 center / cover no-repeat url('" + wall + "')";
+        if (wall) return "#000 center / cover no-repeat url('" + String(wall).replace(/'/g, "%27") + "')";
         var bg = artOf(app);
-        if (bg) return "#000 center / cover no-repeat url('" + bg + "')";
+        if (bg) return "#000 center / cover no-repeat url('" + String(bg).replace(/'/g, "%27") + "')";
         if (plain(app)) return "#07080c";
         // No artwork yet (genart.js draws it once): a glow in the app's colour on a dark background.
         var a = brandColour(app);
@@ -528,7 +529,10 @@
                a time from the top on every pass along the row. The layer is shown
                once that image's own decode is done. */
             showPicture(next, pick.url, function () {
-                if (token !== backdropToken) return;
+                if (token !== backdropToken) {   /* v8.9.97: a fresh dock layer nobody will show must not stay in the page */
+                    if (next !== dom.bgA && next !== dom.bgB && next.parentNode) next.parentNode.removeChild(next);
+                    return;
+                }
                 showLayer(next, app);
                 /* The picture is on screen: the glass must re-read the scene now.
                    Painting alone kept the pane baked for the app's own artwork when
@@ -626,7 +630,7 @@
             card.innerHTML = app.tileHtml;
         } else if (app.tile) {
             // inline style: a url() inside a CSS variable would be resolved from css/
-            card.style.background = "#111 center / cover no-repeat url('" + app.tile + "')";
+            card.style.background = "#111 center / cover no-repeat url('" + String(app.tile).replace(/'/g, "%27") + "')";
         } else if (app.icon) {
             // No logo in the catalog: the app's real, sharp icon, until
             // genart.js makes its tile.
@@ -860,7 +864,7 @@
         if (!APL.live || !APL.live.hasSource(app)) return;
         liveTimer = setTimeout(function () {
             APL.live.itemsNow(app).then(function (items) {
-                if (!items || apps[nav.index] !== app) return;
+                if (!items || !items.length || apps[nav.index] !== app) return;
                 if (APL.widgets && APL.widgets.isShowing()) return;   // hidden by the cards: nothing to draw
                 var n = 0;
                 setLiveBackdrop(app, items[0], 0, items, 0);
@@ -1279,14 +1283,14 @@
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
             /* Online Quran Listening Widget/Page matching image-1.png */
             { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : "Listen Quran", virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
-              tileHtml: '<div class="vtile vtile--quran-audio"><span class="vtile__glyph">🎧</span></div>',
-              shelfHtml: '<div class="brandcard__glyph vtile--quran-audio"><span class="vtile__glyph">🎧</span></div>',
+              tileHtml: '<div class="vtile vtile--quran-audio">' + APL.icon("headphones", 92, 1.6) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--quran-audio">' + APL.icon("headphones", 180, 1.3) + '</div>',
               run: function () { if (APL.quranAudio) APL.quranAudio.open(); } },
 
             /* Tasks (this build): schedule tasks inside the launcher + live next-task countdown */
             { id: "apl.tasks", name: APL.t("Tasks"), virtual: true, accent: "#2563eb", eyebrow: APL.t("SYSTEM"),
-              tileHtml: '<div class="vtile vtile--tasks"><span class="vtile__glyph">📋</span></div>',
-              shelfHtml: '<div class="brandcard__glyph vtile--tasks"><span class="vtile__glyph">📋</span></div>',
+              tileHtml: '<div class="vtile vtile--tasks">' + APL.icon("tasks", 92, 1.6) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--tasks">' + APL.icon("tasks", 180, 1.3) + '</div>',
               run: function () { if (APL.tasksPage) APL.tasksPage.open(); } },
             { id: "apl.backup", name: APL.t("Save Settings and App Order"), virtual: true, accent: "#8e8e93", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--backup"><span class="vtile__glyph">⤓</span></div>',
@@ -1414,6 +1418,9 @@
             } catch (eBl) {}
             if (!fromCache && requestedAction()) runAction(requestedAction());   // opened for a specific reason: TizenTube, App Switcher…
             setTimeout(function () { dom.boot.classList.add("is-hidden"); }, 120);
+        }).catch(function (eBoot) {   /* v8.9.97: a throw in start-up must not leave the splash up forever */
+            try { global.APL_BOOT_ERR = String(eBoot && eBoot.message || eBoot); if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("boot", global.APL_BOOT_ERR, "launcher.boot"); } catch (eL) {}
+            try { dom.boot.classList.add("is-hidden"); } catch (eH) {}
         });
         if (fromCache) realList.then(function (fresh) {
             try {
@@ -1597,7 +1604,7 @@
         } catch (e) { return {}; }
     }
     function setCustomIcon(id, val) {
-        var map = getCustomIcons();
+        var map = getCustomIcons(), had = Object.prototype.hasOwnProperty.call(map, id), old = map[id];
         if (val) map[id] = val; else delete map[id];
         /* v8.8.2: a custom icon can be a whole base64 picture, which can cross the localStorage
            quota. The write used to fail silently inside an empty catch while the caller still
@@ -1607,6 +1614,7 @@
             global.localStorage.setItem("apl.customIcons", raw);
             if (global.localStorage.getItem("apl.customIcons") === raw) { customIconsRaw = raw; customIconsMap = map; return true; }
         } catch (e) {}
+        if (had) map[id] = old; else delete map[id];   /* v8.9.97: the write failed, so the live cache must not keep the new icon */
         return false;
     }
     function resetAppIcon(app) {
@@ -1823,6 +1831,9 @@
             setTimeout(function () {
                 APL.isInstalled(app.id).then(function (still) {
                     if (!still) { dropApp(app.id); toast(APL.t("“{name}” was deleted", { name: app.name })); return; }
+                    if (++tries < 8) { check(); return; }
+                    toast(APL.t("Couldn't delete “{name}” (system app, or Vetro stopped). You can hide it.", { name: app.name }));
+                }, function () {   /* v8.9.97: a rejected check retries, then says so */
                     if (++tries < 8) { check(); return; }
                     toast(APL.t("Couldn't delete “{name}” (system app, or Vetro stopped). You can hide it.", { name: app.name }));
                 });

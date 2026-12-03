@@ -390,14 +390,18 @@
            whose fetch is refused still take the plain <img> path. */
         var remote = /^https?:\/\//i.test(src);
         if (remote && global.fetch && global.URL && global.URL.createObjectURL) {
+            /* v8.9.97: a fetch that never answers used to leave this artwork pending for good; after 8 s the plain <img> path takes over */
+            var settled = false, fbTimer = global.setTimeout(function () { if (settled) return; settled = true; useImage(src, true); }, 8000);
             global.fetch(src, { mode: "cors", credentials: "omit" }).then(function (r) {
                 if (!r.ok) throw new Error("http " + r.status);
                 return r.blob();
             }).then(function (blob) {
                 if ((blob.type || "").indexOf("image/") !== 0) throw new Error("not an image");
+                if (settled) return;
+                settled = true; global.clearTimeout(fbTimer);
                 objectUrl = global.URL.createObjectURL(blob);
                 useImage(objectUrl, false);
-            }).catch(function () { useImage(src, true); });
+            }).catch(function () { if (settled) return; settled = true; global.clearTimeout(fbTimer); useImage(src, true); });
         } else {
             useImage(src, remote);
         }
@@ -695,6 +699,7 @@
         st.appendChild(document.createTextNode(
             ".apl-gbox{border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.5);background:rgba(16,22,34,.9);-webkit-backdrop-filter:blur(44px) saturate(1.5);backdrop-filter:blur(44px) saturate(1.5);color:#fff;overflow:hidden}" +
             ".apl-gbox .is-focused{transform:none!important;box-shadow:none!important;transition:none!important}" +
+            "body.no-wblur .apl-gbox{background:rgba(11,18,28,.97);-webkit-backdrop-filter:none;backdrop-filter:none}" +
             "body.perf .apl-gbox{background:rgba(11,18,28,.97);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 2000px rgba(0,0,0,.6)}"));
         (document.head || document.documentElement).appendChild(st);
     })();

@@ -14,7 +14,7 @@
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
-    function grp(t) { var a = String(t), o = "", i; for (i = 0; i < a.length; i++) { if (i && (a - i.length + a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return o; }
+    function grp(t) { var a = String(t), o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return o; }
     function num(x) { return dg(grp(String(Math.round(x)))); }
 
     /* ---------- the 7 criteria, thresholds exactly as the reference page ---------- */
@@ -29,6 +29,8 @@
         ["insurance", "التأمين", "Insurance", 100]
     ];
     function scIncome(d) {
+        if (!(d.income > 0)) return { score: 0, tips: [] };   /* v8.9.97: 0/0 used to give the full 200 */
+        if (d.expGiven === false) return { score: 0, tips: [T("أدخل مصاريفك الشهرية عشان نحسب هذا البند", "Enter your monthly expenses so this item can be scored")] };   /* v8.9.97: a skipped expenses question is not zero expenses (it gave 200/200) */
         if (d.expenses > d.income) return { score: 0, tips: [T("مصاريفك أكبر من دخلك! هذا خطر مالي كبير — ابدأ بتقليل المصاريف الآن", "Your expenses exceed your income! That is a serious risk - start cutting expenses now")] };
         var ratio = d.expenses / d.income, score;
         if (ratio > 0.9) score = 40; else if (ratio > 0.8) score = 80; else if (ratio > 0.7) score = 135; else if (ratio > 0.5) score = 175; else score = 200;
@@ -50,7 +52,7 @@
         var ratio = d.debtPayment / d.income, score;
         if (ratio > 0.5) score = 0; else if (ratio > 0.33) score = 40; else if (ratio > 0.2) score = 80; else if (ratio > 0.1) score = 120; else score = 150;
         var tips = [];
-        if (ratio > 0.33) tips.push(T("نسبة ديونك ", "Your debt ratio is ") + dg(Math.round(ratio * 100)) + T("% من دخلك — ساما توصي بألا تتجاوز 33%", "% of your income - SAMA recommends it stays under 33%"));
+        if (ratio > 0.33) tips.push(T("نسبة ديونك ", "Your debt ratio is ") + dg(Math.round(ratio * 100)) + T("% من دخلك — يُنصح عموماً بألا تتجاوز 33%", "% of your income - it is generally advised to stay under 33%"));
         else if (ratio > 0.2) tips.push(T("نسبة ديونك معقولة لكن حاول خفضها تحت 20% لمرونة أكبر", "Your debt ratio is reasonable, but try under 20% for more flexibility"));
         return { score: score, tips: tips };
     }
@@ -217,7 +219,7 @@
     }
     function val(id) { var x = parseFloat(st.v[id] || ""); return isFinite(x) ? x : 0; }
     function drawResult() {
-        var d = { income: val("income"), expenses: val("expenses"), emergency: val("emergency"), debtPayment: val("debtPayment"), savings: val("savings"), investments: val("investments"), age: Math.round(val("age")), retirement: val("retirement"), insurance: st.v.insurance || "none" };
+        var d = { income: val("income"), expenses: val("expenses"), expGiven: String(st.v.expenses || "") !== "", emergency: val("emergency"), debtPayment: val("debtPayment"), savings: val("savings"), investments: val("investments"), age: Math.round(val("age")), retirement: val("retirement"), insurance: st.v.insurance || "none" };
         var total = 0, rows = "", tips = [], i, r;
         for (i = 0; i < CATS.length; i++) { r = SCORERS[CATS[i][0]](d); total += r.score; var pct = Math.round(r.score * 100 / CATS[i][3]); rows += '<div class="fh-cat"><span>' + esc(T(CATS[i][1], CATS[i][2])) + '</span><b>' + num(r.score) + " / " + num(CATS[i][3]) + "</b></div>"; for (var t = 0; t < r.tips.length; t++) tips.push(r.tips[t]); }
         var g = gradeOf(total);
@@ -263,7 +265,7 @@
         headS.textContent = T("اكتشف درجتك من 1000 · 7 معايير مبنية على أفضل الممارسات العالمية · بلا إنترنت", "Your score out of 1000 · 7 criteria from global best practices · offline");
         if (kind === "menu") drawMenu(); else if (kind === "num") drawNum(); else if (kind === "ins") drawIns(); else if (kind === "result") drawResult();
         else if (kind === "guide") drawGuide(); else if (kind === "text") drawText(); else if (kind === "about") drawAbout();
-        setFocus(f0 !== undefined ? f0 : (st.f0 || 0));
+        setFocus(f0 !== undefined ? f0 : (kind === "num" ? (st.f0 || 0) : 0));
     }
     function startFlow(t) {
         if (t === "start") { st.v = {}; st.qi = 0; show("num"); return; }

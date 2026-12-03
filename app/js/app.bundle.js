@@ -16,6 +16,7 @@
     try {
         buf = JSON.parse(global.localStorage.getItem(KEY) || "[]");
         if (!Array.isArray(buf)) buf = [];
+        buf = buf.filter(function (x) { return x && typeof x === "object" && typeof x.m === "string"; }).slice(-MAX);   // a damaged save must not break push() or the Error Log page
     } catch (e) { buf = []; }
 
     function flush() {
@@ -38,6 +39,12 @@
             if (!timer) timer = setTimeout(flush, 2000);
         } catch (e) {}
     }
+
+    /* v8.9.97: the 2 s debounce must not eat the last error before an abrupt exit: write it when the page is hidden or closing */
+    try {
+        global.document.addEventListener("visibilitychange", function () { if (global.document.hidden) flush(); });
+        global.addEventListener("pagehide", flush, false);
+    } catch (eF) {}
 
     // Not in the capture phase: a missing picture is not a script error and does not come here.
     global.addEventListener("error", function (ev) {
@@ -393,6 +400,7 @@
         },
         scopeFor: function (nav, name) {
             var s = this.scope(name);
+            for (var k = 0; k < byNav.length; k++) if (byNav[k].nav === nav && byNav[k].name === name) return s;   /* v8.9.97: no duplicate pairs */
             byNav.push({ nav: nav, name: name });
             return s;
         },
@@ -536,8 +544,12 @@
             if (global.APL_BOOT_OK) { global.clearInterval(okWatch); try { global.localStorage.setItem("apl.bootFails", "0"); } catch (e) {} }
         }, 2000);
     } catch (e) {}
-    var errors = [];
-    function note(text) { if (errors.length < 8) errors.push(String(text).slice(0, 220)); }
+    var errors = [], reps = [];
+    function note(text) {   /* v8.9.97: a repeating error is counted once, so 8 copies of it cannot hide a different one */
+        var m = String(text).slice(0, 220), i;
+        for (i = 0; i < errors.length; i++) if (errors[i] === m || errors[i].indexOf(m + " (x") === 0) { reps[i] = (reps[i] || 1) + 1; errors[i] = m + " (x" + reps[i] + ")"; return; }
+        if (errors.length < 8) { errors.push(m); reps[errors.length - 1] = 1; }
+    }
     global.addEventListener("error", function (e) {
         var where = e.filename ? " (" + String(e.filename).split("/").pop() + ":" + e.lineno + ")" : "";
         note((e.message || "error") + where);
@@ -576,7 +588,7 @@
         var details = document.createElement("pre");
         details.style.cssText = "margin:24px 0 0;white-space:pre-wrap;font:22px/1.4 monospace;color:#c7c7cc";
         details.textContent = "Salah Launcher " + version + (screen() ? " · " + screen() : "") + "\n" +
-            (errors.length ? errors.join("\n") : t("No error was reported: the list of apps never came back."));
+            (errors.length ? errors.join("\n") : t("No script error was captured before the timeout."));
         box.appendChild(title);
         box.appendChild(body);
         box.appendChild(details);
@@ -1918,7 +1930,7 @@ window.APL_LANG_AR_EXTRA = {
     /* ---------- start-up error screen (js/diag.js) ---------- */
     "Salah Launcher couldn't start": "تعذّر تشغيل Salah Launcher",
     "Please send a photo of this screen in a GitHub issue, so it can be fixed.": "من فضلك صوّر هذه الشاشة وأرسل الصورة في بلاغ على GitHub حتى يتم إصلاح المشكلة.",
-    "No error was reported: the list of apps never came back.": "لم يُسجَّل أي خطأ: قائمة التطبيقات لم تصل.",
+    "No script error was captured before the timeout.": "لم يُلتقط أي خطأ برمجي قبل انتهاء المهلة.",
     "Since {prayer}": "منذ {prayer}",
     "{h}h {m}m until {prayer}": "{h}س {m}د حتى {prayer}",
     "{h}h {m}m since {prayer}": "{h}س {m}د منذ {prayer}",
@@ -2241,10 +2253,9 @@ window.APL_LANG_AR_EXTRA = {
 "تعذّر تشغيل المدفع من HTML5": "Could not play the cannon from HTML5",
 "بنطلب تشغيل المدفع؛ الأذان ليه الأولوية": "Asking to play the cannon; the adhan has priority",
 "CANNON_QUEUED — طلب التشغيل اتبعت؛ ده مش تأكيد سماع الصوت": "CANNON_QUEUED: the play request was sent; this does not confirm the sound was heard",
-"🌙 باقي ": "🌙 ",
 " على الفجر: وقت السحور": " left to Fajr: suhoor time",
-"🌙 حان موعد الإفطار، تقبّل الله صيامكم": "🌙 It is time for iftar. May Allah accept your fast",
-"🌙 حان وقت صلاة التراويح": "🌙 It is time for Taraweeh prayer",
+"حان موعد الإفطار، تقبّل الله صيامكم": "It is time for iftar. May Allah accept your fast",
+"حان وقت صلاة التراويح": "It is time for Taraweeh prayer",
 "تلقائي (في رمضان بس)": "Automatic (Ramadan only)",
 "شغّال دايمًا": "Always on",
 "مقفول": "Off",
@@ -2335,10 +2346,10 @@ window.APL_LANG_AR_EXTRA = {
 "اللانشر وقف في التشغيل أكتر من مرة. فيه نسخة ": "The launcher stopped at startup more than once. Version ",
 " كانت شغّالة. أرجع ليها؟": " was working. Go back to it?",
 "كمّل بالوضع الآمن": "Continue in Safe Mode",
-"النهارده! 🎉": "Today! 🎉",
-"🎉 النهارده: ": "🎉 Today: ",
-"⏰ بكرة: ": "⏰ Tomorrow: ",
-"⏰ بعد ": "⏰ In ",
+"النهارده!": "Today!",
+"النهارده: ": "Today: ",
+"بكرة: ": "Tomorrow: ",
+"بعد ": "In ",
 " أيام: ": " days: ",
 " يوم": " days",
 " سنة · ": " years · ",
@@ -2358,7 +2369,7 @@ window.APL_LANG_AR_EXTRA = {
 "أو اكتب اسم آخر…": "Or type another name…",
 "التاريخ (▲ ▼ تغيّر القيمة)": "Date (▲ ▼ change the value)",
 "✓ حفظ": "✓ Save",
-"🗑 حذف": "🗑 Delete",
+"حذف": "Delete",
 "اختار اسم من المقترحات أو اكتب اسم": "Choose a name from the suggestions or type one",
 "عيد ميلاد": "Birthday",
 "ذكرى زواج": "Anniversary",
@@ -2404,7 +2415,6 @@ window.APL_LANG_AR_EXTRA = {
 "ثيم داكن": "Dark theme",
 "نهاية المصحف الشريف": "End of the Noble Mushaf",
 "بداية المصحف الشريف": "Start of the Noble Mushaf",
-"سرعة التلاوة: ": "Recitation speed: ",
 "تم تفعيل التفسير": "Tafsir on",
 "تم إخفاء التفسير": "Tafsir hidden"
 };
@@ -3715,14 +3725,15 @@ window.APL_CATALOG = [
         quran_audio_surah: 45,
         quran_audio_ayah: 17,
         quran_audio_mode: "continuous",
-        quran_audio_speed: 1,
         quran_audio_volume: 1,
         quran_audio_tafsir: true,
         quran_audio_fav_reciters: ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"],
+        quran_night: false,         // v8.9.97: night listening mode on the Quran listening page (dimmed, warm text)
         quran_bg_playback: true,    // v8.9.96: Quran audio keeps playing when TV switches apps (default: on; the listening page has a switch)
         hubShelf: true,             // Top Shelf: the apps' own Smart Hub rows first (liveshelf.js)
         liveShelf: false,           // v3.4.2: heavy feature, closed by default (was true)   //   then the content of the moment (TMDB / YouTube…), then shelfArt
         qaDebug: "off",             // v8.9.92 diagnostic for the dark line under the listening-page widget: "off" | "outline" | "nofilter" | "plaintext" | "noocc" | "nobdf" | "noradius" | "nolayer" | "up10" | "noscale"
+        windowBlur: true,           // v8.9.97: frosted blur behind the calculator and tool windows (apl-gbox); off = plain dark pane, lighter on the TV
         widgetGlass: "frost",       // v8.7.86: "frost" (pre-blurred pane, default) | v8.9.89 "lite" | "airy" | "deep" | "clear" (fully transparent, the old look, no pane layers)
         visualEffects: true,        // v8.7.28: blur / glass: ON by default (was off)
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
@@ -3842,6 +3853,13 @@ window.APL_CATALOG = [
         if (pp.appBackgrounds === false && p.id === household.current) { prefs.shelfArt = "black"; save("apl.prefs", prefs); }
         delete pp.appBackgrounds;
         save("apl.prefs." + p.id, pp);
+    });
+
+    /* v8.9.97: the Quran recitation speed feature was removed: drop its saved value */
+    if ("quran_audio_speed" in prefs) { delete prefs.quran_audio_speed; save("apl.prefs", prefs); }
+    household.list.forEach(function (p) {
+        var pp = p.id === household.current ? pprefs : load("apl.prefs." + p.id, {});
+        if ("quran_audio_speed" in pp) { delete pp.quran_audio_speed; save("apl.prefs." + p.id, pp); }
     });
 
     function currentProfile() {
@@ -6402,10 +6420,10 @@ window.APL_CATALOG = [
             else if (st.kind === "today") { big = APL.t("Today"); now = true; }
             else if (st.kind === "tonight") { big = APL.t("Tonight"); now = true; }
             else { big = APL.digits(String(st.left)); unit = APL.t("days left"); now = true; }
-            html += '<div class="sx-ev' + (now ? " is-now" : "") + '"><div class="sx-ev__name">' + st.name + '</div>' +
+            html += '<div class="sx-ev' + (now ? " is-now" : "") + '"><div class="sx-ev__name">' + esc(st.name) + '</div>' +
                 '<div class="sx-ev__val"><span class="sx-ev__num">' + big + '</span>' + (unit ? '<span class="sx-ev__unit">' + unit + "</span>" : "") + '</div>' +
-                '<div class="sx-ev__date">' + (st.exact ? "" : "\u2248 ") + APL.digits(String(st.dateText || "")) + "</div>" +
-                (st.fadl && APL.lang === "ar" ? '<div class="sx-ev__fadl">' + st.fadl + "</div>" : "") + "</div>";
+                '<div class="sx-ev__date">' + (st.exact ? "" : "\u2248 ") + esc(APL.digits(String(st.dateText || ""))) + "</div>" +
+                (st.fadl && APL.lang === "ar" ? '<div class="sx-ev__fadl">' + esc(st.fadl) + "</div>" : "") + "</div>";
         });
         return html;
     }
@@ -6436,7 +6454,7 @@ window.APL_CATALOG = [
                 var k = idx, v = jd.verses[k - jd.start], tries = 0, s = 0;
                 while (v && v.length > 240 && tries < 40 && k + 1 - jd.start < jd.verses.length) { k++; tries++; v = jd.verses[k - jd.start]; }
                 if (!v) return;
-                for (i = 0; i < 114; i++) if (m.surahs[i][1] <= k) s = i;
+                for (i = 0; i < 114; i++) if (m.surahs[i] && m.surahs[i][1] <= k) s = i;
                 var n = k - m.surahs[s][1] + 1;
                 if (n === 1 && s !== 0 && m.opening && v.indexOf(m.opening) === 0) v = v.slice(m.opening.length).replace(/^\s+/, "");
                 ayahCache = { day: dayKey(), text: v, name: m.surahs[s][0], n: n, s: s + 1 };
@@ -6470,7 +6488,8 @@ window.APL_CATALOG = [
     function tafHtml() {
         var h = ayahHtml(), a = ayahCache; if (!a) return h;
         if (!tfxCache || tfxCache.day !== a.day) { loadTfx(); return h; }
-        return h + '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + (tfxCache.text || APL.enx("تفسير الآية")) + '</div><div class="sx-ayah__s">تيسير الكريم الرحمن في تفسير كلام المنان · الشيخ السعدي</div></div>';
+        if (!tfxCache.text) return h;   /* v8.9.97: no short tafsir for this ayah: show the ayah alone, never a label under the scholar's name */
+        return h + '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + tfxCache.text + '</div><div class="sx-ayah__s">تيسير الكريم الرحمن في تفسير كلام المنان · الشيخ السعدي</div></div>';
     }
 
     /* v8.9.9 audit: the old persHtml line went away (dead code; it also carried an emoji the TV shows as a tofu box). The personal-occasions column is persListHtml below. */
@@ -6499,7 +6518,7 @@ window.APL_CATALOG = [
             if (!x || !x.text) continue;
             var tx = String(x.text);
             if (tx.length > HK_MAXLEN) continue;
-            if (hekamCur && (x.id === hekamCur.id || tx === hekamCur.text)) continue;
+            if (hekamCur && ((x.id !== undefined && x.id === hekamCur.id) || tx === hekamCur.text)) continue;
             hekamCur = { id: x.id, text: tx, ref: x.ref || "", sec: sec.name || "" };
             hekamLastPick = Date.now();
             return hekamCur;
@@ -6879,7 +6898,13 @@ window.APL_CATALOG = [
                     try {
                         var inn = d.querySelector(".sx-dome__in"), t = d.querySelector(".sx-ayah__t") || inn.firstChild; if (!inn || !t || !inn.clientHeight) return;
                         var fs = parseFloat(window.getComputedStyle(t).fontSize) || 24, n = 0;
-                        while (inn.firstElementChild && inn.firstElementChild.offsetHeight > inn.clientHeight && fs > 22 && n++ < 30) { fs -= 1.5; t.style.fontSize = fs + "px"; t.style.lineHeight = "1.4"; }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
+                        /* v8.9.97: in tafsir mode the dome holds the ayah AND the tafsir side by side; only the first block was measured, so a long tafsir clipped at the top.
+                           Now the tallest block decides, every text block shrinks together, and the floor is 22px (18px for the tafsir, which is the secondary text). */
+                        var blocks = inn.querySelectorAll(".sx-ayah__t"), two = inn.children.length > 1, floor = 22, tall = function () { var m = 0, q; for (q = 0; q < inn.children.length; q++) m = Math.max(m, inn.children[q].offsetHeight); return m; };
+                        while (inn.firstElementChild && tall() > inn.clientHeight && fs > (two ? 18 : floor) && n++ < 40) {
+                            fs -= 1.5;
+                            for (var bi = 0; bi < blocks.length; bi++) { blocks[bi].style.fontSize = (bi === 0 ? Math.max(fs, floor) : fs) + "px"; blocks[bi].style.lineHeight = "1.4"; }
+                        }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
                         showDome();
                     } catch (eF) { showDome(); }
                 };
@@ -7133,10 +7158,13 @@ window.APL_CATALOG = [
         [96, "عاصفة رعدية مع برد", "Thunderstorm with hail", "⛈️"],
         [99, "عاصفة رعدية شديدة", "Severe thunderstorm", "⛈️"]
     ];
-    function describe(code) {
+    var MOON = '<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-0.12em" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="#f3d98b"/></svg>';
+    var NEUTRAL = '<svg viewBox="0 0 24 24" width="1em" height="1em" style="vertical-align:-0.12em" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z" fill="none" stroke="#cfd6e4" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="17" r="2" fill="#cfd6e4"/></svg>';
+    function describe(code, night) {
+        if (typeof code !== "number" || isNaN(code)) return { ar: "غير متاح", en: "Unavailable", icon: NEUTRAL };   /* no code: a neutral thermometer (SVG), never a sun */
         var best = CODES[CODES.length - 1];
         for (var i = 0; i < CODES.length; i++) if (code >= CODES[i][0]) best = CODES[i];
-        return { ar: best[1], en: best[2], icon: best[3] };
+        return { ar: best[1], en: best[2], icon: (night && best[0] <= 1) ? MOON : best[3] };   /* clear / mostly clear at night: an SVG moon (emoji can be tofu on the TV) */
     }
 
     function place() {
@@ -7169,7 +7197,7 @@ window.APL_CATALOG = [
                   "&longitude=" + p.lon.toFixed(4) +
                   "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,surface_pressure" +
                   "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_probability_max,wind_speed_10m_max" +
-                  "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code" +
+                  "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day" +
                   "&timezone=" + encodeURIComponent(p.tz || (p.key === "custom" ? "auto" : ((SITE.prayer && SITE.prayer.timezone) || "Africa/Cairo"))) + unitParams();
         busy = true;
         return APL.fetchJSON(url, 12000).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever)
@@ -7184,12 +7212,12 @@ window.APL_CATALOG = [
             var cur = (j && j.current) || {};
             var daily = (j && j.daily) || {};
             var hourly = (j && j.hourly) || {};
-            var d = describe(parseInt(cur.weather_code, 10) || 0);
+            var d = describe(parseInt(cur.weather_code, 10), cur.is_day === 0);
 
             var daysForecast = [];
             var times = daily.time || [];
             for (var i = 0; i < times.length; i++) {
-                var cDesc = describe(parseInt(daily.weather_code && daily.weather_code[i], 10) || 0);
+                var cDesc = describe(parseInt(daily.weather_code && daily.weather_code[i], 10));
                 daysForecast.push({
                     date: times[i],
                     code: daily.weather_code && daily.weather_code[i],
@@ -7207,7 +7235,7 @@ window.APL_CATALOG = [
             var hoursForecast = [];
             var hTimes = hourly.time || [];
             for (var h = 0; h < Math.min(24, hTimes.length); h++) {
-                var hDesc = describe(parseInt(hourly.weather_code && hourly.weather_code[h], 10) || 0);
+                var hDesc = describe(parseInt(hourly.weather_code && hourly.weather_code[h], 10), hourly.is_day && hourly.is_day[h] === 0);
                 var rawT = String(hTimes[h] || "");
                 var hrStr = rawT.split("T")[1] || rawT;
                 hoursForecast.push({
@@ -7797,7 +7825,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
            hundreds of chunks, which made the first alert wait (or never play). */
         var wgtDir = (global.location && global.location.pathname) ? global.location.pathname.replace(/\/[^/]*$/, "") : "";
         var seedCmd = "";
-        if (wgtDir && wgtDir.charAt(0) === "/") {
+        if (wgtDir && /^\/[\w\-.\/]+$/.test(wgtDir)) {   /* v8.9.97: a path with a quote or a space is never put into the shell command */
             seedCmd = "mkdir -p '" + DATA_DIR + "/sounds/prayer' && printf '%s' '" + wgtDir + "' > '" + DATA_DIR + "/wgt-root' 2>/dev/null; " +
                       "cp -f '" + wgtDir + "/sounds/prayer/'*.wav '" + DATA_DIR + "/sounds/prayer/' 2>/dev/null; " +
                       "cp -f '" + wgtDir + "/sounds/'*.wav '" + DATA_DIR + "/sounds/' 2>/dev/null; ";
@@ -7982,7 +8010,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function command(action, argLine) {
-        if (queues[action]) return queues[action];
+        var qk = action + "|" + (argLine || "");   /* v8.9.97: keyed by the arguments too, so a second call with other arguments is not answered with the first one's result */
+        if (queues[qk]) return queues[qk];
         var fullArgs = action + (argLine ? " " + argLine : "");
         var p = install().then(function () {
             return runExec(runner(fullArgs) + " 2>&1 | tail -1");
@@ -7995,13 +8024,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             }
             return out;
         }).then(function (out) {
-            queues[action] = null;
+            queues[qk] = null;
             return out;
         }, function (e) {
-            queues[action] = null;
+            queues[qk] = null;
             throw e;
         });
-        queues[action] = p;
+        queues[qk] = p;
         return p;
     }
 
@@ -8072,7 +8101,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
         return install().then(ensureSounds).then(function () {
             var lines = (entries || []).map(function (e) {
-                return [Math.floor(Number(e.epoch) || 0), String(e.id || ""), "prayer", String(e.key || "isha")].join("\t");
+                return [Math.floor(Number(e.epoch) || 0), String(e.id || "").replace(/[\t\r\n]/g, " "), "prayer", String(e.key || "isha").replace(/[\t\r\n]/g, " ")].join("\t");
             }).filter(function (l) { return /^[1-9]/.test(l); }).join("\n") + "\n";
             return writeRemoteBase64(DATA_DIR + "/prayer-schedule.tsv", toBase64Utf8(lines), false);
         }).then(writeAlertConfig).then(function () {
@@ -8085,7 +8114,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (typeof enabled === "boolean") cachedCfg.taskAlerts = enabled;
         return install().then(ensureSounds).then(function () {
             var lines = (entries || []).map(function (e) {
-                return [Math.floor(Number(e.epoch) || 0), String(e.id || ""), "task", "task"].join("\t");
+                return [Math.floor(Number(e.epoch) || 0), String(e.id || "").replace(/[\t\r\n]/g, " "), "task", "task"].join("\t");
             }).filter(function (l) { return /^[1-9]/.test(l); }).join("\n") + "\n";
             return writeRemoteBase64(DATA_DIR + "/task-schedule.tsv", toBase64Utf8(lines), false);
         }).then(writeAlertConfig).then(function () {
@@ -8153,7 +8182,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var vol = isFinite(volume) ? String(Math.max(0.1, Math.min(1.5, Number(volume))).toFixed(2)) : cachedCfg.alertVol;
         var pr = pauseRadio === false ? "0" : "1";
         var secs = Math.max(1, Math.min(120, Math.floor(Number(seconds) || 8)));
-        queues["alert-in"] = null;
+        Object.keys(queues).forEach(function (qq) { if (qq.indexOf("alert-in|") === 0) queues[qq] = null; });
         return install().then(ensureSounds).then(function () {
             return command("alert-in", secs + " " + safeArg(key || "dhuhr") + " " + safeArg(vol) + " " + safeArg(pr));
         }).then(function (out) {
@@ -8341,8 +8370,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     "use strict";
     var APL = global.APL;
     if (!APL) return;
-    var CATS = {"quran": ["تلاوات القرآن الكريم", "Quran recitations"], "translation": ["ترجمات معاني القرآن", "Quran translations"], "tafseer": ["التفسير", "Tafsir"], "adhkar": ["الأذكار", "Adhkar"], "biography_of_the_prophet": ["السيرة النبوية", "Prophet's biography"], "roqyah": ["الرقية الشرعية", "Ruqyah"], "fatwas": ["الفتاوى", "Fatwas"], "others": ["إذاعات متنوعة", "Other stations"]};
+    var CATS = {"kids": ["قصص وحكايات الأطفال", "Kids stories"], "quran": ["تلاوات القرآن الكريم", "Quran recitations"], "translation": ["ترجمات معاني القرآن", "Quran translations"], "tafseer": ["التفسير", "Tafsir"], "adhkar": ["الأذكار", "Adhkar"], "biography_of_the_prophet": ["السيرة النبوية", "Prophet's biography"], "roqyah": ["الرقية الشرعية", "Ruqyah"], "fatwas": ["الفتاوى", "Fatwas"], "others": ["إذاعات متنوعة", "Other stations"]};
     var ROWS = [
+        ["kids", "kids_mamaroza", "حكايات ماما روزا (للأطفال)", "Mama Roza Stories (kids, Arabic)"],
+        ["kids", "kids_granny", "حكايات جدتي (للأطفال)", "Granny's Tales (kids, Arabic)"],
+        ["kids", "kids_bedtime_en", "قصص ما قبل النوم للأطفال (بالإنجليزية)", "Kids Bedtime Stories (live, English)"],
         ["quran", "ahmad_alhawashi", "أحمد الحواشي", "Ahmad Al-Hawashi"],
         ["quran", "ahmed_altrabulsi", "أحمد الطرابلسي", "Ahmed Al-trabulsi"],
         ["quran", "ahmad_khader_altarabulsi", "أحمد الطرابلسي - رواية قالون عن نافع", "Ahmad Khader Al-Tarabulsi - Rewayat Qalon A'n Nafi'"],
@@ -8365,7 +8397,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["quran", "tawfeeq_assayegh", "توفيق الصايغ", "Tawfeeq As-Sayegh"],
         ["quran", "jamal_shaker_abdullah", "جمال شاكر عبدالله", "Jamal Shaker Abdullah"],
         ["quran", "jamaan_alosaimi", "جمعان العصيمي", "Jamaan Alosaimi"],
-        ["quran", "hatem_fareed_alwaer", "حاتم فريد الواعر", "Abdullah Al-Kandari"],
+        ["quran", "hatem_fareed_alwaer", "حاتم فريد الواعر", "Hatem Fareed Al-Waer"],
         ["quran", "khalid_aljileel", "خالد الجليل", "Khalid Al-Jileel"],
         ["quran", "khaled_alqahtani", "خالد القحطاني", "Khaled Al-Qahtani"],
         ["quran", "khalid_almohana", "خالد المهنا", "Khalid Almohana"],
@@ -8389,7 +8421,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["quran", "abdulbari_mohammad", "عبدالبارئ محمد", "Abdulbari Mohammad"],
         ["quran", "abdulbasit_abdulsamad", "عبدالباسط عبدالصمد", "Abdulbasit Abdulsamad"],
         ["quran", "abdulbasit_abdulsamad_mojawwad", "عبدالباسط عبدالصمد - مجود", "Abdulbasit Abdulsamad - Mojawwad"],
-        ["quran", "abdulbasit_abdulsamad_warsh", "عبدالباسط عبدالصمد - رواية ورش عن نافع", "Abdulbasit Abdulsamad"],
+        ["quran", "abdulbasit_abdulsamad_warsh", "عبدالباسط عبدالصمد - رواية ورش عن نافع", "Abdulbasit Abdulsamad - Warsh"],
         ["quran", "abdulrahman_alsudaes", "عبدالرحمن السديس", "Abdulrahman Alsudaes"],
         ["quran", "abdulrahman_almajed", "عبدالرحمن الماجد", "Abdulrahman Al-Majed"],
         ["quran", "abdulrasheed_soufi_assosi", "عبدالرشيد صوفي - رواية السوسي عن أبي عمرو", "Abdulrasheed Soufi - Rewayat Assosi A'n Abi Amr"],
@@ -8436,15 +8468,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["quran", "mahmoud_khalil_alhussary", "محمود خليل الحصري", "Mahmoud Khalil Al-Hussary"],
         ["quran", "mahmoud_khalil_alhussary_mojawwad", "محمود خليل الحصري - مجود", "Mahmoud Khalil AlHussary - Mojawwad"],
         ["quran", "mahmoud_khalil_alhussary_warsh", "محمود خليل الحصري - رواية ورش عن نافع", "Mahmoud Khalil Al-Hussary - Rewaya Warsh A'n Nafi'"],
-        ["quran", "mahmoud_ali__albanna", "محمود علي البنا", "Mahmoud Ali  Albanna"],
-        ["quran", "mahmoud_ali__albanna_mojawwad", "محمود علي البنا - مجود", "Mahmoud Ali  Albanna - Mojawwad"],
+        ["quran", "mahmoud_ali__albanna", "محمود علي البنا", "Mahmoud Ali Albanna"],
+        ["quran", "mahmoud_ali__albanna_mojawwad", "محمود علي البنا - مجود", "Mahmoud Ali Albanna - Mojawwad"],
         ["quran", "mishary_alafasi", "مشاري العفاسي", "Mishary Alafasi"],
         ["quran", "mustafa_ismail", "مصطفى إسماعيل", "Mustafa Ismail"],
         ["quran", "mustafa_allahoni", "مصطفى اللاهوني", "Mustafa Al-Lahoni"],
         ["quran", "mustafa_raad_alazawy", "مصطفى رعد العزاوي", "Mustafa raad Alazawy"],
         ["quran", "moeedh_alharthi", "معيض الحارثي", "Moeedh Alharthi"],
-        ["quran", "muftah_alsaltany_ibn_thakwan_an_ibn_amr ", "مفتاح السلطني - رواية ابن ذكوان عن ابن عامر", "Muftah Alsaltany - Rewayat Ibn Thakwan A'n Ibn Amer"],
-        ["quran", "muftah_alsaltany_aldori_an_abi_amr ", "مفتاح السلطني - رواية الدوري عن أبي عمرو", "Muftah Alsaltany - Rewayat Aldori A'n Abi Amr"],
+        ["quran", "muftah_alsaltany_ibn_thakwan_an_ibn_amr", "مفتاح السلطني - رواية ابن ذكوان عن ابن عامر", "Muftah Alsaltany - Rewayat Ibn Thakwan A'n Ibn Amer"],
+        ["quran", "muftah_alsaltany_aldori_an_abi_amr", "مفتاح السلطني - رواية الدوري عن أبي عمرو", "Muftah Alsaltany - Rewayat Aldori A'n Abi Amr"],
         ["quran", "muftah_alsaltany_aldorai", "مفتاح السلطني - رواية الدوري عن الكسائي", "Muftah Alsaltany - Rewayat Aldorai A'n Al-Kisa'ai"],
         ["quran", "mousa_bilal", "موسى بلال", "Mousa Bilal"],
         ["quran", "nasser_alosfor", "ناصر العصفور", "Nasser Alosfor"],
@@ -8531,7 +8563,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
     ];
     var LANG_OF = {
-        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        kids_bedtime_en: "en", translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
         translation_quran_french: "fr",
         translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
         translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
@@ -8539,7 +8571,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         translation_quran_greek: "el", translation_quran_hungarian: "hu", translation_quran_kurdish: "ku", translation_quran_chinese: "zh",
         translation_quran_Korean: "ko", Translation_Quran_Hausa: "ha", "mokhtasr-husa": "ha", translation_quran_tamazight: "tz", "mokhtasr-grgstan": "ky"
     };
-    var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"] };
+    var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"],
+        /* v8.9.97: kids stories. The two podcasts are lists of episodes (radio.js moves to the next address when one ends); the third is a live stream */
+        kids_bedtime_en: ["https://drive.uber.radio/uber/forkidzbedtimestories/icecast.audio"],
+        kids_mamaroza: ["https://media.podeo.co/episodes/MzA4MTQ/audio.mp3", "https://media.podeo.co/episodes/MzA4MTU/audio.mp3", "https://media.podeo.co/episodes/MzA4MTY/audio.mp3", "https://media.podeo.co/episodes/MzA4MTc/audio.mp3", "https://media.podeo.co/episodes/MzA4MTg/audio.mp3", "https://media.podeo.co/episodes/MzA4MTk/audio.mp3", "https://media.podeo.co/episodes/MzA4MjA/audio.mp3", "https://media.podeo.co/episodes/MzA4MjE/audio.mp3", "https://media.podeo.co/episodes/MzA4MjI/audio.mp3", "https://media.podeo.co/episodes/MzA4MjM/audio.mp3"],
+        kids_granny: ["https://www.buzzsprout.com/2073248/episodes/17239522-.mp3", "https://www.buzzsprout.com/2073248/episodes/17142888-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814444-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814445-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814426-.mp3", "https://www.buzzsprout.com/2073248/episodes/11922637-.mp3", "https://www.buzzsprout.com/2073248/episodes/11779928-.mp3"] };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
         r = ROWS[i];
@@ -9402,7 +9438,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* ---------- the radio shares AVPlay: stop it first ---------- */
     function stopRadio() {
         var r = APL.radio;
-        if (!r || !(r.isPlaying() || (r.state && (r.state().starting || r.state().playing)))) return Promise.resolve();
+        if (!r || !((r.isPlaying && r.isPlaying()) || (r.state && (r.state().starting || r.state().playing)))) return Promise.resolve();
         return r.stop().then(function () {}, function () {});
     }
 
@@ -10463,7 +10499,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         try {
             var mag = t && t.maghrib ? at(dayIso, t.maghrib) : null;
             if (mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
-                var tm = new Date(now.getTime() + 86400000);
+                var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);   /* v8.9.97: calendar parts, not +24 h (DST) */
                 var jt = APL.islamic.jdn(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
                 var hj = APL.islamic.toHijri(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
                 var wd = APL.islamic.weekday(jt);
@@ -10769,6 +10805,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 a.removeEventListener("ended", finish);
                 a.addEventListener("ended", onCannonEnd);
                 a.play().catch(function () {
+                    a.removeEventListener("ended", onCannonEnd);   /* v8.9.97: else the adhan starts a second time when it ends */
                     a.src = adhanSrc;
                     a.addEventListener("ended", finish);
                     a.play().catch(function () { beep(); finish(); });
@@ -11131,6 +11168,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 if (y < 1447 || y > 1500 || mo < 1 || mo > 12 || !m) continue;
                 var yy = parseInt(m[1], 10), mm = parseInt(m[2], 10), dd = parseInt(m[3], 10);
                 if (yy < 2026 || yy > 2100 || mm < 1 || mm > 12 || dd < 1 || dd > 31) continue;
+                if (dd > new Date(yy, mm, 0).getDate()) continue;   /* v8.9.97: 2027-02-31 and the like are not dates: they rolled over to March */
                 (out[cc] = out[cc] || {})[y + "-" + mo] = jdn(yy, mm, dd);
                 n++;
             }
@@ -11600,7 +11638,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             try {                                              // Samsung: the Smart Hub country
                 var wa = global.webapis;
                 if (wa && wa.productinfo && wa.productinfo.getSystemConfig && wa.productinfo.ProductInfoConfigKey) {
-                    var c = global.APL_CC_FROM(wa.productinfo.getSystemConfig(wa.productinfo.ProductInfoConfigKey.CONFIG_KEY_SERVICE_COUNTRY));
+                    var c = !global.APL_CC_FROM ? "" : global.APL_CC_FROM(wa.productinfo.getSystemConfig(wa.productinfo.ProductInfoConfigKey.CONFIG_KEY_SERVICE_COUNTRY));
                     if (c) info.cc = c;
                 }
             } catch (e) {}
@@ -11802,12 +11840,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     }
                 }
             }
+            /* v8.9.97: a detection that gave no usable, consistent place breaks the "seen twice in a row" chain */
+            if (out.status === "conflict" || out.status === "nozone" || out.status === "offline") rec.pending = null;
             rec.status = out.status;
             save(rec);
             report(out, force);
             try { if (APL.prayerPage && APL.prayerPage.refresh) APL.prayerPage.refresh(); } catch (e) {}
             return out;
-        }).then(function (r) { inflight = null; return r; }, function () { inflight = null; return null; });
+        }).then(function (r) { inflight = null; return r; }, function (err) { inflight = null; try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("auto-location", String(err && err.message || err), "run"); } catch (e2) {} return null; });
         return inflight;
     }
     function report(out, force) {
@@ -11870,7 +11910,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     var MORNING = [
         { text: "قراءة آية الكرسي: {الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم له ما في السماوات وما في الأرض من ذا الذي يشفع عنده إلا بإذنه يعلم ما بين أيديهم وما خلفهم ولا يحيطون بشيء من علمه إلا بما شاء وسع كرسيه السماوات والأرض ولا يؤده حفظهما وهو العلي العظيم} (البقرة:255)، رواه الحاكم وابن حبان.", count: 1 },
-        { text: "أصبحنا على فطرة الإسلام وكلِمة الإخلاص، ودين نبينا محمد صلى الله عليه وسلم، ومِلَّةِ أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد.", count: 1 },
+        { text: "أصبحنا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد صلى الله عليه وسلم، وعلى ملة أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد.", count: 1 },
         { text: "رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبياً. رواه أصحاب السنن.", count: 1 },
         { text: "اللهم إني أسألك علماً نافعاً، ورزقاً طيباً، وعملاً متقبلاً. رواه ابن ماجه.", count: 1 },
         { text: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور. رواه أصحاب السنن عدا النسائي.", count: 1 },
@@ -11894,7 +11934,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     var EVENING = [
         { text: "قراءة آية الكرسي: {الله لا إله إلا هو الحي القيوم لا تأخذه سنة ولا نوم له ما في السماوات وما في الأرض من ذا الذي يشفع عنده إلا بإذنه يعلم ما بين أيديهم وما خلفهم ولا يحيطون بشيء من علمه إلا بما شاء وسع كرسيه السماوات والأرض ولا يؤده حفظهما وهو العلي العظيم} (البقرة:255). رواه الحاكم وابن حبان.", count: 1 },
-        { text: "أمسينا على فطرة الإسلام وكلِمة الإخلاص، ودين نبينا محمد صلى الله عليه وسلم، ومِلَّةِ أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد.", count: 1 },
+        { text: "أمسينا على فطرة الإسلام، وعلى كلمة الإخلاص، وعلى دين نبينا محمد صلى الله عليه وسلم، وعلى ملة أبينا إبراهيم، حنيفاً مسلماً، وما كان من المشركين. رواه أحمد.", count: 1 },
         { text: "رضيت بالله ربا، وبالإسلام دينا، وبمحمد صلى الله عليه وسلم نبياً. رواه أصحاب السنن.", count: 1 },
         { text: "اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير. رواه أصحاب السنن عدا النسائي.", count: 1 },
         { text: "لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير. رواه البزار والطبراني في \"الدعاء\".", count: 1 },
@@ -12018,7 +12058,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         apJubn: "O Allah, I seek refuge in You from cowardice, I seek refuge in You from being returned to the worst old age, I seek refuge in You from the trials of this world, and I seek refuge in You from the punishment of the grave.",
         slBismika: "In Your name, O Allah, I die and I live.",
         slQuls: "Recite Surat al-Ikhlas, al-Falaq and an-Nas, blow into the cupped hands, and wipe the body with them, starting with the head and face. (three times)",
-        slBaq: "The Messenger believed in what was revealed to him from his Lord, and so did the believers. All of them believe in Allah, His angels, His books and His messengers: we make no distinction between any of His messengers. And they say: we hear and we obey. Your forgiveness, our Lord, and to You is the final return. Allah does not burden a soul beyond its capacity. It gets what it has earned and owes what it has earned. Our Lord, do not take us to task if we forget or make a mistake. Our Lord, do not lay on us a burden like the one You laid on those before us. Our Lord, do not burden us with what we cannot bear. Pardon us, forgive us and have mercy on us. You are our Protector, so help us against the disbelieving people.",
+        slBaq: "The Messenger believed in what was revealed to him from his Lord, and so did the believers. All of them believe in Allah, His angels, His books and His messengers: we make no distinction between any of His messengers. And they say: we hear and we obey. Your forgiveness, our Lord, and to You is the final return. Allah does not burden a soul beyond its capacity. For it is what it has earned, and against it is what it has earned. Our Lord, do not take us to task if we forget or make a mistake. Our Lord, do not lay on us a burden like the one You laid on those before us. Our Lord, do not burden us with what we cannot bear. Pardon us, forgive us and have mercy on us. You are our Protector, so help us against the disbelieving people.",
         slAslam: "O Allah, I submit my face to You, I entrust my affair to You, and I lean my back on You, in hope of You and fear of You. There is no refuge and no escape from You except to You. I believe in Your Book which You revealed and in Your Prophet whom You sent.",
         slKab: "Allah is the Greatest. (34 times)",
         slSub: "Glory be to Allah. (33 times)",
@@ -12041,6 +12081,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* virtue: [Arabic, English, reference Arabic, reference English] - only what the cited hadith itself says */
     var V = {
         kursi: ["من قرأها إذا أوى إلى فراشه ليلاً لم يزل عليه من الله حافظ، ولا يقربه شيطان حتى يصبح.", "Whoever recites it at night: a guardian from Allah stays with him, and no devil comes near him until morning.", "صحيح البخاري 2311", "Sahih al-Bukhari 2311"],
+        kursiD: ["من قالها حين يصبح أُجير من الجن حتى يمسي، ومن قالها حين يمسي أُجير منهم حتى يصبح.", "Whoever says it in the morning is protected from the jinn until evening, and whoever says it in the evening is protected from them until morning.", "المستدرك للحاكم (صححه الألباني في صحيح الترغيب والترهيب)", "Al-Mustadrak of al-Hakim (graded Sahih by al-Albani in Sahih at-Targhib wa at-Tarhib)"],
+        fitraE: ["كان النبي صلى الله عليه وسلم يقول هذه الكلمات إذا أصبح وإذا أمسى، وفي المساء يقول: أمسينا.", "The Prophet (peace be upon him) used to say these words in the morning and in the evening, saying \"amsayna\" in the evening.", "مسند أحمد 15360 (صحيح)", "Musnad Ahmad 15360 (graded Sahih)"],
         fitra: ["ثبت عن النبي صلى الله عليه وسلم أنه قال هذا الذكر إذا أصبح.", "It is authentically reported that the Prophet (peace be upon him) said this when he reached the morning.", "مسند أحمد 15360 (صحيح)", "Musnad Ahmad 15360 (graded Sahih)"],
         ilm: ["كان النبي صلى الله عليه وسلم يقول هذا الدعاء إذا سلّم من صلاة الصبح.", "The Prophet (peace be upon him) used to say this supplication after the Salam of the Fajr prayer.", "سنن ابن ماجه 925", "Sunan Ibn Majah 925"],
         bika: ["كان النبي صلى الله عليه وسلم يعلّم أصحابه أن يقولوها إذا أصبحوا وإذا أمسوا.", "The Prophet (peace be upon him) used to teach his Companions to say it in the morning and in the evening.", "جامع الترمذي 3391، وسنن أبي داود 5068 (صححه الألباني)", "Jami' at-Tirmidhi 3391 and Sunan Abi Dawud 5068 (graded Sahih by al-Albani)"],
@@ -12086,8 +12128,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     };
 
     /* the order of each list in adhkar.js: [English text id, virtue id] */
-    var MORNING = [["kursi","kursi"],["fitraM","fitra"],["rida","rida"],["ilm","ilm"],["bikaM","bika"],["lailaha1","lailaha1"],["yahayy","yahayy"],["sayyid","sayyid"],["fatir","fatir"],["asbahnaM","asbahna"],["afw","afw"],["bismillah","bismillah"],["adad","adad"],["afini"],["quls","quls"],["hasbi"],["ushM"],["lailaha10","lailaha10"],["subhan100","subhan100"],["istighfar","istighfar"],["tasbih100"]];
-    var EVENING = [["kursi","kursi"],["fitraE","fitra"],["rida","rida"],["bikaE","bika"],["lailaha1","lailaha1"],["yahayy","yahayy"],["sayyid","sayyid"],["fatir","fatir"],["asbahnaE","asbahna"],["afw","afw"],["bismillah","bismillah"],["audhu","audhu"],["afini"],["quls","quls"],["hasbi"],["ushE"],["lailaha10","lailaha10"],["subhan100","subhan100"],["istighfar","istighfar"],["tasbih100"]];
+    var MORNING = [["kursi","kursiD"],["fitraM","fitra"],["rida","rida"],["ilm","ilm"],["bikaM","bika"],["lailaha1","lailaha1"],["yahayy","yahayy"],["sayyid","sayyid"],["fatir","fatir"],["asbahnaM","asbahna"],["afw","afw"],["bismillah","bismillah"],["adad","adad"],["afini"],["quls","quls"],["hasbi"],["ushM"],["lailaha10","lailaha10"],["subhan100","subhan100"],["istighfar","istighfar"],["tasbih100"]];
+    var EVENING = [["kursi","kursiD"],["fitraE","fitraE"],["rida","rida"],["bikaE","bika"],["lailaha1","lailaha1"],["yahayy","yahayy"],["sayyid","sayyid"],["fatir","fatir"],["asbahnaE","asbahna"],["afw","afw"],["bismillah","bismillah"],["audhu","audhu"],["afini"],["quls","quls"],["hasbi"],["ushE"],["lailaha10","lailaha10"],["subhan100","subhan100"],["istighfar","istighfar"],["tasbih100"]];
 
     var AFTERPRAYER = [["apIst","apIst"],["apSalam","apSalam"],["apMani","apMani"],["apSub","apFoam"],["apHam","apFoam"],["apKab","apFoam"],["apTawhid","apFoam"],["apAin","apAin"],["apMuaw","apMuaw"],["apJubn","apJubn"]];
     var SLEEP = [["slBismika","slBismika"],["slQuls","slQuls"],["slBaq","slBaq"],["slAslam","slAslam"],["slKab","slTasbih"],["slSub","slTasbih"],["slHam","slTasbih"],["slAte","slAte"],["slWake","slWake"]];
@@ -12127,17 +12169,21 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
         return "Narrated by " + a;
     }
+    /* v8.9.97: a short explanation under each virtue (what the dhikr means, why it is encouraged). XP is keyed by the text id or virtue id, XT by the Arabic text start; each line cites the site page or commentary it came from; a line marked as plain meaning has no source found. */
+    var XP = {"kursi": {"ar": "فيها توحيد الله وصفاته: الحي القيوم، لا تأخذه سنة ولا نوم، وله ما في السماوات والأرض، وسع كرسيه السماوات والأرض.", "en": "It holds the oneness of Allah and His attributes: the Ever-Living, the Sustainer; neither drowsiness nor sleep overtakes Him; to Him belongs all that is in the heavens and the earth."}, "fitraM": {"ar": "الفطرة: الخلقة القابلة لدين الحق السالمة من دنس الشرك، وكلمة الإخلاص: لا إله إلا الله، وملة إبراهيم: التوحيد حنيفاً أي مائلاً عن الشرك. صححه النووي والعراقي وابن باز (شرح أذكار الصباح، الكلم الطيب kalemtayeb.com؛ شرح الحديث، surahquran.com).", "en": "Fitra is the natural disposition open to the true religion and free of shirk; the word of sincerity is La ilaha illallah; Ibrahim's creed is pure monotheism (hanif: turning away from shirk). An-Nawawi, al-Iraqi and Ibn Baz graded it Sahih (lecture on the morning adhkar, kalemtayeb.com; hadith commentary, surahquran.com)."}, "fitraE": {"ar": "الفطرة: الخلقة القابلة لدين الحق السالمة من دنس الشرك، وكلمة الإخلاص: لا إله إلا الله، وملة إبراهيم: التوحيد حنيفاً أي مائلاً عن الشرك. صححه النووي والعراقي وابن باز (شرح أذكار الصباح، الكلم الطيب kalemtayeb.com؛ شرح الحديث، surahquran.com).", "en": "Fitra is the natural disposition open to the true religion and free of shirk; the word of sincerity is La ilaha illallah; Ibrahim's creed is pure monotheism (hanif: turning away from shirk). An-Nawawi, al-Iraqi and Ibn Baz graded it Sahih (lecture on the morning adhkar, kalemtayeb.com; hadith commentary, surahquran.com)."}, "rida": {"ar": "حديث صحيح رواه مسلم 1884 وأبو داود 1529: ثلاث كلمات يرضى بها العبد بالله ورسوله ودينه فتجب له الجنة (د. حلمي الفقي، الألوكة؛ إسلام سؤال وجواب 177593).", "en": "A Sahih hadith in Muslim 1884 and Abu Dawud 1529: three statements of contentment with Allah, His Messenger and His religion make Paradise due for him (Dr. Helmy al-Fiqi, Alukah; IslamQA 177593)."}, "ilm": {"ar": "يقال بعد سلام الفجر. طرق الحديث لا تخلو من ضعف، وقوّاها بعض أهل العلم بمجموعها، وحسّنه ابن حجر (إسلام سؤال وجواب 657795؛ الدرر السنية). فهو مختلف في درجته.", "en": "Said after the Salam of Fajr. Its chains are not free of weakness, some scholars strengthened them together, and Ibn Hajar graded it Hasan (IslamQA 657795; dorar.net). So its grading is disputed."}, "bika": {"ar": "تذكير بأن الصباح والمساء والحياة والموت والبعث كلها بيد الله.", "en": "A reminder that morning, evening, life, death and resurrection are all in Allah's hands."}, "lailaha1": {"ar": "تهليل وتوحيد: لا إله إلا الله وحده، له الملك وله الحمد وهو على كل شيء قدير.", "en": "Tahlil and tawhid: no deity but Allah alone; the dominion and the praise are His, and He is able to do all things."}, "yahayy": {"ar": "من أعظم الأدعية التي تحقق العبودية لله وتتوسل بأسمائه وصفاته؛ والعبد يستمد العون من قيوميته. إسناده صحيح (المنذري) وحسن (الألباني) (إسلام سؤال وجواب 109609).", "en": "One of the greatest supplications; it fulfils servanthood to Allah and appeals to Him by His names and attributes, the servant drawing help from His being the Sustainer. Its chain is Sahih (al-Mundhiri) and Hasan (al-Albani) (IslamQA 109609)."}, "sayyid": {"ar": "«على عهدك ووعدك ما استطعت»: على ما عاهدتك عليه من الإيمان وإخلاص الطاعة، واشتراط الاستطاعة اعتراف بالعجز. «أبوء»: أعترف وألتزم (الخطابي وابن حجر في فتح الباري، إسلام ويب 76236).", "en": "«On Your covenant and promise as best I can»: on what I pledged to You of faith and sincere obedience; the condition «as best I can» admits my weakness. «Abu'u» means I acknowledge and commit (al-Khattabi and Ibn Hajar in Fath al-Bari, Islamweb 76236)."}, "fatir": {"ar": "يا فاطر السماوات والأرض: خالقهما على غير مثال، عالم الغيب والشهادة: ما غاب وما شوهد فلا يخفى عليه شيء. علّمه النبي صلى الله عليه وسلم لأبي بكر ليقوله صباحاً ومساءً، ورواه الترمذي وأبو داود وصححه الألباني (الموسوعة الحديثية hadeethenc.com رقم 3006).", "en": "O Creator of the heavens and earth: who made them without a model; Knower of the unseen and the seen: nothing is hidden from Him. The Prophet taught it to Abu Bakr to say every morning and evening; narrated by at-Tirmidhi and Abu Dawud and graded Sahih by al-Albani (hadeethenc.com, hadith 3006)."}, "asbahnaM": {"ar": "إقرار بأن الملك كله لله وأن العبد مملوك له، ثم سؤال خير اليوم: فتحه (في العلم والهداية والرزق والرحمة) ونصره ونوره وبركته وهداه، والاستعاذة من شره (الشيخ خالد السبت، khaledalsabt.com). الدرجة مختلفة: النووي: أبو داود لم يضعفه، وقال ابن حجر إنه ضعّفه خارج السنن، وقال ابن القيم: حسن.", "en": "An acknowledgement that all dominion belongs to Allah and the servant is His, then asking for the good of the day: its opening (in knowledge, guidance, provision and mercy), victory, light, blessing and guidance, and refuge from its evil (Sheikh Khalid as-Sabt, khaledalsabt.com). Grading differs: an-Nawawi said Abu Dawud did not call it weak, Ibn Hajar said he weakened it outside the Sunan, Ibn al-Qayyim said Hasan."}, "asbahnaE": {"ar": "إقرار بأن الملك كله لله وأن العبد مملوك له، ثم سؤال خير اليوم: فتحه (في العلم والهداية والرزق والرحمة) ونصره ونوره وبركته وهداه، والاستعاذة من شره (الشيخ خالد السبت، khaledalsabt.com). الدرجة مختلفة: النووي: أبو داود لم يضعفه، وقال ابن حجر إنه ضعّفه خارج السنن، وقال ابن القيم: حسن.", "en": "An acknowledgement that all dominion belongs to Allah and the servant is His, then asking for the good of the day: its opening (in knowledge, guidance, provision and mercy), victory, light, blessing and guidance, and refuge from its evil (Sheikh Khalid as-Sabt, khaledalsabt.com). Grading differs: an-Nawawi said Abu Dawud did not call it weak, Ibn Hajar said he weakened it outside the Sunan, Ibn al-Qayyim said Hasan."}, "afw": {"ar": "العفو: التجاوز عن الذنوب وعدم العقاب عليها. والعافية: السلامة في الدين من الفتن، وفي البدن من الأسقام، وفي الأهل والمال من الابتلاءات (إسلام ويب 52802، عن عون المعبود وتحفة الأحوذي وفيض القدير).", "en": "Pardon is overlooking sins and not punishing them. Well-being is safety in religion from trials, in the body from illness, and in family and wealth from afflictions (Islamweb 52802, citing Awn al-Ma'bud, Tuhfat al-Ahwadhi and Fayd al-Qadir)."}, "bismillah": {"ar": "ذكر عظيم يُحفظ به قائله بإذن الله من فجأة بلاء أو مصيبة. قال الترمذي: حسن صحيح غريب، وصححه ابن القيم والألباني (إسلام سؤال وجواب 126587).", "en": "A great dhikr by which, with Allah's permission, the one who says it is kept from sudden affliction or calamity. At-Tirmidhi said Hasan Sahih Gharib; Ibn al-Qayyim and al-Albani graded it Sahih (IslamQA 126587)."}, "adad": {"ar": "المراد بالعدد والرضى والزنة والمداد: المبالغة في كثرة التسبيح والثناء على الله، بلا انقطاع ولا انقضاء؛ ومداد كلماته مثل عددها أو قدر البحار. ذكر هذه المعاني النووي والسيوطي (إسلام ويب 50694).", "en": "The number, pleasure, weight and ink express the greatest possible abundance of glorifying and praising Allah, without end; the ink of His words is like their number or the measure of the seas. An-Nawawi and as-Suyuti mention these meanings (Islamweb 50694)."}, "audhu": {"ar": "كلمات الله: القرآن (النووي)، والتامات: الكاملات التي لا نقص فيها ولا عيب، وقيل النافعة الشافية؛ وفسّرها الزرقاني والمناوي بالأسماء الحسنى والصفات العلى (إسلام ويب 50004). والتعوذ بصفات الله مشروع (ابن باز، binbaz.org.sa/fatwas/12773).", "en": "Allah's words: the Qur'an (an-Nawawi); perfect: complete, with no deficiency or fault, or beneficial and healing; az-Zurqani and al-Munawi explained them as the Beautiful Names and Exalted Attributes (Islamweb 50004). Seeking refuge in Allah's attributes is lawful (Ibn Baz, binbaz.org.sa/fatwas/12773)."}, "afini": {"ar": "طلب العافية في البدن والسمع والبصر، لأنها أعظم النعم. حسّنه ابن باز (تحفة الأخيار، عن binwahaf.com رقم 82)، والألباني حسّن إسناده؛ وله شرح صوتي ضمن شرح حصن المسلم (أيمن الشعبان، islamway.net) لم أقرأ نصه. لم أجد له فضلاً مخصوصاً.", "en": "Asking for well-being in the body, hearing and sight, the greatest of blessings. Ibn Baz graded it Hasan (Tuhfat al-Akhyar, via binwahaf.com no. 82), and al-Albani graded its chain Hasan; there is an audio commentary in Ayman ash-Sha'ban's Hisn al-Muslim series (islamway.net) whose text I did not read. I found no specific virtue for it."}, "quls": {"ar": "من السنة قراءة الإخلاص والمعوذتين عند الصباح والمساء وبعد الصلوات. قال الترمذي: حسن صحيح غريب (إسلام ويب 57139).", "en": "It is Sunnah to recite Al-Ikhlas and the two Mu'awwidhat in the morning, the evening and after the prayers. At-Tirmidhi said Hasan Sahih Gharib (Islamweb 57139)."}, "hasbi": {"ar": "رواه ابن السني مرفوعاً وأبو داود موقوفاً على أبي الدرداء؛ صحح شعيب الأرناؤوط إسناده (إسلام ويب 126233)، وحكم الألباني بوضعه (sunnah.com)، فالفضل مختلف فيه ولم أثبته. المعنى: توكل على الله وتفويض الأمر إليه.", "en": "Narrated by Ibn as-Sunni as raised to the Prophet and by Abu Dawud as a statement of Abu ad-Darda'; Shu'ayb al-Arna'ut graded its chain Sahih (Islamweb 126233) while al-Albani called it fabricated (sunnah.com), so the virtue is disputed and I did not include it. Meaning: relying on Allah and entrusting the matter to Him."}, "ushM": {"ar": "إشهاد وإقرار بالتوحيد بين يدي الله، وليس فيه نداء لغير الله، فـ«اللهم» معناها: يا الله (إسلام سؤال وجواب 644655). فضله المروي مختلف فيه: ضعّفه الألباني وحسّنه ابن حجر (إسلام ويب 34520).", "en": "A declaration and affirmation of tawhid before Allah; it calls on none but Allah, since «Allahumma» means «O Allah» (IslamQA 644655). Its reported virtue is disputed: al-Albani called it weak and Ibn Hajar graded it Hasan (Islamweb 34520)."}, "ushE": {"ar": "إشهاد وإقرار بالتوحيد بين يدي الله، وليس فيه نداء لغير الله، فـ«اللهم» معناها: يا الله (إسلام سؤال وجواب 644655). فضله المروي مختلف فيه: ضعّفه الألباني وحسّنه ابن حجر (إسلام ويب 34520).", "en": "A declaration and affirmation of tawhid before Allah; it calls on none but Allah, since «Allahumma» means «O Allah» (IslamQA 644655). Its reported virtue is disputed: al-Albani called it weak and Ibn Hajar graded it Hasan (Islamweb 34520)."}, "lailaha10": {"ar": "تهليل عشر مرات: لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، يحيي ويميت، وهو على كل شيء قدير.", "en": "Ten tahlils: no deity but Allah alone, with no partner; His is the dominion and the praise, He gives life and causes death, and He is able to do all things."}, "subhan100": {"ar": "غفران الخطايا بهذا الذكر المقصود به الصغائر دون الكبائر، لقوله تعالى: إن تجتنبوا كبائر ما تنهون عنه نكفر عنكم سيئاتكم (ابن باز، binbaz.org.sa/fatwas/10733). ويُستحب مائة في الصباح ومائة في المساء (ابن عثيمين في شرح رياض الصالحين، إسلام ويب 278200؛ والحديث متفق عليه).", "en": "The forgiveness of sins by this dhikr means the minor sins, not the major ones, because Allah says: if you avoid the major sins you are forbidden, We will remove your lesser sins (Ibn Baz, binbaz.org.sa/fatwas/10733). It is recommended to say it 100 times in the morning and 100 in the evening (Ibn Uthaymeen in Sharh Riyad as-Salihin, Islamweb 278200; the hadith is agreed upon)."}, "istighfar": {"ar": "الاستغفار مأمور به ومشروع، والنبي سيد ولد آدم وقد غُفر له ومع هذا يكثر منه. والمقصود طلب المغفرة بأي صيغة (ابن باز، binbaz.org.sa/fatwas/10241).", "en": "Istighfar is commanded and legislated; the Prophet, the master of mankind, was forgiven and still did it often. What matters is asking forgiveness in any wording (Ibn Baz, binbaz.org.sa/fatwas/10241)."}, "tasbih100": {"ar": "التسبيح والتحميد والتكبير والتهليل من أحب الكلام إلى الله، ولهذه الصيغ صور صحيحة متعددة بعد الصلاة (إسلام سؤال وجواب 228520). وفضل الذكر بعد الصلاة: غُفرت خطاياه وإن كانت مثل زبد البحر (مسلم، شرح النووي في إسلام ويب). لم أجد فضلاً مخصوصاً بهذه الصيغة نفسها صباحاً ومساءً.", "en": "Tasbih, tahmid, takbir and tahlil have several authentic forms after the prayer (IslamQA 228520), and the reward after the prayer is that one's sins are forgiven even if like the foam of the sea (Muslim, an-Nawawi's chapter on islamweb.net). I found no virtue specific to this exact combination in the morning and evening."}, "apIst": {"ar": "صح أنه كان يستغفر ثلاثاً عند السلام، والظاهر أنه كان بعد السلام مباشرة قبل أن يقبل على المصلين. صيغته: أستغفر الله أستغفر الله أستغفر الله (إسلام ويب 109915، عن صحيح مسلم والأوزاعي).", "en": "It is authentic that he asked forgiveness three times at the Salam, apparently right after the Salam before turning to the worshippers. The wording is: Astaghfirullah three times (Islamweb 109915, citing Sahih Muslim and al-Awza'i)."}, "apSalam": {"ar": "«اللهم أنت السلام»: السالم من العيوب والآفات والتغيّر، «ومنك السلام»: منك يُرجى ويُستوهب، «تباركت»: تعاليت (إسلام ويب 171749، عن عون المعبود).", "en": "«O Allah, You are As-Salam»: free of faults, afflictions and change; «from You is peace»: it is hoped for and requested from You; «tabarakta»: You are exalted (Islamweb 171749, citing Awn al-Ma'bud)."}, "apMani": {"ar": "من الدعاء المشروع بعد الركوع ودبر الصلاة المكتوبة، رواه مسلم عن أبي سعيد (إسلام ويب 4784). المعنى: الله وحده المعطي المانع.", "en": "Part of the supplication prescribed after rising from ruku and after the obligatory prayer, narrated by Muslim from Abu Sa'id (Islamweb 4784). Meaning: Allah alone gives and withholds."}, "apFoam": {"ar": "تسبيح وتحميد وتكبير ثلاثاً وثلاثين، ثم تمام المائة بالتهليل. وقال ابن باز: الذي يُغفر بهذا هو الصغائر دون الكبائر (فتوى ابن باز، binbaz.org.sa).", "en": "Thirty-three tasbih, tahmid and takbir, then the hundred is completed with tahlil. Ibn Baz said what is forgiven by such dhikr is the minor sins, not the major ones (Ibn Baz fatwa, binbaz.org.sa)."}, "apAin": {"ar": "من الأذكار المأثورة بعد الفريضة خاصة، والمراد دبر كل صلاة مكتوبة (ابن عثيمين، فتح ذي الجلال والإكرام، في إسلام ويب 370609). ومحله بعد السلام عند بعض أهل العلم.", "en": "One of the adhkar reported specifically after the obligatory prayer, meaning after every obligatory prayer (Ibn Uthaymeen, Fath Dhi al-Jalal wal-Ikram, in Islamweb 370609); according to some scholars its place is after the Salam."}, "apMuaw": {"ar": "أمر النبي عقبة بن عامر أن يقرأ المعوذات دبر كل صلاة، قال الترمذي: حسن غريب. قال النووي: ينبغي أن يقرأ قل هو الله أحد مع المعوذتين (إسلام ويب 57139).", "en": "The Prophet commanded Uqba ibn Amir to recite the Mu'awwidhat after every prayer; at-Tirmidhi said Hasan Gharib. An-Nawawi said one should recite Al-Ikhlas together with the two Mu'awwidhat (Islamweb 57139)."}, "apJubn": {"ar": "صح عنه الدعاء بهذه الأدعية في دبر الصلاة (رواه أحمد والنسائي وغيرهما عن أبي بكرة، إسلام ويب 303958). ودبر الصلاة يطلق على آخرها قبل السلام وعلى ما بعد السلام (ابن باز، binbaz.org.sa/fatwas/4150).", "en": "It is authentic that he made these supplications at the end of the prayer (Ahmad and An-Nasa'i from Abu Bakra, Islamweb 303958). «Duburu as-salah» means the end of the prayer before the Salam or right after it (Ibn Baz, binbaz.org.sa/fatwas/4150)."}, "bikaM": {"ar": "يعني: لا حول لنا ولا قوة في حياتنا ومماتنا، كلنا في قبضة الله، لا نصبح إلا به ولا نمسي إلا به (شرح صحيح مسلم للشيخ حسن أبو الأشبال الزهيري، إسلام ويب). الصيغة الراجحة: «النشور» في الصباح و«المصير» في المساء (إسلام سؤال وجواب 543628).", "en": "It means: we have no power or strength in our life or death, we are all in Allah's grip, we cannot reach morning or evening except by Him (Sheikh Hasan Abu al-Ashbal az-Zuhairi's lecture on Sahih Muslim, Islamweb). The preferred wording is «resurrection» in the morning and «the final return» in the evening (IslamQA 543628)."}, "bikaE": {"ar": "يعني: لا حول لنا ولا قوة في حياتنا ومماتنا، كلنا في قبضة الله، لا نصبح إلا به ولا نمسي إلا به (شرح صحيح مسلم للشيخ حسن أبو الأشبال الزهيري، إسلام ويب). الصيغة الراجحة: «النشور» في الصباح و«المصير» في المساء (إسلام سؤال وجواب 543628).", "en": "It means: we have no power or strength in our life or death, we are all in Allah's grip, we cannot reach morning or evening except by Him (Sheikh Hasan Abu al-Ashbal az-Zuhairi's lecture on Sahih Muslim, Islamweb). The preferred wording is «resurrection» in the morning and «the final return» in the evening (IslamQA 543628)."}};
+    var XT = [["ويقرأ آية الكرسي", "قال المناوي: لم يبق من شرائط دخوله الجنة إلا الموت، وكأن الموت يمنعه (فيض القدير، نقلاً عن فتوى إسلام ويب 117471).", "Al-Munawi said: nothing remains of the conditions of entering Paradise except death, as if death is the only barrier (Fayd al-Qadir, quoted in Islamweb fatwa 117471)."], ["ويقول بعد صلاة الصبح وبعد صلاة المغرب", "تُقال قبل أن يثني رجليه ويتكلم. يحفظه الله بها من الشيطان ومن المكروه: بعد الفجر طوال اليوم، وبعد المغرب إلى الصباح. رواه الترمذي وحسّنه.", "Said before he folds his legs and speaks. Allah protects him by it from Satan and from what he dislikes: after Fajr for the whole day, after Maghrib until morning. At-Tirmidhi narrated it and graded it Hasan."], ["اللهم صل على محمد", "أي أعطاه الله بالصلاة الواحدة عشراً من الرحمة (تحفة الأحوذي، في فتوى إسلام ويب 128920). وصلاتك عليه أن تسأل الله له مزيداً من الرحمة والثناء.", "Allah gives him ten mercies for that one blessing (Tuhfat al-Ahwadhi, in Islamweb fatwa 128920). Your blessing upon him is asking Allah to grant him more mercy and honor."], ["أصبحتُ أثني عليك", "إسناده حسن، رواه النسائي في عمل اليوم والليلة 571 (إسلام سؤال وجواب 392454، عن الصحيح المسند). لم أجد لها فضلاً مخصوصاً.", "Its chain is Hasan, narrated by An-Nasa'i in Amal al-Yawm wal-Layla 571 (IslamQA 392454, citing as-Sahih al-Musnad). I found no specific virtue for it."], ["أمسيتُ أثني عليك", "إسناده حسن، رواه النسائي في عمل اليوم والليلة 571 (إسلام سؤال وجواب 392454، عن الصحيح المسند). لم أجد لها فضلاً مخصوصاً.", "Its chain is Hasan, narrated by An-Nasa'i in Amal al-Yawm wal-Layla 571 (IslamQA 392454, citing as-Sahih al-Musnad). I found no specific virtue for it."], ["لا إله إلا الله وحده، لا شريك له، له الملك، وله الحمد، وهو على كل شيء قدير، لا حول", "للحوقلة معنى: لا حركة ولا استطاعة إلا بمشيئة الله وقدرته، فهي تسليم وتفويض إليه (إسلام سؤال وجواب 292339). لم أجد لهذا الذكر بهذه الصيغة فضلاً مخصوصاً.", "La hawla means: no movement and no ability except by Allah's will and power, so it is surrender and entrusting to Him (IslamQA 292339). I found no specific virtue for this exact wording."], ["أستغفر الله، أستغفر الله", "استغفار ثلاثاً ثم ثناء على الله باسم السلام. لم يرد لها فضل مخصوص بهذه الصيغة.", "Three istighfars then praise of Allah by the name As-Salam. No specific virtue is reported for this wording."], ["ويقرأ المعوذات", "قراءة الإخلاص والمعوذتين بعد الصلوات سنة (إسلام ويب 57139). لم يرد لهذا الموضع فضل مخصوص غير ما في أذكار الصباح والمساء.", "Reciting Al-Ikhlas and the two Mu'awwidhat after the prayers is Sunnah (Islamweb 57139). No specific virtue is reported for this place beyond the morning and evening one."], ["اللهم إني أعوذ بك من الكفر والفقر", "صح عنه الدعاء به في دبر الصلاة (رواه أحمد والنسائي عن أبي بكرة، إسلام ويب 303958).", "It is authentic that he supplicated with it at the end of the prayer (Ahmad and An-Nasa'i from Abu Bakra, Islamweb 303958)."], ["اللهم إني أعوذ بك من الهم", "الهم: ما يؤلم القلب من أمر مستقبل، والحزن: على أمر مضى، وضلع الدين: ثقله، وفيه استعاذة من ضعف البدن والقلب وتشويش الفكر والانشغال عن الطاعة (الكلم الطيب kalemtayeb.com)؛ وفائدته أن كثرة الدعاء به تفرج الهم وتيسر قضاء الدين (إسلام ويب 120538). رواه البخاري.", "Hamm is the heart's pain over a future matter, huzn over a past one, and the weight of debt; it seeks refuge from what weakens body and heart, scatters the mind and distracts from obedience (kalemtayeb.com); and its benefit is that saying it often relieves worry and eases paying debt (Islamweb 120538). Narrated by al-Bukhari."], ["اللهم إني أسألك فعل الخيرات", "قال الترمذي: حسن صحيح، وكذا البخاري. «حب المساكين»: المتواضعين، وفيه دليل على أن حب المسلم للمسلمين خالص لله؛ و«فتنة»: دينية مضلة (إسلام سؤال وجواب 343809).", "At-Tirmidhi said Hasan Sahih, and so did al-Bukhari. «Love of the poor»: the humble; it shows the Muslim's love for Muslims is purely for Allah; «trial»: a religious, misleading one (IslamQA 343809)."], ["سبحانك اللهم وبحمدك", "ذكر كفارة المجلس؛ والإكثار منه طيب ويدخل في عموم فضل ذكر الله، ولا يعتبر تشريعاً لعبادة خاصة (إسلام ويب 454516).", "The dhikr that atones for a gathering; saying it often is good and falls under the general virtue of remembering Allah, without making it a special act of worship (Islamweb 454516)."], ["إذا سلّم من الوتر", "يستحب بعد السلام من الوتر قول «سبحان الملك القدوس» ثلاثاً مع رفع الصوت بالثالثة (ابن قدامة في المغني، وابن عثيمين، إسلام ويب 295987).", "After the Salam of witr it is recommended to say «Subhan al-Malik al-Quddus» three times, raising the voice on the third (Ibn Qudama in al-Mughni, and Ibn Uthaymeen, Islamweb 295987)."], ["اللهم إني أعوذ برضاك", "حديث صحيح؛ فيه مشروعية التعوذ بصفات الله من صفاته، وبالله منه: يتعوذ برضاه من سخطه وبعفوه من عقوبته (ابن باز، binbaz.org.sa/fatwas/12773).", "A Sahih hadith; it shows it is lawful to seek refuge in Allah's attributes from His attributes, and in Allah from Himself: refuge in His pleasure from His anger and in His pardon from His punishment (Ibn Baz, binbaz.org.sa/fatwas/12773)."]];
+    function xOf(prefix) { for (var i = 0; i < XT.length; i++) if (String(prefix || "").indexOf(XT[i][0]) === 0) return { ar: XT[i][1], en: XT[i][2] }; return null; }
     function get(tab, idx) {
         /* v8.7.90: library items and the extra quick-list items carry their own English, source and virtue (js/adhkar-more.js) */
         var own = (APL.adhkar && APL.adhkar[tab]) ? APL.adhkar[tab][idx] : null;
         if (own && typeof own.e === "string") {
-            return { ar: own.text, en: own.e, srcAr: own.r ? own.r[0] : "", srcEn: own.r ? own.r[1] : "",
+            return { x: xOf(own.text), ar: own.text, en: own.e, srcAr: own.r ? own.r[0] : "", srcEn: own.r ? own.r[1] : "",
                 v: own.v ? { ar: own.v[0], en: own.v[1], refAr: own.r ? own.r[0] : "", refEn: own.r ? own.r[1] : "" } : null };
         }
         var list = LISTS[tab] || MORNING, row = list[idx], src = (APL.adhkar && APL.adhkar[tab] && APL.adhkar[tab][idx]) ? APL.adhkar[tab][idx].text : "";
-        if (!row) return { ar: clean(src), en: "", srcAr: srcAr(src), srcEn: srcEn(src), v: null };
+        if (!row) return { ar: clean(src), en: "", srcAr: srcAr(src), srcEn: srcEn(src), v: null, x: xOf(src) };
         var v = row[1] ? V[row[1]] : null;
-        return { ar: clean(src), en: (EN[row[0]] || "").replace(/\s*\((?:one|two|three|four|seven|ten)[^)]*\)\s*$/, ""), srcAr: srcAr(src), srcEn: srcEn(src), v: v ? { ar: v[0], en: v[1], refAr: v[2], refEn: v[3] } : null };
+        return { x: XP[row[0]] || (row[1] ? XP[row[1]] : null) || xOf(src), ar: clean(src), en: (EN[row[0]] || "").replace(/\s*\((?:one|two|three|four|seven|ten)[^)]*\)\s*$/, ""), srcAr: srcAr(src), srcEn: srcEn(src), v: v ? { ar: v[0], en: v[1], refAr: v[2], refEn: v[3] } : null };
     }
     APL.adhkarInfo = { get: get, clean: clean };
 })(window);
@@ -12309,7 +12355,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var zn = z ? zoneNow(z, now) : null;
             setClass(r.root, "has-other", !!zn);
             if (zn) {
-                var zt = timeParts(zn.h, zn.m);
+                var zt = timeParts(zn.h, zn.m, document.body.classList.contains("sx-unified"));
                 setText(r.t2, zt.t);
                 setText(r.s2, zt.s);
                 var diff = zn.day - dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());
@@ -12951,7 +12997,7 @@ window.APL_KEYS = {
     "use strict";
     var APL = global.APL || (global.APL = {});
 
-    function noItems() { return []; }
+    function noItems() { return Promise.resolve([]); }
 
     APL.live = {
         /* No service is configured: the launcher never asks this module again. */
@@ -13086,6 +13132,7 @@ window.APL_KEYS = {
         wifi:       '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.4a9.6 9.6 0 0 1 13 0"/><path d="M8.6 15.8a5 5 0 0 1 6.8 0"/><circle cx="12" cy="19.3" r="1.3" fill="currentColor" stroke="none"/>',
         wifiOff:    '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.4a9.6 9.6 0 0 1 13 0"/><path d="M3 3l18 18"/>',
         search:     '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/>',
+        tasks:      '<rect x="5" y="4.5" width="14" height="17" rx="2.2"/><path d="M9 3h6v3H9z"/><path d="M8.5 12l1.8 1.8L14 10"/><path d="M8.5 17.5h7"/>',
         source:     '<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8 21h8"/><path d="M12 7.5v6"/><path d="M9.3 10.9 12 13.6l2.7-2.7"/>',
         tv:         '<rect x="2.5" y="7.5" width="19" height="12.5" rx="2.2"/><path d="M8.5 3 12 6.5 15.5 3"/><path d="M9 22h6"/>',
         speaker:    '<path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>',
@@ -13155,10 +13202,6 @@ window.APL_KEYS = {
         if (rHole) d += "M0 " + (-rHole) + "A" + rHole + " " + rHole + " 0 1 0 0 " + rHole + "A" + rHole + " " + rHole + " 0 1 0 0 " + (-rHole) + "Z";
         return d;
     }
-    function ring(r1, r2) {
-        return "M0 " + (-r1) + "A" + r1 + " " + r1 + " 0 1 1 0 " + r1 + "A" + r1 + " " + r1 + " 0 1 1 0 " + (-r1) + "Z" +
-               "M0 " + (-r2) + "A" + r2 + " " + r2 + " 0 1 0 0 " + r2 + "A" + r2 + " " + r2 + " 0 1 0 0 " + (-r2) + "Z";
-    }
     function settingsArt(size) {
         var k = "aplg" + (++artN), spokes = "";
         for (var i = 0; i < 6; i++) {
@@ -13186,13 +13229,13 @@ window.APL_KEYS = {
         var s = size || 100;
         var mode = (global.APL && global.APL.sys && global.APL.sys.pref("prayerTileIcon")) || "mosaly";
         if (mode === "mosaly") {
-            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "mosque") {
-            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="الصلاة والقرآن" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "topcinema") {
-            return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="توب سينما" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Top Cinema" : "توب سينما") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         var k = "aplp" + (++artN);
         return '<svg class="prayer-art" width="' + s + '" height="' + s + '" viewBox="0 0 100 100" aria-hidden="true">' +
@@ -13241,7 +13284,7 @@ window.APL_KEYS = {
 
     /* Epic HDMI icon with port badge and gold connector */
     function hdmiArt(portNumber, size) {
-        var num = portNumber || 1;
+        var num = parseInt(portNumber, 10) || 1;
         var s = size || 100;
         var k = "aplhdmi" + num + "_" + (++artN);
         var is1 = (num === 1);
@@ -13319,6 +13362,10 @@ window.APL_KEYS = {
             var c = s.charCodeAt(i);
             if (c < 0x80) out.push(c);
             else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63));
+            else if (c >= 0xd800 && c < 0xdc00 && i + 1 < s.length && (s.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {   /* v8.9.97: a surrogate pair is ONE 4-byte character */
+                c = 0x10000 + ((c - 0xd800) << 10) + (s.charCodeAt(++i) - 0xdc00);
+                out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+            }
             else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
         }
         return out;
@@ -13607,7 +13654,7 @@ window.APL_KEYS = {
         if (SYSTEM_ID.test(id)) return false;
         if (TECH_NAME.test(String(name || ""))) return false;
         if (CAT_BY_ID[id]) return true;
-        if (/^[A-Za-z0-9]{10}\.[A-Za-z0-9_-]+$/.test(id)) return true;   // Store apps and installed apps
+        if (/^[A-Za-z0-9]{10}\.[A-Za-z0-9._-]+$/.test(id)) return true;   // Store apps and installed apps (v8.9.97: ids with more dots too, the same shape launchDeepLink accepts)
         if (/^\d{9,14}$/.test(id)) return true;                         // Samsung apps from the Store (Netflix…)
         return false;
     }
@@ -13676,11 +13723,14 @@ window.APL_KEYS = {
     /* Images: on the screen, or on GitHub if they come from an update (boot.js) */
     function asset(p) { return p && global.APL_ASSET ? global.APL_ASSET(p) : p; }
 
+    var iconsRaw = null, iconsMap = {};
     function decorate(app) {
         var m = lookup(app.id, app.name);
         var custom = null;
         try {
-            var customMap = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
+            var rawIcons = global.localStorage.getItem("apl.customIcons") || "{}";
+            if (rawIcons !== iconsRaw) { iconsMap = JSON.parse(rawIcons) || {}; iconsRaw = rawIcons; }   /* v8.9.97: parsed once per change, not once per app */
+            var customMap = iconsMap;
             custom = customMap[app.id] || null;
             /* v8.7.88: two bundled tiles became lossless WebP; an icon chosen before keeps working */
             if (typeof custom === "string") custom = custom.replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp");
@@ -13700,6 +13750,16 @@ window.APL_KEYS = {
     }
 
     /* Favourites first (in declared order), then the rest alphabetically. */
+    /* v8.9.97: one collator for the whole sort (localeCompare with options built a new one for every comparison) */
+    var COLL = null, collLoc = null;
+    function cmpName(x, y) {
+        var loc = global.APL.locale;
+        if (!COLL || collLoc !== loc) {
+            collLoc = loc;
+            try { COLL = new global.Intl.Collator(loc, { sensitivity: "base" }); } catch (e) { COLL = { compare: function (p, q) { return String(p).localeCompare(String(q), loc, { sensitivity: "base" }); } }; }
+        }
+        return COLL.compare(x, y);
+    }
     function order(apps) {
         var favRank = {};
         favorites().forEach(function (id, i) { favRank[id] = i; });
@@ -13712,7 +13772,7 @@ window.APL_KEYS = {
             if (fa && fb) return favRank[a.id] - favRank[b.id];
             if (fa) return -1;
             if (fb) return 1;
-            return a.name.localeCompare(b.name, global.APL.locale, { sensitivity: "base" });
+            return cmpName(a.name, b.name);
         });
     }
 
@@ -13737,6 +13797,7 @@ window.APL_KEYS = {
             if (!hasTizen()) return null;
             var c = JSON.parse(global.localStorage.getItem(APPS_CACHE) || "null");
             if (!c || !c.apps || !c.apps.length || c.apps.length > 1500) return null;
+            if (!c.t || Date.now() - c.t > 30 * 86400000) return null;   /* v8.9.97: a cache older than 30 days is not drawn */
             var apps = [], systems = [], i, a;
             for (i = 0; i < c.apps.length; i++) {
                 a = c.apps[i];
@@ -13850,8 +13911,8 @@ window.APL_KEYS = {
 
     function webApps() {
         var list = (global.APL_KEYS && global.APL_KEYS.webApps) || [];
-        return list.filter(function (w) { return w && w.name && /^https?:\/\//.test(w.url || ""); }).map(function (w) {
-            var a = decorate({ id: "web." + slug(w.name), name: w.name, icon: null });
+        return list.filter(function (w) { return w && w.name && /^https?:\/\//.test(w.url || ""); }).map(function (w, wi) {
+            var a = decorate({ id: "web." + (slug(w.name) || ("x" + wi)), name: w.name, icon: null });   /* v8.9.97: an Arabic-only name has no ASCII slug; the index keeps each id unique */
             a.virtual = true; a.web = true; a.url = w.url; a.live = w.live || a.live;
             a.run = function () {
                 openUrl(w.url).catch(function (e) { if (global.APL.toast) global.APL.toast(e.message); });
@@ -13998,7 +14059,7 @@ window.APL_KEYS = {
         var bar = doc.createElement("div"); bar.style.cssText = "width:1000px;height:10px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden";
         var fill = doc.createElement("div"); fill.style.cssText = "width:0;height:100%;background:#ffd98a"; bar.appendChild(fill);
         var tm = doc.createElement("div"); tm.style.cssText = "font-size:30px;margin-top:18px;direction:ltr"; tm.textContent = "0:00";
-        var hint = doc.createElement("div"); hint.style.cssText = "font-size:26px;opacity:.7;margin-top:34px"; hint.textContent = A.t("OK: pause / play   Left / Right: 10 s   Back: close");
+        var hint = doc.createElement("div"); hint.style.cssText = "font-size:26px;opacity:.7;margin-top:34px;white-space:pre-wrap"; hint.textContent = A.t("OK: pause / play   Left / Right: 10 s   Back: close");
         box.appendChild(ttl); box.appendChild(st); box.appendChild(bar); box.appendChild(tm); box.appendChild(hint);
         doc.body.appendChild(box);
         var au = new global.Audio(); au.preload = "auto";
@@ -14026,7 +14087,8 @@ window.APL_KEYS = {
     function songKey(code, key) {
         var p = SONG_PLAYER; if (!p) return false;
         var au = p.audio;
-        if (code === 10009 || code === 27 || code === 8 || code === 413 || code === 38 || code === 40 || code === 10182 || key === "XF86Back" || key === "GoBack" || key === "BrowserBack") { closeSongPlayer(); return true; }
+        if (code === 10009 || code === 27 || code === 8 || code === 413 || code === 10182 || key === "XF86Back" || key === "GoBack" || key === "BrowserBack") { closeSongPlayer(); return true; }
+        if (code === 38 || code === 40) return true;   /* v8.9.97: Up/Down no longer close the player (only Back does); they are swallowed so the launcher does not move underneath */
         if (code === 13 || code === 415 || code === 19 || code === 10252) { if (au.paused) { var q = au.play(); if (q && q.catch) q.catch(function () {}); } else au.pause(); return true; }
         if (code === 37 || code === 412) { try { au.currentTime = Math.max(0, au.currentTime - 10); } catch (e) {} return true; }
         if (code === 39 || code === 417) { try { au.currentTime = au.currentTime + 10; } catch (e) {} return true; }
@@ -14751,6 +14813,7 @@ window.APL_KEYS = {
     function sheetLight(l) { return l === undefined || l === null ? 38 : clamp(l, 34, 52); }
     function paintSheets(list, sat, light, lit) {
         var c = canvas(SW, SH), x = c.getContext("2d");
+        if (!list || !list.length) return;
         x.fillStyle = light ? hsl(warm(list[0].h, true), Math.min(sat, 45) * 0.6, 84) : "#000";
         x.fillRect(0, 0, SW, SH);
         list.forEach(function (s) {
@@ -14817,7 +14880,9 @@ window.APL_KEYS = {
         return out;
     }
     function hexHsl(hex) {
-        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+        var h6 = String(hex || ""), m3 = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(h6);
+        if (m3) h6 = m3[1] + m3[1] + m3[2] + m3[2] + m3[3] + m3[3];
+        var m = /^#?([0-9a-f]{6})$/i.exec(h6);
         if (!m) return null;
         var v = parseInt(m[1], 16);
         return toHsl({ r: v >> 16, g: (v >> 8) & 255, b: v & 255 });
@@ -14881,7 +14946,7 @@ window.APL_KEYS = {
     function stored(app) {
         try {
             var r = JSON.parse(global.localStorage.getItem(PREFIX + app.id) || "null");
-            return r && r.v === VERSION && r.of === String(app.icon || "") && (r.mode || "logo") === bgMode() ? r : null;
+            return r && r.v === VERSION && r.of === String(app.icon || "") && (r.nm === undefined || r.nm === String(app.name || "")) && (r.mode || "logo") === bgMode() ? r : null;
         } catch (e) { return null; }
     }
     function put(app, r) {
@@ -14944,6 +15009,7 @@ window.APL_KEYS = {
             var out = paint(app, got[0], got[1]);
             out.v = VERSION;
             out.of = String(app.icon || "");
+            out.nm = String(app.name || "");   /* v8.9.97: a renamed app must not keep the art made for its old name (older records without nm stay valid) */
             put(app, out);
             return use(app, out);
         }).catch(function () { return false; });
@@ -15535,7 +15601,7 @@ window.APL_KEYS = {
 
     function radioState() {
         var s = APL.radio.state();
-        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : "Playing in background · LIVE") : APL.t("Stopped"));
+        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : "Playing in background · LIVE") : (APL.lang === "ar" ? "يعمل · مباشر" : "Playing · LIVE")) : APL.t("Stopped"));
         var note = s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة تعمل في الخلفية بدون انقطاع عبر التطبيقات والمداخل" : "Playing continuously in background across apps & inputs") : APL.t("Playing in the launcher only")) :
             (s.why || (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة — تشغيل مستمر في الخلفية" : "Cairo Quran Radio — Continuous background playback"));
         return { text: text, note: note, playing: s.playing, starting: s.starting };
@@ -15873,7 +15939,7 @@ window.APL_KEYS = {
 
             var metaHtml = "";
             if (target > 1) {
-                metaHtml += '<span class="adhkar__meta-rep">' + APL.t("Target:") + " " + dg(target) + " " + (target <= 10 ? APL.t("times") : APL.t("time")) + '</span>';
+                metaHtml += '<span class="adhkar__meta-rep">' + APL.t("Target:") + " " + dg(target) + " " + ((target <= 10 || APL.lang !== "ar") ? APL.t("times") : APL.t("time")) + '</span>';
             }
             if (isDone) {
                 metaHtml += '<span class="aplx-badge aplx-badge--on">' + APL.t("Completed") + '</span>';
@@ -16054,7 +16120,7 @@ window.APL_KEYS = {
         subEl.textContent = HK("موسوعة الحكم والمواعظ والفوائد والأقوال المأثورة · أوفلاين بالكامل (٣٥ ألف مادة عبر ٥٣ قسماً)");
 
         var topBar = el("div", "pw-btns");
-        var rndBtn = pwBtn(HK("🎲 حكمة اليوم العشوائية"), "sparkle", false, false, function () {
+        var rndBtn = pwBtn(HK("حكمة اليوم العشوائية"), "sparkle", false, false, function () {
             mode = "hekam-random";
             focusIndex = 0;
             render();
@@ -16069,7 +16135,7 @@ window.APL_KEYS = {
                 if (!e && d && d.length) {
                     hekamSectionsData = d;
                     if (mode === "hekam") render();
-                }
+                } else { loadingEl.textContent = L("\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A. \u0627\u0631\u062C\u0639 \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649", "Couldn't load the data. Go back and try again"); }
             });
             hintEl.textContent = HK("رجوع للقائمة الرئيسية");
             return;
@@ -16097,7 +16163,7 @@ window.APL_KEYS = {
         });
 
         bodyEl.appendChild(list);
-        hintEl.textContent = HK("OK لفتح القسم وقراءة الحكم · 🎲 حكمة عشوائية · رجوع للصلاة والقرآن");
+        hintEl.textContent = HK("OK لفتح القسم وقراءة الحكم · حكمة عشوائية · رجوع للصلاة والقرآن");
     }
 
     function buildHekamItems() {
@@ -16127,7 +16193,7 @@ window.APL_KEYS = {
                 if (!e && d && d.items) {
                     hekamCacheSet(sid, d);
                     if (mode === "hekam-items") render();
-                }
+                } else { loadingEl.textContent = L("\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A. \u0627\u0631\u062C\u0639 \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649", "Couldn't load the data. Go back and try again"); }
             });
             hintEl.textContent = HK("رجوع لقائمة الأقسام");
             return;
@@ -16151,7 +16217,7 @@ window.APL_KEYS = {
             navRow.appendChild(prevBtn);
         }
         if (start + pageSize < total) {
-            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : "◄ More (") + dg(total - start - pageSize) + ")", "next", false, false, function () {
+            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : "More ► (") + dg(total - start - pageSize) + ")", "next", false, false, function () {
                 hekamPage++;
                 focusIndex = 1;
                 render();
@@ -16187,7 +16253,7 @@ window.APL_KEYS = {
         subEl.textContent = HK("مقتطفات مختارة من أقوال أئمة السلف وحكم العلماء والمواعظ");
 
         var navRow = el("div", "pw-btns");
-        var rndBtn = pwBtn(HK("🔄 حكمة أخرى"), "refresh", false, false, function () {
+        var rndBtn = pwBtn(HK("حكمة أخرى"), "refresh", false, false, function () {
             if (hekamRandomList && hekamRandomList.length) {
                 var rIdx = Math.floor(Math.random() * hekamRandomList.length);
                 hekamRandomCur = hekamRandomList[rIdx];
@@ -16197,7 +16263,7 @@ window.APL_KEYS = {
             }
         });
         navRow.appendChild(rndBtn);
-        var secBtn = pwBtn(HK("📚 تصفح كل الأقسام"), "book", false, false, function () {
+        var secBtn = pwBtn(HK("تصفح كل الأقسام"), "book", false, false, function () {
             mode = "hekam";
             focusIndex = 0;
             render();
@@ -16214,7 +16280,7 @@ window.APL_KEYS = {
                     var rIdx = Math.floor(Math.random() * d.length);
                     hekamRandomCur = d[rIdx];
                     if (mode === "hekam-random") render();
-                }
+                } else { loadingEl.textContent = L("\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A. \u0627\u0631\u062C\u0639 \u0648\u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649", "Couldn't load the data. Go back and try again"); }
             });
             hintEl.textContent = HK("رجوع للصلاة والقرآن");
             return;
@@ -16228,7 +16294,7 @@ window.APL_KEYS = {
                 '<span style="opacity:0.75; font-size:16px;">' + (it.sec || "") + '</span>' +
             '</div>');
         bodyEl.appendChild(card);
-        hintEl.textContent = HK("OK لتغيير الحكمة · 📚 لتصفح الأقسام الـ ٥٣ · رجوع للخروج");
+        hintEl.textContent = HK("OK لتغيير الحكمة · لتصفح الأقسام الـ ٥٣ · رجوع للخروج");
     }
 
     /* what the big figure of a card says: the days left, or a word */
@@ -16293,8 +16359,8 @@ window.APL_KEYS = {
         if (APL.mawareeth) { APL.mawareeth.open(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/mawareeth-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); });
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); else loadFail(); });
         });
     }
     /* Zakat calculator (the user's request): the 4th card, next to the inheritance calculator; lazy-loaded the same way */
@@ -16303,8 +16369,8 @@ window.APL_KEYS = {
         if (APL.zakat) { APL.zakat.open(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/zakat-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); });
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); else loadFail(); });
         });
     }
     /* Compact service buttons (inheritance, zakat, and later qada, kaffara, prayer tracking): icon + short title, the widgets' frosted glass.
@@ -16326,11 +16392,12 @@ window.APL_KEYS = {
         tiles.push({ el: c, run: run });
         return c;
     }
+    function loadFail() { if (APL.toast) APL.toast(APL.lang === "ar" ? "\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629" : "Couldn't open this page", true); }   /* v8.9.97: a failed lazy load used to be a dead tap */
     function openLazyWin(name, file) {
         mainReturn = focusIndex;
         if (APL[name]) { APL[name].open(); return; }
         if (!APL.lazyLoad) return;
-        APL.lazyLoad(file || "js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); });
+        APL.lazyLoad(file || "js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); else loadFail(); });
     }
     function openQada() { openLazyWin("qada"); }
     function openTracker() { openLazyWin("tracker"); }
@@ -16347,8 +16414,8 @@ window.APL_KEYS = {
         if (APL.tasbih) { APL.tasbih.open(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/tasbih-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/tasbih.js", function (ok2) { if (ok2 && APL.tasbih) APL.tasbih.open(); });
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/tasbih.js", function (ok2) { if (ok2 && APL.tasbih) APL.tasbih.open(); else loadFail(); });
         });
     }
     function mawCard() { return svcMini("المواريث", "Inheritance", SVC_ICON.maw, openMaw); }
@@ -16374,7 +16441,7 @@ window.APL_KEYS = {
     function markReminder(row, on) {
         var b = row.querySelector(".occ__bell");
         if (on && !b) {
-            b = el("span", "aplx-badge occ__bell", "🔔 " + APL.t("Reminder"));
+            b = el("span", "aplx-badge occ__bell", "" + APL.t("Reminder"));
             row.appendChild(b);
         } else if (!on && b) {
             b.parentNode.removeChild(b);
@@ -16720,7 +16787,7 @@ window.APL_KEYS = {
             var row = el("div", "aplx-row",
                 '<div class="aplx-row__main"><span class="aplx-row__label">' + n.name + "</span>" +
                 '<span class="aplx-row__sub num">' + tp + "</span></div>" +
-                '<span class="aplx-badge ' + (v ? "aplx-badge--on" : "aplx-badge--off") + ' num">◀ ' + (v > 0 ? "+" : "") + v + " " + APL.t("min") + " ▶</span>");
+                '<span class="aplx-badge ' + (v ? "aplx-badge--on" : "aplx-badge--off") + ' num">◀ ' + (v > 0 ? "+" : "") + dg(v) + " " + APL.t("min") + " ▶</span>");
             var run = function () { p().setAdj(n.key, 0); };
             row.addEventListener("click", run);
             tiles.push({ el: row, run: run, key: n.key });
@@ -17152,7 +17219,7 @@ window.APL_KEYS = {
         if (mode === "adhkar" && nav && tiles.length) {
             if (code === APL.KEY.LEFT || code === APL.KEY.RIGHT) {
                 if (nav.index < NT) {
-                    var nextTab = nav.index + (code === APL.KEY.RIGHT ? -1 : 1);
+                    var nextTab = nav.index + ((code === APL.KEY.RIGHT) === (APL.lang === "ar") ? -1 : 1);
                     if (nextTab >= 0 && nextTab < NT) {
                         nav.focus(nextTab);
                         if (APL.sound) APL.sound.tick();
@@ -17160,7 +17227,7 @@ window.APL_KEYS = {
                 } else {
                     var ci = ADH_TABS.indexOf(adhkarTab);
                     if (ci < 0) ci = 0;
-                    ci = (ci + (code === APL.KEY.RIGHT ? -1 : 1) + ADH_TABS.length) % ADH_TABS.length;
+                    ci = (ci + ((code === APL.KEY.RIGHT) === (APL.lang === "ar") ? -1 : 1) + ADH_TABS.length) % ADH_TABS.length;
                     adhkarTab = ADH_TABS[ci];
                     focusIndex = ci;
                     if (APL.sound) APL.sound.tick();
@@ -17303,24 +17370,24 @@ window.APL_KEYS = {
         "رجوع للقائمة الرئيسية": "Back to the main list",
         "مادة وفائدة": "items",
         "باب": "chapters",
-        "OK لفتح القسم وقراءة الحكم · 🎲 حكمة عشوائية · رجوع للصلاة والقرآن": "OK to open the section and read · 🎲 random wisdom · Back to Prayer & Quran",
+        "OK لفتح القسم وقراءة الحكم · حكمة عشوائية · رجوع للصلاة والقرآن": "OK to open the section and read · random wisdom · Back to Prayer & Quran",
         "حكم ومواعظ الكلم الطيب": "Wisdom & Sermons (Kalem Tayeb)",
         "موسوعة الحكم والمواعظ والفوائد والأقوال المأثورة · أوفلاين بالكامل (٣٥ ألف مادة عبر ٥٣ قسماً)": "Encyclopedia of wisdom, sermons, benefits and sayings · fully offline (35 thousand items in 53 sections) · text in Arabic",
-        "🎲 حكمة اليوم العشوائية": "🎲 Random wisdom",
+        "حكمة اليوم العشوائية": "Random wisdom",
         "جارٍ قراءة قائمة الأقسام من الحزمة…": "Reading the section list from the package…",
         "◄ رجوع للأقسام": "◄ Back to sections",
         "جارٍ تحميل المواد والفوائد أوفلاين…": "Loading the items offline…",
         "رجوع لقائمة الأقسام": "Back to the section list",
-        "السابقة ►": "Previous ►",
+        "السابقة ►": "◄ Previous",
         "▲▼ للتمرير · ◄ المزيد للصفحة التالية · رجوع للأقسام": "▲▼ scroll · ◄ More for the next page · Back to sections",
         "حكمة اليوم · الكلم الطيب": "Wisdom of the day · Kalem Tayeb",
         "مقتطفات مختارة من أقوال أئمة السلف وحكم العلماء والمواعظ": "Selected sayings of the early imams, wisdom of scholars and sermons (text in Arabic)",
-        "🔄 حكمة أخرى": "🔄 Another one",
-        "📚 تصفح كل الأقسام": "📚 Browse all sections",
+        "حكمة أخرى": "Another one",
+        "تصفح كل الأقسام": "Browse all sections",
         "جارٍ تحميل المقتطفات…": "Loading the excerpts…",
         "رجوع للصلاة والقرآن": "Back to Prayer & Quran",
         "الكلم الطيب": "Kalem Tayeb",
-        "OK لتغيير الحكمة · 📚 لتصفح الأقسام الـ ٥٣ · رجوع للخروج": "OK for another one · 📚 browse the 53 sections · Back to exit",
+        "OK لتغيير الحكمة · لتصفح الأقسام الـ ٥٣ · رجوع للخروج": "OK for another one · browse the 53 sections · Back to exit",
         "عرض كامل بالرئيسية": "Full width on Home",
         "آية اليوم": "Verse of the day",
         "آية وتفسير": "Verse and tafsir",
@@ -17655,7 +17722,7 @@ window.APL_KEYS = {
             return true;
         }
         if (idx < stTop) {                                             /* the buttons side by side: the original radio, the non-Arabic stations, the favourites */
-            if (down) go(stActiveChip);
+            if (down) go(stLang ? stRowStart : stActiveChip);   /* v8.9.97: no letter chips in the non-Arabic view */
             else if (left || right) {
                 var me0 = stCenter(tiles[idx].el).x, bo = -1, bdx = 1e9;
                 for (k = 0; k < stTop; k++) {
@@ -17924,7 +17991,6 @@ window.APL_KEYS = {
         card.appendChild(list);
         card.appendChild(el("div", "pm-note", L("الصورة اللي وراك بتتغير مباشرة. OK للتثبيت · رجوع للإلغاء", "The picture behind changes live. OK to keep · Back to cancel")));
         box.appendChild(card);
-        var chosen = false;
         function focus(i) {
             idx = Math.max(0, Math.min(rows.length - 1, i));
             for (var j = 0; j < rows.length; j++) rows[j].classList.toggle("is-focused", j === idx);
@@ -17934,7 +18000,6 @@ window.APL_KEYS = {
             W.preview(items[idx][0] || null);
         }
         function choose() {
-            chosen = true;
             sys.setPref("wallpaperPick", items[idx][0]);
             if (sys.pref("wallpapers") === false) sys.setPref("wallpapers", true);
             if (APL.toast) APL.toast(items[idx][1], true);
@@ -18285,11 +18350,11 @@ window.APL_KEYS = {
             items.forEach(function (it) {
                 var badgeCls = "aplx-badge--on";
                 var badgeTxt = "";
-                var icon = "⏳ ";
+                var icon = "";
                 if (it.status === "upcoming") {
                     badgeCls = "aplx-badge--on";
                     badgeTxt = tApi().left(it.ms);
-                    icon = "📋 ";
+                    icon = "";
                 } else if (it.status === "done") {
                     badgeCls = "aplx-badge--off";
                     badgeTxt = APL.t("Done") + " ✓";
@@ -18297,7 +18362,7 @@ window.APL_KEYS = {
                 } else {
                     badgeCls = "aplx-badge--warn";
                     badgeTxt = APL.t("Past due");
-                    icon = "⏰ ";
+                    icon = "";
                 }
                 var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +
                           (it.repeat === "daily" ? " · " + APL.t("Repeats daily") : it.repeat === "weekly" ? " · " + APL.t("Repeats weekly") : "");
@@ -18759,13 +18824,13 @@ window.APL_KEYS = {
         var all = [];
         try { all = JSON.parse(global.localStorage.getItem(STORE) || "[]") || []; } catch (e) { all = []; }
         if (!Array.isArray(all)) {
-            try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt." + Date.now(), raw); } catch (e2) {}
+            try { var raw = global.localStorage.getItem(STORE); if (raw !== null) global.localStorage.setItem(STORE + ".corrupt", raw); } catch (e2) {}
             all = [];
         }
         return all.slice().sort(function (a, b) { return b.at - a.at; });
     }
     function writeList(all) {
-        try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt." + Date.now(), cur); } } } catch (e1) {}
+        try { var cur = global.localStorage.getItem(STORE); if (cur) { try { JSON.parse(cur); } catch (pe) { global.localStorage.setItem(STORE + ".corrupt", cur); } } } catch (e1) {}
         try { global.localStorage.setItem(STORE, JSON.stringify(all.slice(0, MAX))); } catch (e) {}
     }
     function add(pack) {
@@ -18814,6 +18879,7 @@ window.APL_KEYS = {
         var keys = Object.keys(pack.data);
         keys.forEach(function (k) {
             if (k.indexOf("apl.") !== 0 || k === STORE) return;
+            if (typeof pack.data[k] !== "string") return;   /* v8.9.97: only strings are valid saved values */
             try { global.localStorage.setItem(k, pack.data[k]); } catch (e) {}
         });
         var have = {};
@@ -18882,6 +18948,7 @@ window.APL_KEYS = {
     function importFromFile(path) {
         if (sys.PREVIEW) return Promise.reject(new Error(APL.t("This needs Vetro and the bridge: without them the backups stay on this screen.")));
         if (!/^[A-Za-z0-9_.\/ -]+$/.test(String(path))) return Promise.reject(new Error(APL.t("Vetro is not responding")));
+        if (String(path).indexOf("..") >= 0 || String(path).indexOf(DIR + "/") !== 0) return Promise.reject(new Error(APL.t("Vetro is not responding")));   /* v8.9.97: only files inside the backup folder */
         return sys.exec("cat '" + path + "' 2>/dev/null").then(function (r) {
             var text = String((r && r.output) || "");
             var pack = null;
@@ -19002,9 +19069,11 @@ window.APL_KEYS = {
     }
 
     function render() {
-        if (mode === "main") buildMain();
+        /* v8.9.97: the "Restore" card used to set mode "restore" and nothing drew it; the list of backups is on this screen, so it now jumps to the first one */
+        var jump = (mode === "restore"); mode = "main";
+        buildMain();
         nav.setTiles(tiles.map(function (t) { return t.el; }), true);
-        if (tiles.length) nav.focus(0);
+        if (tiles.length) nav.focus(jump && tiles.length > 5 ? 5 : 0);
     }
 
     function open() {
@@ -19924,6 +19993,7 @@ window.APL_KEYS = {
     function remaining() {
         var at = sys.pref("sleepAt");
         if (!at) return APL.t("Not set");
+        if (at <= Date.now()) return APL.t("Not set");        // expired: no "1 min" left on the label
         return Math.max(1, Math.round((at - Date.now()) / 60000)) + " min";
     }
 
@@ -20143,7 +20213,7 @@ window.APL_KEYS = {
             if (isOpen) refresh();
             // Game Mode has its own brightness: the slider picks up the screen's
             nav.tiles.forEach(function (t) {
-                if (t._item.type === "backlight") sys.tvItem("backlight").then(function (m) { if (m) drawBacklight(t, m.value, m); }, function () {});
+                if (t._item.type === "backlight") sys.tvItem("backlight").then(function (m) { if (m && isOpen) drawBacklight(t, m.value, m); }, function () {});
             });
         }, function (e) {
             gameState.busy = false;
@@ -20303,6 +20373,8 @@ window.APL_KEYS = {
         for (i = panes.length - 1; i >= 0; i--) t.insertBefore(panes[i], t.firstChild);
     }
 
+    function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
     function draw(it, t) {
         if (it.cls === "avatar") return;
         var on = it.on && it.on();
@@ -20311,13 +20383,13 @@ window.APL_KEYS = {
         if (it.cls === "slider") { drawBacklight(t, null, null); return; }
         if (it.cls === "round") { fill(t, APL.icon(it.icon, 44, 1.9)); return; }
         if (it.cls === "big") {
-            fill(t, '<span class="cc__bigico">' + APL.icon(it.icon, 92, 1.7) + '</span><span class="cc__title">' + it.title + '</span>');
+            fill(t, '<span class="cc__bigico">' + APL.icon(it.icon, 92, 1.7) + '</span><span class="cc__title">' + esc(it.title) + '</span>');
             return;
         }
         var check = it.check ? '<span class="cc__check">' + (it.check() ? APL.icon("check", 30, 2.6) : "") + '</span>' : "";
         fill(t, '<span class="cc__ico">' + APL.icon(it.icon, it.cls === "row" ? 32 : 38, 2) + '</span>' +
-            '<span class="cc__txt"><span class="cc__title">' + it.title + '</span>' +
-            (it.sub ? '<span class="cc__sub">' + it.sub() + '</span>' : '') + '</span>' + check);
+            '<span class="cc__txt"><span class="cc__title">' + esc(it.title) + '</span>' +
+            (it.sub ? '<span class="cc__sub">' + esc(it.sub()) + '</span>' : '') + '</span>' + check);
     }
 
     function drawBacklight(t, v, meta) {
@@ -20382,7 +20454,7 @@ window.APL_KEYS = {
         focusables.forEach(function (t) {
             if (t._item.type === "backlight") {
                 sys.tvItem("backlight").then(function (m) {
-                    if (m) drawBacklight(t, m.target !== undefined ? m.target : m.value, m);
+                    if (m && isOpen) drawBacklight(t, m.target !== undefined ? m.target : m.value, m);
                 }, function () {});
             }
         });
@@ -20518,8 +20590,8 @@ window.APL_KEYS = {
     APL.controlCenter = {
         open: open, close: close, isOpen: function () { return isOpen; },
         toggle: function () { if (isOpen) close(); else open(); },
-        openAirPlay: function () { open(); show("airplay"); },
-        openAudio: function () { open(); show("audio"); }
+        openAirPlay: function () { if (!isOpen) open(); show("airplay"); },     // no second pushNav when already open
+        openAudio: function () { if (!isOpen) open(); show("audio"); }
     };
 })(window);
 
@@ -20712,7 +20784,7 @@ window.APL_KEYS = {
         // The profile's history: its latest apps
         var all = APL.allApps ? APL.allApps() : [], byId = {};
         all.forEach(function (a) { byId[a.id] = a; });
-        var recent = (sys.pref("recentApps") || []).map(function (id) { return byId[id]; }).filter(Boolean).slice(0, 6);
+        var recent = (Array.isArray(sys.pref("recentApps")) ? sys.pref("recentApps") : []).map(function (id) { return byId[id]; }).filter(Boolean).slice(0, 6);
         recentTitle.textContent = recent.length ? APL.t("Recently Opened · {name}", { name: cur.name }) : "";
         recent.forEach(function (a) {
             var t = el("div", "precent");
@@ -22074,7 +22146,7 @@ window.APL_DEVICES = [
 
     function el(tag, cls) { var e = document.createElement(tag); e.className = cls; return e; }
 
-    function all() { return sys.pref("folders") || []; }
+    function all() { var v = sys.pref("folders"); return Array.isArray(v) ? v : []; }
     function save(list) { sys.setPref("folders", list); }
     function byId(id) { return all().filter(function (f) { return f.id === id; })[0] || null; }
     function holding(appId) { return all().filter(function (f) { return f.apps.indexOf(appId) !== -1; })[0] || null; }
@@ -22149,6 +22221,7 @@ window.APL_DEVICES = [
         var f = byId(id);
         if (!f) return;
         if (!root) buildDom();
+        var wasOpen = !!current;
         current = id;
         titleEl.textContent = f.name;
         gridEl.innerHTML = "";
@@ -22161,8 +22234,10 @@ window.APL_DEVICES = [
         root.classList.add("is-open");
         document.body.classList.add("has-folder");
         nav.setTiles(tiles);
+        if (!tiles.length) { close(); return; }
         nav.focus(0);
-        APL.pushNav(nav);
+        if (!wasOpen) APL.pushNav(nav);
+        else if (APL.topNav && APL.topNav() !== nav) APL.pushNav(nav);
     }
 
     function close() {
@@ -22980,6 +23055,7 @@ window.APL_DEVICES = [
     /* ---------- colours ---------- */
     function rgba(hex, a) {
         var h = (hex || "#2a2a2e").replace("#", "");
+        if (!/^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h)) h = "2a2a2e";   /* v8.9.97: a gradient or a colour name must not give rgba(NaN...) */
         if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
         return "rgba(" + parseInt(h.substr(0,2),16) + "," + parseInt(h.substr(2,2),16) + "," +
                parseInt(h.substr(4,2),16) + "," + a + ")";
@@ -23005,9 +23081,9 @@ window.APL_DEVICES = [
     }
     function backdropFor(app) {
         var wall = wallpaperFor();
-        if (wall) return "#000 center / cover no-repeat url('" + wall + "')";
+        if (wall) return "#000 center / cover no-repeat url('" + String(wall).replace(/'/g, "%27") + "')";
         var bg = artOf(app);
-        if (bg) return "#000 center / cover no-repeat url('" + bg + "')";
+        if (bg) return "#000 center / cover no-repeat url('" + String(bg).replace(/'/g, "%27") + "')";
         if (plain(app)) return "#07080c";
         // No artwork yet (genart.js draws it once): a glow in the app's colour on a dark background.
         var a = brandColour(app);
@@ -23453,7 +23529,10 @@ window.APL_DEVICES = [
                a time from the top on every pass along the row. The layer is shown
                once that image's own decode is done. */
             showPicture(next, pick.url, function () {
-                if (token !== backdropToken) return;
+                if (token !== backdropToken) {   /* v8.9.97: a fresh dock layer nobody will show must not stay in the page */
+                    if (next !== dom.bgA && next !== dom.bgB && next.parentNode) next.parentNode.removeChild(next);
+                    return;
+                }
                 showLayer(next, app);
                 /* The picture is on screen: the glass must re-read the scene now.
                    Painting alone kept the pane baked for the app's own artwork when
@@ -23551,7 +23630,7 @@ window.APL_DEVICES = [
             card.innerHTML = app.tileHtml;
         } else if (app.tile) {
             // inline style: a url() inside a CSS variable would be resolved from css/
-            card.style.background = "#111 center / cover no-repeat url('" + app.tile + "')";
+            card.style.background = "#111 center / cover no-repeat url('" + String(app.tile).replace(/'/g, "%27") + "')";
         } else if (app.icon) {
             // No logo in the catalog: the app's real, sharp icon, until
             // genart.js makes its tile.
@@ -23785,7 +23864,7 @@ window.APL_DEVICES = [
         if (!APL.live || !APL.live.hasSource(app)) return;
         liveTimer = setTimeout(function () {
             APL.live.itemsNow(app).then(function (items) {
-                if (!items || apps[nav.index] !== app) return;
+                if (!items || !items.length || apps[nav.index] !== app) return;
                 if (APL.widgets && APL.widgets.isShowing()) return;   // hidden by the cards: nothing to draw
                 var n = 0;
                 setLiveBackdrop(app, items[0], 0, items, 0);
@@ -24204,14 +24283,14 @@ window.APL_DEVICES = [
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
             /* Online Quran Listening Widget/Page matching image-1.png */
             { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : "Listen Quran", virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
-              tileHtml: '<div class="vtile vtile--quran-audio"><span class="vtile__glyph">🎧</span></div>',
-              shelfHtml: '<div class="brandcard__glyph vtile--quran-audio"><span class="vtile__glyph">🎧</span></div>',
+              tileHtml: '<div class="vtile vtile--quran-audio">' + APL.icon("headphones", 92, 1.6) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--quran-audio">' + APL.icon("headphones", 180, 1.3) + '</div>',
               run: function () { if (APL.quranAudio) APL.quranAudio.open(); } },
 
             /* Tasks (this build): schedule tasks inside the launcher + live next-task countdown */
             { id: "apl.tasks", name: APL.t("Tasks"), virtual: true, accent: "#2563eb", eyebrow: APL.t("SYSTEM"),
-              tileHtml: '<div class="vtile vtile--tasks"><span class="vtile__glyph">📋</span></div>',
-              shelfHtml: '<div class="brandcard__glyph vtile--tasks"><span class="vtile__glyph">📋</span></div>',
+              tileHtml: '<div class="vtile vtile--tasks">' + APL.icon("tasks", 92, 1.6) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--tasks">' + APL.icon("tasks", 180, 1.3) + '</div>',
               run: function () { if (APL.tasksPage) APL.tasksPage.open(); } },
             { id: "apl.backup", name: APL.t("Save Settings and App Order"), virtual: true, accent: "#8e8e93", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--backup"><span class="vtile__glyph">⤓</span></div>',
@@ -24339,6 +24418,9 @@ window.APL_DEVICES = [
             } catch (eBl) {}
             if (!fromCache && requestedAction()) runAction(requestedAction());   // opened for a specific reason: TizenTube, App Switcher…
             setTimeout(function () { dom.boot.classList.add("is-hidden"); }, 120);
+        }).catch(function (eBoot) {   /* v8.9.97: a throw in start-up must not leave the splash up forever */
+            try { global.APL_BOOT_ERR = String(eBoot && eBoot.message || eBoot); if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("boot", global.APL_BOOT_ERR, "launcher.boot"); } catch (eL) {}
+            try { dom.boot.classList.add("is-hidden"); } catch (eH) {}
         });
         if (fromCache) realList.then(function (fresh) {
             try {
@@ -24522,7 +24604,7 @@ window.APL_DEVICES = [
         } catch (e) { return {}; }
     }
     function setCustomIcon(id, val) {
-        var map = getCustomIcons();
+        var map = getCustomIcons(), had = Object.prototype.hasOwnProperty.call(map, id), old = map[id];
         if (val) map[id] = val; else delete map[id];
         /* v8.8.2: a custom icon can be a whole base64 picture, which can cross the localStorage
            quota. The write used to fail silently inside an empty catch while the caller still
@@ -24532,6 +24614,7 @@ window.APL_DEVICES = [
             global.localStorage.setItem("apl.customIcons", raw);
             if (global.localStorage.getItem("apl.customIcons") === raw) { customIconsRaw = raw; customIconsMap = map; return true; }
         } catch (e) {}
+        if (had) map[id] = old; else delete map[id];   /* v8.9.97: the write failed, so the live cache must not keep the new icon */
         return false;
     }
     function resetAppIcon(app) {
@@ -24748,6 +24831,9 @@ window.APL_DEVICES = [
             setTimeout(function () {
                 APL.isInstalled(app.id).then(function (still) {
                     if (!still) { dropApp(app.id); toast(APL.t("“{name}” was deleted", { name: app.name })); return; }
+                    if (++tries < 8) { check(); return; }
+                    toast(APL.t("Couldn't delete “{name}” (system app, or Vetro stopped). You can hide it.", { name: app.name }));
+                }, function () {   /* v8.9.97: a rejected check retries, then says so */
                     if (++tries < 8) { check(); return; }
                     toast(APL.t("Couldn't delete “{name}” (system app, or Vetro stopped). You can hide it.", { name: app.name }));
                 });
@@ -25476,14 +25562,18 @@ window.APL_DEVICES = [
            whose fetch is refused still take the plain <img> path. */
         var remote = /^https?:\/\//i.test(src);
         if (remote && global.fetch && global.URL && global.URL.createObjectURL) {
+            /* v8.9.97: a fetch that never answers used to leave this artwork pending for good; after 8 s the plain <img> path takes over */
+            var settled = false, fbTimer = global.setTimeout(function () { if (settled) return; settled = true; useImage(src, true); }, 8000);
             global.fetch(src, { mode: "cors", credentials: "omit" }).then(function (r) {
                 if (!r.ok) throw new Error("http " + r.status);
                 return r.blob();
             }).then(function (blob) {
                 if ((blob.type || "").indexOf("image/") !== 0) throw new Error("not an image");
+                if (settled) return;
+                settled = true; global.clearTimeout(fbTimer);
                 objectUrl = global.URL.createObjectURL(blob);
                 useImage(objectUrl, false);
-            }).catch(function () { useImage(src, true); });
+            }).catch(function () { if (settled) return; settled = true; global.clearTimeout(fbTimer); useImage(src, true); });
         } else {
             useImage(src, remote);
         }
@@ -25781,6 +25871,7 @@ window.APL_DEVICES = [
         st.appendChild(document.createTextNode(
             ".apl-gbox{border:3px solid #ffd36b;border-radius:28px;box-shadow:0 0 0 2000px rgba(0,0,0,.5);background:rgba(16,22,34,.9);-webkit-backdrop-filter:blur(44px) saturate(1.5);backdrop-filter:blur(44px) saturate(1.5);color:#fff;overflow:hidden}" +
             ".apl-gbox .is-focused{transform:none!important;box-shadow:none!important;transition:none!important}" +
+            "body.no-wblur .apl-gbox{background:rgba(11,18,28,.97);-webkit-backdrop-filter:none;backdrop-filter:none}" +
             "body.perf .apl-gbox{background:rgba(11,18,28,.97);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 2000px rgba(0,0,0,.6)}"));
         (document.head || document.documentElement).appendChild(st);
     })();
@@ -26663,7 +26754,7 @@ window.APL_DEVICES = [
     function sync() {
         var want = !!(P.isKid && P.isKid());
         if (want === registered) return;
-        try { var t = tz(); if (t) { if (want) t.registerKey("VolumeMute"); else t.unregisterKey("VolumeMute"); } } catch (e) {}
+        try { var t = tz(); if (t) { if (want) t.registerKey("VolumeMute"); else t.unregisterKey("VolumeMute"); } } catch (e) { return; }   /* v8.9.97: a failed (un)register must be retried on the next sync */
         registered = want;
         if (!want) { clearTimeout(holdTimer); clearTimeout(releaseTimer); holdTimer = releaseTimer = 0; active = false; }
     }
@@ -26903,12 +26994,13 @@ window.APL_DEVICES = [
         var wg = String(sys.pref("widgetGlass") || "frost");
         b.classList.toggle("glass-clear", wg === "clear");
         ["lite", "airy", "deep", "soft", "mid", "mist", "gold", "emerald", "ice"].forEach(function (m) { b.classList.toggle("glass-" + m, wg === m); });   /* v8.9.89: more Widget Glass choices */
+        b.classList.toggle("no-wblur", sys.pref("windowBlur") === false);   /* v8.9.97 */
         var qd = String(sys.pref("qaDebug") || "off");   /* v8.9.92: diagnostic switches for the widget under the listening card */
         ["outline", "nofilter", "plaintext", "noocc", "nobdf", "noradius", "nolayer", "up10", "noscale"].forEach(function (m) { b.classList.toggle("qadbg-" + m, qd === m); });
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
-    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor", "widgetGlass", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "highContrast", "uiFont", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
     try {
         if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
         if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }
@@ -27168,13 +27260,15 @@ window.APL_DEVICES = [
     "use strict";
     var APL = global.APL;
     if (!APL || !APL.sys || !APL.sys.profiles) return;
+    var EN = {"مقفول": "Off","8 م → 6 ص": "8 PM → 6 AM","9 م → 6 ص": "9 PM → 6 AM","10 م → 6 ص": "10 PM → 6 AM","10 م → 7 ص": "10 PM → 7 AM","خلص وقت النهاردة": "Today's time is up","وقت النوم": "Bedtime","وقت صلاة ": "Prayer time: ","استنى لحد ما الوقت يخلص أو كلّم ماما وبابا": "Wait until the time is over, or talk to mom and dad","باقي 5 دقايق على وقت النهاردة": "5 minutes left for today","التطبيق ده مش مسموح في وضع الطفل": "This app is not allowed in kid mode","مش مسموح": "Not allowed","للكبار بس": "Grown-ups only"," دقيقة": " min"," ساعة": " h","كل التطبيقات": "All apps"," تطبيق": " apps","قيود وضع الطفل": "Kid mode limits","التطبيقات المسموحة: ": "Allowed apps: ","حد الوقت اليومي: ": "Daily time limit: ","قفل وقت الصلاة: ": "Prayer-time lock: "," دقيقة بعد الأذان": " min after the adhan","قفل النوم: ": "Bedtime lock: ","صفّر عداد النهاردة": "Reset today's counter","خلاص": "Done","مفيش قايمة تطبيقات": "No app list available","الصفحة الجاية (": "Next page (","اسمح بكل التطبيقات": "Allow all apps","تطبيقات الطفل": "Kid apps","اضغط OK على التطبيق للسماح أو المنع": "Press OK on an app to allow or block it","بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ": "Works only while kid mode is on.\nNote: the Samsung buttons (Home / Source) are not locked.\nUsed today: "};
+    function T(a) { return APL.lang === "ar" ? a : (EN[a] || a); }
     var P = APL.sys.profiles, KEY = "apl.kidlim", TICK_MS = 15000, MUTE = 449;
     var BED = [
-        [0, "\u0645\u0642\u0641\u0648\u0644", null],
-        [1, "8 \u0645 \u2192 6 \u0635", [20, 6]],
-        [2, "9 \u0645 \u2192 6 \u0635", [21, 6]],
-        [3, "10 \u0645 \u2192 6 \u0635", [22, 6]],
-        [4, "10 \u0645 \u2192 7 \u0635", [22, 7]]
+        [0, T("مقفول"), null],
+        [1, "8 م → 6 ص", [20, 6]],
+        [2, "9 م → 6 ص", [21, 6]],
+        [3, "10 م → 6 ص", [22, 6]],
+        [4, "10 م → 7 ص", [22, 7]]
     ];
     var LIMITS = [0, 30, 60, 90, 120, 180];
     var PRAY = [0, 10, 15, 20, 30];
@@ -27183,7 +27277,7 @@ window.APL_DEVICES = [
     function load() {
         var o = {};
         try { o = JSON.parse(global.localStorage.getItem(KEY) || "{}") || {}; } catch (e) { o = {}; }
-        return { apps: Array.isArray(o.apps) ? o.apps : null, limit: o.limit | 0, bed: o.bed | 0, pray: o.pray | 0,
+        return { apps: Array.isArray(o.apps) ? o.apps : null, limit: o.limit | 0, bed: Math.max(0, Math.min(BED.length - 1, o.bed | 0)), pray: o.pray | 0,
                  day: o.day || "", used: o.used | 0 };
     }
     function save() { try { global.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -27197,11 +27291,11 @@ window.APL_DEVICES = [
     function reason() {
         if (!kid()) return "";
         rollDay();
-        if (S.limit > 0 && S.used >= S.limit * 60) return "\u062E\u0644\u0635 \u0648\u0642\u062A \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629";
+        if (S.limit > 0 && S.used >= S.limit * 60) return T("خلص وقت النهاردة");
         var b = BED[S.bed] && BED[S.bed][2];
         if (b) {
             var h = new Date().getHours();
-            if (h >= b[0] || h < b[1]) return "\u0648\u0642\u062A \u0627\u0644\u0646\u0648\u0645";
+            if (h >= b[0] || h < b[1]) return T("وقت النوم");
         }
         if (S.pray > 0 && APL.prayer && APL.prayer.list) {
             try {
@@ -27209,7 +27303,7 @@ window.APL_DEVICES = [
                 for (var i = 0; i < L.length; i++) {
                     if (L[i].key === "sunrise" || !L[i].at) continue;
                     var t = L[i].at.getTime();
-                    if (now >= t && now < t + S.pray * 60000) return "\u0648\u0642\u062A \u0635\u0644\u0627\u0629 " + L[i].name;
+                    if (now >= t && now < t + S.pray * 60000) return T("وقت صلاة ") + L[i].name;
                 }
             } catch (e) {}
         }
@@ -27236,7 +27330,7 @@ window.APL_DEVICES = [
             cover.style.display = "flex";
         } else if (cover) cover.style.display = "none";
     }
-    function sub() { return "\u0627\u0633\u062A\u0646\u0649 \u0644\u062D\u062F \u0645\u0627 \u0627\u0644\u0648\u0642\u062A \u064A\u062E\u0644\u0635 \u0623\u0648 \u0643\u0644\u0651\u0645 \u0645\u0627\u0645\u0627 \u0648\u0628\u0627\u0628\u0627"; }
+    function sub() { return T("استنى لحد ما الوقت يخلص أو كلّم ماما وبابا"); }
 
     /* While locked every key is swallowed, except Mute (kid-lock.js owns the 3 s hold to leave child mode). */
     function onKey(e) {
@@ -27264,7 +27358,7 @@ window.APL_DEVICES = [
             if (lastTick) S.used += Math.min(60, Math.round((now - lastTick) / 1000));
             lastTick = now; save();
             if (S.limit > 0 && !warned && S.used >= S.limit * 60 - 300 && S.used < S.limit * 60) {
-                warned = true; say("\u0628\u0627\u0642\u064A 5 \u062F\u0642\u0627\u064A\u0642 \u0639\u0644\u0649 \u0648\u0642\u062A \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629");
+                warned = true; say(T("باقي 5 دقايق على وقت النهاردة"));
             }
         } else lastTick = 0;
         paint();
@@ -27283,8 +27377,8 @@ window.APL_DEVICES = [
     }
     function denied(id) {
         var r = reason();
-        say(r || "\u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u062F\u0647 \u0645\u0634 \u0645\u0633\u0645\u0648\u062D \u0641\u064A \u0648\u0636\u0639 \u0627\u0644\u0637\u0641\u0644");
-        return Promise.reject(new Error(r || "\u0645\u0634 \u0645\u0633\u0645\u0648\u062D"));
+        say(r || T("التطبيق ده مش مسموح في وضع الطفل"));
+        return Promise.reject(new Error(r || T("مش مسموح")));
     }
     ["launchApp", "launchDeepLink"].forEach(function (name) {
         var orig = APL[name];
@@ -27293,25 +27387,25 @@ window.APL_DEVICES = [
     });
 
     /* ---------- the parents' screens (refused while a child profile is active) ---------- */
-    function guard() { if (kid()) { say("\u0644\u0644\u0643\u0628\u0627\u0631 \u0628\u0633"); return false; } return true; }
-    function fmtLimit(m) { return m ? (m % 60 ? m + " \u062F\u0642\u064A\u0642\u0629" : (m / 60) + " \u0633\u0627\u0639\u0629") : "\u0645\u0642\u0641\u0648\u0644"; }
+    function guard() { if (kid()) { say(T("للكبار بس")); return false; } return true; }
+    function fmtLimit(m) { return m ? (m % 60 ? m + T(" دقيقة") : (m / 60) + T(" ساعة")) : T("مقفول"); }
     function nextOf(list, cur) { var i = list.indexOf(cur); return list[(i + 1) % list.length]; }
 
     function show(focus) {
         if (!guard()) return;
         rollDay();
-        var apps = S.apps === null ? "\u0643\u0644 \u0627\u0644\u062A\u0637\u0628\u064A\u0642\u0627\u062A" : S.apps.length + " \u062A\u0637\u0628\u064A\u0642";
+        var apps = S.apps === null ? T("كل التطبيقات") : S.apps.length + T(" تطبيق");
         APL.alert({
-            title: "\u0642\u064A\u0648\u062F \u0648\u0636\u0639 \u0627\u0644\u0637\u0641\u0644",
-            message: "\u0628\u062A\u0634\u062A\u063A\u0644 \u0628\u0633 \u0648 \u0648\u0636\u0639 \u0627\u0644\u0637\u0641\u0644 \u0634\u063A\u0627\u0644.\n\u062A\u0646\u0628\u064A\u0647: \u0623\u0632\u0631\u0627\u0631 \u0633\u0627\u0645\u0633\u0648\u0646\u062C (Home / Source) \u0645\u0634 \u0645\u062A\u0642\u0641\u0644\u0629.\n\u0627\u0633\u062A\u062E\u062F\u0645 \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629: " + Math.round(S.used / 60) + " \u062F\u0642\u064A\u0642\u0629",
+            title: T("قيود وضع الطفل"),
+            message: T("بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ") + Math.round(S.used / 60) + T(" دقيقة"),
             focus: focus || 0,
             buttons: [
-                { label: "\u0627\u0644\u062A\u0637\u0628\u064A\u0642\u0627\u062A \u0627\u0644\u0645\u0633\u0645\u0648\u062D\u0629: " + apps, run: function () { pickApps(0); } },
-                { label: "\u062D\u062F \u0627\u0644\u0648\u0642\u062A \u0627\u0644\u064A\u0648\u0645\u064A: " + fmtLimit(S.limit), run: function () { S.limit = nextOf(LIMITS, S.limit); save(); show(1); } },
-                { label: "\u0642\u0641\u0644 \u0648\u0642\u062A \u0627\u0644\u0635\u0644\u0627\u0629: " + (S.pray ? S.pray + " \u062F\u0642\u064A\u0642\u0629 \u0628\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "\u0645\u0642\u0641\u0648\u0644"), run: function () { S.pray = nextOf(PRAY, S.pray); save(); show(2); } },
-                { label: "\u0642\u0641\u0644 \u0627\u0644\u0646\u0648\u0645: " + BED[S.bed][1], run: function () { S.bed = (S.bed + 1) % BED.length; save(); show(3); } },
-                { label: "\u0635\u0641\u0651\u0631 \u0639\u062F\u0627\u062F \u0627\u0644\u0646\u0647\u0627\u0631\u062F\u0629", run: function () { S.used = 0; warned = false; save(); show(4); } },
-                { label: "\u062E\u0644\u0627\u0635" }
+                { label: T("التطبيقات المسموحة: ") + apps, run: function () { pickApps(0); } },
+                { label: T("حد الوقت اليومي: ") + fmtLimit(S.limit), run: function () { S.limit = nextOf(LIMITS, S.limit); save(); show(1); } },
+                { label: T("قفل وقت الصلاة: ") + (S.pray ? S.pray + T(" دقيقة بعد الأذان") : T("مقفول")), run: function () { S.pray = nextOf(PRAY, S.pray); save(); show(2); } },
+                { label: T("قفل النوم: ") + T(BED[S.bed][1]), run: function () { S.bed = (S.bed + 1) % BED.length; save(); show(3); } },
+                { label: T("صفّر عداد النهاردة"), run: function () { S.used = 0; warned = false; save(); show(4); } },
+                { label: T("خلاص") }
             ]
         });
     }
@@ -27320,29 +27414,29 @@ window.APL_DEVICES = [
     function pickApps(page, list) {
         if (!guard()) return;
         if (!list) {
-            if (typeof APL.loadApps !== "function") { say("\u0645\u0641\u064A\u0634 \u0642\u0627\u064A\u0645\u0629 \u062A\u0637\u0628\u064A\u0642\u0627\u062A"); return; }
+            if (typeof APL.loadApps !== "function") { say(T("مفيش قايمة تطبيقات")); return; }
             APL.loadApps().then(function (a) {
                 var seen = {};
                 a = (a || []).filter(function (x) { if (!x || !x.id || seen[x.id]) return false; seen[x.id] = 1; return true; });
                 a.sort(function (x, y) { return String(x.name || x.id).localeCompare(String(y.name || y.id)); });
                 pickApps(page, a);
-            });
+            }, function () { say(T("مفيش قايمة تطبيقات")); });
             return;
         }
         var chosen = S.apps || [], pages = Math.max(1, Math.ceil(list.length / PAGE)), from = page * PAGE;
         var btns = list.slice(from, from + PAGE).map(function (a, i) {
             var on = S.apps === null || chosen.indexOf(a.id) !== -1;
-            return { label: (on ? "\u2714 " : "\u2716 ") + (a.name || a.id), run: function () {
+            return { label: (on ? "✔ " : "✖ ") + (a.name || a.id), run: function () {
                 var cur = S.apps === null ? list.map(function (x) { return x.id; }) : S.apps.slice();
                 var k = cur.indexOf(a.id);
                 if (k === -1) cur.push(a.id); else cur.splice(k, 1);
                 S.apps = cur; save(); pickApps(page, list);
             } };
         });
-        if (pages > 1) btns.push({ label: "\u0627\u0644\u0635\u0641\u062D\u0629 \u0627\u0644\u062C\u0627\u064A\u0629 (" + (page + 1) + "/" + pages + ")", run: function () { pickApps((page + 1) % pages, list); } });
-        btns.push({ label: "\u0627\u0633\u0645\u062D \u0628\u0643\u0644 \u0627\u0644\u062A\u0637\u0628\u064A\u0642\u0627\u062A", run: function () { S.apps = null; save(); pickApps(page, list); } });
-        btns.push({ label: "\u062E\u0644\u0627\u0635", run: function () { show(0); } });
-        APL.alert({ title: "\u062A\u0637\u0628\u064A\u0642\u0627\u062A \u0627\u0644\u0637\u0641\u0644", message: "\u0627\u0636\u063A\u0637 OK \u0639\u0644\u0649 \u0627\u0644\u062A\u0637\u0628\u064A\u0642 \u0644\u0644\u0633\u0645\u0627\u062D \u0623\u0648 \u0627\u0644\u0645\u0646\u0639", buttons: btns });
+        if (pages > 1) btns.push({ label: T("الصفحة الجاية (") + (page + 1) + "/" + pages + ")", run: function () { pickApps((page + 1) % pages, list); } });
+        btns.push({ label: T("اسمح بكل التطبيقات"), run: function () { S.apps = null; save(); pickApps(page, list); } });
+        btns.push({ label: T("خلاص"), run: function () { show(0); } });
+        APL.alert({ title: T("تطبيقات الطفل"), message: T("اضغط OK على التطبيق للسماح أو المنع"), buttons: btns });
     }
 
     paint();
@@ -27991,16 +28085,16 @@ window.APL_DEVICES = [
         chip.textContent = APL.enx("\uD83C\uDF19 رمضان • يوم " + dg(dayNo()) + (s ? " • " + s : ""));
     }
 
-    var cannonAudio = null, cannonLast = "لسه ما اتجرّبش على التلفزيون", cannonPending = false;
+    var cannonAudio = null, cannonLast = Q("لسه ما اتجرّبش على التلفزيون", "Not tried on the TV yet"), cannonPending = false;
     function htmlCannon() {
         try {
             var src = global.APL_ASSET ? global.APL_ASSET("sounds/ramadan-cannon.wav") : "sounds/ramadan-cannon.wav";
             if (!cannonAudio) { cannonAudio = new global.Audio(src); cannonAudio.preload = "auto"; }
             cannonAudio.currentTime = 0;
             var p = cannonAudio.play();
-            cannonLast = "طلب تشغيل HTML5؛ سماعه على التلفزيون مش مؤكّد";
-            if (p && p.catch) p.catch(function () { cannonLast = "HTML5 رفض التشغيل؛ جرّب Vetro"; });
-        } catch (e) { cannonLast = "تعذّر تشغيل المدفع من HTML5"; }
+            cannonLast = Q("طلب تشغيل HTML5؛ سماعه على التلفزيون مش مؤكّد", "HTML5 play requested; hearing it on the TV is not confirmed");
+            if (p && p.catch) p.catch(function () { cannonLast = Q("HTML5 رفض التشغيل؛ جرّب Vetro", "HTML5 refused to play; try Vetro"); });
+        } catch (e) { cannonLast = Q("تعذّر تشغيل المدفع من HTML5", "Could not play the cannon from HTML5"); }
     }
     function packageDir() {
         return new Promise(function (resolve, reject) {
@@ -28043,7 +28137,7 @@ window.APL_DEVICES = [
         var sys = APL.sys;
         if (!sys || sys.PREVIEW || !sys.exec) { htmlCannon(); return; }
         cannonPending = true;
-        cannonLast = "بنطلب تشغيل المدفع؛ الأذان ليه الأولوية";
+        cannonLast = Q("بنطلب تشغيل المدفع؛ الأذان ليه الأولوية", "Requesting the cannon; the adhan has priority");
         packageDir().then(function (dir) {
             var cmd = "W='" + dir + "'; [ -r \"$W/background/ramadan-cannon.sh\" ] && [ -r \"$W/sounds/ramadan-cannon.wav\" ] || { echo CANNON_FILE_MISSING; exit 1; }; " +
                 "command -v pactl >/dev/null 2>&1 || { echo CANNON_NO_PACTL; exit 1; }; " +
@@ -28052,7 +28146,7 @@ window.APL_DEVICES = [
             return sys.exec(cmd);
         }).then(function (r) {
             if (!r || r.ok !== true || Number(r.exit_code) !== 0 || !/APL_CANNON_QUEUED/.test(String(r.output || ""))) throw new Error("native cannon unavailable");
-            cannonLast = "CANNON_QUEUED — طلب التشغيل اتبعت؛ ده مش تأكيد سماع الصوت";
+            cannonLast = Q("CANNON_QUEUED — طلب التشغيل اتبعت؛ ده مش تأكيد سماع الصوت", "CANNON_QUEUED: the play request was sent; this does not confirm the sound was heard");
             global.setTimeout(function () { cannonStatus(); }, manual ? 10000 : 20000);
         }).catch(function () { htmlCannon(); }).then(function () { cannonPending = false; });
     }
@@ -28067,39 +28161,44 @@ window.APL_DEVICES = [
         if (global.document.hidden) return;
         var t = times();
         if (!t.fajr || !t.maghrib) return;
-        if (S.sehri && now >= t.fajr - 45 * 60000 && now < t.fajr - 5 * 60000) once("sehri", function () { say(APL.lang === "ar" ? "🌙 باقي " + hm(t.fajr - now) + " على الفجر: وقت السحور" : "🌙 " + hm(t.fajr - now) + " until Fajr: time for suhoor"); });
-        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "🌙 حان موعد الإفطار، تقبّل الله صيامكم" : "🌙 Time to break your fast. May Allah accept your fasting"); });
-        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "🌙 حان وقت صلاة التراويح" : "🌙 Time for Taraweeh prayer"); });
+        if (S.sehri && now >= t.fajr - 45 * 60000 && now < t.fajr - 5 * 60000) once("sehri", function () { say(APL.lang === "ar" ? "باقي " + hm(t.fajr - now) + " على الفجر: وقت السحور" : "" + hm(t.fajr - now) + " until Fajr: time for suhoor"); });
+        /* v8.9.97: a gentle heads-up 10 minutes before iftar (the toast shows the exact time left) */
+        if (now >= t.maghrib - 10 * 60000 && now < t.maghrib - 60000) once("iftar10", function () { say(APL.lang === "ar" ? "باقي " + hm(t.maghrib - now) + " على الإفطار" : "" + hm(t.maghrib - now) + " until iftar"); });
+        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting"); });
+        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "حان وقت صلاة التراويح" : "Time for Taraweeh prayer"); });
     }
 
     function tick() {
         var on = active();
         paint();
+        forced = S.mode === "on" && !inRamadan();   /* preview outside Ramadan: look only, no reminders */
         if (on && !forced) remind(Date.now());
         global.clearTimeout(timer);
         timer = global.setTimeout(tick, on ? 30000 : 10 * 60000);
     }
 
     /* ---------- the panel ---------- */
-    var MODES = { auto: "تلقائي (في رمضان بس)", on: "شغّال دايمًا", off: "مقفول" };
+    function Q(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function onoff(b) { return b ? Q("شغّال", "On") : Q("مقفول", "Off"); }
+    function modeName(m) { return m === "on" ? Q("شغّال دايمًا", "Always on") : (m === "off" ? Q("مقفول", "Off") : Q("تلقائي (في رمضان بس)", "Auto (Ramadan only)")); }
     function panel(focus) {
-        var kh = APL.khatma, d = dayNo(), msg = "الحالة: " + (active() ? "شغّال" : "مش في رمضان دلوقتي") +
-            (inRamadan() ? " • يوم " + dg(d) + " من رمضان" : "");
+        var kh = APL.khatma, d = dayNo(), msg = Q("الحالة: ", "Status: ") + (active() ? Q("شغّال", "on") : Q("مش في رمضان دلوقتي", "not Ramadan right now")) +
+            (inRamadan() ? Q(" • يوم ", " • day ") + dg(d) + Q(" من رمضان", " of Ramadan") : "");
         if (kh) {
             var st = kh.state(), shouldBe = Math.min(kh.pages, d * 21);
-            msg += "\nالختمة: صفحة " + dg(st.page) + (active() ? " (المفروض توصل صفحة " + dg(shouldBe) + " النهاردة لو ختمة ٣٠ يوم)" : "");
+            msg += Q("\nالختمة: صفحة ", "\nKhatma: page ") + dg(st.page) + (active() ? Q(" (المفروض توصل صفحة " + dg(shouldBe) + " النهاردة لو ختمة ٣٠ يوم)", " (should be at page " + dg(shouldBe) + " today for a 30-day khatma)") : "");
         }
-        msg += "\nمدفع أوفلاين بمسار Pulse مستقل عن الأذان وباقي الأصوات، والأذان ليه الأولوية. مفيش تغيير في صوت التلفزيون أو ملفاته.\nالحالة: " + cannonLast + "\nUntested on the TV";
+        msg += Q("\nمدفع أوفلاين بمسار Pulse مستقل عن الأذان وباقي الأصوات، والأذان ليه الأولوية. مفيش تغيير في صوت التلفزيون أو ملفاته.\nالحالة: ", "\nOffline cannon on its own Pulse path, separate from the adhan and other sounds; the adhan has priority. No change to the TV volume or files.\nStatus: ") + cannonLast + "\nUntested on the TV";
         APL.alert({
-            title: "وضع رمضان", message: msg, focus: focus || 0,
+            title: Q("وضع رمضان", "Ramadan Mode"), message: msg, focus: focus || 0,
             buttons: [
-                { label: "الوضع: " + MODES[S.mode], run: function () { S.mode = S.mode === "auto" ? "on" : (S.mode === "on" ? "off" : "auto"); save(); tick(); panel(0); } },
-                { label: "مدفع الإفطار: " + (S.cannon ? "شغّال" : "مقفول"), run: function () { S.cannon = !S.cannon; save(); panel(1); } },
-                { label: "تنبيه السحور: " + (S.sehri ? "شغّال" : "مقفول"), run: function () { S.sehri = !S.sehri; save(); panel(2); } },
-                { label: "تنبيه التراويح: " + (S.tar ? "شغّال" : "مقفول"), run: function () { S.tar = !S.tar; save(); panel(3); } },
-                { label: "ختمة رمضان (٣٠ يوم)", run: function () { if (kh) { kh.setPlan(21); say("هدف الختمة: ٢١ صفحة في اليوم"); } panel(4); } },
-                { label: "جرّبه دلوقتي (مدفع + تنبيه)", run: function () {
-                    say(APL.lang === "ar" ? "🌙 حان موعد الإفطار، تقبّل الله صيامكم" : "🌙 Time to break your fast. May Allah accept your fasting");
+                { label: Q("الوضع: ", "Mode: ") + modeName(S.mode), run: function () { S.mode = S.mode === "auto" ? "on" : (S.mode === "on" ? "off" : "auto"); save(); tick(); panel(0); } },
+                { label: Q("مدفع الإفطار: ", "Iftar cannon: ") + onoff(S.cannon), run: function () { S.cannon = !S.cannon; save(); panel(1); } },
+                { label: Q("تنبيه السحور: ", "Suhoor alert: ") + onoff(S.sehri), run: function () { S.sehri = !S.sehri; save(); panel(2); } },
+                { label: Q("تنبيه التراويح: ", "Taraweeh alert: ") + onoff(S.tar), run: function () { S.tar = !S.tar; save(); panel(3); } },
+                { label: Q("ختمة رمضان (٣٠ يوم)", "Ramadan khatma (30 days)"), run: function () { if (kh) { kh.setPlan(21); say(Q("هدف الختمة: ٢١ صفحة في اليوم", "Khatma goal: 21 pages a day")); } panel(4); } },
+                { label: Q("جرّبه دلوقتي (مدفع + تنبيه)", "Try it now (cannon + alert)"), run: function () {
+                    say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting");
                     if (APL.prayerAlert && APL.prayerAlert.play) {
                         APL.prayerAlert.play("maghrib_ramadan");
                     } else {
@@ -28107,13 +28206,13 @@ window.APL_DEVICES = [
                     }
                     panel(5);
                 } },
-                { label: "جرّبه دلوقتي (المدفع بس)", run: function () {
+                { label: Q("جرّبه دلوقتي (المدفع بس)", "Try it now (cannon only)"), run: function () {
                     if (APL.prayerAlert && APL.prayerAlert.play) APL.prayerAlert.play("cannon"); else cannon(true);
                     panel(6);
                 } },
-                { label: "حالة تشغيل المدفع", run: function () { cannonStatus().then(function (s) { APL.alert({ title: "حالة المدفع", message: s + "\nطلب تشغيل ناجح مش ضمان إن الصوت مسموع؛ جرّبه على الشاشة.\nCANNON_FINISHED = مسار Pulse خلّص الطلب.\nNO_PACTL / NO_PULSE = المسار مش متاح.\nSKIPPED_ALERT_BUSY = الأذان ليه الأولوية.", buttons: [{ label: "رجوع", run: function () { panel(7); } }] }); }); } },
-                { label: "افتح المصحف", run: function () { if (kh) kh.open(); } },
-                { label: "خلاص" }
+                { label: Q("حالة تشغيل المدفع", "Cannon status"), run: function () { cannonStatus().then(function (s) { APL.alert({ title: Q("حالة المدفع", "Cannon status"), message: s + Q("\nطلب تشغيل ناجح مش ضمان إن الصوت مسموع؛ جرّبه على الشاشة.\nCANNON_FINISHED = مسار Pulse خلّص الطلب.\nNO_PACTL / NO_PULSE = المسار مش متاح.\nSKIPPED_ALERT_BUSY = الأذان ليه الأولوية.", "\nA successful request does not guarantee the sound was heard; try it on the screen.\nCANNON_FINISHED = the Pulse path finished the request.\nNO_PACTL / NO_PULSE = the path is not available.\nSKIPPED_ALERT_BUSY = the adhan has priority."), buttons: [{ label: Q("رجوع", "Back"), run: function () { panel(7); } }] }); }); } },
+                { label: Q("افتح المصحف", "Open the Mushaf"), run: function () { if (kh) kh.open(); } },
+                { label: Q("خلاص", "Done") }
             ]
         });
     }
@@ -28213,7 +28312,7 @@ window.APL_DEVICES = [
         if (!f || !m || (st.ph !== "a" && st.ph !== "b")) return null;
         if (now < f) { ms = f - now; toIftar = false; }
         else if (now < m) { ms = m - now; toIftar = true; }
-        else { ms = f + 86400000 - now; toIftar = false; }
+        else { var nf = new Date(f); nf.setDate(nf.getDate() + 1); ms = nf.getTime() - now; toIftar = false; }   /* same wall-clock Fajr tomorrow (DST-safe) */
         var h = hmx(ms);
         return toIftar
             ? { k: "count", ph: st.ph, ar: "باقي " + h + " على أذان المغرب والإفطار", en: h + " until the Maghrib call and Iftar", sar: "عدّاد الإفطار", sen: "Iftar countdown" }
@@ -28825,14 +28924,15 @@ window.APL_DEVICES = [
     global.document.addEventListener("visibilitychange", check);
     poll = global.setInterval(function () { if (S.on) check(); }, 15000);
 
+    function X(a, e) { return APL.lang === "ar" ? a : e; }
     function panel(focus) {
         APL.alert({
-            title: "تدفق الصلاة", focus: focus || 0,
-            message: "عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى ويرجع كل شيء لوحده.\nلازم تحدد دقايق الإقامة الأول (صفحة الصلاة > ضبط المواقيت).\nأي زرار بيرجّع الشاشة فورًا.",
+            title: X("تدفق الصلاة", "Prayer flow"), focus: focus || 0,
+            message: X("عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى ويرجع كل شيء لوحده.\nلازم تحدد دقايق الإقامة الأول (صفحة الصلاة > ضبط المواقيت).\nأي زرار بيرجّع الشاشة فورًا.", "An iqama countdown after the adhan, then the screen dims and everything returns by itself.\nSet the iqama minutes first (Prayer page > Adjust times).\nAny button brings the screen back at once."),
             buttons: [
-                { label: "تدفق الصلاة: " + (S.on ? "شغّال" : "مقفول"), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
-                { label: "مدة هدوء الشاشة: " + dg(S.min) + " دقيقة", run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
-                { label: "خلاص" }
+                { label: X("تدفق الصلاة: ", "Prayer flow: ") + (S.on ? X("شغّال", "On") : X("مقفول", "Off")), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
+                { label: X("مدة هدوء الشاشة: ", "Screen dim time: ") + dg(S.min) + X(" دقيقة", " min"), run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
+                { label: X("خلاص", "Done") }
             ]
         });
     }
@@ -28872,6 +28972,7 @@ window.APL_DEVICES = [
     /* v8.7.22: English text for strings that were written in Arabic only */
     var QEN = {
         "قراءة المصحف": "Read the Mushaf",
+        "علاماتي": "My Bookmarks",
         "كمّل من آخر آية": "Continue from last verse",
         "فهرس السور": "Surah index",
         "تفسير السعدي": "Tafsir al-Saadi",
@@ -28985,6 +29086,7 @@ window.APL_DEVICES = [
     var MENU = [
         ["read", T("قراءة المصحف"), "book"],
         ["resume", T("كمّل من آخر آية"), "back"],
+        ["bookmarks", T("علاماتي"), "check"],
         ["surahs", T("فهرس السور"), "list"],
         ["tafsir", T("تفسير السعدي"), "book"],
         ["search-book", T("بحث تفسير السعدي"), "search"],
@@ -29156,7 +29258,8 @@ window.APL_DEVICES = [
        Separate it for layout only (Fatihah 1:1 remains a numbered verse).
        No string in the distributed corpus is changed. */
     function splitOpening(n, m) {
-        var text = data.verses[n], at;
+        var text = data.verses && data.verses[n], at;
+        if (!text) return { opening: "", body: "" };   /* v8.9.97: the verse text may not be loaded yet (tafsir search opened before any page) */
         if (m.ayah === 1 && m.surah !== 1 && m.surah !== 9) {
             at = text.indexOf(basmalaEnd + " ");
             if (at >= 0 && at < 90) return { opening: text.slice(0, at + basmalaEnd.length), body: text.slice(at + basmalaEnd.length + 1) };
@@ -29345,6 +29448,7 @@ window.APL_DEVICES = [
         if (name !== "read" && name !== "tafsir" && brandTitle) { brandTitle.textContent = T("المصحف الشريف"); brandSub.textContent = T("رواية حفص عن عاصم"); brandWird.textContent = ""; }
         if (name === "read") renderReader();
         else if (name === "surahs" || name === "juz") renderIndex(name);
+        else if (name === "bookmarks") renderBookmarks();
         else if (name === "search") renderSearch();
         else if (name === "search-book") renderSearchBook();
         else if (name === "tafsir") renderTafsir();
@@ -29512,7 +29616,7 @@ window.APL_DEVICES = [
             openAyahTafsir(v.surah, v.ayah, v.name, txt);
         };
         readBody.setAttribute("aria-label", Q("نص الصفحة؛ أعلى وأسفل للتنقل بين الآيات، OK لتفسير السعدي، OK مطوّلة لتشغيل أو إيقاف التلاوة، ويسار للصفحة التالية، ويمين للقائمة", "Page text; up and down to move between verses, OK for the tafsir, hold OK to start or stop the recitation, left for the next page, right for the menu"));
-        var flow = null, last = -1, i;
+        var flow = null, last = -1, i, bmSet = bmLoad();
         for (i = from; i < end; i++) {
             var info = meta(i), split = splitOpening(i, info);
             if (info.surah !== last) {
@@ -29523,7 +29627,7 @@ window.APL_DEVICES = [
                 flow = el("div", "mq__flow"); readBody.appendChild(flow); last = info.surah;
             }
             var isActive = (i === activeVerseIdx);
-            var verse = el("span", "mq__ayah" + (i === target ? " is-target" : "") + (isActive ? " is-active-ayah" : ""));
+            var verse = el("span", "mq__ayah" + (i === target ? " is-target" : "") + (isActive ? " is-active-ayah" : "") + (bmSet.indexOf(i) >= 0 ? " is-bookmarked" : ""));
             if (isActive) hlEl = verse;
             verse.setAttribute("data-ayah-index", String(i));
             verse.style.cursor = "pointer";
@@ -29564,6 +29668,50 @@ window.APL_DEVICES = [
         if (origin) returnTo = { view: origin, focus: originFocus };
         target = n; savedScroll = 0;
         APL.khatma.goTo(meta(n).page, true); show("read");
+    }
+    /* v8.9.97: ayah bookmarks. CH Up / CH Down on the Mushaf page marks or unmarks the selected ayah; "My Bookmarks" lists them. */
+    var BMKEY = "apl.quran.bm", lastBm = 0;
+    function bmLoad() {
+        try { var a = JSON.parse(global.localStorage.getItem(BMKEY) || "[]"); if (!Array.isArray(a)) return []; return a.filter(function (n) { return typeof n === "number" && n >= 0 && n < TOTAL && n === Math.floor(n); }); } catch (e) { return []; }
+    }
+    function bmSave(a) { try { global.localStorage.setItem(BMKEY, JSON.stringify(a)); } catch (e) {} }
+    function bmHas(n) { return bmLoad().indexOf(n) >= 0; }
+    function toggleBookmark() {
+        var nowT = Date.now();
+        if (nowT - lastBm < 500 || !data) return;      /* the remote repeats a held key */
+        lastBm = nowT;
+        var n = activeVerseIdx; if (typeof n !== "number" || n < 0 || n >= TOTAL) return;
+        var a = bmLoad(), i = a.indexOf(n), m = meta(n), added = i < 0;
+        if (added) { a.push(n); if (a.length > 300) a.shift(); } else a.splice(i, 1);
+        bmSave(a);
+        var node = readBody ? readBody.querySelector('.mq__ayah[data-ayah-index="' + n + '"]') : null;
+        if (node) node.classList.toggle("is-bookmarked", added);
+        if (APL.toast) APL.toast((added ? Q("اتضافت علامة: ", "Bookmark added: ") : Q("اتشالت العلامة: ", "Bookmark removed: ")) + SN(m.name) + " · " + dg(m.ayah), true);
+    }
+    function renderBookmarks() {
+        var a = bmLoad().sort(function (x, y) { return x - y; });
+        header(Q("علاماتي", "My Bookmarks"), a.length ? dg(a.length) + Q(" آية معلّم عليها", " bookmarked verses") : Q("مفيش علامات لسه", "No bookmarks yet"),
+            Q("OK لفتح الآية  ·  زر القنوات يشيل العلامة  ·  على صفحة المصحف اختار آية واضغط زر القنوات لإضافتها", "OK opens the verse  ·  the channel button removes a bookmark  ·  on the Mushaf page select a verse and press the channel button to add it"));
+        if (!a.length) { var em = el("div", "mq__empty", Q("اختار آية في المصحف واضغط زر تقليب القنوات لتتعلّم هنا.", "Select a verse in the Mushaf and press the channel button to bookmark it here.")); em._qid = "entry-0"; em.tabIndex = 0; main.appendChild(em); return; }
+        var grid = el("div", "mq__index");
+        for (var i = 0; i < a.length; i++) (function (n, k) {
+            var m = meta(n);
+            var card = button("", "entry-" + k, function () { jump(n, "bookmarks", "entry-" + k); }, "mq__index-card");
+            card.appendChild(el("span", "mq__index-num", dg(k + 1)));
+            var content = el("div", "mq__index-copy");
+            content.appendChild(el("div", "mq__index-name", Q("سورة ", "Surah ") + SN(m.name) + Q(" · آية ", " · verse ") + dg(m.ayah)));
+            content.appendChild(el("div", "mq__index-meta", Q("صفحة ", "Page ") + dg(m.page) + Q(" · الجزء ", " · Juz ") + dg(m.juz)));
+            card.appendChild(content); card.appendChild(el("span", "mq__index-arrow", "\u2039")); card._bm = n; grid.appendChild(card);
+        })(a[i], i);
+        main.appendChild(grid);
+    }
+    function removeBookmarkCard(c) {
+        var nowT = Date.now(); if (nowT - lastBm < 500) return; lastBm = nowT;
+        var a = bmLoad(), i = a.indexOf(c._bm); if (i < 0) return;
+        a.splice(i, 1); bmSave(a);
+        var k = parseInt(String(c._qid).slice(6), 10) || 0;
+        show("bookmarks", "entry-" + Math.max(0, Math.min(k, a.length - 1)));
+        if (APL.toast) APL.toast(Q("اتشالت العلامة", "Bookmark removed"), true);
     }
     function renderIndex(kind) {
         var surahs = kind === "surahs", count = surahs ? 114 : 30;
@@ -30178,6 +30326,10 @@ window.APL_DEVICES = [
 
     function onKey(code, e) {
         var c = nav.current(), id = c && c._qid;
+        if ((code === 427 || code === 428) && !tafModal) {
+            if (view === "read") { toggleBookmark(); return true; }
+            if (view === "bookmarks" && c && c._bm !== undefined) { removeBookmarkCard(c); return true; }
+        }
         if (view === "source" && id === "source-text" && (code === K.UP || code === K.DOWN)) {
             if (code === K.UP && c.scrollTop <= 2) focusID("menu-source");
             else c.scrollTop += (code === K.DOWN ? 1 : -1) * Math.max(100, c.clientHeight * 0.62);
@@ -30243,8 +30395,9 @@ window.APL_DEVICES = [
             curTools.forEach(function (tr) { rows.push(tr); });
             for (r = 0; r < rows.length; r++) { c = rows[r].indexOf(id); if (c >= 0) { row = r; col = c; break; } }
             if (row < 0) { setSide(false); return true; }
-            if (code === K.LEFT) { if (rows[row].length === 2 && col === 0) step(rows[row][1]); else setSide(false); return true; }
-            if (code === K.RIGHT) { if (col === 1) step(rows[row][0]); return true; }
+            var toolFwd = APL.lang === "ar" ? K.LEFT : K.RIGHT, toolBack = APL.lang === "ar" ? K.RIGHT : K.LEFT;   /* the aside is ltr in English, so the 2-button row mirrors */
+            if (code === toolFwd) { if (rows[row].length === 2 && col === 0) step(rows[row][1]); else if (APL.lang === "ar") setSide(false); return true; }
+            if (code === toolBack) { if (col === 1) step(rows[row][0]); else if (APL.lang !== "ar") setSide(false); return true; }
             if (code === K.UP || code === K.DOWN) {
                 nr = row + (code === K.DOWN ? 1 : -1);
                 if (nr >= 0 && nr < rows.length) step(rows[nr][Math.min(col, rows[nr].length - 1)]);
@@ -30359,8 +30512,8 @@ window.APL_DEVICES = [
     var APL = global.APL, K = APL && APL.KEY;
     if (!APL || !APL.Nav || !K) return;
     var STORE = "apl.personal";
-    var TYPES = [["birthday", "عيد ميلاد", "🎂"], ["anniv", "ذكرى زواج", "💍"], ["newborn", "ميلاد مولود", "👶"], ["grad", "تخرّج", "🎓"],
-        ["engage", "خطوبة", "💐"], ["party", "احتفال", "🎉"], ["other", "مناسبة أخرى", "⭐"]];
+    var TYPES = [["birthday", "عيد ميلاد", ""], ["anniv", "ذكرى زواج", ""], ["newborn", "ميلاد مولود", ""], ["grad", "تخرّج", ""],
+        ["engage", "خطوبة", ""], ["party", "احتفال", ""], ["other", "مناسبة أخرى", ""]];
     var NAMES = {
         birthday: ["أنا", "أمي", "أبي", "زوجتي", "زوجي", "ابني", "ابنتي", "أخي", "أختي", "جدي", "جدتي", "صديقي"],
         anniv: ["زواجي", "زواج أبي وأمي", "زواج أخي", "زواج أختي", "زواج صديقي"],
@@ -30396,7 +30549,7 @@ window.APL_DEVICES = [
     }
     function leftText(it, now) {
         var t = nextDate(it, now), ms = t.getTime() - now.getTime();
-        if (now.getMonth() === it.m && now.getDate() === it.d) return "النهارده! 🎉";
+        if (now.getMonth() === it.m && now.getDate() === Math.min(it.d, dim(now.getFullYear(), it.m))) return "النهارده!";
         var days = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), n = Math.floor((ms % 3600000) / 60000);
         return "باقي " + dg(days) + " يوم و" + dg(h) + " ساعة و" + dg(n) + " دقيقة";
     }
@@ -30428,7 +30581,7 @@ window.APL_DEVICES = [
         items.slice().sort(function (a, b) { return nextDate(a, new Date()) - nextDate(b, new Date()); }).forEach(function (it) {
             var c = el("div", "pe__f pe__card"); c._id = "i-" + it.id; c._run = function () { draft = JSON.parse(JSON.stringify(it)); mode = "form"; paint("name-0"); };
             var ty = typeOf(it.type);
-            var cn = el("div", "pe__cname"); cn.textContent = ty[2] + " " + APL.enxName(it.name) + " \u00b7 " + APL.enx(ty[1]); c.appendChild(cn);   /* v8.7.26: typed names are not run through the phrase translator */
+            var cn = el("div", "pe__cname"); cn.textContent = APL.enxName(it.name) + " \u00b7 " + APL.enx(ty[1]); c.appendChild(cn);   /* v8.7.26: typed names are not run through the phrase translator */
             c.appendChild(el("div", "pe__cdate", dg(it.d) + " " + MONTHS[it.m] + " " + dg(it.y)));
             var a = el("div", "pe__age"), l = el("div", "pe__left"); c.appendChild(a); c.appendChild(l); ageEls.push({ it: it, a: a, l: l });
             grid.appendChild(c);
@@ -30449,13 +30602,13 @@ window.APL_DEVICES = [
     }
     function form() {
         var head = el("div", "pe__head"); head.appendChild(el("h1", "pe__title", draft.isNew ? "مناسبة جديدة" : "تعديل المناسبة")); body.appendChild(head);
-        chips("النوع", TYPES.map(function (t) { return [t[0], t[2] + " " + APL.enx(t[1])]; }), draft.type, function (v) { draft.type = v; if (draft.isNew) draft.name = ""; paint("type-" + TYPES.map(function (t) { return t[0]; }).indexOf(v)); }, "type-");
+        chips("النوع", TYPES.map(function (t) { return [t[0], APL.enx(t[1])]; }), draft.type, function (v) { draft.type = v; if (draft.isNew) draft.name = ""; paint("type-" + TYPES.map(function (t) { return t[0]; }).indexOf(v)); }, "type-");
         var sug = NAMES[draft.type] || NAMES.other;
         chips("الاسم (اختار من المقترحات)", sug.map(function (n) { return [n, n]; }), draft.name, function (v) { draft.name = v; paint("name-" + sug.indexOf(v)); }, "name-");
         var inp = el("input", "pe__f pe__input"); inp.type = "text"; inp.maxLength = 30; inp.placeholder = APL.enx("أو اكتب اسم آخر…"); inp.value = sug.indexOf(draft.name) < 0 ? draft.name : ""; inp._id = "custom";
         inp.dir = "rtl"; inp._run = function () { inp.focus(); };
         inp.addEventListener("input", function () { draft.name = inp.value; });
-        inp.addEventListener("keydown", function (e) { if (e.keyCode === K.ENTER || e.keyCode === K.UP || e.keyCode === K.DOWN || e.keyCode === K.ESC) { e.stopPropagation(); inp.blur(); } });
+        inp.addEventListener("keydown", function (e) { if (e.keyCode === K.ENTER || e.keyCode === K.UP || e.keyCode === K.DOWN || e.keyCode === K.ESC || e.keyCode === K.RETURN) { e.stopPropagation(); inp.blur(); } });
         body.appendChild(inp);
         body.appendChild(el("div", "pe__lbl", "التاريخ (▲ ▼ تغيّر القيمة)"));
         var row = el("div", "pe__steps");
@@ -30472,7 +30625,7 @@ window.APL_DEVICES = [
             if (at >= 0) items[at] = o; else items.push(o);
             save(); mode = "list"; paint("add");
         }, "pe__ok"); ok._id = "save"; acts.appendChild(ok);
-        if (!draft.isNew) { var del = btn("🗑 حذف", function () { items = items.filter(function (x) { return x.id !== draft.id; }); save(); mode = "list"; paint("add"); }, "pe__del"); del._id = "del"; acts.appendChild(del); }
+        if (!draft.isNew) { var del = btn("حذف", function () { items = items.filter(function (x) { return x.id !== draft.id; }); save(); mode = "list"; paint("add"); }, "pe__del"); del._id = "del"; acts.appendChild(del); }
         var cancel = btn("إلغاء", function () { mode = "list"; paint("add"); }); cancel._id = "cancel"; acts.appendChild(cancel);
         body.appendChild(acts);
     }
@@ -30515,8 +30668,8 @@ window.APL_DEVICES = [
                 key = String(it.id || (it.type + it.m + "-" + it.d));
                 if (seen[key] === today) continue;
                 seen[key] = today;
-                name = typeOf(it.type)[2] + " \uE000" + APL.enxName(it.name) + "\uE001";
-                msgs.push({ d: days, t: days === 0 ? "🎉 النهارده: " + name : days === 1 ? "⏰ بكرة: " + name : "⏰ بعد " + dg(days) + " أيام: " + name });
+                name = "\uE000" + APL.enxName(it.name) + "\uE001";
+                msgs.push({ d: days, t: days === 0 ? "النهارده: " + name : days === 1 ? "بكرة: " + name : "بعد " + dg(days) + " أيام: " + name });
             }
             if (!msgs.length) return;
             msgs.sort(function (a, b) { return a.d - b.d; });
@@ -30532,7 +30685,7 @@ window.APL_DEVICES = [
             if (!it || typeof it.m !== "number" || typeof it.d !== "number") continue;
             d = Math.round((nextDate(it, now).getTime() - mid) / 86400000);
             if (d < 0) continue;
-            if (!best || d < best.days) best = { days: d, name: typeOf(it.type)[2] + " " + APL.enxName(it.name) };
+            if (!best || d < best.days) best = { days: d, name: APL.enxName(it.name) };
         }
         return best;
     }
@@ -30900,7 +31053,7 @@ window.APL_DEVICES = [
      - Top pill buttons: Right = Search (البحث في الآيات), Center = Reciter (اسم القارئ), Left = Surah (سورة ...).
      - Middle area: King Fahd Hafs calligraphy font (UthmanicHafs) + Ayah end marker ﴿١٧﴾ + Saadi/Muyassar Tafsir.
      - Bottom audio controls: Repeat mode, Prev ayah, Play/Pause, Next ayah, More options.
-     - Streaming: EveryAyah CDN per-ayah high-quality MP3 audio (42 top reciters).
+     - Streaming: EveryAyah CDN per-ayah high-quality MP3 audio (43 top reciters).
      - Perfect TV remote navigation with programmatic auto-scroll for Reciters and Surahs list!
 
    Chromium 76 compatible (no ?. / ??).
@@ -30911,7 +31064,7 @@ window.APL_DEVICES = [
     var APL = global.APL, sys = APL && APL.sys, K = APL && APL.KEY;
     if (!APL || !sys) return;
 
-    /* --- Reciters Catalog (42 verified reciters) --- */
+    /* --- Reciters Catalog (43 verified reciters) --- */
     var RECITERS = [
         { key: "Minshawy_Murattal_128kbps", name_ar: "محمد صديق المنشاوي مرتل", name_en: "Minshawy Murattal" },
         { key: "Minshawy_Mujawwad_192kbps", name_ar: "محمد صديق المنشاوي مجود", name_en: "Minshawy Mujawwad" },
@@ -31015,8 +31168,8 @@ window.APL_DEVICES = [
     function NM(o) { return (APL.lang === "ar" || !o) ? (o && o.name_ar) : (o.name_en || o.name_ar); }
     /* v8.7.25: English for the Quran player. In English mode every label, tooltip and placeholder inside the player is translated
        (exact texts, surah and reciter names, a few phrases); verse and tafsir text is never touched. */
-    var QA_D = {"تشغيل متواصل": "Continuous play", "تكرار الآية الحالية": "Repeat the current verse", "تكرار السورة كاملة": "Repeat the whole surah", "إيقاف التكرار": "Repeat off", "البحث في الآيات": "Search verses", "إذاعة القرآن الكريم من القاهرة": "Holy Quran Radio from Cairo", "إذاعة القرآن": "Quran Radio", "إذاعة القرآن · مباشر": "Quran Radio · Live", "وضع التكرار": "Repeat mode", "الآية السابقة": "Previous verse", "تشغيل / إيقاف مؤقت": "Play / Pause", "الآية التالية": "Next verse", "سرعة التلاوة": "Recitation speed", "خيارات إضافية": "More options", "جاري تحميل نص الآية الكريمة…": "Loading the verse…", "جاري تحميل التفسير…": "Loading the tafsir…", "جاري الاتصال…": "Connecting…", "اختر سورة من المصحف الشريف": "Choose a surah", "تنقل بالأسهم واضغط OK للاختيار والاستماع": "Move with the arrows and press OK to choose and listen", "السورة المحددة بالريموت:": "Surah selected with the remote:", "اضغط زر [ OK ] لتشغيل السورة والاستماع فوراً ◀": "Press [ OK ] to play the surah now ◀", "اختر القارئ (٤١ قارئ معتمد)": "Choose a reciter (41 approved reciters)", "القارئ المحدد بالريموت:": "Reciter selected with the remote:", "اضغط زر [ OK ] لتشغيل القارئ والاستماع فوراً ◀": "Press [ OK ] to play with this reciter now ◀", "البحث الفوري في نصوص الآيات": "Instant search in the verses", "اكتب كلمة أو جزءاً من الآية للبحث...": "Type a word or part of a verse to search...", "أدخل كلمتين على الأقل لبدء البحث الفوري": "Enter at least two letters to start the instant search", "جاري تحميل فهرس وبيانات البحث…": "Loading the search index and data…", "تعذر تحميل بيانات البحث": "Could not load the search data", "لم يتم العثور على نتائج مطابقة": "No matching results", "خيارات مشغل القرآن الكريم": "Quran player options", "سرعة التلاوة:": "Recitation speed:", "1.0× (عادي)": "1.0× (normal)", "مفعّل": "On", "معطّل": "Off", "إظهار التفسير أسفل الآية:": "Show the tafsir under the verse:", "حفظ وإغلاق": "Save and close"};
-    var QA_FR = {"سورة ": "Surah ", "الآية ": "Verse ", " آية": " verses", "مكية": "Meccan", "مدنية": "Medinan", "القارئ رقم ": "Reciter no. ", "رقم ": "No. ", " من ١١٤ · ": " of 114 · ", " من ٤١ قارئاً معتمداً": " of 41 approved reciters"};
+    var QA_D = {"تشغيل متواصل": "Continuous play", "تكرار الآية الحالية": "Repeat the current verse", "تكرار السورة كاملة": "Repeat the whole surah", "إيقاف التكرار": "Repeat off", "البحث في الآيات": "Search verses", "إذاعة القرآن الكريم من القاهرة": "Holy Quran Radio from Cairo", "إذاعة القرآن": "Quran Radio", "إذاعة القرآن · مباشر": "Quran Radio · Live", "وضع التكرار": "Repeat mode", "الآية السابقة": "Previous verse", "تشغيل / إيقاف مؤقت": "Play / Pause", "الآية التالية": "Next verse", "خيارات إضافية": "More options", "جاري تحميل نص الآية الكريمة…": "Loading the verse…", "جاري تحميل التفسير…": "Loading the tafsir…", "جاري الاتصال…": "Connecting…", "اختر سورة من المصحف الشريف": "Choose a surah", "تنقل بالأسهم واضغط OK للاختيار والاستماع": "Move with the arrows and press OK to choose and listen", "السورة المحددة بالريموت:": "Surah selected with the remote:", "اضغط زر [ OK ] لتشغيل السورة والاستماع فوراً ◀": "Press [ OK ] to play the surah now ◀", "اختر القارئ (٤٣ قارئ معتمد)": "Choose a reciter (43 approved reciters)", "القارئ المحدد بالريموت:": "Reciter selected with the remote:", "اضغط زر [ OK ] لتشغيل القارئ والاستماع فوراً ◀": "Press [ OK ] to play with this reciter now ◀", "البحث الفوري في نصوص الآيات": "Instant search in the verses", "اكتب كلمة أو جزءاً من الآية للبحث...": "Type a word or part of a verse to search...", "أدخل كلمتين على الأقل لبدء البحث الفوري": "Enter at least two letters to start the instant search", "جاري تحميل فهرس وبيانات البحث…": "Loading the search index and data…", "تعذر تحميل بيانات البحث": "Could not load the search data", "لم يتم العثور على نتائج مطابقة": "No matching results", "خيارات مشغل القرآن الكريم": "Quran player options", "1.0× (عادي)": "1.0× (normal)", "مفعّل": "On", "معطّل": "Off", "إظهار التفسير أسفل الآية:": "Show the tafsir under the verse:", "حفظ وإغلاق": "Save and close"};
+    var QA_FR = {"سورة ": "Surah ", "الآية ": "Verse ", " آية": " verses", "مكية": "Meccan", "مدنية": "Medinan", "القارئ رقم ": "Reciter no. ", "رقم ": "No. ", " من ١١٤ · ": " of 114 · ", " من ٤٣ قارئاً معتمداً": " of 43 approved reciters"};
     function qaMaps() {
         if (QA_D._ready) return;
         QA_D._ready = true;
@@ -31083,7 +31236,6 @@ window.APL_DEVICES = [
     var curAyah = parseInt(sys.pref("quran_audio_ayah"), 10) || 23;
     var curReciter = sys.pref("quran_audio_reciter") || "Minshawy_Murattal_128kbps";
     var curMode = sys.pref("quran_audio_mode") || "continuous"; // "continuous" | "repeat_verse" | "repeat_surah" | "off"
-    var curSpeed = Number(sys.pref("quran_audio_speed")) || 1;
     /* v8.7.92: memorisation block repeat ("block2".."block7"): a block of N ayahs plays again and again from its first ayah */
     var blockStart = 0, blockSurah = 0, blockPass = 0, blockFirst = 0, linkRun = null, gapNow = false;
     /* v8.7.93 options (both off by default): a pause after each verse to repeat after the reciter ("tah_gap": 0 | "len" | seconds),
@@ -31182,11 +31334,11 @@ window.APL_DEVICES = [
     var rootEl = null;
     var btnSurah = null, btnReciter = null, btnSearch = null, btnRadio = null;
     var verseTextEl = null, tafsirTextEl = null, verseWrapEl = null;
-    var btnTah = null, btnRep = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
+    var btnTah = null, btnRep = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnMore = null, btnBg = null, btnVolDn = null, btnVolUp = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
     function isRtlBar() { try { return document.documentElement.getAttribute("dir") === "rtl"; } catch (e) { return false; } }
-    var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=speed, 7=more
+    var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=background, 7=vol-, 8=vol+, 9=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
     /* v8.9.9: long-press OK on a reciter row toggles its favorite (his 48126028) */
@@ -31311,20 +31463,23 @@ window.APL_DEVICES = [
         if (surahLoaded !== curSurah || !audioEl.src || audioEl.src.indexOf(rec.surahBase) === -1) {
             surahLoaded = 0;
             audioEl.src = rec.surahBase + pad3(curSurah) + ".mp3";
-            audioEl.defaultPlaybackRate = curSpeed;
             try { audioEl.load(); } catch (e) {}
+            /* v8.9.97: one pending seek at a time, bound to the surah it was made for (a fast surah switch must not seek the new file to the old ayah) */
+            if (audioEl._qaMeta) { audioEl.removeEventListener("loadedmetadata", audioEl._qaMeta); audioEl._qaMeta = null; }
+            var mySurah = curSurah;
             var onMeta = function () {
                 audioEl.removeEventListener("loadedmetadata", onMeta);
-                if (surahLoaded !== curSurah) return;
+                if (audioEl._qaMeta === onMeta) audioEl._qaMeta = null;
+                if (surahLoaded !== mySurah || curSurah !== mySurah) return;
                 try { audioEl.currentTime = startSec; } catch (e2) {}
             };
+            audioEl._qaMeta = onMeta;
             audioEl.addEventListener("loadedmetadata", onMeta);
             surahLoaded = curSurah;
         } else if (w) {
             var nowMs = (audioEl.currentTime || 0) * 1000;
             if (nowMs < w[0] - 60 || nowMs > w[0] + 600) { try { audioEl.currentTime = startSec; } catch (e3) {} }
         }
-        audioEl.playbackRate = curSpeed;
         isLoading = true;
         updateControlsUI();
         var p = audioEl.play();
@@ -31343,113 +31498,58 @@ window.APL_DEVICES = [
         armSurahBoundary();
     }
 
+    /* v8.9.97 (his 50968857): the recitation's own volume (the audio element, not the TV master volume) in steps of 10%, and a
+       visible background-play switch on the player bar. Both keep their value across sessions. */
+    function curVol() { var v = Number(sys.pref("quran_vol")); return (v >= 0 && v <= 1) ? v : 1; }
+    function applyVol(a) { try { if (a) a.volume = curVol(); } catch (e) {} }
+    var qSleepTimer = null, qSleepMin = 0;
+    function setQuranSleep(min) {
+        if (qSleepTimer) { clearTimeout(qSleepTimer); qSleepTimer = null; }
+        qSleepMin = min;
+        if (min > 0) {
+            qSleepTimer = setTimeout(function () {
+                qSleepTimer = null; qSleepMin = 0;
+                if (audioEl) { try { audioEl.pause(); } catch (e) {} }
+                if (APL.toast) APL.toast(T("تم إيقاف التلاوة (انتهى المؤقّت)", "Recitation stopped (timer ended)"), true);
+            }, min * 60000);
+        }
+        if (APL.toast) APL.toast(min ? T("هتقف التلاوة بعد ", "Recitation stops in ") + min + T(" دقيقة", " min") : T("تم إلغاء مؤقّت التلاوة", "Recitation timer is off"), true);
+    }
+    function stepVol(dir) {
+        var v = Math.round(curVol() * 10) + dir;
+        v = Math.max(0, Math.min(10, v)) / 10;
+        sys.setPref("quran_vol", v);
+        applyVol(audioEl); paintVolBtns();
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "صوت التلاوة: " : "Recitation volume: ") + Math.round(v * 100) + "%", true);
+    }
+    function paintVolBtns() {
+        var t = Math.round(curVol() * 100) + "%";
+        if (btnVolDn) { var a = btnVolDn.querySelector(".qa-vol-p"); if (a) a.textContent = t; }
+        if (btnVolUp) { var b = btnVolUp.querySelector(".qa-vol-p"); if (b) b.textContent = t; }
+    }
+    function paintBgBtn() {
+        if (!btnBg) return;
+        var on = sys.pref("quran_bg_playback") === true;
+        btnBg.classList.toggle("is-active", on);
+        var st = btnBg.querySelector(".qa-tah-s");
+        if (st) st.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off");
+    }
+    function toggleBgPlay() {
+        sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
+        paintBgBtn();
+        if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من الصفحة", "Recitation stops when you leave the page"), true);
+    }
+
     /* Initialize Audio element */
     function initAudio() {
-        var wantWA = Number(curSpeed) !== 1 && !!getCtx() && !surahRec();   /* a whole-surah file is far too big to decode into a buffer */
-        if (audioEl && !!audioEl.isWA !== wantWA) {   /* the speed moved between 1x and another speed: the other kind of player takes over */
-            try { audioEl.pause(); } catch (e0) {}
-            try { audioEl.removeAttribute("src"); } catch (e1) {}
-            audioEl = null;
-        }
         if (!audioEl) audioEl = makeAudio();
+        applyVol(audioEl);
         return audioEl;
     }
 
-    /* v8.7.94: on the TV the audio element ignored its playback rate, so for any speed other than 1x the ayah is decoded and played through Web Audio
-       (a buffer source honours its rate). This object answers to the same calls as the element, so the rest of the player does not change.
-       The voice gets higher at higher speeds (a buffer source cannot keep the pitch). 1x always uses the normal element. */
-    function makeWAEl() {
-        var cx = getCtx(), o = { isWA: true, error: null, readyState: 0, defaultPlaybackRate: 1, preload: "auto" };
-        var src = "", buf = null, node = null, gain = null, startAt = 0, offset = 0, paused = true, ended = false, vol = 1, rate = 1, token = 0, want = false, ls = {}, loadTok = 0;
-        function emit(t) { var l = ls[t] || [], i; for (i = 0; i < l.length; i++) { try { l[i].call(o, { type: t }); } catch (e) {} } }
-        function pos() {
-            if (paused || !node) return offset;
-            var d = buf ? buf.duration : 0, p = offset + (cx.currentTime - startAt) * rate;
-            return d && p > d ? d : p;
-        }
-        function stopNode() {
-            token++;
-            if (node) { try { node.onended = null; node.stop(0); } catch (e) {} try { node.disconnect(); } catch (e2) {} node = null; }
-        }
-        function startNode() {
-            if (!buf) return;
-            stopNode();
-            var my = token, n = cx.createBufferSource();
-            if (!gain) { gain = cx.createGain(); gain.connect(cx.destination); }
-            gain.gain.value = vol;
-            n.buffer = buf;
-            n.playbackRate.value = rate;
-            n.connect(gain);
-            n.onended = function () { if (my !== token) return; node = null; paused = true; ended = true; offset = buf.duration; emit("ended"); };
-            if (cx.state === "suspended" && cx.resume) { try { cx.resume(); } catch (e) {} }
-            if (offset >= buf.duration) offset = 0;
-            n.start(0, offset);
-            node = n; startAt = cx.currentTime; ended = false;
-            emit("play"); emit("playing");
-        }
-        function fail() { o.error = { code: 4 }; emit("error"); }
-        function fetchBuf() {
-            var my = ++loadTok, url = src, e = preMap[url];
-            function got(b) {
-                if (my !== loadTok) return;
-                buf = b; o.duration = b.duration; o.readyState = 4;
-                emit("loadedmetadata"); emit("loadeddata"); emit("canplay"); emit("canplaythrough");
-                if (want && !paused) startNode();
-            }
-            function dec(ab) {
-                try {
-                    var pr = cx.decodeAudioData(ab, got, function () { if (my === loadTok) fail(); });
-                    if (pr && pr.catch) pr.catch(function () {});
-                } catch (e1) { if (my === loadTok) fail(); }
-            }
-            if (e && e.buf) { got(e.buf); return; }
-            if (e && e.ab) { dec(e.ab.slice(0)); return; }
-            try {
-                var x = new XMLHttpRequest();
-                x.open("GET", url, true); x.responseType = "arraybuffer"; x.timeout = 30000;
-                x.onload = function () { if (my !== loadTok) return; if (x.status === 200 && x.response && x.response.byteLength) dec(x.response); else fail(); };
-                x.onerror = x.ontimeout = function () { if (my === loadTok) fail(); };
-                x.send();
-            } catch (e2) { fail(); }
-        }
-        o.addEventListener = function (t, f) { (ls[t] = ls[t] || []).push(f); };
-        Object.defineProperty(o, "src", {
-            get: function () { return src; },
-            set: function (v) {
-                stopNode(); buf = null; offset = 0; ended = false; paused = true; want = false; o.duration = NaN; o.readyState = 0; o.error = null; src = String(v || "");
-                if (src) { setTimeout(function () { emit("loadstart"); }, 0); fetchBuf(); }
-            }
-        });
-        Object.defineProperty(o, "currentTime", {
-            get: function () { return pos(); },
-            set: function (v) { offset = Math.max(0, Number(v) || 0); if (node && !paused) startNode(); }
-        });
-        Object.defineProperty(o, "paused", { get: function () { return paused; } });
-        Object.defineProperty(o, "ended", { get: function () { return ended; } });
-        Object.defineProperty(o, "volume", { get: function () { return vol; }, set: function (v) { vol = Number(v); if (gain) gain.gain.value = vol; } });
-        Object.defineProperty(o, "playbackRate", {
-            get: function () { return rate; },
-            set: function (v) { v = Number(v) || 1; if (node && !paused) { offset = pos(); startAt = cx.currentTime; rate = v; node.playbackRate.value = v; } else rate = v; }
-        });
-        o.load = function () { if (src && !buf && !loadTok) fetchBuf(); };
-        o.play = function () {
-            want = true; paused = false;
-            if (buf) { if (ended) offset = 0; startNode(); }
-            return (window.Promise ? Promise.resolve() : undefined);
-        };
-        o.pause = function () {
-            if (node && !paused) { offset = pos(); stopNode(); }
-            want = false;
-            if (!paused) { paused = true; emit("pause"); }
-        };
-        o.removeAttribute = function () { stopNode(); buf = null; src = ""; paused = true; want = false; loadTok++; };
-        return o;
-    }
-
     function makeAudio() {
-        var a = (Number(curSpeed) !== 1 && getCtx() && !surahRec()) ? makeWAEl() : new Audio();
+        var a = new Audio();
         a.preload = "auto";
-        a.defaultPlaybackRate = curSpeed;
 
         function tryFallback(reason) {
             if (fallbackTried || !audioEl || !audioEl.src) return false;
@@ -31467,27 +31567,13 @@ window.APL_DEVICES = [
             if (target && target !== cur) {
                 console.warn("[QuranAudio] Fallback triggered (" + reason + ") -> " + target);
                 audioEl.src = target;
-                audioEl.defaultPlaybackRate = curSpeed;
                 try { audioEl.load(); } catch (e) {}
-                audioEl.playbackRate = curSpeed;
                 var p = audioEl.play();
                 if (p && p.catch) p.catch(function () {});
                 return true;
             }
             return false;
         }
-
-        a.addEventListener("loadedmetadata", function () {
-            if (a !== audioEl) return;
-            audioEl.playbackRate = curSpeed;
-        });
-        /* v8.7.94: some TV engines reset the rate when a new file loads or starts: put it back every time, and undo any outside change */
-        function keepRate() { if (a !== audioEl) return; var r = Number(curSpeed) || 1; if (a.playbackRate !== r) { try { a.playbackRate = r; } catch (e) {} } }
-        a.addEventListener("loadeddata", keepRate);
-        a.addEventListener("canplay", keepRate);
-        a.addEventListener("play", keepRate);
-        a.addEventListener("playing", keepRate);
-        a.addEventListener("ratechange", keepRate);
 
         a.addEventListener("playing", function () {
             if (a !== audioEl) return;
@@ -31958,7 +32044,7 @@ window.APL_DEVICES = [
     }
     function chainOk() {
         var cx = getCtx();
-        return !!(cx && cx.state === "running" && curSpeed === 1 && !surahRec() && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
+        return !!(cx && cx.state === "running" && !surahRec() && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
     }
     function bufFor(c) {
         var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
@@ -32064,9 +32150,7 @@ window.APL_DEVICES = [
         /* the element always plays the real address (a downloaded copy played from a blob: URL may be cut short on some TV players); the downloaded copy is only decoded for the chain */
         playBlobFor = "";
         audioEl.src = useSrc;
-        audioEl.defaultPlaybackRate = curSpeed;
         try { audioEl.load(); } catch (e) {}
-        audioEl.playbackRate = curSpeed;
         isLoading = true;
         updateControlsUI();
         if (playGuard) { clearTimeout(playGuard); playGuard = null; }
@@ -32254,9 +32338,8 @@ window.APL_DEVICES = [
                         isPlaying = false;
                         updateControlsUI();
                     }
-                    r.play().then(function () {
-                        updateRadioPill();
-                    });
+                    var rpr = r.play();
+                    if (rpr && rpr.then) rpr.then(function () { updateRadioPill(); }); else updateRadioPill();   /* v8.9.97: play() may not return a promise */
                 }
             }
         });
@@ -32333,13 +32416,28 @@ window.APL_DEVICES = [
         btnNext.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="m5.5 18 9-6-9-6v12zM15.5 6H18v12h-2.5z"/></svg>';
         btnNext.addEventListener("click", function () { stepAyah(1); });
 
-        // Speed quick-cycle button
-        btnSpeed = document.createElement("button");
-        btnSpeed.type = "button";
-        btnSpeed.className = "qa-btn qa-btn--speed";
-        btnSpeed.title = T("سرعة التلاوة", "Recitation speed");
-        btnSpeed.textContent = curSpeed + "×";
-        btnSpeed.addEventListener("click", cycleSpeed);
+        // Background play switch and recitation volume (v8.9.97)
+        btnBg = document.createElement("button");
+        btnBg.type = "button";
+        btnBg.className = "qa-btn qa-btn--tah qa-btn--bg";
+        btnBg.title = T("تشغيل التلاوة في الخلفية", "Keep playing in the background");
+        btnBg.innerHTML = '<span class="qa-tah-t">' + T("بالخلفية", "Background") + '</span><span class="qa-tah-s"></span>';
+        btnBg.addEventListener("click", toggleBgPlay);
+        paintBgBtn();
+        var spk = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3z"/></svg>';
+        btnVolDn = document.createElement("button");
+        btnVolDn.type = "button";
+        btnVolDn.className = "qa-btn qa-btn--tah qa-btn--vol";
+        btnVolDn.title = T("خفض صوت التلاوة", "Recitation volume down");
+        btnVolDn.innerHTML = spk + '<span class="qa-vol-s">\u2212</span><span class="qa-vol-p"></span>';
+        btnVolDn.addEventListener("click", function () { stepVol(-1); });
+        btnVolUp = document.createElement("button");
+        btnVolUp.type = "button";
+        btnVolUp.className = "qa-btn qa-btn--tah qa-btn--vol";
+        btnVolUp.title = T("رفع صوت التلاوة", "Recitation volume up");
+        btnVolUp.innerHTML = spk + '<span class="qa-vol-s">+</span><span class="qa-vol-p"></span>';
+        btnVolUp.addEventListener("click", function () { stepVol(1); });
+        paintVolBtns();
 
         // More Options
         btnMore = document.createElement("button");
@@ -32356,7 +32454,9 @@ window.APL_DEVICES = [
         ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
-        ctrlBar.appendChild(btnSpeed);
+        ctrlBar.appendChild(btnBg);
+        ctrlBar.appendChild(btnVolDn);
+        ctrlBar.appendChild(btnVolUp);
         ctrlBar.appendChild(btnMore);
         rootEl.appendChild(ctrlBar);
 
@@ -32500,9 +32600,6 @@ window.APL_DEVICES = [
             if (tS && tOn && (gapNow || linkRun)) { tS.textContent = gapNow ? T("ردّد الآن", "Your turn") : T("ربط", "Linking"); }
             else if (tS) tS.textContent = tOn ? (numT(blockN(curMode)) + (tt2 ? " · " + numT(Math.min(blockPass + 1, tt2)) + "/" + numT(tt2) : " · ∞")) : "";
         }
-        if (btnSpeed) {
-            btnSpeed.textContent = curSpeed + "×";
-        }
         updateRadioPill();
     }
 
@@ -32514,27 +32611,6 @@ window.APL_DEVICES = [
         blockPass = 0;
         updateControlsUI();
         if (APL.toast) APL.toast(n ? T("التكرار: ", "Repeats: ") + timesTxt(n) : T("التكرار: بلا توقف", "Repeats: until you stop it"), true);
-    }
-
-    function setSpeed(v) {
-        curSpeed = Number(v) || 1;
-        sys.setPref("quran_audio_speed", curSpeed);
-        if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
-        if (audioEl && !!audioEl.isWA !== (curSpeed !== 1 && !!getCtx())) {
-            if (isPlaying || isLoading) playCurrentAyah();   /* the ayah restarts with the other kind of player */
-            else { try { audioEl.removeAttribute("src"); } catch (e) {} audioEl = null; }
-        } else if (audioEl) {
-            audioEl.defaultPlaybackRate = curSpeed;
-            audioEl.playbackRate = curSpeed;
-        }
-    }
-    function cycleSpeed() {
-        var speeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
-        var idx = speeds.indexOf(curSpeed);
-        if (idx === -1) idx = 1;
-        setSpeed(speeds[(idx + 1) % speeds.length]);
-        if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
-        if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
     }
 
     function esc(s) {
@@ -32937,7 +33013,7 @@ window.APL_DEVICES = [
         var u = bgUrlFor(v);
         if (overlayEl) {
             if (!v || u === "images/quran-bg.webp") overlayEl.style.removeProperty("background");
-            else overlayEl.style.setProperty("background", "linear-gradient(to bottom, rgba(0,0,0,0.30), rgba(0,0,0,0.52)), url('" + u + "') center / cover no-repeat, #0b0b0d", "important");
+            else overlayEl.style.setProperty("background", "linear-gradient(to bottom, rgba(0,0,0,0.30), rgba(0,0,0,0.52)), url('" + String(u).replace(/'/g, "%27") + "') center / cover no-repeat, #0b0b0d", "important");
         }
         try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(u); } catch (eG) {}
         return u;
@@ -32996,10 +33072,11 @@ window.APL_DEVICES = [
     }
     function previewBg(v) {
         var u = applyBg(v), th = modalContent.querySelector(".qa-bg-thumb"), nm = modalContent.querySelector(".qa-bg-pname");
-        if (th) th.style.backgroundImage = "url('" + u + "')";
+        if (th) th.style.backgroundImage = "url('" + String(u).replace(/'/g, "%27") + "')";
         if (nm) nm.textContent = bgName(v);
     }
 
+    function applyNight() { try { if (rootEl) rootEl.classList.toggle("qa-night", sys.pref("quran_night") === true); } catch (eN) {} }
     function openMoreOptions() {
         activeModal = "more";
         buildUI();
@@ -33016,29 +33093,22 @@ window.APL_DEVICES = [
         var opts = document.createElement("div");
         opts.className = "qa-more-list";
 
-        // Speed options
-        var spRow = document.createElement("div");
-        spRow.className = "qa-more-row";
-        spRow.innerHTML = '<span class="qa-more-lbl">' + T("سرعة التلاوة:", "Recitation speed:") + '</span><div class="qa-spd-pills">' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 0.75 ? ' is-on' : '') + '" data-spd="0.75">0.75×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1 ? ' is-on' : '') + '" data-spd="1">1.0× ' + T("(عادي)", "(normal)") + '</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1.25 ? ' is-on' : '') + '" data-spd="1.25">1.25×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1.5 ? ' is-on' : '') + '" data-spd="1.5">1.5×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1.75 ? ' is-on' : '') + '" data-spd="1.75">1.75×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 2 ? ' is-on' : '') + '" data-spd="2">2×</button>' +
-            '</div>';
-        var pills = spRow.querySelectorAll(".qa-spd-btn");
-        for (var p = 0; p < pills.length; p++) {
-            pills[p].addEventListener("click", function () {
-                var spd = parseFloat(this.getAttribute("data-spd"));
-                setSpeed(spd);
-                for (var j = 0; j < pills.length; j++) {
-                    pills[j].classList.toggle("is-on", parseFloat(pills[j].getAttribute("data-spd")) === curSpeed);
-                }
-                if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
+        /* v8.9.97: stop-the-recitation timer (separate from the TV sleep timer in the control center) */
+        var slRow = document.createElement("div");
+        slRow.className = "qa-more-row";
+        var slOpts = [0, 15, 30, 45, 60], slHtml = "";
+        for (var si = 0; si < slOpts.length; si++) {
+            slHtml += '<button type="button" class="qa-spd-btn' + (slOpts[si] === qSleepMin ? ' is-on' : '') + '" data-sl="' + slOpts[si] + '">' + (slOpts[si] ? slOpts[si] + T(" د", " min") : T("بدون", "Off")) + '</button>';
+        }
+        slRow.innerHTML = '<span class="qa-more-lbl">' + T("إيقاف التلاوة بعد:", "Stop recitation after:") + '</span><div class="qa-spd-pills">' + slHtml + '</div>';
+        var slBtns = slRow.querySelectorAll(".qa-spd-btn");
+        for (var sj = 0; sj < slBtns.length; sj++) {
+            slBtns[sj].addEventListener("click", function () {
+                setQuranSleep(parseInt(this.getAttribute("data-sl"), 10) || 0);
+                for (var k = 0; k < slBtns.length; k++) slBtns[k].classList.toggle("is-on", (parseInt(slBtns[k].getAttribute("data-sl"), 10) || 0) === qSleepMin);
             });
         }
-        opts.appendChild(spRow);
+        opts.appendChild(slRow);
 
         // Tafsir toggle
         var tfRow = document.createElement("div");
@@ -33072,7 +33142,7 @@ window.APL_DEVICES = [
         bgPaint();
         bgTgl.addEventListener("click", function () {
             sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
-            bgPaint();
+            bgPaint(); paintBgBtn();
             if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من اللانشر", "Recitation stops when you leave the launcher"), true);
         });
         var bgLbl = document.createElement("span");
@@ -33081,6 +33151,24 @@ window.APL_DEVICES = [
         bgRow.appendChild(bgLbl);
         bgRow.appendChild(bgTgl);
         opts.appendChild(bgRow);
+        /* v8.9.97 (his 52061180): night listening mode. Dims the page and warms the verse text so the screen is easy on the eyes in a dark room; playback is untouched. */
+        var ngRow = document.createElement("div");
+        ngRow.className = "qa-more-row";
+        var ngTgl = document.createElement("button");
+        ngTgl.type = "button";
+        function ngPaint() { var on = sys.pref("quran_night") === true; ngTgl.className = "qa-tgl" + (on ? " is-on" : ""); ngTgl.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off"); }
+        ngPaint();
+        ngTgl.addEventListener("click", function () {
+            sys.setPref("quran_night", sys.pref("quran_night") !== true);
+            ngPaint(); applyNight();
+            if (APL.toast) APL.toast(sys.pref("quran_night") === true ? T("وضع الاستماع الليلي شغّال", "Night listening mode is on") : T("وضع الاستماع الليلي مقفول", "Night listening mode is off"), true);
+        });
+        var ngLbl = document.createElement("span");
+        ngLbl.className = "qa-more-lbl";
+        ngLbl.textContent = T("وضع الاستماع الليلي (شاشة هادية):", "Night listening mode (dimmed screen):");
+        ngRow.appendChild(ngLbl);
+        ngRow.appendChild(ngTgl);
+        opts.appendChild(ngRow);
         if (APL.lang === "ar") {
             /* v8.9.85 (his 48319129): the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
             var crAr = document.createElement("div");
@@ -33320,7 +33408,7 @@ window.APL_DEVICES = [
 
         if (code === (K && K.LEFT) || code === 37) {
             if (focusArea === "player") {
-                // LTR player order: Mode(0) -> Prev(1) -> Play(2) -> Next(3) -> Speed(4) -> More(5)
+                // LTR player order: Mode(0) -> Prev(1) -> Play(2) -> Next(3) -> More(4)
                 focusIdx = Math.max(0, focusIdx - 1);
                 updateFocus();
             } else if (focusArea === "top") {
@@ -33332,7 +33420,7 @@ window.APL_DEVICES = [
             if (e.stopPropagation) e.stopPropagation();
         } else if (code === (K && K.RIGHT) || code === 39) {
             if (focusArea === "player") {
-                focusIdx = Math.min(7, focusIdx + 1);
+                focusIdx = Math.min(9, focusIdx + 1);
                 updateFocus();
             } else if (focusArea === "top") {
                 topFocusIdx = Math.max(0, topFocusIdx - 1);
@@ -33357,7 +33445,7 @@ window.APL_DEVICES = [
                 if (topFocusIdx === 3) focusIdx = 0; // Radio -> Mode
                 else if (topFocusIdx === 2) focusIdx = 3; // Surah -> Prev
                 else if (topFocusIdx === 1) focusIdx = 4; // Reciter -> Play
-                else focusIdx = 6; // Search -> Speed
+                else focusIdx = 6; // Search -> Background
                 updateFocus();
             }
             e.preventDefault();
@@ -33395,13 +33483,16 @@ window.APL_DEVICES = [
 
     /* Programmatic scrolling guaranteeing 100% visible movement on TV */
     function handleModalNavigation(code, e) {
+        /* v8.9.97: "forward" follows the layout: LEFT in RTL (Arabic), RIGHT in LTR (English); the same rule as the player row */
+        var rtlM = isRtlBar(), isLeft = (code === (K && K.LEFT) || code === 37), isRight = (code === (K && K.RIGHT) || code === 39);
+        var isFwd = rtlM ? isLeft : isRight, isBack = rtlM ? isRight : isLeft;
         var items = modalContent.querySelectorAll(".qa-surah-item, .qa-reciter-item, .qa-sr-item, .qa-spd-btn, .qa-tgl, .qa-more-done-btn");
         if (!items || !items.length) return;
 
         if (activeModal === "more") {
-            var nP = modalContent.querySelectorAll("[data-spd]").length, nI = items.length;
+            var nP = modalContent.querySelectorAll("[data-sl]").length, nI = items.length;
             if (code === (K && K.DOWN) || code === 40) {
-                if (modalFocusIdx < nP) modalFocusIdx = nP;   /* speed pills -> first toggle */
+                if (modalFocusIdx < nP) modalFocusIdx = nP;   /* stop-timer pills -> first toggle */
                 else modalFocusIdx = Math.min(nI - 1, modalFocusIdx + 1);
                 scrollModalItemIntoView();
                 e.preventDefault();
@@ -33424,7 +33515,7 @@ window.APL_DEVICES = [
                 e.preventDefault();
                 if (e.stopPropagation) e.stopPropagation();
                 return;
-            } else if (code === (K && K.LEFT) || code === 37) {
+            } else if (isFwd) {
                 if (modalFocusIdx < nP - 1) {
                     modalFocusIdx++;
                     scrollModalItemIntoView();
@@ -33432,7 +33523,7 @@ window.APL_DEVICES = [
                 e.preventDefault();
                 if (e.stopPropagation) e.stopPropagation();
                 return;
-            } else if (code === (K && K.RIGHT) || code === 39) {
+            } else if (isBack) {
                 if (modalFocusIdx > 0 && modalFocusIdx < nP) {
                     modalFocusIdx--;
                     scrollModalItemIntoView();
@@ -33486,12 +33577,12 @@ window.APL_DEVICES = [
             scrollModalItemIntoView();
             e.preventDefault();
             if (e.stopPropagation) e.stopPropagation();
-        } else if (code === (K && K.LEFT) || code === 37) {
+        } else if (isFwd) {
             modalFocusIdx = Math.min(items.length - 1, modalFocusIdx + 1);
             scrollModalItemIntoView();
             e.preventDefault();
             if (e.stopPropagation) e.stopPropagation();
-        } else if (code === (K && K.RIGHT) || code === 39) {
+        } else if (isBack) {
             modalFocusIdx = Math.max(0, modalFocusIdx - 1);
             scrollModalItemIntoView();
             e.preventDefault();
@@ -33596,7 +33687,7 @@ window.APL_DEVICES = [
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -33609,7 +33700,7 @@ window.APL_DEVICES = [
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }
@@ -33737,6 +33828,7 @@ window.APL_DEVICES = [
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
+        applyNight();
         applyBg();   /* the card's frosted pane is baked from the page's own picture */
 
         if (!qaNav) {
@@ -33825,6 +33917,8 @@ window.APL_DEVICES = [
     // Tizen / Browser Lifecycle: pause audio when app loses focus or is hidden
     document.addEventListener("visibilitychange", function () {
         if (document.hidden) {
+            /* v8.9.97: going to the background with background playback on: keep the audio engine awake (a suspended Web Audio context silences the gapless chain) */
+            if ((isPlaying || wasPlayingBeforeAlert) && sys.pref("quran_bg_playback") === true) { try { wakeCtx(); } catch (eW) {} }
             if (isOpen && isPlaying) {
                 if (sys.pref("quran_bg_playback") !== true) {
                     wasPlayingBeforeHidden = true;
@@ -33953,8 +34047,7 @@ window.APL_DEVICES = [
                 surah: curSurah,
                 ayah: curAyah,
                 reciter: curReciter,
-                mode: curMode,
-                speed: curSpeed
+                mode: curMode
             };
         }
     };

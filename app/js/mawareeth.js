@@ -160,6 +160,17 @@
         parts.push(pct(f));
         return '<div class="mw-res"><span class="mw-fr" dir="ltr">' + parts.join(" \u00B7 ") + "</span></div>";
     }
+    /* v8.9.97: group rows (count > 1) in the bequest and pregnancy/missing results showed only the per-person
+       figure. Same rule as the normal result: the big figure is the GROUP, and the per-person share is written under the name. */
+    function gcdN(a, b) { while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+    function timesK(f, k) { var n = f.n * k, g = gcdN(n, f.d); return { n: n / g, d: f.d / g }; }
+    function perHtml(each, net) {
+        var pp = [];
+        if (net) pp.push(moneyC(E.centsOf(net.net, each)));
+        pp.push(dg(each.n) + (each.d === 1 ? "" : "/" + dg(each.d)));
+        pp.push(pct(each));
+        return "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Each one person: ") + '<span dir="ltr">' + pp.join(" \u00B7 ") + "</span></small>";
+    }
     function pct(f) { return dg((f.n * 100 / f.d).toFixed(2).replace(/\.?0+$/, "")) + "%"; }
     function nm(k) { return NAMES[k][ar() ? 0 : 1]; }
     function sub(k) { return NAMES[k][ar() ? 2 : 3]; }
@@ -217,9 +228,9 @@
             NOTES_MAW.forEach(function (n) { h += '<div style="font-size:32px;font-weight:700;color:#d9a184;margin:14px 0 6px">' + esc(n[L]) + "</div>"; n[2].forEach(function (t) { h += '<div dir="rtl" lang="ar" style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);line-height:1.7">' + esc(t) + "</div>"; }); });
             h += '<div style="font-size:36px;font-weight:700;color:#d9a184;margin:18px 0 10px">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : "Part 2: more information, added by us") + "</div>";
         }
-        h += '<div style="font-size:22px;opacity:.75;margin:4px 0 10px">' + esc(ar() ? "هذا الشرح بصياغتنا من القواعد الموجودة في الحاسبة ومن المصادر المذكورة، وليس من كلامك. ⚖ تعني أن العلماء اختلفوا." : "This text is ours, from the rules already in the calculator and the sources named, not your words. \u2696 means scholars differ.") + "</div>";
+        h += '<div style="font-size:22px;opacity:.75;margin:4px 0 10px">' + esc(ar() ? "هذا الشرح بصياغتنا من القواعد الموجودة في الحاسبة ومن المصادر المذكورة، وليس من كلامك. * تعني أن العلماء اختلفوا." : "This text is ours, from the rules already in the calculator and the sources named, not your words. \u2696 means scholars differ.") + "</div>";
         ABOUT_MAW.forEach(function (a) {
-            h += '<div style="font-size:34px;font-weight:700;color:#d9a184;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(177,124,106,.35)">' + esc(a[L]) + '<span style="display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (a[4] ? '<span style="display:inline-block;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(255,160,60,.22);color:#ffd9a8">' + esc(ar() ? "⚖ اختلف العلماء" : "\u2696 Scholars differ") + "</span>" : "") + "</div>";
+            h += '<div style="font-size:34px;font-weight:700;color:#d9a184;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(177,124,106,.35)">' + esc(a[L]) + '<span style="display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (a[4] ? '<span style="display:inline-block;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(255,160,60,.22);color:#ffd9a8">' + esc(ar() ? "* اختلف العلماء" : "\u2696 Scholars differ") + "</span>" : "") + "</div>";
             h += '<div style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7' + (ar() ? "" : ";direction:ltr;text-align:left") + '">' + esc(a[2 + L]) + "</div>";
         });
         var d = el("div", "", h); d.style.cssText = "overflow:hidden;height:78%;font-size:30px"; body.appendChild(d); st.txtEl = d; st.items = []; moreCue(d);
@@ -285,9 +296,9 @@
     function drawSchool() {
         st.kind = "school";
         body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:20px">' + esc(T("schoolQ")) + "</h2>"));
-        var g = el("div", "mw-btns"); g.style.flexWrap = "wrap"; g.style.marginTop = "10px"; g.style.gap = "10px"; g.style.direction = ar() ? "rtl" : "ltr";
-        SCHOOLS.forEach(function (o) { var b = el("div", "mw-btn", esc(o[ar() ? 1 : 2]) + (o[0] === (st.school || "eg") ? " \u2713" : "")); b.style.cssText = "flex:0 0 22%;padding:14px 6px;font-size:30px"; b.setAttribute("data-s", o[0]); st.items.push(b); g.appendChild(b); });
-        var sk = el("div", "mw-btn", esc(T("skipB"))); sk.style.cssText = "flex:0 0 100%;padding:12px;font-size:30px"; st.items.push(sk); g.appendChild(sk);
+        var g = el("div", "mw-btns"); g.style.flexWrap = "wrap"; g.style.marginTop = "10px"; g.style.direction = ar() ? "rtl" : "ltr";
+        SCHOOLS.forEach(function (o) { var b = el("div", "mw-btn", esc(o[ar() ? 1 : 2]) + (o[0] === (st.school || "eg") ? " \u2713" : "")); b.style.cssText = "flex:0 0 22%;padding:14px 6px;font-size:30px;margin-bottom:10px"; b.setAttribute("data-s", o[0]); st.items.push(b); g.appendChild(b); });
+        var sk = el("div", "mw-btn", esc(T("skipB"))); sk.style.cssText = "flex:0 0 100%;padding:12px;font-size:30px;margin-bottom:10px"; st.items.push(sk); g.appendChild(sk);
         body.appendChild(g); body.appendChild(el("div", "mw-ban", esc(T("schoolHint"))));
         st.f0 = Math.max(0, SCHOOLS.map(function (o) { return o[0]; }).indexOf(st.school || "eg"));
         foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع · CH: تخطي" : "Arrows move · OK select · Back · CH: Skip";
@@ -370,6 +381,9 @@
         if (!sel.length) list.appendChild(el("div", "mw-ban mw-warn", esc(T("none"))));
         sel.forEach(function (k) { list.appendChild(el("div", "mw-row", "<div>" + esc(nm(k)) + '</div><div class="mw-cnt">' + dg(st.c[k]) + "</div>")); });
         list.appendChild(el("div", "mw-ban", esc(T("lawLbl") + ": " + schoolName(st.school || "eg"))));
+        if (st.bqOn && ((st.c.bq_sb || 0) + (st.c.bq_sg || 0) + (st.c.bq_db || 0) + (st.c.bq_dg || 0)) > 0) {   /* v8.9.97: the obligatory-bequest input is shown before calculating */
+            list.appendChild(el("div", "mw-ban", esc((ar() ? "الوصية الواجبة: أبناء ابن: " : "Obligatory bequest: son's sons ") + dg(st.c.bq_sb || 0) + (ar() ? "، بنات ابن: " : ", son's daughters ") + dg(st.c.bq_sg || 0) + (ar() ? "، أبناء بنت: " : ", daughter's sons ") + dg(st.c.bq_db || 0) + (ar() ? "، بنات بنت: " : ", daughter's daughters ") + dg(st.c.bq_dg || 0))));
+        }
         if (st.missing && st.missKey) list.appendChild(el("div", "mw-ban", esc(T("missWho").replace(/ \(.*\)$/, "") + " " + nm(st.missKey))));
         if (st.preg) list.appendChild(el("div", "mw-ban", esc(T("pregQ").replace(/ \(.*\)$/, "") + " " + FET.filter(function (o) { return o[0] === (st.fetus || "ibn"); })[0][ar() ? 1 : 2])));
         list.appendChild(el("div", "mw-ban", esc(T("notCovered"))));
@@ -436,15 +450,15 @@
             list.appendChild(el("div", "mw-ban mw-warn", esc(T("bqUnsupported"))));
         } else if (bqr) {
             list.appendChild(el("div", "mw-grp", esc(T("result"))));
-            function bqRow(name, f, each) { var d = el("div", "mw-row", "<div>" + name + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, each || f)) : "", each || f)); st.items.push(d); list.appendChild(d); }
+            function bqRow(name, f, each, cnt) { var g = cnt > 1 ? f : (each || f); var d = el("div", "mw-row", "<div>" + name + (cnt > 1 && each ? perHtml(each, net) : "") + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, g)) : "", g)); st.items.push(d); list.appendChild(d); }
             bqr.bequests.forEach(function (b) {
                 var tl = esc(T("bqLbl") + " - " + T(b.kind === "son" ? "bqSonLbl" : "bqDauLbl"));
-                if (b.eachBoy) bqRow(tl + (b.boys > 1 ? " (" + dg(b.boys) + ")" : "") + "<small>" + esc(ar() ? "ولد" : "boy") + "</small>", b.share, b.eachBoy);
-                if (b.eachGirl) bqRow(tl + (b.girls > 1 ? " (" + dg(b.girls) + ")" : "") + "<small>" + esc(ar() ? "بنت" : "girl") + "</small>", b.share, b.eachGirl);
+                if (b.eachBoy) bqRow(tl + (b.boys > 1 ? " (" + dg(b.boys) + ")" : "") + "<small>" + esc(ar() ? "ولد" : "boy") + "</small>", timesK(b.eachBoy, b.boys), b.eachBoy, b.boys);
+                if (b.eachGirl) bqRow(tl + (b.girls > 1 ? " (" + dg(b.girls) + ")" : "") + "<small>" + esc(ar() ? "بنت" : "girl") + "</small>", timesK(b.eachGirl, b.girls), b.eachGirl, b.girls);
             });
             bqr.rows.forEach(function (r) {
                 if (r.blocked) { var xb = el("div", "mw-row mw-ex", "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + "<small>" + esc(reason(r)) + "</small></div>"); st.items.push(xb); list.appendChild(xb); return; }
-                bqRow(esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : ""), r.share, r.each);
+                bqRow(esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : ""), r.share, r.each, r.count);
             });
             list.appendChild(el("div", "mw-ban mw-warn", esc(T("bqNote"))));
         }
@@ -455,7 +469,7 @@
             pg.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), ex = isZ(r.extra) ? "" : "<small>" + esc(T("extraLbl") + ": " + (r.extra.n + "/" + r.extra.d).replace(/\d+/g, dg)) + "</small>";
                 var why2 = reason(r);
-                d.innerHTML = "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + ex + (why2 ? "<small>" + esc(why2) + "</small>" : "") + '</div>' + (r.blocked ? "" : resCluster(net ? moneyC(E.centsOf(net.net, r.each)) : "", r.each));
+                d.innerHTML = "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + ex + (why2 ? "<small>" + esc(why2) + "</small>" : "") + (!r.blocked && r.count > 1 ? perHtml(r.each, net) : "") + '</div>' + (r.blocked ? "" : resCluster(net ? moneyC(E.centsOf(net.net, r.count > 1 ? r.paid : r.each)) : "", r.count > 1 ? r.paid : r.each));
                 st.items.push(d); list.appendChild(d);
             });
             var hd = el("div", "mw-row", "<div>" + esc(T(st.preg ? "heldLbl" : "heldMiss")) + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, pg.held)) : "", pg.held));

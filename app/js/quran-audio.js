@@ -4,7 +4,7 @@
      - Top pill buttons: Right = Search (البحث في الآيات), Center = Reciter (اسم القارئ), Left = Surah (سورة ...).
      - Middle area: King Fahd Hafs calligraphy font (UthmanicHafs) + Ayah end marker ﴿١٧﴾ + Saadi/Muyassar Tafsir.
      - Bottom audio controls: Repeat mode, Prev ayah, Play/Pause, Next ayah, More options.
-     - Streaming: EveryAyah CDN per-ayah high-quality MP3 audio (42 top reciters).
+     - Streaming: EveryAyah CDN per-ayah high-quality MP3 audio (43 top reciters).
      - Perfect TV remote navigation with programmatic auto-scroll for Reciters and Surahs list!
 
    Chromium 76 compatible (no ?. / ??).
@@ -15,7 +15,7 @@
     var APL = global.APL, sys = APL && APL.sys, K = APL && APL.KEY;
     if (!APL || !sys) return;
 
-    /* --- Reciters Catalog (42 verified reciters) --- */
+    /* --- Reciters Catalog (43 verified reciters) --- */
     var RECITERS = [
         { key: "Minshawy_Murattal_128kbps", name_ar: "محمد صديق المنشاوي مرتل", name_en: "Minshawy Murattal" },
         { key: "Minshawy_Mujawwad_192kbps", name_ar: "محمد صديق المنشاوي مجود", name_en: "Minshawy Mujawwad" },
@@ -119,8 +119,8 @@
     function NM(o) { return (APL.lang === "ar" || !o) ? (o && o.name_ar) : (o.name_en || o.name_ar); }
     /* v8.7.25: English for the Quran player. In English mode every label, tooltip and placeholder inside the player is translated
        (exact texts, surah and reciter names, a few phrases); verse and tafsir text is never touched. */
-    var QA_D = {"تشغيل متواصل": "Continuous play", "تكرار الآية الحالية": "Repeat the current verse", "تكرار السورة كاملة": "Repeat the whole surah", "إيقاف التكرار": "Repeat off", "البحث في الآيات": "Search verses", "إذاعة القرآن الكريم من القاهرة": "Holy Quran Radio from Cairo", "إذاعة القرآن": "Quran Radio", "إذاعة القرآن · مباشر": "Quran Radio · Live", "وضع التكرار": "Repeat mode", "الآية السابقة": "Previous verse", "تشغيل / إيقاف مؤقت": "Play / Pause", "الآية التالية": "Next verse", "سرعة التلاوة": "Recitation speed", "خيارات إضافية": "More options", "جاري تحميل نص الآية الكريمة…": "Loading the verse…", "جاري تحميل التفسير…": "Loading the tafsir…", "جاري الاتصال…": "Connecting…", "اختر سورة من المصحف الشريف": "Choose a surah", "تنقل بالأسهم واضغط OK للاختيار والاستماع": "Move with the arrows and press OK to choose and listen", "السورة المحددة بالريموت:": "Surah selected with the remote:", "اضغط زر [ OK ] لتشغيل السورة والاستماع فوراً ◀": "Press [ OK ] to play the surah now ◀", "اختر القارئ (٤١ قارئ معتمد)": "Choose a reciter (41 approved reciters)", "القارئ المحدد بالريموت:": "Reciter selected with the remote:", "اضغط زر [ OK ] لتشغيل القارئ والاستماع فوراً ◀": "Press [ OK ] to play with this reciter now ◀", "البحث الفوري في نصوص الآيات": "Instant search in the verses", "اكتب كلمة أو جزءاً من الآية للبحث...": "Type a word or part of a verse to search...", "أدخل كلمتين على الأقل لبدء البحث الفوري": "Enter at least two letters to start the instant search", "جاري تحميل فهرس وبيانات البحث…": "Loading the search index and data…", "تعذر تحميل بيانات البحث": "Could not load the search data", "لم يتم العثور على نتائج مطابقة": "No matching results", "خيارات مشغل القرآن الكريم": "Quran player options", "سرعة التلاوة:": "Recitation speed:", "1.0× (عادي)": "1.0× (normal)", "مفعّل": "On", "معطّل": "Off", "إظهار التفسير أسفل الآية:": "Show the tafsir under the verse:", "حفظ وإغلاق": "Save and close"};
-    var QA_FR = {"سورة ": "Surah ", "الآية ": "Verse ", " آية": " verses", "مكية": "Meccan", "مدنية": "Medinan", "القارئ رقم ": "Reciter no. ", "رقم ": "No. ", " من ١١٤ · ": " of 114 · ", " من ٤١ قارئاً معتمداً": " of 41 approved reciters"};
+    var QA_D = {"تشغيل متواصل": "Continuous play", "تكرار الآية الحالية": "Repeat the current verse", "تكرار السورة كاملة": "Repeat the whole surah", "إيقاف التكرار": "Repeat off", "البحث في الآيات": "Search verses", "إذاعة القرآن الكريم من القاهرة": "Holy Quran Radio from Cairo", "إذاعة القرآن": "Quran Radio", "إذاعة القرآن · مباشر": "Quran Radio · Live", "وضع التكرار": "Repeat mode", "الآية السابقة": "Previous verse", "تشغيل / إيقاف مؤقت": "Play / Pause", "الآية التالية": "Next verse", "خيارات إضافية": "More options", "جاري تحميل نص الآية الكريمة…": "Loading the verse…", "جاري تحميل التفسير…": "Loading the tafsir…", "جاري الاتصال…": "Connecting…", "اختر سورة من المصحف الشريف": "Choose a surah", "تنقل بالأسهم واضغط OK للاختيار والاستماع": "Move with the arrows and press OK to choose and listen", "السورة المحددة بالريموت:": "Surah selected with the remote:", "اضغط زر [ OK ] لتشغيل السورة والاستماع فوراً ◀": "Press [ OK ] to play the surah now ◀", "اختر القارئ (٤٣ قارئ معتمد)": "Choose a reciter (43 approved reciters)", "القارئ المحدد بالريموت:": "Reciter selected with the remote:", "اضغط زر [ OK ] لتشغيل القارئ والاستماع فوراً ◀": "Press [ OK ] to play with this reciter now ◀", "البحث الفوري في نصوص الآيات": "Instant search in the verses", "اكتب كلمة أو جزءاً من الآية للبحث...": "Type a word or part of a verse to search...", "أدخل كلمتين على الأقل لبدء البحث الفوري": "Enter at least two letters to start the instant search", "جاري تحميل فهرس وبيانات البحث…": "Loading the search index and data…", "تعذر تحميل بيانات البحث": "Could not load the search data", "لم يتم العثور على نتائج مطابقة": "No matching results", "خيارات مشغل القرآن الكريم": "Quran player options", "1.0× (عادي)": "1.0× (normal)", "مفعّل": "On", "معطّل": "Off", "إظهار التفسير أسفل الآية:": "Show the tafsir under the verse:", "حفظ وإغلاق": "Save and close"};
+    var QA_FR = {"سورة ": "Surah ", "الآية ": "Verse ", " آية": " verses", "مكية": "Meccan", "مدنية": "Medinan", "القارئ رقم ": "Reciter no. ", "رقم ": "No. ", " من ١١٤ · ": " of 114 · ", " من ٤٣ قارئاً معتمداً": " of 43 approved reciters"};
     function qaMaps() {
         if (QA_D._ready) return;
         QA_D._ready = true;
@@ -187,7 +187,6 @@
     var curAyah = parseInt(sys.pref("quran_audio_ayah"), 10) || 23;
     var curReciter = sys.pref("quran_audio_reciter") || "Minshawy_Murattal_128kbps";
     var curMode = sys.pref("quran_audio_mode") || "continuous"; // "continuous" | "repeat_verse" | "repeat_surah" | "off"
-    var curSpeed = Number(sys.pref("quran_audio_speed")) || 1;
     /* v8.7.92: memorisation block repeat ("block2".."block7"): a block of N ayahs plays again and again from its first ayah */
     var blockStart = 0, blockSurah = 0, blockPass = 0, blockFirst = 0, linkRun = null, gapNow = false;
     /* v8.7.93 options (both off by default): a pause after each verse to repeat after the reciter ("tah_gap": 0 | "len" | seconds),
@@ -286,11 +285,11 @@
     var rootEl = null;
     var btnSurah = null, btnReciter = null, btnSearch = null, btnRadio = null;
     var verseTextEl = null, tafsirTextEl = null, verseWrapEl = null;
-    var btnTah = null, btnRep = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnSpeed = null, btnMore = null;
+    var btnTah = null, btnRep = null, btnMode = null, btnPrev = null, btnPlay = null, btnNext = null, btnMore = null, btnBg = null, btnVolDn = null, btnVolUp = null;
     var modalOverlay = null, modalContent = null;
     var focusArea = "player"; // "top" | "verse" | "player" | "modal"
     function isRtlBar() { try { return document.documentElement.getAttribute("dir") === "rtl"; } catch (e) { return false; } }
-    var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=speed, 7=more
+    var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=background, 7=vol-, 8=vol+, 9=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
     /* v8.9.9: long-press OK on a reciter row toggles its favorite (his 48126028) */
@@ -415,20 +414,23 @@
         if (surahLoaded !== curSurah || !audioEl.src || audioEl.src.indexOf(rec.surahBase) === -1) {
             surahLoaded = 0;
             audioEl.src = rec.surahBase + pad3(curSurah) + ".mp3";
-            audioEl.defaultPlaybackRate = curSpeed;
             try { audioEl.load(); } catch (e) {}
+            /* v8.9.97: one pending seek at a time, bound to the surah it was made for (a fast surah switch must not seek the new file to the old ayah) */
+            if (audioEl._qaMeta) { audioEl.removeEventListener("loadedmetadata", audioEl._qaMeta); audioEl._qaMeta = null; }
+            var mySurah = curSurah;
             var onMeta = function () {
                 audioEl.removeEventListener("loadedmetadata", onMeta);
-                if (surahLoaded !== curSurah) return;
+                if (audioEl._qaMeta === onMeta) audioEl._qaMeta = null;
+                if (surahLoaded !== mySurah || curSurah !== mySurah) return;
                 try { audioEl.currentTime = startSec; } catch (e2) {}
             };
+            audioEl._qaMeta = onMeta;
             audioEl.addEventListener("loadedmetadata", onMeta);
             surahLoaded = curSurah;
         } else if (w) {
             var nowMs = (audioEl.currentTime || 0) * 1000;
             if (nowMs < w[0] - 60 || nowMs > w[0] + 600) { try { audioEl.currentTime = startSec; } catch (e3) {} }
         }
-        audioEl.playbackRate = curSpeed;
         isLoading = true;
         updateControlsUI();
         var p = audioEl.play();
@@ -447,113 +449,58 @@
         armSurahBoundary();
     }
 
+    /* v8.9.97 (his 50968857): the recitation's own volume (the audio element, not the TV master volume) in steps of 10%, and a
+       visible background-play switch on the player bar. Both keep their value across sessions. */
+    function curVol() { var v = Number(sys.pref("quran_vol")); return (v >= 0 && v <= 1) ? v : 1; }
+    function applyVol(a) { try { if (a) a.volume = curVol(); } catch (e) {} }
+    var qSleepTimer = null, qSleepMin = 0;
+    function setQuranSleep(min) {
+        if (qSleepTimer) { clearTimeout(qSleepTimer); qSleepTimer = null; }
+        qSleepMin = min;
+        if (min > 0) {
+            qSleepTimer = setTimeout(function () {
+                qSleepTimer = null; qSleepMin = 0;
+                if (audioEl) { try { audioEl.pause(); } catch (e) {} }
+                if (APL.toast) APL.toast(T("تم إيقاف التلاوة (انتهى المؤقّت)", "Recitation stopped (timer ended)"), true);
+            }, min * 60000);
+        }
+        if (APL.toast) APL.toast(min ? T("هتقف التلاوة بعد ", "Recitation stops in ") + min + T(" دقيقة", " min") : T("تم إلغاء مؤقّت التلاوة", "Recitation timer is off"), true);
+    }
+    function stepVol(dir) {
+        var v = Math.round(curVol() * 10) + dir;
+        v = Math.max(0, Math.min(10, v)) / 10;
+        sys.setPref("quran_vol", v);
+        applyVol(audioEl); paintVolBtns();
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "صوت التلاوة: " : "Recitation volume: ") + Math.round(v * 100) + "%", true);
+    }
+    function paintVolBtns() {
+        var t = Math.round(curVol() * 100) + "%";
+        if (btnVolDn) { var a = btnVolDn.querySelector(".qa-vol-p"); if (a) a.textContent = t; }
+        if (btnVolUp) { var b = btnVolUp.querySelector(".qa-vol-p"); if (b) b.textContent = t; }
+    }
+    function paintBgBtn() {
+        if (!btnBg) return;
+        var on = sys.pref("quran_bg_playback") === true;
+        btnBg.classList.toggle("is-active", on);
+        var st = btnBg.querySelector(".qa-tah-s");
+        if (st) st.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off");
+    }
+    function toggleBgPlay() {
+        sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
+        paintBgBtn();
+        if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من الصفحة", "Recitation stops when you leave the page"), true);
+    }
+
     /* Initialize Audio element */
     function initAudio() {
-        var wantWA = Number(curSpeed) !== 1 && !!getCtx() && !surahRec();   /* a whole-surah file is far too big to decode into a buffer */
-        if (audioEl && !!audioEl.isWA !== wantWA) {   /* the speed moved between 1x and another speed: the other kind of player takes over */
-            try { audioEl.pause(); } catch (e0) {}
-            try { audioEl.removeAttribute("src"); } catch (e1) {}
-            audioEl = null;
-        }
         if (!audioEl) audioEl = makeAudio();
+        applyVol(audioEl);
         return audioEl;
     }
 
-    /* v8.7.94: on the TV the audio element ignored its playback rate, so for any speed other than 1x the ayah is decoded and played through Web Audio
-       (a buffer source honours its rate). This object answers to the same calls as the element, so the rest of the player does not change.
-       The voice gets higher at higher speeds (a buffer source cannot keep the pitch). 1x always uses the normal element. */
-    function makeWAEl() {
-        var cx = getCtx(), o = { isWA: true, error: null, readyState: 0, defaultPlaybackRate: 1, preload: "auto" };
-        var src = "", buf = null, node = null, gain = null, startAt = 0, offset = 0, paused = true, ended = false, vol = 1, rate = 1, token = 0, want = false, ls = {}, loadTok = 0;
-        function emit(t) { var l = ls[t] || [], i; for (i = 0; i < l.length; i++) { try { l[i].call(o, { type: t }); } catch (e) {} } }
-        function pos() {
-            if (paused || !node) return offset;
-            var d = buf ? buf.duration : 0, p = offset + (cx.currentTime - startAt) * rate;
-            return d && p > d ? d : p;
-        }
-        function stopNode() {
-            token++;
-            if (node) { try { node.onended = null; node.stop(0); } catch (e) {} try { node.disconnect(); } catch (e2) {} node = null; }
-        }
-        function startNode() {
-            if (!buf) return;
-            stopNode();
-            var my = token, n = cx.createBufferSource();
-            if (!gain) { gain = cx.createGain(); gain.connect(cx.destination); }
-            gain.gain.value = vol;
-            n.buffer = buf;
-            n.playbackRate.value = rate;
-            n.connect(gain);
-            n.onended = function () { if (my !== token) return; node = null; paused = true; ended = true; offset = buf.duration; emit("ended"); };
-            if (cx.state === "suspended" && cx.resume) { try { cx.resume(); } catch (e) {} }
-            if (offset >= buf.duration) offset = 0;
-            n.start(0, offset);
-            node = n; startAt = cx.currentTime; ended = false;
-            emit("play"); emit("playing");
-        }
-        function fail() { o.error = { code: 4 }; emit("error"); }
-        function fetchBuf() {
-            var my = ++loadTok, url = src, e = preMap[url];
-            function got(b) {
-                if (my !== loadTok) return;
-                buf = b; o.duration = b.duration; o.readyState = 4;
-                emit("loadedmetadata"); emit("loadeddata"); emit("canplay"); emit("canplaythrough");
-                if (want && !paused) startNode();
-            }
-            function dec(ab) {
-                try {
-                    var pr = cx.decodeAudioData(ab, got, function () { if (my === loadTok) fail(); });
-                    if (pr && pr.catch) pr.catch(function () {});
-                } catch (e1) { if (my === loadTok) fail(); }
-            }
-            if (e && e.buf) { got(e.buf); return; }
-            if (e && e.ab) { dec(e.ab.slice(0)); return; }
-            try {
-                var x = new XMLHttpRequest();
-                x.open("GET", url, true); x.responseType = "arraybuffer"; x.timeout = 30000;
-                x.onload = function () { if (my !== loadTok) return; if (x.status === 200 && x.response && x.response.byteLength) dec(x.response); else fail(); };
-                x.onerror = x.ontimeout = function () { if (my === loadTok) fail(); };
-                x.send();
-            } catch (e2) { fail(); }
-        }
-        o.addEventListener = function (t, f) { (ls[t] = ls[t] || []).push(f); };
-        Object.defineProperty(o, "src", {
-            get: function () { return src; },
-            set: function (v) {
-                stopNode(); buf = null; offset = 0; ended = false; paused = true; want = false; o.duration = NaN; o.readyState = 0; o.error = null; src = String(v || "");
-                if (src) { setTimeout(function () { emit("loadstart"); }, 0); fetchBuf(); }
-            }
-        });
-        Object.defineProperty(o, "currentTime", {
-            get: function () { return pos(); },
-            set: function (v) { offset = Math.max(0, Number(v) || 0); if (node && !paused) startNode(); }
-        });
-        Object.defineProperty(o, "paused", { get: function () { return paused; } });
-        Object.defineProperty(o, "ended", { get: function () { return ended; } });
-        Object.defineProperty(o, "volume", { get: function () { return vol; }, set: function (v) { vol = Number(v); if (gain) gain.gain.value = vol; } });
-        Object.defineProperty(o, "playbackRate", {
-            get: function () { return rate; },
-            set: function (v) { v = Number(v) || 1; if (node && !paused) { offset = pos(); startAt = cx.currentTime; rate = v; node.playbackRate.value = v; } else rate = v; }
-        });
-        o.load = function () { if (src && !buf && !loadTok) fetchBuf(); };
-        o.play = function () {
-            want = true; paused = false;
-            if (buf) { if (ended) offset = 0; startNode(); }
-            return (window.Promise ? Promise.resolve() : undefined);
-        };
-        o.pause = function () {
-            if (node && !paused) { offset = pos(); stopNode(); }
-            want = false;
-            if (!paused) { paused = true; emit("pause"); }
-        };
-        o.removeAttribute = function () { stopNode(); buf = null; src = ""; paused = true; want = false; loadTok++; };
-        return o;
-    }
-
     function makeAudio() {
-        var a = (Number(curSpeed) !== 1 && getCtx() && !surahRec()) ? makeWAEl() : new Audio();
+        var a = new Audio();
         a.preload = "auto";
-        a.defaultPlaybackRate = curSpeed;
 
         function tryFallback(reason) {
             if (fallbackTried || !audioEl || !audioEl.src) return false;
@@ -571,27 +518,13 @@
             if (target && target !== cur) {
                 console.warn("[QuranAudio] Fallback triggered (" + reason + ") -> " + target);
                 audioEl.src = target;
-                audioEl.defaultPlaybackRate = curSpeed;
                 try { audioEl.load(); } catch (e) {}
-                audioEl.playbackRate = curSpeed;
                 var p = audioEl.play();
                 if (p && p.catch) p.catch(function () {});
                 return true;
             }
             return false;
         }
-
-        a.addEventListener("loadedmetadata", function () {
-            if (a !== audioEl) return;
-            audioEl.playbackRate = curSpeed;
-        });
-        /* v8.7.94: some TV engines reset the rate when a new file loads or starts: put it back every time, and undo any outside change */
-        function keepRate() { if (a !== audioEl) return; var r = Number(curSpeed) || 1; if (a.playbackRate !== r) { try { a.playbackRate = r; } catch (e) {} } }
-        a.addEventListener("loadeddata", keepRate);
-        a.addEventListener("canplay", keepRate);
-        a.addEventListener("play", keepRate);
-        a.addEventListener("playing", keepRate);
-        a.addEventListener("ratechange", keepRate);
 
         a.addEventListener("playing", function () {
             if (a !== audioEl) return;
@@ -1062,7 +995,7 @@
     }
     function chainOk() {
         var cx = getCtx();
-        return !!(cx && cx.state === "running" && curSpeed === 1 && !surahRec() && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
+        return !!(cx && cx.state === "running" && !surahRec() && (mushafActive || curMode === "continuous" || curMode === "repeat_surah"));
     }
     function bufFor(c) {
         var e = c && preMap[buildAudioUrl(activeRecKey(), c.s, c.a)];
@@ -1168,9 +1101,7 @@
         /* the element always plays the real address (a downloaded copy played from a blob: URL may be cut short on some TV players); the downloaded copy is only decoded for the chain */
         playBlobFor = "";
         audioEl.src = useSrc;
-        audioEl.defaultPlaybackRate = curSpeed;
         try { audioEl.load(); } catch (e) {}
-        audioEl.playbackRate = curSpeed;
         isLoading = true;
         updateControlsUI();
         if (playGuard) { clearTimeout(playGuard); playGuard = null; }
@@ -1358,9 +1289,8 @@
                         isPlaying = false;
                         updateControlsUI();
                     }
-                    r.play().then(function () {
-                        updateRadioPill();
-                    });
+                    var rpr = r.play();
+                    if (rpr && rpr.then) rpr.then(function () { updateRadioPill(); }); else updateRadioPill();   /* v8.9.97: play() may not return a promise */
                 }
             }
         });
@@ -1437,13 +1367,28 @@
         btnNext.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="m5.5 18 9-6-9-6v12zM15.5 6H18v12h-2.5z"/></svg>';
         btnNext.addEventListener("click", function () { stepAyah(1); });
 
-        // Speed quick-cycle button
-        btnSpeed = document.createElement("button");
-        btnSpeed.type = "button";
-        btnSpeed.className = "qa-btn qa-btn--speed";
-        btnSpeed.title = T("سرعة التلاوة", "Recitation speed");
-        btnSpeed.textContent = curSpeed + "×";
-        btnSpeed.addEventListener("click", cycleSpeed);
+        // Background play switch and recitation volume (v8.9.97)
+        btnBg = document.createElement("button");
+        btnBg.type = "button";
+        btnBg.className = "qa-btn qa-btn--tah qa-btn--bg";
+        btnBg.title = T("تشغيل التلاوة في الخلفية", "Keep playing in the background");
+        btnBg.innerHTML = '<span class="qa-tah-t">' + T("بالخلفية", "Background") + '</span><span class="qa-tah-s"></span>';
+        btnBg.addEventListener("click", toggleBgPlay);
+        paintBgBtn();
+        var spk = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3z"/></svg>';
+        btnVolDn = document.createElement("button");
+        btnVolDn.type = "button";
+        btnVolDn.className = "qa-btn qa-btn--tah qa-btn--vol";
+        btnVolDn.title = T("خفض صوت التلاوة", "Recitation volume down");
+        btnVolDn.innerHTML = spk + '<span class="qa-vol-s">\u2212</span><span class="qa-vol-p"></span>';
+        btnVolDn.addEventListener("click", function () { stepVol(-1); });
+        btnVolUp = document.createElement("button");
+        btnVolUp.type = "button";
+        btnVolUp.className = "qa-btn qa-btn--tah qa-btn--vol";
+        btnVolUp.title = T("رفع صوت التلاوة", "Recitation volume up");
+        btnVolUp.innerHTML = spk + '<span class="qa-vol-s">+</span><span class="qa-vol-p"></span>';
+        btnVolUp.addEventListener("click", function () { stepVol(1); });
+        paintVolBtns();
 
         // More Options
         btnMore = document.createElement("button");
@@ -1460,7 +1405,9 @@
         ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
-        ctrlBar.appendChild(btnSpeed);
+        ctrlBar.appendChild(btnBg);
+        ctrlBar.appendChild(btnVolDn);
+        ctrlBar.appendChild(btnVolUp);
         ctrlBar.appendChild(btnMore);
         rootEl.appendChild(ctrlBar);
 
@@ -1604,9 +1551,6 @@
             if (tS && tOn && (gapNow || linkRun)) { tS.textContent = gapNow ? T("ردّد الآن", "Your turn") : T("ربط", "Linking"); }
             else if (tS) tS.textContent = tOn ? (numT(blockN(curMode)) + (tt2 ? " · " + numT(Math.min(blockPass + 1, tt2)) + "/" + numT(tt2) : " · ∞")) : "";
         }
-        if (btnSpeed) {
-            btnSpeed.textContent = curSpeed + "×";
-        }
         updateRadioPill();
     }
 
@@ -1618,27 +1562,6 @@
         blockPass = 0;
         updateControlsUI();
         if (APL.toast) APL.toast(n ? T("التكرار: ", "Repeats: ") + timesTxt(n) : T("التكرار: بلا توقف", "Repeats: until you stop it"), true);
-    }
-
-    function setSpeed(v) {
-        curSpeed = Number(v) || 1;
-        sys.setPref("quran_audio_speed", curSpeed);
-        if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
-        if (audioEl && !!audioEl.isWA !== (curSpeed !== 1 && !!getCtx())) {
-            if (isPlaying || isLoading) playCurrentAyah();   /* the ayah restarts with the other kind of player */
-            else { try { audioEl.removeAttribute("src"); } catch (e) {} audioEl = null; }
-        } else if (audioEl) {
-            audioEl.defaultPlaybackRate = curSpeed;
-            audioEl.playbackRate = curSpeed;
-        }
-    }
-    function cycleSpeed() {
-        var speeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
-        var idx = speeds.indexOf(curSpeed);
-        if (idx === -1) idx = 1;
-        setSpeed(speeds[(idx + 1) % speeds.length]);
-        if (btnSpeed) btnSpeed.textContent = curSpeed + "×";
-        if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
     }
 
     function esc(s) {
@@ -2041,7 +1964,7 @@
         var u = bgUrlFor(v);
         if (overlayEl) {
             if (!v || u === "images/quran-bg.webp") overlayEl.style.removeProperty("background");
-            else overlayEl.style.setProperty("background", "linear-gradient(to bottom, rgba(0,0,0,0.30), rgba(0,0,0,0.52)), url('" + u + "') center / cover no-repeat, #0b0b0d", "important");
+            else overlayEl.style.setProperty("background", "linear-gradient(to bottom, rgba(0,0,0,0.30), rgba(0,0,0,0.52)), url('" + String(u).replace(/'/g, "%27") + "') center / cover no-repeat, #0b0b0d", "important");
         }
         try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(u); } catch (eG) {}
         return u;
@@ -2100,10 +2023,11 @@
     }
     function previewBg(v) {
         var u = applyBg(v), th = modalContent.querySelector(".qa-bg-thumb"), nm = modalContent.querySelector(".qa-bg-pname");
-        if (th) th.style.backgroundImage = "url('" + u + "')";
+        if (th) th.style.backgroundImage = "url('" + String(u).replace(/'/g, "%27") + "')";
         if (nm) nm.textContent = bgName(v);
     }
 
+    function applyNight() { try { if (rootEl) rootEl.classList.toggle("qa-night", sys.pref("quran_night") === true); } catch (eN) {} }
     function openMoreOptions() {
         activeModal = "more";
         buildUI();
@@ -2120,29 +2044,22 @@
         var opts = document.createElement("div");
         opts.className = "qa-more-list";
 
-        // Speed options
-        var spRow = document.createElement("div");
-        spRow.className = "qa-more-row";
-        spRow.innerHTML = '<span class="qa-more-lbl">' + T("سرعة التلاوة:", "Recitation speed:") + '</span><div class="qa-spd-pills">' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 0.75 ? ' is-on' : '') + '" data-spd="0.75">0.75×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1 ? ' is-on' : '') + '" data-spd="1">1.0× ' + T("(عادي)", "(normal)") + '</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1.25 ? ' is-on' : '') + '" data-spd="1.25">1.25×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1.5 ? ' is-on' : '') + '" data-spd="1.5">1.5×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 1.75 ? ' is-on' : '') + '" data-spd="1.75">1.75×</button>' +
-            '<button type="button" class="qa-spd-btn' + (curSpeed === 2 ? ' is-on' : '') + '" data-spd="2">2×</button>' +
-            '</div>';
-        var pills = spRow.querySelectorAll(".qa-spd-btn");
-        for (var p = 0; p < pills.length; p++) {
-            pills[p].addEventListener("click", function () {
-                var spd = parseFloat(this.getAttribute("data-spd"));
-                setSpeed(spd);
-                for (var j = 0; j < pills.length; j++) {
-                    pills[j].classList.toggle("is-on", parseFloat(pills[j].getAttribute("data-spd")) === curSpeed);
-                }
-                if (APL.toast) APL.toast((APL.lang === "ar" ? "سرعة التلاوة: " : "Recitation speed: ") + curSpeed + "×", true);
+        /* v8.9.97: stop-the-recitation timer (separate from the TV sleep timer in the control center) */
+        var slRow = document.createElement("div");
+        slRow.className = "qa-more-row";
+        var slOpts = [0, 15, 30, 45, 60], slHtml = "";
+        for (var si = 0; si < slOpts.length; si++) {
+            slHtml += '<button type="button" class="qa-spd-btn' + (slOpts[si] === qSleepMin ? ' is-on' : '') + '" data-sl="' + slOpts[si] + '">' + (slOpts[si] ? slOpts[si] + T(" د", " min") : T("بدون", "Off")) + '</button>';
+        }
+        slRow.innerHTML = '<span class="qa-more-lbl">' + T("إيقاف التلاوة بعد:", "Stop recitation after:") + '</span><div class="qa-spd-pills">' + slHtml + '</div>';
+        var slBtns = slRow.querySelectorAll(".qa-spd-btn");
+        for (var sj = 0; sj < slBtns.length; sj++) {
+            slBtns[sj].addEventListener("click", function () {
+                setQuranSleep(parseInt(this.getAttribute("data-sl"), 10) || 0);
+                for (var k = 0; k < slBtns.length; k++) slBtns[k].classList.toggle("is-on", (parseInt(slBtns[k].getAttribute("data-sl"), 10) || 0) === qSleepMin);
             });
         }
-        opts.appendChild(spRow);
+        opts.appendChild(slRow);
 
         // Tafsir toggle
         var tfRow = document.createElement("div");
@@ -2176,7 +2093,7 @@
         bgPaint();
         bgTgl.addEventListener("click", function () {
             sys.setPref("quran_bg_playback", sys.pref("quran_bg_playback") !== true);
-            bgPaint();
+            bgPaint(); paintBgBtn();
             if (APL.toast) APL.toast(sys.pref("quran_bg_playback") === true ? T("التلاوة هتكمل في الخلفية", "Recitation keeps playing in the background") : T("التلاوة هتقف لما تخرج من اللانشر", "Recitation stops when you leave the launcher"), true);
         });
         var bgLbl = document.createElement("span");
@@ -2185,6 +2102,24 @@
         bgRow.appendChild(bgLbl);
         bgRow.appendChild(bgTgl);
         opts.appendChild(bgRow);
+        /* v8.9.97 (his 52061180): night listening mode. Dims the page and warms the verse text so the screen is easy on the eyes in a dark room; playback is untouched. */
+        var ngRow = document.createElement("div");
+        ngRow.className = "qa-more-row";
+        var ngTgl = document.createElement("button");
+        ngTgl.type = "button";
+        function ngPaint() { var on = sys.pref("quran_night") === true; ngTgl.className = "qa-tgl" + (on ? " is-on" : ""); ngTgl.textContent = on ? T("مفعّل", "On") : T("معطّل", "Off"); }
+        ngPaint();
+        ngTgl.addEventListener("click", function () {
+            sys.setPref("quran_night", sys.pref("quran_night") !== true);
+            ngPaint(); applyNight();
+            if (APL.toast) APL.toast(sys.pref("quran_night") === true ? T("وضع الاستماع الليلي شغّال", "Night listening mode is on") : T("وضع الاستماع الليلي مقفول", "Night listening mode is off"), true);
+        });
+        var ngLbl = document.createElement("span");
+        ngLbl.className = "qa-more-lbl";
+        ngLbl.textContent = T("وضع الاستماع الليلي (شاشة هادية):", "Night listening mode (dimmed screen):");
+        ngRow.appendChild(ngLbl);
+        ngRow.appendChild(ngTgl);
+        opts.appendChild(ngRow);
         if (APL.lang === "ar") {
             /* v8.9.85 (his 48319129): the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
             var crAr = document.createElement("div");
@@ -2424,7 +2359,7 @@
 
         if (code === (K && K.LEFT) || code === 37) {
             if (focusArea === "player") {
-                // LTR player order: Mode(0) -> Prev(1) -> Play(2) -> Next(3) -> Speed(4) -> More(5)
+                // LTR player order: Mode(0) -> Prev(1) -> Play(2) -> Next(3) -> More(4)
                 focusIdx = Math.max(0, focusIdx - 1);
                 updateFocus();
             } else if (focusArea === "top") {
@@ -2436,7 +2371,7 @@
             if (e.stopPropagation) e.stopPropagation();
         } else if (code === (K && K.RIGHT) || code === 39) {
             if (focusArea === "player") {
-                focusIdx = Math.min(7, focusIdx + 1);
+                focusIdx = Math.min(9, focusIdx + 1);
                 updateFocus();
             } else if (focusArea === "top") {
                 topFocusIdx = Math.max(0, topFocusIdx - 1);
@@ -2461,7 +2396,7 @@
                 if (topFocusIdx === 3) focusIdx = 0; // Radio -> Mode
                 else if (topFocusIdx === 2) focusIdx = 3; // Surah -> Prev
                 else if (topFocusIdx === 1) focusIdx = 4; // Reciter -> Play
-                else focusIdx = 6; // Search -> Speed
+                else focusIdx = 6; // Search -> Background
                 updateFocus();
             }
             e.preventDefault();
@@ -2499,13 +2434,16 @@
 
     /* Programmatic scrolling guaranteeing 100% visible movement on TV */
     function handleModalNavigation(code, e) {
+        /* v8.9.97: "forward" follows the layout: LEFT in RTL (Arabic), RIGHT in LTR (English); the same rule as the player row */
+        var rtlM = isRtlBar(), isLeft = (code === (K && K.LEFT) || code === 37), isRight = (code === (K && K.RIGHT) || code === 39);
+        var isFwd = rtlM ? isLeft : isRight, isBack = rtlM ? isRight : isLeft;
         var items = modalContent.querySelectorAll(".qa-surah-item, .qa-reciter-item, .qa-sr-item, .qa-spd-btn, .qa-tgl, .qa-more-done-btn");
         if (!items || !items.length) return;
 
         if (activeModal === "more") {
-            var nP = modalContent.querySelectorAll("[data-spd]").length, nI = items.length;
+            var nP = modalContent.querySelectorAll("[data-sl]").length, nI = items.length;
             if (code === (K && K.DOWN) || code === 40) {
-                if (modalFocusIdx < nP) modalFocusIdx = nP;   /* speed pills -> first toggle */
+                if (modalFocusIdx < nP) modalFocusIdx = nP;   /* stop-timer pills -> first toggle */
                 else modalFocusIdx = Math.min(nI - 1, modalFocusIdx + 1);
                 scrollModalItemIntoView();
                 e.preventDefault();
@@ -2528,7 +2466,7 @@
                 e.preventDefault();
                 if (e.stopPropagation) e.stopPropagation();
                 return;
-            } else if (code === (K && K.LEFT) || code === 37) {
+            } else if (isFwd) {
                 if (modalFocusIdx < nP - 1) {
                     modalFocusIdx++;
                     scrollModalItemIntoView();
@@ -2536,7 +2474,7 @@
                 e.preventDefault();
                 if (e.stopPropagation) e.stopPropagation();
                 return;
-            } else if (code === (K && K.RIGHT) || code === 39) {
+            } else if (isBack) {
                 if (modalFocusIdx > 0 && modalFocusIdx < nP) {
                     modalFocusIdx--;
                     scrollModalItemIntoView();
@@ -2590,12 +2528,12 @@
             scrollModalItemIntoView();
             e.preventDefault();
             if (e.stopPropagation) e.stopPropagation();
-        } else if (code === (K && K.LEFT) || code === 37) {
+        } else if (isFwd) {
             modalFocusIdx = Math.min(items.length - 1, modalFocusIdx + 1);
             scrollModalItemIntoView();
             e.preventDefault();
             if (e.stopPropagation) e.stopPropagation();
-        } else if (code === (K && K.RIGHT) || code === 39) {
+        } else if (isBack) {
             modalFocusIdx = Math.max(0, modalFocusIdx - 1);
             scrollModalItemIntoView();
             e.preventDefault();
@@ -2700,7 +2638,7 @@
                 try { topBtns[topFocusIdx].focus(); } catch (e) {}
             }
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) {
                 playerBtns[focusIdx].classList.add("is-focused");
                 try { playerBtns[focusIdx].focus(); } catch (e) {}
@@ -2713,7 +2651,7 @@
             var topBtns = [btnSearch, btnReciter, btnSurah, btnRadio];
             if (topBtns[topFocusIdx]) topBtns[topFocusIdx].click();
         } else if (focusArea === "player") {
-            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnSpeed, btnMore];
+            var playerBtns = [btnMode, btnTah, btnRep, isRtlBar() ? btnNext : btnPrev, btnPlay, isRtlBar() ? btnPrev : btnNext, btnBg, btnVolDn, btnVolUp, btnMore];
             if (playerBtns[focusIdx]) playerBtns[focusIdx].click();
         }
     }
@@ -2841,6 +2779,7 @@
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
+        applyNight();
         applyBg();   /* the card's frosted pane is baked from the page's own picture */
 
         if (!qaNav) {
@@ -2929,6 +2868,8 @@
     // Tizen / Browser Lifecycle: pause audio when app loses focus or is hidden
     document.addEventListener("visibilitychange", function () {
         if (document.hidden) {
+            /* v8.9.97: going to the background with background playback on: keep the audio engine awake (a suspended Web Audio context silences the gapless chain) */
+            if ((isPlaying || wasPlayingBeforeAlert) && sys.pref("quran_bg_playback") === true) { try { wakeCtx(); } catch (eW) {} }
             if (isOpen && isPlaying) {
                 if (sys.pref("quran_bg_playback") !== true) {
                     wasPlayingBeforeHidden = true;
@@ -3057,8 +2998,7 @@
                 surah: curSurah,
                 ayah: curAyah,
                 reciter: curReciter,
-                mode: curMode,
-                speed: curSpeed
+                mode: curMode
             };
         }
     };

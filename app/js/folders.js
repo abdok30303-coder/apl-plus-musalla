@@ -13,7 +13,7 @@
 
     function el(tag, cls) { var e = document.createElement(tag); e.className = cls; return e; }
 
-    function all() { return sys.pref("folders") || []; }
+    function all() { var v = sys.pref("folders"); return Array.isArray(v) ? v : []; }
     function save(list) { sys.setPref("folders", list); }
     function byId(id) { return all().filter(function (f) { return f.id === id; })[0] || null; }
     function holding(appId) { return all().filter(function (f) { return f.apps.indexOf(appId) !== -1; })[0] || null; }
@@ -88,6 +88,7 @@
         var f = byId(id);
         if (!f) return;
         if (!root) buildDom();
+        var wasOpen = !!current;
         current = id;
         titleEl.textContent = f.name;
         gridEl.innerHTML = "";
@@ -100,8 +101,10 @@
         root.classList.add("is-open");
         document.body.classList.add("has-folder");
         nav.setTiles(tiles);
+        if (!tiles.length) { close(); return; }
         nav.focus(0);
-        APL.pushNav(nav);
+        if (!wasOpen) APL.pushNav(nav);
+        else if (APL.topNav && APL.topNav() !== nav) APL.pushNav(nav);
     }
 
     function close() {

@@ -24,8 +24,12 @@
             if (global.APL_BOOT_OK) { global.clearInterval(okWatch); try { global.localStorage.setItem("apl.bootFails", "0"); } catch (e) {} }
         }, 2000);
     } catch (e) {}
-    var errors = [];
-    function note(text) { if (errors.length < 8) errors.push(String(text).slice(0, 220)); }
+    var errors = [], reps = [];
+    function note(text) {   /* v8.9.97: a repeating error is counted once, so 8 copies of it cannot hide a different one */
+        var m = String(text).slice(0, 220), i;
+        for (i = 0; i < errors.length; i++) if (errors[i] === m || errors[i].indexOf(m + " (x") === 0) { reps[i] = (reps[i] || 1) + 1; errors[i] = m + " (x" + reps[i] + ")"; return; }
+        if (errors.length < 8) { errors.push(m); reps[errors.length - 1] = 1; }
+    }
     global.addEventListener("error", function (e) {
         var where = e.filename ? " (" + String(e.filename).split("/").pop() + ":" + e.lineno + ")" : "";
         note((e.message || "error") + where);
@@ -64,7 +68,7 @@
         var details = document.createElement("pre");
         details.style.cssText = "margin:24px 0 0;white-space:pre-wrap;font:22px/1.4 monospace;color:#c7c7cc";
         details.textContent = "Salah Launcher " + version + (screen() ? " · " + screen() : "") + "\n" +
-            (errors.length ? errors.join("\n") : t("No error was reported: the list of apps never came back."));
+            (errors.length ? errors.join("\n") : t("No script error was captured before the timeout."));
         box.appendChild(title);
         box.appendChild(body);
         box.appendChild(details);

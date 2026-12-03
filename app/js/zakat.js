@@ -367,13 +367,22 @@
         var a = new Date(dt.getTime() + 354 * 86400000), g = "", h = "";
         try { g = a.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = a.toISOString().slice(0, 10); }
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(a); } catch (e2) { h = ""; }
-        note(T("hawlIn").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
+        st.remDate = a; note(T("hawlIn").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
     }
     function hawlDateNote() {
         var d = new Date(Date.now() + 354 * 86400000), g = "", h = "";
         try { g = d.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = d.toISOString().slice(0, 10); }
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(d); } catch (e2) { h = ""; }
-        note(T("hawlDate").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
+        st.remDate = d; note(T("hawlDate").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
+    }
+    /* v8.9.97: OK on the reminder button puts the zakat date in Tasks (08:00 that day); it never adds one by itself */
+    function remIso(d) { return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate(); }
+    function addZakatReminder() {
+        if (!APL.tasks || !st.remDate) return;
+        var iso = remIso(st.remDate), title = (ar() ? "موعد إخراج الزكاة" : "Zakat due date"), all = APL.tasks.list(), i;
+        for (i = 0; i < all.length; i++) if (all[i].repeat === "once" && all[i].date === iso && all[i].title === title) { if (APL.toast) APL.toast((ar() ? "التذكير موجود بالفعل" : "The reminder is already there"), true); return; }
+        APL.tasks.add({ title: title, date: iso, time: "08:00", repeat: "once" });
+        if (APL.toast) APL.toast((ar() ? "تمت إضافة التذكير في المهام: " : "Reminder added to Tasks: ") + iso, true);
     }
     function line(a, b) { var r = el("div", "zk-row", "<div>" + esc(a) + '</div><div class="zk-v">' + b + "</div>"); st.items.push(r); st.list.appendChild(r); st.sum.push(a + ": " + r.lastChild.textContent); return r; }
     function note(t, warn) { st.list.appendChild(el("div", "zk-ban" + (warn ? " zk-warn" : ""), esc(t))); }
@@ -408,7 +417,7 @@
     function drawResult() {
         var t = st.type, ty = TYPES.filter(function (x) { return x[0] === t; })[0];
         body.appendChild(el("h2", "", esc(ty[ar() ? 1 : 2])));
-        st.list = el("div", "zk-list"); body.appendChild(st.list); st.sum = [];
+        st.list = el("div", "zk-list"); body.appendChild(st.list); st.sum = []; st.remDate = null;
         var hawl = CD("hawl") === "1";
         if (t === "total" || t === "money" || t === "stocks") resultTotal(t);
         else if (t === "gold") {
@@ -469,6 +478,7 @@
         st.list.style.height = "78%"; st.list.style.paddingBottom = "46px"; moreCue(st.list);
         var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
         bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
+        if (st.remDate && APL.tasks) { var rb = el("div", "zk-btn", esc((ar() ? "ذكّرني بموعد الزكاة" : "Remind me of the zakat date"))); rb.style.cssText = ab.style.cssText; bar.appendChild(rb); st.items.push(rb); st.resBtn.push(rb); }
         var didSave = !st.fromAbout; if (didSave) saveHist(ty); st.fromAbout = false;
         foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع للخروج" : "▲▼ scroll · OK select · Back to close") + (didSave ? " · " + T("saved") : "");
     }
@@ -555,10 +565,10 @@
             sec[2].forEach(function (t, i) { h += '<div class="zk-abi" dir="rtl" lang="ar"><span class="zk-abd">' + n[i] + "</span><span>" + esc(t) + "</span></div>"; });
         });
         h += '<div class="zk-abp zk-abp2">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : "Part 2: more information, added by us") + "</div>";
-        h += '<div class="zk-abn">' + esc(ar() ? "هذه الأقسام ليست من كلامك. هي شرح بصياغتنا من المراجع المذكورة في آخر الصفحة، وتحت كل قسم ما يوافقه من ملاحظاتك. ⚖ تعني أن العلماء اختلفوا." : "These sections are not your words. They are our own explanation from the sources listed at the end, and each one shows the matching note of yours. ⚖ means scholars differ.") + "</div>";
+        h += '<div class="zk-abn">' + esc(ar() ? "هذه الأقسام ليست من كلامك. هي شرح بصياغتنا من المراجع المذكورة في آخر الصفحة، وتحت كل قسم ما يوافقه من ملاحظاتك. * تعني أن العلماء اختلفوا." : "These sections are not your words. They are our own explanation from the sources listed at the end, and each one shows the matching note of yours. * means scholars differ.") + "</div>";
         function sect(i, title, body, ref, diff) {
             var b = esc(body).replace(new RegExp(" (?=[" + (ar() ? "١٢٣٤٥٦٧٨" : "1-8") + "]\\. )", "g"), "<br>");
-            h += '<div class="zk-abh">' + esc(title) + '<span class="zk-abt">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (diff ? '<span class="zk-abx">' + esc(ar() ? "⚖ اختلف العلماء" : "⚖ Scholars differ") + "</span>" : "") + "</div>";
+            h += '<div class="zk-abh">' + esc(title) + '<span class="zk-abt">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (diff ? '<span class="zk-abx">' + esc(ar() ? "* اختلف العلماء" : "* Scholars differ") + "</span>" : "") + "</div>";
             h += '<div class="zk-abi zk-abi2' + (ar() ? "" : " zk-abl") + '"><span>' + b + "</span></div>";
             if (ref) h += '<div class="zk-abr">' + esc(ref[L]) + "</div>";
         }
@@ -626,7 +636,7 @@
             if (c === K.UP && st.list.scrollTop > 0) { st.list.scrollTop -= 140; return; }
             /* v8.8.3: the buttons row is RTL, so LEFT/RIGHT follow the screen, not the index */
             if (c === K.DOWN || (c === K.RIGHT && !ar()) || (c === K.LEFT && ar())) setFocus(f + 1); else if (c === K.UP || (c === K.LEFT && !ar()) || (c === K.RIGHT && ar())) setFocus(f - 1);
-            else if (c === K.ENTER) { if (it[f] === st.resBtn[0]) show("menu"); else if (it[f] === st.resBtn[1]) close(); else if (it[f] === st.resBtn[2]) { st.tTitle = ar() ? "عن الزكاة" : "About zakat"; st.tHtml = aboutHtml(); st.tBack = "result"; st.fromAbout = true; show("text"); } }
+            else if (c === K.ENTER) { if (it[f] === st.resBtn[0]) show("menu"); else if (it[f] === st.resBtn[1]) close(); else if (st.resBtn[3] && it[f] === st.resBtn[3]) addZakatReminder(); else if (it[f] === st.resBtn[2]) { st.tTitle = ar() ? "عن الزكاة" : "About zakat"; st.tHtml = aboutHtml(); st.tBack = "result"; st.fromAbout = true; show("text"); } }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }

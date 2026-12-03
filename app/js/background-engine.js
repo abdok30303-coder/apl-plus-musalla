@@ -144,7 +144,7 @@
            hundreds of chunks, which made the first alert wait (or never play). */
         var wgtDir = (global.location && global.location.pathname) ? global.location.pathname.replace(/\/[^/]*$/, "") : "";
         var seedCmd = "";
-        if (wgtDir && wgtDir.charAt(0) === "/") {
+        if (wgtDir && /^\/[\w\-.\/]+$/.test(wgtDir)) {   /* v8.9.97: a path with a quote or a space is never put into the shell command */
             seedCmd = "mkdir -p '" + DATA_DIR + "/sounds/prayer' && printf '%s' '" + wgtDir + "' > '" + DATA_DIR + "/wgt-root' 2>/dev/null; " +
                       "cp -f '" + wgtDir + "/sounds/prayer/'*.wav '" + DATA_DIR + "/sounds/prayer/' 2>/dev/null; " +
                       "cp -f '" + wgtDir + "/sounds/'*.wav '" + DATA_DIR + "/sounds/' 2>/dev/null; ";
@@ -329,7 +329,8 @@
     }
 
     function command(action, argLine) {
-        if (queues[action]) return queues[action];
+        var qk = action + "|" + (argLine || "");   /* v8.9.97: keyed by the arguments too, so a second call with other arguments is not answered with the first one's result */
+        if (queues[qk]) return queues[qk];
         var fullArgs = action + (argLine ? " " + argLine : "");
         var p = install().then(function () {
             return runExec(runner(fullArgs) + " 2>&1 | tail -1");
@@ -342,13 +343,13 @@
             }
             return out;
         }).then(function (out) {
-            queues[action] = null;
+            queues[qk] = null;
             return out;
         }, function (e) {
-            queues[action] = null;
+            queues[qk] = null;
             throw e;
         });
-        queues[action] = p;
+        queues[qk] = p;
         return p;
     }
 
@@ -419,7 +420,7 @@
         }
         return install().then(ensureSounds).then(function () {
             var lines = (entries || []).map(function (e) {
-                return [Math.floor(Number(e.epoch) || 0), String(e.id || ""), "prayer", String(e.key || "isha")].join("\t");
+                return [Math.floor(Number(e.epoch) || 0), String(e.id || "").replace(/[\t\r\n]/g, " "), "prayer", String(e.key || "isha").replace(/[\t\r\n]/g, " ")].join("\t");
             }).filter(function (l) { return /^[1-9]/.test(l); }).join("\n") + "\n";
             return writeRemoteBase64(DATA_DIR + "/prayer-schedule.tsv", toBase64Utf8(lines), false);
         }).then(writeAlertConfig).then(function () {
@@ -432,7 +433,7 @@
         if (typeof enabled === "boolean") cachedCfg.taskAlerts = enabled;
         return install().then(ensureSounds).then(function () {
             var lines = (entries || []).map(function (e) {
-                return [Math.floor(Number(e.epoch) || 0), String(e.id || ""), "task", "task"].join("\t");
+                return [Math.floor(Number(e.epoch) || 0), String(e.id || "").replace(/[\t\r\n]/g, " "), "task", "task"].join("\t");
             }).filter(function (l) { return /^[1-9]/.test(l); }).join("\n") + "\n";
             return writeRemoteBase64(DATA_DIR + "/task-schedule.tsv", toBase64Utf8(lines), false);
         }).then(writeAlertConfig).then(function () {
@@ -500,7 +501,7 @@
         var vol = isFinite(volume) ? String(Math.max(0.1, Math.min(1.5, Number(volume))).toFixed(2)) : cachedCfg.alertVol;
         var pr = pauseRadio === false ? "0" : "1";
         var secs = Math.max(1, Math.min(120, Math.floor(Number(seconds) || 8)));
-        queues["alert-in"] = null;
+        Object.keys(queues).forEach(function (qq) { if (qq.indexOf("alert-in|") === 0) queues[qq] = null; });
         return install().then(ensureSounds).then(function () {
             return command("alert-in", secs + " " + safeArg(key || "dhuhr") + " " + safeArg(vol) + " " + safeArg(pr));
         }).then(function (out) {

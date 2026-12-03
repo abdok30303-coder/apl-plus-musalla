@@ -82,14 +82,15 @@
     global.document.addEventListener("visibilitychange", check);
     poll = global.setInterval(function () { if (S.on) check(); }, 15000);
 
+    function X(a, e) { return APL.lang === "ar" ? a : e; }
     function panel(focus) {
         APL.alert({
-            title: "تدفق الصلاة", focus: focus || 0,
-            message: "عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى ويرجع كل شيء لوحده.\nلازم تحدد دقايق الإقامة الأول (صفحة الصلاة > ضبط المواقيت).\nأي زرار بيرجّع الشاشة فورًا.",
+            title: X("تدفق الصلاة", "Prayer flow"), focus: focus || 0,
+            message: X("عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى ويرجع كل شيء لوحده.\nلازم تحدد دقايق الإقامة الأول (صفحة الصلاة > ضبط المواقيت).\nأي زرار بيرجّع الشاشة فورًا.", "An iqama countdown after the adhan, then the screen dims and everything returns by itself.\nSet the iqama minutes first (Prayer page > Adjust times).\nAny button brings the screen back at once."),
             buttons: [
-                { label: "تدفق الصلاة: " + (S.on ? "شغّال" : "مقفول"), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
-                { label: "مدة هدوء الشاشة: " + dg(S.min) + " دقيقة", run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
-                { label: "خلاص" }
+                { label: X("تدفق الصلاة: ", "Prayer flow: ") + (S.on ? X("شغّال", "On") : X("مقفول", "Off")), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
+                { label: X("مدة هدوء الشاشة: ", "Screen dim time: ") + dg(S.min) + X(" دقيقة", " min"), run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
+                { label: X("خلاص", "Done") }
             ]
         });
     }

@@ -245,6 +245,7 @@
                 if (y < 1447 || y > 1500 || mo < 1 || mo > 12 || !m) continue;
                 var yy = parseInt(m[1], 10), mm = parseInt(m[2], 10), dd = parseInt(m[3], 10);
                 if (yy < 2026 || yy > 2100 || mm < 1 || mm > 12 || dd < 1 || dd > 31) continue;
+                if (dd > new Date(yy, mm, 0).getDate()) continue;   /* v8.9.97: 2027-02-31 and the like are not dates: they rolled over to March */
                 (out[cc] = out[cc] || {})[y + "-" + mo] = jdn(yy, mm, dd);
                 n++;
             }

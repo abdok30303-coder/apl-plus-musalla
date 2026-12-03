@@ -72,8 +72,9 @@
         ".kd-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".kd-row small{display:block;font-size:22px;opacity:.7}.kd-list{height:100%;overflow:hidden}.kd-ban{margin:6px 0;padding:10px 20px;font-size:24px}.kd-warn{color:#ffd9a8}" +
         ".kd-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
-        ".kd-cards{display:flex;flex-wrap:wrap;gap:14px;align-content:flex-start}" +
-        ".kd-card{width:270px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px 10px;border-radius:20px;background:rgba(255,255,255,.06);border:4px solid transparent;position:relative}" +
+        ".kd-cards{display:flex;flex-wrap:wrap;margin:-7px;align-content:flex-start}" +
+        ".kd-card{margin:7px;width:270px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:14px 8px 10px;border-radius:20px;background:rgba(255,255,255,.06);border:4px solid transparent;position:relative}" +
+        ".kd-card>*+*{margin-top:4px}" +
         ".kd-card svg{width:64px;height:64px}" +
         ".kd-card .kd-cn{font-size:24px;font-weight:700;text-align:center}" +
         ".kd-card .kd-cs{position:absolute;top:8px;inset-inline-end:10px;width:34px;height:34px}" +
@@ -85,8 +86,8 @@
         ".kd-cell{width:104px;height:50px;text-align:center;border-radius:12px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".kd-cell svg{width:32px;height:32px;vertical-align:middle}" +
         ".kd-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .kd-box{background:#241818}" +
-        ".kd-grade{display:inline-flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 10px;padding:8px 30px;border-radius:18px;border:4px solid transparent;background:rgba(255,255,255,.08);font-size:32px;font-weight:700;box-sizing:border-box}" +
-        ".kd-grade svg{width:26px;height:26px}" +
+        ".kd-grade{display:inline-flex;align-items:center;justify-content:center;margin:0 auto 10px;padding:8px 30px;border-radius:18px;border:4px solid transparent;background:rgba(255,255,255,.08);font-size:32px;font-weight:700;box-sizing:border-box}" +
+        ".kd-grade svg{width:26px;height:26px;margin:0 6px}" +
         ".kd-lessc{text-align:center}" +
         ".kd-lesswrap{display:inline-block;position:relative;line-height:0}" +
         ".kd-lesswrap img{display:block;height:590px}" +
@@ -118,6 +119,7 @@
          ["poster", "صورة جدول المهام", "The tasks chart picture", "الصورة الأصلية كاملة لجدول المهام اليومية", "The full original daily-tasks chart picture"],
          ["retire", "حاسبة التقاعد", "Retirement calculator", "خطط مدخرات تقاعدك: المتوقع والمطلوب والفائض والادخار الشهري الإضافي", "Plan retirement savings: projected, needed, surplus and the extra monthly saving"],
          ["drip", "حاسبة إعادة استثمار الأرباح", "DRIP returns calculator", "نمو استثمار في سهم مع أو بدون إعادة استثمار التوزيعات، ومقارنة بالسوق", "A stock investment's growth with or without reinvested dividends, and a market comparison"],
+         ["hijri", "التقويم الهجري", "Hijri calendar", "شهر هجري كامل بالمناسبات والأيام البيض وما يقابله بالميلادي", "A full Hijri month with the occasions, the White Days and the Gregorian dates"],
          ["about", "عن أخرى", "About Other", "ما في هذه النافذة ومصدر الفكرة", "What this window holds and where the idea came from"]].forEach(function (t) {
             var r = el("div", "kd-row", "<div>" + esc(T(t[1], t[2])) + "<small>" + esc(T(t[3], t[4])) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r);
         });
@@ -286,7 +288,7 @@
         }
         if (kind === "menu") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
-            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); if (t === "retire") openRetire(); else if (t === "drip") openDrip(); else show(t === "kids" ? "grid" : t); }
+            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); if (t === "retire") openRetire(); else if (t === "drip") openDrip(); else if (t === "hijri") openHijri(); else show(t === "kids" ? "grid" : t); }
         } else if (kind === "grid") {
             var nc = st.nCards, nb = it.length - nc;
             if (c === K.DOWN) setFocus(f + COLS > nc - 1 ? Math.min(f + COLS, it.length - 1) : f + COLS);
@@ -347,32 +349,46 @@
     }
     /* Retirement calculator (his request, Telegram 43689464 + 43694977: it lives inside "أخرى"),
        lazy-loaded engine then window like the mawareeth window. */
+    var lazyFail = function () { if (APL.toast) APL.toast(APL.lang === "ar" ? "\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629" : "Couldn't open this page", true); };   /* v8.9.97: a failed lazy load used to be a dead tap */
     function openRetire() {
         /* the retirement window opens on top; suspend this window's keys until it closes */
         function go() {
+            var back = function () { if (box) document.addEventListener("keydown", handler, true); };
             if (box) document.removeEventListener("keydown", handler, true);
-            APL.retire.open(function () { if (box) document.addEventListener("keydown", handler, true); });
+            try { APL.retire.open(back); } catch (eR) { back(); }
         }
         if (APL.retire) { go(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/retire-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/retire.js", function (ok2) { if (ok2 && APL.retire) go(); });
+            if (!ok) { lazyFail(); return; }
+            APL.lazyLoad("js/retire.js", function (ok2) { if (ok2 && APL.retire) go(); else lazyFail(); });
         });
     }
     /* DRIP returns calculator (his request, Telegram 43974735: it lives inside "أخرى" like the others),
        lazy-loaded engine then window, keys suspended while it is open - same pattern as the retirement one. */
     function openDrip() {
         function go() {
+            var back = function () { if (box) document.addEventListener("keydown", handler, true); };
             if (box) document.removeEventListener("keydown", handler, true);
-            APL.drip.open(function () { if (box) document.addEventListener("keydown", handler, true); });
+            try { APL.drip.open(back); } catch (eD) { back(); }
         }
         if (APL.drip) { go(); return; }
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/drip-engine.js", function (ok) {
-            if (!ok) return;
-            APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) go(); });
+            if (!ok) { lazyFail(); return; }
+            APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) go(); else lazyFail(); });
         });
+    }
+    /* v8.9.97: the monthly Hijri calendar, lazy-loaded; keys suspended while it is open, same pattern as the DRIP window */
+    function openHijri() {
+        function go() {
+            var back = function () { if (box) document.addEventListener("keydown", handler, true); };
+            if (box) document.removeEventListener("keydown", handler, true);
+            try { APL.hijrical.open(back); } catch (eH) { back(); }
+        }
+        if (APL.hijrical) { go(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/hijrical.js", function (ok) { if (ok && APL.hijrical) go(); else lazyFail(); });
     }
     function open(done) {
         ensureCss(); if (box) close();

@@ -1,5 +1,16 @@
 ## 8.9.96
 
+## 8.9.97
+
+- Quran reading: bookmark the current ayah with the channel keys, and a new "My Bookmarks" list in the Quran menu.
+- Quran listening: a night mode (dim screen, warm verse text) in the More options. The playback speed control is removed.
+- Windows: a setting in Appearance to turn the glass blur off.
+- Adhkar: the virtue of Ayat al-Kursi is now the morning and evening one, and the "Amsayna/Asbahna ala fitrat al-Islam" text has the missing "wa ala" words.
+- Radio: three kids' story stations: Mama Roza Stories and Granny's Tales (Arabic, episodes play one after another) and a live English bedtime-stories stream.
+- Kaffarah and fidya calculator no longer mentions a currency.
+- Kids limits and prayer flow panels are fully translated to English.
+- Fixes: Arabic web-app ids, Up/Down no longer close the song player, smaller icon parsing cost, single collator, 30-day cache expiry, error log push.
+
 - The temperature number on the Home widget is always the fixed ocean-blue gradient.
 - Tasbih: the morning, evening and after-prayer adhkar show their English translation under the Arabic.
 - Monthly prayer times: month and year no longer collide in the header, the focused row stays in place (no lift or scale), and the list is no longer redrawn needlessly while navigating (the flicker).

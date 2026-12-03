@@ -54,7 +54,7 @@
             try {
                 var rq = idb.open(DB, 1);
                 rq.onupgradeneeded = function () { try { rq.result.createObjectStore(ST); } catch (e) {} };
-                rq.onsuccess = function () { fin(rq.result); };
+                rq.onsuccess = function () { if (done) { try { rq.result.close(); } catch (eC) {} return; } fin(rq.result); };   /* v8.9.97: a late open (after the 4 s timeout) must not leave the connection open */
                 rq.onerror = function () { fin(null); };
                 rq.onblocked = function () { fin(null); };
                 setTimeout(function () { fin(null); }, 4000);

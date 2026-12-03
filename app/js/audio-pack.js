@@ -271,7 +271,7 @@
     /* ---------- the radio shares AVPlay: stop it first ---------- */
     function stopRadio() {
         var r = APL.radio;
-        if (!r || !(r.isPlaying() || (r.state && (r.state().starting || r.state().playing)))) return Promise.resolve();
+        if (!r || !((r.isPlaying && r.isPlaying()) || (r.state && (r.state().starting || r.state().playing)))) return Promise.resolve();
         return r.stop().then(function () {}, function () {});
     }
 

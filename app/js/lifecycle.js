@@ -118,6 +118,7 @@
         },
         scopeFor: function (nav, name) {
             var s = this.scope(name);
+            for (var k = 0; k < byNav.length; k++) if (byNav[k].nav === nav && byNav[k].name === name) return s;   /* v8.9.97: no duplicate pairs */
             byNav.push({ nav: nav, name: name });
             return s;
         },

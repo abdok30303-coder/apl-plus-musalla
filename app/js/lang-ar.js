@@ -1328,7 +1328,7 @@ window.APL_LANG_AR_EXTRA = {
     /* ---------- start-up error screen (js/diag.js) ---------- */
     "Salah Launcher couldn't start": "تعذّر تشغيل Salah Launcher",
     "Please send a photo of this screen in a GitHub issue, so it can be fixed.": "من فضلك صوّر هذه الشاشة وأرسل الصورة في بلاغ على GitHub حتى يتم إصلاح المشكلة.",
-    "No error was reported: the list of apps never came back.": "لم يُسجَّل أي خطأ: قائمة التطبيقات لم تصل.",
+    "No script error was captured before the timeout.": "لم يُلتقط أي خطأ برمجي قبل انتهاء المهلة.",
     "Since {prayer}": "منذ {prayer}",
     "{h}h {m}m until {prayer}": "{h}س {m}د حتى {prayer}",
     "{h}h {m}m since {prayer}": "{h}س {m}د منذ {prayer}",

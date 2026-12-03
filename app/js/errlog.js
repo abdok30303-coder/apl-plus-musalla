@@ -15,6 +15,7 @@
     try {
         buf = JSON.parse(global.localStorage.getItem(KEY) || "[]");
         if (!Array.isArray(buf)) buf = [];
+        buf = buf.filter(function (x) { return x && typeof x === "object" && typeof x.m === "string"; }).slice(-MAX);   // a damaged save must not break push() or the Error Log page
     } catch (e) { buf = []; }
 
     function flush() {
@@ -37,6 +38,12 @@
             if (!timer) timer = setTimeout(flush, 2000);
         } catch (e) {}
     }
+
+    /* v8.9.97: the 2 s debounce must not eat the last error before an abrupt exit: write it when the page is hidden or closing */
+    try {
+        global.document.addEventListener("visibilitychange", function () { if (global.document.hidden) flush(); });
+        global.addEventListener("pagehide", flush, false);
+    } catch (eF) {}
 
     // Not in the capture phase: a missing picture is not a script error and does not come here.
     global.addEventListener("error", function (ev) {

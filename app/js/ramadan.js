@@ -77,16 +77,16 @@
         chip.textContent = APL.enx("\uD83C\uDF19 رمضان • يوم " + dg(dayNo()) + (s ? " • " + s : ""));
     }
 
-    var cannonAudio = null, cannonLast = "لسه ما اتجرّبش على التلفزيون", cannonPending = false;
+    var cannonAudio = null, cannonLast = Q("لسه ما اتجرّبش على التلفزيون", "Not tried on the TV yet"), cannonPending = false;
     function htmlCannon() {
         try {
             var src = global.APL_ASSET ? global.APL_ASSET("sounds/ramadan-cannon.wav") : "sounds/ramadan-cannon.wav";
             if (!cannonAudio) { cannonAudio = new global.Audio(src); cannonAudio.preload = "auto"; }
             cannonAudio.currentTime = 0;
             var p = cannonAudio.play();
-            cannonLast = "طلب تشغيل HTML5؛ سماعه على التلفزيون مش مؤكّد";
-            if (p && p.catch) p.catch(function () { cannonLast = "HTML5 رفض التشغيل؛ جرّب Vetro"; });
-        } catch (e) { cannonLast = "تعذّر تشغيل المدفع من HTML5"; }
+            cannonLast = Q("طلب تشغيل HTML5؛ سماعه على التلفزيون مش مؤكّد", "HTML5 play requested; hearing it on the TV is not confirmed");
+            if (p && p.catch) p.catch(function () { cannonLast = Q("HTML5 رفض التشغيل؛ جرّب Vetro", "HTML5 refused to play; try Vetro"); });
+        } catch (e) { cannonLast = Q("تعذّر تشغيل المدفع من HTML5", "Could not play the cannon from HTML5"); }
     }
     function packageDir() {
         return new Promise(function (resolve, reject) {
@@ -129,7 +129,7 @@
         var sys = APL.sys;
         if (!sys || sys.PREVIEW || !sys.exec) { htmlCannon(); return; }
         cannonPending = true;
-        cannonLast = "بنطلب تشغيل المدفع؛ الأذان ليه الأولوية";
+        cannonLast = Q("بنطلب تشغيل المدفع؛ الأذان ليه الأولوية", "Requesting the cannon; the adhan has priority");
         packageDir().then(function (dir) {
             var cmd = "W='" + dir + "'; [ -r \"$W/background/ramadan-cannon.sh\" ] && [ -r \"$W/sounds/ramadan-cannon.wav\" ] || { echo CANNON_FILE_MISSING; exit 1; }; " +
                 "command -v pactl >/dev/null 2>&1 || { echo CANNON_NO_PACTL; exit 1; }; " +
@@ -138,7 +138,7 @@
             return sys.exec(cmd);
         }).then(function (r) {
             if (!r || r.ok !== true || Number(r.exit_code) !== 0 || !/APL_CANNON_QUEUED/.test(String(r.output || ""))) throw new Error("native cannon unavailable");
-            cannonLast = "CANNON_QUEUED — طلب التشغيل اتبعت؛ ده مش تأكيد سماع الصوت";
+            cannonLast = Q("CANNON_QUEUED — طلب التشغيل اتبعت؛ ده مش تأكيد سماع الصوت", "CANNON_QUEUED: the play request was sent; this does not confirm the sound was heard");
             global.setTimeout(function () { cannonStatus(); }, manual ? 10000 : 20000);
         }).catch(function () { htmlCannon(); }).then(function () { cannonPending = false; });
     }
@@ -153,39 +153,44 @@
         if (global.document.hidden) return;
         var t = times();
         if (!t.fajr || !t.maghrib) return;
-        if (S.sehri && now >= t.fajr - 45 * 60000 && now < t.fajr - 5 * 60000) once("sehri", function () { say(APL.lang === "ar" ? "🌙 باقي " + hm(t.fajr - now) + " على الفجر: وقت السحور" : "🌙 " + hm(t.fajr - now) + " until Fajr: time for suhoor"); });
-        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "🌙 حان موعد الإفطار، تقبّل الله صيامكم" : "🌙 Time to break your fast. May Allah accept your fasting"); });
-        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "🌙 حان وقت صلاة التراويح" : "🌙 Time for Taraweeh prayer"); });
+        if (S.sehri && now >= t.fajr - 45 * 60000 && now < t.fajr - 5 * 60000) once("sehri", function () { say(APL.lang === "ar" ? "باقي " + hm(t.fajr - now) + " على الفجر: وقت السحور" : "" + hm(t.fajr - now) + " until Fajr: time for suhoor"); });
+        /* v8.9.97: a gentle heads-up 10 minutes before iftar (the toast shows the exact time left) */
+        if (now >= t.maghrib - 10 * 60000 && now < t.maghrib - 60000) once("iftar10", function () { say(APL.lang === "ar" ? "باقي " + hm(t.maghrib - now) + " على الإفطار" : "" + hm(t.maghrib - now) + " until iftar"); });
+        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting"); });
+        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "حان وقت صلاة التراويح" : "Time for Taraweeh prayer"); });
     }
 
     function tick() {
         var on = active();
         paint();
+        forced = S.mode === "on" && !inRamadan();   /* preview outside Ramadan: look only, no reminders */
         if (on && !forced) remind(Date.now());
         global.clearTimeout(timer);
         timer = global.setTimeout(tick, on ? 30000 : 10 * 60000);
     }
 
     /* ---------- the panel ---------- */
-    var MODES = { auto: "تلقائي (في رمضان بس)", on: "شغّال دايمًا", off: "مقفول" };
+    function Q(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function onoff(b) { return b ? Q("شغّال", "On") : Q("مقفول", "Off"); }
+    function modeName(m) { return m === "on" ? Q("شغّال دايمًا", "Always on") : (m === "off" ? Q("مقفول", "Off") : Q("تلقائي (في رمضان بس)", "Auto (Ramadan only)")); }
     function panel(focus) {
-        var kh = APL.khatma, d = dayNo(), msg = "الحالة: " + (active() ? "شغّال" : "مش في رمضان دلوقتي") +
-            (inRamadan() ? " • يوم " + dg(d) + " من رمضان" : "");
+        var kh = APL.khatma, d = dayNo(), msg = Q("الحالة: ", "Status: ") + (active() ? Q("شغّال", "on") : Q("مش في رمضان دلوقتي", "not Ramadan right now")) +
+            (inRamadan() ? Q(" • يوم ", " • day ") + dg(d) + Q(" من رمضان", " of Ramadan") : "");
         if (kh) {
             var st = kh.state(), shouldBe = Math.min(kh.pages, d * 21);
-            msg += "\nالختمة: صفحة " + dg(st.page) + (active() ? " (المفروض توصل صفحة " + dg(shouldBe) + " النهاردة لو ختمة ٣٠ يوم)" : "");
+            msg += Q("\nالختمة: صفحة ", "\nKhatma: page ") + dg(st.page) + (active() ? Q(" (المفروض توصل صفحة " + dg(shouldBe) + " النهاردة لو ختمة ٣٠ يوم)", " (should be at page " + dg(shouldBe) + " today for a 30-day khatma)") : "");
         }
-        msg += "\nمدفع أوفلاين بمسار Pulse مستقل عن الأذان وباقي الأصوات، والأذان ليه الأولوية. مفيش تغيير في صوت التلفزيون أو ملفاته.\nالحالة: " + cannonLast + "\nUntested on the TV";
+        msg += Q("\nمدفع أوفلاين بمسار Pulse مستقل عن الأذان وباقي الأصوات، والأذان ليه الأولوية. مفيش تغيير في صوت التلفزيون أو ملفاته.\nالحالة: ", "\nOffline cannon on its own Pulse path, separate from the adhan and other sounds; the adhan has priority. No change to the TV volume or files.\nStatus: ") + cannonLast + "\nUntested on the TV";
         APL.alert({
-            title: "وضع رمضان", message: msg, focus: focus || 0,
+            title: Q("وضع رمضان", "Ramadan Mode"), message: msg, focus: focus || 0,
             buttons: [
-                { label: "الوضع: " + MODES[S.mode], run: function () { S.mode = S.mode === "auto" ? "on" : (S.mode === "on" ? "off" : "auto"); save(); tick(); panel(0); } },
-                { label: "مدفع الإفطار: " + (S.cannon ? "شغّال" : "مقفول"), run: function () { S.cannon = !S.cannon; save(); panel(1); } },
-                { label: "تنبيه السحور: " + (S.sehri ? "شغّال" : "مقفول"), run: function () { S.sehri = !S.sehri; save(); panel(2); } },
-                { label: "تنبيه التراويح: " + (S.tar ? "شغّال" : "مقفول"), run: function () { S.tar = !S.tar; save(); panel(3); } },
-                { label: "ختمة رمضان (٣٠ يوم)", run: function () { if (kh) { kh.setPlan(21); say("هدف الختمة: ٢١ صفحة في اليوم"); } panel(4); } },
-                { label: "جرّبه دلوقتي (مدفع + تنبيه)", run: function () {
-                    say(APL.lang === "ar" ? "🌙 حان موعد الإفطار، تقبّل الله صيامكم" : "🌙 Time to break your fast. May Allah accept your fasting");
+                { label: Q("الوضع: ", "Mode: ") + modeName(S.mode), run: function () { S.mode = S.mode === "auto" ? "on" : (S.mode === "on" ? "off" : "auto"); save(); tick(); panel(0); } },
+                { label: Q("مدفع الإفطار: ", "Iftar cannon: ") + onoff(S.cannon), run: function () { S.cannon = !S.cannon; save(); panel(1); } },
+                { label: Q("تنبيه السحور: ", "Suhoor alert: ") + onoff(S.sehri), run: function () { S.sehri = !S.sehri; save(); panel(2); } },
+                { label: Q("تنبيه التراويح: ", "Taraweeh alert: ") + onoff(S.tar), run: function () { S.tar = !S.tar; save(); panel(3); } },
+                { label: Q("ختمة رمضان (٣٠ يوم)", "Ramadan khatma (30 days)"), run: function () { if (kh) { kh.setPlan(21); say(Q("هدف الختمة: ٢١ صفحة في اليوم", "Khatma goal: 21 pages a day")); } panel(4); } },
+                { label: Q("جرّبه دلوقتي (مدفع + تنبيه)", "Try it now (cannon + alert)"), run: function () {
+                    say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting");
                     if (APL.prayerAlert && APL.prayerAlert.play) {
                         APL.prayerAlert.play("maghrib_ramadan");
                     } else {
@@ -193,13 +198,13 @@
                     }
                     panel(5);
                 } },
-                { label: "جرّبه دلوقتي (المدفع بس)", run: function () {
+                { label: Q("جرّبه دلوقتي (المدفع بس)", "Try it now (cannon only)"), run: function () {
                     if (APL.prayerAlert && APL.prayerAlert.play) APL.prayerAlert.play("cannon"); else cannon(true);
                     panel(6);
                 } },
-                { label: "حالة تشغيل المدفع", run: function () { cannonStatus().then(function (s) { APL.alert({ title: "حالة المدفع", message: s + "\nطلب تشغيل ناجح مش ضمان إن الصوت مسموع؛ جرّبه على الشاشة.\nCANNON_FINISHED = مسار Pulse خلّص الطلب.\nNO_PACTL / NO_PULSE = المسار مش متاح.\nSKIPPED_ALERT_BUSY = الأذان ليه الأولوية.", buttons: [{ label: "رجوع", run: function () { panel(7); } }] }); }); } },
-                { label: "افتح المصحف", run: function () { if (kh) kh.open(); } },
-                { label: "خلاص" }
+                { label: Q("حالة تشغيل المدفع", "Cannon status"), run: function () { cannonStatus().then(function (s) { APL.alert({ title: Q("حالة المدفع", "Cannon status"), message: s + Q("\nطلب تشغيل ناجح مش ضمان إن الصوت مسموع؛ جرّبه على الشاشة.\nCANNON_FINISHED = مسار Pulse خلّص الطلب.\nNO_PACTL / NO_PULSE = المسار مش متاح.\nSKIPPED_ALERT_BUSY = الأذان ليه الأولوية.", "\nA successful request does not guarantee the sound was heard; try it on the screen.\nCANNON_FINISHED = the Pulse path finished the request.\nNO_PACTL / NO_PULSE = the path is not available.\nSKIPPED_ALERT_BUSY = the adhan has priority."), buttons: [{ label: Q("رجوع", "Back"), run: function () { panel(7); } }] }); }); } },
+                { label: Q("افتح المصحف", "Open the Mushaf"), run: function () { if (kh) kh.open(); } },
+                { label: Q("خلاص", "Done") }
             ]
         });
     }
@@ -299,7 +304,7 @@
         if (!f || !m || (st.ph !== "a" && st.ph !== "b")) return null;
         if (now < f) { ms = f - now; toIftar = false; }
         else if (now < m) { ms = m - now; toIftar = true; }
-        else { ms = f + 86400000 - now; toIftar = false; }
+        else { var nf = new Date(f); nf.setDate(nf.getDate() + 1); ms = nf.getTime() - now; toIftar = false; }   /* same wall-clock Fajr tomorrow (DST-safe) */
         var h = hmx(ms);
         return toIftar
             ? { k: "count", ph: st.ph, ar: "باقي " + h + " على أذان المغرب والإفطار", en: h + " until the Maghrib call and Iftar", sar: "عدّاد الإفطار", sen: "Iftar countdown" }

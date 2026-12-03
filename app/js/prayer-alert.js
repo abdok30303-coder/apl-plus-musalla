@@ -114,6 +114,7 @@
                 a.removeEventListener("ended", finish);
                 a.addEventListener("ended", onCannonEnd);
                 a.play().catch(function () {
+                    a.removeEventListener("ended", onCannonEnd);   /* v8.9.97: else the adhan starts a second time when it ends */
                     a.src = adhanSrc;
                     a.addEventListener("ended", finish);
                     a.play().catch(function () { beep(); finish(); });

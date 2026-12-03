@@ -310,11 +310,11 @@
             items.forEach(function (it) {
                 var badgeCls = "aplx-badge--on";
                 var badgeTxt = "";
-                var icon = "⏳ ";
+                var icon = "";
                 if (it.status === "upcoming") {
                     badgeCls = "aplx-badge--on";
                     badgeTxt = tApi().left(it.ms);
-                    icon = "📋 ";
+                    icon = "";
                 } else if (it.status === "done") {
                     badgeCls = "aplx-badge--off";
                     badgeTxt = APL.t("Done") + " ✓";
@@ -322,7 +322,7 @@
                 } else {
                     badgeCls = "aplx-badge--warn";
                     badgeTxt = APL.t("Past due");
-                    icon = "⏰ ";
+                    icon = "";
                 }
                 var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +
                           (it.repeat === "daily" ? " · " + APL.t("Repeats daily") : it.repeat === "weekly" ? " · " + APL.t("Repeats weekly") : "");

@@ -402,6 +402,7 @@
     function sheetLight(l) { return l === undefined || l === null ? 38 : clamp(l, 34, 52); }
     function paintSheets(list, sat, light, lit) {
         var c = canvas(SW, SH), x = c.getContext("2d");
+        if (!list || !list.length) return;
         x.fillStyle = light ? hsl(warm(list[0].h, true), Math.min(sat, 45) * 0.6, 84) : "#000";
         x.fillRect(0, 0, SW, SH);
         list.forEach(function (s) {
@@ -468,7 +469,9 @@
         return out;
     }
     function hexHsl(hex) {
-        var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+        var h6 = String(hex || ""), m3 = /^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(h6);
+        if (m3) h6 = m3[1] + m3[1] + m3[2] + m3[2] + m3[3] + m3[3];
+        var m = /^#?([0-9a-f]{6})$/i.exec(h6);
         if (!m) return null;
         var v = parseInt(m[1], 16);
         return toHsl({ r: v >> 16, g: (v >> 8) & 255, b: v & 255 });
@@ -532,7 +535,7 @@
     function stored(app) {
         try {
             var r = JSON.parse(global.localStorage.getItem(PREFIX + app.id) || "null");
-            return r && r.v === VERSION && r.of === String(app.icon || "") && (r.mode || "logo") === bgMode() ? r : null;
+            return r && r.v === VERSION && r.of === String(app.icon || "") && (r.nm === undefined || r.nm === String(app.name || "")) && (r.mode || "logo") === bgMode() ? r : null;
         } catch (e) { return null; }
     }
     function put(app, r) {
@@ -595,6 +598,7 @@
             var out = paint(app, got[0], got[1]);
             out.v = VERSION;
             out.of = String(app.icon || "");
+            out.nm = String(app.name || "");   /* v8.9.97: a renamed app must not keep the art made for its old name (older records without nm stay valid) */
             put(app, out);
             return use(app, out);
         }).catch(function () { return false; });

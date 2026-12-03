@@ -9,8 +9,11 @@
     "use strict";
     var APL = global.APL;
     if (!APL) return;
-    var CATS = {"quran": ["تلاوات القرآن الكريم", "Quran recitations"], "translation": ["ترجمات معاني القرآن", "Quran translations"], "tafseer": ["التفسير", "Tafsir"], "adhkar": ["الأذكار", "Adhkar"], "biography_of_the_prophet": ["السيرة النبوية", "Prophet's biography"], "roqyah": ["الرقية الشرعية", "Ruqyah"], "fatwas": ["الفتاوى", "Fatwas"], "others": ["إذاعات متنوعة", "Other stations"]};
+    var CATS = {"kids": ["قصص وحكايات الأطفال", "Kids stories"], "quran": ["تلاوات القرآن الكريم", "Quran recitations"], "translation": ["ترجمات معاني القرآن", "Quran translations"], "tafseer": ["التفسير", "Tafsir"], "adhkar": ["الأذكار", "Adhkar"], "biography_of_the_prophet": ["السيرة النبوية", "Prophet's biography"], "roqyah": ["الرقية الشرعية", "Ruqyah"], "fatwas": ["الفتاوى", "Fatwas"], "others": ["إذاعات متنوعة", "Other stations"]};
     var ROWS = [
+        ["kids", "kids_mamaroza", "حكايات ماما روزا (للأطفال)", "Mama Roza Stories (kids, Arabic)"],
+        ["kids", "kids_granny", "حكايات جدتي (للأطفال)", "Granny's Tales (kids, Arabic)"],
+        ["kids", "kids_bedtime_en", "قصص ما قبل النوم للأطفال (بالإنجليزية)", "Kids Bedtime Stories (live, English)"],
         ["quran", "ahmad_alhawashi", "أحمد الحواشي", "Ahmad Al-Hawashi"],
         ["quran", "ahmed_altrabulsi", "أحمد الطرابلسي", "Ahmed Al-trabulsi"],
         ["quran", "ahmad_khader_altarabulsi", "أحمد الطرابلسي - رواية قالون عن نافع", "Ahmad Khader Al-Tarabulsi - Rewayat Qalon A'n Nafi'"],
@@ -33,7 +36,7 @@
         ["quran", "tawfeeq_assayegh", "توفيق الصايغ", "Tawfeeq As-Sayegh"],
         ["quran", "jamal_shaker_abdullah", "جمال شاكر عبدالله", "Jamal Shaker Abdullah"],
         ["quran", "jamaan_alosaimi", "جمعان العصيمي", "Jamaan Alosaimi"],
-        ["quran", "hatem_fareed_alwaer", "حاتم فريد الواعر", "Abdullah Al-Kandari"],
+        ["quran", "hatem_fareed_alwaer", "حاتم فريد الواعر", "Hatem Fareed Al-Waer"],
         ["quran", "khalid_aljileel", "خالد الجليل", "Khalid Al-Jileel"],
         ["quran", "khaled_alqahtani", "خالد القحطاني", "Khaled Al-Qahtani"],
         ["quran", "khalid_almohana", "خالد المهنا", "Khalid Almohana"],
@@ -57,7 +60,7 @@
         ["quran", "abdulbari_mohammad", "عبدالبارئ محمد", "Abdulbari Mohammad"],
         ["quran", "abdulbasit_abdulsamad", "عبدالباسط عبدالصمد", "Abdulbasit Abdulsamad"],
         ["quran", "abdulbasit_abdulsamad_mojawwad", "عبدالباسط عبدالصمد - مجود", "Abdulbasit Abdulsamad - Mojawwad"],
-        ["quran", "abdulbasit_abdulsamad_warsh", "عبدالباسط عبدالصمد - رواية ورش عن نافع", "Abdulbasit Abdulsamad"],
+        ["quran", "abdulbasit_abdulsamad_warsh", "عبدالباسط عبدالصمد - رواية ورش عن نافع", "Abdulbasit Abdulsamad - Warsh"],
         ["quran", "abdulrahman_alsudaes", "عبدالرحمن السديس", "Abdulrahman Alsudaes"],
         ["quran", "abdulrahman_almajed", "عبدالرحمن الماجد", "Abdulrahman Al-Majed"],
         ["quran", "abdulrasheed_soufi_assosi", "عبدالرشيد صوفي - رواية السوسي عن أبي عمرو", "Abdulrasheed Soufi - Rewayat Assosi A'n Abi Amr"],
@@ -104,15 +107,15 @@
         ["quran", "mahmoud_khalil_alhussary", "محمود خليل الحصري", "Mahmoud Khalil Al-Hussary"],
         ["quran", "mahmoud_khalil_alhussary_mojawwad", "محمود خليل الحصري - مجود", "Mahmoud Khalil AlHussary - Mojawwad"],
         ["quran", "mahmoud_khalil_alhussary_warsh", "محمود خليل الحصري - رواية ورش عن نافع", "Mahmoud Khalil Al-Hussary - Rewaya Warsh A'n Nafi'"],
-        ["quran", "mahmoud_ali__albanna", "محمود علي البنا", "Mahmoud Ali  Albanna"],
-        ["quran", "mahmoud_ali__albanna_mojawwad", "محمود علي البنا - مجود", "Mahmoud Ali  Albanna - Mojawwad"],
+        ["quran", "mahmoud_ali__albanna", "محمود علي البنا", "Mahmoud Ali Albanna"],
+        ["quran", "mahmoud_ali__albanna_mojawwad", "محمود علي البنا - مجود", "Mahmoud Ali Albanna - Mojawwad"],
         ["quran", "mishary_alafasi", "مشاري العفاسي", "Mishary Alafasi"],
         ["quran", "mustafa_ismail", "مصطفى إسماعيل", "Mustafa Ismail"],
         ["quran", "mustafa_allahoni", "مصطفى اللاهوني", "Mustafa Al-Lahoni"],
         ["quran", "mustafa_raad_alazawy", "مصطفى رعد العزاوي", "Mustafa raad Alazawy"],
         ["quran", "moeedh_alharthi", "معيض الحارثي", "Moeedh Alharthi"],
-        ["quran", "muftah_alsaltany_ibn_thakwan_an_ibn_amr ", "مفتاح السلطني - رواية ابن ذكوان عن ابن عامر", "Muftah Alsaltany - Rewayat Ibn Thakwan A'n Ibn Amer"],
-        ["quran", "muftah_alsaltany_aldori_an_abi_amr ", "مفتاح السلطني - رواية الدوري عن أبي عمرو", "Muftah Alsaltany - Rewayat Aldori A'n Abi Amr"],
+        ["quran", "muftah_alsaltany_ibn_thakwan_an_ibn_amr", "مفتاح السلطني - رواية ابن ذكوان عن ابن عامر", "Muftah Alsaltany - Rewayat Ibn Thakwan A'n Ibn Amer"],
+        ["quran", "muftah_alsaltany_aldori_an_abi_amr", "مفتاح السلطني - رواية الدوري عن أبي عمرو", "Muftah Alsaltany - Rewayat Aldori A'n Abi Amr"],
         ["quran", "muftah_alsaltany_aldorai", "مفتاح السلطني - رواية الدوري عن الكسائي", "Muftah Alsaltany - Rewayat Aldorai A'n Al-Kisa'ai"],
         ["quran", "mousa_bilal", "موسى بلال", "Mousa Bilal"],
         ["quran", "nasser_alosfor", "ناصر العصفور", "Nasser Alosfor"],
@@ -199,7 +202,7 @@
         ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
     ];
     var LANG_OF = {
-        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        kids_bedtime_en: "en", translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
         translation_quran_french: "fr",
         translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
         translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
@@ -207,7 +210,11 @@
         translation_quran_greek: "el", translation_quran_hungarian: "hu", translation_quran_kurdish: "ku", translation_quran_chinese: "zh",
         translation_quran_Korean: "ko", Translation_Quran_Hausa: "ha", "mokhtasr-husa": "ha", translation_quran_tamazight: "tz", "mokhtasr-grgstan": "ky"
     };
-    var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"] };
+    var EXTRA = { refaat_mp3islam: ["https://radio.mp3islam.com/listen/refaat/radio.mp3"],
+        /* v8.9.97: kids stories. The two podcasts are lists of episodes (radio.js moves to the next address when one ends); the third is a live stream */
+        kids_bedtime_en: ["https://drive.uber.radio/uber/forkidzbedtimestories/icecast.audio"],
+        kids_mamaroza: ["https://media.podeo.co/episodes/MzA4MTQ/audio.mp3", "https://media.podeo.co/episodes/MzA4MTU/audio.mp3", "https://media.podeo.co/episodes/MzA4MTY/audio.mp3", "https://media.podeo.co/episodes/MzA4MTc/audio.mp3", "https://media.podeo.co/episodes/MzA4MTg/audio.mp3", "https://media.podeo.co/episodes/MzA4MTk/audio.mp3", "https://media.podeo.co/episodes/MzA4MjA/audio.mp3", "https://media.podeo.co/episodes/MzA4MjE/audio.mp3", "https://media.podeo.co/episodes/MzA4MjI/audio.mp3", "https://media.podeo.co/episodes/MzA4MjM/audio.mp3"],
+        kids_granny: ["https://www.buzzsprout.com/2073248/episodes/17239522-.mp3", "https://www.buzzsprout.com/2073248/episodes/17142888-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814444-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814445-.mp3", "https://www.buzzsprout.com/2073248/episodes/16814426-.mp3", "https://www.buzzsprout.com/2073248/episodes/11922637-.mp3", "https://www.buzzsprout.com/2073248/episodes/11779928-.mp3"] };
     var list = [], byId = {}, i, r, o;
     for (i = 0; i < ROWS.length; i++) {
         r = ROWS[i];

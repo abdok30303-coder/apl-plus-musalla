@@ -71,10 +71,10 @@
             else if (st.kind === "today") { big = APL.t("Today"); now = true; }
             else if (st.kind === "tonight") { big = APL.t("Tonight"); now = true; }
             else { big = APL.digits(String(st.left)); unit = APL.t("days left"); now = true; }
-            html += '<div class="sx-ev' + (now ? " is-now" : "") + '"><div class="sx-ev__name">' + st.name + '</div>' +
+            html += '<div class="sx-ev' + (now ? " is-now" : "") + '"><div class="sx-ev__name">' + esc(st.name) + '</div>' +
                 '<div class="sx-ev__val"><span class="sx-ev__num">' + big + '</span>' + (unit ? '<span class="sx-ev__unit">' + unit + "</span>" : "") + '</div>' +
-                '<div class="sx-ev__date">' + (st.exact ? "" : "\u2248 ") + APL.digits(String(st.dateText || "")) + "</div>" +
-                (st.fadl && APL.lang === "ar" ? '<div class="sx-ev__fadl">' + st.fadl + "</div>" : "") + "</div>";
+                '<div class="sx-ev__date">' + (st.exact ? "" : "\u2248 ") + esc(APL.digits(String(st.dateText || ""))) + "</div>" +
+                (st.fadl && APL.lang === "ar" ? '<div class="sx-ev__fadl">' + esc(st.fadl) + "</div>" : "") + "</div>";
         });
         return html;
     }
@@ -105,7 +105,7 @@
                 var k = idx, v = jd.verses[k - jd.start], tries = 0, s = 0;
                 while (v && v.length > 240 && tries < 40 && k + 1 - jd.start < jd.verses.length) { k++; tries++; v = jd.verses[k - jd.start]; }
                 if (!v) return;
-                for (i = 0; i < 114; i++) if (m.surahs[i][1] <= k) s = i;
+                for (i = 0; i < 114; i++) if (m.surahs[i] && m.surahs[i][1] <= k) s = i;
                 var n = k - m.surahs[s][1] + 1;
                 if (n === 1 && s !== 0 && m.opening && v.indexOf(m.opening) === 0) v = v.slice(m.opening.length).replace(/^\s+/, "");
                 ayahCache = { day: dayKey(), text: v, name: m.surahs[s][0], n: n, s: s + 1 };
@@ -139,7 +139,8 @@
     function tafHtml() {
         var h = ayahHtml(), a = ayahCache; if (!a) return h;
         if (!tfxCache || tfxCache.day !== a.day) { loadTfx(); return h; }
-        return h + '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + (tfxCache.text || APL.enx("تفسير الآية")) + '</div><div class="sx-ayah__s">تيسير الكريم الرحمن في تفسير كلام المنان · الشيخ السعدي</div></div>';
+        if (!tfxCache.text) return h;   /* v8.9.97: no short tafsir for this ayah: show the ayah alone, never a label under the scholar's name */
+        return h + '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + tfxCache.text + '</div><div class="sx-ayah__s">تيسير الكريم الرحمن في تفسير كلام المنان · الشيخ السعدي</div></div>';
     }
 
     /* v8.9.9 audit: the old persHtml line went away (dead code; it also carried an emoji the TV shows as a tofu box). The personal-occasions column is persListHtml below. */
@@ -168,7 +169,7 @@
             if (!x || !x.text) continue;
             var tx = String(x.text);
             if (tx.length > HK_MAXLEN) continue;
-            if (hekamCur && (x.id === hekamCur.id || tx === hekamCur.text)) continue;
+            if (hekamCur && ((x.id !== undefined && x.id === hekamCur.id) || tx === hekamCur.text)) continue;
             hekamCur = { id: x.id, text: tx, ref: x.ref || "", sec: sec.name || "" };
             hekamLastPick = Date.now();
             return hekamCur;
@@ -548,7 +549,13 @@
                     try {
                         var inn = d.querySelector(".sx-dome__in"), t = d.querySelector(".sx-ayah__t") || inn.firstChild; if (!inn || !t || !inn.clientHeight) return;
                         var fs = parseFloat(window.getComputedStyle(t).fontSize) || 24, n = 0;
-                        while (inn.firstElementChild && inn.firstElementChild.offsetHeight > inn.clientHeight && fs > 22 && n++ < 30) { fs -= 1.5; t.style.fontSize = fs + "px"; t.style.lineHeight = "1.4"; }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
+                        /* v8.9.97: in tafsir mode the dome holds the ayah AND the tafsir side by side; only the first block was measured, so a long tafsir clipped at the top.
+                           Now the tallest block decides, every text block shrinks together, and the floor is 22px (18px for the tafsir, which is the secondary text). */
+                        var blocks = inn.querySelectorAll(".sx-ayah__t"), two = inn.children.length > 1, floor = 22, tall = function () { var m = 0, q; for (q = 0; q < inn.children.length; q++) m = Math.max(m, inn.children[q].offsetHeight); return m; };
+                        while (inn.firstElementChild && tall() > inn.clientHeight && fs > (two ? 18 : floor) && n++ < 40) {
+                            fs -= 1.5;
+                            for (var bi = 0; bi < blocks.length; bi++) { blocks[bi].style.fontSize = (bi === 0 ? Math.max(fs, floor) : fs) + "px"; blocks[bi].style.lineHeight = "1.4"; }
+                        }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
                         showDome();
                     } catch (eF) { showDome(); }
                 };

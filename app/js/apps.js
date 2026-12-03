@@ -110,7 +110,7 @@
         if (SYSTEM_ID.test(id)) return false;
         if (TECH_NAME.test(String(name || ""))) return false;
         if (CAT_BY_ID[id]) return true;
-        if (/^[A-Za-z0-9]{10}\.[A-Za-z0-9_-]+$/.test(id)) return true;   // Store apps and installed apps
+        if (/^[A-Za-z0-9]{10}\.[A-Za-z0-9._-]+$/.test(id)) return true;   // Store apps and installed apps (v8.9.97: ids with more dots too, the same shape launchDeepLink accepts)
         if (/^\d{9,14}$/.test(id)) return true;                         // Samsung apps from the Store (Netflix…)
         return false;
     }
@@ -179,11 +179,14 @@
     /* Images: on the screen, or on GitHub if they come from an update (boot.js) */
     function asset(p) { return p && global.APL_ASSET ? global.APL_ASSET(p) : p; }
 
+    var iconsRaw = null, iconsMap = {};
     function decorate(app) {
         var m = lookup(app.id, app.name);
         var custom = null;
         try {
-            var customMap = JSON.parse(global.localStorage.getItem("apl.customIcons") || "{}") || {};
+            var rawIcons = global.localStorage.getItem("apl.customIcons") || "{}";
+            if (rawIcons !== iconsRaw) { iconsMap = JSON.parse(rawIcons) || {}; iconsRaw = rawIcons; }   /* v8.9.97: parsed once per change, not once per app */
+            var customMap = iconsMap;
             custom = customMap[app.id] || null;
             /* v8.7.88: two bundled tiles became lossless WebP; an icon chosen before keeps working */
             if (typeof custom === "string") custom = custom.replace(/images\/apps\/prayer-tile(-mosque)?\.png$/, "images/apps/prayer-tile$1.webp");
@@ -203,6 +206,16 @@
     }
 
     /* Favourites first (in declared order), then the rest alphabetically. */
+    /* v8.9.97: one collator for the whole sort (localeCompare with options built a new one for every comparison) */
+    var COLL = null, collLoc = null;
+    function cmpName(x, y) {
+        var loc = global.APL.locale;
+        if (!COLL || collLoc !== loc) {
+            collLoc = loc;
+            try { COLL = new global.Intl.Collator(loc, { sensitivity: "base" }); } catch (e) { COLL = { compare: function (p, q) { return String(p).localeCompare(String(q), loc, { sensitivity: "base" }); } }; }
+        }
+        return COLL.compare(x, y);
+    }
     function order(apps) {
         var favRank = {};
         favorites().forEach(function (id, i) { favRank[id] = i; });
@@ -215,7 +228,7 @@
             if (fa && fb) return favRank[a.id] - favRank[b.id];
             if (fa) return -1;
             if (fb) return 1;
-            return a.name.localeCompare(b.name, global.APL.locale, { sensitivity: "base" });
+            return cmpName(a.name, b.name);
         });
     }
 
@@ -240,6 +253,7 @@
             if (!hasTizen()) return null;
             var c = JSON.parse(global.localStorage.getItem(APPS_CACHE) || "null");
             if (!c || !c.apps || !c.apps.length || c.apps.length > 1500) return null;
+            if (!c.t || Date.now() - c.t > 30 * 86400000) return null;   /* v8.9.97: a cache older than 30 days is not drawn */
             var apps = [], systems = [], i, a;
             for (i = 0; i < c.apps.length; i++) {
                 a = c.apps[i];
@@ -353,8 +367,8 @@
 
     function webApps() {
         var list = (global.APL_KEYS && global.APL_KEYS.webApps) || [];
-        return list.filter(function (w) { return w && w.name && /^https?:\/\//.test(w.url || ""); }).map(function (w) {
-            var a = decorate({ id: "web." + slug(w.name), name: w.name, icon: null });
+        return list.filter(function (w) { return w && w.name && /^https?:\/\//.test(w.url || ""); }).map(function (w, wi) {
+            var a = decorate({ id: "web." + (slug(w.name) || ("x" + wi)), name: w.name, icon: null });   /* v8.9.97: an Arabic-only name has no ASCII slug; the index keeps each id unique */
             a.virtual = true; a.web = true; a.url = w.url; a.live = w.live || a.live;
             a.run = function () {
                 openUrl(w.url).catch(function (e) { if (global.APL.toast) global.APL.toast(e.message); });
@@ -501,7 +515,7 @@
         var bar = doc.createElement("div"); bar.style.cssText = "width:1000px;height:10px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden";
         var fill = doc.createElement("div"); fill.style.cssText = "width:0;height:100%;background:#ffd98a"; bar.appendChild(fill);
         var tm = doc.createElement("div"); tm.style.cssText = "font-size:30px;margin-top:18px;direction:ltr"; tm.textContent = "0:00";
-        var hint = doc.createElement("div"); hint.style.cssText = "font-size:26px;opacity:.7;margin-top:34px"; hint.textContent = A.t("OK: pause / play   Left / Right: 10 s   Back: close");
+        var hint = doc.createElement("div"); hint.style.cssText = "font-size:26px;opacity:.7;margin-top:34px;white-space:pre-wrap"; hint.textContent = A.t("OK: pause / play   Left / Right: 10 s   Back: close");
         box.appendChild(ttl); box.appendChild(st); box.appendChild(bar); box.appendChild(tm); box.appendChild(hint);
         doc.body.appendChild(box);
         var au = new global.Audio(); au.preload = "auto";
@@ -529,7 +543,8 @@
     function songKey(code, key) {
         var p = SONG_PLAYER; if (!p) return false;
         var au = p.audio;
-        if (code === 10009 || code === 27 || code === 8 || code === 413 || code === 38 || code === 40 || code === 10182 || key === "XF86Back" || key === "GoBack" || key === "BrowserBack") { closeSongPlayer(); return true; }
+        if (code === 10009 || code === 27 || code === 8 || code === 413 || code === 10182 || key === "XF86Back" || key === "GoBack" || key === "BrowserBack") { closeSongPlayer(); return true; }
+        if (code === 38 || code === 40) return true;   /* v8.9.97: Up/Down no longer close the player (only Back does); they are swallowed so the launcher does not move underneath */
         if (code === 13 || code === 415 || code === 19 || code === 10252) { if (au.paused) { var q = au.play(); if (q && q.catch) q.catch(function () {}); } else au.pause(); return true; }
         if (code === 37 || code === 412) { try { au.currentTime = Math.max(0, au.currentTime - 10); } catch (e) {} return true; }
         if (code === 39 || code === 417) { try { au.currentTime = au.currentTime + 10; } catch (e) {} return true; }

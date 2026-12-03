@@ -9,8 +9,8 @@
     var APL = global.APL, K = APL && APL.KEY;
     if (!APL || !APL.Nav || !K) return;
     var STORE = "apl.personal";
-    var TYPES = [["birthday", "عيد ميلاد", "🎂"], ["anniv", "ذكرى زواج", "💍"], ["newborn", "ميلاد مولود", "👶"], ["grad", "تخرّج", "🎓"],
-        ["engage", "خطوبة", "💐"], ["party", "احتفال", "🎉"], ["other", "مناسبة أخرى", "⭐"]];
+    var TYPES = [["birthday", "عيد ميلاد", ""], ["anniv", "ذكرى زواج", ""], ["newborn", "ميلاد مولود", ""], ["grad", "تخرّج", ""],
+        ["engage", "خطوبة", ""], ["party", "احتفال", ""], ["other", "مناسبة أخرى", ""]];
     var NAMES = {
         birthday: ["أنا", "أمي", "أبي", "زوجتي", "زوجي", "ابني", "ابنتي", "أخي", "أختي", "جدي", "جدتي", "صديقي"],
         anniv: ["زواجي", "زواج أبي وأمي", "زواج أخي", "زواج أختي", "زواج صديقي"],
@@ -46,7 +46,7 @@
     }
     function leftText(it, now) {
         var t = nextDate(it, now), ms = t.getTime() - now.getTime();
-        if (now.getMonth() === it.m && now.getDate() === it.d) return "النهارده! 🎉";
+        if (now.getMonth() === it.m && now.getDate() === Math.min(it.d, dim(now.getFullYear(), it.m))) return "النهارده!";
         var days = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), n = Math.floor((ms % 3600000) / 60000);
         return "باقي " + dg(days) + " يوم و" + dg(h) + " ساعة و" + dg(n) + " دقيقة";
     }
@@ -78,7 +78,7 @@
         items.slice().sort(function (a, b) { return nextDate(a, new Date()) - nextDate(b, new Date()); }).forEach(function (it) {
             var c = el("div", "pe__f pe__card"); c._id = "i-" + it.id; c._run = function () { draft = JSON.parse(JSON.stringify(it)); mode = "form"; paint("name-0"); };
             var ty = typeOf(it.type);
-            var cn = el("div", "pe__cname"); cn.textContent = ty[2] + " " + APL.enxName(it.name) + " \u00b7 " + APL.enx(ty[1]); c.appendChild(cn);   /* v8.7.26: typed names are not run through the phrase translator */
+            var cn = el("div", "pe__cname"); cn.textContent = APL.enxName(it.name) + " \u00b7 " + APL.enx(ty[1]); c.appendChild(cn);   /* v8.7.26: typed names are not run through the phrase translator */
             c.appendChild(el("div", "pe__cdate", dg(it.d) + " " + MONTHS[it.m] + " " + dg(it.y)));
             var a = el("div", "pe__age"), l = el("div", "pe__left"); c.appendChild(a); c.appendChild(l); ageEls.push({ it: it, a: a, l: l });
             grid.appendChild(c);
@@ -99,13 +99,13 @@
     }
     function form() {
         var head = el("div", "pe__head"); head.appendChild(el("h1", "pe__title", draft.isNew ? "مناسبة جديدة" : "تعديل المناسبة")); body.appendChild(head);
-        chips("النوع", TYPES.map(function (t) { return [t[0], t[2] + " " + APL.enx(t[1])]; }), draft.type, function (v) { draft.type = v; if (draft.isNew) draft.name = ""; paint("type-" + TYPES.map(function (t) { return t[0]; }).indexOf(v)); }, "type-");
+        chips("النوع", TYPES.map(function (t) { return [t[0], APL.enx(t[1])]; }), draft.type, function (v) { draft.type = v; if (draft.isNew) draft.name = ""; paint("type-" + TYPES.map(function (t) { return t[0]; }).indexOf(v)); }, "type-");
         var sug = NAMES[draft.type] || NAMES.other;
         chips("الاسم (اختار من المقترحات)", sug.map(function (n) { return [n, n]; }), draft.name, function (v) { draft.name = v; paint("name-" + sug.indexOf(v)); }, "name-");
         var inp = el("input", "pe__f pe__input"); inp.type = "text"; inp.maxLength = 30; inp.placeholder = APL.enx("أو اكتب اسم آخر…"); inp.value = sug.indexOf(draft.name) < 0 ? draft.name : ""; inp._id = "custom";
         inp.dir = "rtl"; inp._run = function () { inp.focus(); };
         inp.addEventListener("input", function () { draft.name = inp.value; });
-        inp.addEventListener("keydown", function (e) { if (e.keyCode === K.ENTER || e.keyCode === K.UP || e.keyCode === K.DOWN || e.keyCode === K.ESC) { e.stopPropagation(); inp.blur(); } });
+        inp.addEventListener("keydown", function (e) { if (e.keyCode === K.ENTER || e.keyCode === K.UP || e.keyCode === K.DOWN || e.keyCode === K.ESC || e.keyCode === K.RETURN) { e.stopPropagation(); inp.blur(); } });
         body.appendChild(inp);
         body.appendChild(el("div", "pe__lbl", "التاريخ (▲ ▼ تغيّر القيمة)"));
         var row = el("div", "pe__steps");
@@ -122,7 +122,7 @@
             if (at >= 0) items[at] = o; else items.push(o);
             save(); mode = "list"; paint("add");
         }, "pe__ok"); ok._id = "save"; acts.appendChild(ok);
-        if (!draft.isNew) { var del = btn("🗑 حذف", function () { items = items.filter(function (x) { return x.id !== draft.id; }); save(); mode = "list"; paint("add"); }, "pe__del"); del._id = "del"; acts.appendChild(del); }
+        if (!draft.isNew) { var del = btn("حذف", function () { items = items.filter(function (x) { return x.id !== draft.id; }); save(); mode = "list"; paint("add"); }, "pe__del"); del._id = "del"; acts.appendChild(del); }
         var cancel = btn("إلغاء", function () { mode = "list"; paint("add"); }); cancel._id = "cancel"; acts.appendChild(cancel);
         body.appendChild(acts);
     }
@@ -165,8 +165,8 @@
                 key = String(it.id || (it.type + it.m + "-" + it.d));
                 if (seen[key] === today) continue;
                 seen[key] = today;
-                name = typeOf(it.type)[2] + " \uE000" + APL.enxName(it.name) + "\uE001";
-                msgs.push({ d: days, t: days === 0 ? "🎉 النهارده: " + name : days === 1 ? "⏰ بكرة: " + name : "⏰ بعد " + dg(days) + " أيام: " + name });
+                name = "\uE000" + APL.enxName(it.name) + "\uE001";
+                msgs.push({ d: days, t: days === 0 ? "النهارده: " + name : days === 1 ? "بكرة: " + name : "بعد " + dg(days) + " أيام: " + name });
             }
             if (!msgs.length) return;
             msgs.sort(function (a, b) { return a.d - b.d; });
@@ -182,7 +182,7 @@
             if (!it || typeof it.m !== "number" || typeof it.d !== "number") continue;
             d = Math.round((nextDate(it, now).getTime() - mid) / 86400000);
             if (d < 0) continue;
-            if (!best || d < best.days) best = { days: d, name: typeOf(it.type)[2] + " " + APL.enxName(it.name) };
+            if (!best || d < best.days) best = { days: d, name: APL.enxName(it.name) };
         }
         return best;
     }
