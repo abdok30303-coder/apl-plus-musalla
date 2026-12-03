@@ -28,5 +28,29 @@ function mode(f) { return (fs.statSync(f).mode & 0o777).toString(8); }
   var h = await g2.APL.bgAudio.health();
   assert.equal(h.keeper, false); assert.ok(!h.why, h.why);
   console.log("ok   daemon runs again after the repair (health answered)");
+  /* folders and data files: root-only, whatever the relay's umask */
+  fs.chmodSync(persist, 0o777);
+  var g3 = { APL: { sys: sys, t: g.APL.t, lang: "en", toast: function () {} }, APL_BG_DAEMON: g.APL_BG_DAEMON, document: g.document, btoa: g.btoa };
+  new Function("window", "document", "btoa", "setTimeout", src)(g3, g3.document, g3.btoa, function () {});
+  await g3.APL.bgAudio.syncPrayerSchedule([{ epoch: 4102444800, id: "fajr@x", key: "fajr" }], { prayerAlerts: true, pauseRadio: true, alertVol: 0.9 });
+  assert.equal(mode(persist + "/bg"), "700", "data dir " + mode(persist + "/bg"));
+  assert.equal(mode(persist), "755", "daemon dir " + mode(persist));
+  var cfgf = persist + "/bg/alert-config.env";
+  assert.ok(fs.existsSync(cfgf)); assert.equal(mode(cfgf), "600", "config file " + mode(cfgf));
+  console.log("ok   data folder 700, daemon folder not writable by others, config/schedule files 600");
+  /* the bridge heartbeat: the real command text from service.js */
+  var svc = fs.readFileSync(__dirname + "/../app/bridge/service.js", "utf8");
+  var fn = svc.slice(svc.indexOf("function heartbeatCommand"), svc.indexOf("/* Independent root heartbeat"));
+  var hb = new Function("packageRoots", "DAEMON_PERSIST", "DAEMON_TMP", "DAEMON_LOG", fn + "; return heartbeatCommand;")(function () { return []; }, persist + "/bg-daemon.sh", run + "/bg-daemon.sh", tmp + "/log")(persist + "/bg-daemon.sh", run + "/bg-daemon.sh", [], tmp + "/log");
+  assert.ok(hb.indexOf("/tmp/apl-bg") < 0, "no /tmp path in the heartbeat");
+  var marker = tmp + "/ran";
+  var daemonSrc = "#!/bin/sh\ncase \"$1\" in version) echo 4.17;; heartbeat) : > " + marker + ";; esac\n";
+  function runHb() { try { fs.unlinkSync(marker); } catch (e) {} cp.execSync(hb, { shell: "/bin/sh" }); return fs.existsSync(marker); }
+  fs.writeFileSync(persist + "/bg-daemon.sh", daemonSrc, { mode: 0o755 }); fs.chmodSync(persist + "/bg-daemon.sh", 0o755);
+  assert.equal(runHb(), true, "safe file runs");
+  fs.chmodSync(persist + "/bg-daemon.sh", 0o666);
+  assert.equal(runHb(), false, "a 666 file is not run");
+  fs.chmodSync(persist + "/bg-daemon.sh", 0o755);
+  console.log("ok   heartbeat runs a safe daemon file and refuses a writable one, and never looks under /tmp");
   fs.rmSync(tmp, { recursive: true, force: true });
 })().catch(function (e) { console.log("FAIL", e && e.stack || e); process.exit(1); });

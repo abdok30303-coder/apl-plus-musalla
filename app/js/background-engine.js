@@ -121,14 +121,17 @@
         var stage = destPath + ".apl-next";
         var parts = [];
         for (var i = 0; i < b64.length; i += chunkLen) parts.push(b64.slice(i, i + chunkLen));
-        var p = runExec("mkdir -p '" + dir + "' && rm -f '" + stage + "' '" + stage + ".b64' && : > '" + stage + ".b64'");
+        /* v8.9.103: the relay runs with an open umask. Nobody but root may write in the folder (a file in a folder
+           others can write can be replaced), and the schedule / config files are readable by root only. */
+        var dirMode = (dir === DATA_DIR) ? "700" : "go-w";
+        var p = runExec("mkdir -p '" + dir + "' && chmod " + dirMode + " '" + dir + "' && rm -f '" + stage + "' '" + stage + ".b64' && : > '" + stage + ".b64'");
         parts.forEach(function (part) {
             p = p.then(function () {
                 return runExec("printf '%s' '" + part + "' >> '" + stage + ".b64'");
             });
         });
         return p.then(function () {
-            var tail = executable ? " && chmod 755 '" + stage + "'" : "";
+            var tail = executable ? " && chmod 755 '" + stage + "'" : " && chmod 600 '" + stage + "'";
             var exists = executable ? "[ -x '" + destPath + "' ]" : "[ -f '" + destPath + "' ]";
             // Do not depend on echo output here: this TV's Vetro relay returns
             // a reliable exit code but an empty stdout even for `echo`.
@@ -267,7 +270,10 @@
         if (!text) return Promise.reject(new Error("daemon script missing"));
 
         installing = daemonReady().then(function (ready) {
-            if (ready) return true;
+            if (ready) {
+                /* v8.9.103: once per session, make sure the folders holding the daemon are not writable by others */
+                return execCheck("chmod go-w '" + PERSIST_DIR + "' '/run/apl-bg' 2>/dev/null; true").then(function () { return true; });
+            }
             var b64 = toBase64Utf8(text);
             // /opt is preferred because it survives a reboot. If this firmware or
             // root agent rejects that location, a verified /run copy still lets us
