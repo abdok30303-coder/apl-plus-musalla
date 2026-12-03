@@ -41,6 +41,6 @@ function run(failCodes, appId) {
   console.log("ok   applyRemap waits for every code in order and reports a failed one");
   var pp = fs.readFileSync(__dirname + "/../app/js/prayer-page.js", "utf8");
   assert.equal(stt.indexOf("ذهبي الميحراب"), -1); assert.equal(pp.indexOf("ذهبي الميحراب"), -1);
-  assert.equal(stt.split("ذهبي المحراب (#F1D394)").length - 1, 3);
+  assert.equal(stt.indexOf("(الميحراب)"), -1); assert.equal(stt.split("ذهبي المحراب (#F1D394)").length - 1, 3);
   console.log("ok   spelling: ذهبي المحراب");
 })().catch(function (e) { console.log("FAIL", e && e.stack || e); process.exit(1); });
