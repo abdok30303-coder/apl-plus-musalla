@@ -51,13 +51,18 @@ p=$(pipe_cmd gst-launch-1.0 "https://x/y" 2)
 case "$p" in *playbin*audioconvert*"audioresample quality=8"*S16LE*pulsesink*) r=y ;; *) r=n ;; esac
 ok "route 2: playbin pinned to pulsesink S16LE stereo" "$r" "y"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 3)
-case "$p" in *playbin*audioconvert*audioresample*autoaudiosink*) r=y ;; *) r=n ;; esac
-ok "route 3: playbin with converters to autoaudiosink" "$r" "y"
-case "$p" in *pulsesink*) r=n ;; *) r=y ;; esac
-ok "route 3 differs from route 2" "$r" "y"
+case "$p" in *playbin*audioconvert*audioresample*S16LE*pulsesink*) r=y ;; *) r=n ;; esac
+ok "route 3: playbin pinned caps to pulsesink" "$r" "y"
+case "$p" in *"quality=8"*) r=n ;; *) r=y ;; esac
+ok "route 3 differs from route 2 (default resampler)" "$r" "y"
 p=$(pipe_cmd gst-launch-1.0 "https://x/y" 4)
-case "$p" in *playbin*audioconvert*audioresample*S16LE*autoaudiosink*) r=y ;; *) r=n ;; esac
-ok "route 4: pinned caps to autoaudiosink (no u8 mono route)" "$r" "y"
+case "$p" in *playbin*audioconvert*audioresample*pulsesink*) r=y ;; *) r=n ;; esac
+ok "route 4: converters to pulsesink, unpinned last resort" "$r" "y"
+for n in 2 3 4; do
+  p=$(pipe_cmd gst-launch-1.0 "https://x/y" "$n")
+  case "$p" in *autoaudiosink*|*alsasink*) r=n ;; *) r=y ;; esac
+  ok "route $n: pulse only, no ALSA hijack" "$r" "y"
+done
 
 # every alert/chime Pulse path in the daemon is pinned too (no u8 anywhere)
 n=$(grep -c 'PULSECAPS' "$SRC")

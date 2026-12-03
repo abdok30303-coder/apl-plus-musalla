@@ -269,6 +269,7 @@ PIPEFILE="$DATADIR/radio.pipe"
 ROUTECHECK="$DATADIR/pulse-repair-at"
 RETRYFILE="$RUNDIR/audio.retry"
 SPAWNLOCK="$RUNDIR/spawn.lock"
+RETRYAT="$RUNDIR/audio.retry.at"
 BACKOFFLOG="$RUNDIR/audio.backoff.logged"
 BYTESFILE="$RUNDIR/audio.bytes"
 STALLFILE="$RUNDIR/audio.stall"
@@ -607,8 +608,11 @@ pipe_cmd() {
         1) dec=$(pick_decoder aac) || { echo ""; return 0; }
            echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink" ;;
         2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
-        3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! autoaudiosink'" ;;
-        4) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! autoaudiosink'" ;;
+        # Pulse only on every route (never autoaudiosink: it can pick alsasink and
+        # hijack the card from the alerts). 2/3 differ in resampler quality, 4 is the
+        # unpinned last resort.
+        3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink'" ;;
+        4) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! pulsesink'" ;;
         *) echo "" ;;
     esac
 }
@@ -624,7 +628,11 @@ snapshot_radio_route() {
 
 route_fail_reason() {
     mark="$1"
-    t=$(tail -n +$(( ${mark:-0} + 1 )) "$LOGFILE" 2>/dev/null)
+    case "$mark" in ''|*[!0-9]*) mark=0 ;; esac
+    # the log rotates at 32KB: a marker beyond the current size means a rotated file
+    sz=$(wc -c < "$LOGFILE" 2>/dev/null || echo 0)
+    [ "$sz" -lt "$mark" ] && mark=0
+    t=$(tail -c +$(( mark + 1 )) "$LOGFILE" 2>/dev/null)
     case "$t" in
         *[Tt][Ll][Ss]*|*[Ss][Ss][Ll]*|*certificate*|*gio*) echo "TLS" ;;
         *[Ii][Cc][Yy]*|*icy*) echo "ICY" ;;
@@ -642,7 +650,7 @@ try_url_pipelines() {
         nth=$(( (start_at + tried) % total_pipes ))
         cmd=$(pipe_cmd "$bin" "$turl" "$nth")
         if [ -n "$cmd" ]; then
-            logmark=$(wc -l < "$LOGFILE" 2>/dev/null || echo 0)
+            logmark=$(wc -c < "$LOGFILE" 2>/dev/null || echo 0)
             if command -v setsid >/dev/null 2>&1; then
                 setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
             else
@@ -652,6 +660,12 @@ try_url_pipelines() {
             echo "$newpid" > "$PIDFILE"
             sleep 2
             if ! wanted; then
+                kill_group "$newpid"
+                rm -f "$PIDFILE"
+                return 1
+            fi
+            if [ "$turl" != "$(cat "$URLFILE" 2>/dev/null)" ]; then
+                log_msg "station changed during spawn; dropping the old stream"
                 kill_group "$newpid"
                 rm -f "$PIDFILE"
                 return 1
@@ -680,7 +694,7 @@ try_url_pipelines() {
                 esac
                 unmute_pulse_streams
                 echo "$nth" > "$PIPEFILE"
-                rm -f "$RETRYFILE" "$BYTESFILE" "$STALLFILE" "$BACKOFFLOG"
+                rm -f "$RETRYFILE" "$RETRYAT" "$BYTESFILE" "$STALLFILE" "$BACKOFFLOG"
                 log_msg "radio playing pid=$newpid pipe=$nth url=$turl"
                 # The process being alive is insufficient evidence of audible
                 # output. Capture the actual Pulse sink-input state shortly after.
@@ -1477,8 +1491,13 @@ supervise_loop() {
                 if ! check_radio_health; then
                     waitfor=$(cat "$RETRYFILE" 2>/dev/null)
                     case "$waitfor" in ''|*[!0-9]*) waitfor=2 ;; esac
-                    sleep "$waitfor"
-                    if wanted && ! paused && [ ! -d "$ALERTLOCK" ] && [ ! -f "$YIELDFILE" ]; then
+                    # a time gate, not a sleep: this loop also watches alerts, the
+                    # foreground and HDMI, so it must never stall for minutes
+                    now_s=$(date +%s 2>/dev/null || echo 0)
+                    last_s=$(cat "$RETRYAT" 2>/dev/null)
+                    case "$last_s" in ''|*[!0-9]*) last_s=0 ;; esac
+                    if [ $((now_s - last_s)) -ge "$waitfor" ]; then
+                        echo "$now_s" > "$RETRYAT"
                         spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
                         waitfor=$((waitfor * 2))
                         [ "$waitfor" -gt 300 ] && waitfor=300
@@ -1489,7 +1508,7 @@ supervise_loop() {
                         fi
                     fi
                 else
-                    rm -f "$RETRYFILE" "$BACKOFFLOG"
+                    rm -f "$RETRYFILE" "$RETRYAT" "$BACKOFFLOG"
                 fi
             fi
         fi

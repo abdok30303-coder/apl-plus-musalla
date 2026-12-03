@@ -219,6 +219,18 @@ async function started(opts) {
     check("daemon mode: stop() clears wanted", b.radio.wanted() === false, "wanted=" + b.radio.wanted());
   }
 
+  // 9. the daemon answers YIELDED: stay in daemon mode, no in-page fallback (no double audio)
+  {
+    const bg = { available: () => Promise.resolve(true), start: () => Promise.resolve("yielded"),
+                 status: () => Promise.resolve({ yielded: true, phase: "YIELDED" }), stop: () => Promise.resolve(), state: () => ({}) };
+    const b = boot({ bgAudio: bg });
+    b.radio.play().catch(function () {});
+    await settle(b);
+    check("yielded start: daemon mode kept", b.radio.state().mode === "daemon", b.radio.state().mode);
+    check("yielded start: no in-page fallback", b.av.opened === null, String(b.av.opened));
+    check("yielded start: not playing, with a reason", b.radio.state().playing === false && /media app/.test(b.radio.state().why), JSON.stringify(b.radio.state()));
+  }
+
   console.log((fail ? "FAILED" : "OK") + "  " + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
 })().catch(function (e) {

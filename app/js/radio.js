@@ -424,6 +424,7 @@
             /* stopped underneath us: the daemon's supervisor usually revives a wanted stream
                within seconds; give it a few polls, then rotate the address */
             if (!wanted() || pausedForAlert) return;
+            if (!why) { why = T("Reconnecting through the background engine…"); changed(); }
             daemonDead++;
             if (daemonDead < (epStation() ? 1 : DAEMON_DEAD_LIMIT)) return;
             daemonDead = 0;
@@ -446,12 +447,12 @@
         }, function () {});
     }
 
-    function onDaemonUp(token) {
+    function onDaemonUp(token, st0) {
         if (token !== session) return;
         preparing = false;
-        playing = true;
+        playing = !(st0 && (st0.yielded || st0.paused));
         mode = "daemon";
-        why = "";
+        why = (st0 && st0.yielded) ? T("Paused while a media app is open") : ((st0 && st0.paused) ? T("Paused") : "");
         retryCount = 0;
         daemonDead = 0;
         clearRetry();
@@ -475,9 +476,9 @@
         return APL.bgAudio.available().then(function (ok) {
             if (!ok) throw new Error((APL.bgAudio.state && APL.bgAudio.state().why) || "background engine unavailable");
             return APL.bgAudio.start(targetUrl);
-        }).then(function () {
+        }).then(function (res) {
             if (token !== session) throw new Error("stopped");
-            onDaemonUp(token);
+            onDaemonUp(token, res === "yielded" ? { yielded: true } : null);
             return true;
         });
     }
@@ -684,7 +685,10 @@
        adopt its state instead of showing a silent stopped radio */
     if (daemonOK() && wanted()) {
         APL.bgAudio.status().then(function (st) {
-            if (st && (st.playing || st.starting) && !playing && !preparing && mode !== "daemon") onDaemonUp(++session);
+            if (!st || playing || preparing || mode === "daemon") return;
+            if (st.playing || st.starting) onDaemonUp(++session);
+            else if (st.yielded) onDaemonUp(++session, { yielded: true });
+            else if (st.paused) onDaemonUp(++session, { paused: true });
         }, function () {});
     }
 
