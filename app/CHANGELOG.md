@@ -1,3 +1,9 @@
+## 8.9.101
+
+- Sound alerts (adhan and reminders) now play when the app is in the background: they go through the background player and no longer fall back silently to page audio, which cannot be heard once the app is behind another one.
+- If a background alert cannot play, the reason is written to the error log instead of failing without a trace.
+- If an alert fails after the radio or a recitation was paused, they are resumed automatically.
+
 ## 8.9.100
 
 - Adhkar library: spelling corrections in the library text.
