@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.22"
+DAEMON_VER="4.23"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -703,16 +703,47 @@ route_cache_put() {
     mv "$ctmp" "$ROUTECACHEFILE"
 }
 
+# v4.23: a learned failure expires after two minutes and every mark for an address is
+# dropped when its full sweep fails, so a bad patch of network or a slow start can never
+# lock the radio out until reboot (the supervisor alone used to clear these).
+BAD_ROUTE_TTL=120
+route_known_bad() {
+    bu="$1"; bn="$2"
+    [ -f "$BADROUTES" ] || return 1
+    know=$(date +%s)
+    while read -r bu2 bn2 bt; do
+        [ "$bu2" = "$bu" ] && [ "$bn2" = "$bn" ] || continue
+        case "$bt" in ''|*[!0-9]*) return 1 ;; esac
+        [ $((know - bt)) -lt $BAD_ROUTE_TTL ] && return 0
+    done < "$BADROUTES"
+    return 1
+}
+route_mark_bad() {
+    echo "$1 $2 $(date +%s)" >> "$BADROUTES"
+}
+route_clear_bad() {
+    [ -f "$BADROUTES" ] || return 0
+    ctmp="$BADROUTES.tmp"
+    grep -vF "$1 " "$BADROUTES" 2>/dev/null > "$ctmp"
+    mv "$ctmp" "$BADROUTES"
+}
+
 try_url_pipelines() {
     bin="$1"; turl="$2"; start_at="$3"; requrl="$4"
-    total_pipes=$PIPELINE_TOTAL
-    tried=0
-    while [ "$tried" -lt "$total_pipes" ]; do
-        nth=$(( (start_at + tried) % total_pipes ))
-        # v4.22: a route that already failed for this address this boot is skipped, so a
-        # flaky early route does not add its seconds to every respawn.
-        if grep -qsF "$turl $nth" "$BADROUTES" 2>/dev/null; then
-            tried=$((tried + 1))
+    # v4.23: the non-Pulse last resort (route 5) is NOT part of the rotation - a wrapped
+    # sweep or a cached route must never try autoaudiosink before the Pulse routes.
+    # A cached route >= 5 wraps to 0, so a learned last resort never pre-empts Pulse.
+    order=""
+    t=0
+    while [ "$t" -lt 5 ]; do
+        order="$order $(( (start_at + t) % 5 ))"
+        t=$((t + 1))
+    done
+    order="$order 5"
+    for nth in $order; do
+        # v4.22: a route that recently failed for this address is skipped, so a flaky early
+        # route does not add its seconds to every respawn (v4.23: the mark expires).
+        if route_known_bad "$turl" "$nth"; then
             continue
         fi
         cmd=$(pipe_cmd "$bin" "$turl" "$nth")
@@ -731,10 +762,10 @@ try_url_pipelines() {
             # The non-Pulse last resort has no sink-input to wait for: 1s alive is enough.
             psok=0
             j=0
-            while [ "$j" -lt 15 ]; do
+            while [ "$j" -lt 25 ]; do
                 proc_gone "$newpid" && break
                 case "$j" in
-                    5|10|14)
+                    5|10|15|20|24)
                         case "$nth" in
                             0|1|2|3|4) radio_pulse_stream_present && psok=1 ;;
                             *) psok=1 ;;
@@ -742,7 +773,7 @@ try_url_pipelines() {
                         [ "$psok" = "1" ] && break
                         ;;
                 esac
-                busybox usleep 200000 2>/dev/null || usleep 200000 2>/dev/null || sleep 1
+                busybox usleep 200000 2>/dev/null || usleep 200000 2>/dev/null || sleep 0.2 2>/dev/null || sleep 1
                 j=$((j + 1))
             done
             if ! wanted; then
@@ -769,7 +800,7 @@ try_url_pipelines() {
                 echo "PLAYING $newpid $turl"
                 return 0
             fi
-            echo "$turl $nth" >> "$BADROUTES"
+            route_mark_bad "$turl" "$nth"
             if proc_gone "$newpid"; then
                 log_msg "radio route $nth died at spawn: $(route_fail_reason "$logmark")"
             else
@@ -778,8 +809,10 @@ try_url_pipelines() {
             kill_group "$newpid"
             rm -f "$PIDFILE"
         fi
-        tried=$((tried + 1))
     done
+    # the whole sweep failed: drop this address's marks so the next spawn retries
+    # everything (a transient outage must not outlive its own sweep).
+    route_clear_bad "$turl"
     return 1
 }
 
