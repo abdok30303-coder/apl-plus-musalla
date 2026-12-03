@@ -1361,6 +1361,7 @@
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
                                       (st.pulse ? APL.t("✓ PulseAudio Sound Socket: {p}", { p: st.pulse }) : APL.t("✗ PulseAudio Sound Socket: Missing")) + "\n" +
                                       (soundsGood ? APL.t("✓ Alert Sound Files: Verified & Synced") : APL.t("✗ Alert Sound Files: Not on the TV yet")) + "\n" +
+                                      (st.permsFix ? APL.t("The daemon file had unsafe permissions: the app rewrites it with safe ones. Run the check again.") + "\n" : "") +
                                       (st.why ? APL.t("Why: {w}", { w: String(st.why).slice(0, 120) }) + "\n" : "") +
                                       ((!st.keeper && (st.cfg ? (st.cfg.PRAYER_ALERTS === false && st.cfg.TASK_ALERTS === false) : (sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false))) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
                                       APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +

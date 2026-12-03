@@ -61,7 +61,9 @@
         // strips the final newline from v, then compares the exact version.
         // Quotes below are shell quotes, not literal backslash-quote characters.
         var versionRun = "APL_DAEMON_SOURCE='" + path + "' sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null";
-        return "[ -r '" + path + "' ] && [ ! -L '" + path + "' ] && [ -O '" + path + "' ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
+        // v8.9.103: a file group or others can write is not valid either (the daemon rejects it), so it is
+        // re-deposited with safe permissions instead of being trusted because its version number matches.
+        return "[ -r '" + path + "' ] && [ ! -L '" + path + "' ] && [ -O '" + path + "' ] && [ -z \"$(ls -l '" + path + "' 2>/dev/null | cut -c5-10 | grep w)\" ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
     }
 
     // Prefer the persistent copy, but only if its stdin-loaded command reports
@@ -247,7 +249,9 @@
     }
 
     function deployDaemonAt(path, b64, label) {
-        return writeRemoteBase64(path, b64, false).then(function () {
+        /* v8.9.103: written executable (chmod 755). A file written with the relay's open umask came out 666 and the
+           daemon refuses to run a source that group or others can write, so nothing in the background ever started. */
+        return writeRemoteBase64(path, b64, true).then(function () {
             return execCheck(validDaemonTest(path));
         }).then(function (ok) {
             if (!ok) throw new Error(label + " verification failed");
@@ -525,6 +529,7 @@
                         h2.cfg = (c.PRAYER_ALERTS !== undefined || c.TASK_ALERTS !== undefined) ? c : null;
                     }, function () {});
                     return cfgP.then(function () { return runExec("tail -n 60 /run/apl-bg/audio.log /tmp/apl-bg/audio.log 2>/dev/null | grep -iE 'rejected|gone|keeper|spawn|source' | tail -n 2").then(function (t) {
+                        if (/writable by group or other/.test(String(t || ""))) h2.permsFix = true;
                         h2.why = h2.why || String(t || "").replace(/[\r\n]+/g, " | ").slice(0, 160) || "tick sent, keeper did not start";
                         return h2;
                     }, function (e) { h2.why = h2.why || (e && e.message) || "keeper did not start"; return h2; }); });

@@ -1105,6 +1105,7 @@ window.APL_LANG_AR_EXTRA = {
     "Change Color": "تغيير اللون",
     "Checking Vetro, daemon and Pulse\u2026": "جارٍ فحص Vetro والخدمة وPulse…",
     "Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.": "تنبيهات الصلاة وتنبيهات المهام الاتنين مقفولين في الإعدادات، فمفيش حاجة للحارس يشغّلها.",
+    "The daemon file had unsafe permissions: the app rewrites it with safe ones. Run the check again.": "ملف الخدمة كانت صلاحياته مفتوحة وغير آمنة: التطبيق بيعيد كتابته بصلاحيات آمنة. شغّل الفحص تاني.",
     "Repaired: the alert keeper was restarted": "تم الإصلاح: اتعمل إعادة تشغيل للحارس الجذري",
     "Choose Avatar": "اختر الصورة الرمزية",
     "Choose Your Avatar": "اختر صورتك الرمزية",

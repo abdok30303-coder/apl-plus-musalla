@@ -668,6 +668,7 @@ function heartbeatCommand(persist, tmpPath, roots, logPath) {
     return [
         'found=""; for p in ' + persist + ' ' + tmpPath + ' /tmp/apl-bg/bg-daemon.sh; do',
         '[ -f "$p" ] && [ -r "$p" ] && [ ! -L "$p" ] || continue;',
+        '[ -z "$(ls -l "$p" 2>/dev/null | cut -c5-10 | grep w)" ] || continue;',   /* v8.9.103: a source others can write is not run, it is restored from the package below */
         'v=$(' + ver.replace("$F", "$p") + ');',
         'if ' + usable + '; then found=1; APL_DAEMON_SOURCE="$p"; export APL_DAEMON_SOURCE; cat "$p" | sh -s -- heartbeat; break; fi;',
         'done;',
@@ -677,6 +678,7 @@ function heartbeatCommand(persist, tmpPath, roots, logPath) {
         'mkdir -p "${d%/*}" 2>/dev/null || break;',
         'rm -f "$d.apl-bridge";',
         'cp -f "$s" "$d.apl-bridge" 2>/dev/null && [ -s "$d.apl-bridge" ] || { rm -f "$d.apl-bridge"; continue; };',
+        'chmod 755 "$d.apl-bridge" 2>/dev/null;',
         'v=$(' + ver.replace("$F", "$d.apl-bridge") + ');',
         'if ' + usable + '; then',
         'mv -f "$d.apl-bridge" "$d" 2>/dev/null && { for l in ' + logPath + ' /tmp/apl-bg/audio.log /tmp/apl-bg-audio.log; do echo "$(date +%H:%M:%S 2>/dev/null) bridge restored the daemon file from the package" >> "$l" 2>/dev/null && break; done; APL_DAEMON_SOURCE="$d"; export APL_DAEMON_SOURCE; cat "$d" | sh -s -- heartbeat; };',
