@@ -9,7 +9,7 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.16"
+DAEMON_VER="4.17"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -1017,6 +1017,10 @@ play_pulse_sample() {
         sh -c "$penv $PTMO pactl set-sink-mute '$sink' 0" >/dev/null 2>&1 || true
         sh -c "$penv $PTMO pactl set-sink-volume '$sink' 100%" >/dev/null 2>&1 || true
     fi
+    # v4.17: record where the sound is going. "pactl play-sample" exits 0 even when the stream is dropped
+    # or goes to an output nobody listens to, so the log must say which sink, its state and its volume.
+    log_msg "alert route=pulse-sample default_sink=${sink:-none} sinks=$(sh -c "$penv $PTMO pactl list short sinks" 2>/dev/null | awk '{printf "%s=%s ", $2, $NF}')"
+    in_before=$(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | wc -l | tr -dc '0-9'); [ -n "$in_before" ] || in_before=0
     sh -c "$penv $PTMO pactl upload-sample '$wav' '$sample'" >>"$LOGFILE" 2>&1 || return 1
     if [ -n "$sink" ]; then
         sh -c "$penv $PTMO pactl play-sample '$sample' '$sink'" >>"$LOGFILE" 2>&1 || sh -c "$penv $PTMO pactl play-sample '$sample'" >>"$LOGFILE" 2>&1 || {
@@ -1029,6 +1033,17 @@ play_pulse_sample() {
             return 1
         }
     fi
+    # v4.17: a success exit is not proof that a stream exists. Every alert sound is longer than 1.4 s, so if
+    # no NEW sink input is there after 1 s, nothing is playing: say so and let the GStreamer routes
+    # (event role, ALSA, auto) try, instead of reporting "completed" in silence.
+    sleep 1
+    in_after=$(sh -c "$penv $PTMO pactl list short sink-inputs" 2>/dev/null | wc -l | tr -dc '0-9'); [ -n "$in_after" ] || in_after=0
+    if [ "$in_after" -le "$in_before" ]; then
+        log_msg "alert route=pulse-sample produced no stream (inputs before=$in_before after=$in_after); trying the next route"
+        sh -c "$penv pactl remove-sample '$sample'" >/dev/null 2>&1 || true
+        return 1
+    fi
+    log_msg "alert route=pulse-sample stream up (inputs before=$in_before after=$in_after) sink=${sink:-default}"
     # v4.12: wait for the whole sound from the real PCM rate (16-bit mono 22050 Hz = 44100 bytes a second):
     # the cannon is 7.7 s, so it waits 8 s now (v4.11 waited 10), the adhan after it starts ~2 s sooner.
     bytes=$(wc -c < "$wav" 2>/dev/null | tr -dc '0-9'); [ -n "$bytes" ] || bytes=0
@@ -1111,6 +1126,7 @@ play_file_blocking() {
                         ;;
                 esac
                 if run_single_alert_cmd "$cmd"; then
+                    log_msg "alert route=$mode completed key=$key"
                     repair_pulse_streams
                     return 0
                 fi
