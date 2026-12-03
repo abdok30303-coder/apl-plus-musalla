@@ -19,12 +19,17 @@
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
     function grp(t) { var neg = t.charAt(0) === "-"; var a = neg ? t.slice(1) : t, o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return (neg ? "-" : "") + o; }
     function cur() { return st && st.cur && st.cur !== "USD" ? st.cur + " " : "$"; }
-    function money(x, dec) {
+    function cur2() { return st && st.cur2 && st.cur2 !== "USD" ? st.cur2 + " " : "$"; }
+    function moneyC(x, dec, cf) {
         var v = isFinite(x) ? x : 0;
         var parts = (dec === 0 ? String(Math.round(v)) : v.toFixed(dec == null ? 2 : dec)).split(".");
         var ng = parts[0].charAt(0) === "-";
-        return (ng ? "-" : "") + cur() + dg(grp(ng ? parts[0].slice(1) : parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
+        return (ng ? "-" : "") + cf() + dg(grp(ng ? parts[0].slice(1) : parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
     }
+    function money(x, dec) { return moneyC(x, dec, cur); }
+    /* the comparison column trades in its own currency: its amounts wear cur2, not the base symbol */
+    function money2(x, dec) { return moneyC(x, dec, cur2); }
+    function currenciesDiffer() { return !!(st.res2 && st.cur2 && st.cur2 !== (st.cur || "USD")); }
     function pctv(x) { return dg((isFinite(x) ? x : 0).toFixed(2)) + "%"; }
     function dateStr(t) { var d = new Date(t); return dg(String(d.getUTCMonth() + 1).padStart(2, "0")) + "/" + dg(String(d.getUTCDate()).padStart(2, "0")) + "/" + dg(d.getUTCFullYear()); }
     var DAY = 86400000;
@@ -212,6 +217,15 @@
         var W = 1600, H = 300, PADL = 110, PADR = 24, PADT = 14, PADB = 40;
         var s1 = APL.dripEngine.sample(which === "reinv" ? res.series : res.seriesNo, 200);
         var s2 = res2 ? APL.dripEngine.sample(which === "reinv" ? res2.series : res2.seriesNo, 200) : null;
+        /* cross-currency comparison: absolute values on one axis are meaningless (a 30-50x gap from
+           the exchange rate alone), so each series is shown as growth per unit of its own currency */
+        var norm = currenciesDiffer();
+        function normed(s) {
+            if (!norm || !s || !s.length) return s;
+            var b = s[0].v; if (!(b > 0)) b = 1;
+            return s.map(function (p) { return { t: p.t, v: p.v / b }; });
+        }
+        s1 = normed(s1); s2 = normed(s2);
         var lo = Infinity, hi = -Infinity, i;
         [s1, s2].forEach(function (s) { if (s) s.forEach(function (p) { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }); });
         if (!(hi > lo)) { lo = 0; hi = 1; }
@@ -222,7 +236,7 @@
         for (i = 0; i <= 3; i++) {
             var y = PADT + (H - PADT - PADB) * i / 3, v = hi - (hi - lo) * i / 3;
             h += '<line x1="' + PADL + '" y1="' + y + '" x2="' + (W - PADR) + '" y2="' + y + '" stroke="rgba(255,255,255,.14)" stroke-width="2"/>';
-            h += '<text x="' + (PADL - 10) + '" y="' + (y + 8) + '" fill="rgba(255,255,255,.65)" font-size="24" text-anchor="end">' + cur() + dg(grp(String(Math.round(v)))) + "</text>";
+            h += '<text x="' + (PADL - 10) + '" y="' + (y + 8) + '" fill="rgba(255,255,255,.65)" font-size="24" text-anchor="end">' + (norm ? dg(v.toFixed(2)) + "\u00d7" : cur() + dg(grp(String(Math.round(v))))) + "</text>";
         }
         h += '<text x="' + PADL + '" y="' + (H - 10) + '" fill="rgba(255,255,255,.65)" font-size="24">' + dateStr(res.startT) + "</text>";
         h += '<text x="' + (W - PADR) + '" y="' + (H - 10) + '" fill="rgba(255,255,255,.65)" font-size="24" text-anchor="end">' + dateStr(res.endT) + "</text>";
@@ -245,21 +259,21 @@
         h += row(T("الرمز", "Symbol"), esc(syms[0]), r2 ? esc(syms[1]) : null);
         h += row(T("تاريخ البداية", "Start date"), '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r.startT) + "</span>", r2 ? '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r2.startT) + "</span>" : null);
         h += row(T("تاريخ النهاية", "End date"), '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r.endT) + "</span>", r2 ? '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r2.endT) + "</span>" : null);
-        h += row(T("سعر السهم في البداية", "Start price/share"), money(r.startPrice), r2 ? money(r2.startPrice) : null);
-        h += row(T("سعر السهم في النهاية", "End price/share"), money(r.endPrice), r2 ? money(r2.endPrice) : null);
+        h += row(T("سعر السهم في البداية", "Start price/share"), money(r.startPrice), r2 ? money2(r2.startPrice) : null);
+        h += row(T("سعر السهم في النهاية", "End price/share"), money(r.endPrice), r2 ? money2(r2.endPrice) : null);
         if (reinv) {
             h += row(T("الأسهم في البداية", "Starting shares"), dg(r.startShares.toFixed(2)), r2 ? dg(r2.startShares.toFixed(2)) : null);
             h += row(T("الأسهم في النهاية", "Ending shares"), dg(r.endShares.toFixed(2)), r2 ? dg(r2.endShares.toFixed(2)) : null);
-            h += row(T("التوزيعات المُعاد استثمارها للسهم", "Dividends reinvested/share"), money(r.divPerShare), r2 ? money(r2.divPerShare) : null);
+            h += row(T("التوزيعات المُعاد استثمارها للسهم", "Dividends reinvested/share"), money(r.divPerShare), r2 ? money2(r2.divPerShare) : null);
         } else {
-            h += row(T("التوزيعات المُحصّلة للسهم", "Dividends collected/share"), money(r.divPerShare), r2 ? money(r2.divPerShare) : null);
+            h += row(T("التوزيعات المُحصّلة للسهم", "Dividends collected/share"), money(r.divPerShare), r2 ? money2(r2.divPerShare) : null);
         }
         h += row(T("العائد الكلي", "Total return"), pctv(reinv ? r.trReinv : r.trNoReinv), r2 ? pctv(reinv ? r2.trReinv : r2.trNoReinv) : null);
         h += row(T("متوسط العائد السنوي الكلي", "Average annual total return"), pctv(reinv ? r.cagrReinv : r.cagrNoReinv), r2 ? pctv(reinv ? r2.cagrReinv : r2.cagrNoReinv) : null);
-        h += row(T("الاستثمار في البداية", "Starting investment"), money(r.amount), r2 ? money(r2.amount) : null);
-        h += row(T("الاستثمار في النهاية", "Ending investment"), money(reinv ? r.endReinv : r.endNoReinv), r2 ? money(reinv ? r2.endReinv : r2.endNoReinv) : null);
+        h += row(T("الاستثمار في البداية", "Starting investment"), money(r.amount), r2 ? money2(r2.amount) : null);
+        h += row(T("الاستثمار في النهاية", "Ending investment"), money(reinv ? r.endReinv : r.endNoReinv), r2 ? money2(reinv ? r2.endReinv : r2.endNoReinv) : null);
         h += row(T("السنوات", "Years"), dg(r.years.toFixed(2)), r2 ? dg(r2.years.toFixed(2)) : null);
-        if (r2 && st.cur2 && st.cur2 !== (st.cur || "USD")) h += '<div class="dr-ban dr-warn">' + esc(T("عملة رمز المقارنة (" + st.cur2 + ") تختلف عن عملة رمزك (" + (st.cur || "USD") + ")، فالمبالغ في عمود المقارنة بعملتها هي وليست بعملة رمزك.", "The comparison symbol trades in " + st.cur2 + ", your symbol in " + (st.cur || "USD") + ": the comparison column's amounts are in its own currency, not yours.")) + "</div>";
+        if (r2 && st.cur2 && st.cur2 !== (st.cur || "USD")) h += '<div class="dr-ban dr-warn">' + esc(T("عملة رمز المقارنة (" + st.cur2 + ") تختلف عن عملة رمزك (" + (st.cur || "USD") + "): مبالغ عمود المقارنة معروضة بعلامة عملتها هي، والرسم يقارن نمو كل وحدة من كل عملة.", "The comparison symbol trades in " + st.cur2 + ", your symbol in " + (st.cur || "USD") + ": the comparison column's amounts carry its own currency's sign, and the chart compares the growth of one unit of each currency.")) + "</div>";
         if (!r.divCount) h += '<div class="dr-ban dr-warn">' + esc(T("هذا الرمز لم يوزع أرباحاً في المدة، فالطريقتان متساويتان.", "This symbol paid no dividends in the period, so both views are equal.")) + "</div>";
         h += '<div class="dr-ban" style="font-size:21px;opacity:.7">' + esc(T("أرقام تاريخية إرشادية وليست توصية استثمارية؛ الافتراضات والمعادلات في الدليل.", "Historical guidance figures, not investment advice; assumptions and formulas are in the guide.")) + "</div>";
         wrap.innerHTML = h; st.txtEl = wrap; fillRest(wrap, 100); moreCue(wrap);
