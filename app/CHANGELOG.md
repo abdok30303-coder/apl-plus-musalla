@@ -1,3 +1,12 @@
+## 8.9.100
+
+- Adhkar library: spelling corrections in the library text.
+- Adhkar library: six reference corrections (wudu, after wudu, clothing, the mosque), and the waking dhikr follows the order of the cited hadith.
+- Zakat: the due-date line and the "remind me" button appear only when zakat is actually due; below the nisab, or with worn jewellery that is exempt, the result says nothing about a date.
+- Tasks: a draft's relative day is anchored to the day the form opened, so a task saved after midnight keeps its day and a past-dated edit keeps its date.
+- Qur'an search: one Saadi tafsir index build at a time, with a retry screen when a build comes back empty.
+- Build: packaging now refuses a stylesheet with an unclosed rule or comment. That is the fault that silently dropped every rule after it in the previous version.
+
 ## 8.9.99
 
 - Du'as & Adhkar: a pictogram for every one of the 29 sections (12 new icons, five redrawn) in the same thin gold line, 46px so it reads from across the room; a label long enough to need a third line drops a step instead of spilling out of its tile.
