@@ -1750,10 +1750,11 @@ do_airplay_off() {
 
 do_airplay_restore() {
     # Explicit user action (the Vetro window's restore button): re-activate the two
-    # AirPlay packages. pkgcmd -A mirrors the -D form above, pending the on-device
-    # pkgcmd --help check. Never called on option cancel: cancelling only stops the
-    # enforcement, per the owner's instruction. The success event is logged only when
-    # both commands actually succeed.
+    # AirPlay packages. Syntax verified on the owner's TV (pkgcmd --help, QN85B Tizen 6.5,
+    # 2026-12-03): "-A, --activate  enable package or app" with -t/-n/--global, the same
+    # documented form as the -D call above. Never called on option cancel: cancelling
+    # only stops the enforcement, per the owner's instruction. The success event is
+    # logged only when the tpk command actually succeeds (the widget logs its own rc).
     if command -v pkgcmd >/dev/null 2>&1; then
         pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
         pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
