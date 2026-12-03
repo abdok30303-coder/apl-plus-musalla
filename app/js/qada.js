@@ -156,7 +156,7 @@
 
     /* ---------- optional: add missed prayers to the qada counter (off by default, the user turns it on) ---------- */
     var AKEY = "apl.qada.auto";
-    function autoGet() { var a = lsGet(AKEY, null); return a && a.on === true && typeof a.upto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.upto) ? a : { on: false, upto: "" }; }
+    function autoGet() { var a = lsGet(AKEY, null); return a && a.on === true && typeof a.upto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.upto) && ymd(parseYmd(a.upto)) === a.upto ? a : { on: false, upto: "" }; }
     function toast(a, e) { if (APL.toast) APL.toast(T(a, e)); }
     function autoToggle() {
         var a = autoGet(), n;

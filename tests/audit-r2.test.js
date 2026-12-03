@@ -24,3 +24,21 @@ assert.deepEqual(recs.map(function (r) { return r.surah + ":" + r.ayah; }), ["1:
 console.log("ok   saadi index sorted by surah then ayah");
 assert.equal(mw.indexOf("Each one person"), -1); assert.equal(mw.split('"Per person: "').length - 1, 2);
 console.log("ok   Per person wording");
+
+/* round 2b: date check in autoGet, waking label, dTuakh English */
+(function () {
+  var q2 = fs.readFileSync("app/js/qada.js", "utf8");
+  var m = q2.match(/function autoGet\(\) \{[^\n]*\}\n/); assert.ok(m);
+  function ymd(d) { function p2(n) { return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+  function parseYmd(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  var store = {}; function lsGet(k) { return store[k]; }
+  var autoGet = new Function("lsGet", "ymd", "parseYmd", "AKEY", m[0] + "return autoGet;")(lsGet, ymd, parseYmd, "k");
+  store.k = { on: true, upto: "2026-13-45" }; assert.equal(autoGet().on, false);
+  store.k = { on: true, upto: "2026-02-30" }; assert.equal(autoGet().on, false);
+  store.k = { on: true, upto: "2026-12-03" }; assert.equal(autoGet().on, true);
+  var ah = fs.readFileSync("app/js/adhkar.js", "utf8"), ln = ah.split("\n").filter(function (l) { return l.indexOf("عند الاستيقاظ: الحمد لله الذي أحيانا") > 0; })[0];
+  assert.ok(ln.indexOf('wa: "يُقال عند الاستيقاظ", we: "Said upon waking"') > 0 && ln.indexOf("عند النوم") < 0);
+  var inf = fs.readFileSync("app/js/adhkar-info.js", "utf8");
+  assert.ok(inf.indexOf("the Prophet (peace be upon him) said: Say, we hear, we obey and we submit. Then Allah revealed this supplication, and Allah said: I have done so.") > 0);
+  console.log("ok   autoGet date check, waking label, dTuakh English");
+})();

@@ -12140,7 +12140,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         { text: "سبحان الله. (ثلاثاً وثلاثين مرة). متفق عليه.", count: 33 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 7/71) ومسلم (4/2091)", "al-Bukhari (Fath al-Bari 7/71) and Muslim (4/2091)"] },
         { text: "الحمد لله. (ثلاثاً وثلاثين مرة). متفق عليه.", count: 33 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 7/71) ومسلم (4/2091)", "al-Bukhari (Fath al-Bari 7/71) and Muslim (4/2091)"] },
         { text: "الحمد لله الذي أطعمنا وسقانا وكفانا وآوانا، فكم ممن لا كافي له ولا مؤوي. رواه مسلم.", count: 1 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["مسلم (4/2085)", "Muslim (4/2085)"] },
-        { text: "عند الاستيقاظ: الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور. متفق عليه.", count: 1 , wa: "يُقال عند النوم", we: "Said when going to bed" , r: ["البخاري (فتح الباري 11/113) ومسلم (4/2083)", "al-Bukhari (Fath al-Bari 11/113) and Muslim (4/2083)"] }
+        { text: "عند الاستيقاظ: الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور. متفق عليه.", count: 1 , wa: "يُقال عند الاستيقاظ", we: "Said upon waking" , r: ["البخاري (فتح الباري 11/113) ومسلم (4/2083)", "al-Bukhari (Fath al-Bari 11/113) and Muslim (4/2083)"] }
     ];
 
     var DUAS = [
@@ -12279,7 +12279,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         slAte: ["قال النبي صلى الله عليه وسلم: إذا أويت إلى فراشك فقل هذا.", "The Prophet (peace be upon him) said: when you go to bed, say this.", "صحيح مسلم 2715", "Sahih Muslim 2715"],
         slWake: ["كان النبي صلى الله عليه وسلم إذا استيقظ من نومه قال هذا الذكر.", "When the Prophet (peace be upon him) woke from his sleep, he said this.", "صحيح البخاري 6324", "Sahih al-Bukhari 6324"],
         dHasana: ["كان هذا أكثر دعاء النبي صلى الله عليه وسلم.", "This was the most frequent supplication of the Prophet (peace be upon him).", "صحيح البخاري 6389، والبقرة 201", "Sahih al-Bukhari 6389; Qur'an 2:201"],
-        dTuakh: ["لما نزلت هذه الآية قال النبي صلى الله عليه وسلم: قولوا سمعنا وأطعنا وسلمنا، فأنزل الله هذا الدعاء، فقال الله: قد فعلت.", "When this verse was revealed, Allah said in reply to this supplication: I have done so.", "صحيح مسلم 126، والبقرة 286", "Sahih Muslim 126; Qur'an 2:286"],
+        dTuakh: ["لما نزلت هذه الآية قال النبي صلى الله عليه وسلم: قولوا سمعنا وأطعنا وسلمنا، فأنزل الله هذا الدعاء، فقال الله: قد فعلت.", "When this verse was revealed, the Prophet (peace be upon him) said: Say, we hear, we obey and we submit. Then Allah revealed this supplication, and Allah said: I have done so.", "صحيح مسلم 126، والبقرة 286", "Sahih Muslim 126; Qur'an 2:286"],
         dAdam: ["دعاء آدم وحواء عليهما السلام في القرآن الكريم.", "The supplication of Adam and Hawwa (peace be upon them) in the Qur'an.", "الأعراف 23", "Qur'an 7:23"],
         dYunus: ["قال النبي صلى الله عليه وسلم: دعوة ذي النون إذ دعا وهو في بطن الحوت: لا إله إلا أنت سبحانك إني كنت من الظالمين، فإنه لم يدع بها رجل مسلم في شيء قط إلا استجاب الله له.", "The Prophet (peace be upon him) said: the supplication of Dhun-Nun when he called out in the belly of the whale. No Muslim ever supplicates with it for anything except that Allah responds to him.", "جامع الترمذي 3505 (صحيح)، والأنبياء 87", "Jami' at-Tirmidhi 3505 (Sahih); Qur'an 21:87"],
         dMusa: ["دعاء موسى عليه السلام في القرآن الكريم.", "The supplication of Musa (peace be upon him) in the Qur'an.", "طه 25-28", "Qur'an 20:25-28"],
