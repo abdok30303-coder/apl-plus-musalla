@@ -359,7 +359,10 @@
         var old = man || !px || !px.at || (Date.now() - Date.parse(px.at) > 12 * 3600 * 1000) || isNaN(Date.parse(px.at));
         if (old) note(T("stale"), true);
     }
-    function hawlAnnivNote() {   /* hawl answered No + a typed date: show when the hawl completes */
+    function hawlAnnivNote(due) {   /* hawl answered No + a typed date: show when the hawl completes.
+        v8.9.99: only for a zakat that is actually due - below the nisab, or exempt worn jewellery, a
+        date and its reminder button would point at a zakat that will not be owed */
+        if (due !== true) return;
         var d = parseInt(st.v.hd || "0", 10), m = parseInt(st.v.hm || "0", 10), y = parseInt(st.v.hy || "0", 10);
         if (!d || !m || !y || y < 1900 || y > 2100 || m > 12) return;
         var dt = new Date(y, m - 1, d);
@@ -369,7 +372,9 @@
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(a); } catch (e2) { h = ""; }
         st.remDate = a; note(T("hawlIn").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
     }
-    function hawlDateNote() {
+    function hawlDateNote(due) {
+        /* v8.9.99: same rule as hawlAnnivNote - no due date and no reminder button unless zakat is due */
+        if (due !== true) return;
         var d = new Date(Date.now() + 354 * 86400000), g = "", h = "";
         try { g = d.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = d.toISOString().slice(0, 10); }
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(d); } catch (e2) { h = ""; }
@@ -401,7 +406,7 @@
         if (tt.nisab !== null) { line(tt.basis === "silver" ? T("nSilver") : T("nGold"), mc(tt.nisab)); priceNote(tt.basis === "silver" ? "sp" : "gp"); }
         if (t === "total") { if (tt.basis !== "silver" && tt.silverNisab !== null) line(T("tNisabS"), mc(tt.silverNisab)); else if (tt.basis === "silver" && tt.goldNisab !== null) line(T("tNisabG"), mc(tt.goldNisab)); }
         tt.missing.forEach(function (w) { note(T("tMiss").replace("%s", T(w === "gold" ? "gName" : "sName")), true); });
-        if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(); line(T("zakat"), mc(0)); }
+        if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(tt.due === true); line(T("zakat"), mc(0)); }
         else if (tt.due === null) { note(T("noPrice"), true); line(ar() ? "تقدير مشروط للأصول المسعّرة فقط" : "Conditional estimate for priced assets only", mc(tt.zakatIfDue)); }
         else { verdict(tt.due); line(T("zakat"), mc(tt.zakat)); }
         if (CD("shr") === "proxy") note(T("proxyNote"), true);
@@ -411,7 +416,7 @@
         if (wj && t === "total") note(T("jewNote"), true);
         if (CD("pen") === "fund" && V("penv") > 0) note(T("penNote"), true);
         else if (CD("pen") === "monthly") note(T("monthlyNote"), true);
-        if (hawl) hawlDateNote();
+        if (hawl) hawlDateNote(tt.due === true);
         assumedNote(tt.basis, ded);
     }
     function drawResult() {
@@ -422,15 +427,15 @@
         if (t === "total" || t === "money" || t === "stocks") resultTotal(t);
         else if (t === "gold") {
             var gj = CD("jewel") === "worn", g = Z.gold(gj ? {} : { 24: V("w24"), 22: V("w22"), 21: V("w21"), 18: V("w18") }, V("gp"));
-            if (gj) note(T("jewNote"), true); if (hawl) hawlDateNote();
+            if (gj) note(T("jewNote"), true); if (hawl) hawlDateNote(g.due === true);
             line(T("pure"), dg(g.pureGrams)); line(T("nisabG"), dg(g.nisabGrams));
-            if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(); } else if (!gj) verdict(g.due);
+            if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(g.due === true); } else if (!gj) verdict(g.due);
             line(T("zakatG"), dg(hawl ? g.zakatGrams : 0)); if (g.zakatValue !== null) { line(T("zakatV"), mc(hawl ? g.zakatValue : 0)); priceNote("gp"); }
             note(T("goldNote"), true);
         } else if (t === "silver") {
             var s = Z.silver(CD("jewel") === "worn" ? 0 : V("sg"), V("sp"));
-            if (CD("jewel") === "worn") note(T("jewNote"), true); if (hawl) hawlDateNote();
-            line(T("nisabG"), dg(s.nisabGrams)); if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(); } else if (CD("jewel") !== "worn") verdict(s.due);
+            if (CD("jewel") === "worn") note(T("jewNote"), true); if (hawl) hawlDateNote(s.due === true);
+            line(T("nisabG"), dg(s.nisabGrams)); if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(s.due === true); } else if (CD("jewel") !== "worn") verdict(s.due);
             line(T("zakatG"), dg(hawl ? s.zakatGrams : 0)); if (s.zakatValue !== null) { line(T("zakatV"), mc(hawl ? s.zakatValue : 0)); priceNote("sp"); }
         } else if (t === "crops") {
             var w3 = CD("w3");

@@ -16,6 +16,11 @@ eq("gold below", [g.pureGrams, g.due, g.zakatGrams], [78.75, false, 0]);
 var s = Z.silver(600, 40);
 eq("silver due", [s.due, s.zakatGrams, s.zakatValue], [true, 15, 600]);
 eq("silver below", Z.silver(594, 40).due, false);
+/* v8.9.99 (audit C3): the three cases behind the due-date line - nothing is due below the nisab, nothing
+   is due on worn jewellery that is exempt, and something is due above the nisab */
+eq("below nisab: nothing due", [Z.money(50000, 0, 5000).due, Z.gold({ 21: 40 }, 5000).due], [false, false]);
+eq("worn jewellery exempt: nothing due", [Z.gold({}, 5000).due, Z.gold({}, 5000).pureGrams, Z.silver(0, 40).due], [false, 0, false]);
+eq("above nisab: due", [Z.money(900000, 0, 5000).due, Z.gold({ 24: 100 }, 5000).due], [true, true]);
 var k = Z.stocks(300000, 20000, 3000);
 eq("stocks", [k.trade.due, k.trade.zakat, k.invest.zakat, k.total], [true, 7500, 500, 8000]);
 eq("stocks trade below", Z.stocks(100000, 0, 3000).total, 0);
