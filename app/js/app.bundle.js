@@ -11021,16 +11021,24 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var resumeHold = isMagRam ? 22000 : DAEMON_ALERT_MS;
         var hidden = hiddenNow();
 
+        /* failure before anything was paused: hidden = record why and stop, visible = HTML fallback as before */
         function htmlOrNothing() {
             if (hidden) { bgFailed(validKey); return; }
             playHtml(validKey);
         }
+        /* failure AFTER the radio / recitation was paused: give them back, or they stay silent with no alert */
+        function failedAfterPause(paused) {
+            cancelDaemonResume();
+            if (hidden) { bgFailed(validKey); if (paused) finish(); return; }
+            playHtml(validKey);   /* pauses again if needed and calls finish() itself */
+        }
 
         if (APL.bgAudio && APL.bgAudio.playAlert) {
-            APL.bgAudio.available().then(function (ok) {
+            var chain, attempted = false;
+            try { chain = APL.bgAudio.available(); } catch (e0) { chain = Promise.resolve(false); }
+            chain.then(function (ok) {
                 if (ok) return true;
-                if (!hidden) return false;
-                return daemonReadyAgain();
+                return hidden ? daemonReadyAgain() : false;
             }, function () {
                 return hidden ? daemonReadyAgain() : false;
             }).then(function (ok) {
@@ -11039,15 +11047,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     playingKey = validKey;
                     clearTimeout(resumeTimer);
                     resumeTimer = setTimeout(function () { playingKey = ""; }, isMagRam ? 24000 : 12000);
-                    return APL.bgAudio.playAlert(validKey, volume(), pauseRad).then(function (started) {
-                        if (!started) { cancelDaemonResume(); htmlOrNothing(); }
+                    var started;
+                    attempted = true;
+                    try { started = Promise.resolve(APL.bgAudio.playAlert(validKey, volume(), pauseRad)); } catch (e1) { started = Promise.reject(e1); }
+                    return started.then(function (st) {
+                        if (!st) failedAfterPause(paused);
                         else if (paused) scheduleDaemonResume(resumeHold);
-                    }, function () {
-                        cancelDaemonResume();
-                        htmlOrNothing();
-                    });
+                    }, function () { failedAfterPause(paused); });
                 });
-            }, function () { htmlOrNothing(); });
+            }).then(null, function () { if (!attempted) htmlOrNothing(); });   /* once the daemon was asked, never add HTML on top (double sound) */
             return;
         }
         htmlOrNothing();
