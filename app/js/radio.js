@@ -1,8 +1,14 @@
 /* ============================================================
-   radio.js — Qur'an Cairo (Egyptian Quran Radio), foreground playback.
+   radio.js — Qur'an Cairo (Egyptian Quran Radio), background-capable playback.
 
-   v1.2.37: the station is played through Samsung AVPlay only, while APL
-   Launcher is in front (it stops on leaving, by design). What changed:
+   v1.3.0 (his request, Dec 3): the station plays through the Vetro root
+   daemon (GStreamer -> Pulse), so it keeps sounding while the launcher is in
+   the background and over HDMI. The page is a controller: it starts the
+   daemon, watches its status, and rotates the address if the stream stays
+   dead. AVPlay/HTML5 in-page playback remains the fallback when the
+   background engine is unavailable (that path is still foreground-only).
+   Earlier (v1.2.37): the station played through Samsung AVPlay only, while
+   APL Launcher is in front. What changed:
      - several direct MP3 stream URLs (site-config.js radio.urls) are tried
        in turn instead of one web-page address; the last good one goes first;
      - once playing, any error, end of stream, stall, or a player the TV
@@ -18,6 +24,7 @@
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
+    function T(x) { return APL.t ? APL.t(x) : x; }
     var SITE = global.APL_SITE || {};
     var CFG = SITE.radio || {};
     var DEFAULT_URLS = [
@@ -43,6 +50,16 @@
        a stall the other host (backup.qurango.net) is tried first. Cairo keeps the old settings. */
     var avLast = -1, avStill = 0, avMoved = false, rot = 0;
     function isStation() { return !!(sys.pref("radioStation") && APL.radioStations && APL.radioStations.get(sys.pref("radioStation"))); }
+    /* v8.9.104: episode-list stations (kids stories) remember where they stopped */
+    function epStation() {
+        var st = sys.pref("radioStation");
+        return (st && APL.radioStations && typeof APL.radioStations.episodic === "function" && APL.radioStations.episodic(st)) ? st : "";
+    }
+    function epIndex() { var i = parseInt(storeGet("radio_ep_" + epStation()), 10); return (i > 0) ? i : 0; }
+    function epSet(i) { var st = epStation(); if (st) storeSet("radio_ep_" + st, i > 0 ? String(i) : ""); }
+    function epPos() { var i = parseInt(storeGet("radio_eppos_" + epStation()), 10); return (i > 0) ? i : 0; }
+    function epPosSet(sec) { var st = epStation(); if (st) storeSet("radio_eppos_" + st, sec > 2 ? String(Math.round(sec)) : ""); }
+    var pendingSeekMs = 0, epSaveTimer = null;
 
     function storeGet(k) { try { return global.localStorage.getItem(k) || ""; } catch (e) { return ""; } }
     function storeSet(k, v) { try { if (v) global.localStorage.setItem(k, v); else global.localStorage.removeItem(k); } catch (e) {} }
@@ -85,12 +102,12 @@
             mode: mode,
             url: url(),
             why: why,
-            background: false,
-            solid: mode === "avplay" || mode === "html5" ? "launcher" : "",
+            background: mode === "daemon",
+            solid: mode === "daemon" ? "daemon" : (mode === "avplay" || mode === "html5" ? "launcher" : ""),
             wanted: wanted(),
             bgReport: bgReport,
             pausedForAlert: pausedForAlert,
-            engine: mode === "html5" ? "HTML5 audio" : "AVPlay"
+            engine: mode === "daemon" ? "Vetro" : (mode === "html5" ? "HTML5 audio" : "AVPlay")
         };
     }
     function changed() {
@@ -105,6 +122,7 @@
         if (prepareTimer) { clearTimeout(prepareTimer); prepareTimer = null; }
         if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
         if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+        if (epSaveTimer) { clearInterval(epSaveTimer); epSaveTimer = null; }
     }
     function clearRetry() { if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } }
     function closeH5() {
@@ -140,19 +158,6 @@
         }
         avOpen = false;
     }
-    function stopLegacyRadio() {
-        // A prior package may have left the old root player wanted. Stop only
-        // that radio worker; the alert keeper remains available for alerts.
-        if (APL.bgAudio && typeof APL.bgAudio.stop === "function") {
-            try { APL.bgAudio.stop().catch(function () {}); } catch (e) {}
-        }
-        if (sys && typeof sys.exec === "function" && !sys.PREVIEW) {
-            try {
-                sys.exec("killall -9 gst-launch-1.0 pacat aplay 2>/dev/null; pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null; pkill -9 -f 'pacat.*APL' 2>/dev/null; rm -f /run/apl-bg/radio.* /tmp/apl-bg/radio.* /opt/usr/home/owner/APL/bg/radio.* 2>/dev/null; true").catch(function () {});
-            } catch (e) {}
-        }
-    }
-
     /* ---- one attempt on one address ---- */
     function openOne(targetUrl, token) {
         return new Promise(function (resolve, reject) {
@@ -196,7 +201,10 @@
                         onbufferingcomplete: function () {
                             if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
                         },
-                        onstreamcompleted: function () { runtimeFailure("stream ended", "the station closed the stream"); },
+                        onstreamcompleted: function () {
+                            if (epStation()) { episodeNext(token); return; }
+                            runtimeFailure("stream ended", "the station closed the stream");
+                        },
                         onerror: function (e) { runtimeFailure("error", e); }
                     });
                 }
@@ -290,6 +298,7 @@
             if (token !== session || !playing) return;
             var st = "";
             if (h5) {                                   // HTML5 engine: the clock must keep moving
+                if (h5.ended && epStation()) { episodeNext(token); return; }
                 var ct = h5.currentTime;
                 h5Still = (ct === h5Last || h5.paused || h5.ended) ? h5Still + 1 : 0;
                 h5Last = ct;
@@ -317,7 +326,40 @@
                 lostStream(token, "player state", st);
             }
         }, isStation() ? 4000 : WATCH_EVERY);
+        if (pendingSeekMs > 0) {
+            var sk = pendingSeekMs; pendingSeekMs = 0;
+            try {
+                if (h5) h5.currentTime = sk / 1000;
+                else if (av) av.seekTo(sk);
+            } catch (esk) {}
+        }
+        if (epStation() && !epSaveTimer) {
+            epSaveTimer = setInterval(function () {
+                if (!playing) return;
+                var c = -1;
+                try {
+                    if (h5) c = h5.currentTime;
+                    else if (av) c = Number(av.getCurrentTime()) / 1000;
+                } catch (ec2) {}
+                if (c > 0) epPosSet(c);
+            }, 5000);
+        }
         changed();
+    }
+
+    /* v8.9.104: one episode ended: move to the next (wrapping at the end) and keep playing */
+    function episodeNext(token) {
+        if (token !== session) return;
+        var n = urls().length;
+        if (!n) return;
+        var idx = (epIndex() + 1) % n;
+        epSet(idx);
+        epPosSet(0);
+        rot = idx;
+        curUrl = "";
+        connectChain(token).then(function () { onConnected(token); }, function (e) {
+            if (token === session) runtimeFailure("episode", e);
+        });
     }
 
     /* The stream dropped while we wanted it: reconnect, for as long as the
@@ -357,6 +399,100 @@
         }, delay);
     }
 
+    /* ---- the background engine drives playback (v1.3.0) ---- */
+    var DAEMON_DEAD_LIMIT = 3, daemonDead = 0;
+    function daemonOK() { return !!(APL.bgAudio && typeof APL.bgAudio.start === "function" && typeof APL.bgAudio.status === "function"); }
+
+    function daemonPoll(token) {
+        APL.bgAudio.status().then(function (st) {
+            if (token !== session || mode !== "daemon") return;
+            if (st.playing || st.starting) {
+                daemonDead = 0;
+                /* the daemon may be on a fallback mirror: say so when the live address differs */
+                var backup = !!(st.playing && st.url && curUrl && st.url !== curUrl);
+                /* only a proven playback of the requested address earns the good-address mark
+                   (BUSY/DEFERRED/YIELDED do not, and a fallback mirror proves nothing about it).
+                   onDaemonUp flips playing before the first poll, so this must not sit behind
+                   the !playing/preparing gate, and an adopted session can have an empty curUrl */
+                if (st.playing && curUrl && !backup) storeSet(GOOD_KEY, curUrl);
+                var newWhy = backup ? T("Playing from a backup source") : "";
+                if (!playing || preparing || why !== newWhy) {
+                    playing = true; preparing = !!st.starting; why = newWhy;
+                    changed();
+                }
+                return;
+            }
+            if (st.paused || st.yielded) {
+                /* the daemon pauses around alerts itself; YIELDED means a media app is in front (v4.18) */
+                daemonDead = 0;
+                if (playing || preparing) {
+                    playing = false; preparing = false;
+                    why = st.yielded ? T("Paused while a media app is open") : T("Paused");
+                    changed();
+                }
+                return;
+            }
+            /* stopped underneath us: the daemon's supervisor usually revives a wanted stream
+               within seconds; give it a few polls, then rotate the address */
+            if (!wanted() || pausedForAlert) return;
+            if (!why) { why = T("Reconnecting through the background engine…"); changed(); }
+            daemonDead++;
+            if (daemonDead < (epStation() ? 1 : DAEMON_DEAD_LIMIT)) return;
+            daemonDead = 0;
+            playing = false; preparing = false;
+            rot++;
+            var list = urls();
+            if (epStation()) epSet(rot % list.length);
+            curUrl = list[rot % list.length];
+            why = T("Reconnecting through the background engine…");
+            changed();
+            APL.bgAudio.start(curUrl).then(function () {
+                if (token !== session || mode !== "daemon") return;
+                playing = true; preparing = false; why = "";
+                changed();
+            }, function (e) {
+                if (token !== session || mode !== "daemon") return;
+                why = errorText(e);
+                changed();
+            });
+        }, function () {});
+    }
+
+    function onDaemonUp(token, st0) {
+        if (token !== session) return;
+        preparing = false;
+        playing = !(st0 && (st0.yielded || st0.paused));
+        mode = "daemon";
+        why = (st0 && st0.yielded) ? T("Paused while a media app is open") : ((st0 && st0.paused) ? T("Paused") : "");
+        retryCount = 0;
+        daemonDead = 0;
+        clearRetry();
+        if (watchTimer) clearInterval(watchTimer);
+        watchTimer = setInterval(function () {
+            if (token !== session || mode !== "daemon") return;
+            daemonPoll(token);
+        }, WATCH_EVERY);
+        daemonPoll(token);
+        changed();
+    }
+
+    function startDaemon(targetUrl) {
+        var token = ++session;
+        preparing = true;
+        playing = false;
+        mode = "daemon";
+        why = T("Starting through the background engine…");
+        changed();
+        return APL.bgAudio.available().then(function (ok) {
+            if (!ok) throw new Error((APL.bgAudio.state && APL.bgAudio.state().why) || "background engine unavailable");
+            return APL.bgAudio.start(targetUrl);
+        }).then(function (res) {
+            if (token !== session) throw new Error("stopped");
+            onDaemonUp(token, res === "yielded" ? { yielded: true } : null);
+            return true;
+        });
+    }
+
     /* ---- public controls ---- */
     function playAvPlay(targetUrl) {
         var token = ++session;
@@ -389,14 +525,31 @@
         if (global.APL && global.APL.quranAudio && global.APL.quranAudio.pause) {
             try { global.APL.quranAudio.pause(); } catch (e) {}
         }
-        stopLegacyRadio();
         pausedForAlert = false;
         clearRetry();
         retryCount = 0;
-        rot = 0;
+        rot = epStation() ? epIndex() : 0;
         setWanted(true);
         var targetUrl = forcedUrl || url();
         curUrl = targetUrl;
+        if (epStation()) {
+            /* episode lists (kids stories) play in-page so the saved position can be
+               restored exactly; the daemon gains seeking with the v2 playlist player */
+            pendingSeekMs = epPos() * 1000;
+            bgReport = "";
+            return playAvPlay(targetUrl);
+        }
+        if (daemonOK()) {
+            return startDaemon(targetUrl).then(null, function (e) {
+                preparing = false;
+                mode = "";
+                if (!av && typeof global.Audio !== "function") throw e;
+                /* the engine failed: in-page playback still works, in front only */
+                bgReport = T("Background engine unavailable: the radio stops when an app opens.");
+                return playAvPlay(targetUrl);
+            });
+        }
+        bgReport = T("Background engine unavailable: the radio stops when an app opens.");
         return playAvPlay(targetUrl);
     }
 
@@ -405,6 +558,8 @@
         clearRetry();
         clearTimers();
         if (clearIntent !== false) setWanted(false);
+        var wasDaemon = mode === "daemon";
+        curUrl = "";
         preparing = false;
         playing = false;
         mode = "";
@@ -417,7 +572,7 @@
         abortAttempt = null;
         closeAvPlay();
         if (abort) { try { abort(); } catch (e) {} }
-        stopLegacyRadio();
+        if (wasDaemon && daemonOK()) { try { APL.bgAudio.stop().catch(function () {}); } catch (e2) {} }
         changed();
         return Promise.resolve(true);
     }
@@ -443,6 +598,7 @@
     }
 
     function pauseForAlert() {
+        if (mode === "daemon") return Promise.resolve(false);   /* the daemon pauses the radio around alerts itself (PAUSE_RADIO) */
         if (!isPlaying() || !wanted() || sys.pref("radioDuringAlert") === false) return Promise.resolve(false);
         pausedForAlert = true;
         why = "Paused for prayer alert";
@@ -460,6 +616,7 @@
     }
 
     function resumeAfterAlert() {
+        if (mode === "daemon") return Promise.resolve(false);
         if (!pausedForAlert) return Promise.resolve(false);
         pausedForAlert = false;
         if (!wanted()) return Promise.resolve(false);
@@ -480,14 +637,19 @@
 
     function backInFront() {
         stopHoWatch();
-        stopLegacyRadio();
         if (!hiddenAt) return;
         hiddenAt = 0;
+        if (mode === "daemon") {
+            /* re-attach: read the engine's real state and resume watching */
+            if (daemonOK()) onDaemonUp(++session);
+            return;
+        }
         if (!wanted() || pausedForAlert) return;
         scheduleRetry(true);
     }
 
     function releaseForVideo() {
+        if (mode === "daemon") return false;   /* GStreamer holds no AVPlay resource; the radio plays over HDMI */
         if (!playing && !preparing && !avOpen) return false;
         stop(true);
         why = "Stopped because an input was opened.";
@@ -498,15 +660,20 @@
     function leftLauncher() {
         if (!playing && !preparing && !pausedForAlert && !wanted()) return;
         hiddenAt = Date.now();
+        if (mode === "daemon") {
+            /* the daemon keeps the stream alive; the page only stops watching until it is back */
+            clearTimers();
+            clearRetry();
+            why = T("Keeps the radio playing while other apps are open, through Vetro.");
+            changed();
+            return;
+        }
         closeAvPlay();
         playing = false;
         mode = "";
         why = "Stopped because Salah Launcher is no longer in front.";
         changed();
     }
-
-    // Clean up any lingering background radio worker on startup
-    stopLegacyRadio();
 
     document.addEventListener("visibilitychange", function () {
         if (document.hidden) leftLauncher();
@@ -523,6 +690,17 @@
             scheduleRetry(true);
         }
     });
+
+    /* v8.9.104: the daemon may already be playing (page reload, keeper restart):
+       adopt its state instead of showing a silent stopped radio */
+    if (daemonOK() && wanted()) {
+        APL.bgAudio.status().then(function (st) {
+            if (!st || playing || preparing || mode === "daemon") return;
+            if (st.playing || st.starting) onDaemonUp(++session);
+            else if (st.yielded) onDaemonUp(++session, { yielded: true });
+            else if (st.paused) onDaemonUp(++session, { paused: true });
+        }, function () {});
+    }
 
     APL.radio = {
         play: play,
@@ -546,6 +724,21 @@
         onChange: listeners,
         name: CFG.name || "إذاعة القرآن الكريم من القاهرة",
         url: url,
-        urls: urls
+        urls: urls,
+        /* v8.9.104: kids episode progress for the stations picker: { i, n, pos } or null */
+        episodeInfo: function (id) {
+            if (!APL.radioStations || typeof APL.radioStations.episodic !== "function" || !APL.radioStations.episodic(id)) return null;
+            var n = APL.radioStations.urls(id).length;
+            var i = parseInt(storeGet("radio_ep_" + id), 10) || 0;
+            var pos = parseInt(storeGet("radio_eppos_" + id), 10) || 0;
+            if (!i && !pos) return null;
+            var nm = (typeof APL.radioStations.epName === "function") ? APL.radioStations.epName(id, i) : "";
+            return { i: i, n: n, pos: pos, name: nm };
+        },
+        epReset: function (id) {
+            storeSet("radio_ep_" + id, "");
+            storeSet("radio_eppos_" + id, "");
+            if (id && id === sys.pref("radioStation")) { rot = 0; curUrl = ""; pendingSeekMs = 0; }
+        }
     };
 })(window);

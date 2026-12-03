@@ -2155,7 +2155,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var r = APL.radio, prev = sys.pref("radioStation") || "", rs = null;
         /* v8.7.71: OK again on the station that is playing stops the radio (another station switches as before) */
         try { rs = r && r.state ? r.state() : null; } catch (e0) { rs = null; }
-        if (r && (id || "") === prev && rs && (rs.playing || rs.starting)) {
+        if (r && (id || "") === prev && rs && (rs.playing || rs.starting || rs.wanted)) {
             try { r.stop(); } catch (e1) {}
             if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : "Radio stopped", true);
             setTimeout(function () { if (openFlag && mode === "main") render(); }, 150);
@@ -2188,6 +2188,32 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "", i, o, h, n = 0;
         list.innerHTML = "";
         var favSet = {}; favList().forEach(function (x) { favSet[x] = 1; });
+        /* v8.9.104: kids episode lists resume where they stopped; this row restarts them */
+        if (!stLang && cur && APL.radioStations.episodic && APL.radioStations.episodic(cur) && APL.radio && APL.radio.episodeInfo) {
+            var ep = null;
+            try { ep = APL.radio.episodeInfo(cur); } catch (e0) {}
+            if (ep) {
+                var eo = S.get(cur);
+                var rl = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span><span class="aplx-row__sub"></span></div>');
+                rl.querySelector(".aplx-row__label").textContent = ar ? "من الأول" : "From the beginning";
+                rl.querySelector(".aplx-row__sub").textContent = eo ? (ar ? eo.ar : (eo.en || eo.ar)) : "";
+                var rrun = function () {
+                    try { APL.radio.epReset(cur); } catch (e1) {}
+                    var rs2 = null;
+                    try { rs2 = APL.radio.state ? APL.radio.state() : null; } catch (e2) {}
+                    if (rs2 && (rs2.playing || rs2.starting || rs2.wanted)) {
+                        try { APL.radio.stop(); } catch (e3) {}
+                        setTimeout(function () {
+                            APL.radio.play().then(function () { if (openFlag && mode === "main") render(); }, function () {});
+                        }, 400);
+                    } else if (openFlag && mode === "main") render();
+                };
+                rl.addEventListener("click", rrun);
+                tiles.push({ el: rl, run: rrun });
+                list.appendChild(rl);
+                n++;
+            }
+        }
         function row(label, sub, on, id) {
             var r = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span>' + (sub ? '<span class="aplx-row__sub"></span>' : "") + "</div>" + (on ? '<span class="aplx-badge aplx-badge--on">✓</span>' : ""));
             r.querySelector(".aplx-row__label").textContent = label;
@@ -2219,7 +2245,13 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             o = S.list[i];
             if (S.isForeign(o.id)) continue;                  /* v8.7.69: the non-Arabic stations live under their own button */
             if (stFilter && stLetter(o, ar) !== stFilter) continue;
-            row(ar ? o.ar : (o.en || o.ar), "", o.id === cur, o.id);
+            var sub2 = "";
+            if (S.episodic && S.episodic(o.id) && APL.radio && APL.radio.episodeInfo) {
+                var ei = null;
+                try { ei = APL.radio.episodeInfo(o.id); } catch (e4) {}
+                if (ei) sub2 = (ar ? ("الحلقة " + (ei.i + 1) + " من " + ei.n) : ("Episode " + (ei.i + 1) + " of " + ei.n)) + (ei.name ? ": " + ei.name : "");
+            }
+            row(ar ? o.ar : (o.en || o.ar), sub2, o.id === cur, o.id);
         }
         if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : "No stations for this letter"; list.appendChild(h); }
     }

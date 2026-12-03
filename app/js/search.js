@@ -160,7 +160,7 @@
         if (cleaning) return;
         cleaning = true;
         toolEl.classList.add("is-busy");
-        var sys = APL.sys, before = null, closed = 0;
+        var sys = APL.sys, before = null, closed = 0, closedList = [];
         function done(msg) { cleaning = false; toolEl.classList.remove("is-busy"); if (msg) APL.toast(msg, true); }
         if (!sys || !sys.runningApps || !sys.exec || (sys.noVetro && sys.noVetro())) { done(APL.t("This needs Vetro and the bridge: they are not available here.")); return; }
         (APL.memInfo ? APL.memInfo() : Promise.resolve(null)).then(function (m) {
@@ -173,16 +173,27 @@
                 return id && known[id] && /^[A-Za-z0-9._-]+$/.test(id) && !KEEP.test(id) && ids.indexOf(id) === i;
             });
             closed = list.length;
+            closedList = list;
             if (!closed) return null;
             return sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
                 .then(function () { return new Promise(function (r) { setTimeout(r, 1800); }); });
         }).then(function () {
             if (!closed) { done(APL.t("No background apps to close")); return; }
-            return (APL.memInfo ? APL.memInfo() : Promise.resolve(null)).then(function (after) {
-                var freed = (before && after) ? Math.max(0, after.availMB - before.availMB) : null;
-                done(freed === null
-                    ? APL.t("{n} background apps closed", { n: mb(closed) })
-                    : APL.t("{n} background apps closed · {m} MB free now (+{f} MB)", { n: mb(closed), m: mb(after.availMB), f: mb(freed) }));
+            /* count what really closed, not what was asked to close */
+            return sys.runningApps().catch(function () { return null; }).then(function (ids2) {
+                var gone = closed;
+                if (ids2) {
+                    var still = {};
+                    (ids2 || []).forEach(function (id) { still[id] = true; });
+                    gone = closedList.filter(function (id) { return !still[id]; }).length;
+                }
+                return (APL.memInfo ? APL.memInfo() : Promise.resolve(null)).then(function (after) {
+                    var freed = (before && after) ? Math.max(0, after.availMB - before.availMB) : null;
+                    if (!gone) { done(APL.t("No background apps to close")); return; }
+                    done(freed === null
+                        ? APL.t("{n} background apps closed", { n: mb(gone) })
+                        : APL.t("{n} background apps closed · {m} MB free now (+{f} MB)", { n: mb(gone), m: mb(after.availMB), f: mb(freed) }));
+                });
             });
         }).catch(function (e) {
             done(APL.t("Could not clean: {why}", { why: String((e && e.message) || e || "").slice(0, 80) }));

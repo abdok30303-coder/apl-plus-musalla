@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================
-# APL Vetro Background Audio & Alert Supervisor Daemon (v4.13)
+# APL Vetro Background Audio & Alert Supervisor Daemon (v4.18)
 #   - Runs independently of the launcher UI through Vetro's root agent.
 #   - Keeps the alert schedule and a detached root keeper alive across apps,
 #     YouTube, Samsung TV+, IPTV and HDMI inputs.
@@ -9,10 +9,20 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.17"
+DAEMON_VER="4.21"
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
+
+# v4.18: routes 0/1 carry no stream-properties on purpose: the tags reach the player through the
+# PULSE_PROP environment (exported by try_url_pipelines around every route), which libpulse applies
+# without any GstStructure parsing of a space-bearing value.
+# v4.18: the QN85B's OpenMAX audio decoder dies on Shoutcast MP3 streams ("GStreamer
+# encountered a general stream error" from omxaudiodec0, verified on the owner's TV
+# 2026-12-03). playbin picks decoders by feature rank, so demote omxaudiodec to 0 and
+# let the software MP3 decoder (avdec/mpg123/mad, whatever the build ships) take over.
+GST_PLUGIN_FEATURE_RANK="omxaudiodec:0${GST_PLUGIN_FEATURE_RANK:+,$GST_PLUGIN_FEATURE_RANK}"
+export GST_PLUGIN_FEATURE_RANK
 
 # Tizen 6.5 User Execution Prevention refuses an unsigned shell file when it is
 # passed to bash as a pathname, even after Vetro has written it as root. The
@@ -249,6 +259,9 @@ if [ -z "$RUNDIR" ]; then
 fi
 
 PIDFILE="$RUNDIR/audio.pid"
+# the address actually playing right now (can be a fallback mirror); URLFILE
+# always keeps the user's chosen station so every start tries it first
+PLAYURLFILE="$RUNDIR/radio.playurl"
 URLFILE="$DATADIR/radio.url"
 WANTFILE="$DATADIR/radio.want"
 PAUSEFILE="$DATADIR/radio.paused"
@@ -258,10 +271,14 @@ LOGFILE="$RUNDIR/audio.log"
 PIPEFILE="$DATADIR/radio.pipe"
 ROUTECHECK="$DATADIR/pulse-repair-at"
 RETRYFILE="$RUNDIR/audio.retry"
+SPAWNLOCK="$RUNDIR/spawn.lock"
+RETRYAT="$RUNDIR/audio.retry.at"
+BACKOFFLOG="$RUNDIR/audio.backoff.logged"
 BYTESFILE="$RUNDIR/audio.bytes"
 STALLFILE="$RUNDIR/audio.stall"
 HDMIFILE="$RUNDIR/audio.in_hdmi"
 HDMINUDGE="$RUNDIR/audio.hdmi_nudge"
+YIELDFILE="$RUNDIR/audio.yielded"
 FOREGROUNDFILE="$DATADIR/foreground-app"
 
 ALERTLOCK="$RUNDIR/alert.lock"
@@ -281,15 +298,35 @@ REMAPTABLE="$DATADIR/remap-table.tsv"
 REMAPLOCK="$RUNDIR/remap.lock"
 REMAPPID="$DATADIR/remap-watcher.pid"
 
+GUARDPID="$DATADIR/guard.pid"
+GUARDLOCK="$RUNDIR/guard.lock"
+GUARDBEAT="$DATADIR/guard.beat"
+GUARDSTATE="$DATADIR/guard-events.log"
+GUARDOFF="$DATADIR/guard.disabled"
+GUARDUNITDIR="${APL_GUARD_UNITDIR:-/opt/usr/home/owner/.config/systemd/user}"
+GUARDUNIT="$GUARDUNITDIR/apl-guard.service"
+GUARDWATCH="/opt/usr/home/owner/APL/apl-guard-watch.sh"
+AIRPLAYOFF="$DATADIR/airplay-off.enabled"
+# Set only when OUR pkgcmd -D succeeded: uninstall and status key the restore to it,
+# so we never re-activate an AirPlay that Samsung or the owner disabled for another reason.
+AIRPLAYWEDIS="$DATADIR/airplay.we-disabled"
+
 FALLBACK_URLS="https://radio.xecod.com/station/quran-cairo https://backup.qurango.net/radio/tarateel"
-PIPELINE_TOTAL=4
+PIPELINE_TOTAL=5
 # A late wake after a heavy HDMI/app transition still gets a chance to play.
 ALERT_GRACE=600
 
-# Do not protect root-side player/keeper processes from the OOM killer. On a
-# memory-constrained TV, protecting a GStreamer child can make WebRuntime (the
-# visible launcher) the process that gets reclaimed instead.
-protect_oom() { :; }
+# Root-side guard shells (keeper, supervisor, remap watcher, alert worker, the
+# persistence guard) are tiny sleep loops: protecting them from the OOM killer
+# costs the TV almost nothing and stops a memory cleanup from silencing alerts.
+# GStreamer/player children must NOT inherit the protection: on a memory-
+# constrained TV a protected player makes WebRuntime (the visible launcher) the
+# process that gets reclaimed instead. Every player spawn resets its own score.
+protect_oom() { echo -1000 > /proc/self/oom_score_adj 2>/dev/null || true; }
+OOM_RESET='echo 0 > /proc/self/oom_score_adj 2>/dev/null; '
+# Direct player spawns (no sh -c wrapper): reset the inherited -1000 in a subshell
+# that then execs the player, so the protected worker's score stays its own.
+oom_child() { echo 0 > /proc/self/oom_score_adj 2>/dev/null; exec "$@"; }
 
 log_msg() {
     if [ -f "$LOGFILE" ]; then
@@ -441,8 +478,8 @@ remap_loop() {
                 if [ -n "$target" ] && [ "$target" != "none" ] && [ "$target" != "$fg" ]; then
                     log_msg "remap intercepted $fg -> launching $target"
                     pkg=$(awk -v app="$fg" '$1 != "" && (index(app, $1) > 0 || index($1, app) > 0) { print $1; exit }' "$REMAPTABLE" 2>/dev/null)
-                    [ -n "$pkg" ] && /usr/bin/app_launcher -k "$pkg" >/dev/null 2>&1 || true
-                    /usr/bin/app_launcher -s "$target" >/dev/null 2>&1 || true
+                    [ -n "$pkg" ] && ( oom_child /usr/bin/app_launcher -k "$pkg" ) >/dev/null 2>&1 || true
+                    ( oom_child /usr/bin/app_launcher -s "$target" ) >/dev/null 2>&1 || true
                     sleep 1
                     last_fg=""
                 fi
@@ -536,7 +573,7 @@ kill_player() {
     pkill -9 -f 'gst-launch.*(radio|quran|station)' 2>/dev/null || true
     pkill -9 -f 'pacat.*APL' 2>/dev/null || true
     pkill -9 -f 'curl.*(quran-cairo|radiojar)' 2>/dev/null || true
-    rm -f "$PIDFILE" "$BYTESFILE" "$STALLFILE" "$PIPEFILE"
+    rm -f "$PIDFILE" "$BYTESFILE" "$STALLFILE" "$PIPEFILE" "$PLAYURLFILE"
 }
 
 advance_pipeline() {
@@ -548,6 +585,39 @@ advance_pipeline() {
 
 # ---------------------------------------------------------------- radio pipelines (Pulse only; strictly no ALSA hijacking)
 
+# v4.18: this TV's Pulse server defaults to u8 mono, so a pipeline that lets pulsesink
+# negotiate freely lands on 8-bit mono (owner's probe: sink input "u8 1ch 44100Hz",
+# 2026-12-03) - that was the audible "bad quality". Pin every Pulse route to 16-bit
+# stereo 44.1k; the server remixes down for the hardware if it must.
+PULSECAPS='audio/x-raw,format=S16LE,rate=44100,channels=2'
+
+# v4.18: playbin auto-plugs the QN85B's OpenMAX audio decoder, which dies on Shoutcast
+# MP3 ("general stream error" from omxaudiodec0, owner's probe 2026-12-03) and the
+# feature-rank demotion did not move it. The first two routes name a SOFTWARE decoder
+# explicitly - whichever the build actually ships, probed once and cached on disk.
+pick_decoder() {
+    kind="$1"
+    dfile="$RUNDIR/dec.$kind"
+    if [ -f "$dfile" ]; then
+        d=$(cat "$dfile" 2>/dev/null)
+        if [ "$d" = "none" ]; then rm -f "$dfile" 2>/dev/null
+        elif [ -n "$d" ]; then echo "$d"; return 0; fi
+    fi
+    ibin=$(command -v gst-inspect-1.0 2>/dev/null || command -v gst-inspect 2>/dev/null)
+    if [ -n "$ibin" ]; then
+        if [ "$kind" = "aac" ]; then list="faad avdec_aac"; else list="mpg123audiodec avdec_mp3 mad flump3dec"; fi
+        for d in $list; do
+            if "$ibin" "$d" >/dev/null 2>&1; then
+                echo "$d" > "$dfile" 2>/dev/null
+                echo "$d"
+                return 0
+            fi
+        done
+    fi
+    # not cached: gst-inspect may be missing now and found later
+    return 1
+}
+
 pipe_cmd() {
     bin="$1"; url="$2"; nth="$3"
     pdir=$(find_pulse_dir 2>/dev/null || echo "")
@@ -555,12 +625,17 @@ pipe_cmd() {
     if [ -n "$pdir" ]; then
         penv="PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'"
     fi
-    pprops="props,media.role=event,media.name=APL Quran Radio,application.name=APL Launcher,application.id=APLMusalla.Home"
     case "$nth" in
-        0) echo "$penv $bin -q playbin uri='$url' audio-sink='pulsesink stream-properties=\\\"$pprops\\\"'" ;;
-        1) echo "$penv $bin -q playbin uri='$url' audio-sink=pulsesink" ;;
-        2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! pulsesink'" ;;
-        3) echo "$penv $bin -q playbin uri='$url'" ;;
+        0) dec=$(pick_decoder mp3) || { echo ""; return 0; }
+           echo "$penv $bin -q souphttpsrc location='$url' ! mpegaudioparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink" ;;
+        1) dec=$(pick_decoder aac) || { echo ""; return 0; }
+           echo "$penv $bin -q souphttpsrc location='$url' ! aacparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink" ;;
+        2) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink'" ;;
+        # Pulse only on every route (never autoaudiosink: it can pick alsasink and
+        # hijack the card from the alerts). 2/3 differ in resampler quality, 4 is the
+        # unpinned last resort.
+        3) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink'" ;;
+        4) echo "$penv $bin -q playbin uri='$url' audio-sink='audioconvert ! audioresample ! pulsesink'" ;;
         *) echo "" ;;
     esac
 }
@@ -574,23 +649,50 @@ snapshot_radio_route() {
     } >> "$LOGFILE" 2>/dev/null
 }
 
+route_fail_reason() {
+    mark="$1"
+    case "$mark" in ''|*[!0-9]*) mark=0 ;; esac
+    # the log rotates at 32KB: a marker beyond the current size means a rotated file
+    sz=$(wc -c < "$LOGFILE" 2>/dev/null || echo 0)
+    [ "$sz" -lt "$mark" ] && mark=0
+    t=$(tail -c +$(( mark + 1 )) "$LOGFILE" 2>/dev/null)
+    case "$t" in
+        *[Tt][Ll][Ss]*|*[Ss][Ss][Ll]*|*certificate*|*gio*) echo "TLS" ;;
+        *[Ii][Cc][Yy]*|*icy*) echo "ICY" ;;
+        *omx*|*decoder*|*OpenMAX*|*not-negotiated*) echo "decoder" ;;
+        *pulse*|*socket*|*Connection\ refused*) echo "socket" ;;
+        *) echo "unknown" ;;
+    esac
+}
+
 try_url_pipelines() {
-    bin="$1"; turl="$2"; start_at="$3"
+    bin="$1"; turl="$2"; start_at="$3"; requrl="$4"
     total_pipes=$PIPELINE_TOTAL
-    has_curl || total_pipes=6
     tried=0
     while [ "$tried" -lt "$total_pipes" ]; do
         nth=$(( (start_at + tried) % total_pipes ))
         cmd=$(pipe_cmd "$bin" "$turl" "$nth")
         if [ -n "$cmd" ]; then
+            logmark=$(wc -c < "$LOGFILE" 2>/dev/null || echo 0)
             if command -v setsid >/dev/null 2>&1; then
-                setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
+                setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $OOM_RESET$cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
             else
-                nohup sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
+                nohup sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $OOM_RESET$cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
             fi
             newpid=$!
             echo "$newpid" > "$PIDFILE"
             sleep 2
+            if ! wanted; then
+                kill_group "$newpid"
+                rm -f "$PIDFILE"
+                return 1
+            fi
+            if [ -n "$requrl" ] && [ "$requrl" != "$(cat "$URLFILE" 2>/dev/null)" ]; then
+                log_msg "station changed during spawn; dropping the old stream"
+                kill_group "$newpid"
+                rm -f "$PIDFILE"
+                return 1
+            fi
             if alive "$newpid" && group_has_player "$newpid"; then
                 case "$nth" in
                     0|1|2|3|4|5|6)
@@ -605,7 +707,7 @@ try_url_pipelines() {
                             j=$((j + 1))
                         done
                         if [ "$psok" != "1" ]; then
-                            log_msg "radio Pulse route $nth has no sink input; trying fallback"
+                            log_msg "radio Pulse route $nth has no sink input ($(route_fail_reason "$logmark")); trying fallback"
                             kill_group "$newpid"
                             rm -f "$PIDFILE"
                             tried=$((tried + 1))
@@ -615,7 +717,8 @@ try_url_pipelines() {
                 esac
                 unmute_pulse_streams
                 echo "$nth" > "$PIPEFILE"
-                rm -f "$RETRYFILE" "$BYTESFILE" "$STALLFILE"
+                echo "$turl" > "$PLAYURLFILE"
+                rm -f "$RETRYFILE" "$RETRYAT" "$BYTESFILE" "$STALLFILE" "$BACKOFFLOG"
                 log_msg "radio playing pid=$newpid pipe=$nth url=$turl"
                 # The process being alive is insufficient evidence of audible
                 # output. Capture the actual Pulse sink-input state shortly after.
@@ -623,6 +726,7 @@ try_url_pipelines() {
                 echo "PLAYING $newpid $turl"
                 return 0
             fi
+            log_msg "radio route $nth failed: $(route_fail_reason "$logmark")"
             kill_group "$newpid"
             rm -f "$PIDFILE"
         fi
@@ -632,6 +736,24 @@ try_url_pipelines() {
 }
 
 spawn_player() {
+    if ! mkdir "$SPAWNLOCK" 2>/dev/null; then
+        sp=$(cat "$SPAWNLOCK/pid" 2>/dev/null)
+        if [ -n "$sp" ] && ! alive "$sp"; then
+            rm -rf "$SPAWNLOCK"
+            mkdir "$SPAWNLOCK" 2>/dev/null || { echo "BUSY"; return 1; }
+        else
+            echo "BUSY"
+            return 1
+        fi
+    fi
+    echo $$ > "$SPAWNLOCK/pid" 2>/dev/null
+    spawn_player_inner "$1"
+    rc=$?
+    rm -rf "$SPAWNLOCK"
+    return $rc
+}
+
+spawn_player_inner() {
     url="$1"
     [ -n "$url" ] || url=$(cat "$URLFILE" 2>/dev/null)
     [ -n "$url" ] || { echo "NOURL"; return 1; }
@@ -642,13 +764,17 @@ spawn_player() {
     start_at=$(cat "$PIPEFILE" 2>/dev/null)
     case "$start_at" in ''|*[!0-9]*) start_at=0 ;; esac
 
-    if try_url_pipelines "$bin" "$url" "$start_at"; then
+    if try_url_pipelines "$bin" "$url" "$start_at" "$url"; then
         return 0
     fi
 
     for fb in $FALLBACK_URLS; do
         [ "$fb" = "$url" ] && continue
-        if try_url_pipelines "$bin" "$fb" 0; then
+        if try_url_pipelines "$bin" "$fb" 0 "$url"; then
+            # the station's own stream failed and a mirror is playing. URLFILE keeps the
+            # requested station (the page rotates its own addresses; the next start tries
+            # the chosen one first); the playing address lives in PLAYURLFILE for status.
+            log_msg "radio on fallback url $fb (requested $url)"
             return 0
         fi
     done
@@ -666,7 +792,7 @@ radio_pulse_stream_present() {
     # genuine failure; a missing name alone must not cause a restart loop.
     [ -n "$pdir" ] || return 0
     PULSE_RUNTIME_PATH="$pdir" PULSE_SERVER="unix:$pdir/native" \
-        pactl list sink-inputs 2>/dev/null | grep -Eq 'APL Quran Radio|application.name = "APL Launcher"|application.id = "APLMusalla.Home"'
+        pactl list sink-inputs 2>/dev/null | grep -Eq 'APL Quran Radio|application.name = "APL[ _]Launcher"|application.id = "APLMusalla.Home"'
 }
 
 check_radio_health() {
@@ -682,7 +808,7 @@ check_radio_health() {
     fi
     route=$(cat "$PIPEFILE" 2>/dev/null)
     case "$route" in
-        0|1|2|3)
+        0|1|2)
             if ! radio_pulse_stream_present; then
                 log_msg "radio Pulse stream vanished; advancing route"
                 advance_pipeline "$route" "$PIPELINE_TOTAL"
@@ -744,6 +870,25 @@ is_apl_foreground() {
     return 1
 }
 
+# v4.18: only a known external media app makes us yield the radio. The Vetro home screen,
+# HDMI/tv-viewer and other system surfaces must NOT stop it (his request, Dec 3: the radio
+# keeps playing in the background). Extra substrings can be added on-device, one per line,
+# in yield-apps.list under the data dir, without a release.
+is_media_app() {
+    lc=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    case "$lc" in
+        *youtube*|*tizentube*|*tizenbrew*|*netflix*|*primevideo*|*prime.video*|*aria-video*|*disney*|*appletv*|*apple.tv*|*plex*|*shahid*|*crunchyroll*|*twitch*|*stremio*|*spotify*|*iptv*|*tvplus*|*tv.plus*|*kodi*|*vlc*|*hbo*|*applemusic*|*apple.music*) return 0 ;;
+    esac
+    if [ -f "$DATADIR/yield-apps.list" ]; then
+        while IFS= read -r pat; do
+            case "$pat" in ''|'#'*) continue ;; esac
+            pl=$(printf '%s' "$pat" | tr '[:upper:]' '[:lower:]')
+            case "$lc" in *"$pl"*) return 0 ;; esac
+        done < "$DATADIR/yield-apps.list"
+    fi
+    return 1
+}
+
 audio_snapshot() {
     tag="$1"
     {
@@ -795,13 +940,23 @@ check_foreground_transition() {
     [ -n "$prev_fg" ] || return 0
     if is_apl_foreground "$now_fg"; then
         log_msg "foreground returned to launcher"
+        [ -f "$YIELDFILE" ] && log_msg "yield marker cleared on launcher return"
+        rm -f "$YIELDFILE"
         repair_pulse_streams
         return 0
     fi
-    # When an external media app (YouTube, Netflix, etc.) opens, yield audio to avoid conflicts
-    if wanted; then
-        log_msg "external app in foreground ($now_fg); yielding audio to prevent conflicts"
-        kill_player >/dev/null 2>&1
+    # v4.18: yield only to a known external media app, and make the yield sticky through a
+    # marker the supervisor respects (a plain kill never was: the supervisor respawns a wanted
+    # player within seconds). The marker clears on the next foreground change off the media app,
+    # so the radio comes back on its own when the user leaves YouTube & co.
+    if is_media_app "$now_fg"; then
+        if wanted; then
+            log_msg "media app in foreground ($now_fg); yielding audio to prevent conflicts"
+            : > "$YIELDFILE"
+            kill_player >/dev/null 2>&1
+        fi
+    else
+        rm -f "$YIELDFILE"
     fi
 }
 
@@ -988,9 +1143,9 @@ run_single_alert_cmd() {
     attempt="$LOGFILE.alert.$$"
     rm -f "$attempt"
     if command -v setsid >/dev/null 2>&1; then
-        setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; exec $cmd" </dev/null >>"$attempt" 2>&1 &
+        setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; ${OOM_RESET}exec $cmd" </dev/null >>"$attempt" 2>&1 &
     else
-        sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; exec $cmd" </dev/null >>"$attempt" 2>&1 &
+        sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; ${OOM_RESET}exec $cmd" </dev/null >>"$attempt" 2>&1 &
     fi
     apid=$!
     # ALERTPID belongs to the worker. Keeping the two PIDs separate prevents a
@@ -1134,13 +1289,13 @@ play_file_blocking() {
                     default)      cmd="$bin -q playbin uri='$uri' volume=$vol" ;;
                     auto)         cmd="$bin -q playbin uri='$uri' volume=$vol audio-sink=autoaudiosink" ;;
                     pulse_notif)
-                        cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='pulsesink stream-properties=\"props,media.role=event,media.name=APL Alert,application.name=APL Launcher,application.id=APLMusalla.Home\"'"
+                        cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink stream-properties=\"props,media.role=event,media.name=APL Alert,application.name=APL Launcher,application.id=APLMusalla.Home\"'"
                         ;;
                     pulse_plain)
                         if [ -n "$pdir" ]; then
-                            cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink"
+                            cmd="env PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home' $bin -q playbin uri='$uri' volume=$vol audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink'"
                         else
-                            cmd="$bin -q playbin uri='$uri' volume=$vol audio-sink=pulsesink"
+                            cmd="$bin -q playbin uri='$uri' volume=$vol audio-sink='audioconvert ! audioresample ! $PULSECAPS ! pulsesink'"
                         fi
                         ;;
                 esac
@@ -1169,20 +1324,20 @@ play_file_blocking() {
         fi
         # Synthesized chime fallback if the packaged audio file was unavailable.
         for sink in "pulsesink" "alsasink" "alsasink device=default" "autoaudiosink"; do
-            $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1 && {
-                $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $sink >/dev/null 2>&1
+            ( oom_child $bin -q audiotestsrc wave=sine freq=880 num-buffers=18 volume=0.35 ! audioconvert ! audioresample ! $PULSECAPS ! $sink ) >/dev/null 2>&1 && {
+                ( oom_child $bin -q audiotestsrc wave=sine freq=660 num-buffers=22 volume=0.35 ! audioconvert ! audioresample ! $PULSECAPS ! $sink ) >/dev/null 2>&1
                 return 0
             }
         done
     fi
     if [ -n "$sfile" ] && command -v aplay >/dev/null 2>&1; then
-        aplay -q "$sfile" >/dev/null 2>&1 && return 0
+        ( oom_child aplay -q "$sfile" ) >/dev/null 2>&1 && return 0
     fi
     if [ -n "$sfile" ] && command -v paplay >/dev/null 2>&1; then
         if [ -n "$pdir" ]; then
-            PULSE_RUNTIME_PATH="$pdir" PULSE_SERVER="unix:$pdir/native" PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home" paplay "$sfile" >/dev/null 2>&1 && return 0
+            ( export PULSE_RUNTIME_PATH="$pdir" PULSE_SERVER="unix:$pdir/native" PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home"; oom_child paplay "$sfile" ) >/dev/null 2>&1 && return 0
         else
-            PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home" paplay "$sfile" >/dev/null 2>&1 && return 0
+            ( export PULSE_PROP="media.role=event application.name=APL_Launcher application.id=APLMusalla.Home"; oom_child paplay "$sfile" ) >/dev/null 2>&1 && return 0
         fi
     fi
     return 1
@@ -1247,9 +1402,14 @@ run_alert_worker() {
 
     if [ "$did_pause" = "1" ]; then
         rm -f "$PAUSEFILE"
-        if wanted; then
+        # a media app in front (YIELDED) is treated like paused: do not bring the radio back over it
+        if wanted && [ ! -f "$YIELDFILE" ]; then
             spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
         fi
+    elif wanted && [ -z "$(running_pid)" ] && [ ! -f "$YIELDFILE" ]; then
+        # play was pressed during the alert (do_start deferred to here)
+        log_msg "starting the radio deferred by this alert"
+        spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
     fi
     cleanup_alert_worker
     trap - HUP INT TERM
@@ -1344,6 +1504,10 @@ supervise_loop() {
         FGSNAP_SET=0
         FGSNAP=$(foreground_app_read 2>/dev/null)
         FGSNAP_SET=1
+        if [ -z "$FG_LOGGED" ]; then
+            FG_LOGGED=1
+            if [ -n "$FGSNAP" ]; then log_msg "foreground read OK: $FGSNAP"; else log_msg "foreground read EMPTY (no vconftool/appid?): yield rule cannot work"; fi
+        fi
         check_all_schedules
         check_foreground_transition
         check_hdmi_transition
@@ -1351,19 +1515,28 @@ supervise_loop() {
         sup_tick=$((sup_tick + 1))
         if [ "$sup_tick" -ge 2 ]; then
             sup_tick=0
-            if wanted && ! paused && [ ! -d "$ALERTLOCK" ]; then
+            if wanted && ! paused && [ ! -d "$ALERTLOCK" ] && [ ! -f "$YIELDFILE" ]; then
                 if ! check_radio_health; then
                     waitfor=$(cat "$RETRYFILE" 2>/dev/null)
                     case "$waitfor" in ''|*[!0-9]*) waitfor=2 ;; esac
-                    sleep "$waitfor"
-                    if wanted && ! paused && [ ! -d "$ALERTLOCK" ]; then
+                    # a time gate, not a sleep: this loop also watches alerts, the
+                    # foreground and HDMI, so it must never stall for minutes
+                    now_s=$(date +%s 2>/dev/null || echo 0)
+                    last_s=$(cat "$RETRYAT" 2>/dev/null)
+                    case "$last_s" in ''|*[!0-9]*) last_s=0 ;; esac
+                    if [ $((now_s - last_s)) -ge "$waitfor" ]; then
+                        echo "$now_s" > "$RETRYAT"
                         spawn_player "$(cat "$URLFILE" 2>/dev/null)" >/dev/null 2>&1
                         waitfor=$((waitfor * 2))
-                        [ "$waitfor" -gt 20 ] && waitfor=20
+                        [ "$waitfor" -gt 300 ] && waitfor=300
                         echo "$waitfor" > "$RETRYFILE"
+                        if [ "$waitfor" -ge 60 ] && [ ! -f "$BACKOFFLOG" ]; then
+                            log_msg "radio unreachable: retrying every ${waitfor}s"
+                            : > "$BACKOFFLOG"
+                        fi
                     fi
                 else
-                    rm -f "$RETRYFILE"
+                    rm -f "$RETRYFILE" "$RETRYAT" "$BACKOFFLOG"
                 fi
             fi
         fi
@@ -1399,6 +1572,9 @@ keeper_loop() {
         # tick is idempotent: it repairs the sink, reaps a stale alert lock and
         # recreates the schedule supervisor if the OS reclaimed it.
         daemon_pipe tick >/dev/null 2>&1 || true
+        # the guard must outlive anything: re-arm it from the keeper as well, not
+        # only from the page-driven tick, so it comes back with the launcher closed
+        guard_alive 2>/dev/null || start_guard 2>/dev/null || true
         sleep 60
     done
     log_msg "alert keeper stopped (all alerts disabled)"
@@ -1419,6 +1595,352 @@ start_keeper() {
     daemon_spawn _keeper
     kp=$!
     echo "$kp" > "$KEEPERPID" 2>/dev/null || true
+    return 0
+}
+
+# ---------------------------------------------------------------- persistence guard
+# A tiny root loop the user asked for ("the guard must stay and never close when
+# the system cleans memory"): it re-spawns the alert keeper, restarts the bridge
+# service (headless: the screen never changes) and brings the launcher UI back
+# ONLY when no intended app is in the foreground. It never pulls the screen away
+# from YouTube, HDMI, live TV or any other app the user opened: in that case it
+# only records the death, because alerts already fire from this root side.
+guard_event() {
+    printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null)" "$1" >> "$GUARDSTATE" 2>/dev/null || return 0
+    sz=$(wc -l < "$GUARDSTATE" 2>/dev/null || echo 0)
+    case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
+    if [ "$sz" -gt 60 ]; then
+        tail -n 40 "$GUARDSTATE" > "$GUARDSTATE.tmp" 2>/dev/null && mv "$GUARDSTATE.tmp" "$GUARDSTATE" 2>/dev/null
+    fi
+}
+
+# Log an event only when its dedup key changed since the last one, so a launcher
+# left dead under another foreground app does not rewrite the log every 20 s.
+# Rate-limited guard logging: one event per continuous outage (the once-file marks
+# it), and one recovery event when the watched process is seen alive again.
+guard_mark_bad() {
+    # Dedup by the exact message: a repeated state logs once, a CHANGED state logs again.
+    [ "$(cat "$RUNDIR/guard.once.$1" 2>/dev/null)" = "$2" ] && return 0
+    printf '%s' "$2" > "$RUNDIR/guard.once.$1" 2>/dev/null
+    guard_event "$2"
+}
+guard_mark_ok() {
+    if [ -f "$RUNDIR/guard.once.$1" ]; then
+        rm -f "$RUNDIR/guard.once.$1" 2>/dev/null
+        [ -n "$2" ] && guard_event "$2"
+    fi
+}
+
+app_proc_alive() {
+    # Bridge service only: the nodejs runtime can carry the id anywhere down its
+    # command line, so a loose args match is right here. The launcher UI must NOT
+    # use this (see app_ui_alive).
+    ps -eo args 2>/dev/null | grep -v grep | grep -q "$1"
+}
+
+app_ui_alive() {
+    # The launcher UI process, matched by its executable path only. The alert-player
+    # wrappers carry "application.id=APLMusalla.Home" in their PULSE_PROP string, and
+    # a loose args match would mistake a playing alert for a living UI app.
+    ps -eo args 2>/dev/null | grep -v grep | grep -Eq '(^|/)APLMusalla[.]Home([[:space:]]|$)'
+}
+
+# AirPlay keep-off (opt-in): pkgcmd -D deactivates the package without
+# uninstalling it, amd then refuses to launch it, and pkgcmd -A brings it back.
+# Samsung can silently re-activate the preload at boot, so the guard re-applies
+# the deactivate whenever it finds an AirPlay process alive again.
+airplay_pids() {
+    ps -eo pid,args 2>/dev/null | grep -E 'airplay-app|airplay-service|airplayd|AirPlayWebApp' | grep -v grep | awk '{print $1}'
+}
+
+airplay_deactivate_pkgs() {
+    command -v pkgcmd >/dev/null 2>&1 || return 0
+    pkgcmd -D -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
+    pkgcmd -D -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
+    # The tpk is the actual AirPlay service: its success alone sets the marker. The
+    # web-app widget is best-effort (absent on some models, where its command fails).
+    if [ "$rc1" = 0 ]; then
+        : > "$AIRPLAYWEDIS" 2>/dev/null
+    else
+        guard_mark_bad airplay "airplay-disable-failed rc=$rc1/$rc2"
+    fi
+    if [ "$rc2" = 0 ]; then guard_mark_ok airplayw; else guard_mark_bad airplayw "airplay-widget-disable-failed rc=$rc2"; fi
+}
+
+guard_check() {
+    [ -f "$GUARDOFF" ] && return 1
+    if [ -f "$AIRPLAYOFF" ]; then
+        apids=$(airplay_pids)
+        if [ -n "$apids" ]; then
+            airplay_deactivate_pkgs
+            pkgcmd -k -n com.samsung.tv.airplay-app >/dev/null 2>&1 || true
+            for p in $apids; do kill "$p" 2>/dev/null; done
+            log_msg "guard: AirPlay found running (pids: $apids); packages re-deactivated and processes killed"
+            guard_mark_bad airplay "airplay-redisabled why=found-running"
+        else
+            # Every ~5 minutes (15 passes x 20 s) re-assert the deactivate, so a
+            # preload Samsung silently re-activated at boot is turned off even
+            # before any AirPlay process starts. pkgcmd is too heavy for every pass.
+            ap_n=$(cat "$RUNDIR/airplay.n" 2>/dev/null || echo 0)
+            case "$ap_n" in ''|*[!0-9]*) ap_n=0 ;; esac
+            ap_n=$((ap_n + 1))
+            if [ "$ap_n" -ge 15 ]; then
+                ap_n=0
+                airplay_deactivate_pkgs
+            fi
+            echo "$ap_n" > "$RUNDIR/airplay.n" 2>/dev/null
+        fi
+    fi
+    if keeper_needed && ! keeper_alive; then
+        guard_mark_bad keeper "keeper-respawned why=missing"
+        start_keeper
+    else
+        guard_mark_ok keeper "keeper-back"
+    fi
+    if app_proc_alive "APLMusalla.Bridge"; then
+        guard_mark_ok bridge "bridge-back"
+    else
+        ( oom_child app_launcher -s APLMusalla.Bridge ) >/dev/null 2>&1 || true
+        guard_mark_bad bridge "bridge-restarted why=missing"
+    fi
+    if app_ui_alive; then
+        guard_mark_ok launcher "launcher-recovered"
+    else
+        if is_hdmi_fg; then
+            guard_mark_bad launcher "launcher-held why=hdmi-foreground"
+        else
+            fg=$(foreground_app_read 2>/dev/null)
+            case "$fg" in
+                ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
+                    # An empty read can be a mid-transition glimpse while another app is
+                    # still going fullscreen: only relaunch when a second read, taken a
+                    # moment later and with HDMI re-checked, agrees nothing else is up.
+                    sleep 3
+                    if is_hdmi_fg; then
+                        guard_mark_bad launcher "launcher-held why=hdmi-foreground"
+                    else
+                        fg2=$(foreground_app_read 2>/dev/null)
+                        case "$fg2" in
+                            ''|*APLMusalla*|*APLauncher*|*csfs*|*home.sidebar*|*coba.newhome*|*home.media*)
+                                ( oom_child app_launcher -s APLMusalla.Home ) >/dev/null 2>&1 || true
+                                guard_mark_bad launcher "launcher-relaunched fg=${fg2:-none}"
+                                ;;
+                            *)
+                                guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg2"
+                                ;;
+                        esac
+                    fi
+                    ;;
+                *)
+                    guard_mark_bad launcher "launcher-held why=foreground-busy fg=$fg"
+                    ;;
+            esac
+        fi
+    fi
+    return 0
+}
+
+guard_loop() {
+    [ -f "$GUARDOFF" ] && exit 0
+    protect_oom
+    echo $$ > "$GUARDPID"
+    log_msg "persistence guard v$DAEMON_VER started pid=$$"
+    guard_event "guard-started pid=$$"
+    while [ ! -f "$GUARDOFF" ] && ! app_uninstalled; do
+        date +%s > "$GUARDBEAT" 2>/dev/null || true
+        guard_check
+        sleep 20
+    done
+    guard_event "guard-stopped"
+    rm -f "$GUARDPID" "$GUARDBEAT"
+    rmdir "$GUARDLOCK" 2>/dev/null || true
+    log_msg "persistence guard stopped"
+    exit 0
+}
+
+guard_alive() {
+    gp=$(cat "$GUARDPID" 2>/dev/null)
+    alive "$gp"
+}
+
+start_guard() {
+    [ -f "$GUARDOFF" ] && return 0
+    app_uninstalled && return 0
+    if mkdir "$GUARDLOCK" 2>/dev/null; then
+        :
+    else
+        if guard_alive; then return 0; fi
+        rm -rf "$GUARDLOCK"
+        mkdir "$GUARDLOCK" 2>/dev/null || return 0
+    fi
+    daemon_spawn _guard
+    gp=$!
+    echo "$gp" > "$GUARDPID" 2>/dev/null || true
+    return 0
+}
+
+# After a TV reboot the APL bridge service (on-boot + auto-restart) re-arms the
+# guard through the normal daemon tick. This owner systemd --user unit is a
+# second, best-effort belt on models where the user manager starts at boot: it
+# asks Vetro's local API to pipe the daemon with guard-arm. It can never undo a
+# user uninstall: guard-arm goes through start_guard, which honours $GUARDOFF.
+install_boot_unit() {
+    ud="$GUARDUNITDIR"
+    mkdir -p "$ud/default.target.wants" 2>/dev/null || return 1
+    cat > "$GUARDWATCH" <<'APLWATCH'
+#!/bin/sh
+# Re-arms the APL root persistence guard after a TV reboot: asks Vetro's local
+# API to pipe the daemon with guard-arm. Best-effort belt; the APL bridge
+# service (on-boot, auto-restart) does the same through its daemon heartbeat.
+while :; do
+    sleep 60
+    ps -eo args 2>/dev/null | grep -v grep | grep -q "apl-daemon _guard" && continue
+    cmd='{"cmd":"cat /opt/usr/home/owner/APL/bg-daemon.sh | APL_DAEMON_SOURCE=/opt/usr/home/owner/APL/bg-daemon.sh sh -s -- guard-arm"}'
+    if command -v curl >/dev/null 2>&1; then
+        curl -s -m 5 -X POST -H "Content-Type: application/json" -d "$cmd" http://127.0.0.1:8099/exec >/dev/null 2>&1
+    else
+        wget -qO- --post-data "$cmd" --header="Content-Type: application/json" http://127.0.0.1:8099/exec >/dev/null 2>&1
+    fi
+done
+APLWATCH
+    chmod 755 "$GUARDWATCH" 2>/dev/null
+    cat > "$GUARDUNIT" <<'APLUNIT'
+[Unit]
+Description=APL persistence guard re-arm
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/bin/sh -c 'cat /opt/usr/home/owner/APL/apl-guard-watch.sh | sh'
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target
+APLUNIT
+    ln -sf ../apl-guard.service "$ud/default.target.wants/apl-guard.service" 2>/dev/null || true
+    chown 5001:5001 "$GUARDWATCH" "$GUARDUNIT" 2>/dev/null || true
+    chown -R 5001:5001 "$ud" 2>/dev/null || true
+    return 0
+}
+
+do_guard_status() {
+    gp=$(cat "$GUARDPID" 2>/dev/null)
+    galive=0; alive "$gp" && galive=1
+    goom="none"
+    if [ "$galive" = "1" ]; then goom=$(cat "/proc/$gp/oom_score_adj" 2>/dev/null || echo "?"); fi
+    kalive=0; keeper_alive && kalive=1
+    balive=0; app_proc_alive "APLMusalla.Bridge" && balive=1
+    lalive=0; app_ui_alive && lalive=1
+    off=0; [ -f "$GUARDOFF" ] && off=1
+    unit=missing; [ -f "$GUARDUNIT" ] && unit=installed
+    beat=$(cat "$GUARDBEAT" 2>/dev/null); now=$(date +%s 2>/dev/null)
+    age=-1
+    case "$beat" in ''|*[!0-9]*) ;; *) case "$now" in ''|*[!0-9]*) ;; *) age=$((now - beat)) ;; esac ;; esac
+    echo "GUARD_STATUS alive=$galive pid=${gp:-none} oom=$goom keeper=$kalive bridge=$balive launcher=$lalive disabled=$off boot_unit=$unit beat_age=$age"
+    echo "GUARD_EVENTS_BEGIN"
+    tail -n 10 "$GUARDSTATE" 2>/dev/null
+    echo "GUARD_EVENTS_END"
+    return 0
+}
+
+do_guard_uninstall() {
+    # The disable file comes first, so the keeper's next tick and the boot unit
+    # never re-arm the guard while we are killing it.
+    : > "$GUARDOFF" 2>/dev/null
+    gp=$(cat "$GUARDPID" 2>/dev/null)
+    [ -n "$gp" ] && kill "$gp" 2>/dev/null
+    rm -f "$GUARDPID" "$GUARDBEAT" "$RUNDIR"/guard.once.* 2>/dev/null
+    rm -rf "$GUARDLOCK" 2>/dev/null
+    # Uninstall undoes the AirPlay deactivation ONLY when our marker says we applied
+    # it: an AirPlay that Samsung or the owner disabled for another reason stays as it is.
+    if [ -f "$AIRPLAYWEDIS" ] && command -v pkgcmd >/dev/null 2>&1; then
+        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
+        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
+        if [ "$rc1" = 0 ]; then
+            rm -f "$AIRPLAYWEDIS" 2>/dev/null
+            guard_event "airplay-restored why=uninstall widget_rc=$rc2"
+        else
+            guard_event "airplay-restore-failed why=uninstall rc=$rc1/$rc2"
+        fi
+    fi
+    rm -f "$GUARDUNIT" "$GUARDUNITDIR/default.target.wants/apl-guard.service" "$GUARDWATCH" 2>/dev/null
+    kp=$(cat "$KEEPERPID" 2>/dev/null); sp=$(cat "$SUPFILE" 2>/dev/null)
+    for p in "$kp" "$sp"; do
+        [ -n "$p" ] && echo 0 > "/proc/$p/oom_score_adj" 2>/dev/null
+    done
+    guard_event "guard-uninstalled"
+    echo "GUARD_UNINSTALLED"
+    return 0
+}
+
+do_guard_enable() {
+    rm -f "$GUARDOFF" 2>/dev/null
+    [ -f "$GUARDUNIT" ] || install_boot_unit || true
+    start_guard
+    guard_event "guard-enabled"
+    echo "GUARD_ENABLED"
+    return 0
+}
+
+do_airplay_on() {
+    : > "$AIRPLAYOFF" 2>/dev/null
+    airplay_deactivate_pkgs
+    apids=$(airplay_pids)
+    if [ -n "$apids" ]; then
+        pkgcmd -k -n com.samsung.tv.airplay-app --global >/dev/null 2>&1 || true
+        for p in $apids; do kill "$p" 2>/dev/null; done
+    fi
+    guard_event "airplay-keepoff-enabled"
+    echo "AIRPLAY_KEEP_OFF_ON"
+    return 0
+}
+
+# Turning the option off only stops the enforcement: AirPlay is left exactly as
+# it is (still deactivated if it was). It is never re-activated from here.
+do_airplay_off() {
+    rm -f "$AIRPLAYOFF" 2>/dev/null
+    guard_event "airplay-keepoff-disabled"
+    echo "AIRPLAY_KEEP_OFF_OFF"
+    return 0
+}
+
+do_airplay_restore() {
+    # Explicit user action (the Vetro window's restore button): re-activate the two
+    # AirPlay packages. Syntax verified on the owner's TV (pkgcmd --help, QN85B Tizen 6.5,
+    # 2026-12-03): "-A, --activate  enable package or app" with -t/-n/--global, the same
+    # documented form as the -D call above. Never called on option cancel: cancelling
+    # only stops the enforcement, per the owner's instruction. The success event is
+    # logged only when the tpk command actually succeeds (the widget logs its own rc).
+    if command -v pkgcmd >/dev/null 2>&1; then
+        pkgcmd -A -t tpk -n com.samsung.tv.airplay-app --global >/dev/null 2>&1; rc1=$?
+        pkgcmd -A -t wgt -n NRi6kdBYJ0 --global >/dev/null 2>&1; rc2=$?
+        if [ "$rc1" = 0 ]; then
+            rm -f "$AIRPLAYWEDIS" 2>/dev/null
+            guard_event "airplay-restored why=user-restore widget_rc=$rc2"
+        else
+            guard_event "airplay-restore-failed why=user-restore rc=$rc1/$rc2"
+        fi
+    else
+        guard_event "airplay-restore-failed why=no-pkgcmd"
+    fi
+    do_airplay_status
+    return 0
+}
+
+do_airplay_status() {
+    on=0; [ -f "$AIRPLAYOFF" ] && on=1
+    apids=$(airplay_pids)
+    nrun=0; [ -n "$apids" ] && nrun=$(echo $apids | wc -w)
+    pkg="unknown"
+    if command -v pkgcmd >/dev/null 2>&1; then
+        if pkgcmd -l 2>/dev/null | grep -q "com.samsung.tv.airplay-app"; then pkg="installed"; else pkg="absent"; fi
+    fi
+    wed=0; [ -f "$AIRPLAYWEDIS" ] && wed=1
+    echo "AIRPLAY_STATUS keepoff=$on running=$nrun package=$pkg wedisabled=$wed"
+    echo "AIRPLAY_EVENTS_BEGIN"
+    grep "airplay" "$GUARDSTATE" 2>/dev/null | tail -n 5
+    echo "AIRPLAY_EVENTS_END"
     return 0
 }
 
@@ -1462,10 +1984,26 @@ do_start() {
     rm -f "$PAUSEFILE"
     : > "$WANTFILE"
 
+    # a media app owns the audio right now: an explicit start is recorded, and
+    # playback begins on its own when the foreground leaves the media app
+    if [ -f "$YIELDFILE" ]; then
+        log_msg "start recorded while yielded ($url)"
+        echo "YIELDED $url"
+        return 0
+    fi
+
+    if [ -d "$ALERTLOCK" ]; then
+        log_msg "play requested during an alert; the alert worker starts the radio when it ends"
+        echo "DEFERRED"
+        return 0
+    fi
+
     if [ -n "$pid" ] && [ "$old" = "$url" ] && group_has_player "$pid"; then
         unmute_pulse_streams
         start_supervisor
-        echo "PLAYING $pid $url"
+        purl=$(cat "$PLAYURLFILE" 2>/dev/null)
+        [ -n "$purl" ] || purl="$url"
+        echo "PLAYING $pid $purl"
         return 0
     fi
 
@@ -1478,7 +2016,7 @@ do_start() {
 }
 
 do_stop() {
-    rm -f "$WANTFILE" "$PAUSEFILE"
+    rm -f "$WANTFILE" "$PAUSEFILE" "$YIELDFILE"
     kill_player >/dev/null 2>&1
     rm -f "$RETRYFILE"
     if ! supervise_needed; then
@@ -1491,6 +2029,7 @@ do_stop() {
 }
 
 do_pause() {
+    rm -f "$YIELDFILE"
     url=$(cat "$URLFILE" 2>/dev/null)
     if wanted; then
         : > "$PAUSEFILE"
@@ -1505,7 +2044,7 @@ do_pause() {
 do_resume() {
     url=$(cat "$URLFILE" 2>/dev/null)
     if [ -z "$url" ]; then echo "NOTHING"; return 1; fi
-    rm -f "$PAUSEFILE"
+    rm -f "$PAUSEFILE" "$YIELDFILE"
     do_start "$url"
 }
 
@@ -1518,7 +2057,9 @@ do_ensure() {
     paused && { echo "PAUSED $(cat "$URLFILE" 2>/dev/null)"; return 1; }
     pid=$(running_pid)
     if [ -n "$pid" ] && group_has_player "$pid"; then
-        echo "PLAYING $pid $(cat "$URLFILE" 2>/dev/null)"
+        purl=$(cat "$PLAYURLFILE" 2>/dev/null)
+        [ -n "$purl" ] || purl=$(cat "$URLFILE" 2>/dev/null)
+        echo "PLAYING $pid $purl"
         return 0
     fi
     do_start "$(cat "$URLFILE" 2>/dev/null)"
@@ -1538,8 +2079,14 @@ do_hdmi_recover() {
 do_status() {
     url=$(cat "$URLFILE" 2>/dev/null)
     pid=$(running_pid)
-    if [ -n "$pid" ] && group_has_player "$pid"; then echo "PLAYING $pid $url"; return 0; fi
+    if [ -n "$pid" ] && group_has_player "$pid"; then
+        purl=$(cat "$PLAYURLFILE" 2>/dev/null)
+        [ -n "$purl" ] || purl="$url"
+        echo "PLAYING $pid $purl"
+        return 0
+    fi
     if paused; then echo "PAUSED $url"; return 0; fi
+    if wanted && [ -f "$YIELDFILE" ]; then echo "YIELDED $url"; return 0; fi
     if wanted; then echo "STARTING $url"; return 0; fi
     echo "STOPPED"
     return 0
@@ -1552,6 +2099,10 @@ do_tick() {
     start_keeper
     start_supervisor
     start_remap_watcher
+    if [ ! -f "$GUARDOFF" ]; then
+        [ -f "$GUARDUNIT" ] || install_boot_unit || true
+        start_guard
+    fi
     do_status
 }
 
@@ -1702,13 +2253,23 @@ case "$1" in
     log)           tail -n 25 "$LOGFILE" 2>/dev/null ;;
     remap-ensure)  start_remap_watcher; echo "REMAP_OK" ;;
     remap-stop)    rm -f "$REMAPPID"; echo "REMAP_STOPPED" ;;
+    guard-status)    do_guard_status ;;
+    airplay-keepoff-on)   do_airplay_on ;;
+    airplay-keepoff-off)  do_airplay_off ;;
+    airplay-status)       do_airplay_status ;;
+    airplay-restore)      do_airplay_restore ;;
+    guard-enable)    do_guard_enable ;;
+    guard-uninstall) do_guard_uninstall ;;
+    guard-arm)       start_guard; echo "GUARD_ARMED" ;;
+    guard-check)     if guard_check; then echo "GUARD_CHECK_OK"; else echo "GUARD_DISABLED"; fi ;;
+    _guard)          guard_loop ;;
     _supervise)     supervise_loop ;;
     _keeper)         keeper_loop ;;
     _remap_watcher)  remap_loop ;;
     _alert_worker)   run_alert_worker "$2" "$3" "$4" ;;
     _alert_later)    run_alert_later "$2" "$3" "$4" "$5" ;;
     *)
-        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log"
+        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log|guard-status|guard-enable|guard-uninstall|guard-arm|guard-check|airplay-keepoff-on|airplay-keepoff-off|airplay-status|airplay-restore"
         ;;
 esac
 exit 0

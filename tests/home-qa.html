@@ -10,7 +10,7 @@
 <script>
 /* Dome look check: the REAL home-status.js, ramadan.js and islamic.js with stub data. Hash: en, light, rm12 / eidf / eida (Ramadan, Fitr, Adha preview), nohk, long */
 var h=location.hash, en=h.indexOf("en")>=0, light=h.indexOf("light")>=0;
-document.body.className="glass rich-fx font-default font-ui txt-mauve quran-audio-active"+(light?" theme-light":"");
+document.body.className="glass rich-fx font-default font-ui txt-mauve quran-audio-active"+(light?" theme-light":"")+(h.indexOf("night")>=0?" night":"")+(h.indexOf("qanight")>=0?" qa-night-on":"");
 if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
 var P={prayerWidgetFull:true,hekamWidget:h.indexOf("nohk")<0,prayerWidgetShow:"occ",ramadanWidgetPreview:h.indexOf("rm12")>=0?12:h.indexOf("eidf")>=0?31:h.indexOf("eida")>=0?32:0};
 window.APL_ASSET=function(p){return "../app/"+p};

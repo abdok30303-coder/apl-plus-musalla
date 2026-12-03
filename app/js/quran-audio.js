@@ -1090,8 +1090,8 @@
         abortRetry = 0;
         warmOutput();
         initAudio();
-        /* v8.7.61: stop the radio / recording only when one is really running. radio.stop() also runs a "killall" on the TV
-           (it clears an old radio worker); doing that for every ayah could kill audio that had just started. */
+        /* v8.7.61: stop the radio / recording only when one is really running. radio.stop() stops the background
+           engine's radio too; doing that for every ayah could cut audio that had just started. */
         try { if (APL.radio && APL.radio.stop && APL.radio.isPlaying && APL.radio.isPlaying()) APL.radio.stop(); } catch (eR) {}
         try { if (APL.audioPack && APL.audioPack.stop && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) APL.audioPack.stop(); } catch (eP) {}
 

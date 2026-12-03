@@ -15,7 +15,7 @@
     var PERSIST_SCRIPT = PERSIST_DIR + "/bg-daemon.sh";
     var RUN_SCRIPT = "/run/apl-bg/bg-daemon.sh";
     var DATA_DIR = PERSIST_DIR + "/bg";
-    var DAEMON_VERSION = "4.17";
+    var DAEMON_VERSION = "4.21";
 
     var installed = false, installing = null, checking = null, queues = {};
     var soundsChecked = false, soundsSyncing = null, soundsFallbackTried = false;
@@ -182,6 +182,7 @@
         state.playing = phase === "PLAYING";
         state.starting = phase === "STARTING";
         state.paused = phase === "PAUSED";
+        state.yielded = phase === "YIELDED";
         if (phase === "PLAYING") {
             state.pid = f[1] || "";
             state.url = f[2] || "";
@@ -382,6 +383,20 @@
             // v8.9.98: empty output is NOT proof of success - a daemon that dies silently
             // produces exactly that. Only an explicit PLAYING/STARTING is; silence and
             // anything else is settled by the real status query below.
+            if (out && /^YIELDED/.test(out)) {
+                /* a media app owns the audio: the daemon recorded the want and plays
+                   when it closes. Not an error, and no in-page fallback may fire. */
+                state.phase = "YIELDED"; state.yielded = true; state.playing = false; state.starting = false;
+                state.url = url; state.why = "";
+                return "yielded";
+            }
+            if (out && /^(BUSY|DEFERRED)/.test(out)) {
+                /* a spawn is already running, or an alert is sounding first: the
+                   daemon will play shortly; the page keeps polling status */
+                state.phase = "STARTING"; state.starting = true; state.playing = false;
+                state.url = url; state.why = "";
+                return "starting";
+            }
             if (out && /^PLAYING|^STARTING/.test(out)) {
                 state.playing = true; state.starting = !/^PLAYING/.test(out || "STARTING");
                 state.paused = false; state.phase = state.starting ? "STARTING" : "PLAYING";
