@@ -140,6 +140,7 @@
     var tfSurah = 0, tfPick = false, tfCache = {}, tfIndex = null, tfBody = null;
     var tafModal = null, tfModalSurah = 1, tfModalAyah = 1, activeVerseIdx = 0;
     var sbQuery = "", sbMatches = [], sbPage = 0, sbIndexTafsir = null, sbLoading = false;
+    var sbBuildId = 0, sbOnReady = null, sbOnProgress = null;   /* v8.9.100: one index build at a time */
     var sbField = null, sbResultList = null, sbResultCount = null, sbPager = null;
     var MENU = [
         ["read", T("قراءة المصحف"), "book"],
@@ -859,13 +860,36 @@
 
     /* ===== v8.5.0: search in Tafsir al-Saadi (live substring across all 114 surahs, temporary index released on close) ===== */
     function sbBuildIndex(onReady, onProgress) {
+        /* v8.9.100: a second call while a build is already running must not start another 114 requests; it
+           swaps in the newer callbacks and lets the running build paint. A build id keeps a build that was
+           interrupted (close, or a newer build) from writing over the current state. */
         if (sbIndexTafsir) { onReady(sbIndexTafsir); return; }
+        sbOnReady = onReady || null;
+        sbOnProgress = onProgress || null;
+        if (sbLoading) return;
         sbLoading = true;
         var total = 114, loaded = 0, records = [];
         var batchSize = 12, current = 1, token = generation;
+        var myId = ++sbBuildId;
+
+        function isMine() { return myId === sbBuildId; }
+        function report() { if (isMine() && sbOnProgress) sbOnProgress(Math.floor((loaded / total) * 100)); }
+        function stop() { if (isMine()) sbLoading = false; }
+        function finish() {
+            if (!isMine()) return;
+            sbLoading = false;
+            var cb = sbOnReady;
+            sbOnReady = null; sbOnProgress = null;
+            sbIndexTafsir = records.length ? records : null;
+            if (records.length) {
+                if (cb) cb(records);
+            } else if (view === "search-book") {
+                sbPaintIndexMissing();      /* the tafsir files did not load: say so and offer a retry */
+            }
+        }
 
         function loadBatch() {
-            if (!opened || generation !== token) { sbLoading = false; return; }
+            if (!opened || generation !== token) { stop(); return; }
             var end = Math.min(total, current + batchSize - 1);
             var promises = [];
             for (var i = current; i <= end; i++) {
@@ -873,7 +897,7 @@
                     var sName = (data && data.surahs && data.surahs[n - 1]) ? data.surahs[n - 1][0] : ("سورة " + dg(n));
                     promises.push(getJSON("tafsir/" + n + ".json", function (d) { return d && d.ayahs; }).then(function (d) {
                         loaded++;
-                        if (onProgress) onProgress(Math.floor((loaded / total) * 100));
+                        report();
                         var ayahs = (d && d.ayahs) || {};
                         var prev = "";
                         for (var k in ayahs) {
@@ -893,23 +917,38 @@
                         }
                     }, function () {
                         loaded++;
-                        if (onProgress) onProgress(Math.floor((loaded / total) * 100));
+                        report();
                     }));
                 })(i);
             }
             Promise.all(promises).then(function () {
-                if (!opened || generation !== token) { sbLoading = false; return; }
+                if (!opened || generation !== token) { stop(); return; }
                 if (end < total) {
                     current = end + 1;
                     setTimeout(loadBatch, 10);
                 } else {
-                    sbLoading = false;
-                    sbIndexTafsir = records;
-                    onReady(records);
+                    finish();
                 }
             });
         }
         loadBatch();
+    }
+
+    /* v8.9.100: the index came back empty (the tafsir files did not load) - say it instead of showing
+       "no results" for every query, and give one retry that starts a fresh build. */
+    function sbPaintIndexMissing() {
+        if (!sbResultList) return;
+        sbResultList.textContent = ""; if (sbPager) sbPager.textContent = "";
+        if (sbResultCount) sbResultCount.textContent = Q("فهرس البحث مش جاهز", "The search index is not ready");
+        sbResultList.appendChild(el("div", "mq__empty", Q("ملفات التفسير ما اتقرتش، فالفهرس ما اتبناش. جرّب تعيد المحاولة.", "The tafsir files did not load, so the index was not built. Try again.")));
+        sbResultList.appendChild(button(T("إعادة بناء الفهرس"), "sb-retry", function () { sbRetryIndex(); }));
+        refreshNav("sb-retry");
+    }
+
+    function sbRetryIndex() {
+        sbIndexTafsir = null; sbMatches = []; sbPage = 0;
+        sbBuildId++; sbLoading = false; sbOnReady = null; sbOnProgress = null;
+        if (view === "search-book") show("search-book");
     }
 
     function sbFind(q) {
@@ -1015,8 +1054,12 @@
         var total = sbMatches.length, first = sbPage * LIMIT, end = Math.min(total, first + LIMIT);
         var q = norm(sbQuery);
 
-        if (!sbIndexTafsir && sbLoading) {
-            if (sbResultCount) sbResultCount.textContent = Q("جارٍ تجهيز فهرس البحث…", "Preparing the search index…");
+        if (!sbIndexTafsir) {
+            if (sbLoading) {
+                if (sbResultCount) sbResultCount.textContent = Q("جارٍ تجهيز فهرس البحث…", "Preparing the search index…");
+                return;
+            }
+            sbPaintIndexMissing();
             return;
         }
         if (sbResultCount) {
@@ -1543,6 +1586,7 @@
         tfBody = null; tfPick = false; tfCache = {}; root = main = nav = title = sub = footer = readBody = field = resultList = resultCount = pager = brandTitle = brandSub = brandWird = toolsEl = null; side = false; fitSize = 0;
         data = pending = index = null; matches = []; previousQuery = ""; resultPage = 0;
         sbIndexTafsir = null; sbMatches = [];
+        sbLoading = false; sbBuildId++; sbOnReady = null; sbOnProgress = null;   /* v8.9.100: a build from this session is dead now */
         sbQuery = ""; sbPage = 0; sbField = sbResultList = sbResultCount = sbPager = null;
     }
     APL.quran = {

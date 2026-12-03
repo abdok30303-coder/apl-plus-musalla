@@ -55,7 +55,9 @@
         presetIdx: -1,
         dayMode: 0,      // -1 = "daily", -2..-8 = every Sunday..Saturday (v1.2.117), 0 = Today, 1 = Tomorrow, 2..30 = +N days
         hour: 18,
-        minute: 0
+        minute: 0,
+        baseIso: "",     // v8.9.100: the day the form was opened; relative day modes resolve from it, not from save time
+        keepIso: ""      // v8.9.100: an edited task's own date while the user has not picked a day
     };
 
     function tApi() { return APL.tasks; }
@@ -77,7 +79,7 @@
     function initDraft(existing) {
         if (existing) {
             var m = /^(\d{1,2}):(\d{2})/.exec(existing.time || "18:00");
-            var dm = 0;
+            var dm = 0, dayFound = false;
             if (existing.repeat === "daily") {
                 dm = -1;
             } else if (existing.repeat === "weekly") {
@@ -85,7 +87,7 @@
             } else if (existing.date && tApi()) {
                 var tk = tApi().todayKey();
                 for (var d = 0; d <= 30; d++) {
-                    if (tApi().dayPlus(d, tk) === existing.date) { dm = d; break; }
+                    if (tApi().dayPlus(d, tk) === existing.date) { dm = d; dayFound = true; break; }
                 }
             }
             draft = {
@@ -94,7 +96,11 @@
                 presetIdx: -1,
                 dayMode: dm,
                 hour: m ? parseInt(m[1], 10) : 18,
-                minute: m ? parseInt(m[2], 10) : 0
+                minute: m ? parseInt(m[2], 10) : 0,
+                baseIso: tApi() ? tApi().todayKey() : "",
+                /* v8.9.100: an edited task whose date is outside Today..+30 keeps its own date until the
+                   user actually picks a day, instead of being silently re-dated to Today on save */
+                keepIso: (existing.repeat !== "daily" && existing.repeat !== "weekly" && existing.date && !dayFound) ? existing.date : ""
             };
             return;
         }
@@ -112,7 +118,9 @@
             presetIdx: -1,
             dayMode: crossedDay,
             hour: soon.getHours(),
-            minute: roundedMin
+            minute: roundedMin,
+            baseIso: tApi() ? tApi().todayKey() : "",
+            keepIso: ""
         };
     }
 
@@ -409,15 +417,21 @@
         }
         var repeat = draft.dayMode === -1 ? "daily" : draft.dayMode <= -2 ? "weekly" : "once";
         var weekdayNo = draft.dayMode <= -2 ? -2 - draft.dayMode : undefined;
-        var dateIso = repeat !== "once" ? tApi().todayKey() : tApi().dayPlus(draft.dayMode, tApi().todayKey());
+        var todayIso = tApi().todayKey();
+        /* v8.9.100: relative day modes are anchored to the day the form was opened. A form left open past
+           midnight used to resolve "Tomorrow" against the new day and land a day late */
+        var dateIso = repeat !== "once" ? todayIso
+            : draft.keepIso ? draft.keepIso
+            : tApi().dayPlus(draft.dayMode, draft.baseIso || todayIso);
         var hhmm = draftTimeString();
 
-        /* If user chose Today with a time that already passed, smartly schedule for Tomorrow if once */
-        if (repeat === "once" && draft.dayMode === 0) {
+        /* If the day is relative (Today / Tomorrow) and its time already passed, move it one day forward */
+        if (repeat === "once" && !draft.keepIso && (draft.dayMode === 0 || draft.dayMode === 1)) {
+            if (dateIso < todayIso) dateIso = todayIso;
             var parts = dateIso.split("-");
             var check = new Date(+parts[0], +parts[1] - 1, +parts[2], draft.hour, draft.minute, 0, 0);
             if (check.getTime() <= Date.now()) {
-                dateIso = tApi().dayPlus(1, tApi().todayKey());
+                dateIso = tApi().dayPlus(1, dateIso);
             }
         }
 
@@ -515,6 +529,7 @@
                 if (nextMode < -8) nextMode = 30;
                 if (nextMode > 30) nextMode = -8;
                 draft.dayMode = nextMode;
+                draft.keepIso = "";
                 render();
             }
         ));

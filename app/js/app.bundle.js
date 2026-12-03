@@ -18432,7 +18432,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         presetIdx: -1,
         dayMode: 0,      // -1 = "daily", -2..-8 = every Sunday..Saturday (v1.2.117), 0 = Today, 1 = Tomorrow, 2..30 = +N days
         hour: 18,
-        minute: 0
+        minute: 0,
+        baseIso: "",     // v8.9.100: the day the form was opened; relative day modes resolve from it, not from save time
+        keepIso: ""      // v8.9.100: an edited task's own date while the user has not picked a day
     };
 
     function tApi() { return APL.tasks; }
@@ -18454,7 +18456,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function initDraft(existing) {
         if (existing) {
             var m = /^(\d{1,2}):(\d{2})/.exec(existing.time || "18:00");
-            var dm = 0;
+            var dm = 0, dayFound = false;
             if (existing.repeat === "daily") {
                 dm = -1;
             } else if (existing.repeat === "weekly") {
@@ -18462,7 +18464,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             } else if (existing.date && tApi()) {
                 var tk = tApi().todayKey();
                 for (var d = 0; d <= 30; d++) {
-                    if (tApi().dayPlus(d, tk) === existing.date) { dm = d; break; }
+                    if (tApi().dayPlus(d, tk) === existing.date) { dm = d; dayFound = true; break; }
                 }
             }
             draft = {
@@ -18471,7 +18473,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 presetIdx: -1,
                 dayMode: dm,
                 hour: m ? parseInt(m[1], 10) : 18,
-                minute: m ? parseInt(m[2], 10) : 0
+                minute: m ? parseInt(m[2], 10) : 0,
+                baseIso: tApi() ? tApi().todayKey() : "",
+                /* v8.9.100: an edited task whose date is outside Today..+30 keeps its own date until the
+                   user actually picks a day, instead of being silently re-dated to Today on save */
+                keepIso: (existing.repeat !== "daily" && existing.repeat !== "weekly" && existing.date && !dayFound) ? existing.date : ""
             };
             return;
         }
@@ -18489,7 +18495,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             presetIdx: -1,
             dayMode: crossedDay,
             hour: soon.getHours(),
-            minute: roundedMin
+            minute: roundedMin,
+            baseIso: tApi() ? tApi().todayKey() : "",
+            keepIso: ""
         };
     }
 
@@ -18786,15 +18794,21 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
         var repeat = draft.dayMode === -1 ? "daily" : draft.dayMode <= -2 ? "weekly" : "once";
         var weekdayNo = draft.dayMode <= -2 ? -2 - draft.dayMode : undefined;
-        var dateIso = repeat !== "once" ? tApi().todayKey() : tApi().dayPlus(draft.dayMode, tApi().todayKey());
+        var todayIso = tApi().todayKey();
+        /* v8.9.100: relative day modes are anchored to the day the form was opened. A form left open past
+           midnight used to resolve "Tomorrow" against the new day and land a day late */
+        var dateIso = repeat !== "once" ? todayIso
+            : draft.keepIso ? draft.keepIso
+            : tApi().dayPlus(draft.dayMode, draft.baseIso || todayIso);
         var hhmm = draftTimeString();
 
-        /* If user chose Today with a time that already passed, smartly schedule for Tomorrow if once */
-        if (repeat === "once" && draft.dayMode === 0) {
+        /* If the day is relative (Today / Tomorrow) and its time already passed, move it one day forward */
+        if (repeat === "once" && !draft.keepIso && (draft.dayMode === 0 || draft.dayMode === 1)) {
+            if (dateIso < todayIso) dateIso = todayIso;
             var parts = dateIso.split("-");
             var check = new Date(+parts[0], +parts[1] - 1, +parts[2], draft.hour, draft.minute, 0, 0);
             if (check.getTime() <= Date.now()) {
-                dateIso = tApi().dayPlus(1, tApi().todayKey());
+                dateIso = tApi().dayPlus(1, dateIso);
             }
         }
 
@@ -18892,6 +18906,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 if (nextMode < -8) nextMode = 30;
                 if (nextMode > 30) nextMode = -8;
                 draft.dayMode = nextMode;
+                draft.keepIso = "";
                 render();
             }
         ));
@@ -29559,6 +29574,7 @@ window.APL_DEVICES = [
     var tfSurah = 0, tfPick = false, tfCache = {}, tfIndex = null, tfBody = null;
     var tafModal = null, tfModalSurah = 1, tfModalAyah = 1, activeVerseIdx = 0;
     var sbQuery = "", sbMatches = [], sbPage = 0, sbIndexTafsir = null, sbLoading = false;
+    var sbBuildId = 0, sbOnReady = null, sbOnProgress = null;   /* v8.9.100: one index build at a time */
     var sbField = null, sbResultList = null, sbResultCount = null, sbPager = null;
     var MENU = [
         ["read", T("قراءة المصحف"), "book"],
@@ -30278,13 +30294,36 @@ window.APL_DEVICES = [
 
     /* ===== v8.5.0: search in Tafsir al-Saadi (live substring across all 114 surahs, temporary index released on close) ===== */
     function sbBuildIndex(onReady, onProgress) {
+        /* v8.9.100: a second call while a build is already running must not start another 114 requests; it
+           swaps in the newer callbacks and lets the running build paint. A build id keeps a build that was
+           interrupted (close, or a newer build) from writing over the current state. */
         if (sbIndexTafsir) { onReady(sbIndexTafsir); return; }
+        sbOnReady = onReady || null;
+        sbOnProgress = onProgress || null;
+        if (sbLoading) return;
         sbLoading = true;
         var total = 114, loaded = 0, records = [];
         var batchSize = 12, current = 1, token = generation;
+        var myId = ++sbBuildId;
+
+        function isMine() { return myId === sbBuildId; }
+        function report() { if (isMine() && sbOnProgress) sbOnProgress(Math.floor((loaded / total) * 100)); }
+        function stop() { if (isMine()) sbLoading = false; }
+        function finish() {
+            if (!isMine()) return;
+            sbLoading = false;
+            var cb = sbOnReady;
+            sbOnReady = null; sbOnProgress = null;
+            sbIndexTafsir = records.length ? records : null;
+            if (records.length) {
+                if (cb) cb(records);
+            } else if (view === "search-book") {
+                sbPaintIndexMissing();      /* the tafsir files did not load: say so and offer a retry */
+            }
+        }
 
         function loadBatch() {
-            if (!opened || generation !== token) { sbLoading = false; return; }
+            if (!opened || generation !== token) { stop(); return; }
             var end = Math.min(total, current + batchSize - 1);
             var promises = [];
             for (var i = current; i <= end; i++) {
@@ -30292,7 +30331,7 @@ window.APL_DEVICES = [
                     var sName = (data && data.surahs && data.surahs[n - 1]) ? data.surahs[n - 1][0] : ("سورة " + dg(n));
                     promises.push(getJSON("tafsir/" + n + ".json", function (d) { return d && d.ayahs; }).then(function (d) {
                         loaded++;
-                        if (onProgress) onProgress(Math.floor((loaded / total) * 100));
+                        report();
                         var ayahs = (d && d.ayahs) || {};
                         var prev = "";
                         for (var k in ayahs) {
@@ -30312,23 +30351,38 @@ window.APL_DEVICES = [
                         }
                     }, function () {
                         loaded++;
-                        if (onProgress) onProgress(Math.floor((loaded / total) * 100));
+                        report();
                     }));
                 })(i);
             }
             Promise.all(promises).then(function () {
-                if (!opened || generation !== token) { sbLoading = false; return; }
+                if (!opened || generation !== token) { stop(); return; }
                 if (end < total) {
                     current = end + 1;
                     setTimeout(loadBatch, 10);
                 } else {
-                    sbLoading = false;
-                    sbIndexTafsir = records;
-                    onReady(records);
+                    finish();
                 }
             });
         }
         loadBatch();
+    }
+
+    /* v8.9.100: the index came back empty (the tafsir files did not load) - say it instead of showing
+       "no results" for every query, and give one retry that starts a fresh build. */
+    function sbPaintIndexMissing() {
+        if (!sbResultList) return;
+        sbResultList.textContent = ""; if (sbPager) sbPager.textContent = "";
+        if (sbResultCount) sbResultCount.textContent = Q("فهرس البحث مش جاهز", "The search index is not ready");
+        sbResultList.appendChild(el("div", "mq__empty", Q("ملفات التفسير ما اتقرتش، فالفهرس ما اتبناش. جرّب تعيد المحاولة.", "The tafsir files did not load, so the index was not built. Try again.")));
+        sbResultList.appendChild(button(T("إعادة بناء الفهرس"), "sb-retry", function () { sbRetryIndex(); }));
+        refreshNav("sb-retry");
+    }
+
+    function sbRetryIndex() {
+        sbIndexTafsir = null; sbMatches = []; sbPage = 0;
+        sbBuildId++; sbLoading = false; sbOnReady = null; sbOnProgress = null;
+        if (view === "search-book") show("search-book");
     }
 
     function sbFind(q) {
@@ -30434,8 +30488,12 @@ window.APL_DEVICES = [
         var total = sbMatches.length, first = sbPage * LIMIT, end = Math.min(total, first + LIMIT);
         var q = norm(sbQuery);
 
-        if (!sbIndexTafsir && sbLoading) {
-            if (sbResultCount) sbResultCount.textContent = Q("جارٍ تجهيز فهرس البحث…", "Preparing the search index…");
+        if (!sbIndexTafsir) {
+            if (sbLoading) {
+                if (sbResultCount) sbResultCount.textContent = Q("جارٍ تجهيز فهرس البحث…", "Preparing the search index…");
+                return;
+            }
+            sbPaintIndexMissing();
             return;
         }
         if (sbResultCount) {
@@ -30962,6 +31020,7 @@ window.APL_DEVICES = [
         tfBody = null; tfPick = false; tfCache = {}; root = main = nav = title = sub = footer = readBody = field = resultList = resultCount = pager = brandTitle = brandSub = brandWird = toolsEl = null; side = false; fitSize = 0;
         data = pending = index = null; matches = []; previousQuery = ""; resultPage = 0;
         sbIndexTafsir = null; sbMatches = [];
+        sbLoading = false; sbBuildId++; sbOnReady = null; sbOnProgress = null;   /* v8.9.100: a build from this session is dead now */
         sbQuery = ""; sbPage = 0; sbField = sbResultList = sbResultCount = sbPager = null;
     }
     APL.quran = {
