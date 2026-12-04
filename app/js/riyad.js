@@ -68,6 +68,22 @@
     }
 
     /* The frame: every value below is the Wisdom window's own (js/hikam.js, ensureCss), so the two windows look alike. */
+    /* v8.9.119: one saved theme for the Wisdom window and the hadith window (Settings > Appearance) */
+    function readerTheme() {
+        var t = APL.sys && APL.sys.pref ? APL.sys.pref("readerTheme") : "";
+        return (t === "emerald" || t === "royal") ? t : "classic";
+    }
+    function applyReaderTheme() {
+        if (!box) return;
+        var t = readerTheme();
+        if (t === "classic") box.removeAttribute("data-rt"); else box.setAttribute("data-rt", t);
+    }
+    var themeHooked = false;
+    function hookTheme() {
+        if (themeHooked || !(APL.sys && APL.sys.onPref)) return;
+        themeHooked = true;
+        APL.sys.onPref("readerTheme", applyReaderTheme);
+    }
     function ensureCss() {
         if (cssDone) return; cssDone = true;
         var s = el("style"); s.setAttribute("data-riyad", "1");
@@ -114,12 +130,12 @@
             ".rd-box.rd-list .rd-col{padding-top:14px}" +
             ".rd-rows{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden;padding:8px 0 10px;scrollbar-width:none;-ms-overflow-style:none}" +
             ".rd-rows::-webkit-scrollbar{width:0;height:0}" +
-            ".rd-row{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:22px;padding:16px 26px;border-radius:18px;box-sizing:border-box;" +
+            ".rd-row{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:22px;padding:16px 26px;border-radius:18px;box-sizing:border-box;direction:ltr;" +
             "background:linear-gradient(160deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.055) 52%,rgba(232,182,76,.07) 100%);border:1px solid rgba(232,182,76,.3);" +
             "box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.18),0 12px 30px rgba(0,0,0,.3)}" +
-            ".rd-row__n{flex:0 0 auto;min-width:78px;font-size:30px;font-weight:700;color:#e8c98a;text-align:center;font-variant-numeric:tabular-nums}" +
-            ".rd-row__w{min-width:0}" +
-            ".rd-row__b{display:block;font-size:26px;font-weight:600;line-height:1.3;color:#f6f1e6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
+            ".rd-row__n{flex:0 0 auto;min-width:86px;font-size:30px;font-weight:700;color:#e8c98a;text-align:center;font-variant-numeric:tabular-nums}" +
+            ".rd-row__w{min-width:0;flex:1;direction:rtl;text-align:right}" +
+            ".rd-row__b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:26px;font-weight:600;line-height:1.42;color:#f6f1e6;white-space:normal;overflow-wrap:anywhere}" +
             ".rd-row__s{display:block;font-size:20px;color:rgba(232,182,76,.9);font-weight:600;margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}" +
             /* the tile focus: gold fill and a 4px gold edge, the same colours as the Wisdom home; a full-width row does not scale */
             ".rd-row.is-focused{border:4px solid #E8C86A;background:linear-gradient(160deg,#F0D27A,#D4AF37);box-shadow:0 0 0 4px rgba(20,14,18,.9),0 0 40px rgba(232,200,106,.9),0 20px 40px rgba(0,0,0,.55)}" +
@@ -215,7 +231,7 @@
         if (!items.length) rows.appendChild(el("div", "rd-empty", T("لا أحاديث في هذا الباب بعد", "No hadiths in this door yet")));
         items.forEach(function (it, j) {
             var r = el("div", "rd-row"), prev = j ? items[j - 1] : null, newBab = !prev || prev.bab !== it.bab;
-            r.innerHTML = '<span class="rd-row__n">' + dg(it.id) + '</span><span class="rd-row__w"><span class="rd-row__b">' + esc(snip(it.text, 74)) + '</span>' +
+            r.innerHTML = '<span class="rd-row__n">' + dg(it.id) + '</span><span class="rd-row__w"><span class="rd-row__b">' + esc(String(it.text || "")) + '</span>' +
                 '<span class="rd-row__s">' + esc(newBab ? (it.bab || "") : T("موافق للقراءة", "OK to read")) + '</span></span>';
             rows.appendChild(r);
             st.focusEls.push(r);
@@ -404,6 +420,7 @@
             st = { view: "list", di: di, hi: startHi || 0, fi: startHi || 0 };
             st.items = hadithsOf(di);
             box = el("div", "rd-box apl-gbox rd-list");
+            hookTheme(); applyReaderTheme();
             var pat = el("div", "rd-pat"); box.appendChild(pat);
             var head = el("div", "rd-head"); st.h1 = el("h1"); st.hs = el("span");
             head.appendChild(st.h1); head.appendChild(st.hs);

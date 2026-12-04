@@ -5876,3 +5876,33 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
     mask-size: 100% 100%, 14px 100%, 14px 100%, 100% 4px, 100% 3px; mask-position: 0 0, 0 0, 100% 0, 0 100%, 0 0; mask-repeat: no-repeat; }
 .mq__tf-content { scroll-behavior: auto; }   /* no animated scrolling: every frame is clipped to the card */
 .adhh-tile--rnd .adhh-ico { color: #E8C86A; } .adhh-tile--rnd.is-focused .adhh-ico { color: #14100a; }
+
+/* ===================== v8.9.119 — ONE READER THEME FOR WISDOM AND HADITH =====================
+   The same three themes, the same variables, the same saved choice for the Wisdom window (.hk-box) and the
+   hadith window (.rd-box): classic (the look they always had), emerald night and royal navy. One pref, readerTheme,
+   changed from Settings > Appearance, and both windows follow it live. Nothing but eight-point stars, arcs, lines
+   and dots is drawn in any of them; the smallest reading size stays at 28px. */
+.hk-box[data-rt="emerald"], .rd-box[data-rt="emerald"] {
+    background: linear-gradient(180deg, #0A1512 0%, #16211C 100%);
+    border-color: rgba(212, 175, 106, 0.45);
+    color: #F7F1E3;
+}
+.hk-box[data-rt="royal"], .rd-box[data-rt="royal"] {
+    background: linear-gradient(180deg, #0B1226 0%, #141C3A 100%);
+    border-color: rgba(232, 200, 106, 0.5);
+    color: #FFF8E7;
+}
+.hk-box[data-rt="emerald"] .hk-text, .rd-box[data-rt="emerald"] .rd-text { color: #F7F1E3; }
+.hk-box[data-rt="royal"] .hk-text, .rd-box[data-rt="royal"] .rd-text { color: #FFF8E7; }
+.hk-box[data-rt="emerald"] .hk-src, .rd-box[data-rt="emerald"] .rd-src,
+.hk-box[data-rt="royal"] .hk-src, .rd-box[data-rt="royal"] .rd-src { color: #E8C86A; }
+.hk-box[data-rt="emerald"] .hk-srcnote, .rd-box[data-rt="emerald"] .rd-srcnote { color: #C9BFA9; }
+.hk-box[data-rt="royal"] .hk-srcnote, .rd-box[data-rt="royal"] .rd-srcnote { color: #C9CFE6; }
+.hk-box[data-rt="emerald"] .hk-head h1, .rd-box[data-rt="emerald"] .rd-head h1 { color: #F2D492; }
+.hk-box[data-rt="royal"] .hk-head h1, .rd-box[data-rt="royal"] .rd-head h1 { color: #F2D492; }
+.hk-box[data-rt="emerald"] .hk-niche { border-color: rgba(212, 175, 106, 0.45); }
+.hk-box[data-rt="royal"] .hk-niche { border-color: rgba(232, 200, 106, 0.5); }
+.rd-box[data-rt="emerald"] .rd-niche { border-color: rgba(212, 175, 106, 0.45); }
+.rd-box[data-rt="royal"] .rd-niche { border-color: rgba(232, 200, 106, 0.5); }
+.hk-box[data-rt="emerald"] .hk-pat, .rd-box[data-rt="emerald"] .rd-pat { opacity: .5; }
+.hk-box[data-rt="royal"] .hk-pat, .rd-box[data-rt="royal"] .rd-pat { opacity: .45; }

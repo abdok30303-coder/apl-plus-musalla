@@ -630,6 +630,11 @@
             menu(APL.t("Appearance"), "sun", [
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
+                choice(HT("ثيم صفحة الحكمة والأحاديث"), "readerTheme", [
+                    ["classic", HT("الحالي")],
+                    ["emerald", HT("زمردي ليلي")],
+                    ["royal", HT("كحلي ملكي")]
+                ], HT("نفس الثيم ونفس الاختيار في نافذة الحكمة ونافذة الحديث: تغيّره من هنا أو من أي نافذة منهم فيتغير في الاتنين.")),
                     choice(APL.lang === "ar" ? "زجاج الويدجتس" : TX("Widget Glass"), "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (شكل 8.9.97)" : TX("Frosted glass (the 8.9.97 look)")], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : TX("Fully transparent (lightest)")],
                         ["lite", APL.lang === "ar" ? "ضبابي خفيف (شكل 8.9.86)" : TX("Light frost (the 8.9.86 look)")], ["airy", APL.lang === "ar" ? "ضبابي شفاف أكتر" : TX("Airy frost (more see-through)")], ["deep", APL.lang === "ar" ? "ضبابي أغمق" : TX("Deep frost (darker)")],
                         ["soft", APL.lang === "ar" ? "ضبابي أنعم (الافتراضي - بين الضبابي والأكتر شفافية)" : TX("Soft frost (default - between frost and airy)")], ["mid", APL.lang === "ar" ? "ضبابي أغمق شوية (بين الحالي والأغمق)" : TX("Mid frost (between current and deep)")],

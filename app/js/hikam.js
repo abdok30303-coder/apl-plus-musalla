@@ -58,6 +58,22 @@
     function putSkin(v) { try { localStorage.setItem(SKEY, v); } catch (e) {} }
     var MB = '<svg viewBox="0 0 64 64" class="hk-mb hk-ex" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="2" stroke-linejoin="round"><path d="M10 58h44M14 58V40h36v18M18 40l-4-4h36l-4 4M22 36V26h20v10M32 8l8 10H24zM24 18h16v8H24z"/><path d="M14 52h8M14 46h14M14 40h20" stroke-opacity=".7"/></g></svg>';
     var LW = '<svg viewBox="0 0 260 30" class="hk-lw" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="1.4"><path d="M6 15h96M158 15h96" stroke-opacity=".7"/><path transform="translate(118 3) scale(.24)" d="M50.0 0.0L61.5 22.3L85.4 14.6L77.7 38.5L100.0 50.0L77.7 61.5L85.4 85.4L61.5 77.7L50.0 100.0L38.5 77.7L14.6 85.4L22.3 61.5L0.0 50.0L22.3 38.5L14.6 14.6L38.5 22.3z" fill="#D4AF37" fill-opacity=".9" stroke="none"/><circle cx="108" cy="15" r="3"/><circle cx="152" cy="15" r="3"/></g></svg>';
+    /* v8.9.119: the same saved theme as the hadith window (Settings > Appearance) */
+    function readerTheme() {
+        var t = APL.sys && APL.sys.pref ? APL.sys.pref("readerTheme") : "";
+        return (t === "emerald" || t === "royal") ? t : "classic";
+    }
+    function applyReaderTheme() {
+        if (!box) return;
+        var t = readerTheme();
+        if (t === "classic") box.removeAttribute("data-rt"); else box.setAttribute("data-rt", t);
+    }
+    var themeHooked = false;
+    function hookTheme() {
+        if (themeHooked || !(APL.sys && APL.sys.onPref)) return;
+        themeHooked = true;
+        APL.sys.onPref("readerTheme", applyReaderTheme);
+    }
     function ensureCss() {
         if (cssDone) return; cssDone = true;
         var s = el("style"); s.setAttribute("data-hikam", "1");
@@ -309,6 +325,7 @@
         ensureCss(); if (box) close();
         st = { done: done || null, gi: 0, skin: getSkin() };
         box = el("div", "hk-box apl-gbox");
+        hookTheme(); applyReaderTheme();
         var head = el("div", "hk-head"), h1 = el("h1"), sp = el("span");
         head.appendChild(h1); head.appendChild(sp);
         var stage = el("div", "hk-stage"), niche = el("div", "hk-niche"), col = el("div", "hk-col");
