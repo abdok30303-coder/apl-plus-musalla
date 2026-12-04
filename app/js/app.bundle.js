@@ -268,7 +268,8 @@
        otherwise the promise is rejected (and the request aborted where the browser can) so the callers' own
        error paths run: before, a stalled request left the weather "busy" for ever. */
     function fetchJSON(url, ms, opts) {
-        return new Promise(function (resolve, reject) {
+        if (APL.netBusy) APL.netBusy(true, (opts && opts.busyWord) || "");   /* v8.9.108 (audit B42): the line comes from the fetch layer */
+        var pr = new Promise(function (resolve, reject) {
             var done = false, ctl = null, o = opts || {};
             try { ctl = global.AbortController ? new global.AbortController() : null; } catch (e) { ctl = null; }
             if (ctl) o.signal = ctl.signal;
@@ -287,8 +288,64 @@
                 done = true; global.clearTimeout(to); resolve(j);
             }, fail);
         });
+        if (APL.netBusy) { var off = function () { APL.netBusy(false); }; pr.then(off, off); }
+        return pr;
     }
     APL.fetchJSON = fetchJSON;
+
+    /* v8.9.108 (audit B42): one loading line for the whole app, and one friendly empty state.
+       busy(true, "الطقس") raises a count, busy(false) lowers it; the line appears only if the wait lasts 400 ms
+       (a fast answer never flashes it), says the last label that asked, and hides itself after 20 s whatever
+       happens, so a stuck request can never leave a line on the screen for ever. It is text on the page only:
+       it never blocks a key, a timer or a repaint. */
+    var busyN = 0, busyEl = null, busyTimer = null, busyShow = null, busyWord = "";
+    function busyLine() {
+        if (busyEl && busyEl.parentNode) return busyEl;
+        busyEl = global.document.createElement("div");
+        busyEl.id = "apl-busy";
+        busyEl.setAttribute("role", "status");
+        busyEl.setAttribute("aria-live", "polite");
+        busyEl.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:9000;pointer-events:none;" +
+            "padding:9px 20px;border-radius:14px;background:rgba(12,18,26,.86);color:#f2f5f8;font-size:21px;line-height:1.3;" +
+            "border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.45);direction:" + (global.APL && global.APL.lang === "en" ? "ltr" : "rtl") + ";display:none";
+        global.document.body.appendChild(busyEl);
+        return busyEl;
+    }
+    function busyPaint() {
+        if (busyN <= 0 && !busyEl) return;   /* nothing drawn and nothing to hide: never touch the page */
+        var ar = !(global.APL && global.APL.lang === "en");
+        var base = ar ? "بيحمّل" : "Loading";
+        var el = busyLine();
+        el.textContent = base + (busyWord ? (ar ? " " + busyWord : " " + busyWord) : "") + (ar ? "…" : "…");
+        el.style.display = busyN > 0 ? "block" : "none";
+    }
+    function busy(on, word) {
+        if (on) { busyN++; if (word) busyWord = String(word); }
+        else busyN = Math.max(0, busyN - 1);
+        if (busyN > 0) {
+            if (!busyShow) busyShow = global.setTimeout(function () { busyShow = null; if (busyN > 0) busyPaint(); }, 400);
+            if (busyTimer) global.clearTimeout(busyTimer);
+            busyTimer = global.setTimeout(function () { busyN = 0; busyWord = ""; busyPaint(); }, 20000);   /* the line can never stick */
+        } else {
+            if (busyShow) { global.clearTimeout(busyShow); busyShow = null; }
+            if (busyTimer) { global.clearTimeout(busyTimer); busyTimer = null; }
+            busyPaint();
+        }
+        return busyN;
+    }
+    APL.netBusy = busy;
+    /* a friendly empty state: a soft block with one sentence, never a blank area and never a raw error */
+    APL.emptyState = function (host, arText, enText, icon) {
+        if (!host) return null;
+        var ar = !(global.APL && global.APL.lang === "en");
+        var w = global.document.createElement("div");
+        w.className = "apl-empty";
+        w.style.cssText = "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:26px 18px;text-align:center;color:rgba(255,255,255,.72);font-size:22px;line-height:1.5";
+        if (icon) { var i = global.document.createElement("div"); i.textContent = icon; i.style.cssText = "font-size:34px;opacity:.8"; w.appendChild(i); }
+        var t = global.document.createElement("div"); t.textContent = ar ? arText : (enText || arText); w.appendChild(t);
+        host.innerHTML = ""; host.appendChild(w);
+        return w;
+    };
 
     APL.timers = {
         every: every,
@@ -7412,7 +7469,7 @@ window.APL_CATALOG = [
                   "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day" +
                   "&timezone=" + encodeURIComponent(p.tz || (p.key === "custom" ? "auto" : ((SITE.prayer && SITE.prayer.timezone) || "Africa/Cairo"))) + unitParams();
         busy = true;
-        return APL.fetchJSON(url, 12000).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever)
+        return APL.fetchJSON(url, 12000, { busyWord: APL.lang === "ar" ? "الطقس" : "the weather" }).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever); v8.9.108 (B42): the shared line names it
             busy = false;
             /* v8.7.26: a searched city saved earlier without a time zone gets the one the weather service found (no silent Cairo time) */
             try {
@@ -7683,8 +7740,10 @@ window.APL_CATALOG = [
         return new Promise(function (resolve, reject) {
             var x = new global.XMLHttpRequest();
             x.open("GET", url, true); x.timeout = 20000;
-            x.onload = function () { if (x.status >= 200 && x.status < 300) resolve(x.responseText); else reject(new Error("HTTP " + x.status)); };
-            x.onerror = x.ontimeout = function () { reject(new Error("network")); };
+            if (APL.netBusy) APL.netBusy(true, APL.lang === "en" ? "wallpapers" : "الخلفيات");   /* v8.9.108 (audit B42) */
+            var off = function () { if (APL.netBusy) APL.netBusy(false); };
+            x.onload = function () { off(); if (x.status >= 200 && x.status < 300) resolve(x.responseText); else reject(new Error("HTTP " + x.status)); };
+            x.onerror = x.ontimeout = function () { off(); reject(new Error("network")); };
             x.send();
         });
     }
@@ -10377,7 +10436,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var url = "https://api.aladhan.com/v1/calendar?latitude=" + c.lat + "&longitude=" + c.lon +
                   "&method=" + methodId() + "&school=" + schoolId() + hlParam() + calParam() +
                   "&month=" + m + "&year=" + y;
-        return APL.fetchJSON(url, 15000).then(function (j) {   // v1.2.115: 15 s limit
+        return APL.fetchJSON(url, 15000, { busyWord: APL.lang === "ar" ? "مواقيت الصلاة" : "prayer times" }).then(function (j) {   // v1.2.115: 15 s limit; v8.9.108 (B42): the shared line names it
             var list = (j && j.data) || [];
             if (!list.length) throw new Error("empty answer");
             var store = {};
@@ -11696,12 +11755,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var x = new global.XMLHttpRequest();
             x.open("GET", FEED_URL + "?t=" + Math.floor(now / 600000), true);
             x.timeout = 15000;
+            if (APL.netBusy) APL.netBusy(true, APL.lang === "en" ? "the Hijri date" : "التاريخ الهجري");   /* v8.9.108 (audit B42) */
+            var off = function () { if (APL.netBusy) APL.netBusy(false); };
             x.onload = function () {
+                off();
                 var p = (x.status === 200 && x.responseText && x.responseText.length < 200000) ? feedSanitize(x.responseText) : null;
                 if (p) fin(true, "ok", p); else fin(false, "bad");
             };
-            x.onerror = function () { fin(false, "offline"); };
-            x.ontimeout = function () { fin(false, "offline"); };
+            x.onerror = function () { off(); fin(false, "offline"); };
+            x.ontimeout = function () { off(); fin(false, "offline"); };
             x.send();
         } catch (e) { fin(false, "offline"); }
     }
@@ -30457,7 +30519,12 @@ window.APL_DEVICES = [
     }
     function prepareSearch() {
         if (allPending) return;
-        whenLoaded(loadAll(), function () {
+        /* v8.9.108 (audit B42): search.json is a large local file; the shared loading line covers the wait,
+           and it disappears by itself if the file answers fast (the helper waits 400 ms before drawing). */
+        if (APL.netBusy) APL.netBusy(true, APL.lang === "ar" ? "بحث المصحف" : "Quran search");
+        var pr = loadAll();
+        if (APL.netBusy) { var off = function () { APL.netBusy(false); }; pr.then(off, off); }
+        whenLoaded(pr, function () {
             if (view === "search") setQuery(query, !!(field && document.activeElement === field));
         });
     }

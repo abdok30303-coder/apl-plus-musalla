@@ -308,12 +308,15 @@
             var x = new global.XMLHttpRequest();
             x.open("GET", FEED_URL + "?t=" + Math.floor(now / 600000), true);
             x.timeout = 15000;
+            if (APL.netBusy) APL.netBusy(true, APL.lang === "en" ? "the Hijri date" : "التاريخ الهجري");   /* v8.9.108 (audit B42) */
+            var off = function () { if (APL.netBusy) APL.netBusy(false); };
             x.onload = function () {
+                off();
                 var p = (x.status === 200 && x.responseText && x.responseText.length < 200000) ? feedSanitize(x.responseText) : null;
                 if (p) fin(true, "ok", p); else fin(false, "bad");
             };
-            x.onerror = function () { fin(false, "offline"); };
-            x.ontimeout = function () { fin(false, "offline"); };
+            x.onerror = function () { off(); fin(false, "offline"); };
+            x.ontimeout = function () { off(); fin(false, "offline"); };
             x.send();
         } catch (e) { fin(false, "offline"); }
     }

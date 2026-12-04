@@ -1,0 +1,48 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;background:#16202c;font-family:sans-serif}
+#wrap{width:1200px;padding:20px}
+#state{position:fixed;left:0;top:0;z-index:99;background:#000;color:#0f0;font:14px monospace;padding:6px;white-space:pre-wrap;max-width:1900px}
+</style></head><body>
+<div id="wrap">
+  <div class="ptimes" id="strip"></div>
+  <div class="pw pw--home" id="widget" style="margin-top:24px">
+    <div class="pw__grid" id="grid"></div>
+  </div>
+  <div class="pw-ics" id="ics" style="display:flex;margin-top:24px"></div>
+</div>
+<pre id="state"></pre>
+<script>
+/* audit review: Claude-1's note points at custom.css:191-204 (.ptimes / .ptime, five cards in one row).
+   This page builds the exact markup prayer-page.js:95 timesStrip() produces, plus the widget row
+   (prayer.js:677 .pw__grid) and the icons row (.pw-ics), and measures every column. */
+var names=["الفجر","الشروق","الظهر","العصر","المغرب","العشاء"], times=["05:12","06:31","11:58","15:12","17:41","19:11"];
+var strip=document.getElementById("strip");
+["الفجر","الظهر","العصر","المغرب","العشاء"].forEach(function(n,i){
+  var d=document.createElement("div");
+  d.className="ptime"+(i<2?" is-past":"")+(i===2?" is-next":"");
+  d.innerHTML='<span class="ptime__name">'+n+(i<2?'<span class="ptime__past" aria-hidden="true">✓</span>':'')+'</span><span class="ptime__time num">'+times[i]+'</span>';
+  strip.appendChild(d);
+});
+var grid=document.getElementById("grid");
+var fill=document.createElement("div"); fill.className="pw__fill pw__fill--l"; fill.style.width="60%"; grid.appendChild(fill);
+names.forEach(function(n,i){
+  var c=document.createElement("div");
+  c.className="pw__col pw__col--x"+(i===0?" is-next":"")+(i===5?" is-prev":"");
+  c.innerHTML='<span class="pw__ico"></span><span class="pw__name">'+n+'</span><span class="pw__time"><span class="pw__t">'+times[i]+'</span></span>';
+  grid.appendChild(c);
+});
+var ics=document.getElementById("ics");
+["الفجر","الظهر","العصر","المغرب","العشاء"].forEach(function(n,i){
+  var b=document.createElement("div"); b.className="pw-ic"; b.innerHTML='<span>'+n+'</span>'; ics.appendChild(b);
+});
+function W(sel){return Array.prototype.map.call(document.querySelectorAll(sel),function(x){return Math.round(x.getBoundingClientRect().width);});}
+function H(sel){return Array.prototype.map.call(document.querySelectorAll(sel),function(x){return Math.round(x.getBoundingClientRect().height);});}
+var pt=W(".ptime"), ptw=W(".ptime__name"), colw=W(".pw__col"), icw=W(".pw-ic");
+var line="ptimes: n="+pt.length+" widths="+pt.join(",")+" equal="+(new Set(pt).size===1)+
+  " | ptime inner text widths="+ptw.join(",")+
+  " | is-next widths="+W(".ptime.is-next").join(",")+" is-past="+W(".ptime.is-past").join(",")+
+  " | pw__grid cols="+colw.length+" widths="+colw.join(",")+" equal="+(new Set(colw).size===1)+
+  " | pw-ics n="+icw.length+" widths="+icw.join(",")+" equal="+(new Set(icw).size===1);
+document.getElementById("state").textContent="STATE "+line;
+</script></body></html>

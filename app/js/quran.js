@@ -487,7 +487,12 @@
     }
     function prepareSearch() {
         if (allPending) return;
-        whenLoaded(loadAll(), function () {
+        /* v8.9.108 (audit B42): search.json is a large local file; the shared loading line covers the wait,
+           and it disappears by itself if the file answers fast (the helper waits 400 ms before drawing). */
+        if (APL.netBusy) APL.netBusy(true, APL.lang === "ar" ? "بحث المصحف" : "Quran search");
+        var pr = loadAll();
+        if (APL.netBusy) { var off = function () { APL.netBusy(false); }; pr.then(off, off); }
+        whenLoaded(pr, function () {
             if (view === "search") setQuery(query, !!(field && document.activeElement === field));
         });
     }

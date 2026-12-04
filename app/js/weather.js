@@ -95,7 +95,7 @@
                   "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day" +
                   "&timezone=" + encodeURIComponent(p.tz || (p.key === "custom" ? "auto" : ((SITE.prayer && SITE.prayer.timezone) || "Africa/Cairo"))) + unitParams();
         busy = true;
-        return APL.fetchJSON(url, 12000).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever)
+        return APL.fetchJSON(url, 12000, { busyWord: APL.lang === "ar" ? "الطقس" : "the weather" }).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever); v8.9.108 (B42): the shared line names it
             busy = false;
             /* v8.7.26: a searched city saved earlier without a time zone gets the one the weather service found (no silent Cairo time) */
             try {

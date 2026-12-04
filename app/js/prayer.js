@@ -223,7 +223,7 @@
         var url = "https://api.aladhan.com/v1/calendar?latitude=" + c.lat + "&longitude=" + c.lon +
                   "&method=" + methodId() + "&school=" + schoolId() + hlParam() + calParam() +
                   "&month=" + m + "&year=" + y;
-        return APL.fetchJSON(url, 15000).then(function (j) {   // v1.2.115: 15 s limit
+        return APL.fetchJSON(url, 15000, { busyWord: APL.lang === "ar" ? "مواقيت الصلاة" : "prayer times" }).then(function (j) {   // v1.2.115: 15 s limit; v8.9.108 (B42): the shared line names it
             var list = (j && j.data) || [];
             if (!list.length) throw new Error("empty answer");
             var store = {};
