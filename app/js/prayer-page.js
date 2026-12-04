@@ -242,7 +242,7 @@
     /* v8.9.99: one pictogram per section, matching what the section is for (thin gold line, no text, no cross or other faith's marks).
        Order follows APL.adhkarLib: waking, toilet, wudu, clothing, home, mosque, adhan, prayer, Eid, night recitation, sleep,
        situations, illness, death, fasting, hajj, travel, jihad, eating, sneezing, marriage, weather, miscellaneous, general duas. */
-    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "sparkle"];
+    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "handsDua"];
     /* v8.9.108 (audit B15): how much of today's list is already said, so a category shows its progress
        instead of a bare count, and a finished one is ticked. Reads the same store the rows count into;
        a missing or reset store simply means nothing is done yet. */
@@ -589,7 +589,7 @@ function __quranSpans(t) {
         var tabs = el("div", "pw-btns adhkar-tabs");
         var arT = APL.lang === "ar";
         var tabLbl = { morning: APL.t("Morning Adhkar"), evening: APL.t("Evening Adhkar"), afterprayer: arT ? "بعد الصلاة" : TX("After Prayer"), sleep: arT ? "النوم" : TX("Sleep"), dua: arT ? "أدعية" : "Du'as" };
-        var tabIco = { morning: "sun", evening: "moon", afterprayer: "quran", sleep: "moon", dua: "sparkle" };
+        var tabIco = { morning: "sun", evening: "moon", afterprayer: "prayerRug", sleep: "moon", dua: "handsDua" };
         var tabBtns = [];
         ADH_TABS.forEach(function (tb, ti) {
             tabBtns.push(pwBtn(tabLbl[tb] + " (" + dg(((APL.adhkar && APL.adhkar[tb]) || []).length) + ")", tabIco[tb], adhkarTab === tb, false, function () {
@@ -882,7 +882,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         subEl.textContent = HK("موسوعة الحكم والمواعظ والفوائد والأقوال المأثورة · أوفلاين بالكامل (٣٥ ألف مادة عبر ٥٣ قسماً)");
 
         var topBar = el("div", "pw-btns");
-        var rndBtn = pwBtn(HK("حكمة اليوم العشوائية"), "sparkle", false, false, function () {
+        var rndBtn = pwBtn(HK("حكمة اليوم العشوائية"), "bookStar", false, false, function () {
             mode = "hekam-random";
             focusIndex = 0;
             render();
@@ -1405,11 +1405,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
         /*: one tasbih, no duplicate entries — this button opens the improved beaded
            tasbih like the service card; the old adhkar-reader counter (apl.tasbih.v1) keeps its data */
-        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : TX("Tasbih"), "sparkle", false, false, function () { openSibhaWin(); });
+        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : TX("Tasbih"), "beads", false, false, function () { openSibhaWin(); });
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
         row.appendChild(tasbihEntry);
 
-        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "sparkle", false, false, function () { openHekam(); });
+        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "scroll", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
 
@@ -1471,7 +1471,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             curShow === "tafsir" ? HK("آية وتفسير") :
             curShow === "hekam" ? HK("حكمة اليوم") :
             curShow === "pers" ? HK("مناسبتي القادمة") : HK("المناسبات");
-        row.appendChild(pwBtn(HK("يعرض: ") + showLabel, "sparkle", curShow !== "occ", false, function () {
+        row.appendChild(pwBtn(HK("يعرض: ") + showLabel, "reset", curShow !== "occ", false, function () {
             var cur = sys.pref("prayerWidgetShow");
             var nxt = cur === "ayah" ? "tafsir" :
                 cur === "tafsir" ? "hekam" :
@@ -1487,7 +1487,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function hekamSettingsButtons() {
         var row = el("div", "pw-btns");
         var hekamOn = !!sys.pref("hekamWidget");
-        row.appendChild(pwBtn(HK("ويدجت الحكمة: ") + (hekamOn ? HK("شغال") : HK("مغلق")), "sparkle", hekamOn, false, function () {
+        row.appendChild(pwBtn(HK("ويدجت الحكمة: ") + (hekamOn ? HK("شغال") : HK("مغلق")), "bookStar", hekamOn, false, function () {
             var nxt = !hekamOn;
             sys.setPref("hekamWidget", nxt);
             if (APL.toast) APL.toast(nxt ? HK("تم تفعيل ويدجت الحكمة على الرئيسية") : HK("تم إيقاف ويدجت الحكمة"), true);
@@ -1549,7 +1549,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         for (var c = 0; c < HEKAM_COLORS.length; c++) {
             if (HEKAM_COLORS[c].key === curColor) { curColorObj = HEKAM_COLORS[c]; break; }
         }
-        row.appendChild(pwBtn(HK("اللون: ") + curColorObj.label, "sparkle", false, false, function () {
+        row.appendChild(pwBtn(HK("اللون: ") + curColorObj.label, "drop", false, false, function () {
             var cidx = 0;
             for (var i = 0; i < HEKAM_COLORS.length; i++) {
                 if (HEKAM_COLORS[i].key === (sys.pref("hekamColor") || "auto")) { cidx = i; break; }

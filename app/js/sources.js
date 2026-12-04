@@ -200,7 +200,7 @@
         hintEl.textContent = APL.t("OK to choose · Back to cancel");
         var onHome = pinned().indexOf(c.id) !== -1;
         // Add to Home Screen first: at the end, after the 14 devices, it was below the bottom of the screen
-        cards = [{ device: null, icon: onHome ? "minus" : "plus", name: onHome ? APL.t("Remove from Home Screen") : APL.t("Add to Home Screen"),
+        cards = [{ device: null, icon: onHome ? "minus" : "addTray", name: onHome ? APL.t("Remove from Home Screen") : APL.t("Add to Home Screen"),
                    sub: c.name, key: "pin" }];
         // Live TV has no device to choose: only its place on the Home Screen
         if (c.type !== "TV") {

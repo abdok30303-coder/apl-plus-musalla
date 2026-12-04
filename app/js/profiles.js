@@ -100,7 +100,7 @@
             if (p.id === (focusId || cur.id)) focus = tiles.length;
             grid.appendChild(t); tiles.push(t);
         });
-        var add = el("div", "pitem pitem--add", '<span class="pitem__avatar">' + APL.icon("plus", 52, 2.2) + '</span><span class="pitem__name">' + APL.t("Add") + '</span>');
+        var add = el("div", "pitem pitem--add", '<span class="pitem__avatar">' + APL.icon("addTray", 52, 2.2) + '</span><span class="pitem__name">' + APL.t("Add") + '</span>');
         add._run = addProfile;
         grid.appendChild(add); tiles.push(add);
 
@@ -203,7 +203,7 @@
         var items = [
             { label: APL.t("Choose Avatar"), icon: "person", run: function () { chooseAvatar(p); } },
             { label: APL.t("Rename"), icon: "sliders", run: function () { rename(p); } },
-            { label: APL.t("Change Color"), icon: "sparkle", run: function () {
+            { label: APL.t("Change Color"), icon: "drop", run: function () {
                 var c = P.colors, k = (c.indexOf(p.color) + 1) % c.length;
                 P.update(p.id, { color: c[k] }); render(p.id); paintStatus();
             } },

@@ -18105,7 +18105,6 @@ window.APL_KEYS = {
         source:     '<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8 21h8"/><path d="M12 7.5v6"/><path d="M9.3 10.9 12 13.6l2.7-2.7"/>',
         tv:         '<rect x="2.5" y="7.5" width="19" height="12.5" rx="2.2"/><path d="M8.5 3 12 6.5 15.5 3"/><path d="M9 22h6"/>',
         speaker:    '<path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z"/><path d="M15 9.2a4 4 0 0 1 0 5.6"/><path d="M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/>',
-        speakerMute:'<path d="M3.5 9.5h3.6L11.5 6v12l-4.4-3.5H3.5z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>',
         timer:      '<circle cx="12" cy="13.5" r="7.8"/><path d="M12 9.5v4l2.6 2.6"/><path d="M9.5 2.8h5"/>',
         photo:      '<rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M3.5 16.5 8.5 11.5l4 4 3-3 5 5"/><circle cx="16" cy="9.3" r="1.5"/>',
         access:     '<circle cx="12" cy="4.6" r="1.9"/><path d="M4.5 8.6 12 10l7.5-1.4"/><path d="M12 10v5"/><path d="M8.8 21 12 15l3.2 6"/>',
@@ -18114,29 +18113,26 @@ window.APL_KEYS = {
         headphones: '<path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><rect x="3" y="14" width="4.6" height="6.6" rx="1.7"/><rect x="16.4" y="14" width="4.6" height="6.6" rx="1.7"/>',
         airplayAudio: '<path d="M7 15.6a7 7 0 1 1 10 0"/><path d="M9.5 13.1a3.5 3.5 0 1 1 5 0"/><path d="M12 15.2l3.6 5H8.4z" fill="currentColor" stroke-linejoin="round"/>',
         usbc:       '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h8"/>',
-        plus:       '<circle cx="12" cy="12" r="10" stroke-dasharray="2.4 3.2"/><path d="M12.00 6.80L13.11 9.32L15.68 8.32L14.68 10.89L17.20 12.00L14.68 13.11L15.68 15.68L13.11 14.68L12.00 17.20L10.89 14.68L8.32 15.68L9.32 13.11L6.80 12.00L9.32 10.89L8.32 8.32L10.89 9.32z"/>',
         minus:      '<path d="M5 12h14"/>',
         grid:       '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
         eyeOff:     '<path d="M2.5 12s3.5-6.5 9.5-6.5c1.6 0 3 .4 4.3 1.1M21.5 12s-1.3 2.4-3.7 4.3M14.3 17.9c-.7.2-1.5.3-2.3.3-6 0-9.5-6.2-9.5-6.2"/><path d="M9.6 9.7a3.2 3.2 0 0 0 4.6 4.5"/><path d="M3.5 3.5l17 17"/>',
         trash:      '<path d="M4 6.5h16"/><path d="M9.5 6.5V4.5h5v2"/><path d="M6 6.5l1 13.2a1.5 1.5 0 0 0 1.5 1.3h7a1.5 1.5 0 0 0 1.5-1.3l1-13.2"/><path d="M10 10.5v6.5M14 10.5v6.5"/>',
-        arrows:     '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
         display:    '<rect x="2.5" y="4" width="19" height="13" rx="2.2"/><path d="M8 21h8M12 17v4"/>',
         airplay:    '<path d="M6 17H4.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2H18"/><path d="M12 14.5 17 21H7z"/>',
         remote:     '<rect x="8" y="2.5" width="8" height="19" rx="4"/><circle cx="12" cy="7.2" r="1.7"/><path d="M12 12.2v.01M12 15.2v.01M12 18.2v.01"/>',
         apps:       '<rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>',
-        globe:      '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        globe:      '<circle cx="12" cy="12" r="9"/><path d="M4.3 9.2a13.5 13.5 0 0 1 15.4 0"/><path d="M4.3 14.8a13.5 13.5 0 0 0 15.4 0"/>',
         sliders:    '<path d="M4 6h9.5M18.5 6H20M4 12h3.5M12.5 12H20M4 18h11.5M20 18h0"/><circle cx="16" cy="6" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="18" r="2.2"/>',
         info:       '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"/>',
         shield:     '<path d="M12 3 20 6v6c0 5-3.6 8-8 9-4.4-1-8-4-8-9V6z"/>',
         bluetooth:  '<path d="M7 7.5 17 16.5l-5 4.5V3l5 4.5L7 16.5"/>',
         sound:      '<path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 11v2"/>',
-        sparkle:    '<path d="M12.00 2.00L14.14 6.83L19.07 4.93L17.17 9.86L22.00 12.00L17.17 14.14L19.07 19.07L14.14 17.17L12.00 22.00L9.86 17.17L4.93 19.07L6.83 14.14L2.00 12.00L6.83 9.86L4.93 4.93L9.86 6.83z"/>',
         update:     '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
         lock:       '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
         mic:        '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
         leaf:       '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19 13 11"/>',
         reset:      '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v5h5"/>',
-        gamepad:    '<path d="M7 8h10a4.5 4.5 0 0 1 4.3 5.8l-1.1 3.6a2 2 0 0 1-3.4.7L14.6 16H9.4l-2.2 2.1a2 2 0 0 1-3.4-.7l-1.1-3.6A4.5 4.5 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="11.5" r=".9" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13.3" r=".9" fill="currentColor" stroke="none"/>',
+        gamepad:    '<path d="M7 8h10a4.5 4.5 0 0 1 4.3 5.8l-1.1 3.6a2 2 0 0 1-3.4.7L14.6 16H9.4l-2.2 2.1a2 2 0 0 1-3.4-.7l-1.1-3.6A4.5 4.5 0 0 1 7 8z"/><circle cx="8" cy="10.7" r=".75" fill="currentColor" stroke="none"/><circle cx="8" cy="14.3" r=".75" fill="currentColor" stroke="none"/><circle cx="6.2" cy="12.5" r=".75" fill="currentColor" stroke="none"/><circle cx="9.8" cy="12.5" r=".75" fill="currentColor" stroke="none"/><circle cx="16" cy="11.5" r=".9" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13.3" r=".9" fill="currentColor" stroke="none"/>',
         sun:        '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
         book:       '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
         eye:        '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -18153,7 +18149,7 @@ window.APL_KEYS = {
         drop:       '<path d="M12 3s6.2 6.8 6.2 11a6.2 6.2 0 0 1-12.4 0C5.8 9.8 12 3 12 3z"/>',
         shirt:      '<path d="M8.5 4L3.5 7.5 6 11l2.5-1.5V20h7V9.5L18 11l2.5-3.5L15.5 4a3 3 0 0 1-7 0z"/>',
         home:       '<path d="M4 11.5L12 4l8 7.5"/><path d="M6.5 10v10h11V10"/><path d="M10.5 20v-5h3v5"/>',
-        mosque:     '<path d="M3 21h18"/><path d="M7 21v-6.5a5 5 0 0 1 10 0V21"/><path d="M12 4.5v3"/><path d="M4.5 21v-9"/><path d="M19.5 21v-9"/><path d="M4.5 9.5v-1"/><path d="M19.5 9.5v-1"/>',
+        mosque:     '<path d="M3 21h18"/><path d="M7 21v-6.5a5 5 0 0 1 10 0V21"/><path d="M4.5 21v-8.5"/><path d="M19.5 21v-8.5"/><path d="M4 12.5a.5.5 0 0 1 1 0"/><path d="M19 12.5a.5.5 0 0 1 1 0"/><path d="M12 4.3a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z M13.1 5.15a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5z" fill="currentColor" stroke="none" fill-rule="evenodd"/>',
         mihrab:     '<path d="M5 21V11a7 7 0 0 1 14 0v10"/><path d="M9 21v-6.5a3 3 0 0 1 6 0V21"/>',
         plane:      '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
         bowl:       '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 8.5c0-1.6 2-1.6 2-3.2"/><path d="M14 8.5c0-1.6 2-1.6 2-3.2"/>',
@@ -18169,21 +18165,26 @@ window.APL_KEYS = {
         sunBed:     '<circle cx="7.6" cy="6.4" r="2.6"/><path d="M7.6 1.7v1.4M2.9 6.4H1.5M13.7 6.4h1.4M4.3 3.1 3.3 2.1M11 3.1l1-1"/><path d="M3 20.5v-4.9h18v4.9"/><path d="M3 15.6v-2.1"/><path d="M21 20.5v-4.9"/><path d="M5.6 13.5h4.2"/>',
         toilet:     '<ellipse cx="12" cy="7.4" rx="6" ry="2.6"/><path d="M6 7.4v8.8c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6V7.4"/><ellipse cx="12" cy="7.4" rx="2.2" ry="1"/><path d="M18 16.2v3.6c0 .8-1 1.4-2.2 1.4"/>',
         door:       '<path d="M4.5 20.6V4.4a1.2 1.2 0 0 1 1.2-1.2h8.6a1.2 1.2 0 0 1 1.2 1.2v16.2"/><path d="M3 20.6h18"/><circle cx="12.6" cy="12.2" r="1" fill="currentColor" stroke="none"/>',
-        minaret:    '<path d="M9.4 21V10.4h5.2V21"/><path d="M8 10.4h8"/><path d="M9.8 10.4V8.6a2.2 2.2 0 0 1 4.4 0v1.8"/><path d="M12 6.4V3.6"/><path d="M7.4 21h9.2"/>',
+        minaret:    '<path d="M9.4 21V10.4h5.2V21"/><path d="M8 10.4h8"/><path d="M9.8 10.4V8.6a2.2 2.2 0 0 1 4.4 0v1.8"/><path d="M7.4 21h9.2"/><path d="M12 3.3a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z M12.75 3.95a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z" fill="currentColor" stroke="none" fill-rule="evenodd"/>',
         prayerRug:  '<rect x="4.6" y="3.4" width="14.8" height="17.2" rx="2"/><path d="M8.4 20.6v-8.4a3.6 3.6 0 0 1 7.2 0v8.4"/><path d="M4.6 6.6h14.8"/><path d="M6.9 20.6v1.3M17.1 20.6v1.3"/>',
         mushaf:     '<path d="M12 6.6C10.2 5.2 7.6 4.8 4.4 5.2v13.4c3.2-.4 5.8 0 7.6 1.4 1.8-1.4 4.4-1.8 7.6-1.4V5.2c-3.2-.4-5.8 0-7.6 1.4z"/><path d="M12 6.6v13.4"/>',
         moonStar:   '<path d="M18.9 15.4A7.4 7.4 0 0 1 9.1 5.6 7.4 7.4 0 1 0 18.9 15.4z"/><path d="M17.6 3.1l.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1-1.8 1.1.5-2-1.5-1.3 2-.2z"/>',
-        eid:        '<path d="M18.8 15.2A7.2 7.2 0 0 1 9.2 5.6 7.2 7.2 0 1 0 18.8 15.2z"/><path d="M15.4 3.4v2.1M18.5 5.2l-1.4 1.5M18.2 8.5h2.1"/>',
-        lantern:    '<path d="M12 2.4v1.8"/><path d="M8.6 4.2h6.8"/><path d="M9.4 4.2 8.2 6.8h7.6L14.6 4.2"/><path d="M8.2 6.8v7.6a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V6.8"/><path d="M10.4 9.8v3.8M13.6 9.8v3.8"/><path d="M10 18.8h4"/><path d="M12 18.8v2.4"/>',
-        scale:       '<path d="M12 4v16M7.5 20h9M5 7.5h14"/><path d="M5 7.5 2.4 14.2a2.6 2.6 0 0 0 5.2 0z"/><path d="M19 7.5l-2.6 6.7a2.6 2.6 0 0 0 5.2 0z"/>',
+        eid:        '<path d="M18.8 15.2A7.2 7.2 0 0 1 9.2 5.6 7.2 7.2 0 1 0 18.8 15.2z"/><circle cx="17.2" cy="5.6" r="1.3" fill="currentColor" stroke="none"/>',
+        lantern:    '<circle cx="12" cy="2.9" r="1.3"/><path d="M9.4 4.2 8.2 6.8h7.6L14.6 4.2"/><path d="M8.2 6.8v7.6a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V6.8"/><path d="M10.4 9.8v3.8M13.6 9.8v3.8"/><path d="M10 18.8h4"/><circle cx="12" cy="20.3" r=".9"/>',
+        scale:       '<path d="M12 8.4V19"/><path d="M8 20h8"/><path d="M4.5 7h15"/><circle cx="12" cy="7" r="1.4"/><path d="M4.5 7 2.2 13.5a2.7 2.7 0 0 0 4.6 0z"/><path d="M19.5 7l-2.3 6.5a2.7 2.7 0 0 0 4.6 0z"/>',
         scroll:      '<path d="M6 4h12v14a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2z"/><path d="M6 4a2 2 0 0 0-2 2v2h2"/><path d="M10 9h5M10 13h5"/>',
         bookStar:    '<path d="M12.00 0.80L12.88 2.88L14.97 2.03L14.12 4.12L16.20 5.00L14.12 5.88L14.97 7.97L12.88 7.12L12.00 9.20L11.12 7.12L9.03 7.97L9.88 5.88L7.80 5.00L9.88 4.12L9.03 2.03L11.12 2.88z"/><path d="M12 21.2c-1.6-1.2-4.4-1.7-8-1.4V10c3.6-.3 6.4.2 8 1.4 1.6-1.2 4.4-1.7 8-1.4v9.8c-3.6-.3-6.4.2-8 1.4zM12 11.4v9.8"/>',
         pearl:       '<circle cx="12" cy="13.5" r="6.8"/><path d="M8.6 11.6a4.2 4.2 0 0 1 3.2-2.3"/><circle cx="8.3" cy="3.8" r=".7" fill="currentColor"/><circle cx="12" cy="2.8" r=".7" fill="currentColor"/><circle cx="15.7" cy="3.8" r=".7" fill="currentColor"/>',
         pen:         '<path d="M4 20.5l.9-4L16.4 5a2.1 2.1 0 0 1 3 3L7.9 19.5z"/><path d="M14.6 6.8l3 3"/><path d="M11 21h9"/>',
         peak:        '<path d="M2.5 20.5 9 9.5l4 6.5 2.6-4 6 8.5z"/><circle cx="17.5" cy="6" r="2.2"/>',
-        heartHands:  '<path d="M12 12.6s-4.2-2.6-4.2-5.6a2.4 2.4 0 0 1 4.2-1.6 2.4 2.4 0 0 1 4.2 1.6c0 3-4.2 5.6-4.2 5.6z"/><path d="M3 14.5c1.6 4 5 6 9 6s7.4-2 9-6"/><path d="M3 14.5l2.6.8M21 14.5l-2.6.8"/>',
         pulse:      '<path d="M14.2 13.6V5.4a2.6 2.6 0 0 0-5.2 0v8.2a4.6 4.6 0 1 0 5.2 0z"/><path d="M11.6 8.2v8.4"/><circle cx="11.6" cy="17.2" r="1.9" fill="currentColor" stroke="none"/>',
         dots:       '<circle cx="6.4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+        /* v8.9.111: his 59141440 + 59146195 - anything that read as a cross on the TV is out. New pictograms:
+           cupped hands (general duas), a heart inside a circle (manners), a bead ring (tasbih), an arrow into a tray (add). */
+        handsDua:   '<path d="M11 20.4C7.2 19.2 4.8 16.2 4.8 12.6V8.8a1.7 1.7 0 0 1 3.4 0v3.4"/><path d="M13 20.4c3.8-1.2 6.2-4.2 6.2-7.8V8.8a1.7 1.7 0 0 0-3.4 0v3.4"/><path d="M9.6 20.6h4.8"/>',
+        heartCircle:'<circle cx="12" cy="12" r="9"/><path d="M12 16.6s-4.8-2.9-4.8-6.4a2.75 2.75 0 0 1 4.8-1.8 2.75 2.75 0 0 1 4.8 1.8c0 3.5-4.8 6.4-4.8 6.4z"/>',
+        beads:      '<circle cx="12" cy="5.4" r="1.5"/><circle cx="17" cy="7.7" r="1.5"/><circle cx="18.6" cy="12.3" r="1.5"/><circle cx="16.3" cy="16.9" r="1.5"/><circle cx="12" cy="18.4" r="1.5"/><circle cx="7.7" cy="16.9" r="1.5"/><circle cx="5.4" cy="12.3" r="1.5"/><circle cx="7" cy="7.7" r="1.5"/>',
+        addTray:    '<path d="M12 4v7.5"/><path d="M8.4 8.2 12 11.8l3.6-3.6"/><path d="M4.5 13.5v4a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-4"/>',
     };
 
     function icon(name, size, strokeWidth) {
@@ -20817,7 +20818,7 @@ window.APL_KEYS = {
     /* v8.9.99: one pictogram per section, matching what the section is for (thin gold line, no text, no cross or other faith's marks).
        Order follows APL.adhkarLib: waking, toilet, wudu, clothing, home, mosque, adhan, prayer, Eid, night recitation, sleep,
        situations, illness, death, fasting, hajj, travel, jihad, eating, sneezing, marriage, weather, miscellaneous, general duas. */
-    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "sparkle"];
+    var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "handsDua"];
     /* v8.9.108 (audit B15): how much of today's list is already said, so a category shows its progress
        instead of a bare count, and a finished one is ticked. Reads the same store the rows count into;
        a missing or reset store simply means nothing is done yet. */
@@ -21164,7 +21165,7 @@ function __quranSpans(t) {
         var tabs = el("div", "pw-btns adhkar-tabs");
         var arT = APL.lang === "ar";
         var tabLbl = { morning: APL.t("Morning Adhkar"), evening: APL.t("Evening Adhkar"), afterprayer: arT ? "بعد الصلاة" : TX("After Prayer"), sleep: arT ? "النوم" : TX("Sleep"), dua: arT ? "أدعية" : "Du'as" };
-        var tabIco = { morning: "sun", evening: "moon", afterprayer: "quran", sleep: "moon", dua: "sparkle" };
+        var tabIco = { morning: "sun", evening: "moon", afterprayer: "prayerRug", sleep: "moon", dua: "handsDua" };
         var tabBtns = [];
         ADH_TABS.forEach(function (tb, ti) {
             tabBtns.push(pwBtn(tabLbl[tb] + " (" + dg(((APL.adhkar && APL.adhkar[tb]) || []).length) + ")", tabIco[tb], adhkarTab === tb, false, function () {
@@ -21457,7 +21458,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         subEl.textContent = HK("موسوعة الحكم والمواعظ والفوائد والأقوال المأثورة · أوفلاين بالكامل (٣٥ ألف مادة عبر ٥٣ قسماً)");
 
         var topBar = el("div", "pw-btns");
-        var rndBtn = pwBtn(HK("حكمة اليوم العشوائية"), "sparkle", false, false, function () {
+        var rndBtn = pwBtn(HK("حكمة اليوم العشوائية"), "bookStar", false, false, function () {
             mode = "hekam-random";
             focusIndex = 0;
             render();
@@ -21980,11 +21981,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
         /*: one tasbih, no duplicate entries — this button opens the improved beaded
            tasbih like the service card; the old adhkar-reader counter (apl.tasbih.v1) keeps its data */
-        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : TX("Tasbih"), "sparkle", false, false, function () { openSibhaWin(); });
+        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : TX("Tasbih"), "beads", false, false, function () { openSibhaWin(); });
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
         row.appendChild(tasbihEntry);
 
-        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "sparkle", false, false, function () { openHekam(); });
+        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "scroll", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
 
@@ -22046,7 +22047,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             curShow === "tafsir" ? HK("آية وتفسير") :
             curShow === "hekam" ? HK("حكمة اليوم") :
             curShow === "pers" ? HK("مناسبتي القادمة") : HK("المناسبات");
-        row.appendChild(pwBtn(HK("يعرض: ") + showLabel, "sparkle", curShow !== "occ", false, function () {
+        row.appendChild(pwBtn(HK("يعرض: ") + showLabel, "reset", curShow !== "occ", false, function () {
             var cur = sys.pref("prayerWidgetShow");
             var nxt = cur === "ayah" ? "tafsir" :
                 cur === "tafsir" ? "hekam" :
@@ -22062,7 +22063,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function hekamSettingsButtons() {
         var row = el("div", "pw-btns");
         var hekamOn = !!sys.pref("hekamWidget");
-        row.appendChild(pwBtn(HK("ويدجت الحكمة: ") + (hekamOn ? HK("شغال") : HK("مغلق")), "sparkle", hekamOn, false, function () {
+        row.appendChild(pwBtn(HK("ويدجت الحكمة: ") + (hekamOn ? HK("شغال") : HK("مغلق")), "bookStar", hekamOn, false, function () {
             var nxt = !hekamOn;
             sys.setPref("hekamWidget", nxt);
             if (APL.toast) APL.toast(nxt ? HK("تم تفعيل ويدجت الحكمة على الرئيسية") : HK("تم إيقاف ويدجت الحكمة"), true);
@@ -22124,7 +22125,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         for (var c = 0; c < HEKAM_COLORS.length; c++) {
             if (HEKAM_COLORS[c].key === curColor) { curColorObj = HEKAM_COLORS[c]; break; }
         }
-        row.appendChild(pwBtn(HK("اللون: ") + curColorObj.label, "sparkle", false, false, function () {
+        row.appendChild(pwBtn(HK("اللون: ") + curColorObj.label, "drop", false, false, function () {
             var cidx = 0;
             for (var i = 0; i < HEKAM_COLORS.length; i++) {
                 if (HEKAM_COLORS[i].key === (sys.pref("hekamColor") || "auto")) { cidx = i; break; }
@@ -26394,7 +26395,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             if (p.id === (focusId || cur.id)) focus = tiles.length;
             grid.appendChild(t); tiles.push(t);
         });
-        var add = el("div", "pitem pitem--add", '<span class="pitem__avatar">' + APL.icon("plus", 52, 2.2) + '</span><span class="pitem__name">' + APL.t("Add") + '</span>');
+        var add = el("div", "pitem pitem--add", '<span class="pitem__avatar">' + APL.icon("addTray", 52, 2.2) + '</span><span class="pitem__name">' + APL.t("Add") + '</span>');
         add._run = addProfile;
         grid.appendChild(add); tiles.push(add);
 
@@ -26497,7 +26498,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var items = [
             { label: APL.t("Choose Avatar"), icon: "person", run: function () { chooseAvatar(p); } },
             { label: APL.t("Rename"), icon: "sliders", run: function () { rename(p); } },
-            { label: APL.t("Change Color"), icon: "sparkle", run: function () {
+            { label: APL.t("Change Color"), icon: "drop", run: function () {
                 var c = P.colors, k = (c.indexOf(p.color) + 1) % c.length;
                 P.update(p.id, { color: c[k] }); render(p.id); paintStatus();
             } },
@@ -26925,7 +26926,7 @@ window.APL_DEVICES = [
         hintEl.textContent = APL.t("OK to choose · Back to cancel");
         var onHome = pinned().indexOf(c.id) !== -1;
         // Add to Home Screen first: at the end, after the 14 devices, it was below the bottom of the screen
-        cards = [{ device: null, icon: onHome ? "minus" : "plus", name: onHome ? APL.t("Remove from Home Screen") : APL.t("Add to Home Screen"),
+        cards = [{ device: null, icon: onHome ? "minus" : "addTray", name: onHome ? APL.t("Remove from Home Screen") : APL.t("Add to Home Screen"),
                    sub: c.name, key: "pin" }];
         // Live TV has no device to choose: only its place on the Home Screen
         if (c.type !== "TV") {
@@ -33011,6 +33012,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.9.111: إصلاح مهم في النشر - التحديث اللي فات وصل للتلفزيون ناقص شغل التصميم الجديد (ثيم الحاسبات وصفحة الحكم الجديدة) بسبب غلطة في تجهيز الحزمة، ودلوقتي التحديث فيه كل الشغل فعلاً. وكمان اتبدلت كل الأيقونات اللي كان شكلها قريب من الصليب على التلفزيون: الأدعية المطلقة بقت إيدين مبسوطة، والآداب والأخلاق قلب جوه دايرة، والمصباح والمسجد والمئذنة والميزان والعيد ويد اللعبة اتعدّلوا، وأشكال النجمة اللامعة والزائد اتشالت نهائيًا. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
         "✔ 8.9.110: زر القنوات (CH) بيغيّر الشكل في نافذة الحكمة ونافذة تفسير السعدي، والاختيار بيتحفظ. شيلنا شريط الأزرار من نافذة التفسير، فكارت التفسير بقى أكبر بخط أكبر، وفضل سطر التلميح بس في آخر الشاشة. لسه ما اتجرّبش على تلفزيون حقيقي.",
         "✔ 8.9.109: صفحة «حكم ومواعظ» فيها 12 قسمًا من أقوال موثّقة، ونافذة قراءة بـ4 أشكال (غيّر الشكل بزر ◄ والاختيار بيتحفظ). نافذة تفسير السعدي بـ4 أشكال (زجاج ذهبي، كريمي للقراءة، محراب، نجمة ثمانية) وشريط أزرار سفلي، وبتتابع الآية اللي بتتقرا وانت سامع. ترجمة إنجليزية لمعنى 12 حكمة (ترجمة للمعنى وليست علمية). إصلاح تكرار رقم الآية في التفسير، وإصلاح خطأ في التنقل، وسطور جديدة في TV Check. الزخارف بقت نجوم ثمانية ونقط. إرشاد وليس فتوى, ولم يُراجع من عالم. لسه ما اتجرّبش على تلفزيون حقيقي: حجم الفوكس عند الحافة وتتبع التلاوة بصوت حقيقي.",
         "✔ 8.9.108: تحديث الوضوح والمتابعة. صفحة الصلاة: شريط 7 أيام للأذكار فوق الجريد, وتايلات الأذكار بتوري تقدّم اليوم (23 من 23) وبتتعلّم علامة صح لما تخلص, وسطر «بيحمّل…» بدل الشاشة الفاضية, وسطر عربي لو الإذاعة مش شغالة («تعذّر التشغيل — بيحاول تلقائيًا»). الختمة بتحسب المتأخر واحتياج النهاردة. القضاء: هدف يومي اختياري 1-5, سطر «النهاردة: 0 من 2», إدخال دفعي +5/+10 مع تراجع, وحارس الكفارة. الزكاة بتحفظ سعر الجرام وتاريخه وبتنبّه لو السعر قديم, ونصاب احتياطي. التحكم السريع بيوري حالة كل زر بكلمة, وشاشة التوقف بتوري اللي شغال الآن (تلاوة أو راديو), ومؤشر صوت على الرئيسية. التباين العالي بيسيب الصف المنجز واضح مع علامة صح, وحجم الخط 3 مستويات (100/125/150%) لكل بروفايل مع برّيسيت كبير السن. الأرقام عربية في المهام والمشغل, والبحث العربي بيلاقي «الفاتحه». تنبيه واحد لو الإعدادات المحفوظة اتلفت, ورسالة لو المساحة امتلت, وشريط «النهاردة» مثبّت في متابعة الصلاة, وتلميح «فيه تطبيقات تحت» في المجلدات, وخيار التاريخ الهجري عند المغرب (متوقف افتراضيًا). مفيش أي تغيير في الدايمون ولا التنبيهات ولا التحديث.",
@@ -33108,6 +33110,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.9.111: important publishing fix - the last update reached the TV missing the new design work (the calculator theme and the new Wisdom page) because of a packaging mistake on our side; this update really contains all of it. Also every icon that could read as a cross on the TV was replaced: General duas now shows open hands, Manners and character a heart inside a circle, and the lantern, mosque, minaret, scale, Eid and gamepad icons were redrawn; the sparkle and plus shapes are gone for good. No daemon, alert or updater change.",
         "✔ 8.9.110: the channel keys (CH) change the look in the Wisdom window and the Saadi tafsir window, and the choice is saved. The button bar is gone from the tafsir window, so the tafsir card is bigger with larger text, and only the hint line stays at the bottom. Not yet tried on a physical TV.",
         "✔ 8.9.109: a Wisdom & Sermons page with 12 sections of verified sayings, and a reading window with four looks (switch with the left arrow, the choice is saved). The Saadi tafsir window has four looks (gold glass, cream reading, mihrab arch, octagonal star), a bottom button bar, and it follows the ayah being recited while you listen. An English translation of the meaning for 12 sayings (a plain translation, not a scholarly one). Fixed: the ayah number printed twice in the tafsir, and a navigation error. New TV Check lines. Decorations are now eight-point stars and dots. Guidance, not a fatwa; not reviewed by a scholar. Not yet tried on a physical TV: focus size at the screen edge and follow-recitation with real audio.",
         "✔ 8.9.108: clarity and tracking. Prayer page: a seven-day adhkar strip above the grid, adhkar tiles that show today's progress (23 of 23) and tick when done, a loading line instead of a blank screen, and an Arabic line when the radio cannot play (could not start, retrying). The khatma shows how far behind you are and what today needs. Qada: an optional daily goal (1-5), a 'Today: 0 of 2' line, bulk entry +5/+10 with undo, and the expiation guard. Zakat keeps the gram price and its date and warns when it is old, plus a reserve nisab. The Control Center prints each tile's state word, the screen saver shows what is playing now, and Home has a sound indicator. High Contrast keeps a done row readable with a tick, and text size has three levels (100/125/150%) per profile with an Elderly preset. Numbers are Arabic in tasks and the player, and Arabic search finds الفاتحه. One notice if the saved settings were damaged, a message when storage is full, a pinned 'today' bar in the prayer tracker, a 'more apps below' hint in folders, and an optional Hijri date at Maghrib (off by default). No daemon, alert or updater change.",

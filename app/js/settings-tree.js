@@ -455,7 +455,7 @@
             if (!r.length) { APL.toast(APL.t("No city found"), true); return; }
             var items = r.map(function (x) {
                 var label = x.name + (x.admin1 ? ", " + x.admin1 : "") + (x.country ? " \u00b7 " + x.country : "");
-                return { label: label, icon: "sparkle", run: function () { useCity(x); } };
+                return { label: label, icon: "globe", run: function () { useCity(x); } };
             });
             APL.contextMenu.open(document.querySelector(".srow.is-focused") || document.body, items);
         }).catch(function () { APL.toast(APL.t("No internet connection"), true); });
@@ -510,13 +510,13 @@
         var I = APL.islamic;
         if (!I || !I.keyDates) return;
         var items = I.keyDates().map(function (k) {
-            return { label: k.name + " \u00b7 " + I.gregorian(k.start).date + (k.fix ? " (" + signed(k.fix) + ")" : "") + (k.exact ? "" : " \u2248"), icon: "calendar",
+            return { label: k.name + " \u00b7 " + I.gregorian(k.start).date + (k.fix ? " (" + signed(k.fix) + ")" : "") + (k.exact ? "" : " \u2248"), icon: "moon",
                      run: function () { setTimeout(function () { fixPick(k); }, 120); } };
         });
-        items.push({ label: APL.t("Reset all corrections"), icon: "refresh", run: function () {   /* cgn: ask once before wiping every manual Hijri correction */
+        items.push({ label: APL.t("Reset all corrections"), icon: "reset", run: function () {   /* cgn: ask once before wiping every manual Hijri correction */
             APL.contextMenu.open(document.querySelector(".srow.is-focused") || document.body, [
-                { label: APL.t("Yes, remove every correction"), icon: "refresh", run: function () { APL.sys.setPref("hijriFixBase", {}); APL.sys.setPref("hijriFix", {}); APL.toast(APL.t("Corrections removed"), true); } },
-                { label: APL.t("Cancel"), icon: "close", run: function () {} }
+                { label: APL.t("Yes, remove every correction"), icon: "reset", run: function () { APL.sys.setPref("hijriFixBase", {}); APL.sys.setPref("hijriFix", {}); APL.toast(APL.t("Corrections removed"), true); } },
+                { label: APL.t("Cancel"), icon: "minus", run: function () {} }
             ]);
         } });
         APL.contextMenu.open(document.querySelector(".srow.is-focused") || document.body, items);
@@ -657,7 +657,7 @@
                         "\u0628\u064a\u063a\u064a\u0651\u0631 \u062e\u0637 \u0627\u0644\u0644\u0627\u0646\u0634\u0631 \u0643\u0644\u0647 (\u0627\u0644\u0648\u062f\u062c\u0627\u062a \u0648\u0627\u0644\u0642\u0648\u0627\u064a\u0645 \u0648\u0627\u0644\u0633\u0627\u0639\u0629) \u0645\u0627\u0639\u062f\u0627 \u0646\u0635 \u0627\u0644\u0645\u0635\u062d\u0641. \u0627\u0644\u062e\u0637\u0648\u0637 \u062c\u0648\u0651\u0647 \u0627\u0644\u062d\u0632\u0645\u0629 \u0641\u0639\u0644\u064b\u0627 \u0648\u0645\u0634 \u0628\u062a\u0639\u062a\u0645\u062f \u0639\u0644\u0649 \u062e\u0637\u0648\u0637 \u0627\u0644\u0634\u0627\u0634\u0629\u060c \u0641\u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0628\u064a\u0628\u0627\u0646 \u0639\u0644\u0649 \u0637\u0648\u0644."),
                     choice(APL.lang === "ar" ? "لون اللانشر" : TX("Launcher colour"), "uiAccent", [["green", APL.lang === "ar" ? "أخضر · الافتراضي" : TX("Green · default")], ["gold", APL.lang === "ar" ? "ذهبي" : TX("Gold")], ["blue", APL.lang === "ar" ? "أزرق" : TX("Blue")]],
                         APL.lang === "ar" ? "اللون الأساسي للانشر كله: توهج التحديد وتمييز الصلاة الجاية والعدادات وخطوط التقدم. الافتراضي الأخضر الحالي." : TX("The main colour of the whole launcher: the focus glow, the next-prayer highlight, counters and progress lines. Default is the current green.")),
-                menu(APL.lang === "ar" ? "التحسينات والمؤثرات البصرية الفاخرة" : TX("Visual Enhancements & FX"), "sparkle", [
+                menu(APL.lang === "ar" ? "التحسينات والمؤثرات البصرية الفاخرة" : TX("Visual Enhancements & FX"), "display", [
                     toggle(APL.lang === "ar" ? "الهالة النورانية المتفاعلة مع التركيز (Aurora Glow)" : TX("Aurora Focus Glow"), "fx_aurora_glow",
                         APL.lang === "ar" ? "هالة ضوئية زمردية وذهبية متفاعلة ونابضة حول العنصر المحدد بالريموت." : TX("Breathing luminous ambient aura around focused tiles and cards.")),
                     toggle(APL.lang === "ar" ? "التدرج السماوي التفاعلي للصلوات (Dynamic Sky)" : TX("Dynamic Sky Gradient"), "fx_dynamic_sky",
@@ -720,7 +720,7 @@
                     info(APL.t("City"), function () { return curCityText(); },
                         APL.t("The weather always follows the city of the prayer times. Source: a public weather service.")),
                     action(APL.t("Choose Country and City"), openCityPicker,
-                        APL.t("One city for the prayer times and the weather. Pick the country first, then the city."), "sparkle"),
+                        APL.t("One city for the prayer times and the weather. Pick the country first, then the city."), "globe"),
                     choice(APL.t("Temperature Unit"), "weatherUnit",
                         [["C", APL.t("Celsius (\u00b0C), km/h")], ["F", APL.t("Fahrenheit (\u00b0F), mph")]],
                         APL.t("Choose the unit of the temperature and the wind."),
@@ -795,7 +795,7 @@
             ], APL.t("The apps shown, their order, and coming back here.")),
 
             action(APL.t("duck.ai (Internet)"), openDuck,
-                APL.t("Opens duck.ai in the TV browser."), "sparkle"),
+                APL.t("Opens duck.ai in the TV browser."), "external"),
 
             /* -------- Prayer and Quran (this build) -------- */
             menu(APL.t("Prayer and Quran"), "moon", [
@@ -822,7 +822,7 @@
                     if (!APL.autoLocation) return;
                     APL.toast(APL.t("Detecting the location…"), true);
                     APL.autoLocation.detect(true);
-                }, APL.t("One check now: sends your Internet address to public IP-location services (needs internet; without it the screen's own country and time zone are used). Does not turn automatic detection on."), "sparkle"),
+                }, APL.t("One check now: sends your Internet address to public IP-location services (needs internet; without it the screen's own country and time zone are used). Does not turn automatic detection on."), "globe"),
                 action(APL.t("Update Prayer Times & Islamic Calendar"), function () {
                     APL.toast(APL.t("Updating prayer times & calendar…"), true);
                     if (APL.prayer) {
@@ -931,9 +931,9 @@
                 info(APL.t("City"), function () { return curCityText(); },
                     (APL.prayer && APL.prayer.methodNote ? APL.prayer.methodNote() : APL.t("Prayer times: Egyptian General Authority of Survey. Timezone Africa/Cairo."))),
                 action(APL.t("Choose Country and City"), openCityPicker,
-                    APL.t("One city for the prayer times and the weather. Pick the country first, then the city."), "sparkle"),
+                    APL.t("One city for the prayer times and the weather. Pick the country first, then the city."), "globe"),
                 action(APL.t("Search for a city anywhere"), searchCity,
-                    APL.t("Needs internet. Finds any city in the world for the prayer times and the weather."), "sparkle"),
+                    APL.t("Needs internet. Finds any city in the world for the prayer times and the weather."), "search"),
                 choice(APL.t("Calculation Method"), "prayerMethod", methodOptions(),
                     APL.t("Automatic picks the usual method of the country."), reloadPrayer),
                 choice(APL.t("Asr Time"), "prayerSchool",
@@ -1064,7 +1064,7 @@
                 tv("contrast", APL.t("Contrast"), APL.t("◀ ▶ to adjust, live.")),
                 tv("sharpness", APL.t("Sharpness"), APL.t("◀ ▶ to adjust, live.")),
                 tv("color", APL.t("Color"), APL.t("Color saturation. ◀ ▶ to adjust, live.")),
-                menu(APL.t("Eye Care"), "sparkle", [
+                menu(APL.t("Eye Care"), "eye", [
                     n("eyeSaver", APL.t("Eye Saver Mode"), APL.t("Reduces blue light."), ON_OFF),
                     n("adaptive", APL.t("Adaptive Picture"), APL.t("Adjusts the picture to the light in the room."), ON_OFF)
                 ], APL.t("Eye protection and adaptive picture.")),
@@ -1777,7 +1777,7 @@
                     qr.appendChild(url);
                     APL.alert({ title: APL.t("Support Salah Launcher"), message: APL.t("Scan the code with your phone's camera. Thank you!"),
                                 node: qr, buttons: [{ label: APL.t("OK") }] });
-                }, APL.t("Salah Launcher is free and open source. If it is useful to you, you can support its development: OK shows a code to scan with your phone."), "sparkle"),
+                }, APL.t("Salah Launcher is free and open source. If it is useful to you, you can support its development: OK shows a code to scan with your phone."), "heart"),
                 menu(APL.t("About This Screen"), "info", [
                     info(APL.t("Name"), function () { return sys.product().name; }),
                     info(APL.t("Model"), function () { return sys.product().model; }),
