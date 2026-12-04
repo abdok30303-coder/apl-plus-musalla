@@ -5853,7 +5853,8 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .mq__tf-foot { margin-top: 4px; padding-top: 10px; }
 .mq__tf-foot .mq__stat-hint { font-size: 24px; }
 /* tafsir card: the soft fade at the bottom hides a half-cut line while scrolling, but the frame (sides and bottom edge) stays fully drawn in every look */
-.mq__tf-content { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
-    -webkit-mask-size: 100% 100%, 14px 100%, 14px 100%, 100% 8px; -webkit-mask-position: 0 0, 0 0, 100% 0, 0 100%; -webkit-mask-repeat: no-repeat;
-    mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
-    mask-size: 100% 100%, 14px 100%, 14px 100%, 100% 8px; mask-position: 0 0, 0 0, 100% 0, 0 100%; mask-repeat: no-repeat; }
+.mq__tf-content { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 56px), transparent 100%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+    -webkit-mask-size: 100% 100%, 14px 100%, 14px 100%, 100% 8px, 100% 4px; -webkit-mask-position: 0 0, 0 0, 100% 0, 0 100%, 0 0; -webkit-mask-repeat: no-repeat;
+    mask-image: linear-gradient(180deg, transparent 0, #000 26px, #000 calc(100% - 56px), transparent 100%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+    mask-size: 100% 100%, 14px 100%, 14px 100%, 100% 8px, 100% 4px; mask-position: 0 0, 0 0, 100% 0, 0 100%, 0 0; mask-repeat: no-repeat; }
+.mq__tf-content { scroll-behavior: auto; }   /* no animated scrolling: every frame is clipped to the card */
