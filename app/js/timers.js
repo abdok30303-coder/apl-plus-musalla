@@ -102,7 +102,9 @@
                 reject(new Error("timeout after " + Math.round(ms / 1000) + " s"));
             }, ms);
             function fail(e) { if (done) return; done = true; global.clearTimeout(to); reject(e); }
+            var t0 = new Date().getTime();
             global.fetch(url, o).then(function (r) {
+                try { if (APL.timeWatch) APL.timeWatch.noteResponse(r, t0, new Date().getTime()); } catch (eW) {}   /* v8.9.108 (audit 6): the server's Date header against this clock; read-only */
                 if (!r.ok) throw new Error("HTTP " + r.status);
                 return r.json();
             }).then(function (j) {

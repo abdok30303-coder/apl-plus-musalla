@@ -286,7 +286,9 @@
                 reject(new Error("timeout after " + Math.round(ms / 1000) + " s"));
             }, ms);
             function fail(e) { if (done) return; done = true; global.clearTimeout(to); reject(e); }
+            var t0 = new Date().getTime();
             global.fetch(url, o).then(function (r) {
+                try { if (APL.timeWatch) APL.timeWatch.noteResponse(r, t0, new Date().getTime()); } catch (eW) {}   /* v8.9.108 (audit 6): the server's Date header against this clock; read-only */
                 if (!r.ok) throw new Error("HTTP " + r.status);
                 return r.json();
             }).then(function (j) {
@@ -12696,6 +12698,114 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     APL.firstRun = { shouldShow: shouldShow, open: open, close: close, maybeAsk: maybeAsk, _flag: FLAG };
     global.setTimeout(maybeAsk, 6000);
+})(window);
+
+/* === js/time-watch.js === */
+/* time-watch.js (v8.9.108, audit item 6) - one shared view of "what time is it", plus a watch on it changing.
+
+   Three jobs, all of them only READ the clock or ask the existing screens to refresh. Nothing here schedules, moves
+   or fires an adhan / alert (prayer-alert.js, the daemon and the updater are not touched; changing them needs a TV).
+
+   1. snapshot(): the one time object. The incoming time (Date.now), the device zone (Intl), the chosen city's zone,
+      the offset of each at that instant, and the final UTC instant. TV Check shows it; nothing else computes its own.
+   2. Server-date drift: every JSON answer fetched through APL.fetchJSON (the prayer API included) may carry a "Date"
+      header. It is compared with the device clock at the middle of the request. A gap over 1 minute is WARNED
+      (one toast per hour, and a TV Check line), never silently corrected: a wrong TV clock is the viewer's to fix,
+      and the prayer times are computed in the city's zone from the clock, so a hidden "fix" could hide the real fault.
+      The header is only readable when the server exposes it to the page (CORS); when it does not, drift is "unknown".
+   3. Tizen listeners: tizen.time.setDateTimeChangeListener / setTimezoneChangeListener. When the viewer changes the TV's
+      date, time or zone, the drift record is dropped and the prayer times and the clock are asked to refresh through
+      the calls that already exist (APL.prayer.refresh, APL.homeClock.update). One refresh per burst (1.5 s debounce). */
+(function (global) {
+    "use strict";
+    var APL = global.APL;
+    if (!APL) return;
+
+    var LIMIT_MS = 60000, TOAST_EVERY = 3600000, DEBOUNCE = 1500;
+    var drift = null, lastToast = 0, changeTimer = null, changes = 0, lastChange = null, listening = false;
+
+    function ar() { return APL.lang !== "en"; }
+    function nowMs() { return new global.Date().getTime(); }
+
+    /* Offset (minutes east of UTC) of an IANA zone at an instant, or null when this engine cannot tell. */
+    function zoneOffsetMin(zone, ms) {
+        if (!zone) return null;
+        try {
+            var f = new global.Intl.DateTimeFormat("en-GB", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+            var o = {}, parts = f.formatToParts(new global.Date(ms)), i;
+            for (i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+            var asUtc = global.Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second);
+            return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60000);
+        } catch (e) { return null; }
+    }
+    function cityZone() { try { return (APL.prayer && APL.prayer.tz) ? String(APL.prayer.tz() || "") : ""; } catch (e) { return ""; } }
+    function deviceZone() { try { return String(new global.Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e) { return ""; } }
+
+    /* The one time object. `at` (ms) is for tests; normal calls use the clock. */
+    function snapshot(at) {
+        var ms = (typeof at === "number") ? at : nowMs(), cz = cityZone(), dz = deviceZone();
+        return {
+            nowMs: ms,
+            utc: new global.Date(ms).toISOString(),
+            deviceZone: dz,
+            deviceOffsetMin: -new global.Date(ms).getTimezoneOffset(),
+            deviceIntlOffsetMin: zoneOffsetMin(dz, ms),
+            cityZone: cz,
+            cityOffsetMin: zoneOffsetMin(cz, ms),          /* the offset the prayer times use */
+            driftMs: drift ? drift.ms : null,
+            driftAt: drift ? drift.at : null
+        };
+    }
+
+    /* A response arrived. t0 = when the request left, t1 = when the answer arrived (device clock). */
+    function noteResponse(resp, t0, t1) {
+        var h = null, s;
+        try { h = resp && resp.headers && resp.headers.get ? resp.headers.get("Date") : null; } catch (e) { h = null; }
+        if (!h) return null;                                 /* header not exposed to the page: unknown, not an error */
+        s = global.Date.parse(h);
+        if (!(s > 0)) return null;
+        t1 = (typeof t1 === "number") ? t1 : nowMs(); t0 = (typeof t0 === "number") ? t0 : t1;
+        if (t1 - t0 > 20000) return null;                    /* a slow answer says nothing about the clock */
+        var mid = (t0 + t1) / 2;
+        /* the header counts whole seconds (floor): the server's true time is up to 1 s later */
+        drift = { ms: Math.round(s + 500 - mid), at: t1 };
+        if (Math.abs(drift.ms) > LIMIT_MS) warn(t1);
+        return drift.ms;
+    }
+    function warn(now) {
+        if (now - lastToast < TOAST_EVERY && lastToast) return;
+        lastToast = now;
+        var min = Math.round(Math.abs(drift.ms) / 60000);
+        try {
+            if (APL.toast) APL.toast(ar() ? "ساعة التلفزيون " + (drift.ms < 0 ? "متقدمة" : "متأخرة") + " حوالي " + min + " دقيقة عن الإنترنت. اضبط التاريخ والوقت من إعدادات التلفزيون." :
+                "The TV clock is about " + min + " min " + (drift.ms < 0 ? "ahead of" : "behind") + " the Internet. Set the date and time in the TV settings.");
+        } catch (e) {}
+    }
+
+    /* The TV's date / time / zone changed: refresh through the existing paths, once per burst. */
+    function changed(kind) {
+        changes++; lastChange = { kind: kind, at: nowMs() };
+        drift = null;
+        if (changeTimer) global.clearTimeout(changeTimer);
+        changeTimer = global.setTimeout(function () {
+            changeTimer = null;
+            try { if (APL.prayer && APL.prayer.refresh) APL.prayer.refresh(); } catch (e) {}
+            try { if (APL.homeClock && APL.homeClock.update) APL.homeClock.update(); } catch (e2) {}
+        }, DEBOUNCE);
+    }
+    function listen() {
+        if (listening) return true;
+        var t = global.tizen && global.tizen.time;
+        if (!t) return false;
+        try { if (t.setDateTimeChangeListener) t.setDateTimeChangeListener(function () { changed("datetime"); }); } catch (e) {}
+        try { if (t.setTimezoneChangeListener) t.setTimezoneChangeListener(function () { changed("timezone"); }); } catch (e2) {}
+        listening = true;
+        return true;
+    }
+
+    APL.timeWatch = { snapshot: snapshot, noteResponse: noteResponse, changed: changed, listen: listen, zoneOffsetMin: zoneOffsetMin,
+        stats: function () { return { changes: changes, last: lastChange, listening: listening }; }, _limit: LIMIT_MS };
+    try { listen(); } catch (e) {}
 })(window);
 
 /* === js/adhkar.js === */
@@ -28386,7 +28496,7 @@ window.APL_DEVICES = [
 
     var OK = "\u2714", WARN = "\u26A0", BAD = "\u2716";
     /* v8.7.25: English for the diagnostics lines (exact texts first, then phrases, longest first) */
-    var TE_D = {"زمن الإقلاع": "Boot time", "المنطقة الزمنية": "Time zone", "توقيت مصر الصيفي": "Egypt summer time", "فحص يوليو": "July check", "التخزين": "Storage", "مش متسجل": "Not recorded", "مش معروفة": "Unknown", "USB \u0645\u0634 \u0645\u062A\u0627\u062D": "USB not available", "\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB": "Could not write to the USB stick", "الإصدار": "Version", "مواقيت الصلاة": "Prayer times", "متحمّلة": "Loaded", "مفيش بيانات": "No data", "خطأ": "Error", "معايرة المواقيت": "Prayer time calibration", "مش محسوبة لسه": "Not calculated yet", "تحديث الويدجت": "Widget refresh", "موجود": "Present", "مش متسجل": "Not registered", "قفل الطفل": "Child lock", "جاهز": "Ready", "مش متحمّل": "Not loaded", "المحراب الحي": "Live mihrab", "المصحف والختمة": "Mushaf and khatma", "مصحف حفص أوفلاين": "Hafs Mushaf offline", "قارئ وفهارس وبحث؛ تجربة الشاشة لسه مطلوبة": "Reader, indexes and search; a test on the screen is still needed", "مصحف حفص": "Hafs Mushaf", "وضع رمضان": "Ramadan mode", "شغّال": "On", "مش في رمضان": "Not in Ramadan", "الراديو": "Radio", "الصوت (AVPlay)": "Audio (AVPlay)", "مش جاهز": "Not ready", "الذاكرة": "Memory", "مش متاحة": "Not available", "سجل الأخطاء": "Error log", "الجسر": "Bridge", "شغال": "Running", "مش بيرد": "Not answering", "حارس التنبيهات": "Alert guard", "مفيش فحص ناجح": "No successful check", "فشل متكرر": "Repeated failure", "ماردّش لسه": "No answer yet", "مفيش رد": "No answer", "مش متاح هنا": "Not available here", "مفيش فلاشة": "No USB stick", "USB مش متاح": "USB not available", "مفيش فلاشة USB": "No USB stick", "مقدرتش أكتب على USB": "Could not write to USB"};
+    var TE_D = {"زمن الإقلاع": "Boot time", "المنطقة الزمنية": "Time zone", "توقيت مصر الصيفي": "Egypt summer time", "فحص يوليو": "July check", "فحص الوقت": "Time check", "مش محمّل": "Not loaded", "التخزين": "Storage", "مش متسجل": "Not recorded", "مش معروفة": "Unknown", "USB \u0645\u0634 \u0645\u062A\u0627\u062D": "USB not available", "\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB": "Could not write to the USB stick", "الإصدار": "Version", "مواقيت الصلاة": "Prayer times", "متحمّلة": "Loaded", "مفيش بيانات": "No data", "خطأ": "Error", "معايرة المواقيت": "Prayer time calibration", "مش محسوبة لسه": "Not calculated yet", "تحديث الويدجت": "Widget refresh", "موجود": "Present", "مش متسجل": "Not registered", "قفل الطفل": "Child lock", "جاهز": "Ready", "مش متحمّل": "Not loaded", "المحراب الحي": "Live mihrab", "المصحف والختمة": "Mushaf and khatma", "مصحف حفص أوفلاين": "Hafs Mushaf offline", "قارئ وفهارس وبحث؛ تجربة الشاشة لسه مطلوبة": "Reader, indexes and search; a test on the screen is still needed", "مصحف حفص": "Hafs Mushaf", "وضع رمضان": "Ramadan mode", "شغّال": "On", "مش في رمضان": "Not in Ramadan", "الراديو": "Radio", "الصوت (AVPlay)": "Audio (AVPlay)", "مش جاهز": "Not ready", "الذاكرة": "Memory", "مش متاحة": "Not available", "سجل الأخطاء": "Error log", "الجسر": "Bridge", "شغال": "Running", "مش بيرد": "Not answering", "حارس التنبيهات": "Alert guard", "مفيش فحص ناجح": "No successful check", "فشل متكرر": "Repeated failure", "ماردّش لسه": "No answer yet", "مفيش رد": "No answer", "مش متاح هنا": "Not available here", "مفيش فلاشة": "No USB stick", "USB مش متاح": "USB not available", "مفيش فلاشة USB": "No USB stick", "مقدرتش أكتب على USB": "Could not write to USB"};
     var TE_F = {" كيلوبايت في ": " KB in ", " كيلوبايت عالي": " KB (high)", " ثانية والحد مرتفع": " s (high)", " ثانية": " s", " مفتاح": " keys", " الجهاز بيقول ": " device says ", " والمفروض ": " expected ", " المدينة ": " city ", " MB عالية": " MB (high)", "المرحلة: ": "Phase: ", "صفحة ": "Page ", "آخر فحص من ": "Last check ", "آخر رد من ": "Last reply ", " · من ": " · ", "من ": "", " د": " min", " يوم": " days", " خطأ": " errors", " مش شغال": " not running", " محتاج انتباه": " needs attention", " كله تمام": " all good", "اتحفظ:\n": "Saved:\n"};
     var TE_K = Object.keys(TE_F).sort(function (a, b) { return b.length - a.length; });
     function TE(s) {
@@ -28467,6 +28577,17 @@ window.APL_DEVICES = [
                 /* it is winter now: the line above cannot show an old tzdata. A July date can, today, whatever the season. */
                 var jy = nowD.getFullYear(), jul = zoneOffset(zn, new global.Date(jy, 6, 15, 12, 0, 0)), jan = zoneOffset(zn, new global.Date(jy, 0, 15, 12, 0, 0));
                 if (jul !== null && jan !== null) L.push(jul === 3 && jan === 2 ? line(OK, "فحص يوليو", "يوليو UTC+3 ويناير UTC+2") : line(WARN, "فحص يوليو", "الجهاز بيقول يوليو UTC+" + jul + " ويناير UTC+" + jan + " (المتوقع 3 و2): قاعدة المناطق قديمة"));
+            }
+        } catch (e) {}
+        try {   /* v8.9.108 (audit 6): the one time object, shown whole: incoming time, zones, offsets, final UTC, server drift */
+            var tw = APL.timeWatch && APL.timeWatch.snapshot ? APL.timeWatch.snapshot() : null;
+            if (!tw) L.push(line(WARN, "فحص الوقت", "مش محمّل"));
+            else {
+                var sg = function (m) { return m === null || m === undefined ? "?" : (m >= 0 ? "+" : "") + m; };
+                var dr = tw.driftMs === null ? "فرق الإنترنت: مش معروف" : "فرق الإنترنت: " + Math.round(tw.driftMs / 1000) + " ث";
+                var st = APL.timeWatch.stats(), bad = tw.driftMs !== null && Math.abs(tw.driftMs) > APL.timeWatch._limit, nz = tw.cityOffsetMin === null || tw.deviceIntlOffsetMin === null;
+                var why = "الوقت " + tw.nowMs + " | الجهاز " + (tw.deviceZone || "?") + " " + sg(tw.deviceOffsetMin) + " د (Intl " + sg(tw.deviceIntlOffsetMin) + ") | المدينة " + (tw.cityZone || "?") + " " + sg(tw.cityOffsetMin) + " د | UTC " + tw.utc + " | " + dr + (st.listening ? " | مستمع التغيير شغال" : " | مفيش مستمع تغيير (مش على Tizen)");
+                L.push(line(bad || nz ? WARN : OK, "فحص الوقت", why));
             }
         } catch (e) {}
         try {   /* storage used by the app's own settings and stores */
