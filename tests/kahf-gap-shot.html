@@ -1,0 +1,107 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%)}</style></head>
+<body>
+<script>
+/* Prayer-and-Quran main page harness (ui/swap-alerts-autooff). Renders the real
+   prayer-page.js main view so the Listen-row button order is checkable in a
+   screenshot. Hash: #en for English. */
+window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+var en=location.hash.indexOf("en")>=0;
+var RADIO_FAIL=location.hash.indexOf("fail")>=0;   /* B26: a stream that cannot play must say why, in Arabic */
+if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
+</script>
+<script src="js/lang-ar.js"></script>
+<script>
+window.APL={
+  audioPack:(location.hash.indexOf("noap")>=0?undefined:{state:function(){return {id:null};},hasResume:function(){return true;},resume:function(){return {then:function(){}};},restart:function(){return {then:function(){}};},items:{kahf:{name:"Al-Kahf"},takbeer:{name:"Eid Takbeer"}},stop:function(){return {then:function(){}};},play:function(){return {then:function(){}};}}),
+  lang:en?"en":"ar", rtl:!en,
+  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+  digits:function(x){return String(x);},
+  t:function(x){return (en||!window.APL_LANG_AR[x])?x:window.APL_LANG_AR[x];},
+  enx:function(x){return x;},
+  deg:function(x){return x+"°";},
+  toast:function(m){var d=document.createElement("div");d.id="toast";d.textContent=m;d.style.cssText="position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:rgba(20,28,40,.95);color:#f1d78a;border:1px solid #c9a24a;border-radius:16px;padding:16px 32px;font:32px sans-serif;z-index:99";document.body.appendChild(d);},
+  sound:{tick:function(){}},
+  pushNav:function(){},
+  lazyLoad:function(p,cb){
+    var sc=document.createElement("script"); sc.src=p; sc.onload=function(){cb(true);}; sc.onerror=function(){cb(false);}; document.head.appendChild(sc);
+  },
+  prayer:{
+    today:function(){return null;},
+    refresh:function(){return {then:function(){}};},
+    widgetHtml:function(){return "";},
+    hijri:function(){return "١ ذو الحجة ١٤٤٧هـ";},
+    cityName:function(){return "القاهرة";},
+    alertsOn:function(){return true;},
+    summerOn:function(){return false;},
+    namesOn:function(){return false;},
+    scaleOf:function(){return 0;},
+    source:function(){return null;},
+    iqama:function(){return null;},
+    setAlerts:function(){}, setSummer:function(){}, setNames:function(){},
+    next:function(){return null;},
+    night:function(){return false;},
+    left:function(){return null;},
+    state:function(){return {error:null};},
+    list:function(){return [];},
+    dayTimes:function(){return null;},
+    names:function(){return [];},
+    nameOf:function(){return "";},
+    hhmm:function(){return "";},
+    iqamaOf:function(){return 0;},
+    adjOf:function(){return 0;},
+    cityKey:function(){return "";},
+    todayKey:function(){return "";},
+    ensureMonth:function(){return {then:function(){}};},
+    setAdj:function(){}, setCity:function(){}, setIqama:function(){}, resetAdj:function(){}
+  },
+  radio:{
+    onChange:function(){},
+    state:function(){return RADIO_FAIL?{playing:false,starting:false,mode:"launcher",why:"Reconnecting in 8s\u2026 (AVPlay PLAYER_ERROR: -5)"}:{playing:false,starting:false,mode:"launcher"};},
+    pause:function(){}, idle:function(){}, url:function(){return null;}, icons:function(){},
+    play:function(){}, stop:function(){}, toggle:function(){}
+  },
+  radioStations:{list:[{id:"quran",nameAr:"إذاعة القرآن الكريم",nameEn:"Quran Radio",lang:"ar"}], get:function(){return null;}},
+  weather:{get:function(){return null;}, placeName:function(){return null;}},
+  tasks:{badge:function(){return "";}},
+  personal:{open:function(){}},
+  quranAudio:{open:function(){}},
+  adhkarLib:{loaded:function(){return true;}},
+  dataUsage:{panel:function(){}},
+  sys:{pref:function(k){ if(window.__P&&k in window.__P)return window.__P[k]; if(k==="sleepAt")return Date.now()+30*60000; if(k==="sleepTimer")return 30; return null; }, onPref:function(){}, setPref:function(k,v){window.__P=window.__P||{};window.__P[k]=v;}}
+};
+</script>
+<script src="js/icons.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/adhkar.js"></script>
+<script src="js/adhkar-info.js"></script>
+<script src="js/islamic.js"></script>
+<script>/* capture the page's own Nav options so the harness can drive onFocus without a remote */
+(function(){ var Real=window.APL.Nav; window.APL.Nav=function(o){ window.__navOpts=o; return new Real(o); }; })();</script>
+<script src="js/prayer-page.js"></script>
+<script>
+setTimeout(function(){
+ try {
+  APL.prayerPage.open();
+  if(location.hash.indexOf("ryad")>=0) setTimeout(function(){ APL.prayerPage.openRiyad(); }, 400);
+ } catch(e) { __errs.push("OPEN: "+e.message+" "+(e.stack||"").split("\n")[1]); }
+ setTimeout(function(){
+  var hints=[];
+  if(RADIO_FAIL && window.__navOpts){
+    /* focus the Radio tile (tiles[0]) through the page's own onFocus, the same path the remote uses */
+    try { window.__navOpts.onFocus(0); } catch(e){ __errs.push("FOCUS: "+e.message); }
+    var h=document.querySelector(".aplpage__hint");
+    if(h) hints.push(h.textContent);
+  }
+  var nc=parseInt((location.hash.match(/c(\d)/)||[0,0])[1],10);
+  for(var ci=0;ci<nc;ci++){ var bs=document.querySelectorAll(".pp-row--wis .pw-btn"); bs[1].click(); }
+  var row=document.querySelector(".pw-ics");
+  var labels=row?Array.prototype.map.call(row.querySelectorAll(".pw-ic"),function(b){return b.textContent.trim();}).join(" | "):"NO ROW";
+  var pre=document.createElement("pre"); pre.id="state"; pre.style.display="none";
+  pre.textContent="STATE icons="+labels+" errs="+(__errs.join(";")||"none")+(RADIO_FAIL?" || HINTS="+JSON.stringify(hints.slice(-6)):"");
+  document.body.appendChild(pre);
+ },900);
+},400);
+</script>
+</body></html>

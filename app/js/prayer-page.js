@@ -1773,7 +1773,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         /* v8.7.68: the Black Screen button comes before Al-Kahf */
         icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));
         icons.appendChild(audioBtn("kahf", "kahf", APL.t("Al-Kahf")));
-        icons.appendChild(kahfMini());      /* v7.2.0: Resume / Restart, two small buttons stacked beside the Al-Kahf tile */
+        var kmini = kahfMini(); if (kmini) icons.appendChild(kmini);      /* v7.2.0: Resume / Restart, two small buttons stacked beside the Al-Kahf tile */
         icons.appendChild(actBtn("sleep", sl ? minText(sys.pref("sleepTimer")) : APL.t("Auto Off"), sl, openSleep));  /* swapped with the Alerts button (user request, ui/swap-alerts-autooff) */
         icons.appendChild(actBtn("pause", APL.t("Pause on alert"), pauseOn, function () { sys.setPref("radioDuringAlert", sys.pref("radioDuringAlert") === false); render(); }));
         icons.appendChild(actBtn("test", APL.t("Test Alert"), false, function () { if (APL.prayerAlert) APL.prayerAlert.test(); }));
@@ -2358,7 +2358,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
     function kahfMini() {
         var col = el("div", "pw-mini"), a = APL.audioPack;
-        if (!a) return col;
+        if (!a) return null;      /* no audio pack: no empty column, so no reserved gap after Al-Kahf */
         col.appendChild(miniBtn("resume", L("استئناف", "Resume"), function () {
             var st = a.state();
             if (st.id === "kahf" && st.playing) { if (APL.toast) APL.toast(L("سورة الكهف شغّالة دلوقتي", "Al-Kahf is playing now"), true); return; }
