@@ -110,7 +110,8 @@
         one at a time, trying the write again after each;
      2. if the write still does not fit, throws the SAME error as before, so every caller behaves exactly
         as it did (their own try/catch);
-     3. in both cases the Error Log gets one line ("storage full ..."), so it can be read in Settings.
+     3. in both cases the Error Log gets one line ("storage full ..."), so it can be read in Settings;
+     4. when the write still does not fit, the viewer is told once per session in plain words (audit B43).
    Nothing else is touched: no user data (tasks, settings, backups, profiles, icons, prayer data) is ever
    removed, and a write that succeeds goes through unchanged.
    ============================================================ */
@@ -127,6 +128,20 @@
         if (!e) return false;
         return e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
                e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || ""));
+    }
+    /* v8.9.108 (audit B43): when the write really does not fit, say it once in plain words instead of failing silently.
+       Once per session, and only if the UI is up, so a boot-time failure cannot spam or crash. */
+    var toldFull = 0;
+    function tellUser() {
+        if (toldFull) return;
+        var A = global.APL;
+        if (!A || typeof A.toast !== "function") return;        /* no UI yet: the next failure tries again */
+        toldFull = 1;
+        try {
+            A.toast(A.lang === "en"
+                ? "The device storage is full, so the last change was not saved. Clear the error log or an old backup in Settings, then try again."
+                : "ذاكرة الجهاز امتلأت، فالتغيير الأخير لم يُحفظ. امسح سجل الأخطاء أو نسخة احتياطية قديمة من الإعدادات، وبعدها جرّب تاني.");
+        } catch (e) {}
     }
     function note(msg, key) {
         try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("storage", msg, String(key || "").slice(0, 60)); } catch (e) {}
@@ -150,6 +165,7 @@
                 } catch (e2) { if (!isQuota(e2)) throw e2; }
             }
             note("storage full: could not save", key);
+            tellUser();
             throw e;                                                  // same error as before for the caller
         }
     };

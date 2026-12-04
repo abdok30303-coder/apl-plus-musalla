@@ -1,0 +1,21 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><style>
+body{margin:0;background:#16202c;height:1080px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:120px}
+.t{max-width:1180px;background:rgba(20,26,34,.96);color:#f2f5f8;border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:22px 30px;font-size:30px;line-height:1.55;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+</style></head><body>
+<script>if(location.hash==="#en")document.documentElement.dir="ltr";</script>
+<div class="wrap"><div class="t" id="toast"></div></div>
+<script>
+/* a real end-to-end render of the B43 path: safe-store.js is loaded as-is, the write really fails with
+   QuotaExceededError, and the only stub is APL.toast (the launcher's own toast is not part of this harness). */
+var box=document.getElementById("toast");
+window.APL={lang:location.hash==="#en"?"en":"ar",toast:function(m){box.textContent=m;}};
+/* make the real Storage.prototype refuse every write, so the page's own localStorage is "full" and safe-store
+   wraps exactly that failure (window.localStorage itself cannot be replaced) */
+Storage.prototype.setItem=function(){var e=Error("quota");e.name="QuotaExceededError";throw e;};
+</script>
+<script src="../app/js/safe-store.js"></script>
+<script>
+try{ localStorage.setItem("apl.tasks","x"); }catch(e){ if(!box.textContent) box.textContent="(no message shown)"; }
+</script>
+</body></html>
