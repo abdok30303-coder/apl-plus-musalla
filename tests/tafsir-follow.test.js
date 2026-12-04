@@ -8,3 +8,13 @@ var o = s.slice(s.indexOf("function openAyahTafsir"), s.indexOf("function closeA
 assert.ok(/contentBox\.scrollTop \+= /.test(o) && !/body\.scrollTop/.test(o), "only the tafsir card scrolls");
 assert.ok(/d\.ayahs\[String\(tfModalAyah\)\]/.test(o), "text read from the tafsir data");
 console.log("PASS: tafsir window follows recitation");
+/* the ayah number is printed once: text taken from the page already ends with its marker */
+var stripAyahMark = new Function(/function stripAyahMark[^\n]*/.exec(s)[0] + "; return stripAyahMark;")();
+var AY = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+[["١", 1], ["٢٥٥", 255], ["1", 1]].forEach(function (c) {
+    assert.strictEqual(stripAyahMark(AY + " \ufd3f" + c[0] + "\ufd3e "), AY, "marker " + c[0] + " removed");
+});
+assert.strictEqual(stripAyahMark(AY), AY, "text without a marker is left alone");
+assert.strictEqual(stripAyahMark("قُلْ \ufd3f٣\ufd3e هُوَ"), "قُلْ \ufd3f٣\ufd3e هُوَ", "a marker in the middle stays");
+assert.ok(/stripAyahMark\(ayahText\)/.test(o), "the window uses it");
+console.log("PASS: ayah number printed once");

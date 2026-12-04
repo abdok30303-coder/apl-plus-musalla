@@ -1246,6 +1246,7 @@
     var EN_CREDIT = "Ibn Kathir (Abridged), English. Online via the Quran Foundation API (api.quran.com).";
 
     /* ===== v8.5.0: Direct Verse Tafsir modal overlay ===== */
+    function stripAyahMark(t) { return String(t).replace(/[\s\u00a0]*\ufd3f[^\ufd3e\ufd3f]*\ufd3e[\s\u00a0]*$/, ""); }
     function openAyahTafsir(surah, ayah, surahName, ayahText) {
         if (tafModal && tafModal.parentNode) {
             if (tafModal._nav) APL.popNav(tafModal._nav);
@@ -1281,7 +1282,7 @@
         var body = el("div", "mq__tf-body");
 
         var verseCard = el("div", "mq__tf-verse-card"); verseCard.appendChild(el("i", "mq__tf-orn")); 
-        var aText = ayahText;
+        var aText = ayahText ? stripAyahMark(ayahText) : ayahText;   /* the page text carries the end marker already: never print the number twice */
         if (!aText && data && data.surahs) {
             var sInfo = data.surahs[tfModalSurah - 1];
             if (sInfo) {
