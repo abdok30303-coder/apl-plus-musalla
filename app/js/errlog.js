@@ -51,6 +51,12 @@
     // Not in the capture phase: a missing picture is not a script error and does not come here.
     global.addEventListener("error", function (ev) {
         var f = ev && ev.filename ? String(ev.filename).replace(/^.*\//, "") + ":" + (ev.lineno || 0) : "";
+        /* the bundle's line numbers move with every build: the first stack frame names the function that threw */
+        try {
+            var st = ev && ev.error && ev.error.stack ? String(ev.error.stack).split("\n") : [], fm = null;
+            for (var si = 0; si < st.length && !fm; si++) fm = /^\s*at\s+([^\s(]+)\s+\(/.exec(st[si]);
+            if (fm) f = (f ? f + " " : "") + fm[1];
+        } catch (eS) {}
         push("error", (ev && ev.message) || "error", f);
     }, false);
     global.addEventListener("unhandledrejection", function (ev) {
