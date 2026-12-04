@@ -357,7 +357,9 @@
             { cls: "pill", icon: "timer", title: APL.t("Tasks"), tint: "#2563eb",
               sub: function () {
                   var nx = APL.tasks && APL.tasks.next();
-                  return nx ? APL.tasks.left(nx.ms) : APL.t("Add Task");
+                  if (nx) return APL.tasks.left(nx.ms);
+                  var msd = APL.tasks && APL.tasks.missed ? APL.tasks.missed() : null;
+                  return msd ? APL.t("missed its time") : APL.t("Add Task");
               },
               on: function () { return !!(APL.tasks && APL.tasks.next()); },
               select: function () { close(); if (APL.tasksPage) APL.tasksPage.open(); } },

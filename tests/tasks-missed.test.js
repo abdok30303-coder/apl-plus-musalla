@@ -28,7 +28,10 @@ console.log("ok   a daily task whose time passed is missed (overdue), not moved 
 
 /* the widget's "next" line must not pick a miss: it only takes an upcoming task */
 assert.strictEqual(T.next(), null, "next() ignores the missed occurrence");
-console.log("ok   next() does not point at the missed occurrence");
+var m = T.missed();
+assert.ok(m && m.id === daily.id, "missed() names the task whose time passed");
+assert.strictEqual(m.status, "overdue", "and it is the overdue one");
+console.log("ok   next() does not point at the missed occurrence, missed() does");
 
 /* ticking it clears the miss: the task goes back to tomorrow */
 T.toggleDone(daily.id);

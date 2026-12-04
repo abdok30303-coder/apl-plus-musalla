@@ -1515,6 +1515,7 @@ window.APL_LANG_AR_EXTRA = {
     "Delete Task": "حذف المهمة",
     "Task deleted": "تم حذف المهمة",
     "Task saved": "تم حفظ المهمة",
+    "missed its time": "فات معاده",
     "The time had passed, so it is saved for tomorrow": "الوقت ده فات النهاردة، فاتحفظ بكرة",
     "Task Name": "اسم المهمة",
     "Typing": "كتابة",
@@ -13325,6 +13326,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
         return null;
     }
+    /* v8.9.108 (review 5/25 follow-up): a task whose time passed today is overdue, so next() no longer returns
+       it. Without this the Home card fell back to "No upcoming tasks" while a task was sitting missed. */
+    function missed() {
+        var all = list(), i;
+        for (i = 0; i < all.length; i++) if (all[i].status === "overdue") return all[i];
+        return null;
+    }
 
     function add(data) {
         if (!data || !String(data.title || "").trim()) return null;
@@ -13459,6 +13467,22 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
         var nx = next();
         if (!nx) {
+            var msd = missed();
+            if (msd) {
+                var mc = clockParts(msd.time);
+                if (sys.pref("prayerWidgetFull") === true) {
+                    APL.homeStatus.set("tasks",
+                        '<div class="statusx__card tk4"><div class="tk4__head">' + APL.t("Tasks") + '</div>' +
+                        '<div class="tk4__row is-next"><span class="tk4__time">' + mc.t + (mc.s ? '<small>' + mc.s + '</small>' : "") + '</span>' +
+                        '<span class="tk4__title">' + esc(msd.title) + '</span><span class="tk4__left">' + esc(APL.t("missed its time")) + '</span></div></div>', 30);
+                } else {
+                    APL.homeStatus.set("tasks",
+                        '<div class="statusx__card hc__row hc__row--task"><div class="hc__cell"><span class="status__clock hc__time"><span class="hc__t">' + mc.t + '</span><span class="hc__s">' + mc.s + '</span></span>' +
+                        '<span class="hc__label hc__label--task">' + APL.t("Next Task") + '</span></div>' +
+                        '<div class="hc__date"><span class="hc__dow">' + esc(msd.title) + '</span><span class="hc__greg">' + esc(APL.t("missed its time")) + '</span></div></div>', 30);
+                }
+                return;
+            }
             if (sys.pref("showEmptyTaskHint") !== false) {
                 /* v8.9.9 audit: inside the unified panel the empty state wears the same tk4 card as the list
                    (the clock-row card repeated the title and showed a dead —:— in the cell) */
@@ -13656,6 +13680,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     APL.tasks = {
         list: list,
         next: next,
+        missed: missed,
         add: add,
         update: update,
         remove: remove,
@@ -21462,7 +21487,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { cls: "pill", icon: "timer", title: APL.t("Tasks"), tint: "#2563eb",
               sub: function () {
                   var nx = APL.tasks && APL.tasks.next();
-                  return nx ? APL.tasks.left(nx.ms) : APL.t("Add Task");
+                  if (nx) return APL.tasks.left(nx.ms);
+                  var msd = APL.tasks && APL.tasks.missed ? APL.tasks.missed() : null;
+                  return msd ? APL.t("missed its time") : APL.t("Add Task");
               },
               on: function () { return !!(APL.tasks && APL.tasks.next()); },
               select: function () { close(); if (APL.tasksPage) APL.tasksPage.open(); } },

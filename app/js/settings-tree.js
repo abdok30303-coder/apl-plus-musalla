@@ -1014,7 +1014,12 @@
                 }, APL.t("Add a task with custom title, time, and daily or one-time schedule."), "clock"),
                 info(APL.t("Next Task"), function () {
                     var nx = APL.tasks && APL.tasks.next();
-                    if (!nx) return APL.t("No upcoming tasks");
+                    if (!nx) {
+                        /* v8.9.108: a task whose time passed today is overdue, not "no upcoming tasks" */
+                        var msd = APL.tasks && APL.tasks.missed ? APL.tasks.missed() : null;
+                        if (msd) return APL.t("Missed: ") + msd.title + " (" + APL.tasks.dayLabel(msd.targetDay, msd.repeat) + " " + APL.tasks.hhmm(msd.time) + ")";
+                        return APL.t("No upcoming tasks");
+                    }
                     return nx.title + " (" + APL.tasks.dayLabel(nx.targetDay, nx.repeat) + " " +
                            APL.tasks.hhmm(nx.time) + ") · " + APL.tasks.left(nx.ms);
                 }, APL.t("Remaining time until the next scheduled task.")),

@@ -798,6 +798,7 @@ window.APL_LANG_AR_EXTRA = {
     "Delete Task": "حذف المهمة",
     "Task deleted": "تم حذف المهمة",
     "Task saved": "تم حفظ المهمة",
+    "missed its time": "فات معاده",
     "The time had passed, so it is saved for tomorrow": "الوقت ده فات النهاردة، فاتحفظ بكرة",
     "Task Name": "اسم المهمة",
     "Typing": "كتابة",
