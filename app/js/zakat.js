@@ -416,6 +416,10 @@
         var old = man || (sv ? daysSince(sv.at) > 30 : (!px || !px.at || (Date.now() - Date.parse(px.at) > 12 * 3600 * 1000) || isNaN(Date.parse(px.at))));
         if (old) note(T("stale"), true);
     }
+    /* v8.9.108: 354 days added as calendar days, not as 354*86400000 milliseconds. Adding fixed hours
+       crosses a daylight-saving change and lands an hour off, which shows (and reminds) a day early:
+       1 May 2026 00:00 in Cairo + 354*86400000 ms = 19 Apr 2027 23:00, while the hawl's 354th day is 20 Apr. */
+    function hawlPlus(base, days) { return new Date(base.getFullYear(), base.getMonth(), base.getDate() + (days || 354)); }
     function hawlAnnivNote(due) {   /* hawl answered No + a typed date: show when the hawl completes.
         v8.9.99: only for a zakat that is actually due - below the nisab, or exempt worn jewellery, a
         date and its reminder button would point at a zakat that will not be owed */
@@ -424,7 +428,7 @@
         if (!d || !m || !y || y < 1900 || y > 2100 || m > 12) return;
         var dt = new Date(y, m - 1, d);
         if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return;   /* invalid day (e.g. Feb 31) */
-        var a = new Date(dt.getTime() + 354 * 86400000), g = "", h = "";
+        var a = hawlPlus(dt), g = "", h = "";
         try { g = a.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = a.toISOString().slice(0, 10); }
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(a); } catch (e2) { h = ""; }
         st.remDate = a; note(T("hawlIn").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
@@ -432,7 +436,7 @@
     function hawlDateNote(due) {
         /* v8.9.99: same rule as hawlAnnivNote - no due date and no reminder button unless zakat is due */
         if (due !== true) return;
-        var d = new Date(Date.now() + 354 * 86400000), g = "", h = "";
+        var d = hawlPlus(new Date()), g = "", h = "";
         try { g = d.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = d.toISOString().slice(0, 10); }
         try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(d); } catch (e2) { h = ""; }
         st.remDate = d; note(T("hawlDate").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
