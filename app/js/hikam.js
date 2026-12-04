@@ -108,6 +108,11 @@
             ".hk-src{font-size:30px;font-weight:700;color:#E8C86A}.hk-srcnote{font-size:24px;opacity:1;color:#cfc7b4;font-weight:400}.hk-foot{font-size:28px;font-weight:700;color:#fff;opacity:1}" +
             ".hk-head span{font-size:28px;font-weight:700;background:rgba(0,0,0,.45);padding:4px 18px;border-radius:999px}" +
             ".hk-niche{border-color:#D4AF37}.hk-s-lawha .hk-col{border-color:#D4AF37}" +
+            /* depth: strong drop shadow, a 1px inner gold line, a gold halo behind a fixed 92px icon in every look */
+            ".hk-medal{width:168px;height:168px;margin:14px auto 0}.hk-ico svg{width:92px;height:92px}.hk-medal::before{inset:-56px;opacity:.25;background:radial-gradient(circle,rgba(212,175,55,.9),transparent 68%)}" +
+            ".hk-s-lawha .hk-medal{display:flex;width:150px;height:150px;margin:10px auto 0}.hk-s-lawha .hk-star,.hk-s-lawha .hk-star2{opacity:.55}" +
+            ".hk-s-minbar .hk-medal{display:flex;width:150px;height:150px}.hk-s-minbar .hk-mb{display:none}" +
+            ".hk-niche{box-shadow:inset 0 0 110px rgba(var(--hk),.16),inset 0 0 0 1px rgba(212,175,55,.4),0 30px 60px rgba(0,0,0,.7)}" +
             ".hk-in{animation:hkin .55s cubic-bezier(.2,.7,.2,1)}" +
             "@keyframes hkin{from{opacity:.25;transform:translateY(14px)}to{opacity:1;transform:none}}" +
             "@keyframes hkglow{0%{opacity:1;transform:scale(1.25)}100%{opacity:.65;transform:scale(1)}}" +
