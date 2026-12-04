@@ -24,3 +24,6 @@ assert.ok(/No errors recorded|مفيش أخطاء/.test(alerts[1].message), "emp
 var tree = fs.readFileSync(path.join(__dirname, "..", "app", "js", "settings-tree.js"), "utf8");
 assert.ok(!/toggle\([^\n]*"liveShelf"/.test(tree), "the dead Live Shelf row is hidden (liveshelf.js is neutralised in this build)");
 console.log("ok   Error Log shows the last 50 with time, clear works, the dead liveShelf row is gone");
+["Error Report", "Export Report to USB", "Alert Keeper Health"].forEach(function (k) { assert.ok(tree.indexOf('APL.t("' + k + '")') < 0, "dead row hidden: " + k); });
+assert.ok(tree.indexOf('APL.t("Error Log")') > 0 && tree.indexOf('APL.t("Clear Error Log")') > 0, "Error Log and Clear stay");
+console.log("ok   the three dead report rows are hidden; Error Log and Clear stay");
