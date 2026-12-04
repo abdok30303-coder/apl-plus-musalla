@@ -1500,8 +1500,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
 
-        /* v8.9.115: رياض الصالحين, next to the Wisdom page: the doors, then the hadiths, then one hadith with its word meanings */
-        var riyadEntry = pwBtn(APL.lang === "ar" ? "رياض الصالحين" : TX("Riyad as-Salihin"), "riyad", false, false, function () { openRiyad(); });
+        /* v8.9.115: رياض الصالحين, next to the Wisdom page: the doors, then the hadiths, then one hadith with its word meanings.
+           v8.9.119: the button itself reads «حديث» / "Hadith" (the book's name stays as the page title inside). */
+        var riyadEntry = pwBtn(APL.lang === "ar" ? "حديث" : TX("Hadith"), "riyad", false, false, function () { openRiyad(); });
         riyadEntry.classList.add("pw-btn--adhkar", "pw-btn--riyad");
         row.appendChild(riyadEntry);
 

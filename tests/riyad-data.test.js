@@ -62,7 +62,7 @@ assert.strictEqual(n, 20, "20 door icons");
 /* the Prayer page: the entry button, its icon, and the doors screen on the Wisdom home's own grid */
 var pp = fs.readFileSync(path.join(root, "js", "prayer-page.js"), "utf8");
 assert.ok(/riyad: '<svg/.test(pp), "PW_ICO.riyad is missing");
-assert.ok(/pwBtn\(APL\.lang === "ar" \? "رياض الصالحين"/.test(pp), "the رياض الصالحين button is missing from contentButtons()");
+assert.ok(/pwBtn\(APL\.lang === "ar" \? "حديث" : TX\("Hadith"\)/.test(pp), "the حديث button is missing from contentButtons()");
 assert.ok(/pw-btn--riyad/.test(pp), "the button must carry pw-btn--riyad");
 assert.ok(/mode = "riyad-home"/.test(pp) && /else if \(mode === "riyad-home"\) buildRiyadHome\(\)/.test(pp), "the riyad-home page mode is not wired");
 assert.ok(/if \(mode === "riyad-home"\) \{ focusIndex = mainReturn; mode = "main";/.test(pp), "Back from the doors screen must return to the Prayer page");
