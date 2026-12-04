@@ -133,7 +133,7 @@
     function isQuota(e) {
         if (!e) return false;
         return e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
-               e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || ""));
+               e.code === 22 || e.code === 1014;   /* v8.9.108: name and code only; a message that merely says "quota" is not a full disk and must not wipe apl.weather.last */
     }
     /* v8.9.108 (audit B43): when the write really does not fit, say it once in plain words instead of failing silently.
        Once per session, and only if the UI is up, so a boot-time failure cannot spam or crash. */
@@ -158,7 +158,16 @@
             return orig.call(this, key, value);
         } catch (e) {
             if (!isQuota(e) || this !== global.localStorage) throw e;
-            if (String(key) === "apl.errlog") throw e;               // the log itself is disposable; never log about it (no loop)
+            if (String(key) === "apl.errlog") {
+                /* v8.9.108: the moment the disk is full is the one worth logging, so free the other disposable key and try once more.
+                   Success returns with no note() (that would write apl.errlog again: a loop); a second failure throws as before. */
+                for (var j = 0; j < DISPOSABLE.length; j++) {
+                    if (DISPOSABLE[j] === "apl.errlog") continue;
+                    try { if (this.getItem(DISPOSABLE[j]) === null) continue; this.removeItem(DISPOSABLE[j]); } catch (e0) { continue; }
+                    try { orig.call(this, key, value); return; } catch (e00) { if (!isQuota(e00)) throw e00; }
+                }
+                throw e;                                             // nothing left to free: never log about it (no loop)
+            }
             var self = this, freed = [];
             for (var i = 0; i < DISPOSABLE.length; i++) {
                 var dk = DISPOSABLE[i];
@@ -16411,6 +16420,18 @@ window.APL_KEYS = {
         var prev = this.current();
         if (prev) prev.classList.remove("is-focused");
         this.tiles = tiles;
+        /* v8.9.108 (Voice Guide): a screen reader sees roles and names, not a CSS class. A tile with no role is a button; an icon-only tile
+           takes its name from title / data-title. Nothing here changes how the arrows or OK behave. */
+        for (var k = 0; k < tiles.length; k++) {
+            var tl = tiles[k];
+            try {
+                if (!tl.hasAttribute("role") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(tl.tagName)) tl.setAttribute("role", "button");
+                if (!tl.hasAttribute("aria-label") && !String(tl.textContent || "").replace(/\s+/g, "")) {
+                    var nm = tl.getAttribute("title") || tl.getAttribute("data-title");
+                    if (nm) tl.setAttribute("aria-label", nm);
+                }
+            } catch (eA) {}
+        }
         var i = keepIndex && this.index >= 0 ? Math.min(this.index, tiles.length - 1) : 0;
         this.index = -1;
         if (tiles.length) this.focus(i);
@@ -16425,6 +16446,14 @@ window.APL_KEYS = {
         this.index = i;
         var el = this.tiles[i];
         el.classList.add("is-focused");
+        /* v8.9.108 (Voice Guide): move the DOM focus with the visual one so a screen reader follows. tabindex=-1 once (not in the Tab
+           order, so nothing else changes); preventScroll keeps the scrolling below the only scroller; never steals focus from a text
+           field being typed in; the key handler preventDefaults OK/arrows, so a focused element adds no native click. */
+        try {
+            var ae0 = document.activeElement;
+            if (!el.hasAttribute("tabindex") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute("tabindex", "-1");
+            if (typeof el.focus === "function" && !(ae0 && ae0 !== el && /^(INPUT|TEXTAREA|SELECT)$/.test(ae0.tagName))) el.focus({ preventScroll: true });
+        } catch (eF) {}
         try {
             if (!el.closest || !el.closest(".settings__list, .settings__listwrap")) {
                 var p = el.parentElement;
@@ -22048,6 +22077,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (it.cls === "avatar") return;
         var on = it.on && it.on();
         t.classList.toggle("is-on", !!on);
+        if (it.on) t.setAttribute("aria-pressed", on ? "true" : "false");   /* v8.9.108 (Voice Guide): the state in words for a screen reader */
         if (it.tint) t.style.setProperty("--tint", it.tint);
         if (it.cls === "slider") { drawBacklight(t, null, null); return; }
         /* v8.9.108 (audit A12): a circle that has an on/off state says it in words too; before this the
@@ -22067,6 +22097,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     function drawBacklight(t, v, meta) {
+        if (meta) { t.setAttribute("aria-valuemin", String(meta.min)); t.setAttribute("aria-valuemax", String(meta.max)); }
+        if (v !== null && v !== undefined) { t.setAttribute("aria-valuenow", String(v)); t.setAttribute("aria-valuetext", String(v)); }
         var pct = (v === null || !meta) ? 0 : Math.round(100 * (v - meta.min) / Math.max(1, meta.max - meta.min));
         fill(t, '<span class="cc__ico">' + APL.icon("sun", 38, 2) + '</span>' +
             '<span class="cc__bar"><i style="width:' + pct + '%"></i></span>' +
@@ -22097,6 +22129,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             }
             var t = el("div", "cc__t cc__t--" + it.cls);
             t._item = it;
+            /* v8.9.108 (Voice Guide): name and role for a screen reader (the circles have no visible label) */
+            t.setAttribute("role", it.cls === "slider" ? "slider" : "button");
+            t.setAttribute("aria-label", String(it.title || it.icon || ""));
             draw(it, t);
             if (it.cls === "round") {
                 if (!rounds) { rounds = el("div", "cc__rounds"); body.appendChild(rounds); }
@@ -23387,11 +23422,17 @@ window.APL_DEVICES = [
     }
 
     /* ---------- context menu ---------- */
-    var menuRoot, menuPanel, menuNav, menuItems = [], menuOpen = false;
+    var menuRoot, menuPanel, menuNav, menuItems = [], menuOpen = false, menuOpener = null;
+
+    /* v8.9.108 (Voice Guide): where the DOM focus was before a menu or box opened, so closing puts it back on that tile */
+    function giveBack(el) {
+        try { if (el && el.isConnected !== false && document.body.contains(el) && typeof el.focus === "function") el.focus({ preventScroll: true }); } catch (e) {}
+    }
 
     function buildMenu() {
         menuRoot = el("div", "appmenu");
         menuPanel = el("div", "appmenu__panel");
+        menuPanel.setAttribute("role", "menu");
         menuRoot.appendChild(menuPanel);
         document.body.appendChild(menuRoot);
         menuNav = new APL.Nav({
@@ -23407,13 +23448,16 @@ window.APL_DEVICES = [
     function openMenu(anchor, items) {
         if (!menuRoot) buildMenu();
         menuItems = items;
+        if (!menuOpen) menuOpener = document.activeElement;
         menuPanel.innerHTML = "";
         var rows = items.map(function (it) {
             var row = el("div", "appmenu__item" + (it.destructive ? " is-destructive" : ""));
             var label = el("span", "appmenu__label");
             label.textContent = it.label;
+            row.setAttribute("role", "menuitem");
             row.appendChild(label);
             var ico = el("span", "appmenu__icon");
+            ico.setAttribute("aria-hidden", "true");
             ico.innerHTML = APL.icon(it.icon || "info", 34, 1.9);
             row.appendChild(ico);
             menuPanel.appendChild(row);
@@ -23451,16 +23495,38 @@ window.APL_DEVICES = [
         menuRoot.classList.remove("is-open");
         APL.popNav(menuNav);
         setTimeout(function () { if (!menuOpen) menuRoot.style.display = "none"; }, 220);
+        giveBack(menuOpener); menuOpener = null;
     }
 
     /* ---------- confirmation box (tvOS alert) ---------- */
-    var alertRoot, alertTitle, alertMsg, alertMore, alertExtra, alertBtns, alertNav, alertSpec = null;
+    var alertRoot, alertTitle, alertMsg, alertMore, alertExtra, alertBtns, alertNav, alertSpec = null, alertOpener = null, alertHidden = [];
+
+    /* v8.9.108 (Voice Guide): the rest of the page is hidden from a screen reader while the box is open (only what this code hid is restored) */
+    function hideRest(on) {
+        var i, n;
+        if (on) {
+            alertHidden = [];
+            for (i = 0; i < document.body.children.length; i++) {
+                n = document.body.children[i];
+                if (n === alertRoot || n.hasAttribute("aria-hidden") || /^(SCRIPT|STYLE|LINK)$/.test(n.tagName)) continue;
+                n.setAttribute("aria-hidden", "true"); alertHidden.push(n);
+            }
+        } else {
+            alertHidden.forEach(function (x) { x.removeAttribute("aria-hidden"); });
+            alertHidden = [];
+        }
+    }
 
     function buildAlert() {
         alertRoot = el("div", "aplalert");
+        alertRoot.setAttribute("role", "dialog");
+        alertRoot.setAttribute("aria-modal", "true");
+        alertRoot.setAttribute("aria-labelledby", "aplalert-title");
+        alertRoot.setAttribute("aria-describedby", "aplalert-msg");
         var box = el("div", "aplalert__box");
         alertTitle = el("h2", "aplalert__title");
         alertMsg = el("p", "aplalert__msg");
+        alertTitle.id = "aplalert-title"; alertMsg.id = "aplalert-msg";
         alertMore = el("div", "aplalert__more");                // v8.7.34: "more below" hint for a long message
         alertMsg.addEventListener("scroll", updateMore);
         alertExtra = el("div", "aplalert__extra");              // spec.node: a picture under the message (a QR code)
@@ -23501,6 +23567,7 @@ window.APL_DEVICES = [
 
     function openAlert(spec) {
         if (!alertRoot) buildAlert();
+        if (!alertSpec) { alertOpener = document.activeElement; hideRest(true); }
         alertSpec = spec;
         alertTitle.textContent = APL.enx ? APL.enx(spec.title || "") : (spec.title || "");
         alertMsg.textContent = (APL.enx ? APL.enx(spec.message || "") : (spec.message || "")).replace(/\s+$/, "");
@@ -23529,6 +23596,7 @@ window.APL_DEVICES = [
         alertSpec = null;
         alertRoot.classList.remove("is-open");
         APL.popNav(alertNav);
+        hideRest(false); giveBack(alertOpener); alertOpener = null;
     }
 
     APL.contextMenu = { open: openMenu, close: closeMenu, isOpen: function () { return menuOpen; } };

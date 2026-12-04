@@ -469,6 +469,7 @@
         if (it.cls === "avatar") return;
         var on = it.on && it.on();
         t.classList.toggle("is-on", !!on);
+        if (it.on) t.setAttribute("aria-pressed", on ? "true" : "false");   /* v8.9.108 (Voice Guide): the state in words for a screen reader */
         if (it.tint) t.style.setProperty("--tint", it.tint);
         if (it.cls === "slider") { drawBacklight(t, null, null); return; }
         /* v8.9.108 (audit A12): a circle that has an on/off state says it in words too; before this the
@@ -488,6 +489,8 @@
     }
 
     function drawBacklight(t, v, meta) {
+        if (meta) { t.setAttribute("aria-valuemin", String(meta.min)); t.setAttribute("aria-valuemax", String(meta.max)); }
+        if (v !== null && v !== undefined) { t.setAttribute("aria-valuenow", String(v)); t.setAttribute("aria-valuetext", String(v)); }
         var pct = (v === null || !meta) ? 0 : Math.round(100 * (v - meta.min) / Math.max(1, meta.max - meta.min));
         fill(t, '<span class="cc__ico">' + APL.icon("sun", 38, 2) + '</span>' +
             '<span class="cc__bar"><i style="width:' + pct + '%"></i></span>' +
@@ -518,6 +521,9 @@
             }
             var t = el("div", "cc__t cc__t--" + it.cls);
             t._item = it;
+            /* v8.9.108 (Voice Guide): name and role for a screen reader (the circles have no visible label) */
+            t.setAttribute("role", it.cls === "slider" ? "slider" : "button");
+            t.setAttribute("aria-label", String(it.title || it.icon || ""));
             draw(it, t);
             if (it.cls === "round") {
                 if (!rounds) { rounds = el("div", "cc__rounds"); body.appendChild(rounds); }

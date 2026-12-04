@@ -5750,3 +5750,6 @@ body.font-150 .praynext__time { font-size: 1.3em; }
 body.font-150 .mq__menu span, body.font-150 .mq__index-name { font-size: 1.3em; }
 body.font-150 .mq__index-meta, body.font-150 .mq__reading-stat, body.font-150 .mq__footer { font-size: 1.32em; }
 body.font-150 .mq__toolbar .mq__button { font-size: 25px; }
+
+/* v8.9.108 (Voice Guide): DOM focus now follows the remote focus; the visual focus is the .is-focused class, so no browser ring on top */
+[tabindex="-1"]:focus, [role="button"]:focus, [role="slider"]:focus, [role="menuitem"]:focus { outline: none; }

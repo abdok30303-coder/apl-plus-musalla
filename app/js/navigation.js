@@ -154,6 +154,18 @@
         var prev = this.current();
         if (prev) prev.classList.remove("is-focused");
         this.tiles = tiles;
+        /* v8.9.108 (Voice Guide): a screen reader sees roles and names, not a CSS class. A tile with no role is a button; an icon-only tile
+           takes its name from title / data-title. Nothing here changes how the arrows or OK behave. */
+        for (var k = 0; k < tiles.length; k++) {
+            var tl = tiles[k];
+            try {
+                if (!tl.hasAttribute("role") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(tl.tagName)) tl.setAttribute("role", "button");
+                if (!tl.hasAttribute("aria-label") && !String(tl.textContent || "").replace(/\s+/g, "")) {
+                    var nm = tl.getAttribute("title") || tl.getAttribute("data-title");
+                    if (nm) tl.setAttribute("aria-label", nm);
+                }
+            } catch (eA) {}
+        }
         var i = keepIndex && this.index >= 0 ? Math.min(this.index, tiles.length - 1) : 0;
         this.index = -1;
         if (tiles.length) this.focus(i);
@@ -168,6 +180,14 @@
         this.index = i;
         var el = this.tiles[i];
         el.classList.add("is-focused");
+        /* v8.9.108 (Voice Guide): move the DOM focus with the visual one so a screen reader follows. tabindex=-1 once (not in the Tab
+           order, so nothing else changes); preventScroll keeps the scrolling below the only scroller; never steals focus from a text
+           field being typed in; the key handler preventDefaults OK/arrows, so a focused element adds no native click. */
+        try {
+            var ae0 = document.activeElement;
+            if (!el.hasAttribute("tabindex") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute("tabindex", "-1");
+            if (typeof el.focus === "function" && !(ae0 && ae0 !== el && /^(INPUT|TEXTAREA|SELECT)$/.test(ae0.tagName))) el.focus({ preventScroll: true });
+        } catch (eF) {}
         try {
             if (!el.closest || !el.closest(".settings__list, .settings__listwrap")) {
                 var p = el.parentElement;

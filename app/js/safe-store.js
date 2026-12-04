@@ -27,7 +27,7 @@
     function isQuota(e) {
         if (!e) return false;
         return e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" ||
-               e.code === 22 || e.code === 1014 || /quota/i.test(String(e.message || ""));
+               e.code === 22 || e.code === 1014;   /* v8.9.108: name and code only; a message that merely says "quota" is not a full disk and must not wipe apl.weather.last */
     }
     /* v8.9.108 (audit B43): when the write really does not fit, say it once in plain words instead of failing silently.
        Once per session, and only if the UI is up, so a boot-time failure cannot spam or crash. */
@@ -52,7 +52,16 @@
             return orig.call(this, key, value);
         } catch (e) {
             if (!isQuota(e) || this !== global.localStorage) throw e;
-            if (String(key) === "apl.errlog") throw e;               // the log itself is disposable; never log about it (no loop)
+            if (String(key) === "apl.errlog") {
+                /* v8.9.108: the moment the disk is full is the one worth logging, so free the other disposable key and try once more.
+                   Success returns with no note() (that would write apl.errlog again: a loop); a second failure throws as before. */
+                for (var j = 0; j < DISPOSABLE.length; j++) {
+                    if (DISPOSABLE[j] === "apl.errlog") continue;
+                    try { if (this.getItem(DISPOSABLE[j]) === null) continue; this.removeItem(DISPOSABLE[j]); } catch (e0) { continue; }
+                    try { orig.call(this, key, value); return; } catch (e00) { if (!isQuota(e00)) throw e00; }
+                }
+                throw e;                                             // nothing left to free: never log about it (no loop)
+            }
             var self = this, freed = [];
             for (var i = 0; i < DISPOSABLE.length; i++) {
                 var dk = DISPOSABLE[i];

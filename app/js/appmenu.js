@@ -17,11 +17,17 @@
     }
 
     /* ---------- context menu ---------- */
-    var menuRoot, menuPanel, menuNav, menuItems = [], menuOpen = false;
+    var menuRoot, menuPanel, menuNav, menuItems = [], menuOpen = false, menuOpener = null;
+
+    /* v8.9.108 (Voice Guide): where the DOM focus was before a menu or box opened, so closing puts it back on that tile */
+    function giveBack(el) {
+        try { if (el && el.isConnected !== false && document.body.contains(el) && typeof el.focus === "function") el.focus({ preventScroll: true }); } catch (e) {}
+    }
 
     function buildMenu() {
         menuRoot = el("div", "appmenu");
         menuPanel = el("div", "appmenu__panel");
+        menuPanel.setAttribute("role", "menu");
         menuRoot.appendChild(menuPanel);
         document.body.appendChild(menuRoot);
         menuNav = new APL.Nav({
@@ -37,13 +43,16 @@
     function openMenu(anchor, items) {
         if (!menuRoot) buildMenu();
         menuItems = items;
+        if (!menuOpen) menuOpener = document.activeElement;
         menuPanel.innerHTML = "";
         var rows = items.map(function (it) {
             var row = el("div", "appmenu__item" + (it.destructive ? " is-destructive" : ""));
             var label = el("span", "appmenu__label");
             label.textContent = it.label;
+            row.setAttribute("role", "menuitem");
             row.appendChild(label);
             var ico = el("span", "appmenu__icon");
+            ico.setAttribute("aria-hidden", "true");
             ico.innerHTML = APL.icon(it.icon || "info", 34, 1.9);
             row.appendChild(ico);
             menuPanel.appendChild(row);
@@ -81,16 +90,38 @@
         menuRoot.classList.remove("is-open");
         APL.popNav(menuNav);
         setTimeout(function () { if (!menuOpen) menuRoot.style.display = "none"; }, 220);
+        giveBack(menuOpener); menuOpener = null;
     }
 
     /* ---------- confirmation box (tvOS alert) ---------- */
-    var alertRoot, alertTitle, alertMsg, alertMore, alertExtra, alertBtns, alertNav, alertSpec = null;
+    var alertRoot, alertTitle, alertMsg, alertMore, alertExtra, alertBtns, alertNav, alertSpec = null, alertOpener = null, alertHidden = [];
+
+    /* v8.9.108 (Voice Guide): the rest of the page is hidden from a screen reader while the box is open (only what this code hid is restored) */
+    function hideRest(on) {
+        var i, n;
+        if (on) {
+            alertHidden = [];
+            for (i = 0; i < document.body.children.length; i++) {
+                n = document.body.children[i];
+                if (n === alertRoot || n.hasAttribute("aria-hidden") || /^(SCRIPT|STYLE|LINK)$/.test(n.tagName)) continue;
+                n.setAttribute("aria-hidden", "true"); alertHidden.push(n);
+            }
+        } else {
+            alertHidden.forEach(function (x) { x.removeAttribute("aria-hidden"); });
+            alertHidden = [];
+        }
+    }
 
     function buildAlert() {
         alertRoot = el("div", "aplalert");
+        alertRoot.setAttribute("role", "dialog");
+        alertRoot.setAttribute("aria-modal", "true");
+        alertRoot.setAttribute("aria-labelledby", "aplalert-title");
+        alertRoot.setAttribute("aria-describedby", "aplalert-msg");
         var box = el("div", "aplalert__box");
         alertTitle = el("h2", "aplalert__title");
         alertMsg = el("p", "aplalert__msg");
+        alertTitle.id = "aplalert-title"; alertMsg.id = "aplalert-msg";
         alertMore = el("div", "aplalert__more");                // v8.7.34: "more below" hint for a long message
         alertMsg.addEventListener("scroll", updateMore);
         alertExtra = el("div", "aplalert__extra");              // spec.node: a picture under the message (a QR code)
@@ -131,6 +162,7 @@
 
     function openAlert(spec) {
         if (!alertRoot) buildAlert();
+        if (!alertSpec) { alertOpener = document.activeElement; hideRest(true); }
         alertSpec = spec;
         alertTitle.textContent = APL.enx ? APL.enx(spec.title || "") : (spec.title || "");
         alertMsg.textContent = (APL.enx ? APL.enx(spec.message || "") : (spec.message || "")).replace(/\s+$/, "");
@@ -159,6 +191,7 @@
         alertSpec = null;
         alertRoot.classList.remove("is-open");
         APL.popNav(alertNav);
+        hideRest(false); giveBack(alertOpener); alertOpener = null;
     }
 
     APL.contextMenu = { open: openMenu, close: closeMenu, isOpen: function () { return menuOpen; } };
