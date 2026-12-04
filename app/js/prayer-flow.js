@@ -58,7 +58,7 @@
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
             var left = pending.end + S.min * 60000 - now;
             var prevPhaseDim = shown;
-            show("dim", APL.enx("الصلاة"), APL.lang === "ar" ? "تعود الشاشة بعد " + dg(Math.ceil(left / 60000)) + " د" : "The screen returns in " + dg(Math.ceil(left / 60000)) + " min");
+            show("dim", APL.enx("الصلاة"), APL.lang === "ar" ? "تعود الشاشة بعد " + dg(Math.ceil(left / 60000)) + " د" : TX("The screen returns in ") + dg(Math.ceil(left / 60000)) + TX(" min"));
             if (!sec || prevPhaseDim !== "dim") {
                 if (sec) global.clearInterval(sec);
                 sec = global.setInterval(check, 15000);
@@ -82,7 +82,8 @@
     global.document.addEventListener("visibilitychange", check);
     poll = global.setInterval(function () { if (S.on) check(); }, 15000);
 
-    function X(a, e) { return APL.lang === "ar" ? a : e; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function X(a, e) { return APL.lang === "ar" ? a : TX(e); }
     function panel(focus) {
         APL.alert({
             title: X("تدفق الصلاة", "Prayer flow"), focus: focus || 0,

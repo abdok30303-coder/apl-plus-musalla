@@ -19,6 +19,7 @@
     var FLAG = "apl.firstrun.city";
     var box = null, items = [], f = 0, handler = null, listEl = null;
     function ar() { return APL.lang === "ar"; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     function ls() { try { return global.localStorage; } catch (e) { return null; } }
 
     /* Is this the first run, with no city chosen yet? Pure reads. */
@@ -60,7 +61,7 @@
     function choose(key) {
         close();                                          /* the flag is written first: a failure below can never bring the question back */
         try { APL.prayer.setCity(key); } catch (e) {}
-        try { if (APL.toast) APL.toast(ar() ? "تم اختيار المدينة. تقدر تغيّرها من الإعدادات." : "City set. You can change it in Settings."); } catch (e2) {}
+        try { if (APL.toast) APL.toast(ar() ? "تم اختيار المدينة. تقدر تغيّرها من الإعدادات." : TX("City set. You can change it in Settings.")); } catch (e2) {}
     }
     function onKey(e) {
         var c = e.keyCode, K = APL.KEY || {};
@@ -78,9 +79,9 @@
         box = d.createElement("div");
         box.setAttribute("role", "dialog");
         box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(8,12,24,.94);color:#fff;display:flex;flex-direction:column;align-items:center;padding:48px 0;font-family:inherit;direction:" + (ar() ? "rtl" : "ltr");
-        var h = d.createElement("h1"); h.style.cssText = "font-size:44px;margin:0 0 8px"; h.textContent = ar() ? "بلدك / مدينتك؟" : "Your country / city?";
+        var h = d.createElement("h1"); h.style.cssText = "font-size:44px;margin:0 0 8px"; h.textContent = ar() ? "بلدك / مدينتك؟" : TX("Your country / city?");
         var p = d.createElement("p"); p.style.cssText = "font-size:26px;margin:0 0 20px;opacity:.8";
-        p.textContent = ar() ? "علشان مواقيت الصلاة والطقس تطلع صح. اضغط OK للاختيار، أو رجوع للتخطي." : "So the prayer times and the weather are right. OK to choose, Back to skip.";
+        p.textContent = ar() ? "علشان مواقيت الصلاة والطقس تطلع صح. اضغط OK للاختيار، أو رجوع للتخطي." : TX("So the prayer times and the weather are right. OK to choose, Back to skip.");
         listEl = d.createElement("div"); listEl.style.cssText = "width:820px;max-width:90%;flex:1;overflow:hidden auto";
         for (i = 0; i < L.length; i++) {
             var r = d.createElement("div"); r.setAttribute("data-k", L[i].key);

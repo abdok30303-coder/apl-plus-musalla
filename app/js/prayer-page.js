@@ -117,9 +117,9 @@
 
     function radioState() {
         var s = APL.radio.state();
-        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : "Playing in background · LIVE") : (APL.lang === "ar" ? "يعمل · مباشر" : "Playing · LIVE")) : APL.t("Stopped"));
-        var note = s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة تعمل في الخلفية بدون انقطاع عبر التطبيقات والمداخل" : "Playing continuously in background across apps & inputs") : APL.t("Playing in the launcher only")) :
-            (s.why || (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة — تشغيل مستمر في الخلفية" : "Cairo Quran Radio — Continuous background playback"));
+        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : TX("Playing in background · LIVE")) : (APL.lang === "ar" ? "يعمل · مباشر" : TX("Playing · LIVE"))) : APL.t("Stopped"));
+        var note = s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة تعمل في الخلفية بدون انقطاع عبر التطبيقات والمداخل" : TX("Playing continuously in background across apps & inputs")) : APL.t("Playing in the launcher only")) :
+            (s.why || (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة — تشغيل مستمر في الخلفية" : TX("Cairo Quran Radio — Continuous background playback")));
         var failed = !!(s.why && !s.playing && !s.starting);
         if (failed) note = radioWhyAr(s.why);
         return { text: text, note: note, failed: failed, playing: s.playing, starting: s.starting };
@@ -186,7 +186,7 @@
         var names = { morning: ["أذكار الصباح", "Morning adhkar"], evening: ["أذكار المساء", "Evening adhkar"], afterprayer: ["أذكار بعد الصلاة", "After prayer"], sleep: ["أذكار النوم والاستيقاظ", "Sleep and waking"], dua: ["أدعية من القرآن والسنة", "Du'as from the Qur'an and Sunnah"] };
         var cm = /^c(\d+)$/.exec(tab);
         if (cm && APL.adhkarLib && APL.adhkarLib[Number(cm[1])]) return APL.adhkarLib[Number(cm[1])][ar ? 0 : 1];
-        return (names[tab] || names.morning)[ar ? 0 : 1];
+        var nm = names[tab] || names.morning; return ar ? nm[0] : TX(nm[1]);
     }
     function isCatTab(tab) { return /^c\d+$/.test(String(tab)); }
 
@@ -329,7 +329,7 @@
         days.forEach(function (x) {
             var on = x.isToday;
             var c = el("div", "adhh-day" + (on ? " on" : "") + (x.total ? "" : " off"));
-            var a1 = el("div", "adhh-dw"); a1.textContent = on ? (ar ? "النهاردة" : "Today") : WK[x.d.getDay()];
+            var a1 = el("div", "adhh-dw"); a1.textContent = on ? (ar ? "النهاردة" : TX("Today")) : WK[x.d.getDay()];
             var a2 = el("div", "adhh-dn"); a2.textContent = dg(x.d.getDate());
             var a3 = el("div", "adhh-dt"); a3.textContent = x.total ? dg(x.total) : "—";
             c.appendChild(a1); c.appendChild(a2); c.appendChild(a3);
@@ -342,7 +342,7 @@
         bodyEl.innerHTML = "";
         tiles = [];
         var ar = APL.lang === "ar";
-        titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
+        titleEl.textContent = ar ? "الأدعية والأذكار" : TX("Du'as & Adhkar");
         subEl.textContent = "";
         bodyEl.appendChild(buildAdhkarWeek());
         var grid = el("div", "adhh-grid");
@@ -351,7 +351,7 @@
             adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
         });
         (APL.adhkarLib || []).forEach(function (c, k) {
-            adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
+            adhkarCatTile(grid, "c" + k, LT(c, 0, 1), ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
         });
         /* the strip takes its 76px and the grid scrolls inside what is left, so adding the strip can never cut
            the last row off the screen (the A8 lesson: a banner that eats height pushes a row out of view) */
@@ -362,7 +362,7 @@
         fitAdhkarTiles();
         /* the bundled UI font can land after the first layout; measure again once it is in */
         if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
-        hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : "OK: open the section in the tasbih · Back";
+        hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : TX("OK: open the section in the tasbih · Back");
     }
     function openSibhaFor(tab) {
         var go = function () { if (APL.tasbih) APL.tasbih.open(null, { tab: tab }); };
@@ -424,7 +424,7 @@
         if (APL.sound) APL.sound.tick();
         if (after === 0) {
             if (tsIdx < list.length - 1) { tsIdx++; }
-            else if (APL.toast) APL.toast(APL.lang === "ar" ? "تم الانتهاء من الأذكار" : "All adhkar completed", true);
+            else if (APL.toast) APL.toast(APL.lang === "ar" ? "تم الانتهاء من الأذكار" : TX("All adhkar completed"), true);
         }
         render();
     }
@@ -439,7 +439,7 @@
         var tgt = it.count || 1;
         var rem = n ? getAdhkarRemaining(adhkarTab, tsIdx, tgt) : 0;
         var doneN = tgt - rem;
-        titleEl.textContent = ar ? "السبحة" : "Tasbih";
+        titleEl.textContent = ar ? "السبحة" : TX("Tasbih");
         subEl.textContent = adhkarTabName(adhkarTab, ar) +
             " · " + dg(tsIdx + 1) + " / " + dg(n);
         /* the misbaha (design by Muse): 33 amber beads with a 40 degree gap at the bottom, a teardrop imam bead, a tassel, and the counter and a progress arc in the ring */
@@ -484,18 +484,18 @@
             '<path d="M264,594 Q280,603 296,594" fill="none" stroke="#E9C46A" stroke-width="1.5" opacity="0.6"/>' +
             '<text x="288" y="288" text-anchor="end" font-family="Roboto, Arial, sans-serif" font-size="96" font-weight="700" fill="#F2C14E">' + dg(doneN) + '</text>' +
             '<text x="296" y="288" text-anchor="start" font-family="Roboto, Arial, sans-serif" font-size="54" font-weight="700" fill="#C9A24B">/ ' + dg(tgt) + '</text>' +
-            (tgt > 33 && round > 0 ? '<text x="280" y="345" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="40" font-weight="600" fill="#B9B3A4">' + (ar ? "الدورة " : "Round ") + dg(round) + '</text>' : '') +
+            (tgt > 33 && round > 0 ? '<text x="280" y="345" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="40" font-weight="600" fill="#B9B3A4">' + (ar ? "الدورة " : TX("Round ")) + dg(round) + '</text>' : '') +
             '</svg>';
         var box = el("div", "ts",
             '<div class="ts__ring">' + svg + '</div>' +
             '<div class="ts__side">' + dhikrHtml(adhkarTab, tsIdx, "ts") +
-            '<div class="ts__lbl">' + (rem === 0 ? (ar ? "تم" : "Done") : (ar ? "المتبقي " : "Remaining ") + dg(rem)) + '</div></div>');
+            '<div class="ts__lbl">' + (rem === 0 ? (ar ? "تم" : TX("Done")) : (ar ? "المتبقي " : TX("Remaining ")) + dg(rem)) + '</div></div>');
         bodyEl.appendChild(box);
         hintEl.style.fontSize = "30px";
         tsFit(box);
         tiles.push({ el: box, run: tsCount, hold: function () { openDhikrInfo("tasbih", adhkarTab, tsIdx); } });
         box.addEventListener("click", tsCount);
-        hintEl.textContent = ar ? "موافق: عدّ · موافق مطوّلاً: فائدة الذكر · ◄ ► التالي والسابق · رجوع" : "OK: count · Hold OK: virtue · ◄ ► next / previous · Back";
+        hintEl.textContent = ar ? "موافق: عدّ · موافق مطوّلاً: فائدة الذكر · ◄ ► التالي والسابق · رجوع" : TX("OK: count · Hold OK: virtue · ◄ ► next / previous · Back");
     }
 
 
@@ -543,24 +543,24 @@ function __quranSpans(t) {
         tiles = [];
         var ar = APL.lang === "ar";
         var inf = APL.adhkarInfo.get(infoTab, infoIdx);
-        titleEl.textContent = ar ? "فائدة الذكر" : "Virtue of this dhikr";
+        titleEl.textContent = ar ? "فائدة الذكر" : TX("Virtue of this dhikr");
         subEl.textContent = adhkarTabName(infoTab, ar) + " · " + dg(infoIdx + 1);
         var short = inf.ar.length > 110 ? inf.ar.slice(0, 110) + "…" : inf.ar;
         var html = '<div class="di__dhikr">' + short + '</div>';
         if (inf.v) {
-            html += '<div class="di__lbl">' + (ar ? "الفائدة" : "Virtue") + '</div><div class="di__txt' + (ar ? "" : " di__txt--en") + '">' + (ar ? inf.v.ar : inf.v.en) + '</div>' +
-                '<div class="di__lbl">' + (ar ? "المرجع" : "Reference") + '</div><div class="di__ref">' + (ar ? inf.v.refAr : inf.v.refEn) + '</div>';
+            html += '<div class="di__lbl">' + (ar ? "الفائدة" : TX("Virtue")) + '</div><div class="di__txt' + (ar ? "" : " di__txt--en") + '">' + (ar ? inf.v.ar : inf.v.en) + '</div>' +
+                '<div class="di__lbl">' + (ar ? "المرجع" : TX("Reference")) + '</div><div class="di__ref">' + (ar ? inf.v.refAr : inf.v.refEn) + '</div>';
         } else {
-            html += '<div class="di__txt di__txt--none">' + (ar ? "لا يوجد فضل خاص موثّق لهذا الذكر في مصادر التطبيق." : "No specific virtue is recorded for this dhikr.") + '</div>';
+            html += '<div class="di__txt di__txt--none">' + (ar ? "لا يوجد فضل خاص موثّق لهذا الذكر في مصادر التطبيق." : TX("No specific virtue is recorded for this dhikr.")) + '</div>';
         }
         if (inf.srcAr) {
-            html += '<div class="di__lbl">' + (ar ? "المصدر" : "Source") + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
+            html += '<div class="di__lbl">' + (ar ? "المصدر" : TX("Source")) + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
         }
         var box = el("div", "di", html);
         bodyEl.appendChild(box);
         tiles.push({ el: box, run: function () { dhikrInfoBack(); } });
         box.addEventListener("click", dhikrInfoBack);
-        hintEl.textContent = ar ? "رجوع أو موافق للعودة" : "Back or OK to return";
+        hintEl.textContent = ar ? "رجوع أو موافق للعودة" : TX("Back or OK to return");
     }
     function dhikrInfoBack() {
         mode = infoFrom === "tasbih" ? "tasbih" : "adhkar-home";   /* v8.9.98: Back from a dhikr info returns to the category grid, never the removed reader */
@@ -582,13 +582,13 @@ function __quranSpans(t) {
             if (getAdhkarRemaining(adhkarTab, i, listData[i].count) === 0) done++;
         }
 
-        titleEl.textContent = APL.lang === "ar" ? "الأذكار" : "Adhkar";
+        titleEl.textContent = APL.lang === "ar" ? "الأذكار" : TX("Adhkar");
         subEl.textContent = adhkarTabName(adhkarTab, APL.lang === "ar") +
             " · " + dg(done) + " / " + dg(total) + " " + APL.t("Completed");
 
         var tabs = el("div", "pw-btns adhkar-tabs");
         var arT = APL.lang === "ar";
-        var tabLbl = { morning: APL.t("Morning Adhkar"), evening: APL.t("Evening Adhkar"), afterprayer: arT ? "بعد الصلاة" : "After Prayer", sleep: arT ? "النوم" : "Sleep", dua: arT ? "أدعية" : "Du'as" };
+        var tabLbl = { morning: APL.t("Morning Adhkar"), evening: APL.t("Evening Adhkar"), afterprayer: arT ? "بعد الصلاة" : TX("After Prayer"), sleep: arT ? "النوم" : TX("Sleep"), dua: arT ? "أدعية" : "Du'as" };
         var tabIco = { morning: "sun", evening: "moon", afterprayer: "quran", sleep: "moon", dua: "sparkle" };
         var tabBtns = [];
         ADH_TABS.forEach(function (tb, ti) {
@@ -600,7 +600,7 @@ function __quranSpans(t) {
                 }
             }));
         });
-        var catLbl = isCatTab(adhkarTab) ? adhkarTabName(adhkarTab, arT) : (arT ? "أذكار حسب الحال" : "Azkar by occasion");
+        var catLbl = isCatTab(adhkarTab) ? adhkarTabName(adhkarTab, arT) : (arT ? "أذكار حسب الحال" : TX("Azkar by occasion"));
         var catBtn = pwBtn(catLbl, "book", isCatTab(adhkarTab), false, function () {
             mode = "adhkar-cats";
             focusIndex = isCatTab(adhkarTab) ? Number(adhkarTab.slice(1)) : 0;
@@ -688,7 +688,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         });
 
         bodyEl.appendChild(list);
-        hintEl.textContent = APL.t("OK: count dhikr") + " · " + (APL.lang === "ar" ? "موافق مطوّلاً: فائدة الذكر" : "Hold OK: virtue") + " · " + (APL.lang === "ar" ? "◄ ► تبديل القائمة" : "◄ / ► switch list") + " · " + APL.t("Back to return");
+        hintEl.textContent = APL.t("OK: count dhikr") + " · " + (APL.lang === "ar" ? "موافق مطوّلاً: فائدة الذكر" : TX("Hold OK: virtue")) + " · " + (APL.lang === "ar" ? "◄ ► تبديل القائمة" : TX("◄ / ► switch list")) + " · " + APL.t("Back to return");
     }
 
     /* v8.7.90: the whole adhkar library, by category */
@@ -696,12 +696,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         bodyEl.innerHTML = "";
         tiles = [];
         var ar = APL.lang === "ar", cats = APL.adhkarLib || [], list = el("div", "aplx-list adhkar-list");
-        titleEl.textContent = ar ? "الأذكار" : "Adhkar";
-        subEl.textContent = ar ? "أذكار حسب الحال" : "Azkar by occasion";
+        titleEl.textContent = ar ? "الأذكار" : TX("Adhkar");
+        subEl.textContent = ar ? "أذكار حسب الحال" : TX("Azkar by occasion");
         cats.forEach(function (c, k) {
             var n = ((APL.adhkar && APL.adhkar["c" + k]) || []).length;
             var row = el("div", "aplx-row adhkar-row adhkar-catrow",
-                '<div class="aplx-row__main adhkar__main"><div class="adhkar__text adhkar__catname">' + c[ar ? 0 : 1] + '</div></div>' +
+                '<div class="aplx-row__main adhkar__main"><div class="adhkar__text adhkar__catname">' + LT(c, 0, 1) + '</div></div>' +
                 '<div class="adhkar__chip"><span class="adhkar__chip-num">' + dg(n) + '</span></div>');
             var run = function () {
                 adhkarTab = "c" + k;
@@ -713,7 +713,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             list.appendChild(row);
         });
         bodyEl.appendChild(list);
-        hintEl.textContent = ar ? "موافق: فتح الفئة · رجوع" : "OK: open category · Back";
+        hintEl.textContent = ar ? "موافق: فتح الفئة · رجوع" : TX("OK: open category · Back");
     }
 
     /* ---------- Hekam & Mawaez - Kalem Tayeb (v8.5.0) ---------- */
@@ -910,7 +910,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var start = hekamPage * pageSize;
         var pageItems = items.slice(start, start + pageSize);
 
-        subEl.textContent = secName(hekamCurSec) + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : "items · page") + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
+        subEl.textContent = secName(hekamCurSec) + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : TX("items · page")) + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
 
         if (hekamPage > 0) {
             var prevBtn = pwBtn(HK("السابقة ►"), "prev", false, false, function () {
@@ -921,7 +921,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             navRow.appendChild(prevBtn);
         }
         if (start + pageSize < total) {
-            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : "More ► (") + dg(total - start - pageSize) + ")", "next", false, false, function () {
+            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : TX("More ► (")) + dg(total - start - pageSize) + ")", "next", false, false, function () {
                 hekamPage++;
                 focusIndex = 1;
                 render();
@@ -1094,7 +1094,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function svcMini(nameAr, nameEn, icon, run) {
         var ar = APL.lang === "ar";
         var c = el("div", "aplx-card svc-card svc-mini",
-            '<span class="svc-mini__ico">' + icon + '</span><span class="evt__name svc-mini__name">' + (ar ? nameAr : nameEn) + "</span>");
+            '<span class="svc-mini__ico">' + icon + '</span><span class="evt__name svc-mini__name">' + (ar ? nameAr : TX(nameEn)) + "</span>");
         c.addEventListener("click", run);
         tiles.push({ el: c, run: run });
         return c;
@@ -1335,11 +1335,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function contentButtons() {
         var row = el("div", "pw-btns");
         /* v7.0.1: the Mushaf opens from this page too */
-        var quranEntry = pwBtn(APL.lang === "ar" ? "المصحف" : "Quran", "quran", false, false, openQuran);
+        var quranEntry = pwBtn(APL.lang === "ar" ? "المصحف" : TX("Quran"), "quran", false, false, openQuran);
         quranEntry.classList.add("pw-btn--adhkar", "pw-btn--quran");
         row.appendChild(quranEntry);
 
-        var quranAudioEntry = pwBtn(APL.lang === "ar" ? "استماع القرآن" : "Listen", "headphones", false, false, function () {
+        var quranAudioEntry = pwBtn(APL.lang === "ar" ? "استماع القرآن" : TX("Listen"), "headphones", false, false, function () {
             if (APL.quranAudio) APL.quranAudio.open();
         });
         quranAudioEntry.classList.add("pw-btn--adhkar", "pw-btn--quran-audio");
@@ -1347,20 +1347,20 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
         /*: one tasbih, no duplicate entries — this button opens the improved beaded
            tasbih like the service card; the old adhkar-reader counter (apl.tasbih.v1) keeps its data */
-        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openSibhaWin(); });
+        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : TX("Tasbih"), "sparkle", false, false, function () { openSibhaWin(); });
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
         row.appendChild(tasbihEntry);
 
-        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : "Wisdom & Sermons", "sparkle", false, false, function () { openHekam(); });
+        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "sparkle", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
 
-        var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : "Du'as & Adhkar"), "book", false, false, function () { openAdhkar(); });
+        var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : TX("Du'as & Adhkar")), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
 
         if (APL.personal) {
-            row.appendChild(pwBtn(APL.lang === "ar" ? "مناسباتي" : "My Occasions", "cal", false, false, function () { mainReturn = focusIndex; APL.personal.open(); }));
+            row.appendChild(pwBtn(APL.lang === "ar" ? "مناسباتي" : TX("My Occasions"), "cal", false, false, function () { mainReturn = focusIndex; APL.personal.open(); }));
         }
 
         if (APL.tasks && APL.tasks.setFriday) {
@@ -1472,19 +1472,19 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { key: "galaxy", label: HK("موف المجرة") },
             { key: "green", label: HK("أخضر فسفوري") },
             { key: "violetpink", label: HK("تدرّج بنفسجي وردي") },
-            { key: "ocean", label: APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)" },
-            { key: "sunset", label: APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)" },
-            { key: "aurora", label: APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)" },
-            { key: "rosegold", label: APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)" },
-            { key: "candy", label: APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)" },
-            { key: "fire", label: APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)" },
-            { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)" },
-            { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)" },
-            { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
-            { key: "neon", label: APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)" },
-            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" },
-            { key: "mihrabgold", label: APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)" },
-            { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)" }
+            { key: "ocean", label: APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : TX("Ocean cyan to blue (gradient)") },
+            { key: "sunset", label: APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : TX("Sunset amber to pink (gradient)") },
+            { key: "aurora", label: APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : TX("Aurora teal to violet (gradient)") },
+            { key: "rosegold", label: APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : TX("Rose gold (gradient)") },
+            { key: "candy", label: APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : TX("Candy pink to sky (gradient)") },
+            { key: "fire", label: APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : TX("Fire gold to red (gradient)") },
+            { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : TX("Lavender to sky (gradient)") },
+            { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : TX("Cosmic magenta to indigo (gradient)") },
+            { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : TX("Mint to aqua (gradient)") },
+            { key: "neon", label: APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : TX("Neon green (gradient)") },
+            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : TX("Shining gold (gradient)") },
+            { key: "mihrabgold", label: APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : TX("Mihrab gold (#F1D394)") },
+            { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : TX("Auto (follows the launcher)") }
         ];
         var curColor = sys.pref("hekamColor") || "auto";
         var curColorObj = HEKAM_COLORS[1];
@@ -1595,7 +1595,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var rs = radioState(), alertsOn = p().alertsOn(), pauseOn = sys.pref("radioDuringAlert") !== false, sl = sleepOn();
         icons.appendChild(actBtn("radio", APL.t("Radio") + (rs.playing ? " · LIVE" : (rs.starting ? " …" : "")), rs.playing || rs.starting, function () { openStations(); }, function () { toggleRadio(); }, function () {
             /* v8.7.70: OK opens the radio options; hold OK plays the radio (the last chosen station); hold OK again stops it */
-            var h = APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : "OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it";
+            var h = APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : TX("OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it");
             return rs.failed ? (rs.note + " · " + h) : h;   /* v8.9.x: a stream that cannot play says why, on the hint line */
         }));
         /* v1.2.116: Surat Al-Kahf and the Eid takbeer, played from the APL-Audio folder on the TV (not inside the package) */
@@ -1613,8 +1613,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             if (APL.toast) APL.toast(APL.t("Updated {time}", { time: new Date().toLocaleTimeString(APL.locale) }), true);
         }));
         /* v8.7.70: Internet button (opens the usage panel with the day / week / month choices and the breakdown) */
-        if (APL.dataUsage) icons.appendChild(actBtn("net", APL.lang === "ar" ? "الإنترنت" : "Internet", false, function () { APL.dataUsage.panel(0); },
-            null, APL.lang === "ar" ? "OK: تفاصيل استهلاك الإنترنت" : "OK: internet usage details"));
+        if (APL.dataUsage) icons.appendChild(actBtn("net", APL.lang === "ar" ? "الإنترنت" : TX("Internet"), false, function () { APL.dataUsage.panel(0); },
+            null, APL.lang === "ar" ? "OK: تفاصيل استهلاك الإنترنت" : TX("OK: internet usage details")));
         return icons;
     }
 
@@ -1706,7 +1706,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
 
         var mainRow = el("div", "aplx-cards");
-        var curText = APL.lang === "ar" ? w.textAr : w.textEn;
+        var curText = APL.lang === "ar" ? w.textAr : TX(w.textEn);
         var curCard = card(
             APL.t("Current Weather"),
             w.icon + ' <span dir="ltr">' + dg(w.temp) + "°</span>",
@@ -1761,7 +1761,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             w.days.forEach(function (d) { if (d.min < gMin) gMin = d.min; if (d.max > gMax) gMax = d.max; });
             var span = Math.max(1, gMax - gMin);
             w.days.forEach(function (d, i) {
-                var dText = APL.lang === "ar" ? d.textAr : d.textEn, dayA = String(d.date), dayB = "";
+                var dText = APL.lang === "ar" ? d.textAr : TX(d.textEn), dayA = String(d.date), dayB = "";
                 var dm = /^(\d{4})-(\d{2})-(\d{2})/.exec(dayA);
                 if (dm && APL.islamic) {
                     try {
@@ -1863,7 +1863,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function weatherText() {
         var w = APL.weather && APL.weather.get();
         if (!w) return "—";
-        return w.icon + " " + APL.deg(w.temp) + " " + (APL.lang === "ar" ? w.textAr : w.textEn);
+        return w.icon + " " + APL.deg(w.temp) + " " + (APL.lang === "ar" ? w.textAr : TX(w.textEn));
     }
 
     /* v8.7.28: the city for the prayer times AND the weather: first the country, then its cities. */
@@ -2157,9 +2157,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         "اللون: ": "Color: ",
         "لون خط الحكمة: ": "Wisdom text color: "
     };
-    function HK(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(HK_D, s)) ? HK_D[s] : s; }
+    function HK(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(HK_D, s)) ? TX(HK_D[s]) : s; }
 
-    function L(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function L(ar, en) { return APL.lang === "ar" ? ar : TX(en); }
+    function LT(v, a, b) { return APL.lang === "ar" ? v[a] : TX(v[b]); }
     function miniBtn(ico, label, run) {
         var b = el("div", "pw-ic pw-ic--mini", (ACT_ICO[ico] || "") + "<span>" + label + "</span>");
         b.addEventListener("click", run);
@@ -2254,10 +2256,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var ar = APL.lang === "ar", f = favList(), at = f.indexOf(id), idx = nav ? nav.index : 0, top0 = stTop;
         if (at >= 0) {
             f.splice(at, 1);
-            if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : "Removed from favourites", true);
+            if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : TX("Removed from favourites"), true);
         } else {
             f.push(id);
-            if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : "Added to favourites", true);
+            if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : TX("Added to favourites"), true);
         }
         sys.setPref("radioFavs", f);
         var delta = (2 + f.length) - top0;
@@ -2270,13 +2272,13 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         try { rs = r && r.state ? r.state() : null; } catch (e0) { rs = null; }
         if (r && (id || "") === prev && rs && (rs.playing || rs.starting || rs.wanted)) {
             try { r.stop(); } catch (e1) {}
-            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : "Radio stopped", true);
+            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : TX("Radio stopped"), true);
             setTimeout(function () { if (openFlag && mode === "main") render(); }, 150);
             return;
         }
         sys.setPref("radioStation", id || "");
         var o = id ? APL.radioStations.get(id) : null;
-        var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : "Qur'an Cairo");
+        var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : TX("Qur'an Cairo"));
         /* v8.7.69: stay in the stations screen: the station starts, the focus stays, and the tick moves to the chosen one */
         var k, t, b;
         for (k = 0; k < tiles.length; k++) {
@@ -2289,7 +2291,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
         if (!r) return;
         try { r.stop(); } catch (e) {}
-        if (APL.toast) APL.toast((APL.lang === "ar" ? "جاري تشغيل: " : "Playing: ") + name + " …", true);
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "جاري تشغيل: " : TX("Playing: ")) + name + " …", true);
         setTimeout(function () {
             r.play().then(function () { if (openFlag && mode === "main") render(); }, function (e) {
                 if (APL.toast) APL.toast((e && e.message) || APL.t("The radio needs the internet."));
@@ -2308,7 +2310,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             if (ep) {
                 var eo = S.get(cur);
                 var rl = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span><span class="aplx-row__sub"></span></div>');
-                rl.querySelector(".aplx-row__label").textContent = ar ? "من الأول" : "From the beginning";
+                rl.querySelector(".aplx-row__label").textContent = ar ? "من الأول" : TX("From the beginning");
                 rl.querySelector(".aplx-row__sub").textContent = eo ? (ar ? eo.ar : (eo.en || eo.ar)) : "";
                 var rrun = function () {
                     try { APL.radio.epReset(cur); } catch (e1) {}
@@ -2348,7 +2350,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                     o = G[g].items[q];
                     nm = ar ? o.ar : (o.en || o.ar);
                     at = nm.indexOf(" - ");                   /* the part after the dash (reciter or version), else the kind of station */
-                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : "Concise interpretation") : (ar ? "ترجمة معاني القرآن" : "Translation of the meanings"));
+                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : TX("Concise interpretation")) : (ar ? "ترجمة معاني القرآن" : TX("Translation of the meanings")));
                     row(nm, "", o.id === cur, o.id);
                 }
             }
@@ -2366,7 +2368,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             }
             row(ar ? o.ar : (o.en || o.ar), sub2, o.id === cur, o.id);
         }
-        if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : "No stations for this letter"; list.appendChild(h); }
+        if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : TX("No stations for this letter"); list.appendChild(h); }
     }
     /* v8.7.66: focusing a letter filters the stations at once (no OK needed) */
     function stationsFocus(i) {
@@ -2386,7 +2388,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         bodyEl.innerHTML = "";
         tiles = [];
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "";
-        titleEl.textContent = ar ? "إذاعات القرآن الكريم" : "Quran radio stations";
+        titleEl.textContent = ar ? "إذاعات القرآن الكريم" : TX("Quran radio stations");
         if (APL.listenTime) {      /* v8.7.70: listening time today and this month, beside the title */
             var lb = el("span", "listen-badge", APL.listenTime.badgeText());
             titleEl.appendChild(lb);
@@ -2396,12 +2398,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var rs = APL.radio && APL.radio.state ? APL.radio.state() : null;
             if (rs ? (rs.playing && !rs.starting) : (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying())) {
                 var cs = S && cur ? S.get(cur) : null;
-                var nm = cs ? (ar ? cs.ar : cs.en) : (ar ? "الإذاعة الأصلية · القاهرة" : "Original radio \u00B7 Qur'an Cairo");
+                var nm = cs ? (ar ? cs.ar : cs.en) : (ar ? "الإذاعة الأصلية · القاهرة" : TX("Original radio \u00B7 Qur'an Cairo"));
                 /* v8.7.98: also show which engine is playing it (radio.js already computes state().engine) */
                 if (nm) titleEl.appendChild(el("span", "listen-badge listen-badge--now", "\u25B6 " + nm + (rs && rs.engine ? " \u00B7 " + rs.engine : "")));
             }
         } catch (e) {}
-        subEl.textContent = stLang ? (ar ? "إذاعات القرآن بلغات أخرى، مرتبة حسب اللغة" : "Quran stations in other languages, grouped by language") : (ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : "Move onto a letter to filter, then pick a station and press OK");
+        subEl.textContent = stLang ? (ar ? "إذاعات القرآن بلغات أخرى، مرتبة حسب اللغة" : TX("Quran stations in other languages, grouped by language")) : (ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : TX("Move onto a letter to filter, then pick a station and press OK"));
         subEl.style.fontSize = "26px";
         hintEl.style.fontSize = "24px"; hintEl.style.color = ""; hintEl.style.fontWeight = "";
         /* the first letters that really exist among the names, nothing else */
@@ -2415,7 +2417,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (stFilter && !seen[stFilter]) stFilter = "";
         var wrap = el("div", "stn");
         var cairo = el("div", "stn__cairo" + (!cur ? " is-on" : ""), (ACT_ICO.radio || "") + "<span></span>");
-        cairo.querySelector("span").textContent = ar ? "الإذاعة الأصلية · القاهرة" : "Original radio · Qur'an Cairo";
+        cairo.querySelector("span").textContent = ar ? "الإذاعة الأصلية · القاهرة" : TX("Original radio · Qur'an Cairo");
         var cairoRun = function () { pickStation(""); };
         cairo.addEventListener("click", cairoRun);
         tiles.push({ el: cairo, run: cairoRun, cairo: true });
@@ -2433,7 +2435,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         });
         /* v8.7.69: v8.7.96: after the favourites: the non-Arabic stations, grouped by language */
         var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
-        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
+        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : TX("Non-Arabic stations");
         var langRun = function () {
             if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
             stLang = true; focusIndex = stTop; render();
@@ -2454,7 +2456,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             chips.appendChild(t);
         }
         if (!stLang) {
-            chip(ar ? "الجميع" : "All", "");
+            chip(ar ? "الجميع" : TX("All"), "");
             for (i = 0; i < letters.length; i++) chip(letters[i], letters[i]);
             wrap.appendChild(chips);
         } else stActiveChip = 1;
@@ -2463,8 +2465,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         stRowsFill(stListEl);
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
-        hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
-            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · اضغط OK مطولاً للمفضلة ★ · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · hold OK for favourite ★ · Back to cancel");
+        hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : TX("Arrows move · OK to choose · Back for the normal list"))
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · اضغط OK مطولاً للمفضلة ★ · رجوع للإلغاء" : TX("Arrows move · letters filter at once · OK to choose · hold OK for favourite ★ · Back to cancel"));
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }

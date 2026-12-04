@@ -1309,7 +1309,7 @@
               shelfHtml: '<div class="brandcard__glyph vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(190) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
             /* Online Quran Listening Widget/Page matching image-1.png */
-            { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : "Listen Quran", virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
+            { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : (APL.tx ? APL.tx("Listen Quran") : "Listen Quran"), virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--quran-audio">' + APL.icon("headphones", 92, 1.6) + '</div>',
               shelfHtml: '<div class="brandcard__glyph vtile--quran-audio">' + APL.icon("headphones", 180, 1.3) + '</div>',
               run: function () { if (APL.quranAudio) APL.quranAudio.open(); } },
@@ -2143,7 +2143,7 @@
         var n = parseInt(APL.sys.pref(key), 10) || 0;
         if (n >= 3) return;
         APL.sys.setPref(key, n + 1);
-        setTimeout(function () { toast(APL.lang === "ar" ? ar : en, true); }, delay || 1800);
+        setTimeout(function () { toast(APL.lang === "ar" ? ar : (APL.tx ? APL.tx(en) : en), true); }, delay || 1800);
     };
     APL.allApps = function () { return allApps; };
     APL.reloadApps = function () { render(); };

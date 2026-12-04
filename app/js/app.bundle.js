@@ -3268,7 +3268,7 @@ window.APL_LANG_FR = {
  "Restart Vetro Service": "Redémarrer le service Vetro",
  "Restart Vetro Service?": "Redémarrer le service Vetro ?",
  "Starts Vetro's background service again. Use it only if Vetro stopped answering. The launcher, the radio and the alerts are not touched.": "Relance le service d'arrière-plan de Vetro. À utiliser seulement si Vetro ne répond plus. Le lanceur, la radio et les alertes ne sont pas touchés.",
- "Restart": "Redémarrer",
+ "Restart": "Recommencer",
  "Starting Vetro's service…": "Démarrage du service de Vetro…",
  "Vetro's service was started. Give it up to a minute.": "Le service de Vetro a été démarré. Laissez-lui jusqu'à une minute.",
  "Starts Vetro's background service (never its screen). The bridge also does this by itself after several silent minutes.": "Démarre le service d'arrière-plan de Vetro (jamais son écran). Le pont le fait aussi tout seul après plusieurs minutes de silence.",
@@ -3659,7 +3659,7 @@ window.APL_LANG_FR = {
  "Left / Right to adjust · OK to select · Back to cancel": "Gauche / Droite pour régler · OK pour sélectionner · Retour pour annuler",
  "Select letters with OK · Back when done.": "Sélectionnez les lettres avec OK · Retour quand c'est fini.",
  "Space": "Espace",
- "Clear": "Effacer",
+ "Clear": "Dégagé",
  "OK to type · Back to return to task form": "OK pour saisir · Retour pour revenir au formulaire de la tâche",
  "1 min left": "1 min restante",
  "{n} min left": "{n} min restantes",
@@ -5041,7 +5041,7 @@ window.APL_LANG_FR = {
  "Evening adhkar": "Adhkâr du soir",
  "After-prayer adhkar": "Adhkâr après la prière",
  "Sleep and waking": "Sommeil et réveil",
- "Du'as from the Qur'an and Sunnah": "Du'â' du Coran et de la Sunna",
+ "Du'as from the Qur'an and Sunnah": "Invocations du Coran et de la Sunna",
  "Du'as & Adhkar": "Du'â' et Adhkâr",
  "Could not save the tasbih; this count may not be kept.": "Impossible d'enregistrer le tasbih ; ce compte pourrait ne pas être conservé.",
  "A HUNDRED TODAY": "CENT AUJOURD'HUI",
@@ -5060,7 +5060,7 @@ window.APL_LANG_FR = {
  "Tafsir al-Saadi": "Tafsir as-Sa'di",
  "Search Tafsir al-Saadi": "Rechercher dans le Tafsir as-Sa'di",
  "Holy Quran Radio": "Radio du Saint Coran",
- "Wisdom & Sermons (Kalem Tayeb)": "Sagesse et prêches (Kalem Tayeb)",
+ "Wisdom & Sermons (Kalem Tayeb)": "Sagesses et sermons (Al-Kalim at-Tayyib)",
  "Juz index": "Index des juz",
  "Search verses": "Rechercher dans les versets",
  "Khatma & daily portion": "Khatma et portion quotidienne",
@@ -5307,7 +5307,180 @@ window.APL_LANG_FR = {
  "No occasion on this day": "Aucune occasion ce jour-là",
  "Also one of the White Days": "Aussi un des Jours Blancs",
  "This month is not announced yet: the date is an estimate until the crescent is announced.": "Ce mois n'est pas encore annoncé: la date est une estimation jusqu'à l'annonce du croissant.",
- "◀▶ day · ▲▼ week · CH month · OK today · Back": "◀▶ jour · ▲▼ semaine · CH mois · OK aujourd'hui · Retour"
+ "◀▶ day · ▲▼ week · CH month · OK today · Back": "◀▶ jour · ▲▼ semaine · CH mois · OK aujourd'hui · Retour",
+ "On": "Activé",
+ "City set. You can change it in Settings.": "Ville enregistrée. Vous pouvez la changer dans les Réglages.",
+ "Your country / city?": "Votre pays / ville ?",
+ "So the prayer times and the weather are right. OK to choose, Back to skip.": "Pour que les horaires de prière et la météo soient justes. OK pour choisir, Retour pour passer.",
+ "Mostly clear": "Plutôt dégagé",
+ "Partly cloudy": "Partiellement nuageux",
+ "Overcast": "Couvert",
+ "Fog": "Brouillard",
+ "Freezing fog": "Brouillard givrant",
+ "Light drizzle": "Bruine légère",
+ "Drizzle": "Bruine",
+ "Heavy drizzle": "Forte bruine",
+ "Freezing drizzle": "Bruine verglaçante",
+ "Heavy freezing drizzle": "Forte bruine verglaçante",
+ "Light rain": "Pluie légère",
+ "Rain": "Pluie",
+ "Heavy rain": "Forte pluie",
+ "Freezing rain": "Pluie verglaçante",
+ "Heavy freezing rain": "Forte pluie verglaçante",
+ "Light snow": "Neige légère",
+ "Snow": "Neige",
+ "Heavy snow": "Forte neige",
+ "Snow grains": "Grains de neige",
+ "Light showers": "Averses légères",
+ "Showers": "Averses",
+ "Violent showers": "Averses violentes",
+ "Snow showers": "Averses de neige",
+ "Heavy snow showers": "Fortes averses de neige",
+ "Thunderstorm": "Orage",
+ "Thunderstorm with hail": "Orage avec grêle",
+ "Severe thunderstorm": "Orage violent",
+ "the weather": "la météo",
+ "The screen returns in ": "L'écran revient dans ",
+ "Prayer flow": "Flux de prière",
+ "An iqama countdown after the adhan, then the screen dims and everything returns by itself.\nSet the iqama minutes first (Prayer page > Adjust times).\nAny button brings the screen back at once.": "Un compte à rebours de l'iqama après l'adhan, puis l'écran s'atténue et tout revient de lui-même.\nRéglez d'abord les minutes de l'iqama (Page de prière > Ajuster les horaires).\nN'importe quel bouton rallume l'écran aussitôt.",
+ "Prayer flow: ": "Flux de prière: ",
+ "Screen dim time: ": "Durée d'atténuation de l'écran: ",
+ "prayer times": "horaires de prière",
+ "Tomorrow is Ashura: its fast atones for the past year (Muslim)": "Demain, c'est Achoura: son jeûne expie l'année passée (Muslim)",
+ "Tomorrow is the 9th of Muharram: fasted together with Ashura": "Demain, c'est le 9 Mouharram: on le jeûne avec Achoura",
+ "Tomorrow is Arafah: its fast atones for two years, for non-pilgrims (Muslim)": "Demain, c'est Arafa: son jeûne expie deux années, pour ceux qui ne font pas le pèlerinage (Muslim)",
+ "Tomorrow is a White Day: a sunnah fast": "Demain est un Jour Blanc: jeûne sunna",
+ "Tomorrow: the sunnah Monday fast": "Demain: le jeûne sunna du lundi",
+ "Tomorrow: the sunnah Thursday fast": "Demain: le jeûne sunna du jeudi",
+ "Friday: Surat Al-Kahf · blessings on the Prophet ﷺ": "Vendredi: sourate Al-Kahf · prières sur le Prophète ﷺ",
+ "After prayer": "Après la prière",
+ "Benefits from the books of Ibn Abi al-Dunya": "Bienfaits tirés des livres d'Ibn Abi ad-Dunya",
+ "Gems from the sayings of contemporary scholars and preachers": "Perles tirées des paroles de savants et de prédicateurs contemporains",
+ "Asceticism and heart-softening reminders": "Renoncement et rappels qui adoucissent le cœur",
+ "Wisdom, sermons and well-known sayings": "Sagesses, sermons et paroles célèbres",
+ "Manners and virtues": "Bonnes manières et vertus",
+ "The lives of the early generations: words and deeds": "La vie des premières générations: paroles et actes",
+ "Education and self-purification": "Éducation et purification de soi",
+ "Ways to happiness and success": "Les chemins du bonheur et de la réussite",
+ "Benefits from the books of Ibn al-Qayyim": "Bienfaits tirés des livres d'Ibn al-Qayyim",
+ "Summary of Safwat al-Safwa": "Résumé de Safwat as-Safwa",
+ "Selected benefits from various books": "Bienfaits choisis tirés de livres variés",
+ "Lofty aims and high ambition": "Hautes aspirations et noble ambition",
+ "Benefits from the books of Ibn Rajab al-Hanbali": "Bienfaits tirés des livres d'Ibn Rajab al-Hanbali",
+ "Various benefits from the sayings of scholars": "Bienfaits variés tirés des paroles des savants",
+ "Gems from the sayings of the early imams": "Perles tirées des paroles des imams des premières générations",
+ "Benefits from the books of Ibn al-Jawzi": "Bienfaits tirés des livres d'Ibn al-Jawzi",
+ "Al-Zawajir: warnings against committing major sins": "Az-Zawajir: mises en garde contre les grands péchés",
+ "Benefits from the books of Ibn Taymiyyah": "Bienfaits tirés des livres d'Ibn Taymiyya",
+ "Benefits from the books of Ibn Uthaymeen": "Bienfaits tirés des livres d'Ibn Uthaymin",
+ "Sayings of the scholars on knowledge": "Paroles des savants sur la science",
+ "Honouring the status of prayer - Muhammad ibn Nasr al-Marwazi": "L'importance de la prière - Muhammad ibn Nasr al-Marwazi",
+ "The order of the events of the Prophet's biography": "L'ordre des événements de la biographie du Prophète",
+ "Benefits from Siyar A'lam al-Nubala": "Bienfaits tirés de Siyar A'lam an-Nubala",
+ "Benefits from Siyar al-Salaf by al-Asbahani": "Bienfaits tirés de Siyar as-Salaf d'al-Asbahani",
+ "Benefits from the books of Imam al-Ghazali": "Bienfaits tirés des livres de l'imam al-Ghazali",
+ "Benefits and articles from Jami' Bayan al-Ilm wa Fadlih by Ibn Abd al-Barr": "Bienfaits et articles tirés de Jami' Bayan al-Ilm wa Fadlih d'Ibn Abd al-Barr",
+ "Tahdhib al-Akhlaq by Ibn Miskawayh": "Tahdhib al-Akhlaq d'Ibn Miskawayh",
+ "Benefits from the books of Ibrahim ibn Umar al-Sakran": "Bienfaits tirés des livres d'Ibrahim ibn Umar as-Sakran",
+ "Benefits from the books of Sheikh Muhammad Ismail al-Muqaddam": "Bienfaits tirés des livres du cheikh Muhammad Ismaïl al-Muqaddam",
+ "From the sayings of Imam Ibn Hazm": "Paroles de l'imam Ibn Hazm",
+ "Benefits from the books of al-Albani": "Bienfaits tirés des livres d'al-Albani",
+ "Selected benefits from al-Musannaf by Ibn Abi Shaybah": "Bienfaits choisis tirés d'al-Musannaf d'Ibn Abi Shayba",
+ "Imta' al-Shuyukh: wit and anecdotes from al-Dhahabi's two Mu'jams": "Imta' ach-Chuyukh: traits d'esprit et anecdotes tirés des deux Mu'jam d'adh-Dhahabi",
+ "Benefits from the book of proverbs": "Bienfaits tirés du livre des proverbes",
+ "Benefits from the books of Ibn Hibban": "Bienfaits tirés des livres d'Ibn Hibban",
+ "Benefits from the book Psychological Fragility": "Bienfaits tirés du livre La fragilité psychologique",
+ "Benefits from the book Why Women Complain and Men Do Not Listen": "Bienfaits tirés du livre Pourquoi les femmes se plaignent et les hommes n'écoutent pas",
+ "Benefits from the book of pulpit sermons": "Bienfaits tirés du livre des sermons de la chaire",
+ "Benefits from the book Mu'jam of verbal prohibitions": "Bienfaits tirés du livre Mu'jam des interdits verbaux",
+ "Benefits from the book Axes of Intelligence": "Bienfaits tirés du livre Les axes de l'intelligence",
+ "53 benefits from the book 1000 Ways to Patience": "53 bienfaits tirés du livre 1000 façons de patienter",
+ "Selected benefits from the explanation of Kitab al-Tawhid by Sheikh Khalid ibn Ibrahim al-Fulayj": "Bienfaits choisis tirés du commentaire du Kitab at-Tawhid par le cheikh Khalid ibn Ibrahim al-Fulayj",
+ "Benefits from the book al-Istidrak on the Mu'jam of verbal prohibitions": "Bienfaits tirés du livre al-Istidrak sur le Mu'jam des interdits verbaux",
+ "131 benefits from the book Yes, I Can": "131 bienfaits tirés du livre Oui, je peux",
+ "Benefits from the book Motivate Yourself": "Bienfaits tirés du livre Motivez-vous",
+ "Benefits from the book Abandoning the Sunnah": "Bienfaits tirés du livre L'abandon de la Sunna",
+ "Benefits from the book al-Ghuraba by al-Ajurri": "Bienfaits tirés du livre al-Ghuraba d'al-Ajurri",
+ "Benefits from the book Tabaqat al-Hanabilah, part 1": "Bienfaits tirés du livre Tabaqat al-Hanabila, partie 1",
+ "Adraknan-Nas by Sheikh Abdulkarim al-Khudair": "Adraknan-Nas du cheikh Abdulkarim al-Khudayr",
+ "Benefits from the book al-Taratib al-Idariyyah": "Bienfaits tirés du livre at-Taratib al-Idariyya",
+ "Selections from the Book of Manners in al-Musannaf by Abu Bakr ibn Abi Shaybah": "Extraits du Livre des bonnes manières dans al-Musannaf d'Abu Bakr ibn Abi Shayba",
+ "Benefits from Durar al-Hikam by Abu Mansur al-Tha'alibi": "Bienfaits tirés de Durar al-Hikam d'Abu Mansur ath-Tha'alibi",
+ "One cause of a good ending: a short hope and reflecting on how small this world is": "Une cause de belle fin: un espoir court et la conscience de la petitesse de ce monde",
+ "Reading the section list from the package…": "Lecture de la liste des sections depuis le paquet…",
+ "Couldn't load the data. Go back and try again": "Impossible de charger les données. Revenez en arrière et réessayez",
+ "Reading the file ": "Lecture du fichier ",
+ "Loading the excerpts…": "Chargement des extraits…",
+ "Inheritance": "Héritage",
+ "Qada": "Qadâ'",
+ "Tracking": "Suivi",
+ "Financial": "Finances",
+ "Tools": "Outils",
+ "Monthly Times": "Horaires mensuels",
+ "Size: ": "Taille: ",
+ "Background": "Arrière-plan",
+ "The Mushaf is not available": "Le Mushaf n'est pas disponible",
+ "Listen": "Écouter",
+ "Services": "Services",
+ "Prayer": "Prière",
+ "Wisdom": "Sagesse",
+ "◀ ▶ on a prayer tile: iqama minutes": "◀ ▶ sur une tuile de prière: minutes de l'iqama",
+ "Back to the main list": "Retour à la liste principale",
+ "items": "éléments",
+ "chapters": "chapitres",
+ "OK to open the section and read · random wisdom · Back to Prayer & Quran": "OK pour ouvrir la section et lire · sagesse aléatoire · Retour à Prière et Coran",
+ "Encyclopedia of wisdom, sermons, benefits and sayings · fully offline (35 thousand items in 53 sections) · text in Arabic": "Encyclopédie de sagesses, sermons, bienfaits et paroles célèbres · entièrement hors ligne (35 000 éléments en 53 sections) · texte en arabe",
+ "Random wisdom": "Sagesse aléatoire",
+ "◄ Back to sections": "◄ Retour aux sections",
+ "Loading the items offline…": "Chargement des éléments hors ligne…",
+ "Back to the section list": "Retour à la liste des sections",
+ "◄ Previous": "◄ Précédent",
+ "▲▼ scroll · ◄ More for the next page · Back to sections": "▲▼ défiler · ◄ Plus pour la page suivante · Retour aux sections",
+ "Wisdom of the day · Kalem Tayeb": "Sagesse du jour · Al-Kalim at-Tayyib",
+ "Selected sayings of the early imams, wisdom of scholars and sermons (text in Arabic)": "Paroles choisies des imams des premières générations, sagesse des savants et sermons (texte en arabe)",
+ "Another one": "Une autre",
+ "Browse all sections": "Parcourir toutes les sections",
+ "Back to Prayer & Quran": "Retour à Prière et Coran",
+ "Kalem Tayeb": "Al-Kalim at-Tayyib",
+ "OK for another one · browse the 53 sections · Back to exit": "OK pour une autre · parcourir les 53 sections · Retour pour quitter",
+ "Full width on Home": "Pleine largeur sur l'accueil",
+ "Verse of the day": "Verset du jour",
+ "Verse and tafsir": "Verset et tafsir",
+ "Wisdom of the day": "Sagesse du jour",
+ "My next occasion": "Ma prochaine occasion",
+ "Occasions": "Occasions",
+ "Shows: ": "Affiche: ",
+ "Wisdom widget: ": "Widget Sagesse: ",
+ "Wisdom widget turned on for Home": "Widget Sagesse activé sur l'accueil",
+ "Wisdom widget turned off": "Widget Sagesse désactivé",
+ "Above the apps": "Au-dessus des applications",
+ "Top center": "En haut au centre",
+ "Top right": "En haut à droite",
+ "Top left": "En haut à gauche",
+ "Bottom center": "En bas au centre",
+ "Bottom right": "En bas à droite",
+ "Bottom left": "En bas à gauche",
+ "On the prayer strip": "Sur la bande de prière",
+ "Position: ": "Position: ",
+ "Size: ⁦": "Taille: ⁦",
+ "Royal gold": "Or royal",
+ "Crystal white": "Blanc cristal",
+ "Sky blue": "Bleu ciel",
+ "Galaxy purple": "Violet galaxie",
+ "Neon green": "Vert fluo",
+ "Purple-pink gradient": "Dégradé violet-rose",
+ "Color: ": "Couleur: ",
+ "Wisdom text color: ": "Couleur du texte de sagesse: ",
+ "Resume": "Reprendre",
+ "Al-Kahf is playing now": "Al-Kahf est en cours de lecture",
+ "Resuming Al-Kahf…": "Reprise d'Al-Kahf…",
+ "No saved place, starting from the beginning…": "Aucun endroit enregistré, lecture depuis le début…",
+ "Al-Kahf from the beginning…": "Al-Kahf depuis le début…",
+ "Tip: hold OK on a station to add it to your favourites": "Astuce: maintenez OK sur une station pour l'ajouter à vos favoris",
+ "Monthly Prayer Times": "Horaires de prière mensuels",
+ "Date": "Date",
+ "≈ Some days are worked out inside the launcher because this month was not downloaded.": "≈ Certains jours sont calculés dans le lanceur car ce mois n'a pas été téléchargé.",
+ "The picture behind changes live. OK to keep · Back to cancel": "L'image derrière change en direct. OK pour garder · Retour pour annuler"
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -10423,6 +10596,7 @@ window.APL_CATALOG = [
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -10505,7 +10679,7 @@ window.APL_CATALOG = [
                   "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day" +
                   "&timezone=" + encodeURIComponent(p.tz || (p.key === "custom" ? "auto" : ((SITE.prayer && SITE.prayer.timezone) || "Africa/Cairo"))) + unitParams();
         busy = true;
-        return APL.fetchJSON(url, 12000, { busyWord: APL.lang === "ar" ? "الطقس" : "the weather" }).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever); v8.9.108 (B42): the shared line names it
+        return APL.fetchJSON(url, 12000, { busyWord: APL.lang === "ar" ? "الطقس" : TX("the weather") }).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever); v8.9.108 (B42): the shared line names it
             busy = false;
             /* v8.7.26: a searched city saved earlier without a time zone gets the one the weather service found (no silent Cairo time) */
             try {
@@ -10615,7 +10789,7 @@ window.APL_CATALOG = [
         if (!APL.homeStatus) return;
         var w = last;
         if (!w) { APL.homeStatus.set("weather", null, 10); return; }
-        var text = APL.lang === "ar" ? w.textAr : w.textEn;
+        var text = APL.lang === "ar" ? w.textAr : TX(w.textEn);
         var p = global.APL_CITY ? global.APL_CITY(w.placeKey) : null;
         var name = p ? (APL.lang === "ar" ? p.ar : p.en) : "";
 
@@ -13290,6 +13464,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -13531,7 +13706,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var url = "https://api.aladhan.com/v1/calendar?latitude=" + c.lat + "&longitude=" + c.lon +
                   "&method=" + methodId() + "&school=" + schoolId() + hlParam() + calParam() +
                   "&month=" + m + "&year=" + y;
-        return APL.fetchJSON(url, 15000, { busyWord: APL.lang === "ar" ? "مواقيت الصلاة" : "prayer times" }).then(function (j) {   // v1.2.115: 15 s limit; v8.9.108 (B42): the shared line names it
+        return APL.fetchJSON(url, 15000, { busyWord: APL.lang === "ar" ? "مواقيت الصلاة" : TX("prayer times") }).then(function (j) {   // v1.2.115: 15 s limit; v8.9.108 (B42): the shared line names it
             var list = (j && j.data) || [];
             if (!list.length) throw new Error("empty answer");
             var store = {};
@@ -14105,19 +14280,19 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 var closed = hj.m === 9 || (hj.m === 10 && hj.d === 1) || (hj.m === 12 && hj.d >= 10);
                 var ar = APL.lang === "ar", txt = "";
                 if (!closed) {
-                    if (hj.m === 1 && hj.d === 10) txt = ar ? "غدًا عاشوراء · صيامه يكفّر السنة الماضية (مسلم)" : "Tomorrow is Ashura: its fast atones for the past year (Muslim)";
-                    else if (hj.m === 1 && hj.d === 9) txt = ar ? "غدًا التاسع من محرم · يُستحب صيامه مع عاشوراء" : "Tomorrow is the 9th of Muharram: fasted together with Ashura";
-                    else if (hj.m === 12 && hj.d === 9) txt = ar ? "غدًا يوم عرفة · صيامه لغير الحاج يكفّر السنتين (مسلم)" : "Tomorrow is Arafah: its fast atones for two years, for non-pilgrims (Muslim)";
-                    else if (hj.d >= 13 && hj.d <= 15 && hj.m !== 12) txt = ar ? "غدًا من الأيام البيض · صيام مستحب" : "Tomorrow is a White Day: a sunnah fast";
-                    else if (wd === 1) txt = ar ? "غدًا: صيام الاثنين المستحب" : "Tomorrow: the sunnah Monday fast";
-                    else if (wd === 4) txt = ar ? "غدًا: صيام الخميس المستحب" : "Tomorrow: the sunnah Thursday fast";
+                    if (hj.m === 1 && hj.d === 10) txt = ar ? "غدًا عاشوراء · صيامه يكفّر السنة الماضية (مسلم)" : TX("Tomorrow is Ashura: its fast atones for the past year (Muslim)");
+                    else if (hj.m === 1 && hj.d === 9) txt = ar ? "غدًا التاسع من محرم · يُستحب صيامه مع عاشوراء" : TX("Tomorrow is the 9th of Muharram: fasted together with Ashura");
+                    else if (hj.m === 12 && hj.d === 9) txt = ar ? "غدًا يوم عرفة · صيامه لغير الحاج يكفّر السنتين (مسلم)" : TX("Tomorrow is Arafah: its fast atones for two years, for non-pilgrims (Muslim)");
+                    else if (hj.d >= 13 && hj.d <= 15 && hj.m !== 12) txt = ar ? "غدًا من الأيام البيض · صيام مستحب" : TX("Tomorrow is a White Day: a sunnah fast");
+                    else if (wd === 1) txt = ar ? "غدًا: صيام الاثنين المستحب" : TX("Tomorrow: the sunnah Monday fast");
+                    else if (wd === 4) txt = ar ? "غدًا: صيام الخميس المستحب" : TX("Tomorrow: the sunnah Thursday fast");
                 }
                 if (txt) fastHtml = txt;
             }
             if (mag && APL.islamic && APL.islamic.weekday) {
                 var wdNow = APL.islamic.weekday(APL.islamic.jdn(now.getFullYear(), now.getMonth() + 1, now.getDate()));
                 if ((wdNow === 5 && now < mag) || (wdNow === 4 && now >= mag)) {
-                    fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : "Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA";
+                    fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : TX("Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA");
                 }
             }
             /* v8.9.7 (round-9 improvement 8): night dimming from Isha + 2 h until Fajr. A fixed shade
@@ -15664,6 +15839,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     var FLAG = "apl.firstrun.city";
     var box = null, items = [], f = 0, handler = null, listEl = null;
     function ar() { return APL.lang === "ar"; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     function ls() { try { return global.localStorage; } catch (e) { return null; } }
 
     /* Is this the first run, with no city chosen yet? Pure reads. */
@@ -15705,7 +15881,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function choose(key) {
         close();                                          /* the flag is written first: a failure below can never bring the question back */
         try { APL.prayer.setCity(key); } catch (e) {}
-        try { if (APL.toast) APL.toast(ar() ? "تم اختيار المدينة. تقدر تغيّرها من الإعدادات." : "City set. You can change it in Settings."); } catch (e2) {}
+        try { if (APL.toast) APL.toast(ar() ? "تم اختيار المدينة. تقدر تغيّرها من الإعدادات." : TX("City set. You can change it in Settings.")); } catch (e2) {}
     }
     function onKey(e) {
         var c = e.keyCode, K = APL.KEY || {};
@@ -15723,9 +15899,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         box = d.createElement("div");
         box.setAttribute("role", "dialog");
         box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(8,12,24,.94);color:#fff;display:flex;flex-direction:column;align-items:center;padding:48px 0;font-family:inherit;direction:" + (ar() ? "rtl" : "ltr");
-        var h = d.createElement("h1"); h.style.cssText = "font-size:44px;margin:0 0 8px"; h.textContent = ar() ? "بلدك / مدينتك؟" : "Your country / city?";
+        var h = d.createElement("h1"); h.style.cssText = "font-size:44px;margin:0 0 8px"; h.textContent = ar() ? "بلدك / مدينتك؟" : TX("Your country / city?");
         var p = d.createElement("p"); p.style.cssText = "font-size:26px;margin:0 0 20px;opacity:.8";
-        p.textContent = ar() ? "علشان مواقيت الصلاة والطقس تطلع صح. اضغط OK للاختيار، أو رجوع للتخطي." : "So the prayer times and the weather are right. OK to choose, Back to skip.";
+        p.textContent = ar() ? "علشان مواقيت الصلاة والطقس تطلع صح. اضغط OK للاختيار، أو رجوع للتخطي." : TX("So the prayer times and the weather are right. OK to choose, Back to skip.");
         listEl = d.createElement("div"); listEl.style.cssText = "width:820px;max-width:90%;flex:1;overflow:hidden auto";
         for (i = 0; i < L.length; i++) {
             var r = d.createElement("div"); r.setAttribute("data-k", L[i].key);
@@ -19824,9 +20000,9 @@ window.APL_KEYS = {
 
     function radioState() {
         var s = APL.radio.state();
-        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : "Playing in background · LIVE") : (APL.lang === "ar" ? "يعمل · مباشر" : "Playing · LIVE")) : APL.t("Stopped"));
-        var note = s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة تعمل في الخلفية بدون انقطاع عبر التطبيقات والمداخل" : "Playing continuously in background across apps & inputs") : APL.t("Playing in the launcher only")) :
-            (s.why || (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة — تشغيل مستمر في الخلفية" : "Cairo Quran Radio — Continuous background playback"));
+        var text = s.starting ? APL.t("Preparing…") : (s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : TX("Playing in background · LIVE")) : (APL.lang === "ar" ? "يعمل · مباشر" : TX("Playing · LIVE"))) : APL.t("Stopped"));
+        var note = s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة تعمل في الخلفية بدون انقطاع عبر التطبيقات والمداخل" : TX("Playing continuously in background across apps & inputs")) : APL.t("Playing in the launcher only")) :
+            (s.why || (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة — تشغيل مستمر في الخلفية" : TX("Cairo Quran Radio — Continuous background playback")));
         var failed = !!(s.why && !s.playing && !s.starting);
         if (failed) note = radioWhyAr(s.why);
         return { text: text, note: note, failed: failed, playing: s.playing, starting: s.starting };
@@ -19893,7 +20069,7 @@ window.APL_KEYS = {
         var names = { morning: ["أذكار الصباح", "Morning adhkar"], evening: ["أذكار المساء", "Evening adhkar"], afterprayer: ["أذكار بعد الصلاة", "After prayer"], sleep: ["أذكار النوم والاستيقاظ", "Sleep and waking"], dua: ["أدعية من القرآن والسنة", "Du'as from the Qur'an and Sunnah"] };
         var cm = /^c(\d+)$/.exec(tab);
         if (cm && APL.adhkarLib && APL.adhkarLib[Number(cm[1])]) return APL.adhkarLib[Number(cm[1])][ar ? 0 : 1];
-        return (names[tab] || names.morning)[ar ? 0 : 1];
+        var nm = names[tab] || names.morning; return ar ? nm[0] : TX(nm[1]);
     }
     function isCatTab(tab) { return /^c\d+$/.test(String(tab)); }
 
@@ -20036,7 +20212,7 @@ window.APL_KEYS = {
         days.forEach(function (x) {
             var on = x.isToday;
             var c = el("div", "adhh-day" + (on ? " on" : "") + (x.total ? "" : " off"));
-            var a1 = el("div", "adhh-dw"); a1.textContent = on ? (ar ? "النهاردة" : "Today") : WK[x.d.getDay()];
+            var a1 = el("div", "adhh-dw"); a1.textContent = on ? (ar ? "النهاردة" : TX("Today")) : WK[x.d.getDay()];
             var a2 = el("div", "adhh-dn"); a2.textContent = dg(x.d.getDate());
             var a3 = el("div", "adhh-dt"); a3.textContent = x.total ? dg(x.total) : "—";
             c.appendChild(a1); c.appendChild(a2); c.appendChild(a3);
@@ -20049,7 +20225,7 @@ window.APL_KEYS = {
         bodyEl.innerHTML = "";
         tiles = [];
         var ar = APL.lang === "ar";
-        titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
+        titleEl.textContent = ar ? "الأدعية والأذكار" : TX("Du'as & Adhkar");
         subEl.textContent = "";
         bodyEl.appendChild(buildAdhkarWeek());
         var grid = el("div", "adhh-grid");
@@ -20058,7 +20234,7 @@ window.APL_KEYS = {
             adhkarCatTile(grid, tb, adhkarTabName(tb, ar), QI[tb] || "book", ((APL.adhkar && APL.adhkar[tb]) || []).length);
         });
         (APL.adhkarLib || []).forEach(function (c, k) {
-            adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
+            adhkarCatTile(grid, "c" + k, LT(c, 0, 1), ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
         });
         /* the strip takes its 76px and the grid scrolls inside what is left, so adding the strip can never cut
            the last row off the screen (the A8 lesson: a banner that eats height pushes a row out of view) */
@@ -20069,7 +20245,7 @@ window.APL_KEYS = {
         fitAdhkarTiles();
         /* the bundled UI font can land after the first layout; measure again once it is in */
         if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
-        hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : "OK: open the section in the tasbih · Back";
+        hintEl.textContent = ar ? "موافق: فتح القسم في السبحة · رجوع" : TX("OK: open the section in the tasbih · Back");
     }
     function openSibhaFor(tab) {
         var go = function () { if (APL.tasbih) APL.tasbih.open(null, { tab: tab }); };
@@ -20131,7 +20307,7 @@ window.APL_KEYS = {
         if (APL.sound) APL.sound.tick();
         if (after === 0) {
             if (tsIdx < list.length - 1) { tsIdx++; }
-            else if (APL.toast) APL.toast(APL.lang === "ar" ? "تم الانتهاء من الأذكار" : "All adhkar completed", true);
+            else if (APL.toast) APL.toast(APL.lang === "ar" ? "تم الانتهاء من الأذكار" : TX("All adhkar completed"), true);
         }
         render();
     }
@@ -20146,7 +20322,7 @@ window.APL_KEYS = {
         var tgt = it.count || 1;
         var rem = n ? getAdhkarRemaining(adhkarTab, tsIdx, tgt) : 0;
         var doneN = tgt - rem;
-        titleEl.textContent = ar ? "السبحة" : "Tasbih";
+        titleEl.textContent = ar ? "السبحة" : TX("Tasbih");
         subEl.textContent = adhkarTabName(adhkarTab, ar) +
             " · " + dg(tsIdx + 1) + " / " + dg(n);
         /* the misbaha (design by Muse): 33 amber beads with a 40 degree gap at the bottom, a teardrop imam bead, a tassel, and the counter and a progress arc in the ring */
@@ -20191,18 +20367,18 @@ window.APL_KEYS = {
             '<path d="M264,594 Q280,603 296,594" fill="none" stroke="#E9C46A" stroke-width="1.5" opacity="0.6"/>' +
             '<text x="288" y="288" text-anchor="end" font-family="Roboto, Arial, sans-serif" font-size="96" font-weight="700" fill="#F2C14E">' + dg(doneN) + '</text>' +
             '<text x="296" y="288" text-anchor="start" font-family="Roboto, Arial, sans-serif" font-size="54" font-weight="700" fill="#C9A24B">/ ' + dg(tgt) + '</text>' +
-            (tgt > 33 && round > 0 ? '<text x="280" y="345" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="40" font-weight="600" fill="#B9B3A4">' + (ar ? "الدورة " : "Round ") + dg(round) + '</text>' : '') +
+            (tgt > 33 && round > 0 ? '<text x="280" y="345" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="40" font-weight="600" fill="#B9B3A4">' + (ar ? "الدورة " : TX("Round ")) + dg(round) + '</text>' : '') +
             '</svg>';
         var box = el("div", "ts",
             '<div class="ts__ring">' + svg + '</div>' +
             '<div class="ts__side">' + dhikrHtml(adhkarTab, tsIdx, "ts") +
-            '<div class="ts__lbl">' + (rem === 0 ? (ar ? "تم" : "Done") : (ar ? "المتبقي " : "Remaining ") + dg(rem)) + '</div></div>');
+            '<div class="ts__lbl">' + (rem === 0 ? (ar ? "تم" : TX("Done")) : (ar ? "المتبقي " : TX("Remaining ")) + dg(rem)) + '</div></div>');
         bodyEl.appendChild(box);
         hintEl.style.fontSize = "30px";
         tsFit(box);
         tiles.push({ el: box, run: tsCount, hold: function () { openDhikrInfo("tasbih", adhkarTab, tsIdx); } });
         box.addEventListener("click", tsCount);
-        hintEl.textContent = ar ? "موافق: عدّ · موافق مطوّلاً: فائدة الذكر · ◄ ► التالي والسابق · رجوع" : "OK: count · Hold OK: virtue · ◄ ► next / previous · Back";
+        hintEl.textContent = ar ? "موافق: عدّ · موافق مطوّلاً: فائدة الذكر · ◄ ► التالي والسابق · رجوع" : TX("OK: count · Hold OK: virtue · ◄ ► next / previous · Back");
     }
 
 
@@ -20250,24 +20426,24 @@ function __quranSpans(t) {
         tiles = [];
         var ar = APL.lang === "ar";
         var inf = APL.adhkarInfo.get(infoTab, infoIdx);
-        titleEl.textContent = ar ? "فائدة الذكر" : "Virtue of this dhikr";
+        titleEl.textContent = ar ? "فائدة الذكر" : TX("Virtue of this dhikr");
         subEl.textContent = adhkarTabName(infoTab, ar) + " · " + dg(infoIdx + 1);
         var short = inf.ar.length > 110 ? inf.ar.slice(0, 110) + "…" : inf.ar;
         var html = '<div class="di__dhikr">' + short + '</div>';
         if (inf.v) {
-            html += '<div class="di__lbl">' + (ar ? "الفائدة" : "Virtue") + '</div><div class="di__txt' + (ar ? "" : " di__txt--en") + '">' + (ar ? inf.v.ar : inf.v.en) + '</div>' +
-                '<div class="di__lbl">' + (ar ? "المرجع" : "Reference") + '</div><div class="di__ref">' + (ar ? inf.v.refAr : inf.v.refEn) + '</div>';
+            html += '<div class="di__lbl">' + (ar ? "الفائدة" : TX("Virtue")) + '</div><div class="di__txt' + (ar ? "" : " di__txt--en") + '">' + (ar ? inf.v.ar : inf.v.en) + '</div>' +
+                '<div class="di__lbl">' + (ar ? "المرجع" : TX("Reference")) + '</div><div class="di__ref">' + (ar ? inf.v.refAr : inf.v.refEn) + '</div>';
         } else {
-            html += '<div class="di__txt di__txt--none">' + (ar ? "لا يوجد فضل خاص موثّق لهذا الذكر في مصادر التطبيق." : "No specific virtue is recorded for this dhikr.") + '</div>';
+            html += '<div class="di__txt di__txt--none">' + (ar ? "لا يوجد فضل خاص موثّق لهذا الذكر في مصادر التطبيق." : TX("No specific virtue is recorded for this dhikr.")) + '</div>';
         }
         if (inf.srcAr) {
-            html += '<div class="di__lbl">' + (ar ? "المصدر" : "Source") + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
+            html += '<div class="di__lbl">' + (ar ? "المصدر" : TX("Source")) + '</div><div class="di__ref">' + (ar ? inf.srcAr : inf.srcEn) + '</div>';
         }
         var box = el("div", "di", html);
         bodyEl.appendChild(box);
         tiles.push({ el: box, run: function () { dhikrInfoBack(); } });
         box.addEventListener("click", dhikrInfoBack);
-        hintEl.textContent = ar ? "رجوع أو موافق للعودة" : "Back or OK to return";
+        hintEl.textContent = ar ? "رجوع أو موافق للعودة" : TX("Back or OK to return");
     }
     function dhikrInfoBack() {
         mode = infoFrom === "tasbih" ? "tasbih" : "adhkar-home";   /* v8.9.98: Back from a dhikr info returns to the category grid, never the removed reader */
@@ -20289,13 +20465,13 @@ function __quranSpans(t) {
             if (getAdhkarRemaining(adhkarTab, i, listData[i].count) === 0) done++;
         }
 
-        titleEl.textContent = APL.lang === "ar" ? "الأذكار" : "Adhkar";
+        titleEl.textContent = APL.lang === "ar" ? "الأذكار" : TX("Adhkar");
         subEl.textContent = adhkarTabName(adhkarTab, APL.lang === "ar") +
             " · " + dg(done) + " / " + dg(total) + " " + APL.t("Completed");
 
         var tabs = el("div", "pw-btns adhkar-tabs");
         var arT = APL.lang === "ar";
-        var tabLbl = { morning: APL.t("Morning Adhkar"), evening: APL.t("Evening Adhkar"), afterprayer: arT ? "بعد الصلاة" : "After Prayer", sleep: arT ? "النوم" : "Sleep", dua: arT ? "أدعية" : "Du'as" };
+        var tabLbl = { morning: APL.t("Morning Adhkar"), evening: APL.t("Evening Adhkar"), afterprayer: arT ? "بعد الصلاة" : TX("After Prayer"), sleep: arT ? "النوم" : TX("Sleep"), dua: arT ? "أدعية" : "Du'as" };
         var tabIco = { morning: "sun", evening: "moon", afterprayer: "quran", sleep: "moon", dua: "sparkle" };
         var tabBtns = [];
         ADH_TABS.forEach(function (tb, ti) {
@@ -20307,7 +20483,7 @@ function __quranSpans(t) {
                 }
             }));
         });
-        var catLbl = isCatTab(adhkarTab) ? adhkarTabName(adhkarTab, arT) : (arT ? "أذكار حسب الحال" : "Azkar by occasion");
+        var catLbl = isCatTab(adhkarTab) ? adhkarTabName(adhkarTab, arT) : (arT ? "أذكار حسب الحال" : TX("Azkar by occasion"));
         var catBtn = pwBtn(catLbl, "book", isCatTab(adhkarTab), false, function () {
             mode = "adhkar-cats";
             focusIndex = isCatTab(adhkarTab) ? Number(adhkarTab.slice(1)) : 0;
@@ -20395,7 +20571,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         });
 
         bodyEl.appendChild(list);
-        hintEl.textContent = APL.t("OK: count dhikr") + " · " + (APL.lang === "ar" ? "موافق مطوّلاً: فائدة الذكر" : "Hold OK: virtue") + " · " + (APL.lang === "ar" ? "◄ ► تبديل القائمة" : "◄ / ► switch list") + " · " + APL.t("Back to return");
+        hintEl.textContent = APL.t("OK: count dhikr") + " · " + (APL.lang === "ar" ? "موافق مطوّلاً: فائدة الذكر" : TX("Hold OK: virtue")) + " · " + (APL.lang === "ar" ? "◄ ► تبديل القائمة" : TX("◄ / ► switch list")) + " · " + APL.t("Back to return");
     }
 
     /* v8.7.90: the whole adhkar library, by category */
@@ -20403,12 +20579,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         bodyEl.innerHTML = "";
         tiles = [];
         var ar = APL.lang === "ar", cats = APL.adhkarLib || [], list = el("div", "aplx-list adhkar-list");
-        titleEl.textContent = ar ? "الأذكار" : "Adhkar";
-        subEl.textContent = ar ? "أذكار حسب الحال" : "Azkar by occasion";
+        titleEl.textContent = ar ? "الأذكار" : TX("Adhkar");
+        subEl.textContent = ar ? "أذكار حسب الحال" : TX("Azkar by occasion");
         cats.forEach(function (c, k) {
             var n = ((APL.adhkar && APL.adhkar["c" + k]) || []).length;
             var row = el("div", "aplx-row adhkar-row adhkar-catrow",
-                '<div class="aplx-row__main adhkar__main"><div class="adhkar__text adhkar__catname">' + c[ar ? 0 : 1] + '</div></div>' +
+                '<div class="aplx-row__main adhkar__main"><div class="adhkar__text adhkar__catname">' + LT(c, 0, 1) + '</div></div>' +
                 '<div class="adhkar__chip"><span class="adhkar__chip-num">' + dg(n) + '</span></div>');
             var run = function () {
                 adhkarTab = "c" + k;
@@ -20420,7 +20596,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             list.appendChild(row);
         });
         bodyEl.appendChild(list);
-        hintEl.textContent = ar ? "موافق: فتح الفئة · رجوع" : "OK: open category · Back";
+        hintEl.textContent = ar ? "موافق: فتح الفئة · رجوع" : TX("OK: open category · Back");
     }
 
     /* ---------- Hekam & Mawaez - Kalem Tayeb (v8.5.0) ---------- */
@@ -20617,7 +20793,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var start = hekamPage * pageSize;
         var pageItems = items.slice(start, start + pageSize);
 
-        subEl.textContent = secName(hekamCurSec) + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : "items · page") + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
+        subEl.textContent = secName(hekamCurSec) + " · " + dg(total) + " " + (APL.lang === "ar" ? "مادة · صفحة" : TX("items · page")) + " " + dg(hekamPage + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(totalPages);
 
         if (hekamPage > 0) {
             var prevBtn = pwBtn(HK("السابقة ►"), "prev", false, false, function () {
@@ -20628,7 +20804,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             navRow.appendChild(prevBtn);
         }
         if (start + pageSize < total) {
-            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : "More ► (") + dg(total - start - pageSize) + ")", "next", false, false, function () {
+            var nextBtn = pwBtn((APL.lang === "ar" ? "◄ المزيد (" : TX("More ► (")) + dg(total - start - pageSize) + ")", "next", false, false, function () {
                 hekamPage++;
                 focusIndex = 1;
                 render();
@@ -20801,7 +20977,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function svcMini(nameAr, nameEn, icon, run) {
         var ar = APL.lang === "ar";
         var c = el("div", "aplx-card svc-card svc-mini",
-            '<span class="svc-mini__ico">' + icon + '</span><span class="evt__name svc-mini__name">' + (ar ? nameAr : nameEn) + "</span>");
+            '<span class="svc-mini__ico">' + icon + '</span><span class="evt__name svc-mini__name">' + (ar ? nameAr : TX(nameEn)) + "</span>");
         c.addEventListener("click", run);
         tiles.push({ el: c, run: run });
         return c;
@@ -21042,11 +21218,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function contentButtons() {
         var row = el("div", "pw-btns");
         /* v7.0.1: the Mushaf opens from this page too */
-        var quranEntry = pwBtn(APL.lang === "ar" ? "المصحف" : "Quran", "quran", false, false, openQuran);
+        var quranEntry = pwBtn(APL.lang === "ar" ? "المصحف" : TX("Quran"), "quran", false, false, openQuran);
         quranEntry.classList.add("pw-btn--adhkar", "pw-btn--quran");
         row.appendChild(quranEntry);
 
-        var quranAudioEntry = pwBtn(APL.lang === "ar" ? "استماع القرآن" : "Listen", "headphones", false, false, function () {
+        var quranAudioEntry = pwBtn(APL.lang === "ar" ? "استماع القرآن" : TX("Listen"), "headphones", false, false, function () {
             if (APL.quranAudio) APL.quranAudio.open();
         });
         quranAudioEntry.classList.add("pw-btn--adhkar", "pw-btn--quran-audio");
@@ -21054,20 +21230,20 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
         /*: one tasbih, no duplicate entries — this button opens the improved beaded
            tasbih like the service card; the old adhkar-reader counter (apl.tasbih.v1) keeps its data */
-        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openSibhaWin(); });
+        var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : TX("Tasbih"), "sparkle", false, false, function () { openSibhaWin(); });
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
         row.appendChild(tasbihEntry);
 
-        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : "Wisdom & Sermons", "sparkle", false, false, function () { openHekam(); });
+        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "sparkle", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
 
-        var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : "Du'as & Adhkar"), "book", false, false, function () { openAdhkar(); });
+        var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : TX("Du'as & Adhkar")), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
         row.appendChild(adhkarEntry);
 
         if (APL.personal) {
-            row.appendChild(pwBtn(APL.lang === "ar" ? "مناسباتي" : "My Occasions", "cal", false, false, function () { mainReturn = focusIndex; APL.personal.open(); }));
+            row.appendChild(pwBtn(APL.lang === "ar" ? "مناسباتي" : TX("My Occasions"), "cal", false, false, function () { mainReturn = focusIndex; APL.personal.open(); }));
         }
 
         if (APL.tasks && APL.tasks.setFriday) {
@@ -21179,19 +21355,19 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { key: "galaxy", label: HK("موف المجرة") },
             { key: "green", label: HK("أخضر فسفوري") },
             { key: "violetpink", label: HK("تدرّج بنفسجي وردي") },
-            { key: "ocean", label: APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)" },
-            { key: "sunset", label: APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)" },
-            { key: "aurora", label: APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)" },
-            { key: "rosegold", label: APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)" },
-            { key: "candy", label: APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)" },
-            { key: "fire", label: APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)" },
-            { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)" },
-            { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)" },
-            { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)" },
-            { key: "neon", label: APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)" },
-            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)" },
-            { key: "mihrabgold", label: APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)" },
-            { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)" }
+            { key: "ocean", label: APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : TX("Ocean cyan to blue (gradient)") },
+            { key: "sunset", label: APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : TX("Sunset amber to pink (gradient)") },
+            { key: "aurora", label: APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : TX("Aurora teal to violet (gradient)") },
+            { key: "rosegold", label: APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : TX("Rose gold (gradient)") },
+            { key: "candy", label: APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : TX("Candy pink to sky (gradient)") },
+            { key: "fire", label: APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : TX("Fire gold to red (gradient)") },
+            { key: "lavender", label: APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : TX("Lavender to sky (gradient)") },
+            { key: "cosmic", label: APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : TX("Cosmic magenta to indigo (gradient)") },
+            { key: "mint", label: APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : TX("Mint to aqua (gradient)") },
+            { key: "neon", label: APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : TX("Neon green (gradient)") },
+            { key: "goldshine", label: APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : TX("Shining gold (gradient)") },
+            { key: "mihrabgold", label: APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : TX("Mihrab gold (#F1D394)") },
+            { key: "auto", label: APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : TX("Auto (follows the launcher)") }
         ];
         var curColor = sys.pref("hekamColor") || "auto";
         var curColorObj = HEKAM_COLORS[1];
@@ -21302,7 +21478,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var rs = radioState(), alertsOn = p().alertsOn(), pauseOn = sys.pref("radioDuringAlert") !== false, sl = sleepOn();
         icons.appendChild(actBtn("radio", APL.t("Radio") + (rs.playing ? " · LIVE" : (rs.starting ? " …" : "")), rs.playing || rs.starting, function () { openStations(); }, function () { toggleRadio(); }, function () {
             /* v8.7.70: OK opens the radio options; hold OK plays the radio (the last chosen station); hold OK again stops it */
-            var h = APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : "OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it";
+            var h = APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : TX("OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it");
             return rs.failed ? (rs.note + " · " + h) : h;   /* v8.9.x: a stream that cannot play says why, on the hint line */
         }));
         /* v1.2.116: Surat Al-Kahf and the Eid takbeer, played from the APL-Audio folder on the TV (not inside the package) */
@@ -21320,8 +21496,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             if (APL.toast) APL.toast(APL.t("Updated {time}", { time: new Date().toLocaleTimeString(APL.locale) }), true);
         }));
         /* v8.7.70: Internet button (opens the usage panel with the day / week / month choices and the breakdown) */
-        if (APL.dataUsage) icons.appendChild(actBtn("net", APL.lang === "ar" ? "الإنترنت" : "Internet", false, function () { APL.dataUsage.panel(0); },
-            null, APL.lang === "ar" ? "OK: تفاصيل استهلاك الإنترنت" : "OK: internet usage details"));
+        if (APL.dataUsage) icons.appendChild(actBtn("net", APL.lang === "ar" ? "الإنترنت" : TX("Internet"), false, function () { APL.dataUsage.panel(0); },
+            null, APL.lang === "ar" ? "OK: تفاصيل استهلاك الإنترنت" : TX("OK: internet usage details")));
         return icons;
     }
 
@@ -21413,7 +21589,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
 
         var mainRow = el("div", "aplx-cards");
-        var curText = APL.lang === "ar" ? w.textAr : w.textEn;
+        var curText = APL.lang === "ar" ? w.textAr : TX(w.textEn);
         var curCard = card(
             APL.t("Current Weather"),
             w.icon + ' <span dir="ltr">' + dg(w.temp) + "°</span>",
@@ -21468,7 +21644,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             w.days.forEach(function (d) { if (d.min < gMin) gMin = d.min; if (d.max > gMax) gMax = d.max; });
             var span = Math.max(1, gMax - gMin);
             w.days.forEach(function (d, i) {
-                var dText = APL.lang === "ar" ? d.textAr : d.textEn, dayA = String(d.date), dayB = "";
+                var dText = APL.lang === "ar" ? d.textAr : TX(d.textEn), dayA = String(d.date), dayB = "";
                 var dm = /^(\d{4})-(\d{2})-(\d{2})/.exec(dayA);
                 if (dm && APL.islamic) {
                     try {
@@ -21570,7 +21746,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function weatherText() {
         var w = APL.weather && APL.weather.get();
         if (!w) return "—";
-        return w.icon + " " + APL.deg(w.temp) + " " + (APL.lang === "ar" ? w.textAr : w.textEn);
+        return w.icon + " " + APL.deg(w.temp) + " " + (APL.lang === "ar" ? w.textAr : TX(w.textEn));
     }
 
     /* v8.7.28: the city for the prayer times AND the weather: first the country, then its cities. */
@@ -21864,9 +22040,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         "اللون: ": "Color: ",
         "لون خط الحكمة: ": "Wisdom text color: "
     };
-    function HK(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(HK_D, s)) ? HK_D[s] : s; }
+    function HK(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(HK_D, s)) ? TX(HK_D[s]) : s; }
 
-    function L(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function L(ar, en) { return APL.lang === "ar" ? ar : TX(en); }
+    function LT(v, a, b) { return APL.lang === "ar" ? v[a] : TX(v[b]); }
     function miniBtn(ico, label, run) {
         var b = el("div", "pw-ic pw-ic--mini", (ACT_ICO[ico] || "") + "<span>" + label + "</span>");
         b.addEventListener("click", run);
@@ -21961,10 +22139,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var ar = APL.lang === "ar", f = favList(), at = f.indexOf(id), idx = nav ? nav.index : 0, top0 = stTop;
         if (at >= 0) {
             f.splice(at, 1);
-            if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : "Removed from favourites", true);
+            if (APL.toast) APL.toast(ar ? "اتشالت من المفضلة" : TX("Removed from favourites"), true);
         } else {
             f.push(id);
-            if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : "Added to favourites", true);
+            if (APL.toast) APL.toast(ar ? "اتضافت للمفضلة" : TX("Added to favourites"), true);
         }
         sys.setPref("radioFavs", f);
         var delta = (2 + f.length) - top0;
@@ -21977,13 +22155,13 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         try { rs = r && r.state ? r.state() : null; } catch (e0) { rs = null; }
         if (r && (id || "") === prev && rs && (rs.playing || rs.starting || rs.wanted)) {
             try { r.stop(); } catch (e1) {}
-            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : "Radio stopped", true);
+            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف الراديو" : TX("Radio stopped"), true);
             setTimeout(function () { if (openFlag && mode === "main") render(); }, 150);
             return;
         }
         sys.setPref("radioStation", id || "");
         var o = id ? APL.radioStations.get(id) : null;
-        var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : "Qur'an Cairo");
+        var name = o ? stationName(o) : (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة" : TX("Qur'an Cairo"));
         /* v8.7.69: stay in the stations screen: the station starts, the focus stays, and the tick moves to the chosen one */
         var k, t, b;
         for (k = 0; k < tiles.length; k++) {
@@ -21996,7 +22174,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
         if (!r) return;
         try { r.stop(); } catch (e) {}
-        if (APL.toast) APL.toast((APL.lang === "ar" ? "جاري تشغيل: " : "Playing: ") + name + " …", true);
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "جاري تشغيل: " : TX("Playing: ")) + name + " …", true);
         setTimeout(function () {
             r.play().then(function () { if (openFlag && mode === "main") render(); }, function (e) {
                 if (APL.toast) APL.toast((e && e.message) || APL.t("The radio needs the internet."));
@@ -22015,7 +22193,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             if (ep) {
                 var eo = S.get(cur);
                 var rl = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label"></span><span class="aplx-row__sub"></span></div>');
-                rl.querySelector(".aplx-row__label").textContent = ar ? "من الأول" : "From the beginning";
+                rl.querySelector(".aplx-row__label").textContent = ar ? "من الأول" : TX("From the beginning");
                 rl.querySelector(".aplx-row__sub").textContent = eo ? (ar ? eo.ar : (eo.en || eo.ar)) : "";
                 var rrun = function () {
                     try { APL.radio.epReset(cur); } catch (e1) {}
@@ -22055,7 +22233,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                     o = G[g].items[q];
                     nm = ar ? o.ar : (o.en || o.ar);
                     at = nm.indexOf(" - ");                   /* the part after the dash (reciter or version), else the kind of station */
-                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : "Concise interpretation") : (ar ? "ترجمة معاني القرآن" : "Translation of the meanings"));
+                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : TX("Concise interpretation")) : (ar ? "ترجمة معاني القرآن" : TX("Translation of the meanings")));
                     row(nm, "", o.id === cur, o.id);
                 }
             }
@@ -22073,7 +22251,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             }
             row(ar ? o.ar : (o.en || o.ar), sub2, o.id === cur, o.id);
         }
-        if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : "No stations for this letter"; list.appendChild(h); }
+        if (!n) { h = el("div", "stn__empty"); h.textContent = ar ? "لا توجد إذاعات بهذا الحرف" : TX("No stations for this letter"); list.appendChild(h); }
     }
     /* v8.7.66: focusing a letter filters the stations at once (no OK needed) */
     function stationsFocus(i) {
@@ -22093,7 +22271,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         bodyEl.innerHTML = "";
         tiles = [];
         var ar = APL.lang === "ar", S = APL.radioStations, cur = sys.pref("radioStation") || "";
-        titleEl.textContent = ar ? "إذاعات القرآن الكريم" : "Quran radio stations";
+        titleEl.textContent = ar ? "إذاعات القرآن الكريم" : TX("Quran radio stations");
         if (APL.listenTime) {      /* v8.7.70: listening time today and this month, beside the title */
             var lb = el("span", "listen-badge", APL.listenTime.badgeText());
             titleEl.appendChild(lb);
@@ -22103,12 +22281,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var rs = APL.radio && APL.radio.state ? APL.radio.state() : null;
             if (rs ? (rs.playing && !rs.starting) : (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying())) {
                 var cs = S && cur ? S.get(cur) : null;
-                var nm = cs ? (ar ? cs.ar : cs.en) : (ar ? "الإذاعة الأصلية · القاهرة" : "Original radio \u00B7 Qur'an Cairo");
+                var nm = cs ? (ar ? cs.ar : cs.en) : (ar ? "الإذاعة الأصلية · القاهرة" : TX("Original radio \u00B7 Qur'an Cairo"));
                 /* v8.7.98: also show which engine is playing it (radio.js already computes state().engine) */
                 if (nm) titleEl.appendChild(el("span", "listen-badge listen-badge--now", "\u25B6 " + nm + (rs && rs.engine ? " \u00B7 " + rs.engine : "")));
             }
         } catch (e) {}
-        subEl.textContent = stLang ? (ar ? "إذاعات القرآن بلغات أخرى، مرتبة حسب اللغة" : "Quran stations in other languages, grouped by language") : (ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : "Move onto a letter to filter, then pick a station and press OK");
+        subEl.textContent = stLang ? (ar ? "إذاعات القرآن بلغات أخرى، مرتبة حسب اللغة" : TX("Quran stations in other languages, grouped by language")) : (ar ? "قف على حرف لتصفية الإذاعات، ثم اختر إذاعة واضغط OK" : TX("Move onto a letter to filter, then pick a station and press OK"));
         subEl.style.fontSize = "26px";
         hintEl.style.fontSize = "24px"; hintEl.style.color = ""; hintEl.style.fontWeight = "";
         /* the first letters that really exist among the names, nothing else */
@@ -22122,7 +22300,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (stFilter && !seen[stFilter]) stFilter = "";
         var wrap = el("div", "stn");
         var cairo = el("div", "stn__cairo" + (!cur ? " is-on" : ""), (ACT_ICO.radio || "") + "<span></span>");
-        cairo.querySelector("span").textContent = ar ? "الإذاعة الأصلية · القاهرة" : "Original radio · Qur'an Cairo";
+        cairo.querySelector("span").textContent = ar ? "الإذاعة الأصلية · القاهرة" : TX("Original radio · Qur'an Cairo");
         var cairoRun = function () { pickStation(""); };
         cairo.addEventListener("click", cairoRun);
         tiles.push({ el: cairo, run: cairoRun, cairo: true });
@@ -22140,7 +22318,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         });
         /* v8.7.69: v8.7.96: after the favourites: the non-Arabic stations, grouped by language */
         var langBtn = el("div", "stn__cairo stn__lang" + (stLang ? " is-on" : ""), "<span></span>");
-        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : "Non-Arabic stations";
+        langBtn.querySelector("span").textContent = ar ? "إذاعات بلغات أخرى" : TX("Non-Arabic stations");
         var langRun = function () {
             if (stLang) { if (tiles.length > stRowStart) nav.focus(stRowStart); return; }
             stLang = true; focusIndex = stTop; render();
@@ -22161,7 +22339,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             chips.appendChild(t);
         }
         if (!stLang) {
-            chip(ar ? "الجميع" : "All", "");
+            chip(ar ? "الجميع" : TX("All"), "");
             for (i = 0; i < letters.length; i++) chip(letters[i], letters[i]);
             wrap.appendChild(chips);
         } else stActiveChip = 1;
@@ -22170,8 +22348,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         stRowsFill(stListEl);
         wrap.appendChild(stListEl);
         bodyEl.appendChild(wrap);
-        hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : "Arrows move · OK to choose · Back for the normal list")
-            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · اضغط OK مطولاً للمفضلة ★ · رجوع للإلغاء" : "Arrows move · letters filter at once · OK to choose · hold OK for favourite ★ · Back to cancel");
+        hintEl.textContent = stLang ? (ar ? "الأسهم للتنقل · OK للاختيار · رجوع للقائمة العادية" : TX("Arrows move · OK to choose · Back for the normal list"))
+            : (ar ? "الأسهم للتنقل · الحروف تصفّي فوراً · OK للاختيار · اضغط OK مطولاً للمفضلة ★ · رجوع للإلغاء" : TX("Arrows move · letters filter at once · OK to choose · hold OK for favourite ★ · Back to cancel"));
     }
     /* arrows inside the stations screen: the original-radio button, the letter bar (one row), the stations list below */
     function stCenter(node) { var r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -29138,7 +29316,7 @@ window.APL_DEVICES = [
               shelfHtml: '<div class="brandcard__glyph vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(190) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
             /* Online Quran Listening Widget/Page matching image-1.png */
-            { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : "Listen Quran", virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
+            { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : (APL.tx ? APL.tx("Listen Quran") : "Listen Quran"), virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--quran-audio">' + APL.icon("headphones", 92, 1.6) + '</div>',
               shelfHtml: '<div class="brandcard__glyph vtile--quran-audio">' + APL.icon("headphones", 180, 1.3) + '</div>',
               run: function () { if (APL.quranAudio) APL.quranAudio.open(); } },
@@ -29972,7 +30150,7 @@ window.APL_DEVICES = [
         var n = parseInt(APL.sys.pref(key), 10) || 0;
         if (n >= 3) return;
         APL.sys.setPref(key, n + 1);
-        setTimeout(function () { toast(APL.lang === "ar" ? ar : en, true); }, delay || 1800);
+        setTimeout(function () { toast(APL.lang === "ar" ? ar : (APL.tx ? APL.tx(en) : en), true); }, delay || 1800);
     };
     APL.allApps = function () { return allApps; };
     APL.reloadApps = function () { render(); };
@@ -34064,7 +34242,7 @@ window.APL_DEVICES = [
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
             var left = pending.end + S.min * 60000 - now;
             var prevPhaseDim = shown;
-            show("dim", APL.enx("الصلاة"), APL.lang === "ar" ? "تعود الشاشة بعد " + dg(Math.ceil(left / 60000)) + " د" : "The screen returns in " + dg(Math.ceil(left / 60000)) + " min");
+            show("dim", APL.enx("الصلاة"), APL.lang === "ar" ? "تعود الشاشة بعد " + dg(Math.ceil(left / 60000)) + " د" : TX("The screen returns in ") + dg(Math.ceil(left / 60000)) + TX(" min"));
             if (!sec || prevPhaseDim !== "dim") {
                 if (sec) global.clearInterval(sec);
                 sec = global.setInterval(check, 15000);
@@ -34088,7 +34266,8 @@ window.APL_DEVICES = [
     global.document.addEventListener("visibilitychange", check);
     poll = global.setInterval(function () { if (S.on) check(); }, 15000);
 
-    function X(a, e) { return APL.lang === "ar" ? a : e; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function X(a, e) { return APL.lang === "ar" ? a : TX(e); }
     function panel(focus) {
         APL.alert({
             title: X("تدفق الصلاة", "Prayer flow"), focus: focus || 0,

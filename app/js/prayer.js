@@ -12,6 +12,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -253,7 +254,7 @@
         var url = "https://api.aladhan.com/v1/calendar?latitude=" + c.lat + "&longitude=" + c.lon +
                   "&method=" + methodId() + "&school=" + schoolId() + hlParam() + calParam() +
                   "&month=" + m + "&year=" + y;
-        return APL.fetchJSON(url, 15000, { busyWord: APL.lang === "ar" ? "مواقيت الصلاة" : "prayer times" }).then(function (j) {   // v1.2.115: 15 s limit; v8.9.108 (B42): the shared line names it
+        return APL.fetchJSON(url, 15000, { busyWord: APL.lang === "ar" ? "مواقيت الصلاة" : TX("prayer times") }).then(function (j) {   // v1.2.115: 15 s limit; v8.9.108 (B42): the shared line names it
             var list = (j && j.data) || [];
             if (!list.length) throw new Error("empty answer");
             var store = {};
@@ -827,19 +828,19 @@
                 var closed = hj.m === 9 || (hj.m === 10 && hj.d === 1) || (hj.m === 12 && hj.d >= 10);
                 var ar = APL.lang === "ar", txt = "";
                 if (!closed) {
-                    if (hj.m === 1 && hj.d === 10) txt = ar ? "غدًا عاشوراء · صيامه يكفّر السنة الماضية (مسلم)" : "Tomorrow is Ashura: its fast atones for the past year (Muslim)";
-                    else if (hj.m === 1 && hj.d === 9) txt = ar ? "غدًا التاسع من محرم · يُستحب صيامه مع عاشوراء" : "Tomorrow is the 9th of Muharram: fasted together with Ashura";
-                    else if (hj.m === 12 && hj.d === 9) txt = ar ? "غدًا يوم عرفة · صيامه لغير الحاج يكفّر السنتين (مسلم)" : "Tomorrow is Arafah: its fast atones for two years, for non-pilgrims (Muslim)";
-                    else if (hj.d >= 13 && hj.d <= 15 && hj.m !== 12) txt = ar ? "غدًا من الأيام البيض · صيام مستحب" : "Tomorrow is a White Day: a sunnah fast";
-                    else if (wd === 1) txt = ar ? "غدًا: صيام الاثنين المستحب" : "Tomorrow: the sunnah Monday fast";
-                    else if (wd === 4) txt = ar ? "غدًا: صيام الخميس المستحب" : "Tomorrow: the sunnah Thursday fast";
+                    if (hj.m === 1 && hj.d === 10) txt = ar ? "غدًا عاشوراء · صيامه يكفّر السنة الماضية (مسلم)" : TX("Tomorrow is Ashura: its fast atones for the past year (Muslim)");
+                    else if (hj.m === 1 && hj.d === 9) txt = ar ? "غدًا التاسع من محرم · يُستحب صيامه مع عاشوراء" : TX("Tomorrow is the 9th of Muharram: fasted together with Ashura");
+                    else if (hj.m === 12 && hj.d === 9) txt = ar ? "غدًا يوم عرفة · صيامه لغير الحاج يكفّر السنتين (مسلم)" : TX("Tomorrow is Arafah: its fast atones for two years, for non-pilgrims (Muslim)");
+                    else if (hj.d >= 13 && hj.d <= 15 && hj.m !== 12) txt = ar ? "غدًا من الأيام البيض · صيام مستحب" : TX("Tomorrow is a White Day: a sunnah fast");
+                    else if (wd === 1) txt = ar ? "غدًا: صيام الاثنين المستحب" : TX("Tomorrow: the sunnah Monday fast");
+                    else if (wd === 4) txt = ar ? "غدًا: صيام الخميس المستحب" : TX("Tomorrow: the sunnah Thursday fast");
                 }
                 if (txt) fastHtml = txt;
             }
             if (mag && APL.islamic && APL.islamic.weekday) {
                 var wdNow = APL.islamic.weekday(APL.islamic.jdn(now.getFullYear(), now.getMonth() + 1, now.getDate()));
                 if ((wdNow === 5 && now < mag) || (wdNow === 4 && now >= mag)) {
-                    fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : "Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA";
+                    fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : TX("Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA");
                 }
             }
             /* v8.9.7 (round-9 improvement 8): night dimming from Isha + 2 h until Fajr. A fixed shade

@@ -13,6 +13,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -95,7 +96,7 @@
                   "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day" +
                   "&timezone=" + encodeURIComponent(p.tz || (p.key === "custom" ? "auto" : ((SITE.prayer && SITE.prayer.timezone) || "Africa/Cairo"))) + unitParams();
         busy = true;
-        return APL.fetchJSON(url, 12000, { busyWord: APL.lang === "ar" ? "الطقس" : "the weather" }).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever); v8.9.108 (B42): the shared line names it
+        return APL.fetchJSON(url, 12000, { busyWord: APL.lang === "ar" ? "الطقس" : TX("the weather") }).then(function (j) {   // v1.2.115: 12 s limit (a stalled request left busy = true for ever); v8.9.108 (B42): the shared line names it
             busy = false;
             /* v8.7.26: a searched city saved earlier without a time zone gets the one the weather service found (no silent Cairo time) */
             try {
@@ -205,7 +206,7 @@
         if (!APL.homeStatus) return;
         var w = last;
         if (!w) { APL.homeStatus.set("weather", null, 10); return; }
-        var text = APL.lang === "ar" ? w.textAr : w.textEn;
+        var text = APL.lang === "ar" ? w.textAr : TX(w.textEn);
         var p = global.APL_CITY ? global.APL_CITY(w.placeKey) : null;
         var name = p ? (APL.lang === "ar" ? p.ar : p.en) : "";
 
