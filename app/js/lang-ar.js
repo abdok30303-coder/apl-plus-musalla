@@ -1286,6 +1286,7 @@ window.APL_LANG_AR_EXTRA = {
     "No apps found for \u201c{q}\u201d": "لم يتم العثور على تطبيقات تطابق “{q}”",
     "No button press detected within timeout": "لم يتم رصد أي ضغطة زر خلال المهلة",
     "No open apps": "لا توجد تطبيقات مفتوحة",
+    "Can't read the open apps right now, try again": "تعذّرت قراءة التطبيقات المفتوحة الآن، حاول مرة أخرى",
     "Not connected": "غير متصل",
     "Not set": "غير محدد",
     "Not supported": "غير مدعوم",

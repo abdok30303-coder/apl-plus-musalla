@@ -111,7 +111,11 @@
             nav.setTiles(cards);
             nav.focus(0);
             APL.pushNav(nav);
-        }, function () {});
+        }, function () {
+            /* v8.9.108 (audit): Tizen refused the list (system.js runningApps rejects "unavailable"): say so instead of a silent press.
+               Nothing was opened or pushed, so the focus stays on the screen the user was on. */
+            APL.toast(APL.t("Can't read the open apps right now, try again"), false);
+        });
     }
 
     function close() {
