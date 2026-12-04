@@ -1457,7 +1457,11 @@
         if (fromCache) realList.then(function (fresh) {
             try {
                 var ids = function (l) { return l.map(function (a) { return a.id; }).sort().join("|"); };
-                if (ids(fresh) !== ids(cachedList)) {
+                /* v8.9.108 (audit): a refused or empty enumeration (apps.js resolves [] then) must not blank a Home Screen that was drawn from a
+                   good cache; the next successful read replaces the cache as before. */
+                if (!fresh || !fresh.length) {
+                    /* keep the cached Home Screen */
+                } else if (ids(fresh) !== ids(cachedList)) {
                     var focused = apps[nav.index] && apps[nav.index].id;
                     buildList(fresh);
                     render();

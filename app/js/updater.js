@@ -315,8 +315,12 @@
         var now = Date.now(), last = 0;
         try { last = parseInt(global.localStorage.getItem(CHECK_KEY), 10) || 0; } catch (e) {}
         if (now - last < 24 * 3600000) return;
-        try { global.localStorage.setItem(CHECK_KEY, String(now)); } catch (e) {}
+        /* v8.9.108 (audit): the full 24-hour stamp is written only after a check that reached GitHub. Before the check a provisional stamp
+           holds off the next try for 3 hours (so a failing network, or a crash mid-check, can never retry on every start); a failed check
+           leaves it, a good one replaces it with the real time. */
+        try { global.localStorage.setItem(CHECK_KEY, String(now - 21 * 3600000)); } catch (e) {}
         check(false).then(function (r) {
+            if (r && r.ok) { try { global.localStorage.setItem(CHECK_KEY, String(now)); } catch (e) {} }
             if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", "New launcher version " + r.version + ". Settings > Support > Launcher Update."), true);
         });
     }
