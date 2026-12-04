@@ -232,8 +232,20 @@
        (the first of the last ten) starts at Maghrib on the 20th, the first night of Ramadan at Maghrib on the 29th/30th of Sha'ban,
        and the Eid eve at Maghrib on the last day of Ramadan. The dates come from islamic.js (Egypt: the announced month starts first,
        the crescent estimate for months not announced yet, then the Hijri Date Adjustment). Without prayer times it uses the civil date. */
+    /* v8.9.108 (review 1): the Ramadan day is the city's day (APL.today), the same one the prayer times and the
+       calendar use. Counting from the device's date made the chip a day off on a TV set to another zone, at the
+       very boundary it exists to announce. */
     function rwHijriAt(plus) {
-        try { var dt = new Date(); dt.setDate(dt.getDate() + plus); return APL.islamic.toHijri(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()); } catch (e) { return null; }
+        try {
+            var base = null;
+            try {
+                var t = (APL && APL.today) ? String(APL.today() || "") : "", p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+                if (p) base = new Date(+p[1], +p[2] - 1, +p[3]);
+            } catch (e1) { base = null; }
+            if (!base) base = new Date();
+            base.setDate(base.getDate() + plus);
+            return APL.islamic.toHijri(base.getFullYear(), base.getMonth() + 1, base.getDate());
+        } catch (e) { return null; }
     }
     function rwState() {
         if (rwPref("ramadanWidget") === false) return null;
