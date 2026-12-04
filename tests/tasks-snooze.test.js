@@ -14,13 +14,17 @@ function load() {
 function raw(T) { return JSON.parse(T._store["apl.tasks.list"]); }
 var T = load(), wdToday = new Date().getDay();
 var rel = T.add({ title: "Friday prep", repeat: "weekly", wd: wdToday, time: "11:15", rel: "dhuhr", relMin: 30 });
-var daily = T.add({ title: "Daily", repeat: "daily", time: "08:00" });
+/* the daily time must sit far enough ahead of the clock that a 60-minute snooze still lands before it;
+   a hard-coded 08:00 made this test fail whenever it ran after 07:00 local time. */
+function hhmmOf(d) { return (d.getHours() < 10 ? "0" : "") + d.getHours() + ":" + (d.getMinutes() < 10 ? "0" : "") + d.getMinutes(); }
+var dailyTime = hhmmOf(new Date(Date.now() + 3 * 3600000));
+var daily = T.add({ title: "Daily", repeat: "daily", time: dailyTime });
 var once = T.add({ title: "Once", date: T.todayKey(), time: "23:50" });
 var t0 = Date.now();
 T.snooze(rel.id, 15); T.snooze(daily.id, 60); T.snooze(once.id, 15);
 var r = raw(T), byId = {}; r.forEach(function (x) { byId[x.id] = x; });
 assert.equal(byId[rel.id].rel, "dhuhr"); assert.equal(byId[rel.id].relMin, 30); assert.equal(byId[rel.id].time, "11:15");
-assert.equal(byId[daily.id].time, "08:00"); assert.equal(byId[daily.id].repeat, "daily");
+assert.equal(byId[daily.id].time, dailyTime); assert.equal(byId[daily.id].repeat, "daily");
 assert.ok(byId[rel.id].snoozeUntil >= t0 + 15 * 60000 - 1000 && byId[rel.id].snoozeUntil <= Date.now() + 15 * 60000 + 1000);
 console.log("ok   snoozing a repeating task keeps its time and its before-Dhuhr rule");
 assert.notEqual(byId[once.id].time, "23:50"); assert.equal(byId[once.id].snoozeUntil, undefined);

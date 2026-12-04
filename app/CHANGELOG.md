@@ -1,6 +1,5 @@
 ## 8.9.108
 
-- Prayer page: the tick on a prayer that has passed now comes from the widget that is really on screen (it used to sit in a strip nothing called, so no one saw it).
 - Prayer page: a seven-day adhkar strip above the categories; each adhkar tile shows today's progress ("23 of 23") and ticks when the day is finished.
 - Prayer page: a loading line instead of a blank area while a screen waits for its data, and an Arabic line when the radio cannot play ("could not start, retrying in N seconds") instead of a station that looks merely stopped.
 - Khatma: how far behind the plan you are, and what today needs to be back on it, in the reader bar and the panel.
