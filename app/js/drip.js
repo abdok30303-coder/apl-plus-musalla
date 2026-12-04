@@ -6,7 +6,7 @@
    shares, dividends per share, total return, average annual total return, starting and ending
    investment, years). Adaptations (all flagged in About): the amount is an optional question with the
    site's fixed $10,000 as the default, market data comes from Yahoo Finance (the site's feed is
-   proprietary), and the defunct QQQQ symbol is served by QQQ. Math lives in drip-engine.js.
+   proprietary), and the list offers QQQ in place of the defunct QQQQ (nothing is converted: a typed QQQQ finds no data and says so). Math lives in drip-engine.js.
    Same brown TV style, remote only; needs the internet for market data; nothing is saved. */
 (function (global) {
     "use strict";
@@ -339,7 +339,7 @@
     function errText(kind, sym) {
         if (kind === "nodata") return T("لا توجد بيانات للرمز «", "No market data for the symbol \"") + sym + T("». راجع كتابته (الرموز الأمريكية أحرف إنجليزية).", "\". Check its spelling (US symbols are English letters).");
         if (kind === "order") return T("لا توجد أيام تداول بين التاريخين؛ وسّع المدة أو عدّل التواريخ.", "No trading days between the two dates; widen the range or adjust the dates.");
-        return T("تعذر الوصول لبيانات السوق. تحقق من اتصال التلفزيون بالإنترنت وحاول مرة أخرى.", "Could not reach the market data. Check the TV's internet connection and try again.");
+        return T("تعذر الوصول لبيانات السوق. تحقق من اتصال التلفزيون بالإنترنت وحاول مرة أخرى؛ وقد تكون خدمة البيانات متوقفة أو تغيّرت مؤقتاً.", "Could not reach the market data. Check the TV's internet connection and try again; the data service may also be down or changed for now.");
     }
     function fetchSym(sym, cb) {
         var fetch = global.APL.dripFetch || xhrFetch;
