@@ -45,7 +45,7 @@
     var ORN = '<svg viewBox="0 0 220 24" class="hk-orn" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.2" stroke-linecap="round">' +
         '<path d="M6 12h78M136 12h78" stroke-opacity=".7"/><path d="M96 12 110 4l14 8-14 8z" fill="#e8b64c" fill-opacity=".9" stroke="none"/>' +
         '<circle cx="88" cy="12" r="2" fill="#e8b64c" stroke="none"/><circle cx="132" cy="12" r="2" fill="#e8b64c" stroke="none"/></g></svg>';
-    var SKINS = ["majlis", "minbar", "mushaf", "lawha"], SKEY = "apl.hikam.skin.v1", SKIN_MUL = { majlis: 1.12, minbar: 1.32, mushaf: .82, lawha: 1.0 }, trMap = null, trTried = false;
+    var SKINS = ["majlis", "minbar", "mushaf", "lawha"], SKEY = "apl.hikam.skin.v1", SKIN_MUL = { majlis: 1.12, minbar: 1.32, mushaf: .92, lawha: 1.0 }, trMap = null, trTried = false;
     function getSkin() { var v; try { v = localStorage.getItem(SKEY); } catch (e) {} return SKINS.indexOf(v) >= 0 ? v : SKINS[0]; }
     function putSkin(v) { try { localStorage.setItem(SKEY, v); } catch (e) {} }
     var MB = '<svg viewBox="0 0 64 64" class="hk-mb hk-ex" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="2" stroke-linejoin="round"><path d="M10 58h44M14 58V40h36v18M18 40l-4-4h36l-4 4M22 36V26h20v10M32 8l8 10H24zM24 18h16v8H24z"/><path d="M14 52h8M14 46h14M14 40h20" stroke-opacity=".7"/></g></svg>';
@@ -60,7 +60,7 @@
             "border:2px solid #b17c6a;border-radius:28px;color:#f5ead6;transition:background .6s ease}" +
             "body.perf .hk-box{background:#1c1317}" +
             ".hk-head{position:relative;z-index:2;padding:22px 52px 0;display:flex;align-items:center;justify-content:space-between;direction:ltr}" +
-            ".hk-head h1{margin:0;font-size:34px;font-weight:600;color:rgb(var(--hk));letter-spacing:.5px}.hk-head span{font-size:24px;opacity:.7;font-variant-numeric:tabular-nums}" +
+            ".hk-head h1{margin:0;font-size:34px;font-weight:600;color:#E8C86A;letter-spacing:.5px}.hk-head span{font-size:24px;opacity:.7;font-variant-numeric:tabular-nums}" +
             ".hk-stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center}" +
             ".hk-niche{position:absolute;top:6px;bottom:14px;width:1260px;border:2px solid rgba(232,182,76,.62);border-bottom-width:1px;border-radius:630px 630px 22px 22px / 380px 380px 22px 22px;" +
             "box-shadow:inset 0 0 110px rgba(var(--hk),.16),0 0 40px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}" +
@@ -89,12 +89,12 @@
             ".hk-s-minbar .hk-mb{display:block;width:112px;height:112px;margin:22px auto 0;flex:0 0 auto;filter:drop-shadow(0 2px 12px rgba(var(--hk),.6))}" +
             ".hk-s-minbar .hk-text{color:#fff4dc}.hk-s-minbar .hk-stage:before,.hk-s-minbar .hk-stage:after{content:'';position:absolute;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--hk),.7),transparent)}.hk-s-minbar .hk-stage:before{top:4px}.hk-s-minbar .hk-stage:after{bottom:8px}" +
             /* mushaf: an open book, the picture and the source on the left page, the wisdom on the right page, a page turns on change */
-            ".hk-s-mushaf .hk-niche{display:none}.hk-s-mushaf .hk-bk{display:block;position:absolute;top:8px;bottom:12px;width:1560px;border-radius:18px;" +
-            "background:linear-gradient(90deg,#d9c39a 0%,#efe0bd 46%,#b9a074 50%,#efe0bd 54%,#d9c39a 100%);box-shadow:0 0 0 3px #6b4a2e,0 0 0 6px rgba(232,182,76,.6),0 22px 60px rgba(0,0,0,.6)}" +
+            ".hk-s-mushaf .hk-niche{display:none}.hk-s-mushaf .hk-bk{display:block;position:absolute;top:8px;bottom:12px;width:1040px;border-radius:20px;" +
+            "background:linear-gradient(180deg,#f1e4c4,#e3d0a6);box-shadow:0 0 0 4px #D4AF37,0 0 0 9px rgba(20,14,18,.9),0 34px 70px rgba(0,0,0,.75)}" +
             ".hk-s-mushaf .hk-bk:before{content:'';position:absolute;inset:16px;border:2px double rgba(120,80,30,.55);border-radius:10px}" +
-            ".hk-s-mushaf .hk-col{width:1440px;flex:0 0 1440px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;direction:ltr}" +
-            ".hk-s-mushaf .hk-medal{grid-column:1;grid-row:1;align-self:center;margin:0 auto}.hk-s-mushaf .hk-foot2{grid-column:1;grid-row:2;padding-bottom:50px}" +
-            ".hk-s-mushaf .hk-body{grid-column:2;grid-row:1/3;padding:60px 56px;box-sizing:border-box;transform-origin:left center}" +
+            ".hk-s-mushaf .hk-col{width:960px;flex:0 0 960px}" +
+            ".hk-s-mushaf .hk-medal{margin:30px auto 0}.hk-s-mushaf .hk-foot2{padding-bottom:44px}" +
+            ".hk-s-mushaf .hk-body{padding:10px 40px;box-sizing:border-box;transform-origin:left center}" +
             ".hk-s-mushaf .hk-text{color:#3a2412;text-shadow:none}.hk-s-mushaf .hk-src{color:#5a3a16}.hk-s-mushaf .hk-srcnote{color:#6d4a22;opacity:.85}.hk-s-mushaf .hk-ico{color:#7a4d1c;filter:none}" +
             ".hk-s-mushaf .hk-star g{stroke:#8a5a22}.hk-s-mushaf .hk-star2{display:none}.hk-s-mushaf .hk-orn path,.hk-s-mushaf .hk-orn circle{stroke:#8a5a22}.hk-s-mushaf .hk-orn path[fill]{fill:#8a5a22}" +
             ".hk-s-mushaf .hk-body.hk-in{animation:hkturn .7s cubic-bezier(.3,.6,.2,1)}" +
@@ -289,7 +289,7 @@
         stage.appendChild(niche); stage.appendChild(bk); stage.appendChild(col);
         box.insertBefore(pat, box.firstChild);
         var foot = el("div", "hk-foot");
-        foot.textContent = T("موافق / ▶ التالي · ◀ تغيير الشكل · CH السابق والتالي · ▲▼ قسم · رجوع", "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back");
+        foot.textContent = T("موافق / ▶ التالي · ◀ تغيير الشكل · زر القناة للسابق والتالي · ▲▼ قسم · رجوع", "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back");
         box.appendChild(head); box.appendChild(stage); box.appendChild(foot);
         st.headT = h1; st.headS = sp; st.text = tx; st.src = src; st.bodyEl = bodyEl; st.medal = medal; st.ico = ico;
         document.body.appendChild(box); document.body.classList.add("hk-modal");
