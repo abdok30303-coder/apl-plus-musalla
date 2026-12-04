@@ -3736,5 +3736,9 @@ window.APL_LANG_FR = {
  "Move the widget up 10px": "Remonter le widget de 10 px",
  "No widget down-scale": "Pas de réduction d'échelle du widget",
  "To find the dark line under the listening-page widget: try one option at a time and see which one removes it. Changes nothing else.": "Pour trouver la ligne sombre sous le widget de la page d'écoute: essayez une option à la fois et voyez laquelle la supprime. Ne change rien d'autre.",
- "Loading": "Chargement"
+ "Loading": "Chargement",
+ "since page start": "depuis le début de la page",
+ "Home Screen is not up yet": "L'écran d'accueil n'est pas encore prêt",
+ "No gap on any prayer": "Aucun écart sur aucune prière",
+ "over": "sur"
 };
