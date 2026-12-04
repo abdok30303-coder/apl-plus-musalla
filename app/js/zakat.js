@@ -8,6 +8,8 @@
     if (!APL || !APL.zakatEngine) return;
     var Z = APL.zakatEngine;
     var ar = function () { return APL.lang === "ar"; };
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function LT(v, a, b) { return ar() ? v[a] : TX(v[b]); }
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; }   /* v8.9.4: cue is a 'you can scroll' invite - once he scrolls it has done its job, and a floating cue can cover a full-width note mid-scroll */ host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
@@ -20,7 +22,7 @@
     var SKEY = "apl.zakat.set", HKEY = "apl.zakat.hist";
     function lsGet(k, d) { try { var v = global.localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
     function lsSet(k, v) { try { var raw = JSON.stringify(v); global.localStorage.setItem(k, raw); return global.localStorage.getItem(k) === raw; } catch (e) { return false; } /* false: storage full or blocked */ }
-    function saveFail() { if (typeof APL !== "undefined" && APL.toast) APL.toast(ar() ? "تعذّر الحفظ على هذا الجهاز؛ قد لا يبقى هذا التغيير." : "Could not save on this device; this change may not be kept."); }
+    function saveFail() { if (typeof APL !== "undefined" && APL.toast) APL.toast(ar() ? "تعذّر الحفظ على هذا الجهاز؛ قد لا يبقى هذا التغيير." : TX("Could not save on this device; this change may not be kept.")); }
     /* v8.9.108 (audit B17): keep every other saved key. The old version rebuilt only these three, so saveSetting("goldPrice")
        followed by saveSetting("goldPriceAt") wiped the price it had just written. */
     function setting() {
@@ -64,7 +66,7 @@
         var off = function () { if (APL.netBusy) APL.netBusy(false); };
         try {
             x.open("GET", url, true); x.timeout = 9000;
-            if (APL.netBusy) APL.netBusy(true, ar() ? "أسعار الذهب" : "gold prices");   /* v8.9.108 (audit B42) */
+            if (APL.netBusy) APL.netBusy(true, ar() ? "أسعار الذهب" : TX("gold prices"));   /* v8.9.108 (audit B42) */
             x.onload = function () { off(); try { fin(x.status === 200 ? JSON.parse(x.responseText) : null); } catch (e) { fin(null); } };
             x.onerror = x.ontimeout = function () { off(); fin(null); };
             x.send();
@@ -249,7 +251,7 @@
         rikazNote: ["الركاز هو دفن الجاهلية إذا وُجدت فيه علاماتهم: فيه الخمس ٢٠٪ بلا نصاب ولا حول، يُخرج عند استخراجه، ويُصرف كخمس الغنيمة في مصالح المسلمين عند كثير من العلماء. أما المعادن واللقطة فلهما أحكام أخرى، فاسأل جهة الفتوى.", "Rikaz is pre-Islamic buried treasure bearing its people's marks: a fifth (20%) is due with no nisab and no hawl, paid on extraction, and many scholars direct it like the fifth of war gains to public benefit. Minerals and found property have different rules; ask a fatwa authority."],
         assumeSaved: ["تم حفظ الافتراضات.", "Assumptions saved."]
     };
-    function T(k) { var v = TXT[k]; return v ? v[ar() ? 0 : 1] : k; }
+    function T(k) { var v = TXT[k]; return v ? LT(v, 0, 1) : k; }
 
     /* ---------- the guide: short general notes in our own words ---------- */
     var GUIDE = [
@@ -338,22 +340,22 @@
     function drawCur() {
         body.appendChild(el("h2", "", esc(T("curQ"))));
         var list = el("div", "zk-list"); list.style.height = "70%"; body.appendChild(list);
-        CURS.forEach(function (c) { var r = el("div", "zk-row", "<div>" + esc(c[ar() ? 1 : 2]) + (c[0] === st.cur ? " \u2713" : "") + '</div><div class="zk-v">' + c[0] + "</div>"); r.setAttribute("data-c", c[0]); st.items.push(r); list.appendChild(r); });
+        CURS.forEach(function (c) { var r = el("div", "zk-row", "<div>" + esc(LT(c, 1, 2)) + (c[0] === st.cur ? " \u2713" : "") + '</div><div class="zk-v">' + c[0] + "</div>"); r.setAttribute("data-c", c[0]); st.items.push(r); list.appendChild(r); });
         moreCue(list);
         body.appendChild(el("div", "zk-ban", esc(T("curHint"))));
         st.f0 = Math.max(0, CURS.map(function (c) { return c[0]; }).indexOf(st.cur));
-        foot.textContent = (ar() ? "▲▼ للتنقل · OK للاختيار · رجوع" : "▲▼ move · OK select · Back") + (ar() ? " · CH: تخطي" : " · CH: Skip");
+        foot.textContent = (ar() ? "▲▼ للتنقل · OK للاختيار · رجوع" : TX("▲▼ move · OK select · Back")) + (ar() ? " · CH: تخطي" : TX(" · CH: Skip"));
     }
     function drawMenu() {
         body.appendChild(el("h2", "", esc(T("pick"))));
         var list = el("div", "zk-list"); body.appendChild(list);
-        TYPES.forEach(function (t) { var r = el("div", "zk-row", "<div>" + esc(t[ar() ? 1 : 2]) + "<small>" + esc(t[ar() ? 3 : 4]) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r); });
+        TYPES.forEach(function (t) { var r = el("div", "zk-row", "<div>" + esc(LT(t, 1, 2)) + "<small>" + esc(LT(t, 3, 4)) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r); });
         list.style.height = "68%"; moreCue(list);
         var dn = el("div", "zk-ban zk-warn", esc(T("disc"))); dn.style.cssText = "font-size:20px;padding:6px 16px;line-height:1.35"; body.appendChild(dn);
-        foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع لتغيير العملة" : "▲▼ move · OK select · Back to change the currency";
+        foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع لتغيير العملة" : TX("▲▼ move · OK select · Back to change the currency");
     }
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "<"];
-    function title(q) { var n = flow().length; return dg(st.qi + 1) + "/" + dg(n) + "  " + q[ar() ? 0 : 1]; }
+    function title(q) { var n = flow().length; return dg(st.qi + 1) + "/" + dg(n) + "  " + LT(q, 0, 1); }
     function priceHint(id) {
         if (id === "gp") {
             var sv0 = savedGold();
@@ -378,7 +380,7 @@
         st.hintEl = el("div", "zk-ban", esc(id === "pp" || id === "gp" || id === "sp" ? priceHint(id) : (id === "hd" || id === "hm" || id === "hy" ? T("dateHint") : T("optHint"))));
         body.appendChild(st.hintEl);
         st.f0 = 4; refreshNum();
-        foot.textContent = T("keys") + (ar() ? " · CH: تخطي" : " · CH: Skip");
+        foot.textContent = T("keys") + (ar() ? " · CH: تخطي" : TX(" · CH: Skip"));
     }
     function refreshNum() { var v = st.v[curId()] || ""; st.disp.textContent = v ? (curId() === "hy" ? dg(v) : dg(grp(v))) : dg("0"); }
     function press(k) {
@@ -392,9 +394,9 @@
         var id = curId(), q = CH[id], cur = CD(id);
         body.appendChild(el("h2", "", esc(title(q))));
         var list = el("div", "zk-list"); list.style.height = q[2].length > 3 ? "68%" : "58%"; body.appendChild(list);
-        q[2].forEach(function (o, i) { var r = el("div", "zk-row", "<div>" + esc(o[ar() ? 1 : 2]) + (o[0] === cur ? " \u2713" : "") + "</div>"); r.setAttribute("data-o", o[0]); r.style.fontSize = "34px"; r.style.padding = "18px 24px"; st.items.push(r); list.appendChild(r); if (o[0] === cur) st.f0 = i; });
+        q[2].forEach(function (o, i) { var r = el("div", "zk-row", "<div>" + esc(LT(o, 1, 2)) + (o[0] === cur ? " \u2713" : "") + "</div>"); r.setAttribute("data-o", o[0]); r.style.fontSize = "34px"; r.style.padding = "18px 24px"; st.items.push(r); list.appendChild(r); if (o[0] === cur) st.f0 = i; });
         body.appendChild(el("div", "zk-ban", esc(T(q[3]))));
-        foot.textContent = (ar() ? "▲▼ للتنقل · OK للاختيار · رجوع" : "▲▼ move · OK select · Back") + (ar() ? " · CH: تخطي" : " · CH: Skip");
+        foot.textContent = (ar() ? "▲▼ للتنقل · OK للاختيار · رجوع" : TX("▲▼ move · OK select · Back")) + (ar() ? " · CH: تخطي" : TX(" · CH: Skip"));
     }
     function advance(skip) {
         var id = curId();
@@ -434,26 +436,26 @@
         var dt = new Date(y, m - 1, d);
         if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return;   /* invalid day (e.g. Feb 31) */
         var a = hawlPlus(dt), g = "", h = "";
-        try { g = a.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = a.toISOString().slice(0, 10); }
-        try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(a); } catch (e2) { h = ""; }
+        try { g = a.toLocaleDateString(ar() ? "ar-EG" : (APL.lang === "fr" ? "fr-FR" : "en-GB"), { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = a.toISOString().slice(0, 10); }
+        try { h = new Intl.DateTimeFormat((ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en")) + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(a); } catch (e2) { h = ""; }
         st.remDate = a; note(T("hawlIn").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
     }
     function hawlDateNote(due) {
         /* v8.9.99: same rule as hawlAnnivNote - no due date and no reminder button unless zakat is due */
         if (due !== true) return;
         var d = hawlPlus(new Date()), g = "", h = "";
-        try { g = d.toLocaleDateString(ar() ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = d.toISOString().slice(0, 10); }
-        try { h = new Intl.DateTimeFormat((ar() ? "ar" : "en") + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(d); } catch (e2) { h = ""; }
+        try { g = d.toLocaleDateString(ar() ? "ar-EG" : (APL.lang === "fr" ? "fr-FR" : "en-GB"), { day: "numeric", month: "long", year: "numeric" }); } catch (e) { g = d.toISOString().slice(0, 10); }
+        try { h = new Intl.DateTimeFormat((ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en")) + "-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric" }).format(d); } catch (e2) { h = ""; }
         st.remDate = d; note(T("hawlDate").replace("%s", dg(g + (h && h !== g ? " / " + h : ""))), false);
     }
     /* v8.9.97: OK on the reminder button puts the zakat date in Tasks (08:00 that day); it never adds one by itself */
     function remIso(d) { return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate(); }
     function addZakatReminder() {
         if (!APL.tasks || !st.remDate) return;
-        var iso = remIso(st.remDate), title = (ar() ? "موعد إخراج الزكاة" : "Zakat due date"), all = APL.tasks.list(), i;
-        for (i = 0; i < all.length; i++) if (all[i].repeat === "once" && all[i].date === iso && all[i].title === title) { if (APL.toast) APL.toast((ar() ? "التذكير موجود بالفعل" : "The reminder is already there"), true); return; }
+        var iso = remIso(st.remDate), title = (ar() ? "موعد إخراج الزكاة" : TX("Zakat due date")), all = APL.tasks.list(), i;
+        for (i = 0; i < all.length; i++) if (all[i].repeat === "once" && all[i].date === iso && all[i].title === title) { if (APL.toast) APL.toast((ar() ? "التذكير موجود بالفعل" : TX("The reminder is already there")), true); return; }
         APL.tasks.add({ title: title, date: iso, time: "08:00", repeat: "once" });
-        if (APL.toast) APL.toast((ar() ? "تمت إضافة التذكير في المهام: " : "Reminder added to Tasks: ") + iso, true);
+        if (APL.toast) APL.toast((ar() ? "تمت إضافة التذكير في المهام: " : TX("Reminder added to Tasks: ")) + iso, true);
     }
     function line(a, b) { var r = el("div", "zk-row", "<div>" + esc(a) + '</div><div class="zk-v">' + b + "</div>"); st.items.push(r); st.list.appendChild(r); st.sum.push(a + ": " + r.lastChild.textContent); return r; }
     function note(t, warn) { st.list.appendChild(el("div", "zk-ban" + (warn ? " zk-warn" : ""), esc(t))); }
@@ -473,7 +475,7 @@
         if (t === "total") { if (tt.basis !== "silver" && tt.silverNisab !== null) line(T("tNisabS"), mc(tt.silverNisab)); else if (tt.basis === "silver" && tt.goldNisab !== null) line(T("tNisabG"), mc(tt.goldNisab)); }
         tt.missing.forEach(function (w) { note(T("tMiss").replace("%s", T(w === "gold" ? "gName" : "sName")), true); });
         if (!hawl) { note(T("noHawl"), true); hawlAnnivNote(tt.due === true); line(T("zakat"), mc(0)); }
-        else if (tt.due === null) { note(T("noPrice"), true); line(ar() ? "تقدير مشروط للأصول المسعّرة فقط" : "Conditional estimate for priced assets only", mc(tt.zakatIfDue)); }
+        else if (tt.due === null) { note(T("noPrice"), true); line(ar() ? "تقدير مشروط للأصول المسعّرة فقط" : TX("Conditional estimate for priced assets only"), mc(tt.zakatIfDue)); }
         else { verdict(tt.due); line(T("zakat"), mc(tt.zakat)); }
         if (CD("shr") === "proxy") note(T("proxyNote"), true);
         else if ((t === "stocks" || t === "total") && CD("shr") === "long") note(T("longNote"), true);
@@ -487,7 +489,7 @@
     }
     function drawResult() {
         var t = st.type, ty = TYPES.filter(function (x) { return x[0] === t; })[0];
-        body.appendChild(el("h2", "", esc(ty[ar() ? 1 : 2])));
+        body.appendChild(el("h2", "", esc(LT(ty, 1, 2))));
         st.list = el("div", "zk-list"); body.appendChild(st.list); st.sum = []; st.remDate = null;
         var hawl = CD("hawl") === "1";
         if (t === "total" || t === "money" || t === "stocks") resultTotal(t);
@@ -509,7 +511,7 @@
                 var cr = Z.crops(V("harv"), V("cprice"), CD("croptype")), crName = CH.croptype[2].filter(function (o) { return o[0] === CD("croptype"); })[0];
                 line(T("harvest"), dg(cr.kg) + " " + (ar() ? "كجم" : "kg"));
                 line(T("nisabKgL"), dg(cr.nisabKg) + " " + (ar() ? "كجم" : "kg"));
-                line(T("rateL"), esc(crName[ar() ? 1 : 2]));
+                line(T("rateL"), esc(LT(crName, 1, 2)));
                 if (cr.due) note(T("aboveCrop"), false); else note(T("belowN"), false);
                 line(T("zakatKgL"), dg(cr.zakatKg) + " " + (ar() ? "كجم" : "kg"));
                 if (cr.zakatValue !== null) line(T("zakatV"), mc(cr.zakatValue));
@@ -518,12 +520,12 @@
                 var lv = Z.livestock(V("cam"), V("cow"), V("sho"));
                 line(T("camL"), dg(Math.floor(V("cam"))) + " - " + fmtDue(lv.camels));
                 line(T("cowL"), dg(Math.floor(V("cow"))) + " - " + fmtDue(lv.cattle));
-                line(T("shoL"), dg(Math.floor(V("sho"))) + " - " + (lv.sheep > 0 ? dg(lv.sheep) + " × " + AN.sheep[ar() ? 0 : 1] : (ar() ? "لا شيء" : "Nothing")));
+                line(T("shoL"), dg(Math.floor(V("sho"))) + " - " + (lv.sheep > 0 ? dg(lv.sheep) + " × " + LT(AN.sheep, 0, 1) : (ar() ? "لا شيء" : TX("Nothing"))));
                 note(T("liveNote"), true);
             } else {
                 var rk = Z.rikaz(V("rkz"));
                 line(T("valueL"), mc(rk.value));
-                line(T("rateL"), dg(20) + "% (" + (ar() ? "الخمس" : "the fifth") + ")");
+                line(T("rateL"), dg(20) + "% (" + (ar() ? "الخمس" : TX("the fifth")) + ")");
                 line(T("zakat"), mc(rk.zakat));
                 note(T("rikazNote"), true);
             }
@@ -539,7 +541,7 @@
             } else {
                 var fk = pf(st.v.fkg || "0") || FOOD_KG[CD("food")] || fitrSrc().kg, fp = pf(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
                 if (!pf(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
-                line(T("totKg"), esc(fo[ar() ? 1 : 2]) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
+                line(T("totKg"), esc(LT(fo, 1, 2)) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (fp) line(T("amt"), mc(f.persons * fk * fp)); else note(T("noAmt"), true);
                 note(T("foodNote"), true);
             }
@@ -547,11 +549,11 @@
         }
         note(T("disc"), false);
         st.list.style.height = "78%"; st.list.style.paddingBottom = "46px"; moreCue(st.list);
-        var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
+        var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : TX("About"))); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
         bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
-        if (st.remDate && APL.tasks) { var rb = el("div", "zk-btn", esc((ar() ? "ذكّرني بموعد الزكاة" : "Remind me of the zakat date"))); rb.style.cssText = ab.style.cssText; bar.appendChild(rb); st.items.push(rb); st.resBtn.push(rb); }
+        if (st.remDate && APL.tasks) { var rb = el("div", "zk-btn", esc((ar() ? "ذكّرني بموعد الزكاة" : TX("Remind me of the zakat date")))); rb.style.cssText = ab.style.cssText; bar.appendChild(rb); st.items.push(rb); st.resBtn.push(rb); }
         var didSave = !st.fromAbout; if (didSave) saveHist(ty); st.fromAbout = false;
-        foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع للخروج" : "▲▼ scroll · OK select · Back to close") + (didSave ? " · " + T("saved") : "");
+        foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع للخروج" : TX("▲▼ scroll · OK select · Back to close")) + (didSave ? " · " + T("saved") : "");
     }
     function saveHist(ty) {
         var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
@@ -559,9 +561,9 @@
         h.unshift({ d: d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2), t: ty[0], c: st.cur, s: st.sum.join("\n") });
         if (!lsSet(HKEY, h.slice(0, 20))) saveFail();
     }
-    function typeName(k) { var t = TYPES.filter(function (x) { return x[0] === k; })[0]; return t ? t[ar() ? 1 : 2] : k; }
+    function typeName(k) { var t = TYPES.filter(function (x) { return x[0] === k; })[0]; return t ? LT(t, 1, 2) : k; }
     var AN = { sheep: ["شاة", "sheep"], bintMakhad: ["بنت مخاض", "bint makhad (2nd-year she-camel)"], bintLabun: ["بنت لبون", "bint labun (3rd-year she-camel)"], hiqqah: ["حقة", "hiqqah (4th-year she-camel)"], jadhaah: ["جذعة", "jadha'ah (5th-year she-camel)"], tabi: ["تبيع", "tabi' (yearling calf)"], musinnah: ["مسنة", "musinnah (2-year-old cow)"] };
-    function fmtDue(o) { if (!o) return ar() ? "لا شيء" : "Nothing"; var ps = []; for (var k in o) ps.push((o[k] > 1 ? dg(o[k]) + " × " : "") + AN[k][ar() ? 0 : 1]); return ps.length ? ps.join(" + ") : (ar() ? "لا شيء" : "Nothing"); }
+    function fmtDue(o) { if (!o) return ar() ? "لا شيء" : TX("Nothing"); var ps = []; for (var k in o) ps.push((o[k] > 1 ? dg(o[k]) + " × " : "") + LT(AN[k], 0, 1)); return ps.length ? ps.join(" + ") : (ar() ? "لا شيء" : TX("Nothing")); }
     function drawHist() {
         var h = lsGet(HKEY, []); if (!Array.isArray(h)) h = []; h = h.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; });
         body.appendChild(el("h2", "", esc(typeName("hist"))));
@@ -572,14 +574,14 @@
         moreCue(list);
         if (!st.items.length) { var b = el("div", "zk-btn", esc(T("menu"))); b.setAttribute("data-back", "1"); st.items.push(b); body.appendChild(b); }
         else body.appendChild(el("div", "zk-ban", esc(T("histNote"))));
-        foot.textContent = ar() ? "▲▼ للتنقل · OK للعرض · رجوع" : "▲▼ move · OK open · Back";
+        foot.textContent = ar() ? "▲▼ للتنقل · OK للعرض · رجوع" : TX("▲▼ move · OK open · Back");
     }
     function drawGuide() {
         body.appendChild(el("h2", "", esc(T("guidePick"))));
         var list = el("div", "zk-list"); list.style.height = "72%"; body.appendChild(list);
-        GUIDE.forEach(function (g, i) { var r = el("div", "zk-row", "<div>" + esc(g[ar() ? 0 : 1]) + "</div>"); r.setAttribute("data-g", i); st.items.push(r); list.appendChild(r); });
+        GUIDE.forEach(function (g, i) { var r = el("div", "zk-row", "<div>" + esc(LT(g, 0, 1)) + "</div>"); r.setAttribute("data-g", i); st.items.push(r); list.appendChild(r); });
         moreCue(list);
-        foot.textContent = ar() ? "▲▼ للتنقل · OK للقراءة · رجوع" : "▲▼ move · OK read · Back";
+        foot.textContent = ar() ? "▲▼ للتنقل · OK للقراءة · رجوع" : TX("▲▼ move · OK read · Back");
     }
     /* ---------- "عن الزكاة": the user's own notebook notes, copied as he wrote them. (؟) marks a word not read with certainty. ---------- */
     var ABOUT = [
@@ -627,36 +629,36 @@
     var ABOUT_SRC = ["المصادر: فتاوى دار الإفتاء المصرية (النصاب ٨٥ جم صافي عيار ٢٤، وحلي الزينة، وزكاة الفطر السنوية ونصاب الزروع ٦١٢ كجم)، وجداول زكاة الأنعام السائمة والخُمس في الركاز، وتقديرا NZF كندا لصناديق التقاعد (٢٥٪) والأسهم طويلة الأجل (٣٠٪)، وصفحات مواقع إسلامية متخصصة لترتيب الأسئلة، وتطبيقاتك التي وصفتها. راجعنا الصياغة بمساعدة أدوات ذكاء اصطناعي كنصيحة فقط. حاسبة استرشادية وليست فتوى. عند فتحها يطلب التطبيق من الإنترنت أسعار الذهب والفضة وأسعار الصرف وقيمة زكاة الفطر من مصادر عامة؛ لا يُرسل إليها أي مبلغ أو بيانات شخصية، وإن تعذر الاتصال تكتب الأسعار بنفسك.",
         "Sources: Egypt's Dar al-Ifta fatwas (nisab 85 g of pure 24k gold, jewellery, the annual Fitr value, the 612 kg crops nisab), the grazing livestock tables and the rikaz fifth, the NZF Canada pension (25%) and long-term shares (30%) proxies, specialist Islamic web pages for the question order, and the apps you described. The wording was cross-checked with AI tools as advice only. Guidance, not a fatwa. When opened, the app requests gold and silver prices, exchange rates and the Fitr value from public sources on the internet; no amount or personal data is sent, and if offline you type the prices yourself."];
     function aboutHtml() {
-        var n = ["١","٢","٣","٤","٥","٦","٧","٨","٩","١٠","١١","١٢","١٣"], L = ar() ? 0 : 1;
+        var n = ["١","٢","٣","٤","٥","٦","٧","٨","٩","١٠","١١","١٢","١٣"];
         var h = '<div class="zk-ab">';
-        h += '<div class="zk-abp zk-abp1">' + esc(ar() ? "الجزء الأول: ملاحظاتك بخط يدك" : "Part 1: your handwritten notes") + "</div>";
-        h += '<div class="zk-abn">' + esc(ar() ? "هذا كلامك كما كتبته، دون إضافة منا. العلامة (؟) تعني كلمة لم تُقرأ بيقين." : "Your own words as you wrote them, with nothing added by us. (؟) marks a word that could not be read with certainty. The notes are in Arabic.") + "</div>";
+        h += '<div class="zk-abp zk-abp1">' + esc(ar() ? "الجزء الأول: ملاحظاتك بخط يدك" : TX("Part 1: your handwritten notes")) + "</div>";
+        h += '<div class="zk-abn">' + esc(ar() ? "هذا كلامك كما كتبته، دون إضافة منا. العلامة (؟) تعني كلمة لم تُقرأ بيقين." : TX("Your own words as you wrote them, with nothing added by us. (؟) marks a word that could not be read with certainty. The notes are in Arabic.")) + "</div>";
         ABOUT.forEach(function (sec) {
-            h += '<div class="zk-abh">' + esc(sec[L]) + "</div>";
+            h += '<div class="zk-abh">' + esc(LT(sec, 0, 1)) + "</div>";
             sec[2].forEach(function (t, i) { h += '<div class="zk-abi" dir="rtl" lang="ar"><span class="zk-abd">' + n[i] + "</span><span>" + esc(t) + "</span></div>"; });
         });
-        h += '<div class="zk-abp zk-abp2">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : "Part 2: more information, added by us") + "</div>";
-        h += '<div class="zk-abn">' + esc(ar() ? "هذه الأقسام ليست من كلامك. هي شرح بصياغتنا من المراجع المذكورة في آخر الصفحة، وتحت كل قسم ما يوافقه من ملاحظاتك. * تعني أن العلماء اختلفوا." : "These sections are not your words. They are our own explanation from the sources listed at the end, and each one shows the matching note of yours. * means scholars differ.") + "</div>";
+        h += '<div class="zk-abp zk-abp2">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : TX("Part 2: more information, added by us")) + "</div>";
+        h += '<div class="zk-abn">' + esc(ar() ? "هذه الأقسام ليست من كلامك. هي شرح بصياغتنا من المراجع المذكورة في آخر الصفحة، وتحت كل قسم ما يوافقه من ملاحظاتك. * تعني أن العلماء اختلفوا." : TX("These sections are not your words. They are our own explanation from the sources listed at the end, and each one shows the matching note of yours. * means scholars differ.")) + "</div>";
         function sect(i, title, body, ref, diff) {
             var b = esc(body).replace(new RegExp(" (?=[" + (ar() ? "١٢٣٤٥٦٧٨" : "1-8") + "]\\. )", "g"), "<br>");
-            h += '<div class="zk-abh">' + esc(title) + '<span class="zk-abt">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (diff ? '<span class="zk-abx">' + esc(ar() ? "* اختلف العلماء" : "* Scholars differ") + "</span>" : "") + "</div>";
+            h += '<div class="zk-abh">' + esc(title) + '<span class="zk-abt">' + esc(ar() ? "إضافة منّا" : TX("Added by us")) + "</span>" + (diff ? '<span class="zk-abx">' + esc(ar() ? "* اختلف العلماء" : TX("* Scholars differ")) + "</span>" : "") + "</div>";
             h += '<div class="zk-abi zk-abi2' + (ar() ? "" : " zk-abl") + '"><span>' + b + "</span></div>";
-            if (ref) h += '<div class="zk-abr">' + esc(ref[L]) + "</div>";
+            if (ref) h += '<div class="zk-abr">' + esc(LT(ref, 0, 1)) + "</div>";
         }
-        GUIDE.forEach(function (g, i) { sect(i, g[L], i === 7 ? ABOUT_JEW[L] : g[2 + L], ABOUT_REF[i], ABOUT_DIFF[i]); });
-        ABOUT_EXTRA.forEach(function (x) { sect(99, x[L], x[2 + L], x[4], x[5]); });
-        h += '<div class="zk-abn zk-abs">' + esc(ABOUT_SRC[L]) + "</div>";
+        GUIDE.forEach(function (g, i) { sect(i, LT(g, 0, 1), i === 7 ? LT(ABOUT_JEW, 0, 1) : LT(g, 2, 3), ABOUT_REF[i], ABOUT_DIFF[i]); });
+        ABOUT_EXTRA.forEach(function (x) { sect(99, LT(x, 0, 1), LT(x, 2, 3), x[4], x[5]); });
+        h += '<div class="zk-abn zk-abs">' + esc(LT(ABOUT_SRC, 0, 1)) + "</div>";
         return h + "</div>";
     }
     function drawText() {
         body.appendChild(el("h2", "", esc(st.tTitle)));
         var d = el("div", "zk-txt", st.tHtml ? st.tHtml : esc(st.tBody).replace(/\n/g, "<br>")); st.tHtml = null; st.txtEl = d; if (d.firstChild && d.firstChild.className === "zk-ab") d.style.height = "80%"; body.appendChild(d); moreCue(d);
-        foot.textContent = ar() ? "▲▼ للتمرير · رجوع" : "▲▼ scroll · Back";
+        foot.textContent = ar() ? "▲▼ للتمرير · رجوع" : TX("▲▼ scroll · Back");
     }
     function startFlow(t) {
         if (t === "hist") { show("hist"); return; }
         if (t === "guide") { show("guide"); return; }
-        if (t === "about") { st.tTitle = ar() ? "عن الزكاة" : "About zakat"; st.tHtml = aboutHtml(); st.tBack = "menu"; show("text"); return; }
+        if (t === "about") { st.tTitle = ar() ? "عن الزكاة" : TX("About zakat"); st.tHtml = aboutHtml(); st.tBack = "menu"; show("text"); return; }
         st.type = t; st.qi = 0; st.v = {}; showQ();
     }
     function onKey(e) {
@@ -700,14 +702,14 @@
                 if (r.getAttribute("data-back")) show("menu");
                 else if (r.getAttribute("data-clear")) { if (!st.armClear) { st.armClear = true; r.firstChild.textContent = T("histClearSure"); } else { if (!lsSet(HKEY, [])) saveFail(); show("hist"); } }
                 else if (r.getAttribute("data-h") !== null) { var hs = lsGet(HKEY, []); if (!Array.isArray(hs)) return; hs = hs.filter(function (e) { return e && typeof e === "object" && typeof e.s === "string"; }); var e2 = hs[+r.getAttribute("data-h")]; if (!e2) return; st.tTitle = typeName(e2.t) + " · " + e2.d + " · " + e2.c; st.tBody = e2.s; st.tHtml = null; st.tBack = "hist"; show("text"); }
-                else if (r.getAttribute("data-g") !== null) { var g = GUIDE[+r.getAttribute("data-g")]; st.tTitle = g[ar() ? 0 : 1]; st.tBody = g[ar() ? 2 : 3]; st.tHtml = null; st.tBack = "guide"; show("text"); }
+                else if (r.getAttribute("data-g") !== null) { var g = GUIDE[+r.getAttribute("data-g")]; st.tTitle = LT(g, 0, 1); st.tBody = LT(g, 2, 3); st.tHtml = null; st.tBack = "guide"; show("text"); }
             }
         } else {
             if (c === K.DOWN && st.list.scrollTop + st.list.clientHeight < st.list.scrollHeight - 1) { st.list.scrollTop += 140; return; }
             if (c === K.UP && st.list.scrollTop > 0) { st.list.scrollTop -= 140; return; }
             /* v8.8.3: the buttons row is RTL, so LEFT/RIGHT follow the screen, not the index */
             if (c === K.DOWN || (c === K.RIGHT && !ar()) || (c === K.LEFT && ar())) setFocus(f + 1); else if (c === K.UP || (c === K.LEFT && !ar()) || (c === K.RIGHT && ar())) setFocus(f - 1);
-            else if (c === K.ENTER) { if (it[f] === st.resBtn[0]) show("menu"); else if (it[f] === st.resBtn[1]) close(); else if (st.resBtn[3] && it[f] === st.resBtn[3]) addZakatReminder(); else if (it[f] === st.resBtn[2]) { st.tTitle = ar() ? "عن الزكاة" : "About zakat"; st.tHtml = aboutHtml(); st.tBack = "result"; st.fromAbout = true; show("text"); } }
+            else if (c === K.ENTER) { if (it[f] === st.resBtn[0]) show("menu"); else if (it[f] === st.resBtn[1]) close(); else if (st.resBtn[3] && it[f] === st.resBtn[3]) addZakatReminder(); else if (it[f] === st.resBtn[2]) { st.tTitle = ar() ? "عن الزكاة" : TX("About zakat"); st.tHtml = aboutHtml(); st.tBack = "result"; st.fromAbout = true; show("text"); } }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }

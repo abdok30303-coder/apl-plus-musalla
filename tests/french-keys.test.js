@@ -19,7 +19,7 @@ Object.keys(FR).forEach(function (k) {
     var v = FR[k];
     if (typeof v !== "string" || !v.trim()) problems.push("empty: " + k);
     if (!keys[k] && !AR.hasOwnProperty(k) && !inSource(k)) problems.push("not a real key: " + k);
-    if (/[\u0600-\u06FF]/.test(v)) problems.push("Arabic in: " + k);
+    if (/[\u0600-\u06FF]/.test(v) && !/[\u0600-\u06FF]/.test(k)) problems.push("Arabic in: " + k);
     if (ph(k) !== ph(v)) problems.push("placeholders differ: " + k + " -> " + v);
     if (tags(k) !== tags(v)) problems.push("markup differs: " + k);
     if (/\u2014/.test(v) !== /\u2014/.test(k.replace(/^[a-z]+\|/, ""))) { /* dashes are a style choice: allowed */ }

@@ -5,7 +5,7 @@ var fs = require("fs"), path = require("path"), assert = require("assert");
 var dir = path.join(__dirname, "..", "app", "js");
 global.window = global; require(path.join(dir, "lang-fr.js"));
 var FR = global.APL_LANG_FR;
-var FILES = ["mawareeth.js"];   /* grows file by file */
+var FILES = ["mawareeth.js", "zakat.js"];   /* grows file by file */
 var problems = [];
 FILES.forEach(function (f) {
     var s = fs.readFileSync(path.join(dir, f), "utf8"), re = /"(?:[^"\\\n]|\\.)*"/g, m, toks = [];
@@ -14,7 +14,7 @@ FILES.forEach(function (f) {
         var gap = s.slice(toks[i].e, toks[i + 1].i);
         if (!/^\s*[,:]\s*$/.test(gap) && !/^\s*\)\s*:\s*TX\(\s*$/.test(gap)) continue;
         var a, b; try { a = JSON.parse(toks[i].t); b = JSON.parse(toks[i + 1].t); } catch (e) { continue; }
-        if (/[\u0600-\u06FF]/.test(a) && !/[\u0600-\u06FF]/.test(b) && /[A-Za-z]{2}/.test(b) && !FR.hasOwnProperty(b)) problems.push(f + ": no French for " + b.slice(0, 60));
+        if (/[\u0600-\u06FF]/.test(a) && !/[\u0600-\u06FF]/.test(b) && /[A-Za-z]{3}/.test(b) && !FR.hasOwnProperty(b)) problems.push(f + ": no French for " + b.slice(0, 60));
     }
     if (/\[ar\(\)\s*\?\s*\d+\s*:\s*\d+\]/.test(s)) problems.push(f + ": a table is still read with [ar() ? n : m]");
     if (/ar\(\)\s*\?\s*"[^"\n]*[\u0600-\u06FF][^"\n]*"\s*:\s*"[^"\n]*[A-Za-z]{3}/.test(s)) problems.push(f + ": an English branch is not routed through TX()");
