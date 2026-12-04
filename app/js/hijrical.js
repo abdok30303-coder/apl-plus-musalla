@@ -12,24 +12,7 @@
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
 
-    /* the same occasions as the occasions list (islamic.js), plus Tasu'a, the days of Tashreeq and the White Days */
-    var OCC = [
-        [1, 1, "رأس السنة الهجرية", "Islamic New Year"],
-        [1, 9, "تاسوعاء (يُستحب صيامه مع عاشوراء)", "Tasu'a (fasting it with Ashura is recommended)"],
-        [1, 10, "يوم عاشوراء", "Day of Ashura"],
-        [3, 12, "المولد النبوي", "Mawlid al-Nabi"],
-        [7, 27, "الإسراء والمعراج", "Isra' and Mi'raj"],
-        [8, 15, "ليلة النصف من شعبان (تبدأ مساء اليوم السابق)", "Mid-Sha'ban (the night starts the evening before)"],
-        [9, 1, "أول رمضان", "First of Ramadan"],
-        [9, 21, "العشر الأواخر من رمضان", "Last ten of Ramadan"],
-        [9, 27, "ليلة القدر المشهورة (تبدأ مساء اليوم السابق)", "Laylat al-Qadr, the commonly kept night (starts the evening before)"],
-        [10, 1, "عيد الفطر", "Eid al-Fitr"],
-        [12, 9, "يوم عرفة", "Day of Arafah"],
-        [12, 10, "عيد الأضحى", "Eid al-Adha"],
-        [12, 11, "أيام التشريق (لا صيام فيها)", "Days of Tashreeq (no fasting)"],
-        [12, 12, "أيام التشريق (لا صيام فيها)", "Days of Tashreeq (no fasting)"],
-        [12, 13, "أيام التشريق (لا صيام فيها)", "Days of Tashreeq (no fasting)"]
-    ];
+    /* v8.9.108 (audit): the occasions are read from islamic.js (APL.islamic.occasionsOn), the same list the occasions screen uses; plus the White Days below */
     var WHITE = [13, 14, 15];
     var WD_AR = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
     var WD_EN = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
@@ -65,7 +48,8 @@
     function monthLen(first) { var m = toH(first).m, n = 0; while (n < 31 && toH(first + n).m === m) n++; return n < 29 ? 29 : (n > 30 ? 30 : n); }
     function occOf(h) {
         var o = [], i;
-        for (i = 0; i < OCC.length; i++) if (OCC[i][0] === h.m && OCC[i][1] === h.d) o.push(T(OCC[i][2], OCC[i][3]));
+        var list = I().occasionsOn ? I().occasionsOn(h.m, h.d) : [];   /* v8.9.108 (audit): the one occasions list (islamic.js EVENTS) */
+        for (i = 0; i < list.length; i++) o.push(T(list[i].names[0], list[i].names[1]) + (list[i].evening ? T(" (تبدأ مساء اليوم السابق)", " (starts the evening before)") : ""));
         if (h.m === 9 && h.d >= 21 && h.d % 2 === 1 && h.d !== 27) o.push(T("ليلة وترية من العشر الأواخر (تبدأ مساء اليوم السابق)", "An odd night of the last ten (starts the evening before)"));
         return o;
     }

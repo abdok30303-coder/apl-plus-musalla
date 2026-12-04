@@ -12090,6 +12090,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     };
     var EVENTS = [
         { key: "newyear", m: 1,  d: 1,  names: ["رأس السنة الهجرية", "Islamic New Year", "Nouvel An hégirien"] },
+        { key: "tasua",   m: 1,  d: 9,  names: ["تاسوعاء (يُستحب صيامه مع عاشوراء)", "Tasu'a (fasting it with Ashura is recommended)", "Tasou'a (jeûne conseillé avec Achoura)"] },
         { key: "ashura",  m: 1,  d: 10, names: ["يوم عاشوراء", "Day of Ashura", "Jour d'Achoura"] },
         { key: "mawlid",  m: 3,  d: 12, names: ["المولد النبوي", "Mawlid al-Nabi", "Mawlid"] },
         { key: "isra",    m: 7,  d: 27, names: ["الإسراء والمعراج", "Isra' and Mi'raj", "Isra et Miraj"] },
@@ -12102,8 +12103,24 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         { key: "shawwal6", m: 10, d: 2, span: "month", names: ["ست من شوال", "Six days of Shawwal", "Six jours de Chawwal"] },
         { key: "first10", m: 12, d: 1,  span: 10, names: ["العشر من ذي الحجة", "First 10 of Dhul-Hijjah", "10 premiers jours de Dhou al-Hijja"] },
         { key: "arafah",  m: 12, d: 9,  names: ["يوم عرفة", "Day of Arafah", "Jour d'Arafat"] },
-        { key: "adha",    m: 12, d: 10, core: true, names: ["عيد الأضحى", "Eid al-Adha", "Aïd al-Adha"] }
+        { key: "adha",    m: 12, d: 10, core: true, names: ["عيد الأضحى", "Eid al-Adha", "Aïd al-Adha"] },
+        { key: "tashreeq", m: 12, d: 11, span: 3, names: ["أيام التشريق (لا صيام فيها)", "Days of Tashreeq (no fasting)", "Jours de Tashrîq (jeûne interdit)"] }
     ];
+    /* v8.9.108 (audit): EVENTS is the ONE list of occasions. The Hijri calendar (hijrical.js) reads it through occasionsOn()
+       instead of keeping its own copy (it had 15 entries, this list 14, and each lacked some of the other's). On the
+       calendar an evening occasion sits on the day its night belongs to (ev.night), a "month" span is marked on its first
+       day only (marking all of Shawwal would paint the whole month), and a number span marks every day of it. */
+    function occasionsOn(m, d) {
+        var out = [], i, ev, from, to;
+        for (i = 0; i < EVENTS.length; i++) {
+            ev = EVENTS[i];
+            if (ev.m !== m) continue;
+            from = ev.night || ev.d;
+            to = typeof ev.span === "number" ? from + ev.span - 1 : from;
+            if (d >= from && d <= to) out.push({ key: ev.key, names: ev.names, evening: !!ev.evening });
+        }
+        return out;
+    }
 
     var cache = { sig: "", data: null };
 
@@ -12236,7 +12253,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         hijriToday: hijriToday, hijriText: hijriText, gregorian: gregorian,
         /* v8.7.22: Hijri date of any Gregorian day (y, m, d), same offset and rules as hijriToday. prayer.js needs it to mark Ramadan Maghrib in the background schedule. */
         toHijri: function (y, m, d) { return hijriOnDay(jdn(y, m, d) + offset()); },
-        occasions: occasions,
+        occasions: occasions, occasionsOn: occasionsOn, _eventKeys: function () { return EVENTS.map(function (e) { return e.key; }); },
         monthName: function (m) { return pick(HIJRI_MONTHS)[m - 1]; },
         /* v8.7.27 */
         clearCache: clearCache,
