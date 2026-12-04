@@ -64,6 +64,11 @@ var pp = fs.readFileSync(path.join(root, "js", "prayer-page.js"), "utf8");
 assert.ok(/riyad: '<svg/.test(pp), "PW_ICO.riyad is missing");
 assert.ok(/pwBtn\(APL\.lang === "ar" \? "حديث" : TX\("Hadith"\)/.test(pp), "the حديث button is missing from contentButtons()");
 assert.ok(/pw-btn--riyad/.test(pp), "the button must carry pw-btn--riyad");
+/* v8.9.119: the user asked for «حديث» BEFORE «حكم ومواعظ» in the reading order (right to left = DOM order) */
+var cb = pp.slice(pp.indexOf("function contentButtons()"), pp.indexOf("function contentButtons()") + 4000);
+assert.ok(cb.indexOf('"حديث" : TX("Hadith")') !== -1, "«حديث» is not inside contentButtons()");
+assert.ok(cb.indexOf('"حديث" : TX("Hadith")') < cb.indexOf('"حكم ومواعظ" : TX("Wisdom & Sermons")'),
+    "«حديث» must come before «حكم ومواعظ» in contentButtons()");
 assert.ok(/mode = "riyad-home"/.test(pp) && /else if \(mode === "riyad-home"\) buildRiyadHome\(\)/.test(pp), "the riyad-home page mode is not wired");
 assert.ok(/if \(mode === "riyad-home"\) \{ focusIndex = mainReturn; mode = "main";/.test(pp), "Back from the doors screen must return to the Prayer page");
 assert.ok(/APL\.lazyLoad\("js\/riyad\.js"/.test(pp), "the page must lazy-load js/riyad.js");

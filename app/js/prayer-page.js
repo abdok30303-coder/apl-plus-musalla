@@ -1496,15 +1496,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
         row.appendChild(tasbihEntry);
 
-        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "scroll", false, false, function () { openHekam(); });
-        hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
-        row.appendChild(hekamEntry);
-
         /* v8.9.115: رياض الصالحين, next to the Wisdom page: the doors, then the hadiths, then one hadith with its word meanings.
-           v8.9.119: the button itself reads «حديث» / "Hadith" (the book's name stays as the page title inside). */
+           v8.9.119: the button itself reads «حديث» / "Hadith" (the book's name stays as the page title inside),
+           and it sits BEFORE حكم ومواعظ in the reading order (right to left) — the user asked for that order. */
         var riyadEntry = pwBtn(APL.lang === "ar" ? "حديث" : TX("Hadith"), "riyad", false, false, function () { openRiyad(); });
         riyadEntry.classList.add("pw-btn--adhkar", "pw-btn--riyad");
         row.appendChild(riyadEntry);
+
+        var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "scroll", false, false, function () { openHekam(); });
+        hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
+        row.appendChild(hekamEntry);
 
         var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : TX("Du'as & Adhkar")), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
