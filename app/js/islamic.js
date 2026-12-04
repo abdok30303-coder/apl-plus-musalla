@@ -394,8 +394,20 @@
         return eff.slice(i, i + count);
     }
     function hijriOnDay(j) {
-        var mo = monthsFrom(j, 1)[0];
-        return { y: mo.y, m: mo.m, d: j - mo.start + 1, exact: mo.exact };
+        var mo = monthsFrom(j, 1)[0], out = { y: mo.y, m: mo.m, d: j - mo.start + 1, exact: mo.exact };
+        /* v8.9.108 (review 1): the month list is computed up to a horizon that moves with the day being asked, and
+           near a new month the estimate can land a day earlier than the firm start. Asked about 2026-02-18 the
+           calendar said "1 Ramadan 1447" (estimate) and asked about 2026-02-19 it said "1 Ramadan 1447" again
+           (firm), so one day was duplicated and Sha'ban was 28 days long. When the next day reports the same
+           month starting on that next day, the earlier answer was the estimate: today belongs to the month before. */
+        if (out.d === 1 && !out.exact) {
+            var nx = monthsFrom(j + 1, 1)[0];
+            if (nx && nx.y === out.y && nx.m === out.m && nx.start === j + 1) {
+                var pv = monthsFrom(j - 1, 1)[0];
+                if (pv && !(pv.y === out.y && pv.m === out.m)) out = { y: pv.y, m: pv.m, d: j - pv.start + 1, exact: pv.exact };
+            }
+        }
+        return out;
     }
 
     /* ---------- names, in the launcher's language ---------- */
