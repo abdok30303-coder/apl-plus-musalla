@@ -432,7 +432,19 @@
         var s = (opts && opts.night ? opts.night : h.d) + " " + HIJRI_MONTHS[lang][h.m - 1] + (h.y ? " " + h.y + " " + AH[lang] : "");
         return (opts && opts.night ? (lang === 0 ? "ليلة " : lang === 2 ? "nuit du " : "night of ") : "") + s;
     }
-    function hijriToday() { return hijriOnDay(todayJdn() + offset()); }
+    /* v8.9.108 (audit A14): some printed calendars start the Hijri day at Maghrib. Off by default;
+       when the viewer turns it on, the date moves to the next Hijri day once today's Maghrib has passed. */
+    function atMaghribPassed() {
+        try {
+            if (!(APL.sys && APL.sys.pref && APL.sys.pref("hijriAtMaghrib") === true)) return false;
+            var t = APL.prayer && APL.prayer.list ? APL.prayer.list() : null;
+            var m = /^(\d{1,2}):(\d{2})/.exec(String((t && t.maghrib) || ""));
+            if (!m) return false;
+            var d = new Date();
+            return d.getHours() * 60 + d.getMinutes() >= (+m[1]) * 60 + (+m[2]);
+        } catch (e) { return false; }
+    }
+    function hijriToday() { return hijriOnDay(todayJdn() + offset() + (atMaghribPassed() ? 1 : 0)); }
 
     /* ---------- the occasions ---------- */
     /* m = Hijri month, d = day it begins on. evening: it begins at Maghrib of that day (the night

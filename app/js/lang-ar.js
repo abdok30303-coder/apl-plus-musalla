@@ -1597,5 +1597,8 @@ window.APL_LANG_AR_EXTRA = {
     "Normal 100%": "عادي ١٠٠٪",
     "Large 125%": "كبير ١٢٥٪",
     "Largest 150%": "أكبر ١٥٠٪",
-    "Bigger rows in Settings and bigger prayer times.": "صفوف الإعدادات أكبر ومواقيت الصلاة أوضح."
+    "Bigger rows in Settings and bigger prayer times.": "صفوف الإعدادات أكبر ومواقيت الصلاة أوضح.",
+    /* v8.9.108 (audit A14): Hijri date at Maghrib */
+    "Hijri date changes at Maghrib": "تقليب التاريخ الهجري عند المغرب",
+    "Off: the date changes at midnight. On: it moves to the next Hijri day after today's Maghrib.": "متوقف: التاريخ بيتقلب نص الليل. مفعّل: بيتقلب للنهار الهجري الجديد بعد مغرب النهاردة."
 };

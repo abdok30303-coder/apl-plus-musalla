@@ -1722,6 +1722,8 @@
                     action(APL.t("Elderly Mode"), function () { applyElderlyPreset(); },
                         APL.t("Turns on Large Text, High Contrast and Reduce Motion together."), "access"),
                     toggle(APL.t("Reduce Motion"), "reduceMotion", APL.t("Removes the launcher's zooms and fades.")),
+                    /* v8.9.108 (audit A14): the Hijri date can start at Maghrib, as many printed calendars do. */
+                    toggle(APL.t("Hijri date changes at Maghrib"), "hijriAtMaghrib", APL.t("Off: the date changes at midnight. On: it moves to the next Hijri day after today's Maghrib.")),
                     /* v8.9.108 (audit B65): three levels on one setting instead of an on/off switch. */
                     choice(APL.t("Large Text"), "fontScale", [["100", APL.t("Normal 100%")], ["125", APL.t("Large 125%")], ["150", APL.t("Largest 150%")]],
                         APL.t("Bigger rows in Settings and bigger prayer times."), function () { APL.sys.setPref("bigText", String(APL.sys.pref("fontScale")) !== "100"); }),
