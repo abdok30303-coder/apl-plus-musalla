@@ -5788,3 +5788,15 @@ body.perf .mq__tafsir-modal { background: #150f13; }
 body.perf .mq__tf-content { scroll-behavior: auto; }
 .mq__tf-foot .mq__stat-hint { font-size: 22px; opacity: .85; color: #e8d8b4; }
 .mq__tf-content::-webkit-scrollbar { width: 10px; } .mq__tf-content::-webkit-scrollbar-track { background: rgba(255,255,255,.05); border-radius: 6px; } .mq__tf-content::-webkit-scrollbar-thumb { background: rgba(232,182,76,.7); border-radius: 6px; }
+
+/* Wisdom page: 4 x 3 grid of big tiles, one strong gold focus, the "all sections" door as a wide bar under them */
+.adhh-grid--hk { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 176px; gap: 16px; }
+.adhh-grid--hk .adhh-name { font-size: 26px; line-height: 1.25; }
+.adhh-grid--hk .adhh-n { font-size: 20px; color: #e8c98a; margin-top: 4px; }
+.adhh-grid--hk .adhh-tile--all { grid-column: 1 / -1; grid-row: 4; height: 88px; flex-direction: row; gap: 16px; }
+.adhh-grid--hk .adhh-tile--all .adhh-ico { margin: 0; }
+.adhh-grid--hk .adhh-tile.is-focused { transform: scale(1.04); border: 4px solid #f3d489; background: linear-gradient(160deg, rgba(232, 182, 76, .32), rgba(232, 182, 76, .12));
+    box-shadow: 0 0 0 4px rgba(20, 14, 18, .85), 0 0 34px rgba(243, 212, 137, .85), 0 14px 36px rgba(0, 0, 0, .5); }
+/* tafsir card: room under the last line and a soft fade, so no line is cut in half at the edge */
+.mq__tf-content { padding-bottom: 64px; scroll-padding-bottom: 64px; -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%); }
+.mq__tf-foot { margin-top: 10px; padding-top: 14px; }

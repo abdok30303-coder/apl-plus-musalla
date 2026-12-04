@@ -837,17 +837,22 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             if (APL.lazyLoad) APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam && mode === "hikam-home") render(); else if (!ok) loadFail(); });
             return;
         }
-        var grid = el("div", "adhh-grid");
+        var grid = el("div", "adhh-grid adhh-grid--hk"), cntEls = [];
         APL.hikam.groups.forEach(function (g, gi) {
             var t = el("div", "adhh-tile",
-                '<div class="adhh-ico">' + APL.icon(g.icon, 46, 1.5) + '</div>' +
-                '<div class="adhh-name">' + (ar ? g.ar : TX(g.en)) + '</div>');
+                '<div class="adhh-ico">' + APL.icon(g.icon, 56, 1.5) + '</div>' +
+                '<div class="adhh-name">' + (ar ? g.ar : TX(g.en)) + '</div><div class="adhh-n"></div>');
+            cntEls.push(t.querySelector(".adhh-n"));
             var run = function () { openHikamFor(gi); };
             t.addEventListener("click", run);
             tiles.push({ el: t, run: run });
             grid.appendChild(t);
         });
-        var all = el("div", "adhh-tile",
+        if (APL.hikam.counts) APL.hikam.counts(function (c) {
+            if (mode !== "hikam-home") return;
+            for (var i = 0; i < cntEls.length && i < c.length; i++) if (c[i] > 0) cntEls[i].textContent = dg(c[i]) + L(" نص", " texts");
+        });
+        var all = el("div", "adhh-tile adhh-tile--all",
             '<div class="adhh-ico">' + APL.icon("grid", 46, 1.5) + '</div>' +
             '<div class="adhh-name">' + L("كل أقسام المكتبة", "All library sections") + '</div>');
         var runAll = function () { mode = "hekam"; focusIndex = 0; render(); };

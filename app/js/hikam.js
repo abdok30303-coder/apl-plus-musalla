@@ -314,5 +314,16 @@
         box = null; var d = st && st.done; st = null; if (d) d();
     }
 
-    APL.hikam = { open: open, close: close, groups: GROUPS };
+    /* real record counts per group, from the library's own section list (not typed in): cb(array of numbers, same order as GROUPS) */
+    function counts(cb) {
+        var go = function (idx) {
+            var byId = {}, i, out = [];
+            for (i = 0; i < idx.length; i++) byId[idx[i].id] = idx[i].count || 0;
+            GROUPS.forEach(function (g) { var n = 0; g.secs.forEach(function (id) { n += byId[id] || 0; }); out.push(n); });
+            cb(out);
+        };
+        if (secIndex) { go(secIndex); return; }
+        loadJSON("data/hekam/sections.json", function (e, d) { if (!e && d && d.length) { secIndex = d; go(d); } });
+    }
+    APL.hikam = { open: open, close: close, groups: GROUPS, counts: counts };
 })(window);
