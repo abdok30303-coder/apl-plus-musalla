@@ -11,6 +11,17 @@ var fails = 0;
 function ok(c, m) { if (!c) { fails++; console.log("FAIL: " + m); } else console.log("PASS: " + m); }
 
 var now = new Date(), y = now.getFullYear(), mm = ("0" + (now.getMonth() + 1)).slice(-2), dd = ("0" + now.getDate()).slice(-2);
+/* the seeded day is read against a fixed clock at 23:59 of the same day, so the six times below are always in the
+   past and this test does not flip to FAILED for the first seven minutes after midnight (it did, on 2026-12-05). */
+var RealDate = Date;
+function FixedDate() {
+    if (!arguments.length) return new RealDate(y, now.getMonth(), now.getDate(), 23, 59, 0, 0);
+    var a = Array.prototype.slice.call(arguments);
+    return new (Function.prototype.bind.apply(RealDate, [null].concat(a)))();
+}
+FixedDate.prototype = RealDate.prototype;
+FixedDate.now = function () { return new RealDate(y, now.getMonth(), now.getDate(), 23, 59, 0, 0).getTime(); };
+FixedDate.parse = RealDate.parse; FixedDate.UTC = RealDate.UTC;
 var iso = y + "-" + mm + "-" + dd;
 var times = { fajr: "00:01", sunrise: "00:02", dhuhr: "00:03", asr: "00:04", maghrib: "00:05", isha: "00:06" };  /* all in the past today */
 var store = {};
@@ -31,10 +42,10 @@ var win = { APL: APL,
     localStorage: { getItem: function (k) { return k in store ? store[k] : null; }, setItem: function (k, v) { store[k] = String(v); },
         removeItem: function (k) { delete store[k]; }, key: function () { return null; }, get length() { return 0; } },
     setTimeout: function () {}, setInterval: function () {}, clearTimeout: function () {}, clearInterval: function () {},
-    document: doc, Date: Date, console: console, Intl: Intl, addEventListener: function () {}, removeEventListener: function () {} };
+    document: doc, Date: FixedDate, console: console, Intl: Intl, addEventListener: function () {}, removeEventListener: function () {} };
 win.window = win;
 vm.runInNewContext(src, { window: win, document: doc, setTimeout: win.setTimeout, setInterval: win.setInterval,
-    clearTimeout: win.clearTimeout, clearInterval: win.clearInterval, Date: Date, Math: Math, JSON: JSON, String: String,
+    clearTimeout: win.clearTimeout, clearInterval: win.clearInterval, Date: FixedDate, Math: Math, JSON: JSON, String: String,
     Number: Number, Object: Object, Array: Array, parseInt: parseInt, parseFloat: parseFloat, isNaN: isNaN, console: console,
     RegExp: RegExp, Error: Error, Intl: Intl });
 try { APL.prayer.start(); } catch (e) { /* the vm has no DOM; the month is read before the first DOM touch */ }
