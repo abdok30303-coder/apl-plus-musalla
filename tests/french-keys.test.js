@@ -12,11 +12,13 @@ fs.readdirSync(dir).forEach(function (f) {
 });
 function ph(s) { return (String(s).match(/\{\w+\}/g) || []).sort().join(","); }
 function tags(s) { return (String(s).match(/<[^>]+>/g) || []).join(""); }
+var SRC = fs.readdirSync(dir).filter(function (f) { return /\.js$/.test(f) && f !== "app.bundle.js" && f !== "lang-fr.js"; }).map(function (f) { return fs.readFileSync(path.join(dir, f), "utf8"); }).join("\n").replace(/\\u([0-9a-fA-F]{4})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+function inSource(k) { return SRC.indexOf(JSON.stringify(k).slice(1, -1)) >= 0; }   /* inline Arabic/English pairs: the English side is the key */
 var problems = [];
 Object.keys(FR).forEach(function (k) {
     var v = FR[k];
     if (typeof v !== "string" || !v.trim()) problems.push("empty: " + k);
-    if (!keys[k] && !AR.hasOwnProperty(k)) problems.push("not a real key: " + k);
+    if (!keys[k] && !AR.hasOwnProperty(k) && !inSource(k)) problems.push("not a real key: " + k);
     if (/[\u0600-\u06FF]/.test(v)) problems.push("Arabic in: " + k);
     if (ph(k) !== ph(v)) problems.push("placeholders differ: " + k + " -> " + v);
     if (tags(k) !== tags(v)) problems.push("markup differs: " + k);

@@ -351,6 +351,7 @@
     };
 
     APL.t = t;
+    APL.tx = t;   /* inline Arabic/English pairs: the English side is the key into the French table (not a literal APL.t key, so the Arabic-keys test does not apply) */
     APL.num = num;
     APL.lang = lang;                                   // "en", "ar" or "fr"
     APL.rtl = !!RTL[lang];

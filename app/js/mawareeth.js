@@ -128,9 +128,11 @@
     var FET = [["ibn", "ابن أو بنت", "Son or daughter"], ["ibnibn", "ابن ابن أو بنت ابن", "Son's son or daughter"], ["akhab", "أخ لأب أو أخت لأب", "Paternal brother or sister"], ["akhshaq", "أخ شقيق أو أخت شقيقة", "Full brother or sister"], ["akhum", "أخ لأم أو أخت لأم", "Maternal brother or sister"], ["ibnakhshaq", "ابن أخ شقيق", "Full brother's son"], ["ibnakhab", "ابن أخ لأب", "Paternal brother's son"], ["amshaq", "عم شقيق", "Full paternal uncle"], ["amab", "عم لأب", "Paternal uncle (half)"]];
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
     function isZ(f) { return f.n === 0; }
-    function schoolName(c) { var i; for (i = 0; i < SCHOOLS.length; i++) if (SCHOOLS[i][0] === c) return SCHOOLS[i][ar() ? 1 : 2]; return c; }
+    function schoolName(c) { var i; for (i = 0; i < SCHOOLS.length; i++) if (SCHOOLS[i][0] === c) return LT(SCHOOLS[i], 1, 2); return c; }
     var ar = function () { return APL.lang === "ar"; };
-    function T(k) { var v = TXT[k]; return v ? v[ar() ? 0 : 1] : k; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function LT(v, a, b) { return ar() ? v[a] : TX(v[b]); }
+    function T(k) { var v = TXT[k]; return v ? LT(v, 0, 1) : k; }
     function dg(x) { return APL.digits ? APL.digits(x) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
@@ -172,11 +174,11 @@
         if (net) pp.push(moneyC(E.centsOf(net.net, each)));
         pp.push(dg(each.n) + (each.d === 1 ? "" : "/" + dg(each.d)));
         pp.push(pct(each));
-        return "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Per person: ") + '<span dir="ltr">' + pp.join(" \u00B7 ") + "</span></small>";
+        return "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : TX("Per person: ")) + '<span dir="ltr">' + pp.join(" \u00B7 ") + "</span></small>";
     }
     function pct(f) { return dg((f.n * 100 / f.d).toFixed(2).replace(/\.?0+$/, "")) + "%"; }
-    function nm(k) { return NAMES[k][ar() ? 0 : 1]; }
-    function sub(k) { return NAMES[k][ar() ? 2 : 3]; }
+    function nm(k) { return LT(NAMES[k], 0, 1); }
+    function sub(k) { return LT(NAMES[k], 2, 3); }
 
     function setFocus(list, i) {
         if (!list.length) return;
@@ -216,28 +218,28 @@
     ];
     function drawStart() {
         st.kind = "start";
-        body.appendChild(el("div", "", "<h2>" + esc(ar() ? "ماذا تريد؟" : "What would you like to do?") + "</h2>"));
-        [[ar() ? "ابدأ الحساب" : "Start the calculation", ar() ? "سؤال واحد في كل شاشة، وكلها اختيارية" : "One question per screen, all optional"], [ar() ? "عن المواريث" : "About inheritance", ar() ? "ما تحسبه الحاسبة وما لا تشمله والمصادر" : "What it calculates, what it lacks, the sources"]].forEach(function (o) {
+        body.appendChild(el("div", "", "<h2>" + esc(ar() ? "ماذا تريد؟" : TX("What would you like to do?")) + "</h2>"));
+        [[ar() ? "ابدأ الحساب" : TX("Start the calculation"), ar() ? "سؤال واحد في كل شاشة، وكلها اختيارية" : TX("One question per screen, all optional")], [ar() ? "عن المواريث" : TX("About inheritance"), ar() ? "ما تحسبه الحاسبة وما لا تشمله والمصادر" : TX("What it calculates, what it lacks, the sources")]].forEach(function (o) {
             var r = el("div", "mw-row", "<div>" + esc(o[0]) + '<small style="display:block;font-size:22px;opacity:.7">' + esc(o[1]) + "</small></div>"); st.items.push(r); body.appendChild(r);
         });
         body.appendChild(el("div", "mw-ban", esc(T("disclaimer"))));
-        foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع للخروج" : "\u25B2\u25BC move \u00B7 OK select \u00B7 Back to close";
+        foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع للخروج" : TX("\u25B2\u25BC move \u00B7 OK select \u00B7 Back to close");
     }
     function drawAbout() {
-        st.kind = "about"; var L = ar() ? 0 : 1, h = "";
-        body.appendChild(el("div", "", "<h2>" + esc(ar() ? "عن المواريث" : "About inheritance") + "</h2>"));
+        st.kind = "about"; var h = "";
+        body.appendChild(el("div", "", "<h2>" + esc(ar() ? "عن المواريث" : TX("About inheritance")) + "</h2>"));
         if (NOTES_MAW.length) {
-            h += '<div style="font-size:36px;font-weight:700;color:#d9a184;margin:10px 0">' + esc(ar() ? "الجزء الأول: ملاحظاتك" : "Part 1: your notes") + "</div>";
-            NOTES_MAW.forEach(function (n) { h += '<div style="font-size:32px;font-weight:700;color:#d9a184;margin:14px 0 6px">' + esc(n[L]) + "</div>"; n[2].forEach(function (t) { h += '<div dir="rtl" lang="ar" style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);line-height:1.7">' + esc(t) + "</div>"; }); });
-            h += '<div style="font-size:36px;font-weight:700;color:#d9a184;margin:18px 0 10px">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : "Part 2: more information, added by us") + "</div>";
+            h += '<div style="font-size:36px;font-weight:700;color:#d9a184;margin:10px 0">' + esc(ar() ? "الجزء الأول: ملاحظاتك" : TX("Part 1: your notes")) + "</div>";
+            NOTES_MAW.forEach(function (n) { h += '<div style="font-size:32px;font-weight:700;color:#d9a184;margin:14px 0 6px">' + esc(LT(n, 0, 1)) + "</div>"; n[2].forEach(function (t) { h += '<div dir="rtl" lang="ar" style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);line-height:1.7">' + esc(t) + "</div>"; }); });
+            h += '<div style="font-size:36px;font-weight:700;color:#d9a184;margin:18px 0 10px">' + esc(ar() ? "الجزء الثاني: معلومات إضافية منّا" : TX("Part 2: more information, added by us")) + "</div>";
         }
-        h += '<div style="font-size:22px;opacity:.75;margin:4px 0 10px">' + esc(ar() ? "هذا الشرح بصياغتنا من القواعد الموجودة في الحاسبة ومن المصادر المذكورة، وليس من كلامك. * تعني أن العلماء اختلفوا." : "This text is ours, from the rules already in the calculator and the sources named, not your words. \u2696 means scholars differ.") + "</div>";
+        h += '<div style="font-size:22px;opacity:.75;margin:4px 0 10px">' + esc(ar() ? "هذا الشرح بصياغتنا من القواعد الموجودة في الحاسبة ومن المصادر المذكورة، وليس من كلامك. * تعني أن العلماء اختلفوا." : TX("This text is ours, from the rules already in the calculator and the sources named, not your words. \u2696 means scholars differ.")) + "</div>";
         ABOUT_MAW.forEach(function (a) {
-            h += '<div style="font-size:34px;font-weight:700;color:#d9a184;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(177,124,106,.35)">' + esc(a[L]) + '<span style="display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff">' + esc(ar() ? "إضافة منّا" : "Added by us") + "</span>" + (a[4] ? '<span style="display:inline-block;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(255,160,60,.22);color:#ffd9a8">' + esc(ar() ? "* اختلف العلماء" : "\u2696 Scholars differ") + "</span>" : "") + "</div>";
-            h += '<div style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7' + (ar() ? "" : ";direction:ltr;text-align:left") + '">' + esc(a[2 + L]) + "</div>";
+            h += '<div style="font-size:34px;font-weight:700;color:#d9a184;margin:16px 0 8px;padding-bottom:6px;border-bottom:2px solid rgba(177,124,106,.35)">' + esc(LT(a, 0, 1)) + '<span style="display:inline-block;margin:0 12px;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(80,160,255,.22);color:#cfe3ff">' + esc(ar() ? "إضافة منّا" : TX("Added by us")) + "</span>" + (a[4] ? '<span style="display:inline-block;padding:2px 14px;border-radius:14px;font-size:20px;vertical-align:middle;background:rgba(255,160,60,.22);color:#ffd9a8">' + esc(ar() ? "* اختلف العلماء" : TX("\u2696 Scholars differ")) + "</span>" : "") + "</div>";
+            h += '<div style="margin:6px 0;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);font-size:30px;line-height:1.7' + (ar() ? "" : ";direction:ltr;text-align:left") + '">' + esc(LT(a, 2, 3)) + "</div>";
         });
         var d = el("div", "", h); d.style.cssText = "overflow:hidden;height:78%;font-size:30px"; body.appendChild(d); st.txtEl = d; st.items = []; moreCue(d);
-        foot.textContent = ar() ? "▲▼ للتمرير · رجوع" : "\u25B2\u25BC scroll \u00B7 Back";
+        foot.textContent = ar() ? "▲▼ للتمرير · رجوع" : TX("\u25B2\u25BC scroll \u00B7 Back");
     }
     function drawWho() {
         body.appendChild(el("div", "", "<h2>" + esc(T("who")) + "</h2>"));
@@ -245,7 +247,7 @@
         a.onclick = function () { st.male = true; st.qi = undefined; show(1); }; b.onclick = function () { st.male = false; st.qi = undefined; show(1); };
         row.appendChild(a); row.appendChild(b); body.appendChild(row); st.items = [a, b]; st.kind = "who";
         body.appendChild(el("div", "mw-ban", esc(T("whoHint"))));
-        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع للخروج" : "◀▶ choose · OK · Back to leave";
+        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع للخروج" : TX("◀▶ choose · OK · Back to leave");
         if (st.male === false) st.f0 = 1;
     }
     /* one question per screen (the modal flow). Each question: id, kind, keys, ask(c) -> false to skip */
@@ -294,17 +296,17 @@
             });
             var nx = el("div", "mw-btn", esc(T("nextB"))); nx.style.cssText = "margin-top:20px;padding:16px;font-size:34px"; st.items.push(nx); row.appendChild(nx); st.f0 = 0;
         }
-        body.appendChild(row); foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع" : "Arrows move · OK select · Back";
+        body.appendChild(row); foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع" : TX("Arrows move · OK select · Back");
     }
     function drawSchool() {
         st.kind = "school";
         body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:20px">' + esc(T("schoolQ")) + "</h2>"));
         var g = el("div", "mw-btns"); g.style.flexWrap = "wrap"; g.style.marginTop = "10px"; g.style.direction = ar() ? "rtl" : "ltr";
-        SCHOOLS.forEach(function (o) { var b = el("div", "mw-btn", esc(o[ar() ? 1 : 2]) + (o[0] === (st.school || "eg") ? " \u2713" : "")); b.style.cssText = "flex:0 0 22%;padding:14px 6px;font-size:30px;margin-bottom:10px"; b.setAttribute("data-s", o[0]); st.items.push(b); g.appendChild(b); });
+        SCHOOLS.forEach(function (o) { var b = el("div", "mw-btn", esc(LT(o, 1, 2)) + (o[0] === (st.school || "eg") ? " \u2713" : "")); b.style.cssText = "flex:0 0 22%;padding:14px 6px;font-size:30px;margin-bottom:10px"; b.setAttribute("data-s", o[0]); st.items.push(b); g.appendChild(b); });
         var sk = el("div", "mw-btn", esc(T("skipB"))); sk.style.cssText = "flex:0 0 100%;padding:12px;font-size:30px;margin-bottom:10px"; st.items.push(sk); g.appendChild(sk);
         body.appendChild(g); body.appendChild(el("div", "mw-ban", esc(T("schoolHint"))));
         st.f0 = Math.max(0, SCHOOLS.map(function (o) { return o[0]; }).indexOf(st.school || "eg"));
-        foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع · CH: تخطي" : "Arrows move · OK select · Back · CH: Skip";
+        foot.textContent = ar() ? "◀▶▲▼ للتنقل · OK للاختيار · رجوع · CH: تخطي" : TX("Arrows move · OK select · Back · CH: Skip");
     }
     function drawPreg() {
         st.kind = "preg";
@@ -312,7 +314,7 @@
         var row = el("div", "mw-btns"); row.style.justifyContent = "center";
         [["no", 0], ["yes", 1]].forEach(function (o) { var b = el("div", "mw-btn", esc(T(o[0]))); b.style.cssText = "flex:0 0 280px;margin:0 30px;padding:28px"; b.setAttribute("data-v", o[1]); st.items.push(b); row.appendChild(b); });
         body.appendChild(row); body.appendChild(el("div", "mw-ban", esc(T("pregHint")))); st.f0 = st.preg ? 1 : 0;
-        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : "◀▶ choose · OK · Back · CH: Skip";
+        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : TX("◀▶ choose · OK · Back · CH: Skip");
     }
     function drawMiss() {
         st.kind = "miss";
@@ -320,7 +322,7 @@
         var row = el("div", "mw-btns"); row.style.justifyContent = "center";
         [["no", 0], ["yes", 1]].forEach(function (o) { var b = el("div", "mw-btn", esc(T(o[0]))); b.style.cssText = "flex:0 0 280px;margin:0 30px;padding:28px"; b.setAttribute("data-v", o[1]); st.items.push(b); row.appendChild(b); });
         body.appendChild(row); body.appendChild(el("div", "mw-ban", esc(T("missHint")))); st.f0 = st.missing ? 1 : 0;
-        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : "◀▶ choose · OK · Back · CH: Skip";
+        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : TX("◀▶ choose · OK · Back · CH: Skip");
     }
     function drawMissWho() {
         st.kind = "misswho";
@@ -329,7 +331,7 @@
         var ks = selected(); if (!st.missKey || ks.indexOf(st.missKey) < 0) st.missKey = ks[0];
         ks.forEach(function (k) { var r = el("div", "mw-row", "<div>" + esc(nm(k)) + (k === st.missKey ? " \u2713" : "") + "</div>"); r.setAttribute("data-s", k); st.items.push(r); g.appendChild(r); });
         body.appendChild(g); body.appendChild(el("div", "mw-ban", esc(T("missWhoHint")))); st.f0 = Math.max(0, ks.indexOf(st.missKey));
-        foot.textContent = ar() ? "▲▼ للتنقل · OK · رجوع · CH: تخطي" : "▲▼ move · OK · Back · CH: Skip";
+        foot.textContent = ar() ? "▲▼ للتنقل · OK · رجوع · CH: تخطي" : TX("▲▼ move · OK · Back · CH: Skip");
     }
     function drawBq() {
         st.kind = "bq";
@@ -337,7 +339,7 @@
         var row = el("div", "mw-btns"); row.style.justifyContent = "center";
         [["no", 0], ["yes", 1]].forEach(function (o) { var b = el("div", "mw-btn", esc(T(o[0]))); b.style.cssText = "flex:0 0 280px;margin:0 30px;padding:28px"; b.setAttribute("data-v", o[1]); st.items.push(b); row.appendChild(b); });
         body.appendChild(row); body.appendChild(el("div", "mw-ban", esc(T("bqHint")))); st.f0 = st.bqOn ? 1 : 0;
-        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : "◀▶ choose · OK · Back · CH: Skip";
+        foot.textContent = ar() ? "◀▶ للاختيار · OK · رجوع · CH: تخطي" : TX("◀▶ choose · OK · Back · CH: Skip");
     }
     function drawBqPair(which) {
         st.kind = "pair"; st.bqStep = which;
@@ -347,16 +349,16 @@
         keys.forEach(function (k) { var r = el("div", "mw-row"); r.setAttribute("data-k", k); r.innerHTML = "<div>" + esc(nm(k)) + '</div><div class="mw-cnt">- ' + dg(st.c[k] || 0) + " +</div>"; st.items.push(r); row.appendChild(r); });
         var nx = el("div", "mw-btn", esc(T("nextB"))); nx.style.cssText = "margin-top:20px;padding:16px;font-size:34px"; st.items.push(nx); row.appendChild(nx);
         body.appendChild(row); body.appendChild(el("div", "mw-ban", esc(T("bqCountHint")))); st.f0 = 0;
-        foot.textContent = ar() ? "▲▼ للتنقل · ◀▶ للعدد · OK · رجوع · CH: تخطي" : "▲▼ move · ◀▶ count · OK · Back · CH: Skip";
+        foot.textContent = ar() ? "▲▼ للتنقل · ◀▶ للعدد · OK · رجوع · CH: تخطي" : TX("▲▼ move · ◀▶ count · OK · Back · CH: Skip");
     }
     function drawFetus() {
         st.kind = "fetus";
         body.appendChild(el("div", "", '<h2 style="text-align:center;margin-top:10px">' + esc(T("fetusQ")) + "</h2>"));
         var g = el("div", "mw-list"); g.style.height = "330px"; g.style.overflow = "hidden"; g.style.position = "relative";
-        FET.forEach(function (o) { var r = el("div", "mw-row", "<div>" + esc(o[ar() ? 1 : 2]) + (o[0] === (st.fetus || "ibn") ? " \u2713" : "") + "</div>"); r.setAttribute("data-s", o[0]); st.items.push(r); g.appendChild(r); });
+        FET.forEach(function (o) { var r = el("div", "mw-row", "<div>" + esc(LT(o, 1, 2)) + (o[0] === (st.fetus || "ibn") ? " \u2713" : "") + "</div>"); r.setAttribute("data-s", o[0]); st.items.push(r); g.appendChild(r); });
         body.appendChild(g); body.appendChild(el("div", "mw-ban", esc(T("fetusHint"))));
         st.f0 = Math.max(0, FET.map(function (o) { return o[0]; }).indexOf(st.fetus || "ibn"));
-        foot.textContent = ar() ? "▲▼ للتنقل · OK · رجوع · CH: تخطي" : "▲▼ move · OK · Back · CH: Skip";
+        foot.textContent = ar() ? "▲▼ للتنقل · OK · رجوع · CH: تخطي" : TX("▲▼ move · OK · Back · CH: Skip");
     }
     function qAdvance() { var j = qNext(st.qi); if (j < 0) show(5); else { st.qi = j; show(1); } }
     function drawHeirs() {
@@ -365,7 +367,7 @@
         GROUPS.forEach(function (g) {
             var ks = g[2].filter(function (k) { return !(k === "husband" && st.male) && !(k === "wife" && !st.male); });
             if (!ks.length) return;
-            list.appendChild(el("div", "mw-grp", esc(g[ar() ? 0 : 1])));
+            list.appendChild(el("div", "mw-grp", esc(LT(g, 0, 1))));
             ks.forEach(function (k) {
                 var r = el("div", "mw-row"); r.setAttribute("data-k", k);
                 r.innerHTML = "<div>" + esc(nm(k)) + (sub(k) ? "<small>" + esc(sub(k)) + "</small>" : "") + '</div><div class="mw-cnt">- ' + dg(st.c[k] || 0) + " +</div>";
@@ -385,20 +387,20 @@
         sel.forEach(function (k) { list.appendChild(el("div", "mw-row", "<div>" + esc(nm(k)) + '</div><div class="mw-cnt">' + dg(st.c[k]) + "</div>")); });
         list.appendChild(el("div", "mw-ban", esc(T("lawLbl") + ": " + schoolName(st.school || "eg"))));
         if (st.bqOn && ((st.c.bq_sb || 0) + (st.c.bq_sg || 0) + (st.c.bq_db || 0) + (st.c.bq_dg || 0)) > 0) {   /* v8.9.97: the obligatory-bequest input is shown before calculating */
-            list.appendChild(el("div", "mw-ban", esc((ar() ? "الوصية الواجبة: أبناء ابن: " : "Obligatory bequest: son's sons ") + dg(st.c.bq_sb || 0) + (ar() ? "، بنات ابن: " : ", son's daughters ") + dg(st.c.bq_sg || 0) + (ar() ? "، أبناء بنت: " : ", daughter's sons ") + dg(st.c.bq_db || 0) + (ar() ? "، بنات بنت: " : ", daughter's daughters ") + dg(st.c.bq_dg || 0))));
+            list.appendChild(el("div", "mw-ban", esc((ar() ? "الوصية الواجبة: أبناء ابن: " : TX("Obligatory bequest: son's sons ")) + dg(st.c.bq_sb || 0) + (ar() ? "، بنات ابن: " : TX(", son's daughters ")) + dg(st.c.bq_sg || 0) + (ar() ? "، أبناء بنت: " : TX(", daughter's sons ")) + dg(st.c.bq_db || 0) + (ar() ? "، بنات بنت: " : TX(", daughter's daughters ")) + dg(st.c.bq_dg || 0))));
         }
         if (st.missing && st.missKey) list.appendChild(el("div", "mw-ban", esc(T("missWho").replace(/ \(.*\)$/, "") + " " + nm(st.missKey))));
-        if (st.preg) list.appendChild(el("div", "mw-ban", esc(T("pregQ").replace(/ \(.*\)$/, "") + " " + FET.filter(function (o) { return o[0] === (st.fetus || "ibn"); })[0][ar() ? 1 : 2])));
+        if (st.preg) list.appendChild(el("div", "mw-ban", esc(T("pregQ").replace(/ \(.*\)$/, "") + " " + LT(FET.filter(function (o) { return o[0] === (st.fetus || "ibn"); })[0], 1, 2))));
         list.appendChild(el("div", "mw-ban", esc(T("notCovered"))));
         var ed = el("div", "mw-btn", esc(T("edit"))), go = el("div", "mw-btn", esc(T("calc")));
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = go.style.fontSize = "34px"; ed.style.padding = go.style.padding = "16px";
         bar.appendChild(ed); bar.appendChild(go); list.appendChild(bar);
         st.items = [ed, go]; st.f0 = sel.length ? 1 : 0;
-        foot.textContent = ar() ? "▲▼ للتمرير · ◀▶ للاختيار · OK · رجوع" : "▲▼ scroll · ◀▶ choose · OK · Back";
+        foot.textContent = ar() ? "▲▼ للتمرير · ◀▶ للاختيار · OK · رجوع" : TX("▲▼ scroll · ◀▶ choose · OK · Back");
     }
     function reason(r) {
-        if (r.blocked) { var b = BLOCK[r.by]; return T("blocked") + (b ? " - " + b[ar() ? 0 : 1] : ""); }
-        return r.kind === "awl" ? (ar() ? "عول" : "Awl") : (r.kind === "radd" ? (ar() ? "رد" : "Radd") : "");
+        if (r.blocked) { var b = BLOCK[r.by]; return T("blocked") + (b ? " - " + LT(b, 0, 1) : ""); }
+        return r.kind === "awl" ? (ar() ? "عول" : TX("Awl")) : (r.kind === "radd" ? (ar() ? "رد" : TX("Radd")) : "");
     }
     /* exact integer money: amount in whole units (max 10 digits); share n/d -> nearest 0.01 using integers only */
     var overflowSeen = false;   /* a share too large for exact cents shows "-" and a note, never NaN */
@@ -426,7 +428,7 @@
         st.items.push(sk); st.items.push(ct);
         if (st.fld === "will") { var ap = el("div", "mw-btn", ""); ap.style.cssText = "margin-top:8px;padding:10px;font-size:30px"; ap.setAttribute("data-ap", "1"); st.apB = ap; st.items.push(ap); body.appendChild(ap); apRefresh(); }
         body.appendChild(el("div", "mw-ban", esc(T(st.fld === "amount" ? "amountHint" : "optHint"))));
-        st.f0 = 4; amtRefresh(); foot.textContent = T("amtKeys") + (ar() ? " · CH: تخطي" : " · CH: Skip");
+        st.f0 = 4; amtRefresh(); foot.textContent = T("amtKeys") + (ar() ? " · CH: تخطي" : TX(" · CH: Skip"));
     }
     function amtRefresh() { st.disp.textContent = amtText(); }
     function apRefresh() { if (st.apB) st.apB.textContent = T("approve") + ": " + (st.approved ? T("yes") : T("no")); }
@@ -459,8 +461,8 @@
             function bqRow(name, f, each, cnt) { var g = cnt > 1 ? f : (each || f); var d = el("div", "mw-row", "<div>" + name + (cnt > 1 && each ? perHtml(each, net) : "") + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, g)) : "", g)); st.items.push(d); list.appendChild(d); }
             bqr.bequests.forEach(function (b) {
                 var tl = esc(T("bqLbl") + " - " + T(b.kind === "son" ? "bqSonLbl" : "bqDauLbl"));
-                if (b.eachBoy) bqRow(tl + (b.boys > 1 ? " (" + dg(b.boys) + ")" : "") + "<small>" + esc(ar() ? "ولد" : "boy") + "</small>", timesK(b.eachBoy, b.boys), b.eachBoy, b.boys);
-                if (b.eachGirl) bqRow(tl + (b.girls > 1 ? " (" + dg(b.girls) + ")" : "") + "<small>" + esc(ar() ? "بنت" : "girl") + "</small>", timesK(b.eachGirl, b.girls), b.eachGirl, b.girls);
+                if (b.eachBoy) bqRow(tl + (b.boys > 1 ? " (" + dg(b.boys) + ")" : "") + "<small>" + esc(ar() ? "ولد" : TX("boy")) + "</small>", timesK(b.eachBoy, b.boys), b.eachBoy, b.boys);
+                if (b.eachGirl) bqRow(tl + (b.girls > 1 ? " (" + dg(b.girls) + ")" : "") + "<small>" + esc(ar() ? "بنت" : TX("girl")) + "</small>", timesK(b.eachGirl, b.girls), b.eachGirl, b.girls);
             });
             bqr.rows.forEach(function (r) {
                 if (r.blocked) { var xb = el("div", "mw-row mw-ex", "<div>" + esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + "<small>" + esc(reason(r)) + "</small></div>"); st.items.push(xb); list.appendChild(xb); return; }
@@ -480,7 +482,7 @@
             });
             var hd = el("div", "mw-row", "<div>" + esc(T(st.preg ? "heldLbl" : "heldMiss")) + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, pg.held)) : "", pg.held));
             st.items.push(hd); list.appendChild(hd);
-            list.appendChild(el("div", "mw-ban mw-warn", esc(!st.preg ? T("missNote") : (ar() ? "الحمل: يُصرف الأقل ويُوقف الباقي حتى الولادة. يتبع موقع المواريث ولم يُراجع بشكل مستقل." : "Pregnancy: the smallest share is paid now and the rest is held until birth. Follows a specialist inheritance site, not independently verified."))));
+            list.appendChild(el("div", "mw-ban mw-warn", esc(!st.preg ? T("missNote") : (ar() ? "الحمل: يُصرف الأقل ويُوقف الباقي حتى الولادة. يتبع موقع المواريث ولم يُراجع بشكل مستقل." : TX("Pregnancy: the smallest share is paid now and the rest is held until birth. Follows a specialist inheritance site, not independently verified.")))));
         } else if (!res.ok) {
             var msg = res.unsupported === "school" ? T("badSchool") : (res.unsupported ? T("unsupported") : (res.error === "male_with_husband" ? T("e_male_husband") : (res.error === "female_with_wife" ? T("e_female_wife") : (res.error === "no_heirs" ? T("none") : T("error")))));
             list.appendChild(el("div", "mw-ban mw-warn", esc(msg)));
@@ -495,7 +497,7 @@
                     if (net) pparts.push(moneyC(E.centsOf(net.net, r.each)));
                     pparts.push(dg(r.each.n) + (r.each.d === 1 ? "" : "/" + dg(r.each.d)));
                     pparts.push(pct(r.each));
-                    per = "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : "Per person: ") + '<span dir="ltr">' + pparts.join(" \u00B7 ") + "</span></small>";
+                    per = "<small>" + esc(ar() ? "نصيب الفرد الواحد: " : TX("Per person: ")) + '<span dir="ltr">' + pparts.join(" \u00B7 ") + "</span></small>";
                 }
                 var name = esc(nm(r.key)) + (r.count > 1 ? " (" + dg(r.count) + ")" : "") + (why ? "<small>" + esc(why) + "</small>" : "") + per;
                 var grp = r.count > 1 ? r.share : r.each;
@@ -503,9 +505,9 @@
                 d.innerHTML = "<div>" + name + "</div>" + val; st.items.push(d); list.appendChild(d);
             });
             if (res.bayt) { var bd = el("div", "mw-row", "<div>" + esc(T("bayt")) + '</div>' + resCluster(net ? moneyC(E.centsOf(net.net, res.bayt)) : "", res.bayt)); st.items.push(bd); list.appendChild(bd); }
-            res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
-            res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(CASE_TXT[cs][ar() ? 0 : 1]))); });
-            if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم الكبير نصيب المجموعة كلها، والمكتوب تحت الاسم نصيب الفرد الواحد." : "The large figure is the whole group's share; the line under the name is each one person's share.")));
+            res.cases.forEach(function (cs) { if (CASE_TXT[cs]) list.appendChild(el("div", "mw-ban" + (res.unverified.indexOf(cs) >= 0 || cs.indexOf("grandfather") === 0 ? " mw-warn" : ""), esc(LT(CASE_TXT[cs], 0, 1)))); });
+            res.unverified.forEach(function (cs) { if (res.cases.indexOf(cs) < 0 && CASE_TXT[cs]) list.appendChild(el("div", "mw-ban mw-warn", esc(LT(CASE_TXT[cs], 0, 1)))); });
+            if (res.rows.some(function (r) { return !r.blocked && r.count > 1; })) list.appendChild(el("div", "mw-ban", esc(ar() ? "الرقم الكبير نصيب المجموعة كلها، والمكتوب تحت الاسم نصيب الفرد الواحد." : TX("The large figure is the whole group's share; the line under the name is each one person's share."))));
         }
         if (res.ok && net) {
             var sm = esc(T("amt")) + ': <span dir="ltr">' + dg(grp(v.amount)) + "</span>" + (net.funeral ? " | " + esc(T("sFun")) + ': <span dir="ltr">' + moneyC(net.funeral) + "</span>" : "") + (net.debts ? " | " + esc(T("sDebt")) + ': <span dir="ltr">' + moneyC(net.debts) + "</span>" : "") + (net.will ? " | " + esc(T("sWill")) + ': <span dir="ltr">' + moneyC(net.will) + "</span>" : "") + " | " + esc(T("sNet")) + ': <span dir="ltr">' + moneyC(net.net) + "</span>";
@@ -518,9 +520,9 @@
         list.appendChild(el("div", "mw-ban", esc(T("netEstate"))));
         list.appendChild(el("div", "mw-ban", esc(T("disclaimer"))));
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = again.style.fontSize = "34px"; ed.style.padding = again.style.padding = "16px";
-        var ab = el("div", "mw-btn", esc(ar() ? "عن المواريث" : "About")); ab.style.cssText = "flex:0 0 auto;font-size:26px;padding:12px 22px;align-self:center"; bar.appendChild(ed); bar.appendChild(again); bar.appendChild(ab); list.appendChild(bar);
+        var ab = el("div", "mw-btn", esc(ar() ? "عن المواريث" : TX("About"))); ab.style.cssText = "flex:0 0 auto;font-size:26px;padding:12px 22px;align-self:center"; bar.appendChild(ed); bar.appendChild(again); bar.appendChild(ab); list.appendChild(bar);
         st.items.push(ed); st.items.push(again); st.items.push(ab); st.resBtn = [ed, again, ab]; st.f0 = 0;
-        foot.textContent = ar() ? "▲▼ للتمرير · OK · رجوع للخروج" : "▲▼ scroll · OK · Back to close";
+        foot.textContent = ar() ? "▲▼ للتمرير · OK · رجوع للخروج" : TX("▲▼ scroll · OK · Back to close");
     }
 
     function onKey(e) {
