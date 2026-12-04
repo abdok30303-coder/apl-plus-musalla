@@ -459,7 +459,7 @@ body.is-editing .rows {
     opacity: 0;
     pointer-events: none;
     visibility: hidden;
-    transition: opacity 160ms ease, visibility 160ms ease;   /* v8.9.114: short fade - an opaque layer, nothing to composite */
+    transition: opacity 350ms ease, visibility 350ms ease;   /* v8.9.118: the old fade, back with the glass */
 }
 
 .settings.is-open { opacity: 1; pointer-events: auto; visibility: visible; }
@@ -467,9 +467,9 @@ body.is-editing .rows {
 .settings__bg {
     position: absolute;
     top: 0; right: 0; bottom: 0; left: 0;
-    background: linear-gradient(160deg, #2b3446 0%, #171b24 100%);   /* v8.9.114: opaque - the 40px blur faded in over the live Home Screen and tore */
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    background: linear-gradient(160deg, rgba(36, 84, 168, 0.62), rgba(10, 26, 66, 0.82));   /* v8.9.118: the old frosted pane is back (the user's call) */
+    -webkit-backdrop-filter: blur(40px) saturate(1.5);
+    backdrop-filter: blur(40px) saturate(1.5);
 }
 
 .settings__title {
