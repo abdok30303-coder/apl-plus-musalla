@@ -14,7 +14,9 @@
     var box = null, handler = null, st = null;
 
     function ar() { return APL.lang === "ar"; }
-    function T(a, e) { return ar() ? a : e; }
+        function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function LT(v, a, b) { return ar() ? v[a] : TX(v[b]); }
+    function T(a, e) { return ar() ? a : TX(e); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; }
     function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
