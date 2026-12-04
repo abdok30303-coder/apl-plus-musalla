@@ -46,7 +46,9 @@ def render(app_dir=APP):
         if not os.path.isfile(path):
             sys.exit("make-bundle: missing script " + rel)
         text = open(path, encoding="utf-8").read()
-        parts.append("/* === %s === */\n" % rel + text)
+        # boot.js: a marker after each file, so a bundle that stops half-way tells the fallback
+        # loader which files already ran (they must not run a second time).
+        parts.append("/* === %s === */\n" % rel + text + '\n;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["%s"]=1;' % rel)
     # cgn-18: a bundle that throws mid-way still fires onload; boot.js falls back to the
     # separate files only when this end marker is missing.
     return "\n".join(parts) + "\n/* bundle end: boot.js checks this ran (cgn-18) */\nwindow.APL_BUNDLE_END = true;\n"
