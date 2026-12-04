@@ -1588,5 +1588,9 @@ window.APL_LANG_AR_EXTRA = {
     "Auto Off could not turn the screen off: {why}": "تعذّر إطفاء الشاشة بالإيقاف التلقائي: {why}",
     "Root Diagnostics": "تشخيص الروت",
     /* v8.9.108 (audit A11): the folder hint when more apps are below the fold */
-    "\u2193 more apps below": "\u2193 فيه تطبيقات تحت"
+    "\u2193 more apps below": "\u2193 فيه تطبيقات تحت",
+    /* v8.9.108 (audit B69/B31): the Home Screen sound badge */
+    "Quran recitation": "تلاوة القرآن",
+    "Radio": "الراديو",
+    "Sound playing": "صوت شغال"
 };

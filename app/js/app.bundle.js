@@ -2203,7 +2203,11 @@ window.APL_LANG_AR_EXTRA = {
     "Auto Off could not turn the screen off: {why}": "تعذّر إطفاء الشاشة بالإيقاف التلقائي: {why}",
     "Root Diagnostics": "تشخيص الروت",
     /* v8.9.108 (audit A11): the folder hint when more apps are below the fold */
-    "\u2193 more apps below": "\u2193 فيه تطبيقات تحت"
+    "\u2193 more apps below": "\u2193 فيه تطبيقات تحت",
+    /* v8.9.108 (audit B69/B31): the Home Screen sound badge */
+    "Quran recitation": "تلاوة القرآن",
+    "Radio": "الراديو",
+    "Sound playing": "صوت شغال"
 };
 
 /* === js/i18n.js === */
@@ -24938,6 +24942,24 @@ window.APL_DEVICES = [
             }
         } catch (e) {}
     };
+    /* v8.9.108 (audit B69/B31): the Home Screen says when sound is playing - recitation, the radio or a sound pack.
+       Read-only: it asks each player's own isPlaying() and never starts or stops anything. */
+    function audioNow() {
+        var r = "";
+        try { if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) r = APL.t("Quran recitation"); } catch (e) {}
+        try { if (!r && APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) r = APL.t("Radio"); } catch (e2) {}
+        try { if (!r && APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) r = APL.t("Sound playing"); } catch (e3) {}
+        return r;
+    }
+    function tickAudioBadge() {
+        var el = document.getElementById("audioBadge");
+        if (!el) return;
+        var now = audioNow();
+        if (!now) { if (!el.hidden) el.hidden = true; return; }
+        var txt = "\u266a " + now;
+        if (el.textContent !== txt) el.textContent = txt;
+        el.hidden = false;
+    }
     function startClock() {
         function tick() {
             // v1.2.50: the clock card (time, date, second clock) is drawn by js/home-clock.js
@@ -24959,6 +24981,8 @@ window.APL_DEVICES = [
         window.addEventListener("pageshow", function () { APL.refreshWidgets(true); });
         APL.sys.onPref("clockFormat", tick);
         APL.sys.onPref("clock24", tick);
+        tickAudioBadge();
+        APL.timers.every("audioBadge", 3000, tickAudioBadge);   /* shared timer: skipped while another app is in front */
     }
 
     function render() {
