@@ -1432,6 +1432,13 @@ body.big-text .ptime__past { font-size: 21px; }
 body.big-text .praynext__time { font-size: 1.15em; }
 body.hi-contrast { --aplx-panel: rgba(0, 0, 0, 0.96); --aplx-panel-2: rgba(10, 10, 12, 0.96); --aplx-line: rgba(255, 255, 255, 0.45); }
 body.hi-contrast .aplx-row { border: 2px solid rgba(255, 255, 255, 0.45); }
+/* v8.9.108 (audit B21): in High Contrast a finished row stays fully readable and carries a tick, so "done"
+   is never shown by dimming or colour alone; and the tashkeel Arabic gets more air between the lines. */
+body.hi-contrast { --apl-arabic-line-height: 1.8; }
+body.hi-contrast .task-row.is-done,
+body.hi-contrast .adhkar-row.is-done { opacity: 1; }
+body.hi-contrast .task-row.is-done .aplx-row__label::after,
+body.hi-contrast .adhkar-row.is-done .adhkar__text::after { content: " \2713"; color: #62f287; font-weight: 700; }
 
 /* v3.4.1 Living Mihrab screen saver (Untested on the TV) */
 .saver.is-mihrab .saver__img, .saver.is-mihrab .saver__shade, .saver.is-mihrab .saver__time, .saver.is-mihrab .saver__label { display: none !important; }

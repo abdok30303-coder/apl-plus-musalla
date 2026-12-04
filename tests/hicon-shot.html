@@ -1,0 +1,38 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;background:#0b1017;color:#fff;font-family:sans-serif}
+#wrap{width:1000px;padding:24px}
+#state{position:fixed;left:0;top:0;z-index:99;background:#000;color:#0f0;font:14px monospace;padding:6px;white-space:pre-wrap;max-width:1900px}
+</style></head><body>
+<div id="wrap">
+  <div class="aplx-list">
+    <div class="aplx-row adhkar-row is-done" id="dh1">
+      <div class="adhkar__chip is-done">٣</div>
+      <div class="aplx-row__main adhkar__main"><div class="adhkar__text">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ</div><div class="adhkar__when">الصبح · ٣ مرات</div></div>
+    </div>
+    <div class="aplx-row adhkar-row" id="dh2">
+      <div class="adhkar__chip">٣</div>
+      <div class="aplx-row__main adhkar__main"><div class="adhkar__text">اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ</div><div class="adhkar__when">الصبح · ١ مرة</div></div>
+    </div>
+    <div class="aplx-row task-row is-done" id="tk1">
+      <div class="aplx-row__main"><span class="aplx-row__label">مراجعة الحسابات</span><span class="aplx-row__sub num">اليوم · ١١:٣٠</span></div>
+    </div>
+    <div class="mq__verse" id="vs" style="font-size:30px">وَإِذَا قُرِئَ الْقُرْآنُ فَاسْتَمِعُوا لَهُ وَأَنْصِتُوا لَعَلَّكُمْ تُرْحَمُونَ</div>
+  </div>
+</div>
+<pre id="state"></pre>
+<script>
+/* audit B21: High Contrast must show a finished row fully readable with a tick, and give tashkeel more air. */
+var hc = location.hash.indexOf("hc") >= 0;
+if (hc) document.body.classList.add("hi-contrast");
+var dh1 = document.getElementById("dh1"), tk1 = document.getElementById("tk1"), vs = document.getElementById("vs"), dh2 = document.getElementById("dh2");
+var cs = function (el, ps) { return getComputedStyle(el, ps || null); };
+var after = function (el) { var c = cs(el, "::after").content; return c === "none" ? "-" : c; };
+var line = "hc=" + hc +
+  " | dhkarDone opacity=" + cs(dh1).opacity + " tick=" + after(dh1.querySelector(".adhkar__text")) +
+  " | dhkarOpen opacity=" + cs(dh2).opacity + " tick=" + after(dh2.querySelector(".adhkar__text")) +
+  " | taskDone opacity=" + cs(tk1).opacity + " tick=" + after(tk1.querySelector(".aplx-row__label")) +
+  " | verse line-height=" + cs(vs).lineHeight + " ratio=" + (parseFloat(cs(vs).lineHeight) / parseFloat(cs(vs).fontSize)).toFixed(2) +
+  " | var=" + cs(document.body).getPropertyValue("--apl-arabic-line-height").trim();
+document.getElementById("state").textContent = "STATE " + line;
+</script></body></html>
