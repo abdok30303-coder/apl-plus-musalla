@@ -54,6 +54,7 @@ window.APL_LANG_AR = {
     "Edit Home Screen": "تعديل الشاشة الرئيسية",
     "Rename": "إعادة تسمية",
     "Delete Folder": "حذف المجلد",
+    "Its apps go back to the Home Screen. The folder, its name and its order are lost.": "تعود تطبيقاته إلى الشاشة الرئيسية، ويضيع المجلد واسمه وترتيبه.",
     "Folder deleted: its apps are back on the Home Screen": "تم حذف المجلد: تطبيقاته عادت إلى الشاشة الرئيسية",
     "Move to Folder": "نقل إلى مجلد",
     "Hide App": "إخفاء التطبيق",

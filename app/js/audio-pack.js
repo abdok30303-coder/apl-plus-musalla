@@ -417,50 +417,6 @@
         items: ITEMS
     };
 
-    /* Automatically ensure permanent copy in TV Documents storage if bundled files exist */
-    function persistAudioFiles() {
-        var fs = fsApi();
-        if (!fs) return;
-        if (storeGet("apl.audio.persisted") === "true") return;
-
-        // Try Vetro exec first for instantaneous OS-level copy:
-        if (APL.sys && typeof APL.sys.exec === "function") {
-            var cmd = "mkdir -p /opt/usr/home/owner/content/Documents/APL-Audio && " +
-                      "[ ! -s /opt/usr/home/owner/content/Documents/APL-Audio/alkahf.mp3 ] && " +
-                      "[ -f /opt/usr/apps/APLMusalla/res/wgt/audio/alkahf.mp3 ] && " +
-                      "cp /opt/usr/apps/APLMusalla/res/wgt/audio/*.mp3 /opt/usr/home/owner/content/Documents/APL-Audio/ 2>/dev/null; " +
-                      "chmod -R a+rX /opt/usr/home/owner/content/Documents/APL-Audio";
-            APL.sys.exec(cmd).then(function () {
-                storeSet("apl.audio.persisted", "true");
-            }).catch(function () {});
-        }
-
-        // Native tizen.filesystem copy fallback:
-        try {
-            fs.resolve("documents", function (docDir) {
-                var targetDir = null;
-                try { targetDir = docDir.createDirectory(DIR_NAME); } catch (e) {
-                    try { targetDir = docDir.resolve(DIR_NAME); } catch (e2) {}
-                }
-                ["alkahf.mp3", "takbeerat-eid.mp3"].forEach(function (name) {
-                    fs.resolve("wgt-package/audio/" + name, function (srcFile) {
-                        var destPath = "documents/" + DIR_NAME + "/" + name;
-                        fs.resolve(destPath, function () {
-                            // File already exists in Documents: do not duplicate!
-                            storeSet("apl.audio.persisted", "true");
-                        }, function () {
-                            // File not yet in Documents: copy safely without overwriting!
-                            try {
-                                srcFile.copyTo(destPath, false, function () {
-                                    storeSet("apl.audio.persisted", "true");
-                                }, function () {});
-                            } catch (eCopy) {}
-                        }, "r");
-                    }, function () {}, "r");
-                });
-            }, function () {}, "rw");
-        } catch (eFs) {}
-    }
-
-    setTimeout(persistAudioFiles, 3500);
+    /* v8.9.108 (audit): the copy-from-the-package step that used to be here is gone: the .wgt carries no sound files (build-wgt.py skips
+       .mp3 and .ogg), so it only ever failed in silence and set a flag as if it had worked. The files are the user's, in APL-Audio. */
 })(window);

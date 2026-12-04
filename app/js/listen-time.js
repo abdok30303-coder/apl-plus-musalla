@@ -90,7 +90,9 @@
             for (i = 0; i < els.length; i++) if (els[i].textContent !== txt) els[i].textContent = txt;
         } catch (e) {}
     }
-    global.setInterval(tick, TICK);
+    /* v8.9.108 (audit): on the shared APL.timers. { hidden: true } on purpose: the radio keeps playing when the launcher is not in front and
+       that listening must still count (a skipped tick would lose it: one resumed tick adds 6 s at most). Falls back to setInterval. */
+    if (APL.timers && APL.timers.every) APL.timers.every("listenTime", TICK, tick, { hidden: true }); else global.setInterval(tick, TICK);
     try { global.addEventListener("pagehide", function () { dirty = true; save(); }); } catch (e1) {}
     try { document.addEventListener("visibilitychange", function () { if (document.hidden) { dirty = true; save(); } }); } catch (e2) {}
     APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = num(s.days[k]) + num(ms); dirty = true; save(); } };

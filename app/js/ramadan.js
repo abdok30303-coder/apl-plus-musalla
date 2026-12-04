@@ -602,10 +602,13 @@
         if (sx) { var sr = sx.getBoundingClientRect(); if (sr.width > 0 && sr.right > er.left && sr.left < er.right && er.top < sr.bottom + 8 * sc && er.bottom > sr.top) bad = true; }
         if (bad) { rwGap(); rwFit(); }
     }
-    global.setInterval(rwLive, 1500);
-    global.setInterval(function () {
+    /* v8.9.108 (audit): both timers run on the shared APL.timers (skipped while the launcher is hidden, one wake-up for the lot); the raw
+       setInterval stays only as the fallback when timers.js is missing. rwLive and the count refresh still check document.hidden themselves. */
+    function rwEvery(name, ms, fn) { if (APL.timers && APL.timers.every) APL.timers.every(name, ms, fn); else global.setInterval(fn, ms); }
+    rwEvery("ramadanLive", 1500, rwLive);
+    rwEvery("ramadanCount", 30000, function () {
         try { if (RW.cur && RW.cur.k === "count" && !global.document.hidden && RW.el && RW.el.className.indexOf("is-on") > -1) { var st = rwState(), c = st && rwCountItem(st); if (c) { RW.cur = c; rwPaint(st); } } } catch (e) {}
-    }, 30000);
+    });
     function rwRotate() { if (!global.document.hidden) rwSync(true); }
     if (APL.timers && APL.timers.every) APL.timers.every("ramadanWidget", 25000, rwRotate);
     else global.setInterval(rwRotate, 25000);

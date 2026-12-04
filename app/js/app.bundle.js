@@ -788,6 +788,7 @@ window.APL_LANG_AR = {
     "Edit Home Screen": "تعديل الشاشة الرئيسية",
     "Rename": "إعادة تسمية",
     "Delete Folder": "حذف المجلد",
+    "Its apps go back to the Home Screen. The folder, its name and its order are lost.": "تعود تطبيقاته إلى الشاشة الرئيسية، ويضيع المجلد واسمه وترتيبه.",
     "Folder deleted: its apps are back on the Home Screen": "تم حذف المجلد: تطبيقاته عادت إلى الشاشة الرئيسية",
     "Move to Folder": "نقل إلى مجلد",
     "Hide App": "إخفاء التطبيق",
@@ -10145,52 +10146,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         items: ITEMS
     };
 
-    /* Automatically ensure permanent copy in TV Documents storage if bundled files exist */
-    function persistAudioFiles() {
-        var fs = fsApi();
-        if (!fs) return;
-        if (storeGet("apl.audio.persisted") === "true") return;
-
-        // Try Vetro exec first for instantaneous OS-level copy:
-        if (APL.sys && typeof APL.sys.exec === "function") {
-            var cmd = "mkdir -p /opt/usr/home/owner/content/Documents/APL-Audio && " +
-                      "[ ! -s /opt/usr/home/owner/content/Documents/APL-Audio/alkahf.mp3 ] && " +
-                      "[ -f /opt/usr/apps/APLMusalla/res/wgt/audio/alkahf.mp3 ] && " +
-                      "cp /opt/usr/apps/APLMusalla/res/wgt/audio/*.mp3 /opt/usr/home/owner/content/Documents/APL-Audio/ 2>/dev/null; " +
-                      "chmod -R a+rX /opt/usr/home/owner/content/Documents/APL-Audio";
-            APL.sys.exec(cmd).then(function () {
-                storeSet("apl.audio.persisted", "true");
-            }).catch(function () {});
-        }
-
-        // Native tizen.filesystem copy fallback:
-        try {
-            fs.resolve("documents", function (docDir) {
-                var targetDir = null;
-                try { targetDir = docDir.createDirectory(DIR_NAME); } catch (e) {
-                    try { targetDir = docDir.resolve(DIR_NAME); } catch (e2) {}
-                }
-                ["alkahf.mp3", "takbeerat-eid.mp3"].forEach(function (name) {
-                    fs.resolve("wgt-package/audio/" + name, function (srcFile) {
-                        var destPath = "documents/" + DIR_NAME + "/" + name;
-                        fs.resolve(destPath, function () {
-                            // File already exists in Documents: do not duplicate!
-                            storeSet("apl.audio.persisted", "true");
-                        }, function () {
-                            // File not yet in Documents: copy safely without overwriting!
-                            try {
-                                srcFile.copyTo(destPath, false, function () {
-                                    storeSet("apl.audio.persisted", "true");
-                                }, function () {});
-                            } catch (eCopy) {}
-                        }, "r");
-                    }, function () {}, "r");
-                });
-            }, function () {}, "rw");
-        } catch (eFs) {}
-    }
-
-    setTimeout(persistAudioFiles, 3500);
+    /* v8.9.108 (audit): the copy-from-the-package step that used to be here is gone: the .wgt carries no sound files (build-wgt.py skips
+       .mp3 and .ogg), so it only ever failed in silence and set a flag as if it had worked. The files are the user's, in APL-Audio. */
 })(window);
 
 /* === js/listen-time.js === */
@@ -10286,7 +10243,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             for (i = 0; i < els.length; i++) if (els[i].textContent !== txt) els[i].textContent = txt;
         } catch (e) {}
     }
-    global.setInterval(tick, TICK);
+    /* v8.9.108 (audit): on the shared APL.timers. { hidden: true } on purpose: the radio keeps playing when the launcher is not in front and
+       that listening must still count (a skipped tick would lose it: one resumed tick adds 6 s at most). Falls back to setInterval. */
+    if (APL.timers && APL.timers.every) APL.timers.every("listenTime", TICK, tick, { hidden: true }); else global.setInterval(tick, TICK);
     try { global.addEventListener("pagehide", function () { dirty = true; save(); }); } catch (e1) {}
     try { document.addEventListener("visibilitychange", function () { if (document.hidden) { dirty = true; save(); } }); } catch (e2) {}
     APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = num(s.days[k]) + num(ms); dirty = true; save(); } };
@@ -26646,11 +26605,7 @@ window.APL_DEVICES = [
         var items = [{ label: APL.t("Edit Home Screen"), icon: "grid", run: function () { startEdit(app.id); } }];
         if (app.folder) {
             items.unshift({ label: APL.t("Rename"), icon: "grid", run: function () { APL.folders.askName(app.folder); } });
-            items.push({ label: APL.t("Delete Folder"), icon: "trash", destructive: true, run: function () {
-                APL.folders.destroy(app.folder);
-                APL.foldersChanged();
-                toast(APL.t("Folder deleted: its apps are back on the Home Screen"), true);
-            } });
+            items.push({ label: APL.t("Delete Folder"), icon: "trash", destructive: true, run: function () { confirmDeleteFolder(app); } });
             APL.contextMenu.open(anchor, items);
             return;
         }
@@ -26703,6 +26658,23 @@ window.APL_DEVICES = [
         APL.sys.setPref("hiddenApps", hidden);
         render();
         toast(APL.t("“{name}” is hidden — Settings › Apps to show it again", { name: app.name }));
+    }
+
+    /* v8.9.108 (audit): deleting a folder asks first, in the same box as deleting an app (Cancel is the default). destroy() itself is unchanged. */
+    function confirmDeleteFolder(app) {
+        APL.alert({
+            title: APL.t("Delete “{name}”?", { name: app.name }),
+            message: APL.t("Its apps go back to the Home Screen. The folder, its name and its order are lost."),
+            buttons: [
+                { label: APL.t("Delete"), destructive: true, run: function () {
+                    APL.folders.destroy(app.folder);
+                    APL.foldersChanged();
+                    toast(APL.t("Folder deleted: its apps are back on the Home Screen"), true);
+                } },
+                { label: APL.t("Cancel") }
+            ],
+            focus: 1
+        });
     }
 
     function confirmDelete(app) {
@@ -30759,10 +30731,13 @@ window.APL_DEVICES = [
         if (sx) { var sr = sx.getBoundingClientRect(); if (sr.width > 0 && sr.right > er.left && sr.left < er.right && er.top < sr.bottom + 8 * sc && er.bottom > sr.top) bad = true; }
         if (bad) { rwGap(); rwFit(); }
     }
-    global.setInterval(rwLive, 1500);
-    global.setInterval(function () {
+    /* v8.9.108 (audit): both timers run on the shared APL.timers (skipped while the launcher is hidden, one wake-up for the lot); the raw
+       setInterval stays only as the fallback when timers.js is missing. rwLive and the count refresh still check document.hidden themselves. */
+    function rwEvery(name, ms, fn) { if (APL.timers && APL.timers.every) APL.timers.every(name, ms, fn); else global.setInterval(fn, ms); }
+    rwEvery("ramadanLive", 1500, rwLive);
+    rwEvery("ramadanCount", 30000, function () {
         try { if (RW.cur && RW.cur.k === "count" && !global.document.hidden && RW.el && RW.el.className.indexOf("is-on") > -1) { var st = rwState(), c = st && rwCountItem(st); if (c) { RW.cur = c; rwPaint(st); } } } catch (e) {}
-    }, 30000);
+    });
     function rwRotate() { if (!global.document.hidden) rwSync(true); }
     if (APL.timers && APL.timers.every) APL.timers.every("ramadanWidget", 25000, rwRotate);
     else global.setInterval(rwRotate, 25000);

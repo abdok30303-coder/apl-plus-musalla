@@ -1786,11 +1786,7 @@
         var items = [{ label: APL.t("Edit Home Screen"), icon: "grid", run: function () { startEdit(app.id); } }];
         if (app.folder) {
             items.unshift({ label: APL.t("Rename"), icon: "grid", run: function () { APL.folders.askName(app.folder); } });
-            items.push({ label: APL.t("Delete Folder"), icon: "trash", destructive: true, run: function () {
-                APL.folders.destroy(app.folder);
-                APL.foldersChanged();
-                toast(APL.t("Folder deleted: its apps are back on the Home Screen"), true);
-            } });
+            items.push({ label: APL.t("Delete Folder"), icon: "trash", destructive: true, run: function () { confirmDeleteFolder(app); } });
             APL.contextMenu.open(anchor, items);
             return;
         }
@@ -1843,6 +1839,23 @@
         APL.sys.setPref("hiddenApps", hidden);
         render();
         toast(APL.t("“{name}” is hidden — Settings › Apps to show it again", { name: app.name }));
+    }
+
+    /* v8.9.108 (audit): deleting a folder asks first, in the same box as deleting an app (Cancel is the default). destroy() itself is unchanged. */
+    function confirmDeleteFolder(app) {
+        APL.alert({
+            title: APL.t("Delete “{name}”?", { name: app.name }),
+            message: APL.t("Its apps go back to the Home Screen. The folder, its name and its order are lost."),
+            buttons: [
+                { label: APL.t("Delete"), destructive: true, run: function () {
+                    APL.folders.destroy(app.folder);
+                    APL.foldersChanged();
+                    toast(APL.t("Folder deleted: its apps are back on the Home Screen"), true);
+                } },
+                { label: APL.t("Cancel") }
+            ],
+            focus: 1
+        });
     }
 
     function confirmDelete(app) {
