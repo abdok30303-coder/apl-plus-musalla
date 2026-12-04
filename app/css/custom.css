@@ -5818,6 +5818,10 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .adhh-grid--hk .adhh-ico svg { width: 64px; height: 64px; }
 .adhh-grid--hk .adhh-name { font-size: 30px; }
 .adhh-grid--hk .adhh-n { font-size: 22px; }
+/* v8.9.119: a long door name wraps onto two lines instead of running off the tile, and steps down a size so the
+   tile keeps the same air as the others (the icon and the count keep their places). */
+.adhh-grid--hk .adhh-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.adhh-grid--hk .adhh-name.is-long { font-size: 24px; line-height: 1.22; }
 /* focus on the wisdom tiles: gold fill, dark text, thick frame, 12% larger */
 .adhh-grid--hk .adhh-tile.is-focused { transform: scale(1.12); z-index: 2; border: 4px solid #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 40px rgba(232, 200, 106, .9), 0 20px 40px rgba(0, 0, 0, .55); }
 .adhh-grid--hk .adhh-tile.is-focused .adhh-name, .adhh-grid--hk .adhh-tile.is-focused .adhh-n { color: #14100a; }

@@ -27,7 +27,7 @@
     }
 
     var KEY = "apl.riyad.v1", FILE = "data/riyad/riyad.json";
-    var data = null, waiting = [], box = null, st = null, handler = null, cssDone = false;
+    var data = null, waiting = [], box = null, st = null, handler = null, upHandler = null, cssDone = false;
 
     /* the eight-pointed star of the Wisdom medallion (two squares, thin gold line) */
     var STAR = '<svg viewBox="0 0 100 100" class="rd-star" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="1.1" stroke-linejoin="round">' +
@@ -78,7 +78,7 @@
             "border:2px solid #b17c6a;border-radius:28px;color:#f5ead6;transition:background .6s ease}" +
             "body.perf .rd-box{background:#1c1317}" +
             ".rd-head{position:relative;z-index:2;padding:22px 52px 0;display:flex;align-items:center;justify-content:space-between;gap:24px}" +
-            ".rd-head h1{margin:0;font-size:34px;font-weight:600;color:#E8C86A;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+            ".rd-head h1{margin:0;font-size:34px;font-weight:600;color:#E8C86A;letter-spacing:.5px;overflow:hidden;line-height:1.22;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}" +
             ".rd-head span{flex:0 0 auto;font-size:28px;font-weight:700;background:rgba(0,0,0,.45);padding:4px 18px;border-radius:999px;font-variant-numeric:tabular-nums}" +
             ".rd-stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center}" +
             ".rd-niche{position:absolute;top:6px;bottom:14px;width:1300px;border:2px solid rgba(232,182,76,.62);border-bottom-width:1px;border-radius:650px 650px 22px 22px / 380px 380px 22px 22px;" +
@@ -125,7 +125,18 @@
             ".rd-row.is-focused{border:4px solid #E8C86A;background:linear-gradient(160deg,#F0D27A,#D4AF37);box-shadow:0 0 0 4px rgba(20,14,18,.9),0 0 40px rgba(232,200,106,.9),0 20px 40px rgba(0,0,0,.55)}" +
             ".rd-row.is-focused .rd-row__n,.rd-row.is-focused .rd-row__b,.rd-row.is-focused .rd-row__s{color:#14100a}" +
             ".rd-empty{padding:40px;text-align:center;font-size:28px;opacity:.8}" +
-            "body.rd-modal .aplpage__title,body.rd-modal .aplpage__sub{visibility:hidden}"));
+            "body.rd-modal .aplpage__title,body.rd-modal .aplpage__sub{visibility:hidden}" +
+            /* v8.9.119: a long press on OK opens the hadith's short meaning in the same frame. The text comes only from the
+               data (a "meaning" field); with no meaning the panel says so. The launcher never writes a meaning itself. */
+            ".rd-mean{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:6;width:1180px;max-width:calc(100% - 90px);box-sizing:border-box;border-radius:32px;padding:30px 44px 34px;background:linear-gradient(160deg,rgba(30,26,22,.94),rgba(16,14,12,.97));border:2px solid rgba(232,200,106,.55);box-shadow:0 30px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.10);color:#F7F1E3;text-align:right;direction:rtl}" +
+            ".rd-mean__h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;color:#F2D492;font-size:27px;font-weight:700}" +
+            ".rd-mean__t{font-family:'RdAmiri',serif;font-size:34px;line-height:1.85;max-height:46vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}" + ".rd-mean__t::-webkit-scrollbar{width:0;height:0}" + ".rd-mean__s{margin-top:16px;font-size:24px;font-weight:600;color:rgba(201,191,169,.92)}" +
+            ".rd-mean__e{color:#C9BFA9;font-size:30px;line-height:1.7}" +
+            ".rd-mean__hint{color:rgba(242,212,146,.72);font-size:22px;font-weight:600}" +
+            ".rd-mean--none .rd-mean__t{color:#C9BFA9}" +
+            ".rd-in-mean{animation:rdmean .22s ease}" +
+            "@keyframes rdmean{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}" +
+            "body.perf .rd-in-mean{animation:none}"));
         document.head.appendChild(s);
     }
 
@@ -217,8 +228,41 @@
     }
 
     /* ---------------- one hadith ---------------- */
+    /* ---------------- the short meaning (long press on OK) ----------------
+       The launcher never writes a meaning: it shows data[].meaning when the data agent has put one there, and says
+       "no explanation available" when it has not. Nothing is invented, and nothing is fetched. */
+    function meaningOf(it) {
+        if (!it) return "";
+        var m = it.meaning;
+        if (m && typeof m === "object") m = m.ar || m.text || "";
+        return typeof m === "string" ? m.trim() : "";
+    }
+    function hideMean() {
+        if (!st) return;
+        st.mean = false;
+        if (st.meanEl && st.meanEl.parentNode) st.meanEl.parentNode.removeChild(st.meanEl);
+        st.meanEl = null;
+    }
+    function showMean() {
+        if (!st || st.view !== "read" || !box) return;
+        hideMean();
+        var it = st.items[st.hi], m = meaningOf(it);
+        var p = el("div", "rd-mean rd-in-mean" + (m ? "" : " rd-mean--none"));
+        var h = el("div", "rd-mean__h");
+        var hl = el("span", "", T("معنى الحديث باختصار", "The hadith in brief"));
+        var hint = el("span", "rd-mean__hint", T("أي زر يقفل", "any key closes"));
+        h.appendChild(hl); h.appendChild(hint);
+        var t = el("div", "rd-mean__t" + (m ? "" : " rd-mean__e"), m || T("لا شرح متاح", "No explanation available"));
+        t.setAttribute("dir", "rtl");
+        p.appendChild(h); p.appendChild(t);
+        /* the source, from the data: «المصدر: الدرر السنية» or «إسلام ويب» by the record's own source_url */
+        if (m && it.meaningSrc) p.appendChild(el("div", "rd-mean__s", T("المصدر: ", "Source: ") + it.meaningSrc));
+        box.appendChild(p);
+        st.meanEl = p; st.mean = true;
+    }
     function paintRead() {
         var it = st.items[st.hi], i;
+        hideMean();
         st.view = "read";
         box.classList.remove("rd-list");
         st.h1.textContent = nameOf(doorOf(st.di)) || T("باب", "Door");
@@ -314,10 +358,19 @@
             else if (c === K.ENTER || c === 34) { if (m) { st.hi = st.fi; paintRead(); } }
         } else if (st.view === "read") {
             var last = st.items.length - 1;
+            if (st.mean) { hideMean(); return; }   /* any key closes the meaning panel */
             /* a long hadith is read by scrolling first: down at the end, or up at the top, moves to the next hadith */
             if (c === K.RIGHT) { st.hi = st.hi >= last ? 0 : st.hi + 1; paintRead(); }
             else if (c === K.LEFT) { st.hi = st.hi <= 0 ? last : st.hi - 1; paintRead(); }
-            else if (c === K.DOWN || c === K.ENTER || c === 34) {
+            else if (c === K.ENTER || c === 34) {
+                /* v8.9.119: a tap moves on (or scrolls) on keyup; a hold of 650 ms opens the short meaning instead */
+                if (st.mean) { hideMean(); return; }
+                if (e.repeat) return;
+                st._enterPending = true; st._held = false;
+                st._hold = setTimeout(function () { if (!st) return; st._hold = null; st._held = true; showMean(); }, 650);
+                return;
+            }
+            else if (c === K.DOWN) {
                 if (scrollText(1)) { /* scrolled */ }
                 else { st.hi = st.hi >= last ? 0 : st.hi + 1; paintRead(); }
             }
@@ -327,6 +380,20 @@
             }
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
+    }
+
+    function onKeyUp(e) {
+        if (!st) return;
+        var K = APL.KEY;
+        if (e.keyCode !== K.ENTER && e.keyCode !== 34) return;
+        if (st._hold) { clearTimeout(st._hold); st._hold = null; }
+        if (!st._enterPending) return;
+        st._enterPending = false;
+        if (st._held) { st._held = false; return; }   /* the hold already opened the meaning */
+        if (st.view !== "read") { if (st.focusEls && st.focusEls.length) { st.hi = st.fi; paintRead(); } return; }
+        if (scrollText(1)) return;
+        st.hi = st.hi >= st.items.length - 1 ? 0 : st.hi + 1;
+        paintRead();
     }
 
     function openDoor(di, startHi) {
@@ -347,6 +414,7 @@
             st.col = col; st.foot = foot;
             document.body.appendChild(box); document.body.classList.add("rd-modal");
             handler = onKey; document.addEventListener("keydown", handler, true);
+            upHandler = onKeyUp; document.addEventListener("keyup", upHandler, true);
             if (startHi || startHi === 0) { paintRead(); } else { paintList(); }
         });
     }
@@ -354,6 +422,7 @@
     function close() {
         if (!box) return;
         document.removeEventListener("keydown", handler, true);
+        if (upHandler) { document.removeEventListener("keyup", upHandler, true); upHandler = null; }
         if (box.parentNode) box.parentNode.removeChild(box);
         document.body.classList.remove("rd-modal");
         remember();

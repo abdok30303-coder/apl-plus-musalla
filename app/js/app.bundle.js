@@ -21607,7 +21607,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var n = APL.riyad.count(d.id);
             var t = el("div", "adhh-tile",
                 '<div class="adhh-ico">' + APL.riyad.icon(d.id) + '</div>' +
-                '<div class="adhh-name">' + rydEsc(APL.riyad.name(d)) + '</div>' +
+                '<div class="adhh-name' + (String(APL.riyad.name(d) || "").length > 26 ? " is-long" : "") + '">' + rydEsc(APL.riyad.name(d)) + '</div>' +
                 '<div class="adhh-n">' + (n ? dg(n) + L(" حديثًا", " hadiths") : L("لا أحاديث بعد", "no hadiths yet")) + '</div>');
             var run = function () { openRiyadDoor(d.id); };
             t.addEventListener("click", run);
