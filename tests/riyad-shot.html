@@ -1,10 +1,11 @@
 <!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
 <link rel="stylesheet" href="css/custom.css">
 <style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%)}</style></head>
-<body>
+<body class="perf">
 <script>
 /* رياض الصالحين window harness: renders the real js/riyad.js over the real data file.
-   Hash: #list (the hadiths of door 1), #read (one hadith), #read2 (the next hadith), #en (English). */
+   #list (the hadiths of door 1), #read (its first hadith), #long (the long story in door 2, after one page of scroll),
+   #long2 (the same, scrolled to the end). body.perf turns the Wisdom window's entry animation off for a clean shot. */
 window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
 var V=(location.hash||"").replace("#",""), en=V.indexOf("en")>=0;
 var ARD=["\u0660","\u0661","\u0662","\u0663","\u0664","\u0665","\u0666","\u0667","\u0668","\u0669"];
@@ -17,14 +18,7 @@ window.APL={
   fetchJSON:function(p){
     return new Promise(function(res,rej){
       var r=new XMLHttpRequest(); r.open("GET",p,true);
-      r.onload=function(){ try{ var d=JSON.parse(r.responseText);
-        /* #grid20: a layout preview only. The real file has one door so far (the first batch);
-           this shows the grid as it will look with the book's 20 doors, placeholder names, no invented text. */
-        if (V.indexOf("grid20")>=0) {
-          var doors=[]; for (var i=1;i<=20;i++) doors.push({id:i, name:"الباب "+APL.digits(i)});
-          d={source:d.source, doors:doors, hadiths:d.hadiths};
-        }
-        res(d); }catch(e){ rej(e); } };
+      r.onload=function(){ try{ res(JSON.parse(r.responseText)); }catch(e){ rej(e); } };
       r.onerror=function(){ rej(new Error("xhr")); }; r.send();
     });
   }
@@ -34,20 +28,31 @@ window.APL={
 <script>
 function key(c){ var e=new KeyboardEvent("keydown",{bubbles:true,cancelable:true}); Object.defineProperty(e,"keyCode",{get:function(){return c;}}); document.dispatchEvent(e); }
 function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.display="none";
+  var t=document.querySelector(".rd-text");
   p.textContent="STATE view="+((document.querySelector(".rd-head h1")||{}).textContent||"?")+" | "+
-    ((document.querySelector(".rd-head span")||{}).textContent||"")+" | errs="+(__errs.join(";")||"none")+" | boxes="+document.querySelectorAll(".rd-box").length;
+    ((document.querySelector(".rd-head span")||{}).textContent||"")+" | rail="+(document.querySelector(".rd-rail")?"yes":"no")+
+    " | more="+(document.querySelector(".rd-more")&&document.querySelector(".rd-more").style.display!=="none"?"yes":"no")+
+    " | scroll="+(t?Math.round(t.scrollTop)+"/"+Math.round(t.scrollHeight-t.clientHeight):"-")+
+    " | errs="+(__errs.join(";")||"none");
   document.body.appendChild(p); }
 setTimeout(function(){
-  try { APL.riyad.open(); } catch(e) { __errs.push("OPEN "+e.message); }
-  setTimeout(function(){
-    if (V.indexOf("list")>=0 || V.indexOf("read")>=0) key(13);
-    if (V.indexOf("down")>=0) { key(40); key(39); }
-    setTimeout(function(){
-      if (V.indexOf("read")>=0) { key(13); if (V.indexOf("read2")>=0) key(39); if (V.indexOf("read3")>=0) { key(39); key(39); } }
-      if (V.indexOf("down")>=0) key(13);
-      setTimeout(mark, 700);
-    }, 600);
-  }, 800);
+  if (V.indexOf("long")>=0) {
+    /* the long story: door 2, hadith 21 in the book - found by id, so the shot follows the data */
+    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+      var idx=0, items=d.hadiths.filter(function(h){return h.door===2;});
+      items.forEach(function(h,i){ if(h.id===21) idx=i; });
+      APL.riyad.openHadith(2, idx);
+      setTimeout(function(){
+        if (V.indexOf("long2")>=0) { for (var i=0;i<30;i++) key(40); }
+        else { key(40); }
+        setTimeout(mark, 500);
+      }, 600);
+    }, function(){ __errs.push("DATA"); mark(); });
+    return;
+  }
+  if (V.indexOf("read")>=0) APL.riyad.openHadith(1, 0);
+  else APL.riyad.openDoor(1);
+  setTimeout(mark, 700);
 }, 300);
 </script>
 </body></html>

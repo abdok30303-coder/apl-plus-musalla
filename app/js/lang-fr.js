@@ -3776,5 +3776,7 @@ window.APL_LANG_FR = {
  "Al-Albani": "Al-Albani",
  "OK: open a section or a random wisdom · Back": "OK : ouvrir une section ou une sagesse aléatoire · Retour",
  "OK / Right: another random wisdom · CH or Left: change look · Back": "OK / Droite : une autre sagesse aléatoire · CH ou Gauche : changer l'aspect · Retour",
- " texts": " textes"
+ " texts": " textes",
+ " hadiths": " hadiths",
+ "no hadiths yet": "aucun hadith pour l'instant"
 };

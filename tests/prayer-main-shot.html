@@ -83,6 +83,7 @@ window.APL={
 setTimeout(function(){
  try {
   APL.prayerPage.open();
+  if(location.hash.indexOf("ryad")>=0) setTimeout(function(){ APL.prayerPage.openRiyad(); }, 400);
  } catch(e) { __errs.push("OPEN: "+e.message+" "+(e.stack||"").split("\n")[1]); }
  setTimeout(function(){
   var hints=[];

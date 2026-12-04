@@ -487,6 +487,9 @@ html[dir="rtl"] .tile__label { direction: rtl; }
 /* ---------- the pages keep the dock's own sound of navigation ---------- */
 .has-aplpage .statusx { opacity: 0; }
 
+/* v8.9.115: while the hold-OK menu is open nothing under it scrolls - the page scrolling moved the focused row
+   and drew a scroll bar along the menu's edge */
+html.apl-menu-open, html.apl-menu-open body { overflow: hidden; }
 /* Ensure context menus, alerts, and toasts always render above full-screen pages (.aplpage z-index: 60) */
 .appmenu  { z-index: 120; }
 .aplalert { z-index: 125; }

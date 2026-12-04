@@ -977,11 +977,13 @@ body.is-editing .rows {
     top: 0; right: 0; bottom: 0; left: 0;
     z-index: 40;
     display: none;
+    overflow: hidden;   /* v8.9.115: nothing inside the menu scrolls or is scrolled into view */
     pointer-events: none;
 }
 
 .appmenu__panel {
     position: absolute;
+    overflow: hidden;      /* v8.9.115: the panel never scrolls; it is sized to fit the screen instead */
     min-width: 560px;
     padding: 12px;
     box-sizing: border-box;
@@ -1003,11 +1005,13 @@ body.is-editing .rows {
     align-items: center;
     justify-content: space-between;
     gap: 40px;
-    height: 78px;
+    scroll-margin: 0;      /* v8.9.115: a focused row must never be scrolled into view - it stays where it is */
+    outline: none;
+    height: var(--cm-rh, 78px);
     padding: 0 26px 0 30px;
     border-radius: 18px;
     color: #fff;
-    font-size: 31px;
+    font-size: var(--cm-fs, 31px);
     font-weight: 600;
     transition: none;   /* v8.9.112: focus is a class swap only, no animated repaint */
 }

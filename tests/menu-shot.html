@@ -1,0 +1,51 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px}body{min-height:1080px;background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%);color:#fff}
+#tall{position:absolute;top:0;left:0;width:1920px;height:1600px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0))}
+#anchor{position:absolute;left:1180px;top:930px;width:260px;height:120px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(232,182,76,.4)}
+#state{position:absolute;left:20px;top:14px;font:600 18px/1.4 monospace;color:#9ef0b0;white-space:pre;z-index:9999}</style></head>
+<body>
+<div id="tall"></div>
+<div id="anchor"></div>
+<div id="state">…</div>
+<script>window.APL={lang:"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+ digits:function(x){return String(x);},t:function(x){return x;},toast:function(){},sound:{tick:function(){}},
+ pushNav:function(){},popNav:function(){}};</script>
+<script src="js/icons.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/appmenu.js"></script>
+<script>
+/* Hold-OK menu harness: 13 rows (the Tools list) opened from a card low on the screen, then the focus moves down.
+   Reports whether the page scrolled and whether the focused row moved - both must be zero. */
+var items=[];
+for (var i=1;i<=13;i++) items.push({label:"عنصر "+i, icon:"info", run:function(){}});
+function key(c){var e=new KeyboardEvent("keydown",{bubbles:true,cancelable:true});Object.defineProperty(e,"keyCode",{get:function(){return c;}});document.dispatchEvent(e);}
+function rows(){return Array.prototype.slice.call(document.querySelectorAll(".appmenu__item"));}
+function tops(){return rows().map(function(r){return Math.round(r.getBoundingClientRect().top);});}
+setTimeout(function(){
+  var se=document.scrollingElement||document.documentElement;
+  var before0={scrollTop:se.scrollTop, docH:se.scrollHeight, winH:window.innerHeight, tops:tops()};
+  APL.contextMenu.open(document.getElementById("anchor"), items);
+  setTimeout(function(){
+    var panel=document.querySelector(".appmenu__panel");
+    /* #old: put the rows back at the old 78px and the panel at the old top, to show what the fix prevents */
+    if (location.hash.indexOf("old")>=0) { panel.style.setProperty("--cm-rh","78px"); panel.style.top="40px"; document.documentElement.classList.remove("apl-menu-open"); }
+    var at0={scrollTop:se.scrollTop, panelH:Math.round(panel.getBoundingClientRect().height),
+             panelTop:Math.round(panel.getBoundingClientRect().top), tops:tops()};
+    for (var k=0;k<6;k++) key(40);
+    setTimeout(function(){
+      var at1={scrollTop:se.scrollTop, panelTop:Math.round(panel.getBoundingClientRect().top), tops:tops()};
+      var moved=0;
+      for (var j=0;j<at0.tops.length;j++) if (at0.tops[j]!==at1.tops[j]) moved++;
+      var focused=document.querySelector(".appmenu__item.is-focused");
+      var ftop=focused?Math.round(focused.getBoundingClientRect().top):-1;
+      document.getElementById("state").textContent=
+        "docScroll " + at0.scrollTop + "->" + at1.scrollTop + " (docH " + se.scrollHeight + " / win " + window.innerHeight + ")\n"+
+        "panelH " + at0.panelH + " panelTop " + at0.panelTop + "->" + at1.panelTop + "\n"+
+        "rowsMoved " + moved + " focusedTop " + ftop + " rowH " + (at0.tops.length>1?at0.tops[1]-at0.tops[0]:0) + "\n"+
+        "htmlClass " + document.documentElement.className;
+    },300);
+  },400);
+},200);
+</script>
+</body></html>
