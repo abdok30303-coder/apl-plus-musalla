@@ -3960,7 +3960,8 @@ window.APL_CATALOG = [
     if (OLED) DEFAULTS.screensaverClockMove = 2;
     /* Screen settings (shared) and the settings of each profile in the household:
        Home Screen layout, hidden apps, preferences, recent apps. */
-    var PROFILE_KEYS = { hiddenApps: 1, appOrder: 1, clock24: 1, showHint: 1, reduceMotion: 1, dnd: 1,
+    /* v8.9.108 (audit B22): the text size belongs to the person, not the household - each profile keeps its own. */
+    var PROFILE_KEYS = { fontScale: 1, bigText: 1, hiddenApps: 1, appOrder: 1, clock24: 1, showHint: 1, reduceMotion: 1, dnd: 1,
                          uiSounds: 1, screensaverStyle: 1, screensaverDelay: 1, screensaverClockMove: 1, mihrabShift: 1, liveShelf: 1, hubShelf: 1, recentApps: 1,
                          appearance: 1, folders: 1, aerialHidden: 1, smartHubTileSet: 1 };
     DEFAULTS.recentApps = [];
