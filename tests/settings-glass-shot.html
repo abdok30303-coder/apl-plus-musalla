@@ -1,0 +1,22 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../app/css/launcher.css"><link rel="stylesheet" href="../app/css/glass.css"><link rel="stylesheet" href="../app/css/custom.css">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;
+  background:url(../app/images/wallpapers/wp03.webp) center/cover no-repeat}
+</style></head>
+<body class="glass rich-fx font-default">
+<section class="settings is-open" id="st">
+  <div class="settings__bg"></div>
+  <h1 class="settings__title">الإعدادات</h1>
+  <div class="settings__hero"><div class="settings__card is-app"><img class="settings__appicon" alt="" src="../app/images/settings-icon.png"></div></div>
+  <div class="settings__listwrap"><div class="settings__list" id="list"></div></div>
+</section>
+<script>
+var ROWS = [["مركز التحكم",""],["المظهر","تلقائي"],["ويدجت حكم ومواعظ","مفعّل"],["محتوى الويدجت","الاتنين"],["صوت التنبيه","نغمة"],["الحساب والبروفايل",""]];
+var L = document.getElementById("list");
+ROWS.forEach(function (r) {
+  var d = document.createElement("div"); d.className = "srow";
+  d.innerHTML = '<span class="srow__label">' + r[0] + '</span><span class="srow__value">' + r[1] + '</span><span class="srow__acc">›</span>';
+  L.appendChild(d);
+});
+</script></body></html>
