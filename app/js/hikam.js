@@ -36,21 +36,47 @@
 
     var box, st, handler, cssDone = false, secIndex = null, cache = {}, cacheOrder = [];
 
+    /* accent colour (r,g,b) per group: the glow behind the niche and the medallion take it; the gold lines stay gold */
+    var HUES = { salaf: "214,160,80", zuhd: "112,190,128", maathur: "232,182,76", qayyim: "226,112,134", jawzi: "122,152,234", taymiyya: "86,190,190",
+                 adab: "190,132,224", tazkiya: "98,172,232", himma: "240,152,92", ilm: "232,222,150", durar: "172,204,110", dunya: "152,152,204" };
+    var STAR = '<svg viewBox="0 0 100 100" class="hk-star" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.1" stroke-linejoin="round">' +
+        '<rect x="14" y="14" width="72" height="72"/><rect x="14" y="14" width="72" height="72" transform="rotate(45 50 50)"/>' +
+        '<circle cx="50" cy="50" r="33" stroke-opacity=".55" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="21" stroke-opacity=".8"/></g></svg>';
+    var ORN = '<svg viewBox="0 0 220 24" class="hk-orn" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.2" stroke-linecap="round">' +
+        '<path d="M6 12h78M136 12h78" stroke-opacity=".7"/><path d="M96 12 110 4l14 8-14 8z" fill="#e8b64c" fill-opacity=".9" stroke="none"/>' +
+        '<circle cx="88" cy="12" r="2" fill="#e8b64c" stroke="none"/><circle cx="132" cy="12" r="2" fill="#e8b64c" stroke="none"/></g></svg>';
     function ensureCss() {
         if (cssDone) return; cssDone = true;
         var s = el("style"); s.setAttribute("data-hikam", "1");
         s.appendChild(document.createTextNode(
             "@font-face{font-family:'HkAmiri';src:url(fonts/amiri.woff2) format('woff2');font-weight:400;font-display:swap}" +
-            ".hk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;overflow:hidden;" +
-            "background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border:2px solid #b17c6a;border-radius:28px;color:#f5ead6}" +
-            "body.perf .hk-box{background:#241818}" +
-            ".hk-head{padding:26px 56px 6px;display:flex;align-items:baseline;justify-content:space-between}" +
-            ".hk-head h1{margin:0;font-size:44px;color:#e8b64c}.hk-head span{font-size:26px;opacity:.75}" +
-            ".hk-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 90px;min-height:0}" +
-            ".hk-text{font-family:'HkAmiri',serif;line-height:1.7;max-height:100%;overflow:hidden;color:#f5ead6}" +
-            ".hk-src{margin-top:22px;font-size:26px;opacity:.78;color:#e8b64c}" +
-            ".hk-foot{padding:10px 56px 22px;font-size:24px;opacity:.7;text-align:center}" +
-            "@keyframes hkfade{from{opacity:0}to{opacity:1}}.hk-fade{animation:hkfade .35s ease-out}" +
+            ".hk-box{--hk:232,182,76;position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;overflow:hidden;" +
+            "background:radial-gradient(ellipse 70% 62% at 50% 38%,rgba(var(--hk),.20) 0%,rgba(var(--hk),.05) 55%,transparent 80%),linear-gradient(180deg,#2c1f26 0%,#22171c 50%,#150e12 100%);" +
+            "border:2px solid #b17c6a;border-radius:28px;color:#f5ead6;transition:background .6s ease}" +
+            "body.perf .hk-box{background:#1c1317}" +
+            ".hk-head{position:relative;z-index:2;padding:22px 52px 0;display:flex;align-items:center;justify-content:space-between;direction:ltr}" +
+            ".hk-head h1{margin:0;font-size:34px;font-weight:600;color:rgb(var(--hk));letter-spacing:.5px}.hk-head span{font-size:24px;opacity:.7;font-variant-numeric:tabular-nums}" +
+            ".hk-stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center}" +
+            ".hk-niche{position:absolute;top:6px;bottom:14px;width:1260px;border:2px solid rgba(232,182,76,.62);border-bottom-width:1px;border-radius:630px 630px 22px 22px / 380px 380px 22px 22px;" +
+            "box-shadow:inset 0 0 110px rgba(var(--hk),.16),0 0 40px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}" +
+            ".hk-niche::before{content:'';position:absolute;inset:14px;border:1px solid rgba(232,182,76,.30);border-radius:616px 616px 12px 12px / 366px 366px 12px 12px}" +
+            ".hk-medal{position:relative;z-index:1;width:132px;height:132px;margin:22px auto 0;display:flex;align-items:center;justify-content:center;flex:0 0 auto}" +
+            ".hk-star{position:absolute;inset:0;width:100%;height:100%;animation:hkspin 90s linear infinite}" +
+            ".hk-medal::before{content:'';position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,rgba(var(--hk),.40),transparent 68%);opacity:.65}" +
+            ".hk-medal.hk-pulse::before{animation:hkglow .9s ease-out}" +
+            ".hk-ico{position:relative;color:#f3d489;display:flex;filter:drop-shadow(0 2px 10px rgba(var(--hk),.6))}.hk-ico svg{width:50px;height:50px}" +
+            ".hk-col{position:relative;z-index:1;width:1000px;flex:0 0 1000px;min-height:0;display:flex;flex-direction:column;align-items:center;margin:0 auto}" +
+            ".hk-body{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}" +
+            ".hk-text{font-family:'HkAmiri',serif;line-height:1.75;max-height:100%;overflow:hidden;color:#f8efdb;text-shadow:0 2px 14px rgba(0,0,0,.55)}" +
+            ".hk-foot2{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding-bottom:30px}" +
+            ".hk-orn{width:220px;height:24px;opacity:.9}" +
+            ".hk-src{margin-top:8px;font-size:25px;line-height:1.45;color:#e8c98a;text-align:center;max-width:960px}.hk-srcnote{display:block;font-size:20px;opacity:.65;color:#f5ead6}" +
+            ".hk-foot{position:relative;z-index:2;padding:6px 52px 18px;font-size:22px;opacity:.62;text-align:center}" +
+            ".hk-in{animation:hkin .55s cubic-bezier(.2,.7,.2,1)}" +
+            "@keyframes hkin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}" +
+            "@keyframes hkglow{0%{opacity:1;transform:scale(1.25)}100%{opacity:.65;transform:scale(1)}}" +
+            "@keyframes hkspin{to{transform:rotate(360deg)}}" +
+            "body.perf .hk-star,body.perf .hk-in,body.perf .hk-medal.hk-pulse::before{animation:none}" +
             "body.hk-modal .aplpage__title,body.hk-modal .aplpage__sub{visibility:hidden}"));
         document.head.appendChild(s);
     }
@@ -117,19 +143,32 @@
         });
     }
 
-    function fontFor(n) { return n <= 90 ? 66 : n <= 170 ? 54 : n <= 280 ? 44 : n <= 380 ? 38 : 33; }
+    function fontFor(n) { return n <= 90 ? 68 : n <= 170 ? 56 : n <= 260 ? 47 : n <= 350 ? 41 : 36; }
+    function restart(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
 
     function paint() {
         if (!box || !st) return;
-        var it = st.items[st.ord[st.pos]], ref = cleanRef(it.ref);
-        st.headT.textContent = T(st.g.ar, st.g.en);
+        var it = st.items[st.ord[st.pos]], ref = cleanRef(it.ref), g = st.g, fs;
+        box.style.setProperty("--hk", HUES[g.id] || "232,182,76");
+        st.headT.textContent = T(g.ar, g.en);
         st.headS.textContent = dg(st.pos + 1) + " / " + dg(st.items.length);
+        if (st.iconFor !== g.id) { st.ico.innerHTML = APL.icon ? APL.icon(g.icon, 50, 1.4) : ""; st.iconFor = g.id; }
         st.text.textContent = it.text;
-        st.text.style.fontSize = fontFor(String(it.text).length) + "px";
-        st.src.textContent = (ref ? T("المصدر: ", "Source: ") + ref : T("من: ", "From: ") + secName(st.sec));
-        st.src.setAttribute("dir", ar() ? "rtl" : "auto");
+        fs = fontFor(String(it.text).length);
+        st.text.style.fontSize = fs + "px";
+        /* never cut a wisdom: if the niche is too short for it, step the type down until it fits */
+        while (fs > 26 && st.text.scrollHeight > st.text.clientHeight + 1) { fs -= 2; st.text.style.fontSize = fs + "px"; }
+        st.src.textContent = "";
+        if (ref) { st.src.appendChild(document.createTextNode(T("المصدر: ", "Source: ") + ref)); }
+        else {
+            st.src.appendChild(document.createTextNode(T("من: ", "From: ") + secName(st.sec)));
+            var nt = el("span", "hk-srcnote");
+            nt.textContent = T("مصدر عام: اسم قسم المكتبة، وليس مرجع الصفحة", "General source: the library section, not a page reference");
+            st.src.appendChild(nt);
+        }
         st.text.setAttribute("dir", "rtl");
-        st.bodyEl.className = "hk-body hk-fade";
+        st.src.setAttribute("dir", ar() ? "rtl" : "auto");
+        restart(st.bodyEl, "hk-in"); restart(st.medal, "hk-pulse");
         remember();
     }
 
@@ -191,12 +230,19 @@
         box = el("div", "hk-box apl-gbox");
         var head = el("div", "hk-head"), h1 = el("h1"), sp = el("span");
         head.appendChild(h1); head.appendChild(sp);
-        var bodyEl = el("div", "hk-body"), tx = el("div", "hk-text"), src = el("div", "hk-src");
-        bodyEl.appendChild(tx); bodyEl.appendChild(src);
+        var stage = el("div", "hk-stage"), niche = el("div", "hk-niche"), col = el("div", "hk-col");
+        var medal = el("div", "hk-medal"), ico = el("div", "hk-ico");
+        medal.innerHTML = STAR; medal.appendChild(ico);
+        var bodyEl = el("div", "hk-body"), tx = el("div", "hk-text");
+        bodyEl.appendChild(tx);
+        var f2 = el("div", "hk-foot2"), src = el("div", "hk-src");
+        f2.innerHTML = ORN; f2.appendChild(src);
+        col.appendChild(medal); col.appendChild(bodyEl); col.appendChild(f2);
+        stage.appendChild(niche); stage.appendChild(col);
         var foot = el("div", "hk-foot");
         foot.textContent = T("موافق / ◀▶ حكمة · ▲▼ قسم · رجوع", "OK / Left Right: wisdom · Up Down: section · Back");
-        box.appendChild(head); box.appendChild(bodyEl); box.appendChild(foot);
-        st.headT = h1; st.headS = sp; st.text = tx; st.src = src; st.bodyEl = bodyEl;
+        box.appendChild(head); box.appendChild(stage); box.appendChild(foot);
+        st.headT = h1; st.headS = sp; st.text = tx; st.src = src; st.bodyEl = bodyEl; st.medal = medal; st.ico = ico;
         document.body.appendChild(box); document.body.classList.add("hk-modal");
         handler = onKey; document.addEventListener("keydown", handler, true);
         var keep = st, start = typeof gi === "number" ? gi : 0;

@@ -6137,7 +6137,8 @@ window.APL_LANG_FR = {
  "Happiness and high ambition": "Bonheur et grande ambition",
  "Knowledge and its people": "La science et ses gens",
  "Gems from scholars and preachers": "Perles de savants et de prédicateurs",
- "Benefits from Ibn Abi al-Dunya": "Bienfaits d'Ibn Abi al-Dunya"
+ "Benefits from Ibn Abi al-Dunya": "Bienfaits d'Ibn Abi al-Dunya",
+ "General source: the library section, not a page reference": "Source générale : la section de la bibliothèque, pas une référence de page"
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
