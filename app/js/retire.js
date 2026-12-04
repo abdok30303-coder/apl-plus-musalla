@@ -1,9 +1,7 @@
 /* retire.js - the retirement calculator window (lazy-loaded, opened from the "أخرى" menu).
-   A full port of the Financial Mentor "Ultimate Retirement Calculator" (his request, Telegram 43689464,
-   confirmed 43690667 "بشكل متقن", bilingual 43691380): core plan questions one per screen, repeatable
-   advanced add-screens (lump sums, post-retirement income streams, spending step-down), then the four
-   outputs (projected savings, needed savings, surplus/shortfall, extra monthly saving) plus the score
-   bar (Nice Start / Getting Warm / Really Close / On Track). Math lives in retire-engine.js.
+   Core plan questions one per screen, repeatable advanced add-screens (lump sums, post-retirement income streams,
+   spending step-down), then the four outputs (projected savings, needed savings, surplus/shortfall, extra monthly
+   saving) plus the score bar (Nice Start / Getting Warm / Really Close / On Track). Math lives in retire-engine.js.
    Same brown TV style, remote only, nothing leaves the device. Guidance, not financial advice. */
 (function (global) {
     "use strict";
@@ -11,7 +9,10 @@
     if (!APL) return;
     var ar = function () { return APL.lang !== "en"; };
     function T(a, e) { return ar() ? a : e; }
-    function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
+    /* v8.9.108 (audit): el() writes innerHTML. Everything typed here comes from the digit pad (digits, "." and the delete key), so
+       nothing can carry markup today; dg() also drops the characters that could (& < > " ') so that stays true if a text field is
+       ever added. Digits, "." and "%" are unchanged. */
+    function dg(x) { return (APL.digits ? APL.digits(String(x)) : String(x)).replace(/[&<>"']/g, ""); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
     function grp(t) { var a = String(t), o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return o; }

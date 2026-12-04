@@ -1,10 +1,8 @@
-/* retire-engine.js - the retirement calculator's pure math (no DOM), ported from the Financial Mentor
-   "Ultimate Retirement Calculator" model (his request, Telegram 43689464 + go at 43690667 "بشكل متقن"):
+/* retire-engine.js - the retirement calculator's pure math (no DOM): a standard, transparent retirement model.
    year-by-year compound growth of current savings plus monthly contributions (with an annual raise),
    lump sums at chosen ages, then a withdrawal phase with inflation-adjusted income need, post-retirement
    income streams, a retirement tax gross-up, an optional spending step-down, and a desired estate.
-   The original site's internals are proprietary; this is a transparent standard model with the same
-   inputs and outputs, and every formula is documented in the About screen. All figures currency-neutral. */
+   Every formula is documented in the About screen. All figures currency-neutral. */
 (function (global) {
     "use strict";
     function pct(x) { return (isFinite(+x) ? +x : 0) / 100; }
