@@ -1,0 +1,32 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%)}</style></head>
+<body class="perf">
+<script>
+/* الحكمة window harness: renders the real js/hikam.js and its own data files.
+   #classic / #emerald / #royal set the readerTheme preference before the window opens, so the shot
+   shows what the shared theme actually does. body.perf turns the entry animation off for a clean frame. */
+window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+var V=(location.hash||"").replace("#",""), en=V.indexOf("en")>=0;
+var THEME=(V.indexOf("emerald")>=0?"emerald":(V.indexOf("royal")>=0?"royal":"classic"));
+var ARD=["\u0660","\u0661","\u0662","\u0663","\u0664","\u0665","\u0666","\u0667","\u0668","\u0669"];
+window.APL={
+  lang: en ? "en" : "ar",
+  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+  digits:function(x){ return en ? String(x) : String(x).replace(/[0-9]/g, function(d){ return ARD[+d]; }); },
+  tx:function(x){ return x; },
+  sound:{tick:function(){}},
+  sys:{pref:function(k){ return k==="readerTheme" ? THEME : null; }, onPref:function(){}, setPref:function(){}}
+};
+</script>
+<script src="js/hikam.js"></script>
+<script>
+function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.display="none";
+  var b=document.querySelector(".hk-box"), t=document.querySelector(".hk-text");
+  p.textContent="STATE rt="+(b?(b.getAttribute("data-rt")||"classic"):"none")+
+    " | head="+((document.querySelector(".hk-head h1")||{}).textContent||"?")+
+    " | len="+(t?t.textContent.length:"-")+" | errs="+(__errs.join(";")||"none");
+  document.body.appendChild(p); }
+setTimeout(function(){ try { APL.hikam.open(0); } catch(e){ __errs.push("THROW "+e.message); } setTimeout(mark, 1400); }, 300);
+</script>
+</body></html>
