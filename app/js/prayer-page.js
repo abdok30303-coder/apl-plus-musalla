@@ -1588,6 +1588,25 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             render();
         }));
 
+        /* the content choice Settings has (hk / hd / both) sits here too: this row is where the viewer looks for the
+           widget, and the on/off button above used to be the only thing here, so the three choices were invisible. */
+        var HEKAM_MODES = [
+            { key: "hk", label: HK("حكمة بس") },
+            { key: "hd", label: HK("أحاديث بس") },
+            { key: "both", label: HK("الحكمة + الحديث") }
+        ];
+        var curMode = sys.pref("hekamWidgetMode") || "hk", curModeObj = HEKAM_MODES[0], mi;
+        for (mi = 0; mi < HEKAM_MODES.length; mi++) if (HEKAM_MODES[mi].key === curMode) { curModeObj = HEKAM_MODES[mi]; break; }
+        row.appendChild(pwBtn(HK("المحتوى: ") + curModeObj.label, "sliders", hekamOn && curMode !== "hk", false, function () {
+            var cidx = 0, i;
+            for (i = 0; i < HEKAM_MODES.length; i++) if (HEKAM_MODES[i].key === (sys.pref("hekamWidgetMode") || "hk")) { cidx = i; break; }
+            var nxtMode = HEKAM_MODES[(cidx + 1) % HEKAM_MODES.length];
+            sys.setPref("hekamWidgetMode", nxtMode.key);
+            if (!sys.pref("hekamWidget")) sys.setPref("hekamWidget", true);
+            if (APL.toast) APL.toast(HK("محتوى الويدجت: ") + nxtMode.label, true);
+            render();
+        }));
+
         var curHekamPos = sys.pref("hekamPos") || "above-dock";
         var posMap = {
             "above-dock": HK("فوق التطبيقات"),
@@ -2290,6 +2309,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         "مغلق": "Off",
         "تم تفعيل ويدجت الحكمة على الرئيسية": "Wisdom widget turned on for Home",
         "تم إيقاف ويدجت الحكمة": "Wisdom widget turned off",
+        "المحتوى: ": "Content: ",
+        "محتوى الويدجت: ": "Widget content: ",
+        "حكمة بس": "Wisdom only",
+        "أحاديث بس": "Hadith only",
+        "الحكمة + الحديث": "Wisdom + hadith",
         "فوق التطبيقات": "Above the apps",
         "أعلى المنتصف": "Top center",
         "أعلى اليمين": "Top right",

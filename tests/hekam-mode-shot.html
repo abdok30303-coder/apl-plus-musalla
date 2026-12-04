@@ -1,0 +1,64 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%);color:#fff}
+.st{position:absolute;left:80px;top:60px;width:900px}
+.st h1{font:700 34px/1.3 inherit;color:#E8C86A;margin:0 0 18px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 22px;margin:0 0 10px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(232,182,76,.25);font-size:26px}
+.srow__label{font-weight:600}.srow__value{color:#E8C86A;font-weight:700}
+.opts{position:absolute;right:80px;top:60px;width:820px}
+.opts h2{font:700 30px/1.3 inherit;color:#E8C86A;margin:0 0 16px}
+.opt{padding:18px 24px;margin:0 0 12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(232,182,76,.25);font-size:28px}
+.opt.sel{border-color:#E8C86A;background:rgba(232,200,106,.16)}
+.opt i{font-style:normal;color:#9ef0b0;font-size:22px;display:block;opacity:.8}
+#state{position:absolute;left:20px;bottom:10px;font:600 16px monospace;color:#9ef0b0}</style></head>
+<body>
+<div class="st" id="st"><h1>الإعدادات — الصفحة الرئيسية</h1><div id="rows"></div></div>
+<div class="opts" id="opts"></div>
+<div id="state">…</div>
+<script>
+window.__errs=[];
+var P={hekamWidget:true, hekamWidgetMode:"hk", hekamPos:"above-dock", hekamScale:100, hekamColor:"auto"};
+window.APL={lang:"ar", t:function(x){return x;}, tx:function(x){return x;}, digits:function(x){return String(x);},
+  toast:function(){}, icon:function(){return "";}, sound:{tick:function(){}},
+  sys:{pref:function(k){return Object.prototype.hasOwnProperty.call(P,k)?P[k]:null;}, setPref:function(k,v){P[k]=v;}, onPref:function(){}}};
+window.APL.sys.tvItem=function(){return Promise.resolve(null);};
+window.APL.sys.audio={getVolume:function(){return 40;},isMute:function(){return false;}};
+window.APL.sys.game={get:function(){return Promise.resolve({on:false});}};
+window.APL.sys.sleepNow=function(){return Promise.resolve();};
+window.APL.services={groups:[], list:[], all:[]};
+window.APL.apps=window.APL.apps||[];
+</script>
+<script src="js/settings-tree.js"></script>
+<script>
+/* the real settings tree, the real row, the real options - rendered so the shot shows what the TV shows */
+function walk(nodes, out){
+  if(nodes && !Array.isArray(nodes)) nodes = [nodes];
+  (nodes||[]).forEach(function(n){
+    if(!n) return;
+    if(n.children) walk(n.children, out);
+    if(n.key === "hekamWidgetMode") out.push(n);
+  });
+  return out;
+}
+var tree=[], found=[];
+try { tree = APL.settingsTree(); } catch(e){ __errs.push("TREE:"+e.message); }
+found = walk(tree, []);
+var rows=document.getElementById("rows"), opts=document.getElementById("opts");
+if(found.length){
+  var it=found[0];
+  [["ويدجت حكم ومواعظ", P.hekamWidget?"مفعّل":"مغلق"], ["محتوى الويدجت", it.options[0][1]], ["موضع ويدجت الحكمة","فوق التطبيقات بالمنتصف"]].forEach(function(r){
+    var d=document.createElement("div"); d.className="srow";
+    d.innerHTML='<span class="srow__label">'+r[0]+'</span><span class="srow__value">'+r[1]+'</span>';
+    rows.appendChild(d);
+  });
+  var h=document.createElement("h2"); h.textContent="محتوى الويدجت — الخيارات ("+it.options.length+")"; opts.appendChild(h);
+  it.options.forEach(function(o){
+    var d=document.createElement("div"); d.className="opt"+(o[0]===P.hekamWidgetMode?" sel":"");
+    d.innerHTML=o[1]+'<i>'+o[0]+'</i>';
+    opts.appendChild(d);
+  });
+}
+document.getElementById("state").textContent = "STATE screens="+(tree.children?tree.children.length:0)+" modeRows="+found.length+
+  " options="+(found[0]?found[0].options.map(function(o){return o[0];}).join("/"):"-")+" errs="+(__errs.join(";")||"none");
+</script>
+</body></html>
