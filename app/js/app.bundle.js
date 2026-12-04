@@ -17931,7 +17931,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var nightLine = nightText();                    // v1.2.117: last third of the night (plain text, not a tile: the remote's order is unchanged)
         nightRow = nightLine;       /* v8.7.71: shown in the bottom row, on the right, beside the internet line on the left */
 
+        /* v8.9.108 (review 11/41): ◀ ▶ on a prayer tile changes the iqama minutes and saves it at once, with nothing
+           on screen saying so. The line names it, so a press does not surprise anyone. */
         hintEl.textContent = APL.t("OK to choose · Back to cancel") + " · ⏯ " + APL.t("Control Center") +
+                             " · " + L("◀ ▶ على بلاطة الصلاة: دقايق الإقامة", "◀ ▶ on a prayer tile: iqama minutes") +
                              " · " + APL.t("OK on an occasion: all occasions") +
                              " · ≈ " + APL.t("estimated until the moon sighting");
         mainHint = hintEl.textContent;
