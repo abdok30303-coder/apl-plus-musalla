@@ -23,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "app")
 BUILD = os.path.join(APP, "js", "build.js")
 BUNDLE = os.path.join(APP, "js", "app.bundle.js")
+VERSION = os.path.join(APP, "version.json")
 
 
 def script_list(app_dir=APP):
@@ -51,12 +52,43 @@ def render(app_dir=APP):
     return "\n".join(parts) + "\n/* bundle end: boot.js checks this ran (cgn-18) */\nwindow.APL_BUNDLE_END = true;\n"
 
 
+def sync_version_json(scripts, check=False):
+    """v8.9.108: app/version.json carries its own copy of the script list, and it had drifted
+    (73 of 82 entries, in a different order). js/build.js is the one manifest; keep the copy equal
+    so nobody reads a stale list. Only the "scripts" array is touched: the file stays as written."""
+    if not os.path.isfile(VERSION):
+        return 0
+    raw = open(VERSION, encoding="utf-8").read()
+    m = re.search(r'("scripts"\s*:\s*)\[(.*?)\]', raw, re.S)
+    if not m:
+        return 0
+    cur = re.findall(r'"([^"]+)"', m.group(2))
+    if cur == list(scripts):
+        return 0
+    if check:
+        print("version.json scripts differ: %d entries there, %d in js/build.js" % (len(cur), len(scripts)))
+        return 0
+    new = "\n    " + ",\n    ".join('"%s"' % x for x in scripts) + "\n  "
+    out = raw[:m.start(2)] + new + raw[m.end(2):]
+    try:
+        import json as _json
+        _json.loads(out)
+    except Exception as e:
+        print("version.json left alone: the edit would not be valid JSON (%s)" % e)
+        return 0
+    with open(VERSION, "w", encoding="utf-8", newline="\n") as f:
+        f.write(out)
+    print("version.json scripts synced to js/build.js (%d entries)" % len(scripts))
+    return 0
+
+
 def main(argv):
     check = "--check" in argv
     new = render()
     old = ""
     if os.path.isfile(BUNDLE):
         old = open(BUNDLE, encoding="utf-8").read()
+    sync_version_json(script_list(), check)
     if check:
         if new == old:
             print("bundle is in sync with js/build.js (%d bytes, %d scripts)"
