@@ -30,6 +30,7 @@ window.APL_BUILD = {
     "js/prayer-alert.js",
     "js/islamic.js",
     "js/auto-location.js",
+    "js/first-run.js",
     "js/adhkar.js",
     "js/adhkar-info.js",
     "js/home-clock.js",
