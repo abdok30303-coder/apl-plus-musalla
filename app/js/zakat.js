@@ -351,7 +351,7 @@
         var list = el("div", "zk-list"); body.appendChild(list);
         TYPES.forEach(function (t) { var r = el("div", "zk-row", "<div>" + esc(LT(t, 1, 2)) + "<small>" + esc(LT(t, 3, 4)) + "</small></div>"); r.setAttribute("data-t", t[0]); st.items.push(r); list.appendChild(r); });
         list.style.height = "68%"; moreCue(list);
-        var dn = el("div", "zk-ban zk-warn", esc(T("disc"))); dn.style.cssText = "font-size:20px;padding:6px 16px;line-height:1.35"; body.appendChild(dn);
+        var dn = el("div", "zk-ban zk-warn", esc(T("disc"))); dn.style.cssText = "font-size:28px;padding:6px 16px;line-height:1.35"; body.appendChild(dn);
         foot.textContent = ar() ? "▲▼ للتنقل · OK للاختيار · رجوع لتغيير العملة" : TX("▲▼ move · OK select · Back to change the currency");
     }
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "<"];
@@ -373,7 +373,7 @@
         body.appendChild(el("h2", "", esc(title(q))));
         st.disp = el("div", "zk-ban", ""); st.disp.style.cssText = "font-size:44px;direction:ltr;text-align:center"; body.appendChild(st.disp);
         var pad = el("div", ""); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
-        PAD.forEach(function (k) { var b = el("div", "zk-btn", k === "<" ? "&#9003;" : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
+        PAD.forEach(function (k) { var b = el("div", "zk-btn", k === "<" ? (APL.lang === "ar" ? "حذف" : (APL.tx ? APL.tx("Delete") : "Delete")) : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
         body.appendChild(pad);
         var bar = el("div", "zk-btns"), sk = el("div", "zk-btn", esc(T("skip"))), nx = el("div", "zk-btn", esc(T("next")));
         bar.appendChild(sk); bar.appendChild(nx); body.appendChild(bar); st.items.push(sk); st.items.push(nx);

@@ -134,7 +134,7 @@
         body.appendChild(el("h2", "", esc(dg(st.qi + 1) + "/" + dg(tot) + "  " + T(q[1], q[2]))));
         st.disp = el("div", "rt-ban", ""); st.disp.style.cssText = "font-size:44px;direction:ltr;text-align:center"; body.appendChild(st.disp);
         var pad = el("div", ""); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
-        PAD.forEach(function (k) { var b = el("div", "rt-btn", k === "<" ? "&#9003;" : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
+        PAD.forEach(function (k) { var b = el("div", "rt-btn", k === "<" ? (APL.lang === "ar" ? "حذف" : (APL.tx ? APL.tx("Delete") : "Delete")) : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
         body.appendChild(pad);
         var bar = el("div", "rt-btns"), sk = el("div", "rt-btn", esc(T("تخطي", "Skip"))), nx = el("div", "rt-btn", esc(T("متابعة", "Continue")));
         bar.appendChild(sk); bar.appendChild(nx); body.appendChild(bar); st.items.push(sk); st.items.push(nx);

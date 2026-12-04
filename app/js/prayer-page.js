@@ -851,7 +851,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             t.addEventListener("click", run);
             if (gi === HK_BAR_AT) {
                 bar = el("div", "adhh-tile adhh-tile--rnd",
-                    '<div class="adhh-ico">' + APL.icon("dice", 60, 1.6) + '</div>' +
+                    '<div class="adhh-ico">' + APL.icon("bookStar", 60, 1.5) + '</div>' +
                     '<div class="adhh-name">' + L("حكمة عشوائية", "Random wisdom") + '</div>');
                 var runR = function () { openHikamFor(-1); };
                 bar.addEventListener("click", runR);

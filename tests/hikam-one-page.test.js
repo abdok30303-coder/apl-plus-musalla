@@ -10,5 +10,5 @@ assert.ok(b.indexOf("gi === HK_BAR_AT") > 0, "the button sits between the sectio
 assert.ok(/function openRandom/.test(hk) && /start === -1\) openRandom/.test(hk), "reader has a random mode");
 assert.ok(/st\.rand && \(c === K\.ENTER/.test(hk), "OK in random mode gives another random wisdom");
 var cp = fs.readFileSync(__dirname + "/../app/js/icons.js", "utf8");
-assert.ok(/\n\s+dice:/.test(cp), "dice icon exists");
+assert.ok(/\n\s+bookStar:/.test(cp), "bookStar icon exists");
 console.log("PASS: hikam one page + random button");

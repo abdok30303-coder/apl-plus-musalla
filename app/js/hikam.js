@@ -246,7 +246,7 @@
         st.pos = d > 0 ? 0 : n - 1; paint();
     }
 
-    var RAND_G = { id: "rand", ar: "حكمة عشوائية", en: "Random wisdom", icon: "dice", secs: [] };
+    var RAND_G = { id: "rand", ar: "حكمة عشوائية", en: "Random wisdom", icon: "bookStar", secs: [] };
     /* v8.9.110: a random wisdom from the whole library. Sections are chosen by their size, so every wisdom is as likely as any other. */
     function openRandom(tries) {
         var idx = secIndex || [], tot = 0, i, r, sec = null, keep = st;
