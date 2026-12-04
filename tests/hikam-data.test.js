@@ -7,7 +7,7 @@ var sb={console:console,Math:Math,Date:Date,String:String,JSON:JSON,Array:Array,
 sb.window=sb; sb.APL={KEY:{}}; vm.createContext(sb); vm.runInContext(src,sb);
 var G=sb.APL.hikam.groups, idx=JSON.parse(fs.readFileSync(path.join(root,'data','hekam','sections.json'),'utf8')), by={}, used={};
 idx.forEach(function(s){by[s.id]=s;});
-if(G.length!==12) throw Error("12 groups expected, got "+G.length);
+if(G.length!==19) throw Error("19 groups expected (12 themed + 7 single sections), got "+G.length);
 var icons=fs.readFileSync(path.join(root,'js','icons.js'),'utf8');
 G.forEach(function(g){
   if(!g.ar||!g.en||!g.icon) throw Error("group "+g.id+" needs ar, en and icon");
@@ -19,9 +19,10 @@ G.forEach(function(g){
     var d=JSON.parse(fs.readFileSync(path.join(root,'data','hekam',by[id].file),'utf8'));
     d.items.forEach(function(it){ if(it&&it.text&&String(it.text).length<=450) n++; });
   });
-  if(n<500) throw Error("group "+g.id+" has only "+n+" readable wisdoms");
+  if(n<30) throw Error("group "+g.id+" has only "+n+" readable wisdoms");
 });
-console.log("PASS: 12 groups, real sections, all readable");
+idx.forEach(function(s){ if(s.count>0 && !used[s.id]) throw Error("section "+s.id+" has text but is on no tile"); });
+console.log("PASS: 19 groups cover every section that has text, all readable");
 /* four reading looks, switched with LEFT and remembered, like the tasbih bead styles */
 (function () { var assert = require("assert");
     var fs2 = require("fs"), h = fs2.readFileSync(__dirname + "/../app/js/hikam.js", "utf8");

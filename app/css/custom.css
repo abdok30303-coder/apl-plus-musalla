@@ -5800,8 +5800,16 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 /* tafsir card: room under the last line and a soft fade, so no line is cut in half at the edge */
 .mq__tf-content { padding-bottom: 64px; scroll-padding-bottom: 64px; -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%); }
 .mq__tf-foot { margin-top: 10px; padding-top: 14px; }
-.adhh-grid--hk { height: 100%; grid-template-rows: repeat(3, 1fr) 96px; grid-auto-rows: auto; padding-bottom: 6px; box-sizing: border-box; }
-.adhh-grid--hk .adhh-tile--all { height: auto; grid-row: 4; }
+.adhh-grid--hk { height: auto; grid-template-rows: none; grid-auto-rows: 172px; padding: 14px 6px 14px; box-sizing: border-box; }
+.adhh-grid--hk .adhh-tile--all { height: auto; }
+/* the random-wisdom button: one wide gold-framed bar between the section rows */
+.adhh-tile--rnd { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 22px; height: 104px; margin: 10px 6px; box-sizing: border-box;
+    border: 3px solid #D4AF37; border-radius: 22px; background: linear-gradient(160deg, rgba(232, 200, 106, .22), rgba(212, 175, 55, .08)); color: #E8C86A; }
+.adhh-tile--rnd .adhh-ico { margin: 0; } .adhh-tile--rnd .adhh-ico svg { width: 62px; height: 62px; }
+.adhh-tile--rnd .adhh-name { font-size: 36px; font-weight: 700; }
+.adhh-tile--rnd.is-focused { transform: scale(1.04); z-index: 2; border-color: #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); color: #14100a;
+    box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 40px rgba(232, 200, 106, .9); }
+.adhh-tile--rnd.is-focused .adhh-name { color: #14100a; }
 .adhh-grid--hk .adhh-ico svg { width: 64px; height: 64px; }
 .adhh-grid--hk .adhh-name { font-size: 30px; }
 .adhh-grid--hk .adhh-n { font-size: 22px; }
@@ -5858,3 +5866,4 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
     mask-image: linear-gradient(180deg, transparent 0, transparent 14px, #000 60px, #000 calc(100% - 56px), transparent calc(100% - 6px), transparent 100%), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
     mask-size: 100% 100%, 14px 100%, 14px 100%, 100% 4px, 100% 3px; mask-position: 0 0, 0 0, 100% 0, 0 100%, 0 0; mask-repeat: no-repeat; }
 .mq__tf-content { scroll-behavior: auto; }   /* no animated scrolling: every frame is clipped to the card */
+.adhh-tile--rnd .adhh-ico { color: #E8C86A; } .adhh-tile--rnd.is-focused .adhh-ico { color: #14100a; }

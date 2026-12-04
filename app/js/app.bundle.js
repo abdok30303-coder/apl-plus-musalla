@@ -6125,8 +6125,6 @@ window.APL_LANG_FR = {
  "No widget down-scale": "Pas de réduction d'échelle du widget",
  "To find the dark line under the listening-page widget: try one option at a time and see which one removes it. Changes nothing else.": "Pour trouver la ligne sombre sous le widget de la page d'écoute: essayez une option à la fois et voyez laquelle la supprime. Ne change rien d'autre.",
  "Loading": "Chargement",
- "All library sections": "Toutes les sections de la bibliothèque",
- "OK: open the section · Back": "OK : ouvrir la section · Retour",
  "Reading…": "Lecture…",
  "Source: ": "Source : ",
  "From: ": "Extrait de : ",
@@ -6151,6 +6149,15 @@ window.APL_LANG_FR = {
  "Home Screen is not up yet": "L'écran d'accueil n'est pas encore prêt",
  "No gap on any prayer": "Aucun écart sur aucune prière",
  "over": "sur",
+ "Warnings against major sins": "Mises en garde contre les grands péchés",
+ "Honouring prayer": "Honorer la prière",
+ "The Prophet's biography": "La biographie du Prophète",
+ "Imam al-Ghazali": "L'imam al-Ghazali",
+ "Muhammad Ismail al-Muqaddam": "Muhammad Ismaïl al-Muqaddam",
+ "Imam Ibn Hazm": "L'imam Ibn Hazm",
+ "Al-Albani": "Al-Albani",
+ "OK: open a section or a random wisdom · Back": "OK : ouvrir une section ou une sagesse aléatoire · Retour",
+ "OK / Right: another random wisdom · CH or Left: change look · Back": "OK / Droite : une autre sagesse aléatoire · CH ou Gauche : changer l'aspect · Retour",
  " texts": " textes"
 };
 
@@ -18168,6 +18175,9 @@ window.APL_KEYS = {
         moonStar:   '<path d="M18.9 15.4A7.4 7.4 0 0 1 9.1 5.6 7.4 7.4 0 1 0 18.9 15.4z"/><path d="M17.6 3.1l.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1-1.8 1.1.5-2-1.5-1.3 2-.2z"/>',
         eid:        '<path d="M18.8 15.2A7.2 7.2 0 0 1 9.2 5.6 7.2 7.2 0 1 0 18.8 15.2z"/><path d="M15.4 3.4v2.1M18.5 5.2l-1.4 1.5M18.2 8.5h2.1"/>',
         lantern:    '<path d="M12 2.4v1.8"/><path d="M8.6 4.2h6.8"/><path d="M9.4 4.2 8.2 6.8h7.6L14.6 4.2"/><path d="M8.2 6.8v7.6a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V6.8"/><path d="M10.4 9.8v3.8M13.6 9.8v3.8"/><path d="M10 18.8h4"/><path d="M12 18.8v2.4"/>',
+        scale:       '<path d="M12 4v16M7.5 20h9M5 7.5h14"/><path d="M5 7.5 2.4 14.2a2.6 2.6 0 0 0 5.2 0z"/><path d="M19 7.5l-2.6 6.7a2.6 2.6 0 0 0 5.2 0z"/>',
+        scroll:      '<path d="M6 4h12v14a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2z"/><path d="M6 4a2 2 0 0 0-2 2v2h2"/><path d="M10 9h5M10 13h5"/>',
+        dice:        '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.4" cy="8.4" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.6" cy="15.6" r="1.4" fill="currentColor" stroke="none"/>',
         pearl:       '<circle cx="12" cy="13.5" r="6.8"/><path d="M8.6 11.6a4.2 4.2 0 0 1 3.2-2.3"/><circle cx="8.3" cy="3.8" r=".7" fill="currentColor"/><circle cx="12" cy="2.8" r=".7" fill="currentColor"/><circle cx="15.7" cy="3.8" r=".7" fill="currentColor"/>',
         pen:         '<path d="M4 20.5l.9-4L16.4 5a2.1 2.1 0 0 1 3 3L7.9 19.5z"/><path d="M14.6 6.8l3 3"/><path d="M11 21h9"/>',
         peak:        '<path d="M2.5 20.5 9 9.5l4 6.5 2.6-4 6 8.5z"/><circle cx="17.5" cy="6" r="2.2"/>',
@@ -21375,11 +21385,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
     }
 
+    var HK_BAR_AT = 8;   /* the random-wisdom button comes after this many section tiles: two full rows above it */
     function openHekam() {
         if (!root) buildDom();
         mainReturn = focusIndex;
         mode = "hikam-home";
-        focusIndex = 0;
+        focusIndex = HK_BAR_AT;   /* the remote starts ON the random button, without pressing it */
         render();
     }
     /* Wisdom & Sermons: section squares like the adhkar page; OK opens the section on its first wisdom in the reading window
@@ -21396,14 +21407,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var ar = APL.lang === "ar";
         titleEl.textContent = ar ? "حكم ومواعظ" : TX("Wisdom & Sermons");
         subEl.textContent = "";
-        hintEl.textContent = ar ? "موافق: فتح القسم · رجوع" : TX("OK: open the section · Back");
+        hintEl.textContent = ar ? "موافق: فتح القسم أو حكمة عشوائية · رجوع" : TX("OK: open a section or a random wisdom · Back");
         hintEl.style.cssText = "font-size:26px;opacity:.95;color:#f0dcae;letter-spacing:.2px";
         if (!APL.hikam) {
             bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
             if (APL.lazyLoad) APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam && mode === "hikam-home") render(); else if (!ok) loadFail(); });
             return;
         }
-        var grid = el("div", "adhh-grid adhh-grid--hk"), cntEls = [];
+        /* v8.9.110: every section of the library on this one page, no "see all" step. The grid scrolls with the remote;
+           the random-wisdom button sits in the middle and is where the focus lands when the page opens (focus only, OK starts it). */
+        var cntEls = [], gw = el("div", "adhh-scroll"), gridA = el("div", "adhh-grid adhh-grid--hk"), gridB = el("div", "adhh-grid adhh-grid--hk"), bar = null;
         APL.hikam.groups.forEach(function (g, gi) {
             var t = el("div", "adhh-tile",
                 '<div class="adhh-ico">' + APL.icon(g.icon, 56, 1.5) + '</div>' +
@@ -21411,24 +21424,26 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             cntEls.push(t.querySelector(".adhh-n"));
             var run = function () { openHikamFor(gi); };
             t.addEventListener("click", run);
+            if (gi === HK_BAR_AT) {
+                bar = el("div", "adhh-tile adhh-tile--rnd",
+                    '<div class="adhh-ico">' + APL.icon("dice", 60, 1.6) + '</div>' +
+                    '<div class="adhh-name">' + L("حكمة عشوائية", "Random wisdom") + '</div>');
+                var runR = function () { openHikamFor(-1); };
+                bar.addEventListener("click", runR);
+                tiles.push({ el: bar, run: runR });
+            }
             tiles.push({ el: t, run: run });
-            grid.appendChild(t);
+            (gi < HK_BAR_AT ? gridA : gridB).appendChild(t);
         });
         if (APL.hikam.counts) APL.hikam.counts(function (c) {
             if (mode !== "hikam-home") return;
             for (var i = 0; i < cntEls.length && i < c.length; i++) if (c[i] > 0) cntEls[i].textContent = dg(c[i]) + L(" نص", " texts");
         });
-        var all = el("div", "adhh-tile adhh-tile--all",
-            '<div class="adhh-ico">' + APL.icon("grid", 46, 1.5) + '</div>' +
-            '<div class="adhh-name">' + L("كل أقسام المكتبة", "All library sections") + '</div>');
-        var runAll = function () { mode = "hekam"; focusIndex = 0; render(); };
-        all.addEventListener("click", runAll);
-        tiles.push({ el: all, run: runAll });
-        grid.appendChild(all);
-        var gw = el("div", "adhh-scroll");
         gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
-        gw.appendChild(grid);
+        gw.appendChild(gridA); gw.appendChild(bar); gw.appendChild(gridB);
         bodyEl.appendChild(gw);
+        /* the tiles array is in page order, so the bar's place in it is HK_BAR_AT; start the page with the bar in the middle of the view */
+        gw.scrollTop = Math.max(0, bar.offsetTop - Math.round((gw.clientHeight - bar.offsetHeight) / 2));
         fitAdhkarTiles();
         if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
     }
@@ -23195,7 +23210,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 if (mode === "stations" && stLang) { stLang = false; focusIndex = 1; render(); return; }      /* v8.7.69: back from the languages to the normal list */
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hikam-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
-                if (mode === "hekam") { mode = "hikam-home"; focusIndex = 0; render(); return; }
+                if (mode === "hekam") { mode = "hikam-home"; focusIndex = HK_BAR_AT; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
                 if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
                     focusIndex = mainReturn;

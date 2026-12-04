@@ -3744,8 +3744,6 @@ window.APL_LANG_FR = {
  "No widget down-scale": "Pas de réduction d'échelle du widget",
  "To find the dark line under the listening-page widget: try one option at a time and see which one removes it. Changes nothing else.": "Pour trouver la ligne sombre sous le widget de la page d'écoute: essayez une option à la fois et voyez laquelle la supprime. Ne change rien d'autre.",
  "Loading": "Chargement",
- "All library sections": "Toutes les sections de la bibliothèque",
- "OK: open the section · Back": "OK : ouvrir la section · Retour",
  "Reading…": "Lecture…",
  "Source: ": "Source : ",
  "From: ": "Extrait de : ",
@@ -3770,5 +3768,14 @@ window.APL_LANG_FR = {
  "Home Screen is not up yet": "L'écran d'accueil n'est pas encore prêt",
  "No gap on any prayer": "Aucun écart sur aucune prière",
  "over": "sur",
+ "Warnings against major sins": "Mises en garde contre les grands péchés",
+ "Honouring prayer": "Honorer la prière",
+ "The Prophet's biography": "La biographie du Prophète",
+ "Imam al-Ghazali": "L'imam al-Ghazali",
+ "Muhammad Ismail al-Muqaddam": "Muhammad Ismaïl al-Muqaddam",
+ "Imam Ibn Hazm": "L'imam Ibn Hazm",
+ "Al-Albani": "Al-Albani",
+ "OK: open a section or a random wisdom · Back": "OK : ouvrir une section ou une sagesse aléatoire · Retour",
+ "OK / Right: another random wisdom · CH or Left: change look · Back": "OK / Droite : une autre sagesse aléatoire · CH ou Gauche : changer l'aspect · Retour",
  " texts": " textes"
 };
