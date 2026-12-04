@@ -1865,7 +1865,7 @@
                 row.className = "qa-sr-item" + (isCur ? " is-current" : "");
                 row.tabIndex = 0;
                 var sObj = getSurahObj(match.surah);
-                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + (isCur ? (APL.lang === "en" ? " · current" : " · الحالية") : "") + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
+                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + (isCur ? (APL.lang !== "ar" ? " · current" : " · الحالية") : "") + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
                 row.addEventListener("click", function () {
                     curSurah = parseInt(match.surah, 10) || 1;
                     curAyah = parseInt(match.ayah, 10) || 1;

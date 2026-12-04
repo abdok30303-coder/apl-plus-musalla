@@ -31,16 +31,19 @@
         var base = global.APL_LANG_AR || {};
         Object.keys(base).forEach(function (k) { if (!(k in AR)) AR[k] = base[k]; });
     })();
-    var TABLES = { ar: AR };            /* v7.0.3: French removed (no lang-fr.js ever shipped); only Arabic and English remain */
+    /* French (left to right, like English). js/lang-fr.js fills APL_LANG_FR; a string it does not have shows in English, never in Arabic. */
+    var FR = global.APL_LANG_FR || {};
+    var TABLES = { ar: AR, fr: FR };
     var RTL = { ar: true };
 
-    /* The choice saved in Settings (screen-wide, not per profile): "auto", "en" or "ar". */
+    /* The choice saved in Settings (screen-wide, not per profile): "auto", "en", "ar" or "fr". */
     function saved() {
         try { return (JSON.parse(global.localStorage.getItem("apl.prefs") || "null") || {}).language; } catch (e) { return null; }
     }
     function screenLanguage() {
         var l = String((global.navigator && (global.navigator.language || global.navigator.userLanguage)) || "en").toLowerCase();
         if (l.indexOf("ar") === 0) return "ar";
+        if (l.indexOf("fr") === 0 && Object.keys(FR).length) return "fr";   /* only once there is a French table to show */
         return "en";
     }
 
@@ -349,9 +352,9 @@
 
     APL.t = t;
     APL.num = num;
-    APL.lang = lang;                                   // "en" or "ar"
+    APL.lang = lang;                                   // "en", "ar" or "fr"
     APL.rtl = !!RTL[lang];
-    APL.locale = lang === "ar" ? "ar-EG" : "en-US";   // for dates, sorting and TMDB
+    APL.locale = lang === "ar" ? "ar-EG" : (lang === "fr" ? "fr-FR" : "en-US");   // for dates, sorting and TMDB
     try {
         document.documentElement.lang = lang;
         document.documentElement.setAttribute("dir", APL.rtl ? "rtl" : "ltr");

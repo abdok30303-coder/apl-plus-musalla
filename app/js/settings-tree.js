@@ -449,7 +449,7 @@
     }
     function lookupCity(q) {
         APL.toast(APL.t("Searching\u2026"), true);
-        APL.fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&format=json&language=" + (APL.lang === "ar" ? "ar" : "en"), 12000).then(function (j) {
+        APL.fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&format=json&language=" + (APL.lang === "ar" ? "ar" : (APL.lang === "fr" ? "fr" : "en")), 12000).then(function (j) {
             var r = (j && j.results) || [];
             if (!r.length) { APL.toast(APL.t("No city found"), true); return; }
             var items = r.map(function (x) {
@@ -1577,7 +1577,7 @@
 
             /* -------- General & Privacy -------- */
             menu(APL.t("General & Privacy"), "sliders", [
-                choice(APL.t("Language"), "language", [["auto", APL.t("Automatic")], ["ar", "العربية"], ["en", "English"]],
+                choice(APL.t("Language"), "language", [["auto", APL.t("Automatic")], ["ar", "العربية"], ["en", "English"], ["fr", "Français"]],
                     APL.t("Automatic follows the screen's language. The launcher restarts to apply it."),
                     function (v) { if (v !== language) setTimeout(function () { global.location.reload(); }, 400); }),
                 choice(APL.t("Clock Format"), "clockFormat", [["12", APL.t("12-Hour Time")], ["24", APL.t("24-Hour Time")]],

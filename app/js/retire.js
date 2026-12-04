@@ -7,7 +7,7 @@
     "use strict";
     var APL = global.APL;
     if (!APL) return;
-    var ar = function () { return APL.lang !== "en"; };
+    var ar = function () { return APL.lang === "ar"; };
     function T(a, e) { return ar() ? a : e; }
     /* v8.9.108 (audit): el() writes innerHTML. Everything typed here comes from the digit pad (digits, "." and the delete key), so
        nothing can carry markup today; dg() also drops the characters that could (& < > " ') so that stays true if a text field is

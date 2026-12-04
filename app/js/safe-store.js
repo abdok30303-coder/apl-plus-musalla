@@ -38,7 +38,7 @@
         if (!A || typeof A.toast !== "function") return;        /* no UI yet: the next failure tries again */
         toldFull = 1;
         try {
-            A.toast(A.lang === "en"
+            A.toast(A.lang !== "ar"
                 ? "The device storage is full, so the last change was not saved. Clear the error log or an old backup in Settings, then try again."
                 : "ذاكرة الجهاز امتلأت، فالتغيير الأخير لم يُحفظ. امسح سجل الأخطاء أو نسخة احتياطية قديمة من الإعدادات، وبعدها جرّب تاني.");
         } catch (e) {}

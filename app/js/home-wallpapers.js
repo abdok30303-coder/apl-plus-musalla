@@ -91,7 +91,7 @@
         return new Promise(function (resolve, reject) {
             var x = new global.XMLHttpRequest();
             x.open("GET", url, true); x.timeout = 20000;
-            if (APL.netBusy) APL.netBusy(true, APL.lang === "en" ? "wallpapers" : "الخلفيات");   /* v8.9.108 (audit B42) */
+            if (APL.netBusy) APL.netBusy(true, APL.lang !== "ar" ? "wallpapers" : "الخلفيات");   /* v8.9.108 (audit B42) */
             var off = function () { if (APL.netBusy) APL.netBusy(false); };
             x.onload = function () { off(); if (x.status >= 200 && x.status < 300) resolve(x.responseText); else reject(new Error("HTTP " + x.status)); };
             x.onerror = x.ontimeout = function () { off(); reject(new Error("network")); };

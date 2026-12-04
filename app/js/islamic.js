@@ -308,7 +308,7 @@
             var x = new global.XMLHttpRequest();
             x.open("GET", FEED_URL + "?t=" + Math.floor(now / 600000), true);
             x.timeout = 15000;
-            if (APL.netBusy) APL.netBusy(true, APL.lang === "en" ? "the Hijri date" : "التاريخ الهجري");   /* v8.9.108 (audit B42) */
+            if (APL.netBusy) APL.netBusy(true, APL.lang !== "ar" ? "the Hijri date" : "التاريخ الهجري");   /* v8.9.108 (audit B42) */
             var off = function () { if (APL.netBusy) APL.netBusy(false); };
             x.onload = function () {
                 off();

@@ -7,7 +7,7 @@
     "use strict";
     var APL = global.APL;
     if (!APL) return;
-    var ar = function () { return APL.lang !== "en"; };
+    var ar = function () { return APL.lang === "ar"; };
     function T(a, e) { return ar() ? a : e; }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }

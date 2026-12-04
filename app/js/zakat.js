@@ -7,7 +7,7 @@
     var APL = global.APL;
     if (!APL || !APL.zakatEngine) return;
     var Z = APL.zakatEngine;
-    var ar = function () { return APL.lang !== "en"; };
+    var ar = function () { return APL.lang === "ar"; };
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; }   /* v8.9.4: cue is a 'you can scroll' invite - once he scrolls it has done its job, and a floating cue can cover a full-width note mid-scroll */ host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }

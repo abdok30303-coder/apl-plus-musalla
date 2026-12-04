@@ -11,6 +11,7 @@ window.APL_BUILD = {
     "js/site-config.js",
     "js/diag.js",
     "js/lang-ar.js",
+    "js/lang-fr.js",
     "js/i18n.js",
     "js/data-usage.js",
     "js/catalog.js",

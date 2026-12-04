@@ -21,7 +21,7 @@
     var LIMIT_MS = 60000, TOAST_EVERY = 3600000, DEBOUNCE = 1500;
     var drift = null, lastToast = 0, changeTimer = null, changes = 0, lastChange = null, listening = false;
 
-    function ar() { return APL.lang !== "en"; }
+    function ar() { return APL.lang === "ar"; }
     function nowMs() { return new global.Date().getTime(); }
 
     /* Offset (minutes east of UTC) of an IANA zone at an instant, or null when this engine cannot tell. */

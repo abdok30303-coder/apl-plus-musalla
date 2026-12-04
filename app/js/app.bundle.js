@@ -146,7 +146,7 @@
         if (!A || typeof A.toast !== "function") return;        /* no UI yet: the next failure tries again */
         toldFull = 1;
         try {
-            A.toast(A.lang === "en"
+            A.toast(A.lang !== "ar"
                 ? "The device storage is full, so the last change was not saved. Clear the error log or an old backup in Settings, then try again."
                 : "ذاكرة الجهاز امتلأت، فالتغيير الأخير لم يُحفظ. امسح سجل الأخطاء أو نسخة احتياطية قديمة من الإعدادات، وبعدها جرّب تاني.");
         } catch (e) {}
@@ -332,13 +332,13 @@
         busyEl.setAttribute("aria-live", "polite");
         busyEl.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:9000;pointer-events:none;" +
             "padding:9px 20px;border-radius:14px;background:rgba(12,18,26,.86);color:#f2f5f8;font-size:21px;line-height:1.3;" +
-            "border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.45);direction:" + (global.APL && global.APL.lang === "en" ? "ltr" : "rtl") + ";display:none";
+            "border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.45);direction:" + (global.APL && global.APL.lang !== "ar" ? "ltr" : "rtl") + ";display:none";
         global.document.body.appendChild(busyEl);
         return busyEl;
     }
     function busyPaint() {
         if (busyN <= 0 && !busyEl) { busyUp = false; return; }   /* nothing drawn and nothing to hide: never touch the page */
-        var ar = !(global.APL && global.APL.lang === "en");
+        var ar = !!(global.APL && global.APL.lang === "ar");
         var base = ar ? "بيحمّل" : "Loading";
         var el = busyLine();
         var word = busyWord();
@@ -386,7 +386,7 @@
     /* a friendly empty state: a soft block with one sentence, never a blank area and never a raw error */
     APL.emptyState = function (host, arText, enText, icon) {
         if (!host) return null;
-        var ar = !(global.APL && global.APL.lang === "en");
+        var ar = !!(global.APL && global.APL.lang === "ar");
         var w = global.document.createElement("div");
         w.className = "apl-empty";
         w.style.cssText = "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:26px 18px;text-align:center;color:rgba(255,255,255,.72);font-size:22px;line-height:1.5";
@@ -2371,6 +2371,16 @@ window.APL_LANG_AR_EXTRA = {
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
+/* === js/lang-fr.js === */
+/* ============================================================
+   lang-fr.js - French interface table (left to right, like English).
+   Keyed by the English text, exactly like lang-ar.js. A string that is
+   missing here shows in English, never in Arabic. Filled in batches;
+   the test french-keys keeps it honest ({placeholders} equal, no Arabic).
+   ============================================================ */
+window.APL_LANG_FR = {};
+
+;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
 /* === js/i18n.js === */
 /* ============================================================
    i18n.js — interface language.
@@ -2405,16 +2415,19 @@ window.APL_LANG_AR_EXTRA = {
         var base = global.APL_LANG_AR || {};
         Object.keys(base).forEach(function (k) { if (!(k in AR)) AR[k] = base[k]; });
     })();
-    var TABLES = { ar: AR };            /* v7.0.3: French removed (no lang-fr.js ever shipped); only Arabic and English remain */
+    /* French (left to right, like English). js/lang-fr.js fills APL_LANG_FR; a string it does not have shows in English, never in Arabic. */
+    var FR = global.APL_LANG_FR || {};
+    var TABLES = { ar: AR, fr: FR };
     var RTL = { ar: true };
 
-    /* The choice saved in Settings (screen-wide, not per profile): "auto", "en" or "ar". */
+    /* The choice saved in Settings (screen-wide, not per profile): "auto", "en", "ar" or "fr". */
     function saved() {
         try { return (JSON.parse(global.localStorage.getItem("apl.prefs") || "null") || {}).language; } catch (e) { return null; }
     }
     function screenLanguage() {
         var l = String((global.navigator && (global.navigator.language || global.navigator.userLanguage)) || "en").toLowerCase();
         if (l.indexOf("ar") === 0) return "ar";
+        if (l.indexOf("fr") === 0 && Object.keys(FR).length) return "fr";   /* only once there is a French table to show */
         return "en";
     }
 
@@ -2723,9 +2736,9 @@ window.APL_LANG_AR_EXTRA = {
 
     APL.t = t;
     APL.num = num;
-    APL.lang = lang;                                   // "en" or "ar"
+    APL.lang = lang;                                   // "en", "ar" or "fr"
     APL.rtl = !!RTL[lang];
-    APL.locale = lang === "ar" ? "ar-EG" : "en-US";   // for dates, sorting and TMDB
+    APL.locale = lang === "ar" ? "ar-EG" : (lang === "fr" ? "fr-FR" : "en-US");   // for dates, sorting and TMDB
     try {
         document.documentElement.lang = lang;
         document.documentElement.setAttribute("dir", APL.rtl ? "rtl" : "ltr");
@@ -6925,10 +6938,10 @@ window.APL_CATALOG = [
     /* v8.7.55: English UI: the wisdom pool is data/hekam/en.json (English only, read on demand); the Kalem Tayeb library stays Arabic-only.
        If the file cannot be read the Arabic library is the fallback. */
     var hkEnLoading = false;
-    function hkTxt(it) { return String(it.text || "") + (APL.lang === "en" && it.ref ? " \u2014 " + it.ref : ""); }
+    function hkTxt(it) { return String(it.text || "") + (APL.lang !== "ar" && it.ref ? " \u2014 " + it.ref : ""); }
     function loadHekam() {
         if (hekamLoading || hekamCache || hkIndex || hkIndexLoading || hkEnLoading) return;
-        if (APL.lang === "en") {
+        if (APL.lang !== "ar") {
             hkEnLoading = true;
             getJ("data/hekam/en.json", function (e, d) {
                 hkEnLoading = false;
@@ -7056,7 +7069,7 @@ window.APL_CATALOG = [
                     '<span class="hc__label hc__label--hekam">' + APL.enx("حكمة اليوم") + '</span>' +
                 '</div>' +
                 '<div class="hc__date hc__date--hekam">' +
-                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang === "en" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
+                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
                 '</div>' +
             '</div>';
             rows.hekam = { html: html, order: 25 };
@@ -7076,7 +7089,7 @@ window.APL_CATALOG = [
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
         hb.innerHTML = '<div class="hekam-w__inner">' +
-            '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
         '</div>';
         fitHekam(hb, scale, pos, ssActive);
     }
@@ -7833,7 +7846,7 @@ window.APL_CATALOG = [
         return new Promise(function (resolve, reject) {
             var x = new global.XMLHttpRequest();
             x.open("GET", url, true); x.timeout = 20000;
-            if (APL.netBusy) APL.netBusy(true, APL.lang === "en" ? "wallpapers" : "الخلفيات");   /* v8.9.108 (audit B42) */
+            if (APL.netBusy) APL.netBusy(true, APL.lang !== "ar" ? "wallpapers" : "الخلفيات");   /* v8.9.108 (audit B42) */
             var off = function () { if (APL.netBusy) APL.netBusy(false); };
             x.onload = function () { off(); if (x.status >= 200 && x.status < 300) resolve(x.responseText); else reject(new Error("HTTP " + x.status)); };
             x.onerror = x.ontimeout = function () { off(); reject(new Error("network")); };
@@ -11965,7 +11978,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var x = new global.XMLHttpRequest();
             x.open("GET", FEED_URL + "?t=" + Math.floor(now / 600000), true);
             x.timeout = 15000;
-            if (APL.netBusy) APL.netBusy(true, APL.lang === "en" ? "the Hijri date" : "التاريخ الهجري");   /* v8.9.108 (audit B42) */
+            if (APL.netBusy) APL.netBusy(true, APL.lang !== "ar" ? "the Hijri date" : "التاريخ الهجري");   /* v8.9.108 (audit B42) */
             var off = function () { if (APL.netBusy) APL.netBusy(false); };
             x.onload = function () {
                 off();
@@ -12719,7 +12732,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     var FLAG = "apl.firstrun.city";
     var box = null, items = [], f = 0, handler = null, listEl = null;
-    function ar() { return APL.lang !== "en"; }
+    function ar() { return APL.lang === "ar"; }
     function ls() { try { return global.localStorage; } catch (e) { return null; } }
 
     /* Is this the first run, with no city chosen yet? Pure reads. */
@@ -12827,7 +12840,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     var LIMIT_MS = 60000, TOAST_EVERY = 3600000, DEBOUNCE = 1500;
     var drift = null, lastToast = 0, changeTimer = null, changes = 0, lastChange = null, listening = false;
 
-    function ar() { return APL.lang !== "en"; }
+    function ar() { return APL.lang === "ar"; }
     function nowMs() { return new global.Date().getTime(); }
 
     /* Offset (minutes east of UTC) of an IANA zone at an instant, or null when this engine cannot tell. */
@@ -14423,13 +14436,13 @@ window.APL_KEYS = {
         var s = size || 100;
         var mode = (global.APL && global.APL.sys && global.APL.sys.pref("prayerTileIcon")) || "mosaly";
         if (mode === "mosaly") {
-            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosaly.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang !== "ar") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "mosque") {
-            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-mosque.webp" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang !== "ar") ? "Prayer and Quran" : "الصلاة والقرآن") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         if (mode === "topcinema") {
-            return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang === "en") ? "Top Cinema" : "توب سينما") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
+            return '<img src="images/icon-topcinema.png" class="prayer-art prayer-art--img" width="' + s + '" height="' + s + '" alt="' + ((global.APL && global.APL.lang !== "ar") ? "Top Cinema" : "توب سينما") + '" style="width:' + s + 'px;height:' + s + 'px;border-radius:22%;object-fit:cover;display:block;" />';
         }
         var k = "aplp" + (++artN);
         return '<svg class="prayer-art" width="' + s + '" height="' + s + '" viewBox="0 0 100 100" aria-hidden="true">' +
@@ -35211,7 +35224,7 @@ window.APL_DEVICES = [
                 row.className = "qa-sr-item" + (isCur ? " is-current" : "");
                 row.tabIndex = 0;
                 var sObj = getSurahObj(match.surah);
-                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + (isCur ? (APL.lang === "en" ? " · current" : " · الحالية") : "") + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
+                row.innerHTML = '<div class="qa-sr-bar"><span class="qa-sr-name">سورة ' + sObj.name_ar + '</span><span class="qa-sr-num">الآية ' + toEastern(match.ayah) + (isCur ? (APL.lang !== "ar" ? " · current" : " · الحالية") : "") + '</span></div><div class="qa-sr-body">' + esc(match.text) + '</div>';
                 row.addEventListener("click", function () {
                     curSurah = parseInt(match.surah, 10) || 1;
                     curAyah = parseInt(match.ayah, 10) || 1;

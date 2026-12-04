@@ -136,13 +136,13 @@
         busyEl.setAttribute("aria-live", "polite");
         busyEl.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:26px;z-index:9000;pointer-events:none;" +
             "padding:9px 20px;border-radius:14px;background:rgba(12,18,26,.86);color:#f2f5f8;font-size:21px;line-height:1.3;" +
-            "border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.45);direction:" + (global.APL && global.APL.lang === "en" ? "ltr" : "rtl") + ";display:none";
+            "border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px rgba(0,0,0,.45);direction:" + (global.APL && global.APL.lang !== "ar" ? "ltr" : "rtl") + ";display:none";
         global.document.body.appendChild(busyEl);
         return busyEl;
     }
     function busyPaint() {
         if (busyN <= 0 && !busyEl) { busyUp = false; return; }   /* nothing drawn and nothing to hide: never touch the page */
-        var ar = !(global.APL && global.APL.lang === "en");
+        var ar = !!(global.APL && global.APL.lang === "ar");
         var base = ar ? "بيحمّل" : "Loading";
         var el = busyLine();
         var word = busyWord();
@@ -190,7 +190,7 @@
     /* a friendly empty state: a soft block with one sentence, never a blank area and never a raw error */
     APL.emptyState = function (host, arText, enText, icon) {
         if (!host) return null;
-        var ar = !(global.APL && global.APL.lang === "en");
+        var ar = !!(global.APL && global.APL.lang === "ar");
         var w = global.document.createElement("div");
         w.className = "apl-empty";
         w.style.cssText = "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:26px 18px;text-align:center;color:rgba(255,255,255,.72);font-size:22px;line-height:1.5";

@@ -18,7 +18,7 @@
 
     var FLAG = "apl.firstrun.city";
     var box = null, items = [], f = 0, handler = null, listEl = null;
-    function ar() { return APL.lang !== "en"; }
+    function ar() { return APL.lang === "ar"; }
     function ls() { try { return global.localStorage; } catch (e) { return null; } }
 
     /* Is this the first run, with no city chosen yet? Pure reads. */

@@ -238,10 +238,10 @@
     /* v8.7.55: English UI: the wisdom pool is data/hekam/en.json (English only, read on demand); the Kalem Tayeb library stays Arabic-only.
        If the file cannot be read the Arabic library is the fallback. */
     var hkEnLoading = false;
-    function hkTxt(it) { return String(it.text || "") + (APL.lang === "en" && it.ref ? " \u2014 " + it.ref : ""); }
+    function hkTxt(it) { return String(it.text || "") + (APL.lang !== "ar" && it.ref ? " \u2014 " + it.ref : ""); }
     function loadHekam() {
         if (hekamLoading || hekamCache || hkIndex || hkIndexLoading || hkEnLoading) return;
-        if (APL.lang === "en") {
+        if (APL.lang !== "ar") {
             hkEnLoading = true;
             getJ("data/hekam/en.json", function (e, d) {
                 hkEnLoading = false;
@@ -369,7 +369,7 @@
                     '<span class="hc__label hc__label--hekam">' + APL.enx("حكمة اليوم") + '</span>' +
                 '</div>' +
                 '<div class="hc__date hc__date--hekam">' +
-                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang === "en" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
+                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
                 '</div>' +
             '</div>';
             rows.hekam = { html: html, order: 25 };
@@ -389,7 +389,7 @@
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
         hb.innerHTML = '<div class="hekam-w__inner">' +
-            '<div class="hekam-w__text"' + (APL.lang === "en" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
         '</div>';
         fitHekam(hb, scale, pos, ssActive);
     }
