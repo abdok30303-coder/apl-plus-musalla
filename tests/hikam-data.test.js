@@ -22,3 +22,10 @@ G.forEach(function(g){
   if(n<500) throw Error("group "+g.id+" has only "+n+" readable wisdoms");
 });
 console.log("PASS: 12 groups, real sections, all readable");
+/* four reading looks, switched with LEFT and remembered, like the tasbih bead styles */
+(function () { var assert = require("assert");
+    var fs2 = require("fs"), h = fs2.readFileSync(__dirname + "/../app/js/hikam.js", "utf8");
+    assert.ok(/SKINS = \["majlis", "minbar", "mushaf", "lawha"\]/.test(h), "four looks");
+    assert.ok(/K\.LEFT\) \{ st\.skin = SKINS/.test(h) && /putSkin\(st\.skin\)/.test(h), "LEFT cycles the look and saves it");
+    ["hk-s-minbar", "hk-s-mushaf", "hk-s-lawha"].forEach(function (c) { assert.ok(h.indexOf(c) > 0, c); });
+})();

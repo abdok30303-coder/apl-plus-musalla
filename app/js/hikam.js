@@ -45,6 +45,11 @@
     var ORN = '<svg viewBox="0 0 220 24" class="hk-orn" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.2" stroke-linecap="round">' +
         '<path d="M6 12h78M136 12h78" stroke-opacity=".7"/><path d="M96 12 110 4l14 8-14 8z" fill="#e8b64c" fill-opacity=".9" stroke="none"/>' +
         '<circle cx="88" cy="12" r="2" fill="#e8b64c" stroke="none"/><circle cx="132" cy="12" r="2" fill="#e8b64c" stroke="none"/></g></svg>';
+    var SKINS = ["majlis", "minbar", "mushaf", "lawha"], SKEY = "apl.hikam.skin.v1", SKIN_MUL = { majlis: 1.12, minbar: 1.32, mushaf: .82, lawha: 1.0 }, trMap = null, trTried = false;
+    function getSkin() { var v; try { v = localStorage.getItem(SKEY); } catch (e) {} return SKINS.indexOf(v) >= 0 ? v : SKINS[0]; }
+    function putSkin(v) { try { localStorage.setItem(SKEY, v); } catch (e) {} }
+    var MB = '<svg viewBox="0 0 64 64" class="hk-mb hk-ex" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="2" stroke-linejoin="round"><path d="M10 58h44M14 58V40h36v18M18 40l-4-4h36l-4 4M22 36V26h20v10M32 8l8 10H24zM24 18h16v8H24z"/><path d="M14 52h8M14 46h14M14 40h20" stroke-opacity=".7"/></g></svg>';
+    var LW = '<svg viewBox="0 0 260 30" class="hk-lw" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.4"><path d="M6 15h96M158 15h96" stroke-opacity=".7"/><path d="M130 3l12 12-12 12-12-12z" fill="#e8b64c" fill-opacity=".9" stroke="none"/><circle cx="108" cy="15" r="3"/><circle cx="152" cy="15" r="3"/></g></svg>';
     function ensureCss() {
         if (cssDone) return; cssDone = true;
         var s = el("style"); s.setAttribute("data-hikam", "1");
@@ -72,6 +77,34 @@
             ".hk-orn{width:220px;height:24px;opacity:.9}" +
             ".hk-src{margin-top:8px;font-size:25px;line-height:1.45;color:#e8c98a;text-align:center;max-width:960px}.hk-srcnote{display:block;font-size:20px;opacity:.65;color:#f5ead6}" +
             ".hk-foot{position:relative;z-index:2;padding:6px 52px 18px;font-size:22px;opacity:.62;text-align:center}" +
+            ".hk-pat{position:absolute;inset:0;pointer-events:none;opacity:.9;transition:opacity .6s}" +
+            ".hk-box[data-pat='0'] .hk-pat{background:radial-gradient(circle at 50% 50%,rgba(var(--hk),.13) 0 2px,transparent 3px) 0 0/46px 46px}" +
+            ".hk-box[data-pat='1'] .hk-pat{background:repeating-linear-gradient(45deg,rgba(var(--hk),.07) 0 1px,transparent 1px 34px),repeating-linear-gradient(-45deg,rgba(var(--hk),.07) 0 1px,transparent 1px 34px)}" +
+            ".hk-box[data-pat='2'] .hk-pat{background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(var(--hk),.045) 0 3deg,transparent 3deg 15deg)}" +
+            ".hk-box[data-pat='3'] .hk-pat{background:repeating-radial-gradient(circle at 50% 120%,rgba(var(--hk),.09) 0 2px,transparent 2px 38px)}" +
+            ".hk-star2{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);animation:hkspin 140s linear infinite reverse;opacity:.6}" +
+            ".hk-ex{display:none}.hk-bk{display:none}" +
+            /* minbar: huge calm type, a stepped minbar mark, no frame */
+            ".hk-s-minbar .hk-niche,.hk-s-minbar .hk-medal{display:none}.hk-s-minbar .hk-col{width:1500px;flex:0 0 1500px}" +
+            ".hk-s-minbar .hk-mb{display:block;width:112px;height:112px;margin:22px auto 0;flex:0 0 auto;filter:drop-shadow(0 2px 12px rgba(var(--hk),.6))}" +
+            ".hk-s-minbar .hk-text{color:#fff4dc}.hk-s-minbar .hk-stage:before,.hk-s-minbar .hk-stage:after{content:'';position:absolute;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(var(--hk),.7),transparent)}.hk-s-minbar .hk-stage:before{top:4px}.hk-s-minbar .hk-stage:after{bottom:8px}" +
+            /* mushaf: an open book, the picture and the source on the left page, the wisdom on the right page, a page turns on change */
+            ".hk-s-mushaf .hk-niche{display:none}.hk-s-mushaf .hk-bk{display:block;position:absolute;top:8px;bottom:12px;width:1560px;border-radius:18px;" +
+            "background:linear-gradient(90deg,#d9c39a 0%,#efe0bd 46%,#b9a074 50%,#efe0bd 54%,#d9c39a 100%);box-shadow:0 0 0 3px #6b4a2e,0 0 0 6px rgba(232,182,76,.6),0 22px 60px rgba(0,0,0,.6)}" +
+            ".hk-s-mushaf .hk-bk:before{content:'';position:absolute;inset:16px;border:2px double rgba(120,80,30,.55);border-radius:10px}" +
+            ".hk-s-mushaf .hk-col{width:1440px;flex:0 0 1440px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;direction:ltr}" +
+            ".hk-s-mushaf .hk-medal{grid-column:1;grid-row:1;align-self:center;margin:0 auto}.hk-s-mushaf .hk-foot2{grid-column:1;grid-row:2;padding-bottom:50px}" +
+            ".hk-s-mushaf .hk-body{grid-column:2;grid-row:1/3;padding:60px 56px;box-sizing:border-box;transform-origin:left center}" +
+            ".hk-s-mushaf .hk-text{color:#3a2412;text-shadow:none}.hk-s-mushaf .hk-src{color:#5a3a16}.hk-s-mushaf .hk-srcnote{color:#6d4a22;opacity:.85}.hk-s-mushaf .hk-ico{color:#7a4d1c;filter:none}" +
+            ".hk-s-mushaf .hk-star g{stroke:#8a5a22}.hk-s-mushaf .hk-star2{display:none}.hk-s-mushaf .hk-orn path,.hk-s-mushaf .hk-orn circle{stroke:#8a5a22}.hk-s-mushaf .hk-orn path[fill]{fill:#8a5a22}" +
+            ".hk-s-mushaf .hk-body.hk-in{animation:hkturn .7s cubic-bezier(.3,.6,.2,1)}" +
+            "@keyframes hkturn{0%{opacity:0;transform:perspective(1400px) rotateY(-70deg)}100%{opacity:1;transform:none}}" +
+            /* lawha: a golden plaque, the wisdom, and its English translation underneath when there is one */
+            ".hk-s-lawha .hk-niche,.hk-s-lawha .hk-medal{display:none}.hk-s-lawha .hk-col{width:1380px;flex:0 0 1380px;margin:24px auto 18px;border:3px solid #e8b64c;border-radius:14px;" +
+            "background:linear-gradient(180deg,rgba(60,42,22,.82),rgba(28,18,12,.9));box-shadow:0 0 0 7px rgba(28,18,12,.9),0 0 0 9px rgba(232,182,76,.65),0 0 60px rgba(var(--hk),.25),inset 0 0 80px rgba(232,182,76,.12)}" +
+            ".hk-s-lawha .hk-col:before,.hk-s-lawha .hk-col:after{content:'\\2756';position:absolute;top:8px;font-size:34px;color:#e8b64c}.hk-s-lawha .hk-col:before{left:16px}.hk-s-lawha .hk-col:after{right:16px}" +
+            ".hk-tr{display:none;max-width:1180px;margin:10px auto 0;font:400 30px/1.4 sans-serif;color:#e6d3a8;text-align:center;direction:ltr}.hk-tr small{display:block;font-size:19px;opacity:.65;margin-top:4px}" +
+            ".hk-s-lawha .hk-tr.hk-has{display:block}.hk-lw{display:none}.hk-s-lawha .hk-lw{display:block;width:260px;height:30px;margin:22px auto 0;flex:0 0 auto}" +
             ".hk-in{animation:hkin .55s cubic-bezier(.2,.7,.2,1)}" +
             "@keyframes hkin{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}" +
             "@keyframes hkglow{0%{opacity:1;transform:scale(1.25)}100%{opacity:.65;transform:scale(1)}}" +
@@ -150,14 +183,17 @@
         if (!box || !st) return;
         var it = st.items[st.ord[st.pos]], ref = cleanRef(it.ref), g = st.g, fs;
         box.style.setProperty("--hk", HUES[g.id] || "232,182,76");
+        box.setAttribute("data-pat", String(st.gi % 4));
+        box.className = "hk-box apl-gbox hk-s-" + st.skin;
         st.headT.textContent = T(g.ar, g.en);
         st.headS.textContent = dg(st.pos + 1) + " / " + dg(st.items.length);
         if (st.iconFor !== g.id) { st.ico.innerHTML = APL.icon ? APL.icon(g.icon, 50, 1.4) : ""; st.iconFor = g.id; }
         st.text.textContent = it.text;
-        fs = fontFor(String(it.text).length);
+        fs = Math.round(fontFor(String(it.text).length) * (SKIN_MUL[st.skin] || 1));
         st.text.style.fontSize = fs + "px";
         /* never cut a wisdom: if the niche is too short for it, step the type down until it fits */
-        while (fs > 26 && st.text.scrollHeight > st.text.clientHeight + 1) { fs -= 2; st.text.style.fontSize = fs + "px"; }
+        var fl = st.skin === "mushaf" ? 24 : 26;
+        while (fs > fl && st.text.scrollHeight > st.text.clientHeight + 1) { fs -= 2; st.text.style.fontSize = fs + "px"; }
         st.src.textContent = "";
         if (ref) { st.src.appendChild(document.createTextNode(T("المصدر: ", "Source: ") + ref)); }
         else {
@@ -168,6 +204,10 @@
         }
         st.text.setAttribute("dir", "rtl");
         st.src.setAttribute("dir", ar() ? "rtl" : "auto");
+        var tr = trMap && trMap[st.sec.id] && trMap[st.sec.id][it.id];
+        st.tr.className = "hk-tr" + (tr ? " hk-has" : "");
+        st.tr.textContent = "";
+        if (tr) { st.tr.appendChild(document.createTextNode(tr)); var sm = el("small"); sm.textContent = T("ترجمة للمعنى", "Translation of the meaning"); st.tr.appendChild(sm); }
         restart(st.bodyEl, "hk-in"); restart(st.medal, "hk-pulse");
         remember();
     }
@@ -218,33 +258,43 @@
         st._lk = c; st._lt = now;
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { close(); return; }
         if (c === K.ENTER || c === K.RIGHT) step(1);
-        else if (c === K.LEFT) step(-1);
-        else if (c === K.DOWN || c === 427) openGroup(st.gi + 1);
-        else if (c === K.UP || c === 428) openGroup(st.gi - 1);
+        else if (c === K.LEFT) { st.skin = SKINS[(SKINS.indexOf(st.skin) + 1) % SKINS.length]; putSkin(st.skin); if (st.items) paint(); }
+        else if (c === 427 || c === 34) step(1);
+        else if (c === 428 || c === 33) step(-1);
+        else if (c === K.DOWN) openGroup(st.gi + 1);
+        else if (c === K.UP) openGroup(st.gi - 1);
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }
 
     function open(gi, done) {
         ensureCss(); if (box) close();
-        st = { done: done || null, gi: 0 };
+        st = { done: done || null, gi: 0, skin: getSkin() };
         box = el("div", "hk-box apl-gbox");
         var head = el("div", "hk-head"), h1 = el("h1"), sp = el("span");
         head.appendChild(h1); head.appendChild(sp);
         var stage = el("div", "hk-stage"), niche = el("div", "hk-niche"), col = el("div", "hk-col");
         var medal = el("div", "hk-medal"), ico = el("div", "hk-ico");
-        medal.innerHTML = STAR; medal.appendChild(ico);
+        
         var bodyEl = el("div", "hk-body"), tx = el("div", "hk-text");
         bodyEl.appendChild(tx);
         var f2 = el("div", "hk-foot2"), src = el("div", "hk-src");
         f2.innerHTML = ORN; f2.appendChild(src);
         col.appendChild(medal); col.appendChild(bodyEl); col.appendChild(f2);
-        stage.appendChild(niche); stage.appendChild(col);
+        var pat = el("div", "hk-pat"), bk = el("div", "hk-bk"), mb = el("div"), lw = el("div"), trE = el("div", "hk-tr");
+        mb.innerHTML = MB; lw.innerHTML = LW;
+        col.insertBefore(mb.firstChild, medal); col.insertBefore(lw.firstChild, medal);
+        medal.innerHTML = STAR + STAR.replace("hk-star\"", "hk-star2\"");
+        medal.appendChild(ico);
+        f2.appendChild(trE); st.tr = trE;
+        stage.appendChild(niche); stage.appendChild(bk); stage.appendChild(col);
+        box.insertBefore(pat, box.firstChild);
         var foot = el("div", "hk-foot");
-        foot.textContent = T("موافق / ◀▶ حكمة · ▲▼ قسم · رجوع", "OK / Left Right: wisdom · Up Down: section · Back");
+        foot.textContent = T("موافق / ▶ التالي · ◀ تغيير الشكل · CH السابق والتالي · ▲▼ قسم · رجوع", "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back");
         box.appendChild(head); box.appendChild(stage); box.appendChild(foot);
         st.headT = h1; st.headS = sp; st.text = tx; st.src = src; st.bodyEl = bodyEl; st.medal = medal; st.ico = ico;
         document.body.appendChild(box); document.body.classList.add("hk-modal");
         handler = onKey; document.addEventListener("keydown", handler, true);
+        if (!trTried) { trTried = true; loadJSON("data/hekam/tr_en.json", function (e, d) { if (!e && d && d.v === 1 && d.t) { trMap = d.t; if (st && st.items) paint(); } }); }
         var keep = st, start = typeof gi === "number" ? gi : 0;
         tx.textContent = T("جارٍ القراءة…", "Reading…"); tx.style.fontSize = "40px";
         var go = function () { if (st === keep) openGroup(start); };
