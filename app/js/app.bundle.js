@@ -19823,39 +19823,78 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     /* ---------- restore ---------- */
+    /* v8.9.108 (review 2): a restore used to write the backup's keys and then delete every apl.* key the
+       backup did not have, so a backup taken before the tasks, the occasions, the adhkar progress or the
+       qada log existed silently wiped them. It merges now: the backup's keys are written, keys the backup
+       never knew about stay exactly as they are, and the viewer sees the counts before anything is touched. */
+    function snapshotOfCurrent() {
+        var have = {}, k, i;
+        try {
+            for (i = 0; i < global.localStorage.length; i++) { k = global.localStorage.key(i); if (k) have[k] = global.localStorage.getItem(k); }
+        } catch (e) {}
+        return have;
+    }
+    function plan(pack) {
+        var out = { ok: false, write: [], keep: [], same: 0, keys: 0, version: "" }, have = {}, k;
+        if (!pack || !pack.data || typeof pack.data !== "object" || Array.isArray(pack.data)) return out;
+        have = snapshotOfCurrent();
+        for (k in pack.data) {
+            if (!Object.prototype.hasOwnProperty.call(pack.data, k)) continue;
+            if (k.indexOf("apl.") !== 0 || SKIP.test(k) || k === STORE) continue;
+            if (typeof pack.data[k] !== "string") continue;
+            out.keys++;
+            if (Object.prototype.hasOwnProperty.call(have, k) && have[k] === pack.data[k]) out.same++;
+            else out.write.push(k);
+        }
+        if (!out.keys) return out;
+        out.version = String(pack.launcher || pack.version || "");   /* the launcher version the backup was taken on */
+        for (k in have) {
+            if (!Object.prototype.hasOwnProperty.call(have, k)) continue;
+            if (k.indexOf("apl.") !== 0 || SKIP.test(k) || k === STORE) continue;
+            if (!Object.prototype.hasOwnProperty.call(pack.data, k)) out.keep.push(k);
+        }
+        out.ok = true;
+        return out;
+    }
     function apply(pack) {
-        /* cgn-15: a structurally invalid backup (data not a plain object, or holding no apl.* string
-           value at all) is rejected - applying one would erase every launcher setting below */
-        if (!pack || !pack.data || typeof pack.data !== "object" || Array.isArray(pack.data)) return false;
-        var anyValid = false, vk;
-        for (vk in pack.data) { if (Object.prototype.hasOwnProperty.call(pack.data, vk) && vk.indexOf("apl.") === 0 && typeof pack.data[vk] === "string") { anyValid = true; break; } }
-        if (!anyValid) return false;
+        var p = plan(pack);
+        if (!p.ok) return { ok: false, reason: "invalid", wrote: 0, kept: 0, failed: 0 };
         // A snapshot of the current state first: a restore can be undone
         add(make("before-restore"));
-        var keys = Object.keys(pack.data);
-        keys.forEach(function (k) {
-            if (k.indexOf("apl.") !== 0 || k === STORE) return;
-            if (typeof pack.data[k] !== "string") return;   /* v8.9.97: only strings are valid saved values */
-            try { global.localStorage.setItem(k, pack.data[k]); } catch (e) {}
+        var failed = 0;
+        p.write.forEach(function (k) {
+            try { global.localStorage.setItem(k, pack.data[k]); } catch (e) { failed++; }
         });
-        var have = {};
-        keys.forEach(function (k) { have[k] = true; });
-        // Keys that did not exist in the backup go: the state is the backup's, not a mix
-        try {
-            for (var i = global.localStorage.length - 1; i >= 0; i--) {
-                var k2 = global.localStorage.key(i);
-                if (k2 && k2.indexOf("apl.") === 0 && !SKIP.test(k2) && !have[k2]) global.localStorage.removeItem(k2);
-            }
-        } catch (e) {}
-        return true;
+        return { ok: failed === 0, reason: failed ? "storage" : "", wrote: p.write.length - failed, kept: p.keep.length, failed: failed };
     }
 
     function restore(pack, then) {
-        if (!apply(pack)) return;
-        setTimeout(function () {
-            if (then) then();
-            global.location.reload();
-        }, 450);
+        var p = plan(pack);
+        if (!p.ok) { if (APL.toast) APL.toast(APL.t("This backup is not valid"), true); return; }
+        var ar = String(APL.lang || "en").indexOf("ar") === 0;
+        var msg = ar
+            ? ("هيتكتب " + APL.digits(p.write.length) + " مفتاح من النسخة. " +
+               (p.keep.length ? (APL.digits(p.keep.length) + " مفتاح عندك مش موجود في النسخة هيفضل زي ما هو. ") : "") +
+               (p.version ? ("النسخة: " + p.version + ". ") : "") +
+               "نسخة أمان من وضعك الحالي بتتحفظ الأول، والتطبيق بيعيد التشغيل بعدها.")
+            : (p.write.length + " saved keys will be written from this backup. " +
+               (p.keep.length ? (p.keep.length + " keys on this screen are not in the backup and will stay as they are. ") : "") +
+               (p.version ? ("Version: " + p.version + ". ") : "") +
+               "A safety copy of the current state is saved first, and the app restarts after.");
+        var go = function () {
+            var r = apply(pack);
+            if (!r.ok) {
+                if (APL.toast) APL.toast(ar ? "الاسترجاع ما كملش: المساحة مش كفاية" : "The restore did not finish: not enough space", true);
+                return;
+            }
+            setTimeout(function () { if (then) then(); global.location.reload(); }, 450);
+        };
+        if (APL.alert) {
+            APL.alert({ title: APL.t("Restore this backup?"), message: msg,
+                buttons: [{ label: APL.t("Restore"), run: go }, { label: APL.t("Cancel") }] });
+            return;
+        }
+        go();
     }
 
     /* ---------- files on the screen (through Vetro) ---------- */
@@ -20083,6 +20122,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         remove: remove,
         removeAll: removeAll,
         restore: restore,
+        _plan: plan,
+        _apply: apply,
         exportToFile: exportToFile,
         importLatest: importLatest,
         filesOnScreen: filesOnScreen,
