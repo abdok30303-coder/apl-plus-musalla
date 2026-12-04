@@ -70,7 +70,7 @@
         ".tb-fadl .tb-fref{font-size:24px;opacity:.65;margin-top:14px}" +
         ".tb-fadl .tb-fexp{font-size:26px;line-height:1.55;opacity:.85;margin-top:14px;max-height:200px;overflow:hidden;color:var(--tb-tint,#f5ead6)}" +
         ".tb-fadl .tb-ftotal{font-size:24px;opacity:.65;margin-top:14px}" +
-        ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);transform:rotate(45deg);box-sizing:border-box}" +
+        ".tb-dia{width:16px;height:16px;margin:0 9px;border:2px solid var(--tb-tint,#d9a184);border-radius:50%;box-sizing:border-box}" +
         ".tb-dia.on{background:var(--tb-tint,#ffd36b);border-color:var(--tb-tint,#ffd36b)}" +
         ".tb-box{background:linear-gradient(180deg,#412d2e 0%,#372525 45%,#1f1313 100%);border-color:#b17c6a;-webkit-backdrop-filter:none;backdrop-filter:none}body.perf .tb-box{background:#241818}" +
         /* v8.9.99: the window starts at 60px and the prayer page header sits at 49-100, so a strip of the page
