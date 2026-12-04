@@ -99,7 +99,7 @@
         list.forEach(function (t) {
             var cls = "ptime" + (t.past ? " is-past" : "") + (nx && nx.key === t.key && nx.today ? " is-next" : "");
             var card = el("div", cls,
-                '<span class="ptime__name">' + t.name + '</span><span class="ptime__time num">' + timeText(t.time) + "</span>");
+                '<span class="ptime__name">' + t.name + (t.past ? '<span class="ptime__past" aria-hidden="true">\u2713</span>' : "") + '</span><span class="ptime__time num">' + timeText(t.time) + "</span>");
             strip.appendChild(card);
         });
         return strip;

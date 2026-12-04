@@ -1719,6 +1719,8 @@
                     n("energy", APL.t("Power Saving Mode"), APL.t("Reduces power consumption."), ON_OFF)
                 ], APL.t("Brightness and power consumption.")),
                 menu(APL.t("Accessibility"), "access", [
+                    action(APL.t("Elderly Mode"), function () { applyElderlyPreset(); },
+                        APL.t("Turns on Large Text, High Contrast and Reduce Motion together."), "access"),
                     toggle(APL.t("Reduce Motion"), "reduceMotion", APL.t("Removes the launcher's zooms and fades.")),
                     toggle(APL.t("Large Text"), "bigText", APL.t("Makes the rows in Settings bigger.")),
                     toggle(APL.t("High Contrast"), "highContrast", APL.t("Darker panels and clearer outlines in Settings.")),
@@ -1863,5 +1865,15 @@
         ], APL.t("All the screen's settings, the Apple TV way."));
     }
 
+    /* v8.9.108 (audit B19): one switch for the three settings an older viewer needs together. */
+    function applyElderlyPreset() {
+        try {
+            APL.sys.setPref("bigText", true);
+            APL.sys.setPref("highContrast", true);
+            APL.sys.setPref("reduceMotion", true);
+            APL.toast(APL.t("Elderly Mode: large text, high contrast, less motion"), true);
+        } catch (e) {}
+    }
     APL.settingsTree = build;
+    APL.settingsTree.applyElderlyPreset = applyElderlyPreset;
 })(window);

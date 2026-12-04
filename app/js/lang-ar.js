@@ -4,6 +4,11 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+    "Elderly Mode": "وضع كبير السن",
+    "Elderly Mode: large text, high contrast, less motion": "وضع كبير السن: نص كبير، تباين عالي، وحركة أقل",
+    "Turns on Large Text, High Contrast and Reduce Motion together.": "يشغّل معاً: نص كبير، تباين عالي، وتقليل الحركة.",
+    "Jumu'ah": "الجمعة",
+    "duck.ai (Internet)": "duck.ai (إنترنت)",
     "Child Profile: On": "وضع الطفل: مفعّل",
     "Child Profile: Off": "وضع الطفل: متوقف",
     "Child profile is locked": "وضع الطفل مقفول",

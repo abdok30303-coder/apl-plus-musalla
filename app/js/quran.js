@@ -216,6 +216,7 @@
         if (s.normalize) s = s.normalize("NFKC");
         return s.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/g, "")
             .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+            .replace(/ة/g, "ه")   /* v8.9.108 (audit A4): "الفاتحه" finds "الفاتحة" too */
             .replace(/\s+/g, " ").trim();
     }
     function boundary(arr, n) {

@@ -26,10 +26,16 @@
         if (text !== undefined) e.textContent = text;
         return e;
     }
-    /* Lowercase, without accents: "é" finds "e", "Arte" finds "arte". */
+    /* Lowercase, without accents: "é" finds "e", "Arte" finds "arte".
+       v8.9.108 (audit A4): Arabic names normalize too - tashkeel/tatweel removed,
+       hamza forms folded, ta-marbuta and alef-maqsura unified. Display is untouched. */
     function norm(s) {
         s = String(s || "").toLowerCase();
-        return s.normalize ? s.normalize("NFD").replace(/[̀-ͯ]/g, "") : s;
+        if (s.normalize) s = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+        return s
+            .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/g, "")
+            .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+            .replace(/ة/g, "ه");
     }
 
     /* v8.7.67: ONE rule for the letter bar and for the filter: the first letter or digit of the name, after any symbol or emoji

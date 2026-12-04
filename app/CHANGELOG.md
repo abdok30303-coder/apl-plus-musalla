@@ -1,3 +1,13 @@
+## 8.9.108
+
+- Prayer page: a prayer that has passed now carries a tick beside its name, not just the dimmed look.
+- Glass page: the prayer widget sits on a dark plate (0.35) so the names and times keep their contrast on bright wallpapers.
+- Large Text now reaches the prayer page (names, times and the hero countdown), not only the Settings rows and the Mushaf.
+- Arabic search: ta-marbuta folds to ha, so "الفاتحه" and "الْفَاتِحَة" find "الفاتحة" (display text is unchanged). The app-name search normalises Arabic the same way.
+- Accessibility: one "Elderly Mode" switch turns on Large Text, High Contrast and Reduce Motion together.
+- Tools: translation-coverage.py lists every APL.t string with no Arabic entry and exits non-zero when one is missing; the five it found are now translated.
+- Version bump and bundle. No daemon, alert or updater change.
+
 ## 8.9.103
 
 - Fixed what stopped background alerts: the background service file had open permissions, so it refused to start itself. The app now sets safe permissions and re-deposits the file on its own.

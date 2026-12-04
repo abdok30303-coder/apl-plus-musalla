@@ -619,6 +619,11 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+    "Elderly Mode": "وضع كبير السن",
+    "Elderly Mode: large text, high contrast, less motion": "وضع كبير السن: نص كبير، تباين عالي، وحركة أقل",
+    "Turns on Large Text, High Contrast and Reduce Motion together.": "يشغّل معاً: نص كبير، تباين عالي، وتقليل الحركة.",
+    "Jumu'ah": "الجمعة",
+    "duck.ai (Internet)": "duck.ai (إنترنت)",
     "Child Profile: On": "وضع الطفل: مفعّل",
     "Child Profile: Off": "وضع الطفل: متوقف",
     "Child profile is locked": "وضع الطفل مقفول",
@@ -16116,7 +16121,7 @@ window.APL_KEYS = {
         list.forEach(function (t) {
             var cls = "ptime" + (t.past ? " is-past" : "") + (nx && nx.key === t.key && nx.today ? " is-next" : "");
             var card = el("div", cls,
-                '<span class="ptime__name">' + t.name + '</span><span class="ptime__time num">' + timeText(t.time) + "</span>");
+                '<span class="ptime__name">' + t.name + (t.past ? '<span class="ptime__past" aria-hidden="true">\u2713</span>' : "") + '</span><span class="ptime__time num">' + timeText(t.time) + "</span>");
             strip.appendChild(card);
         });
         return strip;
@@ -22192,10 +22197,16 @@ window.APL_DEVICES = [
         if (text !== undefined) e.textContent = text;
         return e;
     }
-    /* Lowercase, without accents: "é" finds "e", "Arte" finds "arte". */
+    /* Lowercase, without accents: "é" finds "e", "Arte" finds "arte".
+       v8.9.108 (audit A4): Arabic names normalize too - tashkeel/tatweel removed,
+       hamza forms folded, ta-marbuta and alef-maqsura unified. Display is untouched. */
     function norm(s) {
         s = String(s || "").toLowerCase();
-        return s.normalize ? s.normalize("NFD").replace(/[̀-ͯ]/g, "") : s;
+        if (s.normalize) s = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+        return s
+            .replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/g, "")
+            .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+            .replace(/ة/g, "ه");
     }
 
     /* v8.7.67: ONE rule for the letter bar and for the filter: the first letter or digit of the name, after any symbol or emoji
@@ -30018,6 +30029,7 @@ window.APL_DEVICES = [
         if (s.normalize) s = s.normalize("NFKC");
         return s.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u200b-\u200f\u202a-\u202e]/g, "")
             .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+            .replace(/ة/g, "ه")   /* v8.9.108 (audit A4): "الفاتحه" finds "الفاتحة" too */
             .replace(/\s+/g, " ").trim();
     }
     function boundary(arr, n) {

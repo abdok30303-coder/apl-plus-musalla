@@ -204,6 +204,11 @@ html[dir="rtl"] .statusx { right: auto; left: 40px; flex-direction: column; }
 .ptime__name { font-size: 21px; font-weight: 600; color: var(--aplx-ink-2); }
 .ptime__time { font-size: 34px; font-weight: 700; }
 .ptime.is-past { opacity: 0.55; }
+/* v8.9.108 (audit A7/B1): a past prayer keeps the dimmed look and now carries a tick,
+   so "already passed" is not colour-only. */
+.ptime__past { display: inline-block; margin-inline-start: 8px; font-size: 18px; color: rgba(255, 255, 255, 0.72); vertical-align: 2px; }
+.aplpage--glass .ptime__past { color: rgba(255, 255, 255, 0.86); }
+.theme-light .ptime__past { color: rgba(0, 0, 0, 0.55); }
 .ptime.is-next { background: linear-gradient(180deg, rgba(48, 209, 88, 0.28), rgba(48, 209, 88, 0.10)); }
 .ptime.is-next .ptime__name, .ptime.is-next .ptime__time { color: #fff; }
 
@@ -962,6 +967,14 @@ body.night .bg.is-slide > img { animation: none; }
 
 /* Prayer page: a big glass card */
 .pw-wrap { flex: none; }
+/* v8.9.108 (audit B66): on the glass page the widget sits on a dark plate (0.35) instead of
+   floating over the wallpaper, so the names/times keep their contrast on bright images. */
+.aplpage--glass .pw-wrap { position: relative; }
+.aplpage--glass .pw-wrap::before {
+    content: ""; position: absolute; inset: -14px -18px; border-radius: 24px;
+    background: rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 0;
+}
+.aplpage--glass .pw-wrap > * { position: relative; z-index: 1; }
 .pw--page { --ico: 84px; padding: 34px 48px 32px; border-radius: 40px; background: rgba(255, 255, 255, 0.12);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
 .pw--page .pw__since { font-size: 38px; }
@@ -1412,6 +1425,11 @@ body.rich-fx:not(.no-focus-fx) .tile.is-focused .tile__card {
 
 /* v3.3.3 comfort options (Untested on the TV) */
 body.big-text .aplx-row { zoom: 1.15; }
+/* v8.9.108 (audit B7): Large Text reaches the prayer page too (names/times and the hero countdown). */
+body.big-text .ptime__name { font-size: 24px; }
+body.big-text .ptime__time { font-size: 39px; }
+body.big-text .ptime__past { font-size: 21px; }
+body.big-text .praynext__time { font-size: 1.15em; }
 body.hi-contrast { --aplx-panel: rgba(0, 0, 0, 0.96); --aplx-panel-2: rgba(10, 10, 12, 0.96); --aplx-line: rgba(255, 255, 255, 0.45); }
 body.hi-contrast .aplx-row { border: 2px solid rgba(255, 255, 255, 0.45); }
 
