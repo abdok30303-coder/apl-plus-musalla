@@ -336,7 +336,14 @@
        school setting 1 = Hanafi), sunrise/sunset at 0.833 deg, standard time UTC+2: like the AlAdhan data the
        Summer Time switch adds its hour on top (view()). Such a day carries calc:true, is never saved to the
        month cache (so the real times are fetched and replace it as soon as the network is back) and the Prayer
-       page says so. It can differ from AlAdhan by a minute or two. */
+       page says so. It can differ from AlAdhan by a minute or two.
+
+       v8.9.108 (audit): a time the sun never reaches (the whole of northern Europe in June, the polar night further
+       up) follows the same high-latitude rule AlAdhan is asked for online (latitudeAdjustmentMethod): angle over 60
+       of the night by default, half the night or a seventh when that is the saved setting. The old fixed seventh was
+       up to an hour from the online day (London, 21 June: Fajr 03:40 offline against 02:31 online). A day with no
+       sunrise at all (polar night) used to give null - no times, no alert and an empty row in the monthly table for
+       weeks; now its sunrise, Dhuhr, Asr and Maghrib sit at solar noon, as AlAdhan collapses them. */
     function calcDay(isoDay, lat, lon) {
         var q = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDay);
         if (!q) return null;
@@ -359,17 +366,23 @@
         var P = methodInfo();                                                           // v8.7.21: the method, the Asr rule and far-north cities
         var asrAngle = -Math.atan(1 / ((schoolId() === 1 ? 2 : 1) + Math.tan(Math.abs(lat - decl) * R))) / R;
         var sr = span(0.833);                                                           // sunrise and sunset are symmetrical around noon
+        if (sr === null) sr = 0;                                                        // v8.9.108: polar night or midnight sun - the sun neither rises nor sets
         var t = { fajr: span(P.fajr), sunrise: sr, asr: span(asrAngle), maghrib: P.mag ? span(P.mag) : sr, isha: P.ishaMin ? 0 : span(P.isha) };
-        if (sr === null || t.asr === null) return null;
         var night = 24 - 2 * sr;                                                        // hours from sunset to the next sunrise
-        if (t.fajr === null) t.fajr = sr + night / 7;                                   // the sun never goes deep enough: one-seventh of the night
+        /* the sun never goes deep enough for this angle: the same portion of the night AlAdhan uses (see the note above) */
+        var hl = hlNum(), share = hl === 1 ? 0.5 : (hl === 2 ? 1 / 7 : null);
+        /* measured from sunrise (or sunset), the way the night runs: Fajr that far before it, Isha that far after it */
+        function nightPart(angle) { return Math.min(11.99, sr + (share === null ? angle / 60 : share) * night); }
+        if (t.fajr === null) t.fajr = nightPart(P.fajr);
         if (t.maghrib === null) t.maghrib = sr;
+        if (t.asr === null) t.asr = sr;                                                  // the shadow never reaches the Asr length: the day's end, as AlAdhan does
         if (P.ishaMin) {
             var ishaMin = P.ishaMin;                                                    // v8.7.26: Umm Al-Qura (4) is 120 min after Maghrib in Ramadan, like AlAdhan
             if (P.id === 4) { try { var hq = APL.islamic && APL.islamic.toHijri ? APL.islamic.toHijri(+q[1], +q[2], +q[3]) : null; if (hq && hq.m === 9) ishaMin = 120; } catch (e) {} }
             t.isha = t.maghrib + ishaMin / 60;
         }
-        else if (t.isha === null) t.isha = sr + night / 7;
+        else if (t.isha === null) t.isha = nightPart(P.isha);
+        if (!isFinite(t.fajr) || !isFinite(t.sunrise) || !isFinite(t.asr) || !isFinite(t.maghrib) || !isFinite(t.isha)) return null;
         function hm(h) { var m = Math.round(fix(h, 24) * 60) % 1440; return pad2(Math.floor(m / 60)) + ":" + pad2(m % 60); }
         return { fajr: hm(noon - t.fajr), sunrise: hm(noon - t.sunrise), dhuhr: hm(noon), asr: hm(noon + t.asr),
                  maghrib: hm(noon + t.maghrib), isha: hm(noon + t.isha), hijri: "", hijriAr: "", hijriEn: "", hijriDay: "", hijriYear: "", calc: true };
