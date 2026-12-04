@@ -16373,11 +16373,24 @@ window.APL_KEYS = {
        Order follows APL.adhkarLib: waking, toilet, wudu, clothing, home, mosque, adhan, prayer, Eid, night recitation, sleep,
        situations, illness, death, fasting, hajj, travel, jihad, eating, sneezing, marriage, weather, miscellaneous, general duas. */
     var ADHH_CAT_ICONS = ["sunBed", "toilet", "drop", "shirt", "door", "mosque", "minaret", "mihrab", "eid", "moonStar", "bed", "shield", "pulse", "leaf", "lantern", "kaaba", "plane", "flag", "bowl", "wind", "ring", "cloud", "dots", "sparkle"];
+    /* v8.9.108 (audit B15): how much of today's list is already said, so a category shows its progress
+       instead of a bare count, and a finished one is ticked. Reads the same store the rows count into;
+       a missing or reset store simply means nothing is done yet. */
+    function adhkarTabProgress(tab) {
+        var list = (APL.adhkar && APL.adhkar[tab]) || [], m = null, done = 0, i;
+        if (adhkarCounts.date === adhkarKey() && adhkarCounts[tab]) m = adhkarCounts[tab];
+        if (m) for (i = 0; i < list.length; i++) { if (m[i] === 0) done++; }
+        return { done: done, total: list.length };
+    }
     function adhkarCatTile(grid, tab, name, icon, n) {
-        var t = el("div", "adhh-tile",
+        var pr = adhkarTabProgress(tab);
+        var total = pr.total || n;
+        /* "4 / 22" flips to "22 / 4" in an RTL line; a word cannot be misread. */
+        var label = pr.done ? dg(pr.done) + (APL.lang === "ar" ? " من " : " / ") + dg(total) : dg(total);
+        var t = el("div", "adhh-tile" + (total && pr.done >= total ? " is-done" : ""),
             '<div class="adhh-ico">' + APL.icon(icon, 46, 1.5) + '</div>' +
             '<div class="adhh-name">' + name + '</div>' +
-            '<div class="adhh-n">' + dg(n) + '</div>');
+            '<div class="adhh-n">' + label + '</div>');
         var run = function () { openSibhaFor(tab); };
         t.addEventListener("click", run);
         tiles.push({ el: t, run: run });

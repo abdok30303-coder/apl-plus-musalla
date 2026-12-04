@@ -10,6 +10,17 @@ window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").spli
 var en=location.hash.indexOf("en")>=0;
 if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
 </script>
+<script>
+/* audit B15: seed today's tasbih store so one category is finished and another is half said. */
+(function(){
+  var d=new Date(), k=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+  var counts={ morning:{}, evening:{}, afterprayer:{} };
+  var i;
+  for (i=0;i<80;i++) counts.morning[i]=0;           /* every morning dhikr said today */
+  for (i=0;i<4;i++) counts.evening[i]=0;            /* four of the evening list said */
+  window.localStorage.setItem("apl.tasbih.v1", JSON.stringify({date:k,counts:counts,tab:"",pos:{}}));
+})();
+</script>
 <script src="js/lang-ar.js"></script>
 <script>
 window.APL={
@@ -87,8 +98,10 @@ setTimeout(function(){
  setTimeout(function(){
   var row=document.querySelector(".adhh-week") || document.querySelector(".pw-ics");
   var labels=row?Array.prototype.map.call(row.querySelectorAll(".pw-ic"),function(b){return b.textContent.trim();}).join(" | "):"NO ROW";
+  var tiles=document.querySelectorAll(".adhh-tile"), tl=[];
+  Array.prototype.forEach.call(tiles,function(t){var n=t.querySelector(".adhh-n"), nm=t.querySelector(".adhh-name"); tl.push((nm?nm.textContent:"?")+"="+(n?n.textContent:"-")+(t.classList.contains("is-done")?"✓":""));});
   var pre=document.createElement("pre"); pre.id="state"; pre.style.cssText="position:fixed;left:0;top:0;z-index:99;background:#000;color:#0f0;font:14px monospace;padding:6px;white-space:pre-wrap;max-width:1900px";
-  pre.textContent="STATE week="+(document.querySelectorAll(".adhh-day").length)+" tiles="+(document.querySelectorAll(".adhh-tile").length)+" gridScroll="+(function(){var g=document.querySelector(".adhh-scroll");return g?(g.scrollHeight+"/"+g.clientHeight):"none";})()+" weekTop="+(function(){var w=document.querySelector(".adhh-week");return w?Math.round(w.getBoundingClientRect().top):"none";})()+" icons="+labels+" errs="+(__errs.join(";")||"none");
+  pre.textContent="STATE tiles: "+tl.join(" | ")+" || week="+(document.querySelectorAll(".adhh-day").length)+" tiles="+(document.querySelectorAll(".adhh-tile").length)+" gridScroll="+(function(){var g=document.querySelector(".adhh-scroll");return g?(g.scrollHeight+"/"+g.clientHeight):"none";})()+" weekTop="+(function(){var w=document.querySelector(".adhh-week");return w?Math.round(w.getBoundingClientRect().top):"none";})()+" icons="+labels+" errs="+(__errs.join(";")||"none");
   document.body.appendChild(pre);
  },900);
 },400);
