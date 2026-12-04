@@ -29,7 +29,16 @@
     var S = load(), root = null, nav = null, el = {}, open = false, hit = null;
 
     function p2(n) { return (n < 10 ? "0" : "") + n; }
-    function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+    /* v8.9.108 (review 1): the khatma logged its pages on the device's date while the prayer times, the qada
+       counter, the tracker and the adhkar store all use the city's day (APL.today). On a TV set to another zone
+       "pages today", the streak and the Friday reminder for Al-Kahf could all land a day off. */
+    function cityDate() {
+        var t = "";
+        try { t = (APL && APL.today) ? String(APL.today() || "") : ""; } catch (e) { t = ""; }
+        var p = t.split("-");
+        return (p.length === 3 && /^\d{4}$/.test(p[0])) ? new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1) : new Date();
+    }
+    function dayKey(d) { d = d || cityDate(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function dg(x) { try { return APL.digits ? APL.digits(String(x)) : String(x); } catch (e) { return String(x); } }
     /* v8.9.99: the Kahf page range in the Friday line keeps the old Arabic-Indic numerals in Arabic (٢٩٣ – ٣٠٤)
        whatever the Digits setting says, and Western numerals in English. Every other number on this screen keeps dg(). */
@@ -64,12 +73,12 @@
     function juzOf(p) { var j = 1; for (var i = 0; i < JUZ.length; i++) if (p >= JUZ[i]) j = i + 1; return j; }
     function today() { return S.log[dayKey()] || 0; }
     function streak() {
-        var n = 0, d = new Date();
+        var n = 0, d = cityDate();
         if (!S.log[dayKey(d)]) d.setDate(d.getDate() - 1);          /* today may still be empty */
         while (S.log[dayKey(d)] > 0 && n < 400) { n++; d.setDate(d.getDate() - 1); }
         return n;
     }
-    function isFriday() { return new Date().getDay() === 5; }
+    function isFriday() { return cityDate().getDay() === 5; }
     function planDays() { return Math.ceil(PAGES / S.plan); }
     /* v8.9.108 (audit A13): a day that passed without reading used to leave no trace, so the panel kept saying
        "باقي X صفحة" as if the plan were on time. behind() compares what the plan asked for since the khatma
