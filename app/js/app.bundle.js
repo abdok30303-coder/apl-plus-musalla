@@ -11025,19 +11025,33 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
     }
 
+    /* v8.9.108 (review 2, high latitude): above about 66 degrees a winter day has no real sunrise, and Aladhan
+       answers with the same fallback time for more than one prayer (Tromso 04-12-2026: Dhuhr 11:34, Maghrib 11:34).
+       The old loop fired every prayer whose time had just passed, so two adhans started in the same minute. Only
+       the first prayer of any shared minute is fired now. Pure on purpose: it takes the day's times and a clock. */
+    function dueKeys(t, now, dayIso) {
+        var out = [], seen = {}, i, key, when, delta, hhmm;
+        for (i = 0; i < NAMES.length; i++) {
+            key = NAMES[i][0];
+            if (key === "sunrise") continue;
+            when = at(dayIso, t[key]);
+            if (!when) continue;
+            delta = now - when;
+            if (delta < 0 || delta >= 120000) continue;
+            hhmm = String(t[key] || "");
+            if (hhmm && seen[hhmm]) continue;
+            if (hhmm) seen[hhmm] = 1;
+            out.push(key);
+        }
+        return out;
+    }
+
     function tick() {
         var p = cairoParts(), t = view(iso(p));
         if (!syncedSig) syncToVetro(false);
         if (!t) { render(); return; }
-        var now = new global.Date();
-        for (var i = 0; i < NAMES.length; i++) {
-            var key = NAMES[i][0];
-            if (key === "sunrise") continue;
-            var when = at(iso(p), t[key]);
-            if (!when) continue;
-            var delta = now - when;
-            if (delta >= 0 && delta < 120000) fire(key);
-        }
+        var now = new global.Date(), due = dueKeys(t, now, iso(p)), i;
+        for (i = 0; i < due.length; i++) fire(due[i]);
         extrasTick(t, iso(p), now);
         render();
     }
@@ -11070,6 +11084,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         isCalc: function () { var d = days[todayKey()]; return !!(d && d.calc); },
         source: function () { var d = days[todayKey()], cb = calib(), c = city(); return { kind: !d ? "none" : (d.calc ? "calc" : "aladhan"), calibrated: !!(d && d.calc && cb && c && cb.city === c.key), n: cb ? cb.n : 0, adjusted: anyAdj() }; },   // v3.4.1
         _calcDay: calcDay,
+        _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
+        _at: at,
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
            else the local calculation (approx: true). null when the day cannot be worked out. */
         dayTimes: function (dayIso) {
