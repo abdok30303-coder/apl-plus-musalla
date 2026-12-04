@@ -1454,10 +1454,10 @@ HDMI picture. New opt-in switch Settings > Gaming > 'Neutral HDMI Picture on Ope
 
 Vetro review. Fixed: (1) a command the bridge had already handed to a slow Vetro could be sent a second time by the direct fallback (now the bridge reports 'slow' and the launcher never resends it); (2) learning a remote button polled Vetro every 0.2 s with no limit on pending requests (now one poll at a time, every 0.4 s). Added in Settings > Vetro Root Controls: Reconnect to Vetro, Root Access Test, Vetro Apps Overview (read-only), Restart Vetro Service (asks first; starts the service, never Vetro's screen) and a Vetro Notices switch. Untouched: alert sounds and daemon, radio, js/sources.js and the native HDMI helper.
 
-## v1.2.84 (QA55QN85BAUXEG / Tizen 6.5)
+## v1.2.84 (Tizen 6.5)
 
 HDMI opened from APL looked dull and soft while the same HDMI opened from Samsung's home is clean. Untested on the TV. The one difference found in the code between the two routes: from APL, the launcher's own media session (the AVPlay radio, WebAudio) was still open at the instant the input request was sent, and was only closed afterwards when the launcher was reported hidden. Now both are released first (radio.releaseForVideo, skipped if 'keep the radio behind other apps' is on) and the request follows 0.45 s later. Also: the native helper is tried twice before any fallback route, and when a fallback route was used a notice is shown as soon as the launcher is back in front. js/sources.js and the native helper are unchanged (byte-identical to HDMI-good 1.2.74).
 
-## v1.2.83 (QA55QN85BAUXEG / Tizen 6.5)
+## v1.2.83 (Tizen 6.5)
 
 HDMI picture diagnostics. The 'HDMI via Samsung Home' experiment of 1.2.82 did not fix the dull HDMI picture from APL, so it is OFF by default (toggle kept in Settings > Gaming) and the H1/H2 relay is back to the 1.2.81 command. New Settings > About This Screen > 'HDMI Picture Recording: START / SHOW': records 3 minutes of picture settings (picture mode, backlight, contrast, color, HDMI black level, color space, Game Mode...) every 6 s plus the system's source requests, to compare an HDMI opened from APL with one opened from Samsung's home. Read-only. Includes 1.2.81 Vetro stability/health work. js/sources.js and the native helper remain byte-identical to HDMI-good 1.2.74.

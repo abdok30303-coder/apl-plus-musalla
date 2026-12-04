@@ -48,6 +48,20 @@ def _deflate(raw, name):
     return best
 
 
+# Dev-only files kept in the repo but not shipped to a TV: the test checklist, and the C# source and project of the
+# native helper. The compiled helper (native/APLSourceHandoff.dll + .runtimeconfig.json) stays: js/system.js runs it
+# on the TV for the PC/HDMI source handoff. apl-diag.sh also stays: ux-extras.js rootDiag() looks for it.
+EXCLUDE_NAMES = {"TV-TEST.md"}
+EXCLUDE_EXT = {".cs", ".csproj"}
+EXCLUDE_PREFIX = ("js/_p_",)   # local scratch files, never tracked
+
+
+def _skip(rel):
+    base = os.path.basename(rel)
+    return (rel in EXCLUDE_NAMES or os.path.splitext(base)[1].lower() in EXCLUDE_EXT
+            or any(rel.startswith(pf) for pf in EXCLUDE_PREFIX))
+
+
 def zip_tree(stage, out_path):
     """Same shape as before (every folder entry, then files, config.xml reachable at the root), written by hand so the
     deflate streams can come from zopfli. Standard zip, no zip64 needed (the package is far below 4 GB)."""
@@ -62,7 +76,10 @@ def zip_tree(stage, out_path):
             entries.append((os.path.relpath(full, stage).replace(os.sep, "/") + "/", None))
         for name in sorted(files):
             full = os.path.join(base, name)
-            entries.append((os.path.relpath(full, stage).replace(os.sep, "/"), full))
+            rel = os.path.relpath(full, stage).replace(os.sep, "/")
+            if _skip(rel):
+                continue
+            entries.append((rel, full))
     out = open(out_path, "wb")
     central = []
     dostime, dosdate = 0, (1 << 5) | 1 | ((2020 - 1980) << 9)
