@@ -36308,11 +36308,13 @@ window.APL_DEVICES = [
         var actions = el("div", "mq__tf-btns");
         var btnPrev = button(T("السابقة ►"), "modal-prev", function () { stepAyahTafsir(-1); }, "mq__button mq__tafsir-btn");
         var btnNext = button(T("◄ التالية"), "modal-next", function () { stepAyahTafsir(1); }, "mq__button mq__tafsir-btn");
+        var btnSkin = button(T("تغيير الشكل"), "modal-skin", function () { cycleTafSkin(modal); }, "mq__button mq__tafsir-btn");
         var btnClose = button(T("✕ إغلاق"), "modal-close", closeAyahTafsir, "mq__button mq__button--red mq__tafsir-btn");
         actions.appendChild(btnPrev);
         actions.appendChild(btnNext);
+        actions.appendChild(btnSkin);
         actions.appendChild(btnClose);
-        head.appendChild(actions);
+        applyTafSkin(modal);
         modal.appendChild(head);
 
         var body = el("div", "mq__tf-body");
@@ -36340,6 +36342,7 @@ window.APL_DEVICES = [
 
         var foot = el("div", "mq__tf-foot");
         var creditEl = el("div", "mq__stat-hint", "");
+        foot.appendChild(actions);
         foot.appendChild(creditEl);
         foot.appendChild(el("div", "mq__stat-hint", T("▲▼ للتمرير · ◄ التالية · السابقة ► · OK أو رجوع للإغلاق")));
         modal.appendChild(foot);
@@ -36387,7 +36390,7 @@ window.APL_DEVICES = [
         } else showSaadi();
 
         var modalNav = new APL.Nav({
-            tiles: [btnClose, btnNext, btnPrev],
+            tiles: [btnClose, btnSkin, btnNext, btnPrev],
             onBack: closeAyahTafsir,
             onSelect: function (i, n) {
                 if (n && n._run) n._run();
@@ -36417,6 +36420,11 @@ window.APL_DEVICES = [
         APL.pushNav(modalNav);
         modalNav.focus(0);
     }
+
+    var TAF_SKIN_KEY = "apl.tafsir.skin.v1", TAF_SKINS = 4;
+    function tafSkin() { var n = 0; try { n = parseInt(global.localStorage.getItem(TAF_SKIN_KEY), 10) || 0; } catch (e) {} return (n >= 0 && n < TAF_SKINS) ? n : 0; }
+    function applyTafSkin(m) { for (var i = 0; i < TAF_SKINS; i++) m.classList.remove("mq__tf-s" + i); m.classList.add("mq__tf-s" + tafSkin()); }
+    function cycleTafSkin(m) { try { global.localStorage.setItem(TAF_SKIN_KEY, String((tafSkin() + 1) % TAF_SKINS)); } catch (e) {} applyTafSkin(m); }
 
     function closeAyahTafsir() {
         if (tafModal) {

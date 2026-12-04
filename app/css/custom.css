@@ -5813,3 +5813,32 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .mq__tf-verse-text { font-size: 46px; }
 .mq__tf-verse-card { border-color: #D4AF37; }
 .mq__tf-content { background: linear-gradient(180deg, rgba(60, 42, 22, .55), rgba(28, 18, 12, .75)); border-color: rgba(212, 175, 55, .5); border-top: 2px solid #D4AF37; }
+
+/* tafsir: one bottom bar (buttons + hint), same as the wisdom window */
+.mq__tf-foot { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.mq__tf-foot .mq__tf-btns { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
+.mq__tf-foot .mq__tafsir-btn { min-width: 190px; padding: 10px 26px; font-size: 28px; }
+.mq__tafsir-modal .mq__tafsir-btn.is-focused { transform: scale(1.12); border: 4px solid #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); color: #14100a; box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 30px rgba(232, 200, 106, .85); }
+
+/* tafsir looks (key apl.tafsir.skin.v1): 0 gold glass, 1 cream reading, 2 mihrab arch, 3 octagonal star */
+.mq__tf-s1 { background: linear-gradient(180deg, #f6ecd2, #eadbb6); }
+.mq__tf-s1 .mq__tf-title { color: #5a3a10; text-shadow: none; }
+.mq__tf-s1 .mq__tf-meta { color: #7a5622; }
+.mq__tf-s1 .mq__tf-head:after, .mq__tf-s1 .mq__tf-foot:before { background: linear-gradient(90deg, transparent, #D4AF37, transparent); }
+.mq__tf-s1 .mq__tf-verse-card { background: #fffaf0; border-color: #D4AF37; box-shadow: inset 0 0 0 1px rgba(212,175,55,.4), 0 0 0 6px #f0e2bd, 0 0 0 7px #D4AF37, 0 14px 30px rgba(90,60,10,.25); }
+.mq__tf-s1 .mq__tf-verse-text { color: #2a1a06; text-shadow: none; }
+.mq__tf-s1 .mq__tf-content { background: #fffaf0; color: #24190b; border-color: rgba(212,175,55,.7); box-shadow: inset 0 0 40px rgba(212,175,55,.12); }
+.mq__tf-s1 .mq__tafsir-btn:not(.is-focused) { background: #fffaf0; color: #4a3010; border-color: #D4AF37; }
+.mq__tf-s1 .mq__tafsir-btn.mq__button--red:not(.is-focused) { color: #7a2020; border-color: #b04a4a; }
+.mq__tf-s1 .mq__tf-foot .mq__stat-hint { color: #5a4220; }
+.mq__tf-s2 .mq__tf-verse-card { border-radius: 260px 260px 26px 26px / 150px 150px 26px 26px; padding: 54px 80px 26px; border: 3px solid #D4AF37;
+    box-shadow: inset 0 0 0 8px rgba(20,14,18,.85), inset 0 0 0 9px rgba(212,175,55,.55), inset 0 0 60px rgba(212,175,55,.14), 0 0 0 6px rgba(20,14,18,.8), 0 0 0 7px rgba(212,175,55,.35), 0 18px 50px rgba(0,0,0,.5); }
+.mq__tf-s2 .mq__tf-orn { top: -12px; }
+.mq__tf-s2 .mq__tf-content { border: 2px solid rgba(212,175,55,.6); border-radius: 26px; }
+.mq__tf-s3 .mq__tf-verse-card { border: 0; border-radius: 0; clip-path: polygon(40px 0,calc(100% - 40px) 0,100% 40px,100% calc(100% - 40px),calc(100% - 40px) 100%,40px 100%,0 calc(100% - 40px),0 40px); background: linear-gradient(180deg, rgba(212,175,55,.2), rgba(212,175,55,.06)); padding: 26px 70px;
+    box-shadow: inset 0 0 0 4px #D4AF37, inset 0 0 0 9px rgba(20,14,18,.9), inset 0 0 0 10px rgba(212,175,55,.6), inset 0 0 70px rgba(212,175,55,.15); }
+.mq__tf-s3 .mq__tf-verse-card:before, .mq__tf-s3 .mq__tf-verse-card:after { content: ""; position: absolute; top: 50%; width: 34px; height: 34px; margin-top: -17px; background: #D4AF37; clip-path: polygon(50.0% 0.0%,61.5% 22.3%,85.4% 14.6%,77.7% 38.5%,100.0% 50.0%,77.7% 61.5%,85.4% 85.4%,61.5% 77.7%,50.0% 100.0%,38.5% 77.7%,14.6% 85.4%,22.3% 61.5%,0.0% 50.0%,22.3% 38.5%,14.6% 14.6%,38.5% 22.3%); }
+.mq__tf-s3 .mq__tf-verse-card:before { left: 22px; } .mq__tf-s3 .mq__tf-verse-card:after { right: 22px; }
+.mq__tf-s3 .mq__tf-orn { display: none; }
+.mq__tf-s3 .mq__tf-content { border: 0; border-radius: 0; clip-path: polygon(40px 0,calc(100% - 40px) 0,100% 40px,100% calc(100% - 40px),calc(100% - 40px) 100%,40px 100%,0 calc(100% - 40px),0 40px); box-shadow: inset 0 0 0 3px #D4AF37, inset 0 0 0 8px rgba(20,14,18,.85), inset 0 0 0 9px rgba(212,175,55,.5); padding-inline: 62px; }
+.mq__tf-s3 .mq__tf-head:after { height: 3px; background: linear-gradient(90deg, transparent, #D4AF37 15%, #D4AF37 85%, transparent); }
