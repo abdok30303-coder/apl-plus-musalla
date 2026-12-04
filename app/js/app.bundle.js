@@ -5036,7 +5036,142 @@ window.APL_LANG_FR = {
  "▲▼ move · OK enable or disable · Back": "▲▼ se déplacer · OK activer ou désactiver · Retour",
  "Other collects small extra tools. First is the child's home-activities tracker: the Today screen shows the tasks as pictures in a grid with a star for each one done, the Week screen shows the chart Saturday to Friday, and when a new week starts (Saturday) the chart starts fresh and the earned stars roll into the all-time total. Everything is kept on this device only.": "Autres rassemble de petits outils supplémentaires. Le premier est le suivi des activités à la maison de l'enfant : l'écran Aujourd'hui montre les tâches sous forme d'images en grille avec une étoile pour chacune faite, l'écran Semaine montre le tableau du samedi au vendredi, et quand une nouvelle semaine commence (samedi) le tableau repart à zéro et les étoiles gagnées s'ajoutent au total général. Tout est conservé sur cet appareil uniquement.",
  "Idea source: the Daily Tasks Chart image the user sent from a picture-sharing site. We took its structure and its same thirteen tasks, and drew matching icons in the app's style, since its original clip-art cannot be embedded and the TV font has no emoji.": "Source de l'idée : l'image du Tableau des tâches quotidiennes envoyée par l'utilisateur depuis un site de partage d'images. Nous en avons repris la structure et les treize mêmes tâches, et dessiné des icônes assorties dans le style de l'application, car ses clipart d'origine ne peuvent pas être intégrés et la police du téléviseur n'a pas d'emoji.",
- "The child's star chart and the lessons timetable on the pin pictures · kept on the device": "Le tableau d'étoiles de l'enfant et l'emploi du temps des cours sur les images épinglées · conservé sur l'appareil"
+ "The child's star chart and the lessons timetable on the pin pictures · kept on the device": "Le tableau d'étoiles de l'enfant et l'emploi du temps des cours sur les images épinglées · conservé sur l'appareil",
+ "Morning adhkar": "Adhkâr du matin",
+ "Evening adhkar": "Adhkâr du soir",
+ "After-prayer adhkar": "Adhkâr après la prière",
+ "Sleep and waking": "Sommeil et réveil",
+ "Du'as from the Qur'an and Sunnah": "Du'â' du Coran et de la Sunna",
+ "Du'as & Adhkar": "Du'â' et Adhkâr",
+ "Could not save the tasbih; this count may not be kept.": "Impossible d'enregistrer le tasbih ; ce compte pourrait ne pas être conservé.",
+ "A HUNDRED TODAY": "CENT AUJOURD'HUI",
+ "ROUND DONE": "TOUR TERMINÉ",
+ "OK/▶ count · hold OK virtue · ◀ beads · ▲▼ or CH dhikr · Yellow: reset · Back": "OK/▶ compter · maintenir OK mérite · ◀ perles · ▲▼ ou CH dhikr · Jaune : remise à zéro · Retour",
+ "VIRTUE": "MÉRITE",
+ "No named hadith states a specific virtue for this dhikr.": "Aucun hadith nommé n'indique de mérite précis pour ce dhikr.",
+ "Today: none yet": "Aujourd'hui : aucun pour l'instant",
+ "Back · CH: next virtue": "Retour · CH : mérite suivant",
+ "Tasbih": "Tasbih",
+ "A beaded digital tasbih · today's count · offline": "Un tasbih numérique à perles · compte du jour · hors ligne",
+ "Read the Mushaf": "Lire le Mushaf",
+ "My Bookmarks": "Mes signets",
+ "Continue from last verse": "Reprendre au dernier verset",
+ "Surah index": "Index des sourates",
+ "Tafsir al-Saadi": "Tafsir as-Sa'di",
+ "Search Tafsir al-Saadi": "Rechercher dans le Tafsir as-Sa'di",
+ "Holy Quran Radio": "Radio du Saint Coran",
+ "Wisdom & Sermons (Kalem Tayeb)": "Sagesse et prêches (Kalem Tayeb)",
+ "Juz index": "Index des juz",
+ "Search verses": "Rechercher des versets",
+ "Khatma & daily portion": "Khatma et portion quotidienne",
+ "Source & riwaya": "Source et riwâya",
+ "Back to launcher": "Retour au lanceur",
+ "The Noble Mushaf": "Le Noble Mushaf",
+ "Riwayat Hafs 'an 'Asim": "Riwâyat Hafs 'an 'Âsim",
+ "● Fully offline": "● Entièrement hors ligne",
+ "Hafs": "Hafs",
+ "114 surahs · 30 juz\nVocalized text from the Tanzil Project": "114 sourates · 30 juz\nTexte vocalisé du projet Tanzil",
+ "◄ Next": "◄ Suivant",
+ "Previous ►": "Précédent ►",
+ "⤢ Fit screen": "⤢ Ajuster à l'écran",
+ "↕ Spacing": "↕ Interligne",
+ "◐ Paper": "◐ Papier",
+ "◉ Color": "◉ Couleur",
+ "⇔ Screen margins": "⇔ Marges de l'écran",
+ "✓ Mark page read": "✓ Marquer la page comme lue",
+ "Search tafsir": "Rechercher dans le tafsir",
+ "Open in Mushaf": "Ouvrir dans le Mushaf",
+ "Quran Radio is playing in the background": "La radio du Coran joue en arrière-plan",
+ "Quran Radio stopped": "La radio du Coran est arrêtée",
+ "The 114 surahs in order · open a surah from its first verse": "Les 114 sourates dans l'ordre · ouvrez une sourate depuis son premier verset",
+ "The 30 juz in order · jumps to the first verse of the juz": "Les 30 juz dans l'ordre · saute au premier verset du juz",
+ "Arrows to move · OK to open · Back from reading returns you to the same place in the index": "Flèches pour se déplacer · OK pour ouvrir · Retour depuis la lecture vous ramène au même endroit dans l'index",
+ "Search the Mushaf": "Rechercher dans le Mushaf",
+ "Type a letter, word or phrase · results appear at once, in Mushaf order": "Saisissez une lettre, un mot ou une phrase · les résultats apparaissent aussitôt, dans l'ordre du Mushaf",
+ "Use the letter pad with the remote or a keyboard · OK on a result opens the page and marks the verse · search ignores diacritics and alef forms (Arabic letters only)": "Utilisez le pavé de lettres avec la télécommande ou un clavier · OK sur un résultat ouvre la page et marque le verset · la recherche ignore les voyelles et les formes de l'alif (lettres arabes uniquement)",
+ "Clear all": "Tout effacer",
+ "⌫ Delete": "⌫ Supprimer",
+ "Results ◄": "Résultats ◄",
+ "◄ More": "◄ Plus",
+ "✕ Close": "✕ Fermer",
+ "Verified local text · not images · not generated text": "Texte local vérifié · pas des images · pas du texte généré",
+ "Back: exit · source and license details are inside the package": "Retour : quitter · les détails de la source et de la licence sont dans le paquet",
+ "Instant search from the first letter across the whole Tafsir al-Saadi, all 114 surahs": "Recherche instantanée dès la première lettre dans tout le Tafsir as-Sa'di, les 114 sourates",
+ "Letter pad with the remote or a keyboard · OK on a result opens the verse and its tafsir · Back for the menu": "Pavé de lettres avec la télécommande ou un clavier · OK sur un résultat ouvre le verset et son tafsir · Retour pour le menu",
+ "Taysir al-Karim al-Rahman fi Tafsir Kalam al-Mannan · verified text": "Taysir al-Karim ar-Rahman fi Tafsir Kalam al-Mannan · texte vérifié",
+ "▲▼ scroll · ◄ Next · Previous ► · ► tools and menu · Back to exit": "▲▼ défiler · ◄ Suivant · Précédent ► · ► outils et menu · Retour pour quitter",
+ "▲▼ scroll · ◄ Next · Previous ► · ► tools": "▲▼ défiler · ◄ Suivant · Précédent ► · ► outils",
+ "Opening the local text…": "Ouverture du texte local…",
+ "The text is inside the package; no internet needed": "Le texte est dans le paquet ; pas besoin d'Internet",
+ "Opening the Hafs Mushaf…": "Ouverture du Mushaf de Hafs…",
+ "Loading Tafsir al-Saadi…": "Chargement du Tafsir as-Sa'di…",
+ "Preparing the Tafsir al-Saadi index…": "Préparation de l'index du Tafsir as-Sa'di…",
+ "No matching verses.\nTry a shorter word or check the spelling.": "Aucun verset correspondant.\nEssayez un mot plus court ou vérifiez l'orthographe.",
+ "No matching results.\nTry another word or check the letters.": "Aucun résultat correspondant.\nEssayez un autre mot ou vérifiez les lettres.",
+ "Type the first letter to see verses": "Saisissez la première lettre pour voir les versets",
+ "Type the first letter to start searching Tafsir al-Saadi": "Saisissez la première lettre pour lancer la recherche dans le Tafsir as-Sa'di",
+ "Every letter you type updates the results.\nUse the letter pad next to you.": "Chaque lettre saisie met à jour les résultats.\nUtilisez le pavé de lettres à côté de vous.",
+ "Every letter you type updates the results.\nUse the letter pad with the remote.": "Chaque lettre saisie met à jour les résultats.\nUtilisez le pavé de lettres avec la télécommande.",
+ "▲▼ scroll · ◄ Next · Previous ► · OK or Back to close": "▲▼ défiler · ◄ Suivant · Précédent ► · OK ou Retour pour fermer",
+ "Tafsir al-Saadi (Taysir al-Karim al-Rahman)": "Tafsir as-Sa'di (Taysir al-Karim ar-Rahman)",
+ "No tafsir available for this verse": "Aucun tafsir disponible pour ce verset",
+ "Paper": "Papier",
+ "Sepia": "Sépia",
+ "Soft": "Doux",
+ "Page look: ": "Aspect de la page : ",
+ "#ffffff": "#ffffff",
+ "#ffd36b": "#ffd36b",
+ "The whole page fits the screen": "Toute la page tient à l'écran",
+ "Manual font size, the page scrolls": "Taille de police manuelle, la page défile",
+ "The recitation player is not available": "Le lecteur de récitation n'est pas disponible",
+ "Recitation stopped": "Récitation arrêtée",
+ "Reciting from verse ": "Récitation à partir du verset ",
+ "Surah ": "Sourate ",
+ "Page ": "Page ",
+ " · Juz ": " · Juz ",
+ " · Hafs": " · Hafs",
+ "Today's portion: ": "Portion du jour : ",
+ " pages": " pages",
+ "Page text; up and down to move between verses, OK for the tafsir, hold OK to start or stop the recitation, left for the next page, right for the menu": "Texte de la page ; haut et bas pour passer d'un verset à l'autre, OK pour le tafsir, maintenir OK pour lancer ou arrêter la récitation, gauche pour la page suivante, droite pour le menu",
+ "Juz ": "Juz ",
+ " verses": " versets",
+ " · Page ": " · Page ",
+ "▼ pick a verse · OK tafsir · hold OK recite · ◄ Next page · ▲ Previous page · ► Menu": "▼ choisir un verset · OK tafsir · maintenir OK réciter · ◄ Page suivante · ▲ Page précédente · ► Menu",
+ "Bookmark added: ": "Signet ajouté : ",
+ "Bookmark removed: ": "Signet supprimé : ",
+ " bookmarked verses": " versets en signet",
+ "No bookmarks yet": "Pas encore de signets",
+ "OK opens the verse  ·  the channel button removes a bookmark  ·  on the Mushaf page select a verse and press the channel button to add it": "OK ouvre le verset  ·  le bouton de chaîne supprime un signet  ·  sur la page du Mushaf, sélectionnez un verset et appuyez sur le bouton de chaîne pour l'ajouter",
+ "Select a verse in the Mushaf and press the channel button to bookmark it here.": "Sélectionnez un verset dans le Mushaf et appuyez sur le bouton de chaîne pour le mettre en signet ici.",
+ " · verse ": " · verset ",
+ "Bookmark removed": "Signet supprimé",
+ " verses · page ": " versets · page ",
+ "Search the verses of the Quran…": "Rechercher dans les versets du Coran…",
+ "Instant search in the verses of the Quran": "Recherche instantanée dans les versets du Coran",
+ "Preparing the search from the local files…": "Préparation de la recherche à partir des fichiers locaux…",
+ "The first letter reads the search files once.\nThe results will appear by themselves.": "La première lettre lit une fois les fichiers de recherche.\nLes résultats apparaîtront d'eux-mêmes.",
+ " · showing ": " · affichage de ",
+ " · in Mushaf order": " · dans l'ordre du Mushaf",
+ "The complete Quran: 114 surahs, 6236 verses, 30 juz, in the Madinah Mushaf numbering of 604 pages. The vocalized Uthmani text is from the Tanzil Project, version 1.1, with no rewording or change to the verses.": "Le Coran complet : 114 sourates, 6236 versets, 30 juz, dans la numérotation du Mushaf de Médine de 604 pages. Le texte uthmanien vocalisé vient du projet Tanzil, version 1.1, sans reformulation ni modification des versets.",
+ "Source: Tanzil Project · https://tanzil.net/\nHafs documentation: https://tanzil.net/docs/Medina_Mushaf\nLicense: Creative Commons Attribution 3.0 · the text is distributed as it is.": "Source : projet Tanzil · https://tanzil.net/\nDocumentation de Hafs : https://tanzil.net/docs/Medina_Mushaf\nLicence : Creative Commons Attribution 3.0 · le texte est distribué tel quel.",
+ "Search uses a parallel plain-spelling copy of the same source and ignores vocalization and alef variants, in a temporary search index only. Verses are always shown with the original vocalization. The opening basmala is separate from the verse numbering, except in Al-Fatihah.": "La recherche utilise une copie parallèle en orthographe simple de la même source et ignore la vocalisation et les variantes de l'alif, dans un index de recherche temporaire seulement. Les versets sont toujours affichés avec la vocalisation d'origine. La basmala d'ouverture est séparée de la numérotation des versets, sauf dans Al-Fatiha.",
+ "Font: Amiri Quran · SIL Open Font License. All the text and the font are inside the package; nothing is downloaded and no internet is used while reading or searching. The text pages scroll and are not an image of the printed page layout.": "Police : Amiri Quran · licence SIL Open Font. Tout le texte et la police sont dans le paquet ; rien n'est téléchargé et aucun accès à Internet n'est utilisé pendant la lecture ou la recherche. Les pages de texte défilent et ne sont pas une image de la mise en page imprimée.",
+ "The uploaded file named warshData is the Warsh riwaya, so it was not used.\nUntested on the TV. Browser tests are not a substitute for trying the screen.": "Le fichier envoyé nommé warshData est la riwâya de Warsh, donc il n'a pas été utilisé.\nNon testé sur le téléviseur. Les tests dans un navigateur ne remplacent pas un essai sur l'écran.",
+ "The search index is not ready": "L'index de recherche n'est pas prêt",
+ "The tafsir files did not load, so the index was not built. Try again.": "Les fichiers du tafsir n'ont pas été chargés, donc l'index n'a pas été construit. Réessayez.",
+ "Search Tafsir al-Saadi…": "Rechercher dans le Tafsir as-Sa'di…",
+ "Reading the tafsir and building the index…": "Lecture du tafsir et construction de l'index…",
+ "Preparing the Tafsir al-Saadi index… ": "Préparation de l'index du Tafsir as-Sa'di… ",
+ "Preparing the search index…": "Préparation de l'index de recherche…",
+ " results": " résultats",
+ "Tafsir al-Saadi · Surah ": "Tafsir as-Sa'di · Sourate ",
+ "Taysir al-Karim al-Rahman": "Taysir al-Karim ar-Rahman",
+ "Tafsir al-Saadi of Surah ": "Tafsir as-Sa'di de la sourate ",
+ "; up and down to scroll, right for the tools and menu": " ; haut et bas pour défiler, droite pour les outils et le menu",
+ "Tafsir of Surah ": "Tafsir de la sourate ",
+ " is not available right now": " n'est pas disponible pour le moment",
+ "Tip: hold OK on the page to play the recitation of the verse": "Astuce : maintenez OK sur la page pour lancer la récitation du verset",
+ " of ": " sur "
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -5372,7 +5507,7 @@ window.APL_LANG_FR = {
     /* v8.7.26: text between \uE000 and \uE001 (a name the user typed) is kept exactly as written; the marks are removed. */
     var enxRaw = function (s) {
         if (lang === "ar" || typeof s !== "string" || !/[\u0600-\u06FF]/.test(s)) return s;
-        if (Object.prototype.hasOwnProperty.call(ENX_EXACT, s)) return ENX_EXACT[s];
+        if (Object.prototype.hasOwnProperty.call(ENX_EXACT, s)) return t(ENX_EXACT[s]);   /* French: the English result is the key into the French table (missing = English) */
         var out = s;
         for (var i = 0; i < ENX_KEYS.length; i++) { if (out.indexOf(ENX_KEYS[i]) >= 0) out = out.split(ENX_KEYS[i]).join(ENX_FRAG[ENX_KEYS[i]]); }
         return out.replace(/\b1 (year|month|day|hour|page)s\b/g, "1 $1");
@@ -33932,9 +34067,10 @@ window.APL_DEVICES = [
         "تفسير السعدي (تيسير الكريم الرحمن)": "Tafsir al-Saadi (Taysir al-Karim al-Rahman)",
         "تفسير هذه الآية غير متوفر": "No tafsir available for this verse"
     };
-    function T(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(QEN, s)) ? QEN[s] : s; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function T(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(QEN, s)) ? TX(QEN[s]) : s; }
     /* v8.7.25: Q(arabic, english) picks by language; SN(name) gives the English surah name in English mode */
-    function Q(a, b) { return APL.lang === "ar" ? a : b; }
+    function Q(a, b) { return APL.lang === "ar" ? a : TX(b); }
     var SN_EN = ["Al-Fatihah", "Al-Baqarah", "Aal-Imran", "An-Nisa", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Tawbah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra", "Al-Kahf", "Maryam", "Ta-Ha", "Al-Anbiya", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Ash-Shu'ara", "An-Naml", "Al-Qasas", "Al-Ankabut", "Ar-Rum", "Luqman", "As-Sajdah", "Al-Ahzab", "Saba", "Fatir", "Ya-Sin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir", "Fussilat", "Ash-Shura", "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf", "Adh-Dhariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadilah", "Al-Hashr", "Al-Mumtahanah", "As-Saff", "Al-Jumu'ah", "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba", "An-Nazi'at", "Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl", "Ad-Duha", "Ash-Sharh", "At-Tin", "Al-Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-Adiyat", "Al-Qari'ah", "At-Takathur", "Al-Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un", "Al-Kawthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas"];
     function SN(name) {
         if (APL.lang === "ar" || !data || !data.surahs) return name;
@@ -34227,7 +34363,7 @@ window.APL_DEVICES = [
             toolsEl.appendChild(button(T("+ أ"), "tf-larger", function () { tfSize(1); }));
             toolsEl.appendChild(button(T("↕ تباعد"), "tf-spacing", function () {
                 prefs.lh = (prefs.lh + 1) % LH.length; savePrefs(); tfLook();
-                if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(LH.length), true);
+                if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : TX(" of ")) + dg(LH.length), true);
             }));
             toolsEl.appendChild(button(lookLabel(), "tf-paper", function () { cycleLook(); tfLook(); }));
             toolsEl.appendChild(button(T("◉ لون"), "tf-color", function () {
@@ -34330,7 +34466,7 @@ window.APL_DEVICES = [
         if (allPending) return;
         /* v8.9.108 (audit B42): search.json is a large local file; the shared loading line covers the wait,
            and it disappears by itself if the file answers fast (the helper waits 400 ms before drawing). */
-        if (APL.netBusy) APL.netBusy(true, APL.lang === "ar" ? "بحث المصحف" : "Quran search");
+        if (APL.netBusy) APL.netBusy(true, APL.lang === "ar" ? "بحث المصحف" : TX("Quran search"));
         var pr = loadAll();
         if (APL.netBusy) { var off = function () { APL.netBusy(false); }; pr.then(off, off); }
         whenLoaded(pr, function () {
@@ -34426,7 +34562,7 @@ window.APL_DEVICES = [
     }
     function cycleSpacing() {
         prefs.lh = (prefs.lh + 1) % LH.length; savePrefs(); applyLook();
-        if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(LH.length), true);
+        if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : TX(" of ")) + dg(LH.length), true);
     }
     function togglePaper() { cycleLook(); applyLook(); }
     /* "Continue from the last verse": open the page of the saved verse and mark it. */

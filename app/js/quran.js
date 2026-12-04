@@ -97,9 +97,10 @@
         "تفسير السعدي (تيسير الكريم الرحمن)": "Tafsir al-Saadi (Taysir al-Karim al-Rahman)",
         "تفسير هذه الآية غير متوفر": "No tafsir available for this verse"
     };
-    function T(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(QEN, s)) ? QEN[s] : s; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function T(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(QEN, s)) ? TX(QEN[s]) : s; }
     /* v8.7.25: Q(arabic, english) picks by language; SN(name) gives the English surah name in English mode */
-    function Q(a, b) { return APL.lang === "ar" ? a : b; }
+    function Q(a, b) { return APL.lang === "ar" ? a : TX(b); }
     var SN_EN = ["Al-Fatihah", "Al-Baqarah", "Aal-Imran", "An-Nisa", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Tawbah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra", "Al-Kahf", "Maryam", "Ta-Ha", "Al-Anbiya", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Ash-Shu'ara", "An-Naml", "Al-Qasas", "Al-Ankabut", "Ar-Rum", "Luqman", "As-Sajdah", "Al-Ahzab", "Saba", "Fatir", "Ya-Sin", "As-Saffat", "Sad", "Az-Zumar", "Ghafir", "Fussilat", "Ash-Shura", "Az-Zukhruf", "Ad-Dukhan", "Al-Jathiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf", "Adh-Dhariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadilah", "Al-Hashr", "Al-Mumtahanah", "As-Saff", "Al-Jumu'ah", "Al-Munafiqun", "At-Taghabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddaththir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba", "An-Nazi'at", "Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Inshiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Ghashiyah", "Al-Fajr", "Al-Balad", "Ash-Shams", "Al-Layl", "Ad-Duha", "Ash-Sharh", "At-Tin", "Al-Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-Adiyat", "Al-Qari'ah", "At-Takathur", "Al-Asr", "Al-Humazah", "Al-Fil", "Quraysh", "Al-Ma'un", "Al-Kawthar", "Al-Kafirun", "An-Nasr", "Al-Masad", "Al-Ikhlas", "Al-Falaq", "An-Nas"];
     function SN(name) {
         if (APL.lang === "ar" || !data || !data.surahs) return name;
@@ -392,7 +393,7 @@
             toolsEl.appendChild(button(T("+ أ"), "tf-larger", function () { tfSize(1); }));
             toolsEl.appendChild(button(T("↕ تباعد"), "tf-spacing", function () {
                 prefs.lh = (prefs.lh + 1) % LH.length; savePrefs(); tfLook();
-                if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(LH.length), true);
+                if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : TX(" of ")) + dg(LH.length), true);
             }));
             toolsEl.appendChild(button(lookLabel(), "tf-paper", function () { cycleLook(); tfLook(); }));
             toolsEl.appendChild(button(T("◉ لون"), "tf-color", function () {
@@ -495,7 +496,7 @@
         if (allPending) return;
         /* v8.9.108 (audit B42): search.json is a large local file; the shared loading line covers the wait,
            and it disappears by itself if the file answers fast (the helper waits 400 ms before drawing). */
-        if (APL.netBusy) APL.netBusy(true, APL.lang === "ar" ? "بحث المصحف" : "Quran search");
+        if (APL.netBusy) APL.netBusy(true, APL.lang === "ar" ? "بحث المصحف" : TX("Quran search"));
         var pr = loadAll();
         if (APL.netBusy) { var off = function () { APL.netBusy(false); }; pr.then(off, off); }
         whenLoaded(pr, function () {
@@ -591,7 +592,7 @@
     }
     function cycleSpacing() {
         prefs.lh = (prefs.lh + 1) % LH.length; savePrefs(); applyLook();
-        if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : " of ") + dg(LH.length), true);
+        if (APL.toast) APL.toast(APL.enx("تباعد السطور ") + dg(prefs.lh + 1) + (APL.lang === "ar" ? " من " : TX(" of ")) + dg(LH.length), true);
     }
     function togglePaper() { cycleLook(); applyLook(); }
     /* "Continue from the last verse": open the page of the saved verse and mark it. */

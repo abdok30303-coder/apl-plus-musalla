@@ -329,7 +329,7 @@
     /* v8.7.26: text between \uE000 and \uE001 (a name the user typed) is kept exactly as written; the marks are removed. */
     var enxRaw = function (s) {
         if (lang === "ar" || typeof s !== "string" || !/[\u0600-\u06FF]/.test(s)) return s;
-        if (Object.prototype.hasOwnProperty.call(ENX_EXACT, s)) return ENX_EXACT[s];
+        if (Object.prototype.hasOwnProperty.call(ENX_EXACT, s)) return t(ENX_EXACT[s]);   /* French: the English result is the key into the French table (missing = English) */
         var out = s;
         for (var i = 0; i < ENX_KEYS.length; i++) { if (out.indexOf(ENX_KEYS[i]) >= 0) out = out.split(ENX_KEYS[i]).join(ENX_FRAG[ENX_KEYS[i]]); }
         return out.replace(/\b1 (year|month|day|hour|page)s\b/g, "1 $1");
