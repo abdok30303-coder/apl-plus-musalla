@@ -26,6 +26,7 @@ window.APL_BUILD = {
     "js/radio.js",
     "js/audio-pack.js",
     "js/listen-time.js",
+    "js/dst-rules.js",
     "js/prayer.js",
     "js/prayer-alert.js",
     "js/islamic.js",

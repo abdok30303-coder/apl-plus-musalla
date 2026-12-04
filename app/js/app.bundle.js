@@ -10281,6 +10281,61 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     APL.listenTime = { totals: totals, badgeText: badgeText, hm: hm, tick: tick, add: function (ms) { var s = load(), k = dayKey(); s.days[k] = num(s.days[k]) + num(ms); dirty = true; save(); } };
 })(window);
 
+/* === js/dst-rules.js === */
+/* dst-rules.js (v8.9.108) - the summer-time rules of the zones this launcher's cities use where governments changed them recently,
+   kept IN THE LAUNCHER so that a TV with an old time-zone database (tzdata) cannot move the prayer times by an hour.
+
+   Why: prayer.js turns "16:55 in the city" into an instant with the offset the device's Intl gives for the zone. Egypt brought
+   summer time back in 2023 (last Friday of April to the last Thursday of October); a TV whose tzdata predates that says +2 all
+   summer and every prayer time is an hour early. Jordan and Syria moved to a permanent +3 in October 2022 and Lebanon's dates
+   have changed several times: the same risk.
+
+   offsetMin(zone, utcMs) -> minutes east of UTC, or null when this file has no rule for the zone / year (the device decides).
+   Only years from 2023 are answered; all four zones agree with current tzdata for those years (tests/dst-rules.test.js
+   compares them with the engine's own database at every half hour of 2024-2030).
+     Africa/Cairo   +2, summer +3 from the last Friday of April 00:00 to the last Thursday of October 24:00 (local)
+     Asia/Beirut    +2, summer +3 from the last Sunday of March 00:00 to the last Sunday of October 00:00 (local)
+     Asia/Amman     +3 all year       Asia/Damascus  +3 all year
+   To change a rule when a government does: edit this one file. */
+(function (global) {
+    "use strict";
+    var APL = global.APL = global.APL || {};
+    var MIN = 60000, H = 3600000;
+
+    /* the day-of-month of the last <weekday> (0 = Sunday) of a month (m: 0-11), as a UTC midnight */
+    function lastDow(y, m, dow) {
+        var last = new Date(Date.UTC(y, m + 1, 0)), back = (last.getUTCDay() - dow + 7) % 7;
+        return Date.UTC(y, m, last.getUTCDate() - back);
+    }
+    function year(ms) { return new Date(ms).getUTCFullYear(); }
+
+    var RULES = {
+        "Africa/Cairo": function (ms) {
+            var y = year(ms + 3 * H);
+            /* starts at 00:00 local (+2) = 22:00 UTC the day before; ends 24:00 local Thursday (+3) = 21:00 UTC Thursday */
+            var start = lastDow(y, 3, 5) - 2 * H, end = lastDow(y, 9, 4) + 24 * H - 3 * H;
+            return ms >= start && ms < end ? 180 : 120;
+        },
+        "Asia/Beirut": function (ms) {
+            var y = year(ms + 3 * H);
+            var start = lastDow(y, 2, 0) - 2 * H, end = lastDow(y, 9, 0) - 3 * H;   /* 00:00 local +2 / 00:00 local +3 */
+            return ms >= start && ms < end ? 180 : 120;
+        },
+        "Asia/Amman": function () { return 180; },
+        "Asia/Damascus": function () { return 180; }
+    };
+    var FROM = Date.UTC(2023, 0, 1);
+
+    APL.dstRules = {
+        offsetMin: function (zone, ms) {
+            var f = Object.prototype.hasOwnProperty.call(RULES, zone) ? RULES[zone] : null;
+            if (!f || typeof ms !== "number" || !(ms >= FROM) || ms > Date.UTC(2100, 0, 1)) return null;
+            return f(ms);
+        },
+        zones: function () { return Object.keys(RULES); }
+    };
+})(window);
+
 /* === js/prayer.js === */
 /* ============================================================
    prayer.js — prayer times for the Home Screen, the "Prayer and
@@ -10427,8 +10482,19 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return f;
     }
 
+    /* v8.9.108 (audit): the city's offset from the launcher's own summer-time rules (js/dst-rules.js), in ms, or null when it has
+       none for this zone / date. It wins over the device's database: a TV with an old tzdata would otherwise shift every prayer
+       time by an hour in summer (Egypt's summer time returned in 2023). Where the two agree nothing changes. */
+    function ruleOffset(d) {
+        try { var r = APL.dstRules && APL.dstRules.offsetMin(tz(), d.getTime()); return typeof r === "number" ? r * 60000 : null; } catch (e) { return null; }
+    }
     function cairoParts(when) {
-        var d = when || new Date(), fmt = fmtFor(tz());
+        var d = when || new Date(), ro = ruleOffset(d);
+        if (ro !== null) {
+            var x = new Date(d.getTime() + ro);
+            return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), H: x.getUTCHours(), M: x.getUTCMinutes(), S: x.getUTCSeconds(), month: x.getUTCMonth() + 1 };
+        }
+        var fmt = fmtFor(tz());
         if (!fmt) {
             return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), H: d.getHours(), M: d.getMinutes(), S: d.getSeconds(), month: d.getMonth() + 1 };
         }
@@ -10455,7 +10521,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function cairoOffset(when) {
-        var d = when || new Date(), p = cairoParts(d);
+        var d = when || new Date(), ro = ruleOffset(d);
+        if (ro !== null) return ro;
+        var p = cairoParts(d);
         var asUTC = global.Date.UTC(p.y, p.m - 1, p.d, p.H, p.M, p.S);
         return asUTC - Math.floor(d.getTime() / 1000) * 1000;
     }
@@ -28543,7 +28611,7 @@ window.APL_DEVICES = [
 
     var OK = "\u2714", WARN = "\u26A0", BAD = "\u2716";
     /* v8.7.25: English for the diagnostics lines (exact texts first, then phrases, longest first) */
-    var TE_D = {"زمن الإقلاع": "Boot time", "المنطقة الزمنية": "Time zone", "توقيت مصر الصيفي": "Egypt summer time", "فحص يوليو": "July check", "فحص الوقت": "Time check", "مش محمّل": "Not loaded", "التخزين": "Storage", "مش متسجل": "Not recorded", "مش معروفة": "Unknown", "USB \u0645\u0634 \u0645\u062A\u0627\u062D": "USB not available", "\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB": "Could not write to the USB stick", "الإصدار": "Version", "مواقيت الصلاة": "Prayer times", "متحمّلة": "Loaded", "مفيش بيانات": "No data", "خطأ": "Error", "معايرة المواقيت": "Prayer time calibration", "مش محسوبة لسه": "Not calculated yet", "تحديث الويدجت": "Widget refresh", "موجود": "Present", "مش متسجل": "Not registered", "قفل الطفل": "Child lock", "جاهز": "Ready", "مش متحمّل": "Not loaded", "المحراب الحي": "Live mihrab", "المصحف والختمة": "Mushaf and khatma", "مصحف حفص أوفلاين": "Hafs Mushaf offline", "قارئ وفهارس وبحث؛ تجربة الشاشة لسه مطلوبة": "Reader, indexes and search; a test on the screen is still needed", "مصحف حفص": "Hafs Mushaf", "وضع رمضان": "Ramadan mode", "شغّال": "On", "مش في رمضان": "Not in Ramadan", "الراديو": "Radio", "الصوت (AVPlay)": "Audio (AVPlay)", "مش جاهز": "Not ready", "الذاكرة": "Memory", "مش متاحة": "Not available", "سجل الأخطاء": "Error log", "الجسر": "Bridge", "شغال": "Running", "مش بيرد": "Not answering", "حارس التنبيهات": "Alert guard", "مفيش فحص ناجح": "No successful check", "فشل متكرر": "Repeated failure", "ماردّش لسه": "No answer yet", "مفيش رد": "No answer", "مش متاح هنا": "Not available here", "مفيش فلاشة": "No USB stick", "USB مش متاح": "USB not available", "مفيش فلاشة USB": "No USB stick", "مقدرتش أكتب على USB": "Could not write to USB"};
+    var TE_D = {"زمن الإقلاع": "Boot time", "المنطقة الزمنية": "Time zone", "توقيت مصر الصيفي": "Egypt summer time", "فحص يوليو": "July check", "فحص الوقت": "Time check", "قواعد الصيفي": "Summer-time rules", "مش محمّل": "Not loaded", "التخزين": "Storage", "مش متسجل": "Not recorded", "مش معروفة": "Unknown", "USB \u0645\u0634 \u0645\u062A\u0627\u062D": "USB not available", "\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB": "Could not write to the USB stick", "الإصدار": "Version", "مواقيت الصلاة": "Prayer times", "متحمّلة": "Loaded", "مفيش بيانات": "No data", "خطأ": "Error", "معايرة المواقيت": "Prayer time calibration", "مش محسوبة لسه": "Not calculated yet", "تحديث الويدجت": "Widget refresh", "موجود": "Present", "مش متسجل": "Not registered", "قفل الطفل": "Child lock", "جاهز": "Ready", "مش متحمّل": "Not loaded", "المحراب الحي": "Live mihrab", "المصحف والختمة": "Mushaf and khatma", "مصحف حفص أوفلاين": "Hafs Mushaf offline", "قارئ وفهارس وبحث؛ تجربة الشاشة لسه مطلوبة": "Reader, indexes and search; a test on the screen is still needed", "مصحف حفص": "Hafs Mushaf", "وضع رمضان": "Ramadan mode", "شغّال": "On", "مش في رمضان": "Not in Ramadan", "الراديو": "Radio", "الصوت (AVPlay)": "Audio (AVPlay)", "مش جاهز": "Not ready", "الذاكرة": "Memory", "مش متاحة": "Not available", "سجل الأخطاء": "Error log", "الجسر": "Bridge", "شغال": "Running", "مش بيرد": "Not answering", "حارس التنبيهات": "Alert guard", "مفيش فحص ناجح": "No successful check", "فشل متكرر": "Repeated failure", "ماردّش لسه": "No answer yet", "مفيش رد": "No answer", "مش متاح هنا": "Not available here", "مفيش فلاشة": "No USB stick", "USB مش متاح": "USB not available", "مفيش فلاشة USB": "No USB stick", "مقدرتش أكتب على USB": "Could not write to USB"};
     var TE_F = {" كيلوبايت في ": " KB in ", " كيلوبايت عالي": " KB (high)", " ثانية والحد مرتفع": " s (high)", " ثانية": " s", " مفتاح": " keys", " الجهاز بيقول ": " device says ", " والمفروض ": " expected ", " المدينة ": " city ", " MB عالية": " MB (high)", "المرحلة: ": "Phase: ", "صفحة ": "Page ", "آخر فحص من ": "Last check ", "آخر رد من ": "Last reply ", " · من ": " · ", "من ": "", " د": " min", " يوم": " days", " خطأ": " errors", " مش شغال": " not running", " محتاج انتباه": " needs attention", " كله تمام": " all good", "اتحفظ:\n": "Saved:\n"};
     var TE_K = Object.keys(TE_F).sort(function (a, b) { return b.length - a.length; });
     function TE(s) {
@@ -28624,6 +28692,14 @@ window.APL_DEVICES = [
                 /* it is winter now: the line above cannot show an old tzdata. A July date can, today, whatever the season. */
                 var jy = nowD.getFullYear(), jul = zoneOffset(zn, new global.Date(jy, 6, 15, 12, 0, 0)), jan = zoneOffset(zn, new global.Date(jy, 0, 15, 12, 0, 0));
                 if (jul !== null && jan !== null) L.push(jul === 3 && jan === 2 ? line(OK, "فحص يوليو", "يوليو UTC+3 ويناير UTC+2") : line(WARN, "فحص يوليو", "الجهاز بيقول يوليو UTC+" + jul + " ويناير UTC+" + jan + " (المتوقع 3 و2): قاعدة المناطق قديمة"));
+            }
+        } catch (e) {}
+        try {   /* v8.9.108 (audit): the launcher's own summer-time rules (dst-rules.js) against this device's database */
+            var zr = (APL.prayer && APL.prayer.tz) ? String(APL.prayer.tz() || "") : "", rm = APL.dstRules ? APL.dstRules.offsetMin(zr, new global.Date().getTime()) : null;
+            if (rm !== null) {
+                var dv = zoneOffset(zr, new global.Date());
+                L.push(dv === null || dv * 60 === rm ? line(OK, "قواعد الصيفي", "اللانشر والجهاز متفقين: UTC+" + (rm / 60))
+                    : line(WARN, "قواعد الصيفي", "قاعدة المناطق على الجهاز قديمة (UTC+" + dv + ")؛ اللانشر بيستخدم قواعده (UTC+" + (rm / 60) + ") ومواقيت الصلاة مش بتتأثر"));
             }
         } catch (e) {}
         try {   /* v8.9.108 (audit 6): the one time object, shown whole: incoming time, zones, offsets, final UTC, server drift */

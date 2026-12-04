@@ -143,8 +143,19 @@
         return f;
     }
 
+    /* v8.9.108 (audit): the city's offset from the launcher's own summer-time rules (js/dst-rules.js), in ms, or null when it has
+       none for this zone / date. It wins over the device's database: a TV with an old tzdata would otherwise shift every prayer
+       time by an hour in summer (Egypt's summer time returned in 2023). Where the two agree nothing changes. */
+    function ruleOffset(d) {
+        try { var r = APL.dstRules && APL.dstRules.offsetMin(tz(), d.getTime()); return typeof r === "number" ? r * 60000 : null; } catch (e) { return null; }
+    }
     function cairoParts(when) {
-        var d = when || new Date(), fmt = fmtFor(tz());
+        var d = when || new Date(), ro = ruleOffset(d);
+        if (ro !== null) {
+            var x = new Date(d.getTime() + ro);
+            return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), H: x.getUTCHours(), M: x.getUTCMinutes(), S: x.getUTCSeconds(), month: x.getUTCMonth() + 1 };
+        }
+        var fmt = fmtFor(tz());
         if (!fmt) {
             return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), H: d.getHours(), M: d.getMinutes(), S: d.getSeconds(), month: d.getMonth() + 1 };
         }
@@ -171,7 +182,9 @@
     }
 
     function cairoOffset(when) {
-        var d = when || new Date(), p = cairoParts(d);
+        var d = when || new Date(), ro = ruleOffset(d);
+        if (ro !== null) return ro;
+        var p = cairoParts(d);
         var asUTC = global.Date.UTC(p.y, p.m - 1, p.d, p.H, p.M, p.S);
         return asUTC - Math.floor(d.getTime() / 1000) * 1000;
     }
