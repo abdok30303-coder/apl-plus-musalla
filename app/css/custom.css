@@ -5842,3 +5842,6 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .mq__tf-s3 .mq__tf-orn { display: none; }
 .mq__tf-s3 .mq__tf-content { border: 0; border-radius: 0; clip-path: polygon(40px 0,calc(100% - 40px) 0,100% 40px,100% calc(100% - 40px),calc(100% - 40px) 100%,40px 100%,0 calc(100% - 40px),0 40px); box-shadow: inset 0 0 0 3px #D4AF37, inset 0 0 0 8px rgba(20,14,18,.85), inset 0 0 0 9px rgba(212,175,55,.5); padding-inline: 62px; }
 .mq__tf-s3 .mq__tf-head:after { height: 3px; background: linear-gradient(90deg, transparent, #D4AF37 15%, #D4AF37 85%, transparent); }
+.mq__tf-s1 .mq__tafsir-btn:not(.is-focused) { border: 3px solid #8a6414; color: #2c1c06; background: #fff6e0; font-weight: 700; }
+.mq__tf-s1 .mq__tafsir-btn.mq__button--red:not(.is-focused) { border-color: #8a2a2a; color: #6a1414; }
+.mq__tf-s1 .mq__tf-foot .mq__stat-hint { color: #2c1c06; opacity: 1; font-weight: 600; }

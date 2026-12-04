@@ -1274,6 +1274,7 @@
         var btnNext = button(T("◄ التالية"), "modal-next", function () { stepAyahTafsir(1); }, "mq__button mq__tafsir-btn");
         var btnSkin = button(T("تغيير الشكل"), "modal-skin", function () { cycleTafSkin(modal); }, "mq__button mq__tafsir-btn");
         var btnClose = button(T("✕ إغلاق"), "modal-close", closeAyahTafsir, "mq__button mq__button--red mq__tafsir-btn");
+        [btnPrev, btnNext].forEach(function (b) { var t = b.textContent; b.textContent = ""; var s = el("bdi", "", t); s.setAttribute("dir", "ltr"); b.appendChild(s); });   /* the arrow sits on the same side of the word here and in the hint line */
         actions.appendChild(btnPrev);
         actions.appendChild(btnNext);
         actions.appendChild(btnSkin);
@@ -1308,7 +1309,12 @@
         var creditEl = el("div", "mq__stat-hint", "");
         foot.appendChild(actions);
         foot.appendChild(creditEl);
-        foot.appendChild(el("div", "mq__stat-hint", T("▲▼ للتمرير · ◄ التالية · السابقة ► · OK أو رجوع للإغلاق")));
+        var hintEl = el("div", "mq__stat-hint"); hintEl.setAttribute("dir", "rtl");
+        [["▲▼ للتمرير", 0], [" · ", 1], ["◄ التالية", 0], [" · ", 1], ["السابقة ►", 0], [" · ", 1], ["OK أو رجوع للإغلاق", 1]].forEach(function (p) {
+            if (p[1]) hintEl.appendChild(document.createTextNode(p[0]));
+            else { var b = el("bdi", "", p[0]); b.setAttribute("dir", "ltr"); hintEl.appendChild(b); }
+        });
+        foot.appendChild(hintEl);
         modal.appendChild(foot);
 
         modal.onclick = function (e) {
