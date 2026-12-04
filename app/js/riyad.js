@@ -177,6 +177,16 @@
             ".rd-mean__cut{margin-top:10px;font-size:28px;font-weight:700;color:#E8C86A;opacity:.95}" +
             ".rd-mean__hint{color:rgba(242,212,146,.72);font-size:22px;font-weight:600}" +
             ".rd-mean--none .rd-mean__t{color:#C9BFA9}" +
+            /* v8.9.119: the word glosses of a hadith with no commentary: word in gold, meaning beside it, scrolled
+               inside the panel; the «لا شرح متاح» line is a small note under them, never the panel's headline */
+            ".rd-mean__gl{margin:0 0 10px;font-size:28px;font-weight:700;color:#F2D492}" +
+            ".rd-mean__gl-list{max-height:46vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;display:flex;flex-direction:column;gap:10px}" +
+            ".rd-mean__gl-list::-webkit-scrollbar{width:0;height:0}" +
+            ".rd-mean__gl-list.is-more{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent)}" +
+            ".rd-mean__grow{display:flex;gap:20px;align-items:baseline;font-family:'RdAmiri',serif;font-size:32px;line-height:1.6}" +
+            ".rd-mean__gk{flex:0 0 auto;min-width:220px;color:#E8C86A;font-weight:700}" +
+            ".rd-mean__gv{flex:1;color:#F7F1E3}" +
+            ".rd-mean__na{margin-top:12px;font-size:28px;font-weight:600;color:#C9BFA9;opacity:.85}" +
             ".rd-in-mean{animation:rdmean .22s ease}" +
             "@keyframes rdmean{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}" +
             "body.perf .rd-in-mean{animation:none}"));
@@ -285,6 +295,7 @@
     function hideMean() {
         if (!st) return;
         st.mean = false;
+        st.gl = null;
         if (st.meanEl && st.meanEl.parentNode) st.meanEl.parentNode.removeChild(st.meanEl);
         st.meanEl = null;
     }
@@ -297,9 +308,38 @@
         var hl = el("span", "", T("شرح الحديث", "The hadith explained"));
         var hint = el("span", "rd-mean__hint", T("أي زر يقفل", "any key closes"));
         h.appendChild(hl); h.appendChild(hint);
-        var t = el("div", "rd-mean__t" + (m ? "" : " rd-mean__e"), m || T("لا شرح متاح", "No explanation available"));
+        p.appendChild(h);
+        if (!m) {
+            /* v8.9.119: no commentary for this hadith, so the panel shows what the file does have - the hadith's own
+               word glosses (the field "gloss": pairs of word and meaning) - and «لا شرح متاح» becomes one small line
+               underneath them instead of the big line across the middle of the window. */
+            var gl = it.gloss || [];
+            if (gl.length) {
+                p.appendChild(el("div", "rd-mean__gl", T("معاني الكلمات الغريبة", "Difficult words") + " (" + dg(gl.length) + ")"));
+                var gwrap = el("div", "rd-mean__gl-list");
+                gwrap.setAttribute("dir", "rtl");
+                gl.forEach(function (pair) {
+                    var row = el("div", "rd-mean__grow");
+                    row.appendChild(el("span", "rd-mean__gk", String(pair[0] || "")));
+                    row.appendChild(el("span", "rd-mean__gv", String(pair[1] || "")));
+                    gwrap.appendChild(row);
+                });
+                p.appendChild(gwrap);
+            }
+            p.appendChild(el("div", "rd-mean__na", T("لا شرح متاح", "No explanation available")));
+            box.appendChild(p);
+            st.meanEl = p; st.mean = true;
+            /* a hadith can carry 20+ glosses: the list scrolls with up/down and the hint says so */
+            st.gl = gwrap || null;
+            if (gwrap && gwrap.scrollHeight > gwrap.clientHeight + 1) {
+                hint.textContent = T("▲▼ للتمرير · أي زر يقفل", "Up Down: scroll · any key closes");
+                gwrap.className += " is-more";   /* the last row fades, so a cut row reads as «more below» */
+            }
+            return;
+        }
+        var t = el("div", "rd-mean__t", m);
         t.setAttribute("dir", "rtl");
-        p.appendChild(h); p.appendChild(t);
+        p.appendChild(t);
         /* the source, from the data: «المصدر: الدرر السنية» or «إسلام ويب» by the record's own source_url */
         if (m && it.meaningSrc) p.appendChild(el("div", "rd-mean__s", T("المصدر: ", "Source: ") + it.meaningSrc));
         /* v8.9.119: the source page, as a small line under the source (the TV has no browser: the address is shown, not opened) */
@@ -415,7 +455,18 @@
             else if (c === K.ENTER || c === 34) { if (m) { st.hi = st.fi; paintRead(); } }
         } else if (st.view === "read") {
             var last = st.items.length - 1;
-            if (st.mean) { hideMean(); return; }   /* any key closes the meaning panel */
+            /* the meaning panel: up/down scroll the word glosses when they run past the panel, any other key closes it */
+            if (st.mean) {
+                if (st.gl && (c === K.DOWN || c === K.UP)) {
+                    var glEl = st.gl, glMax = glEl.scrollHeight - glEl.clientHeight;
+                    if (glMax > 1) {
+                        var glStep = Math.round(glEl.clientHeight * 0.8);
+                        glEl.scrollTop = Math.max(0, Math.min(glMax, glEl.scrollTop + (c === K.DOWN ? glStep : -glStep)));
+                        return;
+                    }
+                }
+                hideMean(); return;
+            }
             /* a long hadith is read by scrolling first: down at the end, or up at the top, moves to the next hadith */
             if (c === K.RIGHT) { st.hi = st.hi >= last ? 0 : st.hi + 1; paintRead(); }
             else if (c === K.LEFT) { st.hi = st.hi <= 0 ? last : st.hi - 1; paintRead(); }

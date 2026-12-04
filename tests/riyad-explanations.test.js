@@ -96,5 +96,28 @@ assert.ok(!/data-rt="calm"\]/.test(CSS_SRC), "the rejected warm paper theme must
 assert.ok(/readerTheme[\s\S]{0,400}calm-blue/.test(SETTINGS_SRC) && /calm-olive/.test(SETTINGS_SRC), "Settings must list both designs");
 assert.ok(/أزرار القنوات: الثيم/.test(READER), "the footer hint for the channel keys is missing");
 
+/* 8) a hadith with no commentary shows its own word glosses, and «لا شرح متاح» is a small line under them */
+var glossPairs = 0, noneWithGloss = 0;
+h.forEach(function (x) {
+    var g = x.gloss || [];
+    glossPairs += g.length;
+    if (!x.meaning_full && !x.meaning && g.length) noneWithGloss++;
+    g.forEach(function (pair) {
+        assert.ok(Array.isArray(pair) && pair.length === 2 && pair[0] && pair[1], "hadith " + x.id + " has a malformed gloss pair");
+    });
+});
+assert.strictEqual(glossPairs, 6398, "the file must carry all 6398 word glosses");
+assert.strictEqual(noneWithGloss, none, "every hadith with no commentary must still have its word glosses");
+["rd-mean__gl", "rd-mean__grow", "rd-mean__gk", "rd-mean__gv", "rd-mean__na"].forEach(function (cls) {
+    assert.ok(READER.indexOf(cls) >= 0, "the gloss block is missing " + cls);
+});
+assert.ok(!/m \|\| T\("لا شرح متاح"/.test(READER), "«لا شرح متاح» must not be the panel's main line any more");
+assert.ok(/st\.gl/.test(READER), "the gloss list must scroll with up/down while the panel is open");
+var GLOSS_FS = (READER.match(/rd-mean__(?:grow|gk|gv|gl|na)\{[^}]*font-size:(\d+)px/g) || []).map(function (m) {
+    return parseInt(m.replace(/[^0-9]/g, ""), 10);
+});
+GLOSS_FS.forEach(function (v) {
+    assert.ok(v >= 28, "the gloss type must stay at 28px or more, found " + v);
+});
 console.log("PASS: " + full.length + " full explanations (an-Nawawi / Ibn Uthaymeen / Dalil al-Falihin) + " + old.length +
     " old = " + withAny.length + " explained, " + none + " with no explanation, " + cut.length + " marked as excerpts");

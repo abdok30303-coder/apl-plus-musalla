@@ -6029,3 +6029,7 @@ body .rd-box[data-rt^="calm"] .rd-mean__u,
 body .rd-box[data-rt^="calm"] .rd-mean__hint,
 body .rd-box[data-rt^="calm"] .rd-mean__e { color: var(--rt-2); }
 body .rd-box[data-rt^="calm"] .rd-mean__cut { color: var(--rt-title); }
+body .rd-box[data-rt^="calm"] .rd-mean__gl { color: var(--rt-title); }
+body .rd-box[data-rt^="calm"] .rd-mean__gk { color: var(--rt-title); }
+body .rd-box[data-rt^="calm"] .rd-mean__gv { color: var(--rt-text); }
+body .rd-box[data-rt^="calm"] .rd-mean__na { color: var(--rt-2); }
