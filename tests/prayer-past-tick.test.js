@@ -1,8 +1,8 @@
-/* v8.9.108 (A7/B1): the ✓ on a prayer that has passed must be in the row that is really on screen.
-   Claude-2 was right: prayer-page.js:95 timesStrip() has no caller anywhere (the old mark was dead code,
-   and the harness screenshot that "proved" it called the function directly). The live row is the widget
-   built by prayer.js widgetHtmlIn(), so the mark now comes from there. This test boots the real prayer.js
-   in a vm, seeds today's times into its own storage key, and reads the HTML it actually returns. */
+/* v8.9.108 (A7/B1): how a prayer that has passed is marked on the row that is really on screen.
+   Claude-2 was right that prayer-page.js:95 timesStrip() has no caller anywhere, so the old mark was dead
+   code. The live row is the widget built by prayer.js widgetHtmlIn(). The account owner then decided the
+   widget needs no tick at all: the column already dims and the icon already carries the state, so this
+   test pins that shape: past columns get is-past, no tick glyph is emitted, and the dim rule stays. */
 var fs = require("fs"), vm = require("vm");
 var src = fs.readFileSync(__dirname + "/../app/js/prayer.js", "utf8");
 var page = fs.readFileSync(__dirname + "/../app/js/prayer-page.js", "utf8");
@@ -45,24 +45,22 @@ ok(list.filter(function (t) { return t.past; }).length === 6, "every seeded time
 var html = APL.prayer.widgetHtml({ variant: "page" });
 ok(html.length > 500, "the widget builds real HTML (got " + html.length + " chars)");
 
-/* split the row into columns and check each column against its own past flag */
+/* the passed prayers are marked by the is-past class on their column, and by nothing else */
 var parts = html.split('<div class="pw__col pw__col--');
-var nxt = (APL.prayer.next() || {}).key || "";
-var checked = 0, wrong = [];
+var pastCols = 0, missing = [];
 parts.slice(1).forEach(function (p) {
     var key = (p.match(/^([a-z]+)/) || [])[1];
-    var has = p.indexOf("pw__ok") >= 0;
-    var should = key !== nxt;                 /* every seeded row has passed; the upcoming one is not marked */
-    checked++;
-    if (has !== should) wrong.push(key + ": tick=" + has + " expected=" + should);
+    var cls = (p.match(/^[a-z]+([^"]*)"/) || [])[1] || "";
+    if (/ is-past/.test(cls)) pastCols++;
+    else if (key !== (APL.prayer.next() || {}).key) missing.push(key);
 });
-ok(checked === 6, "six columns were checked in the real widget (got " + checked + ")");
-ok(wrong.length === 0, "each past column carries the tick and the upcoming one does not " + (wrong.length ? "(" + wrong.join(", ") + ")" : ""));
-ok(html.indexOf("pw__ok") > 0 && /pw__time"><span class="pw__t">[^<]*<\/span>(<span class="pw__s">[^<]*<\/span>)?<span class="pw__ok"/.test(html), "the tick sits inside the time cell, so the row keeps its height");
+ok(pastCols >= 5, "the passed columns carry is-past (got " + pastCols + ")" + (missing.length ? " missing: " + missing.join(",") : ""));
+ok(html.indexOf("pw__ok") < 0, "no tick glyph is emitted in the widget");
+ok(!/[\u2713\u2714]/.test(html), "no check-mark character anywhere in the widget markup");
 
-/* the dead path is documented: timesStrip is still defined once and never called */
+/* the dim rule is the one the owner kept */
+ok(/\.pw__col\.is-past \.pw__name, \.pw__col\.is-past \.pw__time \{ opacity: 0\.6; \}/.test(css), "the is-past rule still dims the name and the time");
+ok(css.indexOf(".pw__ok") < 0, "custom.css carries no rule for a tick that is not drawn");
 ok((page.match(/timesStrip\s*\(/g) || []).length === 1, "timesStrip() still has no caller in prayer-page.js (definition only)");
-ok(/\.pw__ok\s*\{/.test(css), "custom.css styles the tick");
-ok(!/\.pw__col\.is-past \.pw__name, \.pw__col\.is-past \.pw__time \{ opacity: 0\.6; \}/.test(css), "the past rule no longer dims the whole time cell (that would dim the tick too)");
-console.log(fails ? ("FAILED " + fails) : "PASS: the tick on a passed prayer comes from the live widget");
+console.log(fails ? ("FAILED " + fails) : "PASS: a passed prayer is marked by the column state alone, with no tick");
 process.exit(fails ? 1 : 0);

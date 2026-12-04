@@ -942,9 +942,7 @@ body.night .bg.is-slide > img { animation: none; }
 .pw__t { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
 .pw__s { font-size: 0.9em; }
 .pw__col.is-past .pw__ico { opacity: 0.55; }
-.pw__col.is-past .pw__name, .pw__col.is-past .pw__t, .pw__col.is-past .pw__s { opacity: 0.6; }
-/* v8.9.108 (A7/B1): the tick on a prayer that has passed stays readable while the time dims */
-.pw__ok { color: rgba(98, 242, 135, 0.9); font-weight: 700; font-size: 0.82em; }
+.pw__col.is-past .pw__name, .pw__col.is-past .pw__time { opacity: 0.6; }
 .pw__col.is-next .pw__ico {
     background: rgba(163, 255, 74, 0.14); color: var(--aplx-acc-hi);
     box-shadow: 0 0 0 3px var(--aplx-acc), 0 0 22px rgba(var(--aplx-acc-rgb), 0.55);
