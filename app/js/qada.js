@@ -8,7 +8,9 @@
     var APL = global.APL;
     if (!APL) return;
     var ar = function () { return APL.lang === "ar"; };
-    function T(a, e) { return ar() ? a : e; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function LT(v, a, b) { return ar() ? v[a] : TX(v[b]); }
+    function T(a, e) { return ar() ? a : TX(e); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
@@ -515,11 +517,11 @@
         foot0(T("▲▼ للتمرير · رجوع", "▲▼ scroll · Back"));
     }
     function aboutHtml() {
-        var h = '<div>', L = ar() ? 0 : 1, notes = mode === "track" ? NOTES_TRACK : NOTES_QADA;
+        var h = '<div>', notes = mode === "track" ? NOTES_TRACK : NOTES_QADA;
         if(mode==="track") h+='<div class="qd-abi">'+esc(T("حديث الأربعين: رواه الترمذي (٢٤١) عن أنس. حسّنه الألباني بمجموع طرقه في السلسلة الصحيحة (٢٦٥٢)، وضعّفه آخرون. يشترط الجماعة وإدراك التكبيرة الأولى. هذا السجل لا يتحقق منهما، ولا يثبت تحقق الثواب المذكور. المصدر: موقعا حديث متخصصان.", "Forty-day hadith: al-Tirmidhi 241, from Anas. Al-Albani graded it hasan through combined chains (al-Silsilah al-Sahihah 2652); others graded it weak. It concerns congregation and catching the first takbir. This record verifies neither and does not certify the promised reward. Sources: two specialist hadith websites."))+"</div>";
         if (notes.length) {
             h += '<div class="qd-abp">' + esc(T("الجزء الأول: ملاحظاتك", "Part 1: your notes")) + "</div>";
-            notes.forEach(function (s) { h += '<div class="qd-abh">' + esc(s[L]) + "</div>"; s[2].forEach(function (t) { h += '<div class="qd-abi" dir="rtl" lang="ar">' + esc(t) + "</div>"; }); });
+            notes.forEach(function (s) { h += '<div class="qd-abh">' + esc(LT(s, 0, 1)) + "</div>"; s[2].forEach(function (t) { h += '<div class="qd-abi" dir="rtl" lang="ar">' + esc(t) + "</div>"; }); });
             h += '<div class="qd-abp">' + esc(T("الجزء الثاني: معلومات إضافية منّا", "Part 2: more information, added by us")) + "</div>";
         }
         h += '<div class="qd-abn">' + esc(T("هذا الشرح بصياغتنا من المراجع المذكورة في آخر الصفحة، وليس من كلامك. * تعني أن العلماء اختلفوا.", "This text is ours, written from the sources named at the end, not your words. \u2696 means scholars differ.")) + "</div>";
@@ -534,8 +536,8 @@
             h += '<div class="qd-abn" style="margin-top:20px">' + esc(T("الفكرة من جدول متابعة مصوّر لأربعين يوماً، والتنفيذ والكلام من عندنا. والمراجع العامة عن تتبع القضاء: تطبيق طريقتي ومقال Deeny. لم تُراجع من عالم.", "The 40-day table idea comes from a tracking chart; the build and the wording are ours. General references on tracking make-up prayers: the Tariqati app page and the Deeny article. Not reviewed by a scholar.")) + "</div>";
         } else {
             sec(T("ما في هذه النافذة؟", "What is in this window?"), T("حساب الصلوات الفائتة وخطة يومية للقضاء، وعدّاد خاص بك يُحفظ على هذا الجهاز، وحاسبة لقضاء الصيام والفدية والكفارة بعدد الأيام مع الكمية بالكيلو وقيمة الإطعام وخطة لإنهائها قبل رمضان، وحاسبة منفصلة لكفارة اليمين، ودليلان لأحكام قضاء الصلاة والكفارات.", "A missed-prayer count and a daily make-up plan, a counter of your own kept on this device, a calculator for fasting make-up, fidya and kaffara with the amount in kilos, the feeding cost and a plan to finish before Ramadan, a separate oath-kaffara calculator, and two guides to the rulings."), "", false);
-            RULES.forEach(function (g) { sec(g[L], g[2 + L], T("قضاء الصلاة", "Prayer qada"), g[4]); });
-            KAF.forEach(function (g) { sec(g[L], g[2 + L], T("كفارات", "Kaffara"), g[4]); });
+            RULES.forEach(function (g) { sec(LT(g, 0, 1), LT(g, 2, 3), T("قضاء الصلاة", "Prayer qada"), g[4]); });
+            KAF.forEach(function (g) { sec(LT(g, 0, 1), LT(g, 2, 3), T("كفارات", "Kaffara"), g[4]); });
             sec(T("ما ليس فيها", "What is not included"), T("لا تتضمن قيمة الفدية الرسمية (تدخلها أنت من إعلان دار الإفتاء)، ولا أحكام فوائت الصلاة لمن غاب عقله أو أُغمي عليه، ولا الحج والنذر والقتل الخطأ بتفصيل، ولا تحقق من كتب كل مذهب. ولم يراجعها عالم.", "It does not include the official fidya value (you enter it from Dar al-Ifta's announcement), rulings on missed prayers for someone who lost consciousness or reason, details of Hajj, vows and accidental killing, or a check against each school's books. No scholar reviewed it."), "", false);
         }
         h += '<div class="qd-abn" style="margin-top:20px">' + esc(mode === "track" ? "" : T(SRC_Q[0], SRC_Q[1])) + "</div>";
