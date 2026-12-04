@@ -16,7 +16,13 @@ window.APL={
   digits:function(x){ return en ? String(x) : String(x).replace(/[0-9]/g, function(d){ return ARD[+d]; }); },
   tx:function(x){ return x; },
   sound:{tick:function(){}},
-  sys:{pref:function(k){ return k==="readerTheme" ? THEME : null; }, onPref:function(){}, setPref:function(){}}
+  sys:(function(){ var P={readerTheme:THEME};
+    /* #size40inkgold -> the saved type size and ink colour, the same two prefs Settings writes */
+    var msz=/size(32|40|48|56)/.exec(V), mink=/ink(cream|gold|sand|ivory)/.exec(V);
+    if (msz) P.readerFontSize=+msz[1];
+    if (mink) P.readerFontColor=mink[1];
+    return {pref:function(k){ return Object.prototype.hasOwnProperty.call(P,k)?P[k]:null; }, onPref:function(){}, setPref:function(){}};
+  })()
 };
 </script>
 <script src="js/hikam.js"></script>
