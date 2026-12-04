@@ -484,7 +484,16 @@
     /* Push upcoming 14-day task schedule to Vetro background supervisor */
     var retryAt = 0, retryStep = 0;
     function backOff() { retryStep = Math.min(retryStep + 1, 5); retryAt = Date.now() + Math.min(15000 * Math.pow(2, retryStep - 1), 300000); }
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) { retryAt = 0; } });
+    /* v8.9.108 (audit 12b): a sync that failed while the screen was hidden was never tried again until a task was edited (the
+       tick only syncs when nothing was ever synced). syncFailed remembers the last attempt failed; coming back from hidden
+       tries once more, and the alerts that slipped past their window while hidden are looked at too. */
+    var syncFailed = false;
+    function onShown() {
+        retryAt = 0;
+        if (syncFailed) syncToVetro(true);
+        global.setTimeout(function () { try { checkDueTasks(); } catch (e) {} }, 800);
+    }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) onShown(); });
     function syncToVetro(force) {
         if (!APL.bgAudio || !APL.bgAudio.syncTaskSchedule || syncingVetro) return;
         var alertsOn = sys.pref("taskAlerts") !== false;
@@ -527,41 +536,65 @@
         if (!force && Date.now() < retryAt) return;          // Vetro was not ready: wait before asking again
         syncingVetro = true;
         APL.bgAudio.available().then(function (ok) {
-            if (!ok) { syncingVetro = false; backOff(); return; }
+            if (!ok) { syncingVetro = false; syncFailed = true; backOff(); return; }
             return APL.bgAudio.syncTaskSchedule(entries, alertsOn).then(function () {
                 syncedSig = sig;
+                syncFailed = false;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
             });
         }).catch(function () {
             syncingVetro = false;
+            syncFailed = true;
             backOff();
         });
     }
 
+    /* v8.9.108 (audit 12): the alert window is 120 s. A task whose time passed while the screen was off, the app was hidden
+       (the tick pauses then) or the clock jumped used to be dropped for good. Now an alert that missed the window is shown late,
+       once, as "Missed: <title>", for up to LATE_MS after its time. Every stamp that fired (on time, late, or by the background
+       service) is remembered, so nothing is shown twice. */
+    var GRACE_MS = 120000, LATE_MS = 3600000, FIRED_SET_KEY = "apl.tasks.firedSet";
+    function firedSet() { try { var a = JSON.parse(global.localStorage.getItem(FIRED_SET_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function firedHas(stamp) { return lastFired === stamp || firedSet().indexOf(stamp) >= 0; }
     function markFired(stamp) {
         lastFired = stamp;
         try { global.localStorage.setItem(LAST_FIRED_KEY, stamp); } catch (e) {}
+        try { var a = firedSet(); if (a.indexOf(stamp) < 0) a.push(stamp); global.localStorage.setItem(FIRED_SET_KEY, JSON.stringify(a.slice(-80))); } catch (e2) {}
+    }
+    function fireLate(taskObj, stamp, hhmm) {
+        if (firedHas(stamp)) return;
+        function show() {
+            if (firedHas(stamp)) return;
+            markFired(stamp);
+            if (APL.toast) APL.toast(APL.t("Missed: {title}", { title: taskObj.title }) + " \u2014 " + hhmmText(hhmm));
+            notify();
+        }
+        /* the background service may have rung it already while the screen was off: then it is only remembered, never shown again */
+        if (APL.bgAudio && APL.bgAudio.lastFired) {
+            APL.bgAudio.lastFired().then(function (lf) { if (lf && lf.task === stamp) markFired(stamp); else show(); }, show);
+        } else show();
     }
 
     function checkDueTasks() {
         var now = Date.now();
-        var tk = todayKey();
+        var tk = todayKey(), late = null;
         for (var i = 0; i < tasks.length; i++) {
             var t = tasks[i];
             var isDaily = recurs(t);
             if (isDaily && t.snoozeUntil > 0) {
                 var sw = new Date(t.snoozeUntil), sDelta = now - t.snoozeUntil;
                 var sStamp = t.id + "@" + dateToIso(sw) + "_" + pad(sw.getHours()) + ":" + pad(sw.getMinutes());
-                if (sDelta >= 0 && sDelta < 120000 && lastFired !== sStamp) {
+                if (sDelta >= 0 && sDelta < GRACE_MS && lastFired !== sStamp) {
                     (function (taskObj, dueStamp, hhmmSnz) {
                         markFired(dueStamp);
                         if (APL.toast) APL.toast(APL.t("Task time: {title}", { title: taskObj.title }) + " — " + hhmmText(hhmmSnz));
                         if (sys.pref("taskAlerts") !== false && APL.prayerAlert) APL.prayerAlert.play("task");
                         notify();
                     })(t, sStamp, pad(sw.getHours()) + ":" + pad(sw.getMinutes()));
-                    break;
+                    return;
                 }
+                if (!late && sDelta >= GRACE_MS && sDelta < LATE_MS && !firedHas(sStamp)) late = { t: t, stamp: sStamp, hhmm: pad(sw.getHours()) + ":" + pad(sw.getMinutes()) };
             }
             var dayIso = isDaily ? tk : (t.date || tk);
             if (isDaily && !occursOn(t, tk)) continue;
@@ -572,7 +605,8 @@
             if (!w) continue;
             var delta = now - w.getTime();
             var stamp = t.id + "@" + dayIso + "_" + tm;
-            if (delta >= 0 && delta < 120000 && lastFired !== stamp) {
+            if (!late && delta >= GRACE_MS && delta < LATE_MS && !firedHas(stamp)) late = { t: t, stamp: stamp, hhmm: tm };
+            if (delta >= 0 && delta < GRACE_MS && lastFired !== stamp) {
                 (function (taskObj, dueStamp) {
                     var triggerLocal = function (skipSound) {
                         if (lastFired === dueStamp) return;
@@ -592,9 +626,10 @@
                         triggerLocal(false);
                     }
                 })(t, stamp);
-                break;
+                return;
             }
         }
+        if (late) fireLate(late.t, late.stamp, late.hhmm);   /* nothing was due on time: show the one that slipped past its window */
     }
 
     function tick() {

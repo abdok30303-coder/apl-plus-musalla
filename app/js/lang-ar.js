@@ -440,6 +440,7 @@ window.APL_LANG_AR = {
    The rest of the Settings tree (added with the custom build).
    ============================================================ */
 window.APL_LANG_AR_EXTRA = {
+    "Missed: {title}": "فات وقته: {title}",
     "Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW.": "التسجيل شغال 3 دقايق. دلوقتي: 1) افتح HDMI من اللانشر واستنى 10 ثواني، 2) ارجع، 3) افتح نفس الـ HDMI من شاشة سامسونج الرئيسية واستنى 10 ثواني، 4) ارجع واضغط «HDMI Picture Recording: SHOW».",
     "Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen.": "بيسجّل إعدادات الصورة كل 6 ثواني وطلبات تغيير المصدر من النظام لمدة 3 دقايق. مابيغيّرش حاجة في الشاشة.",
     "Reading the recording…": "بقرأ التسجيل…",
