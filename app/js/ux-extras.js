@@ -244,7 +244,7 @@
        found or the write is refused the screen says so: nothing is written anywhere else. */
     var NOT_USB = /^(wgt-package|wgt-private|wgt-private-tmp|ringtones|documents|downloads|music|images|videos|camera)$/i;
     function pad2(n) { return (n < 10 ? "0" : "") + n; }
-    function stamp() { var d = new Date(); return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()); }
+    function fileStamp() { var d = new Date(); return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()); }
     function usbLabels() {
         return new Promise(function (resolve) {
             var fs = global.tizen && global.tizen.filesystem, out = [], all = [], done = false;
@@ -294,7 +294,7 @@
         var lastSr = srStore("apl.softReloadLast");
         var lc = (APL.lifecycle && APL.lifecycle.stats) ? APL.lifecycle.stats() : null;
         var lcLine = lc ? "Lifecycle: scopes=" + lc.scopes + ", listeners=" + lc.listeners + ", timers=" + lc.timers + ", audios=" + lc.audios : "Lifecycle: inactive";
-        var L = ["Salah Launcher EG " + v + " - diagnostic report " + stamp(),
+        var L = ["Salah Launcher EG " + v + " - diagnostic report " + fileStamp(),
                  "Screen: " + prod + " | load " + (global.APL_BOOT_MS || "?") + " ms | ready " + (global.APL_READY_MS || "?") + " ms | timers " + jobs,
                  "Browser: " + ua,
                  lcLine,
@@ -316,7 +316,7 @@
                     say(APL.t("No USB stick found. Plug it in and try again.") + diag);
                     return;
                 }
-                return writeText(labels[0], "apl-report-" + stamp() + ".txt", reportText(bridge)).then(function (path) {
+                return writeText(labels[0], "apl-report-" + fileStamp() + ".txt", reportText(bridge)).then(function (path) {
                     say(APL.t("Saved to the USB stick:") + "\n" + path);
                 });
             }).catch(function (e) {
