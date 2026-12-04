@@ -18,7 +18,7 @@
 
     var KEY = "apl.hikam.v1", MAXLEN = 450;
 
-    /* The twelve groups. secs = ids in data/hekam/sections.json. The names are the user-facing labels; the order is the tile order. */
+    /* The groups: twelve themed ones, then one tile for each remaining section that has text. secs = ids in data/hekam/sections.json. The names are the user-facing labels; the order is the tile order. */
     var GROUPS = [
         { id: "salaf",    ar: "أقوال السلف",                 en: "Sayings of the early generations", icon: "lantern",  secs: [12, 143, 69, 74, 104] },
         { id: "zuhd",     ar: "الزهد والرقائق",              en: "Asceticism and heart-softening",   icon: "leaf",     secs: [70] },
@@ -26,19 +26,27 @@
         { id: "qayyim",   ar: "ابن القيم",                   en: "Ibn al-Qayyim",                    icon: "heart",    secs: [66] },
         { id: "jawzi",    ar: "ابن الجوزي وابن رجب",         en: "Ibn al-Jawzi and Ibn Rajab",       icon: "moonStar", secs: [68, 78] },
         { id: "taymiyya", ar: "ابن تيمية وابن عثيمين",       en: "Ibn Taymiyyah and Ibn Uthaymeen",  icon: "shield",   secs: [73, 189] },
-        { id: "adab",     ar: "الآداب والأخلاق",             en: "Manners and character",            icon: "sparkle",  secs: [138, 169] },
+        { id: "adab",     ar: "الآداب والأخلاق",             en: "Manners and character",            icon: "heartHands",  secs: [138, 169] },
         { id: "tazkiya",  ar: "التربية والتزكية",            en: "Education and self-purification",  icon: "drop",     secs: [136, 187] },
-        { id: "himma",    ar: "السعادة وعلو الهمة",          en: "Happiness and high ambition",      icon: "sunrise",  secs: [133, 135] },
-        { id: "ilm",      ar: "العلم وأهله",                 en: "Knowledge and its people",         icon: "eye",      secs: [195, 214] },
-        { id: "durar",    ar: "درر العلماء والدعاة",         en: "Gems from scholars and preachers", icon: "flag",     secs: [110, 190, 76] },
-        { id: "dunya",    ar: "فوائد ابن أبي الدنيا",        en: "Benefits from Ibn Abi al-Dunya",   icon: "cloud",    secs: [82] }
+        { id: "himma",    ar: "السعادة وعلو الهمة",          en: "Happiness and high ambition",      icon: "peak",     secs: [133, 135] },
+        { id: "ilm",      ar: "العلم وأهله",                 en: "Knowledge and its people",         icon: "pen",      secs: [195, 214] },
+        { id: "durar",    ar: "درر العلماء والدعاة",         en: "Gems from scholars and preachers", icon: "pearl",    secs: [110, 190, 76] },
+        { id: "dunya",    ar: "فوائد ابن أبي الدنيا",        en: "Benefits from Ibn Abi al-Dunya",   icon: "cloud",    secs: [82] },
+        /* the rest of the library: sections of their own that no group above covers (v8.9.110, all sections on one page) */
+        { id: "zawajir",  ar: "الزواجر عن الكبائر",          en: "Warnings against major sins",      icon: "scale",      secs: [146] },
+        { id: "salat",    ar: "تعظيم قدر الصلاة",            en: "Honouring prayer",                 icon: "prayerRug",  secs: [170] },
+        { id: "sira",     ar: "أحداث السيرة النبوية",        en: "The Prophet's biography",          icon: "mosque",     secs: [131] },
+        { id: "ghazali",  ar: "الإمام الغزالي",              en: "Imam al-Ghazali",                  icon: "sunrise",    secs: [80] },
+        { id: "muqaddam", ar: "محمد إسماعيل المقدم",         en: "Muhammad Ismail al-Muqaddam",      icon: "mic",        secs: [215] },
+        { id: "hazm",     ar: "الإمام ابن حزم",              en: "Imam Ibn Hazm",                    icon: "scroll",     secs: [121] },
+        { id: "albani",   ar: "الألباني",                    en: "Al-Albani",                        icon: "search",     secs: [200] }
     ];
 
     var box, st, handler, cssDone = false, secIndex = null, cache = {}, cacheOrder = [];
 
     /* accent colour (r,g,b) per group: the glow behind the niche and the medallion take it; the gold lines stay gold */
     var HUES = { salaf: "214,160,80", zuhd: "112,190,128", maathur: "232,182,76", qayyim: "226,112,134", jawzi: "122,152,234", taymiyya: "86,190,190",
-                 adab: "190,132,224", tazkiya: "98,172,232", himma: "240,152,92", ilm: "232,222,150", durar: "172,204,110", dunya: "152,152,204" };
+                 adab: "190,132,224", tazkiya: "98,172,232", himma: "240,152,92", ilm: "232,222,150", durar: "172,204,110", dunya: "152,152,204", zawajir: "226,112,112", salat: "98,172,232", sira: "112,190,128", ghazali: "240,152,92", muqaddam: "190,132,224", hazm: "232,182,76", albani: "86,190,190", rand: "232,182,76" };
     var STAR = '<svg viewBox="0 0 100 100" class="hk-star" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="1.1" stroke-linejoin="round">' +
         '<rect x="14" y="14" width="72" height="72"/><rect x="14" y="14" width="72" height="72" transform="rotate(45 50 50)"/>' +
         '<circle cx="50" cy="50" r="33" stroke-opacity=".55" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="21" stroke-opacity=".8"/></g></svg>';
@@ -148,6 +156,7 @@
     function saveStore(o) { try { global.localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
     function remember() {
         if (!st || !st.g) return;
+        if (st.rand) return;
         var o = readStore(); if (o.day !== dayKey()) o = { day: dayKey() };
         o[st.g.id] = { s: st.si, p: st.pos };
         saveStore(o);
@@ -194,7 +203,7 @@
         box.setAttribute("data-pat", String(st.gi % 4));
         box.className = "hk-box apl-gbox hk-s-" + st.skin;
         st.headT.textContent = T(g.ar, g.en);
-        st.headS.textContent = dg(st.pos + 1) + " / " + dg(st.items.length);
+        st.headS.textContent = st.rand ? "" : dg(st.pos + 1) + " / " + dg(st.items.length);
         if (st.iconFor !== g.id) { st.ico.innerHTML = APL.icon ? APL.icon(g.icon, 50, 1.4) : ""; st.iconFor = g.id; }
         st.text.textContent = it.text;
         fs = Math.round(fontFor(String(it.text).length) * (SKIN_MUL[st.skin] || 1));
@@ -237,7 +246,28 @@
         st.pos = d > 0 ? 0 : n - 1; paint();
     }
 
+    var RAND_G = { id: "rand", ar: "حكمة عشوائية", en: "Random wisdom", icon: "bookStar", secs: [] };
+    /* v8.9.110: a random wisdom from the whole library. Sections are chosen by their size, so every wisdom is as likely as any other. */
+    function openRandom(tries) {
+        var idx = secIndex || [], tot = 0, i, r, sec = null, keep = st;
+        for (i = 0; i < idx.length; i++) if (idx[i].count > 0) tot += idx[i].count;
+        if (!tot) { st.text.textContent = T("تعذّر تحميل قائمة الأقسام", "Could not read the section list"); return; }
+        r = Math.floor(Math.random() * tot);
+        for (i = 0; i < idx.length; i++) { if (idx[i].count > 0) { if (r < idx[i].count) { sec = idx[i]; break; } r -= idx[i].count; } }
+        st.rand = true; st.gi = 0; st.g = RAND_G; st.secs = [sec]; st.items = null;
+        st.headT.textContent = T(RAND_G.ar, RAND_G.en); st.headS.textContent = "";
+        if (st.foot) st.foot.textContent = T("موافق / ▶ حكمة عشوائية أخرى · زر القناة أو ◀ تغيير الشكل · رجوع", "OK / Right: another random wisdom · CH or Left: change look · Back");
+        useSection(0, 0, function (ok) {
+            if (st !== keep) return;
+            if (!ok) { if ((tries || 0) < 3) openRandom((tries || 0) + 1); else st.text.textContent = T("تعذّر تحميل القسم", "Could not read this section"); return; }
+            st.pos = Math.floor(Math.random() * st.items.length);
+            paint();
+        });
+    }
+
     function openGroup(gi) {
+        st.rand = false;
+        if (st.foot) st.foot.textContent = T("موافق / ▶ التالي · زر القناة أو ◀ تغيير الشكل · ▲▼ قسم · رجوع", "OK / Right: next · CH or Left: change look · Up Down: section · Back");
         var g = GROUPS[(gi + GROUPS.length) % GROUPS.length], idx = secIndex, byId = {}, secs = [], i;
         for (i = 0; i < idx.length; i++) byId[idx[i].id] = idx[i];
         for (i = 0; i < g.secs.length; i++) if (byId[g.secs[i]] && byId[g.secs[i]].count) secs.push(byId[g.secs[i]]);
@@ -265,10 +295,11 @@
         if (e.repeat && st._lk === c && now - st._lt < 220) return;   /* a held key moves at a readable pace */
         st._lk = c; st._lt = now;
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { close(); return; }
+        if (st.rand && (c === K.ENTER || c === K.RIGHT || c === K.DOWN || c === K.UP || c === 34 || c === 33)) { openRandom(0); if (APL.sound && APL.sound.tick) APL.sound.tick(); return; }
         if (c === K.ENTER || c === K.RIGHT) step(1);
-        else if (c === K.LEFT) { st.skin = SKINS[(SKINS.indexOf(st.skin) + 1) % SKINS.length]; putSkin(st.skin); if (st.items) paint(); }
-        else if (c === 427 || c === 34) step(1);
-        else if (c === 428 || c === 33) step(-1);
+        else if (c === K.LEFT || c === 427 || c === 428) { var dsk = (c === 428) ? SKINS.length - 1 : 1; st.skin = SKINS[(SKINS.indexOf(st.skin) + dsk) % SKINS.length]; putSkin(st.skin); if (st.items) paint(); }   /* CH Up/Down and Left change the look */
+        else if (c === 34) step(1);
+        else if (c === 33) step(-1);
         else if (c === K.DOWN) openGroup(st.gi + 1);
         else if (c === K.UP) openGroup(st.gi - 1);
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
@@ -297,15 +328,15 @@
         stage.appendChild(niche); stage.appendChild(bk); stage.appendChild(col);
         box.insertBefore(pat, box.firstChild);
         var foot = el("div", "hk-foot");
-        foot.textContent = T("موافق / ▶ التالي · ◀ تغيير الشكل · زر القناة للسابق والتالي · ▲▼ قسم · رجوع", "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back");
-        box.appendChild(head); box.appendChild(stage); box.appendChild(foot);
+        foot.textContent = T("موافق / ▶ التالي · زر القناة أو ◀ تغيير الشكل · ▲▼ قسم · رجوع", "OK / Right: next · CH or Left: change look · Up Down: section · Back");
+        box.appendChild(head); box.appendChild(stage); box.appendChild(foot); st.foot = foot;
         st.headT = h1; st.headS = sp; st.text = tx; st.src = src; st.bodyEl = bodyEl; st.medal = medal; st.ico = ico;
         document.body.appendChild(box); document.body.classList.add("hk-modal");
         handler = onKey; document.addEventListener("keydown", handler, true);
         if (!trTried) { trTried = true; loadJSON("data/hekam/tr_en.json", function (e, d) { if (!e && d && d.v === 1 && d.t) { trMap = d.t; if (st && st.items) paint(); } }); }
         var keep = st, start = typeof gi === "number" ? gi : 0;
         tx.textContent = T("جارٍ القراءة…", "Reading…"); tx.style.fontSize = "40px";
-        var go = function () { if (st === keep) openGroup(start); };
+        var go = function () { if (st === keep) { if (start === -1) openRandom(0); else openGroup(start); } };
         if (secIndex) { go(); return; }
         loadJSON("data/hekam/sections.json", function (e, d) {
             if (st !== keep) return;

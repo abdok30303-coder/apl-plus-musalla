@@ -420,7 +420,7 @@
         body.appendChild(el("div", "", "<h2>" + esc(T("fld_" + st.fld)) + "</h2>"));
         st.disp = el("div", "mw-ban", ""); st.disp.style.fontSize = "44px"; st.disp.style.direction = "ltr"; st.disp.style.textAlign = "center"; body.appendChild(st.disp);
         var pad = el("div", "mw-pad"); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
-        PAD.forEach(function (k) { var b = el("div", "mw-btn", k === "<" ? "&#9003;" : (k === "C" ? "C" : k)); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
+        PAD.forEach(function (k) { var b = el("div", "mw-btn", k === "<" ? (APL.lang === "ar" ? "حذف" : (APL.tx ? APL.tx("Delete") : "Delete")) : (k === "C" ? "C" : k)); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
         body.appendChild(pad);
         var bar = el("div", "mw-btns"); bar.style.marginTop = "4px";
         var sk = el("div", "mw-btn", esc(T("skip"))), ct = el("div", "mw-btn", esc(T("cont")));

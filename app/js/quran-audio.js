@@ -1618,7 +1618,7 @@
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<div><h3>اختر سورة من المصحف الشريف</h3><div class="qa-modal-subhead">تنقل بالأسهم واضغط OK للاختيار والاستماع</div></div><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<div><h3>اختر سورة من المصحف الشريف</h3><div class="qa-modal-subhead">تنقل بالأسهم واضغط OK للاختيار والاستماع</div></div><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -1670,7 +1670,7 @@
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<div><h3>' + T("اختر القارئ (" + toEastern(RECITERS.length) + " قارئ معتمد)", "Choose a reciter (" + RECITERS.length + " approved reciters)") + '</h3><div class="qa-modal-subhead">' + T("تنقل بالأسهم واضغط OK للاختيار والاستماع، واضغط OK مطولاً لإضافة القارئ للمفضلة ♥", "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥") + '</div></div><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<div><h3>' + T("اختر القارئ (" + toEastern(RECITERS.length) + " قارئ معتمد)", "Choose a reciter (" + RECITERS.length + " approved reciters)") + '</h3><div class="qa-modal-subhead">' + T("تنقل بالأسهم واضغط OK للاختيار والاستماع، واضغط OK مطولاً لإضافة القارئ للمفضلة ♥", "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥") + '</div></div><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -1743,7 +1743,7 @@
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<h3>البحث الفوري في نصوص الآيات</h3><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<h3>البحث الفوري في نصوص الآيات</h3><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -2066,7 +2066,7 @@
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<h3>خيارات مشغل القرآن الكريم</h3><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<h3>خيارات مشغل القرآن الكريم</h3><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 

@@ -183,7 +183,7 @@
         var chosen = S.apps || [], pages = Math.max(1, Math.ceil(list.length / PAGE)), from = page * PAGE;
         var btns = list.slice(from, from + PAGE).map(function (a, i) {
             var on = S.apps === null || chosen.indexOf(a.id) !== -1;
-            return { label: (on ? "✔ " : "✖ ") + (a.name || a.id), run: function () {
+            return { label: (on ? "● " : "○ ") + (a.name || a.id), run: function () {
                 var cur = S.apps === null ? list.map(function (x) { return x.id; }) : S.apps.slice();
                 var k = cur.indexOf(a.id);
                 if (k === -1) cur.push(a.id); else cur.splice(k, 1);

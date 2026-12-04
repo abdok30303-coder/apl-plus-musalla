@@ -118,6 +118,8 @@
          ["week", "جدول الأسبوع", "The week's chart", "المهام وأيام الأسبوع من السبت إلى الجمعة بالنجوم", "Tasks and the week Saturday to Friday, with stars"],
          ["lessons", "جدول الحصص", "The lessons timetable", "صورة جدول الحصص وعليها تسجيل مادة كل حصة واسم الصف", "The timetable picture with each lesson and the grade recorded on it"],
          ["poster", "صورة جدول المهام", "The tasks chart picture", "الصورة الأصلية كاملة لجدول المهام اليومية", "The full original daily-tasks chart picture"],
+         ["site_q", "قُرّة: حفظ القرآن للأطفال (يفتح متصفح التلفزيون)", "Qurrah: Quran memorization for kids (opens the TV browser)", "موقع على الإنترنت بالعربية وبالمجان. يغادر المشغّل إلى المتصفح ويتحكم فيه الريموت كمؤشر", "A free Arabic website. It leaves the launcher for the browser, and the remote drives a pointer there"],
+         ["site_g", "GT-SARARIM: قصص واختبارات للأطفال (يفتح متصفح التلفزيون)", "GT-SARARIM: kids stories and quizzes (opens the TV browser)", "موقع على الإنترنت بالعربية وبالمجان. يغادر المشغّل إلى المتصفح ويتحكم فيه الريموت كمؤشر", "A free Arabic website. It leaves the launcher for the browser, and the remote drives a pointer there"],
          ["retire", "حاسبة التقاعد", "Retirement calculator", "خطط مدخرات تقاعدك: المتوقع والمطلوب والفائض والادخار الشهري الإضافي", "Plan retirement savings: projected, needed, surplus and the extra monthly saving"],
          ["drip", "حاسبة إعادة استثمار الأرباح", "DRIP returns calculator", "نمو استثمار في سهم مع أو بدون إعادة استثمار التوزيعات، ومقارنة بالسوق", "A stock investment's growth with or without reinvested dividends, and a market comparison"],
          ["hijri", "التقويم الهجري", "Hijri calendar", "شهر هجري كامل بالمناسبات والأيام البيض وما يقابله بالميلادي", "A full Hijri month with the occasions, the White Days and the Gregorian dates"],
@@ -289,7 +291,7 @@
         }
         if (kind === "menu") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
-            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); if (t === "retire") openRetire(); else if (t === "drip") openDrip(); else if (t === "hijri") openHijri(); else show(t === "kids" ? "grid" : t); }
+            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); if (t === "site_q" || t === "site_g") openKidsSite(t); else if (t === "retire") openRetire(); else if (t === "drip") openDrip(); else if (t === "hijri") openHijri(); else show(t === "kids" ? "grid" : t); }
         } else if (kind === "grid") {
             var nc = st.nCards, nb = it.length - nc;
             if (c === K.DOWN) setFocus(f + COLS > nc - 1 ? Math.min(f + COLS, it.length - 1) : f + COLS);
@@ -351,6 +353,16 @@
     /* Retirement calculator,
        lazy-loaded engine then window like the mawareeth window. */
     var lazyFail = function () { if (APL.toast) APL.toast(APL.lang === "ar" ? "\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629" : "Couldn't open this page", true); };   /* v8.9.97: a failed lazy load used to be a dead tap */
+    /* v8.9.110: two free kids websites open in the TV's own browser (APL.openUrl: org.tizen.browser, then the system's choice). They are not bundled and the launcher is left,
+       because both sites answer Tab only and a cross-origin frame hides the remote's keys from us. No internet or no browser: a clear message, never a blank screen. */
+    var SITES = { site_q: "https://www.qurrah.me/", site_g: "https://salehgnutux.github.io/GT-SARARIM/web/" };
+    function openKidsSite(k) {
+        function say(m) { try { if (APL.toast) APL.toast(m); } catch (e) {} }
+        if (typeof navigator !== "undefined" && navigator.onLine === false) { say(T("لا يوجد اتصال بالإنترنت. تأكد من الشبكة ثم حاول مرة أخرى.", "No internet connection. Check the network and try again.")); return; }
+        if (!APL.openUrl) { say(T("تعذّر فتح متصفح التلفزيون.", "The TV browser could not be opened.")); return; }
+        say(T("جارٍ فتح متصفح التلفزيون… للعودة اضغط زر الرئيسية ثم اختر المشغّل.", "Opening the TV browser… to come back, press Home and choose the launcher."));
+        APL.openUrl(SITES[k]).catch(function () { say(T("تعذّر فتح متصفح التلفزيون على هذا الجهاز.", "The TV browser could not be opened on this TV.")); });
+    }
     function openRetire() {
         /* the retirement window opens on top; suspend this window's keys until it closes */
         function go() {

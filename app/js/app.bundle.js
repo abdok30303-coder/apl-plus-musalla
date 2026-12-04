@@ -2465,6 +2465,13 @@ window.APL_LANG_FR = {
  "Prayer tracking": "Suivi des prières",
  "Financial health": "Santé financière",
  "Retirement calculator": "Calculateur de retraite",
+ "Qurrah: Quran memorization for kids (opens the TV browser)": "Qurrah : mémorisation du Coran pour les enfants (ouvre le navigateur de la TV)",
+ "GT-SARARIM: kids stories and quizzes (opens the TV browser)": "GT-SARARIM : histoires et quiz pour enfants (ouvre le navigateur de la TV)",
+ "A free Arabic website. It leaves the launcher for the browser, and the remote drives a pointer there": "Un site gratuit en arabe. Il quitte le lanceur pour le navigateur, où la télécommande pilote un pointeur",
+ "No internet connection. Check the network and try again.": "Pas de connexion Internet. Vérifiez le réseau et réessayez.",
+ "The TV browser could not be opened.": "Impossible d'ouvrir le navigateur de la TV.",
+ "Opening the TV browser… to come back, press Home and choose the launcher.": "Ouverture du navigateur de la TV… pour revenir, appuyez sur Accueil et choisissez le lanceur.",
+ "The TV browser could not be opened on this TV.": "Impossible d'ouvrir le navigateur de la TV sur ce téléviseur.",
  "Dividend calculator": "Calcul des dividendes",
  "Hijri calendar": "Calendrier hégirien",
  "Hijri date converter": "Convertisseur de date hégirienne",
@@ -4939,10 +4946,10 @@ window.APL_LANG_FR = {
  "Comprehensive (medical + life + disability)": "Complète (médicale + vie + invalidité)",
  "What is financial health, and why does it matter?": "Qu'est-ce que la santé financière, et pourquoi est-ce important ?",
  "Financial health is a state of balance that lets you cover your daily needs, reach your goals, and prepare for the future without constant worry. Like physical health, being \"fine now\" is not enough; you need habits that keep it going.\n\nFinancially healthy people share six traits: income above expenses, a sufficient emergency fund, regular saving, investing for the future, debt under control, and protection against financial disasters.": "La santé financière est un état d'équilibre qui vous permet de couvrir vos besoins quotidiens, d'atteindre vos objectifs et de préparer l'avenir sans souci constant. Comme pour la santé physique, être « bien maintenant » ne suffit pas ; il faut des habitudes qui durent.\n\nLes personnes en bonne santé financière ont six traits communs : des revenus supérieurs aux dépenses, un fonds d'urgence suffisant, une épargne régulière, des placements pour l'avenir, des dettes maîtrisées et une protection contre les catastrophes financières.",
- "How your score out of 1000 is computed": "Comment votre score sur 1000 est calculé",
+ "How your score out of 100 is computed": "Comment votre score sur 100 est calculé",
  "The score uses 7 criteria: expenses to income (200 points) - the lower, the more flexible; emergency fund (150) - months of expenses it covers, target 6; debt ratio (150) - monthly installments over income, safe at 33% or less; savings rate (150) - target 20%; investments (100) - portfolio against yearly income; retirement (150) - saving against the target for your age; insurance (100) - protection level.": "Le score utilise 7 critères : dépenses par rapport aux revenus (200 points) - plus c'est bas, plus il y a de souplesse ; fonds d'urgence (150) - les mois de dépenses couverts, objectif 6 ; ratio d'endettement (150) - mensualités sur revenu, sûr à 33 % ou moins ; taux d'épargne (150) - objectif 20 % ; placements (100) - portefeuille par rapport au revenu annuel ; retraite (150) - épargne par rapport à l'objectif pour votre âge ; assurance (100) - niveau de protection.",
  "Reading the grades": "Lire les notes",
- "900-1000 (A+): excellent - at the top, keep going. 800-899 (A): very good - strong, a little room to improve. 700-799 (B): good - solid base, clear improvements needed. 600-699 (C): acceptable - an improvement plan is needed now. 500-599 (D): needs improvement - moderate risk. Under 500 (F): critical - serious risk, immediate steps.": "900-1000 (A+) : excellent - au sommet, continuez. 800-899 (A) : très bien - solide, un peu de marge d'amélioration. 700-799 (B) : bien - base solide, améliorations nettes nécessaires. 600-699 (C) : acceptable - un plan d'amélioration est nécessaire maintenant. 500-599 (D) : à améliorer - risque modéré. Moins de 500 (F) : critique - risque sérieux, mesures immédiates.",
+ "90-100 (A+): excellent - at the top, keep going. 80-89 (A): very good - strong, a little room to improve. 70-79 (B): good - solid base, clear improvements needed. 60-69 (C): acceptable - an improvement plan is needed now. 50-59 (D): needs improvement - moderate risk. Under 50 (F): critical - serious risk, immediate steps.": "90-100 (A+) : excellent - au sommet, continuez. 80-89 (A) : très bien - solide, un peu de marge d'amélioration. 70-79 (B) : bien - base solide, améliorations nettes nécessaires. 60-69 (C) : acceptable - un plan d'amélioration est nécessaire maintenant. 50-59 (D) : à améliorer - risque modéré. Moins de 50 (F) : critique - risque sérieux, mesures immédiates.",
  "Immediate steps to raise your score": "Mesures immédiates pour augmenter votre score",
  "1. Track your expenses for a full month: you cannot improve what you do not measure. 2. Follow the 50/30/20 rule: 50% needs, 30% wants, 20% saving. 3. Build the emergency fund gradually: a small goal first, then one month, then 3, then 6. 4. Pay high-interest debt first: credit cards, then personal loans, then the mortgage. 5. Invest for the long term: after the fund and the debts, start simple with diversified funds; compound interest is a huge power.": "1. Suivez vos dépenses pendant un mois complet : on ne peut pas améliorer ce qu'on ne mesure pas. 2. Appliquez la règle 50/30/20 : 50 % besoins, 30 % envies, 20 % épargne. 3. Construisez le fonds d'urgence progressivement : un petit objectif d'abord, puis un mois, puis 3, puis 6. 4. Remboursez d'abord les dettes à intérêt élevé : cartes de crédit, puis prêts personnels, puis le crédit immobilier. 5. Investissez à long terme : après le fonds et les dettes, commencez simplement par des fonds diversifiés ; les intérêts composés sont une force énorme.",
  "How big should the emergency fund be?": "Quelle taille pour le fonds d'urgence ?",
@@ -4969,10 +4976,10 @@ window.APL_LANG_FR = {
  "Your financial score": "Votre score financier",
  "Without income and expenses the ratios are not computed; enter them for a truer score.": "Sans revenus ni dépenses, les ratios ne sont pas calculés ; saisissez-les pour un score plus juste.",
  "Recommendations to improve your score": "Recommandations pour améliorer votre score",
- "The financial health meter: 7 criteria (income and expenses, emergency fund, debt, saving, investments, retirement, insurance) giving a score out of 1000 with improvement tips. Questions come one per screen, all optional (Skip counts zero); no number is saved or sent.": "L'indicateur de santé financière : 7 critères (revenus et dépenses, fonds d'urgence, dettes, épargne, placements, retraite, assurance) donnant un score sur 1000 avec des conseils d'amélioration. Les questions viennent une par écran, toutes facultatives (Passer compte zéro) ; aucun chiffre n'est enregistré ni envoyé.",
+ "The financial health meter: 7 criteria (income and expenses, emergency fund, debt, saving, investments, retirement, insurance) giving a score out of 100 with improvement tips. Questions come one per screen, all optional (Skip counts zero); no number is saved or sent.": "L'indicateur de santé financière : 7 critères (revenus et dépenses, fonds d'urgence, dettes, épargne, placements, retraite, assurance) donnant un score sur 100 avec des conseils d'amélioration. Les questions viennent une par écran, toutes facultatives (Passer compte zéro) ; aucun chiffre n'est enregistré ni envoyé.",
  "What it is not: no zakat or detailed loan math, no bank connection; the result is a guidance estimate, not a final verdict.": "Ce qu'il n'est pas : pas de zakât ni de calcul détaillé de prêts, pas de connexion bancaire ; le résultat est une estimation indicative, pas un verdict final.",
  "Financial Health Score": "Score de santé financière",
- "Your score out of 1000 · 7 criteria from global best practices · offline": "Votre score sur 1000 · 7 critères issus des meilleures pratiques mondiales · hors ligne",
+ "Your score out of 100 · 7 criteria from global best practices · offline": "Votre score sur 100 · 7 critères issus des meilleures pratiques mondiales · hors ligne",
  "Making the bed": "Faire son lit",
  "Brushing teeth": "Se brosser les dents",
  "Showering": "Prendre sa douche",
@@ -6118,12 +6125,10 @@ window.APL_LANG_FR = {
  "No widget down-scale": "Pas de réduction d'échelle du widget",
  "To find the dark line under the listening-page widget: try one option at a time and see which one removes it. Changes nothing else.": "Pour trouver la ligne sombre sous le widget de la page d'écoute: essayez une option à la fois et voyez laquelle la supprime. Ne change rien d'autre.",
  "Loading": "Chargement",
- "All library sections": "Toutes les sections de la bibliothèque",
- "OK: open the section · Back": "OK : ouvrir la section · Retour",
  "Reading…": "Lecture…",
  "Source: ": "Source : ",
  "From: ": "Extrait de : ",
- "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back": "OK / Droite : suivant · Gauche : changer l'aspect · CH : précédent / suivant · Haut Bas : section · Retour",
+ "OK / Right: next · CH or Left: change look · Up Down: section · Back": "OK / Droite : suivant · CH ou Gauche : changer l'aspect · Haut Bas : section · Retour",
  "Translation of the meaning": "Traduction du sens",
  "This section is not in this package": "Cette section n'est pas dans ce paquet",
  "Could not read this section": "Impossible de lire cette section",
@@ -6144,6 +6149,15 @@ window.APL_LANG_FR = {
  "Home Screen is not up yet": "L'écran d'accueil n'est pas encore prêt",
  "No gap on any prayer": "Aucun écart sur aucune prière",
  "over": "sur",
+ "Warnings against major sins": "Mises en garde contre les grands péchés",
+ "Honouring prayer": "Honorer la prière",
+ "The Prophet's biography": "La biographie du Prophète",
+ "Imam al-Ghazali": "L'imam al-Ghazali",
+ "Muhammad Ismail al-Muqaddam": "Muhammad Ismaïl al-Muqaddam",
+ "Imam Ibn Hazm": "L'imam Ibn Hazm",
+ "Al-Albani": "Al-Albani",
+ "OK: open a section or a random wisdom · Back": "OK : ouvrir une section ou une sagesse aléatoire · Retour",
+ "OK / Right: another random wisdom · CH or Left: change look · Back": "OK / Droite : une autre sagesse aléatoire · CH ou Gauche : changer l'aspect · Retour",
  " texts": " textes"
 };
 
@@ -18100,7 +18114,7 @@ window.APL_KEYS = {
         headphones: '<path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><rect x="3" y="14" width="4.6" height="6.6" rx="1.7"/><rect x="16.4" y="14" width="4.6" height="6.6" rx="1.7"/>',
         airplayAudio: '<path d="M7 15.6a7 7 0 1 1 10 0"/><path d="M9.5 13.1a3.5 3.5 0 1 1 5 0"/><path d="M12 15.2l3.6 5H8.4z" fill="currentColor" stroke-linejoin="round"/>',
         usbc:       '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h8"/>',
-        plus:       '<path d="M12 5v14M5 12h14"/>',
+        plus:       '<circle cx="12" cy="12" r="10" stroke-dasharray="2.4 3.2"/><path d="M12.00 6.80L13.11 9.32L15.68 8.32L14.68 10.89L17.20 12.00L14.68 13.11L15.68 15.68L13.11 14.68L12.00 17.20L10.89 14.68L8.32 15.68L9.32 13.11L6.80 12.00L9.32 10.89L8.32 8.32L10.89 9.32z"/>',
         minus:      '<path d="M5 12h14"/>',
         grid:       '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
         eyeOff:     '<path d="M2.5 12s3.5-6.5 9.5-6.5c1.6 0 3 .4 4.3 1.1M21.5 12s-1.3 2.4-3.7 4.3M14.3 17.9c-.7.2-1.5.3-2.3.3-6 0-9.5-6.2-9.5-6.2"/><path d="M9.6 9.7a3.2 3.2 0 0 0 4.6 4.5"/><path d="M3.5 3.5l17 17"/>',
@@ -18116,7 +18130,7 @@ window.APL_KEYS = {
         shield:     '<path d="M12 3 20 6v6c0 5-3.6 8-8 9-4.4-1-8-4-8-9V6z"/>',
         bluetooth:  '<path d="M7 7.5 17 16.5l-5 4.5V3l5 4.5L7 16.5"/>',
         sound:      '<path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 11v2"/>',
-        sparkle:    '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
+        sparkle:    '<path d="M12.00 2.00L14.14 6.83L19.07 4.93L17.17 9.86L22.00 12.00L17.17 14.14L19.07 19.07L14.14 17.17L12.00 22.00L9.86 17.17L4.93 19.07L6.83 14.14L2.00 12.00L6.83 9.86L4.93 4.93L9.86 6.83z"/>',
         update:     '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
         lock:       '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
         mic:        '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
@@ -18161,6 +18175,13 @@ window.APL_KEYS = {
         moonStar:   '<path d="M18.9 15.4A7.4 7.4 0 0 1 9.1 5.6 7.4 7.4 0 1 0 18.9 15.4z"/><path d="M17.6 3.1l.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1-1.8 1.1.5-2-1.5-1.3 2-.2z"/>',
         eid:        '<path d="M18.8 15.2A7.2 7.2 0 0 1 9.2 5.6 7.2 7.2 0 1 0 18.8 15.2z"/><path d="M15.4 3.4v2.1M18.5 5.2l-1.4 1.5M18.2 8.5h2.1"/>',
         lantern:    '<path d="M12 2.4v1.8"/><path d="M8.6 4.2h6.8"/><path d="M9.4 4.2 8.2 6.8h7.6L14.6 4.2"/><path d="M8.2 6.8v7.6a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V6.8"/><path d="M10.4 9.8v3.8M13.6 9.8v3.8"/><path d="M10 18.8h4"/><path d="M12 18.8v2.4"/>',
+        scale:       '<path d="M12 4v16M7.5 20h9M5 7.5h14"/><path d="M5 7.5 2.4 14.2a2.6 2.6 0 0 0 5.2 0z"/><path d="M19 7.5l-2.6 6.7a2.6 2.6 0 0 0 5.2 0z"/>',
+        scroll:      '<path d="M6 4h12v14a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2z"/><path d="M6 4a2 2 0 0 0-2 2v2h2"/><path d="M10 9h5M10 13h5"/>',
+        bookStar:    '<path d="M12.00 0.80L12.88 2.88L14.97 2.03L14.12 4.12L16.20 5.00L14.12 5.88L14.97 7.97L12.88 7.12L12.00 9.20L11.12 7.12L9.03 7.97L9.88 5.88L7.80 5.00L9.88 4.12L9.03 2.03L11.12 2.88z"/><path d="M12 21.2c-1.6-1.2-4.4-1.7-8-1.4V10c3.6-.3 6.4.2 8 1.4 1.6-1.2 4.4-1.7 8-1.4v9.8c-3.6-.3-6.4.2-8 1.4zM12 11.4v9.8"/>',
+        pearl:       '<circle cx="12" cy="13.5" r="6.8"/><path d="M8.6 11.6a4.2 4.2 0 0 1 3.2-2.3"/><circle cx="8.3" cy="3.8" r=".7" fill="currentColor"/><circle cx="12" cy="2.8" r=".7" fill="currentColor"/><circle cx="15.7" cy="3.8" r=".7" fill="currentColor"/>',
+        pen:         '<path d="M4 20.5l.9-4L16.4 5a2.1 2.1 0 0 1 3 3L7.9 19.5z"/><path d="M14.6 6.8l3 3"/><path d="M11 21h9"/>',
+        peak:        '<path d="M2.5 20.5 9 9.5l4 6.5 2.6-4 6 8.5z"/><circle cx="17.5" cy="6" r="2.2"/>',
+        heartHands:  '<path d="M12 12.6s-4.2-2.6-4.2-5.6a2.4 2.4 0 0 1 4.2-1.6 2.4 2.4 0 0 1 4.2 1.6c0 3-4.2 5.6-4.2 5.6z"/><path d="M3 14.5c1.6 4 5 6 9 6s7.4-2 9-6"/><path d="M3 14.5l2.6.8M21 14.5l-2.6.8"/>',
         pulse:      '<path d="M14.2 13.6V5.4a2.6 2.6 0 0 0-5.2 0v8.2a4.6 4.6 0 1 0 5.2 0z"/><path d="M11.6 8.2v8.4"/><circle cx="11.6" cy="17.2" r="1.9" fill="currentColor" stroke="none"/>',
         dots:       '<circle cx="6.4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
     };
@@ -21364,11 +21385,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
     }
 
+    var HK_BAR_AT = 7;   /* 5 columns x 4 rows: index 7 is row 2, column 3 - the true center cell of the grid */
     function openHekam() {
         if (!root) buildDom();
         mainReturn = focusIndex;
         mode = "hikam-home";
-        focusIndex = 0;
+        focusIndex = HK_BAR_AT;   /* the remote starts ON the random button, without pressing it */
         render();
     }
     /* Wisdom & Sermons: section squares like the adhkar page; OK opens the section on its first wisdom in the reading window
@@ -21385,14 +21407,17 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var ar = APL.lang === "ar";
         titleEl.textContent = ar ? "حكم ومواعظ" : TX("Wisdom & Sermons");
         subEl.textContent = "";
-        hintEl.textContent = ar ? "موافق: فتح القسم · رجوع" : TX("OK: open the section · Back");
+        hintEl.textContent = ar ? "موافق: فتح القسم أو حكمة عشوائية · رجوع" : TX("OK: open a section or a random wisdom · Back");
         hintEl.style.cssText = "font-size:26px;opacity:.95;color:#f0dcae;letter-spacing:.2px";
         if (!APL.hikam) {
             bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
             if (APL.lazyLoad) APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam && mode === "hikam-home") render(); else if (!ok) loadFail(); });
             return;
         }
-        var grid = el("div", "adhh-grid adhh-grid--hk"), cntEls = [];
+        /* v8.9.110: every section of the library on this one page, no "see all" step. The grid scrolls with the remote;
+           19 sections + the random-wisdom button = 20 tiles = 5 columns x 4 rows with no empty cells. The button
+           sits in the center cell (row 2, column 3) and is where the focus lands when the page opens (focus only, OK starts it). */
+        var cntEls = [], gw = el("div", "adhh-scroll"), grid = el("div", "adhh-grid adhh-grid--hk"), bar = null;
         APL.hikam.groups.forEach(function (g, gi) {
             var t = el("div", "adhh-tile",
                 '<div class="adhh-ico">' + APL.icon(g.icon, 56, 1.5) + '</div>' +
@@ -21400,6 +21425,15 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             cntEls.push(t.querySelector(".adhh-n"));
             var run = function () { openHikamFor(gi); };
             t.addEventListener("click", run);
+            if (gi === HK_BAR_AT) {
+                bar = el("div", "adhh-tile adhh-tile--rnd",
+                    '<div class="adhh-ico">' + APL.icon("bookStar", 60, 1.5) + '</div>' +
+                    '<div class="adhh-name">' + L("حكمة عشوائية", "Random wisdom") + '</div>');
+                var runR = function () { openHikamFor(-1); };
+                bar.addEventListener("click", runR);
+                tiles.push({ el: bar, run: runR });
+                grid.appendChild(bar);
+            }
             tiles.push({ el: t, run: run });
             grid.appendChild(t);
         });
@@ -21407,17 +21441,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             if (mode !== "hikam-home") return;
             for (var i = 0; i < cntEls.length && i < c.length; i++) if (c[i] > 0) cntEls[i].textContent = dg(c[i]) + L(" نص", " texts");
         });
-        var all = el("div", "adhh-tile adhh-tile--all",
-            '<div class="adhh-ico">' + APL.icon("grid", 46, 1.5) + '</div>' +
-            '<div class="adhh-name">' + L("كل أقسام المكتبة", "All library sections") + '</div>');
-        var runAll = function () { mode = "hekam"; focusIndex = 0; render(); };
-        all.addEventListener("click", runAll);
-        tiles.push({ el: all, run: runAll });
-        grid.appendChild(all);
-        var gw = el("div", "adhh-scroll");
         gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
         gw.appendChild(grid);
         bodyEl.appendChild(gw);
+        /* the tiles array is in page order, so the bar's place in it is HK_BAR_AT; start the page with the bar in the middle of the view */
+        gw.scrollTop = Math.max(0, bar.offsetTop - Math.round((gw.clientHeight - bar.offsetHeight) / 2));
         fitAdhkarTiles();
         if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
     }
@@ -23184,7 +23212,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 if (mode === "stations" && stLang) { stLang = false; focusIndex = 1; render(); return; }      /* v8.7.69: back from the languages to the normal list */
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hikam-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
-                if (mode === "hekam") { mode = "hikam-home"; focusIndex = 0; render(); return; }
+                if (mode === "hekam") { mode = "hikam-home"; focusIndex = HK_BAR_AT; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
                 if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
                     focusIndex = mainReturn;
@@ -32983,6 +33011,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+        "✔ 8.9.110: زر القنوات (CH) بيغيّر الشكل في نافذة الحكمة ونافذة تفسير السعدي، والاختيار بيتحفظ. شيلنا شريط الأزرار من نافذة التفسير، فكارت التفسير بقى أكبر بخط أكبر، وفضل سطر التلميح بس في آخر الشاشة. لسه ما اتجرّبش على تلفزيون حقيقي.",
         "✔ 8.9.109: صفحة «حكم ومواعظ» فيها 12 قسمًا من أقوال موثّقة، ونافذة قراءة بـ4 أشكال (غيّر الشكل بزر ◄ والاختيار بيتحفظ). نافذة تفسير السعدي بـ4 أشكال (زجاج ذهبي، كريمي للقراءة، محراب، نجمة ثمانية) وشريط أزرار سفلي، وبتتابع الآية اللي بتتقرا وانت سامع. ترجمة إنجليزية لمعنى 12 حكمة (ترجمة للمعنى وليست علمية). إصلاح تكرار رقم الآية في التفسير، وإصلاح خطأ في التنقل، وسطور جديدة في TV Check. الزخارف بقت نجوم ثمانية ونقط. إرشاد وليس فتوى, ولم يُراجع من عالم. لسه ما اتجرّبش على تلفزيون حقيقي: حجم الفوكس عند الحافة وتتبع التلاوة بصوت حقيقي.",
         "✔ 8.9.108: تحديث الوضوح والمتابعة. صفحة الصلاة: شريط 7 أيام للأذكار فوق الجريد, وتايلات الأذكار بتوري تقدّم اليوم (23 من 23) وبتتعلّم علامة صح لما تخلص, وسطر «بيحمّل…» بدل الشاشة الفاضية, وسطر عربي لو الإذاعة مش شغالة («تعذّر التشغيل — بيحاول تلقائيًا»). الختمة بتحسب المتأخر واحتياج النهاردة. القضاء: هدف يومي اختياري 1-5, سطر «النهاردة: 0 من 2», إدخال دفعي +5/+10 مع تراجع, وحارس الكفارة. الزكاة بتحفظ سعر الجرام وتاريخه وبتنبّه لو السعر قديم, ونصاب احتياطي. التحكم السريع بيوري حالة كل زر بكلمة, وشاشة التوقف بتوري اللي شغال الآن (تلاوة أو راديو), ومؤشر صوت على الرئيسية. التباين العالي بيسيب الصف المنجز واضح مع علامة صح, وحجم الخط 3 مستويات (100/125/150%) لكل بروفايل مع برّيسيت كبير السن. الأرقام عربية في المهام والمشغل, والبحث العربي بيلاقي «الفاتحه». تنبيه واحد لو الإعدادات المحفوظة اتلفت, ورسالة لو المساحة امتلت, وشريط «النهاردة» مثبّت في متابعة الصلاة, وتلميح «فيه تطبيقات تحت» في المجلدات, وخيار التاريخ الهجري عند المغرب (متوقف افتراضيًا). مفيش أي تغيير في الدايمون ولا التنبيهات ولا التحديث.",
         "✔ 8.8.2: شاشة المحراب الحي مبقتش بتقرّب الصورة طول الوقت (كانت بتشغّل معالج التلفزيون على نواة كاملة تقريباً). الصورة دلوقتي ثابتة وبتتغير كل 10 دقايق (كانت كل 28 ثانية). التقريب البطيء بقى إعداد اختياري: الإعدادات > شاشة التوقف > تقريب بطيء لصورة المحراب الحي. وكمان: الشاشة الرئيسية وألواح الزجاج مبقوش بيترسموا تحت المحراب (وكارت الحكمة زي ما هو), والساعة بتكتب على الشاشة لما النص يتغير بس, والصورة بتملى الشاشة بالظبط وهي ثابتة, والصورة الجاية بتتحمل قبل التبديل.",
@@ -33079,6 +33108,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+        "✔ 8.9.110: the channel keys (CH) change the look in the Wisdom window and the Saadi tafsir window, and the choice is saved. The button bar is gone from the tafsir window, so the tafsir card is bigger with larger text, and only the hint line stays at the bottom. Not yet tried on a physical TV.",
         "✔ 8.9.109: a Wisdom & Sermons page with 12 sections of verified sayings, and a reading window with four looks (switch with the left arrow, the choice is saved). The Saadi tafsir window has four looks (gold glass, cream reading, mihrab arch, octagonal star), a bottom button bar, and it follows the ayah being recited while you listen. An English translation of the meaning for 12 sayings (a plain translation, not a scholarly one). Fixed: the ayah number printed twice in the tafsir, and a navigation error. New TV Check lines. Decorations are now eight-point stars and dots. Guidance, not a fatwa; not reviewed by a scholar. Not yet tried on a physical TV: focus size at the screen edge and follow-recitation with real audio.",
         "✔ 8.9.108: clarity and tracking. Prayer page: a seven-day adhkar strip above the grid, adhkar tiles that show today's progress (23 of 23) and tick when done, a loading line instead of a blank screen, and an Arabic line when the radio cannot play (could not start, retrying). The khatma shows how far behind you are and what today needs. Qada: an optional daily goal (1-5), a 'Today: 0 of 2' line, bulk entry +5/+10 with undo, and the expiation guard. Zakat keeps the gram price and its date and warns when it is old, plus a reserve nisab. The Control Center prints each tile's state word, the screen saver shows what is playing now, and Home has a sound indicator. High Contrast keeps a done row readable with a tick, and text size has three levels (100/125/150%) per profile with an Elderly preset. Numbers are Arabic in tasks and the player, and Arabic search finds الفاتحه. One notice if the saved settings were damaged, a message when storage is full, a pinned 'today' bar in the prayer tracker, a 'more apps below' hint in folders, and an optional Hijri date at Maghrib (off by default). No daemon, alert or updater change.",
         "✔ 8.8.2: the Living Mihrab screen no longer zooms its picture all the time (it kept the TV processor at about one full core). The picture now stays still and changes every 10 minutes (was every 28 seconds). The slow zoom is an optional setting: Settings > Screen Saver > Slow zoom of the Living Mihrab picture. Also: the Home Screen and its glass panes are not drawn under the Living Mihrab (the wisdom card stays), the clock writes to the screen only when its text changes, the picture fills the screen exactly when it is still, and the next picture is loaded before the switch.",
@@ -33400,7 +33430,7 @@ window.APL_DEVICES = [
         var chosen = S.apps || [], pages = Math.max(1, Math.ceil(list.length / PAGE)), from = page * PAGE;
         var btns = list.slice(from, from + PAGE).map(function (a, i) {
             var on = S.apps === null || chosen.indexOf(a.id) !== -1;
-            return { label: (on ? "✔ " : "✖ ") + (a.name || a.id), run: function () {
+            return { label: (on ? "● " : "○ ") + (a.name || a.id), run: function () {
                 var cur = S.apps === null ? list.map(function (x) { return x.id; }) : S.apps.slice();
                 var k = cur.indexOf(a.id);
                 if (k === -1) cur.push(a.id); else cur.splice(k, 1);
@@ -36307,16 +36337,6 @@ window.APL_DEVICES = [
         titleWrap.appendChild(el("div", "mq__tf-meta", "سورة " + sName + " · الآية " + dg(tfModalAyah)));
         head.appendChild(titleWrap);
 
-        var actions = el("div", "mq__tf-btns");
-        var btnPrev = button(T("السابقة ►"), "modal-prev", function () { stepAyahTafsir(-1); }, "mq__button mq__tafsir-btn");
-        var btnNext = button(T("◄ التالية"), "modal-next", function () { stepAyahTafsir(1); }, "mq__button mq__tafsir-btn");
-        var btnSkin = button(T("تغيير الشكل"), "modal-skin", function () { cycleTafSkin(modal); }, "mq__button mq__tafsir-btn");
-        var btnClose = button(T("✕ إغلاق"), "modal-close", closeAyahTafsir, "mq__button mq__button--red mq__tafsir-btn");
-        [btnPrev, btnNext].forEach(function (b) { var t = b.textContent; b.textContent = ""; var s = el("bdi", "", t); s.setAttribute("dir", "ltr"); b.appendChild(s); });   /* the arrow sits on the same side of the word here and in the hint line */
-        actions.appendChild(btnPrev);
-        actions.appendChild(btnNext);
-        actions.appendChild(btnSkin);
-        actions.appendChild(btnClose);
         applyTafSkin(modal);
         modal.appendChild(head);
 
@@ -36345,10 +36365,9 @@ window.APL_DEVICES = [
 
         var foot = el("div", "mq__tf-foot");
         var creditEl = el("div", "mq__stat-hint", "");
-        foot.appendChild(actions);
         foot.appendChild(creditEl);
         var hintEl = el("div", "mq__stat-hint"); hintEl.setAttribute("dir", "rtl");
-        [["▲▼ للتمرير", 0], [" · ", 1], ["◄ التالية", 0], [" · ", 1], ["السابقة ►", 0], [" · ", 1], ["OK أو رجوع للإغلاق", 1]].forEach(function (p) {
+        [["▲▼ للتمرير", 0], [" · ", 1], ["◄ التالية", 0], [" · ", 1], ["السابقة ►", 0], [" · ", 1], ["زر القناة: تغيير الشكل", 1], [" · ", 1], ["OK أو رجوع للإغلاق", 1]].forEach(function (p) {
             if (p[1]) hintEl.appendChild(document.createTextNode(p[0]));
             else { var b = el("bdi", "", p[0]); b.setAttribute("dir", "ltr"); hintEl.appendChild(b); }
         });
@@ -36398,7 +36417,7 @@ window.APL_DEVICES = [
         } else showSaadi();
 
         var modalNav = new APL.Nav({
-            tiles: [btnClose, btnSkin, btnNext, btnPrev],
+            tiles: [contentBox],
             onBack: closeAyahTafsir,
             onSelect: function (i, n) {
                 if (n && n._run) n._run();
@@ -36409,6 +36428,7 @@ window.APL_DEVICES = [
                     closeAyahTafsir();
                     return true;
                 }
+                if (code === 427 || code === 428) { cycleTafSkin(modal, code === 428); return true; }   /* CH Up/Down change the look */
                 if (code === K.LEFT) {
                     stepAyahTafsir(1);
                     return true;
@@ -36432,7 +36452,7 @@ window.APL_DEVICES = [
     var TAF_SKIN_KEY = "apl.tafsir.skin.v1", TAF_SKINS = 4;
     function tafSkin() { var n = 0; try { n = parseInt(global.localStorage.getItem(TAF_SKIN_KEY), 10) || 0; } catch (e) {} return (n >= 0 && n < TAF_SKINS) ? n : 0; }
     function applyTafSkin(m) { for (var i = 0; i < TAF_SKINS; i++) m.classList.remove("mq__tf-s" + i); m.classList.add("mq__tf-s" + tafSkin()); }
-    function cycleTafSkin(m) { try { global.localStorage.setItem(TAF_SKIN_KEY, String((tafSkin() + 1) % TAF_SKINS)); } catch (e) {} applyTafSkin(m); }
+    function cycleTafSkin(m, back) { try { global.localStorage.setItem(TAF_SKIN_KEY, String((tafSkin() + (back ? TAF_SKINS - 1 : 1)) % TAF_SKINS)); } catch (e) {} applyTafSkin(m); }
 
     function closeAyahTafsir() {
         if (tafModal) {
@@ -36667,7 +36687,7 @@ window.APL_DEVICES = [
         open: open, close: close,
         /* v8.9.98 (his 52143170): true while the channel keys mark/remove ayah bookmarks, so the
            launcher-wide "Channel Up/Down opens Settings" hotkey (js/launcher.js) lets them through */
-        usesChannelKeys: function () { return !!(opened && (view === "read" || view === "bookmarks")); },
+        usesChannelKeys: function () { return !!(opened && (tafModal || view === "read" || view === "bookmarks")); },
         tafsir: function (n) { if (n >= 1 && n <= 114) tfSurah = n; open(null, "tafsir"); },
         ayahTafsir: openAyahTafsir,
         searchBook: function (s) { sbQuery = String(s || "").slice(0, 180); open(null, "search-book"); },
@@ -38862,7 +38882,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<div><h3>اختر سورة من المصحف الشريف</h3><div class="qa-modal-subhead">تنقل بالأسهم واضغط OK للاختيار والاستماع</div></div><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<div><h3>اختر سورة من المصحف الشريف</h3><div class="qa-modal-subhead">تنقل بالأسهم واضغط OK للاختيار والاستماع</div></div><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -38914,7 +38934,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<div><h3>' + T("اختر القارئ (" + toEastern(RECITERS.length) + " قارئ معتمد)", "Choose a reciter (" + RECITERS.length + " approved reciters)") + '</h3><div class="qa-modal-subhead">' + T("تنقل بالأسهم واضغط OK للاختيار والاستماع، واضغط OK مطولاً لإضافة القارئ للمفضلة ♥", "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥") + '</div></div><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<div><h3>' + T("اختر القارئ (" + toEastern(RECITERS.length) + " قارئ معتمد)", "Choose a reciter (" + RECITERS.length + " approved reciters)") + '</h3><div class="qa-modal-subhead">' + T("تنقل بالأسهم واضغط OK للاختيار والاستماع، واضغط OK مطولاً لإضافة القارئ للمفضلة ♥", "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥") + '</div></div><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -38987,7 +39007,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<h3>البحث الفوري في نصوص الآيات</h3><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<h3>البحث الفوري في نصوص الآيات</h3><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -39310,7 +39330,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<h3>خيارات مشغل القرآن الكريم</h3><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<h3>خيارات مشغل القرآن الكريم</h3><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 

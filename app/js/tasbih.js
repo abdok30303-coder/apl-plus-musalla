@@ -293,7 +293,10 @@
         var pfx = tab === "morning" ? "am" : (tab === "evening" ? "ae" : (tab === "afterprayer" ? "ap" : "a_" + tab + "_"));
         var items = [], i;
         for (i = 0; i < src.length; i++) items.push({ id: pfx + i, ar: stripRef(src[i].text), en: src[i].e || adhkarEn(tab, i), target: src[i].count || 1, long: true, idx: i });
-        for (i = 0; i < E().DHIKRS.length; i++) items.push(E().DHIKRS[i]);
+        /* v8.9.110: a section picked on the Du'as & Adhkar page shows ONLY that section's items. The general short dhikr
+           (la ilaha illa Allah ...) used to be appended after them, so next/prev, Back-and-reopen and the resume rule all
+           slid into them. They stay only for the plain tasbih (no section) and as a fallback for an empty section. */
+        if (!forceTab || !src.length) for (i = 0; i < E().DHIKRS.length; i++) items.push(E().DHIKRS[i]);
         return { tab: tab, items: items, adhkarN: src.length };
     }
     function setName(tab) {
@@ -580,7 +583,8 @@
            adhkar item (resume the reading flow); after the adhkar are all done the stored dhikr
            (or the first short one) is where it lands */
         if (nx >= 0 && !(ix >= 0 && ix < bl.adhkarN)) ix = nx;
-        else if (ix < 0) ix = nx >= 0 ? nx : bl.adhkarN;
+        else if (ix < 0) ix = nx >= 0 ? nx : (forceTab && bl.adhkarN ? 0 : bl.adhkarN);
+        if (forceTab && bl.adhkarN && ix >= bl.adhkarN) ix = nx >= 0 ? nx : 0;
         /* v8.9.98: the adhkar chooser can open one chosen item straight in this window
            (open(null, {tab: "morning", idx: 7})); anything out of range falls back to the rule above. */
         if (opts && typeof opts.idx === "number" && opts.idx >= 0 && opts.idx < bl.items.length) ix = opts.idx;

@@ -307,7 +307,7 @@
         body.appendChild(el("h2", "", esc(qtitle(q))));
         st.disp = el("div", "qd-ban", ""); st.disp.style.cssText = "font-size:44px;direction:ltr;text-align:center"; body.appendChild(st.disp);
         var pad = el("div", ""); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
-        padKeys().forEach(function (k) { var b = el("div", "qd-btn", k === "<" ? "&#9003;" : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
+        padKeys().forEach(function (k) { var b = el("div", "qd-btn", k === "<" ? (APL.lang === "ar" ? "حذف" : (APL.tx ? APL.tx("Delete") : "Delete")) : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
         body.appendChild(pad);
         var bar = el("div", "qd-btns"), sk = el("div", "qd-btn", esc(T("تخطي", "Skip"))), nx = el("div", "qd-btn", esc(T("متابعة", "Continue")));
         bar.appendChild(sk); bar.appendChild(nx); body.appendChild(bar); st.items.push(sk); st.items.push(nx);

@@ -1,3 +1,10 @@
+## 8.9.110
+
+- The channel keys (CH Up / CH Down) change the look in the Wisdom window and the Saadi tafsir window; the choice is saved. Page Up / Page Down move between wisdoms.
+- Saadi tafsir window: the button bar is gone. The tafsir card takes the freed height with larger text, and only the hint line stays at the bottom.
+- Not tested on a physical TV yet.
+- Version bump and bundle. No daemon, alert or updater change.
+
 ## 8.9.109
 
 - Wisdom & Sermons: a new page with 12 sections of verified sayings, and a reading window with four looks (switch with the left arrow, the choice is saved).
