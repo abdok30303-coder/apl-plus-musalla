@@ -774,6 +774,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         "من أسباب حسن الخاتمة قِصر الأمل والتَّفكُّر في حقارة الدنيا": "One cause of a good ending: a short hope and reflecting on how small this world is"
     };
     function secName(sec) { return APL.lang === "ar" ? sec.name : (HEKAM_EN.hasOwnProperty(sec.name) ? HEKAM_EN[sec.name] : sec.name); }
+    APL.hekamSecName = secName;   /* js/hikam.js shows it as the source line of a wisdom that has no reference of its own */
     var hekamSectionsData = null, hekamSecCache = {}, hekamCurSec = null, hekamPage = 0;
     var hekamReturn = 0, hekamRandomList = null, hekamRandomCur = null;
     /* v8.6.5: at most 3 opened sections stay in memory (a section file is up to 1.8 MB of JSON); the oldest one is dropped */
@@ -812,9 +813,53 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function openHekam() {
         if (!root) buildDom();
         mainReturn = focusIndex;
-        mode = "hekam";
+        mode = "hikam-home";
         focusIndex = 0;
         render();
+    }
+    /* Wisdom & Sermons: section squares like the adhkar page; OK opens the section on its first wisdom in the reading window
+       (js/hikam.js). The last square opens the full library list (the older reader) so nothing in the library is lost. */
+    function openHikamFor(gi) {
+        var go = function () { if (APL.hikam) APL.hikam.open(gi); };
+        if (APL.hikam) { go(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam) go(); else loadFail(); });
+    }
+    function buildHikamHome() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        titleEl.textContent = ar ? "حكم ومواعظ" : TX("Wisdom & Sermons");
+        subEl.textContent = "";
+        hintEl.textContent = ar ? "موافق: فتح القسم · رجوع" : TX("OK: open the section · Back");
+        if (!APL.hikam) {
+            bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
+            if (APL.lazyLoad) APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam && mode === "hikam-home") render(); else if (!ok) loadFail(); });
+            return;
+        }
+        var grid = el("div", "adhh-grid");
+        APL.hikam.groups.forEach(function (g, gi) {
+            var t = el("div", "adhh-tile",
+                '<div class="adhh-ico">' + APL.icon(g.icon, 46, 1.5) + '</div>' +
+                '<div class="adhh-name">' + (ar ? g.ar : TX(g.en)) + '</div>');
+            var run = function () { openHikamFor(gi); };
+            t.addEventListener("click", run);
+            tiles.push({ el: t, run: run });
+            grid.appendChild(t);
+        });
+        var all = el("div", "adhh-tile",
+            '<div class="adhh-ico">' + APL.icon("grid", 46, 1.5) + '</div>' +
+            '<div class="adhh-name">' + L("كل أقسام المكتبة", "All library sections") + '</div>');
+        var runAll = function () { mode = "hekam"; focusIndex = 0; render(); };
+        all.addEventListener("click", runAll);
+        tiles.push({ el: all, run: runAll });
+        grid.appendChild(all);
+        var gw = el("div", "adhh-scroll");
+        gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
+        gw.appendChild(grid);
+        bodyEl.appendChild(gw);
+        fitAdhkarTiles();
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
     }
 
     function buildHekamSections() {
@@ -2578,7 +2623,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 if (mode === "hekam-random") { mode = "hekam"; focusIndex = 0; render(); return; }
                 if (mode === "stations" && stLang) { stLang = false; focusIndex = 1; render(); return; }      /* v8.7.69: back from the languages to the normal list */
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
-                if (mode === "hekam") { focusIndex = mainReturn; mode = "main"; render(); return; }
+                if (mode === "hikam-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
+                if (mode === "hekam") { mode = "hikam-home"; focusIndex = 0; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
                 if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
                     focusIndex = mainReturn;
@@ -2613,6 +2659,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         else if (mode === "adhkar-cats") buildAdhkarCats();
         else if (mode === "tasbih") buildTasbih();
         else if (mode === "dhikr-info") buildDhikrInfo();
+        else if (mode === "hikam-home") buildHikamHome();
         else if (mode === "hekam") buildHekamSections();
         else if (mode === "hekam-items") buildHekamItems();
         else if (mode === "hekam-random") buildHekamRandom();

@@ -5,7 +5,7 @@ var fs = require("fs"), path = require("path"), assert = require("assert");
 var dir = path.join(__dirname, "..", "app", "js");
 global.window = global; require(path.join(dir, "lang-fr.js"));
 var FR = global.APL_LANG_FR;
-var FILES = ["mawareeth.js", "zakat.js", "qada.js", "retire.js", "drip.js", "finhealth.js", "kids.js", "tasbih.js", "quran.js", "quran-audio.js", "kid-limits.js", "hijri-convert.js", "hijrical.js", "first-run.js", "weather.js", "prayer-flow.js", "prayer.js", "prayer-page.js", "settings-tree.js", "ramadan.js", "data-usage.js", "tv-check.js", "updater.js", "ambient.js", "time-watch.js", "prayer-alert.js", "listen-time.js", "backup.js", "timers.js", "search.js", "home-wallpapers.js"];   /* grows file by file; a lowercase one-word token is an id (icon or pref name), not text */
+var FILES = ["mawareeth.js", "zakat.js", "qada.js", "retire.js", "drip.js", "finhealth.js", "kids.js", "tasbih.js", "hikam.js", "quran.js", "quran-audio.js", "kid-limits.js", "hijri-convert.js", "hijrical.js", "first-run.js", "weather.js", "prayer-flow.js", "prayer.js", "prayer-page.js", "settings-tree.js", "ramadan.js", "data-usage.js", "tv-check.js", "updater.js", "ambient.js", "time-watch.js", "prayer-alert.js", "listen-time.js", "backup.js", "timers.js", "search.js", "home-wallpapers.js"];   /* grows file by file; a lowercase one-word token is an id (icon or pref name), not text */
 var problems = [];
 FILES.forEach(function (f) {
     var s = fs.readFileSync(path.join(dir, f), "utf8"), re = /"(?:[^"\\\n]|\\.)*"/g, m, toks = [];
