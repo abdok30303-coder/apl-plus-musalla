@@ -499,6 +499,15 @@
         if (today >= 0 && today < DAYS) _bn += esc(T(" · اليوم الحالي ", " · Today is day ")) + esc(dg(today + 1));
         if (today >= DAYS) _bn += esc(T(" · اكتملت الأربعون، الشهادة في القائمة أو ابدأ من جديد", " · the 40 days are complete; the certificate is in the menu, or start over"));
         body.appendChild(el("div", "qd-abn", _bn));
+        /* v8.9.108 (audit B61): a "today" bar that stays pinned at the top of the week. It says which day of the forty
+           this is and how many of the five are recorded, and it is still there while you scroll the cells, so you never
+           have to remember where today's row was. Clicking it jumps to today's cell (and to its week). */
+        var tb = todayBar(s, first, n, today);
+        var tbar = el("div", "qd-todaybar");
+        tbar.style.cssText = "position:sticky;top:0;z-index:4;display:flex;gap:14px;align-items:center;justify-content:space-between;padding:9px 14px;margin:2px 0 6px;border-radius:12px;border:1px solid rgba(232,182,76,.55);background:rgba(232,182,76,.14);font-size:23px";
+        tbar.appendChild(el("span", "", esc(tb.text)));
+        if (tb.jump) { tbar.style.cursor = "pointer"; tbar.onclick = function () { var tc = todayCell(tstate()); if (tc) show("week", tc.cell); }; }
+        body.appendChild(tbar);
         var quick = el("div", "qd-btn", esc(T("سجّل الصلوات الخمس اليوم", "Record all five prayers today"))); quick.style.cssText="font-size:25px;padding:7px;margin:6px 0"; st.quick=quick;st.quickFocus=false;quick.onclick=function(){show("dailyMode");}; body.appendChild(quick);
         var wkEl = el("div", "qd-wk"); if (ar()) wkEl.style.direction = "rtl"; body.appendChild(wkEl);
         st.cells = []; st.nd = n;
@@ -514,6 +523,16 @@
         }
         st.items = st.cells;
         foot0(T("▲▼◀▶ للتنقل · OK للتعليم · CH: السابق/التالي · الأصفر: تسجيل الخمس · رجوع", "▲▼◀▶ move · OK tick · CH: previous/next · Yellow: all five · Back"));
+    }
+    /* what the pinned bar says: the day number, how many of the five are recorded, and whether today is on this week */
+    function todayBar(s, first, n, today) {
+        if (!s || today < 0) return { text: T("النهاردة: الأربعون لسه ما بدأتش", "Today: the forty days have not started"), jump: false, day: 0, done: 0 };
+        var day = Math.min(DAYS, today + 1), done = 0, p;
+        for (p = 0; p < 5; p++) if (s.done && s.done[(today) + "-" + p]) done++;
+        var inView = today >= first && today < first + n;
+        var text = T("النهاردة: يوم " + dg(day) + " من ٤٠", "Today: day " + dg(day) + " of 40") + " · " + T(dg(done) + " من ٥ مسجّلة", dg(done) + " of 5 recorded");
+        if (!inView) text += T(" · في أسبوع تاني (اضغط للانتقال)", " · on another week (press to jump)");
+        return { text: text, jump: true, day: day, done: done };
     }
     function cellFocus(c) {
         var cells = st.cells, j; st.f = Math.max(0, Math.min(cells.length - 1, c));

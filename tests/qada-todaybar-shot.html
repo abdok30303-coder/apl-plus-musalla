@@ -1,0 +1,15 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/glass.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#16202c}</style></head><body class="glass rich-fx font-default font-ui">
+<script>window.APL={lang:"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});},toast:function(){}};</script>
+<script src="js/track-store.js"></script>
+<script src="js/qada.js"></script>
+<script>
+/* v8.9.108 (audit B61): the real week view with the pinned today bar. The record starts 9 days ago, so today is day 10. */
+function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+var st=new Date(); st.setDate(st.getDate()-9);
+try{ localStorage.setItem("apl.track.v2", JSON.stringify({start:ymd(st), done:{"9-0":1,"9-1":1,"9-3":1}, modes:{}, certificates:[]})); }catch(e){}
+function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+APL.tracker.open();
+setTimeout(function(){ k(13); setTimeout(function(){ if(location.hash==="#scroll"){ for(var i=0;i<6;i++)k(40); } }, 120); },80);
+</script></body></html>
