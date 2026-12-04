@@ -5916,42 +5916,114 @@ body .hk-box[data-rt="royal"] .hk-pat, body .rd-box[data-rt="royal"] .rd-pat { o
    for the plain box, so the themed box repeats it here. */
 body.perf .rd-box[data-rt="emerald"], body.perf .hk-box[data-rt="emerald"] { background: linear-gradient(180deg, #0A1512 0%, #16211C 100%); }
 body.perf .rd-box[data-rt="royal"], body.perf .hk-box[data-rt="royal"] { background: linear-gradient(180deg, #0B1226 0%, #141C3A 100%); }
-/* ---- «مريح للعين» / "Easy on the Eye": a fourth reader theme, warm paper with soft contrast and no glow.
-   Colours from the user: page #2A251F, card #342D25, text #E4D8BF, secondary #B3A387, border #A8884A,
-   focus #D2B068 on #4A3F2E with #F0E4C8 type; an unfocused button is #3A3228 with a #6E5A38 border. */
-body .rd-box[data-rt="calm"], body .hk-box[data-rt="calm"] {
-    background: #2A251F;
-    border: 3px solid #A8884A;
-    border-radius: 26px;
+/* ===================== v8.9.119 — THE TWO APPROVED READER DESIGNS =====================
+   «كحلي وذهبي» (calm-blue) and «زيتوني غامق» (calm-olive), the palettes and measurements the project owner approved.
+   One saved choice (readerTheme) for the hadith window (.rd-box) and the Wisdom window (.hk-box): CH+ / CH- in the
+   hadith window and Settings > Appearance move both. Every colour below is a variable per theme, so the two designs
+   differ only in the numbers at the top. Only eight-point stars, thin lines and dots are drawn; the smallest
+   reading size stays at 28px. */
+body .rd-box[data-rt="calm-blue"], body .hk-box[data-rt="calm-blue"] {
+    --rt-a: #1B3050; --rt-b: #12223A; --rt-c: #0B1626;
+    --rt-card: rgba(150, 185, 230, .10); --rt-text: #DCE4EE; --rt-2: #93A6BD; --rt-title: #E3C26E;
+    --rt-edge: #C9A24D; --rt-btn: rgba(150, 185, 230, .08); --rt-btnb: #6F7F95;
+    --rt-foc: rgba(227, 194, 110, .28); --rt-focb: #E3C26E; --rt-foct: #FFF4D6;
+}
+body .rd-box[data-rt="calm-olive"], body .hk-box[data-rt="calm-olive"] {
+    --rt-a: #2B3C2B; --rt-b: #1B2A1E; --rt-c: #111A13;
+    --rt-card: rgba(200, 220, 170, .09); --rt-text: #E2E6D2; --rt-2: #A3AE90; --rt-title: #DDBF6C;
+    --rt-edge: #C2A35A; --rt-btn: rgba(200, 220, 170, .07); --rt-btnb: #76826A;
+    --rt-foc: rgba(221, 191, 108, .28); --rt-focb: #DDBF6C; --rt-foct: #FFF4D6;
+}
+/* the page: one radial wash, a 3px gold edge and a 32px corner on the frame itself */
+body .rd-box[data-rt^="calm"], body .hk-box[data-rt^="calm"] {
+    background: radial-gradient(ellipse at 30% 20%, var(--rt-a), var(--rt-b) 55%, var(--rt-c));
+    border: 3px solid var(--rt-edge);
+    border-radius: 32px;
+    color: var(--rt-text);
+}
+body.perf .rd-box[data-rt^="calm"], body.perf .hk-box[data-rt^="calm"] {
+    background: radial-gradient(ellipse at 30% 20%, var(--rt-a), var(--rt-b) 55%, var(--rt-c));
+}
+/* the hadith card and the wisdom card: one frosted glass panel, 32px corners, 3px gold edge, 60x90 padding */
+body .rd-box[data-rt^="calm"] .rd-niche, body .hk-box[data-rt^="calm"] .hk-niche {
+    width: 1320px; box-sizing: border-box;
+    border: 3px solid var(--rt-edge); border-radius: 32px; padding: 60px 90px;
+    background: var(--rt-card);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     box-shadow: none;
-    color: #E4D8BF;
 }
-body.perf .rd-box[data-rt="calm"], body.perf .hk-box[data-rt="calm"] { background: #2A251F; }
-body .rd-box[data-rt="calm"] .rd-text, body .hk-box[data-rt="calm"] .hk-text {
-    color: #E4D8BF; line-height: 1.9; font-weight: 600; text-shadow: none;
+body .rd-box[data-rt^="calm"] .rd-niche::before, body .hk-box[data-rt^="calm"] .hk-niche::before { display: none; }
+/* the reading column sits inside the card's 90px side padding */
+body .rd-box[data-rt^="calm"] .rd-col--wide { width: 1140px; flex: 0 0 1140px; }
+/* the hadith itself: 58px, weight 600, line-height 1.9, centred */
+body .rd-box[data-rt^="calm"] .rd-text {
+    max-width: 1140px; font-size: 58px; font-weight: 600; line-height: 1.9;
+    text-align: center; text-align-last: center; text-shadow: none; color: var(--rt-text);
 }
-body .rd-box[data-rt="calm"] .rd-head h1, body .hk-box[data-rt="calm"] .hk-head h1 { color: #E4D8BF; font-size: 44px; }
-body .rd-box[data-rt="calm"] .rd-head span, body .hk-box[data-rt="calm"] .hk-head span { background: #3A3228; color: #B3A387; }
-body .rd-box[data-rt="calm"] .rd-src, body .hk-box[data-rt="calm"] .hk-src { color: #B3A387; font-size: 32px; font-weight: 600; }
-body .rd-box[data-rt="calm"] .rd-srcnote, body .hk-box[data-rt="calm"] .hk-srcnote { color: #B3A387; font-size: 28px; }
-body .rd-box[data-rt="calm"] .rd-niche, body .hk-box[data-rt="calm"] .hk-niche {
-    border-color: #A8884A; background: #342D25; box-shadow: none;
+body .hk-box[data-rt^="calm"] .hk-text { color: var(--rt-text); text-shadow: none; }
+/* the mihrab skin paints its own cream page: keep its dark ink */
+body .hk-box[data-rt^="calm"].hk-s-mushaf .hk-text { color: #3a2412; text-shadow: none; }
+body .hk-box[data-rt^="calm"].hk-s-mushaf .hk-src { color: #5a3a16; }
+body .hk-box[data-rt^="calm"].hk-s-mushaf .hk-srcnote { color: #6d4a22; }
+/* the head: a 48px/800 title, the door and hadith number at 30px */
+body .rd-box[data-rt^="calm"] .rd-head h1, body .hk-box[data-rt^="calm"] .hk-head h1 {
+    font-size: 48px; font-weight: 800; color: var(--rt-title);
 }
-body .rd-box[data-rt="calm"] .rd-pat, body .hk-box[data-rt="calm"] .hk-pat { opacity: .28; }
-body .rd-box[data-rt="calm"] .rd-foot, body .hk-box[data-rt="calm"] .hk-foot { color: #B3A387; }
-/* the hadith list: an unfocused row and the focused one, the two pairs the user named */
-body .rd-box[data-rt="calm"] .rd-row { background: #3A3228; border: 1px solid #6E5A38; box-shadow: none; }
-body .rd-box[data-rt="calm"] .rd-row .rd-row__n,
-body .rd-box[data-rt="calm"] .rd-row .rd-row__b,
-body .rd-box[data-rt="calm"] .rd-row .rd-row__s { color: #E4D8BF; }
-body .rd-box[data-rt="calm"] .rd-row.is-focused { background: #4A3F2E; border: 3px solid #D2B068; box-shadow: none; }
-body .rd-box[data-rt="calm"] .rd-row.is-focused .rd-row__n,
-body .rd-box[data-rt="calm"] .rd-row.is-focused .rd-row__b,
-body .rd-box[data-rt="calm"] .rd-row.is-focused .rd-row__s { color: #F0E4C8; }
-/* the explanation panel keeps the same paper, with the gold hairline instead of a glow */
-body .rd-box[data-rt="calm"] .rd-mean {
-    background: #342D25; border: 3px solid #A8884A; box-shadow: none; color: #E4D8BF;
+body .rd-box[data-rt^="calm"] .rd-head span, body .hk-box[data-rt^="calm"] .hk-head span {
+    font-size: 30px; font-weight: 700; background: var(--rt-btn); color: var(--rt-text);
+    border: 1px solid var(--rt-btnb); border-radius: 999px;
 }
-body .rd-box[data-rt="calm"] .rd-mean__h { color: #D2B068; }
-body .rd-box[data-rt="calm"] .rd-mean__s, body .rd-box[data-rt="calm"] .rd-mean__u { color: #B3A387; }
-body .rd-box[data-rt="calm"] .rd-mean__cut { color: #D2B068; }
+/* the source line at 32px, its note at 28px, the hint line at 30px */
+body .rd-box[data-rt^="calm"] .rd-src, body .hk-box[data-rt^="calm"] .hk-src {
+    font-size: 32px; font-weight: 700; color: var(--rt-2);
+}
+body .rd-box[data-rt^="calm"] .rd-srcnote, body .hk-box[data-rt^="calm"] .hk-srcnote {
+    font-size: 28px; font-weight: 400; color: var(--rt-2); opacity: .92;
+}
+body .rd-box[data-rt^="calm"] .rd-foot, body .hk-box[data-rt^="calm"] .hk-foot {
+    font-size: 30px; font-weight: 700; color: var(--rt-text); opacity: .88;
+}
+/* the thin gold line under the hadith keeps the theme's gold, and the dot pattern stays faint */
+body .rd-box[data-rt^="calm"] .rd-pat, body .hk-box[data-rt^="calm"] .hk-pat { opacity: .3; }
+body .rd-box[data-rt^="calm"] .rd-medal::before, body .hk-box[data-rt^="calm"] .hk-medal::before {
+    background: radial-gradient(circle, rgba(227, 194, 110, .55), transparent 68%); opacity: .3;
+}
+/* the hadith list: 64px rows, 32px text; an unfocused row and the focused one */
+body .rd-box[data-rt^="calm"] .rd-row {
+    min-height: 64px; border-radius: 22px; background: var(--rt-btn);
+    border: 2px solid var(--rt-btnb); box-shadow: none;
+}
+body .rd-box[data-rt^="calm"] .rd-row__n { font-size: 30px; color: var(--rt-title); }
+/* 32px text in a 64px row: two lines, so a row is ~110px and the list still shows six of them on a TV */
+body .rd-box[data-rt^="calm"] .rd-row__b { font-size: 32px; font-weight: 600; color: var(--rt-text); -webkit-line-clamp: 2; }
+body .rd-box[data-rt^="calm"] .rd-row__s { font-size: 24px; color: var(--rt-2); }
+body .rd-box[data-rt^="calm"] .rd-row.is-focused {
+    background: var(--rt-foc); border: 4px solid var(--rt-focb); box-shadow: none;
+}
+body .rd-box[data-rt^="calm"] .rd-row.is-focused .rd-row__n,
+body .rd-box[data-rt^="calm"] .rd-row.is-focused .rd-row__b,
+body .rd-box[data-rt^="calm"] .rd-row.is-focused .rd-row__s { color: var(--rt-foct); }
+/* buttons: 330x88, 22px corners, 36px/700 type; focus is the gold fill at alpha .28 with a 4px gold edge */
+body .rd-box[data-rt^="calm"] button, body .hk-box[data-rt^="calm"] button,
+body .rd-box[data-rt^="calm"] .apl-btn, body .hk-box[data-rt^="calm"] .apl-btn {
+    width: 330px; height: 88px; border-radius: 22px; font-size: 36px; font-weight: 700;
+    background: var(--rt-btn); border: 2px solid var(--rt-btnb); color: var(--rt-text);
+}
+body .rd-box[data-rt^="calm"] button.is-focused, body .hk-box[data-rt^="calm"] button.is-focused,
+body .rd-box[data-rt^="calm"] .apl-btn.is-focused, body .hk-box[data-rt^="calm"] .apl-btn.is-focused {
+    background: var(--rt-foc); border: 4px solid var(--rt-focb); color: var(--rt-foct);
+}
+/* the explanation panel: the same glass over the page, so the hadith behind it stays unreadable under the text */
+body .rd-box[data-rt^="calm"] .rd-mean {
+    background-color: var(--rt-c);
+    background-image: linear-gradient(var(--rt-card), var(--rt-card));
+    border: 3px solid var(--rt-edge); border-radius: 32px; box-shadow: none;
+    color: var(--rt-text);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+body .rd-box[data-rt^="calm"] .rd-mean__h { color: var(--rt-title); }
+body .rd-box[data-rt^="calm"] .rd-mean__s,
+body .rd-box[data-rt^="calm"] .rd-mean__u,
+body .rd-box[data-rt^="calm"] .rd-mean__hint,
+body .rd-box[data-rt^="calm"] .rd-mean__e { color: var(--rt-2); }
+body .rd-box[data-rt^="calm"] .rd-mean__cut { color: var(--rt-title); }

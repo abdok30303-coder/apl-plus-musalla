@@ -71,11 +71,14 @@
     /* v8.9.119: one saved theme for the Wisdom window and the hadith window (Settings > Appearance) */
     function readerTheme() {
         var t = APL.sys && APL.sys.pref ? APL.sys.pref("readerTheme") : "";
-        return (t === "emerald" || t === "royal" || t === "calm") ? t : "classic";
+        return (t === "emerald" || t === "royal" || t === "calm-blue" || t === "calm-olive") ? t : "classic";
     }
     /* v8.9.119: the reader's own type size and ink colour, the same two prefs the Wisdom window reads.
        readerFontSize is the size a short text gets (56 = the size it always had); long texts keep their step-down. */
     function sizePref() { var v = Number(APL.sys && APL.sys.pref ? APL.sys.pref("readerFontSize") : 0); return (v >= 32 && v <= 56) ? v / 56 : 1; }
+    /* v8.9.119: the two approved designs (navy & gold, dark olive) carry their own reading scale: the hadith is set
+       at 58px / weight 600 / line-height 1.9. A hadith longer than the card still steps down to fit. */
+    function themeBase() { var t = readerTheme(); return (t === "calm-blue" || t === "calm-olive") ? 58 : 0; }
     var INK = { cream: "#F3E7CF", gold: "#E8C86A", sand: "#DCC9A2", ivory: "#FFF4E0" };
     function inkPref() { var c = APL.sys && APL.sys.pref ? APL.sys.pref("readerFontColor") : ""; return INK[c] || ""; }
     function applyReaderTheme() {
@@ -85,8 +88,9 @@
     }
     /* v8.9.119: CH+ / CH- change the hadith window's theme and save it. It is the same saved pref (readerTheme)
        that the Wisdom window and Settings > Appearance use, so changing it here changes it there too. */
-    var RT = ["classic", "emerald", "royal"];   /* «مريح للعين» (calm) بيتضاف هنا لما تيجي ألوانه النهائية */
-    var RTNAME = { classic: ["الحالي", "Current"], emerald: ["زمردي ليلي", "Emerald night"], royal: ["كحلي ملكي", "Royal navy"], calm: ["مريح للعين", "Easy on the Eye"] };
+    var RT = ["classic", "emerald", "royal", "calm-blue", "calm-olive"];
+    var RTNAME = { classic: ["الحالي", "Current"], emerald: ["زمردي ليلي", "Emerald night"], royal: ["كحلي ملكي", "Royal navy"],
+        "calm-blue": ["كحلي وذهبي", "Navy and gold"], "calm-olive": ["زيتوني غامق", "Dark olive"] };
     function cycleTheme(dir) {
         var cur = readerTheme();
         var next = RT[(RT.indexOf(cur) + (dir > 0 ? 1 : RT.length - 1)) % RT.length];
@@ -337,7 +341,7 @@
         st.text = tx; st.bodyEl = body;
         /* the Wisdom window's own type scale, then step down until the whole hadith fits - nothing is cut.
            A hadith longer than the screen drops the medallion first, so the text gets the height the medallion held. */
-        var n = String(it.text || "").length, fs = Math.round(fontFor(n) * 1.12 * sizePref());
+        var n = String(it.text || "").length, fs = Math.round((themeBase() || Math.round(fontFor(n) * 1.12)) * sizePref());
         tx.style.fontSize = fs + "px";
         var ink = inkPref(); if (ink) tx.style.color = ink;
         var fsFloor = Math.min(fs, 34);

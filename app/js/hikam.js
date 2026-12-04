@@ -61,10 +61,12 @@
     /* v8.9.119: the same saved theme as the hadith window (Settings > Appearance) */
     function readerTheme() {
         var t = APL.sys && APL.sys.pref ? APL.sys.pref("readerTheme") : "";
-        return (t === "emerald" || t === "royal" || t === "calm") ? t : "classic";
+        return (t === "emerald" || t === "royal" || t === "calm-blue" || t === "calm-olive") ? t : "classic";
     }
     /* v8.9.119: the same two prefs the hadith window reads: the reader's type size and ink colour */
     function sizePref() { var v = Number(APL.sys && APL.sys.pref ? APL.sys.pref("readerFontSize") : 0); return (v >= 32 && v <= 56) ? v / 56 : 1; }
+    /* v8.9.119: the same reading scale as the hadith window in the two approved designs (58px / 600 / 1.9) */
+    function themeBase() { var t = readerTheme(); return (t === "calm-blue" || t === "calm-olive") ? 58 : 0; }
     var INK = { cream: "#F3E7CF", gold: "#E8C86A", sand: "#DCC9A2", ivory: "#FFF4E0" };
     function inkPref() { var c = APL.sys && APL.sys.pref ? APL.sys.pref("readerFontColor") : ""; return INK[c] || ""; }
     function applyReaderTheme() {
@@ -228,7 +230,7 @@
         st.headS.textContent = st.rand ? "" : dg(st.pos + 1) + " / " + dg(st.items.length);
         if (st.iconFor !== g.id) { st.ico.innerHTML = APL.icon ? APL.icon(g.icon, 50, 1.4) : ""; st.iconFor = g.id; }
         st.text.textContent = it.text;
-        fs = Math.round(fontFor(String(it.text).length) * (SKIN_MUL[st.skin] || 1) * sizePref());
+        fs = Math.round((themeBase() || Math.round(fontFor(String(it.text).length) * (SKIN_MUL[st.skin] || 1))) * sizePref());
         st.text.style.fontSize = fs + "px";
         st.text.style.color = inkPref() || "";
         /* never cut a wisdom: if the niche is too short for it, step the type down until it fits */

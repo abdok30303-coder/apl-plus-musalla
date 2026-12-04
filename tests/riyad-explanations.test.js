@@ -63,19 +63,37 @@ assert.ok(/شرح الحديث/.test(READER), "the panel title must read «شر�
 /* 7) أزرار القنوات CH+ / CH- بتغيّر ثيم صفحة الحديث وبتتحفظ في نفس الـpref بتاع الحكمة والإعدادات */
 assert.ok(/c === 427 \|\| c === 428/.test(READER), "CH+ / CH- are not handled in the hadith window");
 assert.ok(/setPref\("readerTheme"/.test(READER), "CH+ / CH- must save the theme in readerTheme");
-assert.ok(/\["classic", "emerald", "royal"\]/.test(READER), "the theme cycle must be classic / emerald / royal (calm waits for its final colours)");
+assert.ok(/\["classic", "emerald", "royal", "calm-blue", "calm-olive"\]/.test(READER), "the theme cycle must carry both approved designs after classic / emerald / royal");
 /* the fourth theme, the type size and the ink colour: one saved choice, read by both windows */
 var HIKAM = fs.readFileSync(path.join(__dirname, "..", "app", "js", "hikam.js"), "utf8");
 [["riyad.js", READER], ["hikam.js", HIKAM]].forEach(function (pair) {
     var name = pair[0], src = pair[1];
-    assert.ok(/t === "calm"/.test(src), name + " must accept the calm theme");
+    assert.ok(/t === "calm-blue"/.test(src) && /t === "calm-olive"/.test(src), name + " must accept both approved designs");
+    assert.ok(/function themeBase/.test(src), name + " must give the two designs their own 58px reading scale");
     assert.ok(/readerFontSize/.test(src), name + " must read the type-size pref");
     assert.ok(/readerFontColor/.test(src), name + " must read the ink-colour pref");
 });
 ["readerFontSize", "readerFontColor"].forEach(function (key) {
     assert.ok(new RegExp('"' + key + '"').test(SETTINGS_SRC), "the Settings row for " + key + " is missing");
 });
-assert.ok(/data-rt="calm"/.test(CSS_SRC), "the calm theme has no CSS");
+/* the two designs: the approved palettes and the shared measurements, in both windows */
+[["calm-blue", "#1B3050", "#12223A", "#0B1626", "#DCE4EE", "#93A6BD", "#E3C26E", "#C9A24D", "#6F7F95", "rgba(227, 194, 110, .28)"],
+ ["calm-olive", "#2B3C2B", "#1B2A1E", "#111A13", "#E2E6D2", "#A3AE90", "#DDBF6C", "#C2A35A", "#76826A", "rgba(221, 191, 108, .28)"]
+].forEach(function (t) {
+    var id = t[0];
+    assert.ok(new RegExp('data-rt="' + id + '"').test(CSS_SRC), id + " has no palette block");
+    t.slice(1).forEach(function (hex) {
+        assert.ok(CSS_SRC.indexOf(hex) >= 0, id + " is missing " + hex);
+    });
+});
+["58px", "line-height: 1.9", "font-weight: 600", "font-size: 48px", "font-weight: 800", "font-size: 32px",
+ "font-size: 30px", "width: 330px", "height: 88px", "border-radius: 22px", "font-size: 36px",
+ "min-height: 64px", "border-radius: 32px", "padding: 60px 90px", "blur(14px)", "border: 3px solid var(--rt-edge)"
+].forEach(function (v) {
+    assert.ok(CSS_SRC.indexOf(v) >= 0, "the shared measurements are missing " + v);
+});
+assert.ok(!/data-rt="calm"\]/.test(CSS_SRC), "the rejected warm paper theme must be gone");
+assert.ok(/readerTheme[\s\S]{0,400}calm-blue/.test(SETTINGS_SRC) && /calm-olive/.test(SETTINGS_SRC), "Settings must list both designs");
 assert.ok(/أزرار القنوات: الثيم/.test(READER), "the footer hint for the channel keys is missing");
 
 console.log("PASS: " + full.length + " full explanations (an-Nawawi / Ibn Uthaymeen / Dalil al-Falihin) + " + old.length +
