@@ -331,7 +331,7 @@
         if (lang === "ar" || typeof s !== "string" || !/[\u0600-\u06FF]/.test(s)) return s;
         if (Object.prototype.hasOwnProperty.call(ENX_EXACT, s)) return t(ENX_EXACT[s]);   /* French: the English result is the key into the French table (missing = English) */
         var out = s;
-        for (var i = 0; i < ENX_KEYS.length; i++) { if (out.indexOf(ENX_KEYS[i]) >= 0) out = out.split(ENX_KEYS[i]).join(ENX_FRAG[ENX_KEYS[i]]); }
+        for (var i = 0; i < ENX_KEYS.length; i++) { if (out.indexOf(ENX_KEYS[i]) >= 0) out = out.split(ENX_KEYS[i]).join(t(ENX_FRAG[ENX_KEYS[i]])); }
         return out.replace(/\b1 (year|month|day|hour|page)s\b/g, "1 $1");
     };
     APL.enx = function (s) {
@@ -347,7 +347,7 @@
        Words inside a typed name are never replaced, so text the user wrote stays exactly as written. */
     APL.enxName = function (s) {
         if (lang === "ar" || typeof s !== "string" || !/[\u0600-\u06FF]/.test(s)) return s;
-        return Object.prototype.hasOwnProperty.call(ENX_EXACT, s) ? ENX_EXACT[s] : s;
+        return Object.prototype.hasOwnProperty.call(ENX_EXACT, s) ? t(ENX_EXACT[s]) : s;
     };
 
     APL.t = t;

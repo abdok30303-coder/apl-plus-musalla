@@ -122,7 +122,7 @@
     /* v8.7.24: with English selected, no Arabic-only row may reach the screen: every label, hint, choice and value is mapped. */
     function enStr(s) {
         if (typeof s !== "string" || APL.lang === "ar" || !/[\u0600-\u06FF]/.test(s)) return s;
-        if (Object.prototype.hasOwnProperty.call(HT_D, s)) return HT_D[s];
+        if (Object.prototype.hasOwnProperty.call(HT_D, s)) return TX(HT_D[s]);
         var m = /^([A-Za-z][A-Za-z ]*?) \u00B7 /.exec(s);      /* "Cairo \u00B7 <arabic name>" -> "Cairo" */
         return m ? m[1] : s;
     }
@@ -134,7 +134,8 @@
         if (nd.children) nd.children.forEach(enTree);
         return nd;
     }
-    function HT(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(HT_D, s)) ? HT_D[s] : s; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function HT(s) { return (APL.lang !== "ar" && Object.prototype.hasOwnProperty.call(HT_D, s)) ? TX(HT_D[s]) : s; }
 
     /* v8.9.98: sizes for the Performance page (localStorage counts two bytes per character) */
     function perfBytes(k) { var v = ""; try { v = global.localStorage.getItem(k) || ""; } catch (e) {} return (String(k).length + v.length) * 2; }
@@ -629,60 +630,59 @@
             menu(APL.t("Appearance"), "sun", [
                 choice(APL.t("Theme"), "appearance", [["light", APL.t("Light")], ["dark", APL.t("Dark")], ["auto", APL.t("Automatic")]],
                     APL.t("Light or dark for backgrounds and menus. Automatic switches to dark at sunset and to light at sunrise.")),
-                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : "Widget Glass", "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (شكل 8.9.97)" : "Frosted glass (the 8.9.97 look)"], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : "Fully transparent (lightest)"],
-                        ["lite", APL.lang === "ar" ? "ضبابي خفيف (شكل 8.9.86)" : "Light frost (the 8.9.86 look)"], ["airy", APL.lang === "ar" ? "ضبابي شفاف أكتر" : "Airy frost (more see-through)"], ["deep", APL.lang === "ar" ? "ضبابي أغمق" : "Deep frost (darker)"],
-                        ["soft", APL.lang === "ar" ? "ضبابي أنعم (الافتراضي - بين الضبابي والأكتر شفافية)" : "Soft frost (default - between frost and airy)"], ["mid", APL.lang === "ar" ? "ضبابي أغمق شوية (بين الحالي والأغمق)" : "Mid frost (between current and deep)"],
-                        ["mist", APL.lang === "ar" ? "ضباب أبيض (أفتح، تينت أبيض)" : "White mist (lighter, white tint)"], ["gold", APL.lang === "ar" ? "ضبابي ذهبي (تينت دافي)" : "Gold frost (warm tint)"],
-                        ["emerald", APL.lang === "ar" ? "ضبابي أخضر (تينت زمردي)" : "Emerald frost (green tint)"], ["ice", APL.lang === "ar" ? "ضبابي أزرق (تينت بارد)" : "Ice frost (cool tint)"]],
-                        APL.lang === "ar" ? "الزجاج الضبابي يتبع الخلفية. الشفاف تماما بدون طبقات، أخف على التلفزيون." : "Frosted follows the wallpaper. Fully transparent builds no pane layers and is the lightest on the TV."),
-                    toggle(APL.lang === "ar" ? "تمويه نوافذ الأدوات" : "Tool Window Blur", "windowBlur",
-                        APL.lang === "ar" ? "تمويه زجاجي خلف نوافذ الحاسبات والأدوات. أطفئه لو الشاشة تقيلة، وتبقى النافذة داكنة سادة." : "Frosted blur behind the calculator and tool windows. Turn it off if the screen feels slow: the window becomes a plain dark pane."),
-                    choice(APL.lang === "ar" ? "لون نص اللانشر" : "Launcher Text Color", "uiTextColor",
-                        [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : "Auto (new gradient each launch)"], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : "Purple to pink (gradient)"],
-                            ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
-                            ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
-                            ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
-                            ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)"],
-                            ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"],
-                            ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)"],
-                            ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
-                            ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
-                            ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
-                            ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
-                            ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
-                            ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]],
-                        APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." :
-                            "A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors."),
+                    choice(APL.lang === "ar" ? "زجاج الويدجتس" : TX("Widget Glass"), "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (شكل 8.9.97)" : TX("Frosted glass (the 8.9.97 look)")], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : TX("Fully transparent (lightest)")],
+                        ["lite", APL.lang === "ar" ? "ضبابي خفيف (شكل 8.9.86)" : TX("Light frost (the 8.9.86 look)")], ["airy", APL.lang === "ar" ? "ضبابي شفاف أكتر" : TX("Airy frost (more see-through)")], ["deep", APL.lang === "ar" ? "ضبابي أغمق" : TX("Deep frost (darker)")],
+                        ["soft", APL.lang === "ar" ? "ضبابي أنعم (الافتراضي - بين الضبابي والأكتر شفافية)" : TX("Soft frost (default - between frost and airy)")], ["mid", APL.lang === "ar" ? "ضبابي أغمق شوية (بين الحالي والأغمق)" : TX("Mid frost (between current and deep)")],
+                        ["mist", APL.lang === "ar" ? "ضباب أبيض (أفتح، تينت أبيض)" : TX("White mist (lighter, white tint)")], ["gold", APL.lang === "ar" ? "ضبابي ذهبي (تينت دافي)" : TX("Gold frost (warm tint)")],
+                        ["emerald", APL.lang === "ar" ? "ضبابي أخضر (تينت زمردي)" : TX("Emerald frost (green tint)")], ["ice", APL.lang === "ar" ? "ضبابي أزرق (تينت بارد)" : TX("Ice frost (cool tint)")]],
+                        APL.lang === "ar" ? "الزجاج الضبابي يتبع الخلفية. الشفاف تماما بدون طبقات، أخف على التلفزيون." : TX("Frosted follows the wallpaper. Fully transparent builds no pane layers and is the lightest on the TV.")),
+                    toggle(APL.lang === "ar" ? "تمويه نوافذ الأدوات" : TX("Tool Window Blur"), "windowBlur",
+                        APL.lang === "ar" ? "تمويه زجاجي خلف نوافذ الحاسبات والأدوات. أطفئه لو الشاشة تقيلة، وتبقى النافذة داكنة سادة." : TX("Frosted blur behind the calculator and tool windows. Turn it off if the screen feels slow: the window becomes a plain dark pane.")),
+                    choice(APL.lang === "ar" ? "لون نص اللانشر" : TX("Launcher Text Color"), "uiTextColor",
+                        [["default", APL.lang === "ar" ? "الافتراضي" : TX("Default")], ["auto", APL.lang === "ar" ? "تلقائي (لون جديد كل تشغيل)" : TX("Auto (new gradient each launch)")], ["violetpink", APL.lang === "ar" ? "بنفسجي إلى وردي (تدرّج)" : TX("Purple to pink (gradient)")],
+                            ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : TX("Ocean cyan to blue (gradient)")],
+                            ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : TX("Sunset amber to pink (gradient)")],
+                            ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : TX("Aurora teal to violet (gradient)")],
+                            ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : TX("Rose gold (gradient)")],
+                            ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : TX("Candy pink to sky (gradient)")],
+                            ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : TX("Fire gold to red (gradient)")],
+                            ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : TX("Lavender to sky (gradient)")],
+                            ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : TX("Cosmic magenta to indigo (gradient)")],
+                            ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : TX("Mint to aqua (gradient)")],
+                            ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : TX("Neon green (gradient)")],
+                            ["gold", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : TX("Shining gold (gradient)")],
+                            ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : TX("Mihrab gold (#F1D394)")]],
+                        APL.lang === "ar" ? "تدرّج بنفسجي-وردي لنصوص اللانشر الأساسية: الساعة والتاريخ والتهنئة واسم التطبيق وساعة شاشة التوقف (الميحراب). الافتراضي يرجّع الألوان زي ما كانت." : TX("A purple-to-pink gradient for the main launcher texts: the clock card, date, greeting, app name, and the screen saver (Mihrab) clock and label. Default keeps the usual colors.")),
                     choice("\u0627\u0644\u062e\u0637", "uiFont", [["default", "\u062a\u062c\u0648\u0651\u0644 \u00b7 \u0627\u0644\u0627\u0641\u062a\u0631\u0627\u0636\u064a"], ["cairo", "Cairo \u00b7 \u0627\u0644\u0642\u0627\u0647\u0631\u0629"], ["almarai", "Almarai \u00b7 \u0627\u0644\u0645\u0631\u0627\u0626\u064a"], ["plex", "IBM Plex \u00b7 \u0639\u0635\u0631\u064a"], ["kufi", "Noto Kufi \u00b7 \u0643\u0648\u0641\u064a"], ["naskh", "Noto Naskh \u00b7 \u0646\u0633\u062e"], ["elmessiri", "El Messiri \u00b7 \u0627\u0644\u0645\u0633\u064a\u0631\u064a"], ["readex", "Readex \u00b7 \u0631\u064a\u062f\u0643\u0633"], ["changa", "Changa \u00b7 \u062a\u0634\u0627\u0646\u063a\u0627"], ["amiri", "Amiri \u00b7 \u0623\u0645\u064a\u0631\u064a"], ["classic", "\u0646\u0633\u062e \u0643\u0644\u0627\u0633\u064a\u0643"], ["condensed", "\u0645\u0636\u063a\u0648\u0637"], ["heavy", "\u0639\u0631\u064a\u0636"], ["apl", "APL"], ["system", "\u062e\u0637 \u0627\u0644\u0634\u0627\u0634\u0629 (\u0627\u0644\u0642\u062f\u064a\u0645)"]],
                         "\u0628\u064a\u063a\u064a\u0651\u0631 \u062e\u0637 \u0627\u0644\u0644\u0627\u0646\u0634\u0631 \u0643\u0644\u0647 (\u0627\u0644\u0648\u062f\u062c\u0627\u062a \u0648\u0627\u0644\u0642\u0648\u0627\u064a\u0645 \u0648\u0627\u0644\u0633\u0627\u0639\u0629) \u0645\u0627\u0639\u062f\u0627 \u0646\u0635 \u0627\u0644\u0645\u0635\u062d\u0641. \u0627\u0644\u062e\u0637\u0648\u0637 \u062c\u0648\u0651\u0647 \u0627\u0644\u062d\u0632\u0645\u0629 \u0641\u0639\u0644\u064b\u0627 \u0648\u0645\u0634 \u0628\u062a\u0639\u062a\u0645\u062f \u0639\u0644\u0649 \u062e\u0637\u0648\u0637 \u0627\u0644\u0634\u0627\u0634\u0629\u060c \u0641\u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u0628\u064a\u0628\u0627\u0646 \u0639\u0644\u0649 \u0637\u0648\u0644."),
-                    choice(APL.lang === "ar" ? "لون اللانشر" : "Launcher colour", "uiAccent", [["green", APL.lang === "ar" ? "أخضر · الافتراضي" : "Green · default"], ["gold", APL.lang === "ar" ? "ذهبي" : "Gold"], ["blue", APL.lang === "ar" ? "أزرق" : "Blue"]],
-                        APL.lang === "ar" ? "اللون الأساسي للانشر كله: توهج التحديد وتمييز الصلاة الجاية والعدادات وخطوط التقدم. الافتراضي الأخضر الحالي." : "The main colour of the whole launcher: the focus glow, the next-prayer highlight, counters and progress lines. Default is the current green."),
-                menu(APL.lang === "ar" ? "التحسينات والمؤثرات البصرية الفاخرة" : "Visual Enhancements & FX", "sparkle", [
-                    toggle(APL.lang === "ar" ? "الهالة النورانية المتفاعلة مع التركيز (Aurora Glow)" : "Aurora Focus Glow", "fx_aurora_glow",
-                        APL.lang === "ar" ? "هالة ضوئية زمردية وذهبية متفاعلة ونابضة حول العنصر المحدد بالريموت." : "Breathing luminous ambient aura around focused tiles and cards."),
-                    toggle(APL.lang === "ar" ? "التدرج السماوي التفاعلي للصلوات (Dynamic Sky)" : "Dynamic Sky Gradient", "fx_dynamic_sky",
-                        APL.lang === "ar" ? "تدرجات لونية سماوية غامرة تتغير تلقائياً حسب موقع الشمس (فجر، ضحى، عصر، مغرب، عشاء)." : "Atmospheric sky gradient shifts reflecting prayer times and solar position."),
-                    toggle(APL.lang === "ar" ? "الزجاج المصقول الماسي المشطوف (Chamfered Glass)" : "Chamfered Diamond Glass", "fx_chamfer_glass",
-                        APL.lang === "ar" ? "حواف زجاجية مشطوفة ببريق ماسي عاكس تعطي مظهراً فائق الفخامة للبطاقات." : "Diamond-beveled frosted glass styling with specular edge highlights."),
-                    toggle(APL.lang === "ar" ? "التذهيب والزخرفة الملكية (Royal Islamic Gilding)" : "Royal Islamic Gilding", "fx_royal_gilding",
-                        APL.lang === "ar" ? "إطارات ذهبية وزخارف إسلامية ملكية حول بطاقات الصلاة والمصحف الشريف." : "Gold fillet framing and authentic arabesque motifs on cards."),
-                    toggle(APL.lang === "ar" ? "الخلفيات الشفقية الحية (Living Mesh Aurora)" : "Living Mesh Aurora", "fx_living_mesh",
-                        APL.lang === "ar" ? "حركة شفقية هادئة وبطيئة في خلفية الشاشة الرئيسية تعطي عمقاً حياً دون إجهاد المعالج." : "Gentle ambient living aurora motion in the background."),
-                    toggle(APL.lang === "ar" ? "الأرقام المشرقية الفاخرة (Eastern Arabic Numerals)" : "Eastern Arabic Numerals", "fx_eastern_numerals",
-                        APL.lang === "ar" ? "عرض الأرقام ومواقيت الصلاة والعد التنازلي بالأرقام المشرقية الأصيلة (١، ٢، ٣...)." : "Display times, counters, and ayah numbers in Eastern Arabic numerals."),
-                    toggle(APL.lang === "ar" ? "العمق السينمائي لمشاهد المحراب (Cinematic Mihrab Depth)" : "Cinematic Mihrab Depth", "fx_cinematic_mihrab",
-                        APL.lang === "ar" ? "إضاءة بؤرية مسرحية وظلال سينمائية عميقة في صفحة الصلاة وشاشات التوقف." : "Spotlight cone and vignette depth for the Living Mihrab and prayer screen."),
-                    toggle(APL.lang === "ar" ? "الأيقونات المناخية المصغرة النابضة (Animated Weather Icons)" : "Animated Weather Icons", "fx_animated_weather",
-                        APL.lang === "ar" ? "أشعة شمس نابضة وحركة سحب خفيفة لأيقونات الطقس في أعلى الشاشة." : "Subtle pulse and drift micro-animations for weather glyphs."),
-                    toggle(APL.lang === "ar" ? "تعتيم الحواف السينمائي (Edge Vignette)" : "Edge Vignette", "fx_edge_vignette",
-                        APL.lang === "ar" ? "تعتيم ناعم على أطراف الشاشة يركّز النظر على الوسط. بدون حركة." : "A soft darkening at the screen edges that pulls the eye to the middle. No motion."),
-                    toggle(APL.lang === "ar" ? "لمعة التركيز (Focus Shine)" : "Focus Shine", "fx_focus_shine",
-                        APL.lang === "ar" ? "لمعة زجاجية مائلة على البطاقة المحددة بالريموت. ثابتة بدون حركة." : "A slanted glass sheen on the card the remote has selected. Still, no motion."),
-                    toggle(APL.lang === "ar" ? "الخلفية الضبابية (Blurred Background)" : "Blurred Background", "fx_blur_bg",
-                        APL.lang === "ar" ? "صورة الشاشة الرئيسية بتظهر مموّهة (ضبابية). تقيلة على التلفزيون، فاتركها مقفولة لو الريموت بقى بطيء." : "Shows the Home Screen picture blurred. Heavy on the TV: leave it off if the remote feels slow."),
-                    toggle(APL.lang === "ar" ? "الفيزياء الحركية الزنبركية للريموت (Fluid Spring Remote Physics)" : "Spring Remote Physics", "fx_spring_physics",
-                        APL.lang === "ar" ? "استجابة زنبركية ناعمة وسريعة بمعدل 60 إطاراً عند التنقل بأسهم الريموت كونترول." : "Fluid 60fps spring bounce and elastic response on TV remote navigation.")
-                ], APL.lang === "ar" ? "تحكم في تشغيل أو إيقاف المؤثرات البصرية الفاخرة الاثني عشر بدقة." : "Control and toggle each of the 12 aesthetic visual improvements independently."),
+                    choice(APL.lang === "ar" ? "لون اللانشر" : TX("Launcher colour"), "uiAccent", [["green", APL.lang === "ar" ? "أخضر · الافتراضي" : TX("Green · default")], ["gold", APL.lang === "ar" ? "ذهبي" : TX("Gold")], ["blue", APL.lang === "ar" ? "أزرق" : TX("Blue")]],
+                        APL.lang === "ar" ? "اللون الأساسي للانشر كله: توهج التحديد وتمييز الصلاة الجاية والعدادات وخطوط التقدم. الافتراضي الأخضر الحالي." : TX("The main colour of the whole launcher: the focus glow, the next-prayer highlight, counters and progress lines. Default is the current green.")),
+                menu(APL.lang === "ar" ? "التحسينات والمؤثرات البصرية الفاخرة" : TX("Visual Enhancements & FX"), "sparkle", [
+                    toggle(APL.lang === "ar" ? "الهالة النورانية المتفاعلة مع التركيز (Aurora Glow)" : TX("Aurora Focus Glow"), "fx_aurora_glow",
+                        APL.lang === "ar" ? "هالة ضوئية زمردية وذهبية متفاعلة ونابضة حول العنصر المحدد بالريموت." : TX("Breathing luminous ambient aura around focused tiles and cards.")),
+                    toggle(APL.lang === "ar" ? "التدرج السماوي التفاعلي للصلوات (Dynamic Sky)" : TX("Dynamic Sky Gradient"), "fx_dynamic_sky",
+                        APL.lang === "ar" ? "تدرجات لونية سماوية غامرة تتغير تلقائياً حسب موقع الشمس (فجر، ضحى، عصر، مغرب، عشاء)." : TX("Atmospheric sky gradient shifts reflecting prayer times and solar position.")),
+                    toggle(APL.lang === "ar" ? "الزجاج المصقول الماسي المشطوف (Chamfered Glass)" : TX("Chamfered Diamond Glass"), "fx_chamfer_glass",
+                        APL.lang === "ar" ? "حواف زجاجية مشطوفة ببريق ماسي عاكس تعطي مظهراً فائق الفخامة للبطاقات." : TX("Diamond-beveled frosted glass styling with specular edge highlights.")),
+                    toggle(APL.lang === "ar" ? "التذهيب والزخرفة الملكية (Royal Islamic Gilding)" : TX("Royal Islamic Gilding"), "fx_royal_gilding",
+                        APL.lang === "ar" ? "إطارات ذهبية وزخارف إسلامية ملكية حول بطاقات الصلاة والمصحف الشريف." : TX("Gold fillet framing and authentic arabesque motifs on cards.")),
+                    toggle(APL.lang === "ar" ? "الخلفيات الشفقية الحية (Living Mesh Aurora)" : TX("Living Mesh Aurora"), "fx_living_mesh",
+                        APL.lang === "ar" ? "حركة شفقية هادئة وبطيئة في خلفية الشاشة الرئيسية تعطي عمقاً حياً دون إجهاد المعالج." : TX("Gentle ambient living aurora motion in the background.")),
+                    toggle(APL.lang === "ar" ? "الأرقام المشرقية الفاخرة (Eastern Arabic Numerals)" : TX("Eastern Arabic Numerals"), "fx_eastern_numerals",
+                        APL.lang === "ar" ? "عرض الأرقام ومواقيت الصلاة والعد التنازلي بالأرقام المشرقية الأصيلة (١، ٢، ٣...)." : TX("Display times, counters, and ayah numbers in Eastern Arabic numerals.")),
+                    toggle(APL.lang === "ar" ? "العمق السينمائي لمشاهد المحراب (Cinematic Mihrab Depth)" : TX("Cinematic Mihrab Depth"), "fx_cinematic_mihrab",
+                        APL.lang === "ar" ? "إضاءة بؤرية مسرحية وظلال سينمائية عميقة في صفحة الصلاة وشاشات التوقف." : TX("Spotlight cone and vignette depth for the Living Mihrab and prayer screen.")),
+                    toggle(APL.lang === "ar" ? "الأيقونات المناخية المصغرة النابضة (Animated Weather Icons)" : TX("Animated Weather Icons"), "fx_animated_weather",
+                        APL.lang === "ar" ? "أشعة شمس نابضة وحركة سحب خفيفة لأيقونات الطقس في أعلى الشاشة." : TX("Subtle pulse and drift micro-animations for weather glyphs.")),
+                    toggle(APL.lang === "ar" ? "تعتيم الحواف السينمائي (Edge Vignette)" : TX("Edge Vignette"), "fx_edge_vignette",
+                        APL.lang === "ar" ? "تعتيم ناعم على أطراف الشاشة يركّز النظر على الوسط. بدون حركة." : TX("A soft darkening at the screen edges that pulls the eye to the middle. No motion.")),
+                    toggle(APL.lang === "ar" ? "لمعة التركيز (Focus Shine)" : TX("Focus Shine"), "fx_focus_shine",
+                        APL.lang === "ar" ? "لمعة زجاجية مائلة على البطاقة المحددة بالريموت. ثابتة بدون حركة." : TX("A slanted glass sheen on the card the remote has selected. Still, no motion.")),
+                    toggle(APL.lang === "ar" ? "الخلفية الضبابية (Blurred Background)" : TX("Blurred Background"), "fx_blur_bg",
+                        APL.lang === "ar" ? "صورة الشاشة الرئيسية بتظهر مموّهة (ضبابية). تقيلة على التلفزيون، فاتركها مقفولة لو الريموت بقى بطيء." : TX("Shows the Home Screen picture blurred. Heavy on the TV: leave it off if the remote feels slow.")),
+                    toggle(APL.lang === "ar" ? "الفيزياء الحركية الزنبركية للريموت (Fluid Spring Remote Physics)" : TX("Spring Remote Physics"), "fx_spring_physics",
+                        APL.lang === "ar" ? "استجابة زنبركية ناعمة وسريعة بمعدل 60 إطاراً عند التنقل بأسهم الريموت كونترول." : TX("Fluid 60fps spring bounce and elastic response on TV remote navigation."))
+                ], APL.lang === "ar" ? "تحكم في تشغيل أو إيقاف المؤثرات البصرية الفاخرة الاثني عشر بدقة." : TX("Control and toggle each of the 12 aesthetic visual improvements independently.")),
                 menu(APL.t("Home Wallpapers"), "photo", [
                     toggle(APL.t("Home Wallpapers"), "wallpapers",
                         APL.t("Six photographs, a new one every five minutes.")),
@@ -799,19 +799,19 @@
 
             /* -------- Prayer and Quran (this build) -------- */
             menu(APL.t("Prayer and Quran"), "moon", [
-                choice(APL.lang === "ar" ? "أيقونة بطاقة الصلاة والقرآن" : "Prayer Tile Icon", "prayerTileIcon", [
-                    ["mosaly", APL.lang === "ar" ? "المصلي الذهبي (الافتراضي)" : "Al-Mosaly Gold (Default)"],
-                    ["mosque", APL.lang === "ar" ? "المسجد والهلال الكحلي" : "Mosque & Crescent (Blue/Teal)"],
-                    ["topcinema", APL.lang === "ar" ? "شعار توب سينما" : "Top Cinema Logo"],
-                    ["vector", APL.lang === "ar" ? "المسجد الزمردي المتجهي" : "Emerald Vector Mosque"]
-                ], APL.lang === "ar" ? "اختر مظهر وأيقونة بطاقة الصلاة والقرآن على الشاشة الرئيسية." : "Choose the appearance of the Prayer and Quran tile on the Home Screen.", function () {
+                choice(APL.lang === "ar" ? "أيقونة بطاقة الصلاة والقرآن" : TX("Prayer Tile Icon"), "prayerTileIcon", [
+                    ["mosaly", APL.lang === "ar" ? "المصلي الذهبي (الافتراضي)" : TX("Al-Mosaly Gold (Default)")],
+                    ["mosque", APL.lang === "ar" ? "المسجد والهلال الكحلي" : TX("Mosque & Crescent (Blue/Teal)")],
+                    ["topcinema", APL.lang === "ar" ? "شعار توب سينما" : TX("Top Cinema Logo")],
+                    ["vector", APL.lang === "ar" ? "المسجد الزمردي المتجهي" : TX("Emerald Vector Mosque")]
+                ], APL.lang === "ar" ? "اختر مظهر وأيقونة بطاقة الصلاة والقرآن على الشاشة الرئيسية." : TX("Choose the appearance of the Prayer and Quran tile on the Home Screen."), function () {
                     if (APL.refreshHome) APL.refreshHome();
-                    APL.toast(APL.lang === "ar" ? "تم تحديث أيقونة الصلاة والقرآن" : "Prayer icon updated", true);
+                    APL.toast(APL.lang === "ar" ? "تم تحديث أيقونة الصلاة والقرآن" : TX("Prayer icon updated"), true);
                 }),
-                action(APL.lang === "ar" ? "مشغل استماع القرآن الكريم عبر الإنترنت" : "Online Quran Audio Player", function () {
+                action(APL.lang === "ar" ? "مشغل استماع القرآن الكريم عبر الإنترنت" : TX("Online Quran Audio Player"), function () {
                     APL.settings.close();
                     if (APL.quranAudio) APL.quranAudio.open();
-                }, APL.lang === "ar" ? "استماع لتلاوات القرآن الكريم بأصوات كبار القراء مع التفسير والبحث المباشر." : "Listen to online Quran recitations from top reciters with verse-by-verse Saadi/Muyassar Tafsir.", "headphones"),
+                }, APL.lang === "ar" ? "استماع لتلاوات القرآن الكريم بأصوات كبار القراء مع التفسير والبحث المباشر." : TX("Listen to online Quran recitations from top reciters with verse-by-verse Saadi/Muyassar Tafsir."), "headphones"),
                 action(APL.t("Prayer Times"), openPrayer,
                     APL.t("Today's six times, the next prayer, the radio and the black screen."), "moon"),
                 toggle(APL.t("Detect Location Automatically"), "prayerAuto",
@@ -890,36 +890,34 @@
                 
                 ], APL.t("Nasheeds that play from the internet. Back closes the player and returns to this list.")),
 
-                action(APL.lang === "ar" ? "استهلاك الإنترنت" : "Internet data used", function () { if (APL.dataUsage) APL.dataUsage.panel(); },
-                    APL.lang === "ar" ? "كم استهلك اللانشر من الإنترنت في آخر ٧ أيام وآخر ٣٠ يوم، حسب المصدر (تقديري للراديو والقرآن والصور)." : "How much internet the launcher itself used in the last 7 days and the last 30 days, by source (estimated for radio, Quran audio and pictures).", "info"),
-                action(APL.lang === "ar" ? "الأدعية والأذكار" : "Du'as & Adhkar", function () {
+                action(APL.lang === "ar" ? "استهلاك الإنترنت" : TX("Internet data used"), function () { if (APL.dataUsage) APL.dataUsage.panel(); },
+                    APL.lang === "ar" ? "كم استهلك اللانشر من الإنترنت في آخر ٧ أيام وآخر ٣٠ يوم، حسب المصدر (تقديري للراديو والقرآن والصور)." : TX("How much internet the launcher itself used in the last 7 days and the last 30 days, by source (estimated for radio, Quran audio and pictures)."), "info"),
+                action(APL.lang === "ar" ? "الأدعية والأذكار" : TX("Du'as & Adhkar"), function () {
                     APL.settings.close();
                     if (APL.prayerPage) {
                         APL.prayerPage.open();
                         if (typeof APL.prayerPage.openAdhkar === "function") APL.prayerPage.openAdhkar();
                     }
                 }, APL.t("Read authentic morning and evening adhkar with counters."), "book"),
-                choice(APL.lang === "ar" ? "لون نص المصحف في الوضع الليلي" : "Mushaf Night Text Color", "mushafNightColor",
-                    [["default", APL.lang === "ar" ? "الافتراضي" : "Default"], ["mauve", APL.lang === "ar" ? "موف (بنفسجي وردي)" : "Mauve (purple-pink)"]],
-                    APL.lang === "ar" ? "لون كلام القرآن في شكل الصفحة الليلي بس. الافتراضي زي ما كان. نص القرآن نفسه ما بيتغيّرش، والتشكيل وعلامات الآيات بتفضل واضحة." :
-                        "The Quran text colour in the Night page look only. Default is unchanged. The Quran text itself is never changed, and the tashkeel and ayah markers stay clear."),
+                choice(APL.lang === "ar" ? "لون نص المصحف في الوضع الليلي" : TX("Mushaf Night Text Color"), "mushafNightColor",
+                    [["default", APL.lang === "ar" ? "الافتراضي" : TX("Default")], ["mauve", APL.lang === "ar" ? "موف (بنفسجي وردي)" : TX("Mauve (purple-pink)")]],
+                    APL.lang === "ar" ? "لون كلام القرآن في شكل الصفحة الليلي بس. الافتراضي زي ما كان. نص القرآن نفسه ما بيتغيّرش، والتشكيل وعلامات الآيات بتفضل واضحة." : TX("The Quran text colour in the Night page look only. Default is unchanged. The Quran text itself is never changed, and the tashkeel and ayah markers stay clear.")),
                 action("المصحف والختمة", function () { if (APL.khatma) APL.khatma.panel(); },
                     "افتح المصحف، سجّل اللي قرأته، هدف يومي، أيام متتالية، وسورة الكهف يوم الجمعة.", "book"),
                 action("وضع رمضان", function () { if (APL.ramadan) APL.ramadan.panel(); },
                     "تلقائي في رمضان: عدّاد السحور والإفطار، مدفع، تنبيه التراويح، وختمة ٣٠ يوم.", "moon"),
                 toggle(APL.t("Ramadan Widget"), "ramadanWidget",
                     APL.t("From the day before Ramadan to the third day of Eid: a crescent (a lantern in the first days) with duas and tips, Laylat al-Qadr duas in the last ten nights, and Eid tips, above the apps row. Off: it never shows.")),
-                toggle(APL.lang === "ar" ? "زينة رمضان (الخيامية والفوانيس)" : "Ramadan decorations (bunting and lanterns)", "ramadanDeco",
-                    APL.lang === "ar" ? "الزينة الحمراء والفوانيس والنجوم فوق الشاشة الرئيسية، وهلال الحكمة. مستقلة عن وضع رمضان والألعاب النارية. إيقاف: ما تظهرش." : "The red bunting, hanging lanterns and stars along the top of the Home Screen, and the crescent in the wisdom window. Independent of the Ramadan mode and the fireworks. Off: they never show."),
-                toggle(APL.lang === "ar" ? "الألعاب النارية في العيد" : "Eid fireworks", "eidFireworks",
-                    APL.lang === "ar" ? "الألعاب النارية في أيام العيد التلاتة. مستقلة عن الزينة ووضع العيد. إيقاف: ما تظهرش." : "The fireworks in the 3 days of Eid. Independent of the decorations and the Eid mode. Off: they never show."),
-                choice(APL.lang === "ar" ? "تجربة وضع رمضان والعيد" : "Try Ramadan and Eid Mode", "ramadanWidgetPreview",
+                toggle(APL.lang === "ar" ? "زينة رمضان (الخيامية والفوانيس)" : TX("Ramadan decorations (bunting and lanterns)"), "ramadanDeco",
+                    APL.lang === "ar" ? "الزينة الحمراء والفوانيس والنجوم فوق الشاشة الرئيسية، وهلال الحكمة. مستقلة عن وضع رمضان والألعاب النارية. إيقاف: ما تظهرش." : TX("The red bunting, hanging lanterns and stars along the top of the Home Screen, and the crescent in the wisdom window. Independent of the Ramadan mode and the fireworks. Off: they never show.")),
+                toggle(APL.lang === "ar" ? "الألعاب النارية في العيد" : TX("Eid fireworks"), "eidFireworks",
+                    APL.lang === "ar" ? "الألعاب النارية في أيام العيد التلاتة. مستقلة عن الزينة ووضع العيد. إيقاف: ما تظهرش." : TX("The fireworks in the 3 days of Eid. Independent of the decorations and the Eid mode. Off: they never show.")),
+                choice(APL.lang === "ar" ? "تجربة وضع رمضان والعيد" : TX("Try Ramadan and Eid Mode"), "ramadanWidgetPreview",
                     [[0, APL.t("Off")],
-                     [12, APL.lang === "ar" ? "وضع رمضان" : "Ramadan mode"],
-                     [31, APL.lang === "ar" ? "وضع عيد الفطر (الألعاب النارية)" : "Eid al-Fitr mode (fireworks)"], [32, APL.lang === "ar" ? "وضع عيد الأضحى" : "Eid al-Adha mode"],
+                     [12, APL.lang === "ar" ? "وضع رمضان" : TX("Ramadan mode")],
+                     [31, APL.lang === "ar" ? "وضع عيد الفطر (الألعاب النارية)" : TX("Eid al-Fitr mode (fireworks)")], [32, APL.lang === "ar" ? "وضع عيد الأضحى" : TX("Eid al-Adha mode")],
                      [40, APL.t("Day before Ramadan (lantern)")], [1, APL.t("Day 1 (lantern)")], [21, APL.t("Day 21 (last ten nights begin)")], [27, APL.t("Night 27 (Laylat al-Qadr)")]],
-                    APL.lang === "ar" ? "يشغّل الوضع الآن لتشوفه في أي وقت: وضع رمضان (زينة الخيامية فوق الشاشة الرئيسية، \"رمضان كريم\" تحت الساعة، هلال في الحكمة، وويدجت رمضان) أو وضع العيد (\"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية). ارجع للشاشة الرئيسية بعد الاختيار، ورجّعه لـ إيقاف بعدها." :
-                        "Turns the mode on now so you can see it any time: Ramadan mode (the bunting along the top of the Home Screen, \"Ramadan Kareem\" under the clock, a crescent in the wisdom window and the Ramadan widget) or Eid mode (\"Eid Mubarak\" and fireworks 2.5 seconds after the Home Screen opens). Go back to the Home Screen after choosing, and set it back to Off afterwards.",
+                    APL.lang === "ar" ? "يشغّل الوضع الآن لتشوفه في أي وقت: وضع رمضان (زينة الخيامية فوق الشاشة الرئيسية، \"رمضان كريم\" تحت الساعة، هلال في الحكمة، وويدجت رمضان) أو وضع العيد (\"عيد مبارك\" وألعاب نارية بعد ٢٫٥ ثانية من فتح الشاشة الرئيسية). ارجع للشاشة الرئيسية بعد الاختيار، ورجّعه لـ إيقاف بعدها." : TX("Turns the mode on now so you can see it any time: Ramadan mode (the bunting along the top of the Home Screen, \"Ramadan Kareem\" under the clock, a crescent in the wisdom window and the Ramadan widget) or Eid mode (\"Eid Mubarak\" and fireworks 2.5 seconds after the Home Screen opens). Go back to the Home Screen after choosing, and set it back to Off afterwards."),
                     function () {
                         if (APL.ramadanWidget) APL.ramadanWidget.sync();
                     }),
@@ -969,31 +967,31 @@
                     [200, HT("أقصى حجم (200%)")]
                 ], HT("تحكم في حجم كارت الحكمة والخط ليكون بارزاً ومقروءاً بامتياز على شاشة التلفزيون.")),
                 choice(HT("لون خط ويدجت الحكمة"), "hekamColor", [
-                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)"],
+                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : TX("Auto (follows the launcher)")],
                     ["gold", HT("ذهبي ملكي براق")],
                     ["white", HT("أبيض ناصع كريستالي")],
                     ["sky", HT("أزرق سماوي نيون")],
                     ["galaxy", HT("موف المجرة متوهج")],
                     ["green", HT("أخضر فسفوري إسلامي")],
                     ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")],
-                    ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
-                    ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
-                    ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
-                    ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)"],
-                    ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"],
-                    ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)"],
-                    ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
-                    ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
-                    ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
-                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
-                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
-                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
+                    ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : TX("Ocean cyan to blue (gradient)")],
+                    ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : TX("Sunset amber to pink (gradient)")],
+                    ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : TX("Aurora teal to violet (gradient)")],
+                    ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : TX("Rose gold (gradient)")],
+                    ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : TX("Candy pink to sky (gradient)")],
+                    ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : TX("Fire gold to red (gradient)")],
+                    ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : TX("Lavender to sky (gradient)")],
+                    ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : TX("Cosmic magenta to indigo (gradient)")],
+                    ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : TX("Mint to aqua (gradient)")],
+                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : TX("Neon green (gradient)")],
+                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : TX("Shining gold (gradient)")],
+                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : TX("Mihrab gold (#F1D394)")]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
                     APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
-                choice(APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة" : "Prayer Alert Volume", "prayerAlertVolume",
-                    [[0.3, "30%"], [0.5, "50%"], [0.7, "70%"], [0.92, APL.lang === "ar" ? "92% (الافتراضي)" : "92% (default)"], [1, "100%"]],
-                    APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة نفسه، يشمل التنبيه في الخلفية. جرّبه بزر اختبار التنبيه بعده." : "The level of the prayer alert itself, including the background alert. Try it with the test button right after."),
+                choice(APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة" : TX("Prayer Alert Volume"), "prayerAlertVolume",
+                    [[0.3, "30%"], [0.5, "50%"], [0.7, "70%"], [0.92, APL.lang === "ar" ? "92% (الافتراضي)" : TX("92% (default)")], [1, "100%"]],
+                    APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة نفسه، يشمل التنبيه في الخلفية. جرّبه بزر اختبار التنبيه بعده." : TX("The level of the prayer alert itself, including the background alert. Try it with the test button right after.")),
                 action(APL.t("Test the Isha Alert"), function () {
                     if (APL.prayerAlert) APL.prayerAlert.test();
                 }, APL.t("Plays the short alert of the Isha prayer."), "speaker"),
@@ -1645,25 +1643,25 @@
                             [200, HT("200% أقصى حجم")]
                         ], HT("حجم كارت الحكمة على الشاشة.")),
                         choice(HT("لون خط ويدجت الحكمة"), "hekamColor", [
-                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : "Auto (follows the launcher)"],
+                    ["auto", APL.lang === "ar" ? "تلقائي (يتبع لون اللانشر)" : TX("Auto (follows the launcher)")],
                             ["gold", HT("ذهبي ملكي براق")],
                             ["white", HT("أبيض ناصع كريستالي")],
                             ["sky", HT("أزرق سماوي نيون")],
                             ["galaxy", HT("موف المجرة متوهج")],
                             ["green", HT("أخضر فسفوري إسلامي")],
                             ["violetpink", HT("بنفسجي إلى وردي (تدرّج)")],
-                    ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : "Ocean cyan to blue (gradient)"],
-                    ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : "Sunset amber to pink (gradient)"],
-                    ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : "Aurora teal to violet (gradient)"],
-                    ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : "Rose gold (gradient)"],
-                    ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : "Candy pink to sky (gradient)"],
-                    ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : "Fire gold to red (gradient)"],
-                    ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : "Lavender to sky (gradient)"],
-                    ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : "Cosmic magenta to indigo (gradient)"],
-                    ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : "Mint to aqua (gradient)"],
-                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : "Neon green (gradient)"],
-                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
-                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
+                    ["ocean", APL.lang === "ar" ? "أزرق محيطي (تدرّج)" : TX("Ocean cyan to blue (gradient)")],
+                    ["sunset", APL.lang === "ar" ? "غروب برتقالي إلى وردي (تدرّج)" : TX("Sunset amber to pink (gradient)")],
+                    ["aurora", APL.lang === "ar" ? "شفق تركوازي إلى بنفسجي (تدرّج)" : TX("Aurora teal to violet (gradient)")],
+                    ["rosegold", APL.lang === "ar" ? "ذهبي وردي (تدرّج)" : TX("Rose gold (gradient)")],
+                    ["candy", APL.lang === "ar" ? "وردي إلى سماوي (تدرّج)" : TX("Candy pink to sky (gradient)")],
+                    ["fire", APL.lang === "ar" ? "نار ذهبي إلى أحمر (تدرّج)" : TX("Fire gold to red (gradient)")],
+                    ["lavender", APL.lang === "ar" ? "لافندر إلى سماوي (تدرّج)" : TX("Lavender to sky (gradient)")],
+                    ["cosmic", APL.lang === "ar" ? "كوني فوشيا إلى نيلي (تدرّج)" : TX("Cosmic magenta to indigo (gradient)")],
+                    ["mint", APL.lang === "ar" ? "نعناع إلى سماوي (تدرّج)" : TX("Mint to aqua (gradient)")],
+                    ["neon", APL.lang === "ar" ? "أخضر فسفوري نيون (تدرّج)" : TX("Neon green (gradient)")],
+                    ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : TX("Shining gold (gradient)")],
+                    ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : TX("Mihrab gold (#F1D394)")]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : APL.t("All heavy features turned off"), true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")
@@ -1697,18 +1695,18 @@
                             (ar ? " | \u0643\u0627\u0646 \u0645\u062e\u0641\u064a\u0627\u064b: " : " | was hidden: ") + (l.hid ? (ar ? "\u0646\u0639\u0645" : "yes") : (ar ? "\u0644\u0627" : "no")) +
                             (ar ? " | \u0627\u0644\u0646\u0648\u0639: " : " | type: ") + (l.nav === 1 ? "reload" : l.nav === 0 ? "navigate" : "?");
                     }, APL.t("Tells a reload of the page from a cold start of the app after the system closed it.")),
-                    choice(APL.lang === "ar" ? "تشخيص: ويدجت صفحة الاستماع" : "Diagnostic: Listening-Page Widget", "qaDebug", [
-                        ["off", APL.lang === "ar" ? "إيقاف (الافتراضي)" : "Off (default)"],
-                        ["outline", APL.lang === "ar" ? "رسم حدود كل عنصر داخل الويدجت (أحمر)" : "Outline every element in the widget (red)"],
-                        ["nofilter", APL.lang === "ar" ? "إلغاء الظلال والفلاتر داخل الويدجت" : "Remove shadows and filters in the widget"],
-                        ["plaintext", APL.lang === "ar" ? "نص أبيض عادي (من غير تدرج لون)" : "Plain white text (no colour gradient)"],
-                        ["noocc", APL.lang === "ar" ? "إخفاء صف المناسبات السفلي" : "Hide the lower occasions row"],
-                        ["nobdf", APL.lang === "ar" ? "إلغاء التمويه الخلفي (backdrop) داخل الويدجت" : "Backdrop blur off in the widget"],
-                        ["noradius", APL.lang === "ar" ? "إلغاء الزوايا المدوّرة والقص" : "No rounded corners / clipping"],
-                        ["nolayer", APL.lang === "ar" ? "إلغاء طبقات التسريع (will-change/transform)" : "No layer promotion (will-change/transform)"],
-                        ["up10", APL.lang === "ar" ? "رفع الويدجت 10 بكسل" : "Move the widget up 10px"],
-                        ["noscale", APL.lang === "ar" ? "إلغاء تصغير الويدجت (بدون scale)" : "No widget down-scale"]],
-                        APL.lang === "ar" ? "للبحث عن الخط الأسود تحت ويدجت الاستماع: جرّب خيار خيار وشوف أنهي واحد بيخفّيه. لا يغيّر أي حاجة تانية." : "To find the dark line under the listening-page widget: try one option at a time and see which one removes it. Changes nothing else."),
+                    choice(APL.lang === "ar" ? "تشخيص: ويدجت صفحة الاستماع" : TX("Diagnostic: Listening-Page Widget"), "qaDebug", [
+                        ["off", APL.lang === "ar" ? "إيقاف (الافتراضي)" : TX("Off (default)")],
+                        ["outline", APL.lang === "ar" ? "رسم حدود كل عنصر داخل الويدجت (أحمر)" : TX("Outline every element in the widget (red)")],
+                        ["nofilter", APL.lang === "ar" ? "إلغاء الظلال والفلاتر داخل الويدجت" : TX("Remove shadows and filters in the widget")],
+                        ["plaintext", APL.lang === "ar" ? "نص أبيض عادي (من غير تدرج لون)" : TX("Plain white text (no colour gradient)")],
+                        ["noocc", APL.lang === "ar" ? "إخفاء صف المناسبات السفلي" : TX("Hide the lower occasions row")],
+                        ["nobdf", APL.lang === "ar" ? "إلغاء التمويه الخلفي (backdrop) داخل الويدجت" : TX("Backdrop blur off in the widget")],
+                        ["noradius", APL.lang === "ar" ? "إلغاء الزوايا المدوّرة والقص" : TX("No rounded corners / clipping")],
+                        ["nolayer", APL.lang === "ar" ? "إلغاء طبقات التسريع (will-change/transform)" : TX("No layer promotion (will-change/transform)")],
+                        ["up10", APL.lang === "ar" ? "رفع الويدجت 10 بكسل" : TX("Move the widget up 10px")],
+                        ["noscale", APL.lang === "ar" ? "إلغاء تصغير الويدجت (بدون scale)" : TX("No widget down-scale")]],
+                        APL.lang === "ar" ? "للبحث عن الخط الأسود تحت ويدجت الاستماع: جرّب خيار خيار وشوف أنهي واحد بيخفّيه. لا يغيّر أي حاجة تانية." : TX("To find the dark line under the listening-page widget: try one option at a time and see which one removes it. Changes nothing else.")),
                     info(APL.t("Note"), function () { return APL.t("Light Mode was not measured on a television: no figure is claimed for it."); })
                 ], APL.t("Fewer background jobs.")),
                 n("homeApp", APL.t("Start on Salah Launcher"), APL.t("The screen opens Salah Launcher at power-on, about a second after the picture, instead of the TV input. Off: the screen starts as before."), ON_OFF),
