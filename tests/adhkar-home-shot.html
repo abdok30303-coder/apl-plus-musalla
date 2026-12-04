@@ -106,4 +106,8 @@ setTimeout(function(){
  },900);
 },400);
 </script>
+<script>
+/* regression: #big puts the page at the 150% font level, the tightest case for the category tiles */
+if (location.hash.indexOf("big") >= 0) { document.body.classList.add("font-150", "big-text"); }
+</script>
 </body></html>

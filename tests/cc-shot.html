@@ -42,4 +42,8 @@ setTimeout(function(){
     document.body.appendChild(pre);
   },1500);
 },400);
-</script></body></html>
+</script><script>
+/* regression: #big puts the Control Center at the 150% font level, the tightest case for a 120px circle */
+if (location.hash.indexOf("big") >= 0) { document.body.classList.add("font-150", "big-text"); }
+</script>
+</body></html>

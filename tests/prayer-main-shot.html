@@ -8,6 +8,7 @@
    screenshot. Hash: #en for English. */
 window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
 var en=location.hash.indexOf("en")>=0;
+var RADIO_FAIL=location.hash.indexOf("fail")>=0;   /* B26: a stream that cannot play must say why, in Arabic */
 if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
 </script>
 <script src="js/lang-ar.js"></script>
@@ -56,7 +57,7 @@ window.APL={
   },
   radio:{
     onChange:function(){},
-    state:function(){return {playing:false,starting:false,mode:"launcher"};},
+    state:function(){return RADIO_FAIL?{playing:false,starting:false,mode:"launcher",why:"Reconnecting in 8s\u2026 (AVPlay PLAYER_ERROR: -5)"}:{playing:false,starting:false,mode:"launcher"};},
     pause:function(){}, idle:function(){}, url:function(){return null;}, icons:function(){},
     play:function(){}, stop:function(){}, toggle:function(){}
   },
@@ -75,6 +76,8 @@ window.APL={
 <script src="js/adhkar.js"></script>
 <script src="js/adhkar-info.js"></script>
 <script src="js/islamic.js"></script>
+<script>/* capture the page's own Nav options so the harness can drive onFocus without a remote */
+(function(){ var Real=window.APL.Nav; window.APL.Nav=function(o){ window.__navOpts=o; return new Real(o); }; })();</script>
 <script src="js/prayer-page.js"></script>
 <script>
 setTimeout(function(){
@@ -82,10 +85,17 @@ setTimeout(function(){
   APL.prayerPage.open();
  } catch(e) { __errs.push("OPEN: "+e.message+" "+(e.stack||"").split("\n")[1]); }
  setTimeout(function(){
+  var hints=[];
+  if(RADIO_FAIL && window.__navOpts){
+    /* focus the Radio tile (tiles[0]) through the page's own onFocus, the same path the remote uses */
+    try { window.__navOpts.onFocus(0); } catch(e){ __errs.push("FOCUS: "+e.message); }
+    var h=document.querySelector(".aplpage__hint");
+    if(h) hints.push(h.textContent);
+  }
   var row=document.querySelector(".pw-ics");
   var labels=row?Array.prototype.map.call(row.querySelectorAll(".pw-ic"),function(b){return b.textContent.trim();}).join(" | "):"NO ROW";
   var pre=document.createElement("pre"); pre.id="state"; pre.style.display="none";
-  pre.textContent="STATE icons="+labels+" errs="+(__errs.join(";")||"none");
+  pre.textContent="STATE icons="+labels+" errs="+(__errs.join(";")||"none")+(RADIO_FAIL?" || HINTS="+JSON.stringify(hints.slice(-6)):"");
   document.body.appendChild(pre);
  },900);
 },400);

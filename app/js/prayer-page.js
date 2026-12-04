@@ -120,8 +120,20 @@
         var text = s.starting ? APL.t("Preparing…") : (s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "يعمل في الخلفية · مباشر" : "Playing in background · LIVE") : (APL.lang === "ar" ? "يعمل · مباشر" : "Playing · LIVE")) : APL.t("Stopped"));
         var note = s.playing ? (s.mode === "background" || s.solid === "background" ? (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة تعمل في الخلفية بدون انقطاع عبر التطبيقات والمداخل" : "Playing continuously in background across apps & inputs") : APL.t("Playing in the launcher only")) :
             (s.why || (APL.lang === "ar" ? "إذاعة القرآن الكريم من القاهرة — تشغيل مستمر في الخلفية" : "Cairo Quran Radio — Continuous background playback"));
-        return { text: text, note: note, playing: s.playing, starting: s.starting };
+        var failed = !!(s.why && !s.playing && !s.starting);
+        if (failed) note = radioWhyAr(s.why);
+        return { text: text, note: note, failed: failed, playing: s.playing, starting: s.starting };
     }
+    /* v8.9.x: a station that cannot play now says so in Arabic. radio.js keeps retrying with back-off (2s..15s) but it
+       only ever wrote English diagnostics into state().why, and nothing on the prayer page read them, so a dead stream
+       looked exactly like a stopped one. The English text stays in the state object for the error log. */
+    function radioWhyAr(why) {
+        var m = /Reconnecting in (\d+)s/.exec(why || "");
+        if (APL.lang !== "ar") return why || "";
+        if (m) return "\u062a\u0639\u0630\u0651\u0631 \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u2014 \u0628\u064a\u062d\u0627\u0648\u0644 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627 \u0628\u0639\u062f " + (APL.digits ? APL.digits(m[1]) : m[1]) + " \u062b\u0648\u0627\u0646\u064a";
+        return "\u062a\u0639\u0630\u0651\u0631 \u0627\u0644\u062a\u0634\u063a\u064a\u0644 \u2014 \u0628\u064a\u062d\u0627\u0648\u0644 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627";
+    }
+
 
     /* ---------- the Islamic occasions (v1.2.50, js/islamic.js) ---------- */
     function openOccasions() {
@@ -1543,7 +1555,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var rs = radioState(), alertsOn = p().alertsOn(), pauseOn = sys.pref("radioDuringAlert") !== false, sl = sleepOn();
         icons.appendChild(actBtn("radio", APL.t("Radio") + (rs.playing ? " · LIVE" : (rs.starting ? " …" : "")), rs.playing || rs.starting, function () { openStations(); }, function () { toggleRadio(); }, function () {
             /* v8.7.70: OK opens the radio options; hold OK plays the radio (the last chosen station); hold OK again stops it */
-            return APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : "OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it";
+            var h = APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : "OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it";
+            return rs.failed ? (rs.note + " · " + h) : h;   /* v8.9.x: a stream that cannot play says why, on the hint line */
         }));
         /* v1.2.116: Surat Al-Kahf and the Eid takbeer, played from the APL-Audio folder on the TV (not inside the package) */
         /* v8.7.68: the Black Screen button comes before Al-Kahf */
