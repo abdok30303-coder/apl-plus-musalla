@@ -1,6 +1,19 @@
 ## 8.9.108
 
-- Prayer page: a prayer that has passed now carries a tick beside its name, not just the dimmed look.
+- Prayer page: the tick on a prayer that has passed now comes from the widget that is really on screen (it used to sit in a strip nothing called, so no one saw it).
+- Prayer page: a seven-day adhkar strip above the categories; each adhkar tile shows today's progress ("23 of 23") and ticks when the day is finished.
+- Prayer page: a loading line instead of a blank area while a screen waits for its data, and an Arabic line when the radio cannot play ("could not start, retrying in N seconds") instead of a station that looks merely stopped.
+- Khatma: how far behind the plan you are, and what today needs to be back on it, in the reader bar and the panel.
+- Qada: bulk entry (+5 / +10) with undo, and a guard for the expiation fast line.
+- Zakat: the gram price and its date are kept, an old price is flagged, and a reserve nisab line.
+- Control Center: each round tile prints its state word (on / off) under the icon.
+- Screen saver: a line saying what is playing now (recitation, radio, background audio); Home gets a matching sound indicator.
+- High Contrast: a done row stays fully readable with a green tick instead of fading out.
+- Accessibility: text size is a three-step choice (100 / 125 / 150%) kept per profile, and the Elderly preset sets 125%.
+- Numbers in tasks and the Quran player follow the Arabic-Indic setting; the Arabic search folds ta-marbuta to ha (already listed above).
+- One notice when the saved settings were damaged (with a copy of the broken file kept), and one message when storage is full instead of a silent failure.
+- Prayer tracker: a pinned "today" bar, and folders say when more apps are below.
+- Optional Hijri date at Maghrib (off by default), for calendars that start the Hijri day at sunset.
 - Glass page: the prayer widget sits on a dark plate (0.35) so the names and times keep their contrast on bright wallpapers.
 - Large Text now reaches the prayer page (names, times and the hero countdown), not only the Settings rows and the Mushaf.
 - Arabic search: ta-marbuta folds to ha, so "الفاتحه" and "الْفَاتِحَة" find "الفاتحة" (display text is unchanged). The app-name search normalises Arabic the same way.
