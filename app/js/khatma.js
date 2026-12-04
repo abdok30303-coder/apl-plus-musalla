@@ -71,6 +71,22 @@
     }
     function isFriday() { return new Date().getDay() === 5; }
     function planDays() { return Math.ceil(PAGES / S.plan); }
+    /* v8.9.108 (audit A13): a day that passed without reading used to leave no trace, so the panel kept saying
+       "باقي X صفحة" as if the plan were on time. behind() compares what the plan asked for since the khatma
+       started with what the log actually holds; catchUpNeed() is what today has to be to be back on the plan. */
+    function daysSinceStart() {
+        var a = String(S.start || dayKey()).split("-"), b = dayKey().split("-");
+        var d1 = new Date(+a[0], (+a[1] || 1) - 1, +a[2] || 1), d2 = new Date(+b[0], (+b[1] || 1) - 1, +b[2] || 1);
+        var n = Math.round((d2 - d1) / 86400000) + 1;
+        return (isFinite(n) && n > 0) ? n : 1;
+    }
+    function readSinceStart() {
+        var n = 0, keys = Object.keys(S.log), i, k, from = String(S.start || ""), to = dayKey();
+        for (i = 0; i < keys.length; i++) { k = keys[i]; if (k >= from && k <= to) n += (parseInt(S.log[k], 10) || 0); }
+        return n;
+    }
+    function behind() { return Math.max(0, Math.min(PAGES, daysSinceStart() * S.plan) - readSinceStart()); }
+    function catchUpNeed() { return Math.min(PAGES - S.page + 1, S.plan + behind()); }
     function addRead(n) {
         if (n <= 0) return;
         var k = dayKey();
@@ -155,7 +171,8 @@
         var j = juzOf(S.page), kahf = S.page >= KAHF_FROM && S.page <= KAHF_TO;
         el.juz.textContent = APL.enx("الجزء " + dg(j) + " • صفحة " + dg(S.page) + " / " + dg(PAGES));
         el.kahf.textContent = kahf ? APL.enx(isFriday() ? "سورة الكهف • يوم الجمعة" : "سورة الكهف") : "";
-        el.goal.textContent = APL.enx("النهاردة " + dg(today()) + " / " + dg(S.plan));
+        var bh = behind();
+        el.goal.textContent = APL.enx("النهاردة " + dg(today()) + " / " + dg(S.plan)) + (bh ? APL.enx(" · متأخر " + dg(bh)) : "");
         el.ph.innerHTML = "<div class=\"khr__num\">" + dg(S.page) + "</div><div class=\"khr__sub\">" + APL.enx("ضع صور المصحف في مجلد ") + FOLDER + " (001.jpg ... 604.jpg)" + APL.enx(" لعرض الصفحة هنا") + "</div>";
         el.bar.style.width = (S.page / PAGES * 100).toFixed(1) + "%";
         el.hint.textContent = APL.enx("OK: قرأت الصفحة • ◄ ► صفحة • ▲ ▼ جزء • رجوع: خروج");
@@ -187,6 +204,7 @@
         var kahfDone = !!S.kahf[dayKey()];
         var msg = "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
             "\nقرأت النهاردة: " + dg(today()) + " صفحة (الهدف " + dg(S.plan) + ")" +
+            (behind() ? "\nمتأخر " + dg(behind()) + " صفحة — عشان تلحق، اقرأ النهاردة " + dg(catchUpNeed()) + " صفحة" : "\nماشي على الخطة") +
             "\nأيام متتالية: " + dg(streak()) + " • ختمات كاملة: " + dg(S.done) +
             (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dgAr(KAHF_FROM) + " – " + dgAr(KAHF_TO) + ")") : "");
         var b = [
@@ -229,6 +247,7 @@
         goTo: goTo, readPage: readPage, /* v7: same counters/position for the offline Hafs reader */
         juzOf: juzOf, streak: streak, today: today, planDays: planDays, addRead: addRead,
         isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, setPlan: function (n) { if (PLANS.indexOf(n) >= 0) { S.plan = n; save(); } },
-        planForDays: function (days) { return Math.ceil(PAGES / days); }
+        planForDays: function (days) { return Math.ceil(PAGES / days); },
+        behind: behind, catchUpNeed: catchUpNeed, daysSinceStart: daysSinceStart, readSinceStart: readSinceStart
     };
 })(window);
