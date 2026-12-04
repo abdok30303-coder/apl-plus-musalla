@@ -184,6 +184,12 @@
                 if (w && w.getTime() > now.getTime()) { regular = { at: w, dayIso: di }; break; }
             }
             if (snz && (!regular || snz.at.getTime() < regular.at.getTime())) return snz;
+            /* v8.9.108 (review 5/25): today's occurrence that has already passed and was not ticked is a
+               missed one. Without this the task jumped straight to tomorrow and today's miss was invisible. */
+            if (occursOn(t, tk) && t.doneDate !== tk) {
+                var pw = at(tk, taskTime(t, tk));
+                if (pw && pw.getTime() <= now.getTime()) return { at: pw, dayIso: tk };
+            }
             return regular;
         }
         if (t.done) return null;
@@ -204,7 +210,7 @@
         var targetDay = t.date || tk;
 
         if (occ) {
-            status = "upcoming";
+            status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
             targetAt = occ.at;
             targetDay = occ.dayIso;
             ms = occ.at.getTime() - now.getTime();

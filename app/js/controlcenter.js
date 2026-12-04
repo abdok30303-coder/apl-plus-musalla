@@ -121,6 +121,9 @@
     }
 
     function btConnect(dev) {
+        /* v8.9.108 (review 4/21): the Vetro command carries the address, so it is checked here too and not only
+           at the button (btToggle already filters, this is the same rule one level in). */
+        if (!dev || !BT_ADDR.test(String(dev.address))) return;
         bt.busy = true;
         APL.toast(APL.t("Connecting to “{name}”…", { name: dev.name }), true);
         // replace_current_bluetooth_speaker returns 0 but does nothing when no device is already connected

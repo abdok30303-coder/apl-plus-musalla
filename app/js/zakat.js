@@ -58,14 +58,14 @@
     function getJson(url, cb) {
         var x = new global.XMLHttpRequest(), done = false;
         function fin(v) { if (!done) { done = true; cb(v); } }
+        var off = function () { if (APL.netBusy) APL.netBusy(false); };
         try {
             x.open("GET", url, true); x.timeout = 9000;
             if (APL.netBusy) APL.netBusy(true, ar() ? "أسعار الذهب" : "gold prices");   /* v8.9.108 (audit B42) */
-            var off = function () { if (APL.netBusy) APL.netBusy(false); };
             x.onload = function () { off(); try { fin(x.status === 200 ? JSON.parse(x.responseText) : null); } catch (e) { fin(null); } };
             x.onerror = x.ontimeout = function () { off(); fin(null); };
             x.send();
-        } catch (e) { fin(null); }
+        } catch (e) { off(); fin(null); }   /* v8.9.108 (review 5/27): a throw here left the loading line raised */
     }
     /* v8.9.108 (audit B17): js/nisab-data.js is loaded before this file and holds the bundled nisab figures (the readable
        copy is app/nisab.json). If it is missing or carries a bad figure, the engine keeps its built-in values. */

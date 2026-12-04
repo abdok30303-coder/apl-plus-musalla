@@ -861,8 +861,30 @@
         readMonth(nextM.getFullYear(), nextM.getMonth() + 1);
         render();
         syncToVetro(false);
+        /* v8.9.108 (review 4/20): a failed load waited a flat 10 minutes even when the network came back
+           a minute later. The wait stays as the fallback, and the "online" event cuts it short. */
+        var retryTimer = 0, loadFailed = false, retrying = false;
+        function retryNow() {
+            if (retrying) return;
+            retrying = true;
+            loadAll(true).then(function (ok) {
+                retrying = false;
+                loadFailed = !ok;
+                if (!ok) retryLater();
+            }, function () { retrying = false; });
+        }
+        function retryLater() {
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(retryNow, 600000);
+        }
         loadAll(false).then(function (ok) {
-            if (!ok) setTimeout(function () { loadAll(true); }, 600000);
+            loadFailed = !ok;
+            if (!ok) retryLater();
+        });
+        global.addEventListener("online", function () {
+            if (!loadFailed) return;
+            clearTimeout(retryTimer);
+            retryNow();
         });
         APL.timers.every("prayer-tick", 15000, tick);          // v1.2.100: shared timer; skipped while hidden, as before
         setTimeout(tick, 1200);

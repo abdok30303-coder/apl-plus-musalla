@@ -11103,8 +11103,30 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         readMonth(nextM.getFullYear(), nextM.getMonth() + 1);
         render();
         syncToVetro(false);
+        /* v8.9.108 (review 4/20): a failed load waited a flat 10 minutes even when the network came back
+           a minute later. The wait stays as the fallback, and the "online" event cuts it short. */
+        var retryTimer = 0, loadFailed = false, retrying = false;
+        function retryNow() {
+            if (retrying) return;
+            retrying = true;
+            loadAll(true).then(function (ok) {
+                retrying = false;
+                loadFailed = !ok;
+                if (!ok) retryLater();
+            }, function () { retrying = false; });
+        }
+        function retryLater() {
+            clearTimeout(retryTimer);
+            retryTimer = setTimeout(retryNow, 600000);
+        }
         loadAll(false).then(function (ok) {
-            if (!ok) setTimeout(function () { loadAll(true); }, 600000);
+            loadFailed = !ok;
+            if (!ok) retryLater();
+        });
+        global.addEventListener("online", function () {
+            if (!loadFailed) return;
+            clearTimeout(retryTimer);
+            retryNow();
         });
         APL.timers.every("prayer-tick", 15000, tick);          // v1.2.100: shared timer; skipped while hidden, as before
         setTimeout(tick, 1200);
@@ -13215,6 +13237,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 if (w && w.getTime() > now.getTime()) { regular = { at: w, dayIso: di }; break; }
             }
             if (snz && (!regular || snz.at.getTime() < regular.at.getTime())) return snz;
+            /* v8.9.108 (review 5/25): today's occurrence that has already passed and was not ticked is a
+               missed one. Without this the task jumped straight to tomorrow and today's miss was invisible. */
+            if (occursOn(t, tk) && t.doneDate !== tk) {
+                var pw = at(tk, taskTime(t, tk));
+                if (pw && pw.getTime() <= now.getTime()) return { at: pw, dayIso: tk };
+            }
             return regular;
         }
         if (t.done) return null;
@@ -13235,7 +13263,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var targetDay = t.date || tk;
 
         if (occ) {
-            status = "upcoming";
+            status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
             targetAt = occ.at;
             targetDay = occ.dayIso;
             ms = occ.at.getTime() - now.getTime();
@@ -21180,6 +21208,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     function btConnect(dev) {
+        /* v8.9.108 (review 4/21): the Vetro command carries the address, so it is checked here too and not only
+           at the button (btToggle already filters, this is the same rule one level in). */
+        if (!dev || !BT_ADDR.test(String(dev.address))) return;
         bt.busy = true;
         APL.toast(APL.t("Connecting to “{name}”…", { name: dev.name }), true);
         // replace_current_bluetooth_speaker returns 0 but does nothing when no device is already connected
@@ -28107,8 +28138,8 @@ window.APL_DEVICES = [
 
     var OK = "\u2714", WARN = "\u26A0", BAD = "\u2716";
     /* v8.7.25: English for the diagnostics lines (exact texts first, then phrases, longest first) */
-    var TE_D = {"USB \u0645\u0634 \u0645\u062A\u0627\u062D": "USB not available", "\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB": "Could not write to the USB stick", "الإصدار": "Version", "مواقيت الصلاة": "Prayer times", "متحمّلة": "Loaded", "مفيش بيانات": "No data", "خطأ": "Error", "معايرة المواقيت": "Prayer time calibration", "مش محسوبة لسه": "Not calculated yet", "تحديث الويدجت": "Widget refresh", "موجود": "Present", "مش متسجل": "Not registered", "قفل الطفل": "Child lock", "جاهز": "Ready", "مش متحمّل": "Not loaded", "المحراب الحي": "Live mihrab", "المصحف والختمة": "Mushaf and khatma", "مصحف حفص أوفلاين": "Hafs Mushaf offline", "قارئ وفهارس وبحث؛ تجربة الشاشة لسه مطلوبة": "Reader, indexes and search; a test on the screen is still needed", "مصحف حفص": "Hafs Mushaf", "وضع رمضان": "Ramadan mode", "شغّال": "On", "مش في رمضان": "Not in Ramadan", "الراديو": "Radio", "الصوت (AVPlay)": "Audio (AVPlay)", "مش جاهز": "Not ready", "الذاكرة": "Memory", "مش متاحة": "Not available", "سجل الأخطاء": "Error log", "الجسر": "Bridge", "شغال": "Running", "مش بيرد": "Not answering", "حارس التنبيهات": "Alert guard", "مفيش فحص ناجح": "No successful check", "فشل متكرر": "Repeated failure", "ماردّش لسه": "No answer yet", "مفيش رد": "No answer", "مش متاح هنا": "Not available here", "مفيش فلاشة": "No USB stick", "USB مش متاح": "USB not available", "مفيش فلاشة USB": "No USB stick", "مقدرتش أكتب على USB": "Could not write to USB"};
-    var TE_F = {" MB عالية": " MB (high)", "المرحلة: ": "Phase: ", "صفحة ": "Page ", "آخر فحص من ": "Last check ", "آخر رد من ": "Last reply ", " · من ": " · ", "من ": "", " د": " min", " يوم": " days", " خطأ": " errors", " مش شغال": " not running", " محتاج انتباه": " needs attention", " كله تمام": " all good", "اتحفظ:\n": "Saved:\n"};
+    var TE_D = {"زمن الإقلاع": "Boot time", "المنطقة الزمنية": "Time zone", "توقيت مصر الصيفي": "Egypt summer time", "التخزين": "Storage", "مش متسجل": "Not recorded", "مش معروفة": "Unknown", "USB \u0645\u0634 \u0645\u062A\u0627\u062D": "USB not available", "\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB": "Could not write to the USB stick", "الإصدار": "Version", "مواقيت الصلاة": "Prayer times", "متحمّلة": "Loaded", "مفيش بيانات": "No data", "خطأ": "Error", "معايرة المواقيت": "Prayer time calibration", "مش محسوبة لسه": "Not calculated yet", "تحديث الويدجت": "Widget refresh", "موجود": "Present", "مش متسجل": "Not registered", "قفل الطفل": "Child lock", "جاهز": "Ready", "مش متحمّل": "Not loaded", "المحراب الحي": "Live mihrab", "المصحف والختمة": "Mushaf and khatma", "مصحف حفص أوفلاين": "Hafs Mushaf offline", "قارئ وفهارس وبحث؛ تجربة الشاشة لسه مطلوبة": "Reader, indexes and search; a test on the screen is still needed", "مصحف حفص": "Hafs Mushaf", "وضع رمضان": "Ramadan mode", "شغّال": "On", "مش في رمضان": "Not in Ramadan", "الراديو": "Radio", "الصوت (AVPlay)": "Audio (AVPlay)", "مش جاهز": "Not ready", "الذاكرة": "Memory", "مش متاحة": "Not available", "سجل الأخطاء": "Error log", "الجسر": "Bridge", "شغال": "Running", "مش بيرد": "Not answering", "حارس التنبيهات": "Alert guard", "مفيش فحص ناجح": "No successful check", "فشل متكرر": "Repeated failure", "ماردّش لسه": "No answer yet", "مفيش رد": "No answer", "مش متاح هنا": "Not available here", "مفيش فلاشة": "No USB stick", "USB مش متاح": "USB not available", "مفيش فلاشة USB": "No USB stick", "مقدرتش أكتب على USB": "Could not write to USB"};
+    var TE_F = {" كيلوبايت في ": " KB in ", " كيلوبايت عالي": " KB (high)", " ثانية والحد مرتفع": " s (high)", " ثانية": " s", " مفتاح": " keys", " الجهاز بيقول ": " device says ", " والمفروض ": " expected ", " المدينة ": " city ", " MB عالية": " MB (high)", "المرحلة: ": "Phase: ", "صفحة ": "Page ", "آخر فحص من ": "Last check ", "آخر رد من ": "Last reply ", " · من ": " · ", "من ": "", " د": " min", " يوم": " days", " خطأ": " errors", " مش شغال": " not running", " محتاج انتباه": " needs attention", " كله تمام": " all good", "اتحفظ:\n": "Saved:\n"};
     var TE_K = Object.keys(TE_F).sort(function (a, b) { return b.length - a.length; });
     function TE(s) {
         if (APL.lang === "ar" || typeof s !== "string" || !/[\u0600-\u06FF]/.test(s)) return s;
@@ -28118,6 +28149,30 @@ window.APL_DEVICES = [
         return out;
     }
     function line(mark, name, why) { return mark + " " + TE(name) + (why ? " \u2014 " + TE(why) : ""); }
+
+    /* v8.9.108 (review 6/30): three read-only numbers the TV already knew but this screen did not show.
+       zoneOffset() reads the offset the device's tzdata gives a zone at a date; egDst() is Egypt's own
+       summer rule (last Friday of April 00:00 to last Thursday of October 24:00, since 2023), so an old
+       firmware with pre-2023 tzdata shows up as a warning instead of silently moving every summer time. */
+    function zoneOffset(zone, d) {
+        try {
+            var parts = new global.Intl.DateTimeFormat("en-US", { timeZone: zone, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(d), o = {}, i;
+            for (i = 0; i < parts.length; i++) o[parts[i].type] = parts[i].value;
+            var asUTC = global.Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second);
+            return Math.round((asUTC - Math.floor(d.getTime() / 1000) * 1000) / 3600000 * 2) / 2;
+        } catch (e) { return null; }
+    }
+    function lastWeekday(y, month, wd) {
+        var d = new global.Date(y, month + 1, 0);            /* last day of the month */
+        while (d.getDay() !== wd) d = new global.Date(y, month, d.getDate() - 1);
+        return d.getDate();
+    }
+    function egDst(d) {
+        var y = d.getFullYear();
+        var start = new global.Date(y, 3, lastWeekday(y, 3, 5), 0, 0, 0);      /* last Friday of April, 00:00 */
+        var end = new global.Date(y, 9, lastWeekday(y, 9, 4) + 1, 0, 0, 0);    /* last Thursday of October, 24:00 */
+        return d >= start && d < end;
+    }
 
     function syncChecks() {
         var L = [], v = (global.APL_BUILD && global.APL_BUILD.version) || "?";
@@ -28142,6 +28197,37 @@ window.APL_DEVICES = [
             var a = APL.audioPack && APL.audioPack.state ? APL.audioPack.state() : null;
             L.push(a ? line(OK, "\u0627\u0644\u0635\u0648\u062A (AVPlay)", "\u062C\u0627\u0647\u0632") : line(WARN, "\u0627\u0644\u0635\u0648\u062A (AVPlay)", "\u0645\u0634 \u062C\u0627\u0647\u0632"));
         } catch (e) { L.push(line(WARN, "\u0627\u0644\u0635\u0648\u062A (AVPlay)", "\u062E\u0637\u0623")); }
+        try {   /* boot: from the bundle starting to the Home Screen being up (both already recorded) */
+            var b0 = global.APL_BOOT_MS || 0, b1 = global.APL_READY_MS || 0;
+            if (b0 && b1 && b1 >= b0) {
+                var bs = ((b1 - b0) / 1000).toFixed(1);
+                L.push((b1 - b0) > 3000 ? line(WARN, "\u0632\u0645\u0646 \u0627\u0644\u0625\u0642\u0644\u0627\u0639", bs + " \u062B\u0627\u0646\u064A\u0629 \u0648\u0627\u0644\u062D\u062F \u0645\u0631\u062A\u0641\u0639")
+                                            : line(OK, "\u0632\u0645\u0646 \u0627\u0644\u0625\u0642\u0644\u0627\u0639", bs + " \u062B\u0627\u0646\u064A\u0629"));
+            } else L.push(line(WARN, "\u0632\u0645\u0646 \u0627\u0644\u0625\u0642\u0644\u0627\u0639", "\u0645\u0634 \u0645\u062A\u0633\u062C\u0644"));
+        } catch (e) {}
+        try {   /* the city's zone against the device's clock and tzdata */
+            var zn = (APL.prayer && APL.prayer.tz) ? String(APL.prayer.tz() || "") : "";
+            var nowD = new global.Date(), devOff = -nowD.getTimezoneOffset() / 60, cityOff = zn ? zoneOffset(zn, nowD) : null;
+            if (cityOff === null) L.push(line(WARN, "\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u0632\u0645\u0646\u064A\u0629", "\u0645\u0634 \u0645\u0639\u0631\u0648\u0641\u0629"));
+            else if (cityOff !== devOff) L.push(line(WARN, "\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u0632\u0645\u0646\u064A\u0629", zn + ": \u0627\u0644\u0645\u062F\u064A\u0646\u0629 UTC+" + cityOff + " \u0648\u0627\u0644\u062C\u0647\u0627\u0632 UTC+" + devOff));
+            else L.push(line(OK, "\u0627\u0644\u0645\u0646\u0637\u0642\u0629 \u0627\u0644\u0632\u0645\u0646\u064A\u0629", zn + " UTC+" + cityOff));
+            if (zn === "Africa/Cairo") {
+                var want = 2 + (egDst(nowD) ? 1 : 0);
+                if (cityOff === null) { /* nothing to compare */ }
+                else if (cityOff !== want) L.push(line(WARN, "\u062A\u0648\u0642\u064A\u062A \u0645\u0635\u0631 \u0627\u0644\u0635\u064A\u0641\u064A", "\u0627\u0644\u062C\u0647\u0627\u0632 \u0628\u064A\u0642\u0648\u0644 UTC+" + cityOff + " \u0648\u0627\u0644\u0645\u0641\u0631\u0648\u0636 UTC+" + want));
+                else L.push(line(OK, "\u062A\u0648\u0642\u064A\u062A \u0645\u0635\u0631 \u0627\u0644\u0635\u064A\u0641\u064A", "UTC+" + want));
+            }
+        } catch (e) {}
+        try {   /* storage used by the app's own settings and stores */
+            var used = 0, keys = 0, k, v, i2;
+            for (i2 = 0; i2 < global.localStorage.length; i2++) {
+                k = global.localStorage.key(i2); v = global.localStorage.getItem(k) || "";
+                used += (String(k).length + String(v).length) * 2; keys++;
+            }
+            var kb = Math.round(used / 1024);
+            L.push(used > 4 * 1048576 ? line(WARN, "\u0627\u0644\u062A\u062E\u0632\u064A\u0646", kb + " \u0643\u064A\u0644\u0648\u0628\u0627\u064A\u062A \u0639\u0627\u0644\u064A")
+                                      : line(OK, "\u0627\u0644\u062A\u062E\u0632\u064A\u0646", kb + " \u0643\u064A\u0644\u0648\u0628\u0627\u064A\u062A \u0641\u064A " + keys + " \u0645\u0641\u062A\u0627\u062D"));
+        } catch (e) {}
         try {
             var m = global.performance && global.performance.memory;
             if (m && m.usedJSHeapSize) {
@@ -28216,7 +28302,7 @@ window.APL_DEVICES = [
         }).catch(function () { say("\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB"); });
     }
 
-    APL.tvCheck = { show: show, run: run };
+    APL.tvCheck = { show: show, run: run, syncChecks: syncChecks, egDst: egDst, zoneOffset: zoneOffset };
 })(window);
 
 /* === js/safe-mode.js === */
