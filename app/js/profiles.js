@@ -195,7 +195,7 @@
             if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); finish(true); }
             else if (e.keyCode === 27 || e.keyCode === 10009) { e.preventDefault(); e.stopPropagation(); finish(false); }
         });
-        input.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 0); });
+        input.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== input) finish(true); }, 250); });   /* a system overlay that takes focus for a moment must not close or save the box */
         setTimeout(function () { input.focus(); try { input.select(); } catch (e) {} }, 50);
     }
 

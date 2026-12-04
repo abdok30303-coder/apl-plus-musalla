@@ -416,7 +416,7 @@
             if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); finish(true); }
             else if (e.keyCode === 27 || e.keyCode === 10009) { e.preventDefault(); e.stopPropagation(); finish(false); }
         });
-        input.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 0); });
+        input.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== input) finish(true); }, 250); });   /* a system overlay that takes focus for a moment must not close or save the box */
         setTimeout(function () { input.focus(); }, 50);
     }
     /* v8.7.92: the link of the user's own home picture (same text field as the city search) */
@@ -443,8 +443,8 @@
             if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); finish(true); }
             else if (e.keyCode === 27 || e.keyCode === 10009) { e.preventDefault(); e.stopPropagation(); finish(false); }
         });
-        input.addEventListener("blur", function () { setTimeout(function () { finish(true); }, 0); });
-        setTimeout(function () { input.focus(); }, 50);
+        input.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== input) finish(true); }, 250); });   /* a system overlay that takes focus for a moment must not close or save the box */
+        setTimeout(function () { input.focus(); try { input.select(); } catch (e) {} }, 50);   /* the old link is selected: typing replaces it */
     }
     function lookupCity(q) {
         APL.toast(APL.t("Searching\u2026"), true);
