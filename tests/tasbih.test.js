@@ -89,7 +89,7 @@ ok(blankFromDead.day === DAY && E.grandTotal(blankFromDead) === 0, "blocked stor
 var junk = E.rollover({ day: DAY, per: "junk", dhikr: 42, style: {} }, DAY);
 ok(typeof junk.per === "object" && junk.dhikr === "subhan" && junk.style === "wood", "junk fields are sanitized");
 
-/* 12b. the dhikr set covers the reference app's six (his 45378107 + 45385416) */
+/* 12b. the dhikr set covers the reference app's six */
 var ids = E.DHIKRS.map(function (d) { return d.id; });
 ["subhan", "hamd", "akbar", "istighfar", "tahlil", "subhanbih", "durood", "lahawla"].forEach(function (id) {
     ok(ids.indexOf(id) !== -1, "dhikr present: " + id);
@@ -108,14 +108,14 @@ var spNext = E.rollover(spBack, NEXT);
 ok(spNext.stylePicked === true && spNext.style === "turquoise" && E.grandTotal(spNext) === 0, "stylePicked flag and style survive the new-day rollover");
 ok(E.blank(DAY).stylePicked !== true, "a fresh blank has no stylePicked flag (first run asks)");
 
-E.DHIKRS.forEach(function (d) { ok(d.mAr && d.mEn, "dhikr " + d.id + " carries a bilingual meaning line (his 45419277)"); });
-/* his 45506230: when a dhikr finishes it switches to the next one automatically */
+E.DHIKRS.forEach(function (d) { ok(d.mAr && d.mEn, "dhikr " + d.id + " carries a bilingual meaning line"); });
+/* when a dhikr finishes it switches to the next one automatically */
 ok(E.nextDhikr("subhan") === "hamd", "nextDhikr subhan->hamd");
 ok(E.nextDhikr("akbar") === "istighfar", "nextDhikr akbar->istighfar");
 ok(E.nextDhikr("lahawla") === "subhan", "nextDhikr wraps to the first dhikr");
 
 
-/* ---------- his 45787934: time-aware adhkar list + target-aware diamonds ---------- */
+/* ---------- time-aware adhkar list + target-aware diamonds ---------- */
 (function () {
     var adhkarList = [
         { id: "am0", ar: "آية الكرسي", en: "", target: 1, long: true, idx: 0 },

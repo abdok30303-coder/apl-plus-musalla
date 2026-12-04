@@ -12,11 +12,10 @@ function click(sel){var e=document.querySelector(sel);if(e)e.click();}
 function ymd(d){function p(x){return (x<10?"0":"")+x;}return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
 function tab(){var h=new Date().getHours();return window.__TB_TAB||(h>=4&&h<15?"morning":"evening");}
 function seed(per,dhikr,style){localStorage.setItem("apl.sibha.v1",JSON.stringify({day:ymd(new Date()),per:per||{},dhikr:dhikr||"subhan",style:style||"wood",stylePicked:true}));}
-/* scenes about a SHORT dhikr: mark today's adhkar done so the opening lands on the seeded dhikr
-   (his 45787934: an unfinished adhkar item always wins the opening) */
+/* scenes about a SHORT dhikr: mark today's adhkar done so the opening lands on the seeded dhikr */
 function seedShort(per,dhikr,style){per=per||{};var t=tab(),src=APL.adhkar[t]||[];for(var i=0;i<src.length;i++){var id="a"+(t==="morning"?"m":"e")+i;if(!(id in per))per[id]=src[i].count||1;}seed(per,dhikr,style);}
 var h=location.hash;
-/* the tasbih opens DIRECTLY on the counter now (his 45787934); menu screens are reached with Back */
+/* the tasbih opens DIRECTLY on the counter now; menu screens are reached with Back */
 if(h==="#adhkar-m"||h==="#en-adhkar-m"){window.__TB_TAB="morning";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar-e"||h==="#en-adhkar-e"){window.__TB_TAB="evening";localStorage.removeItem("apl.sibha.v1");}
 else if(h==="#adhkar-p"||h==="#en-adhkar-p"){window.__TB_TAB="afterprayer";localStorage.removeItem("apl.sibha.v1");}
