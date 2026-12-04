@@ -95,6 +95,7 @@ window.APL_LANG_FR = {
  "Hijri calendar": "Calendrier hégirien",
  "Hijri date converter": "Convertisseur de date hégirienne",
  "Digital tasbih": "Tasbih numérique",
+ "Bank el-Haz (board game)": "Bank el-Haz (jeu de société)",
  "Kids tracker": "Suivi des enfants",
  "Reminder": "Rappel",
  "This occasion is already under way": "Cette occasion est déjà en cours",

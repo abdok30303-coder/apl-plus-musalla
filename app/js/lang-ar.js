@@ -1132,6 +1132,7 @@ window.APL_LANG_AR_EXTRA = {
     "Hijri calendar": "التقويم الهجري",
     "Hijri date converter": "محوّل التاريخ الهجري",
     "Digital tasbih": "المسبحة الرقمية",
+    "Bank el-Haz (board game)": "بنك الحظ (لعبة لوحة)",
     "Kids tracker": "متابعة الطفل",
     "Qurrah: Quran memorization for kids (opens the TV browser)": "قُرّة: حفظ القرآن للأطفال (يفتح متصفح التلفزيون)",
     "GT-SARARIM: kids stories and quizzes (opens the TV browser)": "GT-SARARIM: قصص واختبارات للأطفال (يفتح متصفح التلفزيون)",
