@@ -1405,9 +1405,15 @@ body.is-editing .rows {
 .folder__input { width: 800px; background: none; border: 0; border-bottom: 3px solid currentColor; color: inherit; font: inherit; text-align: center; outline: none; }
 
 .folder__grid {
-    position: absolute; top: 260px; left: 85px;
+    position: absolute; top: 260px; left: 85px; right: 85px; bottom: 64px;
     display: grid; grid-template-columns: repeat(var(--cols), var(--tile-w)); column-gap: var(--gap-x); row-gap: 90px;
+    align-content: start; overflow-y: auto; overflow-x: hidden; padding: 10px 26px 40px;   /* the side padding leaves room for the focused tile's scale */
+    scrollbar-width: none;
 }
+/* v8.9.108 (audit A11): a folder with more apps than fit scrolls down instead of clipping the last rows. */
+.folder__grid::-webkit-scrollbar { display: none; }
+.folder__more { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; font-size: 24px; opacity: 0.72; }
+.folder__more[hidden] { display: none; }
 
 .folder .tile.is-focused .tile__label { opacity: 1; }
 

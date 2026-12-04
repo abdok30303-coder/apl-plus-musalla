@@ -1,0 +1,27 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../app/css/launcher.css">
+<style>:root{--cols:6;--tile-w:200px;--gap-x:40px;}</style>
+</head><body style="margin:0;background:#101725;height:1080px">
+<script>
+var APPS=[];
+for(var i=1;i<=14;i++)APPS.push({id:"a"+i,name:"تطبيق "+i,accent:"#3b82f6",icon:null});
+window.APL={lang:"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+  t:function(s,v){return v?String(s).replace(/\{(\w+)\}/g,function(m,k){return v[k]!==undefined?v[k]:m;}):s;},
+  digits:function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});},
+  sys:{pref:function(k){return k==="folders"?[{id:"f1",name:"مجلداتي",apps:APPS.map(function(a){return a.id;})}]:null;},setPref:function(){}},
+  allApps:function(){return APPS;},
+  makeTile:function(a){var d=document.createElement("div");d.className="tile";d.innerHTML='<div class="tile__card" style="background:'+a.accent+';height:200px;border-radius:16px"></div><div class="tile__label" style="font-size:22px;color:#fff;text-align:center">'+a.name+'</div>';d.style.cssText="width:200px;height:250px";return d;},
+  pushNav:function(){},popNav:function(){},topNav:function(){return null;},openApp:function(){},foldersChanged:function(){},
+  contextMenu:{open:function(){}}};
+</script>
+<script src="../app/js/lang-ar.js"></script>
+<script>var _t=APL.t;APL.t=function(k,v){var T=window.APL_LANG_AR||{},E=window.APL_LANG_AR_EXTRA||{};var a=T[k]||E[k];return _t(a||k,v);};</script>
+<script src="../app/js/navigation.js"></script>
+<script src="../app/js/folders.js"></script>
+<script>
+function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+APL.folders.open("f1");
+var n=parseInt((location.hash||"#0").slice(1),10)||0;
+for(var i=0;i<n;i++)k(40);
+</script>
+</body></html>

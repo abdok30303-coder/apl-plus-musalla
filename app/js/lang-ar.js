@@ -1586,5 +1586,7 @@ window.APL_LANG_AR_EXTRA = {
     /* v8.9.9 audit round 4: the last strings that still showed in English under an Arabic interface */
     "Could not load settings, try again": "تعذّر تحميل الإعدادات، حاول مرة أخرى",
     "Auto Off could not turn the screen off: {why}": "تعذّر إطفاء الشاشة بالإيقاف التلقائي: {why}",
-    "Root Diagnostics": "تشخيص الروت"
+    "Root Diagnostics": "تشخيص الروت",
+    /* v8.9.108 (audit A11): the folder hint when more apps are below the fold */
+    "\u2193 more apps below": "\u2193 فيه تطبيقات تحت"
 };

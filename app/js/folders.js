@@ -9,7 +9,7 @@
     "use strict";
 
     var APL = global.APL, sys = APL.sys;
-    var root, titleEl, gridEl, nav, current = null;
+    var root, titleEl, gridEl, moreEl, nav, current = null;
 
     function el(tag, cls) { var e = document.createElement(tag); e.className = cls; return e; }
 
@@ -78,7 +78,11 @@
         root = el("section", "folder");
         titleEl = el("h1", "folder__title");
         gridEl = el("div", "folder__grid");
-        root.appendChild(titleEl); root.appendChild(gridEl);
+        /* v8.9.108 (audit A11): more apps than fit no longer clip; the grid scrolls and this says there is more below. */
+        moreEl = el("div", "folder__more"); moreEl.hidden = true;
+        moreEl.textContent = APL.t("\u2193 more apps below");
+        gridEl.addEventListener("scroll", updateMore);
+        root.appendChild(titleEl); root.appendChild(gridEl); root.appendChild(moreEl);
         document.body.appendChild(root);
         nav = new APL.Nav({
             onSelect: function (i, t) { var a = t._app; close(); APL.openApp(a); },
@@ -95,6 +99,15 @@
                 ]);
             }
         });
+    }
+
+    function updateMore() {
+        if (!moreEl || !gridEl) return;
+        var last = gridEl.lastElementChild;
+        if (!last) { moreEl.hidden = true; return; }
+        /* the hint stays until the last row is fully on screen */
+        var gr = gridEl.getBoundingClientRect(), lr = last.getBoundingClientRect();
+        moreEl.hidden = !(gridEl.scrollHeight > gridEl.clientHeight + 10) || lr.bottom <= gr.bottom - 2;
     }
 
     function open(id) {
@@ -114,6 +127,7 @@
         root.classList.add("is-open");
         document.body.classList.add("has-folder");
         nav.setTiles(tiles);
+        updateMore(); setTimeout(updateMore, 0);
         if (!tiles.length) { close(); return; }
         nav.focus(0);
         if (!wasOpen) APL.pushNav(nav);
