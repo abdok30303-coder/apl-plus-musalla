@@ -120,6 +120,7 @@
         secondClock: "off",         // "off" or the key of a country in js/home-clock.js: its time across the card
         statsOrder: true,           // rows below the dock sorted by how often the app is opened from APL (launch-stats.js)
         lightMode: false,           // fewer background jobs (light-mode.js)
+        diagGlitch: false,          // v8.9.119: the glitch diagnosis in js/timers.js writes to the Error Log (off by default)
         wallpapers: true,           // the six local photographs behind the Home Screen (home-wallpapers.js)
         wallpaperEvery: 5,          // minutes between two photographs
         wallpaperSource: "local",   // v1.2.108: "local" | "mixed" | "online": online = family-friendly daily collections (home-wallpapers.js)

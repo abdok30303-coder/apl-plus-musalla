@@ -1622,7 +1622,15 @@
                         "\u064a\u0638\u0647\u0631 \u0648\u064a\u062f\u062c\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0643\u0627\u0645\u0644 (\u0627\u0644\u0645\u0648\u0627\u0642\u064a\u062a \u0648\u0627\u0644\u0637\u0642\u0633 \u0648\u0627\u0644\u0645\u0647\u0627\u0645 \u0648\u0627\u0644\u0645\u0646\u0627\u0633\u0628\u0627\u062a) \u0623\u0633\u0641\u0644 \u0645\u0634\u063a\u0644 \u0627\u0644\u0642\u0631\u0622\u0646. \u0645\u0641\u0639\u0651\u0644 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u0627\u064b."),
                     toggle("\u0645\u0624\u0642\u062a\u0627\u062a \u062e\u0641\u064a\u0641\u0629", "liteTimers",
                         "\u0645\u0624\u0642\u062a\u0627\u062a \u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u062d\u0631\u0627\u0628 \u0627\u0644\u062d\u064a\u0629 \u062a\u0639\u0645\u0644 \u0639\u0644\u0649 \u0645\u0624\u0642\u062a \u0645\u0634\u062a\u0631\u0643 \u0648\u062a\u062a\u0648\u0642\u0641 \u0648\u0642\u062a \u063a\u064a\u0627\u0628 \u0627\u0644\u0644\u0627\u0646\u0634\u0631 (\u064a\u0648\u062a\u064a\u0648\u0628 \u0623\u0648 HDMI). \u0645\u0641\u0639\u0651\u0644 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u0627\u064b. \u0644\u0627 \u064a\u0645\u0633 \u0627\u0644\u0623\u0630\u0627\u0646 \u0648\u0644\u0627 \u0627\u0644\u0631\u0627\u062f\u064a\u0648 \u0648\u0644\u0627 \u0627\u0644\u0645\u0647\u0627\u0645. \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u064a\u0633\u0631\u064a \u0639\u0646\u062f \u0641\u062a\u062d \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0645\u0631\u0629 \u0627\u0644\u0642\u0627\u062f\u0645\u0629."),
-                    /* v8.9.98: what the launcher keeps on the screen, the memory it uses, and a clean restart */
+
+                    /* v8.9.119: the glitch diagnosis - a summary line in the Error Log every 5 minutes, and a stamp the
+                       owner presses the moment he sees the tear. Both read the same numbers: frames, DOM, heap, listeners. */
+                    toggle(HT("تشخيص الجليتش (سجل)"), "diagGlitch",
+                        HT("يسجّل في سجل الأخطاء كل ٥ دقايق: الفريمات اللي فاتت، أسوأ فرق بين فريمين، عدد عناصر الصفحة، الذاكرة، عدد المستمعين، وأبطأ مهمة دورية. بيسيب علامة كمان لما تدوس «سجّلت الجليتش». مقفول افتراضيًا ومش بيعمل حاجة وهو مقفول.")),
+                    action(HT("سجّل الجليتش الآن"), function () {
+                        try { if (APL.timers && APL.timers.mark) APL.timers.mark(); } catch (e0) {}
+                        APL.toast(HT("اتسجل في سجل الأخطاء بالساعة والأرقام"), true);
+                    }, HT("دوس عليه في نفس اللحظة اللي تشوف فيها التكسير، عشان تعرف هل كان في فرق فريم في نفس الثانية ولا لأ."), "clock"),                    /* v8.9.98: what the launcher keeps on the screen, the memory it uses, and a clean restart */
                     info(APL.t("Launcher Storage"), function () { return perfStorage().total; }),
                     info(APL.t("Image Cache"), function () { return perfStorage().images; }),
                     info(APL.t("Memory in Use"), function () { return perfMemory(); }),

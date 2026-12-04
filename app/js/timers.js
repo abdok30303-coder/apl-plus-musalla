@@ -36,6 +36,86 @@
         timer = global.setTimeout(fire, Math.max(MIN, best - Date.now()));
     }
 
+    /* ===================== v8.9.119 — GLITCH DIAGNOSIS (off unless the pref diagGlitch is true) =====================
+       The owner sees a split-second tear every few minutes, at no fixed interval. This watches for the things that
+       would make one: a long frame, a rising DOM, a rising JS heap, a listener that is never removed, a slow job.
+       It writes to the Error Log (Settings > Performance), so one screen is enough to read the answer:
+         · every 5 minutes: one summary line - frames missed, the worst gap, DOM nodes, heap, listeners, the slowest job;
+         · straight away: any frame gap over 250 ms, naming the job that had just run;
+         · APL.timers.mark() from Settings: the owner stamps the moment he saw the tear, with the numbers at that moment.
+       Reading it: a tear with a gap and a rising heap is the launcher; a tear with flat numbers and no gap is not
+       the launcher at all - it points at the output (HDMI handshake, CEC, the panel). */
+    var lastJob = "", rafOn = false, rafLast = 0, sumAt = 0, snapDone = false;
+    var gN = 0, gMax = 0, gLast = [], slowest = null, nFirst = 0, hFirst = 0, lFirst = 0, lNow = 0, lcOn = false;
+    function diag() { try { return !!(global.APL && APL.sys && APL.sys.pref && APL.sys.pref("diagGlitch") === true); } catch (e) { return false; } }
+    function two(n) { return (n < 10 ? "0" : "") + n; }
+    function hms(t) { var d = new Date(t); return two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds()); }
+    function note(kind, msg) { try { if (global.APL_ERRLOG && APL_ERRLOG.push) APL_ERRLOG.push(kind, msg, "diag"); } catch (e) {} }
+    function nodes() { try { return global.document.getElementsByTagName("*").length; } catch (e) { return 0; } }
+    function heapMB() {
+        try {
+            var pm = global.performance && global.performance.memory;
+            return pm && pm.usedJSHeapSize ? Math.round(pm.usedJSHeapSize / 1048576) : -1;
+        } catch (e) { return -1; }
+    }
+    /* every listener the launcher adds is counted, so a listener that is added on every rebuild and never removed
+       shows up as a number that only goes up. The wrapper passes the call straight through: nothing changes. */
+    function countListeners() {
+        if (lcOn || !diag()) return;
+        try {
+            var pr = global.EventTarget && global.EventTarget.prototype, add = pr && pr.addEventListener, rem = pr && pr.removeEventListener;
+            if (!add || !rem) return;
+            pr.addEventListener = function () { lNow++; return add.apply(this, arguments); };
+            pr.removeEventListener = function () { lNow--; return rem.apply(this, arguments); };
+            lcOn = true;
+        } catch (e) {}
+    }
+    function sample(t) {
+        var n = nodes(), h = heapMB(), l = lNow;
+        if (!nFirst) { nFirst = n; hFirst = h; lFirst = l; }
+        return { n: n, h: h, l: l, at: t };
+    }
+    function summary(t) {
+        var s = sample(t);
+        note("diag5m", "gaps=" + gN + " max=" + gMax + "ms nodes=" + nFirst + ">" + s.n + " heap=" + hFirst + ">" + s.h + "MB lis=" + lFirst + ">" + s.l +
+            " slow=" + (slowest ? slowest.name + " " + slowest.ms + "ms@" + slowest.at : "-"));
+        gN = 0; gMax = 0; gLast = []; slowest = null;
+    }
+    function frameWatch() {
+        var raf = global.requestAnimationFrame;
+        if (!raf) return;
+        if (!diag()) { rafOn = false; return; }
+        if (!rafOn) { rafOn = true; rafLast = 0; countListeners(); }
+        raf(function () {
+            var t = Date.now();
+            if (rafLast) {
+                var gap = t - rafLast;
+                if (gap > 100) {
+                    gN++;
+                    if (gap > gMax) gMax = gap;
+                    gLast.push(hms(t) + "/" + gap + "/" + (lastJob || "-"));
+                    if (gLast.length > 4) gLast.shift();
+                    if (gap > 250) note("frame", "gap " + gap + "ms after " + (lastJob || "-") + " at " + hms(t));
+                }
+            }
+            rafLast = t;
+            frameWatch();
+        });
+    }
+    function mark() {
+        var t = Date.now(), s = sample(t);
+        note("mark", "owner saw a tear at " + hms(t) + " nodes=" + s.n + " heap=" + s.h + "MB lis=" + s.l + " gaps=" + gN + " max=" + gMax + "ms last=" + (lastJob || "-"));
+        return true;
+    }
+    function snapshot() {
+        if (snapDone) return;
+        snapDone = true;
+        try {
+            var ks = names().map(function (k) { return k + ":" + Math.round(jobs[k].ms / 1000) + "s"; });
+            note("diag", "jobs=" + ks.length + " " + ks.slice(0, 12).join(" "));
+        } catch (e) {}
+    }
+
     function fire() {
         timer = 0;
         var now = Date.now(), h = hidden(), due = [], ks = names(), i, j;
@@ -44,12 +124,19 @@
             if (h && !j.hidden) continue;
             if (j.next - now <= WINDOW) due.push(j);
         }
+        var diagOn = diag();
+        if (diagOn) { snapshot(); frameWatch(); if (!sumAt) sumAt = Date.now() + 300000; }
         for (i = 0; i < due.length; i++) {
             j = due[i];
             if (jobs[j.name] !== j) continue;          // cancelled or replaced by an earlier job of this round
             j.next = Date.now() + j.ms;
+            var t0 = Date.now();
             try { j.fn(); } catch (e) { (function (err) { global.setTimeout(function () { throw err; }, 0); })(e); }
+            var took = Date.now() - t0;
+            lastJob = j.name;
+            if (diagOn && (!slowest || took > slowest.ms)) slowest = { name: j.name, ms: took, at: hms(t0) };
         }
+        if (diagOn && Date.now() >= sumAt) { sumAt = Date.now() + 300000; summary(Date.now()); }
         arm();
     }
 
@@ -82,7 +169,10 @@
         var j = jobs[name];
         if (!j) return false;
         j.next = Date.now() + j.ms;
+        var t0 = Date.now();
         try { j.fn(); } catch (e) { (function (err) { global.setTimeout(function () { throw err; }, 0); })(e); }
+        lastJob = name;
+        if (diag()) { var took = Date.now() - t0; if (!slowest || took > slowest.ms) slowest = { name: name + "(manual)", ms: took, at: hms(t0) }; }
         arm();
         return true;
     }
@@ -205,6 +295,7 @@
         every: every,
         cancel: cancel,
         runNow: runNow,
+        mark: mark,
         info: function () {
             var now = Date.now();
             return names().map(function (k) { return { name: k, ms: jobs[k].ms, inMs: jobs[k].next - now, hidden: jobs[k].hidden }; });
