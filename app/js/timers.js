@@ -120,7 +120,7 @@
        (a fast answer never flashes it), says the newest request still pending, and hides itself after 20 s whatever
        happens, so a stuck request can never leave a line on the screen for ever. It is text on the page only:
        it never blocks a key, a timer or a repaint. */
-    var busyN = 0, busyEl = null, busyTimer = null, busyShow = null, busyStack = [];
+    var busyN = 0, busyEl = null, busyTimer = null, busyShow = null, busyStack = [], busyUp = false;
     /* v8.9.108 (review 1): one label for one request meant that when the prayer times finished while the weather
        was still loading, the line kept naming the prayer times. The labels are kept in a stack now and the line
        names the most recent request that is still pending. Requests that finish out of order can name each other
@@ -139,13 +139,14 @@
         return busyEl;
     }
     function busyPaint() {
-        if (busyN <= 0 && !busyEl) return;   /* nothing drawn and nothing to hide: never touch the page */
+        if (busyN <= 0 && !busyEl) { busyUp = false; return; }   /* nothing drawn and nothing to hide: never touch the page */
         var ar = !(global.APL && global.APL.lang === "en");
         var base = ar ? "بيحمّل" : "Loading";
         var el = busyLine();
         var word = busyWord();
         el.textContent = base + (word ? " " + word : "") + "…";
         el.style.display = busyN > 0 ? "block" : "none";
+        busyUp = busyN > 0;
     }
     function busy(on, word) {
         if (on) { busyN++; if (word) busyStack.push(String(word)); }
@@ -155,7 +156,11 @@
             else while (busyStack.length > busyN) busyStack.pop();   /* one label per pending request */
         }
         if (busyN > 0) {
-            if (!busyShow) busyShow = global.setTimeout(function () { busyShow = null; if (busyN > 0) busyPaint(); }, 400);
+            /* v8.9.108 (review 1): the line was only painted when the 400 ms timer fired, so a request that ended
+               while another was still running left the finished request's name on screen. If the line is already
+               up, repaint it with the request that is pending now. */
+            if (busyUp) busyPaint();   /* the line is already up: name the request that is pending now */
+            else if (!busyShow) busyShow = global.setTimeout(function () { busyShow = null; if (busyN > 0) busyPaint(); }, 400);
             if (busyTimer) global.clearTimeout(busyTimer);
             busyTimer = global.setTimeout(function () { busyN = 0; busyStack.length = 0; busyPaint(); }, 20000);   /* the line can never stick */
         } else {
