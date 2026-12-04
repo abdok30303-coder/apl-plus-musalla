@@ -20485,7 +20485,7 @@ window.APL_KEYS = {
     // Mouse (PC preview): right-click = long press.
     global.addEventListener("contextmenu", function (e) {
         var t = top();
-        if (!t || !t.onLongPress) return;
+        if (!t || !t.onLongPress || !t.tiles) return;   /* a screen made by hand (Quran audio) has no tiles */
         for (var el = e.target; el && el !== document; el = el.parentNode) {
             var idx = t.tiles.indexOf(el);
             if (idx !== -1) { e.preventDefault(); t.focus(idx); t.onLongPress(idx, el); return; }
@@ -20495,7 +20495,9 @@ window.APL_KEYS = {
     // Mouse (PC preview only): click = focus + OK on the top screen.
     global.addEventListener("click", function (e) {
         var t = top();
-        if (!t) return;
+        /* Error Log fix: a screen pushed as a plain object (the Quran audio page) has no tiles: every click used to throw
+           "Cannot read property 'indexOf' of undefined". Nothing to focus there, so the click is left alone. */
+        if (!t || !t.tiles || typeof t.tiles.indexOf !== "function") return;
         for (var el = e.target; el && el !== document; el = el.parentNode) {
             var idx = t.tiles.indexOf(el);
             if (idx !== -1) { t.focus(idx); t.onSelect(idx, el); return; }
