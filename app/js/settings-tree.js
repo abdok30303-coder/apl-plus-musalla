@@ -634,7 +634,21 @@
                     ["classic", HT("الحالي")],
                     ["emerald", HT("زمردي ليلي")],
                     ["royal", HT("كحلي ملكي")]
+                /* «مريح للعين» (calm): الكود والـCSS جاهزين، ومستنيين ألوان النسخة النهائية قبل ما يظهروا في القائمة */
                 ], HT("نفس الثيم ونفس الاختيار في نافذة الحكمة ونافذة الحديث: تغيّره من هنا أو من أي نافذة منهم فيتغير في الاتنين.")),
+                choice(HT("حجم خط الحديث والحكمة"), "readerFontSize", [
+                    [56, HT("كبير (٥٦)")],
+                    [48, HT("متوسط (٤٨)")],
+                    [40, HT("أصغر (٤٠)")],
+                    [32, HT("أصغر حجم (٣٢)")]
+                ], HT("حجم نص الحديث والحكمة في نافذتي القراءة، والاختيار بيتحفظ وبيتطبق في الاتنين. النص الطويل بيكمل تصغير لوحده عشان ما يتقطعش.")),
+                choice(HT("لون خط الحديث والحكمة"), "readerFontColor", [
+                    ["auto", HT("تلقائي (حسب الثيم)")],
+                    ["cream", HT("كريمي دافي")],
+                    ["gold", HT("ذهبي دافي")],
+                    ["sand", HT("رملي")],
+                    ["ivory", HT("عاجي")]
+                ], HT("لون نص الحديث والحكمة. «تلقائي» بياخد لون الثيم نفسه.")),
                     choice(APL.lang === "ar" ? "زجاج الويدجتس" : TX("Widget Glass"), "widgetGlass", [["frost", APL.lang === "ar" ? "زجاج ضبابي (شكل 8.9.97)" : TX("Frosted glass (the 8.9.97 look)")], ["clear", APL.lang === "ar" ? "شفاف تماما (الأخف)" : TX("Fully transparent (lightest)")],
                         ["lite", APL.lang === "ar" ? "ضبابي خفيف (شكل 8.9.86)" : TX("Light frost (the 8.9.86 look)")], ["airy", APL.lang === "ar" ? "ضبابي شفاف أكتر" : TX("Airy frost (more see-through)")], ["deep", APL.lang === "ar" ? "ضبابي أغمق" : TX("Deep frost (darker)")],
                         ["soft", APL.lang === "ar" ? "ضبابي أنعم (الافتراضي - بين الضبابي والأكتر شفافية)" : TX("Soft frost (default - between frost and airy)")], ["mid", APL.lang === "ar" ? "ضبابي أغمق شوية (بين الحالي والأغمق)" : TX("Mid frost (between current and deep)")],

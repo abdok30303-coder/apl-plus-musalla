@@ -61,8 +61,12 @@
     /* v8.9.119: the same saved theme as the hadith window (Settings > Appearance) */
     function readerTheme() {
         var t = APL.sys && APL.sys.pref ? APL.sys.pref("readerTheme") : "";
-        return (t === "emerald" || t === "royal") ? t : "classic";
+        return (t === "emerald" || t === "royal" || t === "calm") ? t : "classic";
     }
+    /* v8.9.119: the same two prefs the hadith window reads: the reader's type size and ink colour */
+    function sizePref() { var v = Number(APL.sys && APL.sys.pref ? APL.sys.pref("readerFontSize") : 0); return (v >= 32 && v <= 56) ? v / 56 : 1; }
+    var INK = { cream: "#F3E7CF", gold: "#E8C86A", sand: "#DCC9A2", ivory: "#FFF4E0" };
+    function inkPref() { var c = APL.sys && APL.sys.pref ? APL.sys.pref("readerFontColor") : ""; return INK[c] || ""; }
     function applyReaderTheme() {
         if (!box) return;
         var t = readerTheme();
@@ -73,6 +77,8 @@
         if (themeHooked || !(APL.sys && APL.sys.onPref)) return;
         themeHooked = true;
         APL.sys.onPref("readerTheme", applyReaderTheme);
+        APL.sys.onPref("readerFontSize", function () { if (st) paint(); });
+        APL.sys.onPref("readerFontColor", function () { if (st) paint(); });
     }
     function ensureCss() {
         if (cssDone) return; cssDone = true;
@@ -222,8 +228,9 @@
         st.headS.textContent = st.rand ? "" : dg(st.pos + 1) + " / " + dg(st.items.length);
         if (st.iconFor !== g.id) { st.ico.innerHTML = APL.icon ? APL.icon(g.icon, 50, 1.4) : ""; st.iconFor = g.id; }
         st.text.textContent = it.text;
-        fs = Math.round(fontFor(String(it.text).length) * (SKIN_MUL[st.skin] || 1));
+        fs = Math.round(fontFor(String(it.text).length) * (SKIN_MUL[st.skin] || 1) * sizePref());
         st.text.style.fontSize = fs + "px";
+        st.text.style.color = inkPref() || "";
         /* never cut a wisdom: if the niche is too short for it, step the type down until it fits */
         var fl = st.skin === "mushaf" ? 24 : 26;
         while (fs > fl && st.text.scrollHeight > st.text.clientHeight + 1) { fs -= 2; st.text.style.fontSize = fs + "px"; }

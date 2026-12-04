@@ -5,6 +5,8 @@
 var fs = require("fs"), path = require("path"), assert = require("assert");
 var DATA = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "app", "data", "riyad", "riyad.json"), "utf8"));
 var READER = fs.readFileSync(path.join(__dirname, "..", "app", "js", "riyad.js"), "utf8");
+var SETTINGS_SRC = fs.readFileSync(path.join(__dirname, "..", "app", "js", "settings-tree.js"), "utf8");
+var CSS_SRC = fs.readFileSync(path.join(__dirname, "..", "app", "css", "custom.css"), "utf8");
 var h = DATA.hadiths;
 
 var full = h.filter(function (x) { return x.meaning_full; });
@@ -61,7 +63,19 @@ assert.ok(/شرح الحديث/.test(READER), "the panel title must read «شر�
 /* 7) أزرار القنوات CH+ / CH- بتغيّر ثيم صفحة الحديث وبتتحفظ في نفس الـpref بتاع الحكمة والإعدادات */
 assert.ok(/c === 427 \|\| c === 428/.test(READER), "CH+ / CH- are not handled in the hadith window");
 assert.ok(/setPref\("readerTheme"/.test(READER), "CH+ / CH- must save the theme in readerTheme");
-assert.ok(/\["classic", "emerald", "royal"\]/.test(READER), "the theme cycle must be classic / emerald / royal");
+assert.ok(/\["classic", "emerald", "royal"\]/.test(READER), "the theme cycle must be classic / emerald / royal (calm waits for its final colours)");
+/* the fourth theme, the type size and the ink colour: one saved choice, read by both windows */
+var HIKAM = fs.readFileSync(path.join(__dirname, "..", "app", "js", "hikam.js"), "utf8");
+[["riyad.js", READER], ["hikam.js", HIKAM]].forEach(function (pair) {
+    var name = pair[0], src = pair[1];
+    assert.ok(/t === "calm"/.test(src), name + " must accept the calm theme");
+    assert.ok(/readerFontSize/.test(src), name + " must read the type-size pref");
+    assert.ok(/readerFontColor/.test(src), name + " must read the ink-colour pref");
+});
+["readerFontSize", "readerFontColor"].forEach(function (key) {
+    assert.ok(new RegExp('"' + key + '"').test(SETTINGS_SRC), "the Settings row for " + key + " is missing");
+});
+assert.ok(/data-rt="calm"/.test(CSS_SRC), "the calm theme has no CSS");
 assert.ok(/أزرار القنوات: الثيم/.test(READER), "the footer hint for the channel keys is missing");
 
 console.log("PASS: " + full.length + " full explanations (an-Nawawi / Ibn Uthaymeen / Dalil al-Falihin) + " + old.length +

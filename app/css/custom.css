@@ -5916,3 +5916,42 @@ body .hk-box[data-rt="royal"] .hk-pat, body .rd-box[data-rt="royal"] .rd-pat { o
    for the plain box, so the themed box repeats it here. */
 body.perf .rd-box[data-rt="emerald"], body.perf .hk-box[data-rt="emerald"] { background: linear-gradient(180deg, #0A1512 0%, #16211C 100%); }
 body.perf .rd-box[data-rt="royal"], body.perf .hk-box[data-rt="royal"] { background: linear-gradient(180deg, #0B1226 0%, #141C3A 100%); }
+/* ---- «مريح للعين» / "Easy on the Eye": a fourth reader theme, warm paper with soft contrast and no glow.
+   Colours from the user: page #2A251F, card #342D25, text #E4D8BF, secondary #B3A387, border #A8884A,
+   focus #D2B068 on #4A3F2E with #F0E4C8 type; an unfocused button is #3A3228 with a #6E5A38 border. */
+body .rd-box[data-rt="calm"], body .hk-box[data-rt="calm"] {
+    background: #2A251F;
+    border: 3px solid #A8884A;
+    border-radius: 26px;
+    box-shadow: none;
+    color: #E4D8BF;
+}
+body.perf .rd-box[data-rt="calm"], body.perf .hk-box[data-rt="calm"] { background: #2A251F; }
+body .rd-box[data-rt="calm"] .rd-text, body .hk-box[data-rt="calm"] .hk-text {
+    color: #E4D8BF; line-height: 1.9; font-weight: 600; text-shadow: none;
+}
+body .rd-box[data-rt="calm"] .rd-head h1, body .hk-box[data-rt="calm"] .hk-head h1 { color: #E4D8BF; font-size: 44px; }
+body .rd-box[data-rt="calm"] .rd-head span, body .hk-box[data-rt="calm"] .hk-head span { background: #3A3228; color: #B3A387; }
+body .rd-box[data-rt="calm"] .rd-src, body .hk-box[data-rt="calm"] .hk-src { color: #B3A387; font-size: 32px; font-weight: 600; }
+body .rd-box[data-rt="calm"] .rd-srcnote, body .hk-box[data-rt="calm"] .hk-srcnote { color: #B3A387; font-size: 28px; }
+body .rd-box[data-rt="calm"] .rd-niche, body .hk-box[data-rt="calm"] .hk-niche {
+    border-color: #A8884A; background: #342D25; box-shadow: none;
+}
+body .rd-box[data-rt="calm"] .rd-pat, body .hk-box[data-rt="calm"] .hk-pat { opacity: .28; }
+body .rd-box[data-rt="calm"] .rd-foot, body .hk-box[data-rt="calm"] .hk-foot { color: #B3A387; }
+/* the hadith list: an unfocused row and the focused one, the two pairs the user named */
+body .rd-box[data-rt="calm"] .rd-row { background: #3A3228; border: 1px solid #6E5A38; box-shadow: none; }
+body .rd-box[data-rt="calm"] .rd-row .rd-row__n,
+body .rd-box[data-rt="calm"] .rd-row .rd-row__b,
+body .rd-box[data-rt="calm"] .rd-row .rd-row__s { color: #E4D8BF; }
+body .rd-box[data-rt="calm"] .rd-row.is-focused { background: #4A3F2E; border: 3px solid #D2B068; box-shadow: none; }
+body .rd-box[data-rt="calm"] .rd-row.is-focused .rd-row__n,
+body .rd-box[data-rt="calm"] .rd-row.is-focused .rd-row__b,
+body .rd-box[data-rt="calm"] .rd-row.is-focused .rd-row__s { color: #F0E4C8; }
+/* the explanation panel keeps the same paper, with the gold hairline instead of a glow */
+body .rd-box[data-rt="calm"] .rd-mean {
+    background: #342D25; border: 3px solid #A8884A; box-shadow: none; color: #E4D8BF;
+}
+body .rd-box[data-rt="calm"] .rd-mean__h { color: #D2B068; }
+body .rd-box[data-rt="calm"] .rd-mean__s, body .rd-box[data-rt="calm"] .rd-mean__u { color: #B3A387; }
+body .rd-box[data-rt="calm"] .rd-mean__cut { color: #D2B068; }
