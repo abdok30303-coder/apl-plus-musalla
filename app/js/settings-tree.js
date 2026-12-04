@@ -1722,7 +1722,9 @@
                     action(APL.t("Elderly Mode"), function () { applyElderlyPreset(); },
                         APL.t("Turns on Large Text, High Contrast and Reduce Motion together."), "access"),
                     toggle(APL.t("Reduce Motion"), "reduceMotion", APL.t("Removes the launcher's zooms and fades.")),
-                    toggle(APL.t("Large Text"), "bigText", APL.t("Makes the rows in Settings bigger.")),
+                    /* v8.9.108 (audit B65): three levels on one setting instead of an on/off switch. */
+                    choice(APL.t("Large Text"), "fontScale", [["100", APL.t("Normal 100%")], ["125", APL.t("Large 125%")], ["150", APL.t("Largest 150%")]],
+                        APL.t("Bigger rows in Settings and bigger prayer times."), function () { APL.sys.setPref("bigText", String(APL.sys.pref("fontScale")) !== "100"); }),
                     toggle(APL.t("High Contrast"), "highContrast", APL.t("Darker panels and clearer outlines in Settings.")),
                     toggle("\u0627\u0644\u0631\u0627\u062f\u064a\u0648 \u0641\u064a \u0627\u0644\u062e\u0644\u0641\u064a\u0629", "radioBackground", "\u0627\u0644\u0631\u0627\u062f\u064a\u0648 \u064a\u0643\u0645\u0651\u0644 \u0644\u0645\u0627 \u062a\u0641\u062a\u062d HDMI \u0623\u0648 \u062a\u0637\u0628\u064a\u0642 \u062a\u0627\u0646\u064a (\u0644\u0648 \u0627\u062a\u0642\u0637\u0639 \u0647\u064a\u0631\u062c\u0639 \u0644\u0648\u062d\u062f\u0647). \u0644\u0648 \u0645\u0634 \u0634\u063a\u0627\u0644 \u0639\u0644\u0649 \u0634\u0627\u0634\u062a\u0643 \u0627\u0642\u0641\u0644\u0647."),
                     toggle("استماع تلاوة القرآن في الخلفية", "quran_bg_playback", "استمرار تشغيل تلاوة القرآن الكريم عند الخروج من اللانشر أو فتح تطبيقات أخرى (يتطلب دعم الشاشة)."),
@@ -1869,6 +1871,7 @@
     function applyElderlyPreset() {
         try {
             APL.sys.setPref("bigText", true);
+            APL.sys.setPref("fontScale", "125");
             APL.sys.setPref("highContrast", true);
             APL.sys.setPref("reduceMotion", true);
             APL.toast(APL.t("Elderly Mode: large text, high contrast, less motion"), true);

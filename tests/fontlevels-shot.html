@@ -1,0 +1,14 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css"></head>
+<body style="margin:0;background:#101725;height:1080px">
+<div class="aplx-row"><span>row</span></div>
+<div class="ptime"><span class="ptime__name">name</span><span class="ptime__time">11:44</span></div>
+<script>
+var lvl=(location.hash||"").replace("#","");
+if(lvl==="125"||lvl==="150")document.body.classList.add("big-text");
+if(lvl==="150")document.body.classList.add("font-150");
+var n=document.querySelector(".ptime__name"),t=document.querySelector(".ptime__time"),r=document.querySelector(".aplx-row");
+var pre=document.createElement("pre");pre.id="out";pre.style.color="#fff";pre.style.fontSize="20px";
+pre.textContent="LEVEL="+(lvl||"100")+" name="+getComputedStyle(n).fontSize+" time="+getComputedStyle(t).fontSize+" rowzoom="+getComputedStyle(r).zoom;
+document.body.appendChild(pre);
+</script></body></html>

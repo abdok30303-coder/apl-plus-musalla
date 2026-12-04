@@ -1592,5 +1592,10 @@ window.APL_LANG_AR_EXTRA = {
     /* v8.9.108 (audit B69/B31): the Home Screen sound badge */
     "Quran recitation": "تلاوة القرآن",
     "Radio": "الراديو",
-    "Sound playing": "صوت شغال"
+    "Sound playing": "صوت شغال",
+    /* v8.9.108 (audit B65): the three text sizes */
+    "Normal 100%": "عادي ١٠٠٪",
+    "Large 125%": "كبير ١٢٥٪",
+    "Largest 150%": "أكبر ١٥٠٪",
+    "Bigger rows in Settings and bigger prayer times.": "صفوف الإعدادات أكبر ومواقيت الصلاة أوضح."
 };

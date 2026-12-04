@@ -49,7 +49,10 @@
     function apply() {
         var b = document.body;
         if (!b) return;
-        b.classList.toggle("big-text", !!sys.pref("bigText"));
+        /* v8.9.108 (audit B65): one scale with three levels (100 / 125 / 150). bigText stays in step for the code that reads it. */
+        var _fs = String(sys.pref("fontScale") || (sys.pref("bigText") ? "125" : "100"));
+        b.classList.toggle("big-text", _fs === "125" || _fs === "150");
+        b.classList.toggle("font-150", _fs === "150");
         b.classList.toggle("hi-contrast", !!sys.pref("highContrast"));
         var f = String(sys.pref("uiFont") || "default");
         /* v7.2.0: real fonts. Old saved names are mapped to the nearest real one; "system" = the screen's own font (the old look). */
@@ -86,7 +89,7 @@
         TCS.forEach(function (n) { if (n !== "violetpink") b.classList.toggle("txt-g-" + n, tc === n); });
     }
     apply();
-    ["bigText", "highContrast", "uiFont", "uiAccent", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
+    ["bigText", "fontScale", "highContrast", "uiFont", "uiAccent", "uiTextColor", "mushafNightColor", "widgetGlass", "windowBlur", "qaDebug"].forEach(function (k) { sys.onPref(k, apply); });
     try {
         if (global.MutationObserver && document.body) { new global.MutationObserver(watchHome).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }
         if (global.MutationObserver && document.documentElement) { new global.MutationObserver(watchHome).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }
