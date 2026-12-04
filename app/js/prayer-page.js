@@ -151,8 +151,10 @@
     var TS_KEY = "apl.tasbih.v1", tsRec = { date: "", counts: {}, tab: "", pos: {} };
     (function () {
         try {
-            var raw = JSON.parse(window.localStorage.getItem(TS_KEY) || "null"), d = new Date();
-            var k = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+            /* v8.9.108 (review 1): the loader used the device date while tsStore() writes the city date, so on a TV
+               whose zone is not the chosen city's the day's counts were dropped at every start. One key now. */
+            var raw = JSON.parse(window.localStorage.getItem(TS_KEY) || "null");
+            var k = adhkarKey();
             if (raw && raw.date === k && typeof raw === "object") {
                 tsRec = { date: k, counts: raw.counts || {}, tab: raw.tab || "", pos: raw.pos || {},
                     days: (raw.days && typeof raw.days === "object") ? raw.days : {} };
@@ -303,10 +305,18 @@
             var v = +tsHist[k];                       /* a past day is one number */
             return (isFinite(v) && v > 0) ? Math.floor(v) : 0;
         }
-        var now = new Date();
+        /* v8.9.108 (review 1): the chips are anchored on the city's day (APL.today), the day both stores write.
+           Walking from the device date put today's counts on yesterday's chip whenever the two zones differ. */
+        var anchor = null;
+        try {
+            var t = String((window.APL && window.APL.today) ? window.APL.today() : ""), tp = t.split("-");
+            if (tp.length === 3 && /^\d{4}$/.test(tp[0])) anchor = Date.UTC(+tp[0], +tp[1] - 1, +tp[2]);
+        } catch (e) { anchor = null; }
+        if (anchor === null) { var nn = new Date(); anchor = Date.UTC(nn.getFullYear(), nn.getMonth(), nn.getDate()); }
         for (i = 6; i >= 0; i--) {
-            d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-            k = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+            var u = new Date(anchor - i * 86400000);
+            d = new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), 12, 0, 0);
+            k = u.getUTCFullYear() + "-" + ("0" + (u.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + u.getUTCDate()).slice(-2);
             out.push({ date: k, d: d, total: ((rec && k === tk) ? tot(per) : tot(hist[k])) + pageTotal(k), isToday: i === 0 });
         }
         return out;

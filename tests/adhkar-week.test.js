@@ -4,8 +4,9 @@ function ok(c,m){ if(!c) throw Error(m); }
 var fn=src.match(/function adhkarWeek\(\) \{[\s\S]*?\n    \}/)[0];
 /* v8.9.108 (review 1): the strip now reads both stores, so the stub answers per key. Without the second
    argument the page's own store is empty, as on a TV where nobody counted on the adhkar page. */
-function run(raw, rawTasbih){
-    var win={localStorage:{getItem:function(k){ return (k==="apl.tasbih.v1") ? (rawTasbih===undefined ? null : rawTasbih) : raw; }}};
+function run(raw, rawTasbih, rawToday){
+    var win={localStorage:{getItem:function(k){ return (k==="apl.tasbih.v1") ? (rawTasbih===undefined ? null : rawTasbih) : raw; }},
+        APL:(rawToday===undefined?{}:{today:function(){return rawToday;}})};
     return new Function("window", fn+"; return adhkarWeek();")(win);
 }
 /* a real store: today's counts live in per, the days behind it in days */
@@ -37,4 +38,13 @@ ok(w2[4].total===40, "a past day counted on the page shows: "+w2[4].total);
 ok(w2[5].total===100, "and the sibha day is not counted twice: "+w2[5].total);
 ok(run(raw,"junk")[6].total===45, "a damaged page store adds nothing");
 ok(run(raw,null)[6].total===45, "and a missing one adds nothing");
+/* v8.9.108 (review 1): the chips follow the city day (APL.today), not the device day */
+var cityDay=key(0);
+var cityStore=JSON.stringify({day:cityDay,per:{subhan:9},days:{},dhikr:"subhan"});
+var w3=run(cityStore, undefined, cityDay);
+ok(w3[6].date===cityDay && w3[6].total===9, "the last chip is the city's day and carries its counts ("+w3[6].date+"/"+w3[6].total+")");
+ok(run(cityStore, undefined, key(1))[6].date===key(1), "and the strip moves with APL.today, not with the device clock");
+/* the store loader and the store writer must agree on the day, or today's counts are dropped at every start */
+var pp=require("fs").readFileSync(__dirname+"/../app/js/prayer-page.js","utf8");
+ok(/var k = adhkarKey\(\);/.test(pp), "the loader takes its day from adhkarKey, the same one tsStore writes");
 console.log("PASS: adhkar week strip: seven days, today live, past days from the store, junk draws an empty week");
