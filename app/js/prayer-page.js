@@ -832,6 +832,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         titleEl.textContent = ar ? "حكم ومواعظ" : TX("Wisdom & Sermons");
         subEl.textContent = "";
         hintEl.textContent = ar ? "موافق: فتح القسم · رجوع" : TX("OK: open the section · Back");
+        hintEl.style.cssText = "font-size:26px;opacity:.95;color:#f0dcae;letter-spacing:.2px";
         if (!APL.hikam) {
             bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
             if (APL.lazyLoad) APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam && mode === "hikam-home") render(); else if (!ok) loadFail(); });
@@ -2644,6 +2645,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     function render() {
         var keep = Math.min(focusIndex, 999);
+        if (hintEl) hintEl.style.cssText = "";   /* the wisdom page enlarges its own hint line */
         /* v8.9.98: a background load can grow the adhkar list under the reader, so remember the dhikr
            they are on by its text, not by its position, and put the highlight back on it after the rebuild. */
         var keepText = null;
