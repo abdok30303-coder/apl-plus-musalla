@@ -3757,5 +3757,9 @@ window.APL_LANG_FR = {
  "Knowledge and its people": "La science et ses gens",
  "Gems from scholars and preachers": "Perles de savants et de prédicateurs",
  "Benefits from Ibn Abi al-Dunya": "Bienfaits d'Ibn Abi al-Dunya",
- "General source: the library section, not a page reference": "Source générale : la section de la bibliothèque, pas une référence de page"
+ "General source: the library section, not a page reference": "Source générale : la section de la bibliothèque, pas une référence de page",
+ " since page start": " depuis le début de la page",
+ "Home Screen is not up yet": "L'écran d'accueil n'est pas encore prêt",
+ "No gap on any prayer": "Aucun écart sur aucune prière",
+ "over": "sur"
 };
