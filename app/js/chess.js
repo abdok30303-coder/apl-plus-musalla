@@ -63,7 +63,7 @@
         ".ch-tgt i{position:absolute;left:44px;top:44px;width:32px;height:32px;box-sizing:border-box;border-radius:50%;" +
         "background:rgba(61,220,151,.9);border:3px solid #fff}" +
         ".ch-tgt.cap{box-shadow:inset 0 0 0 8px #FF6B6B}" +
-        ".ch-ring{position:absolute;width:120px;height:120px;box-sizing:border-box;pointer-events:none;z-index:5}" +
+        ".ch-ring{position:absolute;width:120px;height:120px;box-sizing:border-box;pointer-events:none;z-index:7}" +
         ".ch-ring.sel{box-shadow:inset 0 0 0 6px #4DA3FF}" +
         ".ch-ring.chk{box-shadow:inset 0 0 0 8px #FF6B6B}" +
         ".ch-cursor{position:absolute;width:120px;height:120px;box-sizing:border-box;pointer-events:none;z-index:6;" +
