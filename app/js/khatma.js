@@ -125,10 +125,16 @@
         save();
         if (!silent) paint();
     }
+    /* v8.9.108 (review 1): a new khatma starts a new count. The due figure frozen by a plan change belongs to the
+       khatma it was made in, so it is cleared here; without that, the first "behind" of a fresh khatma was
+       measured against the old khatma's frozen due and read as hundreds of pages behind on day one. */
+    function restart() {
+        S.page = 1; S.start = dayKey(); S.planAt = null; S.dueAt = null; save();
+    }
     function readPage() {
         addRead(1);
         if (S.page >= PAGES) {
-            S.done++; S.page = 1; S.start = dayKey(); save();
+            S.done++; restart();
             say("مبروك! ختمة كاملة. عدد الختمات: " + dg(S.done));
             paint(); return;
         }
@@ -253,7 +259,7 @@
             { label: "هدف اليوم: " + dg(S.plan) + " صفحة (ختمة في " + dg(planDays()) + " يوم)", run: function () { setPlan(PLANS[(PLANS.indexOf(S.plan) + 1) % PLANS.length]); panel(3); } },
             { label: "سورة الكهف: " + (isFriday() ? "شغّل التلاوة" : "الجمعة بس (شغّل برضه)"), run: function () { kahfPlay(); } },
             { label: "روح لصفحة الكهف", run: function () { openReader(KAHF_FROM); } },
-            { label: "ابدأ ختمة جديدة", run: function () { S.page = 1; S.start = dayKey(); save(); panel(0); } },
+            { label: "ابدأ ختمة جديدة", run: function () { restart(); panel(0); } },
             { label: "خلاص" }
         ];
         APL.alert({ title: "المصحف والختمة", message: msg, focus: focus || 0, buttons: b });
@@ -285,7 +291,7 @@
         open: openReader, panel: panel, state: function () { return S; },
         goTo: goTo, readPage: readPage, /* v7: same counters/position for the offline Hafs reader */
         juzOf: juzOf, streak: streak, today: today, planDays: planDays, addRead: addRead,
-        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, _panelText: panelText,
+        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, _panelText: panelText, _restart: restart,
         setPlan: function (n) {
             if (PLANS.indexOf(n) < 0 || n === S.plan) return;
             S.dueAt = Math.min(PAGES, daysSinceStart() * S.plan); S.planAt = dayKey();

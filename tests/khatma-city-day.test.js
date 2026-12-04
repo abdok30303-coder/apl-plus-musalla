@@ -55,5 +55,14 @@ ok(/ساري من النهاردة/.test(txt), "and that the new rate counts fro
 var kq = boot({ page: 60, plan: 21, log: {}, start: "2026-11-20", done: 0, kahf: {}, planAt: "2026-12-07", dueAt: 40 }, city);
 ok(/ساري من 7\/12/.test(kq._panelText()), "an older change names its day (" + kq._panelText().split("\n")[3] + ")");
 ok(!/المعدّل الحالي/.test(boot({ page: 60, plan: 4, log: {}, start: "2026-11-20", done: 0, kahf: {} }, city)._panelText()), "a khatma that never changed its plan says nothing about it");
-console.log(fails ? ("FAILED " + fails) : "PASS: the khatma counts its pages, its streak and its Friday on the city's day");
+/* v8.9.108 (review 1): a new khatma starts clean - the due figure frozen by an old plan change is not carried over */
+var kr = boot({ page: 600, plan: 4, log: {}, start: "2026-11-20", done: 2, kahf: {}, planAt: "2026-12-01", dueAt: 300 }, city);
+ok(kr.behind() > 0, "an old khatma with a frozen due is behind (" + kr.behind() + ")");
+kr._restart();
+ok(kr.state().page === 1 && kr.state().start === city, "a new khatma starts on page one today");
+ok(!kr.state().planAt && kr.state().dueAt === null, "and the old frozen due is gone (" + JSON.stringify([kr.state().planAt, kr.state().dueAt]) + ")");
+/* on day one "behind" is just today's own quota, never a debt carried from the old khatma */
+ok(kr.behind() === 4, "a fresh khatma is behind by today's quota only, not by the old one (" + kr.behind() + ")");
+ok(kr._panelText().indexOf("المعدّل الحالي") < 0, "and the panel does not mention a rate change that no longer applies");
+console.log(fails ? ("FAILED " + fails) : "PASS: the khatma counts its pages, its streak and its Friday on the city\'s day");
 process.exit(fails ? 1 : 0);
