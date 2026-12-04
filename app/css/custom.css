@@ -5787,3 +5787,4 @@ html.lang-fr .svc-mini__name { font-size: 15px; }
 body.perf .mq__tafsir-modal { background: #150f13; }
 body.perf .mq__tf-content { scroll-behavior: auto; }
 .mq__tf-foot .mq__stat-hint { font-size: 22px; opacity: .85; color: #e8d8b4; }
+.mq__tf-content::-webkit-scrollbar { width: 10px; } .mq__tf-content::-webkit-scrollbar-track { background: rgba(255,255,255,.05); border-radius: 6px; } .mq__tf-content::-webkit-scrollbar-thumb { background: rgba(232,182,76,.7); border-radius: 6px; }
