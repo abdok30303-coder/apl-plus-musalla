@@ -8,6 +8,7 @@
    #long2 (the same, scrolled to the end). body.perf turns the Wisdom window's entry animation off for a clean shot. */
 window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
 var V=(location.hash||"").replace("#",""), en=V.indexOf("en")>=0;
+var THEME=(V.indexOf("emerald")>=0?"emerald":(V.indexOf("royal")>=0?"royal":"classic"));
 var ARD=["\u0660","\u0661","\u0662","\u0663","\u0664","\u0665","\u0666","\u0667","\u0668","\u0669"];
 window.APL={
   lang: en ? "en" : "ar",
@@ -15,6 +16,7 @@ window.APL={
   digits:function(x){ return en ? String(x) : String(x).replace(/[0-9]/g, function(d){ return ARD[+d]; }); },
   tx:function(x){ return x; },
   sound:{tick:function(){}},
+  sys:{pref:function(k){ return k==="readerTheme" ? THEME : null; }, onPref:function(){}, setPref:function(){}},
   fetchJSON:function(p){
     return new Promise(function(res,rej){
       var r=new XMLHttpRequest(); r.open("GET",p,true);
