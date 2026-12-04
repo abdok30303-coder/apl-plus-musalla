@@ -5809,3 +5809,7 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .adhh-grid--hk .adhh-tile.is-focused { transform: scale(1.12); z-index: 2; border: 4px solid #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 40px rgba(232, 200, 106, .9), 0 20px 40px rgba(0, 0, 0, .55); }
 .adhh-grid--hk .adhh-tile.is-focused .adhh-name, .adhh-grid--hk .adhh-tile.is-focused .adhh-n { color: #14100a; }
 .adhh-grid--hk .adhh-tile.is-focused .adhh-ico { color: #14100a; filter: none; }
+/* tafsir: the verse is the hero, the tafsir card has the same tone as the wisdom card with a thin gold line on top */
+.mq__tf-verse-text { font-size: 46px; }
+.mq__tf-verse-card { border-color: #D4AF37; }
+.mq__tf-content { background: linear-gradient(180deg, rgba(60, 42, 22, .55), rgba(28, 18, 12, .75)); border-color: rgba(212, 175, 55, .5); border-top: 2px solid #D4AF37; }
