@@ -50,5 +50,20 @@ var k5 = boot({ page: 10, plan: 21, log: {}, start: "غريب", done: 0, kahf: {
 ok(k5.daysSinceStart() >= 1 && isFinite(k5.daysSinceStart()), "a damaged start date still gives a sane day count (got " + k5.daysSinceStart() + ")");
 ok(k5.behind() >= 0 && isFinite(k5.behind()), "and a finite behind (got " + k5.behind() + ")");
 
+/* v8.9.108 (review 1): changing the plan must not re-count the days that already passed at the old rate */
+var logA = {}; for (var j = 0; j < 10; j++) logA[daysAgo(j)] = 1;   /* ten days at one page a day */
+var k6 = boot({ page: 11, plan: 2, log: logA, start: daysAgo(9), done: 0, kahf: {} });
+var before = k6.behind();
+ok(before === 10, "ten days at 2 a day minus 10 read = 10 behind (got " + before + ")");
+k6.setPlan(21);   /* the reader jumps to the 21-a-day plan today */
+var after = k6.behind();
+ok(after === 10, "raising the plan today does not invent a debt for the past days (got " + after + ")");
+ok(k6.state().dueAt === 20 && !!k6.state().planAt, "the due figure is frozen at the change (got " + k6.state().dueAt + ")");
+ok(k6.catchUpNeed() === 31, "today just carries the plan plus the 10 owed (got " + k6.catchUpNeed() + ")");
+k6.setPlan(21);
+ok(k6.state().dueAt === 20, "setting the same plan again does not re-freeze (got " + k6.state().dueAt + ")");
+var k7 = boot({ page: 11, plan: 21, log: logA, start: daysAgo(9), done: 0, kahf: {} });
+ok(k7.behind() === 200, "a plan set before the khatma started still counts from day one (got " + k7.behind() + ")");
+
 console.log(fails ? ("FAILED " + fails) : "PASS: khatma behind/catch-up");
 process.exit(fails ? 1 : 0);

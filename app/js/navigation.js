@@ -246,14 +246,16 @@
     /* v8.9.108 (audit A9): a remote that repeats OK within a few milliseconds (a bouncing key, or a synthetic
        key-up/key-down pair) must not activate two rows in a row. On an option row that means changing a setting
        and then firing whatever the previous screen had focused. Screens with a long press keep their own path. */
-    var lastEnterAt = 0;
     Nav.prototype.handleKey = function (e) {
         var code = e.keyCode;
         if (this.onKey && this.onKey(code, e) === true) { e.preventDefault(); return; }
-        if (code === KEY.ENTER && !this.onLongPress) {
+        /* v8.9.108 (review 1): the guard is per screen and per item. One module-wide stamp let an OK on one screen
+           swallow the next OK on another screen within 180 ms, and screens with a long press - the Home tiles,
+           where the double activation was actually reported - were left out of the guard entirely. */
+        if (code === KEY.ENTER) {
             var nowMs = Date.now();
-            if (nowMs - lastEnterAt < 180) { e.preventDefault(); return; }
-            lastEnterAt = nowMs;
+            if (this._enterAt && nowMs - this._enterAt < 180 && this._enterIdx === this.index) { e.preventDefault(); return; }
+            this._enterAt = nowMs; this._enterIdx = this.index;
         }
         switch (code) {
             case KEY.LEFT:  this.move("left");  break;

@@ -154,7 +154,8 @@
             var raw = JSON.parse(window.localStorage.getItem(TS_KEY) || "null"), d = new Date();
             var k = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
             if (raw && raw.date === k && typeof raw === "object") {
-                tsRec = { date: k, counts: raw.counts || {}, tab: raw.tab || "", pos: raw.pos || {} };
+                tsRec = { date: k, counts: raw.counts || {}, tab: raw.tab || "", pos: raw.pos || {},
+                    days: (raw.days && typeof raw.days === "object") ? raw.days : {} };
                 var c = { date: k }, t;
                 for (t in tsRec.counts) { if (Object.prototype.hasOwnProperty.call(tsRec.counts, t)) c[t] = tsRec.counts[t]; }
                 adhkarCounts = c;
@@ -167,6 +168,14 @@
             if (tsRec.date !== k) tsRec = { date: k, counts: {}, tab: "", pos: {} };
             for (t in adhkarCounts) { if (t !== "date" && Object.prototype.hasOwnProperty.call(adhkarCounts, t) && adhkarCounts.date === k) c[t] = adhkarCounts[t]; }
             tsRec.counts = c;
+            /* v8.9.108 (review 1): the page keeps a short per-day total too, so the seven-day strip can show the
+               days counted here and not only the ones counted on the sibha screen (the two stores stay apart). */
+            var tot = 0, x;
+            for (x in c) { if (Object.prototype.hasOwnProperty.call(c, x)) { var v = +c[x]; if (isFinite(v) && v > 0) tot += Math.floor(v); } }
+            if (!tsRec.days || typeof tsRec.days !== "object") tsRec.days = {};
+            if (tot > 0) tsRec.days[k] = tot; else delete tsRec.days[k];
+            var ks = Object.keys(tsRec.days).sort();
+            while (ks.length > 14) { delete tsRec.days[ks.shift()]; }
             window.localStorage.setItem(TS_KEY, JSON.stringify(tsRec));
         } catch (e) {}
     }
@@ -274,11 +283,31 @@
         if (!rec || typeof rec !== "object") rec = null;
         function tot(o) { var t = 0, x; if (!o || typeof o !== "object") return 0; for (x in o) if (Object.prototype.hasOwnProperty.call(o, x)) { var n = +o[x]; if (isFinite(n) && n > 0) t += Math.floor(n); } return t; }
         var per = (rec && rec.per) || {}, hist = (rec && rec.days) || {}, tk = (rec && typeof rec.day === "string") ? rec.day : "";
+        /* v8.9.108 (review 1): the adhkar page counts dhikr in its own store (apl.tasbih.v1) while the sibha screen
+           counts in apl.sibha.v1, so a reader who counted here saw an empty week. The strip adds the two stores:
+           today's live page counts, and the short per-day totals the page now keeps. */
+        var tsHist = {}, tsDay = "", tsCounts = {};
+        try {
+            var tRaw = window.localStorage.getItem("apl.tasbih.v1"), tRec = tRaw ? JSON.parse(tRaw) : null;
+            if (tRec && typeof tRec === "object") {
+                tsCounts = (tRec.counts && typeof tRec.counts === "object") ? tRec.counts : {};
+                tsHist = (tRec.days && typeof tRec.days === "object") ? tRec.days : {};
+                if (typeof tRec.date === "string") {
+                    var tp = tRec.date.split("-");
+                    if (tp.length === 3) tsDay = tp[0] + "-" + ("0" + tp[1]).slice(-2) + "-" + ("0" + tp[2]).slice(-2);
+                }
+            }
+        } catch (e) { tsHist = {}; tsDay = ""; tsCounts = {}; }
+        function pageTotal(k) {
+            if (k === tsDay) return tot(tsCounts);   /* today is the live per-dhikr counts */
+            var v = +tsHist[k];                       /* a past day is one number */
+            return (isFinite(v) && v > 0) ? Math.floor(v) : 0;
+        }
         var now = new Date();
         for (i = 6; i >= 0; i--) {
             d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
             k = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-            out.push({ date: k, d: d, total: (rec && k === tk) ? tot(per) : tot(hist[k]), isToday: i === 0 });
+            out.push({ date: k, d: d, total: ((rec && k === tk) ? tot(per) : tot(hist[k])) + pageTotal(k), isToday: i === 0 });
         }
         return out;
     }

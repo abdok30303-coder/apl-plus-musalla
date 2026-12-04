@@ -128,7 +128,17 @@
                 timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
                 hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
             });
-        } catch (e) { f = null; }
+        } catch (e) {
+            f = null;
+            /* v8.9.108 (review 1): a TV that does not know the zone name falls back to its own clock, and the
+               times then shift with no visible reason. The fallback stays (the alternative is no times at all),
+               but it is no longer silent: it lands in Settings > Performance > Error Log. */
+            try {
+                if (global.APL_ERRLOG && global.APL_ERRLOG.push) {
+                    global.APL_ERRLOG.push("timezone", "Intl refused the time zone \"" + zone + "\": the times fall back to the device clock", "prayer.js fmtFor");
+                }
+            } catch (e2) {}
+        }
         fmtCache[zone] = f;
         return f;
     }

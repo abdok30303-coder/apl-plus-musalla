@@ -117,10 +117,15 @@
 
     /* v8.9.108 (audit B42): one loading line for the whole app, and one friendly empty state.
        busy(true, "الطقس") raises a count, busy(false) lowers it; the line appears only if the wait lasts 400 ms
-       (a fast answer never flashes it), says the last label that asked, and hides itself after 20 s whatever
+       (a fast answer never flashes it), says the newest request still pending, and hides itself after 20 s whatever
        happens, so a stuck request can never leave a line on the screen for ever. It is text on the page only:
        it never blocks a key, a timer or a repaint. */
-    var busyN = 0, busyEl = null, busyTimer = null, busyShow = null, busyWord = "";
+    var busyN = 0, busyEl = null, busyTimer = null, busyShow = null, busyStack = [];
+    /* v8.9.108 (review 1): one label for one request meant that when the prayer times finished while the weather
+       was still loading, the line kept naming the prayer times. The labels are kept in a stack now and the line
+       names the most recent request that is still pending. Requests that finish out of order can name each other
+       for a moment; the line is information only and never blocks anything. */
+    function busyWord() { return busyStack.length ? busyStack[busyStack.length - 1] : ""; }
     function busyLine() {
         if (busyEl && busyEl.parentNode) return busyEl;
         busyEl = global.document.createElement("div");
@@ -138,16 +143,21 @@
         var ar = !(global.APL && global.APL.lang === "en");
         var base = ar ? "بيحمّل" : "Loading";
         var el = busyLine();
-        el.textContent = base + (busyWord ? (ar ? " " + busyWord : " " + busyWord) : "") + (ar ? "…" : "…");
+        var word = busyWord();
+        el.textContent = base + (word ? " " + word : "") + "…";
         el.style.display = busyN > 0 ? "block" : "none";
     }
     function busy(on, word) {
-        if (on) { busyN++; if (word) busyWord = String(word); }
-        else busyN = Math.max(0, busyN - 1);
+        if (on) { busyN++; if (word) busyStack.push(String(word)); }
+        else {
+            busyN = Math.max(0, busyN - 1);
+            if (busyN === 0) busyStack.length = 0;
+            else while (busyStack.length > busyN) busyStack.pop();   /* one label per pending request */
+        }
         if (busyN > 0) {
             if (!busyShow) busyShow = global.setTimeout(function () { busyShow = null; if (busyN > 0) busyPaint(); }, 400);
             if (busyTimer) global.clearTimeout(busyTimer);
-            busyTimer = global.setTimeout(function () { busyN = 0; busyWord = ""; busyPaint(); }, 20000);   /* the line can never stick */
+            busyTimer = global.setTimeout(function () { busyN = 0; busyStack.length = 0; busyPaint(); }, 20000);   /* the line can never stick */
         } else {
             if (busyShow) { global.clearTimeout(busyShow); busyShow = null; }
             if (busyTimer) { global.clearTimeout(busyTimer); busyTimer = null; }

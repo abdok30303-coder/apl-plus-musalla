@@ -85,7 +85,22 @@
         for (i = 0; i < keys.length; i++) { k = keys[i]; if (k >= from && k <= to) n += (parseInt(S.log[k], 10) || 0); }
         return n;
     }
-    function behind() { return Math.max(0, Math.min(PAGES, daysSinceStart() * S.plan) - readSinceStart()); }
+    /* v8.9.108 (review 1): changing the plan used to re-count every past day at the new rate, so raising the
+       plan after a month made the "behind" figure jump as if the reader had been behind from day one. The due
+       figure is now frozen at the moment of the change and only the days after it use the new rate. */
+    function duePages() {
+        var due = daysSinceStart() * S.plan;
+        if (S.planAt && typeof S.dueAt === "number" && isFinite(S.dueAt)) {
+            var p = String(S.planAt).slice(0, 10).split("-"), now = new Date();
+            var from = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            var after = Math.round((today - from) / 86400000);
+            if (!isFinite(after) || after < 0) after = 0;
+            due = S.dueAt + after * S.plan;
+        }
+        return Math.min(PAGES, due);
+    }
+    function behind() { return Math.max(0, duePages() - readSinceStart()); }
     function catchUpNeed() { return Math.min(PAGES - S.page + 1, S.plan + behind()); }
     function addRead(n) {
         if (n <= 0) return;
@@ -246,7 +261,12 @@
         open: openReader, panel: panel, state: function () { return S; },
         goTo: goTo, readPage: readPage, /* v7: same counters/position for the offline Hafs reader */
         juzOf: juzOf, streak: streak, today: today, planDays: planDays, addRead: addRead,
-        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, setPlan: function (n) { if (PLANS.indexOf(n) >= 0) { S.plan = n; save(); } },
+        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, setPlan: function (n) {
+            if (PLANS.indexOf(n) < 0 || n === S.plan) return;
+            S.dueAt = Math.min(PAGES, daysSinceStart() * S.plan); S.planAt = dayKey();
+            S.plan = n; save();
+        },
+        duePages: duePages,
         planForDays: function (days) { return Math.ceil(PAGES / days); },
         behind: behind, catchUpNeed: catchUpNeed, daysSinceStart: daysSinceStart, readSinceStart: readSinceStart
     };

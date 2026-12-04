@@ -448,11 +448,13 @@
                 for (i = 0; i < list.length; i++) if (list[i] && list[i].key === "maghrib") { row = list[i]; break; }
             }
             if (!row) return false;
-            var d = new Date();
-            if (row.at && typeof row.at.getTime === "function") return d.getTime() >= row.at.getTime();
-            var m = /^(\d{1,2}):(\d{2})/.exec(String(row.time || ""));
-            if (!m) return false;
-            return d.getHours() * 60 + d.getMinutes() >= (+m[1]) * 60 + (+m[2]);
+            /* v8.9.108 (review 1): the text fallback read the device clock against a city wall-clock string, which
+               is wrong by the time-zone difference on a TV set to another zone. The row's own Date is an absolute
+               moment (prayer.js at()), so the comparison below is zone-free. Without a Date there is nothing safe
+               to compare, and the hijri day simply does not roll over early. */
+            if (!row.at || typeof row.at.getTime !== "function") return false;
+            var now = new Date();
+            return now.getTime() >= row.at.getTime();
         } catch (e) { return false; }
     }
     function hijriToday() { return hijriOnDay(todayJdn() + offset() + (atMaghribPassed() ? 1 : 0)); }

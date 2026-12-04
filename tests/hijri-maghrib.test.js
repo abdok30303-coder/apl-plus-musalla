@@ -32,8 +32,9 @@ ok(build(true, today(11, 0), T(11, 0))() === false, "midday, with dhuhr passed, 
 ok(build(true, [], T(20, 0))() === false, "an empty list is no shift");
 ok(build(true, null, T(20, 0))() === false, "no list at all is no shift");
 ok(build(true, [row("fajr", "05:12", T(5, 12)), row("isha", "19:52", T(19, 52))], T(20, 0))() === false, "a list with no maghrib row is no shift");
-/* a row without a usable Date falls back to its time text */
-ok(build(true, [row("maghrib", "18:30", null)], T(18, 30))() === false, "a row with no Date uses the text path (needs real hours)");
+/* v8.9.108 (review 1): a row with no Date is not trusted. The old text path compared the device clock with a
+   city wall-clock string, which is wrong by the time-zone difference; no Date now means no early rollover. */
+ok(build(true, [row("maghrib", "18:30", null)], T(23, 59))() === false, "a row with no Date never shifts the day");
 /* the shape the code now reads is the shape prayer.js really returns */
 ok(/listFor\(dayIso\)[\s\S]{0,200}NAMES\.map/.test(prayerSrc), "prayer.list() is an array built from NAMES.map (the real shape)");
 ok(/key === "maghrib"/.test(src), "the switch finds maghrib by key in that array");

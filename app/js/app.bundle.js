@@ -295,10 +295,15 @@
 
     /* v8.9.108 (audit B42): one loading line for the whole app, and one friendly empty state.
        busy(true, "الطقس") raises a count, busy(false) lowers it; the line appears only if the wait lasts 400 ms
-       (a fast answer never flashes it), says the last label that asked, and hides itself after 20 s whatever
+       (a fast answer never flashes it), says the newest request still pending, and hides itself after 20 s whatever
        happens, so a stuck request can never leave a line on the screen for ever. It is text on the page only:
        it never blocks a key, a timer or a repaint. */
-    var busyN = 0, busyEl = null, busyTimer = null, busyShow = null, busyWord = "";
+    var busyN = 0, busyEl = null, busyTimer = null, busyShow = null, busyStack = [];
+    /* v8.9.108 (review 1): one label for one request meant that when the prayer times finished while the weather
+       was still loading, the line kept naming the prayer times. The labels are kept in a stack now and the line
+       names the most recent request that is still pending. Requests that finish out of order can name each other
+       for a moment; the line is information only and never blocks anything. */
+    function busyWord() { return busyStack.length ? busyStack[busyStack.length - 1] : ""; }
     function busyLine() {
         if (busyEl && busyEl.parentNode) return busyEl;
         busyEl = global.document.createElement("div");
@@ -316,16 +321,21 @@
         var ar = !(global.APL && global.APL.lang === "en");
         var base = ar ? "بيحمّل" : "Loading";
         var el = busyLine();
-        el.textContent = base + (busyWord ? (ar ? " " + busyWord : " " + busyWord) : "") + (ar ? "…" : "…");
+        var word = busyWord();
+        el.textContent = base + (word ? " " + word : "") + "…";
         el.style.display = busyN > 0 ? "block" : "none";
     }
     function busy(on, word) {
-        if (on) { busyN++; if (word) busyWord = String(word); }
-        else busyN = Math.max(0, busyN - 1);
+        if (on) { busyN++; if (word) busyStack.push(String(word)); }
+        else {
+            busyN = Math.max(0, busyN - 1);
+            if (busyN === 0) busyStack.length = 0;
+            else while (busyStack.length > busyN) busyStack.pop();   /* one label per pending request */
+        }
         if (busyN > 0) {
             if (!busyShow) busyShow = global.setTimeout(function () { busyShow = null; if (busyN > 0) busyPaint(); }, 400);
             if (busyTimer) global.clearTimeout(busyTimer);
-            busyTimer = global.setTimeout(function () { busyN = 0; busyWord = ""; busyPaint(); }, 20000);   /* the line can never stick */
+            busyTimer = global.setTimeout(function () { busyN = 0; busyStack.length = 0; busyPaint(); }, 20000);   /* the line can never stick */
         } else {
             if (busyShow) { global.clearTimeout(busyShow); busyShow = null; }
             if (busyTimer) { global.clearTimeout(busyTimer); busyTimer = null; }
@@ -10355,7 +10365,17 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
                 hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
             });
-        } catch (e) { f = null; }
+        } catch (e) {
+            f = null;
+            /* v8.9.108 (review 1): a TV that does not know the zone name falls back to its own clock, and the
+               times then shift with no visible reason. The fallback stays (the alternative is no times at all),
+               but it is no longer silent: it lands in Settings > Performance > Error Log. */
+            try {
+                if (global.APL_ERRLOG && global.APL_ERRLOG.push) {
+                    global.APL_ERRLOG.push("timezone", "Intl refused the time zone \"" + zone + "\": the times fall back to the device clock", "prayer.js fmtFor");
+                }
+            } catch (e2) {}
+        }
         fmtCache[zone] = f;
         return f;
     }
@@ -11926,11 +11946,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 for (i = 0; i < list.length; i++) if (list[i] && list[i].key === "maghrib") { row = list[i]; break; }
             }
             if (!row) return false;
-            var d = new Date();
-            if (row.at && typeof row.at.getTime === "function") return d.getTime() >= row.at.getTime();
-            var m = /^(\d{1,2}):(\d{2})/.exec(String(row.time || ""));
-            if (!m) return false;
-            return d.getHours() * 60 + d.getMinutes() >= (+m[1]) * 60 + (+m[2]);
+            /* v8.9.108 (review 1): the text fallback read the device clock against a city wall-clock string, which
+               is wrong by the time-zone difference on a TV set to another zone. The row's own Date is an absolute
+               moment (prayer.js at()), so the comparison below is zone-free. Without a Date there is nothing safe
+               to compare, and the hijri day simply does not roll over early. */
+            if (!row.at || typeof row.at.getTime !== "function") return false;
+            var now = new Date();
+            return now.getTime() >= row.at.getTime();
         } catch (e) { return false; }
     }
     function hijriToday() { return hijriOnDay(todayJdn() + offset() + (atMaghribPassed() ? 1 : 0)); }
@@ -15987,14 +16009,16 @@ window.APL_KEYS = {
     /* v8.9.108 (audit A9): a remote that repeats OK within a few milliseconds (a bouncing key, or a synthetic
        key-up/key-down pair) must not activate two rows in a row. On an option row that means changing a setting
        and then firing whatever the previous screen had focused. Screens with a long press keep their own path. */
-    var lastEnterAt = 0;
     Nav.prototype.handleKey = function (e) {
         var code = e.keyCode;
         if (this.onKey && this.onKey(code, e) === true) { e.preventDefault(); return; }
-        if (code === KEY.ENTER && !this.onLongPress) {
+        /* v8.9.108 (review 1): the guard is per screen and per item. One module-wide stamp let an OK on one screen
+           swallow the next OK on another screen within 180 ms, and screens with a long press - the Home tiles,
+           where the double activation was actually reported - were left out of the guard entirely. */
+        if (code === KEY.ENTER) {
             var nowMs = Date.now();
-            if (nowMs - lastEnterAt < 180) { e.preventDefault(); return; }
-            lastEnterAt = nowMs;
+            if (this._enterAt && nowMs - this._enterAt < 180 && this._enterIdx === this.index) { e.preventDefault(); return; }
+            this._enterAt = nowMs; this._enterIdx = this.index;
         }
         switch (code) {
             case KEY.LEFT:  this.move("left");  break;
@@ -16357,7 +16381,8 @@ window.APL_KEYS = {
             var raw = JSON.parse(window.localStorage.getItem(TS_KEY) || "null"), d = new Date();
             var k = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
             if (raw && raw.date === k && typeof raw === "object") {
-                tsRec = { date: k, counts: raw.counts || {}, tab: raw.tab || "", pos: raw.pos || {} };
+                tsRec = { date: k, counts: raw.counts || {}, tab: raw.tab || "", pos: raw.pos || {},
+                    days: (raw.days && typeof raw.days === "object") ? raw.days : {} };
                 var c = { date: k }, t;
                 for (t in tsRec.counts) { if (Object.prototype.hasOwnProperty.call(tsRec.counts, t)) c[t] = tsRec.counts[t]; }
                 adhkarCounts = c;
@@ -16370,6 +16395,14 @@ window.APL_KEYS = {
             if (tsRec.date !== k) tsRec = { date: k, counts: {}, tab: "", pos: {} };
             for (t in adhkarCounts) { if (t !== "date" && Object.prototype.hasOwnProperty.call(adhkarCounts, t) && adhkarCounts.date === k) c[t] = adhkarCounts[t]; }
             tsRec.counts = c;
+            /* v8.9.108 (review 1): the page keeps a short per-day total too, so the seven-day strip can show the
+               days counted here and not only the ones counted on the sibha screen (the two stores stay apart). */
+            var tot = 0, x;
+            for (x in c) { if (Object.prototype.hasOwnProperty.call(c, x)) { var v = +c[x]; if (isFinite(v) && v > 0) tot += Math.floor(v); } }
+            if (!tsRec.days || typeof tsRec.days !== "object") tsRec.days = {};
+            if (tot > 0) tsRec.days[k] = tot; else delete tsRec.days[k];
+            var ks = Object.keys(tsRec.days).sort();
+            while (ks.length > 14) { delete tsRec.days[ks.shift()]; }
             window.localStorage.setItem(TS_KEY, JSON.stringify(tsRec));
         } catch (e) {}
     }
@@ -16477,11 +16510,31 @@ window.APL_KEYS = {
         if (!rec || typeof rec !== "object") rec = null;
         function tot(o) { var t = 0, x; if (!o || typeof o !== "object") return 0; for (x in o) if (Object.prototype.hasOwnProperty.call(o, x)) { var n = +o[x]; if (isFinite(n) && n > 0) t += Math.floor(n); } return t; }
         var per = (rec && rec.per) || {}, hist = (rec && rec.days) || {}, tk = (rec && typeof rec.day === "string") ? rec.day : "";
+        /* v8.9.108 (review 1): the adhkar page counts dhikr in its own store (apl.tasbih.v1) while the sibha screen
+           counts in apl.sibha.v1, so a reader who counted here saw an empty week. The strip adds the two stores:
+           today's live page counts, and the short per-day totals the page now keeps. */
+        var tsHist = {}, tsDay = "", tsCounts = {};
+        try {
+            var tRaw = window.localStorage.getItem("apl.tasbih.v1"), tRec = tRaw ? JSON.parse(tRaw) : null;
+            if (tRec && typeof tRec === "object") {
+                tsCounts = (tRec.counts && typeof tRec.counts === "object") ? tRec.counts : {};
+                tsHist = (tRec.days && typeof tRec.days === "object") ? tRec.days : {};
+                if (typeof tRec.date === "string") {
+                    var tp = tRec.date.split("-");
+                    if (tp.length === 3) tsDay = tp[0] + "-" + ("0" + tp[1]).slice(-2) + "-" + ("0" + tp[2]).slice(-2);
+                }
+            }
+        } catch (e) { tsHist = {}; tsDay = ""; tsCounts = {}; }
+        function pageTotal(k) {
+            if (k === tsDay) return tot(tsCounts);   /* today is the live per-dhikr counts */
+            var v = +tsHist[k];                       /* a past day is one number */
+            return (isFinite(v) && v > 0) ? Math.floor(v) : 0;
+        }
         var now = new Date();
         for (i = 6; i >= 0; i--) {
             d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
             k = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-            out.push({ date: k, d: d, total: (rec && k === tk) ? tot(per) : tot(hist[k]), isToday: i === 0 });
+            out.push({ date: k, d: d, total: ((rec && k === tk) ? tot(per) : tot(hist[k])) + pageTotal(k), isToday: i === 0 });
         }
         return out;
     }
@@ -21661,18 +21714,29 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
    exemption (vetro_guard in the root daemon) stops the cleaner; for the cases
    the platform still kills us, this module remembers the open page and
    reopens it after boot.
-   Only whole pages are remembered (prayer, tasks, settings, control center);
+   Only whole pages are remembered (prayer, tasks, settings, control center, and
+   the Quran reader, which comes back on the page the khatma already stores);
    a modal open over a page resumes to its host page. */
 (function (global) {
     "use strict";
     var APL = global.APL = global.APL || {};
     if (APL.sessionResume) return;
     var KEY = "apl.session.resume";
+    /* v8.9.108 (review 1): the mark carries its own time but nothing read it, so a page left open a week ago
+       reopened by itself after the next boot. Six hours is longer than any HDMI trip and shorter than a night. */
+    var MAX_AGE = 6 * 3600 * 1000;
+    /* v8.9.108 (review 1): the reader was missing, so after an HDMI trip the launcher came back to the Home
+       screen and the page he was reading was lost, even though the khatma keeps it. APL.quran is the reader that
+       actually opens when js/quran.js is present (khatma.open hands over to it), and it reports its own state
+       through diagnostics().opened, so the mark follows the screen he is really on. */
     var PAGES = [
-        ["prayerPage", "prayer"],
-        ["tasksPage", "tasks"],
-        ["settings", "settings"],
-        ["controlCenter", "controlcenter"]
+        { id: "prayer", mod: "prayerPage" },
+        { id: "tasks", mod: "tasksPage" },
+        { id: "settings", mod: "settings" },
+        { id: "controlcenter", mod: "controlCenter" },
+        { id: "quran", mod: "quran", probe: function (o) {
+            try { return !!(o.diagnostics && o.diagnostics().opened); } catch (e) { return false; }
+        } }
     ];
     function store(v) { try { global.localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
     function read() {
@@ -21686,14 +21750,18 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var o = read();
         if (o && o.id === id) { try { global.localStorage.removeItem(KEY); } catch (e) {} }
     }
-    function sync(id, o) {
-        try { if (o.isOpen && o.isOpen()) mark(id); else clear(id); } catch (e) {}
+    function isOpenNow(p, o) {
+        if (p.probe) return !!p.probe(o);
+        return !!(o.isOpen && o.isOpen());
+    }
+    function sync(p, o) {
+        try { if (isOpenNow(p, o)) mark(p.id); else clear(p.id); } catch (e) {}
     }
     /* Wrap every public visibility-changing method once, so open/close/toggle
        from any path (keys, hotkeys, other modules) keeps the mark true. */
     function hook() {
         PAGES.forEach(function (p) {
-            var o = APL[p[0]];
+            var o = APL[p.mod];
             if (!o || o.__srHooked) return;
             o.__srHooked = 1;
             ["open", "close", "toggle"].forEach(function (m) {
@@ -21701,7 +21769,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 var f = o[m];
                 o[m] = function () {
                     var r = f.apply(this, arguments);
-                    sync(p[1], o);
+                    sync(p, o);
                     return r;
                 };
             });
@@ -21712,9 +21780,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var o = read();
         try { global.localStorage.removeItem(KEY); } catch (e) {}
         if (!o || !o.id) return;
+        if (!o.t || !(Date.now() - o.t >= 0) || Date.now() - o.t > MAX_AGE) return;   /* stale or clock-skewed: start clean */
         var opener = null;
         PAGES.forEach(function (p) {
-            if (p[1] === o.id && APL[p[0]] && typeof APL[p[0]].open === "function") opener = APL[p[0]].open;
+            if (p.id === o.id && APL[p.mod] && typeof APL[p.mod].open === "function") opener = APL[p.mod].open;
         });
         if (opener) {
             global.setTimeout(function () {
@@ -21722,7 +21791,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             }, 1500);
         }
     }
-    APL.sessionResume = { mark: mark, clear: clear, boot: boot };
+    APL.sessionResume = { mark: mark, clear: clear, boot: boot, _maxAge: MAX_AGE };
     hook();
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", function () { global.setTimeout(boot, 400); });
@@ -23478,7 +23547,7 @@ window.APL_DEVICES = [
     /* v1.2.92: Yellow closes every open app in one go (one command), then returns to the Home Screen. */
     function closeAll() {
         var ids = nav.tiles.map(function (t) { return t._app && t._app.id; }).filter(function (id) {
-            return id && /^[A-Za-z0-9._-]+$/.test(id) && id.indexOf("APLMusalla") === -1 && id.indexOf("APLauncher") === -1;
+            return safeId(id) && id.indexOf("APLMusalla") === -1 && id.indexOf("APLauncher") === -1;
         });
         if (ids.length) {
             sys.exec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true").catch(function () {});
@@ -23487,8 +23556,12 @@ window.APL_DEVICES = [
         APL.toast(APL.t("All apps closed"), true);
     }
 
+    /* v8.9.108 (review 1): the same filter closeAll has used since v1.2.92. An id with a space, a quote or a
+       semicolon must never reach the shell command, whichever path closes the app. */
+    function safeId(id) { return typeof id === "string" && /^[A-Za-z0-9._-]+$/.test(id); }
     function closeApp(t) {
         var a = t._app, i = nav.tiles.indexOf(t);
+        if (!a || !safeId(a.id)) { close(); return; }
         sys.exec("app_launcher -k " + a.id + " >/dev/null 2>&1; true").catch(function () {});
         rowEl.removeChild(t);
         var rest = nav.tiles.filter(function (x) { return x !== t; });
@@ -29085,7 +29158,22 @@ window.APL_DEVICES = [
         for (i = 0; i < keys.length; i++) { k = keys[i]; if (k >= from && k <= to) n += (parseInt(S.log[k], 10) || 0); }
         return n;
     }
-    function behind() { return Math.max(0, Math.min(PAGES, daysSinceStart() * S.plan) - readSinceStart()); }
+    /* v8.9.108 (review 1): changing the plan used to re-count every past day at the new rate, so raising the
+       plan after a month made the "behind" figure jump as if the reader had been behind from day one. The due
+       figure is now frozen at the moment of the change and only the days after it use the new rate. */
+    function duePages() {
+        var due = daysSinceStart() * S.plan;
+        if (S.planAt && typeof S.dueAt === "number" && isFinite(S.dueAt)) {
+            var p = String(S.planAt).slice(0, 10).split("-"), now = new Date();
+            var from = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            var after = Math.round((today - from) / 86400000);
+            if (!isFinite(after) || after < 0) after = 0;
+            due = S.dueAt + after * S.plan;
+        }
+        return Math.min(PAGES, due);
+    }
+    function behind() { return Math.max(0, duePages() - readSinceStart()); }
     function catchUpNeed() { return Math.min(PAGES - S.page + 1, S.plan + behind()); }
     function addRead(n) {
         if (n <= 0) return;
@@ -29246,7 +29334,12 @@ window.APL_DEVICES = [
         open: openReader, panel: panel, state: function () { return S; },
         goTo: goTo, readPage: readPage, /* v7: same counters/position for the offline Hafs reader */
         juzOf: juzOf, streak: streak, today: today, planDays: planDays, addRead: addRead,
-        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, setPlan: function (n) { if (PLANS.indexOf(n) >= 0) { S.plan = n; save(); } },
+        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, setPlan: function (n) {
+            if (PLANS.indexOf(n) < 0 || n === S.plan) return;
+            S.dueAt = Math.min(PAGES, daysSinceStart() * S.plan); S.planAt = dayKey();
+            S.plan = n; save();
+        },
+        duePages: duePages,
         planForDays: function (days) { return Math.ceil(PAGES / days); },
         behind: behind, catchUpNeed: catchUpNeed, daysSinceStart: daysSinceStart, readSinceStart: readSinceStart
     };
