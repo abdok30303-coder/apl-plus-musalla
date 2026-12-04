@@ -78,6 +78,19 @@
         var t = readerTheme();
         if (t === "classic") box.removeAttribute("data-rt"); else box.setAttribute("data-rt", t);
     }
+    /* v8.9.119: CH+ / CH- change the hadith window's theme and save it. It is the same saved pref (readerTheme)
+       that the Wisdom window and Settings > Appearance use, so changing it here changes it there too. */
+    var RT = ["classic", "emerald", "royal"];
+    var RTNAME = { classic: ["الحالي", "Current"], emerald: ["زمردي ليلي", "Emerald night"], royal: ["كحلي ملكي", "Royal navy"] };
+    function cycleTheme(dir) {
+        var cur = readerTheme();
+        var next = RT[(RT.indexOf(cur) + (dir > 0 ? 1 : RT.length - 1)) % RT.length];
+        if (APL.sys && APL.sys.setPref) APL.sys.setPref("readerTheme", next);
+        applyReaderTheme();
+        var n = RTNAME[next] || ["", ""];
+        if (APL.toast) APL.toast(T("ثيم الحديث: ", "Hadith theme: ") + T(n[0], n[1]), true);
+        return next;
+    }
     var themeHooked = false;
     function hookTheme() {
         if (themeHooked || !(APL.sys && APL.sys.onPref)) return;
@@ -145,9 +158,12 @@
             /* v8.9.119: a long press on OK opens the hadith's short meaning in the same frame. The text comes only from the
                data (a "meaning" field); with no meaning the panel says so. The launcher never writes a meaning itself. */
             ".rd-mean{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:6;width:1180px;max-width:calc(100% - 90px);box-sizing:border-box;border-radius:32px;padding:30px 44px 34px;background:linear-gradient(160deg,rgba(30,26,22,.94),rgba(16,14,12,.97));border:2px solid rgba(232,200,106,.55);box-shadow:0 30px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.10);color:#F7F1E3;text-align:right;direction:rtl}" +
-            ".rd-mean__h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;color:#F2D492;font-size:27px;font-weight:700}" +
-            ".rd-mean__t{font-family:'RdAmiri',serif;font-size:34px;line-height:1.85;max-height:46vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}" + ".rd-mean__t::-webkit-scrollbar{width:0;height:0}" + ".rd-mean__s{margin-top:16px;font-size:24px;font-weight:600;color:rgba(201,191,169,.92)}" +
+            ".rd-mean__h{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;color:#F2D492;font-size:28px;font-weight:700}" +
+            ".rd-mean__t{font-family:'RdAmiri',serif;font-size:34px;line-height:1.85;max-height:46vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}" + ".rd-mean__t::-webkit-scrollbar{width:0;height:0}" + ".rd-mean__s{margin-top:16px;font-size:28px;font-weight:600;color:rgba(201,191,169,.92);line-height:1.4}" +
             ".rd-mean__e{color:#C9BFA9;font-size:30px;line-height:1.7}" +
+            /* v8.9.119: the source page under the source line, and the «excerpt» note when the commentary was cut */
+            ".rd-mean__u{margin-top:6px;font-size:28px;font-weight:600;color:rgba(201,191,169,.78);direction:ltr;text-align:left;word-break:break-all;line-height:1.35}" +
+            ".rd-mean__cut{margin-top:10px;font-size:28px;font-weight:700;color:#E8C86A;opacity:.95}" +
             ".rd-mean__hint{color:rgba(242,212,146,.72);font-size:22px;font-weight:600}" +
             ".rd-mean--none .rd-mean__t{color:#C9BFA9}" +
             ".rd-in-mean{animation:rdmean .22s ease}" +
@@ -249,7 +265,9 @@
        "no explanation available" when it has not. Nothing is invented, and nothing is fetched. */
     function meaningOf(it) {
         if (!it) return "";
-        var m = it.meaning;
+        /* v8.9.119: the full commentary (meaning_full, from an-Nawawi / Ibn Uthaymeen / Dalil al-Falihin) comes first;
+           the older short meaning stays as the fallback so the records that have only that still read the same */
+        var m = it.meaning_full || it.meaning;
         if (m && typeof m === "object") m = m.ar || m.text || "";
         return typeof m === "string" ? m.trim() : "";
     }
@@ -265,7 +283,7 @@
         var it = st.items[st.hi], m = meaningOf(it);
         var p = el("div", "rd-mean rd-in-mean" + (m ? "" : " rd-mean--none"));
         var h = el("div", "rd-mean__h");
-        var hl = el("span", "", T("معنى الحديث باختصار", "The hadith in brief"));
+        var hl = el("span", "", T("شرح الحديث", "The hadith explained"));
         var hint = el("span", "rd-mean__hint", T("أي زر يقفل", "any key closes"));
         h.appendChild(hl); h.appendChild(hint);
         var t = el("div", "rd-mean__t" + (m ? "" : " rd-mean__e"), m || T("لا شرح متاح", "No explanation available"));
@@ -273,6 +291,14 @@
         p.appendChild(h); p.appendChild(t);
         /* the source, from the data: «المصدر: الدرر السنية» or «إسلام ويب» by the record's own source_url */
         if (m && it.meaningSrc) p.appendChild(el("div", "rd-mean__s", T("المصدر: ", "Source: ") + it.meaningSrc));
+        /* v8.9.119: the source page, as a small line under the source (the TV has no browser: the address is shown, not opened) */
+        if (m && it.meaningUrl) {
+            var u = el("div", "rd-mean__u", it.meaningUrl);
+            u.setAttribute("dir", "ltr");
+            p.appendChild(u);
+        }
+        /* a cut commentary says so, so nobody thinks the explanation ends there */
+        if (m && it.meaningCut) p.appendChild(el("div", "rd-mean__cut", T("مقتطف, والباقي في المصدر", "An excerpt; the rest is at the source")));
         box.appendChild(p);
         st.meanEl = p; st.mean = true;
     }
@@ -283,7 +309,7 @@
         box.classList.remove("rd-list");
         st.h1.textContent = nameOf(doorOf(st.di)) || T("باب", "Door");
         st.hs.textContent = dg(st.hi + 1) + " / " + dg(st.items.length);
-        st.foot.textContent = T("◀▶ الحديث السابق والتالي · ▲▼ باب · رجوع للقائمة", "Left Right: previous and next hadith · Up Down: door · Back: the list");
+        st.foot.textContent = T("◀▶ الحديث السابق والتالي · ▲▼ باب · أزرار القنوات: الثيم · رجوع للقائمة", "Left Right: previous and next hadith · Up Down: door · channel keys: theme · Back: the list");
         st.col.className = "rd-col rd-col--wide";
         st.col.innerHTML = "";
         var medal = el("div", "rd-medal"), ico = el("div", "rd-ico");
@@ -360,6 +386,8 @@
         if (c === 447 || c === 448 || c === 449) return;
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         if (!st) return;
+        /* v8.9.119: CH+ / CH- = the reader theme (classic / emerald / royal), saved at once */
+        if (c === 427 || c === 428) { cycleTheme(c === 427 ? 1 : -1); return; }
         var now = Date.now();
         if (e.repeat && st._lk === c && now - st._lt < 220) return;   /* a held key moves at a readable pace */
         st._lk = c; st._lt = now;

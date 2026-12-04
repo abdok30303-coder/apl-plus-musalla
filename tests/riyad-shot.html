@@ -16,7 +16,11 @@ window.APL={
   digits:function(x){ return en ? String(x) : String(x).replace(/[0-9]/g, function(d){ return ARD[+d]; }); },
   tx:function(x){ return x; },
   sound:{tick:function(){}},
-  sys:{pref:function(k){ return k==="readerTheme" ? THEME : null; }, onPref:function(){}, setPref:function(){}},
+  sys:(function(){ var P={readerTheme:THEME}, H={}; return {
+    pref:function(k){ return Object.prototype.hasOwnProperty.call(P,k) ? P[k] : null; },
+    onPref:function(k,f){ (H[k]||(H[k]=[])).push(f); },
+    setPref:function(k,v){ P[k]=v; (H[k]||[]).forEach(function(f){ try{ f(v); }catch(e){} }); }
+  };})(),
   fetchJSON:function(p){
     return new Promise(function(res,rej){
       var r=new XMLHttpRequest(); r.open("GET",p,true);
@@ -49,6 +53,49 @@ setTimeout(function(){
         else { key(40); }
         setTimeout(mark, 500);
       }, 600);
+    }, function(){ __errs.push("DATA"); mark(); });
+    return;
+  }
+  var mr=/rd(\d+)/.exec(V);
+  if (mr) {
+    /* #rd<id>: the hadith with that id, nothing else (a plain shot for a before/after pair) */
+    var rid=parseInt(mr[1],10);
+    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+      var h=null; d.hadiths.forEach(function(x){ if(x.id===rid) h=x; });
+      var items=d.hadiths.filter(function(x){ return x.door===h.door; });
+      APL.riyad.openHadith(h.door, items.map(function(x){ return x.id; }).indexOf(rid));
+      setTimeout(mark, 700);
+    }, function(){ __errs.push("DATA"); mark(); });
+    return;
+  }
+  var mc=/ch(\d+)/.exec(V);
+  if (mc) {
+    /* #ch<id>: the hadith with that id, then CH+ (427) changes the theme once */
+    var cid=parseInt(mc[1],10);
+    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+      var h=null; d.hadiths.forEach(function(x){ if(x.id===cid) h=x; });
+      if (!h) { __errs.push("NOID"); mark(); return; }
+      var items=d.hadiths.filter(function(x){ return x.door===h.door; });
+      var idx=items.map(function(x){ return x.id; }).indexOf(cid);
+      APL.riyad.openHadith(h.door, idx);
+      setTimeout(function(){ key(427); setTimeout(mark, 600); }, 700);
+    }, function(){ __errs.push("DATA"); mark(); });
+    return;
+  }
+  var mm=/mean(\d+)/.exec(V);
+  if (mm) {
+    /* #mean<id>: the hadith with that id, then a held OK (650 ms) opens the explanation panel */
+    var mid=parseInt(mm[1],10);
+    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+      var h=null; d.hadiths.forEach(function(x){ if(x.id===mid) h=x; });
+      if (!h) { __errs.push("NOID"); mark(); return; }
+      var items=d.hadiths.filter(function(x){ return x.door===h.door; });
+      var idx=items.map(function(x){ return x.id; }).indexOf(mid);
+      APL.riyad.openHadith(h.door, idx);
+      setTimeout(function(){
+        key(13);                       /* keydown starts the 650 ms hold timer; no keyup = the panel opens */
+        setTimeout(mark, 700);
+      }, 700);
     }, function(){ __errs.push("DATA"); mark(); });
     return;
   }
