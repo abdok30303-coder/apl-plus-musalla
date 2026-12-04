@@ -207,7 +207,7 @@
     }
 
     /* About inheritance: app rules, sources and optional personal notes. */
-    var NOTES_MAW = [];   /* [[ar title, en title, [lines in his words]]] shown first when filled */
+    var NOTES_MAW = [];   /* [[ar title, en title, [lines of text]]] shown first when filled */
     var ABOUT_MAW = [
         ["ما هذه الحاسبة؟", "What is this calculator?", "تحسب أنصبة الورثة بالكسور والنسب، ومع قيمة التركة تحسب مبلغ كل وارث. تسأل سؤالاً في كل شاشة: الورثة الأحياء، ثم الحمل والمفقود والوصية الواجبة والقانون أو المذهب، وكلها اختيارية ويكفي تخطيها.", "It works out each heir's share as fractions and percentages, and with the estate value the amount for each heir. It asks one question per screen: the living heirs, then pregnancy, a missing heir, the obligatory bequest and the law or school, all optional and skippable.", false],
         ["القانون الافتراضي", "The default law", "الافتراضي هو القانون المصري للمواريث رقم ٧٧ لسنة ١٩٤٣ مع الوصية الواجبة. وتستطيع اختيار الجمهور أو أحد المذاهب الأربعة أو قوانين السعودية والجزائر والمغرب والأردن والإمارات وعُمان والكويت وتونس.", "The default is Egyptian inheritance law no. 77 of 1943, with the obligatory bequest. You can choose the majority view, one of the four schools, or the laws of Saudi Arabia, Algeria, Morocco, Jordan, the UAE, Oman, Kuwait and Tunisia.", false],

@@ -37,7 +37,7 @@
     var DAYS = 40, WEEK = 7, TOTAL = DAYS * 5;
 
     /* ---------- texts: the user's notes would go in these arrays (structure ready, empty for now) ---------- */
-    var NOTES_QADA = [], NOTES_TRACK = [];   /* [[ar title, en title, [lines in his words]]], shown first on the About page when filled */
+    var NOTES_QADA = [], NOTES_TRACK = [];   /* [[ar title, en title, [lines of text]]], shown first on the About page when filled */
 
     /* [ar title, en title, ar body, en body, scholars differ?] */
     var RULES = [
@@ -281,10 +281,10 @@
         per: [["كم صلاة قضاء تصلي يومياً غير الفرائض؟", "How many make-up prayers a day, besides the obligatory ones?"], 5, "اختياري، يمكنك التخطي (الافتراضي ٥، أي يوم كامل كل يوم). الصفر يُعدّ ٥.", "Optional, you can skip (default 5, one full day each day). Entering 0 counts as 5."],
         n: [["كم عدد الأيام اللي فطرتها؟", "How many days did you break the fast?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
         oathn: [["كم عدد الأيمان المنقوضة؟", "How many broken oaths?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
-        /* label and hint verbatim from the reference calculator, at his request */
+        /* label and hint verbatim from the reference calculator */
         price: [["قيمة إطعام مسكين ليوم واحد (اختياري)", "The cost of feeding one poor person for one day (optional)"], 70, "بعملة بلدك. الافتراضي ٧٠ (تخطي يستخدمه)، غيّره لسعر بلدك، واكتب ٠ لو عايز الكمية بالكيلو بس.", "In your country's currency. The default is 70 (Skip uses it); change it to your local price, or enter 0 for kilos only."]
     };
-    /* the five reasons and their order match the reference calculator (ahsebli.com) word for word, at his request; oaths left this window and have their own calculator */
+    /* the five reasons and their order match the reference calculator (ahsebli.com) word for word; oaths left this window and have their own calculator */
     var DEFC = { reason: "temp", late: "no" };
     var CH = {
         reason: [["ما سبب الإفطار؟", "What is the reason?"], [

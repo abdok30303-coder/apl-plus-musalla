@@ -608,7 +608,7 @@
             "الالتزامات طويلة الأجل لو مرتبطة بالتجارة تخصم، لو (؟) كهربا ومصروفات مستحقة السداد تخصم لنفس عام النصاب فقط"
         ]]
     ];
-    /* part 2 of the page: our own explanations (the guide) tied to his notes. DIFF = scholars differ; REF = his note that overlaps. */
+    /* part 2 of the page: our own explanations (the guide) tied to the reference notes. DIFF = scholars differ; REF = a reference note that overlaps. */
     var ABOUT_DIFF = { 3: 1, 6: 1, 7: 1, 8: 1, 10: 1 };
     var ABOUT_REF = {
         1: ["في ملاحظاتك: الحول هو مرور عام من بلوغ النصاب، وكل فرد له ذمة مالية مستقلة فلا يجمع نصاب الزوجين.", "In your notes: the hawl is one year from reaching the nisab, and each person has a separate financial liability, so spouses' nisab is not combined."],

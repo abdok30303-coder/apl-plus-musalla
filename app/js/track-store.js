@@ -39,19 +39,22 @@ function deriveAnchor(s,today){var ks=recordedDates(s);if(!ks.length)return toda
 function lastRecord(s){var ks=recordedDates(s);return ks.length?ks[ks.length-1]:null;}
 function recordedDates(s){var ks=[],d,r,p,has;for(d in s.days){if(!Object.prototype.hasOwnProperty.call(s.days,d))continue;r=s.days[d];has=false;for(p in r){if(Object.prototype.hasOwnProperty.call(r,p)){has=true;break;}}if(has)ks.push(d);}ks.sort();return ks;}
 function view(today){today=today||todayIso();var s=load(),start=s.anchor,changed=false,i,d,p,r,key,v;
-if(!valid(start||'')){start=deriveAnchor(s,today);changed=true;}
-if(start>today){start=today;changed=true;}
 var ks=recordedDates(s),last=ks.length?ks[ks.length-1]:null,done0=0;
+/* a device clock that runs behind the newest saved record (e.g. reset to 2020) must not move the anchor or the cutoff on disk:
+   when the clock is right again the saved window and its counts are still there. The view is built, nothing is written. */
+var skew=!!(last&&today<last);
+if(!valid(start||'')){start=deriveAnchor(s,today);changed=true;}
+if(start>today&&!skew){start=today;changed=true;}
 for(i=0;i<40;i++){r=s.days[plus(start,i)]||{};for(p=0;p<5;p++)if(r[p]&&r[p].done)done0++;}
-if(done0<200){
+if(done0<200&&!skew){
 if(!last){if(start!==today){start=today;changed=true;}}
 else if(diff(last,today)>=4){if(start!==today){start=today;s.cutoff=today;changed=true;}}
-/* his request (Dec 3, 2026): an expired incomplete window must not leave the table stuck on day 40
-   while new records fall outside it - if the 40 are over and he is still recording, a fresh 40 starts from today */
+/* an expired incomplete window must not leave the table stuck on day 40
+   while new records fall outside it - if the 40 are over and records keep coming, a fresh 40 starts from today */
 else if(diff(start,today)>=40){if(start!==today){start=today;s.cutoff=today;changed=true;}}
 else{var floor=s.cutoff&&s.cutoff>plus(today,-39)?s.cutoff:plus(today,-39);var cur=start;for(i=ks.length-1;i>=0;i--){if(ks[i]>=cur)continue;if(diff(ks[i],cur)<=3&&ks[i]>=floor)cur=ks[i];else break;}if(cur!==start){start=cur;changed=true;}}
 }
-if(changed){s.anchor=start;try{save(s);}catch(eS){}}
+if(changed&&!skew){s.anchor=start;try{save(s);}catch(eS){}}
 var out={start:start,end:plus(start,39),done:{},modes:{},count:0,todayIdx:diff(start,today),missed:0};
 for(d=0;d<40;d++){key=plus(start,d);r=s.days[key]||{};for(p=0;p<5;p++){v=r[p];var id=d+'-'+p;out.done[id]=!!(v&&v.done);out.modes[id]=v&&v.mode||'unknown';if(out.done[id])out.count++;}}
 var elapsed=out.todayIdx<0?0:Math.min(out.todayIdx,39)+1;out.missed=elapsed*5-out.count;

@@ -2,7 +2,7 @@
    breakdown, tips, guide and FAQ. A faithful port of the ahsebli.com "مقياس الصحة المالية" tool, in the same TV style as the qada/zakat windows: one question per screen,
    remote only (arrows, OK, Back, digits; ChannelUp/Down = Skip). Nothing leaves the device.
    The scoring thresholds and the Arabic wording match the reference page; "ريال" in labels became "بعملتك"
-   (he is in Egypt) - the computed numbers are currency-neutral. Educational content is the site's own words.
+   (the user's own currency) - the computed numbers are currency-neutral. Educational content is the site's own words.
    Not financial advice; a guidance tool only. */
 (function (global) {
     "use strict";

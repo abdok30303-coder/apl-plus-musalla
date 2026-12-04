@@ -10531,7 +10531,7 @@ window.APL_CATALOG = [
         ["mansoura", "المنصورة",          "Mansoura",         31.0409, 31.3785],
         ["mitghamr", "ميت غمر",           "Mit Ghamr",        30.7185, 31.2596],
         ["zagazig",  "الزقازيق",          "Zagazig",          30.5877, 31.5020],
-        ["belqas",   "بلقاس",            "Belqas",           31.3567, 31.3936],      // v8.7.28: 5th of Egypt
+        ["belqas",   "بلقاس",            "Belqas",           31.3567, 31.3936],
         ["abutaha",  "أبو طه",            "Abu Taha",         31.28,   31.42],
         ["tanta",    "طنطا",              "Tanta",            30.7865, 31.0004],
         ["damanhur", "دمنهور",            "Damanhur",         31.0340, 30.4682],

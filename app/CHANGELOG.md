@@ -651,7 +651,7 @@
 ## 8.7.28
 
 - Automatic location is optional and off by default; Settings has a toggle and a Detect Location Now button.
-- One country-then-city picker for prayer times and weather; Belqas moved to 5th in Egypt.
+- One country-then-city picker for prayer times and weather.
 - Mushaf: Left next page, Up previous page, verse frame only while pressing Down (lighter, faster), side panel 50% bigger, no button jitter.
 - Removed the bordered rectangle behind app tiles.
 - Iftar cannon uses its own sound (daemon 4.10, wav converted like the adhan).
@@ -781,7 +781,7 @@
   - Alert keeper beat 20 s -> 60 s (the bridge heartbeat is also 60 s, so firmware-reclaim recovery is unchanged).
 - **Not changed on purpose:** radio.js (AVPlay, foreground only, stops on leaving); CSS blur/backdrop-filter (already gated by `.perf` / auto-perf); bridge token check (changing it risks locking the launcher out of Vetro); lazy-loading of pages (needs a TV test).
 
-# APL Launcher — Egypt: Changelog
+# APL Launcher: Changelog
 Newest first. `version.json` keeps only a one-line summary of the current version.
 
 ## 8.7.7 (Audio Subsystem Conflict Resolution, Samsung AVPlay Engine, Zombie Pipeline Termination; Tested)

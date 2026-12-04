@@ -7,7 +7,7 @@
     else { root.APL = root.APL || {}; root.APL.zakatEngine = factory(); }
 })(typeof window !== "undefined" ? window : this, function () {
     "use strict";
-    var RATE = 0.025, GOLD_NISAB_G = 85, SILVER_NISAB_G = 595, FITR_KG = 2.04;   /* v8.9.99: the gold nisab is 85 g of PURE (24k) gold, his decision; the 85 g of 21k basis (74.375 g pure) is gone */
+    var RATE = 0.025, GOLD_NISAB_G = 85, SILVER_NISAB_G = 595, FITR_KG = 2.04;   /* v8.9.99: the gold nisab is 85 g of PURE (24k) gold, a fixed decision; the 85 g of 21k basis (74.375 g pure) is gone */
     /* v8.9.108 (audit): one number reader. A string may carry thousands separators or spaces and Arabic-Indic / Persian digits and
        decimal mark ("1,000,000", "١٠٠٠٠٠٠", "١٢٫٥"); it is turned into a plain number first. Anything else is NaN (not a number). */
     function norm(x) {
