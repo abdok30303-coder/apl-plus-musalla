@@ -157,9 +157,40 @@
                 message: TE(head) + "\n\n" + L.join("\n"),
                 buttons: [
                     { label: "USB", run: function () { exportUsb(L); } },
+                    { label: TE("\u0627\u0644\u0623\u062E\u0637\u0627\u0621"), run: showErrors },
                     { label: APL.t("OK") }
                 ]
             });
+        });
+    }
+
+    /* v8.9.108 (review 8/31): errlog.js has kept the last 50 errors since v1.2.92 and its own header points at
+       "Settings > Performance > Error Log" - a screen that was never built. TV Check showed only the count.
+       This is that screen: the last ten with their time and file, and the whole log to a USB stick. */
+    function errorLines(list, max) {
+        var p = function (n) { return (n < 10 ? "0" : "") + n; }, out = [], i, x, d, lim = max || 10;
+        for (i = list.length - 1; i >= 0 && out.length < lim; i--) {
+            x = list[i]; d = new global.Date(x.t);
+            out.push(p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) +
+                " · " + String(x.m || "") + (x.w ? " · " + x.w : "") + (x.n > 1 ? " ×" + x.n : ""));
+        }
+        return out;
+    }
+    function showErrors() {
+        var list = [];
+        try { list = (global.APL_ERRLOG && global.APL_ERRLOG.list) ? global.APL_ERRLOG.list() : []; } catch (e) { list = []; }
+        if (!list.length) {
+            APL.alert({ title: APL.t("Error Log"), message: TE("مفيش أخطاء مسجلة"), buttons: [{ label: APL.t("OK") }] });
+            return;
+        }
+        var lines = errorLines(list);
+        APL.alert({
+            title: APL.t("Error Log") + " · " + list.length,
+            message: lines.join("\n"),
+            buttons: [
+                { label: "USB", run: function () { exportUsb(errorLines(list, 50)); } },
+                { label: APL.t("OK") }
+            ]
         });
     }
 
@@ -175,5 +206,5 @@
         }).catch(function () { say("\u0645\u0642\u062F\u0631\u062A\u0634 \u0623\u0643\u062A\u0628 \u0639\u0644\u0649 USB"); });
     }
 
-    APL.tvCheck = { show: show, run: run, syncChecks: syncChecks, egDst: egDst, zoneOffset: zoneOffset };
+    APL.tvCheck = { show: show, run: run, syncChecks: syncChecks, egDst: egDst, zoneOffset: zoneOffset, showErrors: showErrors, errorLines: errorLines };
 })(window);
