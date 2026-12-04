@@ -507,9 +507,12 @@
     }
 
     var hiddenAt = 0, bgReport = "";
-    function bgOK() { return true; }
+    /* v8.9.108 (review 7/27): the Settings switch "الراديو في الخلفية" wrote a pref nothing read - the radio kept
+       going in the background whatever it said. It reads it now: on (the default) keeps today's behaviour, off
+       stops the radio when another app or an HDMI input comes in front. */
+    function bgOK() { return sys.pref("radioBackground") !== false; }
     var hoTimer = null, handedOff = false;
-    function hoOK() { return false; }
+    function hoOK() { return false; }   /* v8.9.108 (review 7/27): no background-player handoff exists, so its Settings row was removed rather than promise it */
     function stopHoWatch() { if (hoTimer) { clearInterval(hoTimer); hoTimer = null; } }
     function startHoWatch() {}
     function doHandoff() {}
