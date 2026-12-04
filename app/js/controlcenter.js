@@ -454,7 +454,12 @@
         t.classList.toggle("is-on", !!on);
         if (it.tint) t.style.setProperty("--tint", it.tint);
         if (it.cls === "slider") { drawBacklight(t, null, null); return; }
-        if (it.cls === "round") { fill(t, APL.icon(it.icon, 44, 1.9)); return; }
+        /* v8.9.108 (audit A12): a circle that has an on/off state says it in words too; before this the
+           Game Mode tile carried its "On"/"Off" in it.sub and draw() dropped it, so the state was colour only. */
+        if (it.cls === "round") {
+            fill(t, APL.icon(it.icon, 44, 1.9) + (it.on ? '<span class="cc__state">' + esc(it.on() ? APL.t("On") : APL.t("Off")) + "</span>" : ""));
+            return;
+        }
         if (it.cls === "big") {
             fill(t, '<span class="cc__bigico">' + APL.icon(it.icon, 92, 1.7) + '</span><span class="cc__title">' + esc(it.title) + '</span>');
             return;

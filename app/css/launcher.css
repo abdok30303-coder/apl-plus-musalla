@@ -731,7 +731,9 @@ body.is-editing .rows {
    controlcenter.js and stays a small button. */
 .cc__rounds { grid-column: span 2; display: flex; justify-content: center; align-items: center; gap: 18px; height: 120px; padding: 0; }
 
-.cc__t--round { flex: 1 1 0; max-width: 120px; height: 120px; border-radius: 50%; justify-content: center; }
+.cc__t--round { flex: 1 1 0; max-width: 120px; height: 120px; border-radius: 50%; justify-content: center; flex-direction: column; }
+/* v8.9.108 (audit A12): the state word inside a circle that has one (Game Mode), never colour alone. */
+.cc__t--round .cc__state { margin-top: 8px; font-size: 15px; font-weight: 700; line-height: 1; max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cc__rounds--solo,
 .cc__rounds--solo .cc__t--round { height: 88px; max-width: 88px; }
