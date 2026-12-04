@@ -3783,5 +3783,10 @@ window.APL_LANG_FR = {
  "OK / Right: another random wisdom · CH or Left: change look · Back": "OK / Droite : une autre sagesse aléatoire · CH ou Gauche : changer l'aspect · Retour",
  " texts": " textes",
  " hadiths": " hadiths",
- "no hadiths yet": "aucun hadith pour l'instant"
+ "no hadiths yet": "aucun hadith pour l'instant",
+ "Content: ": "Contenu : ",
+ "Widget content: ": "Contenu du widget : ",
+ "Wisdom only": "Sagesse seule",
+ "Hadith only": "Hadith seul",
+ "Wisdom + hadith": "Sagesse + hadith"
 };
