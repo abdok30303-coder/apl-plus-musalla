@@ -4,7 +4,7 @@
 var fs = require("fs"), path = require("path"), assert = require("assert");
 var root = path.join(__dirname, ".."), bad = [], n = 0;
 var SELF = ["tests/no-internal-ids.test.js", "tests/retire-safe.test.js"];
-var RX = new RegExp("tele" + "gram|financial " + "mentor|(?:^|[^0-9.\\-a-z#_])4\\d{7}(?![0-9.a-z])", "i");
+var RX = new RegExp("tele" + "gram|financial " + "mentor|pin\\.it|reference " + "video|(?:^|[^0-9.\\-a-z#_])4\\d{7}(?![0-9.a-z])", "i");
 (function walk(d) {
     fs.readdirSync(d).forEach(function (f) {
         var p = path.join(d, f), rel = path.relative(root, p).split(path.sep).join("/"), st = fs.statSync(p);

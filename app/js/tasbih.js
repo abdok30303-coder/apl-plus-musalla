@@ -1,4 +1,4 @@
-/* tasbih.js — the digital tasbih window (his request, modeled on the reference video he
+/* tasbih.js — the digital tasbih window (his request, modeled on a video he
    sent: a vertical string of large beads, the dhikr in calligraphy with its transliteration, a big count
    "29 OF 33", three diamond round markers, the tassel at the end of the string, and the "100 A HUNDRED TODAY"
    completion state. The beads, cord, silver ring and tassel are the real pixels from that video's frames
@@ -94,7 +94,7 @@
     }
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
 
-    /* ---------- beads: the REAL beads, cord, silver ring and tassel from the reference video frames, extracted frame-by-frame to
+    /* ---------- beads: the REAL beads, cord, silver ring and tassel from the video frames, extracted frame-by-frame to
        images/tasbih/ (ffmpeg crops, no redraw). The string is a loop: one bead slides down through the
        exposed cord zone per count, exactly like the video; the bead that leaves at the bottom edge comes
        back around at the top edge with the next look. ---------- */

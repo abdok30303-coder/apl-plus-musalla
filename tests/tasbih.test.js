@@ -1,5 +1,5 @@
 /* tasbih.test.js — node tests for js/tasbih-engine.js: the round model, the diamond thresholds from the
-   reference video (fill at 33/66/99), completion states, the next-round wrap, daily rollover, reset,
+   the video (fill at 33/66/99), completion states, the next-round wrap, daily rollover, reset,
    corrupt-record quarantine, and save-failure honesty. Run: node tests/tasbih.test.js */
 "use strict";
 var E = require("../app/js/tasbih-engine.js");

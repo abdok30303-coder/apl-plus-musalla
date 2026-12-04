@@ -1,7 +1,7 @@
 /* kids.js - the "أخرى" (Other) window (lazy-loaded): today it holds the child's home-activities tracker.
    So: a TODAY screen where the activities are picture cards in a grid - OK gives or takes the day's star -
    a WEEK screen with the pin's own table (tasks down, Saturday to Friday across), a LESSONS screen that shows the
-   school-timetable pin (pin.it/5obeGOFzT) itself with the subject of each cell recorded on it and an editable grade
+   school-timetable picture itself, with the subject of each cell recorded on it and an editable grade
    title, and a POSTER screen with the full tasks pin picture. Same brown TV style,
    remote only. The pin's clip-art cannot ship in the app (and the TV font has no emoji), so the 13
    activities get matching stroke icons drawn in the app's gold style. On-device only (localStorage);
