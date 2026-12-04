@@ -2377,6 +2377,12 @@ window.APL_LANG_AR_EXTRA = {
    Keyed by the English text, exactly like lang-ar.js. A string that is
    missing here shows in English, never in Arabic. The test french-keys keeps it honest
    ({placeholders} equal, no Arabic). Terms: Zakât, Qadâ', Kaffâra, Fidya, Héritage.
+
+   À vérifier par un locuteur natif avant publication (tout le fichier, et en particulier):
+   Vetro, le pont, Internet (Samsung Internet), Anachid, Jumu'a, Dar al-Iftâ',
+   démon, Maintenir OK, les noms Samsung/Tizen (Smart Hub, Autorun, Mode Ambiance...),
+   et « Top Shelf » = « Étagère du haut » (terme Apple non confirmé).
+   « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
  "Icon reset": "Icône réinitialisée",
@@ -2845,7 +2851,6 @@ window.APL_LANG_FR = {
  "Corrections removed": "Corrections supprimées",
  "Opening the song on YouTube…": "Ouverture du morceau sur YouTube…",
  "Can't open YouTube": "Impossible d'ouvrir YouTube",
- "Red{n}": "Rouge{n}",
  "Center": "Centre",
  "Default (Original TV Action)": "Par défaut (action d'origine du téléviseur)",
  "Salah Launcher": "Salah Launcher",
@@ -2985,7 +2990,7 @@ window.APL_LANG_FR = {
  "Automatic (by the country)": "Automatique (selon le pays)",
  "Egypt (Dar Al-Ifta, crescent rule)": "Égypte (Dar al-Iftâ', règle du croissant)",
  "Saudi Arabia (announcements)": "Arabie saoudite (annonces)",
- "Umm Al-Qura (Saudi civil)": "Oumm al-Qura (civil saoudien)",
+ "Umm Al-Qura (Saudi civil)": "Oum al-Qoura (civil saoudien)",
  "Turkey (Diyanet)": "Turquie (Diyanet)",
  "Which authority's Hijri calendar sets Ramadan and the Eids. Automatic follows the country of the city.": "L'autorité dont le calendrier hégirien fixe le Ramadan et les Aïd. Automatique suit le pays de la ville.",
  "Hijri calendar updated": "Calendrier hégirien mis à jour",
@@ -3011,17 +3016,17 @@ window.APL_LANG_FR = {
  "Nasheeds that play from the internet. Back closes the player and returns to this list.": "Anachid lus depuis Internet. Retour ferme le lecteur et revient à cette liste.",
  "Read authentic morning and evening adhkar with counters.": "Lisez les adhkâr authentiques du matin et du soir avec des compteurs.",
  "Ramadan Widget": "Widget du Ramadan",
- "From the day before Ramadan to the third day of Eid: a crescent (a lantern in the first days) with duas and tips, Laylat al-Qadr duas in the last ten nights, and Eid tips, above the apps row. Off: it never shows.": "Du jour précédant le Ramadan au troisième jour de l'Aïd : un croissant (une lanterne les premiers jours) avec des invocations et des conseils, les invocations de la Nuit du Destin pendant les dix dernières nuits, et des conseils pour l'Aïd, au-dessus de la rangée d'applications. Désactivé : il ne s'affiche jamais.",
+ "From the day before Ramadan to the third day of Eid: a crescent (a lantern in the first days) with duas and tips, Laylat al-Qadr duas in the last ten nights, and Eid tips, above the apps row. Off: it never shows.": "Du jour précédant le Ramadan au troisième jour de l'Aïd : un croissant (une lanterne les premiers jours) avec des invocations et des conseils, les invocations de Laylat al-Qadr (Nuit du Destin) pendant les dix dernières nuits, et des conseils pour l'Aïd, au-dessus de la rangée d'applications. Désactivé : il ne s'affiche jamais.",
  "Day before Ramadan (lantern)": "Veille du Ramadan (lanterne)",
  "Day 1 (lantern)": "Jour 1 (lanterne)",
  "Day 21 (last ten nights begin)": "Jour 21 (début des dix dernières nuits)",
- "Night 27 (Laylat al-Qadr)": "Nuit 27 (Nuit du Destin)",
+ "Night 27 (Laylat al-Qadr)": "Nuit 27 (Laylat al-Qadr)",
  "Search for a city anywhere": "Rechercher une ville n'importe où",
  "Needs internet. Finds any city in the world for the prayer times and the weather.": "Internet requis. Trouve n'importe quelle ville du monde pour les horaires de prière et la météo.",
  "Calculation Method": "Méthode de calcul",
  "Automatic picks the usual method of the country.": "Automatique choisit la méthode habituelle du pays.",
  "Asr Time": "Heure d'Asr",
- "Standard (Shafi, Maliki, Hanbali)": "Standard (chaféite, malikite, hanbalite)",
+ "Standard (Shafi, Maliki, Hanbali)": "Standard (chaféite, malékite, hanbalite)",
  "Hanafi (later Asr)": "Hanafite (Asr plus tardif)",
  "Hanafi Asr starts when the shadow is twice the object.": "L'Asr hanafite commence quand l'ombre vaut deux fois l'objet.",
  "High-Latitude Rule": "Règle des hautes latitudes",
