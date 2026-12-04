@@ -1,0 +1,20 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;background:#16202c;height:1080px">
+<script>window.APL={lang:(location.hash==="#en"?"en":"ar"),KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:location.hash==="#en"?String:function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});},toast:function(m){var t=document.getElementById("t");if(!t){t=document.createElement("div");t.id="t";t.style.cssText="position:fixed;left:0;right:0;bottom:0;background:#1d2b3a;color:#fff;font:22px system-ui;padding:12px 20px;z-index:9";document.body.appendChild(t);}t.textContent=m;}};</script>
+<script src="../app/js/qada.js"></script>
+<script>
+function k(c){document.dispatchEvent(new KeyboardEvent("keydown",{keyCode:c,bubbles:true,cancelable:true}));}
+function num(s){for(var i=0;i<s.length;i++)k(48+ +s[i]);}
+var v=location.hash.replace("#","").split("-")[0];
+try{
+  localStorage.setItem("apl.qada.state", JSON.stringify({rem:[4,6,5,7,6],tot:7,per:5,start:"2026-11-20",hist:[],goal:3,today:{d:"2026-12-04",n:2}}));
+  if(v==="kaf") localStorage.setItem("apl.qada.kaf", JSON.stringify({day:12,at:"2026-12-03"}));
+  if(v==="kafgap") localStorage.setItem("apl.qada.kaf", JSON.stringify({day:12,at:"2026-11-20"}));
+}catch(e){}
+APL.qada.open();
+setTimeout(function(){
+  if(v==="counter"){ k(40);k(13); }
+  else if(v==="bulk"){ k(40);k(13); for(var i=0;i<9;i++)k(40); }
+  else if(v==="kaf"||v==="kafgap"){ k(40);k(40);k(13); k(40);k(40);k(40);k(40);k(13); k(427); num("1"); k(427); k(427); }
+},60);
+</script>
+</body></html>

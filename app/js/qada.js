@@ -136,7 +136,7 @@
         if (!Array.isArray(q.rem) || q.rem.length !== 5) return false;
         var i; for (i = 0; i < 5; i++) if (typeof q.rem[i] !== "number" || !isFinite(q.rem[i]) || q.rem[i] < 0 || q.rem[i] !== Math.floor(q.rem[i])) return false;
         if (!Array.isArray(q.hist)) return false;
-        for (i = 0; i < q.hist.length; i++) { var h = q.hist[i]; if (!(typeof h === "number" && (h === 9 || (h >= 0 && h <= 4 && h === Math.floor(h)))) && !(typeof h === "string" && /^f[0-4]+$/.test(h))) return false; }
+        for (i = 0; i < q.hist.length; i++) { var h = q.hist[i]; if (!(typeof h === "number" && (h === 9 || (h >= 0 && h <= 4 && h === Math.floor(h)))) && !(typeof h === "string" && /^[fm][0-4]+$/.test(h))) return false;   /* v8.9.108 (B60): "m" = a bulk entry of several prayers */ }
         if (typeof q.tot !== "number" || !isFinite(q.tot) || q.tot < 0) return false;
         if (typeof q.per !== "number" || !isFinite(q.per) || q.per < 0) return false;
         return true;
@@ -345,6 +345,14 @@
             if (late) line("* " + esc(T("فدية التأخير: مع القضاء إطعام ", "The delay fidya: besides the make-up, feed ")) + bn + esc(T(" مسكيناً (مسكين عن كل يوم)", " poor people (one for each day)")) + esc(kg(n)) + cost(n) + esc(T(" عند المالكية والشافعية والحنابلة، وعند الحنفية القضاء فقط بلا فدية.", " per Maliki, Shafi'i and Hanbali; Hanafi: make-up only, no fidya.")));
             h = planLine(h, n);
         }
+        if (r === "eat" || r === "jima") {
+            var kf = kafGet(), kfg = kafGap(kf);
+            var kline = kf.day ? (esc(T("صيام الكفارة المتتابع: ", "The kaffara fast in a row: ")) + "<b>" + num(kf.day) + "</b>" + esc(T(" من ٦٠ يوماً", " of 60 days")))
+                               : esc(T("صيام الكفارة المتتابع: لسه ما بدأتش (٦٠ يوماً)", "The kaffara fast in a row: not started yet (60 days)"));
+            if (kfg === 0) kline += esc(T(" · سجّلت النهاردة", " · today is recorded"));
+            else if (kfg > 1) kline += esc(T(" · فيه فجوة من آخر يوم مسجّل (" + dg(kf.at) + ")، فالتتابع اتقطع — ابدأ العدّ من جديد.", " · there is a gap since the last recorded day (" + kf.at + "), so the run is broken: restart the count."));
+            h += '<div class="qd-abi">' + kline + "</div>";
+        }
         h += '<div class="qd-ban qd-warn">' + esc(T("التقدير حسب قول الجمهور وما اشتهر من الخلاف. " + DISC[0], "Based on the majority view and the best-known differences. " + DISC[1])) + "</div>";
         return h;
     }
@@ -362,6 +370,7 @@
         body.appendChild(el("h2", "", esc(T("النتيجة", "Result"))));
         var d = el("div", "qd-txt", st.type === "calc" ? calcResult() : (st.type === "oath" ? oathResult() : fastResult())); d.style.height = "62%"; body.appendChild(d); st.txtEl = d; moreCue(d);
         if (st.type === "calc") { buttons([T("ابدأ العدّاد بهذه الأرقام", "Start the counter with these"), T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["start", "menu", "close"]; }
+        else if (st.type === "fast" && (st.v.reason === "eat" || st.v.reason === "jima")) { buttons([T("سجّل يوم كفارة", "Record a kaffara day"), T("ابدأ العدّ من جديد", "Restart the count"), T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["kafday", "kafreset", "menu", "close"]; }
         else { buttons([T("القائمة", "Menu"), T("إغلاق", "Close")]); st.resBtn = ["menu", "close"]; }
         foot0(T("▲▼ للتمرير · ◀▶ للأزرار · OK · رجوع", "▲▼ scroll · ◀▶ buttons · OK · Back"));
     }
@@ -372,6 +381,31 @@
         return true;
     }
 
+    /* ---------- kaffara fasting in a row (v8.9.108, audit B60) ----------
+       The kaffara fast is sixty days in a row, so a plain number of days is not enough: this keeps the day you are on
+       and the day you last recorded, refuses to count past sixty, refuses to count the same day twice, and says the
+       run is broken when there is a gap. Nothing is ever counted automatically. */
+    var KAFKEY = "apl.qada.kaf";
+    function kafGet() {
+        var k = lsGet(KAFKEY, null);
+        if (!k || typeof k !== "object" || Array.isArray(k)) return { day: 0, at: "" };
+        var d = Math.round(+k.day); if (!isFinite(d) || d < 0) d = 0; if (d > 60) d = 60;
+        var at = (typeof k.at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k.at)) ? k.at : "";
+        return { day: d, at: at };
+    }
+    function kafGap(k) { if (!k.at) return -1; var a = parseYmd(k.at); return a ? Math.round((parseYmd(ymd(new Date())) - a) / 86400000) : -1; }
+    function kafRecord() {
+        var k = kafGet(), g = kafGap(k);
+        if (k.day >= 60) { toast("خلصت الستين يوماً المتتابعة، تقبل الله. لو بدأت كفارة جديدة اضغط «ابدأ العدّ من جديد».", "You have finished the sixty days in a row, may Allah accept it. If you are starting a new kaffara, press Restart the count."); return false; }
+        if (g === 0) { toast("سجّلت النهاردة خلاص.", "Today is already recorded."); return false; }
+        if (g > 1) { toast("فيه فجوة من آخر يوم مسجّل (" + dg(k.at) + ")، فالتتابع اتقطع. ابدأ العدّ من جديد.", "There is a gap since the last recorded day (" + k.at + "), so the run is broken. Restart the count."); return false; }
+        if (!lsSet(KAFKEY, { day: k.day + 1, at: ymd(new Date()) })) { toast("تعذر حفظ عدّاد الكفارة، قد لا يبقى هذا التغيير.", "Could not save the kaffara count; this change may not be kept."); return false; }
+        return true;
+    }
+    function kafReset() {
+        if (!lsSet(KAFKEY, { day: 0, at: "" })) { toast("تعذر حفظ عدّاد الكفارة، قد لا يبقى هذا التغيير.", "Could not save the kaffara count; this change may not be kept."); return false; }
+        return true;
+    }
     /* ---------- counter ---------- */
     function drawCounter() {
         var q = qstate();
@@ -387,7 +421,7 @@
         PN.forEach(function (p, i) { var r = el("div", "qd-row", "<div>" + esc(T(p[0], p[1])) + "</div><div class='qd-v'>" + num(q.rem[i]) + "</div>"); r.setAttribute("data-k", String(i)); st.items.push(r); list.appendChild(r); });
         var _gr = el("div", "qd-row", "<div>" + esc(T("هدف اليوم (صلوات قضاء)", "Today's goal (make-up prayers)")) + "</div><div class='qd-v'>" + (_g ? num(_g) : esc(T("بدون", "Off"))) + "</div>");
         _gr.setAttribute("data-k", "goal"); st.items.push(_gr); list.appendChild(_gr);
-        [["full", T("صلّيت يوماً كاملاً (خمس صلوات)", "Prayed a full day (five prayers)")], ["undo", T("تراجع عن آخر تسجيل", "Undo the last tick")], ["back", T("رجوع للقائمة", "Back to the menu")]].forEach(function (b) { var r = el("div", "qd-row", "<div>" + esc(b[1]) + "</div>"); r.setAttribute("data-k", b[0]); st.items.push(r); list.appendChild(r); });
+        [["b5", T("سجّل ٥ صلوات مرة واحدة", "Record 5 prayers at once")], ["b10", T("سجّل ١٠ صلوات مرة واحدة", "Record 10 prayers at once")], ["full", T("صلّيت يوماً كاملاً (خمس صلوات)", "Prayed a full day (five prayers)")], ["undo", T("تراجع عن آخر تسجيل", "Undo the last tick")], ["back", T("رجوع للقائمة", "Back to the menu")]].forEach(function (b) { var r = el("div", "qd-row", "<div>" + esc(b[1]) + "</div>"); r.setAttribute("data-k", b[0]); st.items.push(r); list.appendChild(r); });
         foot0(T("▲▼ للتنقل · OK = صلّيت واحدة · OK على الهدف لتغييره · رجوع", "▲▼ move · OK = prayed one · OK on the goal to change it · Back"));
     }
     function counterAct(k) {
@@ -396,6 +430,15 @@
         if (k === "back") { show("menu"); return; }
         if (k === "undo") { var last = q.hist.pop(); if (last !== undefined) { if (last === 9) { for (i = 0; i < 5; i++) q.rem[i]++; bumpToday(q, -5); } else if (typeof last === "string") { for (i = 1; i < last.length; i++) q.rem[+last.charAt(i)]++; bumpToday(q, -(last.length - 1)); } else { q.rem[last]++; bumpToday(q, -1); } } }
         else if (k === "goal") { var gg = qGoal(q) + 1; q.goal = gg > 5 ? 0 : gg; if (!lsSet(QKEY, q) && typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ الهدف، قد لا يبقى هذا التغيير.", "Could not save the goal; this change may not be kept.")); show("counter", st.f); return; }
+        else if (k === "b5" || k === "b10") {
+            /* v8.9.108 (audit B60): record several prayers in one press. It takes one of each prayer in turn (two rounds at most),
+               which is how a make-up day is usually prayed, and stops at the number asked for; the marker keeps the exact prayers so Undo puts them back. */
+            var want = k === "b10" ? 10 : 5, got = "", gi, round;
+            for (round = 0; round < 2 && got.length < want; round++) for (gi = 0; gi < 5 && got.length < want; gi++) if (q.rem[gi] > 0) { q.rem[gi]--; got += gi; }
+            if (!got) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("لا توجد صلوات متبقية لتسجيلها.", "No prayers are left to record.")); return; }
+            q.hist.push("m" + got); bumpToday(q, got.length);
+            if (got.length < want && typeof APL !== "undefined" && APL.toast) APL.toast(T("سُجّل ", "Recorded ") + got.length + T(" فقط: المتبقي أقل من المطلوب.", " only: less is left than you asked for."));
+        }
         else if (k === "full") { var fm = ""; for (i = 0; i < 5; i++) if (q.rem[i] > 0) { q.rem[i]--; fm += i; } if (!fm) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("لا توجد صلاة متبقية لتسجيل يوم كامل.", "No prayers are left to record a full day.")); return; } q.hist.push(fm.length === 5 ? 9 : "f" + fm); bumpToday(q, fm.length); }
         else { i = +k; if (q.rem[i] > 0) { q.rem[i]--; q.hist.push(i); bumpToday(q, 1); } else if (typeof APL !== "undefined" && APL.toast) APL.toast(T("هذه الصلاة انتهت، لم يتبقَّ منها شيء.", "That prayer is already done; nothing is left of it.")); }
         if (q.hist.length > 60) q.hist.shift();
@@ -633,6 +676,8 @@
                 else if (act === "about") { st.tTitle = mode === "track" ? T("عن متابعة الصلوات", "About prayer tracking") : T("عن القضاء والكفارة", "About qada and kaffara"); st.tHtml = aboutHtml(); st.tBack = st.kind; show("text"); }
                 else if (act === "week") show("week",st.dailyCell || 0);
                 else if (act === "start") { if (startCounter()) show("counter"); }
+                else if (act === "kafday") { if (kafRecord()) show("result"); }
+                else if (act === "kafreset") { if (kafReset()) { toast("تم تصفير عدّاد الكفارة.", "The kaffara count is back to zero."); show("result"); } }
                 else if(act==="poster")openPoster();
                 else if(act==="restartGo"){try{APL.trackStore.restart();var tc3=todayCell(tstate());st.wk=tc3.wk;show("week",tc3.cell);}catch(errR){foot0(T("تعذر الحفظ","Could not save"));}}
                 else if(["solo","congregation","mosque"].indexOf(act)>=0){try{APL.trackStore.allToday(act);APL.trackStore.certificate();var tc2=todayCell(tstate());st.wk=tc2.wk;show("week",tc2.cell);}catch(err){foot0(T("تعذر الحفظ","Could not save"));}}

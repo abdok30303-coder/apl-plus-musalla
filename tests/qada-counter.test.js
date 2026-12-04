@@ -1,7 +1,8 @@
 /* Extracts the real counterAct tick/undo lines from qada.js and runs them on sample counters. */
 var fs=require('fs'),src=fs.readFileSync(__dirname+'/../app/js/qada.js','utf8').split('\n');
 var a=src.findIndex(function(l){return /if \(k === "undo"\)/.test(l);});
-var body=src.slice(a,a+4).join('\n');
+var b=src.findIndex(function(l){return /if \(q\.hist\.length > 60\)/.test(l);});
+var body=src.slice(a,b).join('\n');
 var act=new Function("q","k","var i; var bumpToday=function(){}; var qGoal=function(){return 0;};"+body);
 var q={rem:[0,3,3,3,3],hist:[]};act(q,'full');
 if(q.rem.join()!=='0,2,2,2,2'||q.hist.length!==1)throw Error('full with one type at 0 failed '+JSON.stringify(q));
