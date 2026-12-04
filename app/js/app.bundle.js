@@ -18107,7 +18107,7 @@ window.APL_KEYS = {
         headphones: '<path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><rect x="3" y="14" width="4.6" height="6.6" rx="1.7"/><rect x="16.4" y="14" width="4.6" height="6.6" rx="1.7"/>',
         airplayAudio: '<path d="M7 15.6a7 7 0 1 1 10 0"/><path d="M9.5 13.1a3.5 3.5 0 1 1 5 0"/><path d="M12 15.2l3.6 5H8.4z" fill="currentColor" stroke-linejoin="round"/>',
         usbc:       '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h8"/>',
-        plus:       '<path d="M12 5v14M5 12h14"/>',
+        plus:       '<circle cx="12" cy="12" r="10" stroke-dasharray="2.4 3.2"/><path d="M12.00 6.80L13.11 9.32L15.68 8.32L14.68 10.89L17.20 12.00L14.68 13.11L15.68 15.68L13.11 14.68L12.00 17.20L10.89 14.68L8.32 15.68L9.32 13.11L6.80 12.00L9.32 10.89L8.32 8.32L10.89 9.32z"/>',
         minus:      '<path d="M5 12h14"/>',
         grid:       '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
         eyeOff:     '<path d="M2.5 12s3.5-6.5 9.5-6.5c1.6 0 3 .4 4.3 1.1M21.5 12s-1.3 2.4-3.7 4.3M14.3 17.9c-.7.2-1.5.3-2.3.3-6 0-9.5-6.2-9.5-6.2"/><path d="M9.6 9.7a3.2 3.2 0 0 0 4.6 4.5"/><path d="M3.5 3.5l17 17"/>',
@@ -18123,7 +18123,7 @@ window.APL_KEYS = {
         shield:     '<path d="M12 3 20 6v6c0 5-3.6 8-8 9-4.4-1-8-4-8-9V6z"/>',
         bluetooth:  '<path d="M7 7.5 17 16.5l-5 4.5V3l5 4.5L7 16.5"/>',
         sound:      '<path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 11v2"/>',
-        sparkle:    '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
+        sparkle:    '<path d="M12.00 2.00L14.14 6.83L19.07 4.93L17.17 9.86L22.00 12.00L17.17 14.14L19.07 19.07L14.14 17.17L12.00 22.00L9.86 17.17L4.93 19.07L6.83 14.14L2.00 12.00L6.83 9.86L4.93 4.93L9.86 6.83z"/>',
         update:     '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
         lock:       '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
         mic:        '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
@@ -18168,6 +18168,10 @@ window.APL_KEYS = {
         moonStar:   '<path d="M18.9 15.4A7.4 7.4 0 0 1 9.1 5.6 7.4 7.4 0 1 0 18.9 15.4z"/><path d="M17.6 3.1l.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1-1.8 1.1.5-2-1.5-1.3 2-.2z"/>',
         eid:        '<path d="M18.8 15.2A7.2 7.2 0 0 1 9.2 5.6 7.2 7.2 0 1 0 18.8 15.2z"/><path d="M15.4 3.4v2.1M18.5 5.2l-1.4 1.5M18.2 8.5h2.1"/>',
         lantern:    '<path d="M12 2.4v1.8"/><path d="M8.6 4.2h6.8"/><path d="M9.4 4.2 8.2 6.8h7.6L14.6 4.2"/><path d="M8.2 6.8v7.6a2 2 0 0 0 2 2h3.6a2 2 0 0 0 2-2V6.8"/><path d="M10.4 9.8v3.8M13.6 9.8v3.8"/><path d="M10 18.8h4"/><path d="M12 18.8v2.4"/>',
+        pearl:       '<circle cx="12" cy="13.5" r="6.8"/><path d="M8.6 11.6a4.2 4.2 0 0 1 3.2-2.3"/><circle cx="8.3" cy="3.8" r=".7" fill="currentColor"/><circle cx="12" cy="2.8" r=".7" fill="currentColor"/><circle cx="15.7" cy="3.8" r=".7" fill="currentColor"/>',
+        pen:         '<path d="M4 20.5l.9-4L16.4 5a2.1 2.1 0 0 1 3 3L7.9 19.5z"/><path d="M14.6 6.8l3 3"/><path d="M11 21h9"/>',
+        peak:        '<path d="M2.5 20.5 9 9.5l4 6.5 2.6-4 6 8.5z"/><circle cx="17.5" cy="6" r="2.2"/>',
+        heartHands:  '<path d="M12 12.6s-4.2-2.6-4.2-5.6a2.4 2.4 0 0 1 4.2-1.6 2.4 2.4 0 0 1 4.2 1.6c0 3-4.2 5.6-4.2 5.6z"/><path d="M3 14.5c1.6 4 5 6 9 6s7.4-2 9-6"/><path d="M3 14.5l2.6.8M21 14.5l-2.6.8"/>',
         pulse:      '<path d="M14.2 13.6V5.4a2.6 2.6 0 0 0-5.2 0v8.2a4.6 4.6 0 1 0 5.2 0z"/><path d="M11.6 8.2v8.4"/><circle cx="11.6" cy="17.2" r="1.9" fill="currentColor" stroke="none"/>',
         dots:       '<circle cx="6.4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.6" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
     };
@@ -33409,7 +33413,7 @@ window.APL_DEVICES = [
         var chosen = S.apps || [], pages = Math.max(1, Math.ceil(list.length / PAGE)), from = page * PAGE;
         var btns = list.slice(from, from + PAGE).map(function (a, i) {
             var on = S.apps === null || chosen.indexOf(a.id) !== -1;
-            return { label: (on ? "✔ " : "✖ ") + (a.name || a.id), run: function () {
+            return { label: (on ? "● " : "○ ") + (a.name || a.id), run: function () {
                 var cur = S.apps === null ? list.map(function (x) { return x.id; }) : S.apps.slice();
                 var k = cur.indexOf(a.id);
                 if (k === -1) cur.push(a.id); else cur.splice(k, 1);
@@ -38861,7 +38865,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<div><h3>اختر سورة من المصحف الشريف</h3><div class="qa-modal-subhead">تنقل بالأسهم واضغط OK للاختيار والاستماع</div></div><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<div><h3>اختر سورة من المصحف الشريف</h3><div class="qa-modal-subhead">تنقل بالأسهم واضغط OK للاختيار والاستماع</div></div><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -38913,7 +38917,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<div><h3>' + T("اختر القارئ (" + toEastern(RECITERS.length) + " قارئ معتمد)", "Choose a reciter (" + RECITERS.length + " approved reciters)") + '</h3><div class="qa-modal-subhead">' + T("تنقل بالأسهم واضغط OK للاختيار والاستماع، واضغط OK مطولاً لإضافة القارئ للمفضلة ♥", "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥") + '</div></div><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<div><h3>' + T("اختر القارئ (" + toEastern(RECITERS.length) + " قارئ معتمد)", "Choose a reciter (" + RECITERS.length + " approved reciters)") + '</h3><div class="qa-modal-subhead">' + T("تنقل بالأسهم واضغط OK للاختيار والاستماع، واضغط OK مطولاً لإضافة القارئ للمفضلة ♥", "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥") + '</div></div><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -38986,7 +38990,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<h3>البحث الفوري في نصوص الآيات</h3><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<h3>البحث الفوري في نصوص الآيات</h3><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 
@@ -39309,7 +39313,7 @@ window.APL_DEVICES = [
 
         var head = document.createElement("div");
         head.className = "qa-modal-header";
-        head.innerHTML = '<h3>خيارات مشغل القرآن الكريم</h3><button type="button" class="qa-modal-x">✕</button>';
+        head.innerHTML = '<h3>خيارات مشغل القرآن الكريم</h3><button type="button" class="qa-modal-x">إغلاق</button>';
         head.querySelector(".qa-modal-x").addEventListener("click", closeModal);
         modalContent.appendChild(head);
 

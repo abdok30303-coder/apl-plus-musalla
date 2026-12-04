@@ -26,11 +26,11 @@
         { id: "qayyim",   ar: "ابن القيم",                   en: "Ibn al-Qayyim",                    icon: "heart",    secs: [66] },
         { id: "jawzi",    ar: "ابن الجوزي وابن رجب",         en: "Ibn al-Jawzi and Ibn Rajab",       icon: "moonStar", secs: [68, 78] },
         { id: "taymiyya", ar: "ابن تيمية وابن عثيمين",       en: "Ibn Taymiyyah and Ibn Uthaymeen",  icon: "shield",   secs: [73, 189] },
-        { id: "adab",     ar: "الآداب والأخلاق",             en: "Manners and character",            icon: "sparkle",  secs: [138, 169] },
+        { id: "adab",     ar: "الآداب والأخلاق",             en: "Manners and character",            icon: "heartHands",  secs: [138, 169] },
         { id: "tazkiya",  ar: "التربية والتزكية",            en: "Education and self-purification",  icon: "drop",     secs: [136, 187] },
-        { id: "himma",    ar: "السعادة وعلو الهمة",          en: "Happiness and high ambition",      icon: "sunrise",  secs: [133, 135] },
-        { id: "ilm",      ar: "العلم وأهله",                 en: "Knowledge and its people",         icon: "eye",      secs: [195, 214] },
-        { id: "durar",    ar: "درر العلماء والدعاة",         en: "Gems from scholars and preachers", icon: "flag",     secs: [110, 190, 76] },
+        { id: "himma",    ar: "السعادة وعلو الهمة",          en: "Happiness and high ambition",      icon: "peak",     secs: [133, 135] },
+        { id: "ilm",      ar: "العلم وأهله",                 en: "Knowledge and its people",         icon: "pen",      secs: [195, 214] },
+        { id: "durar",    ar: "درر العلماء والدعاة",         en: "Gems from scholars and preachers", icon: "pearl",    secs: [110, 190, 76] },
         { id: "dunya",    ar: "فوائد ابن أبي الدنيا",        en: "Benefits from Ibn Abi al-Dunya",   icon: "cloud",    secs: [82] }
     ];
 
