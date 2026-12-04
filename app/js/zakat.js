@@ -400,19 +400,21 @@
         var id = curId();
         if (skip && F[id]) st.v[id] = "";
         if (id === "basis" || id === "debtset") saveSetting(id === "basis" ? "basis" : "debt", CD(id));
-        if (id === "gp" && !skip) { var _gp = parseFloat(st.v.gp || "0"); if (_gp > 0) { saveSetting("goldPrice", _gp); saveSetting("goldPriceAt", todayIso()); } }
+        if (id === "gp" && !skip) { var _gp = pf(st.v.gp || "0"); if (_gp > 0) { saveSetting("goldPrice", _gp); saveSetting("goldPriceAt", todayIso()); } }
         var n = flow().length;
         if (st.qi + 1 < n) { st.qi++; showQ(); } else if (st.type === "assume") show("menu"); else show("result");
     }
     function showQ() { show(CH[curId()] ? "cho" : "num"); }
+    /* v8.9.108 (audit): every typed number goes through the engine's reader (separators, Arabic-Indic digits); the pad only types plain digits today */
+    function pf(s) { var E = APL.zakatEngine; var x = (E && E.norm) ? E.norm(s) : parseFloat(s); return isFinite(x) ? x : NaN; }
     function V(id) {
-        var x = parseFloat(st.v[id] || "0") || 0;
+        var x = pf(st.v[id] || "0") || 0;
         if (!x && id === "gp") { var sv = savedGold(); if (sv) x = sv.price; }   /* v8.9.108: your saved price first */
         if (!x && (id === "gp" || id === "sp" || id === "pp")) x = autoPrice(id);
         return x;
     }
     function priceNote(id) {
-        if (!V(id)) return; var man = parseFloat(st.v[id] || "0");
+        if (!V(id)) return; var man = pf(st.v[id] || "0");
         var sv = (!man && id === "gp") ? savedGold() : null;
         var when = man ? "" : (sv ? " (" + T("lastUpd") + " " + dg(sv.at) + ")" : ((px && px.at) ? " (" + px.at.slice(0, 16).replace("T", " ") + " UTC)" : ""));
         note(T("priceSrc") + ": " + mc(V(id)) + " - " + (man ? T("srcMan") : (sv ? T("srcSaved") : T("srcAuto"))) + when, false);
@@ -530,13 +532,13 @@
             line(T("persons"), dg(f.persons));
             if (!food) {
                 line(T("kg"), dg(Math.round(f.persons * fitrSrc().kg * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
-                if (f.total !== null) { line(T("amt"), mc(f.total)); var typed = parseFloat(st.v.pp || "0") || 0;
+                if (f.total !== null) { line(T("amt"), mc(f.total)); var typed = pf(st.v.pp || "0") || 0;
                     note(T("priceSrc") + ": " + mc(V("pp")) + " - " + (typed ? T("srcMan") : (st.cur === "EGP" ? T("fitrSrcE") + " " + fitrSrc().year : T("fitrConv2"))), false);
                     if (!typed && !(px && px.fitr)) note(T("fitrStale"), true); }
                 else note(T("noAmt"), true);
             } else {
-                var fk = parseFloat(st.v.fkg || "0") || FOOD_KG[CD("food")] || fitrSrc().kg, fp = parseFloat(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
-                if (!parseFloat(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
+                var fk = pf(st.v.fkg || "0") || FOOD_KG[CD("food")] || fitrSrc().kg, fp = pf(st.v.fpr || "0") || 0, fo = CH.food[2].filter(function (o) { return o[0] === CD("food"); })[0];
+                if (!pf(st.v.fkg || "0") && !(px && px.fitr)) note(T("fitrStale"), true);
                 line(T("totKg"), esc(fo[ar() ? 1 : 2]) + " " + dg(Math.round(f.persons * fk * 100) / 100) + " " + (ar() ? "كجم" : "kg"));
                 if (fp) line(T("amt"), mc(f.persons * fk * fp)); else note(T("noAmt"), true);
                 note(T("foodNote"), true);

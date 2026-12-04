@@ -94,6 +94,8 @@
         bqSon: ["أولاد ابن توفي قبل المورّث (اختياري)", "Children of a son who died first (optional)"], bqDau: ["أولاد بنت توفيت قبل المورّث (اختياري)", "Children of a daughter who died first (optional)"],
         bqCountHint: ["اختياري - يمكنك التخطي، والافتراضي: صفر.", "Optional - you can skip; the default is 0."],
         bqLbl: ["وصية واجبة", "Obligatory bequest"], bqSonLbl: ["أولاد الابن المتوفى", "Deceased son's children"], bqDauLbl: ["أولاد البنت المتوفاة", "Deceased daughter's children"],
+        clampNote: ["تنبيه: بعض الأعداد أكبر من الحد المسموح فحُسبت على الحد (٩٩ للأولاد وغيرهم، ٤ للزوجات، ١ للباقي).", "Note: some counts were above the limit and were calculated at the limit (99 for most heirs, 4 wives, 1 for a single heir)."],
+        badNote: ["تنبيه: قيمة غير رقمية حُسبت صفراً.", "Note: a value that is not a number was counted as 0."],
         bqNote: ["الوصية الواجبة تُخرج أولاً بحد أقصى الثلث، ثم يقسم الباقي على الورثة. تتبع موقع المواريث ولم تُراجع بشكل مستقل.", "The obligatory bequest comes out first, at most one third; the heirs share the rest. Follows a specialist inheritance site, not independently verified."],
         bqWithHeld: ["تنبيه: الوصية الواجبة مع الحمل أو المفقود لا تُحسب معاً هنا، فالأرقام جزئية ولا تعتمد عليها. اسأل مختصاً.", "Warning: the obligatory bequest together with a pregnancy or a missing heir is not calculated jointly here, so the figures are partial. Do not rely on them; ask a specialist."],
         pgMiss: ["تنبيه: الجمع بين الحمل والمفقود معاً غير محسوب هنا، فالأرقام جزئية ولا تعتمد عليها. اسأل مختصاً.", "Warning: pregnancy together with a missing heir is not calculated jointly here, so the figures are partial. Do not rely on them; ask a specialist."],
@@ -444,6 +446,8 @@
         var bqLines = st.bqOn ? [{ kind: "son", boys: st.c.bq_sb || 0, girls: st.c.bq_sg || 0 }, { kind: "daughter", boys: st.c.bq_db || 0, girls: st.c.bq_dg || 0 }] : [];
         var pg = (st.preg && res.ok) ? E.calcPregnancy(st.c, st.male, st.school || "eg", st.fetus || "ibn") : ((st.missing && res.ok) ? E.calcMissing(st.c, st.male, st.school || "eg", st.missKey) : null);
         var bqr = (st.bqOn && res.ok && bqLines.some(function (l) { return l.boys + l.girls > 0; })) ? E.calcBequest(st.c, st.male, st.school || "eg", bqLines) : null;
+        if (res.clamped && res.clamped.length) list.appendChild(el("div", "mw-ban mw-warn", esc(T("clampNote"))));   /* v8.9.108: a cut count is never silent */
+        if (res.invalid && res.invalid.length) list.appendChild(el("div", "mw-ban mw-warn", esc(T("badNote"))));
         if (bqr && pg) list.appendChild(el("div", "mw-ban mw-warn", esc(T("bqWithHeld"))));
         if (st.preg && st.missing && res.ok) list.appendChild(el("div", "mw-ban mw-warn", esc(T("pgMiss"))));
         if (bqr && !bqr.ok) {

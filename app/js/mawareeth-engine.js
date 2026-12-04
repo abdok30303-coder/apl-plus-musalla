@@ -28,9 +28,25 @@
     function calc(input, deceasedMale, school) {
         school = school || "eg";
         if (["eg", "gm", "nf", "mk", "sh", "bl", "sa", "dz", "ma", "jo", "ae", "om", "kw", "tn"].indexOf(school) < 0) return { ok: false, error: null, unsupported: "school", noHeirs: false, rows: [], cases: [], unverified: [], notes: [], base: 1 };
-        var c = {}, i, k, notes = [], cases = [], unverified = [];
-        for (i = 0; i < KEYS.length; i++) { k = KEYS[i]; c[k] = Math.max(0, Math.floor(Number(input && input[k]) || 0)); if (MAXC[k] !== undefined && c[k] > MAXC[k]) c[k] = MAXC[k]; if (c[k] > 99) c[k] = 99; }
-        var out = { ok: true, error: null, unsupported: null, noHeirs: false, rows: [], cases: cases, unverified: unverified, notes: notes, base: 1 };
+        var c = {}, i, k, notes = [], cases = [], unverified = [], clamped = [], invalid = [];
+        /* v8.9.108 (audit): a count may arrive as text with separators or Arabic-Indic digits ("١٢٠", "1,200"); one that is not a number is
+           reported in `invalid` (counted as 0), and a count cut to its limit (99, or the fixed limit of a single heir) is reported in `clamped`. */
+        function nn(x) {
+            if (typeof x === "number") return x;
+            if (x === null || x === undefined || x === "") return 0;
+            var t = String(x).trim().replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); }).replace(/[\u066C,\s\u00A0']/g, "");
+            return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
+        }
+        for (i = 0; i < KEYS.length; i++) {
+            k = KEYS[i];
+            var raw = nn(input && input[k]), asked;
+            if (!isFinite(raw)) { invalid.push(k); raw = 0; }
+            asked = Math.max(0, Math.floor(raw)); c[k] = asked;
+            if (MAXC[k] !== undefined && c[k] > MAXC[k]) c[k] = MAXC[k];
+            if (c[k] > 99) c[k] = 99;
+            if (c[k] !== asked) clamped.push({ key: k, asked: asked, used: c[k] });
+        }
+        var out = { clamped: clamped, invalid: invalid, ok: true, error: null, unsupported: null, noHeirs: false, rows: [], cases: cases, unverified: unverified, notes: notes, base: 1 };
         /* ---- validation ---- */
         if (deceasedMale && c.husband) { out.ok = false; out.error = "male_with_husband"; return out; }
         if (!deceasedMale && c.wife) { out.ok = false; out.error = "female_with_wife"; return out; }

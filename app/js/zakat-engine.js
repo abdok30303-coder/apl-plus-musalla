@@ -8,7 +8,18 @@
 })(typeof window !== "undefined" ? window : this, function () {
     "use strict";
     var RATE = 0.025, GOLD_NISAB_G = 85, SILVER_NISAB_G = 595, FITR_KG = 2.04;   /* v8.9.99: the gold nisab is 85 g of PURE (24k) gold, his decision; the 85 g of 21k basis (74.375 g pure) is gone */
-    function num(x) { x = +x; return isFinite(x) && x > 0 ? x : 0; }
+    /* v8.9.108 (audit): one number reader. A string may carry thousands separators or spaces and Arabic-Indic / Persian digits and
+       decimal mark ("1,000,000", "١٠٠٠٠٠٠", "١٢٫٥"); it is turned into a plain number first. Anything else is NaN (not a number). */
+    function norm(x) {
+        if (typeof x === "number") return x;
+        if (x === null || x === undefined) return NaN;
+        var s = String(x).trim().replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
+            .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x6F0); })
+            .replace(/\u066B/g, ".").replace(/[\u066C,\s\u00A0']/g, "");
+        return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+    }
+    function bad(x) { return !(x === null || x === undefined || x === "") && !isFinite(norm(x)); }
+    function num(x) { x = norm(x); return isFinite(x) && x > 0 ? x : 0; }
     function r2(x) { return Math.round(x * 100) / 100; }
     function r3(x) { return Math.round(x * 1000) / 1000; }
 
@@ -16,18 +27,19 @@
     function money(cash, debts, goldPrice) {
         var net = Math.max(0, num(cash) - num(debts)), gp = num(goldPrice), nisab = gp ? r2(GOLD_NISAB_G * gp) : null;
         var due = nisab === null ? null : net >= nisab;
-        return { net: r2(net), nisab: nisab, due: due, zakat: due === true ? r2(net * RATE) : (due === null ? null : 0), zakatIfDue: r2(net * RATE) };
+        return { invalid: bad(cash) || bad(debts) || bad(goldPrice), net: r2(net), nisab: nisab, due: due, zakat: due === true ? r2(net * RATE) : (due === null ? null : 0), zakatIfDue: r2(net * RATE) };
     }
     /* weights in grams by karat {24,22,21,18}; price = price of 1 g of 24k gold (optional) */
     function gold(w, price, nisabG) {
         var pure = 0, k;
         w = w || {};
         for (k in { 24: 1, 22: 1, 21: 1, 18: 1 }) pure += num(w[k]) * (+k) / 24;
+        pure = r3(pure);   /* v8.9.108: the grams shown are the grams judged, so 84.9996 shown as 85 is due at a nisab of 85 */
         var p = num(price), value = p ? pure * p : null, ng = num(nisabG) || GOLD_NISAB_G, due = pure >= ng;
         return { pureGrams: r3(pure), nisabGrams: ng, due: due, zakatGrams: due ? r3(pure * RATE) : 0, zakatValue: (due && p) ? r2(pure * RATE * p) : null, value: value === null ? null : r2(value) };
     }
     function silver(grams, price) {
-        var g = num(grams), p = num(price), due = g >= SILVER_NISAB_G;
+        var g = r3(num(grams)), p = num(price), due = g >= SILVER_NISAB_G;   /* v8.9.108: judged on the grams as shown */
         return { grams: r3(g), nisabGrams: SILVER_NISAB_G, due: due, zakatGrams: due ? r3(g * RATE) : 0, zakatValue: (due && p) ? r2(g * RATE * p) : null, value: p ? r2(g * p) : null };
     }
     /* trade shares: market value now (like trade goods, nisab = 85 g gold).
@@ -119,6 +131,7 @@
         RATE: RATE, GOLD_NISAB_G: GOLD_NISAB_G, SILVER_NISAB_G: SILVER_NISAB_G, FITR_KG: FITR_KG, CROP_NISAB_KG: CROP_NISAB_KG, CROP_RATES: CROP_RATES, RIKAZ_RATE: RIKAZ_RATE, PENSION_PROXY: PENSION_PROXY, SHARE_PROXY: SHARE_PROXY };
     /* v8.9.108 (audit B17): the nisab figures can also come from the bundled nisab.json, so a correction is a data
        change, not a code edit. A missing or out-of-range figure keeps the built-in one; nothing here trusts the file. */
+    api.norm = norm; api.isBad = bad;
     api.setNisab = function (o) {
         o = (o && typeof o === "object") ? o : {};
         function pick(v, lo, hi, cur) { v = +v; return (isFinite(v) && v >= lo && v <= hi) ? v : cur; }
