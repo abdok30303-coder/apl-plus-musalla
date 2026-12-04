@@ -2,11 +2,11 @@
    chess.js — «الشطرنج» on the TV: one remote, two players.
 
    The rules live in js/chess-engine.js (loaded first). This file
-   is only the screen: an 8x8 board, a gold cursor that moves with
-   the arrows, OK to pick a piece and OK again to put it down, and
-   a side panel with whose turn it is, what has been taken and the
-   move list. Nothing animates: the cursor is a border, the pieces
-   are drawn SVG, and no shape is a cross or a plus.
+   is only the screen: a 960 board on the right, an 840 panel on
+   the left (turn, taken pieces, moves, hint), the promotion
+   dialog and the end dialog. Design v2: no blur, no transform,
+   no animation — every state is a colour and a border. Nothing
+   here is a cross, a plus or a four-point star.
    ============================================================ */
 (function (global) {
     var APL = global.APL || (global.APL = {});
@@ -22,73 +22,95 @@
 
     var SAVE_KEY = "apl.chess.v1";
     var E = global.APL_CHESS;
-    var SQ = 104, BOARD_X = 1028, BOARD_Y = 120;
+    var SQ = 120;                       /* 8 × 120 = 960 */
 
-    /* القطع: مرسومة كلها، مفيش صور، ومفيش صليب ولا زائد في أي واحدة */
-    var S0 = '<svg viewBox="0 0 48 48" width="68" height="68" stroke-linejoin="round" stroke-linecap="round">';
+    /* القطع: SVG مملوءة، viewBox 100، مفيش صليب ولا زائد ولا معين في أي واحدة */
+    var S0 = '<svg viewBox="0 0 100 100" width="112" height="112" stroke-linejoin="round" stroke-linecap="round">';
     var PATHS = {
-        P: '<circle cx="24" cy="15" r="7"/><path d="M15 23h18l4 15H11z"/><path d="M11 38h26v5H11z"/>',
-        R: '<path d="M13 41V17h5v5h5v-5h4v5h5v-5h4v24z"/><path d="M11 41h26v4H11z"/>',
-        N: '<path d="M15 41V27c0-8 7-15 15-15 4 0 6 2 6 5 0 2-2 3-2 5 0 5 4 6 4 11v8z"/><circle cx="29" cy="20" r="2.2"/><path d="M13 41h26v4H13z"/>',
-        B: '<path d="M24 8c6 5 9 11 9 17 0 5-4 8-9 8s-9-3-9-8c0-6 3-12 9-17z"/><path d="M16 36h16l3 5H13z"/><circle cx="24" cy="9" r="2.6"/>',
-        Q: '<path d="M10 40V20l7 6 4-11 3 11 3-11 4 11 7-6v20z"/><circle cx="24" cy="7" r="3"/><path d="M10 40h28v4H10z"/>',
-        K: '<path d="M13 40V23l5 5 6-13 6 13 5-5v17z"/><circle cx="24" cy="6" r="3.4"/><path d="M10 40h28v4H10z"/>'
+        K: '<path d="M22 84h56l-4-14H26z"/><path d="M26 66 14 30l22 16 14-24 14 24 22-16-12 36z"/>' +
+            '<circle cx="14" cy="26" r="7"/><circle cx="50" cy="16" r="7"/><circle cx="86" cy="26" r="7"/>',
+        Q: '<path d="M22 86h56l-4-14H26z"/><path d="M28 68 12 28l24 18 14-26 14 26 24-18-16 40z"/>' +
+            '<circle cx="12" cy="24" r="7"/><circle cx="88" cy="24" r="7"/><circle cx="50" cy="12" r="7"/>',
+        R: '<path d="M20 86h60v-12H20z"/><path d="M26 72h48l-4-34H30z"/>' +
+            '<path d="M20 38h60V14H66v8H56v-8H44v8H34v-8H20z"/>',
+        B: '<path d="M22 86h56l-4-12H26z"/><path d="M32 72c-8-14-4-32 18-52 22 20 26 38 18 52z"/>' +
+            '<circle cx="50" cy="14" r="8"/>',
+        N: '<path d="M22 86h60l-4-14c6-26-4-48-30-60l-4 12-20 22 6 10 14-6-12 18c-6 8-8 12-10 18z"/>',
+        P: '<path d="M20 90h60l-6-14H26z"/><path d="M30 76c2-16 8-22 20-26-14-6-14-30 0-30s14 24 0 30c12 4 18 10 20 26z"/>'
     };
     function pieceSvg(p) {
         var c = E.col(p), t = E.typ(p);
-        var fill = c === "w" ? "#F7F1E3" : "#100C16";
-        var line = c === "w" ? "#0B0F18" : "#E8C86A";
-        return S0.replace(">", ' fill="' + fill + '" stroke="' + line + '" stroke-width="2.4">') + (PATHS[t] || "") + "</svg>";
+        var fill = c === "w" ? "#FFF3C9" : "#1B2340";
+        var line = c === "w" ? "#6B5316" : "#E8C86A";
+        return S0.replace(">", ' fill="' + fill + '" stroke="' + line + '" stroke-width="4">') + (PATHS[t] || "") + "</svg>";
     }
 
     var CSS = "" +
         ".ch-box{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;direction:rtl;overflow:hidden;color:#F7F1E3;" +
-        "background:linear-gradient(180deg,#05070A 0%,#0B1226 100%)}" +
-        "body.perf .ch-box{background:#05070A}" +
-        ".ch-board{position:absolute;left:1028px;top:120px;width:832px;height:832px;box-sizing:border-box;border:3px solid rgba(212,175,106,.45);border-radius:18px;overflow:hidden}" +
-        ".ch-sq{position:absolute;width:104px;height:104px;box-sizing:border-box;display:flex;align-items:center;justify-content:center}" +
-        ".ch-sq.d{background:#1B1520}.ch-sq.l{background:#2E2536}" +
-        ".ch-sq .ch-f{font-size:22px;color:rgba(232,200,106,.45);position:absolute;right:6px;bottom:2px}" +
-        ".ch-sq .ch-r{font-size:22px;color:rgba(232,200,106,.45);position:absolute;left:6px;top:2px}" +
-        ".ch-cursor{position:absolute;left:1028px;top:120px;width:104px;height:104px;box-sizing:border-box;border:4px solid #F2D492;border-radius:8px;pointer-events:none;z-index:6}" +
-        ".ch-tgt{position:absolute;width:104px;height:104px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4}" +
-        ".ch-tgt i{display:block;width:30px;height:30px;border-radius:50%;background:rgba(232,200,106,.55)}" +
-        ".ch-tgt.cap i{width:88px;height:88px;background:none;border:4px solid rgba(255,107,107,.85);border-radius:50%}" +
-        ".ch-sq.sel{box-shadow:inset 0 0 0 4px rgba(232,200,106,.9)}" +
-        ".ch-sq.last{box-shadow:inset 0 0 0 3px rgba(95,211,196,.55)}" +
-        ".ch-sq.chk{box-shadow:inset 0 0 0 4px rgba(255,107,107,.95)}" +
-        ".ch-side{position:absolute;left:60px;top:120px;width:900px;height:832px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}" +
-        ".ch-title{font-size:56px;font-weight:800;color:#F2D492;line-height:1.1}" +
-        ".ch-sub{font-size:26px;color:#C9BFA9}" +
-        ".ch-pc{display:flex;align-items:center;gap:18px;padding:14px 22px;box-sizing:border-box;border-radius:20px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12)}" +
-        ".ch-pc.is-cur{border-color:#F2D492;background:rgba(212,175,106,.18)}" +
-        ".ch-pc__n{font-size:36px;font-weight:800;min-width:150px}" +
-        ".ch-pc__t{font-size:28px;color:#C9BFA9;flex:0 0 auto}" +
-        ".ch-pc__cap{flex:1;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}" +
-        ".ch-pc__cap svg{width:36px;height:36px}" +
-        ".ch-card{flex:1;min-height:0;box-sizing:border-box;border-radius:22px;background:rgba(255,255,255,.05);border:2px solid rgba(212,175,106,.35);padding:18px 22px;display:flex;flex-direction:column;gap:10px}" +
-        ".ch-card__t{font-size:30px;font-weight:800;color:#E8C86A}" +
-        ".ch-mv{font-size:28px;color:#E4DCCD;line-height:1.5;font-variant-numeric:tabular-nums;overflow:hidden;display:flex;flex-direction:column;gap:4px}" +
-        ".ch-mv__r{direction:ltr;text-align:right;white-space:nowrap}" +
-        ".ch-mv b{color:#E8C86A;font-weight:700}" +
-        ".ch-msg{font-size:34px;font-weight:800;line-height:1.3;color:#F7F1E3}" +
-        ".ch-msg.win{color:#3DDC97}.ch-msg.chk{color:#FF6B6B}" +
-        ".ch-btns{display:flex;gap:18px;flex-wrap:wrap}" +
-        ".ch-btn{box-sizing:border-box;border:4px solid transparent;border-radius:16px;height:88px;padding:0 30px;font-size:32px;font-weight:800;" +
-        "display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);color:#F7F1E3}" +
-        ".ch-btn.primary{background:#E8C86A;color:#1A1405}" +
-        ".ch-btn.focus{border-color:#F2D492;background:rgba(212,175,106,.22);color:#fff}" +
-        ".ch-btn.primary.focus{background:#F2D492;color:#1A1405}" +
-        ".ch-promo{position:absolute;left:1184px;top:360px;width:520px;box-sizing:border-box;border-radius:24px;background:rgba(10,16,28,.96);" +
-        "border:2px solid rgba(212,175,106,.55);padding:22px;display:flex;flex-direction:column;gap:16px;z-index:20}" +
-        ".ch-promo__t{font-size:30px;font-weight:800;color:#E8C86A;text-align:center}" +
-        ".ch-promo__row{display:flex;gap:14px;justify-content:center}" +
-        ".ch-promo__c{width:104px;height:104px;border-radius:18px;background:rgba(255,255,255,.06);border:4px solid transparent;display:flex;align-items:center;justify-content:center}" +
-        ".ch-promo__c.focus{border-color:#F2D492;background:rgba(212,175,106,.22)}" +
-        ".ch-foot{position:absolute;left:60px;bottom:36px;right:60px;text-align:center;font-size:26px;color:#A89E90}" +
+        "background:radial-gradient(ellipse at 50% 45%,#16224A 0%,#0B1226 45%,#05070A 100%)}" +
+        "body.perf .ch-box{background:#0B1226}" +
+        /* ---- اللوح: 960 خانة ١٢٠، إطار ٦px ---- */
+        ".ch-board{position:absolute;left:914px;top:54px;width:972px;height:972px;box-sizing:border-box;border:6px solid #E8C86A;" +
+        "border-radius:20px;overflow:hidden;background:#243059}" +
+        ".ch-sq{position:absolute;width:120px;height:120px;box-sizing:border-box}" +
+        ".ch-sq.l{background:linear-gradient(135deg,#F1E2B0,#DCC58A)}" +
+        ".ch-sq.d{background:linear-gradient(135deg,#34457A,#243059)}" +
+        ".ch-sq.last{background:#CFE58A}" +
+        ".ch-sq.sel{background:#F2D492;box-shadow:inset 0 0 0 6px #4DA3FF}" +
+        ".ch-sq.chk{background:#7A2A2A;box-shadow:inset 0 0 0 8px #FF6B6B}" +
+        ".ch-piece{position:absolute;left:4px;top:4px;width:112px;height:112px;z-index:3}" +
+        ".ch-tgt{position:absolute;width:120px;height:120px;pointer-events:none;z-index:4}" +
+        ".ch-tgt i{position:absolute;left:44px;top:44px;width:32px;height:32px;box-sizing:border-box;border-radius:50%;" +
+        "background:rgba(61,220,151,.9);border:3px solid #fff}" +
+        ".ch-tgt.cap{box-shadow:inset 0 0 0 8px #FF6B6B}" +
+        ".ch-cursor{position:absolute;width:120px;height:120px;box-sizing:border-box;pointer-events:none;z-index:6;" +
+        "box-shadow:inset 0 0 0 6px #FFFFFF}" +
+        /* ---- اللوحة الجانبية: ٨٤٠ ---- */
+        ".ch-side{position:absolute;left:40px;top:60px;width:840px;height:960px;box-sizing:border-box}" +
+        ".ch-pn{position:absolute;left:0;width:840px;box-sizing:border-box;border-radius:24px;border:2px solid rgba(232,200,106,.5);" +
+        "background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04))}" +
+        ".ch-turn{top:0;height:120px;border:4px solid #F2D492;display:flex;align-items:center;gap:24px;padding:0 30px;" +
+        "background:linear-gradient(90deg,rgba(232,200,106,.30),rgba(232,200,106,.10))}" +
+        ".ch-turn__d{flex:0 0 56px;width:56px;height:56px;box-sizing:border-box;border-radius:50%;border:4px solid #F7F1E3}" +
+        ".ch-turn__tx{display:flex;flex-direction:column;gap:2px}" +
+        ".ch-turn__t{font-size:44px;font-weight:800;line-height:1.15;color:#F7F1E3}" +
+        ".ch-turn__s{font-size:28px;color:#C9BFA9;line-height:1.2}" +
+        ".ch-turn__s.chk{color:#FF6B6B;font-weight:700}" +
+        ".ch-capb{top:140px;height:150px;padding:12px 26px;display:flex;flex-direction:column;gap:6px}" +
+        ".ch-capw{top:300px;height:150px;padding:12px 26px;display:flex;flex-direction:column;gap:6px}" +
+        ".ch-cap__t{font-size:28px;color:#C9BFA9;line-height:1.2;text-align:right}" +
+        ".ch-cap__r{flex:1;display:flex;gap:10px;justify-content:flex-start;align-items:center;overflow:hidden}" +
+        ".ch-cap__r svg{width:64px;height:64px;flex:0 0 64px}" +
+        ".ch-mvs{top:470px;height:380px;padding:14px 20px;display:flex;flex-direction:column;gap:6px}" +
+        ".ch-mvs__t{font-size:32px;font-weight:800;color:#E8C86A;line-height:1.2}" +
+        ".ch-mvs__l{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;overflow:hidden}" +
+        ".ch-mv{height:56px;display:flex;align-items:center;box-sizing:border-box;border:3px solid transparent;border-radius:12px;padding:0 8px}" +
+        ".ch-mv.last{background:rgba(232,200,106,.30);border-color:#F2D492}" +
+        ".ch-mv__n{flex:0 0 60px;width:60px;font-size:32px;color:#C9BFA9;text-align:center}" +
+        ".ch-mv__w,.ch-mv__b{flex:1;min-width:0;font-size:32px;font-weight:700;color:#F7F1E3;direction:ltr;text-align:center}" +
+        ".ch-hint{top:880px;height:80px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;" +
+        "color:#E8C86A;line-height:1.2}" +
+        /* ---- الأوفرلاي: لون صلب، بدون blur ---- */
+        ".ch-ov{position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(5,7,10,.78);z-index:30}" +
+        ".ch-dlg{position:absolute;box-sizing:border-box;border-radius:28px;border:3px solid #E8C86A;background:#101830;overflow:hidden}" +
+        ".ch-dlg__h{height:110px;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;line-height:1.1}" +
+        ".ch-promo{left:550px;top:310px;width:820px;height:460px}" +
+        ".ch-promo__row{position:absolute;left:40px;top:140px;width:740px;display:flex;gap:20px}" +
+        ".ch-pc{width:170px;height:200px;box-sizing:border-box;border-radius:20px;border:4px solid rgba(232,200,106,.55);" +
+        "background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}" +
+        ".ch-pc.focus{border-color:#FFFFFF;background:#F2D492;color:#1A1405}" +
+        ".ch-pc__n{font-size:32px;font-weight:800;line-height:1.1}" +
+        ".ch-promo__s{position:absolute;left:0;right:0;top:372px;text-align:center;font-size:30px;font-weight:700;color:#E8C86A}" +
+        ".ch-end{left:560px;top:290px;width:800px;height:500px}" +
+        ".ch-end__r{position:absolute;left:0;right:0;top:140px;text-align:center;font-size:56px;font-weight:800;line-height:1.15;color:#F7F1E3}" +
+        ".ch-end__s{position:absolute;left:0;right:0;top:222px;text-align:center;font-size:32px;color:#C9BFA9;line-height:1.2}" +
+        ".ch-btn{position:absolute;top:340px;width:350px;height:88px;box-sizing:border-box;border-radius:22px;border:4px solid rgba(232,200,106,.55);" +
+        "background:rgba(255,255,255,.08);color:#F7F1E3;font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center}" +
+        ".ch-btn.a{left:40px}.ch-btn.b{left:410px}" +
+        ".ch-btn.focus{border-color:#FFFFFF;background:#F2D492;color:#1A1405}" +
         ".ch-hide{display:none}";
 
-    var box = null, boardEl = null, cursorEl = null, sideEl = null, handler = null, st = null;
+    var box = null, boardEl = null, cursorEl = null, sideEl = null, ovEl = null, handler = null, st = null;
 
     function ensureCss() {
         if (document.getElementById("ch-css")) return;
@@ -126,17 +148,15 @@
                 var sq = el("div", "ch-sq " + ((r + c) % 2 ? "d" : "l"));
                 sq.style.left = (c * SQ) + "px"; sq.style.top = (r * SQ) + "px";
                 sq.dataset.i = i;
-                if (r === 7) sq.appendChild(el("span", "ch-f", E.algebraic(i).charAt(0)));
-                if (c === 7) sq.appendChild(el("span", "ch-r", String(8 - r)));
                 boardEl.appendChild(sq);
             }
         }
         cursorEl = el("div", "ch-cursor");
-        box.appendChild(boardEl); box.appendChild(cursorEl);
+        cursorEl.style.left = "0px"; cursorEl.style.top = "0px";
+        boardEl.appendChild(cursorEl);
         sideEl = el("div", "ch-side");
         box.appendChild(sideEl);
-        box.appendChild(el("div", "ch-foot", esc(T("الأسهم للتنقل · OK للاختيار والتحريك · رجوع = إلغاء أو خروج",
-            "Arrows to move · OK to pick and place · Back = cancel or exit"))));
+        box.appendChild(boardEl);
         document.body.appendChild(box);
         handler = onKey; document.addEventListener("keydown", handler, true);
     }
@@ -158,7 +178,6 @@
             if (p) {
                 var pc = el("div", "ch-piece");
                 pc.innerHTML = pieceSvg(p);
-                pc.style.zIndex = 3;
                 sq.appendChild(pc);
             }
         }
@@ -171,59 +190,79 @@
             if (ks >= 0 && sqEl(ks)) sqEl(ks).classList.add("chk");
         }
         st.targets.forEach(function (m) {
-            var d = el("div", "ch-tgt" + (m.cap ? " cap" : ""), "<i></i>");
+            var d = el("div", "ch-tgt" + (m.cap ? " cap" : ""), m.cap ? "" : "<i></i>");
             d.style.left = (E.fileOf(m.to) * SQ) + "px";
             d.style.top = (E.rankOf(m.to) * SQ) + "px";
             boardEl.appendChild(d);
         });
-        cursorEl.style.left = (BOARD_X + E.fileOf(st.cur) * SQ) + "px";
-        cursorEl.style.top = (BOARD_Y + E.rankOf(st.cur) * SQ) + "px";
+        cursorEl.style.left = (E.fileOf(st.cur) * SQ) + "px";
+        cursorEl.style.top = (E.rankOf(st.cur) * SQ) + "px";
         paintSide();
+        paintOverlay();
     }
 
     function paintSide() {
-        var s = st.pos, turn = s.turn, h = "";
-        h += '<div><div class="ch-title">' + esc(T("الشطرنج", "Chess")) + "</div>" +
-            '<div class="ch-sub">' + esc(T("لاعبين على شاشة واحدة", "two players, one screen")) + "</div></div>";
-        [["w", T("الأبيض", "White")], ["b", T("الأسود", "Black")]].forEach(function (x) {
-            var c = x[0], caps = (st.cap[c] || []).map(function (p) { return pieceSvg(p); }).join("");
-            h += '<div class="ch-pc' + (c === turn && !st.over ? " is-cur" : "") + '">' +
-                '<span class="ch-pc__n">' + esc(x[1]) + "</span>" +
-                '<span class="ch-pc__t">' + (c === turn && !st.over ? esc(T("دوره", "to move")) : "") + "</span>" +
-                '<span class="ch-pc__cap">' + caps + "</span></div>";
+        var s = st.pos, turn = s.turn, stt = E.status(s), h = "";
+        var side = turn === "w" ? T("الأبيض", "White") : T("الأسود", "Black");
+        var sub = st.over ? "" : (stt.check ? T("كش!", "Check!") : T("اختر قطعة", "Pick a piece"));
+        h += '<div class="ch-pn ch-turn"><span class="ch-turn__d" style="background:' +
+            (turn === "w" ? "#FFF3C9" : "#1B2340") + '"></span>' +
+            '<span class="ch-turn__tx"><span class="ch-turn__t">' + esc(T("دور ", "To move: ") + side) + "</span>" +
+            (sub ? '<span class="ch-turn__s' + (stt.check ? " chk" : "") + '">' + esc(sub) + "</span>" : "") + "</span></div>";
+        /* «من الأسود» = القطع السوداء اللي الأبيض أكلها (cap.w) */
+        [["w", T("المأسورة من الأسود", "Taken from Black")], ["b", T("المأسورة من الأبيض", "Taken from White")]].forEach(function (x) {
+            var cls = x[0] === "b" ? "ch-capb" : "ch-capw";
+            var caps = (st.cap[x[0]] || []).map(function (q) { return pieceSvg(q); }).join("");
+            h += '<div class="ch-pn ' + cls + '"><div class="ch-cap__t">' + esc(x[1]) + '</div><div class="ch-cap__r">' + caps + "</div></div>";
         });
-        var stt = E.status(s), msg = st.msg;
-        if (!msg) {
-            if (stt.state === "checkmate") msg = T("كش مات — ", "Checkmate — ") + T(stt.winner === "w" ? "الأبيض كسب" : "الأسود كسب", stt.winner === "w" ? "White wins" : "Black wins");
-            else if (stt.state === "stalemate") msg = T("تعادل: مفيش حركة", "Draw: no legal move");
-            else if (stt.state === "draw") msg = T("تعادل", "Draw");
-            else if (stt.state === "check") msg = T("كش!", "Check!");
-            else msg = T(turn === "w" ? "دور الأبيض" : "دور الأسود", turn === "w" ? "White to move" : "Black to move");
-        }
-        var cls = stt.state === "checkmate" ? " win" : (stt.state === "check" ? " chk" : "");
-        var shown = st.moves.slice(-8), base = st.moves.length - shown.length;
-        h += '<div class="ch-card"><div class="ch-card__t">' + esc(T("آخر الحركات", "Moves")) + "</div>" +
-            '<div class="ch-mv">' + (shown.length ? shown.map(function (m, i) {
-                return '<div class="ch-mv__r"><b>' + num(base + i + 1) + ".</b> " + esc(m) + "</div>";
-            }).join("") : esc(T("لسه مفيش حركات", "No moves yet"))) + "</div>" +
-            '<div class="ch-msg' + cls + '">' + esc(msg) + "</div></div>";
-        if (st.over) {
-            h += '<div class="ch-btns"><div class="ch-btn primary' + (st.btn === 0 ? " focus" : "") + '">' +
-                esc(T("لعبة جديدة", "New game")) + '</div><div class="ch-btn' + (st.btn === 1 ? " focus" : "") + '">' +
-                esc(T("خروج", "Exit")) + "</div></div>";
-        }
+        /* قائمة الحركات: صف لكل دور، آخر ٥ صفوف */
+        var rows = [], i;
+        for (i = 0; i < st.moves.length; i += 2) rows.push([st.moves[i], st.moves[i + 1] || ""]);
+        var shown = rows.slice(-5);
+        h += '<div class="ch-pn ch-mvs"><div class="ch-mvs__t">' + esc(T("الحركات", "Moves")) + '</div><div class="ch-mvs__l">';
+        if (!shown.length) h += '<div class="ch-mv"><span class="ch-mv__n">—</span><span class="ch-mv__w" style="direction:rtl">' +
+            esc(T("لسه مفيش حركات", "No moves yet")) + "</span></div>";
+        shown.forEach(function (row, k) {
+            h += '<div class="ch-mv' + (k === shown.length - 1 ? " last" : "") + '">' +
+                '<span class="ch-mv__n">' + num(rows.length - shown.length + k + 1) + "</span>" +
+                '<span class="ch-mv__w">' + esc(row[0]) + "</span>" +
+                '<span class="ch-mv__b">' + esc(row[1]) + "</span></div>";
+        });
+        h += "</div></div>";
+        h += '<div class="ch-pn ch-hint">' + esc(T("الأسهم للتنقل • OK للاختيار • رجوع للخروج", "Arrows to move • OK to choose • Back to exit")) + "</div>";
         sideEl.innerHTML = h;
-        var oldP = box.querySelector(".ch-promo");
-        if (oldP) oldP.parentNode.removeChild(oldP);
+    }
+
+    function paintOverlay() {
+        if (ovEl && ovEl.parentNode) ovEl.parentNode.removeChild(ovEl);
+        ovEl = null;
+        if (st.phase !== "promo" && !st.over) return;
+        var stt = E.status(st.pos), h = "";
         if (st.phase === "promo" && st.promo) {
-            var pr = el("div", "ch-promo");
-            var row = '<div class="ch-promo__t">' + esc(T("اختر الترقية", "Choose the promotion")) + '</div><div class="ch-promo__row">';
+            h = '<div class="ch-dlg ch-promo"><div class="ch-dlg__h" style="background:linear-gradient(160deg,#F2D492,#D1A94A);color:#1A1405">' +
+                esc(T("ترقية البيدق", "Pawn promotion")) + '</div><div class="ch-promo__row">';
             ["Q", "R", "B", "N"].forEach(function (t, i) {
-                row += '<div class="ch-promo__c' + (st.btn === i ? " focus" : "") + '">' + pieceSvg(st.pos.turn + t) + "</div>";
+                h += '<div class="ch-pc' + (st.btn === i ? " focus" : "") + '">' + pieceSvg(st.pos.turn + t) +
+                    '<span class="ch-pc__n">' + esc(t === "Q" ? T("وزير", "Queen") : t === "R" ? T("قلعة", "Rook") :
+                        t === "B" ? T("فيل", "Bishop") : T("حصان", "Knight")) + "</span></div>";
             });
-            pr.innerHTML = row + "</div>";
-            box.appendChild(pr);
+            h += '</div><div class="ch-promo__s">' + esc(T("الأسهم للاختيار • OK للتأكيد", "Arrows to choose • OK to confirm")) + "</div></div>";
+        } else if (st.over) {
+            var draw = stt.state !== "checkmate";
+            var head = draw ? (stt.state === "stalemate" ? T("جمود", "Stalemate") : T("تعادل", "Draw")) : T("كش مات", "Checkmate");
+            var grad = draw ? "linear-gradient(160deg,#8E96A8,#5C6475)" : "linear-gradient(160deg,#FF8A8A,#C93A3A)";
+            var who = stt.state === "checkmate" ? (stt.winner === "w" ? T("فاز الأبيض", "White wins") : T("فاز الأسود", "Black wins"))
+                : T("مفيش فايز", "No winner");
+            var sub2 = draw ? (stt.why === "material" ? T("تعادل بالمادة", "Draw by material") : stt.why === "fifty" ?
+                T("تعادل بالخمسين حركة", "Draw by fifty moves") : T("تعادل بالجمود", "Draw by stalemate"))
+                : T("بعد ", "After ") + num(st.moves.length) + T(" حركة", " moves");
+            h = '<div class="ch-dlg ch-end"><div class="ch-dlg__h" style="background:' + grad + ';color:#FFFFFF">' + esc(head) + "</div>" +
+                '<div class="ch-end__r">' + esc(who) + '</div><div class="ch-end__s">' + esc(sub2) + "</div>" +
+                '<div class="ch-btn a' + (st.btn === 0 ? " focus" : "") + '">' + esc(T("لعبة جديدة", "New game")) + "</div>" +
+                '<div class="ch-btn b' + (st.btn === 1 ? " focus" : "") + '">' + esc(T("خروج", "Exit")) + "</div></div>";
         }
+        ovEl = el("div", "ch-ov", h);
+        box.appendChild(ovEl);
     }
 
     /* ---------- اللعب ---------- */
@@ -310,7 +349,7 @@
     function close() {
         if (handler) { document.removeEventListener("keydown", handler, true); handler = null; }
         if (box && box.parentNode) box.parentNode.removeChild(box);
-        box = null; boardEl = null; cursorEl = null; sideEl = null; st = null;
+        box = null; boardEl = null; cursorEl = null; sideEl = null; ovEl = null; st = null;
     }
 
     APL.chess = { open: open, close: close, _engine: E, _saveKey: SAVE_KEY, _new: newState };
