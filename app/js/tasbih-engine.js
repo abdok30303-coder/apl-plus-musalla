@@ -46,13 +46,41 @@
     }
     function style(s) { return STYLES.indexOf(s) >= 0 ? s : STYLES[0]; }
 
-    function blank(ymd) { return { day: ymd, per: {}, dhikr: DHIKRS[0].id, style: STYLES[0] }; }
+    function blank(ymd) { return { day: ymd, per: {}, days: {}, dhikr: DHIKRS[0].id, style: STYLES[0] }; }
 
-    /* Date-change rollover: today's counts reset, choices survive. */
+    /* v8.9.108 (audit B50): the seven-day strip needs yesterday, so each day's totals are kept in st.days.
+       Only the last DAYS_KEEP days are kept: this is a small strip on the adhkar page, not a history log. */
+    var DAYS_KEEP = 8;
+    function dayNum(d) { var p = String(d || "").split("-"); return p.length === 3 ? (+p[0]) * 10000 + (+p[1]) * 100 + (+p[2]) : 0; }
+    function copyPer(per) { var o = {}, k; if (!per || typeof per !== "object") return o; for (k in per) if (per.hasOwnProperty(k)) { var n = +per[k]; if (isFinite(n) && n > 0) o[k] = Math.floor(n); } return o; }
+    function perTotal(per) { var t = 0, k; for (k in per) if (per.hasOwnProperty(k)) t += (+per[k] || 0); return t; }
+    function pruneDays(days, ymd) {
+        var k, floor = dayNum(ymd) - DAYS_KEEP;
+        for (k in days) if (days.hasOwnProperty(k) && (!/^\d{4}-\d{2}-\d{2}$/.test(k) || dayNum(k) < floor)) delete days[k];
+    }
+    /* the last n days, oldest first, as { date, total, isToday } — what the strip draws */
+    function lastDays(st, n, ymd) {
+        n = Math.max(1, Math.min(31, Math.floor(n || 7)));
+        var out = [], days = (st && st.days) || {}, i, d;
+        for (i = n - 1; i >= 0; i--) {
+            d = new Date(+String(ymd).slice(0, 4), +String(ymd).slice(5, 7) - 1, +String(ymd).slice(8, 10) - i);
+            var key = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+            out.push({ date: key, total: key === ymd ? perTotal(st && st.per) : perTotal(days[key]), isToday: key === ymd });
+        }
+        return out;
+    }
+
+    /* Date-change rollover: today's counts reset, choices survive, and the day that ended is kept for the strip. */
     function rollover(st, ymd) {
         if (!st || typeof st !== "object") return blank(ymd);
-        if (st.day !== ymd) { st.day = ymd; st.per = {}; }
+        if (!st.days || typeof st.days !== "object" || Array.isArray(st.days)) st.days = {};
+        if (st.day !== ymd) {
+            if (st.per && typeof st.per === "object") { var t = perTotal(st.per); if (t > 0) st.days[st.day] = copyPer(st.per); }
+            st.day = ymd; st.per = {};
+        }
         if (!st.per || typeof st.per !== "object") st.per = {};
+        st.days[st.day] = copyPer(st.per);
+        pruneDays(st.days, ymd);
         st.dhikr = dhikr(st.dhikr).id;
         st.style = style(st.style);
         return st;
@@ -79,6 +107,7 @@
         var d = dhikr(id);
         st.dhikr = d.id;
         st.per[d.id] = todayOf(st, d.id) + 1;
+        st.days[st.day] = copyPer(st.per);   /* the strip's today follows every press */
         var disp = displayCount(st.per[d.id], d.target);
         return { display: disp, target: d.target, complete: complete(disp, d.target), diamonds: diamonds(disp, d.target), today: st.per[d.id] };
     }
@@ -87,6 +116,7 @@
     function reset(st, id, ymd) {
         st = rollover(st, ymd);
         st.per[dhikr(id).id] = 0;
+        st.days[st.day] = copyPer(st.per);
         return st;
     }
 
@@ -124,7 +154,8 @@
         setList: setList, list: list,
         dhikr: dhikr, nextDhikr: nextDhikr, style: style, blank: blank, rollover: rollover,
         todayOf: todayOf, displayCount: displayCount, diamonds: diamonds, complete: complete,
-        tick: tick, reset: reset, grandTotal: grandTotal, load: load, save: save
+        tick: tick, reset: reset, grandTotal: grandTotal, load: load, save: save,
+        lastDays: lastDays, DAYS_KEEP: DAYS_KEEP, perTotal: perTotal
     };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else if (global && global.APL) global.APL.tasbihEngine = api;

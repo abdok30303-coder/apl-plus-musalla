@@ -238,12 +238,47 @@
             else t.classList.remove("is-3l");
         }
     }
+    /* v8.9.108 (audit B50): the seven-day strip on the adhkar page. It reads the tasbih's own store (apl.sibha.v1),
+       which keeps each day's totals, so the strip shows what was actually counted and today is live. A missing or
+       damaged record draws an empty week rather than failing: the strip is information, never a gate. */
+    function adhkarWeek() {
+        var rec = null, out = [], i, d, k;
+        try { var raw = window.localStorage.getItem("apl.sibha.v1"); rec = raw ? JSON.parse(raw) : null; } catch (e) { rec = null; }
+        if (!rec || typeof rec !== "object") rec = null;
+        function tot(o) { var t = 0, x; if (!o || typeof o !== "object") return 0; for (x in o) if (Object.prototype.hasOwnProperty.call(o, x)) { var n = +o[x]; if (isFinite(n) && n > 0) t += Math.floor(n); } return t; }
+        var per = (rec && rec.per) || {}, hist = (rec && rec.days) || {}, tk = (rec && typeof rec.day === "string") ? rec.day : "";
+        var now = new Date();
+        for (i = 6; i >= 0; i--) {
+            d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+            k = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+            out.push({ date: k, d: d, total: (rec && k === tk) ? tot(per) : tot(hist[k]), isToday: i === 0 });
+        }
+        return out;
+    }
+    function buildAdhkarWeek() {
+        var ar = APL.lang === "ar", days = adhkarWeek();
+        var WK = ar ? ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var wrap = el("div", "adhh-week");
+        wrap.setAttribute("dir", ar ? "rtl" : "ltr");
+        days.forEach(function (x) {
+            var on = x.isToday;
+            var c = el("div", "adhh-day" + (on ? " on" : "") + (x.total ? "" : " off"));
+            var a1 = el("div", "adhh-dw"); a1.textContent = on ? (ar ? "النهاردة" : "Today") : WK[x.d.getDay()];
+            var a2 = el("div", "adhh-dn"); a2.textContent = dg(x.d.getDate());
+            var a3 = el("div", "adhh-dt"); a3.textContent = x.total ? dg(x.total) : "—";
+            c.appendChild(a1); c.appendChild(a2); c.appendChild(a3);
+            c.title = x.date;
+            wrap.appendChild(c);
+        });
+        return wrap;
+    }
     function buildAdhkarHome() {
         bodyEl.innerHTML = "";
         tiles = [];
         var ar = APL.lang === "ar";
         titleEl.textContent = ar ? "الأدعية والأذكار" : "Du'as & Adhkar";
         subEl.textContent = "";
+        bodyEl.appendChild(buildAdhkarWeek());
         var grid = el("div", "adhh-grid");
         var QI = { morning: "sunrise", evening: "moon", afterprayer: "prayerRug", sleep: "zzz", dua: "mushaf" };
         ADH_TABS.forEach(function (tb) {
@@ -252,7 +287,12 @@
         (APL.adhkarLib || []).forEach(function (c, k) {
             adhkarCatTile(grid, "c" + k, c[ar ? 0 : 1], ADHH_CAT_ICONS[k] || "book", ((APL.adhkar && APL.adhkar["c" + k]) || []).length);
         });
-        bodyEl.appendChild(grid);
+        /* the strip takes its 76px and the grid scrolls inside what is left, so adding the strip can never cut
+           the last row off the screen (the A8 lesson: a banner that eats height pushes a row out of view) */
+        var gw = el("div", "adhh-scroll");
+        gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
+        gw.appendChild(grid);
+        bodyEl.appendChild(gw);
         fitAdhkarTiles();
         /* the bundled UI font can land after the first layout; measure again once it is in */
         if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
