@@ -440,6 +440,22 @@ window.APL_LANG_AR = {
    The rest of the Settings tree (added with the custom build).
    ============================================================ */
 window.APL_LANG_AR_EXTRA = {
+    "Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW.": "التسجيل شغال 3 دقايق. دلوقتي: 1) افتح HDMI من اللانشر واستنى 10 ثواني، 2) ارجع، 3) افتح نفس الـ HDMI من شاشة سامسونج الرئيسية واستنى 10 ثواني، 4) ارجع واضغط «HDMI Picture Recording: SHOW».",
+    "Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen.": "بيسجّل إعدادات الصورة كل 6 ثواني وطلبات تغيير المصدر من النظام لمدة 3 دقايق. مابيغيّرش حاجة في الشاشة.",
+    "Reading the recording…": "بقرأ التسجيل…",
+    "No picture snapshots. Press START first.": "مفيش لقطات للصورة. اضغط START الأول.",
+    "Shows what the recording captured: picture-setting changes and the source requests.": "بيعرض اللي التسجيل التقطه: تغييرات إعدادات الصورة وطلبات المصدر.",
+    "HDMI Handoff Status": "حالة تسليم HDMI",
+    "Reading HDMI handoff status…": "بقرأ حالة تسليم HDMI…",
+    "No HDMI handoff record": "مفيش سجل لتسليم HDMI",
+    "Read-only diagnostic. It does not change HDMI, picture settings, APL, or Vetro.": "فحص للقراءة فقط. مابيغيّرش HDMI ولا إعدادات الصورة ولا APL ولا Vetro.",
+    "HDMI status unavailable": "حالة HDMI مش متاحة",
+    "Shows whether APL used the native CAPI helper or fell back to the Web route on the last HDMI switch. Read-only.": "بيوضّح لو APL استخدم مساعد CAPI الأصلي ولا رجع للطريق عبر الويب في آخر تبديل لـ HDMI. للقراءة فقط.",
+    "All heavy features turned off": "اتقفلت كل المزايا الثقيلة",
+    "This backup is not valid": "النسخة الاحتياطية دي مش صالحة",
+    "Restore this backup?": "استرجاع النسخة الاحتياطية دي؟",
+    "No data": "مفيش بيانات",
+    "Missed: ": "فاتت: ",
     "Preview: the background player is set on the screen": "معاينة: مشغّل الخلفية يُضبط على التلفاز نفسه",
     "No player on this screen": "لا يوجد مشغّل صوت على هذا التلفاز",
     "The background player did not start": "مشغّل الصوت في الخلفية لم يبدأ",

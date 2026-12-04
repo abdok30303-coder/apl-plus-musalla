@@ -1665,7 +1665,7 @@
                     ["goldshine", APL.lang === "ar" ? "ذهبي لامع (تدرّج)" : "Shining gold (gradient)"],
                     ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : "Mihrab gold (#F1D394)"]
                         ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
-                        action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : "All heavy features turned off", true); },
+                        action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : APL.t("All heavy features turned off"), true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")
                     ], "\u0643\u0644 \u0645\u064a\u0632\u0629 \u0644\u0648\u062d\u062f\u0647\u0627\u060c \u0648\u0643\u0644\u0647\u0627 \u0645\u0642\u0641\u0648\u0644\u0629 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u064b\u0627."),
                     action(APL.t("Error Log"), function () { if (APL.errorLog) APL.errorLog.show(); },
@@ -1811,14 +1811,14 @@
                                   "$S sh -c 'sleep 185; pkill -f \"dlogutil -v time\"' >/dev/null 2>&1 & echo started";
                         APL.toast(APL.t("Starting the HDMI picture recording…"), true);
                         sys.exec(cmd).then(function () {
-                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: "Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW.", buttons: [{ label: APL.t("OK") }] });
+                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW."), buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast((e && e.message) || APL.t("Could not start the recording")); });
-                    }, "Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen.", "info")),
+                    }, APL.t("Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen."), "info")),
                     vetro(action(APL.t("HDMI Picture Recording: SHOW"), function () {
                         var cmd = "echo SNAP; cat /tmp/apl-hdmi-cap.snap 2>/dev/null; echo DLOG; " +
                                   "grep -i -E 'change_source|sourceType|sourceName|sourceIcon|mbrIndex|REQUESTOR' /tmp/apl-hdmi-cap.dlog 2>/dev/null | tail -n 30; " +
                                   "echo HANDOFF; cat /tmp/apl-native-source-handoff.shell /tmp/apl-native-source-handoff.status 2>/dev/null; true";
-                        APL.toast("Reading the recording…", true);
+                        APL.toast(APL.t("Reading the recording…"), true);
                         sys.exec(cmd).then(function (r) {
                             var out = String((r && r.output) || ""), part = "SNAP", snap = [], dlog = [], hand = [];
                             out.split("\n").forEach(function (ln) {
@@ -1840,7 +1840,7 @@
                                 }
                                 prev = { toks: toks, fg: fg };
                             });
-                            if (!L.length) L.push("No picture snapshots. Press START first.");
+                            if (!L.length) L.push(APL.t("No picture snapshots. Press START first."));
                             L.push("-- system source requests --");
                             if (!dlog.length) L.push("(none captured)");
                             dlog.slice(-10).forEach(function (x) { L.push(x.slice(0, 170)); });
@@ -1851,16 +1851,16 @@
                             node.textContent = L.join("\n").slice(0, 3800);
                             APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Read-only. Take a photo of this screen."), node: node, buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast((e && e.message) || APL.t("Could not read the recording")); });
-                    }, "Shows what the recording captured: picture-setting changes and the source requests.", "info")),
-                    vetro(action("HDMI Handoff Status", function () {
-                        APL.toast("Reading HDMI handoff status…", true);
+                    }, APL.t("Shows what the recording captured: picture-setting changes and the source requests."), "info")),
+                    vetro(action(APL.t("HDMI Handoff Status"), function () {
+                        APL.toast(APL.t("Reading HDMI handoff status…"), true);
                         sys.nativeHandoffReport().then(function (text) {
                             var node = document.createElement("pre");
                             node.style.cssText = "width:900px;max-height:470px;margin:-8px auto 26px;padding:20px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:16px/1.35 monospace;white-space:pre-wrap;";
-                            node.textContent = String(text || "No HDMI handoff record").slice(0, 2600);
-                            APL.alert({ title: "HDMI Handoff Status", message: "Read-only diagnostic. It does not change HDMI, picture settings, APL, or Vetro.", node: node, buttons: [{ label: APL.t("OK") }] });
-                        }, function (e) { APL.toast((e && e.message) || "HDMI status unavailable"); });
-                    }, "Shows whether APL used the native CAPI helper or fell back to the Web route on the last HDMI switch. Read-only.", "info")),
+                            node.textContent = String(text || APL.t("No HDMI handoff record")).slice(0, 2600);
+                            APL.alert({ title: APL.t("HDMI Handoff Status"), message: APL.t("Read-only diagnostic. It does not change HDMI, picture settings, APL, or Vetro."), node: node, buttons: [{ label: APL.t("OK") }] });
+                        }, function (e) { APL.toast((e && e.message) || APL.t("HDMI status unavailable")); });
+                    }, APL.t("Shows whether APL used the native CAPI helper or fell back to the Web route on the last HDMI switch. Read-only."), "info")),
                     info("Salah Launcher", function () { return APL.t("Version {v}", { v: sys.version }); }, APL.t("Based on APL Launcher by Knikt (Gero Corp.)")), 
                     info(APL.t("Sources"), function () { return "TMDB, YouTube, App Store, Apple Music"; },
                         APL.t("Movies and shows: This product uses the TMDB API but is not endorsed or certified by TMDB."))
