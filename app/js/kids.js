@@ -355,7 +355,11 @@
     var lazyFail = function () { if (APL.toast) APL.toast(APL.lang === "ar" ? "\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629" : "Couldn't open this page", true); };   /* v8.9.97: a failed lazy load used to be a dead tap */
     /* v8.9.110: two free kids websites open in the TV's own browser (APL.openUrl: org.tizen.browser, then the system's choice). They are not bundled and the launcher is left,
        because both sites answer Tab only and a cross-origin frame hides the remote's keys from us. No internet or no browser: a clear message, never a blank screen. */
-    var SITES = { site_q: "https://www.qurrah.me/", site_g: "https://salehgnutux.github.io/GT-SARARIM/web/" };
+    var SITES = { site_q: "https://www.qurrah.me/", site_g: "https://salehgnutux.github.io/GT-SARARIM/web/",
+        /* v1.0: the three kids sites the user asked for. Dani Kids and Abkoor send no framing headers,
+           Arab Fingers sends X-Frame-Options: DENY and CSP frame-ancestors none, so it can only open in the browser. */
+        site_d: "https://kidsdani.com/play/?lang=ar", site_dp: "https://kidsdani.com/ar/practice/",
+        site_a: "https://www.arabfingers.site/ar/games", site_k: "https://abkoor.com/mini-games" };
     function openKidsSite(k) {
         function say(m) { try { if (APL.toast) APL.toast(m); } catch (e) {} }
         if (typeof navigator !== "undefined" && navigator.onLine === false) { say(T("لا يوجد اتصال بالإنترنت. تأكد من الشبكة ثم حاول مرة أخرى.", "No internet connection. Check the network and try again.")); return; }

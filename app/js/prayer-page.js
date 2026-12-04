@@ -1265,7 +1265,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Bank el-Haz (board game)"), icon: "info", run: function () { openLazyWin("bank", "js/bank.js"); } },
             { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } },
             { label: APL.t("Qurrah: Quran memorization for kids (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_q"); } },
-            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } }
+            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } },
+            /* v1.0: the three kids sites the user asked for, in the same browser path as the two above */
+            { label: APL.t("Dani Kids: educational games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_d"); } },
+            { label: APL.t("Dani Kids: practice (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_dp"); } },
+            { label: APL.t("Arab Fingers: games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_a"); } },
+            { label: APL.t("Abkoor: mini games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_k"); } }
         ]);
     }
     /* Digital tasbih: the 7th service card;

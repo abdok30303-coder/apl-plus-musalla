@@ -1881,6 +1881,10 @@ window.APL_LANG_AR_EXTRA = {
     "Hijri date converter": "محوّل التاريخ الهجري",
     "Digital tasbih": "المسبحة الرقمية",
     "Bank el-Haz (board game)": "بنك الحظ (لعبة لوحة)",
+    "Dani Kids: educational games (opens the TV browser)": "داني كيدز: ألعاب تعليمية (يفتح متصفح التلفزيون)",
+    "Dani Kids: practice (opens the TV browser)": "داني كيدز: تمارين (يفتح متصفح التلفزيون)",
+    "Arab Fingers: games (opens the TV browser)": "عرب فنجرز: ألعاب (يفتح متصفح التلفزيون)",
+    "Abkoor: mini games (opens the TV browser)": "عبقور: ألعاب صغيرة (يفتح متصفح التلفزيون)",
     "Kids tracker": "متابعة الطفل",
     "Qurrah: Quran memorization for kids (opens the TV browser)": "قُرّة: حفظ القرآن للأطفال (يفتح متصفح التلفزيون)",
     "GT-SARARIM: kids stories and quizzes (opens the TV browser)": "GT-SARARIM: قصص واختبارات للأطفال (يفتح متصفح التلفزيون)",
@@ -2480,6 +2484,10 @@ window.APL_LANG_FR = {
  "Hijri date converter": "Convertisseur de date hégirienne",
  "Digital tasbih": "Tasbih numérique",
  "Bank el-Haz (board game)": "Bank el-Haz (jeu de société)",
+ "Dani Kids: educational games (opens the TV browser)": "Dani Kids : jeux éducatifs (ouvre le navigateur du téléviseur)",
+ "Dani Kids: practice (opens the TV browser)": "Dani Kids : exercices (ouvre le navigateur du téléviseur)",
+ "Arab Fingers: games (opens the TV browser)": "Arab Fingers : jeux (ouvre le navigateur du téléviseur)",
+ "Abkoor: mini games (opens the TV browser)": "Abkoor : mini-jeux (ouvre le navigateur du téléviseur)",
  "Kids tracker": "Suivi des enfants",
  "Reminder": "Rappel",
  "This occasion is already under way": "Cette occasion est déjà en cours",
@@ -21846,7 +21854,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Bank el-Haz (board game)"), icon: "info", run: function () { openLazyWin("bank", "js/bank.js"); } },
             { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } },
             { label: APL.t("Qurrah: Quran memorization for kids (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_q"); } },
-            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } }
+            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } },
+            /* v1.0: the three kids sites the user asked for, in the same browser path as the two above */
+            { label: APL.t("Dani Kids: educational games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_d"); } },
+            { label: APL.t("Dani Kids: practice (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_dp"); } },
+            { label: APL.t("Arab Fingers: games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_a"); } },
+            { label: APL.t("Abkoor: mini games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_k"); } }
         ]);
     }
     /* Digital tasbih: the 7th service card;
