@@ -1,0 +1,33 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;background:#0b1017}
+#state{position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:14px monospace;padding:6px;max-width:1900px}
+</style></head><body>
+<script>
+/* audit B38: the screen saver says what is playing, and says nothing when the room is silent. #quiet = nothing playing. */
+window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+var quiet=location.hash.indexOf("quiet")>=0, P={screensaverStyle:"wallpaper",clockFormat:"12",reduceMotion:true};
+function anyFn(){var f=function(){return anyFn();};return new Proxy(f,{get:function(t,k){if(k===Symbol.toPrimitive)return function(){return "";};if(typeof k==="symbol")return undefined;return anyFn();},apply:function(){return anyFn();}});}
+window.APL={
+  lang:"ar", rtl:true, KEY:{},
+  t:function(x){return (window.APL_LANG_AR&&window.APL_LANG_AR[x])||(window.APL_LANG_AR_EXTRA&&window.APL_LANG_AR_EXTRA[x])||x;},
+  digits:function(x){return String(x);},
+  audioNow:function(){return quiet?"":APL.t("Quran recitation");},
+  wallpapers:null, lazyLoad:function(){}, addHotkey:function(){}, updateHekam:function(){}, armHekam:function(){},
+  sys:{pref:function(k){return P[k];},onPref:function(){}},
+  timers:{every:function(){}}
+};
+window.APL=window.APL;
+</script>
+<script src="js/lang-ar.js"></script>
+<script src="js/screensaver.js"></script>
+<script>
+setTimeout(function(){
+  try { APL.screensaver.start(); } catch(e) { __errs.push("START: "+e.message); }
+  setTimeout(function(){
+    var n=document.querySelector(".saver__now"), pre=document.createElement("pre"); pre.id="state";
+    pre.textContent="STATE now="+(n?JSON.stringify(n.textContent):"none")+" shown="+(n?n.classList.contains("is-shown"):"-")+" | errs="+(__errs.join(";")||"none");
+    document.body.appendChild(pre);
+  },700);
+},300);
+</script></body></html>

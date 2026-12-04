@@ -22857,7 +22857,9 @@ window.APL_DEVICES = [
         root.appendChild(el("div", "saver__shade"));
         timeEl = el("div", "saver__time");
         labelEl = el("div", "saver__label");
-        root.appendChild(timeEl); root.appendChild(labelEl);
+        /* v8.9.108 (audit B38): what is playing, under the clock, for as long as the screen saver is up */
+        nowEl = el("div", "saver__now");
+        root.appendChild(timeEl); root.appendChild(labelEl); root.appendChild(nowEl);
         /* v8.9.7 (round-9 improvement 3): the hadith card, hidden until a hadith slide is up */
         hadithEl = el("div", "saver__hadith");
         hadithEl.innerHTML = '<div class="saver__hadith-t"></div><div class="saver__hadith-e"></div><div class="saver__hadith-b"></div><div class="saver__hadith-r"></div>';
@@ -22904,6 +22906,16 @@ window.APL_DEVICES = [
         timeEl.textContent = APL.digits(h12 + ":" + m) + " " + (h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM"));
     }
 
+    /* v8.9.108 (audit B38): a quiet line that says the Quran is still playing (or the radio, or a sound pack).
+       It only asks the players; it never starts, stops or changes anything, and it says nothing when silent. */
+    var nowEl = null;
+    function paintNow() {
+        if (!nowEl) return;
+        var txt = "";
+        try { txt = APL.audioNow ? APL.audioNow() : ""; } catch (e) { txt = ""; }
+        nowEl.textContent = txt ? "\u266a " + txt : "";
+        nowEl.classList.toggle("is-shown", !!txt);
+    }
     var labelT1 = 0, labelT2 = 0;
     function showLabel(text) {
         labelEl.classList.remove("is-shown");
@@ -23041,6 +23053,7 @@ window.APL_DEVICES = [
         root.classList.toggle("no-pan", !!sys.pref("reduceMotion") || sys.pref("saverPan") !== true);
         root.classList.add("is-active");
         clock();
+        paintNow();
         root.classList.toggle("is-dark", style === "dark" || style === "black");
         root.classList.toggle("is-black", style === "black");        /* v8.7.71: a plain black screen, no clock */
         root.classList.toggle("is-clock", style === "clock");
@@ -25140,6 +25153,7 @@ window.APL_DEVICES = [
         try { if (!r && APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) r = APL.t("Sound playing"); } catch (e3) {}
         return r;
     }
+    APL.audioNow = audioNow;      /* v8.9.108 (audit B38): the screen saver reads the same answer, never starts anything */
     function tickAudioBadge() {
         var el = document.getElementById("audioBadge");
         if (!el) return;

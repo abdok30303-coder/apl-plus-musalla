@@ -1113,6 +1113,7 @@
         try { if (!r && APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) r = APL.t("Sound playing"); } catch (e3) {}
         return r;
     }
+    APL.audioNow = audioNow;      /* v8.9.108 (audit B38): the screen saver reads the same answer, never starts anything */
     function tickAudioBadge() {
         var el = document.getElementById("audioBadge");
         if (!el) return;

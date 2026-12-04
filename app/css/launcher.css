@@ -865,6 +865,12 @@ body.is-editing .rows {
 
 .saver__label.is-shown { opacity: 1; }
 
+/* v8.9.108 (audit B38): the now-playing line of the screen saver, under the clock, never over the picture. */
+.saver__now { position: absolute; left: 0; right: 0; bottom: 120px; text-align: center; font-size: 26px; font-weight: 500;
+    color: rgba(255, 255, 255, 0.92); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75); opacity: 0; transition: opacity 700ms ease; }
+.saver__now.is-shown { opacity: 1; }
+.saver.is-mihrab .saver__now, .saver.is-black .saver__now { display: none !important; }
+
 .saver.is-dark .saver__img { opacity: 0 !important; }
 
 /* Centred on the screen: the box itself, one line high (top: 46% put its top there, the digits ~58 px low) */
