@@ -635,6 +635,12 @@
         if (!opened || !data) return;
         if (!active) { reciting = false; hideHighlight(); return; }
         reciting = true;
+        /* the tafsir window is open while a recitation runs: it moves to the ayah being recited (only if that ayah changed) */
+        if (tafModal && (tfModalSurah !== sNum || tfModalAyah !== aNum) && data.surahs[sNum - 1]) {
+            activeVerseIdx = data.surahs[sNum - 1][1] + aNum - 1;
+            openAyahTafsir(sNum, aNum);
+            return;
+        }
         if (view !== "read") return;
         var n = data.surahs[sNum - 1][1] + aNum - 1;
         if (n < 0 || n >= TOTAL) return;
@@ -1274,7 +1280,7 @@
 
         var body = el("div", "mq__tf-body");
 
-        var verseCard = el("div", "mq__tf-verse-card");
+        var verseCard = el("div", "mq__tf-verse-card"); verseCard.appendChild(el("i", "mq__tf-orn")); 
         var aText = ayahText;
         if (!aText && data && data.surahs) {
             var sInfo = data.surahs[tfModalSurah - 1];
@@ -1329,7 +1335,7 @@
                     contentBox.appendChild(paraEl);
                 }
             });
-            body.scrollTop = 0;
+            contentBox.scrollTop = 0;
         });
         }
         if (useEn) {
@@ -1339,7 +1345,7 @@
                 contentBox.textContent = "";
                 for (var pi = 0; pi < paras.length; pi++) { var pe = el("p", "mq__tafsir-para", paras[pi]); pe.setAttribute("dir", "ltr"); pe.style.textAlign = "left"; contentBox.appendChild(pe); }
                 creditEl.textContent = EN_CREDIT;
-                body.scrollTop = 0;
+                contentBox.scrollTop = 0;
             });
         } else showSaadi();
 
@@ -1364,7 +1370,7 @@
                     return true;
                 }
                 if (code === K.UP || code === K.DOWN) {
-                    body.scrollTop += (code === K.DOWN ? 1 : -1) * 140;
+                    contentBox.scrollTop += (code === K.DOWN ? 1 : -1) * 170;
                     return true;
                 }
                 return false;
