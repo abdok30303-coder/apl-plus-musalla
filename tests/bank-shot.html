@@ -1,45 +1,58 @@
 <!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
-<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:#0d1218}</style></head>
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:#05070A}</style></head>
 <body class="perf">
 <div id="diag" style="position:fixed;left:0;top:0;z-index:99999;color:#ff7a7a;font:16px monospace;background:#000;white-space:pre-wrap;max-width:1900px"></div>
 <script>
-/* بنك الحظ shot harness: #setup (4 players), #buy (first roll 1+1 lands on a property, the buy card is up),
-   #play (4 players, several turns, owners on the board). Math.random is scripted so every shot is the same. */
+/* بنك الحظ shot harness (v8.9.119): #start (the start screen), #keys (the Arabic keyboard open on player 1),
+   #board (a saved mid-game), #buy (roll 2+3 onto المحطة: the buy card). Math.random is scripted so shots repeat. */
 window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l); var q=document.getElementById("diag"); if(q) q.textContent="ERR: "+__errs.join(" | ");};
 var V=(location.hash||"").replace("#",""), en=V.indexOf("en")>=0;
 var ARD=["\u0660","\u0661","\u0662","\u0663","\u0664","\u0665","\u0666","\u0667","\u0668","\u0669"];
 window.APL={
   lang: en ? "en" : "ar",
-  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8,RED:403},
+  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8,RED:403,GREEN:404},
   digits:function(x){ return en ? String(x) : String(x).replace(/[0-9]/g, function(d){ return ARD[+d]; }); },
   tx:function(x){ return x; },
-  sound:{tick:function(){}},
-  lazyLoad:function(){}
+  sound:{tick:function(){}}
 };
 </script>
 <script src="js/bank.js"></script>
 <script>
 function key(c){ var e=new KeyboardEvent("keydown",{bubbles:true,cancelable:true}); Object.defineProperty(e,"keyCode",{get:function(){return c;}}); document.dispatchEvent(e); }
-var seq=[]; var rnd=[];
+var rnd=[];
 Math.random=function(){ return rnd.length ? rnd.shift() : 0.5; };
 function run(list, gap){ var i=0; (function go(){ if(i>=list.length) return mark(); list[i++](); setTimeout(go, gap); })(); }
 function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.display="none";
-  p.textContent="STATE phase="+((APL.bank&&1)?"open":"?")+" | msg="+((document.querySelector(".bk-msg")||{}).textContent||"")+
-   " | card="+((document.querySelector(".bk-card")||{}).textContent||"-").slice(0,80)+" | errs="+(__errs.join(";")||"none");
+  p.textContent="phase="+((window.__bkPhase)||"?")+" | msg="+((document.querySelector(".bank-card")||{}).textContent||"-").slice(0,90)+" | errs="+(__errs.join(";")||"none");
   document.body.appendChild(p); }
 setTimeout(function(){
-  try{ APL.bank.open(); }catch(e){ var d=document.getElementById("diag"); if(d) d.textContent="THROW: "+(e&&e.message)+" @ "+String((e&&e.stack)||"").split("\n").slice(0,3).join(" | "); }
-  if (V.indexOf("setup")>=0) { key(39); key(39); setTimeout(mark,400); return; }
+  if (V.indexOf("board")>=0) {
+    try {
+      localStorage.setItem("apl.bank.v2", JSON.stringify({ cur:0, phase:"roll",
+        owned:{1:0,3:0,6:1,8:1,10:0,13:1,17:0,24:1,25:1},
+        players:[{name:"أحمد",color:0,money:1180,pos:14,jail:false,out:false},
+                 {name:"سارة",color:1,money:930,pos:21,jail:false,out:false}],
+        msg:"أحمد: ارمِ النرد",
+        log:["سارة: دفعت إيجار ١٥٠ → أحمد","أحمد: اشتري الغردقة","سارة: +٢٠٠"] }));
+    } catch(e) {}
+    APL.bank.open(); setTimeout(mark, 600); return;
+  }
+  if (V.indexOf("keys")>=0) { APL.bank.open(); run([function(){key(13);}], 500); return; }
   if (V.indexOf("buy")>=0) {
-    rnd=[0,0];                       /* dice 1 + 1 -> cell 2, a property with no owner: the buy card */
-    run([function(){key(39);key(39);}, function(){key(13);}, function(){key(13);}], 900);
+    rnd=[0.16,0.33];                       /* 2 + 3 = 5 → المحطة */
+    APL.bank.open();
+    run([function(){key(40);key(40);key(40);key(40);}, function(){key(13);}, function(){key(13);}], 700);
     return;
   }
-  /* play: 4 players, eight turns, everyone buys when the card comes */
-  rnd=[];
-  var ks=[function(){key(39);key(39);}, function(){key(13);}];
-  for (var i=0;i<8;i++){ ks.push(function(){key(13);}); ks.push(function(){key(13);}); }
-  run(ks, 1500);
+  if (V.indexOf("play")>=0) {
+    rnd=[];                                  /* dice 4 + 4 every turn */
+    APL.bank.open();
+    var ks=[function(){key(40);key(40);key(40);key(40);}, function(){key(13);}];
+    for (var i=0;i<16;i++) ks.push(function(){key(13);});
+    run(ks, 900);
+    return;
+  }
+  APL.bank.open(); setTimeout(mark, 500);
 }, 300);
 </script>
 </body></html>

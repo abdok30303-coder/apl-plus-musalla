@@ -1,513 +1,808 @@
 /* ============================================================
-   bank.js — «بنك الحظ»: لعبة لوحة مصرية على التلفزيون، أوفلاين بالكامل.
-   Remote only: OK = ارمي/أكّد · ◀▶ = اختيار (اشتري/مرر) · رجوع = خروج ·
-   الزر الأحمر = لعبة جديدة. مفيش ولا صورة: كل حاجة CSS و SVG بخط دهبي.
-   الحالة بتتحفظ على الجهاز (localStorage) عشان تكمل لو خرجت.
+   bank.js — «بنك الحظ»: the Egyptian board game, two players,
+   built to the design spec (1920×1080, RTL, gold on navy).
+
+   Screens: the start screen (two names, two colours, an Arabic
+   keyboard driven by the remote), then the board: 28 cells,
+   a top bar with both balances, and one centre panel holding
+   the dice and the event card. Nothing here animates: the
+   pieces hop by moving left/top, the focus is a border and a
+   colour, and the only blur is the centre panel.
    ============================================================ */
 (function (global) {
-    "use strict";
-    var APL = global.APL;
-    if (!APL) return;
-
+    var APL = global.APL || (global.APL = {});
     var ar = function () { return APL.lang === "ar"; };
     function TX(s) { return APL.tx ? APL.tx(s) : s; }
     function T(a, e) { return ar() ? a : TX(e); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
-    function el(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; }
-    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function grp(t) { var a = String(t), o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return o; }
     function num(x) { return dg(grp(String(Math.round(x)))); }
+    function el(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; }
+    function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
     function lsGet(k, d) { try { var v = global.localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-    function lsSet(k, v) { try { var s = JSON.stringify(v); global.localStorage.setItem(k, s); return global.localStorage.getItem(k) === s; } catch (e) { return false; } }
+    function lsSet(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 
-    var SAVE_KEY = "apl.bank.v1";
-    var START_MONEY = 20000, PASS_START = 2000, TAX = 1500, BANK_BONUS = 1500;
-    var RENT_RATE = 0.12;
-    var COLORS = ["#E8C86A", "#5FD3C4", "#F08A8A", "#A88BF0"];
+    var SAVE_KEY = "apl.bank.v2";
+    var START_MONEY = 1400, PASS_START = 200, JAIL_PAY = 50;
+    var PCOL = ["#E8C86A", "#4DA3FF", "#3DDC97", "#FF6B6B", "#B58CFF", "#FF9F43"];
+    var GRP = { brown: "#8B5E3C", lblue: "#6EC1E4", pink: "#E86AA6", orange: "#FF9F43", red: "#E85A5A",
+        yellow: "#F2D44D", green: "#3DDC97", royal: "#4D6BFF", metal: "#C9BFA9" };
 
-    /* 28 خانة على محيط لوحة 8×8: 20 عقار + 8 خاصة.
-       الترتيب: البداية في الركن اليمين تحت، والحركة عكس عقارب الساعة. */
+    /* 28 خانة على محيط اللوحة: ٤ أركان، ١٥ عقار، ٢ نقل، ٣ حظ، ٢ كنز، ٢ ضريبة */
     var BOARD = [
-        { t: "start", ar: "البداية", en: "Start", ic: "flag" },
-        { t: "p", ar: "المعادي", en: "Maadi", price: 1800, ic: "home" },
-        { t: "p", ar: "الدقي", en: "Dokki", price: 2000, ic: "home" },
-        { t: "c", ar: "حظ", en: "Chance", ic: "star" },
-        { t: "p", ar: "المهندسين", en: "Mohandessin", price: 2200, ic: "home" },
-        { t: "p", ar: "الزمالك", en: "Zamalek", price: 3000, ic: "home" },
-        { t: "bank", ar: "البنك", en: "Bank", ic: "bank" },
-        { t: "p", ar: "وسط البلد", en: "Downtown", price: 2400, ic: "home" },
-        { t: "p", ar: "شبرا", en: "Shubra", price: 1600, ic: "home" },
-        { t: "jail", ar: "السجن", en: "Jail", ic: "bars" },
-        { t: "p", ar: "حلوان", en: "Helwan", price: 1400, ic: "home" },
-        { t: "p", ar: "الفيوم", en: "Fayoum", price: 1500, ic: "home" },
-        { t: "c", ar: "حظ", en: "Chance", ic: "star" },
-        { t: "p", ar: "طنطا", en: "Tanta", price: 1700, ic: "home" },
-        { t: "p", ar: "المنصورة", en: "Mansoura", price: 1900, ic: "home" },
-        { t: "p", ar: "سموحة", en: "Smouha", price: 2600, ic: "home" },
-        { t: "rest", ar: "استراحة", en: "Rest", ic: "moon" },
-        { t: "p", ar: "العجمي", en: "Agami", price: 2000, ic: "home" },
-        { t: "p", ar: "بورسعيد", en: "Port Said", price: 2100, ic: "home" },
-        { t: "c", ar: "حظ", en: "Chance", ic: "star" },
-        { t: "p", ar: "الغردقة", en: "Hurghada", price: 3200, ic: "home" },
-        { t: "p", ar: "شرم الشيخ", en: "Sharm el-Sheikh", price: 3400, ic: "home" },
-        { t: "tax", ar: "الضريبة", en: "Tax", ic: "receipt" },
-        { t: "p", ar: "أسوان", en: "Aswan", price: 1500, ic: "home" },
-        { t: "p", ar: "الأقصر", en: "Luxor", price: 1700, ic: "home" },
-        { t: "p", ar: "مرسى مطروح", en: "Marsa Matrouh", price: 2300, ic: "home" },
-        { t: "p", ar: "العلمين", en: "El Alamein", price: 2500, ic: "home" },
-        { t: "p", ar: "التجمع", en: "New Cairo", price: 2800, ic: "home" }
+        { t: "start", ar: "البداية", en: "Start", ic: "start" },
+        { t: "p", ar: "أسوان", en: "Aswan", price: 60, grp: "brown" },
+        { t: "chance", ar: "حظ", en: "Chance", ic: "chance" },
+        { t: "p", ar: "الأقصر", en: "Luxor", price: 60, grp: "brown" },
+        { t: "tax", ar: "ضريبة", en: "Tax", price: 100, ic: "tax" },
+        { t: "transport", ar: "المحطة", en: "Station", price: 150, grp: "metal", ic: "train" },
+        { t: "p", ar: "الإسكندرية", en: "Alexandria", price: 100, grp: "lblue" },
+        { t: "jail", ar: "زيارة السجن", en: "Jail visit", ic: "bars" },
+        { t: "p", ar: "دمياط", en: "Damietta", price: 100, grp: "lblue" },
+        { t: "chest", ar: "كنز", en: "Treasure", ic: "chest" },
+        { t: "p", ar: "بورسعيد", en: "Port Said", price: 120, grp: "pink" },
+        { t: "p", ar: "الإسماعيلية", en: "Ismailia", price: 120, grp: "pink" },
+        { t: "transport", ar: "المطار", en: "Airport", price: 150, grp: "metal", ic: "plane" },
+        { t: "p", ar: "طنطا", en: "Tanta", price: 140, grp: "orange" },
+        { t: "rest", ar: "استراحة", en: "Rest", ic: "star" },
+        { t: "p", ar: "أسيوط", en: "Assiut", price: 160, grp: "orange" },
+        { t: "chance", ar: "حظ", en: "Chance", ic: "chance" },
+        { t: "p", ar: "الفيوم", en: "Fayoum", price: 180, grp: "red" },
+        { t: "p", ar: "سوهاج", en: "Sohag", price: 180, grp: "red" },
+        { t: "tax", ar: "رسوم", en: "Fees", price: 75, ic: "tax" },
+        { t: "p", ar: "بني سويف", en: "Beni Suef", price: 200, grp: "yellow" },
+        { t: "gotojail", ar: "اذهب للسجن", en: "Go to jail", ic: "gotojail" },
+        { t: "p", ar: "المنيا", en: "Minya", price: 220, grp: "yellow" },
+        { t: "chest", ar: "كنز", en: "Treasure", ic: "chest" },
+        { t: "p", ar: "الغردقة", en: "Hurghada", price: 260, grp: "green" },
+        { t: "p", ar: "شرم الشيخ", en: "Sharm el-Sheikh", price: 300, grp: "green" },
+        { t: "chance", ar: "حظ", en: "Chance", ic: "chance" },
+        { t: "p", ar: "القاهرة", en: "Cairo", price: 400, grp: "royal" }
     ];
 
-    var CARDS = [
-        { d: 1000, ar: "البنك بيصرفلك مكافأة", en: "The bank pays you a bonus" },
-        { d: -500, ar: "غرامة مرور", en: "Traffic fine" },
-        { d: 800, ar: "عقارك جاب إيجار", en: "Your property earned rent" },
-        { d: -700, ar: "مصاريف مدرسة", en: "School fees" },
-        { d: 600, ar: "هدية من صاحبك", en: "A gift from a friend" },
-        { d: -400, ar: "تأمين العربية", en: "Car insurance" },
-        { d: 1200, ar: "مكافأة شغل", en: "Work bonus" },
-        { d: -600, ar: "صيانة البيت", en: "Home maintenance" },
-        { mv: 3, ar: "تقدم 3 خانات", en: "Move forward 3" },
-        { mv: -2, ar: "ارجع 2 خانات", en: "Go back 2" },
+    var CHANCE = [
+        { d: 100, ar: "البنك صرفلك مكافأة", en: "The bank paid you a bonus" },
+        { d: -50, ar: "غرامة مرور", en: "A traffic fine" },
+        { d: 150, ar: "عقارك جاب إيجار", en: "Your property earned rent" },
+        { d: -75, ar: "مصاريف صيانة", en: "Maintenance costs" },
+        { d: 200, ar: "مكافأة شغل", en: "A work bonus" },
+        { d: -100, ar: "تأمين العربية", en: "Car insurance" },
+        { mv: 2, ar: "اتقدم خانتين", en: "Move forward two" },
+        { mv: -2, ar: "ارجع خانتين", en: "Go back two" },
         { jail: true, ar: "روح السجن", en: "Go to jail" }
     ];
+    var CHEST = [
+        { d: 200, ar: "كنز صغير", en: "A small treasure" },
+        { d: -100, ar: "مصاريف مدرسة", en: "School fees" },
+        { d: 120, ar: "هدية من صاحبك", en: "A gift from a friend" },
+        { d: -60, ar: "فاتورة كهربا", en: "An electricity bill" },
+        { d: 300, ar: "كنز كبير", en: "A big treasure" },
+        { d: -80, ar: "تصليح البيت", en: "Home repairs" }
+    ];
 
-    function rentOf(c) { return c && c.price ? Math.round(c.price * RENT_RATE / 10) * 10 : 0; }
+    function rentOf(c) { return c && c.price ? Math.max(30, Math.round(c.price * 0.5 / 10) * 10) : 0; }
     function stepFrom(i, n) { return ((i + n) % BOARD.length + BOARD.length) % BOARD.length; }
-    /* مكان الخانة على لوحة 8×8 */
-    function pos(i) {
-        if (i <= 7) return { c: 7 - i, r: 7 };
-        if (i <= 13) return { c: 0, r: 7 - (i - 7) };
-        if (i <= 21) return { c: i - 14, r: 0 };
-        return { c: 7, r: i - 21 };
-    }
 
-    /* ---- أيقونات (خط دهبي رفيع، مفيش صليب ولا زائد) ---- */
-    function icon(k) {
-        var o = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#E8C86A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-        if (k === "flag") o += '<path d="M7 21V4"/><path d="M7 5h9l-2 3 2 3H7"/>';
-        else if (k === "home") o += '<path d="M4 11l8-6 8 6"/><path d="M6 11v9h12v-9"/><path d="M10 20v-5h4v5"/>';
-        else if (k === "bank") o += '<path d="M3 10l9-5 9 5"/><path d="M5 10v9M9.5 10v9M14.5 10v9M19 10v9"/><path d="M3 21h18"/>';
-        else if (k === "star") o += '<path d="M12 3l2.3 4.9 5.2.7-3.8 3.6 1 5.2L12 15l-4.7 2.4 1-5.2-3.8-3.6 5.2-.7z"/>';
-        else if (k === "bars") o += '<path d="M6 4v16M10.5 4v16M13.5 4v16M18 4v16"/><path d="M4 6h16M4 18h16"/>';
-        else if (k === "moon") o += '<path d="M16 4a8 8 0 1 0 4 12 6.5 6.5 0 0 1-4-12z"/>';
-        else if (k === "receipt") o += '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>';
-        return o + "</svg>";
-    }
-    function dieSvg(v) {
-        var P = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]],
-            4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[26, 26], [74, 26], [50, 50], [26, 74], [74, 74]],
-            6: [[28, 26], [72, 26], [28, 50], [72, 50], [28, 74], [72, 74]] };
-        var s = '<svg viewBox="0 0 100 100" width="86" height="86"><rect x="3" y="3" width="94" height="94" rx="18" fill="#f2e8d2"/>';
-        (P[v] || P[1]).forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="8" fill="#2a1f16"/>'; });
-        return s + "</svg>";
-    }
+    /* الأيقونات: خط ذهبي ٣px، ٤٨×٤٨، كلها SVG مرسوم */
+    var S0 = '<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#E8C86A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">';
+    var ICONS = {
+        home: S0 + '<path d="M11 42V21a13 13 0 0 1 26 0v21"/><path d="M24 42V27"/></svg>',
+        chance: S0 + '<path d="M18 18a6 6 0 1 1 8 5.7c-1.5.6-2 1.7-2 3.3"/><circle cx="24" cy="34" r="1.6" fill="#E8C86A"/></svg>',
+        chest: S0 + '<rect x="10" y="20" width="28" height="18" rx="3"/><path d="M10 27h28"/><path d="M24 27v5"/></svg>',
+        tax: S0 + '<circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="2.4" fill="#E8C86A"/></svg>',
+        train: S0 + '<rect x="14" y="11" width="20" height="23" rx="4"/><path d="M14 26h20"/><circle cx="19" cy="38" r="2"/><circle cx="29" cy="38" r="2"/></svg>',
+        plane: S0 + '<path d="M8 27l32-11-9 14-2 9-4-6-9 2 3-5z"/></svg>',
+        bars: S0 + '<path d="M14 11v26M24 11v26M34 11v26"/><path d="M9 42h30"/></svg>',
+        start: S0 + '<path d="M11 24h24"/><path d="M27 16l8 8-8 8"/></svg>',
+        gotojail: S0 + '<path d="M8 24h16"/><path d="M18 17l6 7-6 7"/><path d="M31 13v22M38 13v22"/></svg>',
+        star: S0 + '<rect x="14" y="14" width="20" height="20"/><rect x="14" y="14" width="20" height="20" transform="rotate(45 24 24)"/></svg>'
+    };
+    function cellIcon(c) { return ICONS[c.t === "p" ? "home" : (c.ic || "star")] || ICONS.star; }
 
+    /* ---------------- الستايل ---------------- */
     var CSS = "" +
-        ".bk-box{position:fixed;left:40px;top:30px;right:40px;bottom:30px;z-index:9000;display:flex;gap:30px;padding:24px;box-sizing:border-box;" +
-        "border:3px solid #E8C86A;border-radius:28px;background:#120d13;color:#fff;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.7)}" +
-        "body.perf .bk-box{background:#120d13}" +
-        ".bk-board{position:relative;width:944px;height:944px;flex:0 0 944px;border-radius:22px;background:radial-gradient(circle at 50% 40%,#231a20 0%,#150f16 70%)}" +
-        ".bk-cell{position:absolute;width:112px;height:112px;box-sizing:border-box;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(232,200,106,.22);" +
-        "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden}" +
-        ".bk-cell.is-here{border-color:#E8C86A;box-shadow:inset 0 0 0 2px rgba(232,200,106,.5);background:rgba(232,200,106,.12)}" +
-        ".bk-nm{font-size:17px;font-weight:600;line-height:1.15;text-align:center;padding:0 4px;color:#f4ecdf;max-height:40px;overflow:hidden}" +
-        ".bk-pr{font-size:15px;color:#E8C86A;opacity:.9}" +
-        ".bk-own{position:absolute;left:0;top:0;right:0;height:5px}" +
-        ".bk-tok{position:absolute;bottom:5px;display:flex;gap:3px}" +
-        ".bk-dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.55)}" +
-        ".bk-center{position:absolute;left:112px;top:112px;width:720px;height:720px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;box-sizing:border-box;text-align:center}" +
-        ".bk-dice{display:flex;gap:18px;align-items:center;justify-content:center}" +
-        ".bk-msg{font-size:31px;line-height:1.45;font-weight:600;color:#f6efe2;max-width:660px;min-height:92px}" +
-        ".bk-card{margin-top:6px;width:620px;box-sizing:border-box;border-radius:20px;border:2px solid rgba(232,200,106,.55);background:rgba(28,20,28,.96);padding:18px 22px;display:flex;flex-direction:column;gap:14px}" +
-        ".bk-card__t{font-size:26px;color:#E8C86A;font-weight:700}" +
-        ".bk-card__s{font-size:24px;color:#e9e0d2;line-height:1.4}" +
-        ".bk-btns{display:flex;gap:16px;justify-content:center}" +
-        ".bk-btn{font-size:27px;font-weight:700;padding:12px 30px;border-radius:16px;border:2px solid rgba(232,200,106,.5);color:#e9e0d2;background:rgba(255,255,255,.05)}" +
-        ".bk-btn.is-f{background:#E8C86A;color:#221a10;border-color:#E8C86A}" +
-        ".bk-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}" +
-        ".bk-title{font-size:36px;font-weight:700;color:#E8C86A;margin:0}" +
-        ".bk-turn{font-size:26px;color:#efe6d6;display:flex;align-items:center;gap:12px}" +
-        ".bk-pl{display:flex;flex-direction:column;gap:10px;margin-top:4px}" +
-        ".bk-prow{display:flex;align-items:center;gap:14px;font-size:27px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.045);border:2px solid transparent}" +
-        ".bk-prow.is-cur{border-color:#E8C86A;background:rgba(232,200,106,.14)}" +
-        ".bk-prow.is-out{opacity:.4}" +
-        ".bk-pm{margin-left:auto;font-size:26px;color:#E8C86A;font-weight:700}" +
-        ".bk-log{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;font-size:22px;color:#cfc6b8;overflow:hidden}" +
-        ".bk-log div{line-height:1.35;border-right:3px solid rgba(232,200,106,.35);padding-right:10px}" +
-        ".bk-foot{font-size:21px;color:#a89e90;text-align:center;line-height:1.5}";
+        ".bank-root{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;direction:rtl;overflow:hidden;color:#F7F1E3;" +
+        "background:linear-gradient(180deg,#05070A 0%,#0B1226 100%)}" +
+        "body.perf .bank-root{background:#05070A}" +
+        /* الشريط العلوي */
+        ".bank-bar{position:absolute;left:0;top:0;width:1920px;height:120px;background:#05070A;border-bottom:2px solid rgba(212,175,106,.35);box-sizing:border-box}" +
+        ".bank-player{position:absolute;top:10px;width:880px;height:100px;box-sizing:border-box;border-radius:20px;display:flex;align-items:center;gap:18px;padding:0 24px;" +
+        "background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12)}" +
+        ".bank-player.is-cur{border:4px solid #F2D492;background:rgba(212,175,106,.18)}" +
+        ".bank-player__dot{flex:0 0 auto;width:36px;height:36px;border-radius:50%}" +
+        ".bank-player__name{flex:0 0 auto;font-size:36px;font-weight:800;line-height:1.1;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+        ".bank-player__money{flex:0 0 auto;font-size:44px;font-weight:800;color:#E8C86A;font-variant-numeric:tabular-nums}" +
+        ".bank-player.is-cur .bank-player__money{color:#F2D492}" +
+        ".bank-player__money.up{color:#3DDC97}.bank-player__money.down{color:#FF6B6B}" +
+        ".bank-player__own{flex:0 0 auto;font-size:28px;color:#C9BFA9}" +
+        ".bank-player__chips{flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-end}" +
+        ".bank-chip{width:14px;height:14px;border-radius:50%}" +
+        ".bank-turn{flex:0 0 auto;width:160px;height:44px;border-radius:12px;background:#E8C86A;color:#1A1405;font-size:28px;font-weight:800;" +
+        "display:flex;align-items:center;justify-content:center}" +
+        /* اللوحة */
+        ".bank-board{position:absolute;left:40px;top:140px;width:1840px;height:920px}" +
+        ".bank-cell{position:absolute;box-sizing:border-box;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(212,175,106,.35);" +
+        "overflow:hidden;display:flex;align-items:center;justify-content:center}" +
+        ".bank-cell.is-here{border:3px solid #F2D492;background:rgba(212,175,106,.14)}" +
+        ".bank-cell.owned{border:3px solid #E8C86A}" +
+        ".bank-cell__in{display:flex;align-items:center;justify-content:center;width:100%;padding:6px 10px;box-sizing:border-box}" +
+        ".bank-cell--v .bank-cell__in{flex-direction:column;gap:4px;padding-bottom:48px}" +
+        ".bank-cell--h .bank-cell__in{flex-direction:row;gap:12px}" +
+        ".bank-cell__tx{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}" +
+        ".bank-cell--h .bank-cell__tx{align-items:flex-start}" +
+        ".bank-cell__nm{font-size:28px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}" +
+        ".bank-cell__pr{font-size:28px;font-weight:800;color:#E8C86A;font-variant-numeric:tabular-nums}" +
+        ".bank-cell svg{flex:0 0 auto}" +
+        ".bank-strip{position:absolute;background:#C9BFA9}" +
+        ".bank-strip.t{left:0;right:0;top:0;height:12px}" +
+        ".bank-strip.b{left:0;right:0;bottom:0;height:12px}" +
+        ".bank-strip.l{left:0;top:0;bottom:0;width:12px}" +
+        ".bank-strip.r{right:0;top:0;bottom:0;width:12px}" +
+        ".bank-own-dot{position:absolute;width:20px;height:20px;border-radius:50%}" +
+        ".bank-piece{position:absolute;width:40px;height:40px;border-radius:50%;border:4px solid #F7F1E3;box-sizing:border-box;" +
+        "display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#0B0F18;line-height:1}" +
+        /* الوسط */
+        ".bank-center{position:absolute;left:230px;top:160px;width:1380px;height:600px;box-sizing:border-box;padding:20px;border-radius:28px;" +
+        "background:rgba(255,255,255,.06);border:2px solid rgba(212,175,106,.45);backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:12px}" +
+        "body.perf .bank-center{backdrop-filter:none;background:rgba(12,18,32,.94)}" +
+        ".bank-center__row{flex:1;min-height:0;display:flex;gap:40px}" +
+        ".bank-dice{flex:0 0 520px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}" +
+        ".bank-dice__pair{display:flex;gap:40px}" +
+        ".bank-die{width:150px;height:150px;border-radius:28px;background:#F7F1E3;position:relative}" +
+        ".bank-die i{position:absolute;width:24px;height:24px;border-radius:50%;background:#0B0F18;margin:-12px 0 0 -12px}" +
+        ".bank-dice__sum{font-size:72px;font-weight:800;color:#F2D492;line-height:1}" +
+        ".bank-hint{flex:0 0 56px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#E8C86A;line-height:1.2}" +
+        ".bank-card{flex:1;min-width:0;box-sizing:border-box;border-radius:24px;background:rgba(10,16,28,.72);border:2px solid rgba(212,175,106,.45);overflow:hidden;display:flex;flex-direction:column}" +
+        ".bank-card__head{flex:0 0 88px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:40px;font-weight:800;box-sizing:border-box}" +
+        ".bank-card__body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:22px 28px;box-sizing:border-box}" +
+        ".bank-card__t{font-size:40px;font-weight:800;line-height:1.2}" +
+        ".bank-card__s{font-size:32px;font-weight:600;line-height:1.35;color:#F7F1E3}" +
+        ".bank-card__amt{font-size:56px;font-weight:800;color:#E8C86A;line-height:1.1;font-variant-numeric:tabular-nums}" +
+        ".bank-card__btns{display:flex;gap:40px;padding:0 28px 24px;box-sizing:border-box}" +
+        ".bank-btn{box-sizing:border-box;border:4px solid transparent;border-radius:18px;font-size:36px;font-weight:800;padding:0 28px;" +
+        "display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.08);color:#F7F1E3;height:88px}" +
+        ".bank-btn.primary{background:#E8C86A;color:#1A1405}" +
+        ".bank-btn.focus{border-color:#F2D492;background:rgba(212,175,106,.22);color:#fff}" +
+        ".bank-btn.primary.focus{background:#F2D492;color:#1A1405}" +
+        ".bank-btn.is-off{background:rgba(255,255,255,.04);color:#8A8272;border-color:transparent}" +
+        /* شاشة البداية */
+        ".bank-start-wrap{position:absolute;left:0;top:0;right:0;bottom:0}" +
+        ".bank-start{position:absolute;left:160px;top:90px;width:1600px;height:900px;box-sizing:border-box;border-radius:32px;" +
+        "background:rgba(255,255,255,.05);border:2px solid rgba(212,175,106,.45);padding:36px 60px}" +
+        ".bank-start__star{display:flex;justify-content:center}" +
+        ".bank-start__title{font-size:72px;font-weight:800;color:#F2D492;text-align:center;line-height:1.15;margin-top:10px}" +
+        ".bank-start__rule{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}" +
+        ".bank-start__rule span{display:block;width:260px;height:3px;background:#E8C86A}" +
+        ".bank-start__rule i{display:block;width:8px;height:8px;border-radius:50%;background:#E8C86A}" +
+        ".bank-cols{display:flex;gap:80px;margin-top:34px}" +
+        ".bank-col{flex:1;min-width:0}" +
+        ".bank-col__t{font-size:40px;color:#E8C86A;font-weight:800;line-height:1.2}" +
+        ".bank-name{margin-top:14px;width:100%;height:104px;box-sizing:border-box;border:4px solid transparent;border-radius:20px;" +
+        "background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700}" +
+        ".bank-name.focus{border-color:#F2D492;background:rgba(212,175,106,.22);color:#fff}" +
+        ".bank-sw{display:flex;gap:28px;margin-top:22px;justify-content:center}" +
+        ".bank-sw__w{width:96px;display:flex;flex-direction:column;align-items:center;gap:8px}" +
+        ".bank-sw__c{width:96px;height:96px;border-radius:50%;box-sizing:border-box;border:4px solid transparent;position:relative}" +
+        ".bank-sw__c.focus{border-color:#F2D492}" +
+        ".bank-sw__c.sel{box-shadow:inset 0 0 0 6px #FFFFFF}" +
+        ".bank-sw__c.taken{opacity:.4}" +
+        ".bank-sw__c b{position:absolute;left:50%;top:50%;width:34px;height:18px;margin:-14px 0 0 -17px;border-left:6px solid #fff;border-bottom:6px solid #fff;" +
+        "transform:rotate(-45deg);display:none}" +
+        ".bank-sw__c.sel b{display:block}" +
+        ".bank-sw__l{font-size:28px;color:#C9BFA9;height:34px;line-height:1.2}" +
+        ".bank-start__go{position:absolute;left:520px;top:770px;width:560px;height:112px;border-radius:24px;background:#E8C86A;color:#1A1405;" +
+        "font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center;border:4px solid transparent;box-sizing:border-box}" +
+        ".bank-start__go.focus{border-color:#FFFFFF;background:#F2D492}" +
+        ".bank-start__go.is-off{background:rgba(255,255,255,.04);color:#8A8272;border-color:transparent}" +
+        /* الكيبورد */
+        ".bank-kb{position:absolute;left:0;top:296px;width:1600px;height:580px}" +
+        ".bank-kb__show{height:96px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:52px;font-weight:800}" +
+        ".bank-kb__cur{display:block;width:4px;height:56px;background:#E8C86A}" +
+        ".bank-kb__grid{display:flex;flex-direction:column;gap:12px;align-items:center}" +
+        ".bank-kb__row{display:flex;gap:12px;justify-content:center}" +
+        ".bank-key{width:128px;height:104px;box-sizing:border-box;border:4px solid transparent;border-radius:16px;background:rgba(255,255,255,.06);" +
+        "display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700;color:#F7F1E3}" +
+        ".bank-key.focus{border-color:#F2D492;background:rgba(212,175,106,.22);color:#fff}" +
+        ".bank-key--wide{width:300px;font-size:40px}" +
+        ".bank-key--space{width:520px;font-size:40px}" +
+        ".bank-key--go{width:300px;font-size:40px;background:#E8C86A;color:#1A1405}" +
+        ".bank-key--go.focus{background:#F2D492;border-color:#FFFFFF}" +
+        ".bank-kb__hint{text-align:center;font-size:30px;font-weight:700;color:#E8C86A;margin-top:10px}" +
+        ".bank-hide{display:none}";
 
-    var box = null, handler = null, st = null, timers = [];
+    /* ---------------- هندسة اللوحة ---------------- */
+    /* 0 ركن أسفل يمين، 1-6 أسفل، 7 ركن أسفل شمال، 8-13 شمال، 14 ركن أعلى شمال،
+       15-20 أعلى، 21 ركن أعلى يمين، 22-27 يمين. الحركة عكس عقارب الساعة. */
+    function geo(i) {
+        if (i === 0) return { x: 1610, y: 760, w: 230, h: 160, v: 1, edge: "t", side: "bottom" };
+        if (i <= 6) return { x: 1610 - i * 230, y: 760, w: 230, h: 160, v: 1, edge: "t", side: "bottom" };
+        if (i === 7) return { x: 0, y: 760, w: 230, h: 160, v: 1, edge: "t", side: "bottom" };
+        if (i <= 13) return { x: 0, y: 160 + (13 - i) * 100, w: 230, h: 100, v: 0, edge: "r", side: "left" };
+        if (i === 14) return { x: 0, y: 0, w: 230, h: 160, v: 1, edge: "b", side: "top" };
+        if (i <= 20) return { x: (i - 14) * 230, y: 0, w: 230, h: 160, v: 1, edge: "b", side: "top" };
+        if (i === 21) return { x: 1610, y: 0, w: 230, h: 160, v: 1, edge: "b", side: "top" };
+        return { x: 1610, y: 160 + (i - 22) * 100, w: 230, h: 100, v: 0, edge: "l", side: "right" };
+    }
+
+    var root = null, barEl = null, boardEl = null, startEl = null, cells = [], handler = null, st = null, timers = [];
     function later(fn, ms) { timers.push(global.setTimeout(fn, ms)); }
     function clearTimers() { timers.forEach(function (t) { global.clearTimeout(t); }); timers = []; }
     function ensureCss() {
-        if (document.getElementById("bk-css")) return;
-        var s = document.createElement("style"); s.id = "bk-css"; s.textContent = CSS;
+        if (document.getElementById("bank-css")) return;
+        var s = document.createElement("style"); s.id = "bank-css"; s.textContent = CSS;
         document.head.appendChild(s);
     }
 
-    /* ---- حالة ---- */
-    function pname(i) { return T("لاعب", "Player") + " " + num(i + 1); }
-    function newState(n) {
-        var ps = [], i;
-        for (i = 0; i < n; i++) ps.push({ pos: 0, money: START_MONEY, jail: 0, out: false, name: pname(i) });
-        return { n: n, cur: 0, phase: "roll", dice: [1, 1], owned: {}, log: [], msg: "", card: null, choice: 0, over: false, win: -1, rolled: 0, players: ps };
+    /* ---------------- الحالة ---------------- */
+    function pname(k) { return T("لاعب ", "Player ") + num(k + 1); }
+    function newState() {
+        return { phase: "start", cur: 0, dice: [1, 1], owned: {}, log: [], msg: "", card: null, focus: 0, btn: 0,
+            kb: { r: 0, c: 0, field: 0, fresh: true }, over: false, flash: [0, 0],
+            players: [0, 1].map(function (k) {
+                return { name: pname(k), color: k, money: START_MONEY, pos: 0, jail: false, out: false };
+            }) };
     }
     function save() {
-        if (!st) return;
-        lsSet(SAVE_KEY, { n: st.n, cur: st.cur, phase: st.phase === "setup" ? "roll" : st.phase, dice: st.dice,
-            owned: st.owned, players: st.players, over: st.over, win: st.win, msg: st.msg, log: st.log.slice(0, 8), rolled: st.rolled });
+        if (!st || st.phase === "start" || st.phase === "keys") return;
+        lsSet(SAVE_KEY, { players: st.players, cur: st.cur, owned: st.owned, msg: st.msg, log: st.log.slice(0, 6), phase: st.phase === "over" ? "over" : "roll" });
     }
     function loadSaved() {
         var s = lsGet(SAVE_KEY, null);
-        if (!s || !s.players || s.players.length < 2) return null;
-        if (s.over || s.win >= 0) return null;
-        var alive = s.players.filter(function (p) { return !p.out; });
-        if (alive.length < 2) return null;
-        return { n: s.players.length, cur: s.cur | 0, phase: "roll", dice: s.dice || [1, 1], owned: s.owned || {},
-            log: s.log || [], msg: s.msg || "", card: null, choice: 0, over: false, win: -1, players: s.players, rolled: s.rolled | 0 };
+        if (!s || !s.players || s.players.length !== 2) return null;
+        if (s.phase === "over") return null;
+        var n = newState();
+        n.players = s.players; n.cur = s.cur | 0; n.owned = s.owned || {}; n.msg = s.msg || ""; n.log = s.log || [];
+        n.phase = "roll";
+        return n;
+    }
+    function P() { return st.players[st.cur]; }
+    function other() { return st.players[1 - st.cur]; }
+    function say(a, e, log) {
+        st.msg = T(a, e);
+        if (log) { st.log.unshift(st.msg); st.log = st.log.slice(0, 6); }
     }
 
-    /* ---- الرسم ---- */
-    function build() {
-        box = el("div", "bk-box");
-        box.setAttribute("dir", ar() ? "rtl" : "ltr");
-        var board = el("div", "bk-board"), i;
-        for (i = 0; i < BOARD.length; i++) {
-            var c = BOARD[i], p = pos(i), cell = el("div", "bk-cell");
-            cell.style.left = (p.c * 118) + "px";
-            cell.style.top = (p.r * 118) + "px";
-            cell.dataset.i = i;
-            cell.innerHTML = icon(c.ic) + '<div class="bk-nm">' + esc(ar() ? c.ar : c.en) + "</div>" +
-                (c.price ? '<div class="bk-pr">' + num(c.price) + "</div>" : "");
-            cell.appendChild(el("div", "bk-own"));
-            cell.appendChild(el("div", "bk-tok"));
-            board.appendChild(cell);
-        }
-        var ctr = el("div", "bk-center");
-        ctr.innerHTML = '<div class="bk-dice"><span class="bk-d1"></span><span class="bk-d2"></span></div><div class="bk-msg"></div><div class="bk-card" style="display:none"></div>';
-        board.appendChild(ctr);
-        var side = el("div", "bk-side");
-        side.innerHTML = '<h1 class="bk-title">' + esc(T("بنك الحظ", "Bank el-Haz")) + "</h1>" +
-            '<div class="bk-turn"></div><div class="bk-pl"></div><div class="bk-log"></div>' +
-            '<div class="bk-foot">' + esc(T("OK = ارمي · ◀▶ = اختيار · رجوع = خروج · الزر الأحمر = لعبة جديدة",
-                "OK = roll · Left/Right = choose · Back = exit · Red = new game")) + "</div>";
-        box.appendChild(board); box.appendChild(side);
-        document.body.appendChild(box);
+    /* ---------------- بناء الشاشات ---------------- */
+    function buildRoot() {
+        root = el("div", "bank-root");
+        root.setAttribute("dir", "rtl");
+        barEl = el("div", "bank-bar");
+        boardEl = el("div", "bank-board");
+        startEl = el("div", "bank-start-wrap");
+        root.appendChild(barEl); root.appendChild(boardEl); root.appendChild(startEl);
+        document.body.appendChild(root);
+        buildBoard();
         handler = onKey; document.addEventListener("keydown", handler, true);
     }
 
-    function cellEl(i) { return box.querySelector('.bk-cell[data-i="' + i + '"]'); }
-
-    function paint() {
-        if (!box || !st) return;
-        /* لوحة */
+    function buildBoard() {
+        boardEl.innerHTML = ""; cells = [];
         var i;
         for (i = 0; i < BOARD.length; i++) {
-            var ce = cellEl(i); if (!ce) continue;
-            var ow = st.owned[i];
-            ce.classList.toggle("is-here", st.players.some(function (p, k) { return !p.out && p.pos === i && k === st.cur; }));
-            ce.querySelector(".bk-own").style.background = ow != null ? COLORS[ow % COLORS.length] : "transparent";
-            var tk = ce.querySelector(".bk-tok"); tk.innerHTML = "";
-            st.players.forEach(function (p, k) {
-                if (p.out || p.pos !== i) return;
-                var d = el("span", "bk-dot"); d.style.background = COLORS[k % COLORS.length]; tk.appendChild(d);
+            var c = BOARD[i], g = geo(i), cell = el("div", "bank-cell bank-cell--" + (g.v ? "v" : "h"));
+            cell.style.left = g.x + "px"; cell.style.top = g.y + "px";
+            cell.style.width = g.w + "px"; cell.style.height = g.h + "px";
+            var strip = el("div", "bank-strip " + g.edge);
+            if (c.t === "p" || c.t === "transport") strip.style.background = GRP[c.grp] || "#C9BFA9";
+            else strip.className = "bank-strip bank-hide";
+            cell.appendChild(strip);
+            var inn = el("div", "bank-cell__in");
+            inn.innerHTML = cellIcon(c) + '<div class="bank-cell__tx"><div class="bank-cell__nm">' +
+                esc(ar() ? c.ar : c.en) + "</div>" + (c.price ? '<div class="bank-cell__pr">' + num(c.price) + "</div>" : "") + "</div>";
+            cell.appendChild(inn);
+            cell.appendChild(el("div", "bank-own-dot bank-hide"));
+            boardEl.appendChild(cell);
+            cells.push(cell);
+        }
+        var ctr = el("div", "bank-center");
+        boardEl.appendChild(ctr);
+    }
+
+    function piecePos(g, k, both) {
+        var o = { left: "", right: "", top: "", bottom: "" };
+        var half = g.w / 2;
+        if (g.side === "bottom" || g.side === "top") {
+            o.top = g.side === "bottom" ? "14px" : "";
+            o.bottom = g.side === "top" ? "14px" : "";
+            o.left = (both ? (k === 0 ? half - 62 : half + 22) : half - 20) + "px";
+        } else {
+            o.left = g.side === "right" ? "6px" : "";
+            o.right = g.side === "left" ? "6px" : "";
+            o.top = (both ? (k === 0 ? 4 : 52) : 30) + "px";
+        }
+        return o;
+    }
+
+    /* ---------------- الرسم ---------------- */
+    function paint() {
+        if (!root || !st) return;
+        var onStart = st.phase === "start" || st.phase === "keys";
+        barEl.style.display = onStart ? "none" : "block";
+        boardEl.style.display = onStart ? "none" : "block";
+        startEl.style.display = onStart ? "block" : "none";
+        if (onStart) { paintStart(); return; }
+        paintBar(); paintBoard(); paintCenter();
+    }
+
+    function paintBar() {
+        var h = "", k;
+        for (k = 0; k < 2; k++) {
+            var p = st.players[k], own = 0, chips = "", seen = {};
+            Object.keys(st.owned).forEach(function (key) {
+                if (st.owned[key] === k) {
+                    own++;
+                    var g = BOARD[key] && BOARD[key].grp;
+                    if (g && !seen[g]) { seen[g] = 1; chips += '<span class="bank-chip" style="background:' + (GRP[g] || "#C9BFA9") + '"></span>'; }
+                }
+            });
+            var cur = k === st.cur;
+            h += '<div class="bank-player' + (cur ? " is-cur" : "") + '" style="right:' + (k === 0 ? 40 : 1000) + 'px">' +
+                '<span class="bank-player__dot" style="background:' + PCOL[p.color % PCOL.length] + '"></span>' +
+                '<span class="bank-player__name">' + esc(p.name) + "</span>" +
+                '<span class="bank-player__money' + (st.flash[k] === 1 ? " up" : (st.flash[k] === -1 ? " down" : "")) + '">' + num(p.money) + "</span>" +
+                '<span class="bank-player__own">' + num(own) + " " + esc(T("عقار", "properties")) + "</span>" +
+                '<span class="bank-player__chips">' + chips + "</span>" +
+                (cur ? '<span class="bank-turn">' + esc(T("دورك", "your turn")) + "</span>" : "") + "</div>";
+        }
+        barEl.innerHTML = h;
+    }
+
+    function paintBoard() {
+        var i, k;
+        for (i = 0; i < BOARD.length; i++) {
+            var cell = cells[i], g = geo(i), ow = st.owned[i];
+            cell.classList.toggle("owned", ow != null);
+            cell.style.borderColor = ow != null ? PCOL[st.players[ow].color % PCOL.length] : "";
+            cell.classList.toggle("is-here", st.players.some(function (p) { return p.pos === i; }));
+            var dot = cell.querySelector(".bank-own-dot");
+            if (ow != null) {
+                dot.classList.remove("bank-hide");
+                dot.style.background = PCOL[st.players[ow].color % PCOL.length];
+                dot.style.top = g.side === "top" ? "14px" : "";
+                dot.style.bottom = g.side === "bottom" ? "14px" : "";
+                dot.style.right = g.side === "left" ? "16px" : "";
+                dot.style.left = g.side === "right" ? "16px" : "";
+            } else dot.classList.add("bank-hide");
+            var old = cell.querySelectorAll(".bank-piece"), j;
+            for (j = 0; j < old.length; j++) old[j].parentNode.removeChild(old[j]);
+            var here = [];
+            for (k = 0; k < 2; k++) if (st.players[k].pos === i) here.push(k);
+            here.forEach(function (kk) {
+                var pc = el("div", "bank-piece", esc(String(st.players[kk].name).charAt(0)));
+                var pos = piecePos(g, kk, here.length > 1);
+                pc.style.background = PCOL[st.players[kk].color % PCOL.length];
+                if (pos.left) pc.style.left = pos.left;
+                if (pos.right) pc.style.right = pos.right;
+                if (pos.top) pc.style.top = pos.top;
+                if (pos.bottom) pc.style.bottom = pos.bottom;
+                pc.style.zIndex = kk === st.cur ? 5 : 4;
+                cell.appendChild(pc);
             });
         }
-        /* النرد */
-        var d1 = box.querySelector(".bk-d1"), d2 = box.querySelector(".bk-d2");
-        if (d1) d1.innerHTML = dieSvg(st.dice[0]);
-        if (d2) d2.innerHTML = dieSvg(st.dice[1]);
-        /* الرسالة */
-        var m = box.querySelector(".bk-msg");
-        if (m) m.textContent = st.msg || "";
-        /* اللاعبين */
-        var cur = st.players[st.cur] || {};
-        var turn = box.querySelector(".bk-turn");
-        if (turn) {
-            turn.innerHTML = '<span class="bk-dot" style="width:18px;height:18px;background:' + COLORS[st.cur % COLORS.length] + '"></span>' +
-                esc(st.phase === "setup" ? T("لعبة جديدة", "New game") : (cur.name || "") + " · " + T("دورك", "your turn"));
-        }
-        var pl = box.querySelector(".bk-pl"); if (pl) {
-            pl.innerHTML = "";
-            st.players.forEach(function (p, k) {
-                var row = el("div", "bk-prow" + (k === st.cur && st.phase !== "setup" ? " is-cur" : "") + (p.out ? " is-out" : ""));
-                row.innerHTML = '<span class="bk-dot" style="width:18px;height:18px;background:' + COLORS[k % COLORS.length] + '"></span>' +
-                    "<span>" + esc(p.name) + (p.jail ? " · " + esc(T("في السجن", "in jail")) : "") + (p.out ? " · " + esc(T("خرج", "out")) : "") + "</span>" +
-                    '<span class="bk-pm">' + num(p.money) + "</span>";
-                pl.appendChild(row);
-            });
-        }
-        var lg = box.querySelector(".bk-log"); if (lg) {
-            lg.innerHTML = st.log.slice(0, 4).map(function (x) { return "<div>" + esc(x) + "</div>"; }).join("");
-        }
-        paintCard();
     }
 
-    function paintCard() {
-        var card = box.querySelector(".bk-card");
-        if (!card) return;
-        if (st.phase === "setup") {
-            card.style.display = "flex";
-            card.innerHTML = '<div class="bk-card__t">' + esc(T("عدد اللاعبين", "Number of players")) + "</div>" +
-                '<div class="bk-card__s" style="font-size:56px;font-weight:700;color:#E8C86A">' + num(st.n) + "</div>" +
-                '<div class="bk-card__s">' + esc(T("◀ ▶ لتغيير العدد · OK للبدء", "Left/Right to change · OK to start")) + "</div>";
-            return;
-        }
-        if (st.phase === "buy" && st.card) {
-            card.style.display = "flex";
-            card.innerHTML = '<div class="bk-card__t">' + esc(st.card.t) + "</div>" +
-                '<div class="bk-card__s">' + esc(st.card.s) + "</div>" +
-                '<div class="bk-btns"><span class="bk-btn' + (st.choice === 0 ? " is-f" : "") + '">' + esc(T("اشتري", "Buy")) + "</span>" +
-                '<span class="bk-btn' + (st.choice === 1 ? " is-f" : "") + '">' + esc(T("مرر", "Pass")) + "</span></div>";
-            return;
-        }
-        if (st.phase === "card" && st.card) {
-            card.style.display = "flex";
-            card.innerHTML = '<div class="bk-card__t">' + esc(st.card.t) + "</div>" +
-                '<div class="bk-card__s">' + esc(st.card.s) + "</div>" +
-                '<div class="bk-card__s" style="opacity:.7;font-size:21px">' + esc(T("OK للمتابعة", "OK to continue")) + "</div>";
-            return;
-        }
-        if (st.phase === "over") {
-            card.style.display = "flex";
-            card.innerHTML = '<div class="bk-card__t">' + esc(T("خلصت اللعبة", "Game over")) + "</div>" +
-                '<div class="bk-card__s" style="font-size:34px;color:#E8C86A">' + esc((st.players[st.win] || {}).name || "") + " " + esc(T("كسب", "wins")) + "</div>" +
-                '<div class="bk-card__s">' + esc(T("OK للعب تاني · رجوع للخروج", "OK to play again · Back to exit")) + "</div>";
-            return;
-        }
-        if (st.phase === "exit") {
-            card.style.display = "flex";
-            card.innerHTML = '<div class="bk-card__t">' + esc(T("تخرج من اللعبة؟", "Leave the game?")) + "</div>" +
-                '<div class="bk-card__s">' + esc(T("اللعبة محفوظة، هتكمل من مكانها لما ترجع.", "The game is saved; you will continue where you left off.")) + "</div>" +
-                '<div class="bk-btns"><span class="bk-btn is-f">' + esc(T("أيوه اخرج", "Yes, leave")) + "</span>" +
-                '<span class="bk-btn">' + esc(T("كمّل", "Keep playing")) + "</span></div>";
-            return;
-        }
-        card.style.display = "none";
-        card.innerHTML = "";
+    function dieHtml(v) {
+        var PIPS = { 1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[28, 28], [50, 50], [72, 72]],
+            4: [[28, 28], [72, 28], [28, 72], [72, 72]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]],
+            6: [[28, 28], [72, 28], [28, 50], [72, 50], [28, 72], [72, 72]] };
+        return '<div class="bank-die">' + (PIPS[v] || PIPS[1]).map(function (p) {
+            return '<i style="left:' + p[0] + "%;top:" + p[1] + '%"></i>';
+        }).join("") + "</div>";
     }
 
-    function say(a, e, log) {
-        st.msg = T(a, e);
-        if (log) { st.log.unshift(st.msg); st.log = st.log.slice(0, 8); }
+    function cardHtml() {
+        var c = st.card;
+        if (!c) return '<div class="bank-card"><div class="bank-card__head" style="background:rgba(212,175,106,.18);color:#E8C86A">' +
+            esc(T("ملخص الدور", "Turn summary")) + '</div><div class="bank-card__body"><div class="bank-card__s">' + esc(st.msg) + "</div></div></div>";
+        var head = '<div class="bank-card__head" style="background:' + c.bg + ";color:" + c.fg + '">' + esc(c.head) +
+            (c.amt != null ? "<span>" + num(c.amt) + "</span>" : "") + "</div>";
+        var body = '<div class="bank-card__body"><div class="bank-card__t">' + esc(c.title) + "</div>" +
+            (c.sub ? '<div class="bank-card__s">' + esc(c.sub) + "</div>" : "") + "</div>";
+        var btns = "";
+        if (c.btns && c.btns.length) {
+            btns = '<div class="bank-card__btns">' + c.btns.map(function (b, i) {
+                return '<div class="bank-btn' + (b.primary ? " primary" : "") + (st.btn === i ? " focus" : "") + '">' + esc(b.label) + "</div>";
+            }).join("") + "</div>";
+        }
+        return '<div class="bank-card">' + head + body + btns + "</div>";
     }
 
-    /* ---- اللعب ---- */
-    function start() {
-        var n = st.n, keep = st;
-        st = newState(n);
-        say("ارمِ النرد بالـ OK", "Press OK to roll");
+    function paintCenter() {
+        var ctr = boardEl.querySelector(".bank-center");
+        if (!ctr) return;
+        var sum = st.dice[0] + st.dice[1];
+        var showRoll = st.phase === "roll" || st.phase === "end";
+        var rollLabel = st.phase === "end" ? T("كمّل الدور", "Next turn") : T("ارمِ النرد", "Roll the dice");
+        var diceBtn = showRoll ? '<div class="bank-btn primary' + (st.btn === 0 && !st.card ? " focus" : "") +
+            '" style="width:460px;height:96px;font-size:40px">' + esc(rollLabel) + "</div>" : "";
+        ctr.innerHTML = '<div class="bank-center__row">' +
+            '<div class="bank-dice">' +
+            '<div class="bank-dice__pair">' + dieHtml(st.dice[0]) + dieHtml(st.dice[1]) + "</div>" +
+            '<div class="bank-dice__sum">' + num(sum) + "</div>" + diceBtn + "</div>" +
+            cardHtml() + "</div>" +
+            '<div class="bank-hint">' + esc(T("الأسهم للتنقل • OK للاختيار • رجوع للخروج", "Arrows to move • OK to choose • Back to exit")) + "</div>";
+    }
+
+    /* ---------------- شاشة البداية ---------------- */
+    var KB = [
+        ["ا", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر"],
+        ["ز", "س", "ش", "ص", "ض", "ط", "ظ", "ع", "غ", "ف"],
+        ["ق", "ك", "ل", "م", "ن", "ه", "و", "ي", "ء"],
+        ["space", "del", "done"]
+    ];
+    var STAR8 = '<svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="#F2D492" stroke-width="3">' +
+        '<rect x="13" y="13" width="22" height="22"/><rect x="13" y="13" width="22" height="22" transform="rotate(45 24 24)"/></svg>';
+
+    function swatchHtml(k) {
+        var p = st.players[k], oth = st.players[1 - k], h = "", i;
+        for (i = 0; i < PCOL.length; i++) {
+            var taken = oth.color === i, sel = p.color === i;
+            h += '<div class="bank-sw__w"><div class="bank-sw__c' + (sel ? " sel" : "") + (taken ? " taken" : "") +
+                (st.focus === (k === 0 ? 1 : 3) && sel ? " focus" : "") + '" style="background:' + PCOL[i] + '"><b></b></div>' +
+                '<div class="bank-sw__l">' + (taken ? esc(T("مأخوذ", "taken")) : "") + "</div></div>";
+        }
+        return '<div class="bank-sw">' + h + "</div>";
+    }
+
+    function paintStart() {
+        if (st.phase === "keys") { paintKeys(); return; }
+        var p1 = st.players[0], p2 = st.players[1], k;
+        var h = '<div class="bank-start__star">' + STAR8 + "</div>" +
+            '<div class="bank-start__title">' + esc(T("بنك الحظ", "Bank el-Haz")) + "</div>" +
+            '<div class="bank-start__rule"><i></i><span></span><i></i></div><div class="bank-cols">';
+        for (k = 0; k < 2; k++) {
+            h += '<div class="bank-col"><div class="bank-col__t">' + esc(T("اللاعب ", "Player ") + num(k + 1)) + "</div>" +
+                '<div class="bank-name' + (st.focus === (k === 0 ? 0 : 2) ? " focus" : "") + '">' + esc(st.players[k].name) + "</div>" +
+                swatchHtml(k) + "</div>";
+        }
+        h += "</div>";
+        var ok = canStart();
+        h += '<div class="bank-start__go' + (st.focus === 4 ? " focus" : "") + (ok ? "" : " is-off") + '">' +
+            esc(T("ابدأ اللعب", "Start playing")) + "</div>";
+        startEl.innerHTML = '<div class="bank-start">' + h + "</div>";
+    }
+
+    function canStart() {
+        var a = st.players[0].name.trim(), b = st.players[1].name.trim();
+        return !!a && !!b && a !== b && st.players[0].color !== st.players[1].color;
+    }
+
+    function paintKeys() {
+        var k = st.kb.field, name = st.players[k].name, h = "", r, c;
+        h += '<div class="bank-kb"><div class="bank-kb__show">' + esc(name) + '<i class="bank-kb__cur"></i></div><div class="bank-kb__grid">';
+        for (r = 0; r < KB.length; r++) {
+            h += '<div class="bank-kb__row">';
+            for (c = 0; c < KB[r].length; c++) {
+                var key = KB[r][c], lbl = key, cls = "";
+                if (key === "space") { lbl = T("مسافة", "Space"); cls = " bank-key--space"; }
+                else if (key === "del") { lbl = T("حذف", "Delete"); cls = " bank-key--wide"; }
+                else if (key === "done") { lbl = T("تم", "Done"); cls = " bank-key--go"; }
+                h += '<div class="bank-key' + cls + (st.kb.r === r && st.kb.c === c ? " focus" : "") + '">' + esc(lbl) + "</div>";
+            }
+            h += "</div>";
+        }
+        h += '</div><div class="bank-kb__hint">' +
+            esc(T("OK يكتب الحرف • الزر الأخضر يحذف • رجوع = تم", "OK types • Green deletes • Back = done")) + "</div></div>";
+        startEl.innerHTML = '<div class="bank-start" style="padding-top:24px"><div class="bank-start__title" style="font-size:52px">' +
+            esc(T("اسم اللاعب ", "Player name ") + num(k + 1)) + "</div>" + h + "</div>";
+    }
+
+    /* ---------------- اللعب ---------------- */
+    function addMoney(p, d, k) {
+        p.money += d;
+        if (k != null) {
+            st.flash[k] = d > 0 ? 1 : -1;
+            later(function () { st.flash[k] = 0; paint(); }, 1200);
+        }
+    }
+    function broke() {
+        var k;
+        for (k = 0; k < 2; k++) {
+            if (st.players[k].money < 0) {
+                st.players[k].out = true;
+                st.over = true; st.phase = "over";
+                st.card = { head: T("خلصت اللعبة", "Game over"), bg: "#E8C86A", fg: "#1A1405",
+                    title: T("كسب ", "Winner: ") + st.players[1 - k].name,
+                    sub: T("الرصيد خلص على ", "Out of money on ") + st.players[k].name,
+                    btns: [{ label: T("لعبة جديدة", "New game"), primary: 1 }] };
+                st.btn = 0; paint(); save();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function startGame() {
+        if (!canStart()) return;
+        st.phase = "roll"; st.cur = 0; st.owned = {}; st.log = []; st.card = null; st.btn = 0; st.over = false;
+        st.players.forEach(function (p) { p.money = START_MONEY; p.pos = 0; p.jail = false; p.out = false; });
+        say(P().name + ": " + T("ارمِ النرد", "Roll the dice"), true);
         paint(); save();
     }
 
-    function roll() {
+    function roll(jail) {
         st.dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
-        var sum = st.dice[0] + st.dice[1];
-        st.phase = "move";
-        var p = st.players[st.cur];
-        say(p.name + ": " + num(st.dice[0]) + " + " + num(st.dice[1]) + " = " + num(sum), p.name + ": " + num(st.dice[0]) + " + " + num(st.dice[1]) + " = " + num(sum), true);
+        var p = P(), sum = st.dice[0] + st.dice[1], dbl = st.dice[0] === st.dice[1];
+        if (jail && !dbl) {
+            st.phase = "end"; st.btn = 0;
+            say(p.name + ": " + num(st.dice[0]) + " + " + num(st.dice[1]) + " · " + T("محتاج دبل عشان تخرج", "You need a double to get out"), true);
+            paint(); save();
+            return;
+        }
+        if (jail) { p.jail = false; }
+        st.phase = "move"; st.card = null; st.btn = 0;
+        say(p.name + ": " + num(st.dice[0]) + " + " + num(st.dice[1]) + " = " + num(sum), true);
         paint();
-        var left = sum, tick = 0;
+        var left = sum;
         (function hop() {
             if (!st || st.phase !== "move") return;
             if (left <= 0) { land(); return; }
-            p.pos = stepFrom(p.pos, 1);
-            left--;
-            if (p.pos === 0) { p.money += PASS_START; say(T("عدّيت البداية: ", "Passed start: ") + "+" + num(PASS_START), T("عدّيت البداية: ", "Passed start: ") + "+" + num(PASS_START), true); }
+            p.pos = stepFrom(p.pos, 1); left--;
+            if (p.pos === 0) { addMoney(p, PASS_START, st.cur); say(p.name + ": " + T("عدّيت البداية +", "Passed start +") + num(PASS_START), true); }
             paint();
-            if (APL.sound && APL.sound.tick && (tick++ % 2 === 0)) APL.sound.tick();
-            later(hop, 90);
+            if (APL.sound && APL.sound.tick) APL.sound.tick();
+            later(hop, 220);
         })();
     }
 
-    function pay(p, amt, why) {
-        p.money -= amt;
-        if (p.money < 0) {
-            p.money = 0; p.out = true;
-            say(p.name + ": " + why + " · " + T("معندوش فلوس، خرج من اللعبة", "no money left, out of the game"), p.name + ": " + why + " · out", true);
-            checkWin();
-            return true;
-        }
-        return false;
-    }
-
-    function checkWin() {
-        var alive = st.players.filter(function (p) { return !p.out; });
-        if (alive.length <= 1) {
-            st.over = true; st.win = st.players.indexOf(alive[0]);
-            st.phase = "over";
-            say(T("خلصت اللعبة", "Game over"), T("خلصت اللعبة", "Game over"), true);
-            return true;
-        }
-        return false;
+    function cardFor(kind, title, sub, amt, btns) {
+        var H = { buy: ["#E8C86A", "#1A1405", T("شراء", "Buy")], rent: ["#E8A33D", "#1A1405", T("إيجار", "Rent")],
+            chance: ["#B58CFF", "#140A2B", T("حظ", "Chance")], chest: ["#3DDC97", "#04170E", T("كنز", "Treasure")],
+            jail: ["#FF6B6B", "#2A0808", T("سجن", "Jail")], tax: ["#C9BFA9", "#1A1405", T("ضريبة", "Tax")] }[kind];
+        st.card = { kind: kind, head: H[2], bg: H[0], fg: H[1], title: title, sub: sub, amt: amt, btns: btns };
+        st.btn = 0;
+        paint(); save();
     }
 
     function land() {
-        var p = st.players[st.cur], c = BOARD[p.pos];
-        st.phase = "end";
-        if (c.t === "p") {
-            var ow = st.owned[p.pos];
+        var p = P(), c = BOARD[p.pos], ow = st.owned[p.pos];
+        if (c.t === "p" || c.t === "transport") {
             if (ow == null) {
-                st.phase = "buy"; st.choice = 0;
-                st.card = { t: (ar() ? c.ar : c.en), s: T("السعر ", "Price ") + num(c.price) + " · " + T("الإيجار ", "Rent ") + num(rentOf(c)) + " · " + T("معاك ", "you have ") + num(p.money) };
-                say(T("أرض للبيع: ", "For sale: ") + (ar() ? c.ar : c.en), T("أرض للبيع: ", "For sale: ") + (ar() ? c.ar : c.en), true);
-            } else if (ow === st.cur) {
-                say(T("أرضك، مفيش حاجة تدفعها", "Your own land, nothing to pay"), T("أرضك، مفيش حاجة تدفعها", "Your own land, nothing to pay"), true);
-            } else {
-                var r = rentOf(c), owner = st.players[ow];
-                owner.money += r;
-                var broke = pay(p, r, T("إيجار ", "rent ") + num(r));
-                if (!broke) say(T("إيجار ", "Rent ") + num(r) + T(" لـ ", " to ") + owner.name, T("إيجار ", "Rent ") + num(r) + T(" لـ ", " to ") + owner.name, true);
+                st.phase = "buy";
+                cardFor("buy", ar() ? c.ar : c.en, T("الإيجار ", "Rent ") + num(rentOf(c)), c.price,
+                    [{ label: T("اشترِ", "Buy"), primary: 1, act: "buy" }, { label: T("تجاهل", "Ignore"), act: "pass" }]);
+                return;
             }
-        } else if (c.t === "c") {
-            var k = Math.floor(Math.random() * CARDS.length), cd = CARDS[k];
-            var txt = (ar() ? cd.ar : cd.en);
-            if (cd.d) {
-                if (cd.d > 0) { p.money += cd.d; say(txt + ": +" + num(cd.d), txt + ": +" + num(cd.d), true); }
-                else { var b2 = pay(p, -cd.d, txt); if (!b2) say(txt + ": -" + num(-cd.d), txt + ": -" + num(-cd.d), true); }
-                st.phase = "end";
-            } else if (cd.mv) {
-                st.card = null;
-                say(txt, txt, true);
-                st.phase = "move";
-                var left = Math.abs(cd.mv), dir = cd.mv > 0 ? 1 : -1;
-                (function hop2() {
-                    if (!st || st.phase !== "move") return;
-                    if (left <= 0) { land(); return; }
-                    p.pos = stepFrom(p.pos, dir); left--;
-                    if (dir > 0 && p.pos === 0) { p.money += PASS_START; }
-                    paint();
-                    later(hop2, 90);
-                })();
-                paint(); return;
-            } else if (cd.jail) {
-                p.pos = 9; p.jail = 1;
-                say(txt + " · " + T("توقف دور", "skip a turn"), txt + " · skip a turn", true);
-                st.phase = "end";
+            if (ow === st.cur) {
+                st.phase = "end"; st.card = null;
+                say(p.name + ": " + T("وقفت على أرضك", "You landed on your own land"), true);
+                paint(); save(); return;
             }
-        } else if (c.t === "bank") {
-            p.money += BANK_BONUS;
-            say(T("البنك: +", "Bank: +") + num(BANK_BONUS), T("البنك: +", "Bank: +") + num(BANK_BONUS), true);
-        } else if (c.t === "tax") {
-            var b3 = pay(p, TAX, T("ضريبة", "tax"));
-            if (!b3) say(T("ضريبة: -", "Tax: -") + num(TAX), T("ضريبة: -", "Tax: -") + num(TAX), true);
-        } else if (c.t === "jail") {
-            p.jail = 1;
-            say(T("السجن: توقف دور", "Jail: skip a turn"), T("السجن: توقف دور", "Jail: skip a turn"), true);
-        } else if (c.t === "rest") {
-            say(T("استراحة، خد نفسك", "A rest, take a breath"), T("استراحة، خد نفسك", "A rest, take a breath"), true);
-        } else {
-            say(T("البداية", "Start"), T("البداية", "Start"), true);
+            st.phase = "rent";
+            cardFor("rent", ar() ? c.ar : c.en, T("الأرض بتاعة ", "Owned by ") + st.players[ow].name, rentOf(c),
+                [{ label: T("ادفع الإيجار", "Pay the rent"), primary: 1, act: "rent" }]);
+            return;
         }
-        if (st.phase !== "over") st.phase = st.phase === "move" ? "move" : (st.phase === "buy" ? "buy" : "end");
+        if (c.t === "chance" || c.t === "chest") {
+            var deck = c.t === "chance" ? CHANCE : CHEST, cd = deck[Math.floor(Math.random() * deck.length)];
+            st.phase = c.t; st.pending = cd;
+            cardFor(c.t, T("بطاقة", "Card"), ar() ? cd.ar : cd.en, cd.d != null ? Math.abs(cd.d) : null,
+                [{ label: T("تم", "OK"), primary: 1, act: "card" }]);
+            return;
+        }
+        if (c.t === "tax") {
+            st.phase = "tax";
+            cardFor("tax", ar() ? c.ar : c.en, T("دفعة للبنك", "A payment to the bank"), c.price,
+                [{ label: T("ادفع", "Pay"), primary: 1, act: "tax" }]);
+            return;
+        }
+        if (c.t === "gotojail") {
+            p.pos = 7; p.jail = true;
+            st.phase = "jail";
+            cardFor("jail", T("السجن", "Jail"), T("اتنقلت للسجن", "You were moved to jail"), null,
+                [{ label: T("ادفع ", "Pay ") + num(JAIL_PAY), primary: 1, act: "jailpay" }, { label: T("ارمِ النرد", "Roll"), act: "jailroll" }]);
+            return;
+        }
+        st.phase = "end"; st.card = null;
+        say(p.name + ": " + (ar() ? c.ar : c.en), true);
         paint(); save();
     }
 
-    function buy(chosen) {
-        var p = st.players[st.cur], c = BOARD[p.pos];
-        if (chosen === 0) {
+    function afterCard() {
+        st.card = null; st.phase = "end"; st.btn = 0;
+        paint(); save();
+    }
+
+    function act(a) {
+        var p = P(), c = BOARD[p.pos];
+        if (a === "buy") {
             if (p.money >= c.price) {
-                p.money -= c.price; st.owned[p.pos] = st.cur;
-                say(T("اشتريت ", "You bought ") + (ar() ? c.ar : c.en) + " · -" + num(c.price), T("اشتريت ", "You bought ") + (ar() ? c.ar : c.en) + " · -" + num(c.price), true);
+                addMoney(p, -c.price, st.cur); st.owned[p.pos] = st.cur;
+                say(p.name + ": " + T("اشتري ", "Bought ") + (ar() ? c.ar : c.en), true);
             } else {
-                say(T("معاكش تمنها", "You cannot afford it"), T("معاكش تمنها", "You cannot afford it"), true);
+                say(T("معاكش تمنها", "You cannot afford it"), true);
             }
-        } else {
-            say(T("مررت ", "You passed ") + (ar() ? c.ar : c.en), T("مررت ", "You passed ") + (ar() ? c.ar : c.en), true);
+            st.card = null;
+            if (broke()) return;
+            afterCard(); return;
         }
-        st.card = null; st.phase = "end"; paint(); save();
+        if (a === "pass") { say(p.name + ": " + T("تجاهل ", "Ignored ") + (ar() ? c.ar : c.en), true); st.card = null; afterCard(); return; }
+        if (a === "rent") {
+            var ow = st.owned[p.pos], amt = rentOf(c);
+            addMoney(p, -amt, st.cur); addMoney(st.players[ow], amt, ow);
+            say(p.name + ": " + T("دفع إيجار ", "Paid rent ") + num(amt) + " → " + st.players[ow].name, true);
+            st.card = null;
+            if (broke()) return;
+            afterCard(); return;
+        }
+        if (a === "tax") {
+            addMoney(p, -c.price, st.cur);
+            say(p.name + ": " + T("دفع ", "Paid ") + num(c.price), true);
+            st.card = null;
+            if (broke()) return;
+            afterCard(); return;
+        }
+        if (a === "card") {
+            var cd = st.pending || {}; st.pending = null; st.card = null;
+            if (cd.d != null) {
+                addMoney(p, cd.d, st.cur);
+                say(p.name + ": " + (cd.d > 0 ? "+" : "-") + num(Math.abs(cd.d)), true);
+                if (broke()) return;
+            }
+            if (cd.jail) {
+                p.pos = 7; p.jail = true;
+                st.phase = "jail";
+                cardFor("jail", T("السجن", "Jail"), T("اتنقلت للسجن", "You were moved to jail"), null,
+                    [{ label: T("ادفع ", "Pay ") + num(JAIL_PAY), primary: 1, act: "jailpay" }, { label: T("ارمِ النرد", "Roll"), act: "jailroll" }]);
+                return;
+            }
+            if (cd.mv) {
+                var steps = Math.abs(cd.mv), dir = cd.mv > 0 ? 1 : -1;
+                st.phase = "move";
+                (function hop2() {
+                    if (!st || st.phase !== "move") return;
+                    if (steps <= 0) { land(); return; }
+                    p.pos = stepFrom(p.pos, dir); steps--;
+                    if (p.pos === 0) addMoney(p, PASS_START, st.cur);
+                    paint(); later(hop2, 220);
+                })();
+                return;
+            }
+            afterCard(); return;
+        }
+        if (a === "jailpay") {
+            addMoney(p, -JAIL_PAY, st.cur); p.jail = false;
+            say(p.name + ": " + T("دفع وخرج من السجن", "Paid and left jail"), true);
+            st.card = null;
+            if (broke()) return;
+            st.phase = "roll"; st.btn = 0; paint(); save(); return;
+        }
+        if (a === "jailroll") { st.card = null; roll(true); return; }
+        if (a === "again") { st = newState(); paint(); save(); return; }
+        if (a === "next") { nextTurn(); return; }
+        if (a === "exit") { close(); return; }
+        if (a === "keep") { st.phase = st.prevPhase || "roll"; st.card = null; st.btn = 0; paint(); return; }
     }
 
     function nextTurn() {
-        st.card = null;
-        var guard = 0;
-        do {
-            st.cur = (st.cur + 1) % st.players.length;
-            guard++;
-            var p = st.players[st.cur];
-            if (p.out) continue;
-            if (p.jail) {
-                p.jail = 0;
-                st.phase = "roll";
-                say(p.name + ": " + T("كان في السجن، الدور اللي فات", "was in jail last turn") + " · " + T("ارمِ", "roll"), p.name + ": " + T("كان في السجن، الدور اللي فات", "was in jail last turn") + " · " + T("ارمِ", "roll"), true);
-                paint(); save();
-                return;
-            }
-            break;
-        } while (guard < 12);
+        st.card = null; st.btn = 0; st.pending = null;
+        st.cur = 1 - st.cur;
+        var p = P();
+        if (p.jail) {
+            st.phase = "jail";
+            cardFor("jail", T("السجن", "Jail"), T("ادفع ", "Pay ") + num(JAIL_PAY) + T(" أو ارمِ النرد", " or roll the dice"), null,
+                [{ label: T("ادفع ", "Pay ") + num(JAIL_PAY), primary: 1, act: "jailpay" }, { label: T("ارمِ النرد", "Roll"), act: "jailroll" }]);
+            return;
+        }
         st.phase = "roll";
-        say(st.players[st.cur].name + ": " + T("ارمِ النرد", "roll the dice"), st.players[st.cur].name + ": " + T("ارمِ النرد", "roll the dice"), true);
+        say(p.name + ": " + T("ارمِ النرد", "Roll the dice"), true);
         paint(); save();
     }
 
-    function onKey(e) {
-        var c = e.keyCode, K = APL.KEY;
-        if (!st) return;
-        e.preventDefault(); e.stopPropagation();
-        if (st.phase === "setup") {
-            if (c === K.LEFT || c === K.DOWN) { st.n = Math.max(2, st.n - 1); paint(); }
-            else if (c === K.RIGHT || c === K.UP) { st.n = Math.min(4, st.n + 1); paint(); }
-            else if (c === K.ENTER) start();
-            else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) close();
+    function askExit() {
+        if (st.phase === "over") { close(); return; }
+        st.prevPhase = st.phase;
+        st.phase = "exit";
+        st.card = { kind: "exit", head: T("خروج", "Exit"), bg: "#C9BFA9", fg: "#1A1405",
+            title: T("تخرج من اللعبة؟", "Leave the game?"),
+            sub: T("اللعبة محفوظة، هتكمل من مكانها", "The game is saved; you can resume"),
+            btns: [{ label: T("أيوه اخرج", "Yes, leave"), primary: 1, act: "exit" }, { label: T("كمّل", "Keep playing"), act: "keep" }] };
+        st.btn = 0;
+        paint();
+    }
+
+    /* ---------------- الريموت ---------------- */
+    function startKey(c, K) {
+        if (c === K.ENTER) {
+            if (st.focus === 0 || st.focus === 2) {
+                st.phase = "keys"; st.kb = { r: 0, c: 0, field: st.focus === 0 ? 0 : 1, fresh: true };
+                paint();
+            } else if (st.focus === 4) startGame();
             return;
         }
-        if (c === K.RED) { st.phase = "exit"; st.exitNew = true; paint(); return; }
+        if (c === K.LEFT || c === K.RIGHT) {
+            if (st.focus === 1 || st.focus === 3) {
+                var k = st.focus === 1 ? 0 : 1, oth = st.players[1 - k].color, dir = c === K.RIGHT ? -1 : 1, i;
+                for (i = 1; i <= PCOL.length; i++) {
+                    var cand = ((st.players[k].color + dir * i) % PCOL.length + PCOL.length) % PCOL.length;
+                    if (cand !== oth) { st.players[k].color = cand; break; }
+                }
+                paint();
+            }
+            return;
+        }
+        if (c === K.DOWN) { st.focus = (st.focus + 1) % 5; paint(); return; }
+        if (c === K.UP) { st.focus = (st.focus + 4) % 5; paint(); return; }
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) close();
+    }
+
+    function kbType(key) {
+        var p = st.players[st.kb.field];
+        if (key === "done") { kbDone(); return; }
+        if (key === "del") { p.name = p.name.slice(0, -1); st.kb.fresh = false; paint(); return; }
+        if (key === "space") { if (p.name.length < 10) { if (st.kb.fresh) p.name = ""; p.name += " "; st.kb.fresh = false; } paint(); return; }
+        if (p.name.length >= 10) return;
+        if (st.kb.fresh) { p.name = ""; st.kb.fresh = false; }
+        p.name += key;
+        paint();
+    }
+    function kbDone() {
+        var p = st.players[st.kb.field];
+        if (!p.name.trim()) p.name = pname(st.kb.field);
+        st.phase = "start";
+        st.focus = st.kb.field === 0 ? 1 : 3;
+        paint();
+    }
+
+    function keysKey(c, K) {
+        var kb = st.kb, row = KB[kb.r];
+        if (c === K.LEFT) kb.c = Math.max(0, kb.c - 1);
+        else if (c === K.RIGHT) kb.c = Math.min(row.length - 1, kb.c + 1);
+        else if (c === K.UP) { kb.r = Math.max(0, kb.r - 1); kb.c = Math.min(kb.c, KB[kb.r].length - 1); }
+        else if (c === K.DOWN) { kb.r = Math.min(KB.length - 1, kb.r + 1); kb.c = Math.min(kb.c, KB[kb.r].length - 1); }
+        else if (c === K.ENTER) { kbType(KB[kb.r][kb.c]); return; }
+        else if (c === K.GREEN) { st.players[kb.field].name = st.players[kb.field].name.slice(0, -1); }
+        else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { kbDone(); return; }
+        else return;
+        paint();
+    }
+
+    function onKey(e) {
+        var c = e.keyCode, K = APL.KEY || {};
+        if (!st) return;
+        e.preventDefault(); e.stopPropagation();
+        var back = c === K.RETURN || c === K.ESC || c === K.BACKSPACE;
+        if (st.phase === "keys") { keysKey(c, K); return; }
+        if (st.phase === "start") { startKey(c, K); return; }
         if (st.phase === "exit") {
-            if (c === K.ENTER) {
-                if (st.exitNew) { st.exitNew = false; st = newState(st.n); st.phase = "setup"; st.n = 2; paint(); }
-                else close();
-            } else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { st.phase = "roll"; st.exitNew = false; paint(); }
+            if (c === K.ENTER) act(st.btn === 0 ? "exit" : "keep");
+            else if (back) act("keep");
+            else if (c === K.LEFT || c === K.RIGHT) { st.btn = 1 - st.btn; paint(); }
             return;
         }
         if (st.phase === "over") {
-            if (c === K.ENTER) { st = newState(st.n); st.phase = "setup"; st.n = 2; paint(); save(); }
-            else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) close();
+            if (c === K.ENTER) act("again");
+            else if (back) close();
             return;
         }
-        if (st.phase === "buy") {
-            if (c === K.LEFT || c === K.RIGHT || c === K.UP || c === K.DOWN) { st.choice = 1 - st.choice; paint(); }
-            else if (c === K.ENTER) buy(st.choice);
-            return;
-        }
-        if (st.phase === "card" || st.phase === "end") {
-            if (c === K.ENTER) nextTurn();
-            else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { st.phase = "exit"; st.exitNew = false; paint(); }
-            return;
-        }
-        if (st.phase === "roll") {
-            if (c === K.ENTER) roll();
-            else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { st.phase = "exit"; st.exitNew = false; paint(); }
-            return;
-        }
+        if (back) { askExit(); return; }
         if (st.phase === "move") return;
-        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { st.phase = "exit"; st.exitNew = false; paint(); }
+        if (st.card && st.card.btns && st.card.btns.length > 1 && (c === K.LEFT || c === K.RIGHT)) {
+            st.btn = st.btn === 0 ? 1 : 0; paint(); return;
+        }
+        if (c === K.ENTER) {
+            if (st.card && st.card.btns && st.card.btns.length) act(st.card.btns[st.btn].act);
+            else if (st.phase === "roll") roll(false);
+            else if (st.phase === "end") nextTurn();
+        }
     }
 
+    /* ---------------- الفتح والغلق ---------------- */
     function open() {
-        if (box) close();
+        if (root) close();
         ensureCss();
         var s = loadSaved();
-        build();
-        if (s) {
-            st = s;
-            say(T("كمّلت اللعبة المحفوظة", "Resumed the saved game"), T("كمّلت اللعبة المحفوظة", "Resumed the saved game"));
-        } else {
-            st = newState(2); st.phase = "setup"; st.n = 2;
-        }
+        buildRoot();
+        st = s || newState();
+        if (s) say(T("كمّلت اللعبة المحفوظة", "Resumed the saved game"), false);
         paint();
     }
     function close() {
-        if (!box) return;
         clearTimers();
-        save();
-        document.removeEventListener("keydown", handler, true);
-        if (box.parentNode) box.parentNode.removeChild(box);
-        box = null; st = null;
+        if (handler) { document.removeEventListener("keydown", handler, true); handler = null; }
+        if (root && root.parentNode) root.parentNode.removeChild(root);
+        root = null; barEl = null; boardEl = null; startEl = null; cells = []; st = null;
     }
 
-    APL.bank = { open: open, close: close,
-        /* للحسابات والاختبارات */
-        _board: BOARD, _pos: pos, _rent: rentOf, _step: stepFrom, _cards: CARDS,
-        _new: newState, _saveKey: SAVE_KEY };
+    APL.bank = { open: open, close: close, _board: BOARD, _geo: geo, _rent: rentOf, _new: newState, _saveKey: SAVE_KEY };
 })(window);
