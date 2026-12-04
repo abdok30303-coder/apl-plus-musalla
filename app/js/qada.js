@@ -188,8 +188,15 @@
         }
         for (k = 0; k < 5; k++) if (q.rem[k] > m) m = q.rem[k];
         if (q.tot < m) q.tot = m;
-        if (added && !lsSet(QKEY, q)) { toast("تعذر حفظ العدّاد، لم يُضف شيء.", "Could not save the counter; nothing was added."); return 0; }
-        if (!lsSet(AKEY, { on: true, upto: yest })) return added;
+        /* v8.9.108 (audit): the date mark is written BEFORE the counter. The other way round, a counter that saved with a mark
+           that did not meant the same days were added again on the next run, on top of what was already there. If the
+           counter then fails, the mark is put back so the days are tried again, never counted twice. */
+        if (!lsSet(AKEY, { on: true, upto: yest })) { toast("تعذر حفظ علامة اليوم، لم يُضف شيء.", "Could not save the date mark; nothing was added."); return 0; }
+        if (added && !lsSet(QKEY, q)) {
+            lsSet(AKEY, a);
+            toast("تعذر حفظ العدّاد، لم يُضف شيء.", "Could not save the counter; nothing was added.");
+            return 0;
+        }
         if (added) toast("أُضيفت " + dg(added) + " صلاة فائتة إلى عدّاد القضاء.", dg(added) + " missed prayers were added to your qada counter.");
         return added;
     }

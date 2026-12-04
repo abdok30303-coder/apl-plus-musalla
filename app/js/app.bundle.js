@@ -83,9 +83,11 @@
         if (done[path]) { if (cb) cb(true); return; }
         if (pending[path]) { if (cb) pending[path].push(cb); return; }
         pending[path] = cb ? [cb] : [];
-        var s = document.createElement("script");
+        var s = document.createElement("script"), settled = false, timer = 0;
         s.src = path;
         function finish(ok) {
+            if (settled) return;   /* v8.9.108 (audit): onload / onerror / the timeout - only the first one counts */
+            settled = true; clearTimeout(timer);
             if (ok) done[path] = true;   /* on failure stay retryable */
             var cbs = pending[path] || [];
             delete pending[path];
@@ -93,6 +95,10 @@
         }
         s.onload = function () { finish(true); };
         s.onerror = function () { finish(false); };
+        /* v8.9.108 (audit): a script that fires neither onload nor onerror used to leave the window waiting for ever with no
+           message. After TIMEOUT_MS it counts as a failed load, so each caller shows its own "could not load" line, and a
+           later retry starts a fresh load. */
+        timer = setTimeout(function () { try { if (s.parentNode) s.parentNode.removeChild(s); } catch (e) {} finish(false); }, APL.lazyLoadTimeoutMs || 20000);
         (document.body || document.documentElement).appendChild(s);
     };
 })(window);
