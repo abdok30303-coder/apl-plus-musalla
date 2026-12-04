@@ -1,3 +1,57 @@
+## 8.9.119
+
+- Two approved reading themes (navy and gold, dark olive) in the hadith and Wisdom windows, with settings for type size and ink colour.
+- Riyad as-Salihin explanations on 787 hadiths with their source line, and the difficult words of each hadith in the explanation panel.
+- The Arabic comma is no longer drawn as an empty box; the "Hadith" button has its new place in the Services row.
+- No daemon, alert or updater change.
+
+## 8.9.118
+
+- Hadith widget: a hadith card beside the wisdom or on its own (wisdom only, hadiths only, or both); same size, place, colour and 5-minute rotation.
+- Riyad as-Salihin grows to 382 hadiths over 8 doors.
+- The frosted glass is back on the Settings page and the tool page.
+- No daemon, alert or updater change.
+
+## 8.9.117
+
+- Riyad as-Salihin: doors 4 and 5 loaded (257 hadiths, 835 word meanings), 20 named doors, text inside the arch.
+- Bank el-Haz, the kids sites in Tools, and an opaque tool page (no blur over the Home Screen).
+- No daemon, alert or updater change.
+
+## 8.9.116
+
+- The tool page is opaque: no full-screen blur over the Home Screen, which was the tear when a page opens.
+- Riyad as-Salihin door 4 (151 hadiths), Bank el-Haz, the three kids sites in Tools.
+- No daemon, alert or updater change.
+
+## 8.9.115
+
+- Riyad as-Salihin batch 2 (door 4, 69 hadiths): a test build for manual install.
+
+## 8.9.114
+
+- The last tearing sources are gone: the OK-held menu opens without scaling, the tasbih no longer re-renders a reflection on every bead, Settings, the profiles shade, the app switcher and the alert boxes are opaque.
+- The Control Center lost its leftover layers.
+- No daemon, alert or updater change.
+
+## 8.9.113
+
+- Fixes the split-second tearing in the HDMI and sources card pictures: cards no longer scale on focus.
+- The Control Center, the listening screen, the reciter list and the toast are opaque with no blur; the OK-held menu no longer scales.
+- No daemon, alert or updater change.
+
+## 8.9.112
+
+- Calculators follow the original design: an emerald frame with a gold edge, an eight-point star over the title, and screens that fit one TV screen.
+- The Tools menu is now Other. The Mushaf drawer and popup lists are opaque; Search in verses is the first drawer item.
+- Tasbih image tearing fixed.
+- No daemon, alert or updater change.
+
+## 8.9.111
+
+- Publishing fix: the previous update reached the TV without the new calculator theme and Wisdom page; this one contains all of it.
+- Icons that could read as a cross on the TV were redrawn (duas, manners, lantern, mosque, minaret, scale, Eid, games).
+
 ## 8.9.110
 
 - The channel keys (CH Up / CH Down) change the look in the Wisdom window and the Saadi tafsir window; the choice is saved. Page Up / Page Down move between wisdoms.

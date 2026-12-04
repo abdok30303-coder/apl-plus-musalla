@@ -51,8 +51,11 @@
 
     // Tizen 6.5 UEP rejects an unsigned shell pathname from writable storage.
     // The source is readable, so feed it to the signed system shell on stdin.
+    /* POSIX single-quote a value for a shell command: ' becomes '\'' so a quote in a path cannot end the string. */
+    function shq(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
+
     function daemonRun(path, args) {
-        return "APL_DAEMON_SOURCE='" + path + "'; export APL_DAEMON_SOURCE; cat '" + path + "' | sh -s -- " + args;
+        return "APL_DAEMON_SOURCE=" + shq(path) + "; export APL_DAEMON_SOURCE; cat " + shq(path) + " | sh -s -- " + args;
     }
 
     function validDaemonTest(path) {
@@ -60,10 +63,10 @@
         // used in v1.2.19. Keep this verification entirely POSIX: the shell
         // strips the final newline from v, then compares the exact version.
         // Quotes below are shell quotes, not literal backslash-quote characters.
-        var versionRun = "APL_DAEMON_SOURCE='" + path + "' sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null";
+        var versionRun = "APL_DAEMON_SOURCE=" + shq(path) + " sh -c 'cat \"$APL_DAEMON_SOURCE\" | sh -s -- version' 2>/dev/null";
         // v8.9.103: a file group or others can write is not valid either (the daemon rejects it), so it is
         // re-deposited with safe permissions instead of being trusted because its version number matches.
-        return "[ -r '" + path + "' ] && [ ! -L '" + path + "' ] && [ -O '" + path + "' ] && [ -z \"$(ls -l '" + path + "' 2>/dev/null | cut -c5-10 | grep w)\" ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
+        return "[ -r " + shq(path) + " ] && [ ! -L " + shq(path) + " ] && [ -O " + shq(path) + " ] && [ -z \"$(ls -l " + shq(path) + " 2>/dev/null | cut -c5-10 | grep w)\" ] && v=$(" + versionRun + ") && [ \"$v\" = '" + DAEMON_VERSION + "' ]";
     }
 
     // Prefer the persistent copy, but only if its stdin-loaded command reports
