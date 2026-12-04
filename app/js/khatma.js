@@ -131,8 +131,8 @@
     function restart() {
         S.page = 1; S.start = dayKey(); S.planAt = null; S.dueAt = null; save();
     }
-    function readPage() {
-        addRead(1);
+    function readPage(skipCount) {
+        if (!skipCount) addRead(1);   /* v8.9.108 (review 12/42): the juz button counts the pages itself, so the closing call must not add one more */
         if (S.page >= PAGES) {
             S.done++; restart();
             say("مبروك! ختمة كاملة. عدد الختمات: " + dg(S.done));
@@ -257,9 +257,11 @@
                 /* v8.9.108 (review 6/24): a complete juz is 20 pages. The old count was "from here to the start of
                    the next juz", which is 20 only on the juz's first page: from page 30 it added 12, from 41 it
                    added 1, so the progress and the streak were under-counted (and a wrong press on page 1 added 20). */
-                var j = juzOf(S.page), end = (j < 30 ? JUZ[j] : PAGES + 1), n = Math.max(1, Math.min(20, PAGES - S.page + 1));
+                /* a juz is 20 pages; the last one is 23 (582-604), and only what is left is counted */
+                var j = juzOf(S.page), end = (j < 30 ? JUZ[j] : PAGES + 1), size = (j < 30 ? 20 : (PAGES - JUZ[29] + 1));
+                var n = Math.max(1, Math.min(size, PAGES - S.page + 1));
                 addRead(n);
-                if (end > PAGES) { S.page = PAGES; readPage(); } else goTo(end, true);
+                if (end > PAGES) { S.page = PAGES; readPage(true); } else goTo(end, true);
                 save(); panel(2);
             } },
             /* v8.9.108 (review 1): the button went straight to S.plan and skipped setPlan, so the due figure was

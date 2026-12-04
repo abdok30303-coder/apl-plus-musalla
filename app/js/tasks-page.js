@@ -428,13 +428,17 @@
             : tApi().dayPlus(draft.dayMode, draft.baseIso || todayIso);
         var hhmm = draftTimeString();
 
-        /* If the day is relative (Today / Tomorrow) and its time already passed, move it one day forward */
+        /* If the day is relative (Today / Tomorrow) and its time already passed, move it one day forward.
+           v8.9.108 (review): it moved silently, so a task saved as "today 8" at 9 was quietly tomorrow's.
+           The save toast says so now. */
+        var bumped = false;
         if (repeat === "once" && !draft.keepIso && (draft.dayMode === 0 || draft.dayMode === 1)) {
             if (dateIso < todayIso) dateIso = todayIso;
             var parts = dateIso.split("-");
             var check = new Date(+parts[0], +parts[1] - 1, +parts[2], draft.hour, draft.minute, 0, 0);
             if (check.getTime() <= Date.now()) {
                 dateIso = tApi().dayPlus(1, dateIso);
+                bumped = true;
             }
         }
 
@@ -464,9 +468,8 @@
         render();
         var nx = tApi().next();
         if (APL.toast) {
-            APL.toast(nx
-                ? (APL.t("Task saved") + " · " + tApi().left(nx.ms))
-                : APL.t("Task saved"), true);
+            var saved = bumped ? APL.t("The time had passed, so it is saved for tomorrow") : APL.t("Task saved");
+            APL.toast(nx ? (saved + " · " + tApi().left(nx.ms)) : saved, true);
         }
     }
 
