@@ -22,6 +22,22 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Checks before anything is published (a failure stops the release)
+        run: |
+          set -e
+          sh tools/run-tests.sh
+          python3 tools/check-old-engines.py
+          python3 tools/make-bundle.py --check
+          ver="${TAG#v}"
+          for f in releases/salah-launcher-v${ver}.wgt; do
+            if [ -f "$f" ] && [ -f "$f.sha256" ]; then
+              want=$(cut -d' ' -f1 "$f.sha256"); got=$(sha256sum "$f" | cut -d' ' -f1)
+              [ "$want" = "$got" ] || { echo "::error::$f does not match its .sha256"; exit 1; }
+            fi
+          done
       - name: Create or update the release
         run: |
           ver="${TAG#v}"
