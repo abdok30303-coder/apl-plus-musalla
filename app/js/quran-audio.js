@@ -199,7 +199,8 @@
         return g > 0 ? g * 1000 : 0;
     }
     function tahTimes() { var t = parseInt(sys.pref("quran_audio_times"), 10); return t > 0 ? t : 0; }   /* 0 = repeat until changed */
-    function T(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function T(ar, en) { return APL.lang === "ar" ? ar : TX(en); }
     /* v8.7.93: plain readable counts: "٣ مرات" / "3x" */
     /* v8.9.108 (audit B63): UI numbers follow the Digits setting. The mushaf text itself is untouched: its ayah numbers are
        drawn by the Quran font from the page text, never through this function. */
@@ -207,6 +208,8 @@
     function timesTxt(n) { return APL.lang === "ar" ? (n === 2 ? "مرتين" : numT(n) + (n > 10 ? " مرة" : " مرات")) : n + "x"; }
     function blockN(mode) { var m = /^block([0-9]+)$/.exec(String(mode)); return m && Number(m[1]) >= 1 && Number(m[1]) <= 10 ? Number(m[1]) : 0; }
     function blockLabel(n) { return "تكرار " + (n === 2 ? "آيتين" : toEastern(n) + " آيات") + " للحفظ"; }
+    /* French: there is no French tafsir in the package, so a French reader sees the English tafsir. Kept on purpose
+       until a French tafsir is available; the on/off toast below says "English translation" for that reason. */
     var showTafsir = sys.pref("quran_audio_tafsir") !== false;
     var favReciters = sys.pref("quran_audio_fav_reciters") || ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"];
 
@@ -444,7 +447,7 @@
                 if (err && err.name === "AbortError") return;
                 if (mushafActive) {
                     var why = (err && (err.name || err.message)) ? String(err.name || err.message) : "unknown";
-                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : "Could not start the recitation: ") + why);
+                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : TX("Could not start the recitation: ")) + why);
                 }
             });
         }
@@ -473,7 +476,7 @@
         v = Math.max(0, Math.min(10, v)) / 10;
         sys.setPref("quran_vol", v);
         applyVol(audioEl); paintVolBtns();
-        if (APL.toast) APL.toast((APL.lang === "ar" ? "صوت التلاوة: " : "Recitation volume: ") + Math.round(v * 100) + "%", true);
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "صوت التلاوة: " : TX("Recitation volume: ")) + Math.round(v * 100) + "%", true);
     }
     function paintVolBtns() {
         var t = Math.round(curVol() * 100) + "%";
@@ -628,7 +631,7 @@
             isPlaying = false;
             updateControlsUI();
             var ec = audioEl && audioEl.error ? " (" + audioEl.error.code + ")" : "";
-            if (APL.toast) APL.toast((APL.lang === "ar" ? "تعذر تشغيل تلاوة الآية من المصدر" : "Failed to stream ayah audio") + ec, true);
+            if (APL.toast) APL.toast((APL.lang === "ar" ? "تعذر تشغيل تلاوة الآية من المصدر" : TX("Failed to stream ayah audio")) + ec, true);
         });
         return a;
     }
@@ -1142,7 +1145,7 @@
         if (mushafActive) {
             playGuard = setTimeout(function () {
                 playGuard = null;
-                if (mushafActive && !isPlaying) toastErr(APL.lang === "ar" ? "التلاوة لسه ما بدأتش (الصوت بيتحمّل أو الشبكة بطيئة)" : "Recitation has not started yet (audio still loading or slow network)");
+                if (mushafActive && !isPlaying) toastErr(APL.lang === "ar" ? "التلاوة لسه ما بدأتش (الصوت بيتحمّل أو الشبكة بطيئة)" : TX("Recitation has not started yet (audio still loading or slow network)"));
             }, 10000);
         }
 
@@ -1161,7 +1164,7 @@
                 }
                 if (mushafActive) {
                     var why = (err && (err.name || err.message)) ? String(err.name || err.message) : "unknown";
-                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : "Could not start the recitation: ") + why);
+                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : TX("Could not start the recitation: ")) + why);
                 }
             });
         }
@@ -1316,7 +1319,7 @@
                 if (active) {
                     r.stop();
                     updateRadioPill();
-                    if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف إذاعة القرآن الكريم فوراً" : "Quran Radio stopped", true);
+                    if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف إذاعة القرآن الكريم فوراً" : TX("Quran Radio stopped"), true);
                 } else {
                     if (audioEl) {
                         pauseEl();
@@ -1643,7 +1646,7 @@
                     curAyah = 1;
                     closeModal();
                     loadAndPlayCurrent();
-                    if (APL.toast) APL.toast(APL.lang === "ar" ? "سورة " + s.name_ar : "Surah " + NM(s), true);
+                    if (APL.toast) APL.toast(APL.lang === "ar" ? "سورة " + s.name_ar : TX("Surah ") + NM(s), true);
                 });
                 list.appendChild(item);
             })(surahPickList[i]);
@@ -1704,7 +1707,7 @@
                     closeModal();
                     renderHeader();
                     playCurrentAyah();
-                    if (APL.toast) APL.toast(APL.lang === "ar" ? "القارئ: " + r.name_ar : "Reciter: " + (r.name_en || r.name_ar), true);
+                    if (APL.toast) APL.toast(APL.lang === "ar" ? "القارئ: " + r.name_ar : TX("Reciter: ") + (r.name_en || r.name_ar), true);
                 });
                 list.appendChild(item);
             })(RECITERS[i], i);
@@ -2100,7 +2103,7 @@
             tglBtn.className = "qa-tgl" + (showTafsir ? " is-on" : "");
             tglBtn.textContent = showTafsir ? T("مفعّل", "On") : T("معطّل", "Off");
             renderVerseArea();
-            if (APL.toast) APL.toast(APL.lang === "ar" ? (showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير") : (showTafsir ? "English translation is on" : "English translation is hidden"), true);
+            if (APL.toast) APL.toast(APL.lang === "ar" ? (showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير") : TX(showTafsir ? "English translation is on" : "English translation is hidden"), true);
         });
         var tfLbl = document.createElement("span");
         tfLbl.className = "qa-more-lbl";
@@ -2599,7 +2602,7 @@
             if (s) {
                 var sTitle = document.getElementById("qa-sb-title");
                 var sMeta = document.getElementById("qa-sb-meta");
-                if (sTitle) sTitle.textContent = APL.lang === "ar" ? "سورة " + s.name_ar : "Surah " + NM(s);
+                if (sTitle) sTitle.textContent = APL.lang === "ar" ? "سورة " + s.name_ar : TX("Surah ") + NM(s);
                 if (sMeta) {
                     if (rifatRec()) {
                         sMeta.textContent = APL.lang === "ar"

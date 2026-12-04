@@ -5062,7 +5062,7 @@ window.APL_LANG_FR = {
  "Holy Quran Radio": "Radio du Saint Coran",
  "Wisdom & Sermons (Kalem Tayeb)": "Sagesse et prêches (Kalem Tayeb)",
  "Juz index": "Index des juz",
- "Search verses": "Rechercher des versets",
+ "Search verses": "Rechercher dans les versets",
  "Khatma & daily portion": "Khatma et portion quotidienne",
  "Source & riwaya": "Source et riwâya",
  "Back to launcher": "Retour au lanceur",
@@ -5171,7 +5171,98 @@ window.APL_LANG_FR = {
  "Tafsir of Surah ": "Tafsir de la sourate ",
  " is not available right now": " n'est pas disponible pour le moment",
  "Tip: hold OK on the page to play the recitation of the verse": "Astuce : maintenez OK sur la page pour lancer la récitation du verset",
- " of ": " sur "
+ " of ": " sur ",
+ "Continuous play": "Lecture continue",
+ "Repeat the current verse": "Répéter le verset en cours",
+ "Repeat the whole surah": "Répéter toute la sourate",
+ "Repeat off": "Répétition désactivée",
+ "Holy Quran Radio from Cairo": "Radio du Saint Coran du Caire",
+ "Quran Radio · Live": "Radio du Coran · En direct",
+ "Repeat mode": "Mode de répétition",
+ "Previous verse": "Verset précédent",
+ "Play / Pause": "Lecture / Pause",
+ "Next verse": "Verset suivant",
+ "More options": "Plus d'options",
+ "Loading the verse…": "Chargement du verset…",
+ "Loading the tafsir…": "Chargement du tafsir…",
+ "Connecting…": "Connexion…",
+ "Choose a surah": "Choisissez une sourate",
+ "Move with the arrows and press OK to choose and listen": "Déplacez-vous avec les flèches et appuyez sur OK pour choisir et écouter",
+ "Surah selected with the remote:": "Sourate choisie avec la télécommande:",
+ "Press [ OK ] to play the surah now ◀": "Appuyez sur [ OK ] pour lire la sourate maintenant ◀",
+ "Choose a reciter (43 approved reciters)": "Choisissez un récitateur (43 récitateurs approuvés)",
+ "Reciter selected with the remote:": "Récitateur choisi avec la télécommande:",
+ "Press [ OK ] to play with this reciter now ◀": "Appuyez sur [ OK ] pour écouter ce récitateur maintenant ◀",
+ "Instant search in the verses": "Recherche instantanée dans les versets",
+ "Type a word or part of a verse to search...": "Tapez un mot ou une partie de verset pour chercher...",
+ "Enter at least two letters to start the instant search": "Entrez au moins deux lettres pour lancer la recherche instantanée",
+ "Loading the search index and data…": "Chargement de l'index de recherche et des données…",
+ "Could not load the search data": "Impossible de charger les données de recherche",
+ "No matching results": "Aucun résultat",
+ "Quran player options": "Options du lecteur de Coran",
+ "1.0× (normal)": "1,0× (normal)",
+ "Show the tafsir under the verse:": "Afficher le tafsir sous le verset:",
+ "Save and close": "Enregistrer et fermer",
+ "Verse ": "Verset ",
+ "Meccan": "Mecquoise",
+ "Medinan": "Médinoise",
+ "Reciter no. ": "Récitateur n° ",
+ " of 43 approved reciters": " sur 43 récitateurs approuvés",
+ "Recitation stopped (timer ended)": "Récitation arrêtée (minuteur terminé)",
+ "Recitation stops in ": "La récitation s'arrête dans ",
+ " min": " min",
+ "Recitation timer is off": "Le minuteur de récitation est désactivé",
+ "Recitation keeps playing in the background": "La récitation continue en arrière-plan",
+ "Recitation stops when you leave the page": "La récitation s'arrête quand vous quittez la page",
+ "Memorisation finished": "Mémorisation terminée",
+ "Repeat mode: ": "Mode de répétition: ",
+ "Memorise: repeat a block of verses": "Mémoriser: répéter un bloc de versets",
+ "Memorise": "Mémoriser",
+ "Number of repeats": "Nombre de répétitions",
+ "Repeats": "Répétitions",
+ "Recitation volume down": "Baisser le volume de la récitation",
+ "Recitation volume up": "Augmenter le volume de la récitation",
+ "Always": "Toujours",
+ "Your turn": "À vous",
+ "Linking": "Liaison",
+ "Repeats: ": "Répétitions: ",
+ "Repeats: until you stop it": "Répétitions: jusqu'à ce que vous arrêtiez",
+ "Choose a reciter (": "Choisissez un récitateur (",
+ "Move with the arrows, OK to choose and listen, long-press OK to favorite ♥": "Déplacez-vous avec les flèches, OK pour choisir et écouter, appui long sur OK pour ajouter aux favoris ♥",
+ "31 surahs only": "31 sourates seulement",
+ "Choose the first verse, how many verses, and how many repeats.": "Choisissez le premier verset, le nombre de versets et le nombre de répétitions.",
+ "First verse:": "Premier verset:",
+ "Number of verses:": "Nombre de versets:",
+ "Number of repeats:": "Nombre de répétitions:",
+ "As long as the verse": "Aussi long que le verset",
+ " sec": " s",
+ "Pause to repeat after the reciter:": "Pause pour répéter après le récitateur:",
+ "Link each block to the one before:": "Lier chaque bloc au précédent:",
+ "Memorise is off. The recitation plays on as usual.": "La mémorisation est désactivée. La récitation continue normalement.",
+ "Verses ": "Versets ",
+ "repeat ": "répéter ",
+ ", then continue": ", puis continuer",
+ "repeat until you stop it": "répéter jusqu'à ce que vous arrêtiez",
+ ". After each verse, a pause ": ". Après chaque verset, une pause ",
+ "as long as the verse": "aussi longue que le verset",
+ " to repeat it": " pour le répéter",
+ ". Then it is linked to the previous block": ". Ensuite il est lié au bloc précédent",
+ "Memorisation is off": "La mémorisation est désactivée",
+ "Memorise: from verse ": "Mémoriser: à partir du verset ",
+ "Fixed (current)": "Fixe (actuel)",
+ "Same as Home": "Comme l'accueil",
+ "Listening page background": "Fond de la page d'écoute",
+ "Stop recitation after:": "Arrêter la récitation après:",
+ "Recitation stops when you leave the launcher": "La récitation s'arrête quand vous quittez le lanceur",
+ "Keep playing in the background:": "Continuer en arrière-plan:",
+ "Night listening mode is on": "Le mode écoute nocturne est activé",
+ "Night listening mode is off": "Le mode écoute nocturne est désactivé",
+ "Night listening mode (dimmed screen):": "Mode écoute nocturne (écran atténué):",
+ "Background:": "Arrière-plan:",
+ "Added to favorites ♥": "Ajouté aux favoris ♥",
+ "Removed from favorites": "Retiré des favoris",
+ "Tip: the Memorise button repeats a block of verses to help you learn them": "Astuce: le bouton Mémoriser répète un bloc de versets pour vous aider à les apprendre",
+ "Reciter: ": "Récitateur : "
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -36354,7 +36445,8 @@ window.APL_DEVICES = [
         return g > 0 ? g * 1000 : 0;
     }
     function tahTimes() { var t = parseInt(sys.pref("quran_audio_times"), 10); return t > 0 ? t : 0; }   /* 0 = repeat until changed */
-    function T(ar, en) { return APL.lang === "ar" ? ar : en; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function T(ar, en) { return APL.lang === "ar" ? ar : TX(en); }
     /* v8.7.93: plain readable counts: "٣ مرات" / "3x" */
     /* v8.9.108 (audit B63): UI numbers follow the Digits setting. The mushaf text itself is untouched: its ayah numbers are
        drawn by the Quran font from the page text, never through this function. */
@@ -36362,6 +36454,8 @@ window.APL_DEVICES = [
     function timesTxt(n) { return APL.lang === "ar" ? (n === 2 ? "مرتين" : numT(n) + (n > 10 ? " مرة" : " مرات")) : n + "x"; }
     function blockN(mode) { var m = /^block([0-9]+)$/.exec(String(mode)); return m && Number(m[1]) >= 1 && Number(m[1]) <= 10 ? Number(m[1]) : 0; }
     function blockLabel(n) { return "تكرار " + (n === 2 ? "آيتين" : toEastern(n) + " آيات") + " للحفظ"; }
+    /* French: there is no French tafsir in the package, so a French reader sees the English tafsir. Kept on purpose
+       until a French tafsir is available; the on/off toast below says "English translation" for that reason. */
     var showTafsir = sys.pref("quran_audio_tafsir") !== false;
     var favReciters = sys.pref("quran_audio_fav_reciters") || ["Minshawy_Murattal_128kbps", "Husary_64kbps", "Abdul_Basit_Murattal_64kbps", "Alafasy_64kbps"];
 
@@ -36599,7 +36693,7 @@ window.APL_DEVICES = [
                 if (err && err.name === "AbortError") return;
                 if (mushafActive) {
                     var why = (err && (err.name || err.message)) ? String(err.name || err.message) : "unknown";
-                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : "Could not start the recitation: ") + why);
+                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : TX("Could not start the recitation: ")) + why);
                 }
             });
         }
@@ -36628,7 +36722,7 @@ window.APL_DEVICES = [
         v = Math.max(0, Math.min(10, v)) / 10;
         sys.setPref("quran_vol", v);
         applyVol(audioEl); paintVolBtns();
-        if (APL.toast) APL.toast((APL.lang === "ar" ? "صوت التلاوة: " : "Recitation volume: ") + Math.round(v * 100) + "%", true);
+        if (APL.toast) APL.toast((APL.lang === "ar" ? "صوت التلاوة: " : TX("Recitation volume: ")) + Math.round(v * 100) + "%", true);
     }
     function paintVolBtns() {
         var t = Math.round(curVol() * 100) + "%";
@@ -36783,7 +36877,7 @@ window.APL_DEVICES = [
             isPlaying = false;
             updateControlsUI();
             var ec = audioEl && audioEl.error ? " (" + audioEl.error.code + ")" : "";
-            if (APL.toast) APL.toast((APL.lang === "ar" ? "تعذر تشغيل تلاوة الآية من المصدر" : "Failed to stream ayah audio") + ec, true);
+            if (APL.toast) APL.toast((APL.lang === "ar" ? "تعذر تشغيل تلاوة الآية من المصدر" : TX("Failed to stream ayah audio")) + ec, true);
         });
         return a;
     }
@@ -37297,7 +37391,7 @@ window.APL_DEVICES = [
         if (mushafActive) {
             playGuard = setTimeout(function () {
                 playGuard = null;
-                if (mushafActive && !isPlaying) toastErr(APL.lang === "ar" ? "التلاوة لسه ما بدأتش (الصوت بيتحمّل أو الشبكة بطيئة)" : "Recitation has not started yet (audio still loading or slow network)");
+                if (mushafActive && !isPlaying) toastErr(APL.lang === "ar" ? "التلاوة لسه ما بدأتش (الصوت بيتحمّل أو الشبكة بطيئة)" : TX("Recitation has not started yet (audio still loading or slow network)"));
             }, 10000);
         }
 
@@ -37316,7 +37410,7 @@ window.APL_DEVICES = [
                 }
                 if (mushafActive) {
                     var why = (err && (err.name || err.message)) ? String(err.name || err.message) : "unknown";
-                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : "Could not start the recitation: ") + why);
+                    toastErr((APL.lang === "ar" ? "تعذّر تشغيل التلاوة: " : TX("Could not start the recitation: ")) + why);
                 }
             });
         }
@@ -37471,7 +37565,7 @@ window.APL_DEVICES = [
                 if (active) {
                     r.stop();
                     updateRadioPill();
-                    if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف إذاعة القرآن الكريم فوراً" : "Quran Radio stopped", true);
+                    if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف إذاعة القرآن الكريم فوراً" : TX("Quran Radio stopped"), true);
                 } else {
                     if (audioEl) {
                         pauseEl();
@@ -37798,7 +37892,7 @@ window.APL_DEVICES = [
                     curAyah = 1;
                     closeModal();
                     loadAndPlayCurrent();
-                    if (APL.toast) APL.toast(APL.lang === "ar" ? "سورة " + s.name_ar : "Surah " + NM(s), true);
+                    if (APL.toast) APL.toast(APL.lang === "ar" ? "سورة " + s.name_ar : TX("Surah ") + NM(s), true);
                 });
                 list.appendChild(item);
             })(surahPickList[i]);
@@ -37859,7 +37953,7 @@ window.APL_DEVICES = [
                     closeModal();
                     renderHeader();
                     playCurrentAyah();
-                    if (APL.toast) APL.toast(APL.lang === "ar" ? "القارئ: " + r.name_ar : "Reciter: " + (r.name_en || r.name_ar), true);
+                    if (APL.toast) APL.toast(APL.lang === "ar" ? "القارئ: " + r.name_ar : TX("Reciter: ") + (r.name_en || r.name_ar), true);
                 });
                 list.appendChild(item);
             })(RECITERS[i], i);
@@ -38255,7 +38349,7 @@ window.APL_DEVICES = [
             tglBtn.className = "qa-tgl" + (showTafsir ? " is-on" : "");
             tglBtn.textContent = showTafsir ? T("مفعّل", "On") : T("معطّل", "Off");
             renderVerseArea();
-            if (APL.toast) APL.toast(APL.lang === "ar" ? (showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير") : (showTafsir ? "English translation is on" : "English translation is hidden"), true);
+            if (APL.toast) APL.toast(APL.lang === "ar" ? (showTafsir ? "تم تفعيل التفسير" : "تم إخفاء التفسير") : TX(showTafsir ? "English translation is on" : "English translation is hidden"), true);
         });
         var tfLbl = document.createElement("span");
         tfLbl.className = "qa-more-lbl";
@@ -38754,7 +38848,7 @@ window.APL_DEVICES = [
             if (s) {
                 var sTitle = document.getElementById("qa-sb-title");
                 var sMeta = document.getElementById("qa-sb-meta");
-                if (sTitle) sTitle.textContent = APL.lang === "ar" ? "سورة " + s.name_ar : "Surah " + NM(s);
+                if (sTitle) sTitle.textContent = APL.lang === "ar" ? "سورة " + s.name_ar : TX("Surah ") + NM(s);
                 if (sMeta) {
                     if (rifatRec()) {
                         sMeta.textContent = APL.lang === "ar"

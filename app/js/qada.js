@@ -691,6 +691,8 @@
         if (t === "cert") { show("cert"); return; }
         if (t === "poster") openPoster();
     }
+    /* track-viewer takes only two states (Arabic or the English branch), so French is sent as "en" on purpose:
+   English is the French fallback and it renders correctly. When a French poster exists, pass "fr" and teach track-viewer the third state. */
     function openPoster(){ APL.lazyLoad("js/track-viewer.js",function(ok){if(ok&&APL.trackViewer)APL.trackViewer.open(tstate(),ar()?"ar":"en");else foot0(T("تعذر فتح الصورة","Could not open picture"));}); }
     function onKey(e) {
         if(APL.trackViewer&&APL.trackViewer.active)return;

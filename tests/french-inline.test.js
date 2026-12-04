@@ -5,7 +5,7 @@ var fs = require("fs"), path = require("path"), assert = require("assert");
 var dir = path.join(__dirname, "..", "app", "js");
 global.window = global; require(path.join(dir, "lang-fr.js"));
 var FR = global.APL_LANG_FR;
-var FILES = ["mawareeth.js", "zakat.js", "qada.js", "retire.js", "drip.js", "finhealth.js", "kids.js", "tasbih.js", "quran.js"];   /* grows file by file */
+var FILES = ["mawareeth.js", "zakat.js", "qada.js", "retire.js", "drip.js", "finhealth.js", "kids.js", "tasbih.js", "quran.js", "quran-audio.js"];   /* grows file by file */
 var problems = [];
 FILES.forEach(function (f) {
     var s = fs.readFileSync(path.join(dir, f), "utf8"), re = /"(?:[^"\\\n]|\\.)*"/g, m, toks = [];
