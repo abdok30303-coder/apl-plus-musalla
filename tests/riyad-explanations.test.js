@@ -42,8 +42,13 @@ assert.strictEqual(cut.length, 217, "the excerpt flag must sit on 217 explanatio
 assert.ok(/var m = it\.meaning_full \|\| it\.meaning;/.test(READER), "the reader must prefer meaning_full and fall back to meaning");
 assert.ok(/rd-mean__u/.test(READER), "the source URL line is missing from the reader");
 assert.ok(/rd-mean__cut/.test(READER), "the excerpt note is missing from the reader");
-assert.ok(READER.indexOf("مقتطف, والباقي في المصدر") !== -1, "the excerpt note text is missing");
-assert.strictEqual(READER.indexOf("مقتطف\u060C"), -1, "the excerpt note must not use the Arabic comma: it renders as an empty box in the UI font");
+assert.ok(READER.indexOf("مقتطف\u060C والباقي في المصدر") !== -1, "the excerpt note must use the Arabic comma");
+/* the Arabic comma has to draw: the UI font stack leads with a punctuation-only Amiri face, because the app's
+   first font (UthmanicHafs) maps U+060C to a dotted-circle glyph */
+var CSS = fs.readFileSync(path.join(__dirname, "..", "app", "css", "custom.css"), "utf8");
+assert.ok(/@font-face \{ font-family: "APL Punct"[^}]*unicode-range: U\+060C/.test(CSS), "the punctuation face (APL Punct) is missing from custom.css");
+assert.ok(/--apl-font-family: "APL Punct", "UthmanicHafs"/.test(CSS), "the app font stack must lead with APL Punct");
+assert.ok(/html\.lang-ar body[\s\S]{0,200}"APL Punct", "SamsungOneArabic"/.test(CSS), "the Arabic UI stack must lead with APL Punct too");
 assert.ok(/شرح الحديث/.test(READER), "the panel title must read «شرح الحديث»");
 
 /* 6) حجم مقروء: مفيش نص في لوحة الشرح أصغر من 28px */
