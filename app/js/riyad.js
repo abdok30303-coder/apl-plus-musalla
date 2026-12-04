@@ -134,6 +134,8 @@
             ".rd-body{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}" +
             ".rd-text{font-family:'RdAmiri',serif;line-height:1.75;flex:0 1 auto;min-height:0;max-width:1180px;margin:0 auto;text-align:justify;text-align-last:center;overflow-y:auto;overflow-x:hidden;color:#fffaf0;text-shadow:0 2px 12px rgba(0,0,0,.75);scrollbar-width:none;-ms-overflow-style:none}" +
             ".rd-text::-webkit-scrollbar{width:0;height:0}" +
+            /* the English translation reads left to right, in a Latin face, at the same size and colour as the Arabic */
+            ".rd-text.rd-en{direction:ltr;text-align:left;text-align-last:left;font-family:Georgia,'Times New Roman','RdAmiri',serif;line-height:1.62}" +
             /* a hadith longer than the screen scrolls: a gold rail on the edge and a clear "more" mark below */
             ".rd-rail{position:absolute;left:2px;top:6%;bottom:6%;width:6px;border-radius:3px;background:rgba(232,182,76,.18)}" +
             ".rd-rail__t{position:absolute;left:0;width:6px;border-radius:3px;background:#E8C86A;box-shadow:0 0 12px rgba(232,200,106,.8);transition:top .18s ease,height .18s ease}" +
@@ -210,12 +212,18 @@
         waiting.push(cb);
         if (waiting.length > 1) return;
         loadJSON(FILE, function (e, d) {
+            /* the file ships as one deflate stream: APL.packData turns it back into the objects below */
+            if (!e && d && APL.packData) d = APL.packData.riyad(d);
             var ok = !e && d && d.hadiths && d.doors;
             if (ok) data = d;
             var q = waiting; waiting = [];
             for (var i = 0; i < q.length; i++) { try { q[i](!!ok); } catch (err) {} }
         });
     }
+    /* English: the sunnah.com translation that ships inside the data file, shown only when the app's language is
+       English and that hadith has one. A hadith whose translation could not be verified keeps its Arabic text. */
+    function enOf(it) { return (!ar() && it && it.en) ? it.en : ""; }
+    function bodyOf(it) { return enOf(it) || ((it && it.text) || ""); }
     function doors() { return (data && data.doors) || []; }
     function hadithsOf(di) {
         var out = [], d = (data && data.hadiths) || [], i;
@@ -268,7 +276,7 @@
         if (!items.length) rows.appendChild(el("div", "rd-empty", T("لا أحاديث في هذا الباب بعد", "No hadiths in this door yet")));
         items.forEach(function (it, j) {
             var r = el("div", "rd-row"), prev = j ? items[j - 1] : null, newBab = !prev || prev.bab !== it.bab;
-            r.innerHTML = '<span class="rd-row__n">' + dg(it.id) + '</span><span class="rd-row__w"><span class="rd-row__b">' + esc(String(it.text || "")) + '</span>' +
+            r.innerHTML = '<span class="rd-row__n">' + dg(it.id) + '</span><span class="rd-row__w"><span class="rd-row__b">' + esc(bodyOf(it)) + '</span>' +
                 '<span class="rd-row__s">' + esc(newBab ? (it.bab || "") : T("موافق للقراءة", "OK to read")) + '</span></span>';
             rows.appendChild(r);
             st.focusEls.push(r);
@@ -368,20 +376,24 @@
         ico.innerHTML = iconSvg(st.di);
         medal.appendChild(ico);
         var body = el("div", "rd-body"), tx = el("div", "rd-text");
-        tx.setAttribute("dir", "rtl");
-        tx.textContent = it.text || "";
+        var shown = bodyOf(it), inEnglish = !!enOf(it);
+        tx.setAttribute("dir", inEnglish ? "ltr" : "rtl");
+        if (inEnglish) tx.className = "rd-text rd-en";
+        tx.textContent = shown;
         body.appendChild(tx);
         var f2 = el("div", "rd-foot2");
         var orn = el("div"); orn.innerHTML = ORN; f2.appendChild(orn.firstChild);
         var src = el("div", "rd-src", it.bab || "");
         var note = el("span", "rd-srcnote", T("رياض الصالحين · النووي", "Riyad as-Salihin, by al-Nawawi"));
         src.appendChild(note);
+        /* the translation is shown as published, with its own source line, the same way the page marks its sources */
+        if (inEnglish) src.appendChild(el("span", "rd-srcnote", T("الترجمة: sunnah.com", "Translation: sunnah.com")));
         f2.appendChild(src);
         st.col.appendChild(medal); st.col.appendChild(body); st.col.appendChild(f2);
         st.text = tx; st.bodyEl = body;
         /* the Wisdom window's own type scale, then step down until the whole hadith fits - nothing is cut.
            A hadith longer than the screen drops the medallion first, so the text gets the height the medallion held. */
-        var n = String(it.text || "").length, fs = Math.round((themeBase() || Math.round(fontFor(n) * 1.12)) * sizePref());
+        var n = shown.length, fs = Math.round((themeBase() || Math.round(fontFor(n) * 1.12)) * sizePref());
         tx.style.fontSize = fs + "px";
         var ink = inkPref(); if (ink) tx.style.color = ink;
         var fsFloor = Math.min(fs, 34);

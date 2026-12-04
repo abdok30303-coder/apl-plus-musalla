@@ -3,7 +3,9 @@
 var fs = require('fs');
 function ok(c, m) { if (!c) throw Error(m); }
 var SRC = fs.readFileSync(__dirname + '/../app/js/home-status.js', 'utf8');
-var DATA = JSON.parse(fs.readFileSync(__dirname + '/../app/data/riyad/riyad.json', 'utf8'));
+var DATA = require('./lib-riyad.js').riyad;
+var WIDGET = require('./lib-riyad.js').widget;
+var CARD = WIDGET.w.map(function (r) { return { id: r[0], text: r[1] }; });
 var SETTINGS = fs.readFileSync(__dirname + '/../app/js/settings-tree.js', 'utf8');
 
 /* 1) the mode: only hd/both switch anything, anything else (and no pref at all) is the wisdom as before */
@@ -29,18 +31,18 @@ function pick(cache, cur, rnd) {
         + '; var out=hadithPick(); return {out:out, loadCalls:loadCalls};';
     return new Function('Math', code)({ floor: Math.floor, random: function () { return rnd; } });
 }
-var got = pick(DATA.hadiths, null, 0);
+var got = pick(CARD, null, 0);
 ok(got.out && got.out.text, 'a hadith comes back with text');
-ok(DATA.hadiths.some(function (h) { return h.id === got.out.id; }), 'the pick is a real hadith of the book, id ' + got.out.id);
+ok(DATA.hadiths.some(function (h) { return h.id === got.out.id && h.text === got.out.text; }), 'the pick is a real hadith of the book, id ' + got.out.id);
 ok(got.out.text.length <= 220 && got.out.text.length > 20, 'card-sized text: ' + got.out.text.length);
 ok(got.loadCalls === 0, 'a loaded book is not fetched again');
 var empty = pick(null, null, 0);
 ok(empty.out === null && empty.loadCalls === 1, 'an empty cache asks for the data once instead of drawing nothing');
 
 /* the same hadith is never shown twice in a row */
-var pool = DATA.hadiths.filter(function (h) { return h.text && h.text.length > 20 && h.text.length <= 220; });
-var first = pool[0], idx = DATA.hadiths.map(function (h) { return h.id; }).indexOf(first.id);
-ok(pick(DATA.hadiths, first, 0).out.id !== first.id, 'the hadith on screen is not picked again');
+var pool = CARD.filter(function (h) { return h.text && h.text.length > 20 && h.text.length <= 220; });
+var first = pool[0];
+ok(pick(CARD, first, 0).out.id !== first.id, 'the hadith on screen is not picked again');
 
 /* 3) the wiring: the mode pref arms both cards, the settings row exists on both screens, the book is shipped */
 ok(/APL\.sys\.onPref\("hekamWidgetMode"/.test(SRC), 'the mode pref is watched');
@@ -49,7 +51,9 @@ ok(/paintHekamWidget\(\)/.test(uhw) && /updateHadithWidget\(\)/.test(uhw), 'one 
 ok((SETTINGS.match(/"hekamWidgetMode"/g) || []).length >= 2, 'the settings choice sits on both hekam screens');
 ok(/"hk"/.test(SETTINGS) && /"hd"/.test(SETTINGS) && /"both"/.test(SETTINGS), 'the three choices exist');
 ok(DATA.hadiths.length >= 300, 'the book is shipped: ' + DATA.hadiths.length + ' hadiths');
-ok(/data\/riyad\/riyad\.json/.test(SRC), 'the widget reads the same book file the reader does');
+ok(CARD.length >= 300 && CARD.length < DATA.hadiths.length, 'the card pool is the book\'s short hadiths: ' + CARD.length);
+ok(/data\/riyad\/widget\.json/.test(SRC), 'the card reads its own short-hadith file, so Home never inflates the whole book');
+ok(/data\/riyad\/widget\.json/.test(SRC) && !/riyad\.json/.test(SRC.slice(SRC.indexOf('function loadHadith'), SRC.indexOf('function hadithPick'))), 'loadHadith reads widget.json, not the big file');
 ok(/hadith-standalone-widget/.test(SRC), 'the hadith card has its own box id');
 
 /* 4) the look: the same card classes as the wisdom, and none of the forbidden shapes in the widget's own markup */

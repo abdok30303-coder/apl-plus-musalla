@@ -4,7 +4,7 @@
    one distinct inline icon for each door (no image files, nothing fetched). */
 var fs = require("fs"), path = require("path"), assert = require("assert");
 var root = path.join(__dirname, "..", "app");
-var d = JSON.parse(fs.readFileSync(path.join(root, "data", "riyad", "riyad.json"), "utf8"));
+var d = require("./lib-riyad.js").riyad;   /* the shipped file is packed: decode it the way the app does */
 
 assert.ok(Array.isArray(d.doors) && d.doors.length === 20, "the book's 20 doors, got " + (d.doors || []).length);
 assert.ok(Array.isArray(d.hadiths) && d.hadiths.length, "hadiths must be a non-empty array");

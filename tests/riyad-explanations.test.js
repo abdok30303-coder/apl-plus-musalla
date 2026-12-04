@@ -3,7 +3,7 @@
    القاعدة: مفيش شرح بدون مصدر ورابط، والشروح القديمة (الدرر) متلمسة، والقارئ بيعرض الكامل أولاً ثم القديم. */
 "use strict";
 var fs = require("fs"), path = require("path"), assert = require("assert");
-var DATA = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "app", "data", "riyad", "riyad.json"), "utf8"));
+var DATA = require("./lib-riyad.js").riyad;
 var READER = fs.readFileSync(path.join(__dirname, "..", "app", "js", "riyad.js"), "utf8");
 var SETTINGS_SRC = fs.readFileSync(path.join(__dirname, "..", "app", "js", "settings-tree.js"), "utf8");
 var CSS_SRC = fs.readFileSync(path.join(__dirname, "..", "app", "css", "custom.css"), "utf8");

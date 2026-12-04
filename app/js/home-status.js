@@ -342,13 +342,16 @@
     var HADITH_MAXLEN = 220;      /* a Home-screen card, not a page: the long stories stay in the reader */
     var HK_GRADS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "neon", "goldshine"];
     function widgetMode() { var m = APL.sys && APL.sys.pref("hekamWidgetMode"); return (m === "hd" || m === "both") ? m : "hk"; }
+    /* the card needs only the short hadiths it can hold, so it reads its own small file (widget.json) instead of
+       the whole book: Home never waits on a 1.6 MB inflate to draw one card. Both files come from the same packer. */
     function loadHadith() {
         if (hadithCache || hadithLoading) return;
         hadithLoading = true;
-        getJ("data/riyad/riyad.json", function (e, d) {
+        getJ("data/riyad/widget.json", function (e, d) {
             hadithLoading = false;
-            if (e || !d || !d.hadiths || !d.hadiths.length) return;
-            hadithCache = d.hadiths;
+            if (e || !d || !d.w || !d.w.length) return;
+            hadithCache = [];
+            for (var i = 0; i < d.w.length; i++) hadithCache.push({ id: d.w[i][0], text: d.w[i][1] });
             updateHadithWidget();
         });
     }

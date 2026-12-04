@@ -5,6 +5,8 @@ window.APL_BUILD = {
   "scripts": [
     "js/errlog.js",
     "js/lazy-load.js",
+    "js/inflate.js",
+    "js/data-pack.js",
     "js/safe-store.js",
     "js/timers.js",
     "js/lifecycle.js",

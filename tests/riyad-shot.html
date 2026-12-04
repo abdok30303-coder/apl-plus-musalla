@@ -35,8 +35,11 @@ window.APL={
   }
 };
 </script>
+<script src="js/inflate.js"></script>
+<script src="js/data-pack.js"></script>
 <script src="js/riyad.js"></script>
 <script>
+function fetchRiyad(){ return APL.fetchJSON("data/riyad/riyad.json").then(function(d){ return APL.packData.riyad(d); }); }
 function key(c){ var e=new KeyboardEvent("keydown",{bubbles:true,cancelable:true}); Object.defineProperty(e,"keyCode",{get:function(){return c;}}); document.dispatchEvent(e); }
 function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.display="none";
   var t=document.querySelector(".rd-text");
@@ -49,7 +52,7 @@ function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.disp
 setTimeout(function(){
   if (V.indexOf("long")>=0) {
     /* the long story: door 2, hadith 21 in the book - found by id, so the shot follows the data */
-    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+    fetchRiyad().then(function(d){
       var idx=0, items=d.hadiths.filter(function(h){return h.door===2;});
       items.forEach(function(h,i){ if(h.id===21) idx=i; });
       APL.riyad.openHadith(2, idx);
@@ -65,7 +68,7 @@ setTimeout(function(){
   if (mr) {
     /* #rd<id>: the hadith with that id, nothing else (a plain shot for a before/after pair) */
     var rid=parseInt(mr[1],10);
-    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+    fetchRiyad().then(function(d){
       var h=null; d.hadiths.forEach(function(x){ if(x.id===rid) h=x; });
       var items=d.hadiths.filter(function(x){ return x.door===h.door; });
       APL.riyad.openHadith(h.door, items.map(function(x){ return x.id; }).indexOf(rid));
@@ -77,7 +80,7 @@ setTimeout(function(){
   if (mc) {
     /* #ch<id>: the hadith with that id, then CH+ (427) changes the theme once */
     var cid=parseInt(mc[1],10);
-    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+    fetchRiyad().then(function(d){
       var h=null; d.hadiths.forEach(function(x){ if(x.id===cid) h=x; });
       if (!h) { __errs.push("NOID"); mark(); return; }
       var items=d.hadiths.filter(function(x){ return x.door===h.door; });
@@ -91,7 +94,7 @@ setTimeout(function(){
   if (mm) {
     /* #mean<id>: the hadith with that id, then a held OK (650 ms) opens the explanation panel */
     var mid=parseInt(mm[1],10);
-    APL.fetchJSON("data/riyad/riyad.json").then(function(d){
+    fetchRiyad().then(function(d){
       var h=null; d.hadiths.forEach(function(x){ if(x.id===mid) h=x; });
       if (!h) { __errs.push("NOID"); mark(); return; }
       var items=d.hadiths.filter(function(x){ return x.door===h.door; });
