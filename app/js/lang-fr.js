@@ -95,6 +95,11 @@ window.APL_LANG_FR = {
  "Hijri calendar": "Calendrier hégirien",
  "Hijri date converter": "Convertisseur de date hégirienne",
  "Digital tasbih": "Tasbih numérique",
+ "Bank el-Haz (board game)": "Bank el-Haz (jeu de société)",
+ "Dani Kids: educational games (opens the TV browser)": "Dani Kids : jeux éducatifs (ouvre le navigateur du téléviseur)",
+ "Dani Kids: practice (opens the TV browser)": "Dani Kids : exercices (ouvre le navigateur du téléviseur)",
+ "Arab Fingers: games (opens the TV browser)": "Arab Fingers : jeux (ouvre le navigateur du téléviseur)",
+ "Abkoor: mini games (opens the TV browser)": "Abkoor : mini-jeux (ouvre le navigateur du téléviseur)",
  "Kids tracker": "Suivi des enfants",
  "Reminder": "Rappel",
  "This occasion is already under way": "Cette occasion est déjà en cours",
@@ -3776,5 +3781,7 @@ window.APL_LANG_FR = {
  "Al-Albani": "Al-Albani",
  "OK: open a section or a random wisdom · Back": "OK : ouvrir une section ou une sagesse aléatoire · Retour",
  "OK / Right: another random wisdom · CH or Left: change look · Back": "OK / Droite : une autre sagesse aléatoire · CH ou Gauche : changer l'aspect · Retour",
- " texts": " textes"
+ " texts": " textes",
+ " hadiths": " hadiths",
+ "no hadiths yet": "aucun hadith pour l'instant"
 };

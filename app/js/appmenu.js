@@ -63,16 +63,28 @@
         menuRoot.classList.remove("is-open", "is-above");
         menuRoot.style.visibility = "hidden";
         menuRoot.style.display = "block";
+        /* v8.9.115: a long menu (the Tools list) must fit one screen. A panel taller than the screen makes the page
+           scroll under it when the focus moves, which is what moved the focused row and drew a scroll bar at its edge. */
+        menuPanel.style.removeProperty("--cm-rh");
+        menuPanel.style.removeProperty("--cm-fs");
         // Position in the 1920×1080 screen (the PC preview shrinks it: scale back).
         var a = anchor.getBoundingClientRect(), o = document.body.getBoundingClientRect();
         var k = (o.width / (document.body.offsetWidth || o.width)) || 1;
         var r = { left: (a.left - o.left) / k, top: (a.top - o.top) / k, bottom: (a.bottom - o.top) / k };
         var w = menuPanel.offsetWidth, h = menuPanel.offsetHeight;
+        var MAXH = 1000;
+        if (h > MAXH && items.length) {
+            var rh = Math.max(46, Math.floor((MAXH - 24) / items.length));
+            menuPanel.style.setProperty("--cm-rh", rh + "px");
+            menuPanel.style.setProperty("--cm-fs", Math.max(21, Math.min(31, Math.round(rh * 0.40))) + "px");
+            h = menuPanel.offsetHeight;
+        }
         var top = r.bottom + 26, above = false;
         if (top + h > 1040) { top = r.top - 26 - h; above = true; }
+        top = Math.max(40, Math.min(top, 1040 - h));
         var left = Math.max(60, Math.min(1920 - 60 - w, r.left));
         menuPanel.style.left = Math.round(left) + "px";
-        menuPanel.style.top = Math.round(Math.max(40, top)) + "px";
+        menuPanel.style.top = Math.round(top) + "px";
         menuRoot.classList.toggle("is-above", above);
         menuRoot.style.visibility = "";
         void menuRoot.offsetWidth;
@@ -82,11 +94,14 @@
         menuNav.focus(0);
         APL.pushNav(menuNav);
         menuOpen = true;
+        /* nothing under the menu may scroll while it is open (the page scrolling is what moved the focused row) */
+        document.documentElement.classList.add("apl-menu-open");
     }
 
     function closeMenu() {
         if (!menuOpen) return;
         menuOpen = false;
+        document.documentElement.classList.remove("apl-menu-open");
         menuRoot.classList.remove("is-open");
         APL.popNav(menuNav);
         setTimeout(function () { if (!menuOpen) menuRoot.style.display = "none"; }, 220);

@@ -487,6 +487,9 @@ html[dir="rtl"] .tile__label { direction: rtl; }
 /* ---------- the pages keep the dock's own sound of navigation ---------- */
 .has-aplpage .statusx { opacity: 0; }
 
+/* v8.9.115: while the hold-OK menu is open nothing under it scrolls - the page scrolling moved the focused row
+   and drew a scroll bar along the menu's edge */
+html.apl-menu-open, html.apl-menu-open body { overflow: hidden; }
 /* Ensure context menus, alerts, and toasts always render above full-screen pages (.aplpage z-index: 60) */
 .appmenu  { z-index: 120; }
 .aplalert { z-index: 125; }
@@ -765,9 +768,11 @@ body.night .bg.is-slide > img { animation: none; }
    focus costs nothing. Light mode / Visual Effects off (.perf) use the same solid gradients as Settings.
    Scoped to .aplpage--glass (added to the prayer page only): Tasks and Backups keep their own look. */
 .aplpage--glass {
-    background: linear-gradient(160deg, rgba(36, 84, 168, 0.62), rgba(10, 26, 66, 0.82));
-    -webkit-backdrop-filter: blur(40px) saturate(1.5);
-    backdrop-filter: blur(40px) saturate(1.5);
+    /* v8.9.115: the page is opaque. It used to be a full-screen backdrop-filter over the Home Screen,
+       and that live 1080p blur (inside a 220ms opacity fade) is what tore on HDMI. Same fix as the settings page. */
+    background: linear-gradient(160deg, #2b3446 0%, #171b24 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 .perf .aplpage--glass {
     background: linear-gradient(160deg, #2b3446 0%, #171b24 100%);
@@ -1992,6 +1997,8 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 
 /* ===== v8.5.0: Hekam & Mawaez - Kalem Tayeb ===== */
 .pw-btn--hekam { border-color: rgba(255, 215, 0, .45); }
+/* v8.9.115: رياض الصالحين, next to the Wisdom page */
+.pw-btn--riyad { border-color: rgba(255, 215, 0, .45); }
 .statusx .hc__row--hekam { min-width: 280px; max-width: 480px; }
 .statusx .hc__label--hekam { color: #f5c518; }
 .statusx .hc__date--hekam { display: flex; flex-direction: column; overflow: hidden; }

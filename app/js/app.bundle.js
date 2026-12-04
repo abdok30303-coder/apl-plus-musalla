@@ -1880,6 +1880,11 @@ window.APL_LANG_AR_EXTRA = {
     "Hijri calendar": "التقويم الهجري",
     "Hijri date converter": "محوّل التاريخ الهجري",
     "Digital tasbih": "المسبحة الرقمية",
+    "Bank el-Haz (board game)": "بنك الحظ (لعبة لوحة)",
+    "Dani Kids: educational games (opens the TV browser)": "داني كيدز: ألعاب تعليمية (يفتح متصفح التلفزيون)",
+    "Dani Kids: practice (opens the TV browser)": "داني كيدز: تمارين (يفتح متصفح التلفزيون)",
+    "Arab Fingers: games (opens the TV browser)": "عرب فنجرز: ألعاب (يفتح متصفح التلفزيون)",
+    "Abkoor: mini games (opens the TV browser)": "عبقور: ألعاب صغيرة (يفتح متصفح التلفزيون)",
     "Kids tracker": "متابعة الطفل",
     "Qurrah: Quran memorization for kids (opens the TV browser)": "قُرّة: حفظ القرآن للأطفال (يفتح متصفح التلفزيون)",
     "GT-SARARIM: kids stories and quizzes (opens the TV browser)": "GT-SARARIM: قصص واختبارات للأطفال (يفتح متصفح التلفزيون)",
@@ -2478,6 +2483,11 @@ window.APL_LANG_FR = {
  "Hijri calendar": "Calendrier hégirien",
  "Hijri date converter": "Convertisseur de date hégirienne",
  "Digital tasbih": "Tasbih numérique",
+ "Bank el-Haz (board game)": "Bank el-Haz (jeu de société)",
+ "Dani Kids: educational games (opens the TV browser)": "Dani Kids : jeux éducatifs (ouvre le navigateur du téléviseur)",
+ "Dani Kids: practice (opens the TV browser)": "Dani Kids : exercices (ouvre le navigateur du téléviseur)",
+ "Arab Fingers: games (opens the TV browser)": "Arab Fingers : jeux (ouvre le navigateur du téléviseur)",
+ "Abkoor: mini games (opens the TV browser)": "Abkoor : mini-jeux (ouvre le navigateur du téléviseur)",
  "Kids tracker": "Suivi des enfants",
  "Reminder": "Rappel",
  "This occasion is already under way": "Cette occasion est déjà en cours",
@@ -6159,7 +6169,9 @@ window.APL_LANG_FR = {
  "Al-Albani": "Al-Albani",
  "OK: open a section or a random wisdom · Back": "OK : ouvrir une section ou une sagesse aléatoire · Retour",
  "OK / Right: another random wisdom · CH or Left: change look · Back": "OK / Droite : une autre sagesse aléatoire · CH ou Gauche : changer l'aspect · Retour",
- " texts": " textes"
+ " texts": " textes",
+ " hadiths": " hadiths",
+ "no hadiths yet": "aucun hadith pour l'instant"
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -21403,6 +21415,67 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam) go(); else loadFail(); });
     }
+    /* رياض الصالحين: the Wisdom page's own home grid, then its reading window (js/riyad.js). */
+    function openRiyad() {
+        if (!root) buildDom();
+        mainReturn = focusIndex;
+        mode = "riyad-home";
+        focusIndex = 0;
+        render();
+    }
+    function openRiyadDoor(di) {
+        if (!APL.riyad) return;
+        APL.riyad.openDoor(di);
+    }
+    function buildRiyadHome() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        titleEl.textContent = ar ? "رياض الصالحين" : TX("Riyad as-Salihin");
+        subEl.textContent = "";
+        hintEl.textContent = ar ? "موافق: فتح الباب · رجوع" : TX("OK: open a door · Back");
+        hintEl.style.cssText = "font-size:26px;opacity:.95;color:#f0dcae;letter-spacing:.2px";
+        if (!APL.riyad) {
+            bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
+            if (APL.lazyLoad) APL.lazyLoad("js/riyad.js", function (ok) { if (ok && APL.riyad && mode === "riyad-home") render(); else if (!ok) loadFail(); });
+            return;
+        }
+        /* the tiles must go through render() so the remote's focus lands on the first door */
+        if (!APL.riyad.ready()) {
+            bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
+            APL.riyad.load(function (ok) {
+                if (mode !== "riyad-home") return;
+                if (!ok) { loadFail(); return; }
+                render();
+            });
+            return;
+        }
+        paintRiyadGrid();
+    }
+    /* the doors, in the Wisdom home's tiles: same grid, same glass, same focus, icon + name + how many hadiths */
+    function paintRiyadGrid() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        var gw = el("div", "adhh-scroll"), grid = el("div", "adhh-grid adhh-grid--hk");
+        APL.riyad.doors().forEach(function (d) {
+            var n = APL.riyad.count(d.id);
+            var t = el("div", "adhh-tile",
+                '<div class="adhh-ico">' + APL.riyad.icon(d.id) + '</div>' +
+                '<div class="adhh-name">' + rydEsc(APL.riyad.name(d)) + '</div>' +
+                '<div class="adhh-n">' + (n ? dg(n) + L(" حديثًا", " hadiths") : L("لا أحاديث بعد", "no hadiths yet")) + '</div>');
+            var run = function () { openRiyadDoor(d.id); };
+            t.addEventListener("click", run);
+            tiles.push({ el: t, run: run });
+            grid.appendChild(t);
+        });
+        gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
+        gw.appendChild(grid);
+        bodyEl.appendChild(gw);
+        fitAdhkarTiles();
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
+    }
+    function rydEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function buildHikamHome() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -21759,6 +21832,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) APL.drip.open(); else loadFail(); });
         });
     }
+    /* Bank el-Haz: the Egyptian board game, lazy-loaded like the other tool windows (js/bank.js) */
     function openKidsSiteByKey(k) {
         APL.lazyLoad("js/kids.js", function (ok) { if (ok && APL.kids && APL.kids.site) APL.kids.site(k); });
     }
@@ -21776,9 +21850,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Hijri calendar"), icon: "info", run: function () { openLazyWin("hijrical", "js/hijrical.js"); } },
             { label: APL.t("Hijri date converter"), icon: "info", run: function () { openLazyWin("hijriConvert", "js/hijri-convert.js"); } },
             { label: APL.t("Digital tasbih"), icon: "info", run: openSibhaWin },
+            /* v1.0: the two games the user asked for, offline and in the launcher's own spirit (js/bank.js, js/chess.js) */
+            { label: APL.t("Bank el-Haz (board game)"), icon: "info", run: function () { openLazyWin("bank", "js/bank.js"); } },
             { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } },
             { label: APL.t("Qurrah: Quran memorization for kids (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_q"); } },
-            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } }
+            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } },
+            /* v1.0: the three kids sites the user asked for, in the same browser path as the two above */
+            { label: APL.t("Dani Kids: educational games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_d"); } },
+            { label: APL.t("Dani Kids: practice (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_dp"); } },
+            { label: APL.t("Arab Fingers: games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_a"); } },
+            { label: APL.t("Abkoor: mini games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_k"); } }
         ]);
     }
     /* Digital tasbih: the 7th service card;
@@ -21893,7 +21974,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         next:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
         sparkle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L21 12l-6.6 2.8L12 22l-2.4-7.2L3 12l6.6-2.8z"/></svg>',
         refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
-        headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>'
+        headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>',
+        /* رياض الصالحين: an eight-pointed star over an open book, thin lines only (no plus, no four-point star) */
+        riyad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9.8V21"/><path d="M2.6 11.6c2.9-1.5 6.2-1.5 9.4.8 3.2-2.3 6.5-2.3 9.4-.8v9c-2.9-1.5-6.2-1.5-9.4.8-3.2-2.3-6.5-2.3-9.4-.8z"/><rect x="9.7" y="1.4" width="4.6" height="4.6"/><rect x="9.7" y="1.4" width="4.6" height="4.6" transform="rotate(45 12 3.7)"/></svg>'
     };
     /* v1.2.108: the radio, alert, auto-off, black screen and refresh buttons are small icon tiles (one short row) */
     function ic(path) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + path + "</svg>"; }
@@ -21994,6 +22077,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "scroll", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
+
+        /* v8.9.115: رياض الصالحين, next to the Wisdom page: the doors, then the hadiths, then one hadith with its word meanings */
+        var riyadEntry = pwBtn(APL.lang === "ar" ? "رياض الصالحين" : TX("Riyad as-Salihin"), "riyad", false, false, function () { openRiyad(); });
+        riyadEntry.classList.add("pw-btn--adhkar", "pw-btn--riyad");
+        row.appendChild(riyadEntry);
 
         var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : TX("Du'as & Adhkar")), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
@@ -23219,6 +23307,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 if (mode === "stations" && stLang) { stLang = false; focusIndex = 1; render(); return; }      /* v8.7.69: back from the languages to the normal list */
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hikam-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
+                if (mode === "riyad-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
                 if (mode === "hekam") { mode = "hikam-home"; focusIndex = HK_BAR_AT; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
                 if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
@@ -23256,6 +23345,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         else if (mode === "tasbih") buildTasbih();
         else if (mode === "dhikr-info") buildDhikrInfo();
         else if (mode === "hikam-home") buildHikamHome();
+        else if (mode === "riyad-home") buildRiyadHome();
         else if (mode === "hekam") buildHekamSections();
         else if (mode === "hekam-items") buildHekamItems();
         else if (mode === "hekam-random") buildHekamRandom();
@@ -23452,6 +23542,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         openOccasions: openOccasions,
         openAdhkar: openAdhkar,
         openHekam: openHekam,
+        openRiyad: openRiyad,
         openOther: openOther,
         openWeather: openWeather,
         openCity: openCity,
@@ -27371,16 +27462,28 @@ window.APL_DEVICES = [
         menuRoot.classList.remove("is-open", "is-above");
         menuRoot.style.visibility = "hidden";
         menuRoot.style.display = "block";
+        /* v8.9.115: a long menu (the Tools list) must fit one screen. A panel taller than the screen makes the page
+           scroll under it when the focus moves, which is what moved the focused row and drew a scroll bar at its edge. */
+        menuPanel.style.removeProperty("--cm-rh");
+        menuPanel.style.removeProperty("--cm-fs");
         // Position in the 1920×1080 screen (the PC preview shrinks it: scale back).
         var a = anchor.getBoundingClientRect(), o = document.body.getBoundingClientRect();
         var k = (o.width / (document.body.offsetWidth || o.width)) || 1;
         var r = { left: (a.left - o.left) / k, top: (a.top - o.top) / k, bottom: (a.bottom - o.top) / k };
         var w = menuPanel.offsetWidth, h = menuPanel.offsetHeight;
+        var MAXH = 1000;
+        if (h > MAXH && items.length) {
+            var rh = Math.max(46, Math.floor((MAXH - 24) / items.length));
+            menuPanel.style.setProperty("--cm-rh", rh + "px");
+            menuPanel.style.setProperty("--cm-fs", Math.max(21, Math.min(31, Math.round(rh * 0.40))) + "px");
+            h = menuPanel.offsetHeight;
+        }
         var top = r.bottom + 26, above = false;
         if (top + h > 1040) { top = r.top - 26 - h; above = true; }
+        top = Math.max(40, Math.min(top, 1040 - h));
         var left = Math.max(60, Math.min(1920 - 60 - w, r.left));
         menuPanel.style.left = Math.round(left) + "px";
-        menuPanel.style.top = Math.round(Math.max(40, top)) + "px";
+        menuPanel.style.top = Math.round(top) + "px";
         menuRoot.classList.toggle("is-above", above);
         menuRoot.style.visibility = "";
         void menuRoot.offsetWidth;
@@ -27390,11 +27493,14 @@ window.APL_DEVICES = [
         menuNav.focus(0);
         APL.pushNav(menuNav);
         menuOpen = true;
+        /* nothing under the menu may scroll while it is open (the page scrolling is what moved the focused row) */
+        document.documentElement.classList.add("apl-menu-open");
     }
 
     function closeMenu() {
         if (!menuOpen) return;
         menuOpen = false;
+        document.documentElement.classList.remove("apl-menu-open");
         menuRoot.classList.remove("is-open");
         APL.popNav(menuNav);
         setTimeout(function () { if (!menuOpen) menuRoot.style.display = "none"; }, 220);
@@ -33020,6 +33126,8 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.117: رياض الصالحين: الباب الرابع والخامس اتحمّلوا (٢٥٧ حديث و٨٣٥ معنى كلمة). صفحة الأدوات معتمة من غير بلور فوق الشاشة الرئيسية. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث. · 8.9.116: صفحة الأدوات بقت معتمة من غير بلور فوق الشاشة الرئيسية (ده كان مصدر تكسير عند فتح الشاشة)، رياض الصالحين بالباب الرابع ١٥١ حديث، بنك الحظ، ومواقع الأطفال التلاتة في «أخرى». مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
+            "✔ 8.9.114: إصلاح آخر مصادر التكسير: قايمة OK المطوّلة بقت تفتح من غير تكبير، السبحة شيلنا منها الانعكاس اللي كان بيتعاد رسمه مع كل خرزة وثبّتنا الخرز على طبقاته (الخرز بقى أنعم)، صفحة الإعدادات بخلفية معتمة بدل البلور، خلفية البروفايلات ومبدّل التطبيقات وصناديق التنبيه بقت معتمة ومن غير تكبير، ومركز التحكم اتشالت منه طبقات زايدة. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
                 "✔ 8.9.113: إصلاح الانكسار اللي كان بيظهر لحظة في صورة كروت HDMI ومنتقي المصادر: الكروت بقت من غير تكبير على الفوكس (إطار أبيض فوري بدل الـscale). مركز التحكم بقى معتم بالكامل من غير تمويه (البلاطات والبانل والخلفية)، وشاشة الاستماع بقت كارت صلب من غير بلور، وقايمة القرّاء صلبة، وقايمة المنيو (OK مطوّل) بقت من غير scale، والتوست معتم. الزجاج الثابت في الرئيسية والصفحات زي ما هو. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
                 "✔ 8.9.112: الحاسبات بتصميم ميوز الأصلي: إطار زمردي بحافة ذهبية من غير تمويه، نجمة ثمانية فوق العنوان، خطوط ومسافات أصغر فكل شاشة بتجمع في شاشة واحدة، واختيار نعم/لا بقى كارتين جنب بعض. قايمة «أدوات» بقت «أخرى» وفيها موقعي الأطفال. ستارة المصحف وكل القوائم المنبثقة بقت بخلفية معتمة من غير تمويه فمفيش تكسير أثناء التنقل، و«بحث في الآيات» أول خيار في الستارة، و«المصدر والرواية» أيقونة قبل سطر التالية/السابقة. راديو قصص النوم الإنجليزي في «إذاعات بلغات أخرى». إصلاح تكسير السبحة. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
     "✔ 8.9.111: إصلاح مهم في النشر - التحديث اللي فات وصل للتلفزيون ناقص شغل التصميم الجديد (ثيم الحاسبات وصفحة الحكم الجديدة) بسبب غلطة في تجهيز الحزمة، ودلوقتي التحديث فيه كل الشغل فعلاً. وكمان اتبدلت كل الأيقونات اللي كان شكلها قريب من الصليب على التلفزيون: الأدعية المطلقة بقت إيدين مبسوطة، والآداب والأخلاق قلب جوه دايرة، والمصباح والمسجد والمئذنة والميزان والعيد ويد اللعبة اتعدّلوا، وأشكال النجمة اللامعة والزائد اتشالت نهائيًا. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
@@ -33120,6 +33228,8 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.117: Riyad as-Salihin doors 4 and 5 loaded (257 hadiths, 835 word meanings). The tool page is opaque, no blur over the Home Screen. No change to the daemon, alerts or the updater. · 8.9.116: the tool page is opaque, with no blur over the Home Screen (that was the tear when a page opens); Riyad as-Salihin with door 4 at 151 hadiths, Bank el-Haz, and the three kids sites in Tools. No change to the daemon, alerts or the updater.",
+            "✔ 8.9.114: the last tearing sources are gone: the OK-held menu opens without scaling, the tasbih lost the reflection that re-rendered on every bead (and the beads keep their own layers, so the strand runs smoother), Settings has an opaque background instead of the blur, and the profiles shade, the app switcher and the alert boxes are opaque with no scaling; the Control Center lost its leftover layers. No daemon, alert or updater change.",
                 "✔ 8.9.113: fixes the split-second tearing in the HDMI and sources card pictures: cards no longer scale on focus (an instant white ring instead). The Control Center is fully opaque with no blur (tiles, panel and shade), the listening screen is a solid card with no blur, the reciter list is solid, the OK-held menu no longer scales, and the toast is opaque. The static frosted glass on the Home Screen and the pages stays as it is. No daemon, alert or updater change.",
                 "✔ 8.9.112: the calculators now follow the original Muse design: an emerald frame with a gold edge and no blur, an eight-point star over the title, smaller fonts and spacing so each screen fits one TV screen, and yes/no choices as two side-by-side cards. The Tools menu is now Other and holds both kids sites. The Mushaf drawer and every popup list are opaque with no blur, so no more tearing while navigating; Search in verses is the first drawer item, and Source & riwaya is an icon row above the next/previous row. The English bedtime-stories radio is under Non-Arabic stations too. Tasbih image tearing fixed. No daemon, alert or updater change.",
     "✔ 8.9.111: important publishing fix - the last update reached the TV missing the new design work (the calculator theme and the new Wisdom page) because of a packaging mistake on our side; this update really contains all of it. Also every icon that could read as a cross on the TV was replaced: General duas now shows open hands, Manners and character a heart inside a circle, and the lantern, mosque, minaret, scale, Eid and gamepad icons were redrawn; the sparkle and plus shapes are gone for good. No daemon, alert or updater change.",

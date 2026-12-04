@@ -826,6 +826,67 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam) go(); else loadFail(); });
     }
+    /* رياض الصالحين: the Wisdom page's own home grid, then its reading window (js/riyad.js). */
+    function openRiyad() {
+        if (!root) buildDom();
+        mainReturn = focusIndex;
+        mode = "riyad-home";
+        focusIndex = 0;
+        render();
+    }
+    function openRiyadDoor(di) {
+        if (!APL.riyad) return;
+        APL.riyad.openDoor(di);
+    }
+    function buildRiyadHome() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        titleEl.textContent = ar ? "رياض الصالحين" : TX("Riyad as-Salihin");
+        subEl.textContent = "";
+        hintEl.textContent = ar ? "موافق: فتح الباب · رجوع" : TX("OK: open a door · Back");
+        hintEl.style.cssText = "font-size:26px;opacity:.95;color:#f0dcae;letter-spacing:.2px";
+        if (!APL.riyad) {
+            bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
+            if (APL.lazyLoad) APL.lazyLoad("js/riyad.js", function (ok) { if (ok && APL.riyad && mode === "riyad-home") render(); else if (!ok) loadFail(); });
+            return;
+        }
+        /* the tiles must go through render() so the remote's focus lands on the first door */
+        if (!APL.riyad.ready()) {
+            bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
+            APL.riyad.load(function (ok) {
+                if (mode !== "riyad-home") return;
+                if (!ok) { loadFail(); return; }
+                render();
+            });
+            return;
+        }
+        paintRiyadGrid();
+    }
+    /* the doors, in the Wisdom home's tiles: same grid, same glass, same focus, icon + name + how many hadiths */
+    function paintRiyadGrid() {
+        bodyEl.innerHTML = "";
+        tiles = [];
+        var ar = APL.lang === "ar";
+        var gw = el("div", "adhh-scroll"), grid = el("div", "adhh-grid adhh-grid--hk");
+        APL.riyad.doors().forEach(function (d) {
+            var n = APL.riyad.count(d.id);
+            var t = el("div", "adhh-tile",
+                '<div class="adhh-ico">' + APL.riyad.icon(d.id) + '</div>' +
+                '<div class="adhh-name">' + rydEsc(APL.riyad.name(d)) + '</div>' +
+                '<div class="adhh-n">' + (n ? dg(n) + L(" حديثًا", " hadiths") : L("لا أحاديث بعد", "no hadiths yet")) + '</div>');
+            var run = function () { openRiyadDoor(d.id); };
+            t.addEventListener("click", run);
+            tiles.push({ el: t, run: run });
+            grid.appendChild(t);
+        });
+        gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
+        gw.appendChild(grid);
+        bodyEl.appendChild(gw);
+        fitAdhkarTiles();
+        if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
+    }
+    function rydEsc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function buildHikamHome() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -1182,6 +1243,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) APL.drip.open(); else loadFail(); });
         });
     }
+    /* Bank el-Haz: the Egyptian board game, lazy-loaded like the other tool windows (js/bank.js) */
     function openKidsSiteByKey(k) {
         APL.lazyLoad("js/kids.js", function (ok) { if (ok && APL.kids && APL.kids.site) APL.kids.site(k); });
     }
@@ -1199,9 +1261,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Hijri calendar"), icon: "info", run: function () { openLazyWin("hijrical", "js/hijrical.js"); } },
             { label: APL.t("Hijri date converter"), icon: "info", run: function () { openLazyWin("hijriConvert", "js/hijri-convert.js"); } },
             { label: APL.t("Digital tasbih"), icon: "info", run: openSibhaWin },
+            /* v1.0: the two games the user asked for, offline and in the launcher's own spirit (js/bank.js, js/chess.js) */
+            { label: APL.t("Bank el-Haz (board game)"), icon: "info", run: function () { openLazyWin("bank", "js/bank.js"); } },
             { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } },
             { label: APL.t("Qurrah: Quran memorization for kids (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_q"); } },
-            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } }
+            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } },
+            /* v1.0: the three kids sites the user asked for, in the same browser path as the two above */
+            { label: APL.t("Dani Kids: educational games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_d"); } },
+            { label: APL.t("Dani Kids: practice (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_dp"); } },
+            { label: APL.t("Arab Fingers: games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_a"); } },
+            { label: APL.t("Abkoor: mini games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_k"); } }
         ]);
     }
     /* Digital tasbih: the 7th service card;
@@ -1316,7 +1385,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         next:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
         sparkle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L21 12l-6.6 2.8L12 22l-2.4-7.2L3 12l6.6-2.8z"/></svg>',
         refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
-        headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>'
+        headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>',
+        /* رياض الصالحين: an eight-pointed star over an open book, thin lines only (no plus, no four-point star) */
+        riyad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9.8V21"/><path d="M2.6 11.6c2.9-1.5 6.2-1.5 9.4.8 3.2-2.3 6.5-2.3 9.4-.8v9c-2.9-1.5-6.2-1.5-9.4.8-3.2-2.3-6.5-2.3-9.4-.8z"/><rect x="9.7" y="1.4" width="4.6" height="4.6"/><rect x="9.7" y="1.4" width="4.6" height="4.6" transform="rotate(45 12 3.7)"/></svg>'
     };
     /* v1.2.108: the radio, alert, auto-off, black screen and refresh buttons are small icon tiles (one short row) */
     function ic(path) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + path + "</svg>"; }
@@ -1417,6 +1488,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "scroll", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
+
+        /* v8.9.115: رياض الصالحين, next to the Wisdom page: the doors, then the hadiths, then one hadith with its word meanings */
+        var riyadEntry = pwBtn(APL.lang === "ar" ? "رياض الصالحين" : TX("Riyad as-Salihin"), "riyad", false, false, function () { openRiyad(); });
+        riyadEntry.classList.add("pw-btn--adhkar", "pw-btn--riyad");
+        row.appendChild(riyadEntry);
 
         var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : TX("Du'as & Adhkar")), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
@@ -2642,6 +2718,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 if (mode === "stations" && stLang) { stLang = false; focusIndex = 1; render(); return; }      /* v8.7.69: back from the languages to the normal list */
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hikam-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
+                if (mode === "riyad-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
                 if (mode === "hekam") { mode = "hikam-home"; focusIndex = HK_BAR_AT; render(); return; }
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
                 if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
@@ -2679,6 +2756,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         else if (mode === "tasbih") buildTasbih();
         else if (mode === "dhikr-info") buildDhikrInfo();
         else if (mode === "hikam-home") buildHikamHome();
+        else if (mode === "riyad-home") buildRiyadHome();
         else if (mode === "hekam") buildHekamSections();
         else if (mode === "hekam-items") buildHekamItems();
         else if (mode === "hekam-random") buildHekamRandom();
@@ -2875,6 +2953,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         openOccasions: openOccasions,
         openAdhkar: openAdhkar,
         openHekam: openHekam,
+        openRiyad: openRiyad,
         openOther: openOther,
         openWeather: openWeather,
         openCity: openCity,
