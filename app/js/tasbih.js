@@ -1,4 +1,4 @@
-/* tasbih.js — the digital tasbih window (modeled on a reference video: a vertical string of large beads, the dhikr in calligraphy with its transliteration, a big count
+/* tasbih.js — the digital tasbih window (a vertical string of large beads, the dhikr in calligraphy with its transliteration, a big count
    "29 OF 33", three diamond round markers, the tassel at the end of the string, and the "100 A HUNDRED TODAY"
    completion state. The beads, cord, silver ring and tassel are the real pixels from that video's frames
    (images/tasbih/), one bead sliding down through the cord zone per count like in the video). Lazy-loaded from the Prayer page service cards, engine in js/tasbih-engine.js.
