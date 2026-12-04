@@ -19,7 +19,7 @@
     function T(a, e) { return ar() ? a : e; }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
-    function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : (c === ">" ? "&gt;" : (c === '"' ? "&quot;" : "&#39;"))); }); }   /* quotes too, so a value can never leave an attribute */
     function p2(n) { return (n < 10 ? "0" : "") + n; }
     function ymd(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function today() { return ymd(new Date()); }

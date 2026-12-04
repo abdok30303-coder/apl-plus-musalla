@@ -14,7 +14,7 @@
     function T(a, e) { return ar() ? a : e; }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
-    function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : (c === ">" ? "&gt;" : (c === '"' ? "&quot;" : "&#39;"))); }); }   /* quotes too, so a value can never leave an attribute */
     function icon(inner) { return '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffd36b" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">' + inner + "</g></svg>"; }
 
     /* The pin's 13 tasks, in its order, each with a matching icon */

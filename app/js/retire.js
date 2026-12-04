@@ -14,7 +14,7 @@
        ever added. Digits, "." and "%" are unchanged. */
     function dg(x) { return (APL.digits ? APL.digits(String(x)) : String(x)).replace(/[&<>"']/g, ""); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
-    function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : (c === ">" ? "&gt;" : (c === '"' ? "&quot;" : "&#39;"))); }); }   /* quotes too, so a value can never leave an attribute */
     function grp(t) { var a = String(t), o = "", i; for (i = 0; i < a.length; i++) { if (i && (a.length - i) % 3 === 0) o += ","; o += a.charAt(i); } return o; }
     function num(x) { return dg(grp(String(Math.round(x)))); }
     function money(x) { return num(x) + T(" بعملتك", ""); }
