@@ -407,10 +407,11 @@
         var input = box.querySelector("input"), done = false;
         function finish(ok) {
             if (done) return;
-            done = true;
             var q = input.value.trim();
+            if (ok && q.length < 2) { APL.toast(APL.t("Type at least 2 letters"), true); try { input.focus(); } catch (eF) {} return; }   /* the box stays open with its text; no silent close */
+            done = true;
             if (box.parentNode) box.parentNode.removeChild(box);
-            if (ok && q.length > 1) lookupCity(q);
+            if (ok) lookupCity(q);
         }
         input.addEventListener("keydown", function (e) {
             if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); finish(true); }

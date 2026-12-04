@@ -198,6 +198,7 @@ window.APL_LANG_AR = {
     "Search for a city anywhere": "ابحث عن أي مدينة في العالم",
     "Needs internet. Finds any city in the world for the prayer times and the weather.": "يحتاج إنترنت. يجد أي مدينة في العالم لمواقيت الصلاة والطقس.",
     "Search for a city": "ابحث عن مدينة",
+    "Type at least 2 letters": "اكتب حرفين على الأقل",
     "Type the city name, then OK · Back to cancel": "اكتب اسم المدينة ثم OK · رجوع للإلغاء",
     "Searching…": "جارٍ البحث…",
     "No city found": "لم يتم العثور على مدينة",
