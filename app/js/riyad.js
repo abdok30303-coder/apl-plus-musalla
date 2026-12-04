@@ -81,9 +81,9 @@
             ".rd-head h1{margin:0;font-size:34px;font-weight:600;color:#E8C86A;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
             ".rd-head span{flex:0 0 auto;font-size:28px;font-weight:700;background:rgba(0,0,0,.45);padding:4px 18px;border-radius:999px;font-variant-numeric:tabular-nums}" +
             ".rd-stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center}" +
-            ".rd-niche{position:absolute;top:6px;bottom:14px;width:1260px;border:2px solid rgba(232,182,76,.62);border-bottom-width:1px;border-radius:630px 630px 22px 22px / 380px 380px 22px 22px;" +
+            ".rd-niche{position:absolute;top:6px;bottom:14px;width:1300px;border:2px solid rgba(232,182,76,.62);border-bottom-width:1px;border-radius:650px 650px 22px 22px / 380px 380px 22px 22px;" +
             "box-shadow:inset 0 0 110px rgba(var(--rd),.16),inset 0 0 0 1px rgba(212,175,55,.4),0 30px 60px rgba(0,0,0,.7);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}" +
-            ".rd-niche::before{content:'';position:absolute;inset:14px;border:1px solid rgba(232,182,76,.30);border-radius:616px 616px 12px 12px / 366px 366px 12px 12px}" +
+            ".rd-niche::before{content:'';position:absolute;inset:14px;border:1px solid rgba(232,182,76,.30);border-radius:636px 636px 12px 12px / 366px 366px 12px 12px}" +
             ".rd-col{position:relative;z-index:1;width:1000px;flex:0 0 1000px;min-height:0;display:flex;flex-direction:column;align-items:center;margin:0 auto}" +
             /* a hadith runs longer than a wisdom: the reading column takes the Wisdom plaque's width, not its 1000px */
             ".rd-col--wide{width:1380px;flex:0 0 1380px}" +
@@ -92,12 +92,12 @@
             ".rd-medal::before{content:'';position:absolute;inset:-56px;border-radius:50%;opacity:.25;background:radial-gradient(circle,rgba(212,175,55,.9),transparent 68%)}" +
             ".rd-ico{position:relative;color:#f3d489;display:flex;filter:drop-shadow(0 2px 10px rgba(var(--rd),.6))}.rd-ico svg{width:92px;height:92px}" +
             ".rd-body{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}" +
-            ".rd-text{font-family:'RdAmiri',serif;line-height:1.75;flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;color:#fffaf0;text-shadow:0 2px 12px rgba(0,0,0,.75);scrollbar-width:none;-ms-overflow-style:none}" +
+            ".rd-text{font-family:'RdAmiri',serif;line-height:1.75;flex:0 1 auto;min-height:0;max-width:1180px;margin:0 auto;text-align:justify;text-align-last:center;overflow-y:auto;overflow-x:hidden;color:#fffaf0;text-shadow:0 2px 12px rgba(0,0,0,.75);scrollbar-width:none;-ms-overflow-style:none}" +
             ".rd-text::-webkit-scrollbar{width:0;height:0}" +
             /* a hadith longer than the screen scrolls: a gold rail on the edge and a clear "more" mark below */
             ".rd-rail{position:absolute;left:2px;top:6%;bottom:6%;width:6px;border-radius:3px;background:rgba(232,182,76,.18)}" +
             ".rd-rail__t{position:absolute;left:0;width:6px;border-radius:3px;background:#E8C86A;box-shadow:0 0 12px rgba(232,200,106,.8);transition:top .18s ease,height .18s ease}" +
-            ".rd-more{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:24px;font-weight:700;line-height:1;color:#E8C86A;padding:6px 14px;border-radius:999px;background:rgba(20,14,18,.85);box-shadow:0 0 16px rgba(0,0,0,.7)}" +
+            ".rd-more{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);font-size:24px;font-weight:700;line-height:1;color:#E8C86A;padding:6px 14px;border-radius:999px;background:rgba(20,14,18,.85);box-shadow:0 0 16px rgba(0,0,0,.7)}" +
             "body.perf .rd-rail__t{transition:none}" +
             ".rd-foot2{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding-bottom:30px}" +
             ".rd-orn{width:220px;height:24px;opacity:.9}" +
@@ -246,7 +246,6 @@
            A hadith longer than the screen drops the medallion first, so the text gets the height the medallion held. */
         var n = String(it.text || "").length, fs = Math.round(fontFor(n) * 1.12);
         tx.style.fontSize = fs + "px";
-        if (tx.scrollHeight > tx.clientHeight + 1) medal.style.display = "none";
         while (fs > 34 && tx.scrollHeight > tx.clientHeight + 1) { fs -= 2; tx.style.fontSize = fs + "px"; }
         /* still taller than the screen at the smallest comfortable size (the long stories): read it by scrolling */
         st.rail = null; st.more = null;
@@ -262,6 +261,9 @@
         restart(body, "rd-in");
         remember();
     }
+    /* even lines: the text block never runs past the arch's inner edge, and the column is as wide as it can be
+       while the last line still fills most of the line above it (a hadith does not end on one short word).
+       The same rule for a short hadith and for a long one - only the font size differs. */
     /* the rail: where the reader is in a long hadith, and whether there is more below */
     function updateRail() {
         if (!st || !st.thumb || !st.text) return;

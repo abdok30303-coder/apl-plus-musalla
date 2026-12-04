@@ -32,7 +32,7 @@ function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.disp
   p.textContent="STATE view="+((document.querySelector(".rd-head h1")||{}).textContent||"?")+" | "+
     ((document.querySelector(".rd-head span")||{}).textContent||"")+" | rail="+(document.querySelector(".rd-rail")?"yes":"no")+
     " | more="+(document.querySelector(".rd-more")&&document.querySelector(".rd-more").style.display!=="none"?"yes":"no")+
-    " | scroll="+(t?Math.round(t.scrollTop)+"/"+Math.round(t.scrollHeight-t.clientHeight):"-")+
+    " | scroll="+(t?Math.round(t.scrollTop)+"/"+Math.round(t.scrollHeight-t.clientHeight):"-")+" | tw="+(t?Math.round(t.getBoundingClientRect().width):"-")+" | tl="+(t?Math.round(t.getBoundingClientRect().left):"-")+
     " | errs="+(__errs.join(";")||"none");
   document.body.appendChild(p); }
 setTimeout(function(){
