@@ -3629,7 +3629,7 @@ window.APL_LANG_FR = {
  "Cleared {n} finished tasks": "{n} tâches terminées effacées",
  "Your task list is empty": "Votre liste de tâches est vide",
  "Press OK here to add your first task now.": "Appuyez sur OK ici pour ajouter votre première tâche maintenant.",
- "Done": "Terminée",
+ "Done": "Terminé",
  "Past due": "En retard",
  "Repeats daily": "Se répète tous les jours",
  "Repeats weekly": "Se répète toutes les semaines",
@@ -5262,7 +5262,34 @@ window.APL_LANG_FR = {
  "Added to favorites ♥": "Ajouté aux favoris ♥",
  "Removed from favorites": "Retiré des favoris",
  "Tip: the Memorise button repeats a block of verses to help you learn them": "Astuce: le bouton Mémoriser répète un bloc de versets pour vous aider à les apprendre",
- "Reciter: ": "Récitateur : "
+ "Reciter: ": "Récitateur : ",
+ "8 PM → 6 AM": "20 h → 6 h",
+ "9 PM → 6 AM": "21 h → 6 h",
+ "10 PM → 6 AM": "22 h → 6 h",
+ "10 PM → 7 AM": "22 h → 7 h",
+ "Today's time is up": "Le temps d'aujourd'hui est écoulé",
+ "Bedtime": "L'heure du coucher",
+ "Prayer time: ": "L'heure de la prière: ",
+ "Wait until the time is over, or talk to mom and dad": "Attends la fin du temps, ou parle à papa et maman",
+ "5 minutes left for today": "Il reste 5 minutes pour aujourd'hui",
+ "This app is not allowed in kid mode": "Cette application n'est pas autorisée en mode enfant",
+ "Not allowed": "Non autorisé",
+ "Grown-ups only": "Réservé aux adultes",
+ "All apps": "Toutes les applications",
+ " apps": " applications",
+ "Kid mode limits": "Limites du mode enfant",
+ "Allowed apps: ": "Applications autorisées: ",
+ "Daily time limit: ": "Limite de temps quotidienne: ",
+ "Prayer-time lock: ": "Verrouillage à l'heure de la prière: ",
+ " min after the adhan": " min après l'adhan",
+ "Bedtime lock: ": "Verrouillage à l'heure du coucher: ",
+ "Reset today's counter": "Remettre à zéro le compteur du jour",
+ "No app list available": "Aucune liste d'applications disponible",
+ "Next page (": "Page suivante (",
+ "Allow all apps": "Autoriser toutes les applications",
+ "Kid apps": "Applications enfants",
+ "Press OK on an app to allow or block it": "Appuyez sur OK sur une application pour l'autoriser ou la bloquer",
+ "Works only while kid mode is on.\nNote: the Samsung buttons (Home / Source) are not locked.\nUsed today: ": "Ne fonctionne que quand le mode enfant est activé.\nRemarque: les boutons Samsung (Accueil / Source) ne sont pas verrouillés.\nUtilisé aujourd'hui: "
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -32257,7 +32284,8 @@ window.APL_DEVICES = [
     var APL = global.APL;
     if (!APL || !APL.sys || !APL.sys.profiles) return;
     var EN = {"مقفول": "Off","8 م → 6 ص": "8 PM → 6 AM","9 م → 6 ص": "9 PM → 6 AM","10 م → 6 ص": "10 PM → 6 AM","10 م → 7 ص": "10 PM → 7 AM","خلص وقت النهاردة": "Today's time is up","وقت النوم": "Bedtime","وقت صلاة ": "Prayer time: ","استنى لحد ما الوقت يخلص أو كلّم ماما وبابا": "Wait until the time is over, or talk to mom and dad","باقي 5 دقايق على وقت النهاردة": "5 minutes left for today","التطبيق ده مش مسموح في وضع الطفل": "This app is not allowed in kid mode","مش مسموح": "Not allowed","للكبار بس": "Grown-ups only"," دقيقة": " min"," ساعة": " h","كل التطبيقات": "All apps"," تطبيق": " apps","قيود وضع الطفل": "Kid mode limits","التطبيقات المسموحة: ": "Allowed apps: ","حد الوقت اليومي: ": "Daily time limit: ","قفل وقت الصلاة: ": "Prayer-time lock: "," دقيقة بعد الأذان": " min after the adhan","قفل النوم: ": "Bedtime lock: ","صفّر عداد النهاردة": "Reset today's counter","خلاص": "Done","مفيش قايمة تطبيقات": "No app list available","الصفحة الجاية (": "Next page (","اسمح بكل التطبيقات": "Allow all apps","تطبيقات الطفل": "Kid apps","اضغط OK على التطبيق للسماح أو المنع": "Press OK on an app to allow or block it","بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ": "Works only while kid mode is on.\nNote: the Samsung buttons (Home / Source) are not locked.\nUsed today: "};
-    function T(a) { return APL.lang === "ar" ? a : (EN[a] || a); }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function T(a) { return APL.lang === "ar" ? a : TX(EN[a] || a); }
     var P = APL.sys.profiles, KEY = "apl.kidlim", TICK_MS = 15000, MUTE = 449;
     var BED = [
         [0, T("مقفول"), null],
