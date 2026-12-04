@@ -1040,13 +1040,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         /* v7.0.9: the four occasions that come first from today, nearest first (before: always the same four, Ramadan,
            the last ten nights and the two Eids, wherever they were in the year). The Monday/Thursday fast and the
            White Days repeat all the time, so they stay in the full list only. */
-        /* The 3rd and 4th slots are the inheritance and zakat calculators (the user's request): the 2 nearest occasions + the two calculator cards.
+        /* The 3rd and 4th slots are the inheritance and zakat calculators: the 2 nearest occasions + the two calculator cards.
            The 4th occasion stays in the full list (OK on any card) and on the home widget. Future new buttons go in this slot. */
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
             .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
         /* The 4th slot of the row holds the service buttons (inheritance, zakat, qada and kaffara, prayer tracking,
-           financial health, other) as a small grid, so they take the place of the removed 4th card and no new line is used
-           (the user's request). They wrap onto a second row once there are more than 4. */
+           financial health, other) as a small grid, so they take the place of the removed 4th card and no new line is used. They wrap onto a second row once there are more than 4. */
         var svc = el("div", "svc-cell");
         svc.appendChild(mawCard());
         svc.appendChild(zakatCard());
@@ -1067,7 +1066,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); else loadFail(); });
         });
     }
-    /* Zakat calculator (the user's request): the 4th card, next to the inheritance calculator; lazy-loaded the same way */
+    /* Zakat calculator: the 4th card, next to the inheritance calculator; lazy-loaded the same way */
     function openZakat() {
         mainReturn = focusIndex;
         if (APL.zakat) { APL.zakat.open(); return; }
@@ -1109,10 +1108,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
     function openQada() { openLazyWin("qada"); }
     function openTracker() { openLazyWin("tracker"); }
-    /* Financial health score (the user's request, Telegram 43622522/43623411): the 5th service card, lazy-loaded
+    /* Financial health score: the 5th service card, lazy-loaded
        from its own file like the qada window. */
     function openFin() { openLazyWin("finhealth", "js/finhealth.js"); }
-    /* "Other" window (the user's request, Telegram 43668885): the 6th service card; today it holds the
+    /* "Other" window: the 6th service card; today it holds the
        child's home-activities star chart, lazy-loaded from js/kids.js like the qada window. */
     /* cgn-C5: "Other" opens one Tools menu that gathers every calculator and small tool in one place.
        The child's tracker that used to be behind this card is the last item, so nothing that was here is lost. */
@@ -1142,7 +1141,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } }
         ]);
     }
-    /* Digital tasbih (his request, Telegram 45112252, after the reference video he sent): the 7th service card;
+    /* Digital tasbih: the 7th service card;
        lazy-loaded engine then window, like the zakat calculator. */
     function openSibhaWin() {
         mainReturn = focusIndex;
@@ -1346,7 +1345,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         quranAudioEntry.classList.add("pw-btn--adhkar", "pw-btn--quran-audio");
         row.appendChild(quranAudioEntry);
 
-        /* his 45506230: one tasbih, no duplicate entries — this button opens the improved beaded
+        /*: one tasbih, no duplicate entries — this button opens the improved beaded
            tasbih like the service card; the old adhkar-reader counter (apl.tasbih.v1) keeps its data */
         var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openSibhaWin(); });
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");

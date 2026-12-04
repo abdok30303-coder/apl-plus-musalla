@@ -3994,7 +3994,7 @@ window.APL_CATALOG = [
         fx_edge_vignette: false,
         fx_focus_shine: false,
         quran_audio_reciter: "Minshawy_Murattal_128kbps",
-        quran_audio_reciter_mushaf: "Minshawy_Murattal_128kbps",   /* v8.9.9 (48176234): the Mushaf page reciter, independent of the listening page */
+        quran_audio_reciter_mushaf: "Minshawy_Murattal_128kbps",   /* v8.9.9: the Mushaf page reciter, independent of the listening page */
         quran_audio_surah: 45,
         quran_audio_ayah: 17,
         quran_audio_mode: "continuous",
@@ -4061,7 +4061,7 @@ window.APL_CATALOG = [
         hekamScale: 150,            // v8.5.0: 100 | 125 | 150 | 175 | 200
         personalRemindDays: 3,      // v8.1.0: toast days before a personal occasion: 0 (off) | 1 | 3 | 7
         prayerWidgetFull: false,    // v7.1.1: Home Screen: the prayer widget across the whole screen above the apps row, with the next four occasions, tasks and weather
-        prayerWidgetScale: 75,      // v8.9.89 (his 49705559): default 175% (was 0 = 100%). v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100 | 150 | 200
+        prayerWidgetScale: 75,      // v8.9.89: default 175% (was 0 = 100%). v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100 | 150 | 200
         radioHandoff: true,         // v7.2.0: if the AVPlay radio is cut while another app/HDMI is in front, the background player carries it on
         radioBackground: true,      // v7.0.8: on by default: the AVPlay radio keeps going when another app or an HDMI input is in front (Settings > Accessibility)
         mushafNightColor: "mauve", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
@@ -4119,7 +4119,7 @@ window.APL_CATALOG = [
     function save(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
     var prefs = load("apl.prefs", {});
-    /* v8.9.89 (his 49712195): one time, the Home Screen prayer widget goes to 175% on this device (prayerWidgetScale 75). The flag lives in the prefs themselves, so it is applied once; after that every size stays his to choose and nothing forces it again. */
+    /* v8.9.89: one time, the Home Screen prayer widget goes to 175% on this device (prayerWidgetScale 75). The flag lives in the prefs themselves, so it is applied once; after that every size stays his to choose and nothing forces it again. */
     if (!prefs.migPws175) { prefs.migPws175 = 1; prefs.prayerWidgetScale = 75; try { save("apl.prefs", prefs); } catch (eMig) {} }
     var household = load("apl.profiles", null);
     if (!household || !household.list || !household.list.length) {
@@ -6956,7 +6956,7 @@ window.APL_CATALOG = [
         if (!hekamCache && !hkIndex) { loadHekam(); return ""; }   /* v8.9.8: the real app reads the wisdom from the sectioned index (hkIndex), not only the single list */
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
-        /* v8.9.9 (his 48136018): no category caption under the wisdom — only the source citation, and only where there is one */
+        /* v8.9.9: no category caption under the wisdom — only the source citation, and only where there is one */
         var cite = cur.ref ? '<div class="sx-ayah__s">' + esc(cur.ref) + '</div>' : "";
         return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div>' + cite + '</div>';
     }
@@ -7201,7 +7201,7 @@ window.APL_CATALOG = [
         var wide = APL.sys.pref("prayerWidgetFull") === true && !!rows.prayer && !!rows.prayer.html && rows.prayer.html.indexOf("pw pw--") >= 0;
         var show = APL.sys.pref("prayerWidgetShow"), occ = wide ? (show === "ayah" ? ayahHtml() : show === "tafsir" ? tafHtml() : show === "hekam" ? hekamHtml() : "") : "";
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
-        /* v8.9.9 (his 48078523, wisdom gone on the TV): in the unified widget the dome IS the wisdom's home -
+        /* v8.9.9: in the unified widget the dome IS the wisdom's home -
            it asks for the wisdom whether or not the separate floating widget is enabled (hkInFrame gated it on that pref) */
         var hk = (wide && !occ) ? hekamHtml() : "";   /* claude-9a H2: with the dome on ayah/tafsir this fetched and parsed 1.8 MB sections for a wisdom that is never shown */
         var dome = occ || hk, isl = wide ? islListHtml() : "", pers = wide ? persListHtml() : "";
@@ -7222,8 +7222,8 @@ window.APL_CATALOG = [
                 d = document.createElement("div"); var dl = dome.replace(/<[^>]*>/g, "").length; d.className = "sx-dome " + (dl > 360 ? "sx-dome--xs" : dl > 250 ? "sx-dome--s" : dl > 150 ? "sx-dome--m" : "sx-dome--l");
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
-                /* his 48194647 / main: long wisdom must fit inside the dome in every state - shrink until the whole text is inside (never clipped) */
-                /* v8.9.89 (his 49714371 "the text in the dome glitches: it grows and snaps back"): the first fit ran before the box had a height or before the Quran font loaded, so the text showed at its full CSS size and shrank 350 ms later. It stays invisible until a real fit has run (or 500 ms at most), and it fits again once the fonts are in. */
+                /* / main: long wisdom must fit inside the dome in every state - shrink until the whole text is inside (never clipped) */
+                /* v8.9.89: the first fit ran before the box had a height or before the Quran font loaded, so the text showed at its full CSS size and shrank 350 ms later. It stays invisible until a real fit has run (or 500 ms at most), and it fits again once the fonts are in. */
                 var domeIn = d.querySelector(".sx-dome__in"), domeShown = false;
                 var showDome = function () { if (!domeShown) { domeShown = true; try { domeIn.style.visibility = ""; } catch (eV) {} } };
                 try { domeIn.style.visibility = "hidden"; } catch (eH0) {}
@@ -7237,7 +7237,7 @@ window.APL_CATALOG = [
                         while (inn.firstElementChild && tall() > inn.clientHeight && fs > (two ? 18 : floor) && n++ < 40) {
                             fs -= 1.5;
                             for (var bi = 0; bi < blocks.length; bi++) { blocks[bi].style.fontSize = (bi === 0 ? Math.max(fs, floor) : fs) + "px"; blocks[bi].style.lineHeight = "1.4"; }
-                        }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
+                        }   /* floor 22px: below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
                         showDome();
                     } catch (eF) { showDome(); }
                 };
@@ -7248,15 +7248,15 @@ window.APL_CATALOG = [
             }
             qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";
-            /* v8.9.9 (his 48136018/48137752/48138266): during Ramadan/Eid the calendar leaves and the card takes its exact box.
+            /* v8.9.9: during Ramadan/Eid the calendar leaves and the card takes its exact box.
                The calendar stays rendered (invisible) as the sizer, so the card gets the same footprint to the pixel; long text clips inside. */
             var rwOnNow = !!document.querySelector(".rw.is-on");
             if (rwOnNow) corner.className = "sx-corner sx-corner--rw";
-            corner.innerHTML = rwOnNow ? calHtml() : ""; box.appendChild(corner);   /* his 48194647: no calendar at all; the corner holds only the Ramadan / Eid wisdom (the hidden calendar is just the size template), empty otherwise */
+            corner.innerHTML = rwOnNow ? calHtml() : ""; box.appendChild(corner);   /*: no calendar at all; the corner holds only the Ramadan / Eid wisdom (the hidden calendar is just the size template), empty otherwise */
             var strip = document.createElement("div"); strip.className = "sx-strip";
             l = makeLine("prayer"); if (l) strip.appendChild(l);
             box.appendChild(strip);
-            /* v8.9.84 (his 48220416): no separate countdown line - it lives inside the prayer strip itself,
+            /* v8.9.84: no separate countdown line - it lives inside the prayer strip itself,
                under the prayer times; the freed space above goes to a bigger dome */
             var cnt = document.createElement("div"); cnt.className = "sx-count"; cnt.id = "sxCount";
             cnt.innerHTML = '<span class="sx-count__nx"></span><span class="sx-count__dot" aria-hidden="true"></span><span class="sx-count__sn"></span>';
@@ -7270,13 +7270,13 @@ window.APL_CATALOG = [
             cell("sx-pc--isl", APL.enx("مناسبات إسلامية"), ICO_CRES, isl);
             cell("sx-pc--pers", APL.enx("مناسباتي"), ICO_STAR, pers);
             var tc = cell("sx-pc--tasks", "", "", ""); ln = makeLine("tasks"); if (ln) tc.appendChild(ln);
-            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);   /* v8.9.9 (his 48148042): the weather stays in the wide panel */
+            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);   /* v8.9.9: the weather stays in the wide panel */
             box.appendChild(panel);
             adoptRw();
             return;
         }
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
-        /* v8.9.9 (his 48113226): over the Quran player the clock sits inside the weather cell, right under the weather */
+        /* v8.9.9: over the Quran player the clock sits inside the weather cell, right under the weather */
         qaClock();
     }
     var clockNode = null;   /* v8.9.86: the one clock element, remembered so a lost one can always be put back */
@@ -7284,11 +7284,11 @@ window.APL_CATALOG = [
         try {
             var stEl = document.querySelector(".status");
             if (stEl) clockNode = stEl;
-            else if (clockNode) { document.body.appendChild(clockNode); stEl = clockNode; }   /* v8.9.86 (his 49063389): the clock was detached by a box rebuild - bring it back to the page */
+            else if (clockNode) { document.body.appendChild(clockNode); stEl = clockNode; }   /* v8.9.86: the clock was detached by a box rebuild - bring it back to the page */
             if (!stEl) return;
             var qaOn = document.body.classList.contains("quran-audio-active");
             if (qaOn) {
-                /* v8.9.85 (48412415) / v8.9.86 (his 48522873): the clock joins ONLY the visible listening-page bar.
+                /* v8.9.85 / v8.9.86: the clock joins ONLY the visible listening-page bar.
                    Never park it in the hidden Home widget while the slot is not built yet: the next paint()
                    rebuilds the box with innerHTML="" and the clock element would be destroyed for good
                    (this is why the clock never showed on the real TV). */
@@ -7412,7 +7412,7 @@ window.APL_CATALOG = [
             rows.prayer = tmp;
             try {
                 ["prayer", "weather", "tasks"].forEach(function (id) { l = makeLine(id); if (l) { l.style.cursor = "default"; top.appendChild(l); } });
-                /* v8.9.85 (his 48412415): the listening-page bar also carries the next Islamic occasions and his own occasions */
+                /* v8.9.85: the listening-page bar also carries the next Islamic occasions and his own occasions */
                 var occCell = function (cls, title, inner) {
                     var r = document.createElement("div");
                     r.className = "statusx__row statusx__row--" + cls;
@@ -10416,7 +10416,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function alertsOn() { return sys.pref("prayerAlerts") !== false; }
     var wLegacy = false;   /* v8.9.86: true only while the classic Home widget is being built - it keeps its 8.9.80 look (Dhuhr name, clock-format setting) */
     function nameOf(key) {
-        /* v8.9.9 (his 48148042): on Friday Dhuhr is shown as الجمعة / Jumu'ah (label only; the time never changes) */
+        /* v8.9.9: on Friday Dhuhr is shown as الجمعة / Jumu'ah (label only; the time never changes) */
         if (!wLegacy && key === "dhuhr" && new global.Date().getDay() === 5) return APL.lang === "ar" ? "الجمعة" : APL.t("Jumu'ah");
         for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0] === key) return APL.lang === "ar" ? NAMES[i][2] : APL.t(NAMES[i][1]);
         return key;
@@ -10965,7 +10965,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (sys.pref("clockFormat") === "24") return { t: digits(pad2(h) + ":" + mm), s: "" };
         return { t: digits(pad2((h % 12) || 12) + ":" + mm), s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
     }
-    /* Approved widget format (his 48064102): the widget is ALWAYS 12-hour with the ص/م (AM/PM) mark,
+    /* Approved widget format: the widget is ALWAYS 12-hour with the ص/م (AM/PM) mark,
        whatever the global clockFormat preference says. */
     function wTime12(hhmm) {
         var m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
@@ -13877,7 +13877,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
         var tp = clockParts(nx.time);
         var whenPrefix = nx.today ? "" : (dayLabel(nx.targetDay, "once") + " · ");
-        /* v7.2.0: full-width Home widget: the tasks window lists the next TWO tasks (his 49225482), tidy rows (time, title, time left) */
+        /* v7.2.0: full-width Home widget: the tasks window lists the next TWO tasks, tidy rows (time, title, time left) */
         if (sys.pref("prayerWidgetFull") === true) {
             var four = list().filter(function (x) { return x.status === "upcoming" && x.ms > 0; }).slice(0, 2);
             var h4 = '<div class="statusx__card tk4"><div class="tk4__head">' + APL.t("Tasks")   /* v8.9.9 audit: the clipboard emoji is a tofu box on the TV; the checkbox icon comes from css */ + '</div>';
@@ -17769,13 +17769,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         /* v7.0.9: the four occasions that come first from today, nearest first (before: always the same four, Ramadan,
            the last ten nights and the two Eids, wherever they were in the year). The Monday/Thursday fast and the
            White Days repeat all the time, so they stay in the full list only. */
-        /* The 3rd and 4th slots are the inheritance and zakat calculators (the user's request): the 2 nearest occasions + the two calculator cards.
+        /* The 3rd and 4th slots are the inheritance and zakat calculators: the 2 nearest occasions + the two calculator cards.
            The 4th occasion stays in the full list (OK on any card) and on the home widget. Future new buttons go in this slot. */
         o.all.filter(function (st) { return st.ev && st.ev.key !== "white" && st.ev.key !== "monthu"; })
             .slice(0, 3).forEach(function (st) { row.appendChild(occasionCard(st)); });
         /* The 4th slot of the row holds the service buttons (inheritance, zakat, qada and kaffara, prayer tracking,
-           financial health, other) as a small grid, so they take the place of the removed 4th card and no new line is used
-           (the user's request). They wrap onto a second row once there are more than 4. */
+           financial health, other) as a small grid, so they take the place of the removed 4th card and no new line is used. They wrap onto a second row once there are more than 4. */
         var svc = el("div", "svc-cell");
         svc.appendChild(mawCard());
         svc.appendChild(zakatCard());
@@ -17796,7 +17795,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             APL.lazyLoad("js/mawareeth.js", function (ok2) { if (ok2 && APL.mawareeth) APL.mawareeth.open(); else loadFail(); });
         });
     }
-    /* Zakat calculator (the user's request): the 4th card, next to the inheritance calculator; lazy-loaded the same way */
+    /* Zakat calculator: the 4th card, next to the inheritance calculator; lazy-loaded the same way */
     function openZakat() {
         mainReturn = focusIndex;
         if (APL.zakat) { APL.zakat.open(); return; }
@@ -17838,10 +17837,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
     function openQada() { openLazyWin("qada"); }
     function openTracker() { openLazyWin("tracker"); }
-    /* Financial health score (the user's request, Telegram 43622522/43623411): the 5th service card, lazy-loaded
+    /* Financial health score: the 5th service card, lazy-loaded
        from its own file like the qada window. */
     function openFin() { openLazyWin("finhealth", "js/finhealth.js"); }
-    /* "Other" window (the user's request, Telegram 43668885): the 6th service card; today it holds the
+    /* "Other" window: the 6th service card; today it holds the
        child's home-activities star chart, lazy-loaded from js/kids.js like the qada window. */
     /* cgn-C5: "Other" opens one Tools menu that gathers every calculator and small tool in one place.
        The child's tracker that used to be behind this card is the last item, so nothing that was here is lost. */
@@ -17871,7 +17870,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } }
         ]);
     }
-    /* Digital tasbih (his request, Telegram 45112252, after the reference video he sent): the 7th service card;
+    /* Digital tasbih: the 7th service card;
        lazy-loaded engine then window, like the zakat calculator. */
     function openSibhaWin() {
         mainReturn = focusIndex;
@@ -18075,7 +18074,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         quranAudioEntry.classList.add("pw-btn--adhkar", "pw-btn--quran-audio");
         row.appendChild(quranAudioEntry);
 
-        /* his 45506230: one tasbih, no duplicate entries — this button opens the improved beaded
+        /*: one tasbih, no duplicate entries — this button opens the improved beaded
            tasbih like the service card; the old adhkar-reader counter (apl.tasbih.v1) keeps its data */
         var tasbihEntry = pwBtn(APL.lang === "ar" ? "سبحة" : "Tasbih", "sparkle", false, false, function () { openSibhaWin(); });
         tasbihEntry.classList.add("pw-btn--adhkar", "pw-btn--tasbih");
@@ -22273,7 +22272,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 })(window);
 
 /* === js/session-resume.js === */
-/* session-resume.js — reopen where he was (his report, Telegram 43790811).
+/* session-resume.js — reopen where he was.
    His TV (QN85B, Tizen 6.5, outside Samsung's multitasking models) tears the
    WebView down when an HDMI input takes the screen, and Vetro's Extra
    performance mode closes background apps after 15 idle minutes, so leaving
@@ -27031,7 +27030,7 @@ window.APL_DEVICES = [
     var APL = global.APL = global.APL || {};
 
     var BAKE_W = 480, BAKE_H = 270;      /* 1/4 of the stage */
-    var TINY_W = 96, TINY_H = 54;        /* v8.9.86 (his 49097845): 1/20 - the frost keeps the coarse shapes of the picture behind it, like his reference glass (was 48x27, a smooth smear) */
+    var TINY_W = 96, TINY_H = 54;        /* v8.9.86: 1/20 - the frost keeps the coarse shapes of the picture behind it, like his reference glass (was 48x27, a smooth smear) */
     var TINY_OW = 48, TINY_OH = 27;      /* v8.9.86: the 8.9.80 frost (1/40, no desaturation) is kept for every surface except the full-screen widget and the listening-page widget */
     var ZOOM = 1.25;                     /* the backdrop is enlarged behind the glass */
     var LIGHT = 1.05;                    /* 5 % brighter: the pane reads as lit, not washed out */
@@ -27048,7 +27047,7 @@ window.APL_DEVICES = [
     ];
 
     /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
-    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec", ".quran-audio-screen", ".sx-strip", ".sx-panel", ".sx-dome"];   /* v8.9.85 (his 48384788): the unified widget's sections get their own panes - the same frosted mechanism as the old widgets, one slice per section */
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec", ".quran-audio-screen", ".sx-strip", ".sx-panel", ".sx-dome"];   /* v8.9.85: the unified widget's sections get their own panes - the same frosted mechanism as the old widgets, one slice per section */
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
     function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || c.contains("quran-audio-screen") || c.contains("sx-strip") || c.contains("sx-panel") || c.contains("sx-dome") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
@@ -27204,7 +27203,7 @@ window.APL_DEVICES = [
     }
     function tint(layer, el, r, srcImg, legacy, wideRect) {
         var t = TUNE[kindOf(el)], g = lums[srcImg || baked], s = null;
-        /* v8.9.88 (his 49580276): the strip, the panels, the dome and the clock card of the full-screen widget share ONE brightness read (the whole widget), so none of them is darker than the others */
+        /* v8.9.88: the strip, the panels, the dome and the clock card of the full-screen widget share ONE brightness read (the whole widget), so none of them is darker than the others */
         var ur = r;
         try {
             if (wideRect && el.closest && (el.closest(".sx-strip,.sx-panel,.sx-dome") || (el.classList.contains("status") && body.classList.contains("sx-unified")))) ur = wideRect;
@@ -27219,7 +27218,7 @@ window.APL_DEVICES = [
             /* v8.7.83: a dark pane (dark wallpaper) gets no light halo on its gradient text: CSS reads this class (and body.night) */
             /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
             var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
-            /* v8.9.86 (his 49065560, 49097845): a bright wallpaper goes to the same smoky pane too (his reference: a bright canopy under a clearly readable frosted panel); before, a bright picture left a pale pane where the gold and gradient text vanished */
+            /* v8.9.86: a bright wallpaper goes to the same smoky pane too (his reference: a bright canopy under a clearly readable frosted panel); before, a bright picture left a pale pane where the gold and gradient text vanished */
             if (legacy) {
                 /* the 8.9.80 rule, untouched, for every widget except the full-screen one and the listening bar */
                 if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
@@ -27562,8 +27561,8 @@ window.APL_DEVICES = [
     /* v8.9.86: only the full-screen widget's sections and the listening-page widget carry the new frost; every other surface keeps the 8.9.80 one */
     function isNewGlass(el) {
         try {
-            /* v8.9.88 (his 49577063): every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost) by default;
-               v8.9.89 (his 49640448): the lighter 8.9.86 pane is the "Light" choice of Widget Glass */
+            /* v8.9.88: every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost) by default;
+               v8.9.89: the lighter 8.9.86 pane is the "Light" choice of Widget Glass */
             if (!body.classList.contains("glass-lite")) return false;
             if (el.closest && el.closest(".sx-strip,.sx-panel,.sx-dome,.qa-widget-slot")) return true;
             return el.classList.contains("status") && body.classList.contains("sx-unified");
@@ -33215,12 +33214,12 @@ window.APL_DEVICES = [
     var RECITERS = [
         { key: "Minshawy_Murattal_128kbps", name_ar: "محمد صديق المنشاوي مرتل", name_en: "Minshawy Murattal" },
         { key: "Minshawy_Mujawwad_192kbps", name_ar: "محمد صديق المنشاوي مجود", name_en: "Minshawy Mujawwad" },
-        /* v8.9.9: Sheikh Mostafa Ismail takes Abdul Basit Murattal's place (his 48157601); Abdul Basit Murattal moved to the end.
+        /* v8.9.9: Sheikh Mostafa Ismail takes Abdul Basit Murattal's place; Abdul Basit Murattal moved to the end.
            Mostafa Ismail plays from ONE continuous file per surah (surahBase), with each ayah located by the measured time windows
            in APL.QA_MI_TIMINGS — the per-ayah set of his recording is incomplete (2017 of 6236 ayahs), so the per-ayah URL scheme
            cannot serve him. The continuous file also removes every ayah-to-ayah seam. */
         { key: "Mostafa_Ismail_128kbps", name_ar: "مصطفى إسماعيل", name_en: "Mostafa Ismail", surahBase: "https://download.quranicaudio.com/quran/mostafa_ismaeel/" },
-        /* v8.9.9 (his 48169061): Sheikh Muhammad Rifat, whole-surah continuous playback, no per-ayah highlight.
+        /* v8.9.9: Sheikh Muhammad Rifat, whole-surah continuous playback, no per-ayah highlight.
            Only 31 surahs of his murattal survive; the CDN fills the rest with ANOTHER reciter's files (verified from
            the embedded ID3 tags), so the whitelist below is enforced everywhere — missing surahs never show or play. */
         { key: "Muhammad_Refaat", name_ar: "محمد رفعت", name_en: "Muhammad Rifat", surahBase: "https://cdn.mp3quran.net/audio/muhammad-refaat/r1/", rifat: true },
@@ -33490,7 +33489,7 @@ window.APL_DEVICES = [
     var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=background, 7=vol-, 8=vol+, 9=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
-    /* v8.9.9: long-press OK on a reciter row toggles its favorite (his 48126028) */
+    /* v8.9.9: long-press OK on a reciter row toggles its favorite */
     var lpTimer = null, lpItem = -1, lpFired = false;
     function lpCancel() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }
 
@@ -33514,7 +33513,7 @@ window.APL_DEVICES = [
         return RECITERS[0];
     }
 
-    /* v8.9.9 (his 48176234): the Mushaf page keeps its own reciter — a reciter picked on the listening page
+    /* v8.9.9: the Mushaf page keeps its own reciter — a reciter picked on the listening page
        (e.g. Muhammad Rifat, who has no ayah sync) never changes it. The Mushaf's reciter is the last non-Rifat choice. */
     function activeRecKey() { return mushafActive ? (sys.pref("quran_audio_reciter_mushaf") || sys.pref("quran_audio_reciter") || curReciter) : curReciter; }
 
@@ -33595,7 +33594,7 @@ window.APL_DEVICES = [
             return;
         }
         /* repeat / block wrap / surah change / stop: pause at the edge and let the shared mode logic decide the next move */
-        /* v8.9.90+ (his 49770386, the reciter stops at the end of every surah): this pause fires its "pause" event AFTER onAudioEnded has set the advance timer, and the
+        /* v8.9.90+: this pause fires its "pause" event AFTER onAudioEnded has set the advance timer, and the
            pause listener used to clear that timer, so nothing ever started the next surah. The pause is flagged so the listener leaves the timer alone. */
         boundaryPause = true; setTimeout(function () { boundaryPause = false; }, 1500);
         try { audioEl.pause(); } catch (e) {}
@@ -33737,7 +33736,7 @@ window.APL_DEVICES = [
         a.addEventListener("pause", function () {
             if (a !== audioEl) return;
             if (chainQ.length) return;   /* the element stopped at its own end while the chain already plays the next ayah */
-            if (boundaryPause) { boundaryPause = false; return; }   /* v8.9.90+ (his 49770386): the pause is ours, at a surah edge: the advance timer set right after it must survive */
+            if (boundaryPause) { boundaryPause = false; return; }   /* v8.9.90+: the pause is ours, at a surah edge: the advance timer set right after it must survive */
             if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
             if (chainTick) { clearInterval(chainTick); chainTick = null; }   /* no 50 ms watcher while paused; "playing" starts it again */
             isPlaying = false;
@@ -33781,7 +33780,7 @@ window.APL_DEVICES = [
             if (srEnd && !srEnd.rifat) {
                 /* timed whole-surah reciter: the boundary watcher normally advances a little early (gapless).
                    If we got here, the file truly ended without the watcher firing (throttled timer, hidden tab) -
-                   cancel it and advance the shared way, or the recitation stops dead at every surah end (his 48317066). */
+                   cancel it and advance the shared way, or the recitation stops dead at every surah end. */
                 clearSurahBoundary();
                 onAudioEnded();
                 return;
@@ -33957,7 +33956,7 @@ window.APL_DEVICES = [
         });
     }
 
-    function tafsirKind() { return sys.pref("quran_audio_tafsir_kind") === "saadi" ? "saadi" : "muyassar"; }   /* v8.9.85 (his 48319129): al-Muyassar (KFGQPC) is the default under the ayah; al-Saadi is the optional long tafsir - both local */
+    function tafsirKind() { return sys.pref("quran_audio_tafsir_kind") === "saadi" ? "saadi" : "muyassar"; }   /* v8.9.85: al-Muyassar (KFGQPC) is the default under the ayah; al-Saadi is the optional long tafsir - both local */
     function loadOfflineVerseAndTafsir(surah, ayah, cb) {
         var vText = "", tText = "";
         var tfKind = tafsirKind(), sKey = tfKind + ":" + surah;
@@ -34351,7 +34350,7 @@ window.APL_DEVICES = [
                 updateControlsUI();
                 if (err && err.name === "AbortError") {
                     /* a newer load replaced this one - or the TV aborted play() right after load() (seen on Tizen):
-                       that second case left the player dead at every surah change (his 48317066). Retry bounded. */
+                       that second case left the player dead at every surah change. Retry bounded. */
                     if ((abortRetry|0) < 2 && isLoading) { abortRetry++; setTimeout(function () { if (!isPlaying) playCurrentAyah(); }, 350); }
                     return;
                 }
@@ -34451,7 +34450,7 @@ window.APL_DEVICES = [
         if (curMode === "repeat_verse") label = "تكرار الآية الحالية";
         else if (curMode === "repeat_surah") label = "تكرار السورة كاملة";
         else if (curMode === "off") label = "إيقاف التكرار";
-        /* his 48325652: the activation hint names the function and its state (~2.5s toast) */
+        /*: the activation hint names the function and its state (~2.5s toast) */
         if (APL.toast) APL.toast(T("وضع التكرار: ", "Repeat mode: ") + label, true);
     }
 
@@ -34624,7 +34623,7 @@ window.APL_DEVICES = [
         ctrlBar.appendChild(btnMode);
         ctrlBar.appendChild(btnTah);
         ctrlBar.appendChild(btnRep);
-        /* v8.9.89 (his 49691974): in the Arabic layout Next sits left of Play and Previous right of it (the icons are mirrored there); English keeps Previous | Play | Next */
+        /* v8.9.89: in the Arabic layout Next sits left of Play and Previous right of it (the icons are mirrored there); English keeps Previous | Play | Next */
         ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
@@ -34826,7 +34825,7 @@ window.APL_DEVICES = [
 
         var list = document.createElement("div");
         list.className = "qa-surah-grid";
-        surahPickList = rifatRec() ? SURAHS.filter(function (s) { return rifatHas(s.id); }) : SURAHS;   /* v8.9.9 (his 48172548): Rifat offers only the 31 recorded surahs */
+        surahPickList = rifatRec() ? SURAHS.filter(function (s) { return rifatHas(s.id); }) : SURAHS;   /* v8.9.9: Rifat offers only the 31 recorded surahs */
 
         for (var i = 0; i < surahPickList.length; i++) {
             (function (s) {
@@ -34896,7 +34895,7 @@ window.APL_DEVICES = [
                     }
                     curReciter = r.key;
                     sys.setPref("quran_audio_reciter", curReciter);
-                    if (!r.rifat) sys.setPref("quran_audio_reciter_mushaf", r.key);   /* v8.9.9 (48176234): the Mushaf keeps the last non-Rifat reciter */
+                    if (!r.rifat) sys.setPref("quran_audio_reciter_mushaf", r.key);   /* v8.9.9: the Mushaf keeps the last non-Rifat reciter */
                     closeModal();
                     renderHeader();
                     playCurrentAyah();
@@ -35343,7 +35342,7 @@ window.APL_DEVICES = [
         ngRow.appendChild(ngTgl);
         opts.appendChild(ngRow);
         if (APL.lang === "ar") {
-            /* v8.9.85 (his 48319129): the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
+            /* v8.9.85: the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
             var crAr = document.createElement("div");
             crAr.className = "qa-more-credit";
             var kindCredit = function () {
@@ -35935,7 +35934,7 @@ window.APL_DEVICES = [
             widgetSlot.className = "qa-widget-slot";
             document.body.appendChild(widgetSlot);
         }
-        /* v8.9.85 (his 48412415): the occasions column in the bar covers the next three - the single countdown cell was dropped as a duplicate */
+        /* v8.9.85: the occasions column in the bar covers the next three - the single countdown cell was dropped as a duplicate */
         try { if (!node.querySelector(".statusx__row--occ")) addEventRow(node); } catch (eEv) {}
         /* v8.7.89: rebuilt only when the content really changed. Every 15 seconds the whole widget used to be thrown away and built again, and for a few frames
            the new one had no frosted pane (plain transparent) and sat at the wrong scale: the flicker and the shake seen on the TV. */
@@ -35945,7 +35944,7 @@ window.APL_DEVICES = [
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
-        try { if (APL.homeStatus && APL.homeStatus.qaClock) APL.homeStatus.qaClock(); } catch (eCk) {}   /* v8.9.85 (48412415): the clock joins the bar at once, not on the next Home refresh */
+        try { if (APL.homeStatus && APL.homeStatus.qaClock) APL.homeStatus.qaClock(); } catch (eCk) {}   /* v8.9.85: the clock joins the bar at once, not on the next Home refresh */
         placeWidget(); solidifyWidget();
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (eGl) {}   /* the pane goes back in the same frame */
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100); setTimeout(solidifyWidget, 300); setTimeout(solidifyWidget, 1200);

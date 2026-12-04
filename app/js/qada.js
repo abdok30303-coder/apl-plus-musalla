@@ -116,7 +116,7 @@
         var e = l[st.f], host = e.parentNode;
         if (host && host.classList.contains("qd-list")) { var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect(); if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 6; else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 6; }
     }
-    /* window header: while the fasting calculator runs it carries the reference site's title and intro verbatim (his spec, Telegram 43601196) */
+    /* window header: while the fasting calculator runs it carries the reference site's title and intro verbatim */
     function title() {
         if (mode === "track") return T("متابعة الصلوات", "Prayer tracking");
         if (st && (st.kind === "num" || st.kind === "cho" || st.kind === "result")) {
@@ -263,10 +263,10 @@
         per: [["كم صلاة قضاء تصلي يومياً غير الفرائض؟", "How many make-up prayers a day, besides the obligatory ones?"], 5, "اختياري، يمكنك التخطي (الافتراضي ٥، أي يوم كامل كل يوم). الصفر يُعدّ ٥.", "Optional, you can skip (default 5, one full day each day). Entering 0 counts as 5."],
         n: [["كم عدد الأيام اللي فطرتها؟", "How many days did you break the fast?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
         oathn: [["كم عدد الأيمان المنقوضة؟", "How many broken oaths?"], 1, "اختياري، يمكنك التخطي (الافتراضي ١).", "Optional, you can skip (default 1)."],
-        /* label and hint verbatim from the reference calculator, at his request (Telegram 43604226) */
+        /* label and hint verbatim from the reference calculator, at his request */
         price: [["قيمة إطعام مسكين ليوم واحد (اختياري)", "The cost of feeding one poor person for one day (optional)"], 70, "بعملة بلدك. الافتراضي ٧٠ (تخطي يستخدمه)، غيّره لسعر بلدك، واكتب ٠ لو عايز الكمية بالكيلو بس.", "In your country's currency. The default is 70 (Skip uses it); change it to your local price, or enter 0 for kilos only."]
     };
-    /* the five reasons and their order match the reference calculator (ahsebli.com) word for word, at his request (Telegram 43598602); oaths left this window and have their own calculator */
+    /* the five reasons and their order match the reference calculator (ahsebli.com) word for word, at his request; oaths left this window and have their own calculator */
     var DEFC = { reason: "temp", late: "no" };
     var CH = {
         reason: [["ما سبب الإفطار؟", "What is the reason?"], [
@@ -384,7 +384,7 @@
         h += '<div class="qd-ban qd-warn">' + esc(T("التقدير حسب قول الجمهور وما اشتهر من الخلاف. " + DISC[0], "Based on the majority view and the best-known differences. " + DISC[1])) + "</div>";
         return h;
     }
-    /* kaffara for broken oaths: its own path, separate from the fasting window, like the reference site (his request, Telegram 43597110) */
+    /* kaffara for broken oaths: its own path, separate from the fasting window, like the reference site */
     function oathResult() {
         var n = Math.round(V("oathn")), p = V("price"), h = "";
         if (n < 1) return '<div class="qd-ban qd-warn">' + esc(T("لم تُدخل عدد الأيمان، فلا شيء يُحسب.", "No oaths were entered, so nothing is calculated.")) + "</div>";

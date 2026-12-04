@@ -80,7 +80,7 @@
         fx_edge_vignette: false,
         fx_focus_shine: false,
         quran_audio_reciter: "Minshawy_Murattal_128kbps",
-        quran_audio_reciter_mushaf: "Minshawy_Murattal_128kbps",   /* v8.9.9 (48176234): the Mushaf page reciter, independent of the listening page */
+        quran_audio_reciter_mushaf: "Minshawy_Murattal_128kbps",   /* v8.9.9: the Mushaf page reciter, independent of the listening page */
         quran_audio_surah: 45,
         quran_audio_ayah: 17,
         quran_audio_mode: "continuous",
@@ -147,7 +147,7 @@
         hekamScale: 150,            // v8.5.0: 100 | 125 | 150 | 175 | 200
         personalRemindDays: 3,      // v8.1.0: toast days before a personal occasion: 0 (off) | 1 | 3 | 7
         prayerWidgetFull: false,    // v7.1.1: Home Screen: the prayer widget across the whole screen above the apps row, with the next four occasions, tasks and weather
-        prayerWidgetScale: 75,      // v8.9.89 (his 49705559): default 175% (was 0 = 100%). v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100 | 150 | 200
+        prayerWidgetScale: 75,      // v8.9.89: default 175% (was 0 = 100%). v1.2.105: Home Screen prayer widget, % bigger than its v1.2.104 size: 0 | 25 | 50 | 75 | 100 | 150 | 200
         radioHandoff: true,         // v7.2.0: if the AVPlay radio is cut while another app/HDMI is in front, the background player carries it on
         radioBackground: true,      // v7.0.8: on by default: the AVPlay radio keeps going when another app or an HDMI input is in front (Settings > Accessibility)
         mushafNightColor: "mauve", // v8.7.79: "default" | "mauve": the Quran text colour in the Mushaf Night look
@@ -205,7 +205,7 @@
     function save(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
     var prefs = load("apl.prefs", {});
-    /* v8.9.89 (his 49712195): one time, the Home Screen prayer widget goes to 175% on this device (prayerWidgetScale 75). The flag lives in the prefs themselves, so it is applied once; after that every size stays his to choose and nothing forces it again. */
+    /* v8.9.89: one time, the Home Screen prayer widget goes to 175% on this device (prayerWidgetScale 75). The flag lives in the prefs themselves, so it is applied once; after that every size stays his to choose and nothing forces it again. */
     if (!prefs.migPws175) { prefs.migPws175 = 1; prefs.prayerWidgetScale = 75; try { save("apl.prefs", prefs); } catch (eMig) {} }
     var household = load("apl.profiles", null);
     if (!household || !household.list || !household.list.length) {

@@ -1,4 +1,4 @@
-/* session-resume.js — reopen where he was (his report, Telegram 43790811).
+/* session-resume.js — reopen where he was.
    His TV (QN85B, Tizen 6.5, outside Samsung's multitasking models) tears the
    WebView down when an HDMI input takes the screen, and Vetro's Extra
    performance mode closes background apps after 15 idle minutes, so leaving

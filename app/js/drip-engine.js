@@ -1,6 +1,5 @@
 /* drip-engine.js - the DRIP returns calculator's pure math (no DOM), ported from the Dividend Channel
-   "DRIP Returns Calculator" (https://www.dividendchannel.com/drip-returns-calculator/) - his request,
-   Telegram 43974735 "with ALL its features".
+   "DRIP Returns Calculator" (https://www.dividendchannel.com/drip-returns-calculator/) - his request "with ALL its features".
    The reference is a HISTORICAL calculator: a fixed $10,000 (here: a chosen amount, 10,000 the default)
    invested in one symbol between two dates, shown two ways - dividends reinvested (each dividend buys
    more shares at that day's close) versus dividends collected as cash (shares unchanged, cash piles up

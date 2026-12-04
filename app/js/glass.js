@@ -29,7 +29,7 @@
     var APL = global.APL = global.APL || {};
 
     var BAKE_W = 480, BAKE_H = 270;      /* 1/4 of the stage */
-    var TINY_W = 96, TINY_H = 54;        /* v8.9.86 (his 49097845): 1/20 - the frost keeps the coarse shapes of the picture behind it, like his reference glass (was 48x27, a smooth smear) */
+    var TINY_W = 96, TINY_H = 54;        /* v8.9.86: 1/20 - the frost keeps the coarse shapes of the picture behind it, like his reference glass (was 48x27, a smooth smear) */
     var TINY_OW = 48, TINY_OH = 27;      /* v8.9.86: the 8.9.80 frost (1/40, no desaturation) is kept for every surface except the full-screen widget and the listening-page widget */
     var ZOOM = 1.25;                     /* the backdrop is enlarged behind the glass */
     var LIGHT = 1.05;                    /* 5 % brighter: the pane reads as lit, not washed out */
@@ -46,7 +46,7 @@
     ];
 
     /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
-    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec", ".quran-audio-screen", ".sx-strip", ".sx-panel", ".sx-dome"];   /* v8.9.85 (his 48384788): the unified widget's sections get their own panes - the same frosted mechanism as the old widgets, one slice per section */
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec", ".quran-audio-screen", ".sx-strip", ".sx-panel", ".sx-dome"];   /* v8.9.85: the unified widget's sections get their own panes - the same frosted mechanism as the old widgets, one slice per section */
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
     function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || c.contains("quran-audio-screen") || c.contains("sx-strip") || c.contains("sx-panel") || c.contains("sx-dome") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
@@ -202,7 +202,7 @@
     }
     function tint(layer, el, r, srcImg, legacy, wideRect) {
         var t = TUNE[kindOf(el)], g = lums[srcImg || baked], s = null;
-        /* v8.9.88 (his 49580276): the strip, the panels, the dome and the clock card of the full-screen widget share ONE brightness read (the whole widget), so none of them is darker than the others */
+        /* v8.9.88: the strip, the panels, the dome and the clock card of the full-screen widget share ONE brightness read (the whole widget), so none of them is darker than the others */
         var ur = r;
         try {
             if (wideRect && el.closest && (el.closest(".sx-strip,.sx-panel,.sx-dome") || (el.classList.contains("status") && body.classList.contains("sx-unified")))) ur = wideRect;
@@ -217,7 +217,7 @@
             /* v8.7.83: a dark pane (dark wallpaper) gets no light halo on its gradient text: CSS reads this class (and body.night) */
             /* v8.7.86 legibility: a mid-tone wallpaper (pane brightness 0.20 to 0.62) used to get a mid-tone pane, where neither the dark nor the light gradient text has contrast. It now goes to the dark smoky pane (about 0.17) with the light text and dark edge; dark and very bright wallpapers behave as before */
             var lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2);
-            /* v8.9.86 (his 49065560, 49097845): a bright wallpaper goes to the same smoky pane too (his reference: a bright canopy under a clearly readable frosted panel); before, a bright picture left a pale pane where the gold and gradient text vanished */
+            /* v8.9.86: a bright wallpaper goes to the same smoky pane too (his reference: a bright canopy under a clearly readable frosted panel); before, a bright picture left a pale pane where the gold and gradient text vanished */
             if (legacy) {
                 /* the 8.9.80 rule, untouched, for every widget except the full-screen one and the listening bar */
                 if (yw >= 0.20 && yw < 0.62) { sh = 1 - Math.pow(0.17 / yw, 1 / 2.2); layer.style.setProperty("--glass-shade", Math.min(0.5, sh).toFixed(3)); lw = yw * Math.pow(1 - Math.min(0.5, sh), 2.2); }
@@ -560,8 +560,8 @@
     /* v8.9.86: only the full-screen widget's sections and the listening-page widget carry the new frost; every other surface keeps the 8.9.80 one */
     function isNewGlass(el) {
         try {
-            /* v8.9.88 (his 49577063): every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost) by default;
-               v8.9.89 (his 49640448): the lighter 8.9.86 pane is the "Light" choice of Widget Glass */
+            /* v8.9.88: every widget takes the glass of the listening-page Quran widget (the 8.9.80 frost) by default;
+               v8.9.89: the lighter 8.9.86 pane is the "Light" choice of Widget Glass */
             if (!body.classList.contains("glass-lite")) return false;
             if (el.closest && el.closest(".sx-strip,.sx-panel,.sx-dome,.qa-widget-slot")) return true;
             return el.classList.contains("status") && body.classList.contains("sx-unified");

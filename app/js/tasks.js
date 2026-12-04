@@ -456,7 +456,7 @@
         }
         var tp = clockParts(nx.time);
         var whenPrefix = nx.today ? "" : (dayLabel(nx.targetDay, "once") + " · ");
-        /* v7.2.0: full-width Home widget: the tasks window lists the next TWO tasks (his 49225482), tidy rows (time, title, time left) */
+        /* v7.2.0: full-width Home widget: the tasks window lists the next TWO tasks, tidy rows (time, title, time left) */
         if (sys.pref("prayerWidgetFull") === true) {
             var four = list().filter(function (x) { return x.status === "upcoming" && x.ms > 0; }).slice(0, 2);
             var h4 = '<div class="statusx__card tk4"><div class="tk4__head">' + APL.t("Tasks")   /* v8.9.9 audit: the clipboard emoji is a tofu box on the TV; the checkbox icon comes from css */ + '</div>';

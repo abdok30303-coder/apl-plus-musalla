@@ -1960,7 +1960,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .evt__name { font-size: 16.5px; font-weight: 700; line-height: 1.25; }
 .evt__val { font-size: 20px; margin: 1px 0; }
 .evt__date { font-size: 13px; opacity: 0.78; }
-.evt__fadl { font-size: 18px; font-weight: 600; line-height: 1.45; max-height: 79px; overflow: hidden; text-overflow: ellipsis; opacity: 1; color: var(--aplx-acc); }   /* his 48206958: the virtue/hadith line readable on the real TV tile - bigger, clearer, up to 3 lines */
+.evt__fadl { font-size: 18px; font-weight: 600; line-height: 1.45; max-height: 79px; overflow: hidden; text-overflow: ellipsis; opacity: 1; color: var(--aplx-acc); }   /*: the virtue/hadith line readable on the real TV tile - bigger, clearer, up to 3 lines */
 
 /* v8.4.0: book search & chapter list item text uses UI font rather than calligraphic Quran font */
 .mq__result-text--book { font-family: inherit; font-size: 23px; line-height: 1.6; }
@@ -4439,7 +4439,7 @@ body.glass:not(.mihrab-active) .hekam-widget--grad {
         linear-gradient(rgba(246, 246, 250, var(--glass-veil, 0)), rgba(246, 246, 250, var(--glass-veil, 0))),
         linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
 }
-/* v8.9.86 (his 49097845): the thin soft light edge of his reference glass - only on the full-screen widget and the listening-page widget panes */
+/* v8.9.86: the thin soft light edge of his reference glass - only on the full-screen widget and the listening-page widget panes */
 .cg__glass--new.cg__glass--w::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.30); }
 body.glass.theme-light .cg__glass--w::after {
     background:
@@ -4859,7 +4859,7 @@ body.quran-audio-active .qa-widget-slot .statusx__row--prayer  { flex: 3.6 1 0 !
 /* v8.7.90: no padding ring around the cells (it showed as a dark band under the row on the TV): the cells fill the pane edge to edge. The prayer strip is larger. */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { padding: 0 !important; gap: 0 !important; }
 body.quran-audio-active .qa-widget-slot .statusx--wide .sx-top > .statusx__row { padding-top: 14px !important; padding-bottom: 14px !important; }
-/* v8.9.9 (his 48113226): the clock lives inside the weather cell, directly under the weather; the condition text shrinks to make room */
+/* v8.9.9: the clock lives inside the weather cell, directly under the weather; the condition text shrinks to make room */
 body.quran-audio-active .qa-widget-slot .statusx__row--weather { flex-direction: column !important; justify-content: center !important; overflow: hidden !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__card { flex: none !important; width: 100% !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .statusx__wtxt { font-size: 18px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
@@ -4882,19 +4882,19 @@ body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__date
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__greet, body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__label,
 body.quran-audio-active .qa-widget-slot .statusx__row--weather .status .hc__cell--other { display: none !important; }   /* v8.9.86: only the bare clock joins the bar cell - the greeting / second zone / labels would push it out of the clipped cell on the real TV */
 
-/* v8.9.86 (his 48522873): in the narrow listening-bar tasks cell a one-line row (time + title + متبقي) always clips the متبقي -
+/* v8.9.86: in the narrow listening-bar tasks cell a one-line row (time + title + متبقي) always clips the متبقي -
    two lines: the title alone on top, the task time and the remaining time together under it, so متبقي is always visible */
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row { flex-wrap: wrap !important; padding: 4px 8px !important; min-height: 0 !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__title { flex: 1 1 100% !important; font-size: 17px !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__time { flex: 1 1 auto !important; min-width: 0 !important; font-size: 15px !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__time small { font-size: 12px !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__left { font-size: 15px !important; }
-/* v8.9.9 (his 48113226): task text stays inside its cell - one line per row, ellipsis, at most three rows, nothing spills past the pane */
+/* v8.9.9: task text stays inside its cell - one line per row, ellipsis, at most three rows, nothing spills past the pane */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: hidden !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { overflow: hidden !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__title, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__left { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row:nth-child(n+4) { display: none !important; }
-/* v8.9.85 (his 48329379 + 48330314, corrected by 48387484): the prayer cell in the listening-page strip grew with flex,
+/* v8.9.85: the prayer cell in the listening-page strip grew with flex,
    but the prayer widget inside stayed pinned at calc(340px * --pws), which left a dead gap between the times and the
    weather. Spreading the six columns over the whole cell looked bad, so instead the prayer block grows from the weather
    side: bigger icons and text (scale 2.2), the cell hugs the block, and the weather cell takes what is left. */
@@ -5184,11 +5184,11 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-oc
 
 /* v8.9.8 (design references): hero clock, a soft rim light on the glass, task rows get a ring marker */
 body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 104px; line-height: 1; }
-body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) { box-shadow: none; }   /* v8.9.85 (his 48416698): no visible frame edges - only the frosted sections read as surfaces */
+body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) { box-shadow: none; }   /* v8.9.85: no visible frame edges - only the frosted sections read as surfaces */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__title:before { content: ""; display: inline-block; width: 13px; height: 13px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; margin-inline-end: 10px; vertical-align: -1px; box-sizing: border-box; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__row.is-next .tk4__title:before { border-color: var(--aplx-acc); background: var(--aplx-acc); }
 
-/* ===== v8.9.9: the dome look (adopted from the user's mock-up, Telegram 47504818). Under the unified widget: a dome with the wisdom in gold calligraphy
+/* ===== v8.9.9: the dome look. Under the unified widget: a dome with the wisdom in gold calligraphy
    (UthmanicHafs), one prayer strip (six times, Asr included, with "since the previous prayer" and "left to the next"), and one glass panel with the
    clock and date, tasks, personal occasions and Islamic occasions. The Ramadan / Eid card takes the top corner. App glass only (the same recipe as .statusx).
    Chromium 76: no :has, no gap, no unicode-bidi. ===== */
@@ -5203,7 +5203,7 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-do
     border: 2px solid rgba(241, 211, 148, 0.45); border-bottom: 0; border-radius: 450px 450px 0 0 / 100% 100% 0 0;
     background: -webkit-linear-gradient(top, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05)); background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05));
     box-shadow: inset 0 10px 40px rgba(241, 211, 148, 0.10), 0 -6px 30px rgba(241, 211, 148, 0.12);
-    -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);   /* frosted like the widget glass (user 47512610) */
+    -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);   /* frosted like the widget glass */
 }
 html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-dome { -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome__cres { position: absolute; top: -48px; left: 50%; margin-left: -22px; width: 44px; height: 58px; color: var(--sxgold); }
@@ -5275,7 +5275,7 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--clock 
 html[dir] body.sx-unified:not(.quran-audio-active) .status, html[dir] body.sx-unified:not(.quran-audio-active).perf .status, html[dir] body.sx-unified.glass:not(.quran-audio-active) .status {
     top: auto !important; bottom: calc(100vh - var(--dock-top, 800px) + 22px + 18px + 46px) !important; right: auto !important; left: 56px !important;
     flex-direction: column; align-items: flex-start; min-height: 0; width: 520px; padding: 0; border-radius: 0;
-    /* v8.9.9 (his 48079860): inside the panel the clock is text on the shared glass, not a pill of its own -
+    /* v8.9.9: inside the panel the clock is text on the shared glass, not a pill of its own -
        kill the card chrome AND the pre-blurred bitmap glass.js paints on ".status" (the hard-edged blue patch on the TV) */
     background: none !important; border: 0 !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
@@ -5387,7 +5387,7 @@ body.sx-unified:not(.quran-audio-active) .status .hc__time { font-size: 116px; }
 .tk4__row--empty .tk4__title { text-align: center; width: 100%; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks .tk4__row--empty .tk4__title:before { content: none; margin: 0; }
 
-/* v8.9.9: bigger reciter picker, bigger names, more rows visible (his 48126028). Scoped to the reciter modal only. */
+/* v8.9.9: bigger reciter picker, bigger names, more rows visible. Scoped to the reciter modal only. */
 .qa-modal-inner--reciter {
     width: 78% !important;
     max-width: 1240px !important;
@@ -5407,7 +5407,7 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-pc--tasks 
 .qa-modal-inner--reciter .qa-item-num { font-size: 19px !important; min-width: 38px !important; }
 .qa-modal-inner--reciter .qa-fav { font-size: 24px !important; }
 
-/* v8.9.9 (his 48136018/48137752/48138266): during Ramadan/Eid the corner calendar hands its exact box
+/* v8.9.9: during Ramadan/Eid the corner calendar hands its exact box
    to the Ramadan/Eid card. The calendar stays in place (invisible) as the sizer; the card overlays it
    edge to edge and clips its long text inside the same footprint. */
 html[dir="rtl"] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner { right: 0; }   /* Chromium 76: no inset-inline-start */
@@ -5430,34 +5430,34 @@ body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw
 }
 .qa-modal-inner--reciter .qa-rec-badge { font-size: 16px; }
 
-/* his 48194647: corner shows the wisdom text only - no kind title, no day/preview line, no source caption */
+/*: corner shows the wisdom text only - no kind title, no day/preview line, no source caption */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw__top,
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner--rw > .rw .rw__src { display: none !important; }
 
-/* v8.9.83 (his 48213801/48214481, real QN85B photo): in the unified widget the clock is part of the panel -
+/* v8.9.83: in the unified widget the clock is part of the panel -
    glass.js's baked pane layer inside .status showed as a stray grey box. Hide it there. */
-/* (v8.9.85: the clock pane is back - the frosted slice, 48384788) */
+/* */
 
-/* his 48228949: no caption/source line under the wisdom in the dome at all */
+/*: no caption/source line under the wisdom in the dome at all */
 body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s { display: none !important; }
 
-/* v8.9.84 (his 48220416): the countdown line merged into the prayer strip - sits right under the times,
+/* v8.9.84: the countdown line merged into the prayer strip - sits right under the times,
    smaller, part of the same band; the strip keeps its place lower and the dome grows into the freed space */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip .sx-count { margin-top: 8px; font-size: 24px; }
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome { min-height: 210px; }
 
-/* his 48321251: in Arabic the skip icons were on the wrong sides - forward points the Arabic reading direction (left), back points right */
+/*: in Arabic the skip icons were on the wrong sides - forward points the Arabic reading direction (left), back points right */
 html[dir="rtl"] .qa-btn--prev svg, html[dir="rtl"] .qa-btn--next svg { transform: scaleX(-1); }
 
-/* his 48323195: the repeat-count button lives inside the Memorise (تحفيظ) page only - off the listening controls */
+/*: the repeat-count button lives inside the Memorise (تحفيظ) page only - off the listening controls */
 .qa-btn--rep { display: none !important; }
 
-/* his 48327396/48327789: smaller task titles so the "متبقي" countdown never clips (widget + tasks page) */
+/*: smaller task titles so the "متبقي" countdown never clips (widget + tasks page) */
 body.sx-unified .tk4__title, body.quran-audio-active .tk4__title { font-size: 21px; }   /* v8.9.86: scoped - the classic widget (full-screen mode off) keeps its 8.9.82 sizes */
 body.sx-unified .tk4__left, body.quran-audio-active .tk4__left { font-size: 17px; }
 body.sx-unified:not(.quran-audio-active) .statusx--wide .tk4__left { font-size: 19px; max-width: 48%; }
 
-/* v8.9.85 (his 48337942, real QN85B photo): on a gradient theme glass.js paints its baked pane over the WHOLE unified
+/* v8.9.85: on a gradient theme glass.js paints its baked pane over the WHOLE unified
    widget (.statusx > .cg__glass--w) and over the clock (.status .cg__glass, re-shown by the mauve rule) -
    those were the dark frame around the dome and the grey box around the clock. The dome, the strip and the panel
    carry their own CSS glass, so the injected panes are off inside the unified widget. */
@@ -5465,7 +5465,7 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide > .cg__glass--
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide > .cg__glass { display: none !important; }
 
 
-/* v8.9.85 (his 48384788): the unified widget gets the SAME frosted glass as the old widgets - one baked pane per
+/* v8.9.85: the unified widget gets the SAME frosted glass as the old widgets - one baked pane per
    section (strip, panel, dome) plus the clock pane, each slicing the wallpaper at its own spot, so adjacent panes
    blend with no box edges. The widget-level pane stays off (the dark frame). Like the old widgets: gradient themes only. */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-strip,
@@ -5473,12 +5473,12 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-panel,
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome { isolation: isolate; }
 body:not(.txt-mauve) .statusx--wide .sx-strip > .cg__glass--w, body:not(.txt-mauve) .statusx--wide .sx-panel > .cg__glass--w,
 body:not(.txt-mauve) .statusx--wide .sx-dome > .cg__glass--w { display: none; }
-/* v8.9.86 (his 49065560): the dome is frosted again, like the strip and the panel - the wisdom must be readable on any wallpaper.
+/* v8.9.86: the dome is frosted again, like the strip and the panel - the wisdom must be readable on any wallpaper.
    (8.9.85 hid its glass pane, which left the text over the bare photo.) The widget has no outer frame or shadow, so the arch still has clean edges. */
-/* v8.9.85 (his 48340914): a touch more see-through on the strip and the panel (text contrast kept), no backdrop-filter cost */
+/* v8.9.85: a touch more see-through on the strip and the panel (text contrast kept), no backdrop-filter cost */
 html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-strip, html[dir] body.sx-unified.perf:not(.quran-audio-active) .statusx--wide .sx-panel { background: rgba(28, 28, 34, 0.78); }
 
-/* v8.9.85 (his 48412415): the listening-page bar also shows the next Islamic occasions, his own occasions, and the clock
+/* v8.9.85: the listening-page bar also shows the next Islamic occasions, his own occasions, and the clock
    (the clock moves into the weather cell). The occasion cells take the same hairline-pane look as the rest of the bar. */
 body.quran-audio-active .qa-widget-slot .statusx__row--occ, body.quran-audio-active .qa-widget-slot .statusx__row--pers { flex: 1.1 1 0 !important; min-width: 210px !important; }
 .qa-occ { display: -webkit-box; display: flex; -webkit-box-orient: vertical; -webkit-box-direction: normal; flex-direction: column; width: 100%; overflow: hidden; }
@@ -5491,14 +5491,14 @@ body.quran-audio-active .qa-widget-slot .statusx__row--occ, body.quran-audio-act
 body.quran-audio-active .qa-widget-slot .statusx__row--occ, body.quran-audio-active .qa-widget-slot .statusx__row--pers,
 body.quran-audio-active .qa-widget-slot .statusx__row--occ .qa-occ, body.quran-audio-active .qa-widget-slot .statusx__row--pers .qa-occ { overflow: hidden !important; }
 
-/* v8.9.86 (his 49065560): the unified widget box itself never draws a frame, edge line or shadow - only the frosted sections read as surfaces (the dome is frosted again, see above) */
+/* v8.9.86: the unified widget box itself never draws a frame, edge line or shadow - only the frosted sections read as surfaces (the dome is frosted again, see above) */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx.statusx--wide:not(.statusx--qa) { border: 0 !important; box-shadow: none !important; background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
 /* v8.9.86: the clock sits on the unified widget's own panel pane; a second baked pane under it showed as a lighter rectangle with hard edges */
 html[dir] body.txt-mauve.glass.sx-unified:not(.mihrab-active):not(.quran-audio-active) .status .cg__glass,
 html[dir] body.txt-mauve.glass.sx-unified:not(.mihrab-active):not(.quran-audio-active) .status .cg__glass--w { display: none !important; }
 
-/* v8.9.88 (his 49577063): the full-screen widget's text follows "Launcher Text Color" (uiTextColor) like every other widget; with Default the gold stays.
+/* v8.9.88: the full-screen widget's text follows "Launcher Text Color" (uiTextColor) like every other widget; with Default the gold stays.
    The gold variables take the palette's mid tone, and the gold texts take the gradient. */
 body.txt-mauve.sx-unified { --sxgold: var(--gmid); --sxgold-hi: var(--gm2); }
 html[dir] body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__t,
@@ -5529,10 +5529,10 @@ html[dir] body.theme-light.txt-mauve.sx-unified:not(.quran-audio-active) .status
     -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5));
 }
 body.txt-mauve.sx-unified:not(.quran-audio-active) .statusx--wide:not(.statusx--qa) .sx-dome { border-color: var(--gmid); }
-/* v8.9.88 (his 49585596): the glass pane's top "reflection" hairline is a straight line across the top of the dome's arch: the dome pane has none */
+/* v8.9.88: the glass pane's top "reflection" hairline is a straight line across the top of the dome's arch: the dome pane has none */
 .sx-dome > .cg__glass::before { display: none; }
 
-/* v8.9.88 (his 49577063): the listening-page bottom bar's gold and green texts follow "Launcher Text Color" too (the Quran widget above it stays as it is) */
+/* v8.9.88: the listening-page bottom bar's gold and green texts follow "Launcher Text Color" too (the Quran widget above it stays as it is) */
 body.txt-mauve.quran-audio-active .qa-widget-slot .qa-occ__h,
 body.txt-mauve.quran-audio-active .qa-widget-slot .tk4__time,
 body.txt-mauve.quran-audio-active .qa-widget-slot .sx-ev__num {
@@ -5547,7 +5547,7 @@ body.theme-light.txt-mauve.quran-audio-active .qa-widget-slot .sx-ev__num {
     -webkit-filter: drop-shadow(0 1px 1px rgba(255,255,255,.5)); filter: drop-shadow(0 1px 1px rgba(255,255,255,.5));
 }
 
-/* v8.9.89 (his 49640448 / 49642440): more Widget Glass choices. Frosted (default) and Fully transparent are unchanged.
+/* v8.9.89: more Widget Glass choices. Frosted (default) and Fully transparent are unchanged.
    Light frost = the 8.9.86 pane (glass.js isNewGlass). Airy = the same pane, more see-through. Deep = the same pane, darker. */
 body.glass-airy .cg__glass--w.is-on { opacity: 0.55; }
 body.glass-deep .cg__glass--w::after {
@@ -5558,7 +5558,7 @@ body.glass-deep .cg__glass--w::after {
         linear-gradient(rgba(0, 0, 0, var(--glass-shade, 0)), rgba(0, 0, 0, var(--glass-shade, 0)));
 }
 
-/* v8.9.89 (his TV photo 49685053: a dark line under the widget below the listening card): the smoky base and the drop shadow sat on the box edge itself, so any sub-pixel gap at the frosted pane's edge showed a dark rim. The base is now inset 12px (still behind the pane, never at its edge) and the drop shadow is gone. */
+/* v8.9.89: the smoky base and the drop shadow sat on the box edge itself, so any sub-pixel gap at the frosted pane's edge showed a dark rim. The base is now inset 12px (still behind the pane, never at its edge) and the drop shadow is gone. */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
     background-color: transparent !important;
     background-image: linear-gradient(rgba(14, 15, 18, 0.5), rgba(14, 15, 18, 0.5)) !important;
@@ -5581,7 +5581,7 @@ body.glass-gold .cg__glass--w { --gtint: rgba(214, 160, 60, 0.20); }
 body.glass-emerald .cg__glass--w { --gtint: rgba(30, 150, 90, 0.22); }
 body.glass-ice .cg__glass--w { --gtint: rgba(70, 140, 230, 0.20); }
 
-/* v8.9.90+ (his 49758344 / 49767666): in the full-screen widget the wisdom text is FORCED to the "Neon green (gradient)" preset of Launcher Text Color (#c6ff5c to #4cf58f, the same text gradient and shadow the preset paints), whatever the setting says. Covers the dome wisdom (+ its source line) and the Ramadan / Eid wisdom card, only while the widget is full screen. */
+/* v8.9.90+: in the full-screen widget the wisdom text is FORCED to the "Neon green (gradient)" preset of Launcher Text Color (#c6ff5c to #4cf58f, the same text gradient and shadow the preset paints), whatever the setting says. Covers the dome wisdom (+ its source line) and the Ramadan / Eid wisdom card, only while the widget is full screen. */
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__t,
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-dome .sx-ayah__s,
 html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .rw .rw__text {
@@ -5591,10 +5591,10 @@ html[dir] body.sx-unified:not(.quran-audio-active) .statusx--wide .sx-corner > .
     -webkit-filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) !important; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) !important; opacity: 1 !important;
 }
 
-/* v8.9.90+ (his 49754506 / 49755331, the long dark line under the widget below the listening card): the box clipped its content with overflow:hidden + rounded corners while holding a composited, isolated pane. Chromium 76 on the TV draws a thin dark fringe along such a clipped rounded edge (it is not in desktop renders). The clip is dropped (the pane already has the same 24px corners and the cells keep their own clipping), and the isolation stays so the pane still sits behind the text. */
+/* v8.9.90+: the box clipped its content with overflow:hidden + rounded corners while holding a composited, isolated pane. Chromium 76 on the TV draws a thin dark fringe along such a clipped rounded edge (it is not in desktop renders). The clip is dropped (the pane already has the same 24px corners and the cells keep their own clipping), and the isolation stays so the pane still sits behind the text. */
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa { overflow: visible !important; }
 
-/* TEST (his 49817908, the dark band along the bottom of the widget under the listening card, still there on the TV): the baked glass pane is removed on this one widget. A plain translucent smoky fill with the same corners replaces it, no pane, no clip, no shadow. If the band is gone on the TV the pane was the cause. */
+/* TEST: the baked glass pane is removed on this one widget. A plain translucent smoky fill with the same corners replaces it, no pane, no clip, no shadow. If the band is gone on the TV the pane was the cause. */
 body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass,
 body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass--w { display: none !important; }
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
@@ -5602,14 +5602,14 @@ body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
     box-shadow: none !important; overflow: visible !important; isolation: auto !important;
 }
 
-/* v8.9.91+ (his 49828329): in the widget under the listening card the tasks column looked like a separate card inside the widget (boxed grey and green rows, 16px corners).
+/* v8.9.91+: in the widget under the listening card the tasks column looked like a separate card inside the widget (boxed grey and green rows, 16px corners).
    The full-screen widget already strips that (sx-unified rules, which skip the listening page). Same here: no box, no corners, no frame; the next task only gets the soft green wash. */
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row { background: none !important; box-shadow: none !important; border-radius: 0 !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(left, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; background: linear-gradient(90deg, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; }
 html[dir="rtl"] body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4__row.is-next { background: -webkit-linear-gradient(right, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; background: linear-gradient(270deg, rgba(var(--aplx-acc-rgb), 0.20), rgba(var(--aplx-acc-rgb), 0) 90%) !important; }
 body.quran-audio-active .qa-widget-slot .statusx__row--tasks, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .statusx__card, body.quran-audio-active .qa-widget-slot .statusx__row--tasks .tk4 { background: none !important; box-shadow: none !important; border: 0 !important; }
 
-/* v8.9.92 diagnostic (his 49979448): Settings > Performance > "Diagnostic: Listening-Page Widget". One switch at a time on the widget under the listening card, to find what draws the dark line on the TV. Off = nothing here applies. */
+/* v8.9.92 diagnostic: Settings > Performance > "Diagnostic: Listening-Page Widget". One switch at a time on the widget under the listening card, to find what draws the dark line on the TV. Off = nothing here applies. */
 body.qadbg-outline .qa-widget-slot * { outline: 1px solid rgba(255, 40, 40, 0.8) !important; }
 body.qadbg-outline .qa-widget-slot .statusx--qa { outline: 2px solid #00e5ff !important; }
 body.qadbg-nofilter .qa-widget-slot, body.qadbg-nofilter .qa-widget-slot * { -webkit-filter: none !important; filter: none !important; text-shadow: none !important; box-shadow: none !important; }

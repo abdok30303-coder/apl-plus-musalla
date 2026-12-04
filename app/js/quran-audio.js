@@ -19,12 +19,12 @@
     var RECITERS = [
         { key: "Minshawy_Murattal_128kbps", name_ar: "محمد صديق المنشاوي مرتل", name_en: "Minshawy Murattal" },
         { key: "Minshawy_Mujawwad_192kbps", name_ar: "محمد صديق المنشاوي مجود", name_en: "Minshawy Mujawwad" },
-        /* v8.9.9: Sheikh Mostafa Ismail takes Abdul Basit Murattal's place (his 48157601); Abdul Basit Murattal moved to the end.
+        /* v8.9.9: Sheikh Mostafa Ismail takes Abdul Basit Murattal's place; Abdul Basit Murattal moved to the end.
            Mostafa Ismail plays from ONE continuous file per surah (surahBase), with each ayah located by the measured time windows
            in APL.QA_MI_TIMINGS — the per-ayah set of his recording is incomplete (2017 of 6236 ayahs), so the per-ayah URL scheme
            cannot serve him. The continuous file also removes every ayah-to-ayah seam. */
         { key: "Mostafa_Ismail_128kbps", name_ar: "مصطفى إسماعيل", name_en: "Mostafa Ismail", surahBase: "https://download.quranicaudio.com/quran/mostafa_ismaeel/" },
-        /* v8.9.9 (his 48169061): Sheikh Muhammad Rifat, whole-surah continuous playback, no per-ayah highlight.
+        /* v8.9.9: Sheikh Muhammad Rifat, whole-surah continuous playback, no per-ayah highlight.
            Only 31 surahs of his murattal survive; the CDN fills the rest with ANOTHER reciter's files (verified from
            the embedded ID3 tags), so the whitelist below is enforced everywhere — missing surahs never show or play. */
         { key: "Muhammad_Refaat", name_ar: "محمد رفعت", name_en: "Muhammad Rifat", surahBase: "https://cdn.mp3quran.net/audio/muhammad-refaat/r1/", rifat: true },
@@ -294,7 +294,7 @@
     var focusIdx = 4; // player controls: 0=mode, 1=memorise, 2=repeat count, 3=prev, 4=play, 5=next, 6=background, 7=vol-, 8=vol+, 9=more
     var topFocusIdx = 0; // 0=search (right), 1=reciter (center), 2=surah (left)
     var modalFocusIdx = 0;
-    /* v8.9.9: long-press OK on a reciter row toggles its favorite (his 48126028) */
+    /* v8.9.9: long-press OK on a reciter row toggles its favorite */
     var lpTimer = null, lpItem = -1, lpFired = false;
     function lpCancel() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }
 
@@ -318,7 +318,7 @@
         return RECITERS[0];
     }
 
-    /* v8.9.9 (his 48176234): the Mushaf page keeps its own reciter — a reciter picked on the listening page
+    /* v8.9.9: the Mushaf page keeps its own reciter — a reciter picked on the listening page
        (e.g. Muhammad Rifat, who has no ayah sync) never changes it. The Mushaf's reciter is the last non-Rifat choice. */
     function activeRecKey() { return mushafActive ? (sys.pref("quran_audio_reciter_mushaf") || sys.pref("quran_audio_reciter") || curReciter) : curReciter; }
 
@@ -399,7 +399,7 @@
             return;
         }
         /* repeat / block wrap / surah change / stop: pause at the edge and let the shared mode logic decide the next move */
-        /* v8.9.90+ (his 49770386, the reciter stops at the end of every surah): this pause fires its "pause" event AFTER onAudioEnded has set the advance timer, and the
+        /* v8.9.90+: this pause fires its "pause" event AFTER onAudioEnded has set the advance timer, and the
            pause listener used to clear that timer, so nothing ever started the next surah. The pause is flagged so the listener leaves the timer alone. */
         boundaryPause = true; setTimeout(function () { boundaryPause = false; }, 1500);
         try { audioEl.pause(); } catch (e) {}
@@ -541,7 +541,7 @@
         a.addEventListener("pause", function () {
             if (a !== audioEl) return;
             if (chainQ.length) return;   /* the element stopped at its own end while the chain already plays the next ayah */
-            if (boundaryPause) { boundaryPause = false; return; }   /* v8.9.90+ (his 49770386): the pause is ours, at a surah edge: the advance timer set right after it must survive */
+            if (boundaryPause) { boundaryPause = false; return; }   /* v8.9.90+: the pause is ours, at a surah edge: the advance timer set right after it must survive */
             if (endedAdvanceTimer) { clearTimeout(endedAdvanceTimer); endedAdvanceTimer = null; }
             if (chainTick) { clearInterval(chainTick); chainTick = null; }   /* no 50 ms watcher while paused; "playing" starts it again */
             isPlaying = false;
@@ -585,7 +585,7 @@
             if (srEnd && !srEnd.rifat) {
                 /* timed whole-surah reciter: the boundary watcher normally advances a little early (gapless).
                    If we got here, the file truly ended without the watcher firing (throttled timer, hidden tab) -
-                   cancel it and advance the shared way, or the recitation stops dead at every surah end (his 48317066). */
+                   cancel it and advance the shared way, or the recitation stops dead at every surah end. */
                 clearSurahBoundary();
                 onAudioEnded();
                 return;
@@ -761,7 +761,7 @@
         });
     }
 
-    function tafsirKind() { return sys.pref("quran_audio_tafsir_kind") === "saadi" ? "saadi" : "muyassar"; }   /* v8.9.85 (his 48319129): al-Muyassar (KFGQPC) is the default under the ayah; al-Saadi is the optional long tafsir - both local */
+    function tafsirKind() { return sys.pref("quran_audio_tafsir_kind") === "saadi" ? "saadi" : "muyassar"; }   /* v8.9.85: al-Muyassar (KFGQPC) is the default under the ayah; al-Saadi is the optional long tafsir - both local */
     function loadOfflineVerseAndTafsir(surah, ayah, cb) {
         var vText = "", tText = "";
         var tfKind = tafsirKind(), sKey = tfKind + ":" + surah;
@@ -1155,7 +1155,7 @@
                 updateControlsUI();
                 if (err && err.name === "AbortError") {
                     /* a newer load replaced this one - or the TV aborted play() right after load() (seen on Tizen):
-                       that second case left the player dead at every surah change (his 48317066). Retry bounded. */
+                       that second case left the player dead at every surah change. Retry bounded. */
                     if ((abortRetry|0) < 2 && isLoading) { abortRetry++; setTimeout(function () { if (!isPlaying) playCurrentAyah(); }, 350); }
                     return;
                 }
@@ -1255,7 +1255,7 @@
         if (curMode === "repeat_verse") label = "تكرار الآية الحالية";
         else if (curMode === "repeat_surah") label = "تكرار السورة كاملة";
         else if (curMode === "off") label = "إيقاف التكرار";
-        /* his 48325652: the activation hint names the function and its state (~2.5s toast) */
+        /*: the activation hint names the function and its state (~2.5s toast) */
         if (APL.toast) APL.toast(T("وضع التكرار: ", "Repeat mode: ") + label, true);
     }
 
@@ -1428,7 +1428,7 @@
         ctrlBar.appendChild(btnMode);
         ctrlBar.appendChild(btnTah);
         ctrlBar.appendChild(btnRep);
-        /* v8.9.89 (his 49691974): in the Arabic layout Next sits left of Play and Previous right of it (the icons are mirrored there); English keeps Previous | Play | Next */
+        /* v8.9.89: in the Arabic layout Next sits left of Play and Previous right of it (the icons are mirrored there); English keeps Previous | Play | Next */
         ctrlBar.appendChild(isRtlBar() ? btnNext : btnPrev);
         ctrlBar.appendChild(btnPlay);
         ctrlBar.appendChild(isRtlBar() ? btnPrev : btnNext);
@@ -1630,7 +1630,7 @@
 
         var list = document.createElement("div");
         list.className = "qa-surah-grid";
-        surahPickList = rifatRec() ? SURAHS.filter(function (s) { return rifatHas(s.id); }) : SURAHS;   /* v8.9.9 (his 48172548): Rifat offers only the 31 recorded surahs */
+        surahPickList = rifatRec() ? SURAHS.filter(function (s) { return rifatHas(s.id); }) : SURAHS;   /* v8.9.9: Rifat offers only the 31 recorded surahs */
 
         for (var i = 0; i < surahPickList.length; i++) {
             (function (s) {
@@ -1700,7 +1700,7 @@
                     }
                     curReciter = r.key;
                     sys.setPref("quran_audio_reciter", curReciter);
-                    if (!r.rifat) sys.setPref("quran_audio_reciter_mushaf", r.key);   /* v8.9.9 (48176234): the Mushaf keeps the last non-Rifat reciter */
+                    if (!r.rifat) sys.setPref("quran_audio_reciter_mushaf", r.key);   /* v8.9.9: the Mushaf keeps the last non-Rifat reciter */
                     closeModal();
                     renderHeader();
                     playCurrentAyah();
@@ -2147,7 +2147,7 @@
         ngRow.appendChild(ngTgl);
         opts.appendChild(ngRow);
         if (APL.lang === "ar") {
-            /* v8.9.85 (his 48319129): the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
+            /* v8.9.85: the tafsir under the ayah is al-Muyassar by default; al-Saadi (full, local) is the long option */
             var crAr = document.createElement("div");
             crAr.className = "qa-more-credit";
             var kindCredit = function () {
@@ -2739,7 +2739,7 @@
             widgetSlot.className = "qa-widget-slot";
             document.body.appendChild(widgetSlot);
         }
-        /* v8.9.85 (his 48412415): the occasions column in the bar covers the next three - the single countdown cell was dropped as a duplicate */
+        /* v8.9.85: the occasions column in the bar covers the next three - the single countdown cell was dropped as a duplicate */
         try { if (!node.querySelector(".statusx__row--occ")) addEventRow(node); } catch (eEv) {}
         /* v8.7.89: rebuilt only when the content really changed. Every 15 seconds the whole widget used to be thrown away and built again, and for a few frames
            the new one had no frosted pane (plain transparent) and sat at the wrong scale: the flicker and the shake seen on the TV. */
@@ -2749,7 +2749,7 @@
         widgetSlot.style.display = "block";
         widgetSlot.innerHTML = "";
         widgetSlot.appendChild(node);
-        try { if (APL.homeStatus && APL.homeStatus.qaClock) APL.homeStatus.qaClock(); } catch (eCk) {}   /* v8.9.85 (48412415): the clock joins the bar at once, not on the next Home refresh */
+        try { if (APL.homeStatus && APL.homeStatus.qaClock) APL.homeStatus.qaClock(); } catch (eCk) {}   /* v8.9.85: the clock joins the bar at once, not on the next Home refresh */
         placeWidget(); solidifyWidget();
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (eGl) {}   /* the pane goes back in the same frame */
         setTimeout(placeWidget, 450); setTimeout(placeWidget, 1100); setTimeout(solidifyWidget, 300); setTimeout(solidifyWidget, 1200);

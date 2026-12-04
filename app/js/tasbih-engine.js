@@ -1,6 +1,4 @@
-/* tasbih-engine.js — the digital tasbih's counting brain (his request, Telegram 45112252, with a reference
-   video: vertical bead string, dhikr + transliteration, big count "29 OF 33", three diamond round markers,
-   a tassel at the end of a round, and a "100 A HUNDRED TODAY" completion state).
+/* tasbih-engine.js — the digital tasbih's counting brain.
 
    Model: every dhikr has a round target (33/34/100). The store keeps TODAY's total per dhikr; the number on
    screen is the position inside the current round: total 0 -> 0, then ((today-1) % target) + 1. Pressing the
@@ -27,8 +25,7 @@
     ];
     var STYLES = ["wood", "turquoise", "amber", "ruby"];
 
-    /* The window's active list (his 45787934: the tasbih shows the morning or evening adhkar by
-       time, then the short dhikrs). tasbih.js builds it and sets it here; without a set list the
+    /* The window's active list. tasbih.js builds it and sets it here; without a set list the
        engine works on the eight short dhikrs alone (tests, harness without adhkar data). */
     var ACTIVE = DHIKRS;
     function setList(list) { ACTIVE = (list && list.length) ? list : DHIKRS; }
@@ -38,8 +35,7 @@
         for (var i = 0; i < ACTIVE.length; i++) if (ACTIVE[i].id === id) return ACTIVE[i];
         return ACTIVE[0];
     }
-    /* When a round finishes the tasbih moves to the next dhikr by itself, wrapping at the end
-       (his 45506230: "when a dhikr finishes, it switches to the next dhikr automatically"). */
+    /* When a round finishes the tasbih moves to the next dhikr by itself, wrapping at the end. */
     function nextDhikr(id) {
         for (var i = 0; i < ACTIVE.length; i++) if (ACTIVE[i].id === id) return ACTIVE[(i + 1) % ACTIVE.length].id;
         return ACTIVE[0].id;
@@ -92,8 +88,7 @@
     function displayCount(today, target) { return today <= 0 ? 0 : ((today - 1) % target) + 1; }
 
     /* The three round diamonds of the reference: they fill at 33, 66 and 100 of a hundred-round.
-       Short adhkar rounds (x1, x3, x7...) fill them in proportional thirds instead (his 45787934
-       brought those rounds into the tasbih). */
+       Short adhkar rounds (x1, x3, x7...) fill them in proportional thirds instead. */
     function diamonds(display, target) {
         if (target == null || target >= 33) return [display >= 33, display >= 66, display >= 100];
         return [display >= Math.ceil(target / 3), display >= Math.ceil(2 * target / 3), display >= target];

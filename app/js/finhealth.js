@@ -1,6 +1,5 @@
 /* finhealth.js - the financial health score window (lazy-loaded): 7 criteria, a score out of 1000, per-criterion
-   breakdown, tips, guide and FAQ. A faithful port of the ahsebli.com "مقياس الصحة المالية" tool (his request,
-   Telegram 43622522/43623411), in the same TV style as the qada/zakat windows: one question per screen,
+   breakdown, tips, guide and FAQ. A faithful port of the ahsebli.com "مقياس الصحة المالية" tool, in the same TV style as the qada/zakat windows: one question per screen,
    remote only (arrows, OK, Back, digits; ChannelUp/Down = Skip). Nothing leaves the device.
    The scoring thresholds and the Arabic wording match the reference page; "ريال" in labels became "بعملتك"
    (he is in Egypt) - the computed numbers are currency-neutral. Educational content is the site's own words.

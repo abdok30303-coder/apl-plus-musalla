@@ -1,10 +1,8 @@
-/* kids.js - the "أخرى" (Other) window (lazy-loaded): today it holds the child's home-activities tracker
-   (his request, Telegram 43668885, refined 43673726 "لا عاوز الصور هيا الاختيار بتاعى كجدول": the choices
-   are PICTURES in a grid, like the Pinterest reference pin.it/Es196OHmk "جدول المهام اليومية").
+/* kids.js - the "أخرى" (Other) window (lazy-loaded): today it holds the child's home-activities tracker.
    So: a TODAY screen where the activities are picture cards in a grid - OK gives or takes the day's star -
    a WEEK screen with the pin's own table (tasks down, Saturday to Friday across), a LESSONS screen that shows the
    school-timetable pin (pin.it/5obeGOFzT) itself with the subject of each cell recorded on it and an editable grade
-   title (43679426, 43680041, 43682163, 43685145), and a POSTER screen with the full tasks pin picture. Same brown TV style,
+   title, and a POSTER screen with the full tasks pin picture. Same brown TV style,
    remote only. The pin's clip-art cannot ship in the app (and the TV font has no emoji), so the 13
    activities get matching stroke icons drawn in the app's gold style. On-device only (localStorage);
    a new week (Saturday) starts a fresh chart and the earned stars roll into the all-time total. */
@@ -127,7 +125,7 @@
         moreCue(list);
         foot0(T("▲▼ للتنقل · OK للاختيار · رجوع للخروج", "▲▼ move · OK select · Back to close"));
     }
-    /* Today: the activities as picture cards in a grid (his request 43673726) */
+    /* Today: the activities as picture cards in a grid */
     var COLS = 4;
     function drawToday() {
         var tc = todayCol();
@@ -150,8 +148,8 @@
         var cd = st.items[st.f]; if (cd) { var s = cd.querySelector(".kd-cs"); if (s) s.innerHTML = m[tc] ? STAR_ON : STAR_OFF; }
         var ban = body.querySelector(".kd-ban"); if (ban) ban.textContent = statsLine();
     }
-    /* Lessons: the school-timetable pin itself, with each lesson recorded on its cell (43682163)
-       and an editable grade title (43685145). Grid lines measured on the 1200x675 image. */
+    /* Lessons: the school-timetable pin itself, with each lesson recorded on its cell
+       and an editable grade title. Grid lines measured on the 1200x675 image. */
     var SUBJECTS = [["مسح","Clear"],["قرآن","Quran"],["لغة عربية","Arabic"],["لغة إنجليزية","English"],["رياضيات","Math"],["علوم","Science"],["دراسات","Social studies"],["تربية دينية","Religion"],["حاسب","Computing"],["تربية رياضية","PE"],["تربية فنية","Art"],["مهارات","Skills"],["نشاط","Activity"],["مراجعة","Revision"],["فسحة","Break"]];
     var GRADES = [["رياض أطفال","Kindergarten"],["الصف الأول الابتدائي","1st primary"],["الصف الثاني الابتدائي","2nd primary"],["الصف الثالث الابتدائي","3rd primary"],["الصف الرابع الابتدائي","4th primary"],["الصف الخامس الابتدائي","5th primary"],["الصف السادس الابتدائي","6th primary"],["الصف الأول الإعدادي","1st prep"],["الصف الثاني الإعدادي","2nd prep"],["الصف الثالث الإعدادي","3rd prep"]];
     var COLX = [160.8, 283.5, 403.5, 520, 637.5, 754.5, 868.5, 992.5];
@@ -348,7 +346,7 @@
         }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }
-    /* Retirement calculator (his request, Telegram 43689464 + 43694977: it lives inside "أخرى"),
+    /* Retirement calculator,
        lazy-loaded engine then window like the mawareeth window. */
     var lazyFail = function () { if (APL.toast) APL.toast(APL.lang === "ar" ? "\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629" : "Couldn't open this page", true); };   /* v8.9.97: a failed lazy load used to be a dead tap */
     function openRetire() {
@@ -365,7 +363,7 @@
             APL.lazyLoad("js/retire.js", function (ok2) { if (ok2 && APL.retire) go(); else lazyFail(); });
         });
     }
-    /* DRIP returns calculator (his request, Telegram 43974735: it lives inside "أخرى" like the others),
+    /* DRIP returns calculator,
        lazy-loaded engine then window, keys suspended while it is open - same pattern as the retirement one. */
     function openDrip() {
         function go() {

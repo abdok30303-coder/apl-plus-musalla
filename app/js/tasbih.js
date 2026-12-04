@@ -1,4 +1,4 @@
-/* tasbih.js — the digital tasbih window (his request, Telegram 45112252, modeled on the reference video he
+/* tasbih.js — the digital tasbih window (his request, modeled on the reference video he
    sent: a vertical string of large beads, the dhikr in calligraphy with its transliteration, a big count
    "29 OF 33", three diamond round markers, the tassel at the end of the string, and the "100 A HUNDRED TODAY"
    completion state. The beads, cord, silver ring and tassel are the real pixels from that video's frames
@@ -6,10 +6,10 @@
    Remote only: OK counts, ◀▶ switch the dhikr, ▲▼ switch the bead style, Yellow (405) resets the current
    dhikr, CH Up/Down (427/428) = Skip on the choice screens, Back returns. Counts for today are kept on the
    device; nothing is sent. Same brown TV style as the other windows.
-   His 45787934: the tasbih opens DIRECTLY on the first unfinished dhikr of the morning or evening
+   Now: the tasbih opens DIRECTLY on the first unfinished dhikr of the morning or evening
    adhkar (by the clock, the reader's 4:00-15:00 rule), no choice pages first; OK/▶ count one (the
    bead visibly FALLS onto the pile like the video), ◀ changes the bead style, ▲▼ and CH change the
-   dhikr, Yellow resets, Back leaves the tasbih (his 46193375: no menu anywhere). */
+   dhikr, Yellow resets, Back leaves the tasbih. */
 (function (global) {
     "use strict";
     var APL = global.APL;
@@ -37,14 +37,13 @@
         ".tb-cord{position:absolute;left:50%;width:12px;margin-left:-6px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:12px auto;transition:bottom .6s ease-out}" +  /* center-core tile at 1:1 keeps the video's rope twist readable (audit r2) */
         ".tb-marker{position:absolute;left:50%;top:0;transition:transform 1s ease-in,opacity .8s ease;pointer-events:none;z-index:1}" +
         ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
-        ".tb-bead img{width:106px;height:auto}" +  /* natural aspect; per-style width overrides below (his 45393394/45395216, audit r1) */
+        ".tb-bead img{width:106px;height:auto}" +  /* natural aspect; per-style width overrides below */
         "" +
         ".tb-tasselimg{position:absolute;left:50%;top:0;height:262px;width:auto;transform:translate(-50%,-320px);transition:transform .6s ease-out;z-index:3}" +  /* the end piece TRAVELS with the strand and arrives as the round completes (video f036->f048; audit r6) */
         ".tb-bead.tb-low img{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.16), transparent 55%)}" +
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
         "@font-face{font-family:'TbAmiri';src:url(fonts/amiri.woff2) format('woff2');font-weight:400;font-display:swap}" +
-        /* the counter face: Amiri's ٠ is a diamond dot identical to the progress diamonds (audit F2,
-           his go via main 47147072/47147669). Every Arabic font draws ٠ as a dot; Noto Kufi's is the
+        /* the counter face: Amiri's ٠ is a diamond dot identical to the progress diamonds. Every Arabic font draws ٠ as a dot; Noto Kufi's is the
            biggest ROUND one in the package (0.287em vs Cairo 0.13), clearly not a progress diamond */
         "@font-face{font-family:'TbCounter';src:url(fonts/ui/noto-kufi-arabic-arabic-700.woff2) format('woff2');font-weight:700;font-display:swap}" +
         "@font-face{font-family:'TbCormorant';src:url(fonts/cormorant-400.woff2) format('woff2');font-weight:400;font-display:swap}" +
@@ -93,8 +92,7 @@
     }
     function moreCue(host) { if (!host || host.__cue) return; host.__cue = 1; var c = document.createElement("div"); c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:sticky;bottom:0;height:0;overflow:visible;pointer-events:none;display:none"; c.innerHTML = '<span style="position:absolute;left:50%;bottom:6px;margin-left:-24px;width:48px;height:30px;line-height:30px;text-align:center;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:20px">&#9660;</span>'; host.appendChild(c); function upd() { c.style.display = host.scrollTop < 8 && host.clientHeight < host.scrollHeight - 4 ? "block" : "none"; } host.addEventListener("scroll", upd); setTimeout(upd, 0); setTimeout(upd, 400); }
 
-    /* ---------- beads: the REAL beads, cord, silver ring and tassel from the reference video frames
-       (his 45191715: "the beads themselves, the ones in the video"), extracted frame-by-frame to
+    /* ---------- beads: the REAL beads, cord, silver ring and tassel from the reference video frames, extracted frame-by-frame to
        images/tasbih/ (ffmpeg crops, no redraw). The string is a loop: one bead slides down through the
        exposed cord zone per count, exactly like the video; the bead that leaves at the bottom edge comes
        back around at the top edge with the next look. ---------- */
@@ -226,7 +224,7 @@
     }
 
     /* Every 10 counts the threaded marker drops through the cord zone onto the pile and a new one
-       is threaded under the top group (his 45506230: "every 10 counts the 10-separator (ring) drops";
+       is threaded under the top group (: "every 10 counts the 10-separator (ring) drops";
        video: the marker is a piece of the strand, not a fixed ornament). The drop is NOT a count. */
     function dropMarker(refs) {
         if (!refs || !refs.marker) return;
@@ -255,12 +253,11 @@
         }, 1250);
     }
 
-    /* The tasbih shows the morning or evening adhkar by the clock (his 45787934: "the tasbih shows
-       morning or evening adhkar by the time") — the adhkar reader's own lists and its 4:00-15:00
+    /* The tasbih shows the morning or evening adhkar by the clock — the adhkar reader's own lists and its 4:00-15:00
        rule (prayer-page.js) — then the eight short dhikrs after them. */
     /* v8.9.7 (round-9 improvement 1): within 45 minutes after an adhan the tasbih opens on the guided
        after-prayer adhkar (js/adhkar.js's afterprayer list; the sources show in the long-press virtue
-       view from js/adhkar-info.js). Outside that window the clock rule of his 45787934 holds. */
+       view from js/adhkar-info.js). Outside that window the clock rule of holds. */
     var forceTab = "";   /* his 52121412: a category picked in the Du'as & Adhkar grid opens the tasbih on it */
     function adhkarTab() {
         if (forceTab) return forceTab;
@@ -279,7 +276,7 @@
         } catch (e) {}
         var h = new Date().getHours(); return (h >= 4 && h < 15) ? "morning" : "evening";
     }
-    /* the display carries no source/narrator tails or (surah:ayah) refs (his 45965371); the
+    /* the display carries no source/narrator tails or (surah:ayah) refs; the
        sources stay in the data and show in the long-press virtue view instead */
     function stripRef(t) {
         var s2 = (APL.adhkarInfo && APL.adhkarInfo.clean) ? APL.adhkarInfo.clean(t) : String(t || "");
@@ -317,7 +314,7 @@
     function persist() {
         if (!E().save(store(), st.data) && APL.toast) APL.toast(T("تعذّر حفظ التسبيح، قد لا يبقى هذا العدّ.", "Could not save the tasbih; this count may not be kept."));
     }
-    /* The bead style is remembered and changed anytime with LEFT on the count screen (his 45787934). */
+    /* The bead style is remembered and changed anytime with LEFT on the count screen. */
     function cur() { return E().dhikr(st.data.dhikr); }
     function todayN(id) { return E().todayOf(st.data, id || st.data.dhikr); }
     function disp(id) { var d = E().dhikr(id || st.data.dhikr); return E().displayCount(todayN(d.id), d.target); }
@@ -380,8 +377,8 @@
             try { reserve = (num.offsetHeight || 0) + (of.offsetHeight || 0) + (dias.offsetHeight || 0) + 90; } catch (e) { reserve = 300; }
             var limit = Math.max(220, wrap.clientHeight - reserve), fs = 44; /* space the column actually has (the column itself grows with content, so it cannot be the measure) */
             longFit.style.fontSize = fs + "px";
-            while (longFit.scrollHeight > limit && fs > 32) { fs -= 2; longFit.style.fontSize = fs + "px"; } /* his 45973075: a little shrink is allowed, never tiny (elderly readers) */
-            if (longFit.scrollHeight > limit) { /* still too long at 32px (ayaat al-kursi): SCROLL it, never shrink further (his 45968972) */
+            while (longFit.scrollHeight > limit && fs > 32) { fs -= 2; longFit.style.fontSize = fs + "px"; } /*: a little shrink is allowed, never tiny (elderly readers) */
+            if (longFit.scrollHeight > limit) { /* still too long at 32px (ayaat al-kursi): SCROLL it, never shrink further */
                 var over = longFit.scrollHeight - limit;
                 longFit.style.height = limit + "px"; longFit.style.overflow = "hidden";
                 var inn = longFit.firstChild;
@@ -390,7 +387,7 @@
         }
         foot0(T("OK/▶ تسبيحة · مطوّلاً OK الفضل · ◀ شكل الخرز · ▲▼ أو CH الذكر · الأصفر: تصفير · رجوع", "OK/▶ count · hold OK virtue · ◀ beads · ▲▼ or CH dhikr · Yellow: reset · Back"));
     }
-    /* long-press (OK held) opens the dhikr's virtue (his 45965371). Virtues come only from the
+    /* long-press (OK held) opens the dhikr's virtue. Virtues come only from the
        app's own vetted adhkar-info table (a named hadith or none) or the engine's dhikr fields. */
     function fadlFor(d) {
         if (d.long && APL.adhkarInfo) {
@@ -443,7 +440,7 @@
         ix = (ix + dir + L.length) % L.length;
         st.data.dhikr = L[ix].id; persist(); show(stay ? "fadl" : "count");
         /* a MANUAL dhikr change drops nothing: the dhikr-change separator drops only when a dhikr
-           finishes by itself (his 45506230: "it does NOT need to drop when skipping") */
+           finishes by itself */
     }
     function cycleStyle(dir) {
         var L = E().STYLES, ix = L.indexOf(st.data.style);
@@ -452,7 +449,7 @@
     }
     function pressBead() {
         /* a press during the completion pause means "another round of the same dhikr": cancel the
-           pending automatic switch (his 45506230: the switch happens when the dhikr finishes) */
+           pending automatic switch */
         if (st.pendingSwitch) { clearTimeout(st.pendingSwitch); st.pendingSwitch = null; }
         if (st.falling) return; /* one bead per pull, like the reference */
         var refs = st.refs;
@@ -461,7 +458,7 @@
         persist();
         var d = cur(), n = r.display, done = r.complete;
         st.falling = true;
-        /* phase 1 (his 45787934): the lowest uncounted bead DETACHES and FALLS through the cord zone
+        /* phase 1: the lowest uncounted bead DETACHES and FALLS through the cord zone
            onto the pile — fast, ease-in, alone; it never vanishes and reappears */
         var x = slotAt(refs, TOP_GROUP - 1);
         if (x && x.el.style.opacity !== "0") {
@@ -497,7 +494,7 @@
             setTimeout(function () { if (st && st.refs === refs && !global.__TB_FREEZE_LOOP) { advanceBeads(refs); placeRing(refs, n, d.target, false); } if (refs.end) refs.end.style.transition = ""; }, 70);
         }, window.__TB_FREEZE_LOOP ? 0 : 230);
         /* when the dhikr finishes it switches to the next one automatically, and the dhikr-change
-           separator drops at that moment, uncounted (his 45506230) */
+           separator drops at that moment, uncounted */
         if (done) {
             st.pendingSwitch = setTimeout(function () {
                 if (!st) return; /* Back during the completion pause (audit r8) */
@@ -505,7 +502,7 @@
                 st.data.dhikr = E().nextDhikr(st.data.dhikr); persist();
                 show("count");
                 setTimeout(function () { if (st && st.refs) { advanceBeads(st.refs); dropMarker(st.refs); } }, 150);
-            }, window.__TB_FREEZE_LOOP ? 2400 : 380); /* his 47384776: the next dhikr shows right after the count lands (230ms) and the strand shifts (70ms), not after a 2.4s pause */
+            }, window.__TB_FREEZE_LOOP ? 2400 : 380); /*: the next dhikr shows right after the count lands (230ms) and the strand shifts (70ms), not after a 2.4s pause */
         }
     }
     function onKey(e) {
@@ -517,20 +514,20 @@
         if (st) { st._lk = c; st._lt = _now; }
         var it = st.items, f = st.f, kind = st.kind;
         if (c === 427 || c === 428) {
-            if (kind === "count") cycleDhikr(c === 427 ? 1 : -1); /* CH flips the dhikr (his 45787934) */
+            if (kind === "count") cycleDhikr(c === 427 ? 1 : -1); /* CH flips the dhikr */
             else if (kind === "fadl") cycleDhikr(c === 427 ? 1 : -1, true);   /* v8.9.97: on the virtue screen CH moves to the next/previous dhikr's virtue */
             return;
         }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
-            /* his 46193375: Back LEAVES the tasbih to where he came from; there is no menu */
+            /*: Back LEAVES the tasbih to where he came from; there is no menu */
             if (kind === "fadl") show("count"); else close();
             return;
         }
         if (kind === "count") {
-            /* his 45787934: OK and ▶ count one; ◀ changes the bead style; ▲▼ change the dhikr
+            /*: OK and ▶ count one; ◀ changes the bead style; ▲▼ change the dhikr
                by direction (CH flips it too, handled above) */
             if (c === K.ENTER) {
-                if (e.repeat) return; /* a held OK opens the virtue view; it does not rapid-count (his 45965371) */
+                if (e.repeat) return; /* a held OK opens the virtue view; it does not rapid-count */
                 /* v8.9.98 (his 52096401): the bead is counted when OK is RELEASED, so a long press no longer counts first
                    (a finished dhikr jumped to the next one and the virtue then opened for that one, late) */
                 st.okDown = true;
@@ -567,7 +564,7 @@
         };
         document.addEventListener("keyup", handlerUp, true);
         box.addEventListener("click", function (ev) { var t = ev.target, host = t.closest ? (t.closest(".tb-row") || t.closest(".tb-btn")) : t, i = st.items.indexOf(host); if (i >= 0) { setFocus(i); onKey({ keyCode: APL.KEY.ENTER, preventDefault: function () {}, stopPropagation: function () {} }); } });
-        /* it opens DIRECTLY on the counter, no style or options page first (his 45787934): the stored
+        /* it opens DIRECTLY on the counter, no style or options page first: the stored
            dhikr resumes when it is still in today's list; a finished adhkar item (or a dhikr from the
            other time's set) lands on the first unfinished dhikr of this time's adhkar, and once those
            are all done it lands on the first short dhikr. */

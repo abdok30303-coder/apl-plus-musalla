@@ -482,7 +482,7 @@
             list.appendChild(el("div", "mw-grp", esc(T("result") + " - " + T("base") + " " + dg(res.base))));
             res.rows.forEach(function (r) {
                 var d = el("div", "mw-row" + (r.blocked ? " mw-ex" : "")), why = reason(r);
-                /* multi-person rows: the cluster shows the GROUP total; the per-person share is written out so nobody wonders whose number it is (his request, 42779962) */
+                /* multi-person rows: the cluster shows the GROUP total; the per-person share is written out so nobody wonders whose number it is */
                 var per = "";
                 if (!r.blocked && r.count > 1) {
                     var pparts = [];

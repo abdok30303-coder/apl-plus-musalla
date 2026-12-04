@@ -1,5 +1,5 @@
 /* drip.js - the DRIP returns calculator window (lazy-loaded, opened from the "أخرى" menu).
-   A faithful port of the Dividend Channel "DRIP Returns Calculator" (his request, Telegram 43974735):
+   A faithful port of the Dividend Channel "DRIP Returns Calculator":
    symbol, start date, end date, an optional comparison (none / S&P 500 / Nasdaq 100 / Dow 30 / other),
    then the growth of the investment two ways - with dividends reinvested and with dividends taken in
    cash - each with its line chart and its full table (start/end price per share, starting and ending

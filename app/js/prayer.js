@@ -76,7 +76,7 @@
     function alertsOn() { return sys.pref("prayerAlerts") !== false; }
     var wLegacy = false;   /* v8.9.86: true only while the classic Home widget is being built - it keeps its 8.9.80 look (Dhuhr name, clock-format setting) */
     function nameOf(key) {
-        /* v8.9.9 (his 48148042): on Friday Dhuhr is shown as الجمعة / Jumu'ah (label only; the time never changes) */
+        /* v8.9.9: on Friday Dhuhr is shown as الجمعة / Jumu'ah (label only; the time never changes) */
         if (!wLegacy && key === "dhuhr" && new global.Date().getDay() === 5) return APL.lang === "ar" ? "الجمعة" : APL.t("Jumu'ah");
         for (var i = 0; i < NAMES.length; i++) if (NAMES[i][0] === key) return APL.lang === "ar" ? NAMES[i][2] : APL.t(NAMES[i][1]);
         return key;
@@ -625,7 +625,7 @@
         if (sys.pref("clockFormat") === "24") return { t: digits(pad2(h) + ":" + mm), s: "" };
         return { t: digits(pad2((h % 12) || 12) + ":" + mm), s: h < 12 ? (ar ? "ص" : "AM") : (ar ? "م" : "PM") };
     }
-    /* Approved widget format (his 48064102): the widget is ALWAYS 12-hour with the ص/م (AM/PM) mark,
+    /* Approved widget format: the widget is ALWAYS 12-hour with the ص/م (AM/PM) mark,
        whatever the global clockFormat preference says. */
     function wTime12(hhmm) {
         var m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));

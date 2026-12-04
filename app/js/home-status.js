@@ -295,7 +295,7 @@
         if (!hekamCache && !hkIndex) { loadHekam(); return ""; }   /* v8.9.8: the real app reads the wisdom from the sectioned index (hkIndex), not only the single list */
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
-        /* v8.9.9 (his 48136018): no category caption under the wisdom — only the source citation, and only where there is one */
+        /* v8.9.9: no category caption under the wisdom — only the source citation, and only where there is one */
         var cite = cur.ref ? '<div class="sx-ayah__s">' + esc(cur.ref) + '</div>' : "";
         return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div>' + cite + '</div>';
     }
@@ -540,7 +540,7 @@
         var wide = APL.sys.pref("prayerWidgetFull") === true && !!rows.prayer && !!rows.prayer.html && rows.prayer.html.indexOf("pw pw--") >= 0;
         var show = APL.sys.pref("prayerWidgetShow"), occ = wide ? (show === "ayah" ? ayahHtml() : show === "tafsir" ? tafHtml() : show === "hekam" ? hekamHtml() : "") : "";
         /* v1.2.96: nothing changed since the last paint (the usual case on the 15 s refresh): leave the DOM alone */
-        /* v8.9.9 (his 48078523, wisdom gone on the TV): in the unified widget the dome IS the wisdom's home -
+        /* v8.9.9: in the unified widget the dome IS the wisdom's home -
            it asks for the wisdom whether or not the separate floating widget is enabled (hkInFrame gated it on that pref) */
         var hk = (wide && !occ) ? hekamHtml() : "";   /* claude-9a H2: with the dome on ayah/tafsir this fetched and parsed 1.8 MB sections for a wisdom that is never shown */
         var dome = occ || hk, isl = wide ? islListHtml() : "", pers = wide ? persListHtml() : "";
@@ -561,8 +561,8 @@
                 d = document.createElement("div"); var dl = dome.replace(/<[^>]*>/g, "").length; d.className = "sx-dome " + (dl > 360 ? "sx-dome--xs" : dl > 250 ? "sx-dome--s" : dl > 150 ? "sx-dome--m" : "sx-dome--l");
                 d.innerHTML = '<div class="sx-dome__cres">' + CRES_SVG + '</div><div class="sx-dome__in">' + dome + '</div>';
                 box.appendChild(d);
-                /* his 48194647 / main: long wisdom must fit inside the dome in every state - shrink until the whole text is inside (never clipped) */
-                /* v8.9.89 (his 49714371 "the text in the dome glitches: it grows and snaps back"): the first fit ran before the box had a height or before the Quran font loaded, so the text showed at its full CSS size and shrank 350 ms later. It stays invisible until a real fit has run (or 500 ms at most), and it fits again once the fonts are in. */
+                /* / main: long wisdom must fit inside the dome in every state - shrink until the whole text is inside (never clipped) */
+                /* v8.9.89: the first fit ran before the box had a height or before the Quran font loaded, so the text showed at its full CSS size and shrank 350 ms later. It stays invisible until a real fit has run (or 500 ms at most), and it fits again once the fonts are in. */
                 var domeIn = d.querySelector(".sx-dome__in"), domeShown = false;
                 var showDome = function () { if (!domeShown) { domeShown = true; try { domeIn.style.visibility = ""; } catch (eV) {} } };
                 try { domeIn.style.visibility = "hidden"; } catch (eH0) {}
@@ -576,7 +576,7 @@
                         while (inn.firstElementChild && tall() > inn.clientHeight && fs > (two ? 18 : floor) && n++ < 40) {
                             fs -= 1.5;
                             for (var bi = 0; bi < blocks.length; bi++) { blocks[bi].style.fontSize = (bi === 0 ? Math.max(fs, floor) : fs) + "px"; blocks[bi].style.lineHeight = "1.4"; }
-                        }   /* floor 22px (his 48213801): below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
+                        }   /* floor 22px: below that it is unreadable on the TV; long text clips rather than shrinks to nothing */
                         showDome();
                     } catch (eF) { showDome(); }
                 };
@@ -587,15 +587,15 @@
             }
             qaClock();
             var corner = document.createElement("div"); corner.className = "sx-corner";
-            /* v8.9.9 (his 48136018/48137752/48138266): during Ramadan/Eid the calendar leaves and the card takes its exact box.
+            /* v8.9.9: during Ramadan/Eid the calendar leaves and the card takes its exact box.
                The calendar stays rendered (invisible) as the sizer, so the card gets the same footprint to the pixel; long text clips inside. */
             var rwOnNow = !!document.querySelector(".rw.is-on");
             if (rwOnNow) corner.className = "sx-corner sx-corner--rw";
-            corner.innerHTML = rwOnNow ? calHtml() : ""; box.appendChild(corner);   /* his 48194647: no calendar at all; the corner holds only the Ramadan / Eid wisdom (the hidden calendar is just the size template), empty otherwise */
+            corner.innerHTML = rwOnNow ? calHtml() : ""; box.appendChild(corner);   /*: no calendar at all; the corner holds only the Ramadan / Eid wisdom (the hidden calendar is just the size template), empty otherwise */
             var strip = document.createElement("div"); strip.className = "sx-strip";
             l = makeLine("prayer"); if (l) strip.appendChild(l);
             box.appendChild(strip);
-            /* v8.9.84 (his 48220416): no separate countdown line - it lives inside the prayer strip itself,
+            /* v8.9.84: no separate countdown line - it lives inside the prayer strip itself,
                under the prayer times; the freed space above goes to a bigger dome */
             var cnt = document.createElement("div"); cnt.className = "sx-count"; cnt.id = "sxCount";
             cnt.innerHTML = '<span class="sx-count__nx"></span><span class="sx-count__dot" aria-hidden="true"></span><span class="sx-count__sn"></span>';
@@ -609,13 +609,13 @@
             cell("sx-pc--isl", APL.enx("مناسبات إسلامية"), ICO_CRES, isl);
             cell("sx-pc--pers", APL.enx("مناسباتي"), ICO_STAR, pers);
             var tc = cell("sx-pc--tasks", "", "", ""); ln = makeLine("tasks"); if (ln) tc.appendChild(ln);
-            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);   /* v8.9.9 (his 48148042): the weather stays in the wide panel */
+            var cc = cell("sx-pc--clock", "", "", ""); ln = makeLine("weather"); if (ln) cc.appendChild(ln);   /* v8.9.9: the weather stays in the wide panel */
             box.appendChild(panel);
             adoptRw();
             return;
         }
         ids.forEach(function (id) { var line = makeLine(id); if (line) box.appendChild(line); });
-        /* v8.9.9 (his 48113226): over the Quran player the clock sits inside the weather cell, right under the weather */
+        /* v8.9.9: over the Quran player the clock sits inside the weather cell, right under the weather */
         qaClock();
     }
     var clockNode = null;   /* v8.9.86: the one clock element, remembered so a lost one can always be put back */
@@ -623,11 +623,11 @@
         try {
             var stEl = document.querySelector(".status");
             if (stEl) clockNode = stEl;
-            else if (clockNode) { document.body.appendChild(clockNode); stEl = clockNode; }   /* v8.9.86 (his 49063389): the clock was detached by a box rebuild - bring it back to the page */
+            else if (clockNode) { document.body.appendChild(clockNode); stEl = clockNode; }   /* v8.9.86: the clock was detached by a box rebuild - bring it back to the page */
             if (!stEl) return;
             var qaOn = document.body.classList.contains("quran-audio-active");
             if (qaOn) {
-                /* v8.9.85 (48412415) / v8.9.86 (his 48522873): the clock joins ONLY the visible listening-page bar.
+                /* v8.9.85 / v8.9.86: the clock joins ONLY the visible listening-page bar.
                    Never park it in the hidden Home widget while the slot is not built yet: the next paint()
                    rebuilds the box with innerHTML="" and the clock element would be destroyed for good
                    (this is why the clock never showed on the real TV). */
@@ -751,7 +751,7 @@
             rows.prayer = tmp;
             try {
                 ["prayer", "weather", "tasks"].forEach(function (id) { l = makeLine(id); if (l) { l.style.cursor = "default"; top.appendChild(l); } });
-                /* v8.9.85 (his 48412415): the listening-page bar also carries the next Islamic occasions and his own occasions */
+                /* v8.9.85: the listening-page bar also carries the next Islamic occasions and his own occasions */
                 var occCell = function (cls, title, inner) {
                     var r = document.createElement("div");
                     r.className = "statusx__row statusx__row--" + cls;
