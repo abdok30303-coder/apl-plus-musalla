@@ -335,7 +335,139 @@
     }
 
     function hkCres() { try { return APL.ramadanWidget && APL.ramadanWidget.decoOn && APL.ramadanWidget.decoOn() ? APL.ramadanWidget.crescent : ""; } catch (e) { return ""; } }
+    /* v8.9.118: the hadith widget - the wisdom widget's twin with a hadith from Riyad as-Salihin inside.
+       Same card, same glass, same gold type, same size/place/colour and the same 5-minute rotation and on/off switch;
+       hekamWidgetMode only picks the content: hk = wisdom, hd = hadith only, both = the hadith under the wisdom. */
+    var hadithCache = null, hadithCur = null, hadithLoading = false, hadithBox = null, lastFitH = null, hadithBaseBottom = null;
+    var HADITH_MAXLEN = 220;      /* a Home-screen card, not a page: the long stories stay in the reader */
+    var HK_GRADS = ["violetpink", "ocean", "sunset", "aurora", "rosegold", "candy", "fire", "lavender", "cosmic", "mint", "neon", "goldshine"];
+    function widgetMode() { var m = APL.sys && APL.sys.pref("hekamWidgetMode"); return (m === "hd" || m === "both") ? m : "hk"; }
+    function loadHadith() {
+        if (hadithCache || hadithLoading) return;
+        hadithLoading = true;
+        getJ("data/riyad/riyad.json", function (e, d) {
+            hadithLoading = false;
+            if (e || !d || !d.hadiths || !d.hadiths.length) return;
+            hadithCache = d.hadiths;
+            updateHadithWidget();
+        });
+    }
+    function hadithPick() {
+        if (!hadithCache) { loadHadith(); return null; }
+        var pool = [], i, t;
+        for (i = 0; i < hadithCache.length; i++) { t = String(hadithCache[i].text || ""); if (t.length > 20 && t.length <= HADITH_MAXLEN) pool.push(hadithCache[i]); }
+        if (!pool.length) for (i = 0; i < hadithCache.length; i++) pool.push(hadithCache[i]);
+        if (!pool.length) return null;
+        var j = Math.floor(Math.random() * pool.length);
+        if (pool.length > 1 && hadithCur && pool[j].id === hadithCur.id) j = (j + 1) % pool.length;
+        hadithCur = pool[j];
+        return hadithCur;
+    }
+    function hadithText(it) { return it ? String(it.text || "") : ""; }
+    function buildHadithBox() {
+        if (hadithBox) return hadithBox;
+        hadithBox = document.createElement("div");
+        hadithBox.id = "hadith-standalone-widget";
+        hadithBox.className = "hekam-widget";
+        hadithBox.style.cursor = "pointer";
+        hadithBox.addEventListener("click", function () {
+            try { if (APL.prayerPage && APL.prayerPage.openRiyad) { APL.prayerPage.open(); APL.prayerPage.openRiyad(); return; } } catch (e) {}
+            try { if (APL.riyad && APL.riyad.open) APL.riyad.open(); } catch (e2) {}
+        });
+        document.body.appendChild(hadithBox);
+        return hadithBox;
+    }
+    /* both: the hadith sits directly under the wisdom, in the wisdom's own column, a fixed gap below it */
+    function placeHadithUnderWisdom() {
+        if (!hadithBox || !hekamBox || !hadithBox.parentNode) return false;
+        /* the 2500 ms fit timer must re-fit the WISDOM, not the hadith: in "both" the hadith only follows the wisdom.
+           Without this it kept re-fitting the hadith as a standalone card and the two boxes fought each other. */
+        if (lastFit && lastFit[0] === hadithBox) lastFit[0] = hekamBox;
+        var sb = stageBox(), hh = hadithBox.offsetHeight || 0;
+        /* a dock-anchored wisdom rises by the hadith's height + the gap, so the pair stays above the dock instead of running into it.
+           The rise is measured from the wisdom's own offset once (hadithBaseBottom), otherwise every repaint would lift it again. */
+        if (hh && /above-dock|bottom-/.test(hekamBox.className)) {
+            if (hadithBaseBottom === null && !hekamBox.style.bottom) {
+                var r0 = hekamBox.getBoundingClientRect();
+                hadithBaseBottom = Math.round(sb.h - (r0.bottom - sb.y) / sb.k);
+            }
+            if (hadithBaseBottom !== null) {
+                hekamBox.style.bottom = (hadithBaseBottom + hh + 18) + "px";
+                hekamBox.style.top = "auto";
+            }
+        }
+        var r = hekamBox.getBoundingClientRect();
+        /* horizontally the hadith keeps its own class anchoring (the same centre/left/right as the wisdom) and copies the
+           wisdom's measured width, so a re-fit of the wisdom can never leave the two cards out of line; only the vertical
+           position is taken from the wisdom's rect, right under it */
+        hadithBox.style.left = ""; hadithBox.style.right = ""; hadithBox.style.transform = "";
+        hadithBox.style.width = "";
+        hadithBox.style.maxWidth = hekamBox.style.maxWidth || "";
+        hadithBox.style.minWidth = hekamBox.style.minWidth || "";
+        hadithBox.style.top = (((r.bottom - sb.y) / sb.k) + 18) + "px";
+        hadithBox.style.bottom = "auto";
+        return true;
+    }
+    function updateHadithWidget() {
+        var mode = widgetMode();
+        var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
+        var on = (APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive;
+        if (!on || mode === "hk") {
+            if (rows.hadith) { delete rows.hadith; lastSig = null; paint(); }
+            if (hadithBox && hadithBox.parentNode) { hadithBox.parentNode.removeChild(hadithBox); hadithBox = null; }
+            lastFitH = null;
+            return;
+        }
+        var it = hadithCur || hadithPick();
+        if (!it) { loadHadith(); return; }
+        /* the full-screen widget is one frame of rows: the hadith rides in it as a row of its own, exactly like the wisdom */
+        if (!ssActive && frameWide()) {
+            if (hadithBox && hadithBox.parentNode) { hadithBox.parentNode.removeChild(hadithBox); hadithBox = null; }
+            lastFitH = null;
+            rows.hadith = { html: '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(hadithText(it)) + '</div></div>', order: 25 };
+            lastSig = null; paint();
+            return;
+        }
+        var pos = (APL.sys.pref("hekamPos") || "above-dock");
+        var scale = Number(APL.sys.pref("hekamScale")) || 100;
+        var color = APL.sys.pref("hekamColor") || "auto";
+        if (color === "auto") { color = "white"; try { var ag = APL.uiAutoGrad && APL.uiAutoGrad(); if (ag) color = (ag === "gold" ? "goldshine" : ag); } catch (eA) {} }
+        if (pos === "inline" && !ssActive) {
+            if (hadithBox && hadithBox.parentNode) { hadithBox.parentNode.removeChild(hadithBox); hadithBox = null; }
+            lastFitH = null;
+            rows.hadith = { html: '<div class="statusx__card hc__row hc__row--hekam hk-wide" style="--hekam-s:' + (scale / 100) + '">' +
+                '<div class="hc__cell"><span class="hc__label hc__label--hekam">' + APL.enx("\u062d\u062f\u064a\u062b \u0627\u0644\u064a\u0648\u0645") + '</span></div>' +
+                '<div class="hc__date hc__date--hekam"><span class="hc__greg hc__greg--hekam hc__text--green"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(hadithText(it)) + '</span></div>' +
+            '</div>', order: 26 };
+            lastSig = null; paint();
+            return;
+        }
+        if (rows.hadith) { delete rows.hadith; lastSig = null; paint(); }
+        var hb = buildHadithBox();
+        hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color + (HK_GRADS.indexOf(color) >= 0 ? " hekam-widget--grad" : "");
+        hb.style.setProperty("--hekam-scale", String(scale / 100));
+        hb.innerHTML = '<div class="hekam-w__inner"><div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + esc(hadithText(it)) + '</div></div>';
+        if (mode === "both" && hekamBox && hekamBox.parentNode) {
+            placeHadithUnderWisdom();
+            lastFitH = [hb, scale, pos, ssActive];
+        } else {
+            lastFitH = null;
+            fitHekam(hb, scale, pos, ssActive);
+        }
+    }
+    /* one entry point for every existing caller: the wisdom, the hadith, or both */
     function updateHekamWidget() {
+        /* leaving "both": the wisdom goes back to its own place (placeHadithUnderWisdom had lifted it) */
+        if (widgetMode() !== "both" && hekamBox) { hekamBox.style.bottom = ""; hekamBox.style.top = ""; hadithBaseBottom = null; }
+        if (widgetMode() === "hd") {
+            if (rows.hekam) { delete rows.hekam; lastSig = null; paint(); }
+            if (hekamBox && hekamBox.parentNode) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; }
+        } else {
+            paintHekamWidget();
+        }
+        updateHadithWidget();
+    }
+    function paintHekamWidget() {
         var ssActive = document.body.classList.contains("screensaver-active") || document.body.classList.contains("mihrab-active");
         var on = (APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive;
         if (!on) {
@@ -503,21 +635,32 @@
                 }
             } catch (e2) {}
             /* still tall at the minimum font: the window stays tall inside its column; nothing is ever cut */
+            if (lastFitH && hadithBox && hadithBox.parentNode) placeHadithUnderWisdom();   /* the hadith follows the wisdom after every fit */
         } catch (e) {}
     }
     /* the widgets next to it can change size (prayer card, tasks): look again every few seconds, only when they moved */
     /* claude-9a M5: the shared timer instead of a private interval (it already skips while hidden, like the check below did) */
     APL.timers.every("hekam-fit", 2500, function () {
         try {
+            if (lastFitH && hadithBox && hadithBox.parentNode && !document.hidden) placeHadithUnderWisdom();
             if (!lastFit || !lastFit[0] || !lastFit[0].parentNode || document.hidden) return;
             var sig = hekamObstacles().map(function (o) { return [o.l, o.t, o.r, o.b].map(Math.round).join(","); }).join(";") + "|" + (global.innerWidth || 0);
             if (sig === obsSig) return;
             obsSig = sig;
             fitHekam(lastFit[0], lastFit[1], lastFit[2], lastFit[3]);
+            if (lastFitH && hadithBox && hadithBox.parentNode) placeHadithUnderWisdom();
+        } catch (e) {}
+    });
+    /* v8.9.118: the window/layout changed (Tizen resize, a mode switch): re-fit the wisdom and put the hadith back under it */
+    global.addEventListener("resize", function () {
+        try {
+            if (lastFit && lastFit[0] && lastFit[0].parentNode) fitHekam(lastFit[0], lastFit[1], lastFit[2], lastFit[3]);
+            if (lastFitH && hadithBox && hadithBox.parentNode) placeHadithUnderWisdom();
         } catch (e) {}
     });
     function rotateHekam() {
         hekamPick();
+        hadithPick();
         updateHekamWidget();
         if (hekamFullMode() || hkInFrame()) { lastSig = null; paint(); }
     }
@@ -532,6 +675,7 @@
             if (rows.hekam) { delete rows.hekam; lastSig = null; paint(); }
             if (hekamBox && hekamBox.parentNode) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; }
         }
+        updateHadithWidget();
     }
 
     function paint() {
@@ -725,6 +869,7 @@
     APL.sys.onPref("prayerWidgetFull", function () { lastSig = null; paint(); });
     APL.sys.onPref("prayerWidgetShow", function () { lastSig = null; paint(); if (hekamFullMode() && !hekamCache) loadHekam(); });
     APL.sys.onPref("hekamWidget", function () { armHekamWidget(); });
+    APL.sys.onPref("hekamWidgetMode", function () { armHekamWidget(); });
     APL.sys.onPref("hekamPos", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamScale", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamColor", function () { updateHekamWidget(); });

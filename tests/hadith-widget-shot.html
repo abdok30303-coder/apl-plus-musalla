@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../app/css/custom.css">
+<style>
+html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;
+  background:url(../app/images/wallpapers/wp02.webp) center/cover no-repeat;background-attachment:fixed}
+#fake-dock{position:fixed;left:0;right:0;bottom:0;height:220px;display:flex;align-items:center;justify-content:center;gap:28px;
+  background:linear-gradient(to top,rgba(10,12,20,.55),rgba(10,12,20,0))}
+#fake-dock i{display:block;width:132px;height:132px;border-radius:28px;background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+*{transition:none!important;animation:none!important}
+#out{position:fixed;bottom:4px;left:8px;font:12px monospace;color:#8f8;opacity:.9;z-index:99}
+</style>
+<body class="glass rich-fx font-default">
+<div id="fake-dock"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<pre id="out">wait</pre>
+<script>
+var MODE = ((location.hash || "#hk").slice(1)) || "hk";
+var _seed = 42; Math.random = function () { _seed = (_seed * 16807) % 2147483647; return _seed / 2147483647; };
+var P = {prayerWidgetFull:false, hekamWidget:true, hekamWidgetMode:MODE, hekamPos:"above-dock", hekamScale:100, hekamColor:"auto"};
+window.APL_ASSET = function (p) { return "../app/" + p; };
+window.APL = {
+  lang:"ar",
+  sys:{pref:function(k){return P[k];},onPref:function(){},setPref:function(k,v){P[k]=v;}},
+  t:function(x){return x;}, enx:function(x){return x;}, digits:function(x){return x;},
+  timers:{every:function(n,ms,fn){setInterval(fn,ms);},cancel:function(){}}
+};
+</script>
+<script src="../app/js/home-status.js"></script>
+<script>
+APL.hekamOnHome(true);
+setTimeout(function () {
+  var b = document.body;
+  document.getElementById("out").textContent = JSON.stringify({
+    mode: MODE,
+    wisdom: !!document.getElementById("hekam-standalone-widget"),
+    hadith: !!document.getElementById("hadith-standalone-widget"),
+    hadithText: (document.querySelector("#hadith-standalone-widget .hekam-w__text") || {}).textContent,
+    wisdomText: (document.querySelector("#hekam-standalone-widget .hekam-w__text") || {}).textContent,
+    wisdomRect: (function(){var e=document.getElementById("hekam-standalone-widget"); if(!e) return null; var r=e.getBoundingClientRect(); return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)];})(),
+    hadithRect: (function(){var e=document.getElementById("hadith-standalone-widget"); if(!e) return null; var r=e.getBoundingClientRect(); return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)];})()
+  });
+  var hd = document.getElementById("hadith-standalone-widget");
+  if (hd) {
+    var cs = getComputedStyle(hd), r = hd.getBoundingClientRect();
+    document.getElementById("out").textContent += " || CS " + JSON.stringify({d:cs.display,o:cs.opacity,v:cs.visibility,z:cs.zIndex,t:cs.top,b:cs.bottom,l:cs.left,tr:cs.transform,w:cs.width,h:cs.height,bg:cs.backgroundColor,rect:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)]});
+  }
+}, 3500);
+</script>
