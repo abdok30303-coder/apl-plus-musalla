@@ -34,3 +34,23 @@ fail=function(k){return k==='apl.qada.auto';};
 eq(M.run(),0,'a failed mark adds nothing'); eq(ls['apl.qada.state'],undefined,'the counter was not written');
 fail=null; eq(M.run(),5,'the retry adds the days once'); eq(JSON.parse(ls['apl.qada.state']).rem.join(),'1,1,1,1,1','once, not doubled');
 console.log('ok   mark failure: counter untouched, nothing doubled');
+/* the date goes BACK: one line says so, the mark is reset to the real date, and the adding continues (both directions) */
+(function(){
+    var back=ymd(addDays(T0,3));                      /* the clock had been 3 days ahead: the mark is ahead of yesterday */
+    arm(); ls['apl.qada.auto']=JSON.stringify({on:true,upto:ymd(addDays(T0,2)),seen:back}); toasts.length=0;
+    eq(M.run(),0,'a mark ahead of the real date adds nothing'); eq(toasts.length,1,'but it says so, once'); eq(/went back/.test(toasts[0]),true,'the message names the cause');
+    eq(M.get().upto,yest,'the mark is back on the real yesterday'); eq(JSON.parse(ls['apl.qada.auto']).seen,ymd(T0),'last-seen is today');
+    toasts.length=0; eq(M.run(),0,'next run: nothing new'); eq(toasts.length,0,'and no repeated message');
+    /* it continues: tomorrow (simulated by an older mark) adds the missed day */
+    ls['apl.qada.auto']=JSON.stringify({on:true,upto:d3,seen:ymd(addDays(T0,-1))}); delete ls['apl.qada.state']; days={};
+    eq(M.run(),10,'two unticked days (d3+1, yesterday) are added after the reset: 2 x 5'); eq(M.get().upto,yest,'mark advanced');
+    /* the last-seen day alone: today before the day it ran last (mark itself not ahead) */
+    ls['apl.qada.auto']=JSON.stringify({on:true,upto:d3,seen:ymd(addDays(T0,1))}); toasts.length=0; delete ls['apl.qada.state'];
+    eq(M.run(),0,'today before last-seen: stops and tells'); eq(toasts.length,1,'one line'); eq(JSON.parse(ls['apl.qada.auto']).seen,ymd(T0),'last-seen reset');
+    eq(M.get().upto,d3,'a mark that is not ahead is kept (the missed days are still counted next)');
+    toasts.length=0; eq(M.run(),10,'then they are added'); 
+    /* forward, normal: no message */
+    ls['apl.qada.auto']=JSON.stringify({on:true,upto:ymd(addDays(T0,-2)),seen:ymd(addDays(T0,-1))}); toasts.length=0; delete ls['apl.qada.state']; days={};
+    eq(M.run(),5,'a normal day forward adds yesterday'); eq(/went back/.test(toasts.join()),false,'no warning on a normal day');
+    console.log('ok   date goes back: one line, mark reset to the real date, adding continues; normal days silent');
+})();

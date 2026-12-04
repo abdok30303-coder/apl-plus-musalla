@@ -165,17 +165,27 @@
     /* ---------- optional: add missed prayers to the qada counter (off by default, the user turns it on) ---------- */
     var AKEY = "apl.qada.auto";
     function autoGet() { var a = lsGet(AKEY, null); return a && a.on === true && typeof a.upto === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.upto) && ymd(parseYmd(a.upto)) === a.upto ? a : { on: false, upto: "" }; }
+    function seenOf(a) { return a && typeof a.seen === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.seen) ? a.seen : ""; }
     function toast(a, e) { if (APL.toast) APL.toast(T(a, e)); }
     function autoToggle() {
         var a = autoGet(), n;
-        if (a.on) n = lsSet(AKEY, { on: false, upto: "" }); else n = lsSet(AKEY, { on: true, upto: ymd(addDays(parseYmd(todayIso()), -1)) });
+        if (a.on) n = lsSet(AKEY, { on: false, upto: "" }); else n = lsSet(AKEY, { on: true, upto: ymd(addDays(parseYmd(todayIso()), -1)), seen: todayIso() });
         if (!n) { toast("تعذر حفظ الإعداد.", "Could not save the setting."); return; }
         toast(a.on ? "أُوقفت الإضافة التلقائية للصلوات الفائتة." : "فُعّلت الإضافة التلقائية. تُحسب الأيام من الغد، ولا يُضاف شيء من الأيام السابقة.", a.on ? "Automatic adding is off." : "Automatic adding is on. Counting starts tomorrow; nothing from earlier days is added.");
     }
     /* each past day after 'upto' (up to yesterday, at most the last 40): every prayer not ticked adds 1 to that prayer's qada count */
     function autoRun() {
         var a = autoGet(); if (!a.on || !APL.trackStore) return 0;
-        var anchor = parseYmd(todayIso()), yest = ymd(addDays(anchor, -1)); if (a.upto >= yest) return 0;
+        var anchor = parseYmd(todayIso()), yest = ymd(addDays(anchor, -1)), tdy = ymd(anchor), seen = seenOf(a);
+        /* v8.9.108 (audit): the clock or the date went BACK (today is before the last day this ran, or the mark is ahead of
+           yesterday). It used to return 0 for ever and in silence, with the mark ahead of the real date. Now: one line says so,
+           and the mark and the last-seen day are set to the real date, so the adding continues from there. */
+        if ((seen && tdy < seen) || a.upto > yest) {
+            lsSet(AKEY, { on: true, upto: a.upto > yest ? yest : a.upto, seen: tdy });
+            toast("تاريخ الجهاز رجع لورا؛ ضُبطت علامة الإضافة التلقائية على اليوم الحقيقي.", "The device date went back; the automatic-add mark was reset to the real date.");
+            return 0;
+        }
+        if (a.upto >= yest) { if (seen !== tdy) lsSet(AKEY, { on: true, upto: a.upto, seen: tdy }); return 0; }
         var days; try { days = APL.trackStore.load().days; } catch (e) { return 0; }
         var raw = null; try { raw = global.localStorage.getItem(QKEY); } catch (e1) { return 0; }
         var q = raw === null ? { rem: [0, 0, 0, 0, 0], tot: 0, per: 5, start: todayIso(), hist: [] } : qstate();
@@ -191,7 +201,7 @@
         /* v8.9.108 (audit): the date mark is written BEFORE the counter. The other way round, a counter that saved with a mark
            that did not meant the same days were added again on the next run, on top of what was already there. If the
            counter then fails, the mark is put back so the days are tried again, never counted twice. */
-        if (!lsSet(AKEY, { on: true, upto: yest })) { toast("تعذر حفظ علامة اليوم، لم يُضف شيء.", "Could not save the date mark; nothing was added."); return 0; }
+        if (!lsSet(AKEY, { on: true, upto: yest, seen: tdy })) { toast("تعذر حفظ علامة اليوم، لم يُضف شيء.", "Could not save the date mark; nothing was added."); return 0; }
         if (added && !lsSet(QKEY, q)) {
             lsSet(AKEY, a);
             toast("تعذر حفظ العدّاد، لم يُضف شيء.", "Could not save the counter; nothing was added.");
