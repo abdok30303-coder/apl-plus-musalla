@@ -4946,10 +4946,10 @@ window.APL_LANG_FR = {
  "Comprehensive (medical + life + disability)": "Complète (médicale + vie + invalidité)",
  "What is financial health, and why does it matter?": "Qu'est-ce que la santé financière, et pourquoi est-ce important ?",
  "Financial health is a state of balance that lets you cover your daily needs, reach your goals, and prepare for the future without constant worry. Like physical health, being \"fine now\" is not enough; you need habits that keep it going.\n\nFinancially healthy people share six traits: income above expenses, a sufficient emergency fund, regular saving, investing for the future, debt under control, and protection against financial disasters.": "La santé financière est un état d'équilibre qui vous permet de couvrir vos besoins quotidiens, d'atteindre vos objectifs et de préparer l'avenir sans souci constant. Comme pour la santé physique, être « bien maintenant » ne suffit pas ; il faut des habitudes qui durent.\n\nLes personnes en bonne santé financière ont six traits communs : des revenus supérieurs aux dépenses, un fonds d'urgence suffisant, une épargne régulière, des placements pour l'avenir, des dettes maîtrisées et une protection contre les catastrophes financières.",
- "How your score out of 1000 is computed": "Comment votre score sur 1000 est calculé",
+ "How your score out of 100 is computed": "Comment votre score sur 100 est calculé",
  "The score uses 7 criteria: expenses to income (200 points) - the lower, the more flexible; emergency fund (150) - months of expenses it covers, target 6; debt ratio (150) - monthly installments over income, safe at 33% or less; savings rate (150) - target 20%; investments (100) - portfolio against yearly income; retirement (150) - saving against the target for your age; insurance (100) - protection level.": "Le score utilise 7 critères : dépenses par rapport aux revenus (200 points) - plus c'est bas, plus il y a de souplesse ; fonds d'urgence (150) - les mois de dépenses couverts, objectif 6 ; ratio d'endettement (150) - mensualités sur revenu, sûr à 33 % ou moins ; taux d'épargne (150) - objectif 20 % ; placements (100) - portefeuille par rapport au revenu annuel ; retraite (150) - épargne par rapport à l'objectif pour votre âge ; assurance (100) - niveau de protection.",
  "Reading the grades": "Lire les notes",
- "900-1000 (A+): excellent - at the top, keep going. 800-899 (A): very good - strong, a little room to improve. 700-799 (B): good - solid base, clear improvements needed. 600-699 (C): acceptable - an improvement plan is needed now. 500-599 (D): needs improvement - moderate risk. Under 500 (F): critical - serious risk, immediate steps.": "900-1000 (A+) : excellent - au sommet, continuez. 800-899 (A) : très bien - solide, un peu de marge d'amélioration. 700-799 (B) : bien - base solide, améliorations nettes nécessaires. 600-699 (C) : acceptable - un plan d'amélioration est nécessaire maintenant. 500-599 (D) : à améliorer - risque modéré. Moins de 500 (F) : critique - risque sérieux, mesures immédiates.",
+ "90-100 (A+): excellent - at the top, keep going. 80-89 (A): very good - strong, a little room to improve. 70-79 (B): good - solid base, clear improvements needed. 60-69 (C): acceptable - an improvement plan is needed now. 50-59 (D): needs improvement - moderate risk. Under 50 (F): critical - serious risk, immediate steps.": "90-100 (A+) : excellent - au sommet, continuez. 80-89 (A) : très bien - solide, un peu de marge d'amélioration. 70-79 (B) : bien - base solide, améliorations nettes nécessaires. 60-69 (C) : acceptable - un plan d'amélioration est nécessaire maintenant. 50-59 (D) : à améliorer - risque modéré. Moins de 50 (F) : critique - risque sérieux, mesures immédiates.",
  "Immediate steps to raise your score": "Mesures immédiates pour augmenter votre score",
  "1. Track your expenses for a full month: you cannot improve what you do not measure. 2. Follow the 50/30/20 rule: 50% needs, 30% wants, 20% saving. 3. Build the emergency fund gradually: a small goal first, then one month, then 3, then 6. 4. Pay high-interest debt first: credit cards, then personal loans, then the mortgage. 5. Invest for the long term: after the fund and the debts, start simple with diversified funds; compound interest is a huge power.": "1. Suivez vos dépenses pendant un mois complet : on ne peut pas améliorer ce qu'on ne mesure pas. 2. Appliquez la règle 50/30/20 : 50 % besoins, 30 % envies, 20 % épargne. 3. Construisez le fonds d'urgence progressivement : un petit objectif d'abord, puis un mois, puis 3, puis 6. 4. Remboursez d'abord les dettes à intérêt élevé : cartes de crédit, puis prêts personnels, puis le crédit immobilier. 5. Investissez à long terme : après le fonds et les dettes, commencez simplement par des fonds diversifiés ; les intérêts composés sont une force énorme.",
  "How big should the emergency fund be?": "Quelle taille pour le fonds d'urgence ?",
@@ -4976,10 +4976,10 @@ window.APL_LANG_FR = {
  "Your financial score": "Votre score financier",
  "Without income and expenses the ratios are not computed; enter them for a truer score.": "Sans revenus ni dépenses, les ratios ne sont pas calculés ; saisissez-les pour un score plus juste.",
  "Recommendations to improve your score": "Recommandations pour améliorer votre score",
- "The financial health meter: 7 criteria (income and expenses, emergency fund, debt, saving, investments, retirement, insurance) giving a score out of 1000 with improvement tips. Questions come one per screen, all optional (Skip counts zero); no number is saved or sent.": "L'indicateur de santé financière : 7 critères (revenus et dépenses, fonds d'urgence, dettes, épargne, placements, retraite, assurance) donnant un score sur 1000 avec des conseils d'amélioration. Les questions viennent une par écran, toutes facultatives (Passer compte zéro) ; aucun chiffre n'est enregistré ni envoyé.",
+ "The financial health meter: 7 criteria (income and expenses, emergency fund, debt, saving, investments, retirement, insurance) giving a score out of 100 with improvement tips. Questions come one per screen, all optional (Skip counts zero); no number is saved or sent.": "L'indicateur de santé financière : 7 critères (revenus et dépenses, fonds d'urgence, dettes, épargne, placements, retraite, assurance) donnant un score sur 100 avec des conseils d'amélioration. Les questions viennent une par écran, toutes facultatives (Passer compte zéro) ; aucun chiffre n'est enregistré ni envoyé.",
  "What it is not: no zakat or detailed loan math, no bank connection; the result is a guidance estimate, not a final verdict.": "Ce qu'il n'est pas : pas de zakât ni de calcul détaillé de prêts, pas de connexion bancaire ; le résultat est une estimation indicative, pas un verdict final.",
  "Financial Health Score": "Score de santé financière",
- "Your score out of 1000 · 7 criteria from global best practices · offline": "Votre score sur 1000 · 7 critères issus des meilleures pratiques mondiales · hors ligne",
+ "Your score out of 100 · 7 criteria from global best practices · offline": "Votre score sur 100 · 7 critères issus des meilleures pratiques mondiales · hors ligne",
  "Making the bed": "Faire son lit",
  "Brushing teeth": "Se brosser les dents",
  "Showering": "Prendre sa douche",
@@ -21385,7 +21385,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
     }
 
-    var HK_BAR_AT = 8;   /* the random-wisdom button comes after this many section tiles: two full rows above it */
+    var HK_BAR_AT = 7;   /* 5 columns x 4 rows: index 7 is row 2, column 3 - the true center cell of the grid */
     function openHekam() {
         if (!root) buildDom();
         mainReturn = focusIndex;
@@ -21415,8 +21415,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             return;
         }
         /* v8.9.110: every section of the library on this one page, no "see all" step. The grid scrolls with the remote;
-           the random-wisdom button sits in the middle and is where the focus lands when the page opens (focus only, OK starts it). */
-        var cntEls = [], gw = el("div", "adhh-scroll"), gridA = el("div", "adhh-grid adhh-grid--hk"), gridB = el("div", "adhh-grid adhh-grid--hk"), bar = null;
+           19 sections + the random-wisdom button = 20 tiles = 5 columns x 4 rows with no empty cells. The button
+           sits in the center cell (row 2, column 3) and is where the focus lands when the page opens (focus only, OK starts it). */
+        var cntEls = [], gw = el("div", "adhh-scroll"), grid = el("div", "adhh-grid adhh-grid--hk"), bar = null;
         APL.hikam.groups.forEach(function (g, gi) {
             var t = el("div", "adhh-tile",
                 '<div class="adhh-ico">' + APL.icon(g.icon, 56, 1.5) + '</div>' +
@@ -21431,16 +21432,17 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 var runR = function () { openHikamFor(-1); };
                 bar.addEventListener("click", runR);
                 tiles.push({ el: bar, run: runR });
+                grid.appendChild(bar);
             }
             tiles.push({ el: t, run: run });
-            (gi < HK_BAR_AT ? gridA : gridB).appendChild(t);
+            grid.appendChild(t);
         });
         if (APL.hikam.counts) APL.hikam.counts(function (c) {
             if (mode !== "hikam-home") return;
             for (var i = 0; i < cntEls.length && i < c.length; i++) if (c[i] > 0) cntEls[i].textContent = dg(c[i]) + L(" نص", " texts");
         });
         gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
-        gw.appendChild(gridA); gw.appendChild(bar); gw.appendChild(gridB);
+        gw.appendChild(grid);
         bodyEl.appendChild(gw);
         /* the tiles array is in page order, so the bar's place in it is HK_BAR_AT; start the page with the bar in the middle of the view */
         gw.scrollTop = Math.max(0, bar.offsetTop - Math.round((gw.clientHeight - bar.offsetHeight) / 2));

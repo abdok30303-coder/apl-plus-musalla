@@ -5790,7 +5790,7 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .mq__tf-content::-webkit-scrollbar { width: 10px; } .mq__tf-content::-webkit-scrollbar-track { background: rgba(255,255,255,.05); border-radius: 6px; } .mq__tf-content::-webkit-scrollbar-thumb { background: rgba(232,182,76,.7); border-radius: 6px; }
 
 /* Wisdom page: 4 x 3 grid of big tiles, one strong gold focus, the "all sections" door as a wide bar under them */
-.adhh-grid--hk { grid-template-columns: repeat(4, 1fr); grid-auto-rows: 176px; gap: 16px; }
+.adhh-grid--hk { grid-template-columns: repeat(5, 1fr); grid-auto-rows: 176px; gap: 16px; }
 .adhh-grid--hk .adhh-name { font-size: 26px; line-height: 1.25; }
 .adhh-grid--hk .adhh-n { font-size: 20px; color: #e8c98a; margin-top: 4px; }
 .adhh-grid--hk .adhh-tile--all { grid-column: 1 / -1; grid-row: 4; height: 88px; flex-direction: row; gap: 16px; }
@@ -5803,7 +5803,7 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .adhh-grid--hk { height: auto; grid-template-rows: none; grid-auto-rows: 172px; padding: 14px 6px 14px; box-sizing: border-box; }
 .adhh-grid--hk .adhh-tile--all { height: auto; }
 /* the random-wisdom button: one wide gold-framed bar between the section rows */
-.adhh-tile--rnd { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 172px; width: calc(25% - 18px); margin: 10px auto; box-sizing: border-box;
+.adhh-tile--rnd { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;
     border: 3px solid #D4AF37; border-radius: 22px; background: linear-gradient(160deg, rgba(232, 200, 106, .22), rgba(212, 175, 55, .08)); color: #E8C86A; }
 .adhh-tile--rnd .adhh-ico svg { width: 64px; height: 64px; }
 .adhh-tile--rnd .adhh-name { font-size: 30px; font-weight: 700; }

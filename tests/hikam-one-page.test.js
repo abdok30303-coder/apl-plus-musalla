@@ -5,7 +5,7 @@ var pp = fs.readFileSync(__dirname + "/../app/js/prayer-page.js", "utf8"), hk = 
 var b = pp.slice(pp.indexOf("function buildHikamHome()"), pp.indexOf("function buildHekamSections()"));
 assert.ok(b.indexOf("كل أقسام المكتبة") < 0 && b.indexOf("All library sections") < 0, "no hidden 'all sections' door on the page");
 assert.ok(/adhh-tile--rnd/.test(b) && /openHikamFor\(-1\)/.test(b), "a random-wisdom button that opens the reader in random mode");
-assert.ok(/HK_BAR_AT = 8/.test(pp) && /focusIndex = HK_BAR_AT;/.test(pp), "the page opens with the focus on the random button (focus only)");
+assert.ok(/HK_BAR_AT = 7/.test(pp) && /focusIndex = HK_BAR_AT;/.test(pp), "the page opens with the focus on the random button (focus only)");
 assert.ok(b.indexOf("gi === HK_BAR_AT") > 0, "the button sits between the section rows, not at an edge");
 assert.ok(/function openRandom/.test(hk) && /start === -1\) openRandom/.test(hk), "reader has a random mode");
 assert.ok(/st\.rand && \(c === K\.ENTER/.test(hk), "OK in random mode gives another random wisdom");

@@ -810,7 +810,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
     }
 
-    var HK_BAR_AT = 8;   /* the random-wisdom button comes after this many section tiles: two full rows above it */
+    var HK_BAR_AT = 7;   /* 5 columns x 4 rows: index 7 is row 2, column 3 - the true center cell of the grid */
     function openHekam() {
         if (!root) buildDom();
         mainReturn = focusIndex;
@@ -840,8 +840,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             return;
         }
         /* v8.9.110: every section of the library on this one page, no "see all" step. The grid scrolls with the remote;
-           the random-wisdom button sits in the middle and is where the focus lands when the page opens (focus only, OK starts it). */
-        var cntEls = [], gw = el("div", "adhh-scroll"), gridA = el("div", "adhh-grid adhh-grid--hk"), gridB = el("div", "adhh-grid adhh-grid--hk"), bar = null;
+           19 sections + the random-wisdom button = 20 tiles = 5 columns x 4 rows with no empty cells. The button
+           sits in the center cell (row 2, column 3) and is where the focus lands when the page opens (focus only, OK starts it). */
+        var cntEls = [], gw = el("div", "adhh-scroll"), grid = el("div", "adhh-grid adhh-grid--hk"), bar = null;
         APL.hikam.groups.forEach(function (g, gi) {
             var t = el("div", "adhh-tile",
                 '<div class="adhh-ico">' + APL.icon(g.icon, 56, 1.5) + '</div>' +
@@ -856,16 +857,17 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 var runR = function () { openHikamFor(-1); };
                 bar.addEventListener("click", runR);
                 tiles.push({ el: bar, run: runR });
+                grid.appendChild(bar);
             }
             tiles.push({ el: t, run: run });
-            (gi < HK_BAR_AT ? gridA : gridB).appendChild(t);
+            grid.appendChild(t);
         });
         if (APL.hikam.counts) APL.hikam.counts(function (c) {
             if (mode !== "hikam-home") return;
             for (var i = 0; i < cntEls.length && i < c.length; i++) if (c[i] > 0) cntEls[i].textContent = dg(c[i]) + L(" نص", " texts");
         });
         gw.style.cssText = "flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; -ms-overflow-style:none;";
-        gw.appendChild(gridA); gw.appendChild(bar); gw.appendChild(gridB);
+        gw.appendChild(grid);
         bodyEl.appendChild(gw);
         /* the tiles array is in page order, so the bar's place in it is HK_BAR_AT; start the page with the bar in the middle of the view */
         gw.scrollTop = Math.max(0, bar.offsetTop - Math.round((gw.clientHeight - bar.offsetHeight) / 2));
