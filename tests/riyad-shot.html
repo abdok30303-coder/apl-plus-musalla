@@ -52,8 +52,9 @@ setTimeout(function(){
     }, function(){ __errs.push("DATA"); mark(); });
     return;
   }
+  var m=/d(\d+)/.exec(V);
   if (V.indexOf("read")>=0) APL.riyad.openHadith(1, 0);
-  else APL.riyad.openDoor(1);
+  else APL.riyad.openDoor(m ? parseInt(m[1],10) : 1);
   setTimeout(mark, 700);
 }, 300);
 </script>

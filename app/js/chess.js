@@ -63,8 +63,11 @@
         ".ch-tgt i{position:absolute;left:44px;top:44px;width:32px;height:32px;box-sizing:border-box;border-radius:50%;" +
         "background:rgba(61,220,151,.9);border:3px solid #fff}" +
         ".ch-tgt.cap{box-shadow:inset 0 0 0 8px #FF6B6B}" +
+        ".ch-ring{position:absolute;width:120px;height:120px;box-sizing:border-box;pointer-events:none;z-index:5}" +
+        ".ch-ring.sel{box-shadow:inset 0 0 0 6px #4DA3FF}" +
+        ".ch-ring.chk{box-shadow:inset 0 0 0 8px #FF6B6B}" +
         ".ch-cursor{position:absolute;width:120px;height:120px;box-sizing:border-box;pointer-events:none;z-index:6;" +
-        "box-shadow:inset 0 0 0 6px #FFFFFF}" +
+        "box-shadow:inset 0 0 0 6px #FFFFFF,inset 0 0 0 7px rgba(5,7,10,.55)}" +
         /* ---- اللوحة الجانبية: ٨٤٠ ---- */
         ".ch-side{position:absolute;left:40px;top:60px;width:840px;height:960px;box-sizing:border-box}" +
         ".ch-pn{position:absolute;left:0;width:840px;box-sizing:border-box;border-radius:24px;border:2px solid rgba(232,200,106,.5);" +
@@ -166,7 +169,7 @@
     function paint() {
         if (!box || !st) return;
         var i, k, p;
-        var stale = boardEl.querySelectorAll(".ch-tgt");
+        var stale = boardEl.querySelectorAll(".ch-tgt, .ch-ring");
         for (k = 0; k < stale.length; k++) stale[k].parentNode.removeChild(stale[k]);
         for (i = 0; i < 64; i++) {
             var sq = sqEl(i);
@@ -184,10 +187,22 @@
         if (st.last[0] >= 0 && sqEl(st.last[0])) sqEl(st.last[0]).classList.add("last");
         if (st.last[1] >= 0 && sqEl(st.last[1])) sqEl(st.last[1]).classList.add("last");
         if (st.sel >= 0 && sqEl(st.sel)) sqEl(st.sel).classList.add("sel");
+        var chkSq = -1;
         if (E.inCheck(st.pos, st.pos.turn)) {
-            var ks = -1;
-            for (i = 0; i < 64; i++) if (st.pos.b[i] === st.pos.turn + "K") ks = i;
-            if (ks >= 0 && sqEl(ks)) sqEl(ks).classList.add("chk");
+            for (i = 0; i < 64; i++) if (st.pos.b[i] === st.pos.turn + "K") chkSq = i;
+            if (chkSq >= 0 && sqEl(chkSq)) sqEl(chkSq).classList.add("chk");
+        }
+        if (st.sel >= 0) {
+            var rg = el("div", "ch-ring sel");
+            rg.style.left = (E.fileOf(st.sel) * SQ) + "px";
+            rg.style.top = (E.rankOf(st.sel) * SQ) + "px";
+            boardEl.appendChild(rg);
+        }
+        if (chkSq >= 0) {
+            var rk = el("div", "ch-ring chk");
+            rk.style.left = (E.fileOf(chkSq) * SQ) + "px";
+            rk.style.top = (E.rankOf(chkSq) * SQ) + "px";
+            boardEl.appendChild(rk);
         }
         st.targets.forEach(function (m) {
             var d = el("div", "ch-tgt" + (m.cap ? " cap" : ""), m.cap ? "" : "<i></i>");
