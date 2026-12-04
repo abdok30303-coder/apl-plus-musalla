@@ -179,6 +179,13 @@
     function at(dayIso, hhmm) {
         var m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
         if (!m) return null;
+        /* v8.9.108 (audit): a time or a day out of range ("25:99", "24:00", "2026-02-30") used to roll over into the next
+           day without a word. It is now refused: every caller already treats null as "no such time". */
+        if (+m[1] > 23 || +m[2] > 59) return null;
+        var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || ""));
+        if (!dm) return null;
+        var cal = new global.Date(global.Date.UTC(+dm[1], +dm[2] - 1, +dm[3]));
+        if (cal.getUTCFullYear() !== +dm[1] || cal.getUTCMonth() !== +dm[2] - 1 || cal.getUTCDate() !== +dm[3]) return null;
         var parts = dayIso.split("-");
         var probe = new global.Date(global.Date.UTC(+parts[0], +parts[1] - 1, +parts[2], +m[1], +m[2], 0));
         var off = cairoOffset(probe);

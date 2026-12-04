@@ -252,6 +252,13 @@
         /* v8.9.108 (review 1): the guard is per screen and per item. One module-wide stamp let an OK on one screen
            swallow the next OK on another screen within 180 ms, and screens with a long press - the Home tiles,
            where the double activation was actually reported - were left out of the guard entirely. */
+        /* v8.9.108 (audit): holding OK on an item with no long-press action used to run its action again on every key
+           repeat (the 180 ms guard below lets a repeat through once it is slower than that). A key the remote marks as
+           a repeat of an OK that already acted is ignored; a real new press (repeat false) always counts. */
+        if (code === KEY.ENTER) {
+            if (!e.repeat) this._enterActed = false;
+            else if (this._enterActed) { e.preventDefault(); return; }
+        }
         if (code === KEY.ENTER) {
             var nowMs = Date.now();
             if (this._enterAt && nowMs - this._enterAt < 180 && this._enterIdx === this.index) { e.preventDefault(); return; }
@@ -263,8 +270,9 @@
             case KEY.UP:    this.move("up");    break;
             case KEY.DOWN:  this.move("down");  break;
             case KEY.ENTER:
-                if (this.onLongPress) { this.holdStart(); break; }
+                if (this.onLongPress) { this.holdStart(); this._enterActed = !this._hold; break; }
                 this.press();
+                this._enterActed = true;
                 break;
             case KEY.MEDIA_PLAY:
                 this.press();

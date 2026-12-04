@@ -162,16 +162,35 @@
         out.ok = true;
         return out;
     }
+    /* v8.9.108 (audit): a restore is only "done" when every key reads back as written. The safety copy must be saved
+       first (if it cannot be, nothing is touched), each write is read back, and if any key failed the keys already
+       written are put back to what they were, so a half restore is never left behind or reported as success. */
     function apply(pack) {
         var p = plan(pack);
         if (!p.ok) return { ok: false, reason: "invalid", wrote: 0, kept: 0, failed: 0 };
+        var before = snapshotOfCurrent();
         // A snapshot of the current state first: a restore can be undone
-        add(make("before-restore"));
-        var failed = 0;
+        var safety = make("before-restore");
+        add(safety);
+        if (safety.saved === false) return { ok: false, reason: "nosafety", wrote: 0, kept: p.keep.length, failed: 0 };
+        var failed = 0, done = [];
         p.write.forEach(function (k) {
-            try { global.localStorage.setItem(k, pack.data[k]); } catch (e) { failed++; }
+            try {
+                global.localStorage.setItem(k, pack.data[k]);
+                done.push(k);
+                if (global.localStorage.getItem(k) !== pack.data[k]) failed++;
+            } catch (e) { failed++; }
         });
-        return { ok: failed === 0, reason: failed ? "storage" : "", wrote: p.write.length - failed, kept: p.keep.length, failed: failed };
+        var back = 0;
+        if (failed) {
+            done.forEach(function (k) {
+                try {
+                    if (Object.prototype.hasOwnProperty.call(before, k)) global.localStorage.setItem(k, before[k]); else global.localStorage.removeItem(k);
+                    back++;
+                } catch (e) {}
+            });
+        }
+        return { ok: failed === 0, reason: failed ? "storage" : "", wrote: failed ? 0 : p.write.length, kept: p.keep.length, failed: failed, rolledBack: back };
     }
 
     function restore(pack, then) {
@@ -190,7 +209,9 @@
         var go = function () {
             var r = apply(pack);
             if (!r.ok) {
-                if (APL.toast) APL.toast(ar ? "الاسترجاع ما كملش: المساحة مش كفاية" : "The restore did not finish: not enough space", true);
+                if (APL.toast) APL.toast(r.reason === "nosafety"
+                    ? (ar ? "الاسترجاع اتلغى: مقدرتش أحفظ نسخة أمان، ومفيش حاجة اتغيّرت" : "The restore was cancelled: the safety copy could not be saved, nothing was changed")
+                    : (ar ? "الاسترجاع ما كملش: المساحة مش كفاية، ورجّعت كل حاجة زي ما كانت" : "The restore did not finish: not enough space, everything was put back as it was"), true);
                 return;
             }
             setTimeout(function () { if (then) then(); global.location.reload(); }, 450);
