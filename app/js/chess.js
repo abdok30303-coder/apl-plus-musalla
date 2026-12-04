@@ -22,7 +22,7 @@
 
     var SAVE_KEY = "apl.chess.v1";
     var E = global.APL_CHESS;
-    var SQ = 104;
+    var SQ = 104, BOARD_X = 1028, BOARD_Y = 120;
 
     /* القطع: مرسومة كلها، مفيش صور، ومفيش صليب ولا زائد في أي واحدة */
     var S0 = '<svg viewBox="0 0 48 48" width="68" height="68" stroke-linejoin="round" stroke-linecap="round">';
@@ -68,7 +68,8 @@
         ".ch-pc__cap svg{width:36px;height:36px}" +
         ".ch-card{flex:1;min-height:0;box-sizing:border-box;border-radius:22px;background:rgba(255,255,255,.05);border:2px solid rgba(212,175,106,.35);padding:18px 22px;display:flex;flex-direction:column;gap:10px}" +
         ".ch-card__t{font-size:30px;font-weight:800;color:#E8C86A}" +
-        ".ch-mv{font-size:26px;color:#E4DCCD;line-height:1.5;font-variant-numeric:tabular-nums;overflow:hidden}" +
+        ".ch-mv{font-size:28px;color:#E4DCCD;line-height:1.5;font-variant-numeric:tabular-nums;overflow:hidden;display:flex;flex-direction:column;gap:4px}" +
+        ".ch-mv__r{direction:ltr;text-align:right;white-space:nowrap}" +
         ".ch-mv b{color:#E8C86A;font-weight:700}" +
         ".ch-msg{font-size:34px;font-weight:800;line-height:1.3;color:#F7F1E3}" +
         ".ch-msg.win{color:#3DDC97}.ch-msg.chk{color:#FF6B6B}" +
@@ -78,7 +79,7 @@
         ".ch-btn.primary{background:#E8C86A;color:#1A1405}" +
         ".ch-btn.focus{border-color:#F2D492;background:rgba(212,175,106,.22);color:#fff}" +
         ".ch-btn.primary.focus{background:#F2D492;color:#1A1405}" +
-        ".ch-promo{position:absolute;left:700px;top:400px;width:520px;box-sizing:border-box;border-radius:24px;background:rgba(10,16,28,.96);" +
+        ".ch-promo{position:absolute;left:1184px;top:360px;width:520px;box-sizing:border-box;border-radius:24px;background:rgba(10,16,28,.96);" +
         "border:2px solid rgba(212,175,106,.55);padding:22px;display:flex;flex-direction:column;gap:16px;z-index:20}" +
         ".ch-promo__t{font-size:30px;font-weight:800;color:#E8C86A;text-align:center}" +
         ".ch-promo__row{display:flex;gap:14px;justify-content:center}" +
@@ -175,8 +176,8 @@
             d.style.top = (E.rankOf(m.to) * SQ) + "px";
             boardEl.appendChild(d);
         });
-        cursorEl.style.left = (E.fileOf(st.cur) * SQ) + "px";
-        cursorEl.style.top = (E.rankOf(st.cur) * SQ) + "px";
+        cursorEl.style.left = (BOARD_X + E.fileOf(st.cur) * SQ) + "px";
+        cursorEl.style.top = (BOARD_Y + E.rankOf(st.cur) * SQ) + "px";
         paintSide();
     }
 
@@ -203,8 +204,8 @@
         var shown = st.moves.slice(-8), base = st.moves.length - shown.length;
         h += '<div class="ch-card"><div class="ch-card__t">' + esc(T("آخر الحركات", "Moves")) + "</div>" +
             '<div class="ch-mv">' + (shown.length ? shown.map(function (m, i) {
-                return "<b>" + num(base + i + 1) + ".</b> " + esc(m);
-            }).join(" · ") : esc(T("لسه مفيش حركات", "No moves yet"))) + "</div>" +
+                return '<div class="ch-mv__r"><b>' + num(base + i + 1) + ".</b> " + esc(m) + "</div>";
+            }).join("") : esc(T("لسه مفيش حركات", "No moves yet"))) + "</div>" +
             '<div class="ch-msg' + cls + '">' + esc(msg) + "</div></div>";
         if (st.over) {
             h += '<div class="ch-btns"><div class="ch-btn primary' + (st.btn === 0 ? " focus" : "") + '">' +
