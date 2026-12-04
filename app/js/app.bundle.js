@@ -12948,28 +12948,30 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         });
     }
 
+    /* v8.9.108 (audit B63): every number shown here goes through APL.digits, so the Digits setting covers tasks too. */
+    function D(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function hhmmText(hhmm) {
         var m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
         if (!m) return "—";
         var h = +m[1], mm = m[2];
-        if (sys.pref("clockFormat") === "24") return pad(h) + ":" + mm;
+        if (sys.pref("clockFormat") === "24") return D(pad(h) + ":" + mm);
         var ampm = h < 12 ? (APL.lang === "ar" ? "ص" : "AM") : (APL.lang === "ar" ? "م" : "PM");
-        return ((h % 12) || 12) + ":" + mm + " " + ampm;
+        return D(((h % 12) || 12) + ":" + mm + " " + ampm);
     }
 
     function leftText(ms) {
         if (!(ms > 0)) return APL.t("now");
         var mins = Math.max(0, Math.ceil(ms / 60000));
         if (mins <= 1) return APL.t("1 min left");
-        if (mins < 60) return APL.t("{n} min left", { n: mins });
+        if (mins < 60) return APL.t("{n} min left", { n: D(mins) });
         if (mins < 1440) {
             var h = Math.floor(mins / 60), m = mins % 60;
-            if (m === 0) return APL.t("{n} h left", { n: h });
-            return APL.t("{h} h {m} min left", { h: h, m: m });
+            if (m === 0) return APL.t("{n} h left", { n: D(h) });
+            return APL.t("{h} h {m} min left", { h: D(h), m: D(m) });
         }
         var d = Math.floor(mins / 1440), remH = Math.floor((mins % 1440) / 60);
-        if (remH === 0) return APL.t("{d} d left", { d: d });
-        return APL.t("{d} d {h} h left", { d: d, h: remH });
+        if (remH === 0) return APL.t("{d} d left", { d: D(d) });
+        return APL.t("{d} d {h} h left", { d: D(d), h: D(remH) });
     }
 
     function dayLabel(dayIso, repeat) {
@@ -12991,7 +12993,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 weekday: "short", month: "numeric", day: "numeric"
             });
         } catch (e) {
-            return dp[3] + "/" + dp[2];
+            return D(dp[3] + "/" + dp[2]);
         }
     }
 
@@ -32223,7 +32225,9 @@ window.APL_DEVICES = [
     function tahTimes() { var t = parseInt(sys.pref("quran_audio_times"), 10); return t > 0 ? t : 0; }   /* 0 = repeat until changed */
     function T(ar, en) { return APL.lang === "ar" ? ar : en; }
     /* v8.7.93: plain readable counts: "٣ مرات" / "3x" */
-    function numT(n) { return String(n); }   /* plain digits: the Quran font draws Arabic-Indic digits as ayah-end circles */
+    /* v8.9.108 (audit B63): UI numbers follow the Digits setting. The mushaf text itself is untouched: its ayah numbers are
+       drawn by the Quran font from the page text, never through this function. */
+    function numT(n) { return APL.digits ? APL.digits(String(n)) : String(n); }
     function timesTxt(n) { return APL.lang === "ar" ? (n === 2 ? "مرتين" : numT(n) + (n > 10 ? " مرة" : " مرات")) : n + "x"; }
     function blockN(mode) { var m = /^block([0-9]+)$/.exec(String(mode)); return m && Number(m[1]) >= 1 && Number(m[1]) <= 10 ? Number(m[1]) : 0; }
     function blockLabel(n) { return "تكرار " + (n === 2 ? "آيتين" : toEastern(n) + " آيات") + " للحفظ"; }

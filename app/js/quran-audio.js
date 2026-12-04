@@ -201,7 +201,9 @@
     function tahTimes() { var t = parseInt(sys.pref("quran_audio_times"), 10); return t > 0 ? t : 0; }   /* 0 = repeat until changed */
     function T(ar, en) { return APL.lang === "ar" ? ar : en; }
     /* v8.7.93: plain readable counts: "٣ مرات" / "3x" */
-    function numT(n) { return String(n); }   /* plain digits: the Quran font draws Arabic-Indic digits as ayah-end circles */
+    /* v8.9.108 (audit B63): UI numbers follow the Digits setting. The mushaf text itself is untouched: its ayah numbers are
+       drawn by the Quran font from the page text, never through this function. */
+    function numT(n) { return APL.digits ? APL.digits(String(n)) : String(n); }
     function timesTxt(n) { return APL.lang === "ar" ? (n === 2 ? "مرتين" : numT(n) + (n > 10 ? " مرة" : " مرات")) : n + "x"; }
     function blockN(mode) { var m = /^block([0-9]+)$/.exec(String(mode)); return m && Number(m[1]) >= 1 && Number(m[1]) <= 10 ? Number(m[1]) : 0; }
     function blockLabel(n) { return "تكرار " + (n === 2 ? "آيتين" : toEastern(n) + " آيات") + " للحفظ"; }
