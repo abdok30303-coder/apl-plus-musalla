@@ -249,10 +249,13 @@
         }
         return out;
     }
+    /* v8.9.108 (review §17 class): days back are calendar days, not 6*24h of milliseconds. Subtracting fixed
+       hours across a daylight-saving change lands on 23:00 of the day before and the window gains or loses a day. */
+    function back(now, days) { return dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12, 0, 0)); }
     function range(view) {
-        var now = new Date(), today = dayKey(now), ago = dayKey(new Date(now.getTime() - 6 * 86400000));
+        var now = new Date(), today = dayKey(now), ago = back(now, 6);
         /* v8.8.3: "month" is the last 30 days rolling, not the calendar month (user request) */
-        var ago30 = dayKey(new Date(now.getTime() - 29 * 86400000));
+        var ago30 = back(now, 29);
         return view === "day" ? [today, today] : (view === "month" ? [ago30, today] : [ago, today]);
     }
     function summary(view) {
