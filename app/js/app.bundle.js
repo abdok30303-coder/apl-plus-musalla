@@ -15840,9 +15840,18 @@ window.APL_KEYS = {
         }
     };
 
+    /* v8.9.108 (audit A9): a remote that repeats OK within a few milliseconds (a bouncing key, or a synthetic
+       key-up/key-down pair) must not activate two rows in a row. On an option row that means changing a setting
+       and then firing whatever the previous screen had focused. Screens with a long press keep their own path. */
+    var lastEnterAt = 0;
     Nav.prototype.handleKey = function (e) {
         var code = e.keyCode;
         if (this.onKey && this.onKey(code, e) === true) { e.preventDefault(); return; }
+        if (code === KEY.ENTER && !this.onLongPress) {
+            var nowMs = Date.now();
+            if (nowMs - lastEnterAt < 180) { e.preventDefault(); return; }
+            lastEnterAt = nowMs;
+        }
         switch (code) {
             case KEY.LEFT:  this.move("left");  break;
             case KEY.RIGHT: this.move("right"); break;
