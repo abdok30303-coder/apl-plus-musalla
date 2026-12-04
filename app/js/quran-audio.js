@@ -923,7 +923,19 @@
         } catch (e) { ctx = false; }
         return ctx || null;
     }
-    function wakeCtx() { var c = getCtx(); if (c && c.state === "suspended" && c.resume) { try { c.resume(); } catch (e) {} } }
+    /* v8.9.108 (review 1): the TV closes the AudioContext when it sleeps. resume() does nothing on a closed
+       context, and a context that stays closed in `ctx` can never decode again, so the gapless chain died for
+       good. A closed context is dropped and rebuilt on the next call; the gain node belonged to the old one. */
+    function wakeCtx() {
+        var c = getCtx();
+        if (c && c.state === "closed") {
+            haltChain();          /* its sources can never fire onended */
+            chainGain = null;
+            ctx = null;
+            c = getCtx();
+        }
+        if (c && c.state === "suspended" && c.resume) { try { c.resume(); } catch (e) {} }
+    }
     function preloadAhead() {
         if (!audioEl) return;
         if (surahRec()) return;   /* whole-surah reciter: there are no per-ayah files to fetch */
@@ -1051,6 +1063,18 @@
     /* While an ayah plays from the element and both it and the next one are decoded, the next one is started on the audio clock a few
        milliseconds before the current one ends (the length comes from the decoded copy, never from the element's estimate).
        The element then finishes its own silent tail; the audio output is not left idle. */
+    /* v8.9.108 (review 1): the one place that notices a dead chain. If the context is no longer running while
+       ayahs are still queued on it, the queue is dropped and the current ayah is restarted from the element, so
+       the recitation comes back instead of staying silent behind a screen that says it is playing. */
+    function chainWatchdog() {
+        if (!chainQ.length) return "";
+        var c = (ctx && ctx !== false) ? ctx : null, st = (c && c.state) ? String(c.state) : "";
+        if (st === "running") return "";
+        haltChain();
+        chainResume = true;
+        if (isPlaying) { try { playCurrentAyah(); } catch (e) {} }
+        return st || "gone";
+    }
     function chainWatch() {
         if (chainQ.length || !audioEl || !isPlaying || !curWanted || !chainOk()) return;
         var cb = bufFor({ s: curSurah, a: curAyah });
@@ -2920,6 +2944,7 @@
 
     if (APL.timers && APL.timers.every) {
         APL.timers.every("quran-audio-alert-sync", 1500, checkAlertAdhanSync, { hidden: true });
+        APL.timers.every("quran-audio-chain-watch", 5000, chainWatchdog, { hidden: true });
     }
 
     /* Public API */
