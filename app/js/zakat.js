@@ -40,7 +40,10 @@
         if (!(p > 0)) return null;
         return { price: p, at: typeof s.goldPriceAt === "string" ? s.goldPriceAt : "" };
     }
-    function todayIso() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    function todayIso() {
+        /* v8.9.108 (audit): the app's one "today" (APL.today, the city's day); the device date only as the fallback */
+        try { var t = (typeof APL !== "undefined" && APL.today) ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
+        var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
     function daysSince(iso) {
         var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
         if (!m) return 9999;

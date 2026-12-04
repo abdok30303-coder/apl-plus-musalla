@@ -6729,7 +6729,11 @@ window.APL_CATALOG = [
         r.onerror = r.ontimeout = r.onabort = function () { cb(new Error("quran")); };
         r.send();
     }
-    function dayKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+    function dayKey() {
+        /* v8.9.108 (audit): the app's one "today" (APL.today, the city's day); the device date only as the fallback */
+        try { var t = APL.today ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
+        var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    }
     function ayahFail() {   /* claude-9a M1: an uncached failure used to re-issue both XHRs on every repaint */
         ayahLoading = false;
         ayahCache = { day: dayKey(), text: "", name: "", n: 0, s: 0 };
@@ -10176,7 +10180,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0, wasOn = false;
 
     function pad(x) { return (x < 10 ? "0" : "") + x; }
-    function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+    function dayKey(d) {
+        /* v8.9.108 (audit): no date given = "today" = the app's one city day (APL.today); the device date is the fallback */
+        if (!d) { try { var t = APL.today ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {} d = new Date(); }
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
     /* cgn-416: a hand-corrupted storage value must never stop the counter */
     function plain(o) { return !!o && typeof o === "object" && !Array.isArray(o) && Object.prototype.toString.call(o) === "[object Object]"; }
     function num(v) { return (typeof v === "number" && isFinite(v) && v > 0) ? v : 0; }
@@ -13136,6 +13144,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return dateToIso(new Date());
     }
 
+    /* v8.9.108 (audit): the city's day of an instant (a snooze time). dateToIso(date) gave the DEVICE's day of it, which
+       differs from the city's day on a TV set to another zone. Only used for what is shown and matched against the
+       city's today; the snooze alert's own id string (below) is left exactly as it was, it is the daemon's dedupe key. */
+    function cityDayOf(date) {
+        var tk = todayKey(), ms = date.getTime(), n;
+        try {
+            for (n = -2; n <= 2; n++) {
+                var a = at(dayPlus(n, tk), "00:00"), b = at(dayPlus(n + 1, tk), "00:00");
+                if (a && b && ms >= a.getTime() && ms < b.getTime()) return dayPlus(n, tk);
+            }
+        } catch (e) {}
+        return dateToIso(date);
+    }
+
     function dayPlus(offsetDays, baseIso) {
         var d;
         if (baseIso && /^\d{4}-\d{2}-\d{2}$/.test(baseIso)) {
@@ -13277,7 +13299,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var tk = refDate ? dateToIso(now) : todayKey();   /* a caller that passes its own clock keeps that clock's day */
         if (recurs(t)) {
             var snz = null, regular = null;
-            if (t.snoozeUntil > now.getTime()) { var sd = new Date(t.snoozeUntil); snz = { at: sd, dayIso: dateToIso(sd) }; }
+            if (t.snoozeUntil > now.getTime()) { var sd = new Date(t.snoozeUntil); snz = { at: sd, dayIso: cityDayOf(sd) }; }
             for (var off = 0; off < 9; off++) {
                 var di = dayPlus(off, tk);
                 if (!occursOn(t, di)) continue;
@@ -29690,7 +29712,10 @@ window.APL_DEVICES = [
     }
     function save() { try { global.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
     function p2(n) { return (n < 10 ? "0" : "") + n; }
-    function dayKey() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+    function dayKey() {
+        /* v8.9.108 (audit): the app's one "today" (APL.today, the city's day); the device date only as the fallback */
+        try { var t = APL.today ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
+        var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function dg(x) { try { return APL.digits ? APL.digits(String(x)) : String(x); } catch (e) { return String(x); } }
     function say(m) { try { APL.toast(m, true); } catch (e) {} }
     function hijri() { try { return APL.islamic.hijriToday(); } catch (e) { return null; } }

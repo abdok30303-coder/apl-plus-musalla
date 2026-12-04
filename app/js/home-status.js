@@ -89,7 +89,11 @@
         r.onerror = r.ontimeout = r.onabort = function () { cb(new Error("quran")); };
         r.send();
     }
-    function dayKey() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+    function dayKey() {
+        /* v8.9.108 (audit): the app's one "today" (APL.today, the city's day); the device date only as the fallback */
+        try { var t = APL.today ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
+        var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    }
     function ayahFail() {   /* claude-9a M1: an uncached failure used to re-issue both XHRs on every repaint */
         ayahLoading = false;
         ayahCache = { day: dayKey(), text: "", name: "", n: 0, s: 0 };

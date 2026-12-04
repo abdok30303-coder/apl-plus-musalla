@@ -41,6 +41,20 @@
         return dateToIso(new Date());
     }
 
+    /* v8.9.108 (audit): the city's day of an instant (a snooze time). dateToIso(date) gave the DEVICE's day of it, which
+       differs from the city's day on a TV set to another zone. Only used for what is shown and matched against the
+       city's today; the snooze alert's own id string (below) is left exactly as it was, it is the daemon's dedupe key. */
+    function cityDayOf(date) {
+        var tk = todayKey(), ms = date.getTime(), n;
+        try {
+            for (n = -2; n <= 2; n++) {
+                var a = at(dayPlus(n, tk), "00:00"), b = at(dayPlus(n + 1, tk), "00:00");
+                if (a && b && ms >= a.getTime() && ms < b.getTime()) return dayPlus(n, tk);
+            }
+        } catch (e) {}
+        return dateToIso(date);
+    }
+
     function dayPlus(offsetDays, baseIso) {
         var d;
         if (baseIso && /^\d{4}-\d{2}-\d{2}$/.test(baseIso)) {
@@ -182,7 +196,7 @@
         var tk = refDate ? dateToIso(now) : todayKey();   /* a caller that passes its own clock keeps that clock's day */
         if (recurs(t)) {
             var snz = null, regular = null;
-            if (t.snoozeUntil > now.getTime()) { var sd = new Date(t.snoozeUntil); snz = { at: sd, dayIso: dateToIso(sd) }; }
+            if (t.snoozeUntil > now.getTime()) { var sd = new Date(t.snoozeUntil); snz = { at: sd, dayIso: cityDayOf(sd) }; }
             for (var off = 0; off < 9; off++) {
                 var di = dayPlus(off, tk);
                 if (!occursOn(t, di)) continue;

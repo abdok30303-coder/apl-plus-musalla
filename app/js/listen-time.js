@@ -15,7 +15,11 @@
     var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0, wasOn = false;
 
     function pad(x) { return (x < 10 ? "0" : "") + x; }
-    function dayKey(d) { d = d || new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+    function dayKey(d) {
+        /* v8.9.108 (audit): no date given = "today" = the app's one city day (APL.today); the device date is the fallback */
+        if (!d) { try { var t = APL.today ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {} d = new Date(); }
+        return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    }
     /* cgn-416: a hand-corrupted storage value must never stop the counter */
     function plain(o) { return !!o && typeof o === "object" && !Array.isArray(o) && Object.prototype.toString.call(o) === "[object Object]"; }
     function num(v) { return (typeof v === "number" && isFinite(v) && v > 0) ? v : 0; }
