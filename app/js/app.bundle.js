@@ -6123,7 +6123,7 @@ window.APL_LANG_FR = {
  "Reading…": "Lecture…",
  "Source: ": "Source : ",
  "From: ": "Extrait de : ",
- "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back": "OK / Droite : suivant · Gauche : changer l'aspect · CH : précédent / suivant · Haut Bas : section · Retour",
+ "OK / Right: next · CH or Left: change look · Up Down: section · Back": "OK / Droite : suivant · CH ou Gauche : changer l'aspect · Haut Bas : section · Retour",
  "Translation of the meaning": "Traduction du sens",
  "This section is not in this package": "Cette section n'est pas dans ce paquet",
  "Could not read this section": "Impossible de lire cette section",
@@ -36307,16 +36307,6 @@ window.APL_DEVICES = [
         titleWrap.appendChild(el("div", "mq__tf-meta", "سورة " + sName + " · الآية " + dg(tfModalAyah)));
         head.appendChild(titleWrap);
 
-        var actions = el("div", "mq__tf-btns");
-        var btnPrev = button(T("السابقة ►"), "modal-prev", function () { stepAyahTafsir(-1); }, "mq__button mq__tafsir-btn");
-        var btnNext = button(T("◄ التالية"), "modal-next", function () { stepAyahTafsir(1); }, "mq__button mq__tafsir-btn");
-        var btnSkin = button(T("تغيير الشكل"), "modal-skin", function () { cycleTafSkin(modal); }, "mq__button mq__tafsir-btn");
-        var btnClose = button(T("✕ إغلاق"), "modal-close", closeAyahTafsir, "mq__button mq__button--red mq__tafsir-btn");
-        [btnPrev, btnNext].forEach(function (b) { var t = b.textContent; b.textContent = ""; var s = el("bdi", "", t); s.setAttribute("dir", "ltr"); b.appendChild(s); });   /* the arrow sits on the same side of the word here and in the hint line */
-        actions.appendChild(btnPrev);
-        actions.appendChild(btnNext);
-        actions.appendChild(btnSkin);
-        actions.appendChild(btnClose);
         applyTafSkin(modal);
         modal.appendChild(head);
 
@@ -36345,10 +36335,9 @@ window.APL_DEVICES = [
 
         var foot = el("div", "mq__tf-foot");
         var creditEl = el("div", "mq__stat-hint", "");
-        foot.appendChild(actions);
         foot.appendChild(creditEl);
         var hintEl = el("div", "mq__stat-hint"); hintEl.setAttribute("dir", "rtl");
-        [["▲▼ للتمرير", 0], [" · ", 1], ["◄ التالية", 0], [" · ", 1], ["السابقة ►", 0], [" · ", 1], ["OK أو رجوع للإغلاق", 1]].forEach(function (p) {
+        [["▲▼ للتمرير", 0], [" · ", 1], ["◄ التالية", 0], [" · ", 1], ["السابقة ►", 0], [" · ", 1], ["زر القناة: تغيير الشكل", 1], [" · ", 1], ["OK أو رجوع للإغلاق", 1]].forEach(function (p) {
             if (p[1]) hintEl.appendChild(document.createTextNode(p[0]));
             else { var b = el("bdi", "", p[0]); b.setAttribute("dir", "ltr"); hintEl.appendChild(b); }
         });
@@ -36398,7 +36387,7 @@ window.APL_DEVICES = [
         } else showSaadi();
 
         var modalNav = new APL.Nav({
-            tiles: [btnClose, btnSkin, btnNext, btnPrev],
+            tiles: [contentBox],
             onBack: closeAyahTafsir,
             onSelect: function (i, n) {
                 if (n && n._run) n._run();
@@ -36409,6 +36398,7 @@ window.APL_DEVICES = [
                     closeAyahTafsir();
                     return true;
                 }
+                if (code === 427 || code === 428) { cycleTafSkin(modal, code === 428); return true; }   /* CH Up/Down change the look */
                 if (code === K.LEFT) {
                     stepAyahTafsir(1);
                     return true;
@@ -36432,7 +36422,7 @@ window.APL_DEVICES = [
     var TAF_SKIN_KEY = "apl.tafsir.skin.v1", TAF_SKINS = 4;
     function tafSkin() { var n = 0; try { n = parseInt(global.localStorage.getItem(TAF_SKIN_KEY), 10) || 0; } catch (e) {} return (n >= 0 && n < TAF_SKINS) ? n : 0; }
     function applyTafSkin(m) { for (var i = 0; i < TAF_SKINS; i++) m.classList.remove("mq__tf-s" + i); m.classList.add("mq__tf-s" + tafSkin()); }
-    function cycleTafSkin(m) { try { global.localStorage.setItem(TAF_SKIN_KEY, String((tafSkin() + 1) % TAF_SKINS)); } catch (e) {} applyTafSkin(m); }
+    function cycleTafSkin(m, back) { try { global.localStorage.setItem(TAF_SKIN_KEY, String((tafSkin() + (back ? TAF_SKINS - 1 : 1)) % TAF_SKINS)); } catch (e) {} applyTafSkin(m); }
 
     function closeAyahTafsir() {
         if (tafModal) {

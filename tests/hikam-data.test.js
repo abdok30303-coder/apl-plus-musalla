@@ -26,6 +26,6 @@ console.log("PASS: 12 groups, real sections, all readable");
 (function () { var assert = require("assert");
     var fs2 = require("fs"), h = fs2.readFileSync(__dirname + "/../app/js/hikam.js", "utf8");
     assert.ok(/SKINS = \["majlis", "minbar", "mushaf", "lawha"\]/.test(h), "four looks");
-    assert.ok(/K\.LEFT\) \{ st\.skin = SKINS/.test(h) && /putSkin\(st\.skin\)/.test(h), "LEFT cycles the look and saves it");
+    assert.ok(/K\.LEFT \|\| c === 427 \|\| c === 428\) \{ var dsk[^;]*; st\.skin = SKINS/.test(h) && /putSkin\(st\.skin\)/.test(h), "LEFT and CH cycle the look and saves it");
     ["hk-s-minbar", "hk-s-mushaf", "hk-s-lawha"].forEach(function (c) { assert.ok(h.indexOf(c) > 0, c); });
 })();

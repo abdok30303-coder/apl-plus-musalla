@@ -3742,7 +3742,7 @@ window.APL_LANG_FR = {
  "Reading…": "Lecture…",
  "Source: ": "Source : ",
  "From: ": "Extrait de : ",
- "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back": "OK / Droite : suivant · Gauche : changer l'aspect · CH : précédent / suivant · Haut Bas : section · Retour",
+ "OK / Right: next · CH or Left: change look · Up Down: section · Back": "OK / Droite : suivant · CH ou Gauche : changer l'aspect · Haut Bas : section · Retour",
  "Translation of the meaning": "Traduction du sens",
  "This section is not in this package": "Cette section n'est pas dans ce paquet",
  "Could not read this section": "Impossible de lire cette section",

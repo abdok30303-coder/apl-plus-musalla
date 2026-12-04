@@ -266,9 +266,9 @@
         st._lk = c; st._lt = now;
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { close(); return; }
         if (c === K.ENTER || c === K.RIGHT) step(1);
-        else if (c === K.LEFT) { st.skin = SKINS[(SKINS.indexOf(st.skin) + 1) % SKINS.length]; putSkin(st.skin); if (st.items) paint(); }
-        else if (c === 427 || c === 34) step(1);
-        else if (c === 428 || c === 33) step(-1);
+        else if (c === K.LEFT || c === 427 || c === 428) { var dsk = (c === 428) ? SKINS.length - 1 : 1; st.skin = SKINS[(SKINS.indexOf(st.skin) + dsk) % SKINS.length]; putSkin(st.skin); if (st.items) paint(); }   /* CH Up/Down and Left change the look */
+        else if (c === 34) step(1);
+        else if (c === 33) step(-1);
         else if (c === K.DOWN) openGroup(st.gi + 1);
         else if (c === K.UP) openGroup(st.gi - 1);
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
@@ -297,7 +297,7 @@
         stage.appendChild(niche); stage.appendChild(bk); stage.appendChild(col);
         box.insertBefore(pat, box.firstChild);
         var foot = el("div", "hk-foot");
-        foot.textContent = T("موافق / ▶ التالي · ◀ تغيير الشكل · زر القناة للسابق والتالي · ▲▼ قسم · رجوع", "OK / Right: next · Left: change look · CH: previous / next · Up Down: section · Back");
+        foot.textContent = T("موافق / ▶ التالي · زر القناة أو ◀ تغيير الشكل · ▲▼ قسم · رجوع", "OK / Right: next · CH or Left: change look · Up Down: section · Back");
         box.appendChild(head); box.appendChild(stage); box.appendChild(foot);
         st.headT = h1; st.headS = sp; st.text = tx; st.src = src; st.bodyEl = bodyEl; st.medal = medal; st.ico = ico;
         document.body.appendChild(box); document.body.classList.add("hk-modal");
