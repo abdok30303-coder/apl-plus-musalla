@@ -39,17 +39,17 @@
     /* accent colour (r,g,b) per group: the glow behind the niche and the medallion take it; the gold lines stay gold */
     var HUES = { salaf: "214,160,80", zuhd: "112,190,128", maathur: "232,182,76", qayyim: "226,112,134", jawzi: "122,152,234", taymiyya: "86,190,190",
                  adab: "190,132,224", tazkiya: "98,172,232", himma: "240,152,92", ilm: "232,222,150", durar: "172,204,110", dunya: "152,152,204" };
-    var STAR = '<svg viewBox="0 0 100 100" class="hk-star" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.1" stroke-linejoin="round">' +
+    var STAR = '<svg viewBox="0 0 100 100" class="hk-star" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="1.1" stroke-linejoin="round">' +
         '<rect x="14" y="14" width="72" height="72"/><rect x="14" y="14" width="72" height="72" transform="rotate(45 50 50)"/>' +
         '<circle cx="50" cy="50" r="33" stroke-opacity=".55" stroke-dasharray="1.2 2.6"/><circle cx="50" cy="50" r="21" stroke-opacity=".8"/></g></svg>';
-    var ORN = '<svg viewBox="0 0 220 24" class="hk-orn" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.2" stroke-linecap="round">' +
-        '<path d="M6 12h78M136 12h78" stroke-opacity=".7"/><path transform="translate(98 0) scale(.24)" d="M50.0 0.0L61.5 22.3L85.4 14.6L77.7 38.5L100.0 50.0L77.7 61.5L85.4 85.4L61.5 77.7L50.0 100.0L38.5 77.7L14.6 85.4L22.3 61.5L0.0 50.0L22.3 38.5L14.6 14.6L38.5 22.3z" fill="#e8b64c" fill-opacity=".9" stroke="none"/>' +
-        '<circle cx="88" cy="12" r="2" fill="#e8b64c" stroke="none"/><circle cx="132" cy="12" r="2" fill="#e8b64c" stroke="none"/></g></svg>';
+    var ORN = '<svg viewBox="0 0 220 24" class="hk-orn" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="1.2" stroke-linecap="round">' +
+        '<path d="M6 12h78M136 12h78" stroke-opacity=".7"/><path transform="translate(98 0) scale(.24)" d="M50.0 0.0L61.5 22.3L85.4 14.6L77.7 38.5L100.0 50.0L77.7 61.5L85.4 85.4L61.5 77.7L50.0 100.0L38.5 77.7L14.6 85.4L22.3 61.5L0.0 50.0L22.3 38.5L14.6 14.6L38.5 22.3z" fill="#D4AF37" fill-opacity=".9" stroke="none"/>' +
+        '<circle cx="88" cy="12" r="2" fill="#D4AF37" stroke="none"/><circle cx="132" cy="12" r="2" fill="#D4AF37" stroke="none"/></g></svg>';
     var SKINS = ["majlis", "minbar", "mushaf", "lawha"], SKEY = "apl.hikam.skin.v1", SKIN_MUL = { majlis: 1.12, minbar: 1.32, mushaf: .92, lawha: 1.0 }, trMap = null, trTried = false;
     function getSkin() { var v; try { v = localStorage.getItem(SKEY); } catch (e) {} return SKINS.indexOf(v) >= 0 ? v : SKINS[0]; }
     function putSkin(v) { try { localStorage.setItem(SKEY, v); } catch (e) {} }
-    var MB = '<svg viewBox="0 0 64 64" class="hk-mb hk-ex" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="2" stroke-linejoin="round"><path d="M10 58h44M14 58V40h36v18M18 40l-4-4h36l-4 4M22 36V26h20v10M32 8l8 10H24zM24 18h16v8H24z"/><path d="M14 52h8M14 46h14M14 40h20" stroke-opacity=".7"/></g></svg>';
-    var LW = '<svg viewBox="0 0 260 30" class="hk-lw" aria-hidden="true"><g fill="none" stroke="#e8b64c" stroke-width="1.4"><path d="M6 15h96M158 15h96" stroke-opacity=".7"/><path transform="translate(118 3) scale(.24)" d="M50.0 0.0L61.5 22.3L85.4 14.6L77.7 38.5L100.0 50.0L77.7 61.5L85.4 85.4L61.5 77.7L50.0 100.0L38.5 77.7L14.6 85.4L22.3 61.5L0.0 50.0L22.3 38.5L14.6 14.6L38.5 22.3z" fill="#e8b64c" fill-opacity=".9" stroke="none"/><circle cx="108" cy="15" r="3"/><circle cx="152" cy="15" r="3"/></g></svg>';
+    var MB = '<svg viewBox="0 0 64 64" class="hk-mb hk-ex" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="2" stroke-linejoin="round"><path d="M10 58h44M14 58V40h36v18M18 40l-4-4h36l-4 4M22 36V26h20v10M32 8l8 10H24zM24 18h16v8H24z"/><path d="M14 52h8M14 46h14M14 40h20" stroke-opacity=".7"/></g></svg>';
+    var LW = '<svg viewBox="0 0 260 30" class="hk-lw" aria-hidden="true"><g fill="none" stroke="#D4AF37" stroke-width="1.4"><path d="M6 15h96M158 15h96" stroke-opacity=".7"/><path transform="translate(118 3) scale(.24)" d="M50.0 0.0L61.5 22.3L85.4 14.6L77.7 38.5L100.0 50.0L77.7 61.5L85.4 85.4L61.5 77.7L50.0 100.0L38.5 77.7L14.6 85.4L22.3 61.5L0.0 50.0L22.3 38.5L14.6 14.6L38.5 22.3z" fill="#D4AF37" fill-opacity=".9" stroke="none"/><circle cx="108" cy="15" r="3"/><circle cx="152" cy="15" r="3"/></g></svg>';
     function ensureCss() {
         if (cssDone) return; cssDone = true;
         var s = el("style"); s.setAttribute("data-hikam", "1");
@@ -100,7 +100,7 @@
             ".hk-s-mushaf .hk-body.hk-in{animation:hkturn .7s cubic-bezier(.3,.6,.2,1)}" +
             "@keyframes hkturn{0%{opacity:0;transform:perspective(1400px) rotateY(-70deg)}100%{opacity:1;transform:none}}" +
             /* lawha: a golden plaque, the wisdom, and its English translation underneath when there is one */
-            ".hk-s-lawha .hk-niche,.hk-s-lawha .hk-medal{display:none}.hk-s-lawha .hk-col{width:1380px;flex:0 0 1380px;margin:24px auto 18px;border:3px solid #e8b64c;border-radius:14px;" +
+            ".hk-s-lawha .hk-niche,.hk-s-lawha .hk-medal{display:none}.hk-s-lawha .hk-col{width:1380px;flex:0 0 1380px;margin:24px auto 18px;border:3px solid #D4AF37;border-radius:14px;" +
             "background:linear-gradient(180deg,rgba(60,42,22,.82),rgba(28,18,12,.9));box-shadow:0 0 0 7px rgba(28,18,12,.9),0 0 0 9px rgba(232,182,76,.65),0 0 60px rgba(var(--hk),.25),inset 0 0 80px rgba(232,182,76,.12)}" +
             ".hk-s-lawha .hk-col:before,.hk-s-lawha .hk-col:after{content:'';position:absolute;top:10px;width:30px;height:30px;background:#D4AF37;clip-path:polygon(50.0% 0.0%,61.5% 22.3%,85.4% 14.6%,77.7% 38.5%,100.0% 50.0%,77.7% 61.5%,85.4% 85.4%,61.5% 77.7%,50.0% 100.0%,38.5% 77.7%,14.6% 85.4%,22.3% 61.5%,0.0% 50.0%,22.3% 38.5%,14.6% 14.6%,38.5% 22.3%)}.hk-s-lawha .hk-col:before{left:16px}.hk-s-lawha .hk-col:after{right:16px}" +
             ".hk-tr{display:none;max-width:1180px;margin:10px auto 0;font:400 30px/1.4 sans-serif;color:#e6d3a8;text-align:center;direction:ltr}.hk-tr small{display:block;font-size:19px;opacity:.65;margin-top:4px}" +
