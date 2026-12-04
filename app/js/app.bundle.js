@@ -29319,18 +29319,33 @@ window.APL_DEVICES = [
         var left = PAGES - S.page + 1, days = Math.ceil(left / S.plan);
         return APL.enx("باقي " + dg(left) + " صفحة (حوالي " + dg(days) + " يوم بالمعدّل ده)");
     }
-    function panel(focus) {
+    /* v8.9.108 (review 1): when the plan was changed the "behind" figure used to jump with no explanation. The
+       panel now says from which day the current rate has been counting, so the number has a reason on screen. */
+    function planLine() {
+        if (!S.planAt || typeof S.planAt !== "string") return "";
+        var p = S.planAt.split("-");
+        if (p.length !== 3) return "";
+        var day = dg(+p[2]) + "/" + dg(+p[1]);
+        return S.planAt === dayKey() ? "\nالمعدّل الحالي ساري من النهاردة" : "\nالمعدّل الحالي (" + dg(S.plan) + " صفحة) ساري من " + day;
+    }
+    function panelText() {
         var kahfDone = !!S.kahf[dayKey()];
-        var msg = "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
+        return "الصفحة " + dg(S.page) + " • الجزء " + dg(juzOf(S.page)) + "\n" + remainingText() +
             "\nقرأت النهاردة: " + dg(today()) + " صفحة (الهدف " + dg(S.plan) + ")" +
             (behind() ? "\nمتأخر " + dg(behind()) + " صفحة — عشان تلحق، اقرأ النهاردة " + dg(catchUpNeed()) + " صفحة" : "\nماشي على الخطة") +
+            planLine() +
             "\nأيام متتالية: " + dg(streak()) + " • ختمات كاملة: " + dg(S.done) +
             (isFriday() ? "\nالنهاردة الجمعة: سورة الكهف" + (kahfDone ? " ✔" : " (صفحات " + dgAr(KAHF_FROM) + " – " + dgAr(KAHF_TO) + ")") : "");
+    }
+    function panel(focus) {
+        var msg = panelText();
         var b = [
             { label: "افتح المصحف", run: function () { openReader(); } },
             { label: "قرأت صفحة", run: function () { readPage(); panel(1); } },
             { label: "قرأت جزء كامل", run: function () { var j = juzOf(S.page), end = (j < 30 ? JUZ[j] : PAGES + 1), n = Math.max(1, end - S.page); addRead(end > PAGES ? n - 1 : n); if (end > PAGES) { S.page = PAGES; readPage(); } else goTo(end, true); save(); panel(2); } },
-            { label: "هدف اليوم: " + dg(S.plan) + " صفحة (ختمة في " + dg(planDays()) + " يوم)", run: function () { S.plan = PLANS[(PLANS.indexOf(S.plan) + 1) % PLANS.length]; save(); panel(3); } },
+            /* v8.9.108 (review 1): the button went straight to S.plan and skipped setPlan, so the due figure was
+               never frozen when the plan was changed from here - the one place it is changed. */
+            { label: "هدف اليوم: " + dg(S.plan) + " صفحة (ختمة في " + dg(planDays()) + " يوم)", run: function () { setPlan(PLANS[(PLANS.indexOf(S.plan) + 1) % PLANS.length]); panel(3); } },
             { label: "سورة الكهف: " + (isFriday() ? "شغّل التلاوة" : "الجمعة بس (شغّل برضه)"), run: function () { kahfPlay(); } },
             { label: "روح لصفحة الكهف", run: function () { openReader(KAHF_FROM); } },
             { label: "ابدأ ختمة جديدة", run: function () { S.page = 1; S.start = dayKey(); save(); panel(0); } },
@@ -29365,7 +29380,8 @@ window.APL_DEVICES = [
         open: openReader, panel: panel, state: function () { return S; },
         goTo: goTo, readPage: readPage, /* v7: same counters/position for the offline Hafs reader */
         juzOf: juzOf, streak: streak, today: today, planDays: planDays, addRead: addRead,
-        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, setPlan: function (n) {
+        isFriday: isFriday, kahfPlay: kahfPlay, pages: PAGES, _panelText: panelText,
+        setPlan: function (n) {
             if (PLANS.indexOf(n) < 0 || n === S.plan) return;
             S.dueAt = Math.min(PAGES, daysSinceStart() * S.plan); S.planAt = dayKey();
             S.plan = n; save();

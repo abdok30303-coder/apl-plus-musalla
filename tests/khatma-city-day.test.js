@@ -46,5 +46,14 @@ var kf = boot({ page: 20, plan: 4, log: {}, start: "2026-12-01", done: 0, kahf: 
 ok(kf.isFriday() === true, "isFriday() answers for the city's day");
 var kt = boot({ page: 20, plan: 4, log: {}, start: "2026-12-01", done: 0, kahf: {} }, "2026-12-10");
 ok(kt.isFriday() === false, "and a Thursday is not a Friday");
+/* v8.9.108 (review 1): the panel explains a plan change instead of letting the number jump unexplained */
+var kp = boot({ page: 60, plan: 2, log: {}, start: "2026-11-20", done: 0, kahf: {}, planAt: "2026-12-10", dueAt: 40 }, city);
+kp.setPlan(21);
+var txt = kp._panelText();
+ok(/المعدّل الحالي/.test(txt), "the panel says the rate has been changed (" + JSON.stringify(txt.split("\n").slice(0, 4)) + ")");
+ok(/ساري من النهاردة/.test(txt), "and that the new rate counts from today");
+var kq = boot({ page: 60, plan: 21, log: {}, start: "2026-11-20", done: 0, kahf: {}, planAt: "2026-12-07", dueAt: 40 }, city);
+ok(/ساري من 7\/12/.test(kq._panelText()), "an older change names its day (" + kq._panelText().split("\n")[3] + ")");
+ok(!/المعدّل الحالي/.test(boot({ page: 60, plan: 4, log: {}, start: "2026-11-20", done: 0, kahf: {} }, city)._panelText()), "a khatma that never changed its plan says nothing about it");
 console.log(fails ? ("FAILED " + fails) : "PASS: the khatma counts its pages, its streak and its Friday on the city's day");
 process.exit(fails ? 1 : 0);
