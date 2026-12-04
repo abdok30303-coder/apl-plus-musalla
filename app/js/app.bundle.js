@@ -10779,6 +10779,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var it = list[i], off = iqamaOf(it.key);
             if (it.key === "sunrise" || !off || !it.at) continue;
             var end = new global.Date(it.at.getTime() + off * 60000);
+            /* v8.9.108 (review 10/38): iqamaMin allows up to 60 minutes, so the window could run into the next
+               prayer (Asr 15:30, Maghrib 16:20, iqama 60 -> the countdown was still up while Maghrib had come).
+               It now stops at the next prayer's adhan. */
+            var nxt = list[i + 1];
+            if (nxt && nxt.at && nxt.at.getTime() < end.getTime()) end = new global.Date(nxt.at.getTime());
             if (now >= it.at && now < end) return { key: it.key, name: it.name, at: end, ms: end - now };
         }
         return null;
