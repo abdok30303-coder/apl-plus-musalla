@@ -77,8 +77,8 @@ var HIKAM = fs.readFileSync(path.join(__dirname, "..", "app", "js", "hikam.js"),
     assert.ok(new RegExp('"' + key + '"').test(SETTINGS_SRC), "the Settings row for " + key + " is missing");
 });
 /* the two designs: the approved palettes and the shared measurements, in both windows */
-[["calm-blue", "#1B3050", "#12223A", "#0B1626", "#DCE4EE", "#93A6BD", "#E3C26E", "#C9A24D", "#6F7F95", "rgba(227, 194, 110, .28)"],
- ["calm-olive", "#2B3C2B", "#1B2A1E", "#111A13", "#E2E6D2", "#A3AE90", "#DDBF6C", "#C2A35A", "#76826A", "rgba(221, 191, 108, .28)"]
+[["calm-blue", "#1B3050", "#12223A", "#0B1626", "#DCE4EE", "#93A6BD", "#E3C26E", "#C9A24D", "#6F7F95", "rgba(227, 194, 110, .45)"],
+ ["calm-olive", "#2B3C2B", "#1B2A1E", "#111A13", "#E2E6D2", "#A3AE90", "#DDBF6C", "#C2A35A", "#76826A", "rgba(221, 191, 108, .45)"]
 ].forEach(function (t) {
     var id = t[0];
     assert.ok(new RegExp('data-rt="' + id + '"').test(CSS_SRC), id + " has no palette block");
