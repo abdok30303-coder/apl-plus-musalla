@@ -308,7 +308,7 @@
             if (!err) return cb(null, h);
             /* Yahoo's edge answers some clients (his TV among them) with 429 on the very first request, which the
                app reported as "no internet". Fall back to a public reader relay that fetches the same JSON. */
-            get("https://r.jina.ai/" + url, 45000, cb);
+            get("https://r.jina.ai/" + url, 30000, cb);   /* v8.9.108 (review 13/53): the worst case was 20 s + 45 s on a loading screen; the relay gets 30 */
         });
     }
     var inflight = [], reqGen = 0;   /* cgn-25/M3: leaving the loading screen aborts the requests instead of waiting up to 130 s */

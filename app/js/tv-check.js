@@ -92,10 +92,10 @@
             }
         } catch (e) {}
         try {   /* storage used by the app's own settings and stores */
-            var used = 0, keys = 0, k, v, i2;
-            for (i2 = 0; i2 < global.localStorage.length; i2++) {
-                k = global.localStorage.key(i2); v = global.localStorage.getItem(k) || "";
-                used += (String(k).length + String(v).length) * 2; keys++;
+            var used = 0, keys = 0, sk, sv, si;   /* not v: that holds the version at the top of this function */
+            for (si = 0; si < global.localStorage.length; si++) {
+                sk = global.localStorage.key(si); sv = global.localStorage.getItem(sk) || "";
+                used += (String(sk).length + String(sv).length) * 2; keys++;
             }
             var kb = Math.round(used / 1024);
             L.push(used > 4 * 1048576 ? line(WARN, "\u0627\u0644\u062A\u062E\u0632\u064A\u0646", kb + " \u0643\u064A\u0644\u0648\u0628\u0627\u064A\u062A \u0639\u0627\u0644\u064A")
