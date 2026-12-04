@@ -183,7 +183,7 @@
 
 ## 8.9.83
 
-- Real-TV fixes from the QN85B photo: the baked glass layer glass.js inserts inside the clock pill showed as a stray grey box inside the unified panel - hidden there. The dome wisdom no longer shrinks below 22px (the tiny-text case on the real TV); longer text clips instead of becoming unreadable.
+- Real-TV fixes from a TV photo: the baked glass layer glass.js inserts inside the clock pill showed as a stray grey box inside the unified panel - hidden there. The dome wisdom no longer shrinks below 22px (the tiny-text case on the real TV); longer text clips instead of becoming unreadable.
 
 ## 8.9.82
 
@@ -1300,7 +1300,7 @@ Owner-requested jump from 3.5.0; implementation and desktop checks only. **Untes
 
 ## v1.2.123
 
-(1) Enhanced Glass & Motion Effects (Settings > Appearance > Enhanced Glass & Motion, pref richFx, default off): opt-in switch adding rich frosted glass blur (backdrop-filter: blur(28px) saturate(180%)), fluid depth spring transitions (cubic-bezier(0.16, 1, 0.3, 1)) on focused tiles with ambient drop shadows, glass dialog backdrops, and frosted Control Center panel. Completely disabled by default so zero CPU/GPU overhead is added; ideal for high-end TV processors (Samsung Neo QLED QN85B). Untested on the TV.
+(1) Enhanced Glass & Motion Effects (Settings > Appearance > Enhanced Glass & Motion, pref richFx, default off): opt-in switch adding rich frosted glass blur (backdrop-filter: blur(28px) saturate(180%)), fluid depth spring transitions (cubic-bezier(0.16, 1, 0.3, 1)) on focused tiles with ambient drop shadows, glass dialog backdrops, and frosted Control Center panel. Completely disabled by default so zero CPU/GPU overhead is added; ideal for high-end TV processors. Untested on the TV.
 
 ## v1.2.122
 

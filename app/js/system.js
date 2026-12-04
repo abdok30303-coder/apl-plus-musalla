@@ -499,7 +499,7 @@
     }
     function sleepNow() { return remoteKey("KEY_POWER"); }
 
-    /* QN85B / Tizen 6.5 HDMI hand-off.
+    /* Tizen 6.5 HDMI hand-off.
        This TV's normal Samsung source tile sends a complete tv-viewer request:
        source number, source label, Samsung's own source-icon pathname,
        mbrIndex and __K_EX_LAUNCH_REQUESTOR. Earlier APL builds omitted the
@@ -609,7 +609,7 @@
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var wanted = sourceTarget(target);
         if (wanted.code < 0 || !wanted.type) return Promise.reject(new Error(APL.t("This input isn't supported on this screen")));
-        /* Mirrors Samsung's source-tile contract on the QN85B family. Source
+        /* Mirrors Samsung's source-tile contract on this TV family. Source
            type 14 is HDMI 2; sourceName comes from the visible APL source tile
            (normally PC for this installation), and the icon is a firmware asset
            required by tv-viewer to select the native source path. */
@@ -636,7 +636,7 @@
                 ["__K_EX_LAUNCH_REQUESTOR", "user"]
             ];
         }
-        /* The confirmed Vetro comparison on this QN85B showed the native
+        /* The confirmed Vetro comparison on this TV showed the native
            app-control call has the correct PC video pipeline while a Web-app
            launchAppControl request does not. Diagnostics proved this helper
            sent CAPI successfully, and a plain hidden EFL context was still
@@ -717,7 +717,7 @@
             var extra = viewerExtras(source);
             snapshotSource("viewer-metadata", wanted, { sourceFound: !!source, source: source || null, extra: extra });
             /* This is one direct AppControl hand-off. TVWindow.setSource is
-               intentionally not part of the QN85B/Tizen 6.5 path: it is an
+               intentionally not part of the Tizen 6.5 path: it is an
                embedded-video route and was reproduced as visually wrong here. */
             return nativeViewerHandoff(extra).catch(function () {
                 /* v1.2.84: one more native attempt before any fallback route is used. */
@@ -725,7 +725,7 @@
             }).catch(function (nativeError) {
                 /* Keep the established Web/AppLauncher route only as a safe
                    compatibility fallback if the helper cannot be loaded on a
-                   future firmware. On the confirmed QN85B target, the native
+                   future firmware. On the confirmed target, the native
                    helper is the primary direct path. */
                 var reason = String((nativeError && nativeError.message) || nativeError);
                 snapshotSource("native-helper-fallback", wanted, { error: reason });

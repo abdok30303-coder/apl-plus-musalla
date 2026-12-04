@@ -17,7 +17,7 @@ export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
 # v4.18: routes 0/1 carry no stream-properties on purpose: the tags reach the player through the
 # PULSE_PROP environment (exported by try_url_pipelines around every route), which libpulse applies
 # without any GstStructure parsing of a space-bearing value.
-# v4.18: the QN85B's OpenMAX audio decoder dies on Shoutcast MP3 streams ("GStreamer
+# v4.18: this TV's OpenMAX audio decoder dies on Shoutcast MP3 streams ("GStreamer
 # encountered a general stream error" from omxaudiodec0, verified on the owner's TV
 # 2026-12-03). playbin picks decoders by feature rank, so demote omxaudiodec to 0 and
 # let the software MP3 decoder (avdec/mpg123/mad, whatever the build ships) take over.
@@ -606,7 +606,7 @@ advance_pipeline() {
 # stereo 44.1k; the server remixes down for the hardware if it must.
 PULSECAPS='audio/x-raw,format=S16LE,rate=44100,channels=2'
 
-# v4.18: playbin auto-plugs the QN85B's OpenMAX audio decoder, which dies on Shoutcast
+# v4.18: playbin auto-plugs this TV's OpenMAX audio decoder, which dies on Shoutcast
 # MP3 ("general stream error" from omxaudiodec0, owner's probe 2026-12-03) and the
 # feature-rank demotion did not move it. The first two routes name a SOFTWARE decoder
 # explicitly - whichever the build actually ships, probed once and cached on disk.
@@ -1992,7 +1992,7 @@ do_airplay_off() {
 
 do_airplay_restore() {
     # Explicit user action (the Vetro window's restore button): re-activate the two
-    # AirPlay packages. Syntax verified on the owner's TV (pkgcmd --help, QN85B Tizen 6.5,
+    # AirPlay packages. Syntax verified on a TV (pkgcmd --help, Tizen 6.5,
     # 2026-12-03): "-A, --activate  enable package or app" with -t/-n/--global, the same
     # documented form as the -D call above. Never called on option cancel: cancelling
     # only stops the enforcement, per the owner's instruction. The success event is

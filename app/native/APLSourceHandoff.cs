@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 /*
  * APL Source Handoff
  *
- * Native source request for Samsung QN85B/Tizen 6.5. Vetro's successful source
+ * Native source request for Samsung Tizen 6.5. Vetro's successful source
  * switch sends CAPI from an EFL animator frame after hiding its native window.
  * This helper reproduces that ordering with a transparent 1x1 window only; it
  * never hides, exits, or otherwise changes APL itself.
@@ -295,7 +295,7 @@ internal static class Program
             }
             else if (ecore_animator_add(HandoffFrame, IntPtr.Zero) == IntPtr.Zero)
             {
-                /* Availability fallback only. Normal QN85B/Vetro EFL execution
+                /* Availability fallback only. Normal Vetro EFL execution
                    enters the callback above; this never adds a sleep or timer. */
                 try { evas_object_hide(frameWindow); } catch { }
                 frameExit = SendViewerRequest(frameSourceType, frameLabel, frameContext + " animator-unavailable", out frameState);

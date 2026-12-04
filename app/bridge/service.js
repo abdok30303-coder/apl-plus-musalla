@@ -553,7 +553,7 @@ function handleMessage(data, reply, preferPlain) {
 
 /* ---------- separate H1 / H2 app relay ----------
    A regular Tizen app cannot reliably read Vetro's localhost /exec response on
-   this QN85B. The launcher bridge already has the working local route. Expose
+   this TV. The launcher bridge already has the working local route. Expose
    only this tightly scoped operation to an ordinary (untrusted) MessagePort:
    it selects HDMI 1 or HDMI 2 and runs the known APL helper, never arbitrary
    shell text supplied by the caller. Replies go solely to the attached caller
