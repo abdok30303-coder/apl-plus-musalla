@@ -13119,7 +13119,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
 
+    /* v8.9.108 (audit): the app's one "today" (APL.today, js/timers.js: the chosen city's day). Task times are built
+       in the city's zone (at() below), so the day they are matched against has to be the city's day too; the device's
+       own date only answers when there are no prayer times yet. */
     function todayKey() {
+        try {
+            var k = APL.today ? String(APL.today() || "") : "";
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
+        } catch (e) {}
         return dateToIso(new Date());
     }
 
@@ -13261,7 +13268,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* Compute next scheduled Date for a task relative to `now` */
     function nextOccurrence(t, refDate) {
         var now = refDate || new Date();
-        var tk = dateToIso(now);
+        var tk = refDate ? dateToIso(now) : todayKey();   /* a caller that passes its own clock keeps that clock's day */
         if (recurs(t)) {
             var snz = null, regular = null;
             if (t.snoozeUntil > now.getTime()) { var sd = new Date(t.snoozeUntil); snz = { at: sd, dayIso: dateToIso(sd) }; }
@@ -13290,8 +13297,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function decorateTask(t) {
         var now = new Date();
-        var tk = dateToIso(now);
-        var occ = nextOccurrence(t, now);
+        var tk = todayKey();
+        var occ = nextOccurrence(t);
         var isDone = recurs(t) ? (t.doneDate === tk) : !!t.done;
         var status = "upcoming";
         var ms = 0;
@@ -28824,7 +28831,10 @@ window.APL_DEVICES = [
     }
     function save() { try { global.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
     function p2(n) { return (n < 10 ? "0" : "") + n; }
-    function dayKey() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+    function dayKey() {
+        /* v8.9.108 (audit): the app's one "today" (APL.today, the city's day), the device date only as the fallback */
+        try { var t = APL.today ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
+        var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function rollDay() { var k = dayKey(); if (S.day !== k) { S.day = k; S.used = 0; warned = false; save(); } }
     function kid() { return !!(P.isKid && P.isKid()); }
     function say(m) { try { APL.toast(m, true); } catch (e) {} }

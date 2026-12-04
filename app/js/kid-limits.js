@@ -35,7 +35,10 @@
     }
     function save() { try { global.localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
     function p2(n) { return (n < 10 ? "0" : "") + n; }
-    function dayKey() { var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+    function dayKey() {
+        /* v8.9.108 (audit): the app's one "today" (APL.today, the city's day), the device date only as the fallback */
+        try { var t = APL.today ? String(APL.today() || "") : ""; if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t; } catch (e) {}
+        var d = new Date(); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
     function rollDay() { var k = dayKey(); if (S.day !== k) { S.day = k; S.used = 0; warned = false; save(); } }
     function kid() { return !!(P.isKid && P.isKid()); }
     function say(m) { try { APL.toast(m, true); } catch (e) {} }

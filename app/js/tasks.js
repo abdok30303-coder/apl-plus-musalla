@@ -30,7 +30,14 @@
         return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
 
+    /* v8.9.108 (audit): the app's one "today" (APL.today, js/timers.js: the chosen city's day). Task times are built
+       in the city's zone (at() below), so the day they are matched against has to be the city's day too; the device's
+       own date only answers when there are no prayer times yet. */
     function todayKey() {
+        try {
+            var k = APL.today ? String(APL.today() || "") : "";
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
+        } catch (e) {}
         return dateToIso(new Date());
     }
 
@@ -172,7 +179,7 @@
     /* Compute next scheduled Date for a task relative to `now` */
     function nextOccurrence(t, refDate) {
         var now = refDate || new Date();
-        var tk = dateToIso(now);
+        var tk = refDate ? dateToIso(now) : todayKey();   /* a caller that passes its own clock keeps that clock's day */
         if (recurs(t)) {
             var snz = null, regular = null;
             if (t.snoozeUntil > now.getTime()) { var sd = new Date(t.snoozeUntil); snz = { at: sd, dayIso: dateToIso(sd) }; }
@@ -201,8 +208,8 @@
 
     function decorateTask(t) {
         var now = new Date();
-        var tk = dateToIso(now);
-        var occ = nextOccurrence(t, now);
+        var tk = todayKey();
+        var occ = nextOccurrence(t);
         var isDone = recurs(t) ? (t.doneDate === tk) : !!t.done;
         var status = "upcoming";
         var ms = 0;
