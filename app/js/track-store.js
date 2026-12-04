@@ -9,7 +9,10 @@ function valid(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&date(parse(s))===s;}
 function save(s){var raw=JSON.stringify(s);g.localStorage.setItem(KEY,raw);if(g.localStorage.getItem(KEY)!==raw)throw Error('storage verification failed');}
 /* A damaged v2 record is kept under apl.track.corrupt.<time> (never deleted), then rebuilt from the legacy backup or started empty.
    On a full/blocked store the copy cannot be kept: the rebuild still happens and recovered='unkept' tells the caller. */
-function quarantine(raw){var k='apl.track.corrupt.'+Date.now();g.localStorage.setItem(k,raw);if(g.localStorage.getItem(k)!==raw)throw Error('could not keep damaged record');A.trackStore.recovered=k;}
+var CORRUPT_KEEP=3;
+/* keep only the newest 3 damaged copies (same rule as qada); the copy just saved is the newest, so it always stays */
+function pruneCorrupt(){var ls=g.localStorage,pre='apl.track.corrupt.',ks=[],i,k;try{for(i=0;i<ls.length;i++){k=ls.key(i);if(k&&k.indexOf(pre)===0)ks.push(k);}ks.sort(function(a,b){return(parseInt(a.slice(pre.length),10)||0)-(parseInt(b.slice(pre.length),10)||0);});while(ks.length>CORRUPT_KEEP)ls.removeItem(ks.shift());}catch(e){}}
+function quarantine(raw){var k='apl.track.corrupt.'+Date.now();g.localStorage.setItem(k,raw);if(g.localStorage.getItem(k)!==raw)throw Error('could not keep damaged record');A.trackStore.recovered=k;pruneCorrupt();}
 function quarantineSafe(raw){try{quarantine(raw);}catch(e){A.trackStore.recovered='unkept';}}
 function okRec(s){if(!s||s.version!==2||!s.days||typeof s.days!=='object'||Array.isArray(s.days))return false;if(!Array.isArray(s.certificates))return false;if(s.anchor!==undefined&&!valid(s.anchor))return false;if(s.cutoff!==undefined&&!valid(s.cutoff))return false;var d,p,r,v;for(d in s.days){if(!Object.prototype.hasOwnProperty.call(s.days,d))continue;if(!valid(d))return false;r=s.days[d];if(!r||typeof r!=='object'||Array.isArray(r))return false;for(p in r){if(!Object.prototype.hasOwnProperty.call(r,p))continue;if(!/^[0-4]$/.test(p))return false;v=r[p];if(!v||typeof v!=='object'||typeof v.done!=='boolean'||['unknown','solo','congregation','mosque'].indexOf(v.mode)<0)return false;}}
 for(d=0;d<s.certificates.length;d++){v=s.certificates[d];if(!v||!valid(v.start)||!valid(v.end))return false;}return true;}
