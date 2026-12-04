@@ -28,26 +28,31 @@ function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.disp
 setTimeout(function(){
   if (V.indexOf("board")>=0) {
     try {
-      localStorage.setItem("apl.bank.v2", JSON.stringify({ cur:0, phase:"roll",
+      localStorage.setItem("apl.bank.v3", JSON.stringify({ cur:0, phase:"roll",
         owned:{1:0,3:0,6:1,8:1,10:0,13:1,17:0,24:1,25:1},
-        players:[{name:"أحمد",color:0,money:1180,pos:14,jail:false,out:false},
-                 {name:"سارة",color:1,money:930,pos:21,jail:false,out:false}],
-        msg:"أحمد: ارمِ النرد",
-        log:["سارة: دفعت إيجار ١٥٠ → أحمد","أحمد: اشتري الغردقة","سارة: +٢٠٠"] }));
+        players:[{name:"لاعب ١",color:0,money:1180,pos:14,jail:false,out:false},
+                 {name:"لاعب ٢",color:1,money:930,pos:21,jail:false,out:false}],
+        msg:"لاعب ١: ارمِ النرد",
+        log:["لاعب ٢: دفعت إيجار ١٥٠ → لاعب ١","لاعب ١: اشتري الغردقة","لاعب ٢: +٢٠٠"] }));
     } catch(e) {}
     APL.bank.open(); setTimeout(mark, 600); return;
   }
-  if (V.indexOf("keys")>=0) { APL.bank.open(); run([function(){key(13);}], 500); return; }
+  if (V.indexOf("chance")>=0) {
+    rnd=[0,0];                              /* 1 + 1 = 2 → حظ */
+    APL.bank.open();
+    run([function(){key(40);key(40);}, function(){key(13);}, function(){key(13);}], 700);
+    return;
+  }
   if (V.indexOf("buy")>=0) {
     rnd=[0.16,0.33];                       /* 2 + 3 = 5 → المحطة */
     APL.bank.open();
-    run([function(){key(40);key(40);key(40);key(40);}, function(){key(13);}, function(){key(13);}], 700);
+    run([function(){key(40);key(40);}, function(){key(13);}, function(){key(13);}], 700);
     return;
   }
   if (V.indexOf("play")>=0) {
     rnd=[];                                  /* dice 4 + 4 every turn */
     APL.bank.open();
-    var ks=[function(){key(40);key(40);key(40);key(40);}, function(){key(13);}];
+    var ks=[function(){key(40);key(40);}, function(){key(13);}];
     for (var i=0;i<16;i++) ks.push(function(){key(13);});
     run(ks, 900);
     return;

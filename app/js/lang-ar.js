@@ -1133,6 +1133,7 @@ window.APL_LANG_AR_EXTRA = {
     "Hijri date converter": "محوّل التاريخ الهجري",
     "Digital tasbih": "المسبحة الرقمية",
     "Bank el-Haz (board game)": "بنك الحظ (لعبة لوحة)",
+    "Chess (two players)": "الشطرنج (لاعبين)",
     "Dani Kids: educational games (opens the TV browser)": "داني كيدز: ألعاب تعليمية (يفتح متصفح التلفزيون)",
     "Dani Kids: practice (opens the TV browser)": "داني كيدز: تمارين (يفتح متصفح التلفزيون)",
     "Arab Fingers: games (opens the TV browser)": "عرب فنجرز: ألعاب (يفتح متصفح التلفزيون)",

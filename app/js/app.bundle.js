@@ -1881,6 +1881,7 @@ window.APL_LANG_AR_EXTRA = {
     "Hijri date converter": "محوّل التاريخ الهجري",
     "Digital tasbih": "المسبحة الرقمية",
     "Bank el-Haz (board game)": "بنك الحظ (لعبة لوحة)",
+    "Chess (two players)": "الشطرنج (لاعبين)",
     "Dani Kids: educational games (opens the TV browser)": "داني كيدز: ألعاب تعليمية (يفتح متصفح التلفزيون)",
     "Dani Kids: practice (opens the TV browser)": "داني كيدز: تمارين (يفتح متصفح التلفزيون)",
     "Arab Fingers: games (opens the TV browser)": "عرب فنجرز: ألعاب (يفتح متصفح التلفزيون)",
@@ -21997,6 +21998,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Digital tasbih"), icon: "info", run: openSibhaWin },
             /* v1.0: the two games the user asked for, offline and in the launcher's own spirit (js/bank.js, js/chess.js) */
             { label: APL.t("Bank el-Haz (board game)"), icon: "info", run: function () { openLazyWin("bank", "js/bank.js"); } },
+            { label: APL.t("Chess (two players)"), icon: "info", run: openChess },
             { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } },
             { label: APL.t("Qurrah: Quran memorization for kids (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_q"); } },
             { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } },
@@ -22006,6 +22008,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Arab Fingers: games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_a"); } },
             { label: APL.t("Abkoor: mini games (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_k"); } }
         ]);
+    }
+    /* Chess: the engine first (the rules), then the window - the menu entry asks for js/chess.js */
+    function openChess() {
+        mainReturn = focusIndex;
+        if (APL.chess) { APL.chess.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/chess-engine.js", function (ok) {
+            if (!ok) { loadFail(); return; }
+            APL.lazyLoad("js/chess.js", function (ok2) { if (ok2 && APL.chess) APL.chess.open(); else loadFail(); });
+        });
     }
     /* Digital tasbih: the 7th service card;
        lazy-loaded engine then window, like the zakat calculator. */
