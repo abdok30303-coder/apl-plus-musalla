@@ -298,7 +298,7 @@
             p.appendChild(u);
         }
         /* a cut commentary says so, so nobody thinks the explanation ends there */
-        if (m && it.meaningCut) p.appendChild(el("div", "rd-mean__cut", T("مقتطف, والباقي في المصدر", "An excerpt; the rest is at the source")));
+        if (m && it.meaningCut) p.appendChild(el("div", "rd-mean__cut", T("مقتطف، والباقي في المصدر", "An excerpt; the rest is at the source")));
         box.appendChild(p);
         st.meanEl = p; st.mean = true;
     }

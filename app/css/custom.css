@@ -30,7 +30,7 @@
 html.lang-ar body,
 html.lang-ar .aplpage,
 html.lang-ar .statusx {
-    font-family: "SamsungOneArabic", "SamsungOneUI", "Noto Naskh Arabic", "Noto Sans Arabic", "Droid Arabic Naskh", "Tahoma", "APLArabic", "SF Pro Display", sans-serif;
+    font-family: "APL Punct", "SamsungOneArabic", "SamsungOneUI", "Noto Naskh Arabic", "Noto Sans Arabic", "Droid Arabic Naskh", "Tahoma", "APLArabic", "SF Pro Display", sans-serif;
 }
 html.lang-ar .aplpage__title,
 html.lang-ar .aplx-big,
@@ -1461,6 +1461,9 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 
 /* ===== v3.5.0: embedded Arabic font (subset of DejaVu Sans, fallback only), Mushaf reader, Ramadan mode, prayer flow ===== */
 @font-face { font-family: "APLArabic"; src: url("../fonts/APLArabic.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+/* v8.9.119: Arabic punctuation always comes from Amiri (which has it), whatever font the device supplies.
+   The unicode-range keeps it to punctuation only, so letters and digits still come from the device/app font. */
+@font-face { font-family: "APL Punct"; src: url("../fonts/amiri.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+060C, U+061B, U+061F, U+066A, U+066B, U+066C, U+06D4; }
 .khr { display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 34; background: #0b0f14; color: #fff; direction: rtl; flex-direction: column; }
 .khr.is-open { display: flex; }
 .khr__top { display: flex; justify-content: space-between; align-items: center; padding: 26px 60px 12px; font-size: 30px; }
@@ -1517,7 +1520,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
     background: radial-gradient(ellipse at 95% 10%,rgba(29,82,61,.44),transparent 60%),
                 linear-gradient(135deg,rgba(5,13,13,.95),rgba(9,19,24,.94));
     grid-template-columns: 306px minmax(0,1fr); grid-column-gap: 22px;
-    font-family: "Segoe UI", Tahoma, "APL Arabic", sans-serif;
+    font-family: "APL Punct", "Segoe UI", Tahoma, "APL Arabic", sans-serif;
 }
 .mq.is-open { display: grid; }
 .mq * { box-sizing: border-box; }
@@ -2637,7 +2640,7 @@ body.fx-blur-bg #bgA img, body.fx-blur-bg #bgB img {
     padding: 44px 80px 38px;
     box-sizing: border-box;
     direction: rtl;
-    font-family: "APL Tajawal", "APL Arabic", sans-serif;
+    font-family: "APL Punct", "APL Tajawal", "APL Arabic", sans-serif;
     opacity: 0;
     transition: opacity 0.28s ease;
     user-select: none;
@@ -2699,7 +2702,7 @@ body.quran-audio-active .hint {
 }
 .qa-pill-txt {
     color: #ffffff;
-    font-family: "APL Tajawal", "APL Arabic", sans-serif;
+    font-family: "APL Punct", "APL Tajawal", "APL Arabic", sans-serif;
     font-size: 16px;
     font-weight: 600;
     line-height: 1.2;
@@ -2791,7 +2794,7 @@ body.quran-audio-active .hint {
 
 /* Tafsir Subtext Centered (Muted Grey per image-2.png) */
 .qa-tafsir-main {
-    font-family: "APL Tajawal", "APL Arabic", sans-serif;
+    font-family: "APL Punct", "APL Tajawal", "APL Arabic", sans-serif;
     font-size: 17px;
     line-height: 1.6;
     color: rgba(255, 255, 255, 0.52);
@@ -3391,7 +3394,10 @@ a:focus {
 
 /* 2. Typography & 10-Foot Viewing Refinements */
 :root {
-    --apl-font-family: "UthmanicHafs", "Samsung Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
+    /* v8.9.119: "APL Punct" first = the Arabic punctuation (U+060C and friends) always comes from Amiri, which draws it.
+       UthmanicHafs maps those marks to a dotted-circle glyph, which is what showed as an empty circle in some lines.
+       The unicode-range on the face keeps it to punctuation, so every letter still comes from the font below it. */
+    --apl-font-family: "APL Punct", "UthmanicHafs", "Samsung Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
     --apl-arabic-line-height: 1.68;
     --apl-overscan-margin: 48px;
 }
@@ -5051,13 +5057,13 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-moda
     padding: 28px 44px 22px; text-align: center; color: #f3e9d2; display: none; }
 .duaadhan.is-open { display: block; }
 .duaadhan__txt { font-size: 40px; line-height: 1.9; font-family: 'APLArabic', serif; }
-.duaadhan__ref { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 22px; opacity: 0.6; margin-top: 12px; }
+.duaadhan__ref { font-family: "APL Punct", "APL Tajawal", "APLArabic", sans-serif; font-size: 22px; opacity: 0.6; margin-top: 12px; }
 
 /* v8.9.7: the sunnah-fasts and Friday lines on the Home Screen status (round-9 improvements 2 and 5). */
 .statusx__row--fast, .statusx__row--friday { font-size: 26px; opacity: 0.85; }
 
 /* v8.9.7: the qibla line under the Prayer and Quran page title (round-9 improvement 7). */
-.pp-qibla { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 22px; opacity: 0.72; margin: 4px 0 0; color: inherit; }
+.pp-qibla { font-family: "APL Punct", "APL Tajawal", "APLArabic", sans-serif; font-size: 22px; opacity: 0.72; margin: 4px 0 0; color: inherit; }
 .pp-qibla svg { vertical-align: -3px; }
 
 /* v8.9.7: night dimming (round-9 improvement 8): a fixed shade over the wallpaper and the dock
@@ -5075,7 +5081,7 @@ body.night-dim::after { content: ""; position: fixed; top: 0; right: 0; bottom: 
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 .saver__hadith-b { font-family: "APLArabic", serif; font-size: 30px; line-height: 1.8; color: #dcc9a2; opacity: 0.9;
     margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 211, 107, 0.28); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
-.saver__hadith-r { font-family: "APL Tajawal", "APLArabic", sans-serif; font-size: 24px; opacity: 0.6; margin-top: 18px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
+.saver__hadith-r { font-family: "APL Punct", "APL Tajawal", "APLArabic", sans-serif; font-size: 24px; opacity: 0.6; margin-top: 18px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); }
 
 /* ===== v8.9.8 (candidate, v2): ONE unified home widget. Clock and date, weather, prayer timeline, tasks, the occasions, the wisdom card and the
    Ramadan / Eid card are layers of one frosted surface. No boxes, frames or divider lines: they are told apart by space, light and type.
