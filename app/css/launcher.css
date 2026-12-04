@@ -1704,7 +1704,7 @@ body.is-editing .rows {
 
 /* v8.9.108 (audit B69/B31): the "sound is playing" badge on the Home Screen. */
 .audio-badge {
-    position: fixed; top: 44px; inset-inline-end: 56px; z-index: 6;   /* opposite the clock card in both directions */
+    position: fixed; top: 64px; inset-inline-end: 80px; z-index: 6;   /* inside the TV safe area (overscan), opposite the clock card in both directions */
     padding: 12px 24px; border-radius: 999px;
     font-size: 26px; font-weight: 600; letter-spacing: 0.2px;
     color: #0b0d12; background: rgba(255, 255, 255, 0.88);
