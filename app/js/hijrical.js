@@ -56,6 +56,8 @@
     var box, head, titleH, titleP, body, foot, info, navPrev, navNext, handler, cells, st;
 
     function I() { return APL.islamic; }
+    /* v8.9.108 (review 9/34): the same day the clock shows - after Maghrib, with the switch on, that is the next one */
+    function TJ() { return I().todayAfterMaghrib ? I().todayAfterMaghrib() : I().today(); }
     function toH(j) { var p = I().ymd(j); return I().toHijri(p.y, p.m, p.d); }
     function monthStart(j) { var f = j - (toH(j).d - 1), g = 0; while (toH(f).d !== 1 && g++ < 3) f += (toH(f).d > 15 ? 1 : -1); return f; }
     function monthLen(first) { var m = toH(first).m, n = 0; while (n < 31 && toH(first + n).m === m) n++; return n; }
@@ -68,7 +70,7 @@
     function isWhite(h) { return WHITE.indexOf(h.d) >= 0; }
 
     function draw() {
-        var sel = st.sel, h = toH(sel), first = monthStart(sel), len = monthLen(first), today = I().today(), i;
+        var sel = st.sel, h = toH(sel), first = monthStart(sel), len = monthLen(first), today = TJ(), i;
         var lang = ar();
         titleH.textContent = I().monthName(h.m) + " " + h.y + T(" هـ", " AH");
         var g1 = I().gregorian(first), g2 = I().gregorian(first + len - 1);
@@ -95,7 +97,7 @@
     function paintInfo() {
         var sel = st.sel, hh = toH(sel), g = I().gregorian(sel), occ = occOf(hh), s = "";
         s += "<b>" + esc(g.weekday) + "</b> · " + esc(I().hijriText(hh)) + " · " + esc(g.date);
-        if (sel === I().today()) s += " · " + esc(T("اليوم", "Today"));
+        if (sel === TJ()) s += " · " + esc(T("اليوم", "Today"));
         if (occ.length) s += "<br>" + esc(occ.join(" · "));
         else if (isWhite(hh)) s += "<br>" + esc(T("من الأيام البيض: يُستحب صيامها", "One of the White Days: fasting them is recommended"));
         else s += "<br>" + esc(T("لا مناسبة في هذا اليوم", "No occasion on this day"));
@@ -129,13 +131,13 @@
         else if (c === K.DOWN) select(st.sel + 7);
         else if (c === 427) jumpMonth(1);
         else if (c === 428) jumpMonth(-1);
-        else if (c === K.ENTER) { st.sel = I().today(); draw(); }
+        else if (c === K.ENTER) { st.sel = TJ(); draw(); }
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }
     function ensureCss() { if (document.getElementById("hc-css")) return; var s = el("style"); s.id = "hc-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
     function open(done) {
         ensureCss(); if (box) close();
-        st = { sel: I().today(), done: done };
+        st = { sel: TJ(), done: done };
         box = el("div", "hc-box apl-gbox");
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
         head = el("div", "hc-head");

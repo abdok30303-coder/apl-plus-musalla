@@ -211,6 +211,12 @@
             prefs.page = APL.khatma.state().page; prefs.scroll = readBody.scrollTop; prefs.ayah = firstVisibleAyah(); savePrefs();
         }
     }
+    /* v8.9.108 (review 9/39): the TV going to standby, or the launcher being closed from outside, never ran
+       rememberScroll - the reader came back to the right page but not to the place on it. audio-pack does this
+       for the Cave recitation; the Mushaf needs the same two events. */
+    document.addEventListener("visibilitychange", function () { if (document.hidden) rememberScroll(); });
+    global.addEventListener("pagehide", rememberScroll);
+
     function norm(s) {
         s = String(s || "");
         if (s.normalize) s = s.normalize("NFKC");

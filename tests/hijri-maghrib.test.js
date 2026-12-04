@@ -39,5 +39,25 @@ ok(build(true, [row("maghrib", "18:30", null)], T(23, 59))() === false, "a row w
 ok(/listFor\(dayIso\)[\s\S]{0,200}NAMES\.map/.test(prayerSrc), "prayer.list() is an array built from NAMES.map (the real shape)");
 ok(/key === "maghrib"/.test(src), "the switch finds maghrib by key in that array");
 ok(/hijriOnDay\(todayJdn\(\) \+ offset\(\) \+ \(atMaghribPassed\(\) \? 1 : 0\)\)/.test(src), "hijriToday must add the shift");
+/* v8.9.108 (review 9/34): the calendar and the occasions screen must read the same day as the clock */
+var shiftBody = (src.match(/function todayAfterMaghrib\(\) \{[^\n]*\}/) || [])[0];
+ok(!!shiftBody, "todayAfterMaghrib exists");
+if (shiftBody) {
+    var mk = function (pass) {
+        return new Function("todayJdn", "atMaghribPassed", "var f = " + shiftBody.replace("function todayAfterMaghrib()", "function()") + "; return f;")
+            (function () { return 2461000; }, function () { return pass; });
+    };
+    ok(mk(false)() === 2461000, "no shift before maghrib");
+    ok(mk(true)() === 2461001, "one day on after maghrib");
+}
+ok(/todayAfterMaghrib: todayAfterMaghrib/.test(src), "exported as APL.islamic.todayAfterMaghrib");
+ok(/var off = offset\(\), today = todayAfterMaghrib\(\) \+ off/.test(src), "occasions() measures from the shifted day");
+var cal = fs.readFileSync(__dirname + "/../app/js/hijrical.js", "utf8");
+var calBody = cal.replace(/function TJ\(\) \{[^\n]*\}/, "");
+ok(!/I\(\)\.today\(\)/.test(calBody), "the calendar no longer calls I().today() outside its fallback");
+ok(/todayAfterMaghrib \? I\(\)\.todayAfterMaghrib\(\) : I\(\)\.today\(\)/.test(cal), "the calendar takes the shifted day when it is there");
+var qs = fs.readFileSync(__dirname + "/../app/js/quran.js", "utf8");
+ok(/addEventListener\("visibilitychange", function \(\) \{ if \(document\.hidden\) rememberScroll\(\); \}\)/.test(qs), "the Mushaf saves its place when the screen goes away (review 9/39)");
+ok(/addEventListener\("pagehide", rememberScroll\)/.test(qs), "and when the launcher is closed");
 console.log(fails ? ("FAILED " + fails) : "PASS: Hijri-at-Maghrib switch: off by default, flips only after today's maghrib, safe with missing times");
 process.exit(fails ? 1 : 0);

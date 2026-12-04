@@ -11995,6 +11995,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         } catch (e) { return false; }
     }
     function hijriToday() { return hijriOnDay(todayJdn() + offset() + (atMaghribPassed() ? 1 : 0)); }
+    /* v8.9.108 (review 9/34): the calendar and the occasions screen measured "today" from todayJdn() alone, so with
+       the Hijri-at-Maghrib switch on the clock said a new day while the calendar still highlighted the old one. */
+    function todayAfterMaghrib() { return todayJdn() + (atMaghribPassed() ? 1 : 0); }
 
     /* ---------- the occasions ---------- */
     /* m = Hijri month, d = day it begins on. evening: it begins at Maghrib of that day (the night
@@ -12103,7 +12106,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function occasions() {
-        var off = offset(), today = todayJdn() + off, h = hijriOnDay(today), saved = source() === "egypt" ? { last: 0 } : savedMonths(), w = where();
+        var off = offset(), today = todayAfterMaghrib() + off, h = hijriOnDay(today), saved = source() === "egypt" ? { last: 0 } : savedMonths(), w = where();
         var sig = [today, off, h.y, h.m, h.d, h.exact ? 1 : 0, saved.last, source(), w.lat.toFixed(2), w.lon.toFixed(2), JSON.stringify(fixes()), JSON.stringify(fixBases()), version, feedCountry(), APL.lang].join("|");
         if (cache.sig === sig && cache.data) return cache.data;
         var months = monthsFrom(today, 26), all = [], i;
@@ -12162,7 +12165,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     } catch (e) {}
 
     APL.islamic = {
-        jdn: jdn, ymd: ymd, isoOf: isoOf, weekday: weekday, today: todayJdn,
+        jdn: jdn, ymd: ymd, isoOf: isoOf, weekday: weekday, today: todayJdn, todayAfterMaghrib: todayAfterMaghrib,
         hijriToday: hijriToday, hijriText: hijriText, gregorian: gregorian,
         /* v8.7.22: Hijri date of any Gregorian day (y, m, d), same offset and rules as hijriToday. prayer.js needs it to mark Ramadan Maghrib in the background schedule. */
         toHijri: function (y, m, d) { return hijriOnDay(jdn(y, m, d) + offset()); },
@@ -30649,6 +30652,12 @@ window.APL_DEVICES = [
             prefs.page = APL.khatma.state().page; prefs.scroll = readBody.scrollTop; prefs.ayah = firstVisibleAyah(); savePrefs();
         }
     }
+    /* v8.9.108 (review 9/39): the TV going to standby, or the launcher being closed from outside, never ran
+       rememberScroll - the reader came back to the right page but not to the place on it. audio-pack does this
+       for the Cave recitation; the Mushaf needs the same two events. */
+    document.addEventListener("visibilitychange", function () { if (document.hidden) rememberScroll(); });
+    global.addEventListener("pagehide", rememberScroll);
+
     function norm(s) {
         s = String(s || "");
         if (s.normalize) s = s.normalize("NFKC");
