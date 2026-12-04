@@ -5753,3 +5753,14 @@ body.font-150 .mq__toolbar .mq__button { font-size: 25px; }
 
 /* v8.9.108 (Voice Guide): DOM focus now follows the remote focus; the visual focus is the .is-focused class, so no browser ring on top */
 [tabindex="-1"]:focus, [role="button"]:focus, [role="slider"]:focus, [role="menuitem"]:focus { outline: none; }
+
+/* ============================================================
+   French (LTR): the words run longer than the English ones, so the small
+   labels get a slightly smaller type size and no letter spacing. Nothing
+   here applies to Arabic or English (the class is set from APL.lang).
+   ============================================================ */
+html.lang-fr .pw-ic span { font-size: 11.5px; letter-spacing: -.15px; }
+html.lang-fr .pw-ic { padding: 6px 3px; }
+html.lang-fr .pw-btn { font-size: 14px; letter-spacing: -.15px; padding: 0 5px; }
+html.lang-fr .pw-btn span { font-size: 14px; letter-spacing: -.15px; }
+html.lang-fr .svc-mini__name { font-size: 15px; }
