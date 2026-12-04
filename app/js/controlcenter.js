@@ -21,7 +21,7 @@
 
     var APL = global.APL, sys = APL.sys, K = APL.KEY;
     var root, panel, timeEl, avatarEl, viewport, body, captionEl, nav;
-    var items = [], view = "main", lastMainIndex = 1, scrollY = 0;
+    var items = [], view = "main", lastMainIndex = 2, scrollY = 0;
     var isOpen = false;
 
     var TIMERS = [0, 15, 30, 60, 90, 120];
@@ -591,7 +591,7 @@
         nav.tiles.forEach(function (t) { if (t._item.type !== "backlight") draw(t._item, t); });
         paintCaption(nav.current());
         var d = new Date(), h = d.getHours(), m = ((d.getMinutes()) < 10 ? "0" : "") + d.getMinutes();
-        timeEl.textContent = sys.pref("clock24") ? ((h) < 10 ? "0" : "") + h + ":" + m : ((h % 12) || 12) + ":" + m;
+        timeEl.textContent = sys.pref("clockFormat") === "24" ? ((h) < 10 ? "0" : "") + h + ":" + m : ((h % 12) || 12) + ":" + m;
         if (APL.profilesUI) APL.profilesUI.paint(avatarEl, sys.profiles.current());
     }
 
@@ -658,7 +658,9 @@
     function open() {
         if (!root) buildDom();
         view = "main";
-        lastMainIndex = 2;                      // Wi-Fi (after the avatar and Sleep): never "Sleep" by mistake
+        /* v8.9.108 (audit): the place the viewer left is kept between openings (it was reset to 2 every time, wiping what show()
+           saved). The first opening, and a last place on "Sleep" (1), start on Wi-Fi (2): never "Sleep" by mistake. */
+        if (!(lastMainIndex >= 0) || lastMainIndex === 1) lastMainIndex = 2;
         render();
         refresh();
         root.classList.add("is-open");

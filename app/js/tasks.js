@@ -390,14 +390,14 @@
         return null;
     }
 
+    function finishedCount() { var n = 0; tasks.forEach(function (t) { if (!recurs(t) && t.done) n++; }); return n; }
     function clearFinished() {
-        var now = Date.now();
         var before = tasks.length;
         tasks = tasks.filter(function (t) {
             if (recurs(t)) return true;
-            if (t.done) return false;
-            var w = at(t.date || todayKey(), t.time);
-            return !w || w.getTime() > now;
+            /* v8.9.108 (audit): only a task marked done goes. A one-time task whose time has passed and was not done is a
+               MISSED task: it stays (the Home "missed its time" card and the list's overdue state depend on it). */
+            return !t.done;
         });
         var removed = before - tasks.length;
         if (removed > 0) saveTasks();
@@ -642,6 +642,7 @@
         toggleDone: toggleDone,
         snooze: snooze,
         clearFinished: clearFinished,
+        finishedCount: finishedCount,
         hhmm: hhmmText,
         left: leftText,
         dayLabel: dayLabel,

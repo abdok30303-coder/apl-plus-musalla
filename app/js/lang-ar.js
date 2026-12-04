@@ -838,6 +838,8 @@ window.APL_LANG_AR_EXTRA = {
     "Snoozed 1 hour": "تم التأجيل ساعة",
     "Clear Finished": "مسح المنتهية",
     "Removes completed and past one-time tasks from the list.": "يحذف المهام المكتملة والمنتهية من القائمة.",
+    "Removes completed one-time tasks. Overdue tasks stay. Asks first.": "يحذف المهام المكتملة (مرة واحدة) فقط. المهام اللي فات وقتها بتفضل. بيسأل الأول.",
+    "Press OK again to clear {n} finished tasks": "اضغط OK تاني لمسح {n} من المهام المنتهية",
     "Cleared {n} finished tasks": "تم مسح {n} من المهام المنتهية",
     "Nothing to clear": "لا توجد مهام منتهية لمسحها",
     "Your task list is empty": "قائمة المهام فارغة حاليًا",

@@ -197,7 +197,7 @@
     function clock(at) {
         var d = new Date(at), h = d.getHours(), m = d.getMinutes();
         var mm = (m < 10 ? "0" : "") + m;
-        if (sys.pref("clockFormat") === "24" || sys.pref("clock24")) return APL.digits((h < 10 ? "0" : "") + h + ":" + mm);
+        if (sys.pref("clockFormat") === "24") return APL.digits((h < 10 ? "0" : "") + h + ":" + mm);
         return APL.digits(((h % 12) || 12) + ":" + mm) + " " + (h < 12 ? "AM" : "PM");
     }
 

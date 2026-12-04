@@ -1563,6 +1563,8 @@ window.APL_LANG_AR_EXTRA = {
     "Snoozed 1 hour": "تم التأجيل ساعة",
     "Clear Finished": "مسح المنتهية",
     "Removes completed and past one-time tasks from the list.": "يحذف المهام المكتملة والمنتهية من القائمة.",
+    "Removes completed one-time tasks. Overdue tasks stay. Asks first.": "يحذف المهام المكتملة (مرة واحدة) فقط. المهام اللي فات وقتها بتفضل. بيسأل الأول.",
+    "Press OK again to clear {n} finished tasks": "اضغط OK تاني لمسح {n} من المهام المنتهية",
     "Cleared {n} finished tasks": "تم مسح {n} من المهام المنتهية",
     "Nothing to clear": "لا توجد مهام منتهية لمسحها",
     "Your task list is empty": "قائمة المهام فارغة حاليًا",
@@ -7617,7 +7619,7 @@ window.APL_CATALOG = [
     function clock(at) {
         var d = new Date(at), h = d.getHours(), m = d.getMinutes();
         var mm = (m < 10 ? "0" : "") + m;
-        if (sys.pref("clockFormat") === "24" || sys.pref("clock24")) return APL.digits((h < 10 ? "0" : "") + h + ":" + mm);
+        if (sys.pref("clockFormat") === "24") return APL.digits((h < 10 ? "0" : "") + h + ":" + mm);
         return APL.digits(((h % 12) || 12) + ":" + mm) + " " + (h < 12 ? "AM" : "PM");
     }
 
@@ -13707,14 +13709,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return null;
     }
 
+    function finishedCount() { var n = 0; tasks.forEach(function (t) { if (!recurs(t) && t.done) n++; }); return n; }
     function clearFinished() {
-        var now = Date.now();
         var before = tasks.length;
         tasks = tasks.filter(function (t) {
             if (recurs(t)) return true;
-            if (t.done) return false;
-            var w = at(t.date || todayKey(), t.time);
-            return !w || w.getTime() > now;
+            /* v8.9.108 (audit): only a task marked done goes. A one-time task whose time has passed and was not done is a
+               MISSED task: it stays (the Home "missed its time" card and the list's overdue state depend on it). */
+            return !t.done;
         });
         var removed = before - tasks.length;
         if (removed > 0) saveTasks();
@@ -13959,6 +13961,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         toggleDone: toggleDone,
         snooze: snooze,
         clearFinished: clearFinished,
+        finishedCount: finishedCount,
         hhmm: hhmmText,
         left: leftText,
         dayLabel: dayLabel,
@@ -19435,7 +19438,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     var root, titleEl, subEl, bodyEl, hintEl, nav, tiles = [];
     var mode = "main";          // "main" | "edit" | "kbd"
-    var openFlag = false;
+    var openFlag = false, clearArmedAt = 0;
     var tickTimer = null;
     var focusIndex = 0;
     var kbdLang = "ar";
@@ -19709,8 +19712,17 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         actionsRow.appendChild(card(
             APL.t("Clear Finished"),
             "✓",
-            APL.t("Removes completed and past one-time tasks from the list."),
+            APL.t("Removes completed one-time tasks. Overdue tasks stay. Asks first."),
             function () {
+                /* v8.9.108 (audit): a bulk delete asks first: the first OK shows how many, a second OK within 6 s clears */
+                var cnt = tApi().finishedCount ? tApi().finishedCount() : 0, nowT = Date.now();
+                if (!cnt) { if (APL.toast) APL.toast(APL.t("Nothing to clear"), true); return; }
+                if (!clearArmedAt || nowT - clearArmedAt > 6000) {
+                    clearArmedAt = nowT;
+                    if (APL.toast) APL.toast(APL.t("Press OK again to clear {n} finished tasks", { n: cnt }), true);
+                    return;
+                }
+                clearArmedAt = 0;
                 var n = tApi().clearFinished();
                 if (APL.toast) APL.toast(n ? APL.t("Cleared {n} finished tasks", { n: n }) : APL.t("Nothing to clear"), true);
                 render();
@@ -21452,7 +21464,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     var APL = global.APL, sys = APL.sys, K = APL.KEY;
     var root, panel, timeEl, avatarEl, viewport, body, captionEl, nav;
-    var items = [], view = "main", lastMainIndex = 1, scrollY = 0;
+    var items = [], view = "main", lastMainIndex = 2, scrollY = 0;
     var isOpen = false;
 
     var TIMERS = [0, 15, 30, 60, 90, 120];
@@ -22022,7 +22034,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         nav.tiles.forEach(function (t) { if (t._item.type !== "backlight") draw(t._item, t); });
         paintCaption(nav.current());
         var d = new Date(), h = d.getHours(), m = ((d.getMinutes()) < 10 ? "0" : "") + d.getMinutes();
-        timeEl.textContent = sys.pref("clock24") ? ((h) < 10 ? "0" : "") + h + ":" + m : ((h % 12) || 12) + ":" + m;
+        timeEl.textContent = sys.pref("clockFormat") === "24" ? ((h) < 10 ? "0" : "") + h + ":" + m : ((h % 12) || 12) + ":" + m;
         if (APL.profilesUI) APL.profilesUI.paint(avatarEl, sys.profiles.current());
     }
 
@@ -22089,7 +22101,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function open() {
         if (!root) buildDom();
         view = "main";
-        lastMainIndex = 2;                      // Wi-Fi (after the avatar and Sleep): never "Sleep" by mistake
+        /* v8.9.108 (audit): the place the viewer left is kept between openings (it was reset to 2 every time, wiping what show()
+           saved). The first opening, and a last place on "Sleep" (1), start on Wi-Fi (2): never "Sleep" by mistake. */
+        if (!(lastMainIndex >= 0) || lastMainIndex === 1) lastMainIndex = 2;
         render();
         refresh();
         root.classList.add("is-open");

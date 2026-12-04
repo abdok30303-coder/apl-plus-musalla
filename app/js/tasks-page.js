@@ -20,7 +20,7 @@
 
     var root, titleEl, subEl, bodyEl, hintEl, nav, tiles = [];
     var mode = "main";          // "main" | "edit" | "kbd"
-    var openFlag = false;
+    var openFlag = false, clearArmedAt = 0;
     var tickTimer = null;
     var focusIndex = 0;
     var kbdLang = "ar";
@@ -294,8 +294,17 @@
         actionsRow.appendChild(card(
             APL.t("Clear Finished"),
             "✓",
-            APL.t("Removes completed and past one-time tasks from the list."),
+            APL.t("Removes completed one-time tasks. Overdue tasks stay. Asks first."),
             function () {
+                /* v8.9.108 (audit): a bulk delete asks first: the first OK shows how many, a second OK within 6 s clears */
+                var cnt = tApi().finishedCount ? tApi().finishedCount() : 0, nowT = Date.now();
+                if (!cnt) { if (APL.toast) APL.toast(APL.t("Nothing to clear"), true); return; }
+                if (!clearArmedAt || nowT - clearArmedAt > 6000) {
+                    clearArmedAt = nowT;
+                    if (APL.toast) APL.toast(APL.t("Press OK again to clear {n} finished tasks", { n: cnt }), true);
+                    return;
+                }
+                clearArmedAt = 0;
                 var n = tApi().clearFinished();
                 if (APL.toast) APL.toast(n ? APL.t("Cleared {n} finished tasks", { n: n }) : APL.t("Nothing to clear"), true);
                 render();
