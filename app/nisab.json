@@ -1,0 +1,11 @@
+{
+  "note": "Backup copy of the nisab figures the zakat calculator uses, kept next to the app so a correction can ship as data instead of a code edit. These are fixed religious constants, not prices, so they do not go stale. zakat.js reads this file once per session and ignores any figure that is missing or out of range; the built-in values in js/zakat-engine.js stay the fallback.",
+  "basis": "gold",
+  "goldGrams": 85,
+  "goldKarat": 24,
+  "silverGrams": 595,
+  "cropKg": 612,
+  "fitrKg": 2.04,
+  "checkedAt": "2026-12-04",
+  "sources": "85 g of pure 24k gold and 595 g of silver are the commonly published nisab; 612 kg of crops is Egypt's Dar al-Ifta figure for 5 awsuq; 2.04 kg is Dar al-Ifta's per-person Fitr of one sa' of wheat."
+}

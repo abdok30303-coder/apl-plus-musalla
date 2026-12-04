@@ -17043,9 +17043,13 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         mainReturn = focusIndex;
         if (APL.zakat) { APL.zakat.open(); return; }
         if (!APL.lazyLoad) return;
-        APL.lazyLoad("js/zakat-engine.js", function (ok) {
-            if (!ok) { loadFail(); return; }
-            APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); else loadFail(); });
+        /* v8.9.108 (audit B17): the bundled nisab figures first (a script load, so it works from file://), then the engine.
+           A missing file is not an error: the engine keeps its built-in values. */
+        APL.lazyLoad("js/nisab-data.js", function () {
+            APL.lazyLoad("js/zakat-engine.js", function (ok) {
+                if (!ok) { loadFail(); return; }
+                APL.lazyLoad("js/zakat.js", function (ok2) { if (ok2 && APL.zakat) APL.zakat.open(); else loadFail(); });
+            });
         });
     }
     /* Compact service buttons (inheritance, zakat, and later qada, kaffara, prayer tracking): icon + short title, the widgets' frosted glass.

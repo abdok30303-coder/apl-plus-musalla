@@ -21,8 +21,33 @@
     function lsGet(k, d) { try { var v = global.localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
     function lsSet(k, v) { try { var raw = JSON.stringify(v); global.localStorage.setItem(k, raw); return global.localStorage.getItem(k) === raw; } catch (e) { return false; } /* false: storage full or blocked */ }
     function saveFail() { if (typeof APL !== "undefined" && APL.toast) APL.toast(ar() ? "تعذّر الحفظ على هذا الجهاز؛ قد لا يبقى هذا التغيير." : "Could not save on this device; this change may not be kept."); }
-    function setting() { var s = lsGet(SKEY, {}); if (!s || typeof s !== "object" || Array.isArray(s)) s = {}; return { basis: s.basis === "silver" ? "silver" : "gold",   /* v8.9.99: a saved "gold21" falls back to the pure-gold nisab */ debt: s.debt === "none" ? "none" : "deduct", cur: typeof s.cur === "string" ? s.cur : "" }; }
+    /* v8.9.108 (audit B17): keep every other saved key. The old version rebuilt only these three, so saveSetting("goldPrice")
+       followed by saveSetting("goldPriceAt") wiped the price it had just written. */
+    function setting() {
+        var s = lsGet(SKEY, {}); if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
+        var o = {}, k; for (k in s) if (Object.prototype.hasOwnProperty.call(s, k)) o[k] = s[k];
+        o.basis = s.basis === "silver" ? "silver" : "gold";   /* v8.9.99: a saved "gold21" falls back to the pure-gold nisab */
+        o.debt = s.debt === "none" ? "none" : "deduct";
+        o.cur = typeof s.cur === "string" ? s.cur : "";
+        return o;
+    }
     function saveSetting(k, v) { var s = setting(); s[k] = v; if (!lsSet(SKEY, s)) saveFail(); }
+    /* v8.9.108 (audit B17/B52): the gram price is a setting, not a question every time. It is kept with the day it
+       was entered, so the result can say when it was last updated and warn once it is older than 30 days. */
+    function savedGold() {
+        var s = lsGet(SKEY, {});
+        var p = s && parseFloat(s.goldPrice);
+        if (!(p > 0)) return null;
+        return { price: p, at: typeof s.goldPriceAt === "string" ? s.goldPriceAt : "" };
+    }
+    function todayIso() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+    function daysSince(iso) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+        if (!m) return 9999;
+        var then = new Date(+m[1], +m[2] - 1, +m[3]);          /* calendar days, so today is 0 whatever the hour */
+        var now = new Date();
+        return Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - then) / 86400000);
+    }
 
     var CURS = [["EGP", "جنيه مصري", "Egyptian pound"], ["SAR", "ريال سعودي", "Saudi riyal"], ["AED", "درهم إماراتي", "UAE dirham"], ["KWD", "دينار كويتي", "Kuwaiti dinar"], ["QAR", "ريال قطري", "Qatari riyal"], ["USD", "دولار أمريكي", "US dollar"], ["EUR", "يورو", "Euro"], ["GBP", "جنيه إسترليني", "Pound sterling"], ["JOD", "دينار أردني", "Jordanian dinar"], ["BHD", "دينار بحريني", "Bahraini dinar"], ["OMR", "ريال عماني", "Omani rial"], ["MAD", "درهم مغربي", "Moroccan dirham"], ["DZD", "دينار جزائري", "Algerian dinar"], ["TND", "دينار تونسي", "Tunisian dinar"], ["LYD", "دينار ليبي", "Libyan dinar"], ["TRY", "ليرة تركية", "Turkish lira"]];
     /* Zakat al-Fitr value: Egypt's Dar al-Ifta figure for 1447 / 2026 = 35 EGP minimum per person (dar-alifta.org, 18 Feb 2026). The yearly value is also
@@ -34,6 +59,15 @@
         var x = new global.XMLHttpRequest(), done = false;
         function fin(v) { if (!done) { done = true; cb(v); } }
         try { x.open("GET", url, true); x.timeout = 9000; x.onload = function () { try { fin(x.status === 200 ? JSON.parse(x.responseText) : null); } catch (e) { fin(null); } }; x.onerror = x.ontimeout = function () { fin(null); }; x.send(); } catch (e) { fin(null); }
+    }
+    /* v8.9.108 (audit B17): js/nisab-data.js is loaded before this file and holds the bundled nisab figures (the readable
+       copy is app/nisab.json). If it is missing or carries a bad figure, the engine keeps its built-in values. */
+    var nisabTried = 0;
+    function loadNisab() {
+        if (nisabTried) return; nisabTried = 1;
+        var j = global.APL_NISAB;
+        if (!j || typeof j !== "object") return;
+        try { Z.setNisab(j); } catch (e) {}
     }
     function fetchPrices(after) {
         var gen = ++pxGen, out = { gold: 0, silver: 0, rates: null, at: "", fitr: null }, left = 5;
@@ -161,7 +195,9 @@
         delay: ["الأسعار قد تتأخر قليلاً.", "Prices may be slightly delayed."],
         manualP: ["تعذر جلب السعر من الإنترنت، فاكتب السعر بنفسك (اختياري).", "The online price could not be fetched, so type the price yourself (optional)."],
         loadingP: ["جارٍ جلب السعر من الإنترنت... يمكنك كتابته بنفسك.", "Fetching the online price... you can type your own."],
-        priceSrc: ["السعر المستخدم", "Price used"], srcAuto: ["من الإنترنت (تقريبي، قد يختلف عن سعر السوق المحلي)", "online (approximate, may differ from the local market price)"], srcMan: ["أدخلته بنفسك", "entered by you"],
+        priceSrc: ["السعر المستخدم", "Price used"], lastUpd: ["آخر تحديث", "last updated"],
+        srcSaved: ["سعرك المحفوظ من حساب سابق", "your saved price from an earlier calculation"],
+        savedP: ["سعرك المحفوظ", "your saved price"], srcAuto: ["من الإنترنت (تقريبي، قد يختلف عن سعر السوق المحلي)", "online (approximate, may differ from the local market price)"], srcMan: ["أدخلته بنفسك", "entered by you"],
         next: ["التالي", "Next"], skip: ["تخطي", "Skip"], menu: ["القائمة", "Menu"], close: ["إغلاق", "Close"],
         keys: ["أرقام الريموت أو الأزرار · OK للاختيار · رجوع", "Remote digits or the keys · OK select · Back"],
         disc: ["حاسبة استرشادية وليست فتوى. اسأل جهة الفتوى في الحالات الخاصة. الأرقام وفق القواعد الشائعة (النصاب ٨٥ جم ذهب خالص أو ٥٩٥ جم فضة، ٢٫٥٪، مرور سنة هجرية) وقد يختلف العلماء في التفاصيل، ولم تُراجع من مختص.", "Guidance, not a fatwa. Ask a fatwa authority for special cases. Figures follow the commonly published rules (nisab 85 g of pure gold or 595 g of silver, 2.5%, one lunar year); scholars differ on details and it was not reviewed by a scholar."],
@@ -309,6 +345,13 @@
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "<"];
     function title(q) { var n = flow().length; return dg(st.qi + 1) + "/" + dg(n) + "  " + q[ar() ? 0 : 1]; }
     function priceHint(id) {
+        if (id === "gp") {
+            var sv0 = savedGold();
+            if (sv0) {
+                var oldD = daysSince(sv0.at) > 30;
+                return T("savedP") + ": " + mc(sv0.price) + " (" + T("lastUpd") + " " + dg(sv0.at) + "). " + T("autoUse") + (oldD ? " " + T("stale") : "");
+            }
+        }
         var ap = autoPrice(id);
         if (id === "pp") { var fs = fitrSrc(); return ap ? (st.cur === "EGP" ? T("fitrAuto") + " " + fs.year + ": " + mc(ap) + ". " : T("fitrConv") + " " + mc(ap) + " (" + fs.egp + " EGP). ") + T("autoUse") : (px === null ? T("loadingP") : T("manualP")); }
         return ap ? T("autoP") + " " + mc(ap) + ". " + T("autoUse") + " " + T("delay") + (px && px.at ? " (" + px.at.slice(0, 16).replace("T", " ") + " UTC)" : "") : (px === null ? T("loadingP") : T("manualP"));
@@ -347,16 +390,23 @@
         var id = curId();
         if (skip && F[id]) st.v[id] = "";
         if (id === "basis" || id === "debtset") saveSetting(id === "basis" ? "basis" : "debt", CD(id));
+        if (id === "gp" && !skip) { var _gp = parseFloat(st.v.gp || "0"); if (_gp > 0) { saveSetting("goldPrice", _gp); saveSetting("goldPriceAt", todayIso()); } }
         var n = flow().length;
         if (st.qi + 1 < n) { st.qi++; showQ(); } else if (st.type === "assume") show("menu"); else show("result");
     }
     function showQ() { show(CH[curId()] ? "cho" : "num"); }
-    function V(id) { var x = parseFloat(st.v[id] || "0") || 0; if (!x && (id === "gp" || id === "sp" || id === "pp")) x = autoPrice(id); return x; }
+    function V(id) {
+        var x = parseFloat(st.v[id] || "0") || 0;
+        if (!x && id === "gp") { var sv = savedGold(); if (sv) x = sv.price; }   /* v8.9.108: your saved price first */
+        if (!x && (id === "gp" || id === "sp" || id === "pp")) x = autoPrice(id);
+        return x;
+    }
     function priceNote(id) {
         if (!V(id)) return; var man = parseFloat(st.v[id] || "0");
-        var when = (!man && px && px.at) ? " (" + px.at.slice(0, 16).replace("T", " ") + " UTC)" : "";
-        note(T("priceSrc") + ": " + mc(V(id)) + " - " + (man ? T("srcMan") : T("srcAuto")) + when, false);
-        var old = man || !px || !px.at || (Date.now() - Date.parse(px.at) > 12 * 3600 * 1000) || isNaN(Date.parse(px.at));
+        var sv = (!man && id === "gp") ? savedGold() : null;
+        var when = man ? "" : (sv ? " (" + T("lastUpd") + " " + dg(sv.at) + ")" : ((px && px.at) ? " (" + px.at.slice(0, 16).replace("T", " ") + " UTC)" : ""));
+        note(T("priceSrc") + ": " + mc(V(id)) + " - " + (man ? T("srcMan") : (sv ? T("srcSaved") : T("srcAuto"))) + when, false);
+        var old = man || (sv ? daysSince(sv.at) > 30 : (!px || !px.at || (Date.now() - Date.parse(px.at) > 12 * 3600 * 1000) || isNaN(Date.parse(px.at))));
         if (old) note(T("stale"), true);
     }
     function hawlAnnivNote(due) {   /* hawl answered No + a typed date: show when the hawl completes.
@@ -649,7 +699,7 @@
         ensureCss(); if (box) close();
         var sc = setting().cur;
         st = { kind: "cur", items: [], f: 0, v: {}, cur: CURS.some(function (c0) { return c0[0] === sc; }) ? sc : "EGP", done: done };
-        px = null; fetchPrices(function () { if (st && st.kind === "num" && st.hintEl && /^(gp|sp|pp)$/.test(curId())) st.hintEl.textContent = priceHint(curId()); });
+        loadNisab(); px = null; fetchPrices(function () { if (st && st.kind === "num" && st.hintEl && /^(gp|sp|pp)$/.test(curId())) st.hintEl.textContent = priceHint(curId()); });
         box = el("div", "zk-box apl-gbox"); var head = el("div", "zk-head"); headT = el("h1"); headS = el("p"); head.appendChild(headT); head.appendChild(headS);
         body = el("div", "zk-body"); foot = el("div", "zk-foot"); box.appendChild(head); box.appendChild(body); box.appendChild(foot);
         document.body.appendChild(box); handler = onKey; document.addEventListener("keydown", handler, true);

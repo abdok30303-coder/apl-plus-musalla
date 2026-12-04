@@ -115,6 +115,19 @@
     function pension(value) { var v = num(value); return { value: r2(v), proxy: r2(v * PENSION_PROXY) }; }
     /* long-term shares proxy: 30% of the market value as the zakatable portion (NZF Canada style; one view; scholars differ). */
     var SHARE_PROXY = 0.30;
-    return { total: total, money: money, gold: gold, silver: silver, stocks: stocks, fitr: fitr, crops: crops, rikaz: rikaz, livestock: livestock, pension: pension,
+    var api = { total: total, money: money, gold: gold, silver: silver, stocks: stocks, fitr: fitr, crops: crops, rikaz: rikaz, livestock: livestock, pension: pension,
         RATE: RATE, GOLD_NISAB_G: GOLD_NISAB_G, SILVER_NISAB_G: SILVER_NISAB_G, FITR_KG: FITR_KG, CROP_NISAB_KG: CROP_NISAB_KG, CROP_RATES: CROP_RATES, RIKAZ_RATE: RIKAZ_RATE, PENSION_PROXY: PENSION_PROXY, SHARE_PROXY: SHARE_PROXY };
+    /* v8.9.108 (audit B17): the nisab figures can also come from the bundled nisab.json, so a correction is a data
+       change, not a code edit. A missing or out-of-range figure keeps the built-in one; nothing here trusts the file. */
+    api.setNisab = function (o) {
+        o = (o && typeof o === "object") ? o : {};
+        function pick(v, lo, hi, cur) { v = +v; return (isFinite(v) && v >= lo && v <= hi) ? v : cur; }
+        GOLD_NISAB_G = pick(o.goldGrams, 1, 500, GOLD_NISAB_G);
+        SILVER_NISAB_G = pick(o.silverGrams, 1, 5000, SILVER_NISAB_G);
+        CROP_NISAB_KG = pick(o.cropKg, 1, 5000, CROP_NISAB_KG);
+        FITR_KG = pick(o.fitrKg, 0.5, 10, FITR_KG);
+        api.GOLD_NISAB_G = GOLD_NISAB_G; api.SILVER_NISAB_G = SILVER_NISAB_G; api.CROP_NISAB_KG = CROP_NISAB_KG; api.FITR_KG = FITR_KG;
+        return { goldGrams: GOLD_NISAB_G, silverGrams: SILVER_NISAB_G, cropKg: CROP_NISAB_KG, fitrKg: FITR_KG };
+    };
+    return api;
 });
