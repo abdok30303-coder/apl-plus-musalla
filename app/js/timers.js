@@ -17,6 +17,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL = global.APL || {};
     var jobs = {}, timer = 0, WINDOW = 1000, MIN = 250;
 
@@ -143,7 +144,7 @@
     function busyPaint() {
         if (busyN <= 0 && !busyEl) { busyUp = false; return; }   /* nothing drawn and nothing to hide: never touch the page */
         var ar = !!(global.APL && global.APL.lang === "ar");
-        var base = ar ? "بيحمّل" : "Loading";
+        var base = ar ? "بيحمّل" : TX("Loading");
         var el = busyLine();
         var word = busyWord();
         el.textContent = base + (word ? " " + word : "") + "…";

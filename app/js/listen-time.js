@@ -10,6 +10,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL = global.APL || {};
     var KEY = "apl.listen.v1", TICK = 2000, MAXSTEP = 6000, KEEP = 62;
     var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0, wasOn = false;
@@ -80,7 +81,7 @@
     }
     function badgeText() {
         var t = totals(), ar = APL.lang === "ar";
-        return (ar ? "ساعات سماع القرآن اليوم " : "Quran listening today ") + hm(t.day) + "  ·  " + (ar ? "وهذا الشهر " : "this month ") + hm(t.month);
+        return (ar ? "ساعات سماع القرآن اليوم " : TX("Quran listening today ")) + hm(t.day) + "  ·  " + (ar ? "وهذا الشهر " : TX("this month ")) + hm(t.month);
     }
     function refreshBadges() {
         try {

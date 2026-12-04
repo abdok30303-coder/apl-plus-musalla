@@ -27,7 +27,8 @@
     var LATEST_KEY = "apl.upd.latest";   /* v8.7.40: the last version GitHub reported, shown at once on the update page */
 
     function ar() { return APL.lang === "ar"; }
-    function tr(a, e) { return ar() ? a : e; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function tr(a, e) { return ar() ? a : TX(e); }
     function toast(m, ok) { try { if (APL.toast) APL.toast(m, ok); } catch (e) {} }
     function cmp(a, b) {
         var x = String(a || "0").split("."), y = String(b || "0").split("."), i, d;
@@ -186,7 +187,7 @@
     function fail(step, reason, extra, v) {
         busy = false;
         var st = STEPS[step] || [0, step, step];
-        var head = tr("فشل في الخطوة " + st[0] + ": " + st[1], "Failed at step " + st[0] + ": " + st[2]);
+        var head = tr("فشل في الخطوة " + st[0] + ": " + st[1], TX("Failed at step ") + st[0] + ": " + TX(st[2]));
         var msg = head + "\n" + tr("السبب: ", "Reason: ") + reason + (extra ? "\n(" + extra + ")" : "");
         saveReport(head + " | " + reason + (extra ? " | " + extra : ""));
         toast(head, false);
@@ -229,7 +230,7 @@
                 var tail = raw.split(/\r?\n/).slice(1).join(" ").replace(/\s+/g, " ").trim().slice(-160);
                 fail(p[1], e.r, e.x + (tail ? " | " + tail : ""), v);
             } else if (tries <= 0) {
-                fail("download", tr("الخطوة " + (s || "؟") + " أخدت وقت طويل جداً", "step " + (s || "?") + " took too long"), "status=" + s, v);
+                fail("download", tr("الخطوة " + (s || "؟") + " أخدت وقت طويل جداً", TX("step ") + (s || "?") + TX(" took too long")), "status=" + s, v);
             } else {
                 if (s === "DOWNLOAD" && tries % 15 === 0) toast(tr("بنزّل النسخة " + v + "...", "Downloading version " + v + "..."), true);
                 global.setTimeout(function () { poll(v, tries - 1, o); }, 4000);
@@ -296,7 +297,7 @@
                 APL.alert({
                     title: tr("تحديث اللانشر", "Update the launcher"),
                     message: tr("النسخة الحالية " + U.running + "، الجديدة " + r.version + ".\nهتتحمّل من GitHub وتتثبت وبعدها اللانشر يعيد التشغيل. الإعدادات بتفضل زي ما هي.",
-                                "Running " + U.running + ", new " + r.version + ".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept."),
+                                TX("Running ") + U.running + TX(", new ") + r.version + TX(".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept.")),
                     buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") { toast(tr("مقدرتش أتحقق من سلامة الملف، فالتحديث اتوقف", "Could not verify the package checksum, so the update was stopped"), false); return; } doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
                 });
             } catch (e) { getHash(r.version).then(function (h) { doInstall(r.version, h); }); }
@@ -321,7 +322,7 @@
         try { global.localStorage.setItem(CHECK_KEY, String(now - 21 * 3600000)); } catch (e) {}
         check(false).then(function (r) {
             if (r && r.ok) { try { global.localStorage.setItem(CHECK_KEY, String(now)); } catch (e) {} }
-            if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", "New launcher version " + r.version + ". Settings > Support > Launcher Update."), true);
+            if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", TX("New launcher version ") + r.version + TX(". Settings > Support > Launcher Update.")), true);
         });
     }
     global.setTimeout(function () { lastPeek = Date.now(); check(false); }, 8000);   /* v8.7.40: fills the saved "latest" copy early, no toast */

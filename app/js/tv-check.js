@@ -6,6 +6,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
@@ -16,9 +17,9 @@
     var TE_K = Object.keys(TE_F).sort(function (a, b) { return b.length - a.length; });
     function TE(s) {
         if (APL.lang === "ar" || typeof s !== "string" || !/[\u0600-\u06FF]/.test(s)) return s;
-        if (Object.prototype.hasOwnProperty.call(TE_D, s)) return TE_D[s];
+        if (Object.prototype.hasOwnProperty.call(TE_D, s)) return TX(TE_D[s]);
         var out = s;
-        for (var i = 0; i < TE_K.length; i++) if (out.indexOf(TE_K[i]) >= 0) out = out.split(TE_K[i]).join(TE_F[TE_K[i]]);
+        for (var i = 0; i < TE_K.length; i++) if (out.indexOf(TE_K[i]) >= 0) out = out.split(TE_K[i]).join(TX(TE_F[TE_K[i]]));
         return out;
     }
     function line(mark, name, why) { return mark + " " + TE(name) + (why ? " \u2014 " + TE(why) : ""); }

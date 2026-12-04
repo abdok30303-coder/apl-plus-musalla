@@ -19,6 +19,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -210,8 +211,8 @@
             var r = apply(pack);
             if (!r.ok) {
                 if (APL.toast) APL.toast(r.reason === "nosafety"
-                    ? (ar ? "الاسترجاع اتلغى: مقدرتش أحفظ نسخة أمان، ومفيش حاجة اتغيّرت" : "The restore was cancelled: the safety copy could not be saved, nothing was changed")
-                    : (ar ? "الاسترجاع ما كملش: المساحة مش كفاية، ورجّعت كل حاجة زي ما كانت" : "The restore did not finish: not enough space, everything was put back as it was"), true);
+                    ? (ar ? "الاسترجاع اتلغى: مقدرتش أحفظ نسخة أمان، ومفيش حاجة اتغيّرت" : TX("The restore was cancelled: the safety copy could not be saved, nothing was changed"))
+                    : (ar ? "الاسترجاع ما كملش: المساحة مش كفاية، ورجّعت كل حاجة زي ما كانت" : TX("The restore did not finish: not enough space, everything was put back as it was")), true);
                 return;
             }
             setTimeout(function () { if (then) then(); global.location.reload(); }, 450);

@@ -14,6 +14,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL;
     if (!APL || !APL.islamic) return;
     var KEY = "apl.ramadan", S = load(), chip = null, timer = 0, wash = null, forced = false;
@@ -48,19 +49,19 @@
     }
     function hm(ms) {
         var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
-        return h ? dg(h + ":" + p2(m % 60)) : dg(m) + (APL.lang === "ar" ? " د" : " min");
+        return h ? dg(h + ":" + p2(m % 60)) : dg(m) + (APL.lang === "ar" ? " د" : TX(" min"));
     }
     function status(now) {
         var t = times();
         if (!t.fajr || !t.maghrib) return "";
         var A = APL.lang === "ar";
-        if (now < t.fajr) return (A ? "السحور ينتهي بعد " : "Suhoor ends in ") + hm(t.fajr - now);
-        if (now < t.maghrib) return (A ? "الإفطار بعد " : "Iftar in ") + hm(t.maghrib - now);
-        if (t.isha && now < t.isha) return (A ? "العشاء بعد " : "Isha in ") + hm(t.isha - now);
-        if (t.isha && now < t.isha + 90 * 60000) return A ? "وقت التراويح" : "Taraweeh time";
+        if (now < t.fajr) return (A ? "السحور ينتهي بعد " : TX("Suhoor ends in ")) + hm(t.fajr - now);
+        if (now < t.maghrib) return (A ? "الإفطار بعد " : TX("Iftar in ")) + hm(t.maghrib - now);
+        if (t.isha && now < t.isha) return (A ? "العشاء بعد " : TX("Isha in ")) + hm(t.isha - now);
+        if (t.isha && now < t.isha + 90 * 60000) return A ? "وقت التراويح" : TX("Taraweeh time");
         var n = null;
         try { n = APL.prayer.next(); } catch (e) { n = null; }
-        return n && n.ms ? (A ? "الفجر بعد " : "Fajr in ") + hm(n.ms) : "";
+        return n && n.ms ? (A ? "الفجر بعد " : TX("Fajr in ")) + hm(n.ms) : "";
     }
 
     function ensureUi() {
@@ -159,8 +160,8 @@
         if (S.sehri && now >= t.fajr - 45 * 60000 && now < t.fajr - 5 * 60000) once("sehri", function () { say(APL.lang === "ar" ? "باقي " + hm(t.fajr - now) + " على الفجر: وقت السحور" : "" + hm(t.fajr - now) + " until Fajr: time for suhoor"); });
         /* v8.9.97: a gentle heads-up 10 minutes before iftar (the toast shows the exact time left) */
         if (now >= t.maghrib - 10 * 60000 && now < t.maghrib - 60000) once("iftar10", function () { say(APL.lang === "ar" ? "باقي " + hm(t.maghrib - now) + " على الإفطار" : "" + hm(t.maghrib - now) + " until iftar"); });
-        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting"); });
-        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "حان وقت صلاة التراويح" : "Time for Taraweeh prayer"); });
+        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : TX("Time to break your fast. May Allah accept your fasting")); });
+        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "حان وقت صلاة التراويح" : TX("Time for Taraweeh prayer")); });
     }
 
     function tick() {
@@ -193,7 +194,7 @@
                 { label: Q("تنبيه التراويح: ", "Taraweeh alert: ") + onoff(S.tar), run: function () { S.tar = !S.tar; save(); panel(3); } },
                 { label: Q("ختمة رمضان (٣٠ يوم)", "Ramadan khatma (30 days)"), run: function () { if (kh) { kh.setPlan(21); say(Q("هدف الختمة: ٢١ صفحة في اليوم", "Khatma goal: 21 pages a day")); } panel(4); } },
                 { label: Q("جرّبه دلوقتي (مدفع + تنبيه)", "Try it now (cannon + alert)"), run: function () {
-                    say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting");
+                    say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : TX("Time to break your fast. May Allah accept your fasting"));
                     if (APL.prayerAlert && APL.prayerAlert.play) {
                         APL.prayerAlert.play("maghrib_ramadan");
                     } else {
@@ -311,7 +312,7 @@
        Laylat al-Qadr reminder. They are shown every third rotation (25 s each), the countdown is refreshed every 30 s while it is on screen. */
     function hmx(ms) {
         var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60), r = m % 60, a = APL.lang === "ar";
-        if (!h) return dg(m) + (a ? " دقيقة" : " min");
+        if (!h) return dg(m) + (a ? " دقيقة" : TX(" min"));
         return dg(h) + (a ? " س " : "h ") + dg(r) + (a ? " د" : "m");
     }
     function rwCountItem(st) {
@@ -423,12 +424,12 @@
         if (!it) return;
         el.className = "rw rw--" + (RW.lantern ? "lantern" : "crescent") + (it.k === "qadr" ? " rw--qadr" : "") + " is-on";
         el.querySelector(".rw__art").innerHTML = RW.lantern ? RW_LANTERN : RW_CRESCENT;
-        kindTxt = it.k === "count" ? (ar ? "الإفطار والسحور" : "Iftar and Suhoor") : it.k === "odd" ? (ar ? "ليلة وترية" : "Odd night") : it.k === "qadr" ? (ar ? "ليلة القدر" : "Laylat al-Qadr") : it.k === "eid" ? (ar ? "العيد" : "Eid") : it.k === "qiyam" ? (ar ? "قيام الليل" : "Night prayer") : it.k === "fadl" ? (ar ? "فضل رمضان" : "Virtue of Ramadan") : it.k === "dua" ? (ar ? "دعاء" : "Dua") : (ar ? "نصيحة رمضانية" : "Ramadan tip");
-        dayTxt = st.ph === "pre" ? (ar ? "رمضان غدًا إن شاء الله" : "Ramadan begins tomorrow, God willing") :
-            st.ph === "c" ? ((ar ? "عيد الفطر · اليوم " : "Eid al-Fitr · Day ") + dg(st.day)) :
-            st.ph === "d" ? ((ar ? "عيد الأضحى · اليوم " : "Eid al-Adha · Day ") + dg(st.day)) :
-            (ar ? "رمضان · اليوم " : "Ramadan · Day ") + dg(st.day) + (st.ph === "b" ? (ar ? " · العشر الأواخر" : " · last ten nights") : "");
-        if (st.preview) dayTxt += ar ? " · معاينة" : " · preview";
+        kindTxt = it.k === "count" ? (ar ? "الإفطار والسحور" : TX("Iftar and Suhoor")) : it.k === "odd" ? (ar ? "ليلة وترية" : TX("Odd night")) : it.k === "qadr" ? (ar ? "ليلة القدر" : TX("Laylat al-Qadr")) : it.k === "eid" ? (ar ? "العيد" : TX("Eid")) : it.k === "qiyam" ? (ar ? "قيام الليل" : TX("Night prayer")) : it.k === "fadl" ? (ar ? "فضل رمضان" : TX("Virtue of Ramadan")) : it.k === "dua" ? (ar ? "دعاء" : TX("Dua")) : (ar ? "نصيحة رمضانية" : TX("Ramadan tip"));
+        dayTxt = st.ph === "pre" ? (ar ? "رمضان غدًا إن شاء الله" : TX("Ramadan begins tomorrow, God willing")) :
+            st.ph === "c" ? ((ar ? "عيد الفطر · اليوم " : TX("Eid al-Fitr · Day ")) + dg(st.day)) :
+            st.ph === "d" ? ((ar ? "عيد الأضحى · اليوم " : TX("Eid al-Adha · Day ")) + dg(st.day)) :
+            (ar ? "رمضان · اليوم " : TX("Ramadan · Day ")) + dg(st.day) + (st.ph === "b" ? (ar ? " · العشر الأواخر" : TX(" · last ten nights")) : "");
+        if (st.preview) dayTxt += ar ? " · معاينة" : TX(" · preview");
         el.querySelector(".rw__kind").textContent = kindTxt;
         el.querySelector(".rw__day").textContent = dayTxt;
         var tx = el.querySelector(".rw__text"), tr = el.querySelector(".rw__tr");
@@ -525,7 +526,7 @@
     function rdGreetText() {
         var st = rwState(), ar = APL.lang === "ar";
         if (!st) return "";
-        return (st.ph === "c" || st.ph === "d") ? (ar ? "عيد مبارك" : "Eid Mubarak") : (ar ? "رمضان كريم" : "Ramadan Kareem");
+        return (st.ph === "c" || st.ph === "d") ? (ar ? "عيد مبارك" : TX("Eid Mubarak")) : (ar ? "رمضان كريم" : TX("Ramadan Kareem"));
     }
     /* v8.7.87: a small ornament hanging over the clock card: a lantern (fanous) in Ramadan, a star at Eid. It is a separate fixed element that only READS the card's position,
        so the card is never moved, resized or restyled. Shown only on the Home screen and only for those occasions (Ramadan decorations setting still applies). */

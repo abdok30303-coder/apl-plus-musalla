@@ -22,6 +22,8 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function LT(v, a, b) { return APL.lang === "ar" ? v[a] : TX(v[b]); }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL = global.APL || {};
     var KEY = "apl.dataUsage.v1";
     var KEEP_DAYS = 62;
@@ -283,14 +285,14 @@
     function hintText() {
         sampleTv(false);
         var ar = APL.lang === "ar", root = rootOn();
-        var mode = root ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only");
-        return (ar ? "إجمالي الإنترنت (" : "Internet total (") + mode + (ar ? "): اليوم " : "): today ") + fmt(figure("day")) +
-            (ar ? " · الأسبوع " : " · week ") + fmt(figure("week")) + (ar ? " · ٣٠ يوم " : " · 30 days ") + fmt(figure("month"));
+        var mode = root ? (ar ? "كل تطبيقات التلفزيون" : TX("all TV apps")) : (ar ? "اللانشر فقط" : TX("launcher only"));
+        return (ar ? "إجمالي الإنترنت (" : TX("Internet total (")) + mode + (ar ? "): اليوم " : TX("): today ")) + fmt(figure("day")) +
+            (ar ? " · الأسبوع " : TX(" · week ")) + fmt(figure("week")) + (ar ? " · ٣٠ يوم " : TX(" · 30 days ")) + fmt(figure("month"));
     }
     /* v8.7.70: the one line at the bottom of the page: the launcher's own use over the last 7 days */
     function weekLine() {
         var ar = APL.lang === "ar";
-        return (ar ? "استهلاك اللانشر من الإنترنت هذا الأسبوع (آخر ٧ أيام): " : "Launcher internet use, last 7 days: ") + fmt(summary("week").all);
+        return (ar ? "استهلاك اللانشر من الإنترنت هذا الأسبوع (آخر ٧ أيام): " : TX("Launcher internet use, last 7 days: ")) + fmt(summary("week").all);
     }
     var VIEWS = ["day", "week", "month"];
     var VIEW_NAME = { day: ["اليوم", "Today"], week: ["آخر ٧ أيام", "Last 7 days"], month: ["آخر ٣٠ يوم", "Last 30 days"] };
@@ -303,16 +305,16 @@
     function text(view) {
         var ar = APL.lang === "ar", t = summary(view), lines = [], i, name;
         var vs = ["month", "week", "day"], vn = ar ? ["آخر ٣٠ يوم", "الأسبوع (آخر ٧ أيام)", "اليوم"] : ["Last 30 days", "Week (last 7 days)", "Today"], q;
-        lines.push((ar ? "الإجمالي (" : "Total (") + (rootOn() ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only")) + "):");
+        lines.push((ar ? "الإجمالي (" : TX("Total (")) + (rootOn() ? (ar ? "كل تطبيقات التلفزيون" : TX("all TV apps")) : (ar ? "اللانشر فقط" : TX("launcher only"))) + "):");
         for (q = 0; q < 3; q++) lines.push("   " + vn[q] + ": " + fmt(figure(vs[q])));
         lines.push("");
-        lines.push((ar ? "التفاصيل: " : "Details: ") + VIEW_NAME[view][ar ? 0 : 1]);
+        lines.push((ar ? "التفاصيل: " : TX("Details: ")) + LT(VIEW_NAME[view], 0, 1));
         if (t.tv) {
-            lines.push((ar ? "التلفزيون كله (فعلي، عبر خدمة الروت): " : "Whole TV (measured through the root service): ") + fmt(t.tv.rx + t.tv.tx));
-            lines.push("   " + (ar ? "تنزيل: " : "Download: ") + fmt(t.tv.rx) + "   " + (ar ? "رفع: " : "Upload: ") + fmt(t.tv.tx));
+            lines.push((ar ? "التلفزيون كله (فعلي، عبر خدمة الروت): " : TX("Whole TV (measured through the root service): ")) + fmt(t.tv.rx + t.tv.tx));
+            lines.push("   " + (ar ? "تنزيل: " : TX("Download: ")) + fmt(t.tv.rx) + "   " + (ar ? "رفع: " : TX("Upload: ")) + fmt(t.tv.tx));
             lines.push("");
         }
-        lines.push((ar ? "اللانشر وحده: " : "The launcher alone: ") + fmt(t.all));
+        lines.push((ar ? "اللانشر وحده: " : TX("The launcher alone: ")) + fmt(t.all));
         for (i = 0; i < SRC.length; i++) {
             if (!t.by[SRC[i]]) continue;
             name = NAMES[SRC[i]][ar ? 0 : 1];
@@ -337,30 +339,30 @@
     function dFill() {
         var ar = APL.lang === "ar", view = dp.view, t = summary(view), i, name, vs = ["month", "week", "day"], q;
         var names = ar ? ["آخر ٣٠ يوم", "آخر ٧ أيام", "اليوم"] : ["Last 30 days", "Last 7 days", "Today"];
-        dp.title.textContent = ar ? "استهلاك الإنترنت" : "Internet data used";
-        dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : "All TV apps (measured)") : (ar ? "اللانشر فقط" : "Launcher only");
+        dp.title.textContent = ar ? "استهلاك الإنترنت" : TX("Internet data used");
+        dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : TX("All TV apps (measured)")) : (ar ? "اللانشر فقط" : TX("Launcher only"));
         for (q = 0; q < 3; q++) {
             dp.cardL[q].textContent = names[q];
             dp.cardV[q].textContent = (ar ? "\u200F" : "") + fmt(figure(vs[q]));
             dp.cards[q].classList.toggle("is-sel", vs[q] === view);
         }
-        dp.head.textContent = (ar ? "التفاصيل · " : "Details · ") + names[vs.indexOf(view)];
+        dp.head.textContent = (ar ? "التفاصيل · " : TX("Details · ")) + names[vs.indexOf(view)];
         dp.list.innerHTML = "";
-        dp.check.textContent = ar ? "فحص لكل تطبيق" : "Check per app";
+        dp.check.textContent = ar ? "فحص لكل تطبيق" : TX("Check per app");
         if (dp.probe !== null) {
-            dp.head.textContent = ar ? "فحص عدّ الإنترنت لكل تطبيق (قراءة فقط)" : "Per-app internet check (read-only)";
+            dp.head.textContent = ar ? "فحص عدّ الإنترنت لكل تطبيق (قراءة فقط)" : TX("Per-app internet check (read-only)");
             dp.list.appendChild(dEl("div", "dpanel__probe", dp.probe));
             dp.note.textContent = "";
-            dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
-            dp.close.textContent = ar ? "إغلاق" : "Close";
+            dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : TX("Press OK again to reset")) : (ar ? "تصفير العدّاد" : TX("Reset the counter"));
+            dp.close.textContent = ar ? "إغلاق" : TX("Close");
             return;
         }
         if (t.tv) {
-            dRow(dp.list, ar ? "التلفزيون كله" : "Whole TV", fmt(t.tv.rx + t.tv.tx), "is-strong");
-            dRow(dp.list, ar ? "تنزيل" : "Download", fmt(t.tv.rx), "is-sub");
-            dRow(dp.list, ar ? "رفع" : "Upload", fmt(t.tv.tx), "is-sub");
+            dRow(dp.list, ar ? "التلفزيون كله" : TX("Whole TV"), fmt(t.tv.rx + t.tv.tx), "is-strong");
+            dRow(dp.list, ar ? "تنزيل" : TX("Download"), fmt(t.tv.rx), "is-sub");
+            dRow(dp.list, ar ? "رفع" : TX("Upload"), fmt(t.tv.tx), "is-sub");
         }
-        dRow(dp.list, ar ? "اللانشر وحده" : "The launcher alone", fmt(t.all), "is-strong");
+        dRow(dp.list, ar ? "اللانشر وحده" : TX("The launcher alone"), fmt(t.all), "is-strong");
         for (i = 0; i < SRC.length; i++) {
             if (!t.by[SRC[i]]) continue;
             name = NAMES[SRC[i]][ar ? 0 : 1];
@@ -369,8 +371,8 @@
         dp.note.textContent = ar
             ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل، والصور بمتوسط حجم)."
             : (t.tv ? "The whole-TV figure is the network's own byte counter and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now. ") + "Figures with ~ are estimates (radio and Quran by playing time, pictures by an average size).";
-        dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
-        dp.close.textContent = ar ? "إغلاق" : "Close";
+        dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : TX("Press OK again to reset")) : (ar ? "تصفير العدّاد" : TX("Reset the counter"));
+        dp.close.textContent = ar ? "إغلاق" : TX("Close");
     }
     function dClose() {
         if (!dp || !dp.open) return;
@@ -400,7 +402,7 @@
                 var vs = ["month", "week", "day"];
                 if (i < 3) { dp.view = vs[i]; setView(dp.view); dp.probe = null; dFill(); return; }
                 if (i === 3) {
-                    dp.probe = APL.lang === "ar" ? "جاري الفحص..." : "Checking..."; dFill();
+                    dp.probe = APL.lang === "ar" ? "جاري الفحص..." : TX("Checking..."); dFill();
                     var gen = (dp.gen = (dp.gen || 0) + 1);      /* cgn-22 #3: an old probe must not overwrite a panel that was closed and reopened */
                     probeRun().then(function (t) { if (dp.open && dp.gen === gen) { dp.probe = t; dFill(); } });
                     return;
@@ -463,31 +465,31 @@
         return r;
     }
     function probeText(r) {
-        var ar = APL.lang === "ar", L = [], yes = ar ? "موجود" : "found", no = ar ? "غير موجود" : "not found", good = [];
+        var ar = APL.lang === "ar", L = [], yes = ar ? "موجود" : TX("found"), no = ar ? "غير موجود" : TX("not found"), good = [];
         function row(name, ok) { L.push((ok ? "✓ " : "✗ ") + name + ": " + (ok ? yes : no)); }
-        L.push((ar ? "النواة: " : "Kernel: ") + (r.kernel || "?") + "   " + (r.who || ""));
+        L.push((ar ? "النواة: " : TX("Kernel: ")) + (r.kernel || "?") + "   " + (r.who || ""));
         L.push("");
-        row("xt_qtaguid (" + (ar ? "عدّاد الأندرويد لكل تطبيق" : "Android per-app counters") + ")", r.qtaguid);
+        row("xt_qtaguid (" + (ar ? "عدّاد الأندرويد لكل تطبيق" : TX("Android per-app counters")) + ")", r.qtaguid);
         row("iptables", r.iptables);
-        row((ar ? "قاعدة owner (حسب المستخدم) في iptables" : "iptables owner match (per user)"), r.owner || r.ownerCfg);
-        row("ss (" + (ar ? "مقابس الشبكة" : "network sockets") + ")", r.ss && r.ssWorks);
-        row((ar ? "ss يعرض بايتات كل اتصال" : "ss shows bytes per connection"), r.ssBytes);
-        row((ar ? "تصنيف الشبكة لكل cgroup" : "cgroup network class id"), r.classid);
+        row((ar ? "قاعدة owner (حسب المستخدم) في iptables" : TX("iptables owner match (per user)")), r.owner || r.ownerCfg);
+        row("ss (" + (ar ? "مقابس الشبكة" : TX("network sockets")) + ")", r.ss && r.ssWorks);
+        row((ar ? "ss يعرض بايتات كل اتصال" : TX("ss shows bytes per connection")), r.ssBytes);
+        row((ar ? "تصنيف الشبكة لكل cgroup" : TX("cgroup network class id")), r.classid);
         row("eBPF cgroup", r.bpf);
-        if (!r.cfgSeen) L.push(ar ? "(إعدادات النواة غير متاحة للقراءة)" : "(the kernel settings could not be read)");
+        if (!r.cfgSeen) L.push(ar ? "(إعدادات النواة غير متاحة للقراءة)" : TX("(the kernel settings could not be read)"));
         L.push("");
-        if (r.qtaguid) good.push(ar ? "عدّاد xt_qtaguid" : "xt_qtaguid counters");
-        if (r.iptables && (r.owner || r.ownerCfg)) good.push(ar ? "عدّادات iptables حسب المستخدم" : "iptables per-user counters");
-        if (r.ss && r.ssBytes) good.push(ar ? "قراءة بايتات الاتصالات من ss (جزئية)" : "reading connection bytes from ss (partial)");
-        if (good.length) L.push((ar ? "قد يمكن العدّ لكل تطبيق عبر: " : "Per-app counting may be possible through: ") + good.join(", ") + (ar ? ". هذا فحص توفّر فقط، لم يُجرَّب العدّ نفسه." : ". This only checks what exists. Counting itself is not tested."));
-        else L.push(ar ? "لم أجد مصدراً جاهزاً لحساب كل تطبيق. المتاح هو الإجمالي للتلفزيون كله." : "No ready source for per-app counting was found. Only the whole-TV total is available.");
+        if (r.qtaguid) good.push(ar ? "عدّاد xt_qtaguid" : TX("xt_qtaguid counters"));
+        if (r.iptables && (r.owner || r.ownerCfg)) good.push(ar ? "عدّادات iptables حسب المستخدم" : TX("iptables per-user counters"));
+        if (r.ss && r.ssBytes) good.push(ar ? "قراءة بايتات الاتصالات من ss (جزئية)" : TX("reading connection bytes from ss (partial)"));
+        if (good.length) L.push((ar ? "قد يمكن العدّ لكل تطبيق عبر: " : TX("Per-app counting may be possible through: ")) + good.join(", ") + (ar ? ". هذا فحص توفّر فقط، لم يُجرَّب العدّ نفسه." : TX(". This only checks what exists. Counting itself is not tested.")));
+        else L.push(ar ? "لم أجد مصدراً جاهزاً لحساب كل تطبيق. المتاح هو الإجمالي للتلفزيون كله." : TX("No ready source for per-app counting was found. Only the whole-TV total is available."));
         return L.join("\n");
     }
     function probeRun() {
         var ar = APL.lang === "ar";
-        if (!(APL.sys && typeof APL.sys.exec === "function")) return Promise.resolve(ar ? "خدمة Vetro غير متاحة." : "Vetro is not available.");
+        if (!(APL.sys && typeof APL.sys.exec === "function")) return Promise.resolve(ar ? "خدمة Vetro غير متاحة." : TX("Vetro is not available."));
         return APL.sys.exec(PROBE_CMD).then(function (r) { return probeText(probeParse(r && r.output)); },
-            function (e) { return (e && e.message) || (ar ? "خدمة Vetro لا ترد." : "Vetro is not responding."); });
+            function (e) { return (e && e.message) || (ar ? "خدمة Vetro لا ترد." : TX("Vetro is not responding.")); });
     }
     APL.dataUsage = { add: add, summary: summary, text: text, panel: panel, fmt: fmt, sampleTv: sampleTv, parseNetDev: parseNetDev, rootOn: rootOn, hintText: hintText, weekLine: weekLine, probe: probeRun, probeParse: probeParse, probeText: probeText };
 })(window);

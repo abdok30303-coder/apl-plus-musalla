@@ -213,6 +213,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL = global.APL || {};
     var jobs = {}, timer = 0, WINDOW = 1000, MIN = 250;
 
@@ -339,7 +340,7 @@
     function busyPaint() {
         if (busyN <= 0 && !busyEl) { busyUp = false; return; }   /* nothing drawn and nothing to hide: never touch the page */
         var ar = !!(global.APL && global.APL.lang === "ar");
-        var base = ar ? "بيحمّل" : "Loading";
+        var base = ar ? "بيحمّل" : TX("Loading");
         var el = busyLine();
         var word = busyWord();
         el.textContent = base + (word ? " " + word : "") + "…";
@@ -5763,7 +5764,136 @@ window.APL_LANG_FR = {
  "End of the Noble Mushaf": "Fin du Noble Mushaf",
  "Start of the Noble Mushaf": "Début du Noble Mushaf",
  "Tafsir on": "Tafsir activé",
- "Tafsir hidden": "Tafsir masqué"
+ "Tafsir hidden": "Tafsir masqué",
+ "Failed at step ": "Échec à l'étape ",
+ " took too long": " a pris trop de temps",
+ ", new ": ", nouvelle ",
+ "Running ": "Version actuelle ",
+ ".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept.": ".\nElle se télécharge depuis GitHub, s'installe, puis le lanceur redémarre. Vos réglages sont conservés.",
+ ". Settings > Support > Launcher Update.": ". Réglages > Assistance > Mise à jour du lanceur.",
+ "Could not reach GitHub: check the Internet": "Impossible de joindre GitHub: vérifiez Internet",
+ "could not resolve github.com (DNS)": "impossible de résoudre github.com (DNS)",
+ "could not connect to github.com": "impossible de se connecter à github.com",
+ "GitHub answered with an error (file not found?)": "GitHub a répondu par une erreur (fichier introuvable ?)",
+ "write error on the TV (disk space?)": "erreur d'écriture sur la TV (espace disque ?)",
+ "timed out (slow Internet)": "délai dépassé (Internet lent)",
+ "secure (TLS) connection refused": "connexion sécurisée (TLS) refusée",
+ "certificate refused": "certificat refusé",
+ "the TV does not trust GitHub's certificate": "la TV ne fait pas confiance au certificat de GitHub",
+ "the TV's certificate file is missing": "le fichier de certificats de la TV est absent",
+ "connection dropped while downloading": "connexion interrompue pendant le téléchargement",
+ "Vetro (root commands)": "Vetro (commandes root)",
+ "the launcher folder": "le dossier du lanceur",
+ "tools on the TV": "outils sur la TV",
+ "preparing the download folder": "préparation du dossier de téléchargement",
+ "download": "téléchargement",
+ "checking the file": "vérification du fichier",
+ "unpacking": "décompression",
+ "writing to the launcher folder": "écriture dans le dossier du lanceur",
+ "copying the files": "copie des fichiers",
+ "Reason: ": "Raison: ",
+ "Install did not finish": "L'installation n'a pas abouti",
+ "Install this file from a USB drive or Apps2Samsung:\n": "Installez ce fichier depuis une clé USB ou Apps2Samsung:\n",
+ "the TV has no curl or wget": "la TV n'a ni curl ni wget",
+ "the download did not complete": "le téléchargement n'a pas abouti",
+ "the TV cannot verify the file": "la TV ne peut pas vérifier le fichier",
+ "the downloaded file does not match the original": "le fichier téléchargé ne correspond pas à l'original",
+ "the downloaded file is not a valid launcher package": "le fichier téléchargé n'est pas un paquet de lanceur valide",
+ "unpacking failed (no working unzip, or the file is damaged)": "échec de la décompression (pas de unzip fonctionnel, ou fichier endommagé)",
+ "the launcher folder is read-only": "le dossier du lanceur est en lecture seule",
+ "copying failed (space or permissions). If the launcher does not start, the safety copy restores it.": "échec de la copie (espace ou autorisations). Si le lanceur ne démarre pas, la copie de sécurité le restaure.",
+ "could not create the download folder": "impossible de créer le dossier de téléchargement",
+ "unknown reason": "raison inconnue",
+ "step ": "étape ",
+ "Vetro stopped answering during the install": "Vetro a cessé de répondre pendant l'installation",
+ "this launcher has no connection to Vetro": "ce lanceur n'a pas de connexion à Vetro",
+ "Checking the TV before the update...": "Vérification de la TV avant la mise à jour...",
+ "Vetro answered but did not run the command": "Vetro a répondu mais n'a pas exécuté la commande",
+ "could not find the launcher folder on the TV": "impossible de trouver le dossier du lanceur sur la TV",
+ "the TV has no unzip tool": "la TV n'a pas d'outil unzip",
+ "Update started...": "Mise à jour lancée...",
+ "Vetro would not start the update": "Vetro n'a pas voulu lancer la mise à jour",
+ "Vetro is not answering (open Vetro once on the screen)": "Vetro ne répond pas (ouvrez Vetro une fois à l'écran)",
+ "An update is already running": "Une mise à jour est déjà en cours",
+ "Update the launcher": "Mettre à jour le lanceur",
+ "Download and install": "Télécharger et installer",
+ "Could not verify the package checksum, so the update was stopped": "Impossible de vérifier la somme de contrôle du paquet, la mise à jour a été arrêtée",
+ "Not now": "Pas maintenant",
+ "New launcher version ": "Nouvelle version du lanceur ",
+ "Boot time": "Temps de démarrage",
+ "Time zone": "Fuseau horaire",
+ "Egypt summer time": "Heure d'été d'Égypte",
+ "July check": "Contrôle de juillet",
+ "Time check": "Contrôle de l'heure",
+ "Summer-time rules": "Règles de l'heure d'été",
+ "Not loaded": "Non chargé",
+ "Not recorded": "Non enregistré",
+ "USB not available": "USB non disponible",
+ "Could not write to the USB stick": "Impossible d'écrire sur la clé USB",
+ "Prayer times": "Horaires de prière",
+ "Loaded": "Chargé",
+ "Error": "Erreur",
+ "Prayer time calibration": "Calibrage des horaires de prière",
+ "Not calculated yet": "Pas encore calculé",
+ "Widget refresh": "Actualisation du widget",
+ "Present": "Présent",
+ "Not registered": "Non enregistré",
+ "Child lock": "Verrou enfant",
+ "Ready": "Prêt",
+ "Live mihrab": "Mihrab vivant",
+ "Mushaf and khatma": "Mushaf et Khatma",
+ "Hafs Mushaf offline": "Mushaf Hafs hors ligne",
+ "Reader, indexes and search; a test on the screen is still needed": "Lecteur, index et recherche; un test à l'écran reste nécessaire",
+ "Hafs Mushaf": "Mushaf Hafs",
+ "Ramadan mode": "Mode Ramadan",
+ "Not in Ramadan": "Pas en Ramadan",
+ "Audio (AVPlay)": "Audio (AVPlay)",
+ "Not ready": "Pas prêt",
+ "Memory": "Mémoire",
+ "Not available": "Non disponible",
+ "Error log": "Journal d'erreurs",
+ "Not answering": "Ne répond pas",
+ "Alert guard": "Garde des alertes",
+ "No successful check": "Aucun contrôle réussi",
+ "Repeated failure": "Échecs répétés",
+ "No answer yet": "Pas encore de réponse",
+ "No USB stick": "Aucune clé USB",
+ "Could not write to USB": "Impossible d'écrire sur l'USB",
+ "Cleared": "Effacé",
+ "No errors recorded": "Aucune erreur enregistrée",
+ " KB (high)": " Ko (élevé)",
+ " s (high)": " s (élevé)",
+ " keys": " touches",
+ " device says ": " l'appareil indique ",
+ " expected ": " attendu ",
+ " city ": " ville ",
+ " MB (high)": " Mo (élevé)",
+ "Phase: ": "Phase: ",
+ "Last check ": "Dernier contrôle ",
+ "Last reply ": "Dernière réponse ",
+ " errors": " erreurs",
+ " not running": " ne fonctionne pas",
+ " needs attention": " demande une attention",
+ " all good": " tout va bien",
+ "Saved:\n": "Enregistré:\n",
+ "UTC+": "UTC+",
+ "Not tried on the TV yet": "Pas encore essayé sur la TV",
+ "Requesting the cannon; the adhan has priority": "Demande du canon; l'adhan est prioritaire",
+ "Auto (Ramadan only)": "Auto (Ramadan uniquement)",
+ "not Ramadan right now": "pas Ramadan actuellement",
+ " • day ": " • jour ",
+ " (should be at page ": " (devrait être à la page ",
+ "\nOffline cannon on its own Pulse path, separate from the adhan and other sounds; the adhan has priority. No change to the TV volume or files.\nStatus: ": "\nCanon hors ligne sur son propre chemin Pulse, séparé de l'adhan et des autres sons; l'adhan est prioritaire. Aucun changement au volume ni aux fichiers de la TV.\nÉtat: ",
+ "\nA successful request does not guarantee the sound was heard; try it on the screen.\nCANNON_FINISHED = the Pulse path finished the request.\nNO_PACTL / NO_PULSE = the path is not available.\nSKIPPED_ALERT_BUSY = the adhan has priority.": "\nUne demande réussie ne garantit pas que le son a été entendu; essayez-le à l'écran.\nCANNON_FINISHED = le chemin Pulse a terminé la demande.\nNO_PACTL / NO_PULSE = le chemin n'est pas disponible.\nSKIPPED_ALERT_BUSY = l'adhan est prioritaire.",
+ "Quran audio": "Audio du Coran",
+ "Pictures and wallpapers": "Images et fonds d'écran",
+ "Updates": "Mises à jour",
+ "Other data (prayer times, weather)": "Autres données (horaires de prière, météo)",
+ "Last 7 days": "7 derniers jours",
+ "Last 30 days": "30 derniers jours",
+ "It is time for the adhan": "C'est l'heure de l'adhan",
+ "Adhan": "Adhan",
+ "The TV clock is about ": "L'horloge de la TV est décalée d'environ "
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -6159,6 +6289,8 @@ window.APL_LANG_FR = {
    ============================================================ */
 (function (global) {
     "use strict";
+    function LT(v, a, b) { return APL.lang === "ar" ? v[a] : TX(v[b]); }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL = global.APL || {};
     var KEY = "apl.dataUsage.v1";
     var KEEP_DAYS = 62;
@@ -6420,14 +6552,14 @@ window.APL_LANG_FR = {
     function hintText() {
         sampleTv(false);
         var ar = APL.lang === "ar", root = rootOn();
-        var mode = root ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only");
-        return (ar ? "إجمالي الإنترنت (" : "Internet total (") + mode + (ar ? "): اليوم " : "): today ") + fmt(figure("day")) +
-            (ar ? " · الأسبوع " : " · week ") + fmt(figure("week")) + (ar ? " · ٣٠ يوم " : " · 30 days ") + fmt(figure("month"));
+        var mode = root ? (ar ? "كل تطبيقات التلفزيون" : TX("all TV apps")) : (ar ? "اللانشر فقط" : TX("launcher only"));
+        return (ar ? "إجمالي الإنترنت (" : TX("Internet total (")) + mode + (ar ? "): اليوم " : TX("): today ")) + fmt(figure("day")) +
+            (ar ? " · الأسبوع " : TX(" · week ")) + fmt(figure("week")) + (ar ? " · ٣٠ يوم " : TX(" · 30 days ")) + fmt(figure("month"));
     }
     /* v8.7.70: the one line at the bottom of the page: the launcher's own use over the last 7 days */
     function weekLine() {
         var ar = APL.lang === "ar";
-        return (ar ? "استهلاك اللانشر من الإنترنت هذا الأسبوع (آخر ٧ أيام): " : "Launcher internet use, last 7 days: ") + fmt(summary("week").all);
+        return (ar ? "استهلاك اللانشر من الإنترنت هذا الأسبوع (آخر ٧ أيام): " : TX("Launcher internet use, last 7 days: ")) + fmt(summary("week").all);
     }
     var VIEWS = ["day", "week", "month"];
     var VIEW_NAME = { day: ["اليوم", "Today"], week: ["آخر ٧ أيام", "Last 7 days"], month: ["آخر ٣٠ يوم", "Last 30 days"] };
@@ -6440,16 +6572,16 @@ window.APL_LANG_FR = {
     function text(view) {
         var ar = APL.lang === "ar", t = summary(view), lines = [], i, name;
         var vs = ["month", "week", "day"], vn = ar ? ["آخر ٣٠ يوم", "الأسبوع (آخر ٧ أيام)", "اليوم"] : ["Last 30 days", "Week (last 7 days)", "Today"], q;
-        lines.push((ar ? "الإجمالي (" : "Total (") + (rootOn() ? (ar ? "كل تطبيقات التلفزيون" : "all TV apps") : (ar ? "اللانشر فقط" : "launcher only")) + "):");
+        lines.push((ar ? "الإجمالي (" : TX("Total (")) + (rootOn() ? (ar ? "كل تطبيقات التلفزيون" : TX("all TV apps")) : (ar ? "اللانشر فقط" : TX("launcher only"))) + "):");
         for (q = 0; q < 3; q++) lines.push("   " + vn[q] + ": " + fmt(figure(vs[q])));
         lines.push("");
-        lines.push((ar ? "التفاصيل: " : "Details: ") + VIEW_NAME[view][ar ? 0 : 1]);
+        lines.push((ar ? "التفاصيل: " : TX("Details: ")) + LT(VIEW_NAME[view], 0, 1));
         if (t.tv) {
-            lines.push((ar ? "التلفزيون كله (فعلي، عبر خدمة الروت): " : "Whole TV (measured through the root service): ") + fmt(t.tv.rx + t.tv.tx));
-            lines.push("   " + (ar ? "تنزيل: " : "Download: ") + fmt(t.tv.rx) + "   " + (ar ? "رفع: " : "Upload: ") + fmt(t.tv.tx));
+            lines.push((ar ? "التلفزيون كله (فعلي، عبر خدمة الروت): " : TX("Whole TV (measured through the root service): ")) + fmt(t.tv.rx + t.tv.tx));
+            lines.push("   " + (ar ? "تنزيل: " : TX("Download: ")) + fmt(t.tv.rx) + "   " + (ar ? "رفع: " : TX("Upload: ")) + fmt(t.tv.tx));
             lines.push("");
         }
-        lines.push((ar ? "اللانشر وحده: " : "The launcher alone: ") + fmt(t.all));
+        lines.push((ar ? "اللانشر وحده: " : TX("The launcher alone: ")) + fmt(t.all));
         for (i = 0; i < SRC.length; i++) {
             if (!t.by[SRC[i]]) continue;
             name = NAMES[SRC[i]][ar ? 0 : 1];
@@ -6474,30 +6606,30 @@ window.APL_LANG_FR = {
     function dFill() {
         var ar = APL.lang === "ar", view = dp.view, t = summary(view), i, name, vs = ["month", "week", "day"], q;
         var names = ar ? ["آخر ٣٠ يوم", "آخر ٧ أيام", "اليوم"] : ["Last 30 days", "Last 7 days", "Today"];
-        dp.title.textContent = ar ? "استهلاك الإنترنت" : "Internet data used";
-        dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : "All TV apps (measured)") : (ar ? "اللانشر فقط" : "Launcher only");
+        dp.title.textContent = ar ? "استهلاك الإنترنت" : TX("Internet data used");
+        dp.mode.textContent = rootOn() ? (ar ? "كل تطبيقات التلفزيون (قياس فعلي)" : TX("All TV apps (measured)")) : (ar ? "اللانشر فقط" : TX("Launcher only"));
         for (q = 0; q < 3; q++) {
             dp.cardL[q].textContent = names[q];
             dp.cardV[q].textContent = (ar ? "\u200F" : "") + fmt(figure(vs[q]));
             dp.cards[q].classList.toggle("is-sel", vs[q] === view);
         }
-        dp.head.textContent = (ar ? "التفاصيل · " : "Details · ") + names[vs.indexOf(view)];
+        dp.head.textContent = (ar ? "التفاصيل · " : TX("Details · ")) + names[vs.indexOf(view)];
         dp.list.innerHTML = "";
-        dp.check.textContent = ar ? "فحص لكل تطبيق" : "Check per app";
+        dp.check.textContent = ar ? "فحص لكل تطبيق" : TX("Check per app");
         if (dp.probe !== null) {
-            dp.head.textContent = ar ? "فحص عدّ الإنترنت لكل تطبيق (قراءة فقط)" : "Per-app internet check (read-only)";
+            dp.head.textContent = ar ? "فحص عدّ الإنترنت لكل تطبيق (قراءة فقط)" : TX("Per-app internet check (read-only)");
             dp.list.appendChild(dEl("div", "dpanel__probe", dp.probe));
             dp.note.textContent = "";
-            dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
-            dp.close.textContent = ar ? "إغلاق" : "Close";
+            dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : TX("Press OK again to reset")) : (ar ? "تصفير العدّاد" : TX("Reset the counter"));
+            dp.close.textContent = ar ? "إغلاق" : TX("Close");
             return;
         }
         if (t.tv) {
-            dRow(dp.list, ar ? "التلفزيون كله" : "Whole TV", fmt(t.tv.rx + t.tv.tx), "is-strong");
-            dRow(dp.list, ar ? "تنزيل" : "Download", fmt(t.tv.rx), "is-sub");
-            dRow(dp.list, ar ? "رفع" : "Upload", fmt(t.tv.tx), "is-sub");
+            dRow(dp.list, ar ? "التلفزيون كله" : TX("Whole TV"), fmt(t.tv.rx + t.tv.tx), "is-strong");
+            dRow(dp.list, ar ? "تنزيل" : TX("Download"), fmt(t.tv.rx), "is-sub");
+            dRow(dp.list, ar ? "رفع" : TX("Upload"), fmt(t.tv.tx), "is-sub");
         }
-        dRow(dp.list, ar ? "اللانشر وحده" : "The launcher alone", fmt(t.all), "is-strong");
+        dRow(dp.list, ar ? "اللانشر وحده" : TX("The launcher alone"), fmt(t.all), "is-strong");
         for (i = 0; i < SRC.length; i++) {
             if (!t.by[SRC[i]]) continue;
             name = NAMES[SRC[i]][ar ? 0 : 1];
@@ -6506,8 +6638,8 @@ window.APL_LANG_FR = {
         dp.note.textContent = ar
             ? (t.tv ? "رقم التلفزيون كله عدّاد حقيقي للشبكة ويتصفّر مع إعادة تشغيل الشاشة. " : "قياس التلفزيون كله يحتاج خدمة الروت (Vetro) وهي غير متاحة الآن. ") + "الأرقام مع ~ تقديرية (الراديو والقرآن حسب مدة التشغيل، والصور بمتوسط حجم)."
             : (t.tv ? "The whole-TV figure is the network's own byte counter and a TV restart resets it. " : "Measuring the whole TV needs the root service (Vetro), which is not answering now. ") + "Figures with ~ are estimates (radio and Quran by playing time, pictures by an average size).";
-        dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : "Press OK again to reset") : (ar ? "تصفير العدّاد" : "Reset the counter");
-        dp.close.textContent = ar ? "إغلاق" : "Close";
+        dp.reset.textContent = dp.armed ? (ar ? "اضغط OK مرة أخرى للتصفير" : TX("Press OK again to reset")) : (ar ? "تصفير العدّاد" : TX("Reset the counter"));
+        dp.close.textContent = ar ? "إغلاق" : TX("Close");
     }
     function dClose() {
         if (!dp || !dp.open) return;
@@ -6537,7 +6669,7 @@ window.APL_LANG_FR = {
                 var vs = ["month", "week", "day"];
                 if (i < 3) { dp.view = vs[i]; setView(dp.view); dp.probe = null; dFill(); return; }
                 if (i === 3) {
-                    dp.probe = APL.lang === "ar" ? "جاري الفحص..." : "Checking..."; dFill();
+                    dp.probe = APL.lang === "ar" ? "جاري الفحص..." : TX("Checking..."); dFill();
                     var gen = (dp.gen = (dp.gen || 0) + 1);      /* cgn-22 #3: an old probe must not overwrite a panel that was closed and reopened */
                     probeRun().then(function (t) { if (dp.open && dp.gen === gen) { dp.probe = t; dFill(); } });
                     return;
@@ -6600,31 +6732,31 @@ window.APL_LANG_FR = {
         return r;
     }
     function probeText(r) {
-        var ar = APL.lang === "ar", L = [], yes = ar ? "موجود" : "found", no = ar ? "غير موجود" : "not found", good = [];
+        var ar = APL.lang === "ar", L = [], yes = ar ? "موجود" : TX("found"), no = ar ? "غير موجود" : TX("not found"), good = [];
         function row(name, ok) { L.push((ok ? "✓ " : "✗ ") + name + ": " + (ok ? yes : no)); }
-        L.push((ar ? "النواة: " : "Kernel: ") + (r.kernel || "?") + "   " + (r.who || ""));
+        L.push((ar ? "النواة: " : TX("Kernel: ")) + (r.kernel || "?") + "   " + (r.who || ""));
         L.push("");
-        row("xt_qtaguid (" + (ar ? "عدّاد الأندرويد لكل تطبيق" : "Android per-app counters") + ")", r.qtaguid);
+        row("xt_qtaguid (" + (ar ? "عدّاد الأندرويد لكل تطبيق" : TX("Android per-app counters")) + ")", r.qtaguid);
         row("iptables", r.iptables);
-        row((ar ? "قاعدة owner (حسب المستخدم) في iptables" : "iptables owner match (per user)"), r.owner || r.ownerCfg);
-        row("ss (" + (ar ? "مقابس الشبكة" : "network sockets") + ")", r.ss && r.ssWorks);
-        row((ar ? "ss يعرض بايتات كل اتصال" : "ss shows bytes per connection"), r.ssBytes);
-        row((ar ? "تصنيف الشبكة لكل cgroup" : "cgroup network class id"), r.classid);
+        row((ar ? "قاعدة owner (حسب المستخدم) في iptables" : TX("iptables owner match (per user)")), r.owner || r.ownerCfg);
+        row("ss (" + (ar ? "مقابس الشبكة" : TX("network sockets")) + ")", r.ss && r.ssWorks);
+        row((ar ? "ss يعرض بايتات كل اتصال" : TX("ss shows bytes per connection")), r.ssBytes);
+        row((ar ? "تصنيف الشبكة لكل cgroup" : TX("cgroup network class id")), r.classid);
         row("eBPF cgroup", r.bpf);
-        if (!r.cfgSeen) L.push(ar ? "(إعدادات النواة غير متاحة للقراءة)" : "(the kernel settings could not be read)");
+        if (!r.cfgSeen) L.push(ar ? "(إعدادات النواة غير متاحة للقراءة)" : TX("(the kernel settings could not be read)"));
         L.push("");
-        if (r.qtaguid) good.push(ar ? "عدّاد xt_qtaguid" : "xt_qtaguid counters");
-        if (r.iptables && (r.owner || r.ownerCfg)) good.push(ar ? "عدّادات iptables حسب المستخدم" : "iptables per-user counters");
-        if (r.ss && r.ssBytes) good.push(ar ? "قراءة بايتات الاتصالات من ss (جزئية)" : "reading connection bytes from ss (partial)");
-        if (good.length) L.push((ar ? "قد يمكن العدّ لكل تطبيق عبر: " : "Per-app counting may be possible through: ") + good.join(", ") + (ar ? ". هذا فحص توفّر فقط، لم يُجرَّب العدّ نفسه." : ". This only checks what exists. Counting itself is not tested."));
-        else L.push(ar ? "لم أجد مصدراً جاهزاً لحساب كل تطبيق. المتاح هو الإجمالي للتلفزيون كله." : "No ready source for per-app counting was found. Only the whole-TV total is available.");
+        if (r.qtaguid) good.push(ar ? "عدّاد xt_qtaguid" : TX("xt_qtaguid counters"));
+        if (r.iptables && (r.owner || r.ownerCfg)) good.push(ar ? "عدّادات iptables حسب المستخدم" : TX("iptables per-user counters"));
+        if (r.ss && r.ssBytes) good.push(ar ? "قراءة بايتات الاتصالات من ss (جزئية)" : TX("reading connection bytes from ss (partial)"));
+        if (good.length) L.push((ar ? "قد يمكن العدّ لكل تطبيق عبر: " : TX("Per-app counting may be possible through: ")) + good.join(", ") + (ar ? ". هذا فحص توفّر فقط، لم يُجرَّب العدّ نفسه." : TX(". This only checks what exists. Counting itself is not tested.")));
+        else L.push(ar ? "لم أجد مصدراً جاهزاً لحساب كل تطبيق. المتاح هو الإجمالي للتلفزيون كله." : TX("No ready source for per-app counting was found. Only the whole-TV total is available."));
         return L.join("\n");
     }
     function probeRun() {
         var ar = APL.lang === "ar";
-        if (!(APL.sys && typeof APL.sys.exec === "function")) return Promise.resolve(ar ? "خدمة Vetro غير متاحة." : "Vetro is not available.");
+        if (!(APL.sys && typeof APL.sys.exec === "function")) return Promise.resolve(ar ? "خدمة Vetro غير متاحة." : TX("Vetro is not available."));
         return APL.sys.exec(PROBE_CMD).then(function (r) { return probeText(probeParse(r && r.output)); },
-            function (e) { return (e && e.message) || (ar ? "خدمة Vetro لا ترد." : "Vetro is not responding."); });
+            function (e) { return (e && e.message) || (ar ? "خدمة Vetro لا ترد." : TX("Vetro is not responding.")); });
     }
     APL.dataUsage = { add: add, summary: summary, text: text, panel: panel, fmt: fmt, sampleTv: sampleTv, parseNetDev: parseNetDev, rootOn: rootOn, hintText: hintText, weekLine: weekLine, probe: probeRun, probeParse: probeParse, probeText: probeText };
 })(window);
@@ -11161,6 +11293,7 @@ window.APL_CATALOG = [
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -11368,7 +11501,7 @@ window.APL_CATALOG = [
                 customUrl = u; customOk = false;
                 var im = new global.Image();
                 im.onload = function () { if (customUrl === u) { customOk = true; notify(); } };
-                im.onerror = function () { if (customUrl === u) { customOk = false; try { APL.toast(APL.lang === "ar" ? "الصورة مفتحتش من اللينك" : "That picture would not load", true); } catch (e) {} } };
+                im.onerror = function () { if (customUrl === u) { customOk = false; try { APL.toast(APL.lang === "ar" ? "الصورة مفتحتش من اللينك" : TX("That picture would not load"), true); } catch (e) {} } };
                 im.src = u;
             }
             return customOk ? u : null;
@@ -13587,6 +13720,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL = global.APL || {};
     var KEY = "apl.listen.v1", TICK = 2000, MAXSTEP = 6000, KEEP = 62;
     var store = null, dirty = false, lastT = 0, last = { radio: -2, quran: -2, kahf: -2 }, lastSave = 0, n = 0, wasOn = false;
@@ -13657,7 +13791,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
     function badgeText() {
         var t = totals(), ar = APL.lang === "ar";
-        return (ar ? "ساعات سماع القرآن اليوم " : "Quran listening today ") + hm(t.day) + "  ·  " + (ar ? "وهذا الشهر " : "this month ") + hm(t.month);
+        return (ar ? "ساعات سماع القرآن اليوم " : TX("Quran listening today ")) + hm(t.day) + "  ·  " + (ar ? "وهذا الشهر " : TX("this month ")) + hm(t.month);
     }
     function refreshBadges() {
         try {
@@ -14797,6 +14931,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -14865,7 +15000,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         }
         if (APL.quranAudio && APL.quranAudio.resumeAfterAlert) {
             APL.quranAudio.resumeAfterAlert().then(function (resumed) {
-                if (resumed && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : "Quran audio resumed", true);
+                if (resumed && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true);
             });
         }
     }
@@ -14876,7 +15011,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return pPack.then(function (apPaused) {
             if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) {
                 return APL.quranAudio.pauseForAlert().then(function (qaPaused) {
-                    if (qaPaused && APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف تلاوة القرآن مؤقتاً" : "Quran audio paused", true);
+                    if (qaPaused && APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف تلاوة القرآن مؤقتاً" : TX("Quran audio paused"), true);
                     return apPaused || qaPaused;
                 }, function () { return apPaused; });
             }
@@ -23759,6 +23894,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -23950,8 +24086,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var r = apply(pack);
             if (!r.ok) {
                 if (APL.toast) APL.toast(r.reason === "nosafety"
-                    ? (ar ? "الاسترجاع اتلغى: مقدرتش أحفظ نسخة أمان، ومفيش حاجة اتغيّرت" : "The restore was cancelled: the safety copy could not be saved, nothing was changed")
-                    : (ar ? "الاسترجاع ما كملش: المساحة مش كفاية، ورجّعت كل حاجة زي ما كانت" : "The restore did not finish: not enough space, everything was put back as it was"), true);
+                    ? (ar ? "الاسترجاع اتلغى: مقدرتش أحفظ نسخة أمان، ومفيش حاجة اتغيّرت" : TX("The restore was cancelled: the safety copy could not be saved, nothing was changed"))
+                    : (ar ? "الاسترجاع ما كملش: المساحة مش كفاية، ورجّعت كل حاجة زي ما كانت" : TX("The restore did not finish: not enough space, everything was put back as it was")), true);
                 return;
             }
             setTimeout(function () { if (then) then(); global.location.reload(); }, 450);
@@ -26575,12 +26711,13 @@ window.APL_DEVICES = [
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, K = APL.KEY;
     var LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789".split("");
     var root, fieldEl, keysEl, resultsEl, emptyEl, toolEl, nav;
     var isOpen = false, query = "", keys = [], found = [], cleaning = false, allMode = false;
-    function allLabel() { return APL.lang === "ar" ? "الجميع" : "All"; }
+    function allLabel() { return APL.lang === "ar" ? "الجميع" : TX("All"); }
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);
@@ -27964,7 +28101,8 @@ window.APL_DEVICES = [
     var LATEST_KEY = "apl.upd.latest";   /* v8.7.40: the last version GitHub reported, shown at once on the update page */
 
     function ar() { return APL.lang === "ar"; }
-    function tr(a, e) { return ar() ? a : e; }
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function tr(a, e) { return ar() ? a : TX(e); }
     function toast(m, ok) { try { if (APL.toast) APL.toast(m, ok); } catch (e) {} }
     function cmp(a, b) {
         var x = String(a || "0").split("."), y = String(b || "0").split("."), i, d;
@@ -28123,7 +28261,7 @@ window.APL_DEVICES = [
     function fail(step, reason, extra, v) {
         busy = false;
         var st = STEPS[step] || [0, step, step];
-        var head = tr("فشل في الخطوة " + st[0] + ": " + st[1], "Failed at step " + st[0] + ": " + st[2]);
+        var head = tr("فشل في الخطوة " + st[0] + ": " + st[1], TX("Failed at step ") + st[0] + ": " + TX(st[2]));
         var msg = head + "\n" + tr("السبب: ", "Reason: ") + reason + (extra ? "\n(" + extra + ")" : "");
         saveReport(head + " | " + reason + (extra ? " | " + extra : ""));
         toast(head, false);
@@ -28166,7 +28304,7 @@ window.APL_DEVICES = [
                 var tail = raw.split(/\r?\n/).slice(1).join(" ").replace(/\s+/g, " ").trim().slice(-160);
                 fail(p[1], e.r, e.x + (tail ? " | " + tail : ""), v);
             } else if (tries <= 0) {
-                fail("download", tr("الخطوة " + (s || "؟") + " أخدت وقت طويل جداً", "step " + (s || "?") + " took too long"), "status=" + s, v);
+                fail("download", tr("الخطوة " + (s || "؟") + " أخدت وقت طويل جداً", TX("step ") + (s || "?") + TX(" took too long")), "status=" + s, v);
             } else {
                 if (s === "DOWNLOAD" && tries % 15 === 0) toast(tr("بنزّل النسخة " + v + "...", "Downloading version " + v + "..."), true);
                 global.setTimeout(function () { poll(v, tries - 1, o); }, 4000);
@@ -28233,7 +28371,7 @@ window.APL_DEVICES = [
                 APL.alert({
                     title: tr("تحديث اللانشر", "Update the launcher"),
                     message: tr("النسخة الحالية " + U.running + "، الجديدة " + r.version + ".\nهتتحمّل من GitHub وتتثبت وبعدها اللانشر يعيد التشغيل. الإعدادات بتفضل زي ما هي.",
-                                "Running " + U.running + ", new " + r.version + ".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept."),
+                                TX("Running ") + U.running + TX(", new ") + r.version + TX(".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept.")),
                     buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") { toast(tr("مقدرتش أتحقق من سلامة الملف، فالتحديث اتوقف", "Could not verify the package checksum, so the update was stopped"), false); return; } doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
                 });
             } catch (e) { getHash(r.version).then(function (h) { doInstall(r.version, h); }); }
@@ -28258,7 +28396,7 @@ window.APL_DEVICES = [
         try { global.localStorage.setItem(CHECK_KEY, String(now - 21 * 3600000)); } catch (e) {}
         check(false).then(function (r) {
             if (r && r.ok) { try { global.localStorage.setItem(CHECK_KEY, String(now)); } catch (e) {} }
-            if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", "New launcher version " + r.version + ". Settings > Support > Launcher Update."), true);
+            if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", TX("New launcher version ") + r.version + TX(". Settings > Support > Launcher Update.")), true);
         });
     }
     global.setTimeout(function () { lastPeek = Date.now(); check(false); }, 8000);   /* v8.7.40: fills the saved "latest" copy early, no toast */
@@ -32171,6 +32309,7 @@ window.APL_DEVICES = [
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
@@ -32181,9 +32320,9 @@ window.APL_DEVICES = [
     var TE_K = Object.keys(TE_F).sort(function (a, b) { return b.length - a.length; });
     function TE(s) {
         if (APL.lang === "ar" || typeof s !== "string" || !/[\u0600-\u06FF]/.test(s)) return s;
-        if (Object.prototype.hasOwnProperty.call(TE_D, s)) return TE_D[s];
+        if (Object.prototype.hasOwnProperty.call(TE_D, s)) return TX(TE_D[s]);
         var out = s;
-        for (var i = 0; i < TE_K.length; i++) if (out.indexOf(TE_K[i]) >= 0) out = out.split(TE_K[i]).join(TE_F[TE_K[i]]);
+        for (var i = 0; i < TE_K.length; i++) if (out.indexOf(TE_K[i]) >= 0) out = out.split(TE_K[i]).join(TX(TE_F[TE_K[i]]));
         return out;
     }
     function line(mark, name, why) { return mark + " " + TE(name) + (why ? " \u2014 " + TE(why) : ""); }
@@ -33627,6 +33766,7 @@ window.APL_DEVICES = [
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     var APL = global.APL;
     if (!APL || !APL.islamic) return;
     var KEY = "apl.ramadan", S = load(), chip = null, timer = 0, wash = null, forced = false;
@@ -33661,19 +33801,19 @@ window.APL_DEVICES = [
     }
     function hm(ms) {
         var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
-        return h ? dg(h + ":" + p2(m % 60)) : dg(m) + (APL.lang === "ar" ? " د" : " min");
+        return h ? dg(h + ":" + p2(m % 60)) : dg(m) + (APL.lang === "ar" ? " د" : TX(" min"));
     }
     function status(now) {
         var t = times();
         if (!t.fajr || !t.maghrib) return "";
         var A = APL.lang === "ar";
-        if (now < t.fajr) return (A ? "السحور ينتهي بعد " : "Suhoor ends in ") + hm(t.fajr - now);
-        if (now < t.maghrib) return (A ? "الإفطار بعد " : "Iftar in ") + hm(t.maghrib - now);
-        if (t.isha && now < t.isha) return (A ? "العشاء بعد " : "Isha in ") + hm(t.isha - now);
-        if (t.isha && now < t.isha + 90 * 60000) return A ? "وقت التراويح" : "Taraweeh time";
+        if (now < t.fajr) return (A ? "السحور ينتهي بعد " : TX("Suhoor ends in ")) + hm(t.fajr - now);
+        if (now < t.maghrib) return (A ? "الإفطار بعد " : TX("Iftar in ")) + hm(t.maghrib - now);
+        if (t.isha && now < t.isha) return (A ? "العشاء بعد " : TX("Isha in ")) + hm(t.isha - now);
+        if (t.isha && now < t.isha + 90 * 60000) return A ? "وقت التراويح" : TX("Taraweeh time");
         var n = null;
         try { n = APL.prayer.next(); } catch (e) { n = null; }
-        return n && n.ms ? (A ? "الفجر بعد " : "Fajr in ") + hm(n.ms) : "";
+        return n && n.ms ? (A ? "الفجر بعد " : TX("Fajr in ")) + hm(n.ms) : "";
     }
 
     function ensureUi() {
@@ -33772,8 +33912,8 @@ window.APL_DEVICES = [
         if (S.sehri && now >= t.fajr - 45 * 60000 && now < t.fajr - 5 * 60000) once("sehri", function () { say(APL.lang === "ar" ? "باقي " + hm(t.fajr - now) + " على الفجر: وقت السحور" : "" + hm(t.fajr - now) + " until Fajr: time for suhoor"); });
         /* v8.9.97: a gentle heads-up 10 minutes before iftar (the toast shows the exact time left) */
         if (now >= t.maghrib - 10 * 60000 && now < t.maghrib - 60000) once("iftar10", function () { say(APL.lang === "ar" ? "باقي " + hm(t.maghrib - now) + " على الإفطار" : "" + hm(t.maghrib - now) + " until iftar"); });
-        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting"); });
-        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "حان وقت صلاة التراويح" : "Time for Taraweeh prayer"); });
+        if (now >= t.maghrib && now < t.maghrib + 5 * 60000) once("iftar", function () { say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : TX("Time to break your fast. May Allah accept your fasting")); });
+        if (S.tar && t.isha && now >= t.isha + 15 * 60000 && now < t.isha + 60 * 60000) once("tar", function () { say(APL.lang === "ar" ? "حان وقت صلاة التراويح" : TX("Time for Taraweeh prayer")); });
     }
 
     function tick() {
@@ -33806,7 +33946,7 @@ window.APL_DEVICES = [
                 { label: Q("تنبيه التراويح: ", "Taraweeh alert: ") + onoff(S.tar), run: function () { S.tar = !S.tar; save(); panel(3); } },
                 { label: Q("ختمة رمضان (٣٠ يوم)", "Ramadan khatma (30 days)"), run: function () { if (kh) { kh.setPlan(21); say(Q("هدف الختمة: ٢١ صفحة في اليوم", "Khatma goal: 21 pages a day")); } panel(4); } },
                 { label: Q("جرّبه دلوقتي (مدفع + تنبيه)", "Try it now (cannon + alert)"), run: function () {
-                    say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : "Time to break your fast. May Allah accept your fasting");
+                    say(APL.lang === "ar" ? "حان موعد الإفطار، تقبّل الله صيامكم" : TX("Time to break your fast. May Allah accept your fasting"));
                     if (APL.prayerAlert && APL.prayerAlert.play) {
                         APL.prayerAlert.play("maghrib_ramadan");
                     } else {
@@ -33924,7 +34064,7 @@ window.APL_DEVICES = [
        Laylat al-Qadr reminder. They are shown every third rotation (25 s each), the countdown is refreshed every 30 s while it is on screen. */
     function hmx(ms) {
         var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60), r = m % 60, a = APL.lang === "ar";
-        if (!h) return dg(m) + (a ? " دقيقة" : " min");
+        if (!h) return dg(m) + (a ? " دقيقة" : TX(" min"));
         return dg(h) + (a ? " س " : "h ") + dg(r) + (a ? " د" : "m");
     }
     function rwCountItem(st) {
@@ -34036,12 +34176,12 @@ window.APL_DEVICES = [
         if (!it) return;
         el.className = "rw rw--" + (RW.lantern ? "lantern" : "crescent") + (it.k === "qadr" ? " rw--qadr" : "") + " is-on";
         el.querySelector(".rw__art").innerHTML = RW.lantern ? RW_LANTERN : RW_CRESCENT;
-        kindTxt = it.k === "count" ? (ar ? "الإفطار والسحور" : "Iftar and Suhoor") : it.k === "odd" ? (ar ? "ليلة وترية" : "Odd night") : it.k === "qadr" ? (ar ? "ليلة القدر" : "Laylat al-Qadr") : it.k === "eid" ? (ar ? "العيد" : "Eid") : it.k === "qiyam" ? (ar ? "قيام الليل" : "Night prayer") : it.k === "fadl" ? (ar ? "فضل رمضان" : "Virtue of Ramadan") : it.k === "dua" ? (ar ? "دعاء" : "Dua") : (ar ? "نصيحة رمضانية" : "Ramadan tip");
-        dayTxt = st.ph === "pre" ? (ar ? "رمضان غدًا إن شاء الله" : "Ramadan begins tomorrow, God willing") :
-            st.ph === "c" ? ((ar ? "عيد الفطر · اليوم " : "Eid al-Fitr · Day ") + dg(st.day)) :
-            st.ph === "d" ? ((ar ? "عيد الأضحى · اليوم " : "Eid al-Adha · Day ") + dg(st.day)) :
-            (ar ? "رمضان · اليوم " : "Ramadan · Day ") + dg(st.day) + (st.ph === "b" ? (ar ? " · العشر الأواخر" : " · last ten nights") : "");
-        if (st.preview) dayTxt += ar ? " · معاينة" : " · preview";
+        kindTxt = it.k === "count" ? (ar ? "الإفطار والسحور" : TX("Iftar and Suhoor")) : it.k === "odd" ? (ar ? "ليلة وترية" : TX("Odd night")) : it.k === "qadr" ? (ar ? "ليلة القدر" : TX("Laylat al-Qadr")) : it.k === "eid" ? (ar ? "العيد" : TX("Eid")) : it.k === "qiyam" ? (ar ? "قيام الليل" : TX("Night prayer")) : it.k === "fadl" ? (ar ? "فضل رمضان" : TX("Virtue of Ramadan")) : it.k === "dua" ? (ar ? "دعاء" : TX("Dua")) : (ar ? "نصيحة رمضانية" : TX("Ramadan tip"));
+        dayTxt = st.ph === "pre" ? (ar ? "رمضان غدًا إن شاء الله" : TX("Ramadan begins tomorrow, God willing")) :
+            st.ph === "c" ? ((ar ? "عيد الفطر · اليوم " : TX("Eid al-Fitr · Day ")) + dg(st.day)) :
+            st.ph === "d" ? ((ar ? "عيد الأضحى · اليوم " : TX("Eid al-Adha · Day ")) + dg(st.day)) :
+            (ar ? "رمضان · اليوم " : TX("Ramadan · Day ")) + dg(st.day) + (st.ph === "b" ? (ar ? " · العشر الأواخر" : TX(" · last ten nights")) : "");
+        if (st.preview) dayTxt += ar ? " · معاينة" : TX(" · preview");
         el.querySelector(".rw__kind").textContent = kindTxt;
         el.querySelector(".rw__day").textContent = dayTxt;
         var tx = el.querySelector(".rw__text"), tr = el.querySelector(".rw__tr");
@@ -34138,7 +34278,7 @@ window.APL_DEVICES = [
     function rdGreetText() {
         var st = rwState(), ar = APL.lang === "ar";
         if (!st) return "";
-        return (st.ph === "c" || st.ph === "d") ? (ar ? "عيد مبارك" : "Eid Mubarak") : (ar ? "رمضان كريم" : "Ramadan Kareem");
+        return (st.ph === "c" || st.ph === "d") ? (ar ? "عيد مبارك" : TX("Eid Mubarak")) : (ar ? "رمضان كريم" : TX("Ramadan Kareem"));
     }
     /* v8.7.87: a small ornament hanging over the clock card: a lantern (fanous) in Ramadan, a star at Eid. It is a separate fixed element that only READS the card's position,
        so the card is never moved, resized or restyled. Shown only on the Home screen and only for those occasions (Ramadan decorations setting still applies). */

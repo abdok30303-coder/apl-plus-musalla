@@ -13,12 +13,13 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, K = APL.KEY;
     var LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789".split("");
     var root, fieldEl, keysEl, resultsEl, emptyEl, toolEl, nav;
     var isOpen = false, query = "", keys = [], found = [], cleaning = false, allMode = false;
-    function allLabel() { return APL.lang === "ar" ? "الجميع" : "All"; }
+    function allLabel() { return APL.lang === "ar" ? "الجميع" : TX("All"); }
 
     function el(tag, cls, text) {
         var e = document.createElement(tag);

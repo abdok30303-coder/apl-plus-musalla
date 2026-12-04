@@ -9,6 +9,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -77,7 +78,7 @@
         }
         if (APL.quranAudio && APL.quranAudio.resumeAfterAlert) {
             APL.quranAudio.resumeAfterAlert().then(function (resumed) {
-                if (resumed && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : "Quran audio resumed", true);
+                if (resumed && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true);
             });
         }
     }
@@ -88,7 +89,7 @@
         return pPack.then(function (apPaused) {
             if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) {
                 return APL.quranAudio.pauseForAlert().then(function (qaPaused) {
-                    if (qaPaused && APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف تلاوة القرآن مؤقتاً" : "Quran audio paused", true);
+                    if (qaPaused && APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف تلاوة القرآن مؤقتاً" : TX("Quran audio paused"), true);
                     return apPaused || qaPaused;
                 }, function () { return apPaused; });
             }

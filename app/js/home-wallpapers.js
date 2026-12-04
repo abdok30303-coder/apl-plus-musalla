@@ -18,6 +18,7 @@
    ============================================================ */
 (function (global) {
     "use strict";
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
 
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
@@ -225,7 +226,7 @@
                 customUrl = u; customOk = false;
                 var im = new global.Image();
                 im.onload = function () { if (customUrl === u) { customOk = true; notify(); } };
-                im.onerror = function () { if (customUrl === u) { customOk = false; try { APL.toast(APL.lang === "ar" ? "الصورة مفتحتش من اللينك" : "That picture would not load", true); } catch (e) {} } };
+                im.onerror = function () { if (customUrl === u) { customOk = false; try { APL.toast(APL.lang === "ar" ? "الصورة مفتحتش من اللينك" : TX("That picture would not load"), true); } catch (e) {} } };
                 im.src = u;
             }
             return customOk ? u : null;

@@ -9,7 +9,7 @@ function mk(lang){
     function elm(){ return {id:"",style:{},textContent:"",className:"",parentNode:null,appendChild:function(c){ c.parentNode=this; this.kids=(this.kids||[]); this.kids.push(c); },setAttribute:function(){},kids:[]}; }
     var doc={body:{kids:[],appendChild:function(c){ c.parentNode=this; this.kids.push(c); }},createElement:function(){ var e=elm(); made.push(e); return e; }};
     var g={document:doc,APL:APL,setTimeout:function(f,ms){ seq++; timers.push({f:f,ms:ms,id:seq}); return seq; },clearTimeout:function(id){ timers=timers.filter(function(t){return t.id!==id;}); }};
-    new Function("global","APL", block+"\n; return {busy:busy, emptyState:APL.emptyState};")(g,APL);
+    new Function("global","APL", "function TX(s){return APL.tx?APL.tx(s):s;}\n"+block+"\n; return {busy:busy, emptyState:APL.emptyState};")(g,APL);
     return {APL:APL, g:g, made:made, timers:function(){return timers;}, run:function(ms){ var t=timers.filter(function(x){return x.ms===ms;}); t.forEach(function(x){ x.f(); }); }};
 }
 /* a fast answer never flashes the line */
