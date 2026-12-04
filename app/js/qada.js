@@ -308,6 +308,9 @@
         PN.forEach(function (p, i) { h += '<span class="qd-abt" style="margin:4px 6px;font-size:24px">' + esc(T(p[0], p[1])) + " " + num(days) + "</span>"; });
         if (run) { var mths = Math.round(run / 30.4); h += '<div class="qd-ban" style="margin-top:12px">' + esc(T("بمعدل ", "At ")) + num(per) + esc(T(" صلاة قضاء يومياً تنتهي بعد ", " make-up prayers a day you finish in ")) + "<b>" + num(run) + "</b>" + esc(T(" يوماً (نحو ", " days (about ")) + "<b>" + (mths ? num(mths) + esc(T(" شهراً", " months")) : esc(T("أقل من شهر", "less than a month"))) + "</b>)" + (fin ? esc(T(" تقريباً في ", ", around ")) + dg(fin) : "") + ".</div>"; }
         else h += '<div class="qd-ban">' + esc(T("لم تُدخل مدة. ارجع وأدخل سنين أو شهوراً أو أياماً.", "No period entered. Go back and enter years, months or days.")) + "</div>";
+        /* v8.9.108 (review 4/19): the pad takes up to 8 digits, so a slip like 999 in the days box became a
+           4,995-prayer plan with nothing on screen saying the number is suspicious. Over forty years it says so. */
+        if (days > 14610) h += '<div class="qd-ban qd-warn">' + esc(T("الرقم كبير جدًا (أكثر من ٤٠ سنة). راجع المدة قبل ما تبدأ العدّاد.", "That is a very large period (over 40 years). Check it before starting the counter.")) + "</div>";
         h += '<div class="qd-ban qd-warn">' + esc(T("تقدير. إن شككت فخذ بما يغلب على ظنك. لا تُحسب أيام الحيض والنفاس. " + DISC[0], "An estimate. If unsure, take what you think most likely. Do not count days of period or postnatal bleeding. " + DISC[1])) + "</div>";
         return h;
     }

@@ -253,7 +253,15 @@
         var b = [
             { label: "افتح المصحف", run: function () { openReader(); } },
             { label: "قرأت صفحة", run: function () { readPage(); panel(1); } },
-            { label: "قرأت جزء كامل", run: function () { var j = juzOf(S.page), end = (j < 30 ? JUZ[j] : PAGES + 1), n = Math.max(1, end - S.page); addRead(end > PAGES ? n - 1 : n); if (end > PAGES) { S.page = PAGES; readPage(); } else goTo(end, true); save(); panel(2); } },
+            { label: "قرأت جزء كامل", run: function () {
+                /* v8.9.108 (review 6/24): a complete juz is 20 pages. The old count was "from here to the start of
+                   the next juz", which is 20 only on the juz's first page: from page 30 it added 12, from 41 it
+                   added 1, so the progress and the streak were under-counted (and a wrong press on page 1 added 20). */
+                var j = juzOf(S.page), end = (j < 30 ? JUZ[j] : PAGES + 1), n = Math.max(1, Math.min(20, PAGES - S.page + 1));
+                addRead(n);
+                if (end > PAGES) { S.page = PAGES; readPage(); } else goTo(end, true);
+                save(); panel(2);
+            } },
             /* v8.9.108 (review 1): the button went straight to S.plan and skipped setPlan, so the due figure was
                never frozen when the plan was changed from here - the one place it is changed. */
             { label: "هدف اليوم: " + dg(S.plan) + " صفحة (ختمة في " + dg(planDays()) + " يوم)", run: function () { setPlan(PLANS[(PLANS.indexOf(S.plan) + 1) % PLANS.length]); panel(3); } },

@@ -60,7 +60,9 @@
     function TJ() { return I().todayAfterMaghrib ? I().todayAfterMaghrib() : I().today(); }
     function toH(j) { var p = I().ymd(j); return I().toHijri(p.y, p.m, p.d); }
     function monthStart(j) { var f = j - (toH(j).d - 1), g = 0; while (toH(f).d !== 1 && g++ < 3) f += (toH(f).d > 15 ? 1 : -1); return f; }
-    function monthLen(first) { var m = toH(first).m, n = 0; while (n < 31 && toH(first + n).m === m) n++; return n; }
+    /* v8.9.108 (review 8/37): two fixed months that disagree can make the walk return 28 or 31; a Hijri month is
+       29 or 30 days, so the grid is kept inside that (a 31-cell month and a d=32 cell are what it produced). */
+    function monthLen(first) { var m = toH(first).m, n = 0; while (n < 31 && toH(first + n).m === m) n++; return n < 29 ? 29 : (n > 30 ? 30 : n); }
     function occOf(h) {
         var o = [], i;
         for (i = 0; i < OCC.length; i++) if (OCC[i][0] === h.m && OCC[i][1] === h.d) o.push(T(OCC[i][2], OCC[i][3]));
