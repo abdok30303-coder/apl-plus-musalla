@@ -333,6 +333,20 @@
         }
         return busyN;
     }
+    /* v8.9.108 (review 1+2): one definition of "today" for the whole app. The prayer day is the chosen city's day
+       (prayer.js todayKey builds it in the city's zone); the qada log, the prayer tracker, the adhkar store and the
+       task reminders used the device's date instead, so a TV set to another time zone showed two different days at
+       once. Everything asks here now; without prayer times it falls back to the device's own date. */
+    APL.today = function () {
+        try {
+            if (APL.prayer && APL.prayer.todayKey) {
+                var k = String(APL.prayer.todayKey() || "");
+                if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
+            }
+        } catch (e) {}
+        var d = new Date();
+        return d.getFullYear() + "-" + (d.getMonth() + 1 < 10 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+    };
     APL.netBusy = busy;
     /* a friendly empty state: a soft block with one sentence, never a blank area and never a raw error */
     APL.emptyState = function (host, arText, enText, icon) {
@@ -11086,6 +11100,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         _calcDay: calcDay,
         _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
         _at: at,
+        atTime: at,       /* v8.9.108: a wall time in the chosen city's zone, as an absolute Date */
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
            else the local calculation (approx: true). null when the day cannot be worked out. */
         dayTimes: function (dayIso) {
@@ -13027,6 +13042,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
+        /* v8.9.108 (review 2): a task timed from Dhuhr takes the CITY's dhuhr, so its instant has to be built in the
+           city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
+           time zone is not the chosen city's. */
+        try {
+            if (APL.prayer && APL.prayer.atTime) {
+                var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
+                if (w && !isNaN(w.getTime())) return w;
+            }
+        } catch (e) {}
         return new Date(+dp[1], +dp[2] - 1, +dp[3], +m[1], +m[2], 0, 0);
     }
 
@@ -16359,6 +16383,8 @@ window.APL_KEYS = {
     function isCatTab(tab) { return /^c\d+$/.test(String(tab)); }
 
     function adhkarKey() {
+        /* v8.9.108 (review 1+2): the adhkar day is the city's day, the same one the prayer times and the tracker use */
+        if (typeof APL !== "undefined" && APL.today) { var k = APL.today(); if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return k; }
         var d = new Date();
         return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
     }

@@ -873,6 +873,7 @@
         _calcDay: calcDay,
         _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
         _at: at,
+        atTime: at,       /* v8.9.108: a wall time in the chosen city's zone, as an absolute Date */
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
            else the local calculation (approx: true). null when the day cannot be worked out. */
         dayTimes: function (dayIso) {

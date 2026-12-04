@@ -50,6 +50,15 @@
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
+        /* v8.9.108 (review 2): a task timed from Dhuhr takes the CITY's dhuhr, so its instant has to be built in the
+           city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
+           time zone is not the chosen city's. */
+        try {
+            if (APL.prayer && APL.prayer.atTime) {
+                var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
+                if (w && !isNaN(w.getTime())) return w;
+            }
+        } catch (e) {}
         return new Date(+dp[1], +dp[2] - 1, +dp[3], +m[1], +m[2], 0, 0);
     }
 

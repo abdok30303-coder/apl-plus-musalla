@@ -223,7 +223,7 @@
     function qGoal(q) { return q && q.goal >= 1 && q.goal <= 5 ? q.goal : 0; }
     function qToday(q) {
         if (!q) return 0;
-        var t = ymd(new Date());
+        var t = (typeof APL !== "undefined" && APL.today) ? APL.today() : ymd(new Date());   /* v8.9.108: the city's day, like the prayer times */
         if (!q.today || q.today.d !== t) q.today = { d: t, n: 0 };
         return q.today.n || 0;
     }

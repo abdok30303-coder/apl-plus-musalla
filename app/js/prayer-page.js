@@ -180,6 +180,8 @@
     function isCatTab(tab) { return /^c\d+$/.test(String(tab)); }
 
     function adhkarKey() {
+        /* v8.9.108 (review 1+2): the adhkar day is the city's day, the same one the prayer times and the tracker use */
+        if (typeof APL !== "undefined" && APL.today) { var k = APL.today(); if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return k; }
         var d = new Date();
         return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
     }

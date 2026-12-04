@@ -155,6 +155,20 @@
         }
         return busyN;
     }
+    /* v8.9.108 (review 1+2): one definition of "today" for the whole app. The prayer day is the chosen city's day
+       (prayer.js todayKey builds it in the city's zone); the qada log, the prayer tracker, the adhkar store and the
+       task reminders used the device's date instead, so a TV set to another time zone showed two different days at
+       once. Everything asks here now; without prayer times it falls back to the device's own date. */
+    APL.today = function () {
+        try {
+            if (APL.prayer && APL.prayer.todayKey) {
+                var k = String(APL.prayer.todayKey() || "");
+                if (/^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
+            }
+        } catch (e) {}
+        var d = new Date();
+        return d.getFullYear() + "-" + (d.getMonth() + 1 < 10 ? "0" : "") + (d.getMonth() + 1) + "-" + (d.getDate() < 10 ? "0" : "") + d.getDate();
+    };
     APL.netBusy = busy;
     /* a friendly empty state: a soft block with one sentence, never a blank area and never a raw error */
     APL.emptyState = function (host, arText, enText, icon) {

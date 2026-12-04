@@ -1,6 +1,7 @@
 /* Date-keyed rolling prayer record. Keeps legacy state untouched and a verified backup. */
 (function(g){'use strict';var A=g.APL;if(!A)return;
 var KEY='apl.track.v2',OLD='apl.track.state',BAK='apl.track.backup.v1';
+function todayIso(){return (typeof APL!=='undefined'&&APL.today)?APL.today():date(new Date());}
 function date(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function parse(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2],12,0,0);}
 function plus(s,n){var d=parse(s);d.setDate(d.getDate()+n);return date(d);}
@@ -25,7 +26,7 @@ s={version:2,days:{},certificates:[],legacyFinished:old&&old.finished||''};
 /* Legacy cells that cannot be mapped (no valid start date, cell 40+, prayer 5+) are skipped, counted in trackStore.skipped; the original and its backup stay untouched. */
 if(old){var okStart=old.start&&valid(old.start),good=0;for(var k in old.done){if(!Object.prototype.hasOwnProperty.call(old.done,k))continue;var m=/^(\d+)-([0-4])$/.exec(k);if(!okStart||!m||+m[1]>=40){A.trackStore.skipped++;continue;}var day=plus(old.start,+m[1]);if(!s.days[day])s.days[day]={};s.days[day][m[2]]={done:!!old.done[k],mode:'unknown'};if(old.done[k])good++;}
 /* a legacy completion (all 200 ticked and a finish date) becomes a kept certificate */
-if(okStart&&good===200&&old.finished&&valid(old.finished))s.certificates.push({start:old.start,end:old.finished,recorded:date(new Date())});}
+if(okStart&&good===200&&old.finished&&valid(old.finished))s.certificates.push({start:old.start,end:old.finished,recorded:todayIso()});}
 A.trackStore.migrated=!!old;save(s);return s;}
 /* The 40 days are anchored: day 1 is the first recorded day (or today when nothing is recorded yet).
    Coming back after 4 or more days with no record starts a fresh 40 from the return day; old records stay saved.
@@ -34,7 +35,7 @@ function diff(a,b){return Math.round((parse(b)-parse(a))/86400000);}
 function deriveAnchor(s,today){var ks=recordedDates(s);if(!ks.length)return today;var min=s.cutoff&&s.cutoff>plus(today,-39)?s.cutoff:plus(today,-39),i;for(i=0;i<ks.length;i++){if(ks[i]>=min&&ks[i]<=today)return ks[i];}return today;}
 function lastRecord(s){var ks=recordedDates(s);return ks.length?ks[ks.length-1]:null;}
 function recordedDates(s){var ks=[],d,r,p,has;for(d in s.days){if(!Object.prototype.hasOwnProperty.call(s.days,d))continue;r=s.days[d];has=false;for(p in r){if(Object.prototype.hasOwnProperty.call(r,p)){has=true;break;}}if(has)ks.push(d);}ks.sort();return ks;}
-function view(today){today=today||date(new Date());var s=load(),start=s.anchor,changed=false,i,d,p,r,key,v;
+function view(today){today=today||todayIso();var s=load(),start=s.anchor,changed=false,i,d,p,r,key,v;
 if(!valid(start||'')){start=deriveAnchor(s,today);changed=true;}
 if(start>today){start=today;changed=true;}
 var ks=recordedDates(s),last=ks.length?ks[ks.length-1]:null,done0=0;
@@ -52,10 +53,10 @@ var out={start:start,end:plus(start,39),done:{},modes:{},count:0,todayIdx:diff(s
 for(d=0;d<40;d++){key=plus(start,d);r=s.days[key]||{};for(p=0;p<5;p++){v=r[p];var id=d+'-'+p;out.done[id]=!!(v&&v.done);out.modes[id]=v&&v.mode||'unknown';if(out.done[id])out.count++;}}
 var elapsed=out.todayIdx<0?0:Math.min(out.todayIdx,39)+1;out.missed=elapsed*5-out.count;
 out.finished=out.count===200?today:'';return out;}
-function restart(today){today=today||date(new Date());var s=load();s.anchor=today;s.cutoff=today;save(s);return view(today);}
-function record(day,p,on,mode){if(!valid(day)||day>date(new Date())||p!==Math.floor(p)||!(p>=0&&p<=4)||(mode!==undefined&&['unknown','solo','congregation','mosque'].indexOf(mode)<0))throw Error('invalid prayer record');var s=load();if(!s.days[day])s.days[day]={};var prev=s.days[day][p]||{};s.days[day][p]={done:!!on,mode:mode||prev.mode||'unknown'};save(s);return s;}
-function allToday(mode,today){if(['solo','congregation','mosque'].indexOf(mode)<0)throw Error('invalid mode');today=today||date(new Date());var s=load();if(!s.days[today])s.days[today]={};for(var p=0;p<5;p++){var prev=s.days[today][p];if(!prev||!prev.done)s.days[today][p]={done:true,mode:mode};}save(s);return s;}
-function certificate(today){today=today||date(new Date());var v=view(today);if(v.count!==200)return false;var s=load();if(!s.certificates.some(function(c){return c.start===v.start;})){s.certificates.push({start:v.start,end:today,recorded:date(new Date())});if(s.certificates.length>100)s.certificates=s.certificates.slice(-100);save(s);}return true;}
+function restart(today){today=today||todayIso();var s=load();s.anchor=today;s.cutoff=today;save(s);return view(today);}
+function record(day,p,on,mode){if(!valid(day)||day>todayIso()||p!==Math.floor(p)||!(p>=0&&p<=4)||(mode!==undefined&&['unknown','solo','congregation','mosque'].indexOf(mode)<0))throw Error('invalid prayer record');var s=load();if(!s.days[day])s.days[day]={};var prev=s.days[day][p]||{};s.days[day][p]={done:!!on,mode:mode||prev.mode||'unknown'};save(s);return s;}
+function allToday(mode,today){if(['solo','congregation','mosque'].indexOf(mode)<0)throw Error('invalid mode');today=today||todayIso();var s=load();if(!s.days[today])s.days[today]={};for(var p=0;p<5;p++){var prev=s.days[today][p];if(!prev||!prev.done)s.days[today][p]={done:true,mode:mode};}save(s);return s;}
+function certificate(today){today=today||todayIso();var v=view(today);if(v.count!==200)return false;var s=load();if(!s.certificates.some(function(c){return c.start===v.start;})){s.certificates.push({start:v.start,end:today,recorded:todayIso()});if(s.certificates.length>100)s.certificates=s.certificates.slice(-100);save(s);}return true;}
 function latestCertificate(){var c=load().certificates;return c.length?c[c.length-1]:null;}
 A.trackStore={latestCertificate:latestCertificate,load:load,view:view,restart:restart,record:record,allToday:allToday,certificate:certificate,plus:plus,date:date,key:KEY};
 }(window));
