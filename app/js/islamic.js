@@ -440,10 +440,18 @@
     function atMaghribPassed() {
         try {
             if (!(APL.sys && APL.sys.pref && APL.sys.pref("hijriAtMaghrib") === true)) return false;
-            var t = APL.prayer && APL.prayer.list ? APL.prayer.list() : null;
-            var m = /^(\d{1,2}):(\d{2})/.exec(String((t && t.maghrib) || ""));
-            if (!m) return false;
+            /* v8.9.108 (A14 fix): prayer.list() returns an ARRAY of {key,name,time,at,past} (prayer.js:451-459 via :853),
+               never an object with a maghrib key. The first cut read t.maghrib, which is always undefined, so the switch
+               did nothing at all. Now the maghrib row is found by key and its own Date is used when it has one. */
+            var list = (APL.prayer && APL.prayer.list) ? APL.prayer.list() : null, row = null, i;
+            if (list && list.length) {
+                for (i = 0; i < list.length; i++) if (list[i] && list[i].key === "maghrib") { row = list[i]; break; }
+            }
+            if (!row) return false;
             var d = new Date();
+            if (row.at && typeof row.at.getTime === "function") return d.getTime() >= row.at.getTime();
+            var m = /^(\d{1,2}):(\d{2})/.exec(String(row.time || ""));
+            if (!m) return false;
             return d.getHours() * 60 + d.getMinutes() >= (+m[1]) * 60 + (+m[2]);
         } catch (e) { return false; }
     }
