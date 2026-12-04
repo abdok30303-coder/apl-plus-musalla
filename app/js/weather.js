@@ -88,8 +88,8 @@
     function fetchNow() {
         if (busy) { again = true; return Promise.resolve(last); }
         var p = place();
-        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + p.lat.toFixed(4) +
-                  "&longitude=" + p.lon.toFixed(4) +
+        var url = "https://api.open-meteo.com/v1/forecast?latitude=" + p.lat.toFixed(2) +      /* v8.9.108 (audit): 2 decimals (about 1 km) is plenty for weather and does not hand a third party an exact spot */
+                  "&longitude=" + p.lon.toFixed(2) +
                   "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,surface_pressure" +
                   "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,uv_index_max,precipitation_probability_max,wind_speed_10m_max" +
                   "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day" +

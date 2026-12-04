@@ -149,11 +149,25 @@
         if (typeof q.per !== "number" || !isFinite(q.per) || q.per < 0) return false;
         return true;
     }
+    var BAD_KEEP = 3;
+    function pruneBad() {
+        var ls = global.localStorage, pre = QKEY + ".bad.", keys = [], i, k;
+        try {
+            for (i = 0; i < ls.length; i++) { k = ls.key(i); if (k && k.indexOf(pre) === 0) keys.push(k); }
+            keys.sort(function (a, b) { return (parseInt(a.slice(pre.length), 10) || 0) - (parseInt(b.slice(pre.length), 10) || 0); });
+            while (keys.length > BAD_KEEP) ls.removeItem(keys.shift());
+        } catch (e) {}
+    }
     function qstate() {
         var raw, q;
         try { raw = global.localStorage.getItem(QKEY); if (raw === null) return null; q = JSON.parse(raw); } catch (e) { q = null; }
         if (!validQ(q)) {
-            try { if (raw !== undefined && raw !== null) global.localStorage.setItem(QKEY + ".bad." + Date.now(), raw); } catch (e2) {}
+            try {
+                if (raw !== undefined && raw !== null) {
+                    global.localStorage.setItem(QKEY + ".bad." + Date.now(), raw);
+                    pruneBad();   /* v8.9.108 (audit): keep only the newest 3 damaged copies; the one just saved always stays */
+                }
+            } catch (e2) {}
             return null;   /* leave the original untouched if the copy cannot be kept */
         }
         return q;
