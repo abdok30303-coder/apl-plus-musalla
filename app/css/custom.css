@@ -768,9 +768,11 @@ body.night .bg.is-slide > img { animation: none; }
    focus costs nothing. Light mode / Visual Effects off (.perf) use the same solid gradients as Settings.
    Scoped to .aplpage--glass (added to the prayer page only): Tasks and Backups keep their own look. */
 .aplpage--glass {
-    background: linear-gradient(160deg, rgba(36, 84, 168, 0.62), rgba(10, 26, 66, 0.82));
-    -webkit-backdrop-filter: blur(40px) saturate(1.5);
-    backdrop-filter: blur(40px) saturate(1.5);
+    /* v8.9.115: the page is opaque. It used to be a full-screen backdrop-filter over the Home Screen,
+       and that live 1080p blur (inside a 220ms opacity fade) is what tore on HDMI. Same fix as the settings page. */
+    background: linear-gradient(160deg, #2b3446 0%, #171b24 100%);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 .perf .aplpage--glass {
     background: linear-gradient(160deg, #2b3446 0%, #171b24 100%);
