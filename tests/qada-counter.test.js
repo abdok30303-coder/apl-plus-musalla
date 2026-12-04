@@ -13,8 +13,9 @@ q={rem:[5,5,5,5,5],hist:[9]};act(q,'undo');if(q.rem.join()!=='6,6,6,6,6')throw E
 /* v8.9.108 (audit B53): the daily goal helpers, extracted from qada.js, on a fresh and a stale day */
 var h=fs.readFileSync(__dirname+'/../app/js/qada.js','utf8');
 var hb=h.match(/function qGoal[\s\S]*?function bumpToday\(q, n\) \{[^}]*\}/)[0];
-var mk=new Function('ymd', hb + '; return {qGoal:qGoal,qToday:qToday,bumpToday:bumpToday};');
-var H=mk(function(){return '2026-12-04';});
+var dh=h.match(/function todayIso\(\) \{[\s\S]*?\n    \}/)[0];   /* v8.9.108: qToday asks todayIso() */
+var mk=new Function('ymd','Date', dh + hb + '; return {qGoal:qGoal,qToday:qToday,bumpToday:bumpToday};');
+var H=mk(function(){return '2026-12-04';}, Date);
 if(H.qGoal({goal:3})!==3||H.qGoal({goal:9})!==0||H.qGoal({})!==0)throw Error('goal range');
 var g={today:{d:'2026-12-04',n:2},goal:3};
 if(H.qToday(g)!==2)throw Error('today keeps its count');

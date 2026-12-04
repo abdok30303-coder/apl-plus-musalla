@@ -23,9 +23,11 @@ ok(bootTimers("not-a-date").today() === devIso, "a malformed city day falls back
 /* 2. the qada counter's "today" is that same day */
 var qsrc = fs.readFileSync(__dirname + "/../app/js/qada.js", "utf8");
 var body = qsrc.match(/function qGoal[\s\S]*?function bumpToday\(q, n\) \{[^}]*\}/)[0];
+/* v8.9.108 (review 1): qToday now asks todayIso(), so the real helper comes along with the slice */
+var dayHelper = qsrc.match(/function todayIso\(\) \{[\s\S]*?\n    \}/)[0];
 function qada(todayFn) {
-    var f = new Function("APL", "ymd", body + "; return {qToday:qToday, bumpToday:bumpToday};");
-    return f({ today: todayFn }, function () { return "2000-01-01"; });
+    var f = new Function("APL", "ymd", "Date", dayHelper + body + "; return {qToday:qToday, bumpToday:bumpToday};");
+    return f({ today: todayFn }, function () { return "2000-01-01"; }, Date);
 }
 var Q = qada(function () { return city; });
 var q = {};

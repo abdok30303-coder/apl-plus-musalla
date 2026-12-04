@@ -10,11 +10,14 @@ function p2(n){return(n<10?'0':'')+n;}
 function ymd(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
 function parseYmd(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
 function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);}
+/* v8.9.108 (review 1): the automatic adding now asks todayIso(); in this test's world there is no city day, so it
+   is the device's day, exactly as before. */
+function todayIso(){return ymd(new Date());}
 function lsGet(k,d){try{var v=global.localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 function lsSet(k,v){var s=JSON.stringify(v);global.localStorage.setItem(k,s);return global.localStorage.getItem(k)===s;}
 var code=src.slice(qs,qe)+src.slice(a,b)+';return {get:autoGet,toggle:autoToggle,run:autoRun};';
 var validQsrc=src.slice(src.indexOf('function validQ'),qs);
-var M=new Function('global','APL','T','dg','ymd','parseYmd','addDays','lsGet','lsSet','DAYS','QKEY',validQsrc+code)(global,APL,function(x,e){return e;},function(x){return x;},ymd,parseYmd,addDays,lsGet,lsSet,40,'apl.qada.state');
+var M=new Function('global','APL','T','dg','ymd','parseYmd','addDays','lsGet','lsSet','DAYS','QKEY','todayIso',validQsrc+code)(global,APL,function(x,e){return e;},function(x){return x;},ymd,parseYmd,addDays,lsGet,lsSet,40,'apl.qada.state',todayIso);
 function eq(x,y,m){if(String(x)!==String(y))throw Error(m+': '+x+' != '+y);}
 var T0=new Date(),yest=ymd(addDays(T0,-1)),d3=ymd(addDays(T0,-3));
 eq(M.get().on,false,'off by default'); eq(M.run(),0,'off adds nothing'); eq(ls['apl.qada.state'],undefined,'off writes no counter');

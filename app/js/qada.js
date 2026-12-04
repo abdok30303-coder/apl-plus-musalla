@@ -18,6 +18,14 @@
     function lsSet(k, v) { try { var s = JSON.stringify(v); global.localStorage.setItem(k, s); return global.localStorage.getItem(k) === s; } catch (e) { return false; } }
     function p2(n) { return (n < 10 ? "0" : "") + n; }
     function ymd(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
+    /* v8.9.108 (review 1): the tracker writes its days on the city's day (APL.today, js/timers.js) while the
+       automatic adding counted with the device's date, so on a TV set to another zone it could add prayers for a
+       day that had not ended, or skip one. One day for both. */
+    function todayIso() {
+        var t = "";
+        try { t = (typeof APL !== "undefined" && APL.today) ? String(APL.today() || "") : ""; } catch (e) { t = ""; }
+        return /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : ymd(new Date());
+    }
     function parseYmd(s) { var p = String(s).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
     function dayDiff(a, b) { return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000); }
     function addDays(d, n) { var r = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return r; }
@@ -160,19 +168,19 @@
     function toast(a, e) { if (APL.toast) APL.toast(T(a, e)); }
     function autoToggle() {
         var a = autoGet(), n;
-        if (a.on) n = lsSet(AKEY, { on: false, upto: "" }); else n = lsSet(AKEY, { on: true, upto: ymd(addDays(new Date(), -1)) });
+        if (a.on) n = lsSet(AKEY, { on: false, upto: "" }); else n = lsSet(AKEY, { on: true, upto: ymd(addDays(parseYmd(todayIso()), -1)) });
         if (!n) { toast("تعذر حفظ الإعداد.", "Could not save the setting."); return; }
         toast(a.on ? "أُوقفت الإضافة التلقائية للصلوات الفائتة." : "فُعّلت الإضافة التلقائية. تُحسب الأيام من الغد، ولا يُضاف شيء من الأيام السابقة.", a.on ? "Automatic adding is off." : "Automatic adding is on. Counting starts tomorrow; nothing from earlier days is added.");
     }
     /* each past day after 'upto' (up to yesterday, at most the last 40): every prayer not ticked adds 1 to that prayer's qada count */
     function autoRun() {
         var a = autoGet(); if (!a.on || !APL.trackStore) return 0;
-        var yest = ymd(addDays(new Date(), -1)); if (a.upto >= yest) return 0;
+        var anchor = parseYmd(todayIso()), yest = ymd(addDays(anchor, -1)); if (a.upto >= yest) return 0;
         var days; try { days = APL.trackStore.load().days; } catch (e) { return 0; }
         var raw = null; try { raw = global.localStorage.getItem(QKEY); } catch (e1) { return 0; }
-        var q = raw === null ? { rem: [0, 0, 0, 0, 0], tot: 0, per: 5, start: ymd(new Date()), hist: [] } : qstate();
+        var q = raw === null ? { rem: [0, 0, 0, 0, 0], tot: 0, per: 5, start: todayIso(), hist: [] } : qstate();
         if (!q) { toast("تعذرت قراءة عدّاد القضاء، لم يُضف شيء ولم يُحذف شيء.", "Could not read the qada counter; nothing was added or deleted."); return 0; }
-        var d = parseYmd(a.upto), first = addDays(new Date(), -(DAYS - 1)); if (d < first) d = first;
+        var d = parseYmd(a.upto), first = addDays(anchor, -(DAYS - 1)); if (d < first) d = first;
         var added = 0, k, p, r, m = 0;
         for (d = addDays(d, d === first ? 0 : 1); ymd(d) <= yest; d = addDays(d, 1)) {
             r = days[ymd(d)] || {};
@@ -223,7 +231,7 @@
     function qGoal(q) { return q && q.goal >= 1 && q.goal <= 5 ? q.goal : 0; }
     function qToday(q) {
         if (!q) return 0;
-        var t = (typeof APL !== "undefined" && APL.today) ? APL.today() : ymd(new Date());   /* v8.9.108: the city's day, like the prayer times */
+        var t = todayIso();   /* v8.9.108: the city's day, like the prayer times */
         if (!q.today || q.today.d !== t) q.today = { d: t, n: 0 };
         return q.today.n || 0;
     }
@@ -726,6 +734,8 @@
         box = null; var d = st && st.done; st = null; if (d) d();
     }
     APL.qada = { open: function (d) { open("qada", d); }, close: close,
+        /* for the tests: the automatic adding and the day it counts on */
+        _autoRun: autoRun, _autoGet: autoGet, _autoToggle: autoToggle, _todayIso: todayIso,
         /* CH = Skip on questions and previous/next week in the table; the global "CH opens Settings" hotkey yields in those kinds */
         usesChannelKeys: function () { return !!(box && st && (st.kind === "num" || st.kind === "cho" || st.kind === "week")); } };
     APL.tracker = { open: function (d) { open("track", d); }, close: close };
