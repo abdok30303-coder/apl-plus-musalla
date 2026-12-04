@@ -203,7 +203,7 @@
         ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
     ];
     var LANG_OF = {
-        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        kids_bedtime_en: "en", translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
         translation_quran_french: "fr",
         translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
         translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
@@ -275,7 +275,7 @@
         cats: CATS,
         list: list,
         /* the non-Arabic stations grouped by language, in the LANGS order: [{ key, ar, en, items: [station, ...] }] */
-        isForeign: function (id) { return LANG_OF.hasOwnProperty(id); },
+        isForeign: function (id) { return LANG_OF.hasOwnProperty(id) && id !== "kids_bedtime_en"; } /* v8.9.112: English bedtime stories: in the main kids list AND the English group (his ask) */,
         /* v8.9.104: stations whose addresses are a finite list of episodes (played in order,
            position remembered), as opposed to live streams */
         episodic: function (id) { return id === "kids_mamaroza" || id === "kids_granny" || id === "kids_kalila"; },

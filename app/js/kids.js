@@ -427,5 +427,5 @@
         box = null; var d = st && st.done; st = null; if (d) d();
     }
     function ensureCss() { if (document.getElementById("kd-css")) return; var s = el("style"); s.id = "kd-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
-    APL.kids = { open: open, close: close };
+    APL.kids = { open: open, close: close, site: openKidsSite };
 })(window);

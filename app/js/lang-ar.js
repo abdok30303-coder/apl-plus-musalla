@@ -1133,6 +1133,8 @@ window.APL_LANG_AR_EXTRA = {
     "Hijri date converter": "محوّل التاريخ الهجري",
     "Digital tasbih": "المسبحة الرقمية",
     "Kids tracker": "متابعة الطفل",
+    "Qurrah: Quran memorization for kids (opens the TV browser)": "قُرّة: حفظ القرآن للأطفال (يفتح متصفح التلفزيون)",
+    "GT-SARARIM: kids stories and quizzes (opens the TV browser)": "GT-SARARIM: قصص واختبارات للأطفال (يفتح متصفح التلفزيون)",
     "Yes, remove every correction": "نعم، الغِ كل التصحيحات",
     "Import replaces every setting. Press again to confirm.": "الاستيراد بيستبدل كل الإعدادات. اضغط تاني للتأكيد.",
     "Corrections removed": "اتلغت التصحيحات",

@@ -1182,6 +1182,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) APL.drip.open(); else loadFail(); });
         });
     }
+    function openKidsSiteByKey(k) {
+        APL.lazyLoad("js/kids.js", function (ok) { if (ok && APL.kids && APL.kids.site) APL.kids.site(k); });
+    }
     function openOther() {
         var anchor = document.querySelector(".svc-cell .svc-mini.is-focused") || document.querySelector(".svc-cell") || document.body;
         if (!APL.contextMenu) { openLazyWin("kids", "js/kids.js"); return; }
@@ -1196,7 +1199,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Hijri calendar"), icon: "info", run: function () { openLazyWin("hijrical", "js/hijrical.js"); } },
             { label: APL.t("Hijri date converter"), icon: "info", run: function () { openLazyWin("hijriConvert", "js/hijri-convert.js"); } },
             { label: APL.t("Digital tasbih"), icon: "info", run: openSibhaWin },
-            { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } }
+            { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } },
+            { label: APL.t("Qurrah: Quran memorization for kids (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_q"); } },
+            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } }
         ]);
     }
     /* Digital tasbih: the 7th service card;
@@ -1215,7 +1220,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
     function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
-    function othCard() { return svcMini("أدوات", "Tools", SVC_ICON.oth, openOther); }
+    function othCard() { return svcMini("أخرى", "Other", SVC_ICON.oth, openOther); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */
@@ -2408,7 +2413,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                     o = G[g].items[q];
                     nm = ar ? o.ar : (o.en || o.ar);
                     at = nm.indexOf(" - ");                   /* the part after the dash (reciter or version), else the kind of station */
-                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : TX("Concise interpretation")) : (ar ? "ترجمة معاني القرآن" : TX("Translation of the meanings")));
+                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id === "kids_bedtime_en" ? nm : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : TX("Concise interpretation")) : (ar ? "ترجمة معاني القرآن" : TX("Translation of the meanings"))));
                     row(nm, "", o.id === cur, o.id);
                 }
             }
@@ -2870,6 +2875,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         openOccasions: openOccasions,
         openAdhkar: openAdhkar,
         openHekam: openHekam,
+        openOther: openOther,
         openWeather: openWeather,
         openCity: openCity,
         openMonthly: openMonthly,

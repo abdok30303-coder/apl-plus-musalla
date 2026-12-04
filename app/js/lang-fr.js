@@ -3048,7 +3048,6 @@ window.APL_LANG_FR = {
  "Qada": "Qadâ'",
  "Tracking": "Suivi",
  "Financial": "Finances",
- "Tools": "Outils",
  "Monthly Times": "Horaires mensuels",
  "Size: ": "Taille: ",
  "Background": "Arrière-plan",

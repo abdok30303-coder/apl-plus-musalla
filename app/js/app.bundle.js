@@ -1881,6 +1881,8 @@ window.APL_LANG_AR_EXTRA = {
     "Hijri date converter": "محوّل التاريخ الهجري",
     "Digital tasbih": "المسبحة الرقمية",
     "Kids tracker": "متابعة الطفل",
+    "Qurrah: Quran memorization for kids (opens the TV browser)": "قُرّة: حفظ القرآن للأطفال (يفتح متصفح التلفزيون)",
+    "GT-SARARIM: kids stories and quizzes (opens the TV browser)": "GT-SARARIM: قصص واختبارات للأطفال (يفتح متصفح التلفزيون)",
     "Yes, remove every correction": "نعم، الغِ كل التصحيحات",
     "Import replaces every setting. Press again to confirm.": "الاستيراد بيستبدل كل الإعدادات. اضغط تاني للتأكيد.",
     "Corrections removed": "اتلغت التصحيحات",
@@ -5429,7 +5431,6 @@ window.APL_LANG_FR = {
  "Qada": "Qadâ'",
  "Tracking": "Suivi",
  "Financial": "Finances",
- "Tools": "Outils",
  "Monthly Times": "Horaires mensuels",
  "Size: ": "Taille: ",
  "Background": "Arrière-plan",
@@ -12832,7 +12833,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ["ha", "الهوسا", "Hausa"], ["tz", "الأمازيغية", "Tamazight"], ["ky", "القرغيزية", "Kyrgyz"]
     ];
     var LANG_OF = {
-        translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
+        kids_bedtime_en: "en", translation_quran_english_basit: "en", translation_quran_english_bsfr: "en", translation_quran_english_walk_basit: "en", "mokhtasr-english": "en",
         translation_quran_french: "fr",
         translation_quran_urdu_basit: "ur", translation_quran_urdu_sds_shur: "ur", translation_quran_urdu_minsh: "ur", "mokhtasr-urdo": "ur",
         translation_quran_turkish: "tr", translation_quran_farsi: "fa", translation_quran_spanish_afs: "es", translation_quran_portuguese: "pt",
@@ -12904,7 +12905,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         cats: CATS,
         list: list,
         /* the non-Arabic stations grouped by language, in the LANGS order: [{ key, ar, en, items: [station, ...] }] */
-        isForeign: function (id) { return LANG_OF.hasOwnProperty(id); },
+        isForeign: function (id) { return LANG_OF.hasOwnProperty(id) && id !== "kids_bedtime_en"; } /* v8.9.112: English bedtime stories: in the main kids list AND the English group (his ask) */,
         /* v8.9.104: stations whose addresses are a finite list of episodes (played in order,
            position remembered), as opposed to live streams */
         episodic: function (id) { return id === "kids_mamaroza" || id === "kids_granny" || id === "kids_kalila"; },
@@ -21758,6 +21759,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             APL.lazyLoad("js/drip.js", function (ok2) { if (ok2 && APL.drip) APL.drip.open(); else loadFail(); });
         });
     }
+    function openKidsSiteByKey(k) {
+        APL.lazyLoad("js/kids.js", function (ok) { if (ok && APL.kids && APL.kids.site) APL.kids.site(k); });
+    }
     function openOther() {
         var anchor = document.querySelector(".svc-cell .svc-mini.is-focused") || document.querySelector(".svc-cell") || document.body;
         if (!APL.contextMenu) { openLazyWin("kids", "js/kids.js"); return; }
@@ -21772,7 +21776,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { label: APL.t("Hijri calendar"), icon: "info", run: function () { openLazyWin("hijrical", "js/hijrical.js"); } },
             { label: APL.t("Hijri date converter"), icon: "info", run: function () { openLazyWin("hijriConvert", "js/hijri-convert.js"); } },
             { label: APL.t("Digital tasbih"), icon: "info", run: openSibhaWin },
-            { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } }
+            { label: APL.t("Kids tracker"), icon: "info", run: function () { openLazyWin("kids", "js/kids.js"); } },
+            { label: APL.t("Qurrah: Quran memorization for kids (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_q"); } },
+            { label: APL.t("GT-SARARIM: kids stories and quizzes (opens the TV browser)"), icon: "globe", run: function () { openKidsSiteByKey("site_g"); } }
         ]);
     }
     /* Digital tasbih: the 7th service card;
@@ -21791,7 +21797,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function trackCard() { return svcMini("المتابعة", "Tracking", SVC_ICON.track, openTracker); }
     function zakatCard() { return svcMini("الزكاة", "Zakat", SVC_ICON.zakat, openZakat); }
     function finCard() { return svcMini("الصحة المالية", "Financial", SVC_ICON.fin, openFin); }
-    function othCard() { return svcMini("أدوات", "Tools", SVC_ICON.oth, openOther); }
+    function othCard() { return svcMini("أخرى", "Other", SVC_ICON.oth, openOther); }
 
     /* v1.2.99: OK on an occasion puts it in Tasks (a reminder on its day: 8:00, or 18:00 for a night that starts
        at sunset); OK again takes it out. Only for an occasion that is still ahead. */
@@ -22984,7 +22990,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                     o = G[g].items[q];
                     nm = ar ? o.ar : (o.en || o.ar);
                     at = nm.indexOf(" - ");                   /* the part after the dash (reciter or version), else the kind of station */
-                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : TX("Concise interpretation")) : (ar ? "ترجمة معاني القرآن" : TX("Translation of the meanings")));
+                    nm = at > 0 ? nm.slice(at + 3).replace(/^\s+/, "") : (o.id === "kids_bedtime_en" ? nm : (o.id.indexOf("mokhtasr") === 0 ? (ar ? "المختصر في التفسير" : TX("Concise interpretation")) : (ar ? "ترجمة معاني القرآن" : TX("Translation of the meanings"))));
                     row(nm, "", o.id === cur, o.id);
                 }
             }
@@ -23446,6 +23452,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         openOccasions: openOccasions,
         openAdhkar: openAdhkar,
         openHekam: openHekam,
+        openOther: openOther,
         openWeather: openWeather,
         openCity: openCity,
         openMonthly: openMonthly,
@@ -35215,6 +35222,7 @@ window.APL_DEVICES = [
     var sbBuildId = 0, sbOnReady = null, sbOnProgress = null;   /* v8.9.100: one index build at a time */
     var sbField = null, sbResultList = null, sbResultCount = null, sbPager = null;
     var MENU = [
+        ["search", T("بحث في الآيات"), "search"],
         ["read", T("قراءة المصحف"), "book"],
         ["resume", T("كمّل من آخر آية"), "back"],
         ["bookmarks", T("علاماتي"), "check"],
@@ -35224,10 +35232,7 @@ window.APL_DEVICES = [
         ["radio", T("إذاعة القرآن الكريم"), "radio"],
         ["hekam", T("حكم ومواعظ الكلم الطيب"), "book"],
         ["juz", T("فهرس الأجزاء"), "parts"],
-        ["search", T("بحث في الآيات"), "search"],
         ["tracker", T("الختمة والورد"), "check"],
-        ["source", T("المصدر والرواية"), "info"],
-        ["close", T("رجوع للّانشر"), "back"]
     ];
     var ICON = {
         book: '<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2z"/>',
@@ -35434,18 +35439,16 @@ window.APL_DEVICES = [
         previousQuery = needle; matches = out;
     }
     var TOOLBAR = [
-        "next", "prev", "font-smaller", "font-larger", "fit", "spacing", "paper", "color", "safe", "mark-read", "tf-safe",
+        "next", "prev", "font-smaller", "font-larger", "fit", "spacing", "paper", "color", "safe", "mark-read", "source", "tf-safe",
         "tf-next", "tf-prev", "tf-pick", "tf-search", "tf-mushaf", "tf-smaller", "tf-larger", "tf-spacing", "tf-paper", "tf-color"
     ];
-    var TOOL_ROWS = [["next", "prev"], ["font-smaller", "font-larger"], ["fit", "spacing"], ["paper", "color"], ["safe"], ["mark-read"]];
+    var TOOL_ROWS = [["font-smaller", "font-larger"], ["fit", "spacing"], ["paper", "color"], ["safe"], ["mark-read"], ["source"], ["next", "prev"]]; /* v8.9.112: source = icon-only row just before the next/prev row, which stays last (his ask) */
     var TF_SAADI_ROWS = [["tf-next", "tf-prev"], ["tf-pick", "tf-search"], ["tf-mushaf"], ["tf-smaller", "tf-larger"], ["tf-spacing", "tf-paper"], ["tf-color"], ["tf-safe"]];
 
     function buildSideTools(mode) {
         if (!toolsEl) return;
         toolsEl.textContent = "";
         if (mode === "read") {
-            toolsEl.appendChild(button(T("◄ التالية"), "next", function () { changePage(1); }));
-            toolsEl.appendChild(button(T("السابقة ►"), "prev", function () { changePage(-1); }));
             toolsEl.appendChild(button(T("− أ"), "font-smaller", function () { setSize(-1); }));
             toolsEl.appendChild(button(T("+ أ"), "font-larger", function () { setSize(1); }));
             toolsEl.appendChild(button(T("⤢ ملء الشاشة"), "fit", toggleFit));
@@ -35454,6 +35457,12 @@ window.APL_DEVICES = [
             toolsEl.appendChild(button(T("◉ لون"), "color", cycleColor));
             toolsEl.appendChild(button(T("⇔ حواف الشاشة"), "safe", cycleSafe));
             toolsEl.appendChild(button(T("✓ قرأت الصفحة"), "mark-read", markRead, "mq__button--green mq__tool--wide"));
+            /* v8.9.112: المصدر والرواية as an icon-only row just above the next/prev row (his ask) */
+            var srcBtn = button("", "source", function () { setSide(false); show("source"); }, "mq__tool--wide mq__tool--icon");
+            srcBtn.innerHTML = svg("info"); srcBtn.setAttribute("aria-label", T("المصدر والرواية"));
+            toolsEl.appendChild(srcBtn);
+            toolsEl.appendChild(button(T("◄ التالية"), "next", function () { changePage(1); }));
+            toolsEl.appendChild(button(T("السابقة ►"), "prev", function () { changePage(-1); }));
         } else if (mode === "tafsir") {
             toolsEl.appendChild(button(T("◄ التالية"), "tf-next", function () { tfGo(1); }));
             toolsEl.appendChild(button(T("السابقة ►"), "tf-prev", function () { tfGo(-1); }));
@@ -35676,7 +35685,7 @@ window.APL_DEVICES = [
     function setSide(on, focus) {
         if (!root || (view !== "read" && view !== "tafsir")) return;
         side = !!on; root.classList.toggle("mq--side", side);
-        if (side) focusID(focus || lastSide || (view === "tafsir" ? "menu-tafsir" : "menu-surahs"));
+        if (side) focusID(focus || lastSide || (view === "tafsir" ? "menu-tafsir" : "menu-search"));
         else focusID(view === "tafsir" ? "tafsir-body" : "reading");
     }
 
@@ -36529,7 +36538,7 @@ window.APL_DEVICES = [
             if (view === "bookmarks" && c && c._bm !== undefined) { removeBookmarkCard(c); return true; }
         }
         if (view === "source" && id === "source-text" && (code === K.UP || code === K.DOWN)) {
-            if (code === K.UP && c.scrollTop <= 2) focusID("menu-source");
+            if (code === K.UP && c.scrollTop <= 2) focusID("menu-tracker");
             else c.scrollTop += (code === K.DOWN ? 1 : -1) * Math.max(100, c.clientHeight * 0.62);
             return true;
         }
@@ -36647,7 +36656,7 @@ window.APL_DEVICES = [
         build(); APL.pushNav(nav); root.classList.add("is-open"); document.body.classList.add("has-quran");
         if (APL.quranAudio && APL.quranAudio.onMushaf) APL.quranAudio.onMushaf(followRecitation);
         header(T("المصحف الشريف"), T("بنفتح النص المحلي…"), T("النص موجود جوّه الحزمة؛ مش محتاج إنترنت"));
-        main.appendChild(el("div", "mq__empty", T("جارٍ فتح مصحف حفص…"))); refreshNav("menu-read");
+        main.appendChild(el("div", "mq__empty", T("جارٍ فتح مصحف حفص…"))); refreshNav("menu-search");
         load().then(function () {
             if (!opened || generation !== token) return;
             target = -1; returnTo = null;

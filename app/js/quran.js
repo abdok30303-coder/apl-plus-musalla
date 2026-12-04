@@ -144,6 +144,7 @@
     var sbBuildId = 0, sbOnReady = null, sbOnProgress = null;   /* v8.9.100: one index build at a time */
     var sbField = null, sbResultList = null, sbResultCount = null, sbPager = null;
     var MENU = [
+        ["search", T("بحث في الآيات"), "search"],
         ["read", T("قراءة المصحف"), "book"],
         ["resume", T("كمّل من آخر آية"), "back"],
         ["bookmarks", T("علاماتي"), "check"],
@@ -153,10 +154,7 @@
         ["radio", T("إذاعة القرآن الكريم"), "radio"],
         ["hekam", T("حكم ومواعظ الكلم الطيب"), "book"],
         ["juz", T("فهرس الأجزاء"), "parts"],
-        ["search", T("بحث في الآيات"), "search"],
         ["tracker", T("الختمة والورد"), "check"],
-        ["source", T("المصدر والرواية"), "info"],
-        ["close", T("رجوع للّانشر"), "back"]
     ];
     var ICON = {
         book: '<path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v14c-4-1-6 0-9 2-3-2-5-3-9-2z"/>',
@@ -363,18 +361,16 @@
         previousQuery = needle; matches = out;
     }
     var TOOLBAR = [
-        "next", "prev", "font-smaller", "font-larger", "fit", "spacing", "paper", "color", "safe", "mark-read", "tf-safe",
+        "next", "prev", "font-smaller", "font-larger", "fit", "spacing", "paper", "color", "safe", "mark-read", "source", "tf-safe",
         "tf-next", "tf-prev", "tf-pick", "tf-search", "tf-mushaf", "tf-smaller", "tf-larger", "tf-spacing", "tf-paper", "tf-color"
     ];
-    var TOOL_ROWS = [["next", "prev"], ["font-smaller", "font-larger"], ["fit", "spacing"], ["paper", "color"], ["safe"], ["mark-read"]];
+    var TOOL_ROWS = [["font-smaller", "font-larger"], ["fit", "spacing"], ["paper", "color"], ["safe"], ["mark-read"], ["source"], ["next", "prev"]]; /* v8.9.112: source = icon-only row just before the next/prev row, which stays last (his ask) */
     var TF_SAADI_ROWS = [["tf-next", "tf-prev"], ["tf-pick", "tf-search"], ["tf-mushaf"], ["tf-smaller", "tf-larger"], ["tf-spacing", "tf-paper"], ["tf-color"], ["tf-safe"]];
 
     function buildSideTools(mode) {
         if (!toolsEl) return;
         toolsEl.textContent = "";
         if (mode === "read") {
-            toolsEl.appendChild(button(T("◄ التالية"), "next", function () { changePage(1); }));
-            toolsEl.appendChild(button(T("السابقة ►"), "prev", function () { changePage(-1); }));
             toolsEl.appendChild(button(T("− أ"), "font-smaller", function () { setSize(-1); }));
             toolsEl.appendChild(button(T("+ أ"), "font-larger", function () { setSize(1); }));
             toolsEl.appendChild(button(T("⤢ ملء الشاشة"), "fit", toggleFit));
@@ -383,6 +379,12 @@
             toolsEl.appendChild(button(T("◉ لون"), "color", cycleColor));
             toolsEl.appendChild(button(T("⇔ حواف الشاشة"), "safe", cycleSafe));
             toolsEl.appendChild(button(T("✓ قرأت الصفحة"), "mark-read", markRead, "mq__button--green mq__tool--wide"));
+            /* v8.9.112: المصدر والرواية as an icon-only row just above the next/prev row (his ask) */
+            var srcBtn = button("", "source", function () { setSide(false); show("source"); }, "mq__tool--wide mq__tool--icon");
+            srcBtn.innerHTML = svg("info"); srcBtn.setAttribute("aria-label", T("المصدر والرواية"));
+            toolsEl.appendChild(srcBtn);
+            toolsEl.appendChild(button(T("◄ التالية"), "next", function () { changePage(1); }));
+            toolsEl.appendChild(button(T("السابقة ►"), "prev", function () { changePage(-1); }));
         } else if (mode === "tafsir") {
             toolsEl.appendChild(button(T("◄ التالية"), "tf-next", function () { tfGo(1); }));
             toolsEl.appendChild(button(T("السابقة ►"), "tf-prev", function () { tfGo(-1); }));
@@ -605,7 +607,7 @@
     function setSide(on, focus) {
         if (!root || (view !== "read" && view !== "tafsir")) return;
         side = !!on; root.classList.toggle("mq--side", side);
-        if (side) focusID(focus || lastSide || (view === "tafsir" ? "menu-tafsir" : "menu-surahs"));
+        if (side) focusID(focus || lastSide || (view === "tafsir" ? "menu-tafsir" : "menu-search"));
         else focusID(view === "tafsir" ? "tafsir-body" : "reading");
     }
 
@@ -1458,7 +1460,7 @@
             if (view === "bookmarks" && c && c._bm !== undefined) { removeBookmarkCard(c); return true; }
         }
         if (view === "source" && id === "source-text" && (code === K.UP || code === K.DOWN)) {
-            if (code === K.UP && c.scrollTop <= 2) focusID("menu-source");
+            if (code === K.UP && c.scrollTop <= 2) focusID("menu-tracker");
             else c.scrollTop += (code === K.DOWN ? 1 : -1) * Math.max(100, c.clientHeight * 0.62);
             return true;
         }
@@ -1576,7 +1578,7 @@
         build(); APL.pushNav(nav); root.classList.add("is-open"); document.body.classList.add("has-quran");
         if (APL.quranAudio && APL.quranAudio.onMushaf) APL.quranAudio.onMushaf(followRecitation);
         header(T("المصحف الشريف"), T("بنفتح النص المحلي…"), T("النص موجود جوّه الحزمة؛ مش محتاج إنترنت"));
-        main.appendChild(el("div", "mq__empty", T("جارٍ فتح مصحف حفص…"))); refreshNav("menu-read");
+        main.appendChild(el("div", "mq__empty", T("جارٍ فتح مصحف حفص…"))); refreshNav("menu-search");
         load().then(function () {
             if (!opened || generation !== token) return;
             target = -1; returnTo = null;

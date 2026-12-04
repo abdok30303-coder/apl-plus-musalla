@@ -1538,7 +1538,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq__menu svg { width: 27px; height: 27px; flex: none; margin-left: 15px; opacity: .82; }
 .mq__menu.is-active { background: rgba(var(--aplx-acc-rgb),.1); color: var(--mq-green); border-color: rgba(var(--aplx-acc-rgb),.2); }
 .mq__focus.is-focused { outline: none; border-color: var(--mq-green); box-shadow: inset 0 0 0 1px var(--mq-green); }
-.mq__button.is-focused { background: var(--mq-green); color: #102409; box-shadow: 0 8px 26px rgba(0,0,0,.16); }
+.mq__button.is-focused { background: var(--mq-green); color: #102409; box-shadow: none; } /* v8.9.112: no outer shadow: one cheap repaint per focus move on TV */
 .mq__side-foot { margin-top: auto; padding: 24px 10px 0; color: var(--mq-muted); font-size: 17px; line-height: 1.9; text-align: center; white-space: pre-line; }
 .mq__pane { display: flex; flex-direction: column; }
 .mq__head { display: flex; align-items: center; justify-content: space-between; padding: 30px 38px 26px; border-bottom: 1px solid var(--mq-stroke); flex: none; }
@@ -1599,8 +1599,9 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq ::-webkit-scrollbar-track { background: transparent; }
 .mq ::-webkit-scrollbar-thumb { background: rgba(174,204,185,.3); border-radius: 8px; }
 /* Reuse the pre-existing heavy-effects opt-in. No new always-on blur. */
-.rich-fx:not(.perf):not(.auto-perf) .mq__pane,
-.rich-fx:not(.perf):not(.auto-perf) .mq__side { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.rich-fx:not(.perf):not(.auto-perf) .mq__pane { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+/* v8.9.112: never blur the side drawer: it slides and scrolls over the page image, and the
+   backdrop compositor tore for a split second on TV (his photo). Opaque + no blur = no bleed-through. */
 .theme-light .mq { --mq-green: #16813a; --mq-ink: #10291c; --mq-muted: #4a6254; --mq-card: rgba(255,255,255,.45); --mq-stroke: rgba(28,82,46,.18); background: linear-gradient(135deg,rgba(218,237,225,.97),rgba(239,244,235,.96)); }
 .theme-light .mq__paper, .theme-light .mq__input { background: rgba(255,255,255,.61); }
 .theme-light .mq__button.is-focused { background: var(--aplx-acc); color: var(--aplx-acc-ink); }
@@ -1850,13 +1851,14 @@ body.font-ui.font-ui .mq__paper .mq__surah-title, body.font-ui.font-ui .mq__pape
 .mq--read .mq__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: 5px; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--mq-stroke); }
 .mq__tools .mq__button { text-align: center; padding: 7px 4px; font-size: 15px; border-radius: 13px; white-space: nowrap; }
 .mq__tools .mq__tool--wide { grid-column: span 2; }
+.mq__tools .mq__tool--icon svg { width: 22px; height: 22px; vertical-align: middle; } /* v8.9.112: المصدر والرواية icon-only row */
 .mq--read { padding: 8px; grid-template-columns: minmax(0, 1fr); grid-column-gap: 0; }
 .mq--read .mq__pane { border-radius: 22px; }
 .mq--read .mq__main { padding: 8px 8px 4px; }
 .mq--read .mq__footer { display: none; }
 .mq--read .mq__offline, .mq--read .mq__side-foot { display: none; }
 .mq--read .mq__side { position: absolute; top: 8px; bottom: 8px; right: 8px; width: 232px; z-index: 6; overflow-y: auto;
-    background: rgba(7, 18, 20, .975); transform: translateX(calc(100% + 20px)); visibility: hidden; transition: transform 190ms ease, visibility 0s linear 190ms; }
+    background: #071214; transform: translateX(calc(100% + 20px)); visibility: hidden; transition: transform 190ms ease, visibility 0s linear 190ms; }
 .mq--read.mq--side .mq__side { transform: none; visibility: visible; transition: transform 190ms ease, visibility 0s; }
 .reduce-motion .mq--read .mq__side, .perf .mq--read .mq__side { transition: none; }
 .mq--read .mq__handle { display: flex; align-items: center; justify-content: center; position: absolute; right: 8px; top: 50%; margin-top: -42px; width: 26px; height: 84px;
