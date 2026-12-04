@@ -714,10 +714,8 @@ body.theme-light:not(.acc-gold):not(.acc-blue) {
 @keyframes listBack { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; } }
 
 /* The OK-held menu, the app switcher and the pickers: gentler entry, the same timing */
-.appmenu__panel { transform: scale(0.96); transition: opacity var(--mo-med) ease, transform 280ms var(--mo-ease); }
-.appmenu.is-open .appmenu__panel { transform: scale(1); }
-.appmenu__item { transition: background var(--mo-fast) ease, color var(--mo-fast) ease, transform var(--mo-med) var(--mo-ease); }
-.appmenu__item.is-focused { transform: scale(1.02); }
+.appmenu__panel { transition: opacity var(--mo-med) ease; } /* v8.9.113: no scale on open or focus - the transform re-rasterized the panel over the live page */
+.appmenu__item { transition: background var(--mo-fast) ease, color var(--mo-fast) ease; }
 .sw__row { transition: transform 300ms var(--mo-ease); }
 .sw__card { transition: transform var(--mo-med) var(--mo-ease), opacity var(--mo-med) ease; }
 .apicker__grid { transition: transform var(--mo-slow) var(--mo-ease); }
@@ -1411,9 +1409,7 @@ body.rich-fx:not(.no-focus-fx) .tile.is-focused .tile__card {
     transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background 200ms ease, box-shadow 220ms ease;
 }
 .rich-fx .cc__panel {
-    -webkit-backdrop-filter: blur(32px) saturate(190%);
-    backdrop-filter: blur(32px) saturate(190%);
-    background: rgba(18, 22, 34, 0.78);
+    background: rgba(18, 22, 34, 0.97);   /* v8.9.113: opaque, no blur - the panel opens over the live home */
     box-shadow: -10px 0 40px rgba(0, 0, 0, 0.4);
 }
 .rich-fx .dock {
@@ -1598,8 +1594,8 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq ::-webkit-scrollbar { width: 6px; }
 .mq ::-webkit-scrollbar-track { background: transparent; }
 .mq ::-webkit-scrollbar-thumb { background: rgba(174,204,185,.3); border-radius: 8px; }
-/* Reuse the pre-existing heavy-effects opt-in. No new always-on blur. */
-.rich-fx:not(.perf):not(.auto-perf) .mq__pane { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+/* v8.9.113: no blur on the pane even in rich-fx - the side drawer slides over it, and the blurred
+   pane under the moving drawer is what tore for a split second on TV. */
 /* v8.9.112: never blur the side drawer: it slides and scrolls over the page image, and the
    backdrop compositor tore for a split second on TV (his photo). Opaque + no blur = no bleed-through. */
 .theme-light .mq { --mq-green: #16813a; --mq-ink: #10291c; --mq-muted: #4a6254; --mq-card: rgba(255,255,255,.45); --mq-stroke: rgba(28,82,46,.18); background: linear-gradient(135deg,rgba(218,237,225,.97),rgba(239,244,235,.96)); }
@@ -2269,7 +2265,7 @@ body.mihrab-active .hekam-w__text {
    (js/glass.js), so the tiles looked like slices that do not belong to the picture. Now: one even dim; the panel has no slab of its own
    (the rich-fx blur + dark box made a hard rectangle behind the tiles) and no scale / slide on opening (the tiles' glass is cut from the picture
    at the panel's real place, so a moving panel showed them sliding against the background): it only fades in. ===== */
-.cc__dim { background: rgba(0, 0, 0, 0.42); }
+.cc__dim { background: rgba(4, 6, 12, 0.92); } /* v8.9.113: opaque - the home behind stays live while the shade is open */
 .cc__panel, .cc.is-open .cc__panel { transform: none; transition: opacity 200ms ease; }
 .rich-fx .cc__panel, .perf .cc__panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; box-shadow: none; }
 
@@ -3790,9 +3786,9 @@ body[data-sky-wx="rain"] .sky::after, body[data-sky-wx="cloud"] .sky::after { op
    (as in the reference picture), not an opaque full screen.
    ============================================================ */
 .quran-audio-overlay {
-    background: rgba(0, 0, 0, 0.38);
-    -webkit-backdrop-filter: blur(14px) saturate(1.1);
-    backdrop-filter: blur(14px) saturate(1.1);
+    background: rgba(4, 6, 12, 0.88);   /* v8.9.113: opaque - no live blur while the card animates in/out (the photo background set from JS still wins) */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 .quran-audio-screen {
     top: 4.5%;
@@ -3805,9 +3801,9 @@ body[data-sky-wx="rain"] .sky::after, body[data-sky-wx="cloud"] .sky::after { op
     padding: 26px 40px 30px;
     gap: 14px;
     justify-content: flex-start;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(0, 0, 0, 0.30) 100%), rgba(14, 15, 18, 0.58);
-    -webkit-backdrop-filter: blur(26px) saturate(1.4);
-    backdrop-filter: blur(26px) saturate(1.4);
+    background: linear-gradient(180deg, #262a33 0%, #1a1d24 38%, #101218 100%);   /* v8.9.113: solid - the frosted card animated in over the live launcher and tore */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 24px;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 24px 60px rgba(0, 0, 0, 0.55);
@@ -3828,8 +3824,8 @@ body.quran-audio-active .pw-bar { opacity: 1 !important; }
 .perf .quran-audio-screen, .perf .quran-audio-overlay {
     -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-.perf .quran-audio-screen { background: rgba(18, 20, 26, 0.90); }
-.perf .quran-audio-overlay { background: rgba(0, 0, 0, 0.62); }
+.perf .quran-audio-screen { background: #171a21; } /* v8.9.113 */
+.perf .quran-audio-overlay { background: rgba(4, 6, 12, 0.88); } /* v8.9.113 */
 
 /* ============================================================
    v8.7.12 — the listening page is a full page of its own: a Mushaf-style backdrop
@@ -4020,8 +4016,8 @@ html[dir="rtl"] .rw { right: auto; left: 440px; }
 .cc__viewport { max-height: 820px; }
 body:not(.perf):not(.auto-perf) .cc__panel,
 body:not(.perf):not(.auto-perf) .rich-fx .cc__panel {
-    -webkit-backdrop-filter: blur(36px) saturate(1.5);
-    backdrop-filter: blur(36px) saturate(1.5);
+    -webkit-backdrop-filter: none;   /* v8.9.113: the panel is opaque anyway; the blur only cost frames */
+    backdrop-filter: none;
 }
 /* no backdrop-filter (older TV browsers) or low-power mode: a little more opaque so the text stays readable, still see-through */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -4030,11 +4026,11 @@ body:not(.perf):not(.auto-perf) .rich-fx .cc__panel {
 body.perf .cc__panel, body.auto-perf .cc__panel,
 body.perf .cc.is-open .cc__panel, body.auto-perf .cc.is-open .cc__panel { background: rgba(22, 26, 38, 0.62) !important; }
 /* The Home Screen behind the panel is blurred and dimmed as a whole (like a phone shade) so widgets and the dock never show through as sharp text. */
-.cc__dim { background: rgba(0, 0, 0, 0.46); }
-body:not(.perf):not(.auto-perf) .cc__dim { -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px); }
-body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(0, 0, 0, 0.62); }
+.cc__dim { background: rgba(4, 6, 12, 0.92); } /* v8.9.113: opaque */
+body:not(.perf):not(.auto-perf) .cc__dim { -webkit-backdrop-filter: none; backdrop-filter: none; } /* v8.9.113 */
+body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(4, 6, 12, 0.92); } /* v8.9.113: opaque in every mode */
 .has-cc .hekam-widget { opacity: 0 !important; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cc__dim { background: rgba(0, 0, 0, 0.62); } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cc__dim { background: rgba(4, 6, 12, 0.92); } }
 /* The full grid is about 1130 px tall on the 1080 px stage, so the panel is drawn at 86% (everything then fits, nothing cut off). */
 .cc__panel, .cc.is-open .cc__panel { top: 30px; right: 48px; transform: scale(0.86) !important; transform-origin: 100% 0; }
 .cc__viewport { max-height: 1020px; }
@@ -4633,11 +4629,11 @@ body.txt-mauve .status.cg-dark, body.txt-mauve .statusx.cg-dark, body.txt-mauve 
 body.qa-modal-on .qa-widget-slot { display: none !important; }
 /* v8.7.87: the prayer row under the listening card now takes the normal widget glass (baked from the page picture, which is the glass source while the page is open) */
 .qa-widget-slot .sx-occ { display: none !important; }
-.qa-modal-box.is-open { background: rgba(0, 0, 0, 0.30) !important; }
+.qa-modal-box.is-open { background: rgba(4, 6, 12, 0.94) !important; } /* v8.9.113: opaque dim - it fades over the live listening screen */
 .qa-modal-inner.qa-modal-inner--rec {
     width: 53%; max-width: 768px; max-height: 50vh; padding: 17px 22px; border-radius: 22px;
     isolation: isolate;
-    background: rgba(255, 255, 255, 0.06) !important;
+    background: rgba(16, 20, 32, 0.97) !important;   /* v8.9.113: solid - the 43-reciter list scrolls over the live player */
     border: 1px solid rgba(255, 255, 255, 0.30) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 28px rgba(0, 0, 0, 0.14) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
@@ -4689,7 +4685,7 @@ body.glass-clear .qa-modal-inner--rec { background: rgba(14, 16, 22, 0.55) !impo
 /* v8.7.87: the Quran listening card has the reciter picker's look (pre-blurred frosted pane) and a FIXED height, so a long ayah never changes the layout or moves the widget row */
 .quran-audio-screen {
     height: 54vh !important; max-height: none !important; isolation: isolate;
-    background: rgba(255, 255, 255, 0.06) !important;
+    background: linear-gradient(180deg, #262a33 0%, #1a1d24 38%, #101218 100%) !important;   /* v8.9.113: solid - it was 6% white over the live launcher (the baked glass pane is gone too), and the card animates in over live content */
     border: 1px solid rgba(255, 255, 255, 0.30) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 10px 28px rgba(0, 0, 0, 0.14) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
@@ -4723,7 +4719,7 @@ body.glass-clear .qa-modal-inner--rec { background: rgba(14, 16, 22, 0.55) !impo
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 .quran-audio-overlay::after { display: none !important; }
-.perf .quran-audio-overlay { background: rgba(0, 0, 0, 0.62) !important; }
+.perf .quran-audio-overlay { background: rgba(4, 6, 12, 0.88) !important; } /* v8.9.113: opaque in perf too */
 body.quran-audio-active .status { opacity: 0 !important; pointer-events: none !important; }
 .qa-more-credit { margin: 6px 4px 2px; font-size: 11px; line-height: 1.45; color: rgba(255, 255, 255, 0.62); direction: ltr; text-align: center; }
 

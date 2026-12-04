@@ -41,15 +41,16 @@
     var TARGETS = [
         ".dock",
         ".status",            /* the clock and avatar pill */
-        ".cc__t",
         ".scard__art--glass"
+        /* v8.9.113: .cc__t left the lens set - the grid scrolls and its slices lagged a frame behind,
+           which read as tearing; the tiles are solid now (launcher.css). */
     ];
 
     /* v8.7.80: with a gradient chosen (body.txt-mauve) the launcher widgets get the same pre-blurred, light and neutral pane (no shade, no backdrop-filter, which the TV ignores) */
-    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".qa-modal-inner--rec", ".quran-audio-screen", ".sx-strip", ".sx-panel", ".sx-dome"];   /* v8.9.85: the unified widget's sections get their own panes - the same frosted mechanism as the old widgets, one slice per section */
+    var WIDGETS = [".statusx", ".hekam-widget", ".rw", ".sx-strip", ".sx-panel", ".sx-dome"];   /* v8.9.113: the listening card and the reciter modal left the widget lenses - both move/scroll over live content and the slice lagged a frame; they are solid now (custom.css) */   /* v8.9.85: the unified widget's sections get their own panes - the same frosted mechanism as the old widgets, one slice per section */
     function targets() { return TARGETS.concat(WIDGETS).join(","); }
     function widgetsOn() { return document.body.classList.contains("txt-mauve") || !!document.querySelector(".hekam-widget--grad"); }
-    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("qa-modal-inner--rec") || c.contains("quran-audio-screen") || c.contains("sx-strip") || c.contains("sx-panel") || c.contains("sx-dome") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
+    function isWidget(el) { var c = el.classList; return c.contains("statusx") || c.contains("hekam-widget") || c.contains("rw") || c.contains("sx-strip") || c.contains("sx-panel") || c.contains("sx-dome") || (c.contains("status") && body.classList.contains("txt-mauve")); }   /* v8.7.83: the clock pill joins the widgets while a gradient is on */
 
     var baked = "";          /* data URL of the frozen backdrop */
     var bakedFrom = "";      /* the artwork it was made from */
