@@ -2170,9 +2170,9 @@ body.mihrab-active .hekam-w__text {
     position: fixed;
     top: 0; right: 0; bottom: 0; left: 0;
     z-index: 100;
-    background: rgba(4, 10, 8, 0.95);
-    -webkit-backdrop-filter: blur(25px);
-    backdrop-filter: blur(25px);
+    background: #040a08;   /* v8.9.112: fully opaque, no blur - it sits over the mushaf page like the drawer */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     direction: rtl;
     padding: 36px 56px;
     box-sizing: border-box;

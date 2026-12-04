@@ -986,10 +986,10 @@ body.is-editing .rows {
     padding: 12px;
     box-sizing: border-box;
     border-radius: 30px;
-    background: rgba(58, 58, 64, 0.72);
-    -webkit-backdrop-filter: blur(40px) saturate(170%);
-    backdrop-filter: blur(40px) saturate(170%);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+    background: #26272e;   /* v8.9.112: opaque - the blurred translucent panel tore while navigating on TV */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
     opacity: 0;
     transform: scale(0.9);
     transform-origin: 30% 0;
@@ -1011,14 +1011,14 @@ body.is-editing .rows {
     color: #fff;
     font-size: 31px;
     font-weight: 600;
-    transition: background 160ms ease, color 160ms ease, transform 220ms ease;
+    transition: none;   /* v8.9.112: focus is a class swap only, no animated repaint */
 }
 
 .appmenu__icon { display: flex; opacity: 0.9; }
 
 .appmenu__item.is-destructive { color: #ff453a; }
 
-.appmenu__item.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.03); }
+.appmenu__item.is-focused { background: #fff; color: #1d1d1f; }
 
 .appmenu__item.is-focused.is-destructive { color: #ff3b30; }
 
@@ -1033,9 +1033,9 @@ body.is-editing .rows {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.62);
-    -webkit-backdrop-filter: blur(30px);
-    backdrop-filter: blur(30px);
+    background: rgba(8, 9, 12, 0.92);   /* v8.9.112: opaque - no live blur over the page behind */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     opacity: 0;
     pointer-events: none;
     transition: opacity 220ms ease;
@@ -1094,12 +1094,12 @@ body.is-editing .rows {
     color: #fff;
     font-size: 32px;
     font-weight: 600;
-    transition: background 160ms ease, color 160ms ease, transform 240ms var(--spring, ease);
+    transition: none;   /* v8.9.112: class swap only */
 }
 
 .aplalert__btn.is-destructive { color: #ff453a; }
 
-.aplalert__btn.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.06); }
+.aplalert__btn.is-focused { background: #fff; color: #1d1d1f; }   /* v8.9.112: class swap only */
 
 .aplalert__btn.is-focused.is-destructive { color: #ff3b30; }
 
@@ -1151,9 +1151,9 @@ body.is-editing .rows {
 
 .sources__dim {
     position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-    background: rgba(6, 8, 14, 0.7);
-    -webkit-backdrop-filter: blur(40px) saturate(1.4);
-    backdrop-filter: blur(40px) saturate(1.4);
+    background: rgba(6, 8, 14, 0.94);   /* v8.9.112: opaque - no live blur while the overlay list is navigated */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 .perf .sources__dim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(6, 8, 14, 0.9); }
@@ -1215,7 +1215,7 @@ body.is-editing .rows {
 
 .search.is-open { opacity: 1; pointer-events: auto; visibility: visible; }
 
-.search__dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(6, 8, 14, 0.82); -webkit-backdrop-filter: blur(40px) saturate(1.4); backdrop-filter: blur(40px) saturate(1.4); }
+.search__dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(6, 8, 14, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; } /* v8.9.112: opaque - no live blur */
 
 .perf .search__dim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(6, 8, 14, 0.94); }
 
