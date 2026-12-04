@@ -1,3 +1,15 @@
+## 8.9.109
+
+- Wisdom & Sermons: a new page with 12 sections of verified sayings, and a reading window with four looks (switch with the left arrow, the choice is saved).
+- Saadi tafsir window: four looks (gold glass, cream reading mode, mihrab arch, octagonal star) saved per device, a single bottom button bar, and the window follows the ayah being recited.
+- English translation of the meaning for 12 sayings (a plain translation, not a scholarly one; marked as such on screen).
+- Fixed: the ayah number was printed twice in the tafsir window.
+- Fixed: an indexOf error in navigation.
+- TV Check: boot time, calibration and soft-reload lines.
+- Decorations use eight-point stars and dots only.
+- Not tested on a physical TV yet: focus scaling at the screen edge, reading distance, follow-recitation with real audio.
+- Version bump and bundle. No daemon, alert or updater change.
+
 ## 8.9.108
 
 - Prayer page: a seven-day adhkar strip above the categories; each adhkar tile shows today's progress ("23 of 23") and ticks when the day is finished.
