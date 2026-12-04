@@ -35,14 +35,13 @@
         ".tb-dense .tb-row{font-size:24px;padding:5px 18px;margin:2px 0;border-radius:12px}.tb-dense .tb-row small{font-size:18px}.tb-dense .tb-ban{font-size:18px;padding:2px 18px;margin:0}" +
         ".tb-row small{display:block;font-size:22px;opacity:.7}.tb-ban{margin:6px 0;padding:10px 20px;font-size:24px}.tb-warn{color:#ffd9a8}.tb-list{height:100%;overflow:hidden}.tb-txt{overflow:hidden;font-size:30px;line-height:1.7;height:66%}" +
         ".tb-countwrap{display:flex;align-items:stretch;direction:ltr;background:#000;position:absolute;left:0;top:0;right:0;bottom:0;padding:0 40px}.tb-scene-black .tb-head{display:none}.tb-scene-black .tb-foot{background:#000}.tb-beadshadow{position:absolute;left:50%;bottom:-6px;width:56px;height:10px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.5)}" +
-        ".tb-beadcol{flex:0 0 340px;margin-right:342px;display:flex;justify-content:center;overflow:hidden;position:relative}" +  /* strand center at 65% of the screen, measured from the frames (audit r6) */
+        ".tb-beadcol{flex:0 0 340px;margin-right:342px;display:flex;justify-content:center;overflow:hidden;position:relative;isolation:isolate}" +   /* v8.9.114: the clip gets its own layer so the moving beads never repaint the cord */  /* strand center at 65% of the screen, measured from the frames (audit r6) */
         ".tb-cord{position:absolute;left:50%;width:12px;margin-left:-6px;top:-2px;bottom:-2px;background-repeat:repeat-y;background-position:center top;background-size:12px auto} /* v8.9.112: no layout animation on the cord: it repainted the tiled rope image every frame and tore on TV */" +  /* center-core tile at 1:1 keeps the video's rope twist readable (audit r2) */
-        ".tb-marker{position:absolute;left:50%;top:0;transition:transform 1s ease-in,opacity .8s ease;pointer-events:none;z-index:1}" +
-        ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2}" +
+        ".tb-marker{position:absolute;left:50%;top:0;transition:transform 1s ease-in,opacity .8s ease;pointer-events:none;z-index:1;will-change:transform}" +
+        ".tb-bead{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .25s ease-out,opacity .25s ease-out;z-index:2;will-change:transform}" +
         ".tb-bead img{width:106px;height:auto}" +  /* natural aspect; per-style width overrides below */
         "" +
-        ".tb-tasselimg{position:absolute;left:50%;top:0;height:262px;width:auto;transform:translate(-50%,-320px);transition:transform .6s ease-out;z-index:3}" +  /* the end piece TRAVELS with the strand and arrives as the round completes (video f036->f048; audit r6) */
-        ".tb-bead.tb-low img{-webkit-box-reflect:below 2px -webkit-linear-gradient(top, rgba(255,255,255,.16), transparent 55%)}" +
+        ".tb-tasselimg{position:absolute;left:50%;top:0;height:262px;width:auto;transform:translate(-50%,-320px);transition:transform .6s ease-out;z-index:3;will-change:transform}" +  /* the end piece TRAVELS with the strand and arrives as the round completes (video f036->f048; audit r6) */
         ".tb-textcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 30px}" +
         "@font-face{font-family:'TbAmiri';src:url(fonts/amiri.woff2) format('woff2');font-weight:400;font-display:swap}" +
         /* the counter face: Amiri's ٠ is a diamond dot identical to the progress diamonds. Every Arabic font draws ٠ as a dot; Noto Kufi's is the
@@ -143,6 +142,7 @@
         var cord = el("div", "tb-cord");
         cord.style.backgroundImage = "url(" + IMG + cfg.cord + ")";
         col.appendChild(cord);
+        col.appendChild(el("div", "tb-beadshadow"));   /* v8.9.114: the static soft shadow under the strand, instead of the box-reflect that re-rendered on every bead move */
         var marker = null;
         if (cfg.marker) {
             marker = el("img", "tb-marker");

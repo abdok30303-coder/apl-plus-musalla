@@ -459,7 +459,7 @@ body.is-editing .rows {
     opacity: 0;
     pointer-events: none;
     visibility: hidden;
-    transition: opacity 350ms ease, visibility 350ms ease;
+    transition: opacity 160ms ease, visibility 160ms ease;   /* v8.9.114: short fade - an opaque layer, nothing to composite */
 }
 
 .settings.is-open { opacity: 1; pointer-events: auto; visibility: visible; }
@@ -467,9 +467,9 @@ body.is-editing .rows {
 .settings__bg {
     position: absolute;
     top: 0; right: 0; bottom: 0; left: 0;
-    background: linear-gradient(160deg, rgba(36, 84, 168, 0.62), rgba(10, 26, 66, 0.82));
-    -webkit-backdrop-filter: blur(40px) saturate(1.5);
-    backdrop-filter: blur(40px) saturate(1.5);
+    background: linear-gradient(160deg, #2b3446 0%, #171b24 100%);   /* v8.9.114: opaque - the 40px blur faded in over the live Home Screen and tore */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
 .settings__title {
@@ -991,14 +991,12 @@ body.is-editing .rows {
     backdrop-filter: none;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
     opacity: 0;
-    transform: scale(0.9);
-    transform-origin: 30% 0;
-    transition: opacity 180ms ease, transform 320ms var(--spring, cubic-bezier(.2,.9,.25,1.15));
+    transition: opacity 180ms ease;   /* v8.9.114: no scale on open - the scaled panel re-rasterized over the live page and tore on TV */
 }
 
 .appmenu.is-above .appmenu__panel { transform-origin: 30% 100%; }
 
-.appmenu.is-open .appmenu__panel { opacity: 1; transform: scale(1); }
+.appmenu.is-open .appmenu__panel { opacity: 1; }
 
 .appmenu__item {
     display: flex;
@@ -1051,11 +1049,7 @@ body.is-editing .rows {
     display: flex;
     flex-direction: column;
     text-align: center;
-    transform: scale(0.94);
-    transition: transform 320ms var(--spring, cubic-bezier(.2,.9,.25,1.15));
-}
-
-.aplalert.is-open .aplalert__box { transform: scale(1); }
+}   /* v8.9.114: no scale on open - the container's own fade is enough */
 
 .aplalert__title { margin: 0 0 18px; font-size: 46px; font-weight: 700; color: #fff; flex: none; }
 
@@ -1293,7 +1287,7 @@ body.is-editing .rows {
 
 .profiles.is-open { opacity: 1; pointer-events: auto; visibility: visible; }
 
-.profiles__dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(270deg, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.6) 40%, rgba(0,0,0,0.35) 100%); }
+.profiles__dim { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(270deg, rgba(4,6,12,0.97) 0%, rgba(4,6,12,0.94) 40%, rgba(4,6,12,0.9) 100%); } /* v8.9.114: opaque - the live Home Screen showed through the shade */
 
 .profiles__panel { position: absolute; top: 120px; right: 70px; width: 420px; }
 
@@ -1441,7 +1435,7 @@ body.is-editing .rows {
     will-change: transform;
 }
 
-.sw__card { flex: none; width: 1000px; opacity: 0.55; transform: scale(0.9); transition: transform 240ms var(--ease), opacity 200ms ease; }
+.sw__card { flex: none; width: 1000px; opacity: 0.55; transition: opacity 200ms ease; } /* v8.9.114: no scale - the card images re-rasterized on focus */
 
 .sw__card.is-focused { opacity: 1; transform: none; }
 

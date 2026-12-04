@@ -114,8 +114,7 @@ body.glass .cc__t.is-focused { background: #f5f5f7; }
    M8 over 36 moves: 37 to 47 images a second with frames up to 167 ms before,
    53 to 56 with none above 33 ms after. */
 body.glass .cc__t {
-    transition: transform 220ms var(--spring, ease), color 150ms ease;
-    will-change: transform;
+    transition: color 150ms ease;   /* v8.9.114: the tiles no longer scale or transform, so no transform transition and no forced layer */
 }
 
 /* The Control Center's tiles are circles and pills: a straight hairline ran past
