@@ -1397,6 +1397,11 @@
         cacheDom();
         dom.hint.querySelector(".hint__text").textContent = APL.t("Press ▲ for full screen");   // index.html only has the English text
         startClock();
+        /* v8.9.108 (audit B29): if a settings file could not be read, say so once instead of silently showing defaults. */
+        try {
+            var _bad = APL.sys.loadFailures ? APL.sys.loadFailures() : [];
+            if (_bad.length && APL.toast) APL.toast(APL.t("Some settings could not be read and went back to their defaults. A copy of the damaged file is kept."), true);
+        } catch (eBad) {}
         APL.sys.registerKeys();
         document.body.classList.toggle("reduce-motion", !!APL.sys.pref("reduceMotion"));
         APL.sys.onPref("reduceMotion", function (v) { document.body.classList.toggle("reduce-motion", !!v); });

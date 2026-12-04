@@ -2215,7 +2215,9 @@ window.APL_LANG_AR_EXTRA = {
     "Bigger rows in Settings and bigger prayer times.": "صفوف الإعدادات أكبر ومواقيت الصلاة أوضح.",
     /* v8.9.108 (audit A14): Hijri date at Maghrib */
     "Hijri date changes at Maghrib": "تقليب التاريخ الهجري عند المغرب",
-    "Off: the date changes at midnight. On: it moves to the next Hijri day after today's Maghrib.": "متوقف: التاريخ بيتقلب نص الليل. مفعّل: بيتقلب للنهار الهجري الجديد بعد مغرب النهاردة."
+    "Off: the date changes at midnight. On: it moves to the next Hijri day after today's Maghrib.": "متوقف: التاريخ بيتقلب نص الليل. مفعّل: بيتقلب للنهار الهجري الجديد بعد مغرب النهاردة.",
+    /* v8.9.108 (audit B29): a settings file that could not be read */
+    "Some settings could not be read and went back to their defaults. A copy of the damaged file is kept.": "بعض الإعدادات ما اتقريتش ورجعت للافتراضي، وفيه نسخة من الملف التالف محفوظة."
 };
 
 /* === js/i18n.js === */
@@ -3963,8 +3965,21 @@ window.APL_CATALOG = [
                          appearance: 1, folders: 1, aerialHidden: 1, smartHubTileSet: 1 };
     DEFAULTS.recentApps = [];
     var COLORS = ["#ff9f0a", "#30d158", "#0a84ff", "#bf5af2", "#ff375f", "#64d2ff", "#ffd60a", "#ac8e68"];
+    /* v8.9.108 (audit B29): a damaged settings file used to fall back to the defaults in silence, so the viewer's
+       choices disappeared with no word. Keep the damaged copy and record it, so the Home Screen can say so once. */
+    var loadFailures = [];
     function load(k, fallback) {
-        try { var v = JSON.parse(global.localStorage.getItem(k) || "null"); return v || fallback; } catch (e) { return fallback; }
+        var raw = null;
+        try { raw = global.localStorage.getItem(k); } catch (e) { return fallback; }
+        if (raw === null || raw === "") return fallback;
+        try {
+            var v = JSON.parse(raw);
+            return v || fallback;
+        } catch (e2) {
+            if (loadFailures.indexOf(k) === -1) loadFailures.push(k);
+            try { global.localStorage.setItem(k + ".bad." + Date.now(), raw); } catch (e3) {}
+            return fallback;
+        }
     }
     function save(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -6134,6 +6149,8 @@ window.APL_CATALOG = [
     global.APL.sys = {
         PREVIEW: PREVIEW,
         pref: pref, setPref: setPref, onPref: onPref, profiles: profiles,
+        /* v8.9.108 (audit B29): which settings files could not be read at start-up (empty on a healthy device). */
+        loadFailures: function () { return loadFailures.slice(); },
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource,
@@ -25266,6 +25283,11 @@ window.APL_DEVICES = [
         cacheDom();
         dom.hint.querySelector(".hint__text").textContent = APL.t("Press ▲ for full screen");   // index.html only has the English text
         startClock();
+        /* v8.9.108 (audit B29): if a settings file could not be read, say so once instead of silently showing defaults. */
+        try {
+            var _bad = APL.sys.loadFailures ? APL.sys.loadFailures() : [];
+            if (_bad.length && APL.toast) APL.toast(APL.t("Some settings could not be read and went back to their defaults. A copy of the damaged file is kept."), true);
+        } catch (eBad) {}
         APL.sys.registerKeys();
         document.body.classList.toggle("reduce-motion", !!APL.sys.pref("reduceMotion"));
         APL.sys.onPref("reduceMotion", function (v) { document.body.classList.toggle("reduce-motion", !!v); });

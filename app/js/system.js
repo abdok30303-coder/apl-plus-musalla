@@ -185,8 +185,21 @@
                          appearance: 1, folders: 1, aerialHidden: 1, smartHubTileSet: 1 };
     DEFAULTS.recentApps = [];
     var COLORS = ["#ff9f0a", "#30d158", "#0a84ff", "#bf5af2", "#ff375f", "#64d2ff", "#ffd60a", "#ac8e68"];
+    /* v8.9.108 (audit B29): a damaged settings file used to fall back to the defaults in silence, so the viewer's
+       choices disappeared with no word. Keep the damaged copy and record it, so the Home Screen can say so once. */
+    var loadFailures = [];
     function load(k, fallback) {
-        try { var v = JSON.parse(global.localStorage.getItem(k) || "null"); return v || fallback; } catch (e) { return fallback; }
+        var raw = null;
+        try { raw = global.localStorage.getItem(k); } catch (e) { return fallback; }
+        if (raw === null || raw === "") return fallback;
+        try {
+            var v = JSON.parse(raw);
+            return v || fallback;
+        } catch (e2) {
+            if (loadFailures.indexOf(k) === -1) loadFailures.push(k);
+            try { global.localStorage.setItem(k + ".bad." + Date.now(), raw); } catch (e3) {}
+            return fallback;
+        }
     }
     function save(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -2356,6 +2369,8 @@
     global.APL.sys = {
         PREVIEW: PREVIEW,
         pref: pref, setPref: setPref, onPref: onPref, profiles: profiles,
+        /* v8.9.108 (audit B29): which settings files could not be read at start-up (empty on a healthy device). */
+        loadFailures: function () { return loadFailures.slice(); },
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource,
