@@ -9,7 +9,9 @@
     var APL = global.APL;
     if (!APL) return;
     var ar = function () { return APL.lang === "ar"; };
-    function T(a, e) { return ar() ? a : e; }
+        function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function LT(v, a, b) { return ar() ? v[a] : TX(v[b]); }
+    function T(a, e) { return ar() ? a : TX(e); }
     function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
     function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
     function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : "&gt;"); }); }
