@@ -27,16 +27,16 @@ old.forEach(function (x) {
 /* 3) الإجمالي، والباقي بيقول «لا شرح متاح» */
 var withAny = h.filter(function (x) { return x.meaning_full || x.meaning; });
 var none = h.length - withAny.length;
-assert.strictEqual(full.length, 380, "the new full explanations must be 380, found " + full.length);
-assert.strictEqual(withAny.length, 582, "hadiths with an explanation must be 582, found " + withAny.length);
-assert.strictEqual(none, 1314, "hadiths with no explanation must be 1314, found " + none);
+assert.strictEqual(full.length, 585, "the new full explanations must be 585, found " + full.length);
+assert.strictEqual(withAny.length, 787, "hadiths with an explanation must be 787, found " + withAny.length);
+assert.strictEqual(none, 1109, "hadiths with no explanation must be 1109, found " + none);
 
 /* 4) «مقتطف» مرفوع بس على الشروح الكاملة */
 h.forEach(function (x) {
     if (x.meaningCut) assert.ok(x.meaning_full, "hadith " + x.id + ": meaningCut without meaning_full");
 });
 var cut = h.filter(function (x) { return x.meaningCut; });
-assert.strictEqual(cut.length, 217, "the excerpt flag must sit on 217 explanations, found " + cut.length);
+assert.strictEqual(cut.length, 332, "the excerpt flag must sit on 332 explanations, found " + cut.length);
 
 /* 5) القارئ: الكامل أولاً، ثم سطر الرابط، ثم سطر «مقتطف» — والرابط بيبان مش بيتفتح (التلفزيون مفيهوش متصفح) */
 assert.ok(/var m = it\.meaning_full \|\| it\.meaning;/.test(READER), "the reader must prefer meaning_full and fall back to meaning");
