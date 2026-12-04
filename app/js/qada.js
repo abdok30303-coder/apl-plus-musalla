@@ -270,6 +270,8 @@
 
     /* ---------- number questions and choices ---------- */
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "<"];
+    /* the price field also gets a "." key (12.5 a kilo); every other field stays whole numbers */
+    function padKeys() { return curId() === "price" ? PAD.concat(["."]) : PAD; }
     var F = {
         y: [["كم سنة فاتتك فيها الصلاة؟", "How many years of prayers did you miss?"], 0, "اختياري (الافتراضي صفر). تُحسب السنة ٣٦٥ يوماً والشهر ٣٠ يوماً تقريباً.", "Optional (default 0). A year counts as 365 days and a month as 30 days, approximately."],
         m: [["وكم شهراً إضافياً؟", "And how many extra months?"], 0, "اختياري، يمكنك التخطي (الافتراضي صفر).", "Optional, you can skip (default 0)."],
@@ -303,7 +305,7 @@
         body.appendChild(el("h2", "", esc(qtitle(q))));
         st.disp = el("div", "qd-ban", ""); st.disp.style.cssText = "font-size:44px;direction:ltr;text-align:center"; body.appendChild(st.disp);
         var pad = el("div", ""); pad.style.cssText = "display:flex;flex-wrap:wrap;direction:ltr;width:720px;margin:0 auto";
-        PAD.forEach(function (k) { var b = el("div", "qd-btn", k === "<" ? "&#9003;" : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
+        padKeys().forEach(function (k) { var b = el("div", "qd-btn", k === "<" ? "&#9003;" : k); b.style.cssText = "flex:0 0 220px;margin:4px;padding:4px;font-size:32px"; b.setAttribute("data-p", k); st.items.push(b); pad.appendChild(b); });
         body.appendChild(pad);
         var bar = el("div", "qd-btns"), sk = el("div", "qd-btn", esc(T("تخطي", "Skip"))), nx = el("div", "qd-btn", esc(T("متابعة", "Continue")));
         bar.appendChild(sk); bar.appendChild(nx); body.appendChild(bar); st.items.push(sk); st.items.push(nx);
@@ -311,8 +313,8 @@
         st.f0 = 4; refreshNum();
         foot0(T("أرقام الريموت أو الأزرار · ▲▼◀▶ · OK · رجوع · CH: تخطي", "Remote digits or buttons · ▲▼◀▶ · OK · Back · CH: Skip"));
     }
-    function refreshNum() { var v = st.v[curId()] || ""; st.disp.textContent = v ? dg(grp(v)) : dg("0"); }
-    function press(k) { var id = curId(), v = st.v[id] || ""; if (k === "<") v = v.slice(0, -1); else if (v.length < 8) v = (v === "0" ? "" : v) + k; st.v[id] = v; refreshNum(); }
+    function refreshNum() { var v = st.v[curId()] || "", i = v.indexOf("."); st.disp.textContent = v ? dg(i < 0 ? grp(v) : grp(v.slice(0, i)) + v.slice(i)) : dg("0"); }
+    function press(k) { var id = curId(), v = st.v[id] || ""; if (k === "<") v = v.slice(0, -1); else if (k === ".") { if (id !== "price" || v.indexOf(".") >= 0 || v.length > 6) return; v = (v || "0") + "."; } else if (v.length < 8) v = (v === "0" ? "" : v) + k; st.v[id] = v; refreshNum(); }
     function drawCho() {
         var id = curId(), q = CH[id];
         body.appendChild(el("h2", "", esc(qtitle(q))));
@@ -391,7 +393,8 @@
             var kf = kafGet(), kfg = kafGap(kf);
             var kline = kf.day ? (esc(T("صيام الكفارة المتتابع: ", "The kaffara fast in a row: ")) + "<b>" + num(kf.day) + "</b>" + esc(T(" من ٦٠ يوماً", " of 60 days")))
                                : esc(T("صيام الكفارة المتتابع: لسه ما بدأتش (٦٠ يوماً)", "The kaffara fast in a row: not started yet (60 days)"));
-            if (kfg === 0) kline += esc(T(" · سجّلت النهاردة", " · today is recorded"));
+            if (kafBack(kf)) kline += esc(T(" · ساعة الجهاز أقدم من آخر يوم مسجّل، اضبط التاريخ والوقت.", " · the device clock is earlier than the last recorded day: set the date and time."));
+            else if (kfg === 0) kline += esc(T(" · سجّلت النهاردة", " · today is recorded"));
             else if (kfg > 1) kline += esc(T(" · فيه فجوة من آخر يوم مسجّل (" + dg(kf.at) + ")، فالتتابع اتقطع — ابدأ العدّ من جديد.", " · there is a gap since the last recorded day (" + kf.at + "), so the run is broken: restart the count."));
             h += '<div class="qd-abi">' + kline + "</div>";
         }
@@ -433,15 +436,25 @@
         if (!k || typeof k !== "object" || Array.isArray(k)) return { day: 0, at: "" };
         var d = Math.round(+k.day); if (!isFinite(d) || d < 0) d = 0; if (d > 60) d = 60;
         var at = (typeof k.at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k.at)) ? k.at : "";
-        return { day: d, at: at };
+        var ts = +k.ts; if (!isFinite(ts) || ts <= 0) ts = 0;
+        return { day: d, at: at, ts: ts };
     }
-    function kafGap(k) { if (!k.at) return -1; var a = parseYmd(k.at); return a ? Math.round((parseYmd(ymd(new Date())) - a) / 86400000) : -1; }
+    var SAME_DAY_MS = 20 * 3600000;   /* a record made less than 20 hours after the last one is the same fasting day, even past midnight */
+    /* the device date is earlier than the last recorded day: the TV clock went back or was reset */
+    function kafBack(k) { if (!k.at) return false; var a = parseYmd(k.at); return !!a && parseYmd(ymd(new Date())) < a; }
+    function kafGap(k) {
+        if (!k.at) return -1; var a = parseYmd(k.at); if (!a) return -1;
+        var g = Math.round((parseYmd(ymd(new Date())) - a) / 86400000), dt = k.ts ? Date.now() - k.ts : -1;
+        if (g === 1 && dt >= 0 && dt < SAME_DAY_MS) return 0;
+        return g;
+    }
     function kafRecord() {
         var k = kafGet(), g = kafGap(k);
         if (k.day >= 60) { toast("خلصت الستين يوماً المتتابعة، تقبل الله. لو بدأت كفارة جديدة اضغط «ابدأ العدّ من جديد».", "You have finished the sixty days in a row, may Allah accept it. If you are starting a new kaffara, press Restart the count."); return false; }
+        if (kafBack(k)) { toast("ساعة الجهاز أقدم من آخر يوم مسجّل (" + dg(k.at) + ")، فلم يُسجَّل يوم جديد. اضبط تاريخ ووقت التلفزيون.", "The device clock is earlier than the last recorded day (" + k.at + "), so no new day was recorded. Set the TV date and time."); return false; }
         if (g === 0) { toast("سجّلت النهاردة خلاص.", "Today is already recorded."); return false; }
         if (g > 1) { toast("فيه فجوة من آخر يوم مسجّل (" + dg(k.at) + ")، فالتتابع اتقطع. ابدأ العدّ من جديد.", "There is a gap since the last recorded day (" + k.at + "), so the run is broken. Restart the count."); return false; }
-        if (!lsSet(KAFKEY, { day: k.day + 1, at: ymd(new Date()) })) { toast("تعذر حفظ عدّاد الكفارة، قد لا يبقى هذا التغيير.", "Could not save the kaffara count; this change may not be kept."); return false; }
+        if (!lsSet(KAFKEY, { day: k.day + 1, at: ymd(new Date()), ts: Date.now() })) { toast("تعذر حفظ عدّاد الكفارة، قد لا يبقى هذا التغيير.", "Could not save the kaffara count; this change may not be kept."); return false; }
         return true;
     }
     function kafReset() {
@@ -711,10 +724,12 @@
             }
         } else if (kind === "num") {
             var d = (c >= 48 && c <= 57) ? c - 48 : ((c >= 96 && c <= 105) ? c - 96 : -1);
+            var PN_ = padKeys().length;
             if (d >= 0) press(String(d));
-            else if (c === K.LEFT || c === K.RIGHT) { var rtlBar = ar() && f >= 11; setFocus(f + ((c === K.RIGHT) !== rtlBar ? 1 : -1)); }   /* v8.8.3: pad LTR, buttons bar RTL */
-            else if (c === K.DOWN) setFocus(f < 8 ? f + 3 : (f < 11 ? 11 : f)); else if (c === K.UP) setFocus(f < 3 ? f : (f < 11 ? f - 3 : 9));
-            else if (c === K.ENTER) { if (f < 11) press(PAD[f]); else advance(f === 11); }
+            else if (c === 190 || c === 110) press(".");
+            else if (c === K.LEFT || c === K.RIGHT) { var rtlBar = ar() && f >= PN_; setFocus(f + ((c === K.RIGHT) !== rtlBar ? 1 : -1)); }   /* v8.8.3: pad LTR, buttons bar RTL */
+            else if (c === K.DOWN) setFocus(f < PN_ - 3 ? f + 3 : (f < PN_ ? PN_ : f)); else if (c === K.UP) setFocus(f < 3 ? f : (f < PN_ ? f - 3 : 9));
+            else if (c === K.ENTER) { if (f < PN_) press(padKeys()[f]); else advance(f === PN_); }
         } else if (kind === "text") {
             if (c === K.DOWN) st.txtEl.scrollTop += 140; else if (c === K.UP) st.txtEl.scrollTop -= 140;
         } else if (kind === "week") {

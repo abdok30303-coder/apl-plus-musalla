@@ -42,7 +42,7 @@ ok(K.kafGet().day===0 && K.kafGet().at==="", "a fresh device starts at zero");
 ok(K.kafRecord()===true && K.kafGet().day===1 && K.kafGet().at==='2026-12-04', "recording a day counts one with today's date");
 var m1=msgs.length; ok(K.kafRecord()===false && K.kafGet().day===1 && msgs.length===m1+1, "the same day is not counted twice");
 ok(/النهاردة/.test(msgs[msgs.length-1]), "and it says today is already recorded");
-today='2026-12-05'; ok(K.kafRecord()===true && K.kafGet().day===2, "the next day counts on");
+today='2026-12-05'; store['apl.qada.kaf'].ts-=24*3600000; /* the real clock moves a day too (kaffara same-day rule uses the time stamp) */ ok(K.kafRecord()===true && K.kafGet().day===2, "the next day counts on");
 today='2026-12-09'; var m2=msgs.length;
 ok(K.kafRecord()===false && K.kafGet().day===2, "a gap refuses to count");
 ok(/فجوة/.test(msgs[msgs.length-1]), "and says the run is broken: "+msgs[msgs.length-1]);
