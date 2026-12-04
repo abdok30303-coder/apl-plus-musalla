@@ -319,8 +319,8 @@
        All inputs are whole units; the result is in cents. */
     function netEstate(total, funeral, debts, will, approved) {
         function c100(x) { return Math.round((+x || 0) * 100); }   /* whole cents, no float drift */
-        var t = c100(total), fu = Math.min(c100(funeral), t), afterF = t - fu;
-        var de = Math.min(c100(debts), afterF), afterD = afterF - de;
+        var t = Math.max(0, c100(total)), fu = Math.max(0, Math.min(c100(funeral), t)), afterF = t - fu;   /* floors: a negative estate never shows a negative funeral or debt */
+        var de = Math.max(0, Math.min(c100(debts), afterF)), afterD = afterF - de;
         var third = Math.floor(afterD / 3), w = Math.min(c100(will), afterD), capped = false;
         if (w > third && !approved) { w = third; capped = true; }
         return { total: t, funeral: fu, debts: de, afterDebts: afterD, will: w, willCapped: capped, willInput: c100(will), net: afterD - w, debtsExceeded: c100(debts) > afterF || c100(funeral) > t };

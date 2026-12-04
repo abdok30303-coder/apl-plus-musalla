@@ -28,3 +28,11 @@ var r4 = M.calc({ son: 2, father: 1 }, true, "eg"); assert.deepStrictEqual(r4.cl
 var ui = fs.readFileSync(path.join(__dirname, "..", "app", "js", "mawareeth.js"), "utf8");
 assert.ok(/res\.clamped && res\.clamped\.length/.test(ui) && /clampNote/.test(ui), "the result screen warns when a count was cut");
 console.log("ok   calc input: number reader, nisab on shown grams, cut counts reported");
+/* 4. estate floors and too-large amounts */
+var ne = M.netEstate(-100, 100, 50, 0, false);
+assert.ok(ne.funeral >= 0 && ne.debts >= 0 && ne.net >= 0, "negative estate: no negative funeral/debt/net");
+assert.strictEqual(M.netEstate(100000, 10000, 0, 0, false).net, 9000000, "normal estate unchanged");
+assert.strictEqual(M.netEstate(100, 200, 0, 0, false).debtsExceeded, true, "debtsExceeded kept");
+assert.strictEqual(M.centsOf(9e15, { n: 1, d: 2 }), null, "too large -> null");
+assert.ok(/overflowSeen/.test(ui) && /bigNote/.test(ui), "null cents give a note, not NaN");
+console.log("ok   estate floors + overflow note");

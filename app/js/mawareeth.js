@@ -70,6 +70,7 @@
         next: ["التالي", "Next"], calc: ["احسب", "Calculate"], edit: ["تعديل الورثة", "Edit heirs"], again: ["حساب جديد", "New calculation"],
         review: ["مراجعة", "Review"], none: ["اختر وارثاً واحداً على الأقل", "Pick at least one heir"],
         notCovered: ["غير مشمول: الخنثى، المناسخات، ذوو الأرحام، تعدد الوصايا (وصية واحدة فقط)، تعدد الأجنة، والغرقى والهدمى (موت جماعي في حادث واحد)، وموانع الإرث (كالقتل واختلاف الدين) والمطلقة في العدة. الحساب يفترض عدم وجود مانع. إن وُجد أحدها اسأل مختصاً.", "Not covered: khuntha, successive deaths, distant relatives, several separate wills (only one will amount is supported), more than one unborn child, the drowned and the crushed (several deaths in one event), and bars to inheritance (such as killing the deceased or a difference of religion) or a divorced wife in her waiting period. The result assumes no bar applies. If one applies, ask a specialist."],
+        bigNote: ["المبلغ كبير جداً لحسابه بدقة، فبعض الأنصبة ظاهرة كنسبة فقط.", "The amount is too large to split exactly, so some shares show as fractions only."],
         netEstate: ["الأنصبة تُقسم على ما بقي بعد التجهيز والديون والوصية.", "Shares apply to what remains after funeral costs, debts and the will."],
         disclaimer: ["حاسبة استرشادية وفق القانون المصري، وليست فتوى ولا إعلام وراثة. النتائج لغير القانون المصري تقريبية وتختلف بين الدول والمحاكم، فراجع المحكمة المحلية.", "Guidance only under Egyptian law. Not a fatwa and not a court inheritance certificate. Results for other laws or schools are approximate and differ between countries and courts; check with your local court."],
         amountQ: ["مبلغ التركة (اختياري)", "Estate amount (optional)"],
@@ -400,8 +401,9 @@
         return r.kind === "awl" ? (ar() ? "عول" : "Awl") : (r.kind === "radd" ? (ar() ? "رد" : "Radd") : "");
     }
     /* exact integer money: amount in whole units (max 10 digits); share n/d -> nearest 0.01 using integers only */
+    var overflowSeen = false;   /* a share too large for exact cents shows "-" and a note, never NaN */
     function moneyC(c) {
-        if (c === null) return "-";
+        if (c === null) { overflowSeen = true; return "-"; }
         var w = Math.floor(c / 100), r = c % 100, t = String(w), o = "", i;
         for (i = 0; i < t.length; i++) { if (i && (t.length - i) % 3 === 0) o += ","; o += t.charAt(i); }
         return dg(o + (r ? "." + (r < 10 ? "0" : "") + r : ""));
@@ -441,7 +443,7 @@
     }
     function drawResult() {
         st.kind = "result";
-        var res = E.calc(st.c, st.male, st.school || "eg"), v = st.vals || {}, net = v.amount ? E.netEstate(+v.amount, +v.funeral || 0, +v.debts || 0, +v.will || 0, !!st.approved) : null, list = el("div", "mw-list"); body.appendChild(list);
+        overflowSeen = false; var res = E.calc(st.c, st.male, st.school || "eg"), v = st.vals || {}, net = v.amount ? E.netEstate(+v.amount, +v.funeral || 0, +v.debts || 0, +v.will || 0, !!st.approved) : null, list = el("div", "mw-list"); body.appendChild(list);
         var again = el("div", "mw-btn", esc(T("again"))), ed = el("div", "mw-btn", esc(T("edit")));
         var bqLines = st.bqOn ? [{ kind: "son", boys: st.c.bq_sb || 0, girls: st.c.bq_sg || 0 }, { kind: "daughter", boys: st.c.bq_db || 0, girls: st.c.bq_dg || 0 }] : [];
         var pg = (st.preg && res.ok) ? E.calcPregnancy(st.c, st.male, st.school || "eg", st.fetus || "ibn") : ((st.missing && res.ok) ? E.calcMissing(st.c, st.male, st.school || "eg", st.missKey) : null);
@@ -512,6 +514,7 @@
             if (net.debtsExceeded) list.appendChild(el("div", "mw-ban mw-warn", esc(T("exceeded"))));
             list.appendChild(el("div", "mw-ban", esc(T("amtRound"))));
         }
+        if (overflowSeen) list.appendChild(el("div", "mw-ban mw-warn", esc(T("bigNote"))));
         list.appendChild(el("div", "mw-ban", esc(T("netEstate"))));
         list.appendChild(el("div", "mw-ban", esc(T("disclaimer"))));
         var bar = el("div", "mw-btns"); bar.style.marginTop = "14px"; ed.style.fontSize = again.style.fontSize = "34px"; ed.style.padding = again.style.padding = "16px";
