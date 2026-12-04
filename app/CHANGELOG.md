@@ -5,6 +5,7 @@
 - Large Text now reaches the prayer page (names, times and the hero countdown), not only the Settings rows and the Mushaf.
 - Arabic search: ta-marbuta folds to ha, so "الفاتحه" and "الْفَاتِحَة" find "الفاتحة" (display text is unchanged). The app-name search normalises Arabic the same way.
 - Accessibility: one "Elderly Mode" switch turns on Large Text, High Contrast and Reduce Motion together.
+- Qada counter: an optional daily goal (1-5 make-up prayers, Off by default) and a "Today: X of Y" line under the bar; the goal never changes the plan rate or any count.
 - Tools: translation-coverage.py lists every APL.t string with no Arabic entry and exits non-zero when one is missing; the five it found are now translated.
 - Version bump and bundle. No daemon, alert or updater change.
 

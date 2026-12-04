@@ -218,6 +218,16 @@
         foot0(T("▲▼ للتنقل · OK للاختيار · رجوع للخروج", "▲▼ move · OK select · Back to close"));
     }
     function remain(q) { var n = 0, i; for (i = 0; i < 5; i++) n += q.rem[i]; return n; }
+    /* v8.9.108 (audit B53): an optional daily goal (1-5 make-up prayers) and today's progress.
+       The goal is a target only; it never changes the plan rate or any count. */
+    function qGoal(q) { return q && q.goal >= 1 && q.goal <= 5 ? q.goal : 0; }
+    function qToday(q) {
+        if (!q) return 0;
+        var t = ymd(new Date());
+        if (!q.today || q.today.d !== t) q.today = { d: t, n: 0 };
+        return q.today.n || 0;
+    }
+    function bumpToday(q, n) { qToday(q); q.today.n = Math.max(0, (q.today.n || 0) + n); }
 
     /* ---------- number questions and choices ---------- */
     var PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "<"];
@@ -358,7 +368,7 @@
     function startCounter() {
         var c = st.calc; if (!c || !c.days) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("لا شيء لبدئه: أدخل مدة فائتة أولاً.", "Nothing to start: enter a missed period first.")); return false; }
         var prevC = lsGet(QKEY, null); if (prevC && !lsSet(QKEY + ".prev", prevC) && typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ نسخة من العدّاد السابق.", "Could not keep a copy of the previous counter."));   /* the earlier counter is kept, never silently lost */
-        if (!lsSet(QKEY, { rem: [c.days, c.days, c.days, c.days, c.days], tot: c.days, per: c.per || 5, start: ymd(new Date()), hist: [] })) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ العدّاد، قد لا يبقى هذا التغيير.", "Could not save the counter; this change may not be kept.")); return false; }
+        if (!lsSet(QKEY, { rem: [c.days, c.days, c.days, c.days, c.days], tot: c.days, per: c.per || 5, start: ymd(new Date()), hist: [], goal: qGoal(prevC) })) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ العدّاد، قد لا يبقى هذا التغيير.", "Could not save the counter; this change may not be kept.")); return false; }
         return true;
     }
 
@@ -371,18 +381,23 @@
         var sum = el("div", "qd-ban", esc(T("المتبقي ", "Left ")) + "<b>" + num(left) + "</b> / " + num(tot) + " · " + dg(pct) + "%" + (left ? " · " + esc(T("ينتهي نحو ", "done around ")) + finD + " (" + esc(T("بمعدل ", "at ")) + num(q.per) + esc(T(" يومياً", " a day")) + ")" : " · " + esc(T("ما شاء الله، انتهى القضاء!", "Mashallah, all made up!"))));
         body.appendChild(sum);
         var bar = el("div", "qd-bar", "<b style='width:" + pct + "%'></b>"); body.appendChild(bar);
+        var _g = qGoal(q), _t = qToday(q);
+        body.appendChild(el("div", "qd-abn", esc(T("النهاردة: ", "Today: ")) + "<b>" + num(_t) + "</b>" + (_g ? esc(T(" من ", " of ")) + "<b>" + num(_g) + "</b>" + (_t >= _g ? esc(T(" · تم هدف اليوم", " · today's goal is met")) : "") : "")));
         var list = el("div", "qd-list qd-compact"); list.style.height = "80%"; body.appendChild(list);
         PN.forEach(function (p, i) { var r = el("div", "qd-row", "<div>" + esc(T(p[0], p[1])) + "</div><div class='qd-v'>" + num(q.rem[i]) + "</div>"); r.setAttribute("data-k", String(i)); st.items.push(r); list.appendChild(r); });
+        var _gr = el("div", "qd-row", "<div>" + esc(T("هدف اليوم (صلوات قضاء)", "Today's goal (make-up prayers)")) + "</div><div class='qd-v'>" + (_g ? num(_g) : esc(T("بدون", "Off"))) + "</div>");
+        _gr.setAttribute("data-k", "goal"); st.items.push(_gr); list.appendChild(_gr);
         [["full", T("صلّيت يوماً كاملاً (خمس صلوات)", "Prayed a full day (five prayers)")], ["undo", T("تراجع عن آخر تسجيل", "Undo the last tick")], ["back", T("رجوع للقائمة", "Back to the menu")]].forEach(function (b) { var r = el("div", "qd-row", "<div>" + esc(b[1]) + "</div>"); r.setAttribute("data-k", b[0]); st.items.push(r); list.appendChild(r); });
-        foot0(T("▲▼ للتنقل · OK = صلّيت واحدة · رجوع", "▲▼ move · OK = prayed one · Back"));
+        foot0(T("▲▼ للتنقل · OK = صلّيت واحدة · OK على الهدف لتغييره · رجوع", "▲▼ move · OK = prayed one · OK on the goal to change it · Back"));
     }
     function counterAct(k) {
         var q = qstate(); if (!q) return;
         var i;
         if (k === "back") { show("menu"); return; }
-        if (k === "undo") { var last = q.hist.pop(); if (last !== undefined) { if (last === 9) { for (i = 0; i < 5; i++) q.rem[i]++; } else if (typeof last === "string") { for (i = 1; i < last.length; i++) q.rem[+last.charAt(i)]++; } else q.rem[last]++; } }
-        else if (k === "full") { var fm = ""; for (i = 0; i < 5; i++) if (q.rem[i] > 0) { q.rem[i]--; fm += i; } if (!fm) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("لا توجد صلاة متبقية لتسجيل يوم كامل.", "No prayers are left to record a full day.")); return; } q.hist.push(fm.length === 5 ? 9 : "f" + fm); }
-        else { i = +k; if (q.rem[i] > 0) { q.rem[i]--; q.hist.push(i); } else if (typeof APL !== "undefined" && APL.toast) APL.toast(T("هذه الصلاة انتهت، لم يتبقَّ منها شيء.", "That prayer is already done; nothing is left of it.")); }
+        if (k === "undo") { var last = q.hist.pop(); if (last !== undefined) { if (last === 9) { for (i = 0; i < 5; i++) q.rem[i]++; bumpToday(q, -5); } else if (typeof last === "string") { for (i = 1; i < last.length; i++) q.rem[+last.charAt(i)]++; bumpToday(q, -(last.length - 1)); } else { q.rem[last]++; bumpToday(q, -1); } } }
+        else if (k === "goal") { var gg = qGoal(q) + 1; q.goal = gg > 5 ? 0 : gg; if (!lsSet(QKEY, q) && typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ الهدف، قد لا يبقى هذا التغيير.", "Could not save the goal; this change may not be kept.")); show("counter", st.f); return; }
+        else if (k === "full") { var fm = ""; for (i = 0; i < 5; i++) if (q.rem[i] > 0) { q.rem[i]--; fm += i; } if (!fm) { if (typeof APL !== "undefined" && APL.toast) APL.toast(T("لا توجد صلاة متبقية لتسجيل يوم كامل.", "No prayers are left to record a full day.")); return; } q.hist.push(fm.length === 5 ? 9 : "f" + fm); bumpToday(q, fm.length); }
+        else { i = +k; if (q.rem[i] > 0) { q.rem[i]--; q.hist.push(i); bumpToday(q, 1); } else if (typeof APL !== "undefined" && APL.toast) APL.toast(T("هذه الصلاة انتهت، لم يتبقَّ منها شيء.", "That prayer is already done; nothing is left of it.")); }
         if (q.hist.length > 60) q.hist.shift();
         if (!lsSet(QKEY, q) && typeof APL !== "undefined" && APL.toast) APL.toast(T("تعذر حفظ العدّاد، قد لا يبقى هذا التغيير.", "Could not save the counter; this change may not be kept.")); show("counter", st.f);
     }
