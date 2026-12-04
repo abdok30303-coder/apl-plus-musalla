@@ -1,0 +1,53 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%)}</style></head>
+<body>
+<script>
+/* رياض الصالحين window harness: renders the real js/riyad.js over the real data file.
+   Hash: #list (the hadiths of door 1), #read (one hadith), #read2 (the next hadith), #en (English). */
+window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+var V=(location.hash||"").replace("#",""), en=V.indexOf("en")>=0;
+var ARD=["\u0660","\u0661","\u0662","\u0663","\u0664","\u0665","\u0666","\u0667","\u0668","\u0669"];
+window.APL={
+  lang: en ? "en" : "ar",
+  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+  digits:function(x){ return en ? String(x) : String(x).replace(/[0-9]/g, function(d){ return ARD[+d]; }); },
+  tx:function(x){ return x; },
+  sound:{tick:function(){}},
+  fetchJSON:function(p){
+    return new Promise(function(res,rej){
+      var r=new XMLHttpRequest(); r.open("GET",p,true);
+      r.onload=function(){ try{ var d=JSON.parse(r.responseText);
+        /* #grid20: a layout preview only. The real file has one door so far (the first batch);
+           this shows the grid as it will look with the book's 20 doors, placeholder names, no invented text. */
+        if (V.indexOf("grid20")>=0) {
+          var doors=[]; for (var i=1;i<=20;i++) doors.push({id:i, name:"الباب "+APL.digits(i)});
+          d={source:d.source, doors:doors, hadiths:d.hadiths};
+        }
+        res(d); }catch(e){ rej(e); } };
+      r.onerror=function(){ rej(new Error("xhr")); }; r.send();
+    });
+  }
+};
+</script>
+<script src="js/riyad.js"></script>
+<script>
+function key(c){ var e=new KeyboardEvent("keydown",{bubbles:true,cancelable:true}); Object.defineProperty(e,"keyCode",{get:function(){return c;}}); document.dispatchEvent(e); }
+function mark(){ var p=document.createElement("pre"); p.id="state"; p.style.display="none";
+  p.textContent="STATE view="+((document.querySelector(".rd-head h1")||{}).textContent||"?")+" | "+
+    ((document.querySelector(".rd-head span")||{}).textContent||"")+" | errs="+(__errs.join(";")||"none")+" | boxes="+document.querySelectorAll(".rd-box").length;
+  document.body.appendChild(p); }
+setTimeout(function(){
+  try { APL.riyad.open(); } catch(e) { __errs.push("OPEN "+e.message); }
+  setTimeout(function(){
+    if (V.indexOf("list")>=0 || V.indexOf("read")>=0) key(13);
+    if (V.indexOf("down")>=0) { key(40); key(39); }
+    setTimeout(function(){
+      if (V.indexOf("read")>=0) { key(13); if (V.indexOf("read2")>=0) key(39); if (V.indexOf("read3")>=0) { key(39); key(39); } }
+      if (V.indexOf("down")>=0) key(13);
+      setTimeout(mark, 700);
+    }, 600);
+  }, 800);
+}, 300);
+</script>
+</body></html>

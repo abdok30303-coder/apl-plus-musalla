@@ -1992,6 +1992,8 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 
 /* ===== v8.5.0: Hekam & Mawaez - Kalem Tayeb ===== */
 .pw-btn--hekam { border-color: rgba(255, 215, 0, .45); }
+/* v8.9.115: رياض الصالحين, next to the Wisdom page */
+.pw-btn--riyad { border-color: rgba(255, 215, 0, .45); }
 .statusx .hc__row--hekam { min-width: 280px; max-width: 480px; }
 .statusx .hc__label--hekam { color: #f5c518; }
 .statusx .hc__date--hekam { display: flex; flex-direction: column; overflow: hidden; }

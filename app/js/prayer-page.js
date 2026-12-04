@@ -826,6 +826,13 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (!APL.lazyLoad) return;
         APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam) go(); else loadFail(); });
     }
+    /* رياض الصالحين: a reading page of its own (js/riyad.js), the Wisdom window's sibling. Lazy-loaded, no new line in the page. */
+    function openRiyad() {
+        mainReturn = focusIndex;
+        if (APL.riyad) { APL.riyad.open(); return; }
+        if (!APL.lazyLoad) return;
+        APL.lazyLoad("js/riyad.js", function (ok) { if (ok && APL.riyad) APL.riyad.open(); else loadFail(); });
+    }
     function buildHikamHome() {
         bodyEl.innerHTML = "";
         tiles = [];
@@ -1316,7 +1323,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         next:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
         sparkle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L21 12l-6.6 2.8L12 22l-2.4-7.2L3 12l6.6-2.8z"/></svg>',
         refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
-        headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>'
+        headphones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>',
+        /* رياض الصالحين: an eight-pointed star over an open book, thin lines only (no plus, no four-point star) */
+        riyad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9.8V21"/><path d="M2.6 11.6c2.9-1.5 6.2-1.5 9.4.8 3.2-2.3 6.5-2.3 9.4-.8v9c-2.9-1.5-6.2-1.5-9.4.8-3.2-2.3-6.5-2.3-9.4-.8z"/><rect x="9.7" y="1.4" width="4.6" height="4.6"/><rect x="9.7" y="1.4" width="4.6" height="4.6" transform="rotate(45 12 3.7)"/></svg>'
     };
     /* v1.2.108: the radio, alert, auto-off, black screen and refresh buttons are small icon tiles (one short row) */
     function ic(path) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + path + "</svg>"; }
@@ -1417,6 +1426,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var hekamEntry = pwBtn(APL.lang === "ar" ? "حكم ومواعظ" : TX("Wisdom & Sermons"), "scroll", false, false, function () { openHekam(); });
         hekamEntry.classList.add("pw-btn--adhkar", "pw-btn--hekam");
         row.appendChild(hekamEntry);
+
+        /* v8.9.115: رياض الصالحين, next to the Wisdom page: the doors, then the hadiths, then one hadith with its word meanings */
+        var riyadEntry = pwBtn(APL.lang === "ar" ? "رياض الصالحين" : TX("Riyad as-Salihin"), "riyad", false, false, function () { openRiyad(); });
+        riyadEntry.classList.add("pw-btn--adhkar", "pw-btn--riyad");
+        row.appendChild(riyadEntry);
 
         var adhkarEntry = pwBtn((APL.lang === "ar" ? "الأدعية والأذكار" : TX("Du'as & Adhkar")), "book", false, false, function () { openAdhkar(); });
         adhkarEntry.classList.add("pw-btn--adhkar");
