@@ -198,7 +198,7 @@
 
     function show(step) {
         st.step = step; st.f = 0; st.items = []; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = (st.school && st.school !== "eg") ? schoolName(st.school) : T("sub");
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         if (step === 0) drawWho(); else if (step === 20) drawAbout(); else if (step === 21) drawStart(); else if (step === 1) drawQuestion(); else if (step === 2) drawReview(); else if (step === 3) drawAmount(); else if (step === 5) drawSchool(); else if (step === 6) drawPreg(); else if (step === 7) drawFetus(); else if (step === 8) drawMiss(); else if (step === 9) drawMissWho(); else if (step === 10) drawBq(); else if (step === 11) drawBqPair(1); else if (step === 12) drawBqPair(2); else drawResult();
         setFocus(st.items, st.f0 || 0); st.f0 = 0;
         if (st.kind === "review" || st.kind === "result") { st.readList = body.querySelector(".mw-list"); if (st.readList) { st.readList.scrollTop = 0; moreCue(st.readList); } }

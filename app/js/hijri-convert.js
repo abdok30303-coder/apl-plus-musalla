@@ -98,7 +98,7 @@
         if (box) close();
         st = { dir: "g2h", digits: "", done: done, head: null, sub: null, body: null };
         box = el("div", "apl-gbox");
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         box.style.cssText = "position:fixed;left:50%;top:50%;width:1100px;max-width:92vw;transform:translate(-50%,-50%);padding:26px 34px;border-radius:26px;z-index:9000";
         st.head = el("h1"); st.head.style.cssText = "font-size:38px;margin:0 0 6px";
         st.sub = el("p"); st.sub.style.cssText = "font-size:24px;opacity:.75;margin:0 0 10px";

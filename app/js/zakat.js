@@ -331,7 +331,7 @@
     }
     function show(kind, f0) {
         st.kind = kind; st.items = []; st.armClear = false; body.innerHTML = ""; headT.textContent = T("title"); headS.textContent = T("sub");
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         if (kind === "cur") drawCur(); else if (kind === "menu") drawMenu(); else if (kind === "num") drawNum(); else if (kind === "cho") drawCho(); else if (kind === "hist") drawHist(); else if (kind === "guide") drawGuide(); else if (kind === "text") drawText(); else drawResult();
         fitLists(); setFocus(f0 || st.f0 || 0); st.f0 = 0;
     }

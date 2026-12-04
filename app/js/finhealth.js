@@ -258,7 +258,7 @@
         foot0(T("▲▼ للتمرير · ◀▶ للأزرار · OK · رجوع", "▲▼ scroll · ◀▶ buttons · OK · Back"));
     }
     function show(kind, f0) {
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         st.kind = kind; st.items = []; st.txtEl = null; body.innerHTML = "";
         headT.textContent = T("مقياس الصحة المالية", "Financial Health Score");
         headS.textContent = T("اكتشف درجتك من 1000 · 7 معايير مبنية على أفضل الممارسات العالمية · بلا إنترنت", "Your score out of 1000 · 7 criteria from global best practices · offline");

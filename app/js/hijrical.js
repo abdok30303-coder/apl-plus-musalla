@@ -125,7 +125,7 @@
         ensureCss(); if (box) close();
         st = { sel: TJ(), done: done };
         box = el("div", "hc-box apl-gbox");
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         head = el("div", "hc-head");
         navPrev = el("div", "hc-nav", ar() ? "&#8250;" : "&#8249;"); navNext = el("div", "hc-nav", ar() ? "&#8249;" : "&#8250;");
         var t = el("div", "hc-title"); titleH = el("h1"); titleP = el("p"); t.appendChild(titleH); t.appendChild(titleP);

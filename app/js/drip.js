@@ -374,7 +374,7 @@
 
     /* ---------- navigation ---------- */
     function show(kind, f0) {
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         st.kind = kind; st.items = []; st.txtEl = null; st.f0 = 0; body.innerHTML = "";
         headT.textContent = T("حاسبة إعادة استثمار الأرباح", "DRIP Returns Calculator");
         headS.textContent = T("نمو استثمار مع أو بدون إعادة استثمار التوزيعات · يحتاج إنترنت ولا يُحفظ شيء", "Growth with or without reinvested dividends · online, nothing saved");

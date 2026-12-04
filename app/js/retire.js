@@ -293,7 +293,7 @@
         foot0(T("▲▼ للتمرير · ◀▶ للأزرار · OK · رجوع", "▲▼ scroll · ◀▶ buttons · OK · Back"));
     }
     function show(kind, f0) {
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         st.kind = kind; st.items = []; st.txtEl = null; st.f0 = 0; body.innerHTML = "";
         headT.textContent = T("حاسبة التقاعد", "Retirement Calculator");
         headS.textContent = T("خطط مدخرات تقاعدك · دفعات ومصادر دخل متقدمة · بلا إنترنت ولا يُحفظ شيء", "Plan your retirement savings · advanced lump sums and income · offline, nothing saved");

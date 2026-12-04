@@ -425,7 +425,7 @@
         foot0(T("رجوع · CH: الفضل التالي", "Back · CH: next virtue"));
     }
     function show(kind, f0) {
-        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : "en");
+        box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         st.kind = kind; st.items = []; st.txtEl = null; st.f0 = 0; st.falling = false; body.innerHTML = "";
         box.classList.remove("tb-scene-black");
         headT.textContent = T("السبحة", "Tasbih");
