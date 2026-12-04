@@ -6143,7 +6143,8 @@ window.APL_LANG_FR = {
  " since page start": " depuis le début de la page",
  "Home Screen is not up yet": "L'écran d'accueil n'est pas encore prêt",
  "No gap on any prayer": "Aucun écart sur aucune prière",
- "over": "sur"
+ "over": "sur",
+ " texts": " textes"
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
