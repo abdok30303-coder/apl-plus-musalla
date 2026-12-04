@@ -342,6 +342,18 @@
                   if (!APL.radio) return;
                   APL.radio.toggle().then(function () { show("main"); }, function (e) { APL.toast(e.message); });
               } },
+            /* v8.9.108 (review 12/51): the panel said nothing about the next prayer. A pill like the Tasks one:
+               the name and what is left, and OK opens the prayer page. */
+            { cls: "pill", icon: "mosque", title: APL.t("Next prayer"), tint: "#e0b45c",
+              /* the pill's sub line is one short line: the name and the clock time (the countdown is on the Home widget) */
+              sub: function () {
+                  var n = APL.prayer && APL.prayer.next ? APL.prayer.next() : null;
+                  if (!n) return APL.t("No data");
+                  var hm = APL.prayer && APL.prayer.hhmm ? APL.prayer.hhmm(n.time) : n.time;
+                  return n.name + " · " + hm;
+              },
+              on: function () { return !!(APL.prayer && APL.prayer.next && APL.prayer.next()); },
+              select: function () { close(); if (APL.prayerPage && APL.prayerPage.open) APL.prayerPage.open(); } },
             { cls: "pill", icon: "timer", title: APL.t("Tasks"), tint: "#2563eb",
               sub: function () {
                   var nx = APL.tasks && APL.tasks.next();

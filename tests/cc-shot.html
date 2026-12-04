@@ -19,6 +19,8 @@ window.APL={
   toast:function(){}, pushNav:function(){return 1;}, popNav:function(){},
   timers:{every:function(){},cancel:function(){},after:function(){}},
   radio:soft({isPlaying:function(){return false;},toggle:function(){return {then:function(){}};}}),
+  /* v8.9.108: the next-prayer pill needs a real answer, not the chainable no-op */
+  prayer:{ next:function(){ return {key:"asr",name:"العصر",time:"15:02",ms:5400000}; }, hhmm:function(t){ return "3:02 م"; }, left:function(ms){ var m=Math.round(ms/60000), h=Math.floor(m/60); return h?("بعد "+h+" ساعة و"+(m%60)+" دقيقة"):("بعد "+m+" دقيقة"); }, list:function(){ return []; }, cityName:function(){ return "المنصورة"; } },
   sys:soft({pref:function(k){return k==="gameModeOn"?P.gameModeOn:null;},setPref:function(k,v){P[k]=v;},
        game:{get:function(){return Promise.resolve({pending:false,on:P.gameModeOn});},set:function(v){P.gameModeOn=v;return Promise.resolve({pending:false,on:v});}},
        brightness:function(){return null;},setBrightness:function(){}})
