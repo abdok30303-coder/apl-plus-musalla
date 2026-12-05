@@ -17,6 +17,8 @@ a{color:#e0b457}
 header{padding:18px 0;display:flex;justify-content:space-between;align-items:center}
 header b{font-size:1.2rem;color:#e0b457}
 button.lang{background:#1b2347;color:#e9ecf5;border:1px solid #33407a;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
+.hdr-right{display:flex;align-items:center;gap:12px}
+.dllink{font-weight:700;font-size:.95rem}
 .hero{text-align:center;padding:30px 0 20px}
 .hero img.icon{width:96px;height:96px;border-radius:22px}
 h1{font-size:2.2rem;margin:.4em 0 .2em}
@@ -39,7 +41,7 @@ html[lang=ar] [data-l=ar].blk,html[lang=en] [data-l=en].blk{display:block}
 </head>
 <body>
 <div class="wrap">
-<header><b>Salah Launcher</b><button class="lang" onclick="tg()">English / عربي</button></header>
+<header><b>Salah Launcher</b><span class="hdr-right"><a href="download/" class="dllink" data-l="ar">صفحة التحميل</a><a href="download/" class="dllink" data-l="en">Download page</a><button class="lang" onclick="tg()">English / عربي</button></span></header>
 
 <div class="hero">
 <img class="icon" src="icon.png" alt="Salah Launcher">
