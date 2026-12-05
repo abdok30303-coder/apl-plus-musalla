@@ -1,0 +1,18 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b1017}</style></head>
+<body class="lang-ar"><div id="root" style="position:fixed;inset:0"></div>
+<script>
+/* real ambient.js; the prayer data is faked: dhuhr adhan 6 min ago, iqama in 12:34. #off = the toggle is off. */
+window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+var P={mihrabIqama:location.hash.indexOf("off")<0, reduceMotion:true, ambientFx:false, clockFormat:"12", liteTimers:false};
+var N=Date.now(), M=60000;
+var L=[["fajr","الفجر",-400],["sunrise","الشروق",-330],["dhuhr","الظهر",-6],["asr","العصر",190],["maghrib","المغرب",420],["isha","العشاء",520]].map(function(x){return {key:x[0],name:x[1],at:new Date(N+x[2]*M)};});
+window.APL={lang:"ar",rtl:true,t:function(x){return (window.APL_LANG_AR&&window.APL_LANG_AR[x])||x;},digits:function(x){return String(x);},
+ toast:function(){},sys:{pref:function(k){return P[k];},onPref:function(){}},radio:{isPlaying:function(){return false;},state:function(){return {};}},
+ prayer:{list:function(){return L;},next:function(){var n=L[3];return {key:n.key,name:n.name,at:n.at,ms:n.at-Date.now(),time:""};},hijri:function(){return "";},
+  iqama:function(){return {key:"dhuhr",name:"الظهر",nam:"الظهر",at:new Date(N+(12.57-6)*M),ms:12.57*M-6*M+0};}}};
+</script>
+<script src="js/lang-ar.js"></script><script src="js/ambient.js"></script>
+<script>setTimeout(function(){try{APL.ambient.start(document.getElementById("root"));}catch(e){__errs.push(e.message);}},200);</script>
+</body></html>

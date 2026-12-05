@@ -1,0 +1,26 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b1017}
+#home{position:fixed;inset:0;background:linear-gradient(160deg,#16303a,#0b1017);color:#fff;font:700 40px sans-serif;padding:80px}
+#state{position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:14px monospace;padding:6px}</style></head>
+<body class="lang-ar"><div id="home">الشاشة الرئيسية (تحت المحراب)</div>
+<script>
+/* real prayer-flow.js + screensaver.js + ambient.js. The iqama passes 1 s after load; the lock window then starts and the Living Mihrab replaces the Home Screen. */
+window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+localStorage.setItem("apl.pflow",JSON.stringify({on:true,min:15}));
+var P={screensaverStyle:"wallpaper",reduceMotion:true,ambientFx:false,clockFormat:"12",liteTimers:false,mihrabIqama:true};
+var N=Date.now(),M=60000,t0=N,passed=false;
+var L=[["fajr","الفجر",-400],["sunrise","الشروق",-330],["dhuhr","الظهر",-10],["asr","العصر",190],["maghrib","المغرب",420],["isha","العشاء",520]].map(function(x){return {key:x[0],name:x[1],at:new Date(N+x[2]*M)};});
+window.APL={lang:"ar",rtl:true,KEY:{},t:function(x){return (window.APL_LANG_AR&&window.APL_LANG_AR[x])||x;},enx:function(s){return s;},digits:function(x){return String(x);},
+ timers:{every:function(){},cancel:function(){}},toast:function(){},addHotkey:function(){},updateHekam:function(){},armHekam:function(){},wallpapers:null,lazyLoad:function(){},
+ sys:{pref:function(k){return P[k];},onPref:function(){}},radio:{isPlaying:function(){return false;},state:function(){return {};}},
+ prayer:{list:function(){return L;},next:function(){var n=L[3];return {key:n.key,name:n.name,at:n.at,ms:n.at-Date.now(),time:""};},hijri:function(){return "";},
+  iqama:function(){return passed?null:{key:"dhuhr",name:"الظهر",at:new Date(t0+1000),ms:t0+1000-Date.now()};}}};
+</script>
+<script src="js/lang-ar.js"></script><script src="js/ambient.js"></script><script src="js/screensaver.js"></script><script src="js/prayer-flow.js"></script>
+<script>
+setTimeout(function(){document.dispatchEvent(new Event("visibilitychange"));},200);
+setTimeout(function(){passed=true;document.dispatchEvent(new Event("visibilitychange"));},1300);
+setTimeout(function(){var pre=document.createElement("pre");pre.id="state";
+ pre.textContent="STATE saverActive="+APL.screensaver.isActive()+" bodyClass="+document.body.className+" errs="+(__errs.join(";")||"none");document.body.appendChild(pre);},2200);
+</script></body></html>

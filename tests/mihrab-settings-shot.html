@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/glass.css"><link rel="stylesheet" href="css/custom.css"><link rel="stylesheet" href="css/luxe.css">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #08110E; }
+  body::before { content: ""; position: fixed; inset: 0; background:
+      radial-gradient(60% 70% at 20% 10%, rgba(40,120,90,.45), transparent 70%),
+      radial-gradient(50% 60% at 85% 80%, rgba(160,120,60,.30), transparent 70%), linear-gradient(160deg,#0B1A15,#050907); }
+.settings__title{padding-inline:60px}</style></head><body>
+<script>
+/* #fr / #en / #sub (the Iqama Time list). The rows come from the real settings tree; labels from the real language tables. */
+window.__errs = [];
+var H = location.hash, L = H.indexOf("fr") >= 0 ? "fr" : H.indexOf("en") >= 0 ? "en" : "ar";
+localStorage.setItem("apl.prefs", JSON.stringify({ language: L }));
+</script>
+<script src="js/lang-ar.js"></script><script src="js/lang-fr.js"></script><script src="js/i18n.js"></script>
+<script>
+var P = { mihrabIqama: true, screensaverStyle: "mihrab", mihrabShift: false, saverPan: false };
+var IQ = { fajr: 15, dhuhr: 10, asr: 15, maghrib: 5, isha: 20 };
+APL.toast = function(){}; APL.icon = function(){ return ""; }; APL.sound = { tick: function(){} };
+APL.sys = { pref: function(k){ return Object.prototype.hasOwnProperty.call(P,k) ? P[k] : null; }, setPref: function(k,v){ P[k]=v; }, onPref: function(){},
+  isOled: function(){ return false; }, network: function(){ return {}; } };
+APL.prayer = { iqamaOf: function(k){ return IQ[k]; }, setIqama: function(k,v){ IQ[k]=v; } };
+APL.services = { groups: [], list: [], all: [] }; APL.apps = APL.apps || [];
+</script>
+<script src="js/settings-tree.js"></script>
+<script>
+document.documentElement.className = "lang-" + L; document.body.className = "lang-" + L;
+document.documentElement.dir = L === "ar" ? "rtl" : "ltr";
+var tree = APL.settingsTree();
+function find(n, lab){ var r = null; (n.children||[]).forEach(function(c){ if (!r) { if (c.label === lab) r = c; else r = find(c, lab); } }); return r; }
+var ss = find(tree, APL.t("Screen Saver")) || find(tree, APL.t("Screen saver"));
+if (!ss) __errs.push("no screen saver menu");
+var node = ss, title = ss && ss.label;
+if (H.indexOf("sub") >= 0 && ss) { node = find(ss, APL.t("Iqama Time")); title = APL.t("Screen Saver") + " › " + node.label; }
+function val(c){
+  if (c.type === "toggle") return P[c.key] ? APL.t("On") : APL.t("Off");
+  if (c.type === "choice") { var cur = c.get ? c.get() : P[c.key]; var o = (c.options||[]).filter(function(x){ return x[0] === cur; })[0]; return o ? o[1] : ""; }
+  return "";
+}
+var rows = (node && node.children || []).map(function(c){
+  var foc = (c.label === APL.t("Iqama Time") && H.indexOf("sub") < 0) || (c.label === APL.t("Show the Iqama Time on the Mihrab Screen")) ? "" : "";
+  return '<div class="srow' + (c.label === APL.t("Iqama Time") && H.indexOf("sub") < 0 ? " is-focused" : "") + '"><span class="srow__label">' + c.label + '</span><span class="srow__value">' + val(c) + '</span><span class="srow__acc"></span></div>';
+}).join("");
+document.body.insertAdjacentHTML("beforeend",
+ '<section class="settings is-open"><div class="settings__bg"></div><div class="settings__title">' + (title||"") + '</div>' +
+ '<div class="settings__hero"><div class="settings__desc">' + ((node && node.desc) || "") + '</div></div>' +
+ '<div class="settings__listwrap"><div class="settings__list">' + rows + '</div></div></section>');
+if (__errs.length) document.body.insertAdjacentHTML("beforeend", '<pre style="position:fixed;left:0;bottom:0;color:#f55;z-index:9">' + __errs.join(";") + '</pre>');
+</script></body></html>

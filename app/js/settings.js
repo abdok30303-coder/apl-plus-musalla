@@ -63,7 +63,7 @@
             case "action": return (typeof item.get === "function") ? item.get() : "";
             case "toggle": return onOff(sys.pref(item.key));
             case "choice":
-                var v = sys.pref(item.key);
+                var v = item.get ? item.get() : sys.pref(item.key);   /* v8.9.120: get/set lets a choice edit a value that is not one plain pref (the iqama minutes) */
                 for (var i = 0; i < item.options.length; i++) if (item.options[i][0] === v) return item.options[i][1];
                 for (var i2 = 0; i2 < item.options.length; i2++) if (v !== undefined && v !== null && String(item.options[i2][0]) === String(v)) return item.options[i2][1];
                 return (v === undefined || v === null) ? String(item.options[0][1]) : String(v);
@@ -298,16 +298,16 @@
                 break;
             case "choice":
                 L.index = i;
-                var sel = sys.pref(item.key), selIndex = 0;
+                var sel = item.get ? item.get() : sys.pref(item.key), selIndex = 0;
                 var opts = item.options.map(function (o, k) {
                     if (o[0] === sel) selIndex = k;
-                    return { type: "option", label: o[1], v: o[0], key: item.key, apply: item.apply, selected: o[0] === sel, desc: item.desc };
+                    return { type: "option", label: o[1], v: o[0], key: item.key, set: item.set, apply: item.apply, selected: o[0] === sel, desc: item.desc };
                 });
                 levels.push({ node: { label: item.label, icon: L.node.icon, children: opts }, index: selIndex });
                 render("fwd");
                 break;
             case "option":
-                sys.setPref(item.key, item.v);
+                if (item.set) item.set(item.v); else sys.setPref(item.key, item.v);
                 if (item.apply) item.apply(item.v);
                 back();
                 break;

@@ -1,9 +1,10 @@
 /* ============================================================
-   prayer-flow.js (v3.5.0) - PRAYER FLOW: adhan -> iqama countdown -> dim -> resume.
-   Off by default (Settings > Prayer and Quran > Prayer Flow). Works only when an iqama time is set for the prayer
+   prayer-flow.js (v3.5.0) - PRAYER LOCK TIME (was "Prayer Flow"): adhan -> iqama countdown -> Living Mihrab lock -> resume.
+   Off by default (Settings > Prayer and Quran > Prayer Lock Time). v8.9.120: the lock screen is the Living Mihrab itself, on the Home
+   Screen (screensaver.start({ style: "mihrab", lock: true })), instead of the dark "quiet" screen; the saved choices (apl.pflow) are unchanged. Works only when an iqama time is set for the prayer
    (Prayer page > Adjust Prayer Times > Iqama minutes) and the launcher is in front.
    1) From the adhan: a calm full-screen countdown "iqama in mm:ss".
-   2) At the iqama: the screen goes dark with a small text for N minutes (10 / 15 / 20), so nobody has to turn the TV off.
+   2) At the iqama: the Living Mihrab fills the screen for N minutes (10 / 15 / 20), so nobody has to turn the TV off.
    3) Then it lifts by itself and says a short dua. Any key lifts it at once (volume / mute keys are left alone).
    Not touched on purpose: radio, daemon, HDMI, permissions, audio core (it never plays or pauses sound).
    Untested on the TV.
@@ -12,7 +13,7 @@
     "use strict";
     var APL = global.APL;
     if (!APL || !APL.prayer || !APL.prayer.iqama) return;
-    var KEY = "apl.pflow", MINS = [10, 15, 20], S = load(), box = null, shown = "", pending = null, skip = "", poll = 0, sec = 0;
+    var KEY = "apl.pflow", MINS = [10, 15, 20], S = load(), box = null, shown = "", pending = null, skip = "", poll = 0, sec = 0, locked = false;
 
     function load() {
         var o = null;
@@ -41,8 +42,11 @@
     }
     function hide() { if (box) box.className = "pflow"; shown = ""; global.clearInterval(sec); sec = 0; }
 
+    function unlock() { if (locked) { locked = false; try { if (APL.screensaver && APL.screensaver.isActive()) APL.screensaver.stop(); } catch (e) {} } }
     function check() {
-        if (!S.on || global.document.hidden) { if (shown) hide(); return; }
+        if (!S.on || global.document.hidden) { if (shown) hide(); unlock(); return; }
+        /* the lock screen was left (any key, or an app took the screen): this prayer's lock is over, it must not start again */
+        if (locked && !(APL.screensaver && APL.screensaver.isActive())) { locked = false; if (pending) skip = sk(pending.key); return; }
         var q = null, now = Date.now();
         try { q = APL.prayer.iqama(); } catch (e) { q = null; }
         if (q && sk(q.key) !== skip) {
@@ -56,18 +60,21 @@
             return;
         }
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
-            var left = pending.end + S.min * 60000 - now;
-            var prevPhaseDim = shown;
-            show("dim", APL.enx("الصلاة"), APL.lang === "ar" ? "تعود الشاشة بعد " + dg(Math.ceil(left / 60000)) + " د" : TX("The screen returns in ") + dg(Math.ceil(left / 60000)) + TX(" min"));
-            if (!sec || prevPhaseDim !== "dim") {
+            var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active");
+            if (!locked && !blocked && APL.screensaver && APL.screensaver.start) {
+                if (shown) hide();                                   /* the countdown screen gives way to the Mihrab */
+                APL.screensaver.start({ style: "mihrab", lock: true });
+                locked = !!APL.screensaver.isActive();
                 if (sec) global.clearInterval(sec);
-                sec = global.setInterval(check, 15000);
-            }
+                sec = locked ? global.setInterval(check, 15000) : 0;
+            } else if (!locked && shown) hide();                     /* the Mushaf or the recitation page is open: no lock, and no stale countdown */
             return;
         }
         if (pending && now >= pending.end + S.min * 60000) {
             pending = null;
-            if (shown) { hide(); try { APL.toast("تقبّل الله صلاتكم", true); } catch (e) {} }
+            var wasLocked = locked;
+            unlock();
+            if (shown || wasLocked) { hide(); try { APL.toast("تقبّل الله صلاتكم", true); } catch (e) {} }
             return;
         }
         if (shown) hide();
@@ -86,11 +93,11 @@
     function X(a, e) { return APL.lang === "ar" ? a : TX(e); }
     function panel(focus) {
         APL.alert({
-            title: X("تدفق الصلاة", "Prayer flow"), focus: focus || 0,
-            message: X("عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى ويرجع كل شيء لوحده.\nلازم تحدد دقايق الإقامة الأول (صفحة الصلاة > ضبط المواقيت).\nأي زرار بيرجّع الشاشة فورًا.", "An iqama countdown after the adhan, then the screen dims and everything returns by itself.\nSet the iqama minutes first (Prayer page > Adjust times).\nAny button brings the screen back at once."),
+            title: X("وقت قفل الصلاة", "Prayer Lock Time"), focus: focus || 0,
+            message: X("عدّاد الإقامة بعد الأذان، وبعدها تظهر شاشة المحراب الحي على الرئيسية طول مدة القفل، وترجع لوحدها.\nلازم تحدد دقايق الإقامة الأول (الإعدادات > شاشة التوقف > وقت الإقامة).\nأي زرار بيرجّع الشاشة فورًا.", "An iqama countdown after the adhan, then the Living Mihrab fills the Home Screen for the lock time and everything returns by itself.\nSet the iqama minutes first (Settings > Screen Saver > Iqama Time).\nAny button brings the screen back at once."),
             buttons: [
-                { label: X("تدفق الصلاة: ", "Prayer flow: ") + (S.on ? X("شغّال", "On") : X("مقفول", "Off")), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
-                { label: X("مدة هدوء الشاشة: ", "Screen dim time: ") + dg(S.min) + X(" دقيقة", " min"), run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
+                { label: X("وقت قفل الصلاة: ", "Prayer Lock Time: ") + (S.on ? X("شغّال", "On") : X("مقفول", "Off")), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
+                { label: X("مدة القفل: ", "Lock duration: ") + dg(S.min) + X(" دقيقة", " min"), run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
                 { label: X("خلاص", "Done") }
             ]
         });

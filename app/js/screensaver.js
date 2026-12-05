@@ -217,13 +217,17 @@
     }
 
     /* ---------- start / stop ---------- */
-    function start() {
+    /* v8.9.120: start({ style: "mihrab", lock: true }) is the Prayer Lock Time screen (js/prayer-flow.js): the Living Mihrab on the Home Screen,
+       whatever the Screen Saver type is set to, and ANY key leaves it (OK does not toggle the radio there). Plain start() is unchanged. */
+    var lockMode = false;
+    function start(opts) {
         if (active) return;
+        lockMode = !!(opts && opts.lock);
         if (!root) buildDom();
         if (APL.lazyLoad) APL.lazyLoad("js/hadith-saver.js");
         active = true;
         document.body.classList.add("screensaver-active");
-        var style = sys.pref("screensaverStyle");
+        var style = (opts && opts.style) || sys.pref("screensaverStyle");
         // An "aerial" preference stored by an older version: local wallpapers, never a video.
         if (style === "aerial") style = "wallpaper";
         if (style === "mihrab") document.body.classList.add("mihrab-active");
@@ -250,6 +254,7 @@
     function stop() {
         if (!active) return;
         active = false;
+        lockMode = false;
         document.body.classList.remove("screensaver-active", "mihrab-active");
         if (APL.armHekam) APL.armHekam();
         clearInterval(slideTimer);
@@ -267,7 +272,7 @@
         lastInput = Date.now();
         if (active) {
             /* v8.7.28: Living Mihrab with its radio button: OK starts / stops the radio and the screen saver stays; any other key leaves it */
-            if (keyCode === 13 && sys.pref("screensaverStyle") === "mihrab" && sys.pref("mihrabRadio") !== false && APL.ambient && APL.ambient.toggleRadio) {
+            if (!lockMode && keyCode === 13 && sys.pref("screensaverStyle") === "mihrab" && sys.pref("mihrabRadio") !== false && APL.ambient && APL.ambient.toggleRadio) {
                 APL.ambient.toggleRadio();
                 return true;
             }

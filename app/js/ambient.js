@@ -193,13 +193,20 @@
                 if (gap >= 0 && gap < 120000) { adhan = L[i].name; adhanKey = L[i].key; break; }
             }
         } catch (e) {}
+        /* v8.9.120: Settings > Screen Saver > Show the Iqama Time on the Mihrab Screen: between the adhan and the iqama, one more line
+           under the next prayer says how long is left. Off by default; empty outside that window. */
+        var iqHtml = "";
+        try {
+            var q = APL.sys.pref("mihrabIqama") === true && APL.prayer && APL.prayer.iqama ? APL.prayer.iqama() : null;
+            if (q) { var qs = Math.max(0, Math.ceil(q.ms / 1000)); iqHtml = "<span class=\"amb__nk amb__iq\">" + (isAr() ? "\u0627\u0644\u0625\u0642\u0627\u0645\u0629 \u0628\u0639\u062F " : "Iqama in ") + q.name + " \u00B7 " + dg(p2(Math.floor(qs / 60)) + ":" + p2(qs % 60)) + "</span>"; }
+        } catch (e) { iqHtml = ""; }
         if (adhan) {
-            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>");
+            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>" + iqHtml);
             setV(elC, "textContent", isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"); setV(elRing, "dash", "0");
         } else if (n) {
             var s = Math.max(0, Math.floor(n.ms / 1000)), nt = n.at ? hm(n.at) : { t: dg(n.time), ap: "" };
             setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
-                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>");
+                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>" + iqHtml);
             setV(elC, "textContent", dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60)));
             /* the ring fills between the previous prayer (or sunrise) and the next one */
             var prev = 0;

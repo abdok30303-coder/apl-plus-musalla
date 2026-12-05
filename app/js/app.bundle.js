@@ -2253,6 +2253,14 @@ window.APL_LANG_AR_EXTRA = {
     "Import replaces every setting. Press again to confirm.": "الاستيراد بيستبدل كل الإعدادات. اضغط تاني للتأكيد.",
     "Corrections removed": "اتلغت التصحيحات",
     "Islamic Occasions & Holidays": "المناسبات والأعياد الإسلامية",
+    "Prayer Lock Time": "وقت قفل الصلاة",
+    "An iqama countdown after the adhan, then the Living Mihrab fills the Home Screen for the lock time (off by default).": "عدّاد الإقامة بعد الأذان، وبعدها شاشة المحراب الحي تملا الرئيسية طول مدة القفل (مقفول افتراضيًا).",
+    "Iqama Time": "وقت الإقامة",
+    "Minutes from the adhan to the iqama, for each prayer.": "دقايق الإقامة بعد الأذان لكل صلاة.",
+    "Minutes from the adhan to the iqama. The same setting as Adjust Prayer Times on the Prayer page.": "الدقايق بين الأذان والإقامة. نفس إعداد «تعديل مواعيد الصلاة» في صفحة الصلاة.",
+    "{n} min": "{n} د",
+    "Show the Iqama Time on the Mihrab Screen": "عرض وقت الإقامة على شاشة المحراب",
+    "On: between the adhan and the iqama, the Living Mihrab shows the time left to the iqama beside the next prayer. Off by default.": "مفعّل: بين الأذان والإقامة، المحراب الحي بيعرض الوقت المتبقي للإقامة جنب الصلاة القادمة. مقفول افتراضيًا.",
     "Sunnah Fast Reminder": "تذكير صيام السنن",
     "After Maghrib, the Home Screen shows tomorrow's sunnah fast when there is one: Monday, Thursday, the White Days, Ashura and Arafah.": "بعد المغرب، الشاشة الرئيسية بتقول لو بكرة فيه صيام سنة: الاثنين، الخميس، الأيام البيض، عاشوراء وعرفة.",
     "Browse Islamic occasions, Ramadan countdown, and Eid dates.": "استعراض المناسبات الدينية والعد التنازلي لرمضان والأعياد.",
@@ -3397,6 +3405,17 @@ window.APL_LANG_FR = {
  "Correct Ramadan & Eid Dates": "Corriger les dates du Ramadan et des Aïd",
  "If the announcement differs by a day, shift Ramadan or an Eid by hand.": "Si l'annonce diffère d'un jour, décalez le Ramadan ou un Aïd à la main.",
  "Islamic Occasions & Holidays": "Occasions et fêtes islamiques",
+ "Prayer Lock Time": "Durée du verrouillage pendant la prière",
+ "An iqama countdown after the adhan, then the Living Mihrab fills the Home Screen for the lock time (off by default).": "Un compte à rebours de l'iqama après l'adhan, puis le Mihrab vivant occupe l'écran d'accueil pendant la durée du verrouillage (désactivé par défaut).",
+ "Iqama Time": "Heure de l'iqama",
+ "Minutes from the adhan to the iqama, for each prayer.": "Minutes entre l'adhan et l'iqama, pour chaque prière.",
+ "Minutes from the adhan to the iqama. The same setting as Adjust Prayer Times on the Prayer page.": "Minutes entre l'adhan et l'iqama. Le même réglage que « Ajuster les horaires de prière » sur la page Prière.",
+ "{n} min": "{n} min",
+ "Show the Iqama Time on the Mihrab Screen": "Afficher l'iqama sur le Mihrab",
+ "On: between the adhan and the iqama, the Living Mihrab shows the time left to the iqama beside the next prayer. Off by default.": "Activé : entre l'adhan et l'iqama, le Mihrab vivant affiche le temps restant avant l'iqama à côté de la prochaine prière. Désactivé par défaut.",
+ "Prayer Lock Time: ": "Durée du verrouillage pendant la prière : ",
+ "Lock duration: ": "Durée du verrouillage : ",
+ "An iqama countdown after the adhan, then the Living Mihrab fills the Home Screen for the lock time and everything returns by itself.\nSet the iqama minutes first (Settings > Screen Saver > Iqama Time).\nAny button brings the screen back at once.": "Un compte à rebours de l'iqama après l'adhan, puis le Mihrab vivant occupe l'écran d'accueil pendant la durée du verrouillage, et tout revient seul.\nRégler d'abord les minutes de l'iqama (Réglages > Économiseur d'écran > Heure de l'iqama).\nN'importe quel bouton rétablit l'écran aussitôt.",
  "Sunnah Fast Reminder": "Rappel du jeûne surérogatoire",
  "After Maghrib, the Home Screen shows tomorrow's sunnah fast when there is one: Monday, Thursday, the White Days, Ashura and Arafah.": "Après le Maghreb, l'écran d'accueil indique le jeûne surérogatoire de demain s'il y en a un : lundi, jeudi, les Jours blancs, Achoura et Arafat.",
  "Browse Islamic occasions, Ramadan countdown, and Eid dates.": "Parcourez les occasions islamiques, le compte à rebours du Ramadan et les dates des Aïd.",
@@ -5738,10 +5757,6 @@ window.APL_LANG_FR = {
  "Severe thunderstorm": "Orage violent",
  "the weather": "la météo",
  "The screen returns in ": "L'écran revient dans ",
- "Prayer flow": "Flux de prière",
- "An iqama countdown after the adhan, then the screen dims and everything returns by itself.\nSet the iqama minutes first (Prayer page > Adjust times).\nAny button brings the screen back at once.": "Un compte à rebours de l'iqama après l'adhan, puis l'écran s'atténue et tout revient de lui-même.\nRéglez d'abord les minutes de l'iqama (Page de prière > Ajuster les horaires).\nN'importe quel bouton rallume l'écran aussitôt.",
- "Prayer flow: ": "Flux de prière: ",
- "Screen dim time: ": "Durée d'atténuation de l'écran: ",
  "prayer times": "horaires de prière",
  "Tomorrow is Ashura: its fast atones for the past year (Muslim)": "Demain, c'est Achoura: son jeûne expie l'année passée (Muslim)",
  "Tomorrow is the 9th of Muharram: fasted together with Ashura": "Demain, c'est le 9 Mouharram: on le jeûne avec Achoura",
@@ -5903,8 +5918,6 @@ window.APL_LANG_FR = {
  "Live Shelf": "Étagère en direct",
  "What is on right now, above the Home Screen (movies/YouTube). Needs internet.": "Ce qui passe en ce moment, au-dessus de l'écran d'accueil (films/YouTube). Nécessite Internet.",
  "Living Mihrab": "Mihrab vivant",
- "Prayer Flow": "Flux de prière",
- "An iqama countdown after the adhan, then the screen goes quiet and comes back by itself (off by default).": "Un compte à rebours de l'iqama après l'adhan, puis l'écran se calme et revient de lui-même (désactivé par défaut).",
  "A poster for an app that has no background. Needs internet.": "Une affiche pour une application sans arrière-plan. Nécessite Internet.",
  "Dynamic Backgrounds (Posters)": "Arrière-plans dynamiques (affiches)",
  "Color from the Wallpaper": "Couleur du fond d'écran",
@@ -6043,7 +6056,6 @@ window.APL_LANG_FR = {
  "Open the Mushaf": "Ouvrir le Mushaf",
  "Iqama in ": "Iqama dans ",
  "May Allah accept your prayers": "Qu'Allah accepte vos prières",
- "Prayer Flow: ": "Flux de prière: ",
  "An iqama countdown after the adhan, then the screen goes quiet and everything returns by itself.\nSet the iqama minutes first (Prayer page > Adjust the times).\nAny button brings the screen back at once.": "Un compte à rebours de l'iqama après l'adhan, puis l'écran se calme et tout revient de lui-même.\nRéglez d'abord les minutes de l'iqama (Page de prière > Ajuster les horaires).\nN'importe quel bouton rallume l'écran aussitôt.",
  "Quiet screen time: ": "Durée d'écran calme: ",
  "Surat Al-Kahf is done for today. Blessed Friday": "La sourate Al-Kahf est terminée pour aujourd'hui. Bon vendredi béni",
@@ -25824,7 +25836,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             case "action": return (typeof item.get === "function") ? item.get() : "";
             case "toggle": return onOff(sys.pref(item.key));
             case "choice":
-                var v = sys.pref(item.key);
+                var v = item.get ? item.get() : sys.pref(item.key);   /* v8.9.120: get/set lets a choice edit a value that is not one plain pref (the iqama minutes) */
                 for (var i = 0; i < item.options.length; i++) if (item.options[i][0] === v) return item.options[i][1];
                 for (var i2 = 0; i2 < item.options.length; i2++) if (v !== undefined && v !== null && String(item.options[i2][0]) === String(v)) return item.options[i2][1];
                 return (v === undefined || v === null) ? String(item.options[0][1]) : String(v);
@@ -26059,16 +26071,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 break;
             case "choice":
                 L.index = i;
-                var sel = sys.pref(item.key), selIndex = 0;
+                var sel = item.get ? item.get() : sys.pref(item.key), selIndex = 0;
                 var opts = item.options.map(function (o, k) {
                     if (o[0] === sel) selIndex = k;
-                    return { type: "option", label: o[1], v: o[0], key: item.key, apply: item.apply, selected: o[0] === sel, desc: item.desc };
+                    return { type: "option", label: o[1], v: o[0], key: item.key, set: item.set, apply: item.apply, selected: o[0] === sel, desc: item.desc };
                 });
                 levels.push({ node: { label: item.label, icon: L.node.icon, children: opts }, index: selIndex });
                 render("fwd");
                 break;
             case "option":
-                sys.setPref(item.key, item.v);
+                if (item.set) item.set(item.v); else sys.setPref(item.key, item.v);
                 if (item.apply) item.apply(item.v);
                 back();
                 break;
@@ -28511,13 +28523,17 @@ window.APL_DEVICES = [
     }
 
     /* ---------- start / stop ---------- */
-    function start() {
+    /* v8.9.120: start({ style: "mihrab", lock: true }) is the Prayer Lock Time screen (js/prayer-flow.js): the Living Mihrab on the Home Screen,
+       whatever the Screen Saver type is set to, and ANY key leaves it (OK does not toggle the radio there). Plain start() is unchanged. */
+    var lockMode = false;
+    function start(opts) {
         if (active) return;
+        lockMode = !!(opts && opts.lock);
         if (!root) buildDom();
         if (APL.lazyLoad) APL.lazyLoad("js/hadith-saver.js");
         active = true;
         document.body.classList.add("screensaver-active");
-        var style = sys.pref("screensaverStyle");
+        var style = (opts && opts.style) || sys.pref("screensaverStyle");
         // An "aerial" preference stored by an older version: local wallpapers, never a video.
         if (style === "aerial") style = "wallpaper";
         if (style === "mihrab") document.body.classList.add("mihrab-active");
@@ -28544,6 +28560,7 @@ window.APL_DEVICES = [
     function stop() {
         if (!active) return;
         active = false;
+        lockMode = false;
         document.body.classList.remove("screensaver-active", "mihrab-active");
         if (APL.armHekam) APL.armHekam();
         clearInterval(slideTimer);
@@ -28561,7 +28578,7 @@ window.APL_DEVICES = [
         lastInput = Date.now();
         if (active) {
             /* v8.7.28: Living Mihrab with its radio button: OK starts / stops the radio and the screen saver stays; any other key leaves it */
-            if (keyCode === 13 && sys.pref("screensaverStyle") === "mihrab" && sys.pref("mihrabRadio") !== false && APL.ambient && APL.ambient.toggleRadio) {
+            if (!lockMode && keyCode === 13 && sys.pref("screensaverStyle") === "mihrab" && sys.pref("mihrabRadio") !== false && APL.ambient && APL.ambient.toggleRadio) {
                 APL.ambient.toggleRadio();
                 return true;
             }
@@ -34429,13 +34446,20 @@ window.APL_DEVICES = [
                 if (gap >= 0 && gap < 120000) { adhan = L[i].name; adhanKey = L[i].key; break; }
             }
         } catch (e) {}
+        /* v8.9.120: Settings > Screen Saver > Show the Iqama Time on the Mihrab Screen: between the adhan and the iqama, one more line
+           under the next prayer says how long is left. Off by default; empty outside that window. */
+        var iqHtml = "";
+        try {
+            var q = APL.sys.pref("mihrabIqama") === true && APL.prayer && APL.prayer.iqama ? APL.prayer.iqama() : null;
+            if (q) { var qs = Math.max(0, Math.ceil(q.ms / 1000)); iqHtml = "<span class=\"amb__nk amb__iq\">" + (isAr() ? "\u0627\u0644\u0625\u0642\u0627\u0645\u0629 \u0628\u0639\u062F " : "Iqama in ") + q.name + " \u00B7 " + dg(p2(Math.floor(qs / 60)) + ":" + p2(qs % 60)) + "</span>"; }
+        } catch (e) { iqHtml = ""; }
         if (adhan) {
-            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>");
+            setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u062D\u0627\u0646 \u0627\u0644\u0622\u0646 \u0645\u0648\u0639\u062F \u0627\u0644\u0623\u0630\u0627\u0646" : "It is time for the adhan") + "</span><span class=\"amb__nm\">" + adhan + "</span>" + iqHtml);
             setV(elC, "textContent", isAr() ? "\u0627\u0644\u0623\u0630\u0627\u0646" : "Adhan"); setV(elRing, "dash", "0");
         } else if (n) {
             var s = Math.max(0, Math.floor(n.ms / 1000)), nt = n.at ? hm(n.at) : { t: dg(n.time), ap: "" };
             setV(elN, "innerHTML", "<span class=\"amb__nk\">" + (isAr() ? "\u0627\u0644\u0635\u0644\u0627\u0629 \u0627\u0644\u0642\u0627\u062F\u0645\u0629" : "Next prayer") + "</span><span class=\"amb__nm\">" + n.name + "</span>" +
-                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>");
+                "<span class=\"amb__nt\">" + nt.t + (nt.ap ? " <i>" + nt.ap + "</i>" : "") + "</span>" + iqHtml);
             setV(elC, "textContent", dg(s >= 3600 ? p2(Math.floor(s / 3600)) + ":" + p2(Math.floor(s % 3600 / 60)) + ":" + p2(s % 60) : p2(Math.floor(s / 60)) + ":" + p2(s % 60)));
             /* the ring fills between the previous prayer (or sunrise) and the next one */
             var prev = 0;
@@ -35750,11 +35774,12 @@ window.APL_DEVICES = [
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/safe-restore.js"]=1;
 /* === js/prayer-flow.js === */
 /* ============================================================
-   prayer-flow.js (v3.5.0) - PRAYER FLOW: adhan -> iqama countdown -> dim -> resume.
-   Off by default (Settings > Prayer and Quran > Prayer Flow). Works only when an iqama time is set for the prayer
+   prayer-flow.js (v3.5.0) - PRAYER LOCK TIME (was "Prayer Flow"): adhan -> iqama countdown -> Living Mihrab lock -> resume.
+   Off by default (Settings > Prayer and Quran > Prayer Lock Time). v8.9.120: the lock screen is the Living Mihrab itself, on the Home
+   Screen (screensaver.start({ style: "mihrab", lock: true })), instead of the dark "quiet" screen; the saved choices (apl.pflow) are unchanged. Works only when an iqama time is set for the prayer
    (Prayer page > Adjust Prayer Times > Iqama minutes) and the launcher is in front.
    1) From the adhan: a calm full-screen countdown "iqama in mm:ss".
-   2) At the iqama: the screen goes dark with a small text for N minutes (10 / 15 / 20), so nobody has to turn the TV off.
+   2) At the iqama: the Living Mihrab fills the screen for N minutes (10 / 15 / 20), so nobody has to turn the TV off.
    3) Then it lifts by itself and says a short dua. Any key lifts it at once (volume / mute keys are left alone).
    Not touched on purpose: radio, daemon, HDMI, permissions, audio core (it never plays or pauses sound).
    Untested on the TV.
@@ -35763,7 +35788,7 @@ window.APL_DEVICES = [
     "use strict";
     var APL = global.APL;
     if (!APL || !APL.prayer || !APL.prayer.iqama) return;
-    var KEY = "apl.pflow", MINS = [10, 15, 20], S = load(), box = null, shown = "", pending = null, skip = "", poll = 0, sec = 0;
+    var KEY = "apl.pflow", MINS = [10, 15, 20], S = load(), box = null, shown = "", pending = null, skip = "", poll = 0, sec = 0, locked = false;
 
     function load() {
         var o = null;
@@ -35792,8 +35817,11 @@ window.APL_DEVICES = [
     }
     function hide() { if (box) box.className = "pflow"; shown = ""; global.clearInterval(sec); sec = 0; }
 
+    function unlock() { if (locked) { locked = false; try { if (APL.screensaver && APL.screensaver.isActive()) APL.screensaver.stop(); } catch (e) {} } }
     function check() {
-        if (!S.on || global.document.hidden) { if (shown) hide(); return; }
+        if (!S.on || global.document.hidden) { if (shown) hide(); unlock(); return; }
+        /* the lock screen was left (any key, or an app took the screen): this prayer's lock is over, it must not start again */
+        if (locked && !(APL.screensaver && APL.screensaver.isActive())) { locked = false; if (pending) skip = sk(pending.key); return; }
         var q = null, now = Date.now();
         try { q = APL.prayer.iqama(); } catch (e) { q = null; }
         if (q && sk(q.key) !== skip) {
@@ -35807,18 +35835,21 @@ window.APL_DEVICES = [
             return;
         }
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
-            var left = pending.end + S.min * 60000 - now;
-            var prevPhaseDim = shown;
-            show("dim", APL.enx("الصلاة"), APL.lang === "ar" ? "تعود الشاشة بعد " + dg(Math.ceil(left / 60000)) + " د" : TX("The screen returns in ") + dg(Math.ceil(left / 60000)) + TX(" min"));
-            if (!sec || prevPhaseDim !== "dim") {
+            var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active");
+            if (!locked && !blocked && APL.screensaver && APL.screensaver.start) {
+                if (shown) hide();                                   /* the countdown screen gives way to the Mihrab */
+                APL.screensaver.start({ style: "mihrab", lock: true });
+                locked = !!APL.screensaver.isActive();
                 if (sec) global.clearInterval(sec);
-                sec = global.setInterval(check, 15000);
-            }
+                sec = locked ? global.setInterval(check, 15000) : 0;
+            } else if (!locked && shown) hide();                     /* the Mushaf or the recitation page is open: no lock, and no stale countdown */
             return;
         }
         if (pending && now >= pending.end + S.min * 60000) {
             pending = null;
-            if (shown) { hide(); try { APL.toast("تقبّل الله صلاتكم", true); } catch (e) {} }
+            var wasLocked = locked;
+            unlock();
+            if (shown || wasLocked) { hide(); try { APL.toast("تقبّل الله صلاتكم", true); } catch (e) {} }
             return;
         }
         if (shown) hide();
@@ -35837,11 +35868,11 @@ window.APL_DEVICES = [
     function X(a, e) { return APL.lang === "ar" ? a : TX(e); }
     function panel(focus) {
         APL.alert({
-            title: X("تدفق الصلاة", "Prayer flow"), focus: focus || 0,
-            message: X("عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى ويرجع كل شيء لوحده.\nلازم تحدد دقايق الإقامة الأول (صفحة الصلاة > ضبط المواقيت).\nأي زرار بيرجّع الشاشة فورًا.", "An iqama countdown after the adhan, then the screen dims and everything returns by itself.\nSet the iqama minutes first (Prayer page > Adjust times).\nAny button brings the screen back at once."),
+            title: X("وقت قفل الصلاة", "Prayer Lock Time"), focus: focus || 0,
+            message: X("عدّاد الإقامة بعد الأذان، وبعدها تظهر شاشة المحراب الحي على الرئيسية طول مدة القفل، وترجع لوحدها.\nلازم تحدد دقايق الإقامة الأول (الإعدادات > شاشة التوقف > وقت الإقامة).\nأي زرار بيرجّع الشاشة فورًا.", "An iqama countdown after the adhan, then the Living Mihrab fills the Home Screen for the lock time and everything returns by itself.\nSet the iqama minutes first (Settings > Screen Saver > Iqama Time).\nAny button brings the screen back at once."),
             buttons: [
-                { label: X("تدفق الصلاة: ", "Prayer flow: ") + (S.on ? X("شغّال", "On") : X("مقفول", "Off")), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
-                { label: X("مدة هدوء الشاشة: ", "Screen dim time: ") + dg(S.min) + X(" دقيقة", " min"), run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
+                { label: X("وقت قفل الصلاة: ", "Prayer Lock Time: ") + (S.on ? X("شغّال", "On") : X("مقفول", "Off")), run: function () { S.on = !S.on; save(); if (!S.on) hide(); panel(0); } },
+                { label: X("مدة القفل: ", "Lock duration: ") + dg(S.min) + X(" دقيقة", " min"), run: function () { S.min = MINS[(MINS.indexOf(S.min) + 1) % MINS.length]; save(); panel(1); } },
                 { label: X("خلاص", "Done") }
             ]
         });

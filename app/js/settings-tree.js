@@ -53,8 +53,8 @@
         "الرف المباشر": "Live Shelf",
         "محتوى اللحظة فوق الرئيسية (أفلام/يوتيوب). محتاج نت.": "What is on right now, above the Home Screen (movies/YouTube). Needs internet.",
         "المحراب الحي": "Living Mihrab",
-        "تدفق الصلاة": "Prayer Flow",
-        "عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى وترجع لوحدها (مقفول افتراضيًا).": "An iqama countdown after the adhan, then the screen goes quiet and comes back by itself (off by default).",
+        "وقت قفل الصلاة": "Prayer Lock Time",
+        "عدّاد الإقامة بعد الأذان، وبعدها شاشة المحراب الحي تملا الرئيسية طول مدة القفل (مقفول افتراضيًا).": "An iqama countdown after the adhan, then the Living Mihrab fills the Home Screen for the lock time (off by default).",
         "بوستر للتطبيق اللي معندوش خلفية. محتاج نت.": "A poster for an app that has no background. Needs internet.",
         "خلفيات ديناميكية (بوسترات)": "Dynamic Backgrounds (Posters)",
         "لون من الخلفية": "Color from the Wallpaper",
@@ -162,6 +162,8 @@
     function info(label, get, desc) { return { type: "info", label: label, get: get, desc: desc }; }
     function toggle(label, key, desc) { return { type: "toggle", label: label, key: key, desc: desc }; }
     function choice(label, key, options, desc, apply) { return { type: "choice", label: label, key: key, options: options, desc: desc, apply: apply }; }
+    /* v8.9.120: a choice that reads and writes through functions instead of one pref (the per-prayer iqama minutes) */
+    function choiceFn(label, get, set, options, desc) { return { type: "choice", label: label, get: get, set: set, options: options, desc: desc }; }
     function action(label, run, desc, icon) { return { type: "action", label: label, run: run, desc: desc, icon: icon }; }
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
@@ -944,8 +946,8 @@
                     function () {
                         if (APL.ramadanWidget) APL.ramadanWidget.sync();
                     }),
-                action("تدفق الصلاة", function () { if (APL.prayerFlow) APL.prayerFlow.panel(); },
-                    "عدّاد الإقامة بعد الأذان، وبعدها الشاشة بتهدى وترجع لوحدها (مقفول افتراضيًا).", "moon"),
+                action(APL.t("Prayer Lock Time"), function () { if (APL.prayerFlow) APL.prayerFlow.panel(); },
+                    APL.t("An iqama countdown after the adhan, then the Living Mihrab fills the Home Screen for the lock time (off by default)."), "moon"),
                 info(APL.t("Next Prayer"), function () {
                     var n = APL.prayer && APL.prayer.next();
                     if (!n) return APL.t("Loading…");
@@ -1159,6 +1161,17 @@
                     APL.t("Off by default. On: the wallpaper or artwork of the screen saver zooms and drifts slowly. It looks nice but keeps the TV processor busy the whole time the saver is on.")),
                 toggle(APL.t("Shift the Living Mihrab"), "mihrabShift",
                     APL.t("Off by default. On: the Living Mihrab moves its icons, texts and widget a little about every minute, so no spot stays lit for hours (for OLED screens).")),
+                /* v8.9.120: the iqama minutes, here too. Same source as Prayer page > Adjust Prayer Times (APL.prayer.iqamaOf / setIqama, pref iqamaMin). */
+                menu(APL.t("Iqama Time"), "moon", ["fajr", "dhuhr", "asr", "maghrib", "isha"].map(function (k) {
+                    var nm = { fajr: ["Fajr", "الفجر"], dhuhr: ["Dhuhr", "الظهر"], asr: ["Asr", "العصر"], maghrib: ["Maghrib", "المغرب"], isha: ["Isha", "العشاء"] }[k];
+                    return choiceFn(APL.lang === "ar" ? nm[1] : TX(nm[0]),
+                        function () { return APL.prayer && APL.prayer.iqamaOf ? APL.prayer.iqamaOf(k) : 0; },
+                        function (v) { if (APL.prayer && APL.prayer.setIqama) APL.prayer.setIqama(k, v); },
+                        [[0, APL.t("Off")]].concat([5, 10, 15, 20, 25, 30, 40, 45, 60].map(function (m) { return [m, APL.t("{n} min", { n: m })]; })),
+                        APL.t("Minutes from the adhan to the iqama. The same setting as Adjust Prayer Times on the Prayer page."));
+                }), APL.t("Minutes from the adhan to the iqama, for each prayer.")),
+                toggle(APL.t("Show the Iqama Time on the Mihrab Screen"), "mihrabIqama",
+                    APL.t("On: between the adhan and the iqama, the Living Mihrab shows the time left to the iqama beside the next prayer. Off by default.")),
                 choice(APL.t("Move the Clock"), "screensaverClockMove",
                     [[0, APL.t("Off")], [1, APL.t("Every minute")], [2, APL.t("Every 2 minutes")], [3, APL.t("Every 3 minutes")], [4, APL.t("Every 4 minutes")], [5, APL.t("Every 5 minutes")]],
                     APL.t("For OLED screens: the clock goes round the four corners, a few pixels off each time, so no spot stays lit for hours.") +

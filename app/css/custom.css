@@ -2390,6 +2390,8 @@ html[dir="rtl"] .aplpage--glass .aplpage__hint { text-align: center; }
 .amb__nk { font-size: 24px; color: #ffd98a; opacity: 0.95; letter-spacing: 0.5px; text-shadow: 0 2px 12px rgba(0,0,0,0.85); }
 .amb__nm { font-size: 70px; font-weight: 800; line-height: 1.12; text-shadow: 0 4px 22px rgba(0,0,0,0.9); }
 .amb__nt { font-size: 36px; font-weight: 600; color: #ffe9b8; text-shadow: 0 2px 14px rgba(0,0,0,0.85); }
+/* v8.9.120: the iqama line (Settings > Screen Saver > Show the Iqama Time on the Mihrab Screen), under the next prayer */
+.amb__iq { margin-top: 10px; padding-top: 10px; font-size: 34px; font-weight: 700; color: #fff4d2; border-top: 1px solid rgba(255,217,138,0.45); }
 .amb__nt i, .amb__pt i { font-style: normal; font-size: 0.62em; margin-inline-start: 8px; opacity: 0.9; }
 .amb__ring { width: 250px; height: 250px; }
 .amb__rbg { fill: rgba(4,8,18,0.5); stroke: rgba(255,255,255,0.16); stroke-width: 6; }
