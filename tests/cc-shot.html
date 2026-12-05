@@ -40,7 +40,7 @@ setTimeout(function(){
   try { APL.controlCenter.open(); } catch(e) { __errs.push("OPEN: "+e.message); }
   setTimeout(function(){
     /* the panel scrolls inside a fixed viewport (v8.7.54): scroll to the last row so the shot shows it */
-    try { var v=document.querySelector(".cc__viewport"); if(v) v.scrollTop=9999; } catch(e){}
+    try { var v=document.querySelector(".cc__viewport"); if(v) v.scrollTop=(location.hash.indexOf("bottom")>=0?9999:0); } catch(e){}
     var rounds=document.querySelectorAll(".cc__t--round"), out=[];
     Array.prototype.forEach.call(rounds,function(t){
       var st=t.querySelector(".cc__state");
