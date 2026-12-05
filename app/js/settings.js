@@ -297,15 +297,18 @@
     function showDetail(item) {
         if (!detailEl) return;
         var lines = item && item.detail;
+        var hero = detailEl.parentNode;
         if (!lines || !lines.length) {
             detailEl.classList.remove("is-on");
             detailEl.innerHTML = "";
+            if (hero) hero.classList.remove("is-detail");
             return;
         }
         var html = "", i;
         for (i = 0; i < lines.length; i++) html += '<p class="settings__dline">' + detailText(APL.t(lines[i])) + "</p>";
         detailEl.innerHTML = html;
         detailEl.classList.add("is-on");
+        if (hero) hero.classList.add("is-detail");   /* v8.9.130: the icon steps aside so the explanation has the room */
     }
 
     function onFocus(i, row) {
