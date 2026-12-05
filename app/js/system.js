@@ -57,6 +57,9 @@
         appOrder: [],
         sourceDevices: {},          // device chosen for each input (Sources screen)
         hdmiRemap: {},              // v1.2.103: remote button code -> HDMI number it opens (Remote Button Remapper); kept here, never sent to Vetro
+        hdmiCover: false,           // v8.9.130: show an HDMI input inside the launcher with a cover layer over it (off by default)
+        hdmiCoverDim: 40,           // v8.9.130: the cover's strength, 0 to 90 %
+        hdmiCoverColor: "black",    // v8.9.130: the cover's colour: black | navy | gray
         sourcePorts: null,          // the screen's HDMI ports, read through Vetro (sources.js)
         pinnedSources: [],          // inputs shown on the Home Screen as tiles (sources.js)
         autoUpdate: true,           // launcher updates from GitHub, on their own
@@ -701,6 +704,74 @@
                 }
                 return { switched: switched, verified: switched, reason: reason, now: now };
             });
+        });
+    }
+
+    /* v8.9.130: the cover over an input. The launcher keeps the screen, the TV draws the input in its window
+       BEHIND the page (tvwindow show ... "BEHIND"), and the page paints a coloured pane over it. Nothing here
+       reads the picture: Tizen publishes no pixels of an input, so a pane can dim or hide the input, never blur
+       what is in it. A window with no picture reports 0x0, which is the one automatic check available. */
+    var COVER_COLOURS = { black: "0, 0, 0", navy: "11, 18, 32", gray: "26, 26, 29" };
+    var coverOn = false;
+    function coverShown() { return coverOn; }
+    function coverBegin(input) {
+        if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
+        var wanted = sourceTarget(input);
+        noteSourceStep("overlay-start", { input: wanted.type + " " + wanted.number, dim: pref("hdmiCoverDim"), colour: pref("hdmiCoverColor") });
+        return releaseMediaForSource().then(function () { return resolveVideoSource(wanted); }).then(function (source) {
+            if (!source) {
+                noteSourceStep("overlay-error", { where: "source", why: "the TV listed no source for this input" });
+                throw new Error(APL.t("This input isn't supported on this screen"));
+            }
+            return new Promise(function (resolve, reject) {
+                try {
+                    if (!tz || !tz.tvwindow || !tz.tvwindow.setSource || !tz.tvwindow.show) {
+                        noteSourceStep("overlay-error", { where: "api", why: "tvwindow is unavailable" });
+                        reject(new Error(APL.t("The screen refused the input change")));
+                        return;
+                    }
+                    tz.tvwindow.setSource(source, function () {
+                        noteSourceStep("overlay-source-ok", { source: sourceLabel(source) });
+                        try {
+                            tz.tvwindow.show(function () {
+                                noteSourceStep("tvwindow-behind-ok", { rect: "full screen", z: "BEHIND" });
+                                coverOn = true;
+                                resolve(true);
+                            }, function (err) {
+                                noteSourceStep("overlay-error", { where: "show", error: errText(err) });
+                                reject(err || new Error(APL.t("The screen refused the input change")));
+                            }, ["0", "0", "100%", "100%"], "MAIN", "BEHIND");
+                        } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
+                    }, function (err) {
+                        noteSourceStep("overlay-error", { where: "setSource", error: errText(err) });
+                        reject(err || new Error(APL.t("The screen refused the input change")));
+                    }, "MAIN");
+                } catch (e) { noteSourceStep("overlay-threw", { where: "setSource", error: errText(e) }); reject(e); }
+            });
+        }).then(function () {
+            return new Promise(function (r) { setTimeout(r, 1200); }).then(function () {
+                var res = null;
+                try { if (tz && tz.tvwindow && tz.tvwindow.getVideoResolution) res = tz.tvwindow.getVideoResolution("MAIN"); } catch (e) {}
+                var w = res && Number(res.width), h = res && Number(res.height);
+                if (!w || !h) {
+                    noteSourceStep("overlay-nopicture", { resolution: res ? (w + "x" + h) : "unreadable" });
+                    throw new Error(APL.t("The screen refused the input change"));
+                }
+                noteSourceStep("overlay-shown", { resolution: w + "x" + h });
+                return true;
+            });
+        });
+    }
+    /* Takes the input out of the TV window again, so the page and the normal route are back to themselves. */
+    function coverEnd() {
+        if (!coverOn) return Promise.resolve(false);
+        coverOn = false;
+        return new Promise(function (resolve) {
+            try {
+                if (!tz || !tz.tvwindow || !tz.tvwindow.hide) { noteSourceStep("overlay-exit", { where: "no tvwindow" }); resolve(false); return; }
+                tz.tvwindow.hide(function () { noteSourceStep("overlay-exit"); resolve(true); },
+                                  function () { noteSourceStep("overlay-exit", { where: "hide refused" }); resolve(false); }, "MAIN");
+            } catch (e) { noteSourceStep("overlay-exit", { where: errText(e) }); resolve(false); }
         });
     }
 
@@ -2699,6 +2770,7 @@
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource,
+        coverBegin: coverBegin, coverEnd: coverEnd, coverShown: coverShown, coverColours: COVER_COLOURS,
         /* Read-only record of the last direct input transaction. It is useful for
            a physical-TV validation and changes no video or picture setting. */
         noteSourceStep: function (stage, info) { return noteSourceStep(stage, info); },

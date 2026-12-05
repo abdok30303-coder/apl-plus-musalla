@@ -127,18 +127,29 @@
             APL.toast(APL.t("This input isn't supported on this screen"));
             return;
         }
-        APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
         /* Pass the real input identity, not only Samsung's numeric viewer code.
            system.js resolves this against VIDEOSOURCE before requesting the
            full-screen viewer, so the saved PC/Game/AV input profile stays bound
            to the physical port. */
-        sys.switchSource({
+        var payload = {
             sourceType: c.sourceType,
             type: c.type,
             number: (String(c.id || "").match(/\d+/) || [c.type === "TV" ? 1 : 1])[0],
             port: c.port,
             label: c.name
-        }).catch(function (e) { APL.toast(e.message); });
+        };
+        function normally() {
+            APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
+            sys.switchSource(payload).catch(function (e) { APL.toast(e.message); });
+        }
+        /* v8.9.130: Settings › HDMI Cover, off by default. The launcher keeps the screen and the input is drawn
+           behind a cover layer instead of the screen switching to it. Anything else, or any failure, goes the
+           usual way. */
+        if (c.type === "HDMI" && sys.pref("hdmiCover") && APL.hdmiCover) {
+            APL.hdmiCover.open(c, normally);
+            return;
+        }
+        normally();
     }
 
     function cardHtml(c) {

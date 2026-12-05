@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-8.9.129-c9973b?style=for-the-badge">
+  <img alt="version" src="https://img.shields.io/badge/version-8.9.130-c9973b?style=for-the-badge">
   <img alt="platform" src="https://img.shields.io/badge/Samsung%20Tizen-6.5%2B-1b1f4a?style=for-the-badge">
   <img alt="languages" src="https://img.shields.io/badge/UI-Arabic%20%7C%20English%20%7C%20Fran%C3%A7ais-0b6e4f?style=for-the-badge">
   <img alt="features" src="https://img.shields.io/badge/features-53%20listed-c9973b?style=for-the-badge">
@@ -161,6 +161,7 @@ All of these are guidance tools that help you work the numbers out. They are not
 - **Apps, folders and search**, with the app order you choose.
 - **A Control Center**: Wi-Fi, do not disturb, sleep timer, audio, brightness, tasks, Quran radio and Settings.
 - **HDMI and other sources** as tiles of their own, so you never see Samsung's source screen. Opening an input uses the TV's own native route when root is available, and the plain Tizen route when it is not.
+- **A cover layer over an HDMI input**: Settings › HDMI Cover keeps the launcher on screen and shows the input behind a coloured pane at a strength you choose, instead of switching the screen to it. Off by default, and opened with a four-digit code you set yourself. If you forget the code, uninstall the app: that clears its storage, so the code and the cover settings go with it and the launcher comes back with the cover off.
 - **Themes, a light mode and a screensaver**, with performance switches for a slow panel.
 
 ### Language, remote and accessibility
@@ -328,6 +329,7 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 - **تطبيقات وفولدرات وبحث**، وبترتيب انت تختاره.
 - **مركز تحكم**: واي فاي، عدم الإزعاج، مؤقت نوم، الصوت، السطوع، المهام، إذاعة القرآن، والإعدادات.
 - **مصادر HDMI وغيرها** كبلاطات لوحدها، فمش هتشوف شاشة المصادر بتاعة سامسونج. وفتح المدخل بيمشي على مسار التلفزيون الأصلي لو فيه روت، وعلى مسار Tizen العادي لو مفيش.
+- **طبقة ستر فوق مدخل HDMI**: من الإعدادات › طبقة ستر HDMI اللانشر بيفضل على الشاشة وبيعرض المدخل ورا طبقة بلون بشفافية إنت اللي تختارها، بدل ما الشاشة تتحوّل للمدخل. مقفول افتراضيًا، وبيتفتح بكود أربع أرقام إنت اللي بتختاره. ولو نسيت الكود، شيّل التطبيق: ده بيمسح تخزينه، فالكود وإعدادات الطبقة بيروحوا معاه واللانشر بيرجع والطبقة مقفولة.
 - **ثيمات ووضع نهاري وحافظ شاشة**، ومفاتيح أداء للشاشات البطيئة.
 
 #### اللغة والريموت والوصول
