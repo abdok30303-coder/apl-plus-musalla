@@ -1,3 +1,10 @@
+## 8.9.123
+
+- HDMI picture recording: the SHOW screen no longer tells you to press START with no way to do it. When there are no saved snapshots it offers a "Start the recording now" button, and the text says what is missing and when to come back.
+- The recorder command lives in one function used by both the START row and the SHOW screen.
+- Arabic and French copy for the new button and the new message.
+- No daemon, alert or updater change.
+
 ## 8.9.122
 
 - The background adhan path respects the prayer alerts setting: with alerts switched off, no alarm is registered and nothing plays.

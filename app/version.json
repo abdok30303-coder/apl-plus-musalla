@@ -1,8 +1,8 @@
 {
- "version": "8.9.122",
+ "version": "8.9.123",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.122: إصلاح مسار تنبيه الأذان في الخلفية: بقى بيحترم إعداد «تنبيهات الصلاة» (كان بيشغّل الأذان حتى لو مقفول)، وبيعيد تسجيل منبهات النظام لحد ما ينجح بدل ما يسيبها فاضية، وصفحة الإعدادات فيها اختبار منبه حقيقي بعد ٦٠ ثانية، وفحص الجاهزية بقى يقول إذا كانت منبهات النظام متاحة وكام واحد مسجّل، وأي صلاة عدت واللانشر في الخلفية بتتدارك أول ما يرجع. | v8.9.122: the background adhan path is fixed: it now respects the prayer alerts setting (it used to play even when they were off), it re-registers the system alarms until they actually take, Settings has a real 60-second alarm test, the readiness check says whether the system alarms are available and how many are registered, and a prayer that passed while the launcher was behind another app is caught up when it comes back.",
+ "notes": "v8.9.123: شاشة «تسجيل صورة HDMI: عرض» بقت بتديك طريقة تبدأ التسجيل بدل ما تقولك اضغط START ومفيش زرار: لما مفيش لقطات محفوظة بقى فيها زرار «ابدأ التسجيل دلوقتي» جوه الشاشة، والنص بقى يقول السبب. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث. | v8.9.123: the HDMI picture recording SHOW screen now gives you the way to start the recording instead of telling you to press START with no button: when there are no saved snapshots it has a \"Start the recording now\" button inside the screen, and the text says what is missing. No daemon, alert or updater change.",
  "custom": true,
  "scripts": [
     "js/errlog.js",
