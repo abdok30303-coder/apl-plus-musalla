@@ -6204,3 +6204,11 @@ body.mq-glass .mq__tf-verse-card {
 body.mq-glass .mq__tf-content {
     background: linear-gradient(180deg, rgba(24, 17, 15, 0.88), rgba(16, 11, 11, 0.92)) !important;
 }
+
+/* v8.9.126 — the owner's tweak on the tafsir window: the ayah line takes less room so the tafsir under it
+   gets more. The type drops from 46px to 43px (-6.5%, still the same reading weight) and the line height and
+   the card's padding come down with it, which hands the tafsir card about one more line of height. One rule for
+   every language: the Arabic, English and French windows all read this class. */
+.mq__tafsir-modal .mq__tf-verse-text { font-size: 43px; line-height: 1.92; }
+.mq__tafsir-modal .mq__tf-verse-card { padding: 20px 40px; }
+.mq__tafsir-modal .mq__tf-body { gap: 18px; }

@@ -12,19 +12,23 @@
 </section>
 <div class="mq__tafsir-modal is-open">
   <div class="mq__tf-head">
-    <div><div class="mq__tf-title">تفسير السعدي (تيسير الكريم الرحمن)</div>
-    <div class="mq__tf-meta">سورة البقرة · الآية ١٩١</div></div>
+    <div><div class="mq__tf-title" data-en="Tafsir Ibn Kathir (Abridged)">تفسير السعدي (تيسير الكريم الرحمن)</div>
+    <div class="mq__tf-meta" data-en="Surah Al-Baqarah · Ayah 191">سورة البقرة · الآية ١٩١</div></div>
   </div>
   <div class="mq__tf-body">
     <div class="mq__tf-verse-card"><i class="mq__tf-orn"></i>
       <div class="mq__tf-verse-text">وَٱقْتُلُوهُمْ حَيْثُ ثَقِفْتُمُوهُمْ وَأَخْرِجُوهُم مِّنْ حَيْثُ أَخْرَجُوكُمْ ۚ وَٱلْفِتْنَةُ أَشَدُّ مِنَ ٱلْقَتْلِ ۚ وَلَا تُقَـٰتِلُوهُمْ عِندَ ٱلْمَسْجِدِ ٱلْحَرَامِ حَتَّىٰ يُقَـٰتِلُوكُمْ فِيهِ ۖ فَإِن قَـٰتَلُوكُمْ فَٱقْتُلُوهُمْ ۗ كَذَٰلِكَ جَزَآءُ ٱلْكَـٰفِرِينَ ﴿١٩١﴾</div>
     </div>
-    <div class="mq__tf-content"><p class="mq__tafsir-para">{191 - 192} {واقتلوهم حيث ثقفتموهم}؛ هذا أمر بقتالهم أينما وجدوا في كل وقت وفي كل زمان قتال مدافعة وقتال مهاجمة، ثم استثنى من هذا العموم قتالهم {عند المسجد الحرام}؛ وأنه لا يجوز إلا أن يَبْدَؤوا بالقتال فإنهم يُقَاتَلُون جزاء لهم على اعتدائهم، وهذا مستمر في كل وقت حتى ينتهوا عن كفرهم فيسلموا، فإن الله يتوب عليهم ولو حصل منهم ما حصل من الكفر بالله والشرك في المسجد الحرام وصد الرسول والمؤمنين عنه، وهذا من رحمته وكرمه بعباده.…</p></div>
+    <div class="mq__tf-content"><p class="mq__tafsir-para" data-en="And fight them wherever you find them, and drive them out from where they drove you out. Persecution is worse than killing: this is a command to fight them wherever they are, at any time and in every age, both as defence and as attack, and it makes an exception for fighting them at the Sacred Mosque, which is only allowed if they begin the fight; they are fought as a recompense for their aggression, and this continues until they stop their disbelief and submit.">{191 - 192} {واقتلوهم حيث ثقفتموهم}؛ هذا أمر بقتالهم أينما وجدوا في كل وقت وفي كل زمان قتال مدافعة وقتال مهاجمة، ثم استثنى من هذا العموم قتالهم {عند المسجد الحرام}؛ وأنه لا يجوز إلا أن يَبْدَؤوا بالقتال فإنهم يُقَاتَلُون جزاء لهم على اعتدائهم، وهذا مستمر في كل وقت حتى ينتهوا عن كفرهم فيسلموا، فإن الله يتوب عليهم ولو حصل منهم ما حصل من الكفر بالله والشرك في المسجد الحرام وصد الرسول والمؤمنين عنه، وهذا من رحمته وكرمه بعباده.…</p></div>
   </div>
   <div class="mq__tf-foot"><div class="mq__stat-hint">▲▼ للتمرير · ◄ التالية · السابقة ► · زر القناة: تغيير الشكل · OK أو رجوع للإغلاق</div></div>
 </div>
 
 <script>
+/* #en / #fr switch the window language (dir + lang), so one harness renders all three */
+var V=(location.hash||"");
+if (V.indexOf("en")>=0){document.documentElement.lang="en";document.documentElement.dir="ltr";document.querySelectorAll("[data-en]").forEach(function(n){n.textContent=n.getAttribute("data-en");});var m=document.querySelector(".mq__tafsir-modal"); if(m) m.style.direction="ltr";}
+if (V.indexOf("fr")>=0){document.documentElement.lang="fr";document.documentElement.dir="ltr";}
 /* the tafsir window over the mushaf page. #glass = the state the app sets while the window is open. */
 if (location.hash.indexOf("glass") >= 0) document.body.classList.add("mq-glass");
 </script>
