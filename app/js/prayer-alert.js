@@ -273,6 +273,7 @@
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     function alarmSync() {
         var A = TZ("alarm"), made = [];
+        if (alertsOff()) { clearAlarms(); return Promise.resolve(0); }
         if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
         var id = appId();
         if (!id) return Promise.resolve(0);
@@ -290,7 +291,82 @@
             } catch (e2) {}
         });
         try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
+        diag({ synced: Date.now(), count: made.length, listLen: L.length, error: lastAlarmError || "" });
         return Promise.resolve(made.length);
+    }
+    var lastAlarmError = "", lastAlarmAt = 0;
+    function alertsOff() { try { return !!(sys && sys.pref && sys.pref("prayerAlerts") === false); } catch (e) { return false; } }
+    /* v8.9.122: what this TV can do with the alarm path, so a silent failure is never silent again. */
+    function alarmState() {
+        var A = TZ("alarm");
+        return { api: !!A, absolute: !!(global.tizen && global.tizen.AlarmAbsolute), control: !!(global.tizen && global.tizen.ApplicationControl),
+                 app: appId() || "", scheduled: alarmList().length, lastError: lastAlarmError, at: lastAlarmAt,
+                 off: alertsOff() };
+    }
+    /* A real system alarm a minute from now: the only way to prove on a TV that the path fires without waiting for a prayer. */
+    function alarmTest(seconds) {
+        var A = TZ("alarm"), id = appId();
+        var secs = Math.max(10, Math.min(120, Math.floor(Number(seconds) || 60)));
+        if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl || !id) {
+            lastAlarmError = !A ? "no alarm api" : (!id ? "no app id" : "no alarm classes");
+            return Promise.resolve({ ok: false, why: lastAlarmError });
+        }
+        try {
+            var at = new Date(Date.now() + secs * 1000);
+            var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, ["fajr"])];
+            var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
+            var aid = A.add(new global.tizen.AlarmAbsolute(at), id, ac);
+            lastAlarmError = ""; lastAlarmAt = Date.now();
+            return Promise.resolve({ ok: true, id: aid, at: at.getTime() });
+        } catch (e) {
+            lastAlarmError = (e && e.message) || "add failed";
+            return Promise.resolve({ ok: false, why: lastAlarmError });
+        }
+    }
+    var DIAG_KEY = "apl.alarmDiag";
+    function diag(patch) {
+        var d = {};
+        try { d = JSON.parse(global.localStorage.getItem(DIAG_KEY) || "{}") || {}; } catch (e) { d = {}; }
+        if (patch) {
+            for (var k in patch) if (patch.hasOwnProperty(k)) d[k] = patch[k];
+            try { global.localStorage.setItem(DIAG_KEY, JSON.stringify(d)); } catch (e2) {}
+        }
+        return d;
+    }
+    /* Do the alarms this app registered still exist in the system? This is what tells whether the TV drops them. */
+    function alarmCheck() {
+        var A = TZ("alarm"), ids = alarmList(), alive = 0, why = "";
+        if (!A) return Promise.resolve({ registered: ids.length, alive: 0, why: "no alarm api" });
+        ids.forEach(function (id) {
+            try {
+                if (typeof A.getRemainingSeconds === "function") { A.getRemainingSeconds(id); alive++; }
+                else alive++;
+            } catch (e) { why = (e && e.message) || "missing"; }
+        });
+        return Promise.resolve({ registered: ids.length, alive: alive, why: why });
+    }
+    var LAST_KEY = "apl.lastAlert";
+    function lastAlert() { try { return JSON.parse(global.localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } }
+    function markAlert(key) { try { global.localStorage.setItem(LAST_KEY, JSON.stringify({ key: key, at: Date.now() })); } catch (e) {} }
+    /* Tizen does not wake an app that is already running for an alarm, so a prayer that came in while the launcher was
+       behind another app is played the moment the launcher is in front again, if it is still close to the prayer time. */
+    function catchUp(minutes) {
+        if (alertsOff()) return "";
+        var win = (Number(minutes) || 8) * 60000, now = Date.now(), L = [];
+        try { L = (APL.prayer && APL.prayer.list) ? (APL.prayer.list() || []) : []; } catch (e) { return ""; }
+        var best = null;
+        L.forEach(function (t) {
+            if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
+            var at = t.at.getTime ? t.at.getTime() : Number(t.at);
+            if (!at || at > now || now - at > win) return;
+            if (!best || at > best.at) best = { key: t.key, at: at };
+        });
+        if (!best) return "";
+        var la = lastAlert();
+        if (la && la.key === best.key && la.at >= best.at) return "";
+        markAlert(best.key);
+        try { play(best.key); } catch (e2) {}
+        return best.key;
     }
     /* Which prayer the launcher was started for (an alarm), or "" for a normal start. */
     function alertFromLaunch() {
@@ -319,8 +395,10 @@
         return function () { try { AC.setMute(true); } catch (e4) {} };
     }
     function alarmPlay() {
+        if (alertsOff()) return "";
         var key = alertFromLaunch();
         if (!key) return "";
+        diag({ launch: key, launchAt: Date.now() });
         var restore = alarmAudible();
         setTimeout(restore, 20000);
         try { play(FILES[key] ? key : "isha"); } catch (e) {}
@@ -331,19 +409,28 @@
         function arm() {
             if (armOnce) return;
             armOnce = true;
-            setTimeout(function () {
-                try { alarmPlay(); } catch (e) {}
-                try { alarmSync(); } catch (e2) {}
-                /* the prayer times may still be loading at 2.5 s: one more pass, then leave it to the app itself */
-                setTimeout(function () { try { alarmSync(); } catch (e3) {} }, 25000);
-            }, 2500);
+            /* the prayer times load late on a cold start, so the sync repeats until it registers at least one alarm */
+            [2500, 12000, 30000, 60000, 120000].forEach(function (ms) {
+                setTimeout(function () {
+                    if (ms === 2500) { try { alarmPlay(); } catch (e) {} }
+                    try {
+                        alarmSync().then(function (n) {
+                            if (n > 0) diag({ firstOkAt: ms });
+                        }, function () {});
+                    } catch (e2) {}
+                }, ms);
+            });
         }
         try {
             if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
             else arm();
         } catch (e0) { arm(); }
         /* the user comes back from another app: re-arm for the rest of the day (a no-op when it is already armed) */
-        try { document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { alarmSync(); } catch (e) {} } }); } catch (e1) {}
+        try { document.addEventListener("visibilitychange", function () {
+            if (document.hidden) return;
+            try { alarmSync(); } catch (e) {}
+            try { catchUp(8); } catch (e2) {}
+        }); } catch (e1) {}
     }
     /* v8.9.121: end of the alarm path */
 
@@ -358,6 +445,7 @@
         },
         isPlaying: function () { return !!playingKey; },
         alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
+        alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
         filesPresent: function () {
             var ok = {};
             ["fajr", "dhuhr", "asr", "maghrib", "isha"].forEach(function (k) { ok[k] = asset(FILES[k]); });

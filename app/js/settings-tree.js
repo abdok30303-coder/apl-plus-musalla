@@ -1542,6 +1542,7 @@
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
                         Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true)]).then(function (both) {
                             var st = both[0], soundsGood = !!both[1];
+                            var al = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
                             var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") + (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
                                       (st.pulse ? APL.t("✓ PulseAudio Sound Socket: {p}", { p: st.pulse }) : APL.t("✗ PulseAudio Sound Socket: Missing")) + "\n" +
@@ -1549,12 +1550,27 @@
                                       (st.permsFix ? APL.t("The daemon file had unsafe permissions: the app rewrites it with safe ones. Run the check again.") + "\n" : "") +
                                       (st.why ? APL.t("Why: {w}", { w: String(st.why).slice(0, 120) }) + "\n" : "") +
                                       ((!st.keeper && (st.cfg ? (st.cfg.PRAYER_ALERTS === false && st.cfg.TASK_ALERTS === false) : (sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false))) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
+                                      (al ? (al.api ? APL.t("✓ System Alarm API: available ({n} scheduled)", { n: al.scheduled }) : APL.t("✗ System Alarm API: not on this TV")) + "\n" : "") +
+                                      (al && al.lastError ? APL.t("Last alarm error: {w}", { w: al.lastError }) + "\n" : "") +
                                       APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch");
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast(e.message); });
                     }
                 }, APL.t("Shows if Vetro (8099), the daemon, the Pulse socket and pactl are ready for prayer and task alerts."), "info")),
+
+                /* v8.9.122: the alarm path does not need root, so this row is not a vetro() row: one real system alarm
+                   a minute from now is the only honest proof that the TV fires it at all. */
+                action(APL.t("Test the Background Alarm in 60s"), function () {
+                    if (!APL.prayerAlert || !APL.prayerAlert.alarmTest) { APL.toast(APL.t("The alarm path is not loaded")); return; }
+                    APL.toast(APL.t("Scheduling a real alarm a minute from now…"), true);
+                    APL.prayerAlert.alarmTest(60).then(function (r) {
+                        APL.alert({ title: APL.t("Background Alarm Test"),
+                            message: r.ok ? APL.t("Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.")
+                                          : APL.t("The alarm could not be scheduled: {w}", { w: r.why || "" }),
+                            buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast((e && e.message) || APL.t("The alarm path is not loaded")); });
+                }, APL.t("Schedules one real system alarm a minute from now, to prove the background alert on this TV."), "timer"),
 
                 vetro(action(APL.t("Audio Diagnostic Report"), function () {
                     if (APL.bgAudio && APL.bgAudio.diagnostic) {

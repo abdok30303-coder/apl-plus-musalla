@@ -2052,6 +2052,16 @@ window.APL_LANG_AR_EXTRA = {
     "Plays the short alert sound through the root supervisor daemon even outside the launcher.": "يشغل تنبيهاً تجريبياً عبر ديمون الروت حتى أثناء فتح تطبيقات أخرى.",
     "Test alert sent to background daemon": "تم إرسال التنبيه التجريبي للديمون",
     "Alert Readiness Check": "فحص جاهزية التنبيهات بالخلفية",
+    "Test the Background Alarm in 60s": "اختبر منبه الخلفية بعد ٦٠ ثانية",
+    "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "بيجدول منبه حقيقي من منبهات النظام بعد دقيقة، عشان نتأكد إن التنبيه بالخلفية بيشتغل على التلفزيون ده.",
+    "Background Alarm Test": "اختبار منبه الخلفية",
+    "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "المنبه اتسجل. افتح تطبيق تاني أو مدخل HDMI دلوقتي واستنى دقيقة: الأذان لازم يبدأ لوحده.",
+    "The alarm could not be scheduled: {w}": "المنبه ما اتسجلش: {w}",
+    "The alarm path is not loaded": "مسار المنبه مش محمّل",
+    "Scheduling a real alarm a minute from now…": "بنسجل منبه حقيقي بعد دقيقة…",
+    "✓ System Alarm API: available ({n} scheduled)": "✓ منبهات النظام: متاحة ({n} مسجّل)",
+    "✗ System Alarm API: not on this TV": "✗ منبهات النظام: مش موجودة على التلفزيون ده",
+    "Last alarm error: {w}": "آخر خطأ في المنبه: {w}",
     "Audio Diagnostic Report": "تقرير تشخيص الصوت والروت",
     "Full report of background audio routing, GStreamer, Pulse streams and daemon log.": "تقرير كامل عن مسارات الصوت ومشغل GStreamer وسجل الديمون.",
     "Diagnostic Report": "تقرير التشخيص",
@@ -3779,6 +3789,16 @@ window.APL_LANG_FR = {
  "Alert failed": "Échec de l'alerte",
  "Plays the short alert sound through the root supervisor daemon even outside the launcher.": "Joue le court son d'alerte via le démon superviseur root, même hors du lanceur.",
  "Alert Readiness Check": "Vérification de disponibilité des alertes",
+ "Test the Background Alarm in 60s": "Tester l'alarme d'arrière-plan dans 60 s",
+ "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "Programme une vraie alarme système dans une minute, pour prouver l'alerte d'arrière-plan sur ce téléviseur.",
+ "Background Alarm Test": "Test de l'alarme d'arrière-plan",
+ "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "Alarme programmée. Ouvrez une autre application ou une entrée HDMI maintenant et attendez une minute : l'adhan doit démarrer tout seul.",
+ "The alarm could not be scheduled: {w}": "L'alarme n'a pas pu être programmée : {w}",
+ "The alarm path is not loaded": "Le chemin d'alarme n'est pas chargé",
+ "Scheduling a real alarm a minute from now…": "Programmation d'une vraie alarme dans une minute…",
+ "✓ System Alarm API: available ({n} scheduled)": "✓ API d'alarme système : disponible ({n} programmée(s))",
+ "✗ System Alarm API: not on this TV": "✗ API d'alarme système : absente sur ce téléviseur",
+ "Last alarm error: {w}": "Dernière erreur d'alarme : {w}",
  "Checking Vetro, daemon and Pulse…": "Vérification de Vetro, du démon et de Pulse…",
  "Repaired: the alert keeper was restarted": "Réparé : le gardien d'alertes a été redémarré",
  "✓ Root Alert Keeper: Running & Ready": "✓ Gardien d'alertes root : en cours et prêt",
@@ -16113,6 +16133,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     function alarmSync() {
         var A = TZ("alarm"), made = [];
+        if (alertsOff()) { clearAlarms(); return Promise.resolve(0); }
         if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
         var id = appId();
         if (!id) return Promise.resolve(0);
@@ -16130,7 +16151,82 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             } catch (e2) {}
         });
         try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
+        diag({ synced: Date.now(), count: made.length, listLen: L.length, error: lastAlarmError || "" });
         return Promise.resolve(made.length);
+    }
+    var lastAlarmError = "", lastAlarmAt = 0;
+    function alertsOff() { try { return !!(sys && sys.pref && sys.pref("prayerAlerts") === false); } catch (e) { return false; } }
+    /* v8.9.122: what this TV can do with the alarm path, so a silent failure is never silent again. */
+    function alarmState() {
+        var A = TZ("alarm");
+        return { api: !!A, absolute: !!(global.tizen && global.tizen.AlarmAbsolute), control: !!(global.tizen && global.tizen.ApplicationControl),
+                 app: appId() || "", scheduled: alarmList().length, lastError: lastAlarmError, at: lastAlarmAt,
+                 off: alertsOff() };
+    }
+    /* A real system alarm a minute from now: the only way to prove on a TV that the path fires without waiting for a prayer. */
+    function alarmTest(seconds) {
+        var A = TZ("alarm"), id = appId();
+        var secs = Math.max(10, Math.min(120, Math.floor(Number(seconds) || 60)));
+        if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl || !id) {
+            lastAlarmError = !A ? "no alarm api" : (!id ? "no app id" : "no alarm classes");
+            return Promise.resolve({ ok: false, why: lastAlarmError });
+        }
+        try {
+            var at = new Date(Date.now() + secs * 1000);
+            var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, ["fajr"])];
+            var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
+            var aid = A.add(new global.tizen.AlarmAbsolute(at), id, ac);
+            lastAlarmError = ""; lastAlarmAt = Date.now();
+            return Promise.resolve({ ok: true, id: aid, at: at.getTime() });
+        } catch (e) {
+            lastAlarmError = (e && e.message) || "add failed";
+            return Promise.resolve({ ok: false, why: lastAlarmError });
+        }
+    }
+    var DIAG_KEY = "apl.alarmDiag";
+    function diag(patch) {
+        var d = {};
+        try { d = JSON.parse(global.localStorage.getItem(DIAG_KEY) || "{}") || {}; } catch (e) { d = {}; }
+        if (patch) {
+            for (var k in patch) if (patch.hasOwnProperty(k)) d[k] = patch[k];
+            try { global.localStorage.setItem(DIAG_KEY, JSON.stringify(d)); } catch (e2) {}
+        }
+        return d;
+    }
+    /* Do the alarms this app registered still exist in the system? This is what tells whether the TV drops them. */
+    function alarmCheck() {
+        var A = TZ("alarm"), ids = alarmList(), alive = 0, why = "";
+        if (!A) return Promise.resolve({ registered: ids.length, alive: 0, why: "no alarm api" });
+        ids.forEach(function (id) {
+            try {
+                if (typeof A.getRemainingSeconds === "function") { A.getRemainingSeconds(id); alive++; }
+                else alive++;
+            } catch (e) { why = (e && e.message) || "missing"; }
+        });
+        return Promise.resolve({ registered: ids.length, alive: alive, why: why });
+    }
+    var LAST_KEY = "apl.lastAlert";
+    function lastAlert() { try { return JSON.parse(global.localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } }
+    function markAlert(key) { try { global.localStorage.setItem(LAST_KEY, JSON.stringify({ key: key, at: Date.now() })); } catch (e) {} }
+    /* Tizen does not wake an app that is already running for an alarm, so a prayer that came in while the launcher was
+       behind another app is played the moment the launcher is in front again, if it is still close to the prayer time. */
+    function catchUp(minutes) {
+        if (alertsOff()) return "";
+        var win = (Number(minutes) || 8) * 60000, now = Date.now(), L = [];
+        try { L = (APL.prayer && APL.prayer.list) ? (APL.prayer.list() || []) : []; } catch (e) { return ""; }
+        var best = null;
+        L.forEach(function (t) {
+            if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
+            var at = t.at.getTime ? t.at.getTime() : Number(t.at);
+            if (!at || at > now || now - at > win) return;
+            if (!best || at > best.at) best = { key: t.key, at: at };
+        });
+        if (!best) return "";
+        var la = lastAlert();
+        if (la && la.key === best.key && la.at >= best.at) return "";
+        markAlert(best.key);
+        try { play(best.key); } catch (e2) {}
+        return best.key;
     }
     /* Which prayer the launcher was started for (an alarm), or "" for a normal start. */
     function alertFromLaunch() {
@@ -16159,8 +16255,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return function () { try { AC.setMute(true); } catch (e4) {} };
     }
     function alarmPlay() {
+        if (alertsOff()) return "";
         var key = alertFromLaunch();
         if (!key) return "";
+        diag({ launch: key, launchAt: Date.now() });
         var restore = alarmAudible();
         setTimeout(restore, 20000);
         try { play(FILES[key] ? key : "isha"); } catch (e) {}
@@ -16171,19 +16269,28 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         function arm() {
             if (armOnce) return;
             armOnce = true;
-            setTimeout(function () {
-                try { alarmPlay(); } catch (e) {}
-                try { alarmSync(); } catch (e2) {}
-                /* the prayer times may still be loading at 2.5 s: one more pass, then leave it to the app itself */
-                setTimeout(function () { try { alarmSync(); } catch (e3) {} }, 25000);
-            }, 2500);
+            /* the prayer times load late on a cold start, so the sync repeats until it registers at least one alarm */
+            [2500, 12000, 30000, 60000, 120000].forEach(function (ms) {
+                setTimeout(function () {
+                    if (ms === 2500) { try { alarmPlay(); } catch (e) {} }
+                    try {
+                        alarmSync().then(function (n) {
+                            if (n > 0) diag({ firstOkAt: ms });
+                        }, function () {});
+                    } catch (e2) {}
+                }, ms);
+            });
         }
         try {
             if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
             else arm();
         } catch (e0) { arm(); }
         /* the user comes back from another app: re-arm for the rest of the day (a no-op when it is already armed) */
-        try { document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { alarmSync(); } catch (e) {} } }); } catch (e1) {}
+        try { document.addEventListener("visibilitychange", function () {
+            if (document.hidden) return;
+            try { alarmSync(); } catch (e) {}
+            try { catchUp(8); } catch (e2) {}
+        }); } catch (e1) {}
     }
     /* v8.9.121: end of the alarm path */
 
@@ -16198,6 +16305,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         },
         isPlaying: function () { return !!playingKey; },
         alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
+        alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
         filesPresent: function () {
             var ok = {};
             ["fajr", "dhuhr", "asr", "maghrib", "isha"].forEach(function (k) { ok[k] = asset(FILES[k]); });
