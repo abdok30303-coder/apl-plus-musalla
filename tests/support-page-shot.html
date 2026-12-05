@@ -33,7 +33,8 @@
   /* measurement for the shot: the address must sit on one line, the page must not scroll */
   setTimeout(function () {
     var m = document.querySelector(".supportcard__mail"), c = document.querySelector(".supportcard");
-    document.title = "probe " + JSON.stringify({ mail: m.scrollWidth, card: c.clientWidth, pageH: document.body.scrollHeight, dir: document.documentElement.dir, lang: document.documentElement.lang });
+    var cs = getComputedStyle(document.querySelector(".aplpage--support"));
+    document.title = "probe " + JSON.stringify({ bg: cs.backgroundImage.slice(0,90), bf: cs.backdropFilter, mail: m.scrollWidth, card: c.clientWidth, pageH: document.body.scrollHeight, dir: document.documentElement.dir, lang: document.documentElement.lang });
   }, 300);
 </script>
 </body>

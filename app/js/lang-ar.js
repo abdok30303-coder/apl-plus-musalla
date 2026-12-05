@@ -1151,6 +1151,8 @@ window.APL_LANG_AR_EXTRA = {
     "Import replaces every setting. Press again to confirm.": "الاستيراد بيستبدل كل الإعدادات. اضغط تاني للتأكيد.",
     "Corrections removed": "اتلغت التصحيحات",
     "Islamic Occasions & Holidays": "المناسبات والأعياد الإسلامية",
+    "Sunnah Fast Reminder": "تذكير صيام السنن",
+    "After Maghrib, the Home Screen shows tomorrow's sunnah fast when there is one: Monday, Thursday, the White Days, Ashura and Arafah.": "بعد المغرب، الشاشة الرئيسية بتقول لو بكرة فيه صيام سنة: الاثنين، الخميس، الأيام البيض، عاشوراء وعرفة.",
     "Browse Islamic occasions, Ramadan countdown, and Eid dates.": "استعراض المناسبات الدينية والعد التنازلي لرمضان والأعياد.",
     "Button mapped to {name}": "تم ربط الزر بتطبيق {name}",
 

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Settings window (shot)</title>
+<link rel="stylesheet" href="../app/css/launcher.css">
+<link rel="stylesheet" href="../app/css/glass.css">
+<link rel="stylesheet" href="../app/css/custom.css">
+<link rel="stylesheet" href="../app/css/luxe.css">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #08110E; }
+  /* the same stand-in for the Home Screen as tests/support-page-shot.html, so the two shots compare glass to glass */
+  body::before { content: ""; position: fixed; inset: 0; background:
+      radial-gradient(60% 70% at 20% 10%, rgba(40, 120, 90, 0.45), transparent 70%),
+      radial-gradient(50% 60% at 85% 80%, rgba(160, 120, 60, 0.30), transparent 70%),
+      linear-gradient(160deg, #0B1A15, #050907); }
+  html.lang-ar .srow__label { font-family: inherit; }
+</style>
+</head>
+<body class="lang-ar">
+<section class="settings is-open">
+  <div class="settings__bg"></div>
+  <div class="settings__title">الإعدادات</div>
+  <div class="settings__hero">
+    <div class="settings__desc">الصلاة والقرآن</div>
+  </div>
+  <div class="settings__listwrap">
+    <div class="settings__list">
+      <div class="srow__section">الصلاة والقرآن</div>
+      <div class="srow"><span class="srow__label">مواقيت الصلاة</span><span class="srow__value"></span><span class="srow__acc"></span></div>
+      <div class="srow"><span class="srow__label">تنبيه الأذان</span><span class="srow__value">مفعّل</span><span class="srow__acc"></span></div>
+      <div class="srow is-focused"><span class="srow__label">المناسبات والأعياد الإسلامية</span><span class="srow__value"></span><span class="srow__acc"></span></div>
+      <div class="srow"><span class="srow__label">تذكير صيام السنن</span><span class="srow__value">مفعّل</span><span class="srow__acc"></span></div>
+      <div class="srow"><span class="srow__label">الأناشيد</span><span class="srow__value"></span><span class="srow__acc"></span></div>
+      <div class="srow"><span class="srow__label">حول هذه الشاشة</span><span class="srow__value"></span><span class="srow__acc"></span></div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

@@ -1765,7 +1765,7 @@ window.APL_LANG_AR_EXTRA = {
     "Automatic updates from GitHub.": "تحديثات تلقائية من GitHub.",
     "Support Salah Launcher": "ادعم Salah Launcher",
     "Contact Support": "اتصل بالدعم",
-    "Write to us about a problem, a suggestion or a question about Salah Launcher.": "اكتب لنا عن مشكلة أو اقتراح أو سؤال يخص Salah Launcher.",
+    "Write to us about a problem, a suggestion or a question about Salah Launcher.": "اكتب لنا لو عندك مشكلة أو اقتراح أو سؤال عن اللانشر.",
     "Scan the code with your phone's camera: the mail app opens with our address ready to write.": "امسح الكود بكاميرا الموبايل: هيفتح تطبيق الإيميل وعنواننا جاهز للكتابة.",
     "The screen cannot send email by itself, so the code is for your phone.": "الشاشة مش بتبعت إيميل لوحدها، فالكود ده للموبايل.",
     "Back closes this page.": "زر الرجوع بيقفل الصفحة.",
@@ -2253,6 +2253,8 @@ window.APL_LANG_AR_EXTRA = {
     "Import replaces every setting. Press again to confirm.": "الاستيراد بيستبدل كل الإعدادات. اضغط تاني للتأكيد.",
     "Corrections removed": "اتلغت التصحيحات",
     "Islamic Occasions & Holidays": "المناسبات والأعياد الإسلامية",
+    "Sunnah Fast Reminder": "تذكير صيام السنن",
+    "After Maghrib, the Home Screen shows tomorrow's sunnah fast when there is one: Monday, Thursday, the White Days, Ashura and Arafah.": "بعد المغرب، الشاشة الرئيسية بتقول لو بكرة فيه صيام سنة: الاثنين، الخميس، الأيام البيض، عاشوراء وعرفة.",
     "Browse Islamic occasions, Ramadan countdown, and Eid dates.": "استعراض المناسبات الدينية والعد التنازلي لرمضان والأعياد.",
     "Button mapped to {name}": "تم ربط الزر بتطبيق {name}",
 
@@ -3395,6 +3397,8 @@ window.APL_LANG_FR = {
  "Correct Ramadan & Eid Dates": "Corriger les dates du Ramadan et des Aïd",
  "If the announcement differs by a day, shift Ramadan or an Eid by hand.": "Si l'annonce diffère d'un jour, décalez le Ramadan ou un Aïd à la main.",
  "Islamic Occasions & Holidays": "Occasions et fêtes islamiques",
+ "Sunnah Fast Reminder": "Rappel du jeûne surérogatoire",
+ "After Maghrib, the Home Screen shows tomorrow's sunnah fast when there is one: Monday, Thursday, the White Days, Ashura and Arafah.": "Après le Maghreb, l'écran d'accueil indique le jeûne surérogatoire de demain s'il y en a un : lundi, jeudi, les Jours blancs, Achoura et Arafat.",
  "Browse Islamic occasions, Ramadan countdown, and Eid dates.": "Parcourez les occasions islamiques, le compte à rebours du Ramadan et les dates des Aïd.",
  "Nasheeds": "Anachid",
  "Streams the song from the internet.": "Diffuse le chant depuis Internet.",
@@ -15489,9 +15493,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        Both rows stay empty outside their windows, so the box never moves. */
     function extrasTick(t, dayIso, now) {
         var fastHtml = "", fridayHtml = "";
+        /* v8.9.120: Settings > Prayer and Quran > Sunnah Fast Reminder. On by default, so nothing changes for
+           anyone who does not touch it; off = the line is never drawn (the box keeps its height). */
+        var fastOn = true;
+        try { fastOn = sys.pref("sunnahFastReminder") !== false; } catch (e) { fastOn = true; }
         try {
             var mag = t && t.maghrib ? at(dayIso, t.maghrib) : null;
-            if (mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
+            if (fastOn && mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
                 var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);   /* v8.9.97: calendar parts, not +24 h (DST) */
                 var jt = APL.islamic.jdn(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
                 var hj = APL.islamic.toHijri(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
@@ -15614,6 +15622,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         source: function () { var d = days[todayKey()], cb = calib(), c = city(); return { kind: !d ? "none" : (d.calc ? "calc" : "aladhan"), calibrated: !!(d && d.calc && cb && c && cb.city === c.key), n: cb ? cb.n : 0, adjusted: anyAdj() }; },   // v3.4.1
         _calcDay: calcDay,
         _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
+        _extrasTick: extrasTick,    /* v8.9.120: the two Home Screen status lines (the sunnah-fast one has a switch), tested on its own */
         _at: at,
         atTime: at,       /* v8.9.108: a wall time in the chosen city's zone, as an absolute Date */
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
@@ -25473,6 +25482,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     function build() {
         root = el("section", "aplpage aplpage--support");
+        /* the pane is the Settings window's own element, class for class: the same gradient, blur(40px) saturate(1.5),
+           and the same .perf / .theme-light fallbacks, with nothing redefined here */
+        root.appendChild(el("div", "settings__bg"));
 
         var head = el("div", "aplpage__head"), wrap = el("div", "aplpage__titlewrap");
         wrap.appendChild(el("h1", "aplpage__title", APL.t("Contact Support")));

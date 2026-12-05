@@ -646,6 +646,8 @@ window.APL_LANG_FR = {
  "Correct Ramadan & Eid Dates": "Corriger les dates du Ramadan et des Aïd",
  "If the announcement differs by a day, shift Ramadan or an Eid by hand.": "Si l'annonce diffère d'un jour, décalez le Ramadan ou un Aïd à la main.",
  "Islamic Occasions & Holidays": "Occasions et fêtes islamiques",
+ "Sunnah Fast Reminder": "Rappel du jeûne surérogatoire",
+ "After Maghrib, the Home Screen shows tomorrow's sunnah fast when there is one: Monday, Thursday, the White Days, Ashura and Arafah.": "Après le Maghreb, l'écran d'accueil indique le jeûne surérogatoire de demain s'il y en a un : lundi, jeudi, les Jours blancs, Achoura et Arafat.",
  "Browse Islamic occasions, Ramadan countdown, and Eid dates.": "Parcourez les occasions islamiques, le compte à rebours du Ramadan et les dates des Aïd.",
  "Nasheeds": "Anachid",
  "Streams the song from the internet.": "Diffuse le chant depuis Internet.",

@@ -29,6 +29,9 @@
 
     function build() {
         root = el("section", "aplpage aplpage--support");
+        /* the pane is the Settings window's own element, class for class: the same gradient, blur(40px) saturate(1.5),
+           and the same .perf / .theme-light fallbacks, with nothing redefined here */
+        root.appendChild(el("div", "settings__bg"));
 
         var head = el("div", "aplpage__head"), wrap = el("div", "aplpage__titlewrap");
         wrap.appendChild(el("h1", "aplpage__title", APL.t("Contact Support")));

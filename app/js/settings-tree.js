@@ -895,6 +895,9 @@
                         if (typeof APL.prayerPage.openOccasions === "function") APL.prayerPage.openOccasions();
                     }
                 }, APL.t("Browse Islamic occasions, Ramadan countdown, and Eid dates."), "calendar"),
+                /* v8.9.120: the Home Screen line that says tomorrow is a sunnah fast, after Maghrib. On by default. */
+                toggle(APL.t("Sunnah Fast Reminder"), "sunnahFastReminder",
+                    APL.t("After Maghrib, the Home Screen shows tomorrow's sunnah fast when there is one: Monday, Thursday, the White Days, Ashura and Arafah.")),
                 menu(APL.t("Nasheeds"), "speaker", [
                     action(SONG_FILES["n1"].title, function () { playSong("n1"); }, APL.t("Streams the song from the internet."), "speaker"),
                     action(SONG_FILES["n2"].title, function () { playSong("n2"); }, APL.t("Streams the song from the internet."), "speaker"),

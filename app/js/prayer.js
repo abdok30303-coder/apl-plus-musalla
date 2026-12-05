@@ -818,9 +818,13 @@
        Both rows stay empty outside their windows, so the box never moves. */
     function extrasTick(t, dayIso, now) {
         var fastHtml = "", fridayHtml = "";
+        /* v8.9.120: Settings > Prayer and Quran > Sunnah Fast Reminder. On by default, so nothing changes for
+           anyone who does not touch it; off = the line is never drawn (the box keeps its height). */
+        var fastOn = true;
+        try { fastOn = sys.pref("sunnahFastReminder") !== false; } catch (e) { fastOn = true; }
         try {
             var mag = t && t.maghrib ? at(dayIso, t.maghrib) : null;
-            if (mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
+            if (fastOn && mag && now >= mag && APL.islamic && APL.islamic.toHijri) {
                 var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);   /* v8.9.97: calendar parts, not +24 h (DST) */
                 var jt = APL.islamic.jdn(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
                 var hj = APL.islamic.toHijri(tm.getFullYear(), tm.getMonth() + 1, tm.getDate());
@@ -943,6 +947,7 @@
         source: function () { var d = days[todayKey()], cb = calib(), c = city(); return { kind: !d ? "none" : (d.calc ? "calc" : "aladhan"), calibrated: !!(d && d.calc && cb && c && cb.city === c.key), n: cb ? cb.n : 0, adjusted: anyAdj() }; },   // v3.4.1
         _calcDay: calcDay,
         _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
+        _extrasTick: extrasTick,    /* v8.9.120: the two Home Screen status lines (the sunnah-fast one has a switch), tested on its own */
         _at: at,
         atTime: at,       /* v8.9.108: a wall time in the chosen city's zone, as an absolute Date */
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
