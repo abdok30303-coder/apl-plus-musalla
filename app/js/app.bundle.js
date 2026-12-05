@@ -25827,7 +25827,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     "use strict";
 
     var APL = global.APL, sys = APL.sys;
-    var root, titleEl, cardEl, descEl, pathEl, listEl, wrapEl, nav;
+    var root, titleEl, cardEl, descEl, fullEl, pathEl, listEl, wrapEl, nav;
     var levels = [];
     var listY = 0;
     var isOpen = false;
@@ -25846,8 +25846,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var hero = el("div", "settings__hero");
         cardEl = el("div", "settings__card");
         descEl = el("p", "settings__desc");
+        fullEl = el("p", "settings__full");            /* v8.9.121: the whole value of a row that does not fit */
         pathEl = el("p", "settings__path");
-        hero.appendChild(cardEl); hero.appendChild(descEl); hero.appendChild(pathEl);
+        hero.appendChild(cardEl); hero.appendChild(descEl); hero.appendChild(fullEl); hero.appendChild(pathEl);
         var wrap = wrapEl = el("div", "settings__listwrap");
         listEl = el("div", "settings__list");
         wrap.appendChild(listEl);
@@ -25984,26 +25985,46 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         return '<span class="srow__bar"><i style="width:' + pct + '%"></i></span>' + v;
     }
 
+    /* v8.9.121: a row whose value does not fit (max-width 380px, ellipsis) shows the whole value under the description on the
+       left, where there is room to wrap it. The row itself never changes shape, so the list never jumps, and it follows the
+       row it was opened for even when the value arrives late. */
+    var fullRow = null;
+    function showFull() {
+        if (!fullEl) return;
+        var v = fullRow ? fullRow.querySelector(".srow__value") : null;
+        var txt = v ? (v.textContent || "").trim() : "";
+        if (txt && v.scrollWidth > v.clientWidth + 1) {
+            if (fullEl.textContent !== txt) fullEl.textContent = txt;
+            fullEl.classList.add("is-on");
+        } else {
+            fullEl.classList.remove("is-on");
+            fullEl.textContent = "";
+        }
+    }
+    function afterValue(row) { if (row === fullRow) showFull(); }
+
     function fillValue(row) {
         var item = row._item;
-        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = APL.t("Needs Vetro"); return; }
+        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = APL.t("Needs Vetro"); afterValue(row); return; }
         if (item.type === "tv") {
             var slot0 = row.querySelector(".srow__value");
             slot0.textContent = "…";
             sys.tvItem(item.id).then(function (it) {
                 item._meta = it;
                 slot0.innerHTML = tvHtml(item, it ? (it.target !== undefined ? it.target : it.value) : null);
-            }, function () { slot0.textContent = APL.t("Unavailable"); });
+                afterValue(row);
+            }, function () { slot0.textContent = APL.t("Unavailable"); afterValue(row); });
             return;
         }
         var v = valueHtml(item);
         var slot = row.querySelector(".srow__value");
         if (v && typeof v.then === "function") {
             slot.textContent = "…";
-            v.then(function (txt) { slot.innerHTML = txt; });
+            v.then(function (txt) { slot.innerHTML = txt; afterValue(row); });
         } else {
             slot.innerHTML = v === undefined || v === null ? "" : v;
         }
+        afterValue(row);
     }
 
     function makeRow(item) {
@@ -26086,6 +26107,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         ensureVisible(row);
         var item = row._item;
         descEl.textContent = item.desc || (item.type === "menu" ? "" : "");
+        fullRow = row;
+        showFull();
         /* v8.7.94: looking through the Choose a Background list shows the picture and its name at once, with no OK needed */
         if (item.type === "option" && item.key === "wallpaperPick" && APL.wallpapers) {
             var W = APL.wallpapers, f = "", l = W.list ? W.list() : [], k;

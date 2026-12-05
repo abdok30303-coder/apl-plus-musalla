@@ -1,0 +1,44 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;
+body{background:linear-gradient(160deg,#3c5a80 0%,#6b5a7a 50%,#22303e 100%)}
+#dbg{position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:13px monospace;padding:4px}</style>
+</head><body class="rich-fx glass">
+<script>
+window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+function nop(){}
+var P={};
+window.APL={
+  lang:"ar", rtl:true, t:function(x){return x;}, toast:nop, lazyLoad:nop, settingsArt:function(){return "<svg></svg>";},
+  icon:function(n,s){return '<svg width="'+(s||32)+'" height="'+(s||32)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/></svg>';},
+  wallpapers:{preview:nop,list:function(){return [];}},
+  sys:{pref:function(k){return P[k];},setPref:function(k,v){P[k]=v;},onPref:nop,noVetro:function(){return false;},
+       native:{info:function(){return {min:0,max:100};},get:function(){return Promise.resolve(null);}},
+       audio:{getVolume:function(){return 40;},isMute:function(){return false;}},
+       tvItem:function(){return Promise.resolve(null);},pictureModeName:function(v){return String(v);},
+       game:{get:function(){return Promise.resolve({on:false});},set:function(){return Promise.resolve({});}},
+       PREVIEW:true},
+  Nav:function(o){this.o=o;this.tiles=[];}
+};
+APL.Nav.prototype.setTiles=function(r){this.tiles=r;};
+APL.Nav.prototype.focus=function(i){this.tiles.forEach(function(t,j){t.classList.toggle("is-focused",j===i);});
+  if(this.o.onFocus)this.o.onFocus(i,this.tiles[i]);};
+APL.Nav.prototype.push=nop; APL.Nav.prototype.pop=nop; APL.pushNav=nop; APL.popNav=nop; APL.Nav.prototype.refocus=nop;
+var LONG = "Mohamed_Elsied_Home_Network_5G_Extended_2.4GHz";
+APL.settingsTree = function(){ return { label:"الإعدادات", type:"menu", children:[
+  { label:"اسم الشبكة", type:"info", desc:"الشبكة المتصلة الآن.", get:function(){ return LONG; } },
+  { label:"اللغة", type:"info", desc:"لغة الواجهة.", get:function(){ return "العربية"; } },
+  { label:"مدة الانتظار", type:"info", desc:"قيمة رقمية طويلة.", get:function(){ return "12,345,678 ثانية (142 يومًا و20 ساعة و34 دقيقة)"; } }
+]};};
+</script>
+<script src="js/settings.js"></script>
+<script>
+setTimeout(function(){ try{ APL.settings.open(); }catch(e){ __errs.push("OPEN: "+e.message); }
+  setTimeout(function(){
+    var d=document.createElement("div"); d.id="dbg";
+    var f=document.querySelector(".settings__full");
+    d.textContent="errs="+__errs.join("|")+" | full="+(f?(f.classList.contains("is-on")?"ON ["+f.textContent.slice(0,28)+"]":"off"):"missing");
+    document.body.appendChild(d);
+  },900);
+},200);
+</script></body></html>
