@@ -521,7 +521,7 @@ window.APL_LANG_AR_EXTRA = {
     "Eye Care": "حماية العين",
     "Eye Saver Mode": "وضع حماية العين",
     "Reduces blue light.": "يقلل الضوء الأزرق.",
-    "Adaptive Picture": "صورة تكيّفية",
+    "Adaptive Picture": "الصورة التكيفية",
     "Adjusts the picture to the light in the room.": "يعدّل الصورة حسب إضاءة الغرفة.",
     "Eye protection and adaptive picture.": "حماية العين والصورة التكيّفية.",
     "Expert Settings": "إعدادات خبيرة",
