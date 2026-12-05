@@ -1,3 +1,11 @@
+## 8.9.128
+
+- A route that reports success is no longer taken at its word. This TV answers the native helper with exit 0 and transport=confirmed and then stays on the input it was already on, so after every attempt the app waits 800 ms and reads tizen.systeminfo.getPropertyValue("VIDEOSOURCE").currentSource. If the TV is not on the requested input, that is recorded and the next route runs.
+- The plain route is now a checked sequence: the official tizen.tvwindow.setSource first when a reported success changed nothing, then app-control, then the root app_launcher. Each route is only counted when the TV confirms the input.
+- Every step records the current input before and after it (current-source, source-verified / source-unchanged / source-unreadable, route-next, native-route-rejected, readback-late, page-hidden, unverified-final), so Settings > About This Screen > HDMI Handoff Status now shows what the TV said, not only what a route claimed.
+- A timer that comes back long after it was due means the app spent that time in the background, which is what a working switch looks like; the reading is not used then. When a firmware publishes no current input, only the window API is tried an extra time, so no other app is started on a TV that may already be right.
+- No daemon or updater change.
+
 ## 8.9.127
 
 - Opening an HDMI input without root uses the right API now: tizen.tvwindow.setSource() takes a SystemInfoVideoSourceInfo object from tizen.systeminfo.getPropertyValue("VIDEOSOURCE"), not a name. The 8.9.126 fallback passed the string "HDMI1", which is a TypeMismatchError, so that route could never open anything.

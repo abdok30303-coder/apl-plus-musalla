@@ -8825,10 +8825,74 @@ window.APL_CATALOG = [
         });
     }
 
+    /* v8.9.128: an exit code is not a picture. This TV answers the native helper with exit 0 and
+       transport=confirmed and then stays on the input it was already on, so what a route says about itself is no
+       longer taken as the result: the TV is asked which source it is showing, and only that answer counts.
+       800 ms is the settle time; a switch that is going to happen has happened by then. */
+    var SOURCE_SETTLE_MS = 800;
+    function errText(err) { return (err && err.name ? err.name + ": " : "") + String((err && err.message) || err); }
+    /* The input the TV is on right now, as the TV itself reports it. "known" is false when this firmware does not
+       publish a current source; the list keys are kept so the report can say exactly what it did publish. */
+    function readCurrentSource() {
+        return new Promise(function (resolve) {
+            try {
+                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { resolve({ known: false, source: null, keys: "no systeminfo" }); return; }
+                tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
+                    var cur = list && (list.currentSource || list.CurrentSource);
+                    var keys = list ? Object.keys(list).join(",") : "no list";
+                    if (!cur || !cur.type) { resolve({ known: false, source: null, keys: keys }); return; }
+                    resolve({ known: true, source: cur, keys: keys });
+                }, function (err) { resolve({ known: false, source: null, keys: "VIDEOSOURCE refused: " + errText(err) }); });
+            } catch (e) { resolve({ known: false, source: null, keys: errText(e) }); }
+        });
+    }
+    function sourceMatches(wanted, source) {
+        if (!source) return false;
+        return String(source.type || "").toUpperCase() === wanted.type && Number(source.number || 1) === wanted.number;
+    }
+    function pageHidden() {
+        try { return !!global.document && global.document.visibilityState === "hidden"; } catch (e) { return false; }
+    }
+    /* True only when the TV says it is showing the requested input. A readable answer that says "still the old
+       input" always means not switched. Leaving this app counts only when the TV published no current source at
+       all: then nothing can be read back, and the TV dropping APL to the background is the one sign there is. */
+    function checkSwitch(wanted, stage, before) {
+        var asked = Date.now();
+        return new Promise(function (resolve) { setTimeout(resolve, SOURCE_SETTLE_MS); }).then(function () {
+            /* A timer that comes back long after it was due means this app spent that time in the background,
+               which is what a switch that worked looks like. A reading taken now would describe the input the TV
+               is on after the user came back, so it is not used. */
+            var waited = Date.now() - asked;
+            if (waited > SOURCE_SETTLE_MS * 3) {
+                noteSourceStep("readback-late", { attempt: stage, waited: waited });
+                return { switched: true, verified: false, reason: "late", now: { known: false, source: null, keys: null } };
+            }
+            return readCurrentSource().then(function (now) {
+                var switched = sourceMatches(wanted, now.source);
+                var reason = switched ? "switched" : (now.known ? "source-unchanged" : "unverified");
+                noteSourceStep(switched ? "source-verified" : (now.known ? "source-unchanged" : "source-unreadable"), {
+                    attempt: stage,
+                    before: before && before.known ? sourceLabel(before.source) : "unknown",
+                    now: now.known ? sourceLabel(now.source) : "unknown",
+                    listed: now.known ? null : now.keys
+                });
+                if (!switched && pageHidden()) {
+                    noteSourceStep("page-hidden", { attempt: stage });
+                    return { switched: true, verified: false, reason: "page-hidden", now: now };
+                }
+                return { switched: switched, verified: switched, reason: reason, now: now };
+            });
+        });
+    }
+
     function switchSource(target) {
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var wanted = sourceTarget(target);
         if (wanted.code < 0 || !wanted.type) return Promise.reject(new Error(APL.t("This input isn't supported on this screen")));
+        /* v8.9.128: the input the TV is on before anything is asked for, and the source/extra resolved below, kept
+           here so the switch can be read back after a route has reported success. */
+        var beforeSource = { known: false, source: null, keys: null };
+        var foundSource = null, viewerExtra = null;
         /* Mirrors Samsung's source-tile contract on this TV family. Source
            type 14 is HDMI 2; sourceName comes from the visible APL source tile
            (normally PC for this installation), and the icon is a firmware asset
@@ -8952,27 +9016,88 @@ window.APL_CATALOG = [
             if (noVetro) return false;
             return !rootDown();
         }
-        /* The plain Tizen routes, in order: app-control, then the window API, then the root app_launcher as a
-           last resort. None of the first two needs a privilege beyond the ones already declared. */
-        function plainViewer(extra, wanted, nativeError, source) {
-            noteSourceStep("app-control-start", { app: "org.tizen.tv-viewer" });
-            return launchSamsungViewer(extra).then(function () {
-                noteSourceStep("app-control-ok");
-                return { route: "web-app-control", nativeError: nativeError };
-            }).catch(function (webError) {
-                noteSourceStep("app-control-error", { error: (webError && webError.name ? webError.name + ": " : "") + String((webError && webError.message) || webError) });
-                return tvWindowSource(wanted, source).then(function () {
-                    return { route: "tvwindow", nativeError: nativeError, webError: String((webError && webError.message) || webError) };
+        /* The plain Tizen routes, each one checked against the source the TV reports afterwards. The order is the
+           one this app has always used when there is no root. A switch that was reported as done and was not
+           starts at the official window API instead (see recoverNative). */
+        var PLAIN_ORDER = ["web-app-control", "tvwindow", "app-launcher-fallback"];
+        var RECOVER_ORDER = ["tvwindow", "web-app-control", "app-launcher-fallback"];
+        function plainViewer(extra, wanted, nativeError, source, before, order) {
+            var routes = {
+                "web-app-control": { stage: "app-control", selfLogs: false, run: function () { return launchSamsungViewer(extra); } },
+                "tvwindow": { stage: "tvwindow", selfLogs: true, run: function () { return tvWindowSource(wanted, source); } },
+                "app-launcher-fallback": { stage: "app-launcher", selfLogs: false, run: function () { return viaVetro(extra); } }
+            };
+            var names = order || PLAIN_ORDER;
+            var failure = null, tried = [];
+            function attempt(i) {
+                if (i >= names.length) return Promise.reject(failure || new Error(APL.t("The screen refused the input change")));
+                var r = routes[names[i]];
+                tried.push(names[i]);
+                if (!r.selfLogs) noteSourceStep(r.stage + "-start", r.stage === "app-control" ? { app: "org.tizen.tv-viewer" } : { after: names[i - 1] || "none" });
+                return r.run().then(function () {
+                    if (!r.selfLogs) noteSourceStep(r.stage + "-ok");
+                    return checkSwitch(wanted, r.stage, before).then(function (chk) {
+                        before = chk.now;
+                        if (chk.switched) return { route: names[i], nativeError: nativeError, verified: chk.verified };
+                        if (chk.reason === "unverified") {
+                            /* This firmware publishes no current input, so nothing can be read back. One more
+                               attempt is the window API only: it asks the TV for the source and launches nothing.
+                               Any other route would start another app on a TV that may already be right. */
+                            var win = names.indexOf("tvwindow");
+                            if (win > i && tried.indexOf("tvwindow") < 0) {
+                                noteSourceStep("route-next", { from: names[i], why: chk.reason, next: "tvwindow" });
+                                return attempt(win);
+                            }
+                            noteSourceStep("unverified-final", { route: names[i] });
+                            return { route: names[i], nativeError: nativeError, verified: false };
+                        }
+                        /* the route said it worked and the TV is on the same input: the next route goes */
+                        noteSourceStep("route-next", { from: names[i], why: chk.reason, next: names[i + 1] || "none" });
+                        return attempt(i + 1);
+                    });
+                }, function (err) {
+                    failure = err;
+                    if (!r.selfLogs) noteSourceStep(r.stage + "-error", { error: errText(err) });
+                    return attempt(i + 1);
                 });
-            }).catch(function (winError) {
-                noteSourceStep("app-launcher-start", { error: (winError && winError.name ? winError.name + ": " : "") + String((winError && winError.message) || winError) });
-                return viaVetro(extra).then(function () {
-                    noteSourceStep("app-launcher-ok");
-                    return { route: "app-launcher-fallback", nativeError: nativeError };
-                }, function (e3) {
-                    noteSourceStep("app-launcher-error", { error: String((e3 && e3.message) || e3) });
-                    throw e3;
-                });
+            }
+            return attempt(0);
+        }
+        /* The record is rewritten when a later route is the one that worked, so the report names the route that
+           really opened the input, not the one that only claimed to. */
+        function rewriteRoute(used) {
+            try {
+                if (!lastSourceSwitch || !lastSourceSwitch.selected) return;
+                var cur = lastSourceSwitch.selected.handoff || {};
+                lastSourceSwitch.selected.handoff = {
+                    route: used ? used.route : "no-route-opened-the-input",
+                    transport: cur.transport || null,
+                    exitCode: cur.exitCode,
+                    nativeError: (used && used.nativeError) || cur.nativeError || null,
+                    verified: !!(used && used.verified),
+                    recovered: true
+                };
+                global.localStorage.setItem("apl.lastSourceSwitch", JSON.stringify(lastSourceSwitch));
+            } catch (e) {}
+        }
+        /* A route can report success and change nothing. When the root route was the one used, the TV is asked
+           what it is showing; if that is not the requested input, the plain routes run in turn, starting with the
+           official window API, and the record is rewritten. Detached on purpose: the switch itself has already
+           returned, and a TV that did switch puts this app in the background, where a pending timer just waits. */
+        function recoverNative(wanted, extra, source, before) {
+            return checkSwitch(wanted, "native-cap", before).then(function (chk) {
+                if (chk.switched) return null;
+                noteSourceStep("native-route-rejected", { route: "native-capi", why: chk.reason });
+                return plainViewer(extra, wanted, "the native route reported success but the TV kept the same input", source, chk.now, RECOVER_ORDER)
+                    .then(function (used) {
+                        noteSourceStep("recovered", { route: used.route });
+                        rewriteRoute(used);
+                        return used;
+                    }, function (e) {
+                        noteSourceStep("all-routes-failed", { error: errText(e) });
+                        rewriteRoute(null);
+                        return null;
+                    });
             });
         }
         function nudgeHdmiBg() {
@@ -8984,9 +9109,17 @@ window.APL_CATALOG = [
             }).catch(function () {});
         }
         snapshotSource("before", wanted, null);
-        noteSourceStep("requested", { code: wanted.code, type: wanted.type, number: wanted.number, label: wanted.label });
-        return releaseMediaForSource().then(function () { return resolveVideoSource(wanted); }).then(function (source) {
+        /* v8.9.128: what the TV is showing before anything is asked for, so every answer afterwards has something
+           to be compared with. */
+        return readCurrentSource().then(function (cur) {
+            beforeSource = cur;
+            noteSourceStep("current-source", { when: "before", source: cur.known ? sourceLabel(cur.source) : "unknown", listed: cur.known ? null : cur.keys });
+            noteSourceStep("requested", { code: wanted.code, type: wanted.type, number: wanted.number, label: wanted.label });
+            return releaseMediaForSource();
+        }).then(function () { return resolveVideoSource(wanted); }).then(function (source) {
             var extra = viewerExtras(source);
+            foundSource = source;
+            viewerExtra = extra;
             snapshotSource("viewer-metadata", wanted, { sourceFound: !!source, source: source || null, extra: extra });
             noteSourceStep("source-found", { found: !!source, source: sourceLabel(source) });
             if (!source) listVideoSources().then(function (all) { noteSourceStep("tv-sources", all.map(sourceLabel).join(" | ") || "the TV listed nothing"); });
@@ -8996,7 +9129,7 @@ window.APL_CATALOG = [
                plain fallback, after app-control. */
             /* v8.9.126: no root, no waiting. When the root relay is known to be down, the plain Tizen route is
                used at once; the native helper is never tried and the 700 ms retry is skipped. */
-            if (!rootRouteAvailable()) { noteSourceStep("plain-route-first", { why: "root-unavailable" }); return plainViewer(extra, wanted, "root-unavailable", source); }
+            if (!rootRouteAvailable()) { noteSourceStep("plain-route-first", { why: "root-unavailable" }); return plainViewer(extra, wanted, "root-unavailable", source, beforeSource); }
             return nativeViewerHandoff(extra).catch(function (firstError) {
                 /* one more native attempt, but only while the root relay still looks alive */
                 if (rootDown()) throw firstError;
@@ -9006,7 +9139,7 @@ window.APL_CATALOG = [
                 var reason = String((nativeError && nativeError.message) || nativeError);
                 snapshotSource("native-helper-fallback", wanted, { error: reason });
                 noteSourceStep("native-error", { error: reason });
-                return plainViewer(extra, wanted, reason, source);
+                return plainViewer(extra, wanted, reason, source, beforeSource);
             });
         }).then(function (handoff) {
             snapshotSource("viewer-requested", wanted, { handoff: handoff || null });
@@ -9019,6 +9152,13 @@ window.APL_CATALOG = [
                so it cannot delay or alter the normal PC/HDMI transaction. */
             if (pref("gameWanted")) game.applyOnInput().catch(function () {});
             hdmiPictureFix(wanted);
+            /* v8.9.128: the root route is the only one that can report success while the TV does nothing, so only
+               it is read back after the fact. Nothing waits on this. */
+            if (handoff && handoff.route === "native-capi") {
+                recoverNative(wanted, viewerExtra, foundSource, beforeSource).catch(function (e) {
+                    noteSourceStep("readback-failed", { error: errText(e) });
+                });
+            }
             return true;
         });
     }
@@ -9056,6 +9196,8 @@ window.APL_CATALOG = [
         var header = "APL HDMI handoff\nroute=" + (handoff && handoff.route ? handoff.route : "no completed APL HDMI test recorded") +
                      "\ntransport=" + (handoff && handoff.transport ? handoff.transport : "n/a") +
                      "\nexit=" + (handoff && handoff.exitCode !== undefined ? handoff.exitCode : "n/a");
+        if (handoff && handoff.route) header += "\nverified=" + (handoff.verified ? "the TV reported the new input" : "not read back");
+        if (handoff && handoff.recovered) header += "\nrecovered=the first route changed nothing; the route above is the one that ran next";
         if (handoff && handoff.nativeError) header += "\nnative fallback=" + handoff.nativeError;
         var steps = sourceSteps.slice();
         if (steps.length) {
@@ -9064,12 +9206,16 @@ window.APL_CATALOG = [
                 header += "\n  " + st.stage + (st.info === null || st.info === undefined ? "" : " " + (typeof st.info === "string" ? st.info : JSON.stringify(st.info)));
             });
         } else header += "\n\nsteps: nothing recorded yet. Press the HDMI tile once, then open this screen again.";
-        if (PREVIEW) return Promise.resolve(header + "\n\nPreview: no native status file.");
-        return tvExec("echo SHELL_STATUS; cat /tmp/apl-native-source-handoff.shell 2>/dev/null; echo HELPER_STATUS; cat /tmp/apl-native-source-handoff.status 2>/dev/null; echo PICFIX_LOG; cat /tmp/apl-hdmi-picfix.log 2>/dev/null; true").then(function (r) {
-            var text = String((r && r.output) || "").trim();
-            return header + "\n\n" + (text || "No native helper status file. The helper did not start, or Vetro returned no readable command result.");
-        }, function (e2) {
-            return header + "\n\nStatus read failed: " + String((e2 && e2.message) || e2);
+        /* v8.9.128: the input the TV is on right now, read at the moment this screen is opened. */
+        return readCurrentSource().then(function (cur) {
+            var head = header + "\ncurrent source=" + (cur.known ? sourceLabel(cur.source) : "unknown (" + cur.keys + ")");
+            if (PREVIEW) return head + "\n\nPreview: no native status file.";
+            return tvExec("echo SHELL_STATUS; cat /tmp/apl-native-source-handoff.shell 2>/dev/null; echo HELPER_STATUS; cat /tmp/apl-native-source-handoff.status 2>/dev/null; echo PICFIX_LOG; cat /tmp/apl-hdmi-picfix.log 2>/dev/null; true").then(function (r) {
+                var text = String((r && r.output) || "").trim();
+                return head + "\n\n" + (text || "No native helper status file. The helper did not start, or Vetro returned no readable command result.");
+            }, function (e2) {
+                return head + "\n\nStatus read failed: " + String((e2 && e2.message) || e2);
+            });
         });
     }
 
@@ -34730,6 +34876,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.128: فتح HDMI بقى يتأكد إن الشاشة اتغيّرت فعلًا — بعد كل محاولة بيسأل التلفزيون هو على أنهي مدخل، ولو ماتغيّرش بيكمّل على الطريق اللي بعده (tvwindow الأول) بدل ما يوقف على كلمة «نجح». وكل خطوة بتسجّل المصدر الحالي قبلها وبعدها. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.127: فتح HDMI من غير روت بقى بيستخدم الـAPI الصح — tvwindow.setSource بياخد كائن المصدر من التلفزيون نفسه مش اسم نص، وده كان سبب فشل الطريق العادي. وكل خطوة في تبديل المصدر بقت متسجّلة وبتتعرض في الإعدادات › عن الشاشة › HDMI Handoff Status. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.126: الزجاج المصنفر رجع لنافذة التفسير ولصفحة الاستماع (الصفحة اللي وراها بتتبلور بجد والصندوق بقى طبقة شفافة رقيقة)، وخط الآية بقى 40px، ونافذة التفسير بقت تاخد المساحة اللي تحتها بكلها بمقاسات نسبية للشاشة، وفتح HDMI بقى ليه طريق من غير روت لو فيترو/الروت مش متاح (وبنفس الشكل للناس اللي عندهم روت)، وكارت الأذان المقفول بقى مبياخدش أول ضغطة ريموت. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.125: شاشة الأذان بقت تصميم المحراب — قوس ذهبي على كحلي غامق واقف على قاعدة ذهبية، نجمة تمانية، واسم الصلاة ذهبي كبير بيتغير مع كل صلاة، وتحته «حان الآن موعد الأذان». كله SVG ونصوص جوه الكود من غير صورة ولا مكتبة، فالشاشة خفيفة زي الأول. وشيلنا سطر «اضغط OK أو رجوع للإغلاق»: الشاشة بتقفل لوحدها أول ما الأذان يخلص، والتلفزيون بيرجع على اللي كان شغال قبلها (القناة أو التطبيق). والصوت بقى يبدأ قبل ما الشاشة ترسم. مفيش تغيير في الديمون ولا التحديث.",
@@ -34841,6 +34988,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
                 "✔ 8.9.126: the frosted glass is back on the tafsir window and the listening page (the page behind is really blurred, the card is a thin translucent pane), the ayah line is 40px, the tafsir window takes all the room under it with screen-relative measures, opening an HDMI input has a plain route without root when Vetro/root is not available (and the root path is unchanged for those who have it), and a closed adhan card no longer takes the first remote press. No daemon or updater change.",
                 "✔ 8.9.125: the adhan screen is now the mihrab design — a gold arch on deep navy standing on a gold base, an eight-pointed star, the prayer name in large gold that changes with every prayer, and the adhan line under it. All inline SVG and text with no image and no library, so the screen stays as light as it was. The \"press OK or Return to close\" line is gone: the screen closes itself when the adhan ends and the TV goes back to whatever was on before it (a channel or an app). The sound now starts before the screen is painted. No daemon or updater change.",
