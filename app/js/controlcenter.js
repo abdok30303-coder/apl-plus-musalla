@@ -309,7 +309,53 @@
     }
 
     /* ---------- views ---------- */
+    /* v8.9.121: Adaptive Picture (the screen's own light sensor) from the Control Center, next to Search. Off by default: the
+       screen's setting is only changed when the viewer asks. Everything here is bounded and quiet: if the screen or Vetro
+       cannot answer, the tile says Unavailable and does nothing; a refused change leaves the tile showing what the screen
+       really has, never what was asked for. */
+    var ap = { known: false, on: false, busy: false, reading: false, at: 0 };
+    function apRead() {
+        var N = APL.sys && APL.sys.native;
+        if (!N || !N.get) return Promise.resolve();
+        return Promise.race([
+            N.get("adaptive"),
+            new Promise(function (ok) { setTimeout(function () { ok(undefined); }, 6000); })
+        ]).then(function (n) {
+            if (n === undefined) { ap.known = false; return; }
+            ap.known = true; ap.on = !!n;
+        }, function () { ap.known = false; });
+    }
+    function apRefresh() {
+        if (ap.busy || ap.reading) return;
+        if (ap.known && Date.now() - ap.at < 30000) return;
+        ap.reading = true;
+        apRead().then(function () { ap.reading = false; ap.at = Date.now(); show("main"); });
+    }
+    function apToggle() {
+        if (ap.busy) return;
+        if (!ap.known) { try { APL.toast(APL.t("Unavailable"), true); } catch (e) {} return; }
+        var want = ap.on ? 0 : 1;
+        ap.busy = true; show("main");
+        var N = APL.sys && APL.sys.native;
+        var setP = (N && N.set) ? N.set("adaptive", want) : Promise.reject(new Error(APL.t("Unavailable")));
+        Promise.race([setP, new Promise(function (ok, no) { setTimeout(function () { no(new Error(APL.t("Unavailable"))); }, 8000); })])
+            .then(function () { return N.get("adaptive"); })
+            .then(function (n) {
+                ap.busy = false; ap.known = true; ap.on = !!n; ap.at = Date.now();
+                if (ap.on && !APL.sys.pref("adaptiveHinted")) {
+                    APL.sys.setPref("adaptiveHinted", true);
+                    try { APL.toast(APL.t("Adaptive Picture adjusts the screen to the light in the room.")); } catch (e2) {}
+                }
+                show("main");
+            }, function (e) {
+                ap.busy = false; ap.at = 0;                 /* the next render re-reads the real state */
+                try { APL.toast((e && e.message) || APL.t("Unavailable"), true); } catch (e3) {}
+                show("main");
+            });
+    }
+
     function mainItems() {
+        apRefresh();                      /* the screen's own value, read once when the panel opens */
         return [
             { cls: "big", icon: "power", title: APL.t("Sleep"),
               select: function () { sys.sleepNow().catch(function (e) { APL.toast(e.message); }); } },
@@ -367,6 +413,10 @@
               select: function () { close(); if (APL.screensaver) APL.screensaver.start(); } },
             { cls: "pill", icon: "gear", title: APL.t("Settings"), sub: function () { return APL.t("All settings"); },
               select: openSettings() },
+            { cls: "round", icon: "eye", title: APL.t("Adaptive Picture"), tint: "#0a84ff",
+              sub: function () { return ap.busy ? APL.t("Applying…") : !ap.known ? APL.t("Unavailable") : ap.on ? APL.t("On") : APL.t("Off"); },
+              on: function () { return !!(ap.known && ap.on); },
+              select: apToggle },
             { cls: "round", icon: "search", title: APL.t("Search"), start: true,
               select: function () { close(); if (APL.search) APL.search.open(); } }
         ];

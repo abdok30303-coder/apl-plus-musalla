@@ -1021,7 +1021,9 @@
             if (r && r.ok === false) throw new Error(r.error || "Vetro not ready");
             if (done) done(true);
         }).catch(function () {
-            if (tries > 0) setTimeout(function () { whenVetro(cmd, tries - 1, done); }, 15000);
+            /* v8.9.121: no point in eight more tries when Vetro's root is known to be disconnected. */
+            var dead = APL.sys && APL.sys.rootDown && APL.sys.rootDown();
+            if (tries > 0 && !dead) setTimeout(function () { whenVetro(cmd, tries - 1, done); }, 15000);
             else if (done) done(false);
         });
     }
@@ -1029,6 +1031,7 @@
     var bootCleaned = false;
     function bootCleanup(tries) {
         if (bootCleaned || document.hidden || APL.sys.PREVIEW || !APL.sys.pref("bootCleanup")) return;
+        if (APL.sys.rootDown && APL.sys.rootDown()) return;      /* v8.9.121: Vetro's root is not connected: nothing to clean, no retries */
         bootCleaned = true;
         var frame = /LS03/i.test(APL.sys.product().model || "");      // The Frame: Art Mode needs art-app
         var ids = BOOT_CLOSE.filter(function (id) { return !(frame && id === "org.tizen.art-app"); })

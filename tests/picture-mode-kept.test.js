@@ -2,7 +2,7 @@
 var assert = require("assert"), fs = require("fs"), vm = require("vm"), path = require("path");
 var A = path.join(__dirname, "..", "app");
 var sys = fs.readFileSync(path.join(A, "js", "system.js"), "utf8");
-var i = sys.indexOf("/* v8.9.121: a power cut at the wall"), j = sys.indexOf("if (!PREVIEW && global.document) setTimeout(restorePicture, 25000);");
+var i = sys.indexOf("/* v8.9.121: a power cut at the wall"), j = sys.indexOf("if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);");
 assert(i > 0 && j > i, "the block is there");
 var code = sys.slice(i, j + 66);
 assert(/pictureKept: false,/.test(sys), "off by default");
@@ -66,7 +66,7 @@ function tick() { return new Promise(function (r) { setTimeout(r, 10); }); }
     k.ctx.restorePicture(); k.ctx.restorePicture(); k.ctx.restorePicture(); await tick();
     assert.deepStrictEqual(k.calls, [MOVIE], "one attempt per start");
 
-    /* the timer at start-up is the only caller, 25 s in */
+    /* the timer at start-up is the only caller, 40 s in */
     var m = run({ prefs: { pictureKept: true, pictureWanted: MOVIE }, gap: 900, cur: DYN, runNow: true });
     await tick();
     assert.deepStrictEqual(m.calls, [MOVIE], "it runs by itself at start-up");

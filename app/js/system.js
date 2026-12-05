@@ -1137,9 +1137,10 @@
                 });
             }
             return sendOnce(false).catch(function (e) {
-                if (e && e.message === "timeout" && !usePlainBridge && tizenMajor() < 9) {
-                    return sendOnce(true).then(function (res) { usePlainBridge = true; return res; });
-                }
+                /* v8.9.121: a timeout is NOT a lost request. The bridge may have relayed it and only the answer came late,
+                   so sending it again through the plain port ran the same root command twice (app_launcher -k, a key press,
+                   a picture write). On a screen with no working root that doubling is what made Vetro look collapsed. Only
+                   a send that failed outright (the bridge is not there at all) goes on to the plain port below. */
                 if (e && e.message === "timeout") throw e;
                 return startBridge().then(function () { return sendOnce(false); }).catch(function () {
                     if (tizenMajor() < 9) return sendOnce(true).then(function (res) { usePlainBridge = true; return res; });
@@ -1217,13 +1218,22 @@
     /* Is Vetro answering? (a yes is cached for 20 s; a no only for 3 s: right after cold boot Vetro
        can take 30-60 s to connect its root agent) */
     var aliveAt = 0, alive = false;
+    /* v8.9.121: Vetro installed but its root agent not connected ("Root Not Connected" in Vetro itself) answers /status
+       with agent.connected = false. Every root command then waited the full 25 s and ended in "Unavailable", which looks
+       like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
+       that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
+       comes back works again without a restart. */
+    var rootOk = true, rootChecked = 0;
+    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
     function vetroAlive() {
         if (PREVIEW) return Promise.resolve(false);
         if (Date.now() - aliveAt < (alive ? 20000 : 3000)) return Promise.resolve(alive);
         return vetroGet("/status").then(function (s) {
                                             notePort(s);
                                             if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
-                                            return !!s && !(s.agent && s.agent.connected === false);
+                                            rootOk = !(s && s.agent && s.agent.connected === false);
+                                            rootChecked = Date.now();
+                                            return !!s && rootOk;
                                         },
                                         function () { return false; })
             .then(function (ok) { alive = ok; aliveAt = Date.now(); return ok; });
@@ -1269,6 +1279,7 @@
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
+        if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
             return r;
@@ -1440,7 +1451,7 @@
             return setPictureMode(want);
         }).catch(function () {});
     }
-    if (!PREVIEW && global.document) setTimeout(restorePicture, 25000);
+    if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -2474,6 +2485,7 @@
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
         restorePicture: restorePicture, rememberPicture: rememberPicture,
+        rootDown: rootDown,
         tvSettings: tvSettings, tvItem: tvItem, tvAdjust: tvAdjust, tvValue: tvValue,
         version: (global.APL_UPDATE && global.APL_UPDATE.running) || "1.0.0"
     };

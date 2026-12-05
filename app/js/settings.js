@@ -56,7 +56,12 @@
     /* Without Vetro on the screen (sys.noVetro), the screen's own settings and what closes apps can't work:
        their rows say so instead of "Unavailable" a minute later, or a switch that does nothing. */
     var VETRO_TYPES = { tv: true, tvmode: true, game: true, native: true, service: true };
-    function needsVetro(item) { return !!item && sys.noVetro() && (VETRO_TYPES[item.type] || item.vetro === true); }
+    function needsVetro(item) {
+        /* v8.9.121: Vetro there but its root not connected is the same answer for the viewer: this row cannot work now.
+           Saying so at once beats a row that waits 25 s and then says Unavailable. */
+        var noRoot = !!sys.noVetro() || (sys.rootDown && sys.rootDown());
+        return !!item && noRoot && (VETRO_TYPES[item.type] || item.vetro === true);
+    }
 
     function valueHtml(item) {
         switch (item.type) {

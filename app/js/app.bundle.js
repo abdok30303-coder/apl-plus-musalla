@@ -1417,6 +1417,9 @@ window.APL_LANG_AR = {
     "All the screen's settings, the Apple TV way.": "كل إعدادات التلفاز بطريقة Apple TV.",
     "Picture": "الصورة",
     "Picture Mode": "وضع الصورة",
+    "Vetro's root is not connected": "جذر فيترو غير متصل",
+    "Applying…": "جاري التطبيق…",
+    "Adaptive Picture adjusts the screen to the light in the room.": "الصورة التكيفية بتظبط الشاشة على ضوء الأوضة.",
     "Keep Picture Mode": "الاحتفاظ بوضع الصورة",
     "After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.": "بعد قطع الكهرباء تعود الشاشة إلى «ديناميك». مع هذا الخيار يعيد البرنامج الوضع الذي كنت عليه مرة واحدة عند التشغيل التالي. مقفول افتراضيًا.",
     "Backlight": "الإضاءة الخلفية",
@@ -9274,9 +9277,10 @@ window.APL_CATALOG = [
                 });
             }
             return sendOnce(false).catch(function (e) {
-                if (e && e.message === "timeout" && !usePlainBridge && tizenMajor() < 9) {
-                    return sendOnce(true).then(function (res) { usePlainBridge = true; return res; });
-                }
+                /* v8.9.121: a timeout is NOT a lost request. The bridge may have relayed it and only the answer came late,
+                   so sending it again through the plain port ran the same root command twice (app_launcher -k, a key press,
+                   a picture write). On a screen with no working root that doubling is what made Vetro look collapsed. Only
+                   a send that failed outright (the bridge is not there at all) goes on to the plain port below. */
                 if (e && e.message === "timeout") throw e;
                 return startBridge().then(function () { return sendOnce(false); }).catch(function () {
                     if (tizenMajor() < 9) return sendOnce(true).then(function (res) { usePlainBridge = true; return res; });
@@ -9354,13 +9358,22 @@ window.APL_CATALOG = [
     /* Is Vetro answering? (a yes is cached for 20 s; a no only for 3 s: right after cold boot Vetro
        can take 30-60 s to connect its root agent) */
     var aliveAt = 0, alive = false;
+    /* v8.9.121: Vetro installed but its root agent not connected ("Root Not Connected" in Vetro itself) answers /status
+       with agent.connected = false. Every root command then waited the full 25 s and ended in "Unavailable", which looks
+       like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
+       that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
+       comes back works again without a restart. */
+    var rootOk = true, rootChecked = 0;
+    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
     function vetroAlive() {
         if (PREVIEW) return Promise.resolve(false);
         if (Date.now() - aliveAt < (alive ? 20000 : 3000)) return Promise.resolve(alive);
         return vetroGet("/status").then(function (s) {
                                             notePort(s);
                                             if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
-                                            return !!s && !(s.agent && s.agent.connected === false);
+                                            rootOk = !(s && s.agent && s.agent.connected === false);
+                                            rootChecked = Date.now();
+                                            return !!s && rootOk;
                                         },
                                         function () { return false; })
             .then(function (ok) { alive = ok; aliveAt = Date.now(); return ok; });
@@ -9406,6 +9419,7 @@ window.APL_CATALOG = [
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
+        if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
             return r;
@@ -9577,7 +9591,7 @@ window.APL_CATALOG = [
             return setPictureMode(want);
         }).catch(function () {});
     }
-    if (!PREVIEW && global.document) setTimeout(restorePicture, 25000);
+    if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -10611,6 +10625,7 @@ window.APL_CATALOG = [
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
         restorePicture: restorePicture, rememberPicture: rememberPicture,
+        rootDown: rootDown,
         tvSettings: tvSettings, tvItem: tvItem, tvAdjust: tvAdjust, tvValue: tvValue,
         version: (global.APL_UPDATE && global.APL_UPDATE.running) || "1.0.0"
     };
@@ -25905,7 +25920,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     /* Without Vetro on the screen (sys.noVetro), the screen's own settings and what closes apps can't work:
        their rows say so instead of "Unavailable" a minute later, or a switch that does nothing. */
     var VETRO_TYPES = { tv: true, tvmode: true, game: true, native: true, service: true };
-    function needsVetro(item) { return !!item && sys.noVetro() && (VETRO_TYPES[item.type] || item.vetro === true); }
+    function needsVetro(item) {
+        /* v8.9.121: Vetro there but its root not connected is the same answer for the viewer: this row cannot work now.
+           Saying so at once beats a row that waits 25 s and then says Unavailable. */
+        var noRoot = !!sys.noVetro() || (sys.rootDown && sys.rootDown());
+        return !!item && noRoot && (VETRO_TYPES[item.type] || item.vetro === true);
+    }
 
     function valueHtml(item) {
         switch (item.type) {
@@ -26671,7 +26691,53 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     /* ---------- views ---------- */
+    /* v8.9.121: Adaptive Picture (the screen's own light sensor) from the Control Center, next to Search. Off by default: the
+       screen's setting is only changed when the viewer asks. Everything here is bounded and quiet: if the screen or Vetro
+       cannot answer, the tile says Unavailable and does nothing; a refused change leaves the tile showing what the screen
+       really has, never what was asked for. */
+    var ap = { known: false, on: false, busy: false, reading: false, at: 0 };
+    function apRead() {
+        var N = APL.sys && APL.sys.native;
+        if (!N || !N.get) return Promise.resolve();
+        return Promise.race([
+            N.get("adaptive"),
+            new Promise(function (ok) { setTimeout(function () { ok(undefined); }, 6000); })
+        ]).then(function (n) {
+            if (n === undefined) { ap.known = false; return; }
+            ap.known = true; ap.on = !!n;
+        }, function () { ap.known = false; });
+    }
+    function apRefresh() {
+        if (ap.busy || ap.reading) return;
+        if (ap.known && Date.now() - ap.at < 30000) return;
+        ap.reading = true;
+        apRead().then(function () { ap.reading = false; ap.at = Date.now(); show("main"); });
+    }
+    function apToggle() {
+        if (ap.busy) return;
+        if (!ap.known) { try { APL.toast(APL.t("Unavailable"), true); } catch (e) {} return; }
+        var want = ap.on ? 0 : 1;
+        ap.busy = true; show("main");
+        var N = APL.sys && APL.sys.native;
+        var setP = (N && N.set) ? N.set("adaptive", want) : Promise.reject(new Error(APL.t("Unavailable")));
+        Promise.race([setP, new Promise(function (ok, no) { setTimeout(function () { no(new Error(APL.t("Unavailable"))); }, 8000); })])
+            .then(function () { return N.get("adaptive"); })
+            .then(function (n) {
+                ap.busy = false; ap.known = true; ap.on = !!n; ap.at = Date.now();
+                if (ap.on && !APL.sys.pref("adaptiveHinted")) {
+                    APL.sys.setPref("adaptiveHinted", true);
+                    try { APL.toast(APL.t("Adaptive Picture adjusts the screen to the light in the room.")); } catch (e2) {}
+                }
+                show("main");
+            }, function (e) {
+                ap.busy = false; ap.at = 0;                 /* the next render re-reads the real state */
+                try { APL.toast((e && e.message) || APL.t("Unavailable"), true); } catch (e3) {}
+                show("main");
+            });
+    }
+
     function mainItems() {
+        apRefresh();                      /* the screen's own value, read once when the panel opens */
         return [
             { cls: "big", icon: "power", title: APL.t("Sleep"),
               select: function () { sys.sleepNow().catch(function (e) { APL.toast(e.message); }); } },
@@ -26729,6 +26795,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
               select: function () { close(); if (APL.screensaver) APL.screensaver.start(); } },
             { cls: "pill", icon: "gear", title: APL.t("Settings"), sub: function () { return APL.t("All settings"); },
               select: openSettings() },
+            { cls: "round", icon: "eye", title: APL.t("Adaptive Picture"), tint: "#0a84ff",
+              sub: function () { return ap.busy ? APL.t("Applying…") : !ap.known ? APL.t("Unavailable") : ap.on ? APL.t("On") : APL.t("Off"); },
+              on: function () { return !!(ap.known && ap.on); },
+              select: apToggle },
             { cls: "round", icon: "search", title: APL.t("Search"), start: true,
               select: function () { close(); if (APL.search) APL.search.open(); } }
         ];
@@ -30670,7 +30740,9 @@ window.APL_DEVICES = [
             if (r && r.ok === false) throw new Error(r.error || "Vetro not ready");
             if (done) done(true);
         }).catch(function () {
-            if (tries > 0) setTimeout(function () { whenVetro(cmd, tries - 1, done); }, 15000);
+            /* v8.9.121: no point in eight more tries when Vetro's root is known to be disconnected. */
+            var dead = APL.sys && APL.sys.rootDown && APL.sys.rootDown();
+            if (tries > 0 && !dead) setTimeout(function () { whenVetro(cmd, tries - 1, done); }, 15000);
             else if (done) done(false);
         });
     }
@@ -30678,6 +30750,7 @@ window.APL_DEVICES = [
     var bootCleaned = false;
     function bootCleanup(tries) {
         if (bootCleaned || document.hidden || APL.sys.PREVIEW || !APL.sys.pref("bootCleanup")) return;
+        if (APL.sys.rootDown && APL.sys.rootDown()) return;      /* v8.9.121: Vetro's root is not connected: nothing to clean, no retries */
         bootCleaned = true;
         var frame = /LS03/i.test(APL.sys.product().model || "");      // The Frame: Art Mode needs art-app
         var ids = BOOT_CLOSE.filter(function (id) { return !(frame && id === "org.tizen.art-app"); })
