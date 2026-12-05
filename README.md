@@ -166,7 +166,7 @@ All of these are guidance tools that help you work the numbers out. They are not
 
 ### The HDMI cover
 
-> **Feature still under construction.** It is not in the current release (8.9.132): the option was removed from Settings temporarily, until it is made to work on the TV. What follows is what it is meant to do, kept here so the description does not get lost.
+> **Feature still under construction.** The option is out of the build: it was removed from Settings temporarily, until it is made to work on the TV. What follows is what it is meant to do, kept here so the description does not get lost.
 
 Settings › HDMI Cover keeps the launcher on screen and shows an HDMI input behind its own page, with a coloured pane over it, instead of switching the screen to the input. Off by default.
 
@@ -350,7 +350,7 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 
 #### طبقة ستر HDMI
 
-> **ميزة لا تزال قيد الإنشاء.** مش موجودة في النسخة الحالية (8.9.132): الخيار اتشال من الإعدادات مؤقتًا لحد ما تظبط على التلفزيون. اللي تحت ده اللي المفروض تعمله، وسايبينه هنا عشان الوصف ميتوهش.
+> **ميزة لا تزال قيد الإنشاء.** الخيار مش في البناء الحالي: اتشال من الإعدادات مؤقتًا لحد ما يظبط على التلفزيون. اللي تحت ده اللي المفروض تعمله، وسايبينه هنا عشان الوصف ميتوهش.
 
 الإعدادات › طبقة ستر HDMI بتخلي اللانشر يفضل على الشاشة ويعرض مدخل HDMI ورا صفحته، وفوقه طبقة بلون بشفافية إنت اللي تختارها، بدل ما الشاشة تتحوّل للمدخل. مقفولة افتراضيًا.
 
