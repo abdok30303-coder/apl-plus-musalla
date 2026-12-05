@@ -39,11 +39,12 @@ function run(o) {
         vetroPost: function () { return Promise.resolve({ ok: true }); },
         global: { console: { log: function () {} }, localStorage: { setItem: function (k, v) { store.push({ k: k, v: JSON.parse(v) }); } } }
     };
-    vm.runInNewContext(s.slice(i, j) + "; this.switchSource = switchSource;", ctx);
+    vm.runInNewContext("var lastSourceSwitch = null;" + s.slice(i, j) + "; this.switchSource = switchSource; this.steps = function () { return sourceSteps; };", ctx);
     return ctx.switchSource({ sourceType: 13, type: "HDMI", number: 1, label: "HDMI 1" }).then(function (r) {
         var rec = ctx.lastSourceSwitch || {};
         var handoff = (rec.selected && rec.selected.handoff) || null;
-        return { r: r, exec: exec, toasts: toasts, timers: timers, appControl: appControl, tvwin: tvwin, route: handoff && handoff.route, handoff: handoff, store: store };
+        return { r: r, exec: exec, toasts: toasts, timers: timers, appControl: appControl, tvwin: tvwin, route: handoff && handoff.route, handoff: handoff, store: store,
+                 steps: (ctx.steps ? ctx.steps() : []).map(function (x) { return x.stage; }) };
     });
 }
 
@@ -84,7 +85,8 @@ function launcherCalls(a) { return a.exec.filter(function (c) { return /app_laun
 
     /* 4. no root, app-control refused: the Tizen window API is the next plain route */
     var e = await run({ rootDown: true, webFails: true });
-    assert.deepStrictEqual(e.tvwin, ["HDMI1"], "tvwindow.setSource is called with the HDMI name");
+    assert.strictEqual(e.tvwin.length, 1, "tvwindow.setSource is called once");
+    assert.strictEqual(e.tvwin[0] && e.tvwin[0].type, "HDMI", "tvwindow.setSource gets the HDMI source object");
     assert.strictEqual(e.route, "tvwindow", "the window route is recorded");
     assert.strictEqual(e.toasts.length, 0, "silent");
 
@@ -97,6 +99,12 @@ function launcherCalls(a) { return a.exec.filter(function (c) { return /app_laun
     var g = await run({ rootDown: true, webFails: true, tvwindowFails: true, vetroFails: true }).then(function (x) { return x; }, function (err) { return { rejected: String(err && err.message) }; });
     assert(g.rejected, "the switch reports the failure to its caller");
 
+
+    /* 7. every step is written down, and the window route is handed a source OBJECT, not a name */
+    assert(a.steps.indexOf("requested") >= 0 && a.steps.indexOf("source-found") >= 0, "the request and the found source are recorded");
+    assert(c.steps.indexOf("plain-route-first") >= 0, "the reason the plain route went first is recorded");
+    assert(e.steps.indexOf("app-control-error") >= 0 && e.steps.indexOf("tvwindow-start") >= 0 && e.steps.indexOf("tvwindow-ok") >= 0, "the failed route and the working one are both recorded");
+    assert.strictEqual(typeof e.tvwin[0], "object", "tvwindow.setSource gets the source object, not a name string");
 
     console.log("ok   source switch: root first, plain Tizen route when root is down, silent either way");
 })().catch(function (e) { console.error(e); process.exit(1); });
