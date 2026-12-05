@@ -2,12 +2,15 @@
    adhan-screen.js — the small adhan window a prayer alarm opens.
 
    A Tizen alarm always brings the app to the front (developer.tizen.org: "When an alarm is triggered, the
-   application is launched"), so without root the launcher has to show something at the prayer time. Instead of
-   the Home screen this is one compact card: the prayer name, the adhan state and one hint line.
+   application is launched"), so without root the launcher has to show something at the prayer time. This is that
+   screen: a mihrab arch drawn with one inline SVG, the prayer name in gold, the prayer-time line and one hint line.
 
    It stays up exactly as long as the adhan itself. js/prayer-alert.js calls done() from its finish(), i.e. the
    moment the audio ends, and the app then hides itself so the TV goes back to the screen that was there before the
-   alarm. hide() is Samsung multitasking (supported on Tizen 6.5 premium model groups), with exit() as the fallback.
+   alarm. hide() is Samsung multitasking (supported on Tizen 6.5 premium model groups), exit() is the fallback.
+
+   Weight: no image, no library, no web font of its own — one SVG string and a few text nodes, so the sound is asked
+   for before anything is painted.
    ============================================================ */
 (function (global) {
     "use strict";
@@ -20,22 +23,60 @@
     function t(s) { return APL.t ? APL.t(s) : s; }
     function el(tag, cls) { var e = global.document.createElement(tag); if (cls) e.className = cls; return e; }
 
-    /* the ornament is the house eight-pointed star: two squares, thin gold stroke, nothing else */
-    var STAR = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round">' +
-               '<rect x="9.4" y="9.4" width="21.2" height="21.2"/>' +
-               '<rect x="9.4" y="9.4" width="21.2" height="21.2" transform="rotate(45 20 20)"/></svg>';
+    /* the mihrab: one path, a thinner inner line and a dotted ornament line between them, all gold on navy */
+    var SCENE =
+        '<svg class="adh__scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+        '<defs>' +
+        '<linearGradient id="adhBg" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#0e1d2e"/><stop offset=".5" stop-color="#0a1421"/><stop offset="1" stop-color="#05090f"/></linearGradient>' +
+        '<radialGradient id="adhGlow" cx=".5" cy=".46" r=".5">' +
+        '<stop offset="0" stop-color="#c9a227" stop-opacity=".26"/><stop offset=".55" stop-color="#8a6f1e" stop-opacity=".08"/>' +
+        '<stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="adhRay" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#ffeec2" stop-opacity=".5"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="adhGold" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#f8e6b2"/><stop offset=".45" stop-color="#d9b258"/><stop offset="1" stop-color="#9c7228"/></linearGradient>' +
+        '<linearGradient id="adhInner" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#132639"/><stop offset=".5" stop-color="#0b1725"/><stop offset="1" stop-color="#060c14"/></linearGradient>' +
+        '<radialGradient id="adhVig" cx=".5" cy=".5" r=".72">' +
+        '<stop offset=".6" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".38"/></radialGradient>' +
+        '</defs>' +
+        '<rect width="1920" height="1080" fill="url(#adhBg)"/>' +
+        '<ellipse cx="960" cy="500" rx="760" ry="600" fill="url(#adhGlow)"/>' +
+        /* the mihrab: one path, a thinner inner line, and a dotted ornament line between them */
+        '<path d="M690 1080 L690 540 C690 356 812 246 960 196 C1108 246 1230 356 1230 540 L1230 1080 Z" ' +
+        'fill="url(#adhInner)" stroke="url(#adhGold)" stroke-width="3.2"/>' +
+        '<path d="M716 1080 L716 544 C716 368 830 266 960 222 C1090 266 1204 368 1204 544 L1204 1080" ' +
+        'fill="none" stroke="url(#adhGold)" stroke-width="1.5" opacity=".9"/>' +
+        '<path d="M703 1080 L703 542 C703 362 821 256 960 209 C1099 256 1217 362 1217 542 L1217 1080" ' +
+        'fill="none" stroke="#e3c06a" stroke-width="1.5" stroke-dasharray="2 10" stroke-linecap="round" opacity=".65"/>' +
+        '<rect width="1920" height="1080" fill="url(#adhVig)"/>' +
+        '</svg>';
 
-    var CSS = ".adh{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;" +
-        "background:radial-gradient(120% 90% at 50% 38%,rgba(26,22,12,.93),rgba(6,8,12,.97));opacity:0;transition:opacity .22s ease}" +
+    /* the house eight-pointed star: two squares, thin gold stroke, nothing else */
+    /* the house eight-pointed star: two squares, gold, with a small inner star */
+    var STAR = '<svg viewBox="0 0 40 40" fill="none">' +
+               '<rect x="8.6" y="8.6" width="22.8" height="22.8" stroke="currentColor" stroke-width="1.1"/>' +
+               '<rect x="8.6" y="8.6" width="22.8" height="22.8" stroke="currentColor" stroke-width="1.1" transform="rotate(45 20 20)"/>' +
+               '<rect x="13.4" y="13.4" width="13.2" height="13.2" stroke="currentColor" stroke-width=".9" transform="rotate(45 20 20)" opacity=".8"/>' +
+               '<circle cx="20" cy="20" r="2.1" fill="currentColor" opacity=".85"/>' +
+               '</svg>';
+
+    var CSS = ".adh{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;overflow:hidden;opacity:0;transition:opacity .22s ease;" +
+        "display:flex;align-items:center;justify-content:center;background:#070d15}" +
         ".adh.is-on{opacity:1}" +
-        ".adh__card{min-width:700px;max-width:900px;padding:52px 76px 44px;border-radius:30px;text-align:center;" +
-        "background:linear-gradient(180deg,rgba(32,36,44,.97),rgba(15,18,24,.98));border:1px solid rgba(201,162,39,.42);" +
-        "box-shadow:0 30px 90px rgba(0,0,0,.66),inset 0 1px 0 rgba(255,255,255,.05)}" +
-        ".adh__star{display:block;width:54px;height:54px;margin:0 auto 16px;color:#c9a227;opacity:.95}" +
-        ".adh__name{font-size:76px;line-height:1.15;font-weight:600;color:#f3e6c4}" +
-        ".adh__line{width:130px;height:1px;margin:20px auto 22px;background:linear-gradient(90deg,rgba(201,162,39,0),rgba(201,162,39,.6),rgba(201,162,39,0))}" +
-        ".adh__state{font-size:34px;color:#cfd6e0}" +
-        ".adh__hint{margin-top:24px;font-size:28px;color:#8d97a5}";
+        ".adh__scene{position:absolute;top:0;left:0;width:100%;height:100%;display:block}" +
+        ".adh__inner{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;" +
+        "transform:translateY(42px);padding:0 40px}" +
+        ".adh__star{display:block;width:92px;height:92px;margin-bottom:30px;color:#e8c878;opacity:.96;" +
+        "filter:drop-shadow(0 0 14px rgba(213,173,83,.45))}" +
+        ".adh__name{display:inline-block;white-space:nowrap;font-family:'APL Noto Naskh',serif;font-weight:700;font-size:152px;line-height:1.08;color:#f0d79a;" +
+        "text-shadow:0 0 34px rgba(213,173,83,.32)}" +
+        "@supports ((-webkit-background-clip:text) or (background-clip:text)){" +
+        ".adh__name{background-image:linear-gradient(180deg,#fbeec4 0%,#e0bb68 52%,#b8892f 100%);" +
+        "-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;" +
+        "filter:drop-shadow(0 0 26px rgba(213,173,83,.35))}}" +
+        ".adh__state{font-family:'APL Cairo',sans-serif;font-weight:400;font-size:46px;margin-top:18px;color:#dccca4}";
 
     function inject() {
         if (styled) return;
@@ -51,17 +92,17 @@
     function build() {
         inject();
         root = el("div", "adh");
-        var card = el("div", "adh__card");
+        var scene = el("div", "adh__scene-wrap");
+        scene.innerHTML = SCENE;
+        var inner = el("div", "adh__inner");
         var star = el("div", "adh__star");
         star.innerHTML = STAR;
         nameEl = el("div", "adh__name");
         stateEl = el("div", "adh__state");
-        var hint = el("div", "adh__hint");
-        hint.textContent = t("Press OK or Return to close");
-        card.appendChild(star); card.appendChild(nameEl);
-        card.appendChild(el("div", "adh__line"));
-        card.appendChild(stateEl); card.appendChild(hint);
-        root.appendChild(card);
+        /* no key hints on the screen. OK and Return still close it, but silently: the way back is
+           automatic the moment the adhan ends, so nothing has to be explained on a TV screen at prayer time. */
+        inner.appendChild(star); inner.appendChild(nameEl); inner.appendChild(stateEl);
+        root.appendChild(scene); root.appendChild(inner);
         global.document.body.appendChild(root);
         root.addEventListener("keydown", onKey, true);
         return root;
@@ -104,6 +145,21 @@
         return how || "";
     }
 
+    /* the mihrab is only 540px wide inside the gold line: a name that is wider than that would spill over the
+       arch, so the size steps down until it fits. Arabic stays at full size; a long Latin name shrinks. */
+    function fit(label) {
+        if (!nameEl || !nameEl.style) return 0;
+        var size = 152;
+        nameEl.style.fontSize = size + "px";
+        var max = 470;
+        var guard = 0;
+        while (nameEl.scrollWidth > max && size > 60 && guard++ < 40) {
+            size -= 4;
+            nameEl.style.fontSize = size + "px";
+        }
+        return size;
+    }
+
     function show(o) {
         o = o || {};
         if (root) close("reopen");
@@ -113,6 +169,11 @@
         var label = NAMES[key] ? t(NAMES[key]) : t("Prayer");
         if (APL.lang === "ar" && o.name) label = o.name;
         nameEl.textContent = label;
+        fit(label);
+        /* the house font arrives a beat later on a cold start: measure again once it is ready */
+        var me = nameEl;
+        setTimeout(function () { if (me === nameEl) fit(me.textContent); }, 220);
+        try { if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { if (me === nameEl) fit(me.textContent); }); } catch (e0) {}
         stateEl.textContent = t("It is time for the adhan");
         try { root.classList.add("is-on"); } catch (e) {}
         /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
@@ -122,7 +183,7 @@
         return true;
     }
 
-    /* the adhan ended: one short beat so the card does not vanish mid-frame, then leave the app */
+    /* the adhan ended: one short beat so the screen does not vanish mid-frame, then leave the app */
     function done(reason) {
         if (!root) return "";
         clearTimeout(holdTimer); holdTimer = 0;

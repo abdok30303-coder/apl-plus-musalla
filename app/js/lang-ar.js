@@ -960,7 +960,6 @@ window.APL_LANG_AR_EXTRA = {
     "It is time for prayer": "حان الآن موعد الصلاة",
     "It is time for the adhan": "حان الآن موعد الأذان",
     "The adhan has ended": "خلص الأذان",
-    "Press OK or Return to close": "اضغط OK أو رجوع للإغلاق",
     "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "بيجدول منبه حقيقي من منبهات النظام بعد دقيقة، عشان نتأكد إن التنبيه بالخلفية بيشتغل على التلفزيون ده.",
     "Background Alarm Test": "اختبار منبه الخلفية",
     "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "المنبه اتسجل. افتح تطبيق تاني أو مدخل HDMI دلوقتي واستنى دقيقة: الأذان لازم يبدأ لوحده.",

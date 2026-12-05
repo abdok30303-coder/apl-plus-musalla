@@ -49,7 +49,7 @@ function byClass(root, cls) {
 }
 
 var w = world({ ar: { "Dhuhr": "الظهر", "It is time for the adhan": "حان الآن موعد الأذان", "The adhan has ended": "خلص الأذان",
-                      "Press OK or Return to close": "اضغط OK أو رجوع للإغلاق" } });
+                      } });
 var doneReasons = [];
 
 /* 1. the card appears with the prayer name and the playing line */
@@ -60,7 +60,7 @@ var names = byClass(w.doc.body, "adh__name"), states = byClass(w.doc.body, "adh_
 assert.strictEqual(names.length, 1, "one prayer name element");
 assert.strictEqual(names[0].textContent, "الظهر", "the prayer name is the Arabic name");
 assert.strictEqual(states[0].textContent, "حان الآن موعد الأذان", "the line under the name is the prayer-time line");
-assert.strictEqual(byClass(w.doc.body, "adh__hint")[0].textContent, "اضغط OK أو رجوع للإغلاق", "the hint names the keys");
+assert.strictEqual(byClass(w.doc.body, "adh__hint").length, 0, "no key hints are printed on the screen");
 
 /* 2. the adhan ends: one short beat, then the card closes and the app is asked to leave */
 assert.strictEqual(w.ctx.APL.adhanScreen.done("audio-end"), "done", "done answers");

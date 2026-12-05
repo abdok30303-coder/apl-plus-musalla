@@ -1022,7 +1022,6 @@ window.APL_LANG_FR = {
  "It is time for prayer": "C'est l'heure de la prière",
  "It is time for the adhan": "C'est l'heure de l'adhan",
  "The adhan has ended": "L'adhan est terminé",
- "Press OK or Return to close": "Appuyez sur OK ou Retour pour fermer",
  "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "Programme une vraie alarme système dans une minute, pour prouver l'alerte d'arrière-plan sur ce téléviseur.",
  "Background Alarm Test": "Test de l'alarme d'arrière-plan",
  "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "Alarme programmée. Ouvrez une autre application ou une entrée HDMI maintenant et attendez une minute : l'adhan doit démarrer tout seul.",

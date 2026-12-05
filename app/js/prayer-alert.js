@@ -545,12 +545,13 @@
            inline star, no library and no image, and the sound starts on the very next line; the card is closed by
            finish() the moment the adhan ends, so the TV returns to the screen that was there before the alarm. */
         alarmLaunchKey = key;
+        /* the sound is asked for first and the screen is painted after it, so nothing waits on the layout */
+        try { play(FILES[key] ? key : "isha"); } catch (e) {}
         try {
             if (APL.adhanScreen && APL.adhanScreen.show) {
                 APL.adhanScreen.show({ key: key, holdMs: key === "maghrib_ramadan" ? 26000 : 22000 });
             }
         } catch (e0) {}
-        try { play(FILES[key] ? key : "isha"); } catch (e) {}
         return key;
     }
     if (global.document) {
