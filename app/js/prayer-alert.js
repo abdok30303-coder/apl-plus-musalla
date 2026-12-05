@@ -293,6 +293,7 @@
             return alarmSyncSystem();
         });
     }
+    var ALARM_DAYS = 7;
     function alarmSyncSystem() {
         var A = TZ("alarm"), made = [];
         if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
@@ -300,7 +301,13 @@
         if (!id) return Promise.resolve(0);
         clearAlarms();
         var now = Date.now(), L = [];
-        try { L = (APL.prayer && APL.prayer.list) ? (APL.prayer.list() || []) : []; } catch (e) { L = []; }
+        /* v8.9.126: a whole week ahead, not only the rest of today, so a TV that stays off for days still has alarms
+           waiting. APL.prayer.upcoming() is offline: a saved day when the month cache has it, the local calculation
+           otherwise. The today-only list stays as the fallback when the app has no upcoming() (an older bundle). */
+        try {
+            if (APL.prayer && APL.prayer.upcoming) L = APL.prayer.upcoming(ALARM_DAYS) || [];
+            else if (APL.prayer && APL.prayer.list) L = APL.prayer.list() || [];
+        } catch (e) { L = []; }
         L.forEach(function (t) {
             if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
             var at = t.at.getTime ? t.at.getTime() : Number(t.at);
@@ -312,7 +319,7 @@
             } catch (e2) {}
         });
         try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
-        diag({ route: "alarm", synced: Date.now(), count: made.length, listLen: L.length, error: lastAlarmError || "" });
+        diag({ route: "alarm", synced: Date.now(), count: made.length, days: ALARM_DAYS, listLen: L.length, error: lastAlarmError || "" });
         return Promise.resolve(made.length);
     }
     var lastAlarmError = "", lastAlarmAt = 0;
@@ -500,6 +507,9 @@
             armOnce = true;
             /* v8.9.125: an alarm launch shows the card and starts the adhan first, before anything else boots */
             try { alarmPlay(); } catch (e) {}
+            /* v8.9.126: and the week is re-registered every six hours, so a launcher left open for days keeps a full
+               week of alarms ahead of it without anyone touching anything */
+            try { setInterval(function () { try { alarmSync(); } catch (e3) {} }, 6 * 3600 * 1000); } catch (e1) {}
             /* the prayer times load late on a cold start, so the sync repeats until it registers at least one alarm */
             [2500, 12000, 30000, 60000, 120000].forEach(function (ms) {
                 setTimeout(function () {

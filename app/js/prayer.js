@@ -505,6 +505,29 @@
         });
     }
 
+    /* v8.9.126: the next N days of prayer times, offline included: a saved day when the month cache has it, the local
+       calculation otherwise (the same fallback the monthly table uses). The alarm path uses it to register a week ahead
+       instead of only the rest of today. */
+    function upcoming(days) {
+        var n = Math.max(1, Math.min(30, Math.floor(Number(days) || 7))), p = cairoParts(), out = [];
+        for (var off = 0; off < n; off++) {
+            var dayIso = dayPlus(p, off), d = view(dayIso), calc = false;
+            if (!d) {
+                var c = city();
+                d = calcDay(dayIso, c.lat, c.lon);
+                calc = true;
+            }
+            if (!d) continue;
+            NAMES.forEach(function (nm) {
+                if (nm[0] === "sunrise" || !d[nm[0]]) return;
+                var when = at(dayIso, d[nm[0]]);
+                if (!when) return;
+                out.push({ key: nm[0], at: when, dayIso: dayIso, approx: calc || !!d.calc });
+            });
+        }
+        return out;
+    }
+
     function next() {
         var p = cairoParts(), now = new global.Date();
         var t = view(iso(p));
@@ -952,6 +975,7 @@
         _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
         _extrasTick: extrasTick,    /* v8.9.120: the two Home Screen status lines (the sunnah-fast one has a switch), tested on its own */
         _at: at,
+        upcoming: upcoming,   /* v8.9.126: the next N days of times for the alarm path, offline included */
         atTime: at,       /* v8.9.108: a wall time in the chosen city's zone, as an absolute Date */
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
            else the local calculation (approx: true). null when the day cannot be worked out. */

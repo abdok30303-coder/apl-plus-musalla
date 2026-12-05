@@ -15326,6 +15326,29 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         });
     }
 
+    /* v8.9.126: the next N days of prayer times, offline included: a saved day when the month cache has it, the local
+       calculation otherwise (the same fallback the monthly table uses). The alarm path uses it to register a week ahead
+       instead of only the rest of today. */
+    function upcoming(days) {
+        var n = Math.max(1, Math.min(30, Math.floor(Number(days) || 7))), p = cairoParts(), out = [];
+        for (var off = 0; off < n; off++) {
+            var dayIso = dayPlus(p, off), d = view(dayIso), calc = false;
+            if (!d) {
+                var c = city();
+                d = calcDay(dayIso, c.lat, c.lon);
+                calc = true;
+            }
+            if (!d) continue;
+            NAMES.forEach(function (nm) {
+                if (nm[0] === "sunrise" || !d[nm[0]]) return;
+                var when = at(dayIso, d[nm[0]]);
+                if (!when) return;
+                out.push({ key: nm[0], at: when, dayIso: dayIso, approx: calc || !!d.calc });
+            });
+        }
+        return out;
+    }
+
     function next() {
         var p = cairoParts(), now = new global.Date();
         var t = view(iso(p));
@@ -15773,6 +15796,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
         _extrasTick: extrasTick,    /* v8.9.120: the two Home Screen status lines (the sunnah-fast one has a switch), tested on its own */
         _at: at,
+        upcoming: upcoming,   /* v8.9.126: the next N days of times for the alarm path, offline included */
         atTime: at,       /* v8.9.108: a wall time in the chosen city's zone, as an absolute Date */
         /* v8.7.92: one day of the monthly table: the saved day if there is one (same source, same adjustments as the daily times),
            else the local calculation (approx: true). null when the day cannot be worked out. */
@@ -16175,6 +16199,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             return alarmSyncSystem();
         });
     }
+    var ALARM_DAYS = 7;
     function alarmSyncSystem() {
         var A = TZ("alarm"), made = [];
         if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
@@ -16182,7 +16207,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (!id) return Promise.resolve(0);
         clearAlarms();
         var now = Date.now(), L = [];
-        try { L = (APL.prayer && APL.prayer.list) ? (APL.prayer.list() || []) : []; } catch (e) { L = []; }
+        /* v8.9.126: a whole week ahead, not only the rest of today, so a TV that stays off for days still has alarms
+           waiting. APL.prayer.upcoming() is offline: a saved day when the month cache has it, the local calculation
+           otherwise. The today-only list stays as the fallback when the app has no upcoming() (an older bundle). */
+        try {
+            if (APL.prayer && APL.prayer.upcoming) L = APL.prayer.upcoming(ALARM_DAYS) || [];
+            else if (APL.prayer && APL.prayer.list) L = APL.prayer.list() || [];
+        } catch (e) { L = []; }
         L.forEach(function (t) {
             if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
             var at = t.at.getTime ? t.at.getTime() : Number(t.at);
@@ -16194,7 +16225,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             } catch (e2) {}
         });
         try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
-        diag({ route: "alarm", synced: Date.now(), count: made.length, listLen: L.length, error: lastAlarmError || "" });
+        diag({ route: "alarm", synced: Date.now(), count: made.length, days: ALARM_DAYS, listLen: L.length, error: lastAlarmError || "" });
         return Promise.resolve(made.length);
     }
     var lastAlarmError = "", lastAlarmAt = 0;
@@ -16382,6 +16413,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             armOnce = true;
             /* v8.9.125: an alarm launch shows the card and starts the adhan first, before anything else boots */
             try { alarmPlay(); } catch (e) {}
+            /* v8.9.126: and the week is re-registered every six hours, so a launcher left open for days keeps a full
+               week of alarms ahead of it without anyone touching anything */
+            try { setInterval(function () { try { alarmSync(); } catch (e3) {} }, 6 * 3600 * 1000); } catch (e1) {}
             /* the prayer times load late on a cold start, so the sync repeats until it registers at least one alarm */
             [2500, 12000, 30000, 60000, 120000].forEach(function (ms) {
                 setTimeout(function () {
