@@ -66,16 +66,14 @@ var TV = { id: "tv", type: "TV", number: 1, sourceType: 0, name: "TV" };
     assert.strictEqual(e.calls.length, 0, "preview does not switch");
     assert.strictEqual(e.coverCalls.length, 0, "preview does not cover");
 
-    /* 2. and only with the setting on does the cover take over - the usual route is held back as the fallback */
+    /* 2. and only with the setting on does the cover take over - and it is given no fallback at all (v8.9.132):
+       the cover path must never hand the screen to the input, not even when the cover fails */
     var f = await run({ tile: HDMI, prefs: { hdmiCover: true } });
     assert.strictEqual(f.coverCalls.length, 1, "the cover is asked to open the input");
-    assert.strictEqual(f.calls.length, 0, "the usual route has not run yet");
+    assert.strictEqual(f.calls.length, 0, "the usual route has not run");
     assert.strictEqual(JSON.stringify(f.coverCalls[0].c), JSON.stringify(HDMI), "the cover gets the tile itself");
-    f.coverCalls[0].fallback();
-    await new Promise(function (r) { setImmediate(r); });
-    assert.strictEqual(f.calls.length, 1, "the fallback is the same usual route, run when the cover cannot be shown");
-    assert.strictEqual(JSON.stringify(f.calls[0]), JSON.stringify({ sourceType: 13, type: "HDMI", number: "1", port: "HDMI1", label: "PC" }),
-        "and it is the identical payload");
+    assert.strictEqual(f.coverCalls[0].fallback, undefined, "and nothing that could switch the screen to the input");
+    assert.strictEqual(f.toasts.length, 0, "no switch message either");
 
     /* 3. the tile press is written into the log either way, so a press that never reaches the switch is visible */
     assert(a.steps.some(function (x) { return x.stage === "tile-pressed"; }), "the press is recorded with the cover off");
