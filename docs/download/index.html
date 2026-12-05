@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل صلاة لانشر — مواقيت الصلاة والمصحف على شاشة سامسونج</title>
+<meta name="description" content="تحميل صلاة لانشر (Salah Launcher) لشاشات سامسونج Tizen: أحدث إصدار، زرار تحميل مباشر، وخطوات التثبيت بالعربي. مجاني ومفتوح المصدر.">
+<meta name="theme-color" content="#0b1020">
+<meta property="og:title" content="تحميل صلاة لانشر">
+<meta property="og:description" content="مواقيت الصلاة والمصحف الكامل على شاشة سامسونج. مجاني ومفتوح المصدر.">
+<meta property="og:image" content="https://abdok30303-coder.github.io/apl-plus-musalla/screenshots/01-home.jpg">
+<link rel="icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1020; --bg2:#0e1530; --card:rgba(19,26,53,.72); --line:rgba(224,180,87,.22);
+  --line2:#28315c; --gold:#e0b457; --gold2:#f0cb7d; --txt:#e9ecf5; --muted:#b9c0dc;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--txt);line-height:1.85;
+  font-family:Tajawal,"Segoe UI",system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 500px at 50% -10%,rgba(224,180,87,.13),transparent 70%),
+    radial-gradient(700px 420px at 100% 10%,rgba(76,102,190,.14),transparent 70%);
+}
+.star{
+  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><path d='M60 8 71 33 96 22 85 47 110 60 85 73 96 98 71 87 60 112 49 87 24 98 35 73 10 60 35 47 24 22 49 33Z' fill='none' stroke='%23e0b457' stroke-width='1.2'/></svg>");
+  background-size:160px 160px;
+}
+.wrap{max-width:1020px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+header{padding:16px 0;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:1.16rem;color:var(--gold)}
+.brand img{width:40px;height:40px;border-radius:11px;border:1px solid var(--line)}
+nav{display:flex;gap:16px;flex-wrap:wrap;font-size:.95rem}
+nav a{color:var(--muted)}
+nav a:hover{color:var(--gold)}
+h1{font-size:clamp(1.75rem,4.6vw,2.9rem);line-height:1.35;margin:.2em 0 .25em}
+h2{color:var(--gold);font-size:1.42rem;margin:0 0 14px}
+h3{margin:0 0 6px;font-size:1.06rem}
+.lead{color:var(--muted);font-size:1.06rem;max-width:660px;margin:0 auto 26px}
+.hero{text-align:center;padding:26px 0 6px}
+section{padding:30px 0}
+/* download card */
+.dl{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;
+  padding:26px 24px;max-width:660px;margin:0 auto;
+  backdrop-filter:blur(16px) saturate(130%);-webkit-backdrop-filter:blur(16px) saturate(130%);
+  box-shadow:0 22px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;background:rgba(224,180,87,.12);
+  border:1px solid var(--line);color:var(--gold2);border-radius:999px;
+  padding:5px 15px;font-size:.9rem;font-weight:700
+}
+.ver{font-size:1.5rem;font-weight:800;margin:12px 0 4px;letter-spacing:.3px}
+.meta{color:var(--muted);font-size:.94rem;display:flex;gap:8px 18px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.meta b{color:var(--txt);font-weight:600}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  background:linear-gradient(180deg,var(--gold2),var(--gold));color:#14172b;
+  font-weight:800;font-size:1.1rem;padding:15px 34px;border-radius:14px;border:0;
+  box-shadow:0 12px 28px rgba(224,180,87,.28);transition:transform .15s,box-shadow .15s;
+  cursor:pointer;text-decoration:none;width:100%;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(224,180,87,.34);text-decoration:none}
+.btn small{font-weight:600;opacity:.75;font-size:.82rem}
+.btn2{
+  display:inline-block;background:transparent;color:var(--gold);border:1px solid var(--line);
+  padding:11px 20px;border-radius:12px;font-weight:700;font-size:.95rem;transition:background .15s
+}
+.btn2:hover{background:rgba(224,180,87,.08);text-decoration:none}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.note{color:var(--muted);font-size:.86rem;margin-top:14px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:26px}
+.fact{background:rgba(19,26,53,.55);border:1px solid var(--line2);border-radius:14px;padding:13px 15px;font-size:.93rem;color:var(--muted)}
+.fact b{display:block;color:var(--txt);font-size:.98rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:14px}
+.card{
+  background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:17px 18px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.card p{margin:0;color:var(--muted);font-size:.96rem}
+.ico{width:34px;height:34px;display:block;margin-bottom:9px;color:var(--gold)}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+ol.steps li{
+  counter-increment:s;position:relative;padding:2px 54px 2px 0;margin:0 0 18px;
+  color:var(--muted)
+}
+ol.steps li::before{
+  content:counter(s);position:absolute;right:0;top:0;width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;font-weight:800;color:var(--gold);
+  border:1px solid var(--line);background:rgba(224,180,87,.09)
+}
+ol.steps b{color:var(--txt)}
+code{background:#1b2347;padding:2px 8px;border-radius:6px;font-size:.94em;direction:ltr;display:inline-block}
+.tip{
+  background:rgba(224,180,87,.07);border:1px solid var(--line);border-radius:14px;
+  padding:13px 16px;color:var(--muted);font-size:.93rem;margin:6px 0 20px
+}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{text-align:right;padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{color:var(--gold);font-weight:700}
+td{color:var(--muted)}
+footer{border-top:1px solid var(--line2);color:#9aa3c7;padding:24px 0 46px;font-size:.9rem;margin-top:20px}
+footer p{margin:6px 0}
+.en{direction:ltr;text-align:left}
+.en ol.steps li{padding:2px 0 2px 54px}
+.en ol.steps li::before{right:auto;left:0}
+.en th,.en td{text-align:left}
+.sep{height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent);margin:10px 0}
+@media(max-width:520px){
+  .dl{padding:20px 16px}
+  .btn{padding:14px 18px;font-size:1rem}
+  ol.steps li{padding-right:48px}
+}
+</style>
+</head>
+<body>
+<div class="star" aria-hidden="true"></div>
+<div class="wrap">
+
+<header>
+  <a class="brand" href="../"><img src="../icon.png" alt="">صلاة لانشر</a>
+  <nav>
+    <a href="#features">المميزات</a>
+    <a href="#install">التثبيت</a>
+    <a href="#help">لو حصلت مشكلة</a>
+    <a href="#english">English</a>
+    <a href="https://github.com/abdok30303-coder/apl-plus-musalla">GitHub</a>
+  </nav>
+</header>
+
+<div class="hero">
+  <span class="pill">مجاني · مفتوح المصدر · بدون حساب</span>
+  <h1>حمّل صلاة لانشر على شاشتك</h1>
+  <p class="lead">لانشر عربي كامل لشاشات سامسونج: مواقيت الصلاة، مصحف كامل يعمل بدون إنترنت، تفسير السعدي، إذاعة القرآن، وأذكار — على شاشة التلفزيون اللي بتجتمع عليها الأسرة.</p>
+</div>
+
+<div class="dl">
+  <span class="pill">أحدث إصدار</span>
+  <div class="ver" id="ver">جارٍ جلب رقم الإصدار…</div>
+  <div class="meta">
+    <span>تاريخ النشر: <b id="date">—</b></span>
+    <span>حجم الحزمة: <b id="size">—</b></span>
+  </div>
+  <a class="btn js-dl" id="dlbtn" href="https://github.com/abdok30303-coder/apl-plus-musalla/releases/latest">
+    تحميل الحزمة <span id="dlver"></span>
+    <small>.wgt</small>
+  </a>
+  <div class="row">
+    <a class="btn2" href="#install">طريقة التثبيت</a>
+    <a class="btn2" href="https://github.com/abdok30303-coder/apl-plus-musalla/releases">كل الإصدارات</a>
+    <a class="btn2" href="https://apps2samsung.com/install?app=Salah%20Launcher">تثبيت مباشر بـ Apps2Samsung</a>
+  </div>
+  <p class="note" id="dlnote">التحميل مباشر من GitHub بدون تسجيل. رقم الإصدار والتاريخ بيتحدّثوا لوحدهم من صفحة الإصدارات الرسمية.</p>
+</div>
+
+<div class="facts">
+  <div class="fact"><b>شاشة سامسونج 2022 أو أحدث</b>Tizen 6.5 فما فوق</div>
+  <div class="fact"><b>يعمل بدون إنترنت</b>المواقيت والمصحف والتفسير على الجهاز نفسه</div>
+  <div class="fact"><b>مش بياخد مكان تطبيقاتك</b>معرّف حزمة مستقل، وبينزل جنب أي لانشر تاني</div>
+  <div class="fact"><b>عربي من اليمين لليسار</b>واجهة بخطوط كبيرة، سهلة بالريموت</div>
+</div>
+
+<section id="features">
+  <h2>المميزات</h2>
+  <div class="grid">
+    <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+      <h3>مواقيت الصلاة على الشاشة</h3>
+      <p>بتتحسب على التلفزيون نفسه فتشتغل بدون إنترنت، مع عدّاد للصلاة القادمة وتنبيهات صوتية قبل الأذان.</p>
+    </div>
+    <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5Z"/><path d="M4 20.5V5.5"/><path d="M8 7h7M8 10.5h7"/></svg>
+      <h3>مصحف كامل بالتشكيل</h3>
+      <p>رواية حفص، فهرس السور والأجزاء، وبحث فوري بلوحة مفاتيح عربية تتنقل بالريموت. بدون إنترنت.</p>
+    </div>
+    <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+      <h3>تفسير وإذاعة وأذكار</h3>
+      <p>تفسير السعدي جنب كل آية، استماع بسورة كاملة وأصوات قراء، إذاعة القرآن، أذكار وختمة.</p>
+    </div>
+    <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>
+      <h3>لانشر حقيقي مش تطبيق</h3>
+      <p>تطبيقاتك، مركز تحكم، مصادر HDMI، ملفات شخصية بقفل أطفال، طقس ومهام — وكل حاجة بالريموت.</p>
+    </div>
+    <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 20V10M11 20V5M16 20v-7M21 20v-4"/></svg>
+      <h3>شاشة المحراب الحي</h3>
+      <p>سكرين سيفر هادي: صور الحرمين والأقصى بتتبدّل، فوقها ساعة كبيرة والتاريخ وعدّاد دائري للصلاة القادمة.</p>
+    </div>
+    <div class="card">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01"/></svg>
+      <h3>حاسبات وخدمات</h3>
+      <p>حاسبة المواريث، حاسبة الزكاة، قضاء وكفارة، ومتابعة الصلوات بشهادة الأربعين يوم — كلها جوه اللانشر.</p>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <h2>التثبيت على شاشة سامسونج</h2>
+  <p style="color:var(--muted);margin-top:0">محتاج كمبيوتر (أو موبايل) على نفس شبكة الواي فاي بتاعة الشاشة، وملف <code>.wgt</code> اللي نزّلته فوق. الخطوات بتاخد حوالي ١٠ دقايق.</p>
+  <ol class="steps">
+    <li><b>افتح أداة Apps2Samsung على الكمبيوتر</b> — نزّلها من <a href="https://github.com/Apps2Samsung/Apps2Samsung/releases">صفحة إصدارات Apps2Samsung</a>، وفيها من الإعدادات (الترس) تحت <b>Local IP</b> هتلاقي رقم IP بتاع الكمبيوتر (شكله <code>192.168.1.25</code>). اكتبه.</li>
+    <li><b>فعّل وضع المطوّر على الشاشة</b> — اضغط <b>Home</b> وافتح <b>Apps</b>، واكتب <code>12345</code> بأزرار الأرقام (لو الريموت من غير أرقام اضغط زر <code>123</code>). شغّل <b>Developer mode</b> على <b>On</b>، واكتب IP الكمبيوتر، واضغط <b>OK</b>.</li>
+    <li><b>أعد تشغيل الشاشة</b> — اضغط زر الباور فترة لحد ما تعيد التشغيل. لما تفتح <b>Apps</b> تاني هتلاقي كلمة Developer Mode فوق.</li>
+    <li><b>ثبّت الحزمة</b> — في Apps2Samsung اختار شاشتك من القايمة، واختار <b>custom .wgt</b>، واختار الملف اللي نزّلته، واضغط <b>Install</b> واستنى رسالة النجاح.</li>
+    <li><b>افتح التطبيق</b> — من قائمة <b>Apps</b> على الشاشة هتلاقي <b>Salah Launcher</b>. افتحه وخلاص.</li>
+  </ol>
+  <div class="tip">
+    <b>ملاحظة مهمة لو قايمة الشاشة عربي:</b> ساعات الشاشة بتعكس رقم الـ IP (<code>192.168.1.2</code> يبقى <code>2.1.168.192</code>). لو حصل كده، اكتب الـ IP <b>معكوس الترتيب</b>.<br>
+    وفي شاشات <b>2024 أو أحدث</b> لو كود <code>12345</code> ماعملش حاجة: جوه <b>Apps</b> انزل لتحت وافتح <b>App Settings</b> (أو <b>إدارة التطبيقات</b>) واكتب الكود هناك.
+  </div>
+  <p style="color:var(--muted)">
+    الدليل الكامل بالمشاكل وحلولها: <a href="https://github.com/abdok30303-coder/apl-plus-musalla/blob/main/docs/INSTALL.md">docs/INSTALL.md</a> ·
+    شاشتك أقدم من 2022؟ فيه نسخة <a href="https://github.com/abdok30303-coder/apl-plus-musalla/blob/main/docs/LEGACY.md">Legacy</a> لتلفزيونات 2018–2021 لسه تحت التجربة.
+  </p>
+</section>
+
+<section id="help">
+  <h2>لو حصلت مشكلة</h2>
+  <table>
+    <tr><th>المشكلة</th><th>اعمل إيه</th></tr>
+    <tr><td>الشاشة مش ظاهرة في Apps2Samsung</td><td>اتأكد إن الشاشة والكمبيوتر على نفس الشبكة، وإن Developer Mode شغال، وإن الـ IP اللي مكتوب على الشاشة هو نفس IP الكمبيوتر.</td></tr>
+    <tr><td>رقم الـ IP طالع معكوس</td><td>أعد تفعيل وضع المطوّر واكتب الـ IP معكوس الترتيب (زي ما فوق).</td></tr>
+    <tr><td>التثبيت فشل أو فيه نسخة قديمة</td><td>امسح النسخة القديمة الأول: اضغط <b>OK</b> مطوّل على التطبيق واختار <b>Delete</b>، وبعدها ثبّت تاني.</td></tr>
+    <tr><td>مفيش حاجة اتغيرت بعد وضع المطوّر</td><td>لازم <b>إعادة تشغيل</b> للشاشة، مش بس إطفاء من الريموت.</td></tr>
+  </table>
+  <p class="note">التثبيت عن طريق وضع المطوّر بيبقى على مسؤوليتك، وممكن يأثر على الضمان في بعض الشاشات. تقدر تقفل وضع المطوّر بعد ما تخلص.</p>
+</section>
+
+<div class="sep"></div>
+
+<section id="english" class="en" lang="en">
+  <h2>Download Salah Launcher (English)</h2>
+  <p style="color:var(--muted);margin-top:0">A free, open-source, Arabic-first launcher for Samsung Tizen TVs: prayer times calculated on the TV, a full offline Mushaf with tashkeel, Tafsir al-Sa'di, Quran radio, azkar, and a real home screen with your apps, Control Center and HDMI sources.</p>
+
+  <div class="dl">
+    <span class="pill">Latest release</span>
+    <div class="ver" id="ver-en">Loading version…</div>
+    <div class="meta">
+      <span>Published: <b id="date-en">—</b></span>
+      <span>Package size: <b id="size-en">—</b></span>
+    </div>
+    <a class="btn js-dl" id="dlbtn-en" href="https://github.com/abdok30303-coder/apl-plus-musalla/releases/latest">
+      Download <span id="dlver-en"></span> <small>.wgt</small>
+    </a>
+    <div class="row">
+      <a class="btn2" href="https://github.com/abdok30303-coder/apl-plus-musalla/releases">All releases</a>
+      <a class="btn2" href="https://apps2samsung.com/install?app=Salah%20Launcher">Install with Apps2Samsung</a>
+    </div>
+    <p class="note">Direct download from GitHub, no account needed. The version and date update themselves from the official releases page.</p>
+  </div>
+
+  <h2 style="margin-top:34px">Install on a Samsung TV</h2>
+  <ol class="steps">
+    <li><b>Get Apps2Samsung on your computer</b> from its <a href="https://github.com/Apps2Samsung/Apps2Samsung/releases">releases page</a>. In Settings, under <b>Local IP</b>, note your computer's IP address (for example <code>192.168.1.25</code>).</li>
+    <li><b>Turn on Developer mode on the TV</b>: open <b>Apps</b>, type <code>12345</code> (press <code>123</code> first if your remote has no number keys), set <b>Developer mode</b> to <b>On</b>, enter your computer's IP, press <b>OK</b>.</li>
+    <li><b>Restart the TV</b> (hold the power button). You should see "Developer Mode" at the top of the Apps screen.</li>
+    <li><b>Install</b>: open Apps2Samsung, pick your TV, choose the custom <code>.wgt</code> you downloaded, press <b>Install</b> and wait for the success message.</li>
+    <li><b>Open</b> <b>Salah Launcher</b> from the TV's Apps list.</li>
+  </ol>
+  <p class="note">If your TV menus are in a right-to-left language, the IP field can flip the address; type it in reverse order. On 2024+ TVs, if <code>12345</code> does nothing, open <b>App Settings</b> inside <b>Apps</b> and type it there. Full guide: <a href="https://github.com/abdok30303-coder/apl-plus-musalla/blob/main/docs/INSTALL.md">docs/INSTALL.md</a>. Older 2018–2021 TVs: <a href="https://github.com/abdok30303-coder/apl-plus-musalla/blob/main/docs/LEGACY.md">legacy build</a>, still experimental.</p>
+</section>
+
+<footer>
+  <p>صلاة لانشر مشروع مجاني ومفتوح المصدر بترخيص MIT، ومبني على APL Launcher من Knikt. غير تابع لسامسونج.</p>
+  <p class="en" style="color:#9aa3c7">Salah Launcher is free and open source under the MIT license, built on APL Launcher by Knikt. Not affiliated with Samsung.</p>
+  <p><a href="../">الصفحة الرئيسية</a> · <a href="https://github.com/abdok30303-coder/apl-plus-musalla">GitHub</a> · <a href="https://github.com/abdok30303-coder/apl-plus-musalla/issues">المشاكل والاقتراحات</a></p>
+</footer>
+
+</div>
+<script>
+(function(){
+  var API = "https://api.github.com/repos/abdok30303-coder/apl-plus-musalla/releases/latest";
+  var REPO = "https://github.com/abdok30303-coder/apl-plus-musalla";
+  function fmtDate(iso, lang){
+    try{
+      return new Intl.DateTimeFormat(lang, {day:"numeric", month:"long", year:"numeric"}).format(new Date(iso));
+    }catch(e){ return (iso||"").slice(0,10); }
+  }
+  function setText(id, val){ var el = document.getElementById(id); if(el && val) el.textContent = val; }
+  function fail(){
+    setText("ver","أحدث إصدار");
+    setText("ver-en","Latest release");
+    setText("date","على صفحة الإصدارات"); setText("date-en","see releases page");
+    setText("size",""); setText("size-en","");
+  }
+  fetch(API, {headers:{"Accept":"application/vnd.github+json"}})
+    .then(function(r){ if(!r.ok) throw new Error("http "+r.status); return r.json(); })
+    .then(function(d){
+      if(!d || !d.tag_name) return fail();
+      var tag = d.tag_name;
+      var wgt = (d.assets||[]).filter(function(a){ return /\.wgt$/i.test(a.name); })[0];
+      var sizeMB = wgt ? (wgt.size/1048576).toFixed(1) : null;
+      setText("ver", tag);
+      setText("ver-en", tag);
+      setText("dlver", tag);
+      setText("dlver-en", tag);
+      setText("date", fmtDate(d.published_at, "ar-EG"));
+      setText("date-en", fmtDate(d.published_at, "en-GB"));
+      if(sizeMB){
+        setText("size", sizeMB + " م.ب");
+        setText("size-en", sizeMB + " MB");
+      }
+      var href = wgt ? wgt.browser_download_url : REPO + "/releases/latest";
+      var a = document.getElementById("dlbtn"); if(a) a.href = href;
+      var b = document.getElementById("dlbtn-en"); if(b) b.href = href;
+      setText("dlnote","التحميل مباشر من GitHub بدون تسجيل. رقم الإصدار والتاريخ بيتحدّثوا لوحدهم من صفحة الإصدارات الرسمية.");
+    })
+    .catch(fail);
+})();
+</script>
+</body>
+</html>
