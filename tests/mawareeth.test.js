@@ -14,6 +14,22 @@ function t(id, male, input, exp, tag) {
     var b = JSON.stringify(Object.keys(exp).sort().map(function (k) { return k + "=" + exp[k]; }));
     if (a !== b) { console.log("FAIL " + id + "\n  got " + a + "\n  exp " + b); fails++; } else console.log("ok   " + id + (tag ? "  [" + tag + "]" : ""));
 }
+
+/* the akdariyya must add up to exactly one, and the grandfather must be exactly twice the sister */
+(function () {
+    var r = E.calc({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "eg");
+    var sum = { n: 0, d: 1 }, got = {};
+    r.rows.forEach(function (x) { if (!x.blocked && x.share.n) { got[x.key] = x.share; sum = E.add ? E.add(sum, x.share) : sum; } });
+    n++;
+    var g = got.grandfather, si = got.sis_f;
+    var twice = g && si && (g.n * si.d === 2 * si.n * g.d);
+    var whole = r.rows.reduce(function (acc, x) { return x.blocked || !x.share.n ? acc : acc; }, 0) === 0;
+    var tot = r.rows.filter(function (x) { return !x.blocked && x.share.n; });
+    var acc = tot.reduce(function (a, x) { return { n: a.n * x.share.d + x.share.n * a.d, d: a.d * x.share.d }; }, { n: 0, d: 1 });
+    if (twice && acc.n === acc.d) console.log("ok   11g akdariyya: shares sum to 1 and the grandfather is twice the sister");
+    else { console.log("FAIL 11g akdariyya: twice=" + twice + " sum=" + acc.n + "/" + acc.d); fails++; }
+})();
+
 var U = "UNVERIFIED: follows almwareeth, not independently verified";
 t("01 wife + 2 sons", true, { wife: 1, son: 2 }, { wife: "1/8", son: "7/16" }, "SITE+LAW");
 t("02 husband + daughter (radd)", false, { husband: 1, daughter: 1 }, { husband: "1/4", daughter: "3/4" }, "SITE+LAW art30");
@@ -26,7 +42,34 @@ t("08 husband + 2 full sisters (awl)", false, { husband: 1, sis_f: 2 }, { husban
 t("09 wife + 2 daughters + father + mother (Minbariyya)", true, { wife: 1, daughter: 2, father: 1, mother: 1 }, { wife: "1/9", daughter: "8/27", father: "4/27", mother: "4/27" }, "SITE");
 t("10 Mushtaraka art 10", false, { husband: 1, mother: 1, bro_m: 1, sis_m: 1, bro_f: 1 }, { husband: "1/2", mother: "1/6", bro_m: "1/9", sis_m: "1/9", bro_f: "1/9" }, "SITE+LAW art10");
 t("10b Mushtaraka, 2 maternal sisters + full brother", false, { husband: 1, mother: 1, sis_m: 2, bro_f: 1 }, { husband: "1/2", mother: "1/6", sis_m: "1/9", bro_f: "1/9" }, "SITE+LAW art10");
-t("11 Akdariyya (husband, mother, grandfather, full sister)", false, { husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, { husband: "1/3", mother: "2/9", grandfather: "1/9", sis_f: "1/3" }, U);
+t("11 Akdariyya (husband, mother, grandfather, full sister) - Zaid, as IslamWeb 204760", false, { husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, { husband: "1/3", mother: "2/9", grandfather: "8/27", sis_f: "4/27" }, "ISLAMWEB 204760");
+/* the owner's decision: the akdariyya follows Zaid for Egypt too. 6 awls to 9 (3+2+1+3), then the grandfather and the
+   sister divide 4/9 as residuaries, the male twice the female: 27ths 9, 6, 8, 4. */
+/* the case is corrected from 27, and every share is a whole number of 27ths */
+(function () {
+    var r = E.calc({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "eg"), ok27 = r.ok && r.base === 27, got = {};
+    r.rows.forEach(function (x) {
+        if (x.blocked || !x.share.n) return;
+        got[x.key] = x.share.n * 27 / x.share.d;
+        if (got[x.key] !== Math.round(got[x.key])) ok27 = false;
+    });
+    n++;
+    if (ok27 && got.husband === 9 && got.mother === 6 && got.grandfather === 8 && got.sis_f === 4)
+        console.log("ok   11b Akdariyya: corrected from 27, shares 9 / 6 / 8 / 4  [ISLAMWEB 204760]");
+    else { console.log("FAIL 11b Akdariyya 27ths: base=" + r.base + " got " + JSON.stringify(got)); fails++; }
+})();
+t("11c Akdariyya with two full sisters: the mother is cut to a sixth, the case awls to 9", false, { husband: 1, mother: 1, grandfather: 1, sis_f: 2 }, { husband: "1/3", mother: "1/9", grandfather: "1/9", sis_f: "2/9" }, "LAW art22 (awl 6->9, per sister)");
+t("11d Akdariyya with a full brother: the siblings take the residue 2:1 after the sixth", false, { husband: 1, mother: 1, grandfather: 1, sis_f: 1, bro_f: 1 }, { husband: "1/2", mother: "1/6", grandfather: "1/6", bro_f: "1/9", sis_f: "1/18" }, "LAW art22");
+t("11e Akdariyya stays Zaid's answer on the non-Egypt schools", false, { husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, { husband: "1/3", mother: "2/9", grandfather: "8/27", sis_f: "4/27" }, "ISLAMWEB 204760");
+/* the decision is Zaid's answer for Egypt and for the Zaid schools; Abu Hanifa's own answer stays on "nf" */
+(function () {
+    var r = E.calc({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "nf"), m = {};
+    r.rows.forEach(function (x) { if (!x.blocked && x.share.n) m[x.key] = x.share.n + "/" + x.share.d; });
+    n++;
+    if (JSON.stringify(m) === '{"husband":"1/2","mother":"1/3","grandfather":"1/6"}')
+        console.log("ok   11f Hanafi (nf) keeps Abu Hanifa's answer: the sister is excluded by the grandfather");
+    else { console.log("FAIL 11f nf akdariyya changed: " + JSON.stringify(m)); fails++; }
+})();
 t("12 mother + grandfather + 2 full brothers", true, { mother: 1, grandfather: 1, bro_f: 2 }, { mother: "1/6", grandfather: "5/18", bro_f: "5/18" }, "SITE+LAW art22");
 t("13 2 wives + 2 daughters + grandfather + full sister (1/6 floor)", true, { wife: 2, daughter: 2, grandfather: 1, sis_f: 1 }, { wife: "1/16", daughter: "1/3", grandfather: "1/6", sis_f: "1/24" }, U);
 t("14 mother + daughter (radd)", true, { mother: 1, daughter: 1 }, { mother: "1/4", daughter: "3/4" }, "SITE");
@@ -102,7 +145,7 @@ n++; if (bad) { console.log("FAIL property: " + bad + " bad of " + total); fails
         [sh({ grandfather: 1, sis_f: 1 }, true, "jo").m, '{"grandfather":"1/2","sis_f":"1/2"}'],
         [sh({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "gm").m, '{"husband":"1/3","mother":"2/9","grandfather":"8/27","sis_f":"4/27"}'],
         [sh({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "nf").m, '{"husband":"1/2","mother":"1/3","grandfather":"1/6"}'],
-        [sh({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "eg").m, '{"husband":"1/3","mother":"2/9","grandfather":"1/9","sis_f":"1/3"}'],
+        [sh({ husband: 1, mother: 1, grandfather: 1, sis_f: 1 }, false, "eg").m, '{"husband":"1/3","mother":"2/9","grandfather":"8/27","sis_f":"4/27"}'],
         [sh({ grandfather: 1, sis_f: 1, bro_p: 1 }, true, "sh").m, '{"grandfather":"2/5","sis_f":"1/2","bro_p":"1/10"}'],
         [sh({ grandfather: 1, sis_f: 1, bro_p: 1 }, true, "sa").m, '{"grandfather":"1/1"}'],
         [sh({ wife: 1 }, true, "mk").m, '{"wife":"1/4"}'],

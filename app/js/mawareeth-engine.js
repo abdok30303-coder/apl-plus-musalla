@@ -181,7 +181,10 @@
             var kb = sibs === "f" ? "bro_f" : "bro_p", ks = sibs === "f" ? "sis_f" : "sis_p";
             var others = total();           /* fixed shares of everyone except grandfather and the siblings */
             var sixth = F(1, 6);
-            var akdZ = zayd && sibs === "f" && nb === 0 && c.husband === 1 && c.mother === 1 && c.grandfather === 1 && c.sis_f === 1 && !anyDesc && !c.wife && Object.keys(fixed).length === 3 && fixed.sis_f;
+            /* The akdariyya (الغرّاء): husband, mother, grandfather, one full sister. Zaid's answer, and the one the
+               project follows for Egypt too (IslamWeb fatwa 204760: the mother takes a third, the case awls 6 -> 9,
+               then the grandfather and the sister share 4/9 as residuaries, the male twice the female: 9/27, 6/27, 8/27, 4/27). */
+            var akdZ = (zayd || school === "eg") && sibs === "f" && nb === 0 && c.husband === 1 && c.mother === 1 && c.grandfather === 1 && c.sis_f === 1 && !anyDesc && !c.wife && Object.keys(fixed).length === 3 && fixed.sis_f;
             if (akdZ) {
                 setFixed("husband", F(9, 27)); setFixed("mother", F(6, 27)); setFixed("grandfather", F(8, 27)); setFixed("sis_f", F(4, 27));
                 cases.push("akdariyya"); unverified.push("akdariyya");
