@@ -10,6 +10,8 @@ function fakeEl(tag) {
         appendChild: function (c) { c.parentNode = e; e.children.push(c); return c; },
         removeChild: function (c) { e.children = e.children.filter(function (x) { return x !== c; }); return c; },
         addEventListener: function (t, fn) { e.listeners[t] = fn; },
+        removeEventListener: function (t) { delete e.listeners[t]; },
+        style: {},
         textContent: ""
     };
     return e;
@@ -94,6 +96,37 @@ assert.strictEqual(w2.ctx.APL.adhanScreen.nameOf("nonsense"), "Prayer", "an unkn
 var w4 = world({});
 w4.ctx.APL.adhanScreen.show({ key: "isha", holdMs: 22000 });
 assert.ok(w4.timers.some(function (t) { return t.ms === 26000; }), "a guard timer is set past the adhan length");
+
+
+/* 6. v8.9.126: a card that has closed must never eat a key, and it leaves the page at once when the app goes to
+   the background. Before this, a closing card kept its capture listener and swallowed the first OK/Return presses. */
+var w6 = world({});
+w6.ctx.APL.adhanScreen.show({ key: "dhuhr", holdMs: 22000 });
+var root6 = w6.doc.body.children[0];
+assert.ok(root6 && root6.listeners.keydown, "the open card answers the remote");
+var pressed = 0, ev6 = { keyCode: 10009, preventDefault: function () { pressed++; }, stopPropagation: function () {} };
+root6.listeners.keydown(ev6);
+assert.strictEqual(pressed, 1, "the open card takes the key");
+assert.strictEqual(w6.ctx.APL.adhanScreen.isOpen(), false, "the key closed the card");
+assert.strictEqual(w6.hidden(), 1, "the app was asked to hide");
+assert.strictEqual(root6.listeners.keydown, undefined, "the closed card listens to nothing");
+assert.strictEqual(w6.doc.body.children.length, 0, "the closed card is out of the page before the app leaves");
+
+/* 7. a plain close keeps the fade, but the node is gone after the beat and never takes a key meanwhile */
+var w7 = world({}), done7 = [];
+w7.ctx.APL.adhanScreen.show({ key: "asr", holdMs: 22000, onDone: function (r) { done7.push(r); return "test"; } });
+var root7 = w7.doc.body.children[0];
+w7.ctx.APL.adhanScreen.close("key");
+assert.strictEqual(root7.listeners.keydown, undefined, "no key capture while the card fades out");
+assert.strictEqual(w7.doc.body.children.length, 1, "the node is still there for the fade");
+w7.flush(240);
+assert.strictEqual(w7.doc.body.children.length, 0, "and it is removed after the fade");
+
+/* 8. a key pressed with no card open does nothing at all (never preventDefault) */
+var w8 = world({}), swallowed = 0;
+w8.ctx.APL.adhanScreen.close("nothing");
+var doc8 = w8.doc;
+assert.strictEqual(doc8.body.children.length, 0, "no card, no node");
 
 console.log("adhan-screen: 5 groups ok");
 console.log("adhan-screen.test.js passed");

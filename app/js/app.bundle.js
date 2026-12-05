@@ -16535,7 +16535,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     if (!APL) return;
 
     var NAMES = { fajr: "Fajr", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", maghrib_ramadan: "Maghrib", cannon: "Maghrib", isha: "Isha" };
-    var root = null, nameEl = null, stateEl = null, holdTimer = 0, closeTimer = 0, opts = null, styled = false;
+    var root = null, nameEl = null, stateEl = null, holdTimer = 0, closeTimer = 0, opts = null, styled = false, zombie = null;
 
     function t(s) { return APL.t ? APL.t(s) : s; }
     function el(tag, cls) { var e = global.document.createElement(tag); if (cls) e.className = cls; return e; }
@@ -16638,6 +16638,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function onKey(e) {
+        /* v8.9.126: only a card that is still open answers the remote. Before this, a closing card kept the
+           capture listener and called preventDefault(), so after an alarm the first OK/Return presses went nowhere. */
+        if (!root) return;
         var K = APL.KEY || {};
         var code = e && (e.keyCode || e.which);
         if (code === (K.ENTER || 13) || code === (K.RETURN || 10009) || code === (K.ESC || 27)) {
@@ -16661,6 +16664,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return how;
     }
 
+    /* v8.9.126: the card must not survive a trip to the background. hide() pauses timers, so a node left to a
+       240ms timer could still be on top when the TV comes back, eating the first presses. It is taken out at once
+       when the app leaves, and on the way back to the front as a second safety net. */
+    function detach(node) {
+        try { if (node && node.parentNode) node.parentNode.removeChild(node); } catch (e) {}
+        if (zombie === node) zombie = null;
+    }
+
     function close(reason) {
         if (!root) return "";
         clearTimeout(holdTimer); clearTimeout(closeTimer);
@@ -16669,8 +16680,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         try { root.classList.remove("is-on"); } catch (e) {}
         var node = root;
         root = null; nameEl = stateEl = null; opts = null;
-        setTimeout(function () { try { node.parentNode.removeChild(node); } catch (e) {} }, 240);
+        /* the fade stays, but the card stops taking keys and clicks the moment it starts closing */
+        try { node.removeEventListener("keydown", onKey, true); } catch (e4) {}
+        try { node.style.pointerEvents = "none"; } catch (e5) {}
+        zombie = node;
+        setTimeout(function () { detach(node); }, 240);
         var how = (o.onDone ? o.onDone(reason) : leave());
+        if (how === "hide" || how === "exit") detach(node);
         return how || "";
     }
 
@@ -16720,6 +16736,16 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         closeTimer = setTimeout(function () { close(reason || "done"); }, 320);
         return "done";
     }
+
+    /* a card that was already closed when the TV went to the background: take it out on the way back */
+    try {
+        if (global.document && global.document.addEventListener) {
+            global.document.addEventListener("visibilitychange", function () {
+                if (global.document.hidden) return;
+                if (zombie) detach(zombie);
+            });
+        }
+    } catch (e6) {}
 
     APL.adhanScreen = {
         show: show,
