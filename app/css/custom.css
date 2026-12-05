@@ -3467,6 +3467,12 @@ body, button, input, select, textarea {
 .theme-light .aplpage--glass .pw-btn.is-focused,
 .theme-light .aplpage--glass .pw-ic.is-focused { color: #1d1d1f; background: #fff; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22); }
 .theme-light .aplpage--glass .aplpage__hint { color: #55555b !important; opacity: 1; }
+
+/* v8.9.121: and in the low-power look (no blur: `body.perf`, or Visual Effects off) the dark pane those modes add
+   (`body:not(.rich-fx) ...`, line ~3786) turned the Home widget and the Control Center tiles dark AFTER Light had already
+   made their text dark: the same unreadable pair. Light keeps its own pane in every mode. */
+body.theme-light:not(.rich-fx) .statusx { background-image: none !important; background-color: rgba(238, 240, 246, 0.94) !important; }
+body.theme-light:not(.rich-fx) .cc__t { background-image: none !important; background-color: rgba(240, 242, 248, 0.94) !important; }
 /* 4. Smooth TV Page Entry Transitions (Opacity + translateY on GPU) */
 @keyframes tvPageEnter {
     0% {
