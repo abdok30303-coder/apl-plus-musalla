@@ -10,6 +10,11 @@
         changed it writes a copy into IndexedDB ("aplx-mirror"). It never changes localStorage for this.
      2. At start-up, ONLY when localStorage has no "apl.prefs" at all while the copy has them, it puts the
         copy back once and reloads. It never overwrites anything on a screen whose settings are there.
+     3. (v8.9.121) A screen that came back with SOME settings but not all: when "apl.profiles" or the current profile's
+        "apl.prefs.<id>" is missing (the Home Screen order and folders live there) while the copy has it, or when the copy is
+        more than a minute newer than the stamp the launcher left after its last copy (a power cut rolled localStorage back),
+        the keys that are MISSING are filled in from the copy and the launcher reloads once. A key that is there is never
+        replaced, and nothing is restored twice within 30 s (sessionStorage guard), so it cannot loop.
    Not copied: the backups themselves, the Error Log, the weather, caches that rebuild by themselves,
    update/boot counters and the remote token.
    If IndexedDB is missing or fails, it does nothing (every step is wrapped; the launcher starts as before).
@@ -21,7 +26,7 @@
         if (w.__aplMirror) return;
         var idb = w.indexedDB, ls = w.localStorage;
         if (!idb || !ls) return;
-        var SKIP = /^apl\.(backups|backup|errlog|weather\.last|bootlog|alive$|bootFails|goodBoots|restoredFor|softReload|softReloadLast|upd\.|mem$|remoteToken|appArt\.v1|onlineIcons|onlineIconsMiss|onlineWallpapers|gen\.|audio\.res\.|hijri\.feed|appsCache|mirrorRestored)/;
+        var SKIP = /^apl\.(backups|backup|errlog|weather\.last|bootlog|alive$|bootFails|goodBoots|restoredFor|softReload|softReloadLast|upd\.|mem$|remoteToken|appArt\.v1|onlineIcons|onlineIconsMiss|onlineWallpapers|gen\.|audio\.res\.|hijri\.feed|appsCache|mirrorRestored|mirrorStamp)/;
         var DB = "aplx-mirror", ST = "kv", KEY = "snap";
         var lastSig = null, ready = false, busy = false;
 
@@ -94,7 +99,11 @@
                 // never replace a copy that has the preferences with one that has none
                 if (c.data["apl.prefs"] === undefined && existing && existing.data && existing.data["apl.prefs"] !== undefined) return;
                 busy = true;
-                write({ at: Date.now(), v: 1, data: c.data }, function (ok) { busy = false; if (ok) lastSig = s; });
+                var at = Date.now();
+                write({ at: at, v: 1, data: c.data }, function (ok) {
+                    busy = false;
+                    if (ok) { lastSig = s; try { ls.setItem("apl.mirrorStamp", String(at)); } catch (eS) {} }
+                });
             } catch (e) { busy = false; }
         }
         function tick() {
@@ -122,17 +131,50 @@
             } catch (e) { return false; }
         }
 
-        w.__aplMirror = { collect: collect, read: read, write: write, tick: tick };
+        /* v8.9.121: fill what is MISSING (never replace what is there). Returns the number of keys written. */
+        function guardOk() {
+            var now = Date.now(), last = 0;
+            try { last = parseInt(w.sessionStorage.getItem("apl.mirrorFillAt"), 10) || 0; } catch (e) { last = 0; try { last = parseInt(w.name.split("mirrorFillAt=")[1], 10) || 0; } catch (e2) {} }
+            return now - last > 30000;
+        }
+        function markGuard() {
+            var now = String(Date.now());
+            try { w.sessionStorage.setItem("apl.mirrorFillAt", now); } catch (e) { try { w.name = (w.name || "") + " mirrorFillAt=" + now; } catch (e2) {} }
+        }
+        function fillMissing(snap) {
+            try {
+                if (!snap || !snap.data || snap.data["apl.prefs"] === undefined || ls.getItem("apl.prefs") === null) return 0;
+                var d = snap.data, cur = "", prof = null, lacks = false, behind = false;
+                try { prof = JSON.parse(ls.getItem("apl.profiles") || d["apl.profiles"] || "null"); cur = prof && prof.current ? String(prof.current) : ""; } catch (e) { cur = ""; }
+                if (d["apl.profiles"] !== undefined && ls.getItem("apl.profiles") === null) lacks = true;
+                if (cur && d["apl.prefs." + cur] !== undefined && ls.getItem("apl.prefs." + cur) === null) lacks = true;
+                var stamp = parseInt(ls.getItem("apl.mirrorStamp"), 10) || 0;
+                if (stamp && snap.at && snap.at - stamp > 60000) behind = true;
+                if (!lacks && !behind) return 0;
+                if (!guardOk()) return 0;
+                var n = 0, k;
+                for (k in d) {
+                    if (!Object.prototype.hasOwnProperty.call(d, k) || !wanted(k) || ls.getItem(k) !== null) continue;
+                    try { ls.setItem(k, d[k]); if (ls.getItem(k) === d[k]) n++; } catch (e) {}
+                }
+                if (n > 0) { markGuard(); try { ls.setItem("apl.mirrorRestored", String(Date.now())); } catch (e) {} }
+                return n;
+            } catch (e) { return 0; }
+        }
+
+        w.__aplMirror = { fillMissing: fillMissing, collect: collect, read: read, write: write, tick: tick };
 
         read(function (snap) {
             try {
                 if (startEmpty && snap && restore(snap)) { w.location.reload(); return; }
+                if (!startEmpty && snap && fillMissing(snap) > 0) { w.location.reload(); return; }
             } catch (e) {}
             ready = true;
             lastSig = null;
             setTimeout(tick, 15000);
             setInterval(tick, 20000);
             try { w.document.addEventListener("visibilitychange", function () { if (w.document.hidden) tick(); }); } catch (e) {}
+            try { w.addEventListener("pagehide", function () { tick(); }); } catch (e) {}      /* v8.9.121: also when the page goes away */
         });
     } catch (e) {}
 })(window);
