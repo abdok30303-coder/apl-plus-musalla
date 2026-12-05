@@ -1729,4 +1729,11 @@ window.APL_LANG_AR_EXTRA = {
     "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "نسيت الكود؟ شيّل التطبيق وثبّته تاني: الكود والإعدادات دي بيروحوا معاه.",
     "Off by default. While it is off, an input opens exactly as it did before.": "مقفول افتراضيًا. وطول ما هو مقفول، المدخل بيفتح زي ما كان بالظبط.",
     "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "ولو التلفزيون رفض يرسم النافذة، الستر بيقف والمدخل بيفتح بالطريقة العادية.",
+    "How the cover behaves": "الطبقة بتشتغل إزاي",
+    "The whole explanation: what it does, what it does not do, the code, and the way back.": "الشرح كله: بيعمل إيه، ومش بيعمل إيه، والكود، وطريق الرجوع.",
+    "Back: close this": "رجوع: اقفل الشاشة دي",
+    "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "مش بيموّه ولا بيخفي حتت معيّنة: الطبقة بتغطي الصورة كلها.",
+    "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "ومش بيمنع زرار Source وHome في الريموت، لأنهم بيروحوا لشاشات سامسونج.",
+    "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "أول مرة بتختار كود أربع أرقام، بيتخزن على التلفزيون ده بس. نسيته؟ شيّل التطبيق وثبّته تاني.",
+    "Off by default, and if the TV refuses the window it steps back to the usual route.": "مقفول افتراضيًا، ولو التلفزيون رفض النافذة بيرجع للطريقة العادية.",
 };

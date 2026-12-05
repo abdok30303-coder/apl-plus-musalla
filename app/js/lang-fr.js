@@ -3876,4 +3876,11 @@ window.APL_LANG_FR = {
     "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "Code oublié ? Désinstallez l'application et réinstallez-la : le code et ces réglages partent avec.",
     "Off by default. While it is off, an input opens exactly as it did before.": "Désactivé par défaut. Tant qu'il l'est, une entrée s'ouvre exactement comme avant.",
     "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "Si le téléviseur refuse de dessiner la fenêtre, le voile s'arrête et l'entrée s'ouvre comme d'habitude.",
+    "How the cover behaves": "Comment le voile se comporte",
+    "The whole explanation: what it does, what it does not do, the code, and the way back.": "Toute l'explication : ce qu'il fait, ce qu'il ne fait pas, le code, et le retour.",
+    "Back: close this": "Retour : fermer",
+    "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "Il ne floute ni ne cache des parties choisies : le voile couvre toute l'image.",
+    "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "Il n'empêche pas les touches Source et Home, qui vont aux écrans Samsung.",
+    "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "La première fois, vous choisissez un code à quatre chiffres, gardé sur ce téléviseur. Oublié ? Réinstallez l'application.",
+    "Off by default, and if the TV refuses the window it steps back to the usual route.": "Désactivé par défaut, et si le téléviseur refuse la fenêtre, il revient à la méthode habituelle.",
 };

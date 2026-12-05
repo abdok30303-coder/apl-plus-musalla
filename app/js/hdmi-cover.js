@@ -262,7 +262,53 @@
         });
     }
 
+    /* ---------- the full explanation ----------
+       The row in Settings shows five short points; this is the rest, on its own screen, opened only when asked for. */
+    var infoRoot = null, infoNav = null;
+    var INFO_LINES = [
+        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
+        "The strength and the colour of that layer are yours to set.",
+        "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.",
+        "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.",
+        "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.",
+        "The first time you turn it on, you choose a four-digit code, kept on this TV only.",
+        "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.",
+        "Off by default. While it is off, an input opens exactly as it did before.",
+        "If the TV refuses to draw the window, the cover stops and the input opens the usual way."
+    ];
+    function showInfo() {
+        if (infoRoot) return;
+        infoRoot = el("div", "covinfo");
+        infoRoot.id = "coverInfo";
+        var card = el("div", "covinfo__card");
+        var h = el("p", "covinfo__title", APL.t("How the cover behaves"));
+        card.appendChild(h);
+        var body = el("div", "covinfo__body");
+        for (var i = 0; i < INFO_LINES.length; i++) {
+            var line = el("p", "covinfo__line", APL.t(INFO_LINES[i]));
+            isolate(line);
+            body.appendChild(line);
+        }
+        card.appendChild(body);
+        var hint = el("p", "covinfo__hint", APL.t("Back: close this"));
+        card.appendChild(hint);
+        infoRoot.appendChild(card);
+        document.body.appendChild(infoRoot);
+        infoRoot.classList.add("is-open");
+        infoNav = new APL.Nav({ onBack: function () { hideInfo(); }, onSelect: function () { hideInfo(); } });
+        infoNav.root = infoRoot;
+        APL.pushNav(infoNav);
+        note("overlay-info", {});
+    }
+    function hideInfo() {
+        if (!infoRoot) return;
+        try { APL.popNav(infoNav); } catch (e) {}
+        if (infoRoot.parentNode) infoRoot.parentNode.removeChild(infoRoot);
+        infoRoot = null;
+        infoNav = null;
+    }
+
     APL.hdmiCover = { open: open, close: close, isActive: function () { return active; },
         toggleSetting: toggleSetting, unlockSettings: unlockSettings,
-        blocksSources: blocksSources, refuse: refuse };
+        blocksSources: blocksSources, refuse: refuse, showInfo: showInfo };
 })(window);

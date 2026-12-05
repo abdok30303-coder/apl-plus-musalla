@@ -6296,3 +6296,18 @@ body.hdmicov-on #hdmiCover { display: block; }
     color: rgba(244, 231, 201, 0.86);
 }
 .settings__dline:last-child { margin-bottom: 0; }
+
+/* ---------- v8.9.130: the full explanation of the cover (js/hdmi-cover.js showInfo) ---------- */
+#coverInfo { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 10002; }
+#coverInfo.is-open { display: flex; align-items: center; justify-content: center; }
+#coverInfo::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(4, 6, 11, 0.72); }
+.covinfo__card {
+    position: relative; display: flex; flex-direction: column; gap: 1vh;
+    width: 62vw; max-width: 1400px; max-height: 84vh; overflow: hidden;
+    padding: 2.4vh 2.4vw; border: 1px solid rgba(201, 151, 59, 0.55); border-radius: 24px;
+    background: rgba(8, 10, 16, 0.96); box-shadow: 0 22px 70px rgba(0, 0, 0, 0.55); text-align: start;
+}
+.covinfo__title { margin: 0; font-size: 34px; line-height: 1.3; color: #f4e7c9; }
+.covinfo__body { overflow-y: auto; }
+.covinfo__line { margin: 0 0 1.2vh; font-size: 28px; line-height: 1.45; color: rgba(244, 231, 201, 0.88); }
+.covinfo__hint { margin: 0; font-size: 28px; line-height: 1.3; color: rgba(244, 231, 201, 0.55); }

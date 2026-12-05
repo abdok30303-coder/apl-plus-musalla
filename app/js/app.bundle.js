@@ -2831,6 +2831,13 @@ window.APL_LANG_AR_EXTRA = {
     "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "نسيت الكود؟ شيّل التطبيق وثبّته تاني: الكود والإعدادات دي بيروحوا معاه.",
     "Off by default. While it is off, an input opens exactly as it did before.": "مقفول افتراضيًا. وطول ما هو مقفول، المدخل بيفتح زي ما كان بالظبط.",
     "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "ولو التلفزيون رفض يرسم النافذة، الستر بيقف والمدخل بيفتح بالطريقة العادية.",
+    "How the cover behaves": "الطبقة بتشتغل إزاي",
+    "The whole explanation: what it does, what it does not do, the code, and the way back.": "الشرح كله: بيعمل إيه، ومش بيعمل إيه، والكود، وطريق الرجوع.",
+    "Back: close this": "رجوع: اقفل الشاشة دي",
+    "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "مش بيموّه ولا بيخفي حتت معيّنة: الطبقة بتغطي الصورة كلها.",
+    "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "ومش بيمنع زرار Source وHome في الريموت، لأنهم بيروحوا لشاشات سامسونج.",
+    "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "أول مرة بتختار كود أربع أرقام، بيتخزن على التلفزيون ده بس. نسيته؟ شيّل التطبيق وثبّته تاني.",
+    "Off by default, and if the TV refuses the window it steps back to the usual route.": "مقفول افتراضيًا، ولو التلفزيون رفض النافذة بيرجع للطريقة العادية.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6713,6 +6720,13 @@ window.APL_LANG_FR = {
     "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "Code oublié ? Désinstallez l'application et réinstallez-la : le code et ces réglages partent avec.",
     "Off by default. While it is off, an input opens exactly as it did before.": "Désactivé par défaut. Tant qu'il l'est, une entrée s'ouvre exactement comme avant.",
     "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "Si le téléviseur refuse de dessiner la fenêtre, le voile s'arrête et l'entrée s'ouvre comme d'habitude.",
+    "How the cover behaves": "Comment le voile se comporte",
+    "The whole explanation: what it does, what it does not do, the code, and the way back.": "Toute l'explication : ce qu'il fait, ce qu'il ne fait pas, le code, et le retour.",
+    "Back: close this": "Retour : fermer",
+    "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "Il ne floute ni ne cache des parties choisies : le voile couvre toute l'image.",
+    "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "Il n'empêche pas les touches Source et Home, qui vont aux écrans Samsung.",
+    "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "La première fois, vous choisissez un code à quatre chiffres, gardé sur ce téléviseur. Oublié ? Réinstallez l'application.",
+    "Off by default, and if the TV refuses the window it steps back to the usual route.": "Désactivé par défaut, et si le téléviseur refuse la fenêtre, il revient à la méthode habituelle.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -29786,9 +29800,55 @@ window.APL_DEVICES = [
         });
     }
 
+    /* ---------- the full explanation ----------
+       The row in Settings shows five short points; this is the rest, on its own screen, opened only when asked for. */
+    var infoRoot = null, infoNav = null;
+    var INFO_LINES = [
+        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
+        "The strength and the colour of that layer are yours to set.",
+        "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.",
+        "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.",
+        "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.",
+        "The first time you turn it on, you choose a four-digit code, kept on this TV only.",
+        "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.",
+        "Off by default. While it is off, an input opens exactly as it did before.",
+        "If the TV refuses to draw the window, the cover stops and the input opens the usual way."
+    ];
+    function showInfo() {
+        if (infoRoot) return;
+        infoRoot = el("div", "covinfo");
+        infoRoot.id = "coverInfo";
+        var card = el("div", "covinfo__card");
+        var h = el("p", "covinfo__title", APL.t("How the cover behaves"));
+        card.appendChild(h);
+        var body = el("div", "covinfo__body");
+        for (var i = 0; i < INFO_LINES.length; i++) {
+            var line = el("p", "covinfo__line", APL.t(INFO_LINES[i]));
+            isolate(line);
+            body.appendChild(line);
+        }
+        card.appendChild(body);
+        var hint = el("p", "covinfo__hint", APL.t("Back: close this"));
+        card.appendChild(hint);
+        infoRoot.appendChild(card);
+        document.body.appendChild(infoRoot);
+        infoRoot.classList.add("is-open");
+        infoNav = new APL.Nav({ onBack: function () { hideInfo(); }, onSelect: function () { hideInfo(); } });
+        infoNav.root = infoRoot;
+        APL.pushNav(infoNav);
+        note("overlay-info", {});
+    }
+    function hideInfo() {
+        if (!infoRoot) return;
+        try { APL.popNav(infoNav); } catch (e) {}
+        if (infoRoot.parentNode) infoRoot.parentNode.removeChild(infoRoot);
+        infoRoot = null;
+        infoNav = null;
+    }
+
     APL.hdmiCover = { open: open, close: close, isActive: function () { return active; },
         toggleSetting: toggleSetting, unlockSettings: unlockSettings,
-        blocksSources: blocksSources, refuse: refuse };
+        blocksSources: blocksSources, refuse: refuse, showInfo: showInfo };
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/hdmi-cover.js"]=1;
