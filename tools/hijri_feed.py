@@ -66,9 +66,15 @@ SOURCES = [
         "link": re.compile(r'href="(https://www\.maspero\.eg/[a-z\-]+/\d{4}/\d{2}/\d{2}/\d+/[^"]+)"'),
         "base": "",
     },
+    {
+        "name": "اليوم السابع (youm7.com)",
+        "listings": ["https://www.youm7.com/"],
+        "link": re.compile(r'href="(/story/\d{4}/\d{1,2}/\d{1,2}/[^"]+)"'),
+        "base": "https://www.youm7.com",
+    },
 ]
 
-KEYWORDS = ("غرة", "هلال", "استطلاع", "رؤية")
+KEYWORDS = ("غره", "هلال", "استطلاع", "رويه", "اول ايام", "بدايه شهر")   # normalized forms, matched against a normalized slug
 
 MONTH_AR = {
     1: ["محرم"], 2: ["صفر"],
@@ -148,7 +154,7 @@ def article_links(html, source):
         if href in seen:
             continue
         seen.add(href)
-        slug = norm(urllib.request.unquote(href.rstrip("/").split("/")[-1]))
+        slug = norm(urllib.request.unquote(href.rstrip("/").split("/")[-1])).replace("-", " ")
         if any(k in slug for k in KEYWORDS):
             out.append(href if href.startswith("http") else source["base"] + href)
     return out
