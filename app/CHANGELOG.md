@@ -1,3 +1,12 @@
+## 8.9.122
+
+- The background adhan path respects the prayer alerts setting: with alerts switched off, no alarm is registered and nothing plays.
+- The alarm sync retries on a cold start until at least one system alarm is registered, instead of giving up silently.
+- Settings > Support > Alert Readiness Check: the dialog now reports whether the system alarm API is available, how many alarms are registered and the last error.
+- New row "Test the Background Alarm in 60s": schedules one real system alarm a minute ahead, so the background path can be proven on the TV without waiting for a prayer time.
+- A prayer that came in while the launcher was behind another app is played when it comes back to the front, once, within eight minutes.
+- No daemon or updater change.
+
 ## 8.9.121
 
 - Background adhan: a Tizen system alarm wakes Salah Launcher at the prayer time, and the launcher plays the adhan itself even when the TV is on another app or an HDMI input. If the system refuses the alarm privilege, nothing changes and the old behaviour stays.

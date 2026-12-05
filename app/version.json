@@ -1,8 +1,8 @@
 {
- "version": "8.9.121",
+ "version": "8.9.122",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.121: تنبيه الأذان في الخلفية من غير روت — المنبه بيقوم اللانشر في وقت الصلاة وبيشغّل الأذان لوحده والتلفزيون على تطبيق تاني، ولو الصلاحية مرفوضة بيرجع للطريقة القديمة بهدوء؛ والصورة التكيفية بقت بلاطة في مركز التحكم بتقرا حالة التلفزيون الحقيقية، ووضع الصورة بيرجع لوحده بعد قطع الكهرباء، ومركز التحكم والإعدادات بيسيبوا أي أمر فيترو يفشل بهدوء بدل ما يعلّقوا. مفيش تغيير في الديمون ولا التحديث. | v8.9.121: background adhan alerts without root - a system alarm wakes Salah Launcher at the prayer time and it plays the adhan itself even when the TV is on another app, and falls back to the old behaviour quietly if the privilege is refused; the Adaptive Picture tile in the Control Center reads the TV's real state, Picture Mode comes back by itself after a power cut, and the Control Center and Settings let a Vetro command fail quietly instead of hanging. No daemon or updater change.",
+ "notes": "v8.9.122: إصلاح مسار تنبيه الأذان في الخلفية: بقى بيحترم إعداد «تنبيهات الصلاة» (كان بيشغّل الأذان حتى لو مقفول)، وبيعيد تسجيل منبهات النظام لحد ما ينجح بدل ما يسيبها فاضية، وصفحة الإعدادات فيها اختبار منبه حقيقي بعد ٦٠ ثانية، وفحص الجاهزية بقى يقول إذا كانت منبهات النظام متاحة وكام واحد مسجّل، وأي صلاة عدت واللانشر في الخلفية بتتدارك أول ما يرجع. | v8.9.122: the background adhan path is fixed: it now respects the prayer alerts setting (it used to play even when they were off), it re-registers the system alarms until they actually take, Settings has a real 60-second alarm test, the readiness check says whether the system alarms are available and how many are registered, and a prayer that passed while the launcher was behind another app is caught up when it comes back.",
  "custom": true,
  "scripts": [
     "js/errlog.js",
