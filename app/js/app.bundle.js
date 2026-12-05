@@ -16352,7 +16352,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (d) {
                 var dd = Math.max(-2, Math.min(2, d));
                 if (typeof fb[key] === "number" && Math.abs(fb[key] - r.start) <= 5) s = fb[key] + dd;     // by hand: wins over the announcement, online or built in
-                else s += dd;
+                /* a correction made before v8.7.52 has no stored base. It is counted from the crescent estimate,
+                   never from `s`, so an announcement that arrives later cannot move a date the user set by hand. */
+                else s = r.start + dd;
                 ex = true; pin = true;
             }
             eff.push({ y: r.y, m: r.m, start: s, exact: ex, pin: pin });
