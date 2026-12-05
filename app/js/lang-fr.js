@@ -3863,4 +3863,7 @@ window.APL_LANG_FR = {
     "The cover is off the next time an input is opened.": "Le voile sera désactivé à la prochaine ouverture d'une entrée.",
     "Enter the code to open the cover settings": "Saisissez le code pour ouvrir les réglages du voile",
     "The cover settings are open.": "Les réglages du voile sont ouverts.",
+    "Too many wrong tries. Wait {n} seconds.": "Trop d'essais incorrects. Attendez {n} secondes.",
+    "The saved code is missing. Reinstall the app to reset the cover.": "Le code enregistré a disparu. Réinstallez l'application pour réinitialiser le voile.",
+    "No signal on this input right now. The cover stays over it.": "Aucun signal sur cette entrée pour le moment. Le voile reste dessus.",
 };

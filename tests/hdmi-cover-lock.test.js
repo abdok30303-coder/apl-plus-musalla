@@ -7,6 +7,7 @@ var root = path.join(__dirname, "..", "app", "js");
 var LOCK = fs.readFileSync(path.join(root, "cover-lock.js"), "utf8");
 var PAD = fs.readFileSync(path.join(root, "pin-pad.js"), "utf8");
 var COVER = fs.readFileSync(path.join(root, "hdmi-cover.js"), "utf8");
+var TREE = fs.readFileSync(path.join(root, "settings-tree.js"), "utf8");
 
 /* ---------- a DOM small enough to run these three files and nothing more ---------- */
 function cl() {
@@ -85,7 +86,7 @@ function load(o) {
             pref: function (k) { return prefs[k]; },
             setPref: function (k, v) { prefs[k] = v; },
             noteSourceStep: function (s, i) { steps.push(s); },
-            coverBegin: function () { begins++; return Promise.resolve({ ok: true }); },
+            coverBegin: function () { begins++; return o.beginFails ? Promise.reject(new Error("tvwindow refused")) : Promise.resolve({ ok: true }); },
             coverEnd: function () { ends++; return Promise.resolve({ ok: true }); },
             coverColours: { black: "0, 0, 0", navy: "11, 18, 32", gray: "26, 26, 29" }
         }
@@ -114,28 +115,29 @@ function load(o) {
 }
 
 /* ================= A. the stored value is not the code ================= */
-(function () {
+(async function () {
     var a = load({});
     var lock = a.APL.coverLock;
     assert.strictEqual(lock.isSet(), false, "nothing is set on a fresh screen");
     assert.strictEqual(lock.unlocked(), true, "no code saved: the cover is not held behind a lock with no key");
-    assert.strictEqual(lock.set("1234"), true, "the code is saved");
+    assert.strictEqual(await lock.set("1234"), true, "the code is saved");
     assert.strictEqual(lock.isSet(), true, "a code is there now");
     var raw = a.store.getItem("apl.coverPin");
     assert(raw && raw.indexOf("1234") === -1, "the code itself is nowhere in storage: " + raw);
     var o = JSON.parse(raw);
-    assert.strictEqual(o.v, 1, "the record is versioned");
+    assert.strictEqual(o.v, 2, "the record is versioned");
     assert.strictEqual(o.h.length, 64, "a sha-256 digest is what is kept");
     assert(o.s && o.s.length === 32, "a random salt per screen is kept beside it");
     assert(o.i >= 500, "the rounds are recorded, so a later build can still verify");
-    assert.strictEqual(lock.verify("1235"), false, "a wrong code is refused");
-    assert.strictEqual(lock.verify("1234"), true, "the right code is accepted");
+    assert(o.alg === "sha256" || o.alg === "pbkdf2", "the algorithm is recorded: " + o.alg);
+    assert.strictEqual(await lock.verify("1235"), false, "a wrong code is refused");
+    assert.strictEqual(await lock.verify("1234"), true, "the right code is accepted");
     assert.strictEqual(lock.unlocked(), true, "and the session is open after it");
     lock.lock();
     assert.strictEqual(lock.unlocked(), false, "closing the session takes it back");
     /* two screens with the same code do not store the same value */
     var b = load({});
-    b.APL.coverLock.set("1234");
+    await b.APL.coverLock.set("1234");
     assert.notStrictEqual(JSON.parse(b.store.getItem("apl.coverPin")).h, o.h, "the same code on another screen hashes differently (salt)");
     lock.clear();
     assert.strictEqual(lock.isSet(), false, "clearing the code leaves nothing behind");
@@ -210,15 +212,15 @@ function load(o) {
             return nav;
         });
     }
-    function withCode(o) {
+    async function withCode(o) {
         var a = load(o);
-        a.APL.coverLock.set("1234");
+        await a.APL.coverLock.set("1234");
         a.APL.coverLock.lock();
         return a;
     }
 
     /* the right code closes it, and the window goes with it */
-    var c1 = withCode({ pinAnswers: ["1234"] });
+    var c1 = await withCode({ pinAnswers: ["1234"] });
     var n1 = await openCover(c1);
     n1.opts.onBack();
     await flush();
@@ -229,7 +231,7 @@ function load(o) {
     assert(c1.steps.indexOf("overlay-unlock") >= 0, "the attempt is in the hand-off log");
 
     /* a wrong code keeps it up, says so, and asks again; cancelling leaves it up */
-    var c2 = withCode({ pinAnswers: ["0000", null] });
+    var c2 = await withCode({ pinAnswers: ["0000", null] });
     var n2 = await openCover(c2);
     n2.opts.onBack();
     await flush();
@@ -238,7 +240,7 @@ function load(o) {
     assert.strictEqual(c2.APL.hdmiCover.isActive(), true, "and the cover is still up after Back on the second try");
 
     /* one button only, and it does the same as Back: there is no way off this screen without the code */
-    var c3 = withCode({ pinAnswers: [null] });
+    var c3 = await withCode({ pinAnswers: [null] });
     var n3 = await openCover(c3);
     assert.strictEqual(n3.tiles.length, 1, "the cover screen has one button, the code-gated Close");
     var coverRoot = c3.doc.getElementById("hdmiCover");
@@ -261,7 +263,7 @@ function load(o) {
 
     /* the page going to the background while the code screen is open: the pad goes with the cover, so nothing
        is left holding the remote on a page nobody can see */
-    var c6 = withCode({});
+    var c6 = await withCode({});
     var n6 = await openCover(c6);
     n6.opts.onBack();
     await flush();
@@ -273,7 +275,7 @@ function load(o) {
     assert.strictEqual(c6.APL.hdmiCover.isActive(), false, "the cover is closed");
 
     /* the paths that are not the viewer's own - a failed window, the page going to the background - close it directly */
-    var c5 = withCode({});
+    var c5 = await withCode({});
     await openCover(c5);
     c5.APL.hdmiCover.close("hidden");
     await flush();
@@ -294,7 +296,7 @@ function load(o) {
 
     /* turning it off needs the same code; a wrong one, or Back, leaves the setting where it was */
     var b = load({ pinAnswers: ["9999", null] });
-    b.APL.coverLock.set("1234");
+    await b.APL.coverLock.set("1234");
     b.APL.coverLock.lock();
     b.prefs.hdmiCover = true;
     b.APL.hdmiCover.toggleSetting();
@@ -305,7 +307,7 @@ function load(o) {
 
     /* the right code turns it off */
     var c = load({ pinAnswers: ["1234"] });
-    c.APL.coverLock.set("1234");
+    await c.APL.coverLock.set("1234");
     c.APL.coverLock.lock();
     c.prefs.hdmiCover = true;
     c.APL.hdmiCover.toggleSetting();
@@ -315,7 +317,7 @@ function load(o) {
 
     /* the cover is on and the session is locked: the menu's one row opens the session and leaves the cover on */
     var e = load({ pinAnswers: ["1234"] });
-    e.APL.coverLock.set("1234");
+    await e.APL.coverLock.set("1234");
     e.APL.coverLock.lock();
     e.prefs.hdmiCover = true;
     e.APL.hdmiCover.unlockSettings();
@@ -336,6 +338,122 @@ function load(o) {
     await flush();
     assert.strictEqual(d.APL.coverLock.isSet(), false, "Back before a code is set saves nothing");
     assert.strictEqual(d.prefs.hdmiCover, undefined, "and the cover stays off");
+})();
+
+/* ================= E. when the TV refuses the window, the input opens the usual way ================= */
+(async function () {
+    /* the cover never comes up, so the input must not be lost with it */
+    var a = load({ beginFails: true });
+    await a.APL.coverLock.set("1234");
+    a.APL.coverLock.lock();
+    a.APL.hdmiCover.open({ type: "HDMI", number: 1, sourceType: 13, name: "PC" }, function () { a.steps.push("fallback"); });
+    await flush();
+    assert.strictEqual(a.APL.hdmiCover.isActive(), false, "a refused window leaves no cover on screen");
+    assert(a.steps.indexOf("overlay-fallback") >= 0, "the reason is written into the hand-off log");
+    assert(a.steps.indexOf("fallback") >= 0, "the usual route runs");
+    assert(a.toasts.indexOf("The cover could not be shown. Opening the input the usual way.") >= 0, "and the viewer is told, not left on a black screen");
+    assert(a.ends() >= 1, "the window is taken down before the usual route runs");
+
+    /* the pane is up before the picture arrives, and it is taken down again when nothing comes */
+    assert.strictEqual(a.doc.body.classList.contains("hdmicov-on"), false, "the page is the launcher again");
+
+    /* a good open closes its window exactly once, even if the code screen was used in between */
+    var b = load({ pinAnswers: ["1234"] });
+    await b.APL.coverLock.set("1234");
+    b.APL.coverLock.lock();
+    var nav = null;
+    b.APL.pushNav = function (n) { nav = n; };
+    b.APL.hdmiCover.open({ type: "HDMI", number: 1, sourceType: 13, name: "PC" }, function () {});
+    await flush();
+    var before = b.ends();
+    nav.opts.onSelect(0);
+    await flush();
+    assert.strictEqual(b.ends() - before, 1, "one window taken down, not two");
+    assert.strictEqual(b.APL.hdmiCover.isActive(), false, "and the cover is closed");
+
+    /* the strength is read back inside 0-90 whatever is stored, because it is painted into a colour */
+    var c = load({ prefs: { hdmiCoverDim: 500, hdmiCoverColor: "nope" } });
+    var cn = null;
+    c.APL.pushNav = function (n) { cn = n; };
+    c.APL.hdmiCover.open({ type: "HDMI", number: 1, sourceType: 13, name: "PC" }, function () {});
+    await flush();
+    var paneEl = null;
+    (function walk(n) { if (n.className === "hdmicov__pane") paneEl = n; (n.children || []).forEach(walk); })(c.doc.body);
+    assert(paneEl, "the pane is on the page");
+    assert(/rgba\(0, 0, 0, 0\.9\)/.test(paneEl.style.background), "a stored 500 is clamped to 90%, and an unknown colour falls back to black: " + paneEl.style.background);
+})();
+
+/* ================= F. the menu row the owner sees, in each of the three states ================= */
+(function () {
+    var i = TREE.indexOf("    function coverRows()"), j = TREE.indexOf("    function action(label, run, desc, icon) {");
+    assert(i > 0 && j > i, "coverRows is found in settings-tree.js");
+    function rows(prefOn, unlocked) {
+        var out = { sys: { pref: function () { return prefOn; } },
+                    APL: { t: function (x) { return x; }, coverLock: { unlocked: function () { return unlocked; } },
+                           hdmiCover: { toggleSetting: function () {}, unlockSettings: function () {} } },
+                    action: function (label, run, desc) { return { type: "action", label: label, run: run, desc: desc }; },
+                    choice: function (label, key) { return { type: "choice", label: label, key: key }; } };
+        vm.runInNewContext(TREE.slice(i, j) + "; this.coverRows = coverRows;", out);
+        return out.coverRows();
+    }
+    var off = rows(false, true);
+    assert.strictEqual(off.length, 1, "with the cover off there is one row only");
+    assert.strictEqual(off[0].label, "Cover the HDMI Picture", "and it is the switch-on row");
+    assert.strictEqual(typeof off[0].run, "function", "it is an action, not a plain switch that changes the setting on its own");
+
+    var locked = rows(true, false);
+    assert.strictEqual(locked.length, 1, "while locked there is one row: strength and colour are not shown");
+    assert.strictEqual(locked[0].label, "Open the cover settings", "and it is the row that asks for the code");
+    assert.strictEqual(locked[0].label === "Turn the cover off", false, "it is not the switch-off row, so a press cannot turn the cover off by accident");
+
+    var open = rows(true, true);
+    assert.strictEqual(open.length, 3, "unlocked shows the switch-off row plus strength and colour");
+    assert.strictEqual(open[0].label, "Turn the cover off", "the first row is the switch-off");
+    assert.strictEqual(open[1].key, "hdmiCoverDim", "strength");
+    assert.strictEqual(open[2].key, "hdmiCoverColor", "colour");
+})();
+
+/* ================= G. guessing is slowed down, and a wiped hash is not an open cover ================= */
+(async function () {
+    var a = load({});
+    var lock = a.APL.coverLock;
+    await lock.set("1234");
+    lock.lock();
+    for (var k = 0; k < 5; k++) assert.strictEqual(await lock.verify("0000"), false, "wrong try " + (k + 1) + " is refused");
+    assert(lock.waitMs() > 0, "after five wrong tries the screen waits before the next one");
+    lock.lock();
+    assert.strictEqual(await lock.verify("1234"), false, "the right code is refused while the wait runs");
+    assert.strictEqual(lock.unlocked(), false, "and the session stays shut");
+    /* as time passing would: clear the wait, then the right code works and the counter is back to zero */
+    var raw = JSON.parse(a.store.getItem("apl.coverPin"));
+    raw.until = 0;
+    a.store.setItem("apl.coverPin", JSON.stringify(raw));
+    assert.strictEqual(await lock.verify("1234"), true, "after the wait the right code opens it");
+    assert.strictEqual(JSON.parse(a.store.getItem("apl.coverPin")).fail, 0, "and the wrong-try count is reset");
+    assert.strictEqual(lock._roundsPbkdf2, 20000, "PBKDF2 runs 20000 rounds when the webview has Web Crypto");
+
+    /* the hash wiped on its own: a code existed here, so the cover stays shut instead of opening for anyone */
+    a.store.removeItem("apl.coverPin");
+    lock.lock();
+    assert.strictEqual(lock.isSet(), false, "there is no hash any more");
+    assert.strictEqual(lock.wasSet(), true, "but this screen had a code");
+    assert.strictEqual(lock.unlocked(), false, "so the cover does not fall open: fail safe");
+
+    /* and the cover says why, instead of opening a pad that can never be right */
+    var b = load({});
+    await b.APL.coverLock.set("1234");
+    b.APL.coverLock.lock();
+    b.store.removeItem("apl.coverPin");
+    var nav = null;
+    b.APL.pushNav = function (n) { nav = n; };
+    b.APL.hdmiCover.open({ type: "HDMI", number: 1, sourceType: 13, name: "PC" }, function () {});
+    await flush();
+    nav.opts.onBack();
+    await flush();
+    assert.strictEqual(b.APL.hdmiCover.isActive(), true, "the cover stays up");
+    assert(b.toasts.indexOf("The saved code is missing. Reinstall the app to reset the cover.") >= 0, "and says the code is gone");
+    assert.strictEqual(b.doc.getElementById("pinPad"), null, "no pad that could never be right");
+    assert(b.steps.indexOf("overlay-code-missing") >= 0, "and it is in the hand-off log");
 })();
 
 console.log("hdmi-cover-lock: all checks passed");

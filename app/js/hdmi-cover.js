@@ -90,11 +90,13 @@
         if (root) root.style.display = "none";
     }
 
-    function shown(c) {
+    function shown(c, result) {
         busy = false;
         active = true;
         titleEl.textContent = c.name || c.port || "HDMI";
-        subEl.textContent = APL.t("The picture is behind a {dim}% {colour} cover.", { dim: dim, colour: APL.t(COLOUR_NAME[sys.pref("hdmiCoverColor")] || "Black") });
+        subEl.textContent = (result && result.signal === false)
+            ? APL.t("No signal on this input right now. The cover stays over it.")
+            : APL.t("The picture is behind a {dim}% {colour} cover.", { dim: dim, colour: APL.t(COLOUR_NAME[sys.pref("hdmiCoverColor")] || "Black") });
         APL.pushNav(nav);
         nav.setTiles([btnClose]);
         nav.focus(0);
@@ -120,7 +122,7 @@
         /* The pane goes up before the picture arrives, so the input is never uncovered for a moment. */
         paint();
         sys.coverBegin({ sourceType: c.sourceType, type: c.type, number: c.number, port: c.port, label: c.name })
-            .then(function () { shown(c); }, fail);
+            .then(function (result) { shown(c, result); }, fail);
     }
 
     /* Leave the cover: the window goes, the page is the launcher again. */
@@ -141,10 +143,27 @@
        Leaving the cover, and turning it on or off, needs the four-digit code the owner set. The cover is the
        one screen where a stray press would uncover the input, so Back is gated too. With no code saved (a build
        before this one, or storage wiped) it opens: a lock with no key must never trap the screen. */
+    /* A code was set on this screen and the hash is gone: nothing typed can be right, so say so instead of
+       opening a pad that can never succeed. The way back is the uninstall, as the docs say. */
+    function missingCode(lock) {
+        if (!lock.isSet() && lock.wasSet && lock.wasSet()) {
+            note("overlay-code-missing", {});
+            APL.toast(APL.t("The saved code is missing. Reinstall the app to reset the cover."), true);
+            return true;
+        }
+        return false;
+    }
+    function waitMessage(lock) {
+        var secs = Math.ceil(lock.waitMs() / 1000);
+        APL.toast(APL.t("Too many wrong tries. Wait {n} seconds.", { n: secs }), true);
+    }
+
     function guarded(run) {
         var lock = APL.coverLock;
-        if (!lock || !lock.isSet() || lock.unlocked()) { run(); return; }
+        if (!lock || lock.unlocked()) { run(); return; }
         if (!APL.pinPad) { run(); return; }
+        if (missingCode(lock)) return;
+        if (lock.waitMs() > 0) { waitMessage(lock); return; }
         var tries = 0;
         function attempt() {
             APL.pinPad.ask({
@@ -152,11 +171,14 @@
                 sub: APL.t("The cover stays until the right code is typed.")
             }).then(function (code) {
                 if (code === null) { if (nav) { try { nav.focus(0); } catch (e) {} } return; }
-                if (lock.verify(code)) { note("overlay-unlock", { ok: true, tries: tries }); run(); return; }
-                tries++;
-                note("overlay-unlock", { ok: false, tries: tries });
-                APL.toast(APL.t("Wrong code."), true);
-                attempt();
+                return lock.verify(code).then(function (ok) {
+                    if (ok) { note("overlay-unlock", { ok: true, tries: tries }); run(); return; }
+                    tries++;
+                    note("overlay-unlock", { ok: false, tries: tries, wait: lock.waitMs() });
+                    if (lock.waitMs() > 0) { waitMessage(lock); return; }
+                    APL.toast(APL.t("Wrong code."), true);
+                    attempt();
+                });
             });
         }
         attempt();
@@ -167,14 +189,18 @@
         var lock = APL.coverLock, tries = 0;
         if (!lock || !APL.pinPad) return;
         if (!lock.isSet()) { onOk(); return; }
+        if (lock.waitMs() > 0) { waitMessage(lock); return; }
         function attempt() {
             APL.pinPad.ask({ title: title }).then(function (code) {
                 if (code === null) return;
-                if (lock.verify(code)) { onOk(); return; }
-                tries++;
-                note("overlay-unlock", { ok: false, tries: tries, where: "settings" });
-                APL.toast(APL.t("Wrong code."), true);
-                attempt();
+                return lock.verify(code).then(function (ok) {
+                    if (ok) { onOk(); return; }
+                    tries++;
+                    note("overlay-unlock", { ok: false, tries: tries, where: "settings", wait: lock.waitMs() });
+                    if (lock.waitMs() > 0) { waitMessage(lock); return; }
+                    APL.toast(APL.t("Wrong code."), true);
+                    attempt();
+                });
             });
         }
         attempt();
@@ -200,9 +226,11 @@
         if (!lock.isSet()) {
             APL.pinPad.setup().then(function (pin) {
                 if (!pin) return;
-                if (!lock.set(pin)) { APL.toast(APL.t("The code could not be saved."), true); return; }
-                note("overlay-code-set", {});
-                apply();
+                return lock.set(pin).then(function (saved) {
+                    if (!saved) { APL.toast(APL.t("The code could not be saved."), true); return; }
+                    note("overlay-code-set", {});
+                    apply();
+                });
             });
             return;
         }

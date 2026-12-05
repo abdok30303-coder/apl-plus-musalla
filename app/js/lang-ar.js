@@ -1716,4 +1716,7 @@ window.APL_LANG_AR_EXTRA = {
     "The cover is off the next time an input is opened.": "الطبقة هتبقى مقفولة أول ما تفتح مدخل تاني.",
     "Enter the code to open the cover settings": "اكتب الكود عشان تفتح إعدادات الطبقة",
     "The cover settings are open.": "إعدادات الطبقة اتفتحت.",
+    "Too many wrong tries. Wait {n} seconds.": "محاولات غلط كتير. استنى {n} ثانية.",
+    "The saved code is missing. Reinstall the app to reset the cover.": "الكود المحفوظ مش موجود. شيّل التطبيق وثبّته تاني عشان الطبقة ترجع لطبيعتها.",
+    "No signal on this input right now. The cover stays over it.": "مفيش إشارة على المدخل ده دلوقتي، والطبقة فاضلة عليه.",
 };

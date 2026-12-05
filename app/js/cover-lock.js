@@ -1,24 +1,36 @@
 /* ============================================================
    cover-lock.js — v8.9.130: the PIN of the HDMI cover layer.
 
-   The owner sets the PIN the first time the cover is turned on. It is never stored as typed: the
-   entry is salted with a random value made on this screen and hashed, and only that is kept, in
-   this app's own localStorage. Nothing goes to a server and nothing leaves the screen.
+   The owner sets the PIN the first time the cover is turned on. It is never stored as typed: the entry is
+   salted with a random value made on this screen and run through PBKDF2-HMAC-SHA256 (Web Crypto) when the
+   webview has it, or through the built-in SHA-256 chain when it does not. Only the result is kept, in this
+   app's own localStorage. Nothing goes to a server and nothing leaves the screen.
 
-   What this is: a lock that stops someone picking up the remote and uncovering the input. What it
-   is not: a security boundary. The PIN is 4 digits, so it is meant to be slow to guess by hand,
-   not impossible to break, and anyone with root on the screen can read or replace this storage.
-   Forgetting it is recovered by uninstalling the app: an uninstall clears this app's storage (an
+   Guessing is made slow and then stopped: five wrong tries start a wait (30 s, doubling, at most 15 min), and
+   the wait is stored with the hash so closing the app does not clear it.
+
+   A wiped hash is not an open cover. `apl.coverPin.set` is written the first time a code exists and is only
+   removed by clear(); if the hash is gone and that mark is still there, the cover stays shut (fail safe) and
+   the screen says the code is missing, because the honest answer is "reinstall", not "open".
+
+   What this is: a lock that stops someone picking up the remote and uncovering the input. What it is not: a
+   security boundary. A four-digit code is small, and anyone with root on the screen can read or replace this
+   storage. Forgetting it is recovered by uninstalling the app: an uninstall clears this app's storage (an
    in-place update keeps it), and the launcher comes back with the cover off.
    ============================================================ */
 (function (global) {
     "use strict";
 
     var KEY = "apl.coverPin";
-    var ROUNDS = 600;                 // a 4-digit PIN is small; the rounds make guessing by hand slow
+    var MARK = "apl.coverPin.set";
+    var ROUNDS_PBKDF2 = 20000;        // native PBKDF2: cheap once, expensive to guess
+    var ROUNDS_JS = 600;              // the fallback chain, for a webview with no crypto.subtle
+    var FREE_TRIES = 5;               // wrong tries before the first wait
+    var WAIT_MS = 30000;              // first wait, doubling per wrong try after that
+    var WAIT_MAX_MS = 15 * 60 * 1000;
     var unlocked = false;             // this session only
 
-    /* --- SHA-256 (small, self-contained: crypto.subtle is not there on every build of this webview) --- */
+    /* --- SHA-256, for a webview without crypto.subtle --- */
     var K = [
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -85,12 +97,44 @@
         for (i = 0; i < 32; i++) { r = Math.floor(Math.random() * 16); s += r.toString(16); }
         return s;
     }
-    /* The stored value never contains the PIN. Each round folds the previous digest in, so guessing is a
-       deliberate, slow, one-at-a-time job rather than a table lookup. */
-    function digest(pin, s, rounds) {
+
+    function hexToBytes(hex) {
+        var out = new Uint8Array(hex.length / 2), i;
+        for (i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+        return out;
+    }
+    function bytesToHex(buf) {
+        var out = "", i;
+        for (i = 0; i < buf.length; i++) out += ("0" + buf[i].toString(16)).slice(-2);
+        return out;
+    }
+    function subtle() {
+        try {
+            if (global.crypto && global.crypto.subtle && global.crypto.subtle.importKey && global.TextEncoder) return global.crypto.subtle;
+        } catch (e) {}
+        return null;
+    }
+
+    /* The fallback: the same idea, in the page's own arithmetic. Slower per round, so fewer rounds. */
+    function chain(pin, s, rounds) {
         var h = sha256(s + ":" + pin);
         for (var i = 0; i < rounds; i++) h = sha256(h + ":" + s);
         return h;
+    }
+
+    /* derive(pin, record) → Promise<hex>. Which one ran is recorded in the record, so a later build can still
+       check an old code. */
+    function derive(pin, rec) {
+        var s = subtle();
+        if (rec.alg === "pbkdf2" && s) {
+            return s.importKey("raw", new global.TextEncoder().encode(String(pin)), { name: "PBKDF2" }, false, ["deriveBits"])
+                .then(function (key) {
+                    return s.deriveBits({ name: "PBKDF2", salt: hexToBytes(rec.s), iterations: rec.i || ROUNDS_PBKDF2, hash: "SHA-256" }, key, 256);
+                })
+                .then(function (bits) { return bytesToHex(new Uint8Array(bits)); })
+                .catch(function () { return chain(pin, rec.s, ROUNDS_JS); });
+        }
+        return Promise.resolve(chain(pin, rec.s, rec.i || ROUNDS_JS));
     }
 
     function read() {
@@ -102,32 +146,73 @@
             return o;
         } catch (e) { return null; }
     }
-    function isSet() { return !!read(); }
-    function set(pin) {
-        var s = salt(), o = { v: 1, s: s, h: digest(String(pin), s, ROUNDS), i: ROUNDS };
-        try { global.localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { return false; }
-        unlocked = true;
-        return true;
+    function write(o) {
+        try { global.localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; }
     }
+    function marked() {
+        try { return global.localStorage.getItem(MARK) === "1"; } catch (e) { return false; }
+    }
+
+    function isSet() { return !!read(); }
+    /* A code was set on this screen at some point, even if the hash is gone now. */
+    function wasSet() { return marked(); }
+
+    /* How long the screen is still refusing tries, in ms. */
+    function waitMs() {
+        var o = read();
+        if (!o || !o.until) return 0;
+        return Math.max(0, o.until - Date.now());
+    }
+
+    function set(pin) {
+        var s = salt(), rec = { v: 2, alg: subtle() ? "pbkdf2" : "sha256", s: s, i: subtle() ? ROUNDS_PBKDF2 : ROUNDS_JS, fail: 0, until: 0 };
+        return derive(pin, rec).then(function (h) {
+            rec.h = h;
+            if (!write(rec)) return false;
+            try { global.localStorage.setItem(MARK, "1"); } catch (e) {}
+            unlocked = true;
+            return true;
+        });
+    }
+
     function verify(pin) {
         var o = read();
-        if (!o) return false;
-        var ok = digest(String(pin), o.s, o.i || ROUNDS) === o.h;
-        if (ok) unlocked = true;
-        return ok;
+        if (!o) return Promise.resolve(false);
+        if (o.until && Date.now() < o.until) return Promise.resolve(false);   // still waiting out wrong tries
+        return derive(pin, o).then(function (h) {
+            var ok = h === o.h;
+            if (ok) {
+                o.fail = 0; o.until = 0;
+                write(o);
+                unlocked = true;
+                return true;
+            }
+            o.fail = (o.fail || 0) + 1;
+            if (o.fail >= FREE_TRIES) {
+                var over = o.fail - FREE_TRIES;                       // 0, 1, 2 … past the free tries
+                o.until = Date.now() + Math.min(WAIT_MAX_MS, WAIT_MS * Math.pow(2, over));
+            }
+            write(o);
+            return false;
+        });
     }
+
     /* Forgetting the PIN: uninstall the app. This is here for the owner's own reset, not for a UI button. */
     function clear() {
         try { global.localStorage.removeItem(KEY); } catch (e) {}
+        try { global.localStorage.removeItem(MARK); } catch (e2) {}
         unlocked = false;
     }
 
     global.APL = global.APL || {};
     global.APL.coverLock = {
-        isSet: isSet, set: set, verify: verify, clear: clear,
-        unlocked: function () { return unlocked || !isSet(); },
+        isSet: isSet, wasSet: wasSet, set: set, verify: verify, clear: clear,
+        waitMs: waitMs,
+        /* The lock is open for this session only when it was opened on purpose. A screen where a code was once
+           set but the hash has gone is NOT open: fail safe, the cover stays shut. */
+        unlocked: function () { return unlocked || (!isSet() && !wasSet()); },
         unlock: function () { unlocked = true; },
         lock: function () { unlocked = false; },
-        _sha256: sha256, _digest: digest, _rounds: ROUNDS
+        _sha256: sha256, _chain: chain, _rounds: ROUNDS_JS, _roundsPbkdf2: ROUNDS_PBKDF2, _freeTries: FREE_TRIES
     };
 })(window);

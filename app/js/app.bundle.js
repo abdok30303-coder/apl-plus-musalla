@@ -2818,6 +2818,9 @@ window.APL_LANG_AR_EXTRA = {
     "The cover is off the next time an input is opened.": "الطبقة هتبقى مقفولة أول ما تفتح مدخل تاني.",
     "Enter the code to open the cover settings": "اكتب الكود عشان تفتح إعدادات الطبقة",
     "The cover settings are open.": "إعدادات الطبقة اتفتحت.",
+    "Too many wrong tries. Wait {n} seconds.": "محاولات غلط كتير. استنى {n} ثانية.",
+    "The saved code is missing. Reinstall the app to reset the cover.": "الكود المحفوظ مش موجود. شيّل التطبيق وثبّته تاني عشان الطبقة ترجع لطبيعتها.",
+    "No signal on this input right now. The cover stays over it.": "مفيش إشارة على المدخل ده دلوقتي، والطبقة فاضلة عليه.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6687,6 +6690,9 @@ window.APL_LANG_FR = {
     "The cover is off the next time an input is opened.": "Le voile sera désactivé à la prochaine ouverture d'une entrée.",
     "Enter the code to open the cover settings": "Saisissez le code pour ouvrir les réglages du voile",
     "The cover settings are open.": "Les réglages du voile sont ouverts.",
+    "Too many wrong tries. Wait {n} seconds.": "Trop d'essais incorrects. Attendez {n} secondes.",
+    "The saved code is missing. Reinstall the app to reset the cover.": "Le code enregistré a disparu. Réinstallez l'application pour réinitialiser le voile.",
+    "No signal on this input right now. The cover stays over it.": "Aucun signal sur cette entrée pour le moment. Le voile reste dessus.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -8972,14 +8978,50 @@ window.APL_CATALOG = [
     /* v8.9.130: the cover over an input. The launcher keeps the screen, the TV draws the input in its window
        BEHIND the page (tvwindow show ... "BEHIND"), and the page paints a coloured pane over it. Nothing here
        reads the picture: Tizen publishes no pixels of an input, so a pane can dim or hide the input, never blur
-       what is in it. A window with no picture reports 0x0, which is the one automatic check available. */
+       what is in it. What can be read is whether the input has a signal at all, and that is not a failure. */
     var COVER_COLOURS = { black: "0, 0, 0", navy: "11, 18, 32", gray: "26, 26, 29" };
     var coverOn = false;
     function coverShown() { return coverOn; }
+
+    /* The rectangle the window is asked for. The documentation shows pixels on show(), and mentions percentages
+       only for getRect, so the screen's own size goes in as pixels. The log records exactly what was sent. */
+    function coverRect() {
+        var w = 1920, h = 1080;
+        try {
+            if (global.innerWidth) { w = global.innerWidth; h = global.innerHeight; }
+            else if (global.screen && global.screen.width) { w = global.screen.width; h = global.screen.height; }
+        } catch (e) {}
+        return ["0px", "0px", w + "px", h + "px"];
+    }
+    /* signal: true (something is coming in), false (nothing on this input), null (this firmware would not say). */
+    function coverSignal() {
+        try {
+            if (!tz || !tz.tvwindow || !tz.tvwindow.getSource) return null;
+            var src = tz.tvwindow.getSource("MAIN");
+            if (!src || typeof src.signal === "undefined") return null;
+            return !!src.signal;
+        } catch (e) { return null; }
+    }
+    function coverResolution() {
+        try {
+            if (!tz || !tz.tvwindow || !tz.tvwindow.getVideoResolution) return null;
+            var res = tz.tvwindow.getVideoResolution("MAIN");
+            var w = res && Number(res.width), h = res && Number(res.height);
+            return (w && h) ? { w: w, h: h } : null;
+        } catch (e) { return null; }
+    }
+    function coverTakeDown() {
+        coverOn = false;
+        try {
+            if (tz && tz.tvwindow && tz.tvwindow.hide) tz.tvwindow.hide(function () {}, function () {}, "MAIN");
+        } catch (e) {}
+    }
+
     function coverBegin(input) {
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var wanted = sourceTarget(input);
-        noteSourceStep("overlay-start", { input: wanted.type + " " + wanted.number, dim: pref("hdmiCoverDim"), colour: pref("hdmiCoverColor") });
+        var rect = coverRect();
+        noteSourceStep("overlay-start", { input: wanted.type + " " + wanted.number, dim: pref("hdmiCoverDim"), colour: pref("hdmiCoverColor"), rect: rect.join(",") });
         return releaseMediaForSource().then(function () { return resolveVideoSource(wanted); }).then(function (source) {
             if (!source) {
                 noteSourceStep("overlay-error", { where: "source", why: "the TV listed no source for this input" });
@@ -8996,13 +9038,12 @@ window.APL_CATALOG = [
                         noteSourceStep("overlay-source-ok", { source: sourceLabel(source) });
                         try {
                             tz.tvwindow.show(function () {
-                                noteSourceStep("tvwindow-behind-ok", { rect: "full screen", z: "BEHIND" });
-                                coverOn = true;
+                                noteSourceStep("tvwindow-behind-ok", { rect: rect.join(","), units: "px", z: "BEHIND" });
                                 resolve(true);
                             }, function (err) {
                                 noteSourceStep("overlay-error", { where: "show", error: errText(err) });
                                 reject(err || new Error(APL.t("The screen refused the input change")));
-                            }, ["0", "0", "100%", "100%"], "MAIN", "BEHIND");
+                            }, rect, "MAIN", "BEHIND");
                         } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
                     }, function (err) {
                         noteSourceStep("overlay-error", { where: "setSource", error: errText(err) });
@@ -9012,18 +9053,33 @@ window.APL_CATALOG = [
             });
         }).then(function () {
             return new Promise(function (r) { setTimeout(r, 1200); }).then(function () {
-                var res = null;
-                try { if (tz && tz.tvwindow && tz.tvwindow.getVideoResolution) res = tz.tvwindow.getVideoResolution("MAIN"); } catch (e) {}
-                var w = res && Number(res.width), h = res && Number(res.height);
-                if (!w || !h) {
-                    noteSourceStep("overlay-nopicture", { resolution: res ? (w + "x" + h) : "unreadable" });
-                    throw new Error(APL.t("The screen refused the input change"));
+                /* v8.9.130 (review): three answers, and the cover stays up for all of them. A window that reports
+                   no resolution is not "the cover failed": a protected picture and a black picture look exactly
+                   like that, and they are the case the cover is for. Only the window API refusing is a failure,
+                   and that is thrown above, before this point. */
+                var sig = coverSignal(), res = coverResolution();
+                var sigText = sig === null ? "unreadable" : (sig ? "yes" : "no");
+                noteSourceStep("overlay-check", { signal: sigText, resolution: res ? (res.w + "x" + res.h) : "none", rect: rect.join(",") });
+                if (sig === false) {
+                    noteSourceStep("overlay-nosignal-kept", { note: "nothing is coming in on this input; the cover stays up" });
+                    coverOn = true;
+                    return { signal: false, picture: false };
                 }
-                noteSourceStep("overlay-shown", { resolution: w + "x" + h });
-                return true;
+                coverOn = true;
+                if (res) {
+                    noteSourceStep("overlay-shown", { resolution: res.w + "x" + res.h, signal: sigText, rect: rect.join(",") });
+                    return { signal: sig, picture: true };
+                }
+                noteSourceStep("overlay-signal-blocked", { signal: sigText, note: "a signal with no readable picture (protected or black); the cover stays up" });
+                return { signal: sig, picture: false };
             });
+        }).catch(function (e) {
+            /* v8.9.130 (review): never hand the caller a failure while the flag still says the cover is up. */
+            if (coverOn) { coverTakeDown(); noteSourceStep("overlay-rollback", { why: errText(e) }); }
+            throw e;
         });
     }
+
     /* Takes the input out of the TV window again, so the page and the normal route are back to themselves. */
     function coverEnd() {
         if (!coverOn) return Promise.resolve(false);
@@ -29033,24 +29089,36 @@ window.APL_DEVICES = [
 /* ============================================================
    cover-lock.js — v8.9.130: the PIN of the HDMI cover layer.
 
-   The owner sets the PIN the first time the cover is turned on. It is never stored as typed: the
-   entry is salted with a random value made on this screen and hashed, and only that is kept, in
-   this app's own localStorage. Nothing goes to a server and nothing leaves the screen.
+   The owner sets the PIN the first time the cover is turned on. It is never stored as typed: the entry is
+   salted with a random value made on this screen and run through PBKDF2-HMAC-SHA256 (Web Crypto) when the
+   webview has it, or through the built-in SHA-256 chain when it does not. Only the result is kept, in this
+   app's own localStorage. Nothing goes to a server and nothing leaves the screen.
 
-   What this is: a lock that stops someone picking up the remote and uncovering the input. What it
-   is not: a security boundary. The PIN is 4 digits, so it is meant to be slow to guess by hand,
-   not impossible to break, and anyone with root on the screen can read or replace this storage.
-   Forgetting it is recovered by uninstalling the app: an uninstall clears this app's storage (an
+   Guessing is made slow and then stopped: five wrong tries start a wait (30 s, doubling, at most 15 min), and
+   the wait is stored with the hash so closing the app does not clear it.
+
+   A wiped hash is not an open cover. `apl.coverPin.set` is written the first time a code exists and is only
+   removed by clear(); if the hash is gone and that mark is still there, the cover stays shut (fail safe) and
+   the screen says the code is missing, because the honest answer is "reinstall", not "open".
+
+   What this is: a lock that stops someone picking up the remote and uncovering the input. What it is not: a
+   security boundary. A four-digit code is small, and anyone with root on the screen can read or replace this
+   storage. Forgetting it is recovered by uninstalling the app: an uninstall clears this app's storage (an
    in-place update keeps it), and the launcher comes back with the cover off.
    ============================================================ */
 (function (global) {
     "use strict";
 
     var KEY = "apl.coverPin";
-    var ROUNDS = 600;                 // a 4-digit PIN is small; the rounds make guessing by hand slow
+    var MARK = "apl.coverPin.set";
+    var ROUNDS_PBKDF2 = 20000;        // native PBKDF2: cheap once, expensive to guess
+    var ROUNDS_JS = 600;              // the fallback chain, for a webview with no crypto.subtle
+    var FREE_TRIES = 5;               // wrong tries before the first wait
+    var WAIT_MS = 30000;              // first wait, doubling per wrong try after that
+    var WAIT_MAX_MS = 15 * 60 * 1000;
     var unlocked = false;             // this session only
 
-    /* --- SHA-256 (small, self-contained: crypto.subtle is not there on every build of this webview) --- */
+    /* --- SHA-256, for a webview without crypto.subtle --- */
     var K = [
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -29117,12 +29185,44 @@ window.APL_DEVICES = [
         for (i = 0; i < 32; i++) { r = Math.floor(Math.random() * 16); s += r.toString(16); }
         return s;
     }
-    /* The stored value never contains the PIN. Each round folds the previous digest in, so guessing is a
-       deliberate, slow, one-at-a-time job rather than a table lookup. */
-    function digest(pin, s, rounds) {
+
+    function hexToBytes(hex) {
+        var out = new Uint8Array(hex.length / 2), i;
+        for (i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+        return out;
+    }
+    function bytesToHex(buf) {
+        var out = "", i;
+        for (i = 0; i < buf.length; i++) out += ("0" + buf[i].toString(16)).slice(-2);
+        return out;
+    }
+    function subtle() {
+        try {
+            if (global.crypto && global.crypto.subtle && global.crypto.subtle.importKey && global.TextEncoder) return global.crypto.subtle;
+        } catch (e) {}
+        return null;
+    }
+
+    /* The fallback: the same idea, in the page's own arithmetic. Slower per round, so fewer rounds. */
+    function chain(pin, s, rounds) {
         var h = sha256(s + ":" + pin);
         for (var i = 0; i < rounds; i++) h = sha256(h + ":" + s);
         return h;
+    }
+
+    /* derive(pin, record) → Promise<hex>. Which one ran is recorded in the record, so a later build can still
+       check an old code. */
+    function derive(pin, rec) {
+        var s = subtle();
+        if (rec.alg === "pbkdf2" && s) {
+            return s.importKey("raw", new global.TextEncoder().encode(String(pin)), { name: "PBKDF2" }, false, ["deriveBits"])
+                .then(function (key) {
+                    return s.deriveBits({ name: "PBKDF2", salt: hexToBytes(rec.s), iterations: rec.i || ROUNDS_PBKDF2, hash: "SHA-256" }, key, 256);
+                })
+                .then(function (bits) { return bytesToHex(new Uint8Array(bits)); })
+                .catch(function () { return chain(pin, rec.s, ROUNDS_JS); });
+        }
+        return Promise.resolve(chain(pin, rec.s, rec.i || ROUNDS_JS));
     }
 
     function read() {
@@ -29134,33 +29234,74 @@ window.APL_DEVICES = [
             return o;
         } catch (e) { return null; }
     }
-    function isSet() { return !!read(); }
-    function set(pin) {
-        var s = salt(), o = { v: 1, s: s, h: digest(String(pin), s, ROUNDS), i: ROUNDS };
-        try { global.localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { return false; }
-        unlocked = true;
-        return true;
+    function write(o) {
+        try { global.localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; }
     }
+    function marked() {
+        try { return global.localStorage.getItem(MARK) === "1"; } catch (e) { return false; }
+    }
+
+    function isSet() { return !!read(); }
+    /* A code was set on this screen at some point, even if the hash is gone now. */
+    function wasSet() { return marked(); }
+
+    /* How long the screen is still refusing tries, in ms. */
+    function waitMs() {
+        var o = read();
+        if (!o || !o.until) return 0;
+        return Math.max(0, o.until - Date.now());
+    }
+
+    function set(pin) {
+        var s = salt(), rec = { v: 2, alg: subtle() ? "pbkdf2" : "sha256", s: s, i: subtle() ? ROUNDS_PBKDF2 : ROUNDS_JS, fail: 0, until: 0 };
+        return derive(pin, rec).then(function (h) {
+            rec.h = h;
+            if (!write(rec)) return false;
+            try { global.localStorage.setItem(MARK, "1"); } catch (e) {}
+            unlocked = true;
+            return true;
+        });
+    }
+
     function verify(pin) {
         var o = read();
-        if (!o) return false;
-        var ok = digest(String(pin), o.s, o.i || ROUNDS) === o.h;
-        if (ok) unlocked = true;
-        return ok;
+        if (!o) return Promise.resolve(false);
+        if (o.until && Date.now() < o.until) return Promise.resolve(false);   // still waiting out wrong tries
+        return derive(pin, o).then(function (h) {
+            var ok = h === o.h;
+            if (ok) {
+                o.fail = 0; o.until = 0;
+                write(o);
+                unlocked = true;
+                return true;
+            }
+            o.fail = (o.fail || 0) + 1;
+            if (o.fail >= FREE_TRIES) {
+                var over = o.fail - FREE_TRIES;                       // 0, 1, 2 … past the free tries
+                o.until = Date.now() + Math.min(WAIT_MAX_MS, WAIT_MS * Math.pow(2, over));
+            }
+            write(o);
+            return false;
+        });
     }
+
     /* Forgetting the PIN: uninstall the app. This is here for the owner's own reset, not for a UI button. */
     function clear() {
         try { global.localStorage.removeItem(KEY); } catch (e) {}
+        try { global.localStorage.removeItem(MARK); } catch (e2) {}
         unlocked = false;
     }
 
     global.APL = global.APL || {};
     global.APL.coverLock = {
-        isSet: isSet, set: set, verify: verify, clear: clear,
-        unlocked: function () { return unlocked || !isSet(); },
+        isSet: isSet, wasSet: wasSet, set: set, verify: verify, clear: clear,
+        waitMs: waitMs,
+        /* The lock is open for this session only when it was opened on purpose. A screen where a code was once
+           set but the hash has gone is NOT open: fail safe, the cover stays shut. */
+        unlocked: function () { return unlocked || (!isSet() && !wasSet()); },
         unlock: function () { unlocked = true; },
         lock: function () { unlocked = false; },
-        _sha256: sha256, _digest: digest, _rounds: ROUNDS
+        _sha256: sha256, _chain: chain, _rounds: ROUNDS_JS, _roundsPbkdf2: ROUNDS_PBKDF2, _freeTries: FREE_TRIES
     };
 })(window);
 
@@ -29430,11 +29571,13 @@ window.APL_DEVICES = [
         if (root) root.style.display = "none";
     }
 
-    function shown(c) {
+    function shown(c, result) {
         busy = false;
         active = true;
         titleEl.textContent = c.name || c.port || "HDMI";
-        subEl.textContent = APL.t("The picture is behind a {dim}% {colour} cover.", { dim: dim, colour: APL.t(COLOUR_NAME[sys.pref("hdmiCoverColor")] || "Black") });
+        subEl.textContent = (result && result.signal === false)
+            ? APL.t("No signal on this input right now. The cover stays over it.")
+            : APL.t("The picture is behind a {dim}% {colour} cover.", { dim: dim, colour: APL.t(COLOUR_NAME[sys.pref("hdmiCoverColor")] || "Black") });
         APL.pushNav(nav);
         nav.setTiles([btnClose]);
         nav.focus(0);
@@ -29460,7 +29603,7 @@ window.APL_DEVICES = [
         /* The pane goes up before the picture arrives, so the input is never uncovered for a moment. */
         paint();
         sys.coverBegin({ sourceType: c.sourceType, type: c.type, number: c.number, port: c.port, label: c.name })
-            .then(function () { shown(c); }, fail);
+            .then(function (result) { shown(c, result); }, fail);
     }
 
     /* Leave the cover: the window goes, the page is the launcher again. */
@@ -29481,10 +29624,27 @@ window.APL_DEVICES = [
        Leaving the cover, and turning it on or off, needs the four-digit code the owner set. The cover is the
        one screen where a stray press would uncover the input, so Back is gated too. With no code saved (a build
        before this one, or storage wiped) it opens: a lock with no key must never trap the screen. */
+    /* A code was set on this screen and the hash is gone: nothing typed can be right, so say so instead of
+       opening a pad that can never succeed. The way back is the uninstall, as the docs say. */
+    function missingCode(lock) {
+        if (!lock.isSet() && lock.wasSet && lock.wasSet()) {
+            note("overlay-code-missing", {});
+            APL.toast(APL.t("The saved code is missing. Reinstall the app to reset the cover."), true);
+            return true;
+        }
+        return false;
+    }
+    function waitMessage(lock) {
+        var secs = Math.ceil(lock.waitMs() / 1000);
+        APL.toast(APL.t("Too many wrong tries. Wait {n} seconds.", { n: secs }), true);
+    }
+
     function guarded(run) {
         var lock = APL.coverLock;
-        if (!lock || !lock.isSet() || lock.unlocked()) { run(); return; }
+        if (!lock || lock.unlocked()) { run(); return; }
         if (!APL.pinPad) { run(); return; }
+        if (missingCode(lock)) return;
+        if (lock.waitMs() > 0) { waitMessage(lock); return; }
         var tries = 0;
         function attempt() {
             APL.pinPad.ask({
@@ -29492,11 +29652,14 @@ window.APL_DEVICES = [
                 sub: APL.t("The cover stays until the right code is typed.")
             }).then(function (code) {
                 if (code === null) { if (nav) { try { nav.focus(0); } catch (e) {} } return; }
-                if (lock.verify(code)) { note("overlay-unlock", { ok: true, tries: tries }); run(); return; }
-                tries++;
-                note("overlay-unlock", { ok: false, tries: tries });
-                APL.toast(APL.t("Wrong code."), true);
-                attempt();
+                return lock.verify(code).then(function (ok) {
+                    if (ok) { note("overlay-unlock", { ok: true, tries: tries }); run(); return; }
+                    tries++;
+                    note("overlay-unlock", { ok: false, tries: tries, wait: lock.waitMs() });
+                    if (lock.waitMs() > 0) { waitMessage(lock); return; }
+                    APL.toast(APL.t("Wrong code."), true);
+                    attempt();
+                });
             });
         }
         attempt();
@@ -29507,14 +29670,18 @@ window.APL_DEVICES = [
         var lock = APL.coverLock, tries = 0;
         if (!lock || !APL.pinPad) return;
         if (!lock.isSet()) { onOk(); return; }
+        if (lock.waitMs() > 0) { waitMessage(lock); return; }
         function attempt() {
             APL.pinPad.ask({ title: title }).then(function (code) {
                 if (code === null) return;
-                if (lock.verify(code)) { onOk(); return; }
-                tries++;
-                note("overlay-unlock", { ok: false, tries: tries, where: "settings" });
-                APL.toast(APL.t("Wrong code."), true);
-                attempt();
+                return lock.verify(code).then(function (ok) {
+                    if (ok) { onOk(); return; }
+                    tries++;
+                    note("overlay-unlock", { ok: false, tries: tries, where: "settings", wait: lock.waitMs() });
+                    if (lock.waitMs() > 0) { waitMessage(lock); return; }
+                    APL.toast(APL.t("Wrong code."), true);
+                    attempt();
+                });
             });
         }
         attempt();
@@ -29540,9 +29707,11 @@ window.APL_DEVICES = [
         if (!lock.isSet()) {
             APL.pinPad.setup().then(function (pin) {
                 if (!pin) return;
-                if (!lock.set(pin)) { APL.toast(APL.t("The code could not be saved."), true); return; }
-                note("overlay-code-set", {});
-                apply();
+                return lock.set(pin).then(function (saved) {
+                    if (!saved) { APL.toast(APL.t("The code could not be saved."), true); return; }
+                    note("overlay-code-set", {});
+                    apply();
+                });
             });
             return;
         }
