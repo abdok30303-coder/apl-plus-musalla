@@ -397,22 +397,23 @@ function load(o) {
         return out.coverRows();
     }
     var off = rows(false, true);
-    assert.strictEqual(off.length, 1, "with the cover off there is one row only");
+    assert.strictEqual(off.length, 2, "with the cover off: the switch-on row and the explanation row");
     assert.strictEqual(off[0].label, "Cover the HDMI Picture", "and it is the switch-on row");
     assert.strictEqual(typeof off[0].run, "function", "it is an action, not a plain switch that changes the setting on its own");
-    assert(off[0].detail && off[0].detail.length >= 8, "the row carries the long explanation the owner asked for");
+    assert(off[0].detail && off[0].detail.length === 5, "the row carries five short points, not the whole essay");
     assert(off[0].detail.some(function (x) { return /Source and Home keys/.test(x); }), "and it says the remote can still reach Samsung");
+    assert.strictEqual(off[1].label, "How the cover behaves", "the second row opens the whole explanation");
 
     var locked = rows(true, false);
-    assert.strictEqual(locked.length, 1, "while locked there is one row: strength and colour are not shown");
+    assert.strictEqual(locked.length, 2, "while locked: the code row and the explanation, no strength or colour");
     assert.strictEqual(locked[0].label, "Open the cover settings", "and it is the row that asks for the code");
     assert.strictEqual(locked[0].label === "Turn the cover off", false, "it is not the switch-off row, so a press cannot turn the cover off by accident");
 
     var open = rows(true, true);
-    assert.strictEqual(open.length, 3, "unlocked shows the switch-off row plus strength and colour");
-    assert.strictEqual(open[0].label, "Turn the cover off", "the first row is the switch-off");
-    assert.strictEqual(open[1].key, "hdmiCoverDim", "strength");
-    assert.strictEqual(open[2].key, "hdmiCoverColor", "colour");
+    assert.strictEqual(open.length, 4, "unlocked shows the explanation, the switch-off row, strength and colour");
+    assert.strictEqual(open[1].label, "Turn the cover off", "the switch-off row");
+    assert.strictEqual(open[2].key, "hdmiCoverDim", "strength");
+    assert.strictEqual(open[3].key, "hdmiCoverColor", "colour");
 })();
 
 /* ================= G. guessing is slowed down, and a wiped hash is not an open cover ================= */
