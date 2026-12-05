@@ -371,7 +371,7 @@ body.is-editing .rows {
 
 
 /* Focus: elevation (Z axis) — no outline, as on tvOS */
-.tile.is-focused { transform: scale(1.2); z-index: 3; }
+.tile.is-focused {  z-index: 3; }
 
 .tile.is-focused .tile__card { box-shadow: 0 30px 40px -6px rgba(0,0,0,0.65), 0 10px 18px rgba(0,0,0,0.35); }
 
@@ -601,7 +601,7 @@ body.is-editing .rows {
 .srow.is-focused {
     background: #fff;
     color: #1d1d1f;
-    transform: scale(1.04);
+    
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
 }
 
@@ -1227,7 +1227,7 @@ body.is-editing .rows {
 
 .search__key--wide { flex: 0 0 auto; padding: 0 22px; font-size: 24px; }
 
-.search__key.is-focused { background: #fff; color: #111; transform: scale(1.15); }
+.search__key.is-focused { background: #fff; color: #111;  }
 
 .search__results { position: absolute; top: 400px; left: 85px; display: grid; grid-template-columns: repeat(var(--cols, 6), var(--tile-w)); column-gap: var(--gap-x); row-gap: 90px; }
 

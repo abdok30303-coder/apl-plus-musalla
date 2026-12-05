@@ -229,7 +229,7 @@ html[dir="rtl"] .statusx { right: auto; left: 40px; flex-direction: column; }
 .aplx-card__value { font-size: 27px; font-weight: 650; }
 .aplx-card__note { font-size: 15px; color: rgba(255, 255, 255, 0.45); line-height: 1.4; }
 .aplx-card.is-focused, .ptime.is-focused, .aplx-row.is-focused {
-    transform: scale(1.045);
+    
     background: var(--aplx-panel-2);
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 16px 36px rgba(0, 0, 0, 0.55);
     outline: none !important;
@@ -477,7 +477,7 @@ html[dir="rtl"] .tile__label { direction: rtl; }
 .task-kbd__key.is-focused {
     background: #fff;
     color: #0b1020;
-    transform: scale(1.08);
+    
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 .task-kbd__key--wide { min-width: 200px; font-size: 20px; }
@@ -653,7 +653,7 @@ html[dir="rtl"] .statusx { right: auto; left: 40px; }
     cursor: pointer;
 }
 .apl-tilepicker__item.is-focused {
-    transform: scale(1.15);
+    
     box-shadow: 0 0 0 4px #fff, 0 16px 32px rgba(0, 0, 0, 0.6);
     z-index: 2;
 }
@@ -696,7 +696,7 @@ body.theme-light:not(.acc-gold):not(.acc-blue) {
 
 /* The icons: grow a little less, glide in, settle out a touch faster than they came in */
 .tile { transition: transform 200ms var(--mo-ease), opacity var(--mo-med) ease; }
-.tile.is-focused { transform: scale(1.14); transition-duration: var(--mo-med); }
+.tile.is-focused {  transition-duration: var(--mo-med); }
 .tile.is-pressed { transform: scale(1.07); transition-duration: var(--mo-fast); }
 .tile__card { transition: box-shadow var(--mo-med) var(--mo-ease); }
 .tile.is-focused .tile__card { box-shadow: 0 20px 30px -8px rgba(0, 0, 0, 0.5), 0 6px 12px rgba(0, 0, 0, 0.26); }
@@ -849,7 +849,7 @@ body.night .bg.is-slide > img { animation: none; }
 .aplpage--glass .praynext.is-focused {
     background: #fff;
     color: #1d1d1f;
-    transform: scale(1.04);
+    
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
 }
 .aplpage--glass .is-focused .praynext__label,
@@ -1007,7 +1007,7 @@ body.night .bg.is-slide > img { animation: none; }
 .pw-btn svg { width: 18px; height: 18px; flex: none; }
 .pw-btn--round { flex: 0 0 44px; width: 44px; padding: 0; margin-inline-start: auto; }
 .pw-btn.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.16); }
-.pw-btn.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.06); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
+.pw-btn.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
 .theme-light .pw-btn { color: #1d1d1f; background: rgba(255, 255, 255, 0.62); }
 .theme-light .pw-btn.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); }
 .theme-light .pw-btn.is-focused { background: #fff; }
@@ -1240,7 +1240,7 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
 .pw-ic svg { width: 24px; height: 24px; flex: none; }
 .pw-ic span { font-size: 13px; font-weight: 600; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pw-ic.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.16); }
-.pw-ic.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.06); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
+.pw-ic.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
 .theme-light .pw-ic { color: #1d1d1f; background: rgba(255, 255, 255, 0.62); }
 .theme-light .pw-ic.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); }
 .theme-light .pw-ic.is-focused { background: #fff; }
@@ -1399,7 +1399,7 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .rich-fx .tile.is-focused .tile__card {
-    transform: scale(1.08) translateY(-4px);
+    transform: translateY(-4px);
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
     transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1409,7 +1409,7 @@ body.rich-fx:not(.no-focus-fx) .tile.is-focused .tile__card {
 }
 .rich-fx .aplx-card.is-focused,
 .rich-fx .aplpage--glass .aplx-row.is-focused {
-    transform: scale(1.045) translateY(-2px);
+    transform: translateY(-2px);
     box-shadow: 0 20px 42px rgba(0, 0, 0, 0.35);
     transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background 200ms ease, box-shadow 220ms ease;
 }
@@ -1770,7 +1770,7 @@ body.mihrab-active .home, body.mihrab-active .bg, body.mihrab-active .aplpage {
 .pw-ics .pw-ic.pw-ic--mini { flex: 1 1 0; max-width: none; height: auto; min-height: 0; border-radius: 16px; padding: 2px 5px; flex-direction: row; gap: 5px; }
 .pw-ic--mini svg { width: 19px; height: 19px; }
 .pw-ics .pw-ic--mini span { font-size: 13px; }
-.pw-ic--mini.is-focused { transform: scale(1.08); }
+.pw-ic--mini.is-focused {  }
 
 
 /* ===== v7.2.0: real bundled interface fonts (SIL OFL / Google Fonts via Fontsource). Subsets: arabic + latin. Loaded only when used. ===== */
@@ -1977,7 +1977,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .pe__body { height: 100%; box-sizing: border-box; padding: 30px 56px; overflow-y: auto; }
 .pe__title { margin: 0; font-size: 44px; } .pe__sub { font-size: 21px; opacity: .7; margin: 4px 0 14px; }
 .pe__f { box-sizing: border-box; border-radius: 22px; background: rgba(255,255,255,.09); }
-.pe__f.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.02); }
+.pe__f.is-focused { background: #fff; color: #1d1d1f;  }
 .pe__btn { display: inline-block; padding: 12px 30px; font-size: 26px; font-weight: 700; margin: 6px 0 6px 12px; }
 .pe__ok { background: rgba(var(--aplx-acc-rgb),.2); color: var(--aplx-acc-hi); } .pe__del { background: rgba(255,90,90,.18); color: #ff9a9a; }
 .pe__grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 10px; }
@@ -2262,8 +2262,8 @@ body.mihrab-active .hekam-w__text {
 .pw-btn { height: 58px; border-radius: 29px; font-size: 18px; padding: 0 14px; gap: 8px; }
 .pw-btn svg { width: 22px; height: 22px; }
 .pw-btn--round { flex: 0 0 58px; width: 58px; }
-.pw-btn.is-focused { transform: scale(1.04); }
-.pw-ics .pw-ic.is-focused { transform: scale(1.04); }
+.pw-btn.is-focused {  }
+.pw-ics .pw-ic.is-focused {  }
 .evt-strip { gap: 12px; }
 .pw-night { font-size: 18px; padding: 4px 8px; }
 
@@ -2337,7 +2337,7 @@ body.mihrab-active .hekam-w__text {
 .pp-row .pw-btn { height: 60px; border-radius: 18px; font-size: 18px; font-weight: 700; padding: 0 14px; gap: 9px; background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 .pp-row .pw-btn svg { width: 21px; height: 21px; }
 .pp-row .pw-btn.is-on, .pp-row .pw-ic.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.15); box-shadow: inset 0 0 0 1.5px rgba(var(--aplx-acc-rgb), 0.5); }
-.pp-row .pw-btn.is-focused, .pp-row .pw-ic.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.04); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42); }
+.pp-row .pw-btn.is-focused, .pp-row .pw-ic.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42); }
 
 /* occasions + night line + hint */
 .evt-strip { gap: 14px; }
@@ -2582,7 +2582,7 @@ body.fx-blur-bg #bgA img, body.fx-blur-bg #bgB img {
 }
 .fx-spring-physics .qa-pill.is-focused,
 .fx-spring-physics .qa-btn.is-focused {
-    transform: scale(1.08) translateY(-2px) !important;
+    transform: translateY(-2px) !important;
 }
 
 /* Stability & Performance Overrides for Low-End TVs & Battery Savers */
@@ -2715,7 +2715,7 @@ body.quran-audio-active .hint {
     background: linear-gradient(180deg, rgba(255, 215, 0, 0.35) 0%, rgba(212, 175, 55, 0.20) 100%) !important;
     border: 2px solid #ffd700 !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 28px rgba(255, 215, 0, 0.8) !important;
-    transform: scale(1.06) !important;
+    
 }
 .qa-pill.is-focused .qa-pill-ic,
 .qa-pill:focus .qa-pill-ic,
@@ -2846,7 +2846,7 @@ body.quran-audio-active .hint {
 .qa-btn.is-focused,
 .qa-btn:focus {
     color: #ffd700;
-    transform: scale(1.18);
+    
     background: rgba(255, 255, 255, 0.10);
     box-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
 }
@@ -3071,7 +3071,7 @@ body.quran-audio-active .hint {
     background: linear-gradient(135deg, rgba(255, 215, 0, 0.40) 0%, rgba(212, 175, 55, 0.25) 100%) !important;
     border: 3px solid #ffd700 !important;
     box-shadow: 0 0 32px rgba(255, 215, 0, 0.85), inset 0 0 14px rgba(255, 215, 0, 0.35) !important;
-    transform: scale(1.06) !important;
+    
     z-index: 10 !important;
 }
 
@@ -3143,7 +3143,7 @@ body.quran-audio-active .hint {
 }
 .qa-fav:hover,
 .qa-fav:focus {
-    transform: scale(1.2);
+    
 }
 
 /* Search Container & Results */
@@ -3266,7 +3266,7 @@ body.quran-audio-active .hint {
 .qa-spd-btn:focus {
     border-color: #ffd700 !important;
     box-shadow: 0 0 24px rgba(255, 215, 0, 0.9) !important;
-    transform: scale(1.14) !important;
+    
     background: rgba(255, 215, 0, 0.35) !important;
     color: #ffffff !important;
 }
@@ -3295,7 +3295,7 @@ body.quran-audio-active .hint {
 .qa-tgl:focus {
     border-color: #ffd700 !important;
     box-shadow: 0 0 24px rgba(255, 215, 0, 0.9) !important;
-    transform: scale(1.08) !important;
+    
 }
 .qa-more-done-btn {
     margin-top: 12px;
@@ -3316,7 +3316,7 @@ body.quran-audio-active .hint {
     background: #ffd700 !important;
     color: #000000 !important;
     box-shadow: 0 0 30px rgba(255, 215, 0, 0.9) !important;
-    transform: scale(1.1) !important;
+    
 }
 
 .qa-btn--tah {
@@ -3330,7 +3330,7 @@ body.quran-audio-active .hint {
 .qa-tah-s { font-size: 11px; font-weight: 600; opacity: 0.9; }
 .qa-tah-s:empty { display: none; }
 .qa-btn--tah.is-focused, .qa-btn--tah:hover {
-    color: #000000 !important; background: #ffd700 !important; transform: scale(1.18); box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+    color: #000000 !important; background: #ffd700 !important;  box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
 }
 
 /* Compositing Hardware Acceleration Hints */
@@ -3386,7 +3386,7 @@ a:focus {
 .qa-btn.is-focused,
 .dock__item.is-focused,
 .is-focused {
-    transform: scale(1.055) !important;
+    
     transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
     outline: none !important;
     box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 12px 28px rgba(0, 0, 0, 0.55) !important;
@@ -4065,7 +4065,7 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(4, 6, 12, 0.92); 
     transition: transform 200ms ease, background 200ms ease, color 200ms ease; }
 .stn__key--all { flex: 0 0 auto; max-width: none; padding: 0 26px; font-size: 32px; }
 .stn__cairo.is-on, .stn__key.is-on { background: rgba(48, 209, 88, 0.30); color: #fff; }
-.stn__cairo.is-focused, .stn__key.is-focused { background: #fff; color: #111; transform: scale(1.06); }
+.stn__cairo.is-focused, .stn__key.is-focused { background: #fff; color: #111;  }
 .stn__list { flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 12px; padding: 4px 10px 40px;
     scrollbar-width: none; -ms-overflow-style: none; }
 .stn__list::-webkit-scrollbar { display: none; }
@@ -4101,7 +4101,7 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(4, 6, 12, 0.92); 
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
 }
 .stn__list { padding: 4px 34px 40px; }
-.stn__list .aplx-row.is-focused, .aplpage--glass .stn__list .aplx-row.is-focused { transform: scale(1.02); }
+.stn__list .aplx-row.is-focused, .aplpage--glass .stn__list .aplx-row.is-focused {  }
 
 /* v8.7.69: no animation when focus moves between the station rows (instant, no scale / slide / fade) */
 .stn__list .aplx-row, .stn__list .aplx-row.is-focused, .aplpage--glass .stn__list .aplx-row, .aplpage--glass .stn__list .aplx-row.is-focused { transition: none !important; animation: none !important; transform: none !important; }
@@ -4208,7 +4208,7 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(4, 6, 12, 0.92); 
 .dpanel__card.is-sel { border-color: rgba(242,193,78,.9); }
 .dpanel__cl { font-size: 24px; color: rgba(255,255,255,.7); margin-bottom: 4px; }
 .dpanel__cv { font-size: 46px; font-weight: 700; line-height: 1.15; }
-.dpanel__card.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.03); }
+.dpanel__card.is-focused { background: #fff; color: #1d1d1f;  }
 .dpanel__card.is-focused .dpanel__cl { color: rgba(0,0,0,.6); }
 .dpanel__head { font-size: 26px; font-weight: 700; color: #F2C14E; margin-bottom: 8px; }
 .dpanel__list { margin-bottom: 14px; }
@@ -4220,7 +4220,7 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(4, 6, 12, 0.92); 
 .dpanel__foot { display: flex; justify-content: flex-end; }
 .dpanel__btn { min-width: 250px; box-sizing: border-box; margin-inline-start: 18px; padding: 14px 30px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 26px; font-weight: 600; text-align: center; transition: transform .12s, background-color .12s; }
 .dpanel__btn.is-destructive { color: #ff6b61; }
-.dpanel__btn.is-focused { background: #fff; color: #1d1d1f; transform: scale(1.05); }
+.dpanel__btn.is-focused { background: #fff; color: #1d1d1f;  }
 .dpanel__btn.is-focused.is-destructive { color: #ff3b30; }
 .theme-light .dpanel__box { background: rgba(250,250,253,.98); color: #1d1d1f; }
 .theme-light .dpanel__mode, .theme-light .dpanel__cl, .theme-light .dpanel__note { color: rgba(0,0,0,.55); }
@@ -4747,8 +4747,8 @@ body.quran-audio-active .status { opacity: 0 !important; pointer-events: none !i
 .mode-grid #rw-clockdeco, .mode-full #rw-clockdeco, .mode-grid #rw-clockdeco2, .mode-full #rw-clockdeco2, .has-aplpage #rw-clockdeco2, .has-settings #rw-clockdeco2, .has-cc #rw-clockdeco2, .has-search #rw-clockdeco2, .has-quran #rw-clockdeco2, .blackout-active #rw-clockdeco2, .has-blackout #rw-clockdeco2, .screensaver-active #rw-clockdeco2, .mihrab-active #rw-clockdeco2, html.apl-away #rw-clockdeco2, body.quran-audio-active #rw-clockdeco2, .perf #rw-clockdeco2, .has-aplpage #rw-clockdeco, .has-settings #rw-clockdeco, .has-cc #rw-clockdeco, .has-search #rw-clockdeco, .has-quran #rw-clockdeco,
 .blackout-active #rw-clockdeco, .has-blackout #rw-clockdeco, .screensaver-active #rw-clockdeco, .mihrab-active #rw-clockdeco, html.apl-away #rw-clockdeco, body.quran-audio-active #rw-clockdeco, .perf #rw-clockdeco { opacity: 0 !important; visibility: hidden; animation: none; }
 /* Quran options window: neon focus like the other windows, and a left-to-right label in English */
-.qa-spd-btn.is-focused, .qa-spd-btn:focus { border-color: #8dff7a !important; box-shadow: 0 0 22px rgba(92, 255, 106, 0.5) !important; background: rgba(6, 12, 8, 0.72) !important; color: #d6ff85 !important; transform: scale(1.06) !important; }
-.qa-more-done-btn.is-focused, .qa-more-done-btn:focus { background: rgba(6, 12, 8, 0.8) !important; color: #d6ff85 !important; border: 2px solid #8dff7a !important; box-shadow: 0 0 24px rgba(92, 255, 106, 0.5) !important; transform: scale(1.06) !important; }
+.qa-spd-btn.is-focused, .qa-spd-btn:focus { border-color: #8dff7a !important; box-shadow: 0 0 22px rgba(92, 255, 106, 0.5) !important; background: rgba(6, 12, 8, 0.72) !important; color: #d6ff85 !important;  }
+.qa-more-done-btn.is-focused, .qa-more-done-btn:focus { background: rgba(6, 12, 8, 0.8) !important; color: #d6ff85 !important; border: 2px solid #8dff7a !important; box-shadow: 0 0 24px rgba(92, 255, 106, 0.5) !important;  }
 html[lang="en"] .qa-more-lbl { direction: ltr; unicode-bidi: plaintext; }
 body.quran-audio-active .qa-widget-slot .statusx.statusx--qa {
     isolation: isolate;
@@ -4937,7 +4937,7 @@ body .aplpage--glass .adhkar-row.aplx-row.is-focused {
 }
 body .aplpage--glass .adhkar-row.aplx-row { -webkit-transition: none; transition: none; }
 .aplpage--glass .adhkar-row .adhkar__main { -webkit-transform-origin: right center; transform-origin: right center; }
-.aplpage--glass .adhkar-row.is-focused .adhkar__main { -webkit-transform: scale(1.025); transform: scale(1.025); }
+.aplpage--glass .adhkar-row.is-focused .adhkar__main {   }
 .aplpage--glass .adhkar-row.is-focused .adhkar__text,
 .aplpage--glass .adhkar-row.is-focused .adhkar__en {
     background-image: -webkit-linear-gradient(left, #c9ff7a, #43ffd0);
@@ -4983,7 +4983,7 @@ html[dir="rtl"] .pm-city { left: 0; right: auto; }   /* cgn-324: Chromium 76 has
 .pm-row--h .pm-c--d { flex-direction: row; }
 .pm-row.is-fri { background: rgba(255, 215, 0, 0.08); }
 .pm-row.is-today { background: rgba(40, 140, 255, 0.34); box-shadow: inset 0 0 0 1px rgba(120, 190, 255, 0.55); }
-.pm-row.is-focused { background: #ffd700; color: #000; transform: scale(1.015); box-shadow: 0 0 18px rgba(255, 215, 0, 0.55); }
+.pm-row.is-focused { background: #ffd700; color: #000;  box-shadow: 0 0 18px rgba(255, 215, 0, 0.55); }
 .pm-row.is-focused .pm-c--d i { opacity: 0.8; }
 .pm-note { min-height: 18px; margin-top: 8px; font-size: 14px; opacity: 0.75; text-align: center; }
 .pm-box--side { justify-content: flex-start; background: transparent; }
@@ -5748,7 +5748,7 @@ body.qa-night-on .qa-widget-slot::after { content: ""; position: absolute; top: 
 .adhh-tile.is-done .adhh-n { color: #62f287; }
 .adhh-tile.is-done .adhh-ico { position: relative; }
 .adhh-tile.is-done .adhh-ico::after { content: "\2713"; position: absolute; top: -8px; right: -18px; font-size: 19px; font-weight: 800; line-height: 1; color: #62f287; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
-.adhh-tile.is-focused { transform: scale(1.05); border-color: rgba(232, 182, 76, 0.95);
+.adhh-tile.is-focused {  border-color: rgba(232, 182, 76, 0.95);
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.1) 55%, rgba(232, 182, 76, 0.16) 100%);
     box-shadow: 0 0 0 2px rgba(232, 182, 76, 0.9), 0 20px 44px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 
@@ -5806,7 +5806,7 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .adhh-grid--hk .adhh-n { font-size: 20px; color: #e8c98a; margin-top: 4px; }
 .adhh-grid--hk .adhh-tile--all { grid-column: 1 / -1; grid-row: 4; height: 88px; flex-direction: row; gap: 16px; }
 .adhh-grid--hk .adhh-tile--all .adhh-ico { margin: 0; }
-.adhh-grid--hk .adhh-tile.is-focused { transform: scale(1.04); border: 4px solid #f3d489; background: linear-gradient(160deg, rgba(232, 182, 76, .32), rgba(232, 182, 76, .12));
+.adhh-grid--hk .adhh-tile.is-focused {  border: 4px solid #f3d489; background: linear-gradient(160deg, rgba(232, 182, 76, .32), rgba(232, 182, 76, .12));
     box-shadow: 0 0 0 4px rgba(20, 14, 18, .85), 0 0 34px rgba(243, 212, 137, .85), 0 14px 36px rgba(0, 0, 0, .5); }
 /* tafsir card: room under the last line and a soft fade, so no line is cut in half at the edge */
 .mq__tf-content { padding-bottom: 64px; scroll-padding-bottom: 64px; -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 56px), transparent 100%); }
@@ -5818,7 +5818,7 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
     border: 3px solid #D4AF37; border-radius: 22px; background: linear-gradient(160deg, rgba(232, 200, 106, .22), rgba(212, 175, 55, .08)); color: #E8C86A; }
 .adhh-tile--rnd .adhh-ico svg { width: 64px; height: 64px; }
 .adhh-tile--rnd .adhh-name { font-size: 30px; font-weight: 700; }
-.adhh-tile--rnd.is-focused { transform: scale(1.04); z-index: 2; border-color: #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); color: #14100a;
+.adhh-tile--rnd.is-focused {  z-index: 2; border-color: #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); color: #14100a;
     box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 40px rgba(232, 200, 106, .9); }
 .adhh-tile--rnd.is-focused .adhh-name { color: #14100a; }
 .adhh-grid--hk .adhh-ico svg { width: 64px; height: 64px; }
@@ -5829,7 +5829,7 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .adhh-grid--hk .adhh-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .adhh-grid--hk .adhh-name.is-long { font-size: 24px; line-height: 1.22; }
 /* focus on the wisdom tiles: gold fill, dark text, thick frame, 12% larger */
-.adhh-grid--hk .adhh-tile.is-focused { transform: scale(1.12); z-index: 2; border: 4px solid #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 40px rgba(232, 200, 106, .9), 0 20px 40px rgba(0, 0, 0, .55); }
+.adhh-grid--hk .adhh-tile.is-focused {  z-index: 2; border: 4px solid #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 40px rgba(232, 200, 106, .9), 0 20px 40px rgba(0, 0, 0, .55); }
 .adhh-grid--hk .adhh-tile.is-focused .adhh-name, .adhh-grid--hk .adhh-tile.is-focused .adhh-n { color: #14100a; }
 .adhh-grid--hk .adhh-tile.is-focused .adhh-ico { color: #14100a; filter: none; }
 /* tafsir: the verse is the hero, the tafsir card has the same tone as the wisdom card with a thin gold line on top */
@@ -5841,7 +5841,7 @@ body.perf .mq__tf-content { scroll-behavior: auto; }
 .mq__tf-foot { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .mq__tf-foot .mq__tf-btns { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; }
 .mq__tf-foot .mq__tafsir-btn { min-width: 190px; padding: 10px 26px; font-size: 28px; }
-.mq__tafsir-modal .mq__tafsir-btn.is-focused { transform: scale(1.12); border: 4px solid #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); color: #14100a; box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 30px rgba(232, 200, 106, .85); }
+.mq__tafsir-modal .mq__tafsir-btn.is-focused {  border: 4px solid #E8C86A; background: linear-gradient(160deg, #F0D27A, #D4AF37); color: #14100a; box-shadow: 0 0 0 4px rgba(20, 14, 18, .9), 0 0 30px rgba(232, 200, 106, .85); }
 
 /* tafsir looks (key apl.tafsir.skin.v1): 0 gold glass, 1 cream reading, 2 mihrab arch, 3 octagonal star */
 .mq__tf-s1 { background: linear-gradient(180deg, #f6ecd2, #eadbb6); }
