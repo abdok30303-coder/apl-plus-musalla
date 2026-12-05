@@ -56,11 +56,12 @@
             on: true
         },
 
-        /* Support: the page shown as a QR code in Settings > Support.
-           Put your own donation / support link here (Ko-fi, PayPal.Me, Buy Me a Coffee ...).
-           Up to 216 characters. Empty = the Support item only says the link is not set. */
+        /* Support: what the QR code in Settings > Support encodes.
+           A web link (Ko-fi, PayPal.Me, Buy Me a Coffee ...) or a mailto: address; a mailto opens the phone's
+           mail app straight away, which is why it is used here. Up to 216 characters. Empty = the Support
+           item only says the link is not set. */
         support: {
-            url: "https://ko-fi.com/abdulrahmankhalid32781"
+            url: "mailto:support@salahlauncher.anonaddy.me"
         }
     };
 })(window);

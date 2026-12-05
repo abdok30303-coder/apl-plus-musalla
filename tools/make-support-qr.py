@@ -3,12 +3,17 @@
 make-support-qr.py  -  set YOUR support link and rebuild everything that depends on it.
 
     python3 tools/make-support-qr.py "https://ko-fi.com/yourname"
+    python3 tools/make-support-qr.py "mailto:support@example.com" --no-package
 
 What it does
   1. writes the link into app/js/site-config.js and app/js/app.bundle.js   (support.url)
   2. draws docs/support-qr.png with the launcher's own QR encoder (app/js/qr.js)
   3. fills the Support block of README.md
   4. rebuilds releases/apl-plus-musalla-v<version>.wgt
+
+The link may be a web address or a mailto: address (the phone opens its mail app on a mailto). With
+--no-package step 4 is skipped, so an already published .wgt is never overwritten and its checksum
+in the repository keeps matching the file the TV downloads.
 
 Needs: python3 + Pillow, node, zip.   The link can be up to 216 characters.
 """
@@ -19,9 +24,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 
 def main():
-    if len(sys.argv) != 2 or not re.match(r"^https?://", sys.argv[1]):
+    argv = [a for a in sys.argv[1:] if a != "--no-package"]
+    no_package = len(argv) != len(sys.argv) - 1
+    if len(argv) != 1 or not re.match(r"^(?:https?://|mailto:)", argv[0]):
         sys.exit(__doc__)
-    url = sys.argv[1].strip()
+    url = argv[0].strip()
     if len(url) > 216:
         sys.exit("The link is longer than 216 characters (the in-app QR limit).")
 
@@ -55,13 +62,17 @@ def main():
         <!--SUPPORT-START-->
         <p align="center">
           <img src="docs/support-qr.png" width="200" alt="Support QR code"><br>
-          <a href="{url}">{re.sub(r'^https?://', '', url)}</a>
+          <a href="{url}">{re.sub(r'^(?:https?://|mailto:)', '', url)}</a>
         </p>
         <!--SUPPORT-END-->""")
     rd = ROOT / "README.md"
     t = rd.read_text(encoding="utf-8")
     t = re.sub(r"<!--SUPPORT-START-->.*?<!--SUPPORT-END-->", lambda _: block, t, flags=re.S)
     rd.write_text(t, encoding="utf-8")
+
+    if no_package:
+        print("Done: QR", n, "x", n, "modules | --no-package: the .wgt was not rebuilt")
+        return
 
     # 4) rebuild the .wgt
     ver = re.search(r'<widget[^>]*?\sversion="([^"]+)"', (APP / "config.xml").read_text(encoding="utf-8"), re.S).group(1)

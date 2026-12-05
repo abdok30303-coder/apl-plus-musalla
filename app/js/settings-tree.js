@@ -1811,7 +1811,7 @@
                     if (APL.qr) qr.appendChild(APL.qr.canvas(page, 360));
                     var url = document.createElement("div");
                     url.className = "aplalert__qrurl";
-                    url.textContent = page.replace(/^https?:\/\//, "");
+                    url.textContent = page.replace(/^(?:https?:\/\/|mailto:)/i, "");   /* a mailto: address is shown bare, without the scheme */
                     qr.appendChild(url);
                     APL.alert({ title: APL.t("Support Salah Launcher"), message: APL.t("Scan the code with your phone's camera. Thank you!"),
                                 node: qr, buttons: [{ label: APL.t("OK") }] });
