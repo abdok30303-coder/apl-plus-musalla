@@ -187,7 +187,7 @@
         function run(fn) { return function () { if (APL.hdmiCover && APL.hdmiCover[fn]) APL.hdmiCover[fn](); }; }
         if (!on) {
             rows.push(withDetail(action(APL.t("Cover the HDMI Picture"), run("toggleSetting"),
-                APL.t("Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default. It is opened with your four-digit code."), "eye")));
+                APL.t("When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920\u00d71080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default, opened with your four-digit code. Your own TV is the test."), "eye")));
         } else if (!open) {
             rows.push(withDetail(action(APL.t("Open the cover settings"), run("unlockSettings"),
                 APL.t("Type your four-digit code to change the cover's strength or colour. The cover stays on."), "eye")));

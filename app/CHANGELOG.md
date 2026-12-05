@@ -1,3 +1,13 @@
+## 8.9.131
+
+- The cover row's description and the top of the "How the cover behaves" screen now say how the picture quality drops, not only that it does: the picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour and HDR probably does not work in that path; the picture is scaled to the app window (1920×1080) inside the app; and the remote controls the launcher, not the device on the input, so the receiver's channels cannot be changed from it.
+- The lines say plainly that these are expectations, not measurements, and that trying it on your own TV is what settles how it looks.
+- The Settings hero keeps the row's description on screen while the explanation is up, at reading size, so the quality note is read before the details.
+- The explanation screen holds all its lines on one screen (78vw wide, no line behind a scroll a remote cannot do), and the quality note is its first line.
+- README has a section for the cover in Arabic and English: what it does, how to turn it on, the code and what happens if it is forgotten, strength and colour, that it needs no root, and its limits said plainly (the quality drop and why, the remote controls the launcher, and only the launcher's own routes are closed).
+- The description next to the option and the top of the How the cover behaves screen use the same wording as the README.
+- No daemon or updater change.
+
 ## 8.9.130
 
 - Settings › HDMI Cover, off by default: instead of switching the screen to the input, the launcher keeps the screen, asks the TV to draw the input in a window behind its own page (`tizen.tvwindow.setSource` then `show(…, "MAIN", "BEHIND")`) and paints a coloured pane over it. The page is up before the picture arrives, so the input is never uncovered for a moment.
