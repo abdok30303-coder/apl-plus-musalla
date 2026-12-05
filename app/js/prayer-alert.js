@@ -81,6 +81,12 @@
                 if (resumed && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true);
             });
         }
+        /* v8.9.125: the adhan of an alarm launch ended: close the small card now, which also takes the TV back to
+           the screen that was there before the alarm. The flag is cleared so a later alert cannot close a card twice. */
+        if (alarmLaunchKey) {
+            alarmLaunchKey = "";
+            try { if (APL.adhanScreen && APL.adhanScreen.done) APL.adhanScreen.done("audio-end"); } catch (e5) {}
+        }
     }
     function pauseAudioPack() {
         var pPack = (!APL.audioPack || !APL.audioPack.isPlaying || !APL.audioPack.isPlaying())
@@ -258,6 +264,9 @@
        carry on exactly as before.
        ============================================================ */
     var ALARM_KEY = "apl.alarmIds", ALERT_PARAM = "apl_alert";
+    /* v8.9.125: set while the adhan playing belongs to an alarm launch, so the small adhan card is closed the
+       moment that sound ends (js/adhan-screen.js). Empty on every other path. */
+    var alarmLaunchKey = "";
     function TZ(name) { try { return global.tizen && global.tizen[name] ? global.tizen[name] : null; } catch (e) { return null; } }
     function appId() { try { return global.tizen.application.getCurrentApplication().appInfo.id; } catch (e) { return null; } }
     function alarmList() {
@@ -472,6 +481,15 @@
         diag({ launch: key, launchAt: Date.now() });
         var restore = alarmAudible();
         setTimeout(restore, 20000);
+        /* v8.9.125: an alarm launch opens the small adhan card instead of the Home screen. It is one DOM node with an
+           inline star, no library and no image, and the sound starts on the very next line; the card is closed by
+           finish() the moment the adhan ends, so the TV returns to the screen that was there before the alarm. */
+        alarmLaunchKey = key;
+        try {
+            if (APL.adhanScreen && APL.adhanScreen.show) {
+                APL.adhanScreen.show({ key: key, holdMs: key === "maghrib_ramadan" ? 26000 : 22000 });
+            }
+        } catch (e0) {}
         try { play(FILES[key] ? key : "isha"); } catch (e) {}
         return key;
     }
@@ -480,10 +498,11 @@
         function arm() {
             if (armOnce) return;
             armOnce = true;
+            /* v8.9.125: an alarm launch shows the card and starts the adhan first, before anything else boots */
+            try { alarmPlay(); } catch (e) {}
             /* the prayer times load late on a cold start, so the sync repeats until it registers at least one alarm */
             [2500, 12000, 30000, 60000, 120000].forEach(function (ms) {
                 setTimeout(function () {
-                    if (ms === 2500) { try { alarmPlay(); } catch (e) {} }
                     try {
                         alarmSync().then(function (n) {
                             if (n > 0) diag({ firstOkAt: ms });

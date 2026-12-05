@@ -1,0 +1,25 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;
+  background:linear-gradient(160deg,#4a6b8a 0%,#7d6a86 45%,#2b3a4a 100%);font-family:"Noto Kufi Arabic","Droid Arabic Kufi",sans-serif}
+#errs{position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:14px monospace;padding:6px;white-space:pre-wrap;max-width:1900px}</style>
+</head><body>
+<script>
+window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" @"+l);};
+window.APL={ lang:"ar", rtl:true, KEY:{ENTER:13,RETURN:10009,ESC:27},
+  t:function(x){return (window.APL_LANG_AR&&window.APL_LANG_AR[x])||x;},
+  prayerAlert:{ alarmDiag:function(){} } };
+</script>
+<script src="js/lang-ar.js"></script>
+<script>window.APL_LANG_AR=Object.assign({},window.APL_LANG_AR,window.APL_LANG_AR_EXTRA||{});</script>
+<script src="js/adhan-screen.js"></script>
+<script>
+setTimeout(function(){
+  try { APL.adhanScreen.show({key:"dhuhr", holdMs:22000}); } catch(e){ __errs.push("SHOW: "+e.message); }
+  setTimeout(function(){
+    var d=document.getElementById("errs");
+    d.textContent = __errs.length ? ("ERRORS: "+__errs.join(" | ")) : "ok: card open="+APL.adhanScreen.isOpen()+" name="+(document.querySelector(".adh__name")||{}).textContent+" state="+(document.querySelector(".adh__state")||{}).textContent;
+  }, 400);
+}, 150);
+</script>
+</body></html>

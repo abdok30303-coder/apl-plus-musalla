@@ -2057,6 +2057,10 @@ window.APL_LANG_AR_EXTRA = {
     "Test the Background Alarm in 60s": "اختبر منبه الخلفية بعد ٦٠ ثانية",
     "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• مسار التنبيه: ديمون الروت — التنبيه بيشتغل في الخلفية واللانشر مبيتفتحش",
     "• Alert route: system alarm — the launcher opens at the prayer time": "• مسار التنبيه: منبه نظام — اللانشر بيتفتح في وقت الصلاة",
+    "Prayer": "الصلاة",
+    "The adhan is playing": "الأذان شغال",
+    "The adhan has ended": "خلص الأذان",
+    "Press OK or Return to close": "اضغط OK أو رجوع للإغلاق",
     "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "بيجدول منبه حقيقي من منبهات النظام بعد دقيقة، عشان نتأكد إن التنبيه بالخلفية بيشتغل على التلفزيون ده.",
     "Background Alarm Test": "اختبار منبه الخلفية",
     "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "المنبه اتسجل. افتح تطبيق تاني أو مدخل HDMI دلوقتي واستنى دقيقة: الأذان لازم يبدأ لوحده.",
@@ -3796,6 +3800,9 @@ window.APL_LANG_FR = {
  "Test the Background Alarm in 60s": "Tester l'alarme d'arrière-plan dans 60 s",
  "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• Voie d'alerte : démon root — l'alerte se joue en arrière-plan et le lanceur reste fermé",
  "• Alert route: system alarm — the launcher opens at the prayer time": "• Voie d'alerte : alarme système — le lanceur s'ouvre à l'heure de la prière",
+ "The adhan is playing": "L'adhan est en cours",
+ "The adhan has ended": "L'adhan est terminé",
+ "Press OK or Return to close": "Appuyez sur OK ou Retour pour fermer",
  "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "Programme une vraie alarme système dans une minute, pour prouver l'alerte d'arrière-plan sur ce téléviseur.",
  "Background Alarm Test": "Test de l'alarme d'arrière-plan",
  "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "Alarme programmée. Ouvrez une autre application ou une entrée HDMI maintenant et attendez une minute : l'adhan doit démarrer tout seul.",
@@ -15952,6 +15959,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 if (resumed && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true);
             });
         }
+        /* v8.9.125: the adhan of an alarm launch ended: close the small card now, which also takes the TV back to
+           the screen that was there before the alarm. The flag is cleared so a later alert cannot close a card twice. */
+        if (alarmLaunchKey) {
+            alarmLaunchKey = "";
+            try { if (APL.adhanScreen && APL.adhanScreen.done) APL.adhanScreen.done("audio-end"); } catch (e5) {}
+        }
     }
     function pauseAudioPack() {
         var pPack = (!APL.audioPack || !APL.audioPack.isPlaying || !APL.audioPack.isPlaying())
@@ -16129,6 +16142,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        carry on exactly as before.
        ============================================================ */
     var ALARM_KEY = "apl.alarmIds", ALERT_PARAM = "apl_alert";
+    /* v8.9.125: set while the adhan playing belongs to an alarm launch, so the small adhan card is closed the
+       moment that sound ends (js/adhan-screen.js). Empty on every other path. */
+    var alarmLaunchKey = "";
     function TZ(name) { try { return global.tizen && global.tizen[name] ? global.tizen[name] : null; } catch (e) { return null; } }
     function appId() { try { return global.tizen.application.getCurrentApplication().appInfo.id; } catch (e) { return null; } }
     function alarmList() {
@@ -16343,6 +16359,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         diag({ launch: key, launchAt: Date.now() });
         var restore = alarmAudible();
         setTimeout(restore, 20000);
+        /* v8.9.125: an alarm launch opens the small adhan card instead of the Home screen. It is one DOM node with an
+           inline star, no library and no image, and the sound starts on the very next line; the card is closed by
+           finish() the moment the adhan ends, so the TV returns to the screen that was there before the alarm. */
+        alarmLaunchKey = key;
+        try {
+            if (APL.adhanScreen && APL.adhanScreen.show) {
+                APL.adhanScreen.show({ key: key, holdMs: key === "maghrib_ramadan" ? 26000 : 22000 });
+            }
+        } catch (e0) {}
         try { play(FILES[key] ? key : "isha"); } catch (e) {}
         return key;
     }
@@ -16351,10 +16376,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         function arm() {
             if (armOnce) return;
             armOnce = true;
+            /* v8.9.125: an alarm launch shows the card and starts the adhan first, before anything else boots */
+            try { alarmPlay(); } catch (e) {}
             /* the prayer times load late on a cold start, so the sync repeats until it registers at least one alarm */
             [2500, 12000, 30000, 60000, 120000].forEach(function (ms) {
                 setTimeout(function () {
-                    if (ms === 2500) { try { alarmPlay(); } catch (e) {} }
                     try {
                         alarmSync().then(function (n) {
                             if (n > 0) diag({ firstOkAt: ms });
@@ -16398,6 +16424,151 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/prayer-alert.js"]=1;
+/* === js/adhan-screen.js === */
+/* ============================================================
+   adhan-screen.js — the small adhan window a prayer alarm opens.
+
+   A Tizen alarm always brings the app to the front (developer.tizen.org: "When an alarm is triggered, the
+   application is launched"), so without root the launcher has to show something at the prayer time. Instead of
+   the Home screen this is one compact card: the prayer name, the adhan state and one hint line.
+
+   It stays up exactly as long as the adhan itself. js/prayer-alert.js calls done() from its finish(), i.e. the
+   moment the audio ends, and the app then hides itself so the TV goes back to the screen that was there before the
+   alarm. hide() is Samsung multitasking (supported on Tizen 6.5 premium model groups), with exit() as the fallback.
+   ============================================================ */
+(function (global) {
+    "use strict";
+    var APL = global.APL;
+    if (!APL) return;
+
+    var NAMES = { fajr: "Fajr", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", maghrib_ramadan: "Maghrib", cannon: "Maghrib", isha: "Isha" };
+    var root = null, nameEl = null, stateEl = null, holdTimer = 0, closeTimer = 0, opts = null, styled = false;
+
+    function t(s) { return APL.t ? APL.t(s) : s; }
+    function el(tag, cls) { var e = global.document.createElement(tag); if (cls) e.className = cls; return e; }
+
+    /* the ornament is the house eight-pointed star: two squares, thin gold stroke, nothing else */
+    var STAR = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round">' +
+               '<rect x="9.4" y="9.4" width="21.2" height="21.2"/>' +
+               '<rect x="9.4" y="9.4" width="21.2" height="21.2" transform="rotate(45 20 20)"/></svg>';
+
+    var CSS = ".adh{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;" +
+        "background:radial-gradient(120% 90% at 50% 38%,rgba(26,22,12,.93),rgba(6,8,12,.97));opacity:0;transition:opacity .22s ease}" +
+        ".adh.is-on{opacity:1}" +
+        ".adh__card{min-width:700px;max-width:900px;padding:52px 76px 44px;border-radius:30px;text-align:center;" +
+        "background:linear-gradient(180deg,rgba(32,36,44,.97),rgba(15,18,24,.98));border:1px solid rgba(201,162,39,.42);" +
+        "box-shadow:0 30px 90px rgba(0,0,0,.66),inset 0 1px 0 rgba(255,255,255,.05)}" +
+        ".adh__star{display:block;width:54px;height:54px;margin:0 auto 16px;color:#c9a227;opacity:.95}" +
+        ".adh__name{font-size:76px;line-height:1.15;font-weight:600;color:#f3e6c4}" +
+        ".adh__line{width:130px;height:1px;margin:20px auto 22px;background:linear-gradient(90deg,rgba(201,162,39,0),rgba(201,162,39,.6),rgba(201,162,39,0))}" +
+        ".adh__state{font-size:34px;color:#cfd6e0}" +
+        ".adh__hint{margin-top:24px;font-size:28px;color:#8d97a5}";
+
+    function inject() {
+        if (styled) return;
+        styled = true;
+        try {
+            var s = global.document.createElement("style");
+            s.id = "adh-style";
+            s.appendChild(global.document.createTextNode(CSS));
+            (global.document.head || global.document.body).appendChild(s);
+        } catch (e) {}
+    }
+
+    function build() {
+        inject();
+        root = el("div", "adh");
+        var card = el("div", "adh__card");
+        var star = el("div", "adh__star");
+        star.innerHTML = STAR;
+        nameEl = el("div", "adh__name");
+        stateEl = el("div", "adh__state");
+        var hint = el("div", "adh__hint");
+        hint.textContent = t("Press OK or Return to close");
+        card.appendChild(star); card.appendChild(nameEl);
+        card.appendChild(el("div", "adh__line"));
+        card.appendChild(stateEl); card.appendChild(hint);
+        root.appendChild(card);
+        global.document.body.appendChild(root);
+        root.addEventListener("keydown", onKey, true);
+        return root;
+    }
+
+    function onKey(e) {
+        var K = APL.KEY || {};
+        var code = e && (e.keyCode || e.which);
+        if (code === (K.ENTER || 13) || code === (K.RETURN || 10009) || code === (K.ESC || 27)) {
+            try { e.preventDefault(); e.stopPropagation(); } catch (e2) {}
+            close("key");
+        }
+    }
+
+    /* Tizen: hide() keeps the app warm and puts the TV back on the screen that was there before the alarm.
+       exit() is the fallback when hide() is not available on this firmware. */
+    function leave() {
+        var how = "";
+        try {
+            var app = global.tizen && global.tizen.application ? global.tizen.application.getCurrentApplication() : null;
+            if (app && typeof app.hide === "function") { app.hide(); how = "hide"; }
+        } catch (e) { how = ""; }
+        if (!how) {
+            try { global.tizen.application.getCurrentApplication().exit(); how = "exit"; } catch (e2) {}
+        }
+        try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how }); } catch (e3) {}
+        return how;
+    }
+
+    function close(reason) {
+        if (!root) return "";
+        clearTimeout(holdTimer); clearTimeout(closeTimer);
+        holdTimer = closeTimer = 0;
+        var o = opts || {};
+        try { root.classList.remove("is-on"); } catch (e) {}
+        var node = root;
+        root = null; nameEl = stateEl = null; opts = null;
+        setTimeout(function () { try { node.parentNode.removeChild(node); } catch (e) {} }, 240);
+        var how = (o.onDone ? o.onDone(reason) : leave());
+        return how || "";
+    }
+
+    function show(o) {
+        o = o || {};
+        if (root) close("reopen");
+        opts = o;
+        build();
+        var key = String(o.key || "isha");
+        var label = NAMES[key] ? t(NAMES[key]) : t("Prayer");
+        if (APL.lang === "ar" && o.name) label = o.name;
+        nameEl.textContent = label;
+        stateEl.textContent = t("The adhan is playing");
+        try { root.classList.add("is-on"); } catch (e) {}
+        /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
+           This timer is only a guard for an audio element that never reports 'ended'. */
+        var hold = Math.max(5000, Math.min(60000, Number(o.holdMs) || 22000));
+        holdTimer = setTimeout(function () { done("timeout"); }, hold + 4000);
+        return true;
+    }
+
+    /* the adhan ended: one short beat so the card does not vanish mid-frame, then leave the app */
+    function done(reason) {
+        if (!root) return "";
+        clearTimeout(holdTimer); holdTimer = 0;
+        if (stateEl) stateEl.textContent = t("The adhan has ended");
+        closeTimer = setTimeout(function () { close(reason || "done"); }, 320);
+        return "done";
+    }
+
+    APL.adhanScreen = {
+        show: show,
+        done: done,
+        close: close,
+        leave: leave,
+        isOpen: function () { return !!root; },
+        nameOf: function (key) { return NAMES[key] ? t(NAMES[key]) : t("Prayer"); }
+    };
+})(window);
+
+;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/adhan-screen.js"]=1;
 /* === js/islamic.js === */
 /* ============================================================
    islamic.js — the Hijri date and the Islamic occasions (v1.2.51).

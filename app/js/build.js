@@ -32,6 +32,7 @@ window.APL_BUILD = {
     "js/dst-rules.js",
     "js/prayer.js",
     "js/prayer-alert.js",
+    "js/adhan-screen.js",
     "js/islamic.js",
     "js/auto-location.js",
     "js/first-run.js",
