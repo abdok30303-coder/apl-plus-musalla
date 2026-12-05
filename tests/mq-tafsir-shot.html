@@ -1,0 +1,29 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#05090f;font-family:"APL Cairo",sans-serif}
+#m{position:fixed;left:0;top:0;z-index:99999;background:#000c;color:#0f0;font:16px monospace;padding:6px;white-space:pre;direction:ltr}</style>
+</head><body>
+<div id="m">measuring…</div>
+<script>
+var T=function(s){return s;};
+function el(tag,cls,txt){var d=document.createElement(tag);if(cls)d.className=cls;if(txt!=null)d.textContent=txt;return d;}
+var modal=el("div","mq__tafsir-modal is-open");modal.style.display="flex";modal.style.zIndex="999999";
+var head=el("div","mq__tf-head");var tw=el("div");tw.appendChild(el("div","mq__tf-title","تفسير السعدي (تيسير الكريم الرحمن)"));
+tw.appendChild(el("div","mq__tf-meta","سورة البقرة · الآية ٢٥٥"));head.appendChild(tw);modal.appendChild(head);
+var body=el("div","mq__tf-body");
+var vc=el("div","mq__tf-verse-card");vc.appendChild(el("i","mq__tf-orn"));
+vc.appendChild(el("div","mq__tf-verse-text","اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ﴿٢٥٥﴾"));
+body.appendChild(vc);
+var content=el("div","mq__tf-content");content.tabIndex=0;
+var para="هذه آية الكرسي، وهي أعظم آية في القرآن، اشتملت على توحيد الله وإثبات حياته وقيوميته وعلمه وإحاطته، وفيها من الأدلة على كمال قدرته وسعة علمه ما لا يحصيه وصف واصف. ";
+for(var i=0;i<9;i++)content.appendChild(el("div","mq__tafsir-para",para));
+body.appendChild(content);modal.appendChild(body);
+var foot=el("div","mq__tf-foot");foot.appendChild(el("div","mq__stat-hint",""));
+var hint=el("div","mq__stat-hint");hint.setAttribute("dir","rtl");hint.textContent="▲▼ للتمرير · ◄ التالية · السابقة ► · زر القناة: تغيير الشكل · OK أو رجوع للإغلاق";
+foot.appendChild(hint);modal.appendChild(foot);
+document.body.appendChild(modal);
+function r(e){var b=e.getBoundingClientRect();return {t:Math.round(b.top),h:Math.round(b.height),b:Math.round(b.bottom)};}
+var M=r(modal),B=r(body),C=r(content),F=r(foot),V=r(vc);
+document.getElementById("m").textContent="viewport "+innerWidth+"x"+innerHeight+" | modal "+JSON.stringify(M)+"\nbody "+JSON.stringify(B)+"  verse "+JSON.stringify(V)+"\ncontent "+JSON.stringify(C)+"\nfoot "+JSON.stringify(F)+"\ngap under content = "+(F.t-C.b)+"px | gap under foot = "+(1080-F.b)+"px";
+</script>
+</body></html>
