@@ -1,3 +1,12 @@
+## 8.9.124
+
+- Prayer alert route: with a working root daemon that holds the prayer schedule, the daemon plays the alert in the background and no system alarm is registered, so the launcher is not opened on the TV at the prayer time.
+- Without root the 8.9.122 system alarm path is unchanged: the alarm starts the launcher and the launcher plays the adhan.
+- The daemon route needs both facts: Vetro reachable and a prayer schedule the daemon received in the last 36 hours. A TV whose daemon never got the times keeps the alarm instead of going silent.
+- Catch-up no longer plays a prayer the daemon already played.
+- Settings > Support > Alert Readiness Check now names the route in use.
+- No daemon or updater change.
+
 ## 8.9.123
 
 - HDMI picture recording: the SHOW screen no longer tells you to press START with no way to do it. When there are no saved snapshots it offers a "Start the recording now" button, and the text says what is missing and when to come back.
