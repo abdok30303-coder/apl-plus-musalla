@@ -1007,7 +1007,10 @@
            mail app straight away, which is why it is used here. Up to 216 characters. Empty = the Support
            item only says the link is not set. */
         support: {
-            url: "https://ko-fi.com/abdulrahmankhalid32781"
+            url: "https://ko-fi.com/abdulrahmankhalid32781",
+            /* Settings > Support > Contact Support: the address printed on that page and inside its QR
+               (mailto:). The screen cannot open a mailto link, so the page is read with a phone camera. */
+            mail: "support@salahlauncher.anonaddy.me"
         }
     };
 })(window);
@@ -1761,6 +1764,12 @@ window.APL_LANG_AR_EXTRA = {
     "Forgets the downloaded updates and goes back to the version installed by APL Launcher Setup.": "ينسى التحديثات المنزّلة ويعود إلى الإصدار المثبّت من APL Launcher Setup.",
     "Automatic updates from GitHub.": "تحديثات تلقائية من GitHub.",
     "Support Salah Launcher": "ادعم Salah Launcher",
+    "Contact Support": "اتصل بالدعم",
+    "Write to us about a problem, a suggestion or a question about Salah Launcher.": "اكتب لنا عن مشكلة أو اقتراح أو سؤال يخص Salah Launcher.",
+    "Scan the code with your phone's camera: the mail app opens with our address ready to write.": "امسح الكود بكاميرا الموبايل: هيفتح تطبيق الإيميل وعنواننا جاهز للكتابة.",
+    "The screen cannot send email by itself, so the code is for your phone.": "الشاشة مش بتبعت إيميل لوحدها، فالكود ده للموبايل.",
+    "Back closes this page.": "زر الرجوع بيقفل الصفحة.",
+    "The support address in large letters, and a code your phone scans to open the mail app ready to write.": "عنوان الدعم بحروف كبيرة، وكود تمسحه بالموبايل يفتح الإيميل جاهز للكتابة.",
     "Support link is not set": "رابط الدعم غير مضبوط",
     "Scan the code with your phone's camera. Thank you!": "امسح الرمز بكاميرا هاتفك. شكرًا لك!",
     "Salah Launcher is free and open source. If it is useful to you, you can support its development: OK shows a code to scan with your phone.": "Salah Launcher مجاني ومفتوح المصدر. إن أفادك يمكنك دعم تطويره: اضغط OK لعرض رمز تمسحه بهاتفك.",
@@ -3867,6 +3876,12 @@ window.APL_LANG_FR = {
  "What happened the last time Install Update ran: the step and the reason if it failed.": "Ce qui s'est passé la dernière fois que Installer la mise à jour a été lancé : l'étape et la raison en cas d'échec.",
  "Automatic updates from GitHub.": "Mises à jour automatiques depuis GitHub.",
  "Support Salah Launcher": "Soutenir Salah Launcher",
+ "Contact Support": "Contacter le support",
+ "Write to us about a problem, a suggestion or a question about Salah Launcher.": "Écrivez-nous pour un problème, une suggestion ou une question sur Salah Launcher.",
+ "Scan the code with your phone's camera: the mail app opens with our address ready to write.": "Scannez le code avec l'appareil photo de votre téléphone : la messagerie s'ouvre avec notre adresse prête à écrire.",
+ "The screen cannot send email by itself, so the code is for your phone.": "L'écran ne peut pas envoyer d'e-mail de lui-même : le code est pour votre téléphone.",
+ "Back closes this page.": "Retour ferme cette page.",
+ "The support address in large letters, and a code your phone scans to open the mail app ready to write.": "L'adresse du support en grands caractères, et un code à scanner avec votre téléphone pour ouvrir la messagerie prête à écrire.",
  "Support link is not set": "Le lien de soutien n'est pas défini",
  "Scan the code with your phone's camera. Thank you!": "Scannez le code avec l'appareil photo de votre téléphone. Merci !",
  "Salah Launcher is free and open source. If it is useful to you, you can support its development: OK shows a code to scan with your phone.": "Salah Launcher est gratuit et open source. S'il vous est utile, vous pouvez soutenir son développement : OK affiche un code à scanner avec votre téléphone.",
@@ -25426,6 +25441,87 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/system-components.js"]=1;
+/* === js/support-page.js === */
+/* ============================================================
+   support-page.js — Settings > Support > Contact Support.
+
+   The address in letters big enough to read across a room, a QR of
+   mailto:<address> under it, and one line asking the viewer to scan it with a
+   phone camera: the screen cannot open a mailto link, so the phone does the
+   writing. The remote only opens this page and closes it (Back): there is no
+   row to walk and nothing to press, so nothing scales when it opens.
+   ============================================================ */
+(function (global) {
+    "use strict";
+
+    var APL = global.APL;
+
+    var root = null, nav = null, openFlag = false;
+
+    /* The address is kept in js/site-config.js (support.mail), so it is changed in one place. */
+    function mail() {
+        var s = (global.APL_SITE && global.APL_SITE.support) || {};
+        return String(s.mail || "support@salahlauncher.anonaddy.me");
+    }
+
+    function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+    }
+
+    function build() {
+        root = el("section", "aplpage aplpage--support");
+
+        var head = el("div", "aplpage__head"), wrap = el("div", "aplpage__titlewrap");
+        wrap.appendChild(el("h1", "aplpage__title", APL.t("Contact Support")));
+        wrap.appendChild(el("p", "aplpage__sub", APL.t("Write to us about a problem, a suggestion or a question about Salah Launcher.")));
+        head.appendChild(wrap);
+
+        var body = el("div", "aplpage__body"), card = el("div", "supportcard");
+        card.appendChild(el("div", "supportcard__mail", mail()));
+        var rule = el("div", "supportcard__rule");
+        rule.appendChild(el("span", "supportcard__dot"));
+        card.appendChild(rule);
+        var qr = el("div", "supportcard__qr");
+        if (APL.qr) qr.appendChild(APL.qr.canvas("mailto:" + mail(), 360));
+        card.appendChild(qr);
+        card.appendChild(el("p", "supportcard__scan",
+            APL.t("Scan the code with your phone's camera: the mail app opens with our address ready to write.")));
+        card.appendChild(el("p", "supportcard__note",
+            APL.t("The screen cannot send email by itself, so the code is for your phone.")));
+        body.appendChild(card);
+
+        root.appendChild(head);
+        root.appendChild(body);
+        root.appendChild(el("p", "aplpage__hint", APL.t("Back closes this page.")));
+        document.body.appendChild(root);
+
+        nav = new APL.Nav({ onBack: close });
+        nav.setTiles([]);      /* no row to walk: OK does nothing, Back closes */
+    }
+
+    function open() {
+        if (!root) build();
+        openFlag = true;
+        root.classList.add("is-open");
+        document.body.classList.add("has-aplpage");
+        APL.pushNav(nav);
+    }
+
+    function close() {
+        if (!openFlag) return;
+        openFlag = false;
+        root.classList.remove("is-open");
+        document.body.classList.remove("has-aplpage");
+        APL.popNav(nav);
+    }
+
+    APL.supportPage = { open: open, close: close, isOpen: function () { return openFlag; } };
+})(window);
+
+;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/support-page.js"]=1;
 /* === js/services.js === */
 /* ============================================================
    services.js — Settings › General › Samsung Services.

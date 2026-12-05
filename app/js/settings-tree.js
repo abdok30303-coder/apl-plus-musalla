@@ -1816,6 +1816,9 @@
                     APL.alert({ title: APL.t("Support Salah Launcher"), message: APL.t("Scan the code with your phone's camera. Thank you!"),
                                 node: qr, buttons: [{ label: APL.t("OK") }] });
                 }, APL.t("Salah Launcher is free and open source. If it is useful to you, you can support its development: OK shows a code to scan with your phone."), "heart"),
+                /* v8.9.120: the support address, big, with a code the phone scans to write the mail. */
+                action(APL.t("Contact Support"), function () { if (APL.supportPage) APL.supportPage.open(); },
+                    APL.t("The support address in large letters, and a code your phone scans to open the mail app ready to write."), "info"),
                 menu(APL.t("About This Screen"), "info", [
                     info(APL.t("Name"), function () { return sys.product().name; }),
                     info(APL.t("Model"), function () { return sys.product().model; }),

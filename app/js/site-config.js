@@ -61,7 +61,10 @@
            mail app straight away, which is why it is used here. Up to 216 characters. Empty = the Support
            item only says the link is not set. */
         support: {
-            url: "https://ko-fi.com/abdulrahmankhalid32781"
+            url: "https://ko-fi.com/abdulrahmankhalid32781",
+            /* Settings > Support > Contact Support: the address printed on that page and inside its QR
+               (mailto:). The screen cannot open a mailto link, so the page is read with a phone camera. */
+            mail: "support@salahlauncher.anonaddy.me"
         }
     };
 })(window);

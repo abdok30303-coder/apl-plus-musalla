@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contact Support page (shot)</title>
+<link rel="stylesheet" href="../app/css/launcher.css">
+<link rel="stylesheet" href="../app/css/glass.css">
+<link rel="stylesheet" href="../app/css/custom.css">
+<link rel="stylesheet" href="../app/css/luxe.css">
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #08110E; }
+  /* a stand-in for the Home Screen behind the frosted pane (the page is translucent) */
+  body::before { content: ""; position: fixed; inset: 0; background:
+      radial-gradient(60% 70% at 20% 10%, rgba(40, 120, 90, 0.45), transparent 70%),
+      radial-gradient(50% 60% at 85% 80%, rgba(160, 120, 60, 0.30), transparent 70%),
+      linear-gradient(160deg, #0B1A15, #050907); }
+</style>
+</head>
+<body>
+<script>
+  /* the language the launcher itself reads: the saved pref, the same key i18n.js uses */
+  try { localStorage.setItem("apl.prefs", JSON.stringify({ language: (new URLSearchParams(location.search)).get("lang") || "en" })); } catch (e) {}
+</script>
+<script src="../app/js/lang-ar.js"></script>
+<script src="../app/js/lang-fr.js"></script>
+<script src="../app/js/i18n.js"></script>
+<script src="../app/js/qr.js"></script>
+<script src="../app/js/navigation.js"></script>
+<script src="../app/js/support-page.js"></script>
+<script>
+  window.APL_SITE = { support: { url: "https://ko-fi.com/abdulrahmankhalid32781", mail: "support@salahlauncher.anonaddy.me" } };
+  APL.supportPage.open();
+  /* measurement for the shot: the address must sit on one line, the page must not scroll */
+  setTimeout(function () {
+    var m = document.querySelector(".supportcard__mail"), c = document.querySelector(".supportcard");
+    document.title = "probe " + JSON.stringify({ mail: m.scrollWidth, card: c.clientWidth, pageH: document.body.scrollHeight, dir: document.documentElement.dir, lang: document.documentElement.lang });
+  }, 300);
+</script>
+</body>
+</html>

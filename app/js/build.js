@@ -54,6 +54,7 @@ window.APL_BUILD = {
     "js/tasks-page.js",
     "js/backup.js",
     "js/system-components.js",
+    "js/support-page.js",
     "js/services.js",
     "js/vetro-watch.js",
     "js/settings.js",
