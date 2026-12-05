@@ -269,7 +269,7 @@
         /* v8.9.131 (owner): how the quality drops, not only that it does - the three causes, each one honest
            about what is certain and what is not. The owner's own TV is the test. */
         "Why the picture quality changes: it is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work in this path.",
-        "The picture is scaled to the app window (1920\u00d71080) inside the app, so it is not a 1:1 pass-through.",
+        "The picture is scaled to the app window (1920\u00d71080) inside the app, so it is not a direct pass-through.",
         "The remote controls the launcher, not the device on the input: you cannot change the receiver's channels from it.",
         "These are the honest expectations, not measurements: trying it on your own TV is what settles how it looks.",
         "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",

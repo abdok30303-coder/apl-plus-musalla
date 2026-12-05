@@ -4,6 +4,8 @@
 - The lines say plainly that these are expectations, not measurements, and that trying it on your own TV is what settles how it looks.
 - The Settings hero keeps the row's description on screen while the explanation is up, at reading size, so the quality note is read before the details.
 - The explanation screen holds all its lines on one screen (78vw wide, no line behind a scroll a remote cannot do), and the quality note is its first line.
+- README has a section for the cover in Arabic and English: what it does, how to turn it on, the code and what happens if it is forgotten, strength and colour, that it needs no root, and its limits said plainly (the quality drop and why, the remote controls the launcher, and only the launcher's own routes are closed).
+- The description next to the option and the top of the How the cover behaves screen use the same wording as the README.
 - No daemon or updater change.
 
 ## 8.9.130

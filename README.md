@@ -164,6 +164,20 @@ All of these are guidance tools that help you work the numbers out. They are not
 - **A cover layer over an HDMI input**: Settings › HDMI Cover keeps the launcher on screen and shows the input behind a coloured pane at a strength you choose, instead of switching the screen to it. Off by default, and opened with a four-digit code you set yourself. If you forget the code, uninstall the app: that clears its storage, so the code and the cover settings go with it and the launcher comes back with the cover off.
 - **Themes, a light mode and a screensaver**, with performance switches for a slow panel.
 
+### The HDMI cover
+
+Settings › HDMI Cover keeps the launcher on screen and shows an HDMI input behind its own page, with a coloured pane over it, instead of switching the screen to the input. Off by default.
+
+- **Turning it on**: Settings › HDMI Cover › "Cover the HDMI Picture". The first time, you choose a four-digit code.
+- **The code** is kept on this TV only, as a salted hash (PBKDF2-HMAC-SHA256, 20000 rounds; a webview without Web Crypto falls back to a 600-round SHA-256 chain). It is asked for when you close the cover, when you press Back, and when you turn the cover off or change its strength or colour. Five wrong tries start a 30-second wait that doubles up to 15 minutes.
+- **Forgot the code?** Uninstall the app. That clears its storage, so the code and the cover settings go with it and the launcher comes back with the cover off. An in-place update keeps them.
+- **Strength and colour**: 0-90% in 10% steps, and three colours: black, navy and dark gray.
+- **No root needed**: it uses only the public web APIs (tizen.tvwindow and tizen.systeminfo). Nothing in this path calls root, APLSourceHandoff.dll or tvExec, and a test fails if anything ever does.
+- **The picture quality drops when it is on, and here is how**: the picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work that way. It is scaled to the app window (1920×1080) inside the app, so it is not a direct pass-through. The remote controls the launcher, not the device on the input, so you cannot change the receiver's channels from it. These are expectations, not measurements: trying it on your own TV is what settles how it looks.
+- **It closes the launcher's own routes only**: while the cover is on, the Sources screen, the Sources tile, the Control Center button and the Smart Hub tile in the launcher say the cover is on instead of opening. The remote's Source and Home keys go to Samsung's own screens, and no app can take those keys.
+- **If the TV refuses the window**, the cover steps back and the input opens the usual way, with the reason on screen. No signal and a blocked picture are not failures: the cover stays up.
+- **Every step is written down** in Settings › About This Screen › HDMI Handoff Status.
+
 ### Language, remote and accessibility
 
 - **Arabic, English and French** interfaces, switchable in Settings, with Arabic numerals in Arabic and a right-to-left layout that is real, not mirrored English. Where a French string is not translated yet, it shows in English rather than in Arabic.
@@ -331,6 +345,20 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 - **مصادر HDMI وغيرها** كبلاطات لوحدها، فمش هتشوف شاشة المصادر بتاعة سامسونج. وفتح المدخل بيمشي على مسار التلفزيون الأصلي لو فيه روت، وعلى مسار Tizen العادي لو مفيش.
 - **طبقة ستر فوق مدخل HDMI**: من الإعدادات › طبقة ستر HDMI اللانشر بيفضل على الشاشة وبيعرض المدخل ورا طبقة بلون بشفافية إنت اللي تختارها، بدل ما الشاشة تتحوّل للمدخل. مقفول افتراضيًا، وبيتفتح بكود أربع أرقام إنت اللي بتختاره. ولو نسيت الكود، شيّل التطبيق: ده بيمسح تخزينه، فالكود وإعدادات الطبقة بيروحوا معاه واللانشر بيرجع والطبقة مقفولة.
 - **ثيمات ووضع نهاري وحافظ شاشة**، ومفاتيح أداء للشاشات البطيئة.
+
+#### طبقة ستر HDMI
+
+الإعدادات › طبقة ستر HDMI بتخلي اللانشر يفضل على الشاشة ويعرض مدخل HDMI ورا صفحته، وفوقه طبقة بلون بشفافية إنت اللي تختارها، بدل ما الشاشة تتحوّل للمدخل. مقفولة افتراضيًا.
+
+- **إزاي تفعّلها**: الإعدادات › طبقة ستر HDMI › «ستر صورة HDMI». أول مرة بتختار كود أربع أرقام.
+- **الكود** بيتخزن على التلفزيون ده بس، كـhash معاه ملح (PBKDF2-HMAC-SHA256 بـ20000 دورة، ولو الـwebview مافيهوش Web Crypto بيرجع لسلسلة SHA-256 بـ600 دورة). بيتطلب لما تقفل الطبقة، ولما تدوس رجوع، ولما تقفل الخيار أو تغيّر القوة أو اللون. خمس محاولات غلط بتبدأ انتظار 30 ثانية بيتضاعف لحد 15 دقيقة.
+- **نسيت الكود؟** شيّل التطبيق. ده بيمسح تخزينه، فالكود وإعدادات الطبقة بيروحوا معاه واللانشر بيرجع والطبقة مقفولة. التحديث العادي بيحتفظ بيهم.
+- **القوة واللون**: من 0% لـ90% بخطوات 10%، وتلات ألوان: أسود، كحلي، رمادي غامق.
+- **من غير روت**: بتستخدم Web APIs عامة بس (tizen.tvwindow وtizen.systeminfo). مفيش في مسارها أي روت ولا APLSourceHandoff.dll ولا tvExec، وتست بيفشل لو حاجة منهم رجعت.
+- **جودة الصورة بتقل وهي شغالة، وأهو إزاي**: الصورة بتترسم جوّه نافذة اللانشر نفسها مش مسار الفيديو الأصلي بتاع التلفزيون، فممكن تفقد شوية حدة أو تشبع، وHDR غالبًا مش هيشتغل بالطريقة دي. والرسم بيبقى على مقاس نافذة التطبيق (1920×1080) والقياس بيحصل جوّه التطبيق، فمش بتمرّ زي ما هي. والريموت بيتحكم في اللانشر مش في الجهاز المتوصل، فمش هتقدر تغيّر قنوات الرسيفر منه. دي توقعات مش قياسات: التجربة على تلفزيونك هي اللي هتأكد الشكل.
+- **بتقفل مسارات اللانشر بس**: وهي شغالة، شاشة المصادر وبلاطة المصادر وزرار مركز التحكم وبلاطة Smart Hub جوّه اللانشر بيقولوا إن الطبقة شغالة بدل ما يفتحوا. أما زرار Source و Home في الريموت فبيروحوا لشاشات سامسونج، ومفيش تطبيق يقدر ياخد الأزرار دي.
+- **ولو التلفزيون رفض النافذة**، الطبقة بتتراجع والمدخل بيفتح بالطريقة العادية، والسبب بيظهر على الشاشة. مفيش إشارة أو صورة محجوبة مش فشل: الطبقة بتفضل شغالة.
+- **كل خطوة متسجّلة** في الإعدادات › عن الشاشة › HDMI Handoff Status.
 
 #### اللغة والريموت والوصول
 
