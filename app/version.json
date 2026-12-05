@@ -1,8 +1,8 @@
 {
- "version": "8.9.119",
+ "version": "8.9.121",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.119: ثيمين قراءة جديدين («كحلي وذهبي» و«زيتوني غامق») في صفحة الحديث والحكمة مع إعدادات حجم الخط ولونه، شروح رياض الصالحين ٧٨٧ حديث بمصادرها، معاني الكلمات الغريبة لكل حديث، بنك الحظ والشطرنج، زر «حديث» وترتيبه، وإصلاح الفاصلة العربية. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
+ "notes": "v8.9.121: تنبيه الأذان في الخلفية من غير روت — المنبه بيقوم اللانشر في وقت الصلاة وبيشغّل الأذان لوحده والتلفزيون على تطبيق تاني، ولو الصلاحية مرفوضة بيرجع للطريقة القديمة بهدوء؛ والصورة التكيفية بقت بلاطة في مركز التحكم بتقرا حالة التلفزيون الحقيقية، ووضع الصورة بيرجع لوحده بعد قطع الكهرباء، ومركز التحكم والإعدادات بيسيبوا أي أمر فيترو يفشل بهدوء بدل ما يعلّقوا. مفيش تغيير في الديمون ولا التحديث. | v8.9.121: background adhan alerts without root - a system alarm wakes Salah Launcher at the prayer time and it plays the adhan itself even when the TV is on another app, and falls back to the old behaviour quietly if the privilege is refused; the Adaptive Picture tile in the Control Center reads the TV's real state, Picture Mode comes back by itself after a power cut, and the Control Center and Settings let a Vetro command fail quietly instead of hanging. No daemon or updater change.",
  "custom": true,
  "scripts": [
     "js/errlog.js",

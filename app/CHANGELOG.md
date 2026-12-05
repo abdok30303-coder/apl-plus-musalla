@@ -1,3 +1,11 @@
+## 8.9.121
+
+- Background adhan: a Tizen system alarm wakes Salah Launcher at the prayer time, and the launcher plays the adhan itself even when the TV is on another app or an HDMI input. If the system refuses the alarm privilege, nothing changes and the old behaviour stays.
+- Control Center: the Adaptive Picture tile shows the TV's real state and switches it.
+- Picture Mode comes back by itself once after a power cut (Settings > Picture > Keep Picture Mode).
+- Control Center and Settings: a Vetro command that cannot run fails in a second instead of hanging, and the retry ladders stop while Vetro's root is disconnected.
+- The alert daemon itself is unchanged.
+
 ## 8.9.119
 
 - Two approved reading themes (navy and gold, dark olive) in the hadith and Wisdom windows, with settings for type size and ink colour.

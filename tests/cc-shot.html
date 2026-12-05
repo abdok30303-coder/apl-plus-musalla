@@ -8,14 +8,14 @@
    Anything the panel touches that this page does not stub answers with a harmless chainable no-op,
    so the real controlcenter.js runs its real draw() path. */
 window.__errs=[];window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
-var on=location.hash.indexOf("on")>=0, P={gameModeOn:on};
+var on=location.hash.indexOf("on")>=0, P={gameModeOn:on,adaptive:location.hash.indexOf("apoff")<0};
 function anyFn(){var f=function(){return anyFn();};return new Proxy(f,{get:function(t,k){if(k===Symbol.toPrimitive)return function(){return "";};if(typeof k==="symbol")return undefined;return anyFn();},apply:function(){return anyFn();}});}
 function soft(obj){return new Proxy(obj,{get:function(t,k){if(k in t)return t[k];if(k==="then")return undefined;return anyFn();}});}
 window.APL={
   lang:"ar", rtl:true,
   KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
   t:function(x){return (window.APL_LANG_AR&&window.APL_LANG_AR[x])||x;},
-  icon:function(n,s){return '<svg width="'+(s||32)+'" height="'+(s||32)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/></svg>';},
+  icon:function(n,s){var w=(s||32);if(n==="eye")return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>';return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/></svg>';},
   toast:function(){}, pushNav:function(){return 1;}, popNav:function(){},
   timers:{every:function(){},cancel:function(){},after:function(){}},
   radio:soft({isPlaying:function(){return false;},toggle:function(){return {then:function(){}};}}),
@@ -23,7 +23,9 @@ window.APL={
   prayer:{ next:function(){ return {key:"asr",name:"العصر",time:"15:02",ms:5400000}; }, hhmm:function(t){ return "3:02 م"; }, left:function(ms){ var m=Math.round(ms/60000), h=Math.floor(m/60); return h?("بعد "+h+" ساعة و"+(m%60)+" دقيقة"):("بعد "+m+" دقيقة"); }, list:function(){ return []; }, cityName:function(){ return "المدينة"; } },
   sys:soft({pref:function(k){return k==="gameModeOn"?P.gameModeOn:null;},setPref:function(k,v){P[k]=v;},
        game:{get:function(){return Promise.resolve({pending:false,on:P.gameModeOn});},set:function(v){P.gameModeOn=v;return Promise.resolve({pending:false,on:v});}},
-       brightness:function(){return null;},setBrightness:function(){}})
+       brightness:function(){return null;},setBrightness:function(){},
+       /* v8.9.121: the Adaptive Picture tile reads and writes the TV's own value through sys.native */
+       native:{get:function(k){return Promise.resolve(k==="adaptive"?P.adaptive:null);},set:function(k,v){if(k==="adaptive")P.adaptive=v;return Promise.resolve({ok:true});}}})
 };
 window.APL=soft(window.APL);
 </script>

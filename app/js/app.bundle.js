@@ -3508,6 +3508,10 @@ window.APL_LANG_FR = {
  "Eye Saver Mode": "Mode protection des yeux",
  "Reduces blue light.": "Réduit la lumière bleue.",
  "Adaptive Picture": "Image adaptative",
+ "Adaptive Picture adjusts the screen to the light in the room.": "L'image adaptative adapte l'écran à la lumière de la pièce.",
+ "Keep Picture Mode": "Conserver le mode d'image",
+ "After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.": "Après une coupure de courant, l'écran revient sur Dynamique. Avec cette option, Salah Launcher remet une fois le mode que vous aviez au démarrage suivant. Désactivé par défaut.",
+ "Vetro's root is not connected": "La racine de Vetro n'est pas connectée",
  "Adjusts the picture to the light in the room.": "Adapte l'image à la lumière de la pièce.",
  "Eye protection and adaptive picture.": "Protection des yeux et image adaptative.",
  "Expert Settings": "Réglages experts",
@@ -16086,6 +16090,103 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         htmlOrNothing();
     }
 
+    /* ============================================================
+       v8.9.121: the prayer alert with another app (or an HDMI input) in front, WITHOUT root.
+       A Tizen alarm starts the launcher at the prayer time; the launcher is then the app in front, so its own audio is
+       heard, and it plays the azan on the way in. Nothing here is required: no alarm API, a refused privilege or a
+       missing app id all end in a quiet 0, and the old paths (the in-app timer, and the root daemon when there is one)
+       carry on exactly as before.
+       ============================================================ */
+    var ALARM_KEY = "apl.alarmIds", ALERT_PARAM = "apl_alert";
+    function TZ(name) { try { return global.tizen && global.tizen[name] ? global.tizen[name] : null; } catch (e) { return null; } }
+    function appId() { try { return global.tizen.application.getCurrentApplication().appInfo.id; } catch (e) { return null; } }
+    function alarmList() {
+        try { var a = JSON.parse(global.localStorage.getItem(ALARM_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    function clearAlarms() {
+        var A = TZ("alarm"), n = 0;
+        if (!A) return 0;
+        alarmList().forEach(function (id) { try { A.remove(id); n++; } catch (e) {} });
+        try { global.localStorage.removeItem(ALARM_KEY); } catch (e2) {}
+        return n;
+    }
+    /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
+    function alarmSync() {
+        var A = TZ("alarm"), made = [];
+        if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
+        var id = appId();
+        if (!id) return Promise.resolve(0);
+        clearAlarms();
+        var now = Date.now(), L = [];
+        try { L = (APL.prayer && APL.prayer.list) ? (APL.prayer.list() || []) : []; } catch (e) { L = []; }
+        L.forEach(function (t) {
+            if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
+            var at = t.at.getTime ? t.at.getTime() : Number(t.at);
+            if (!at || at < now + 30000) return;
+            try {
+                var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [t.key])];
+                var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
+                made.push(A.add(new global.tizen.AlarmAbsolute(new Date(at)), id, ac));
+            } catch (e2) {}
+        });
+        try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
+        return Promise.resolve(made.length);
+    }
+    /* Which prayer the launcher was started for (an alarm), or "" for a normal start. */
+    function alertFromLaunch() {
+        try {
+            var app = global.tizen && global.tizen.application ? global.tizen.application.getCurrentApplication() : null;
+            var ctl = app && app.getRequestedAppControl ? app.getRequestedAppControl() : null;
+            var data = ctl && ctl.appControl ? ctl.appControl.data : null;
+            for (var i = 0; data && i < data.length; i++) {
+                if (data[i] && data[i].key === ALERT_PARAM) {
+                    var v = data[i].value;
+                    return String((v && v[0]) || "");
+                }
+            }
+        } catch (e) {}
+        try { var m = /[?&]apl_alert=([a-z_]+)/.exec(String(global.location && global.location.search || "")); if (m) return m[1]; } catch (e2) {}
+        return "";
+    }
+    /* The screen must be on and the TV must not be muted, or the azan plays to nobody. The mute is put back after. */
+    function alarmAudible() {
+        try { var P = TZ("power"); if (P && P.request) P.request("SCREEN_NORMAL"); } catch (e) {}
+        var AC = TZ("tvaudiocontrol"), was = false;
+        if (!AC || !AC.getMute || !AC.setMute) return function () {};
+        try { was = !!AC.getMute(); } catch (e2) { return function () {}; }
+        if (!was) return function () {};
+        try { AC.setMute(false); } catch (e3) { return function () {}; }
+        return function () { try { AC.setMute(true); } catch (e4) {} };
+    }
+    function alarmPlay() {
+        var key = alertFromLaunch();
+        if (!key) return "";
+        var restore = alarmAudible();
+        setTimeout(restore, 20000);
+        try { play(FILES[key] ? key : "isha"); } catch (e) {}
+        return key;
+    }
+    if (global.document) {
+        var armOnce = false;
+        function arm() {
+            if (armOnce) return;
+            armOnce = true;
+            setTimeout(function () {
+                try { alarmPlay(); } catch (e) {}
+                try { alarmSync(); } catch (e2) {}
+                /* the prayer times may still be loading at 2.5 s: one more pass, then leave it to the app itself */
+                setTimeout(function () { try { alarmSync(); } catch (e3) {} }, 25000);
+            }, 2500);
+        }
+        try {
+            if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
+            else arm();
+        } catch (e0) { arm(); }
+        /* the user comes back from another app: re-arm for the rest of the day (a no-op when it is already armed) */
+        try { document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { alarmSync(); } catch (e) {} } }); } catch (e1) {}
+    }
+    /* v8.9.121: end of the alarm path */
+
     APL.prayerAlert = {
         play: play,
         test: function (key) { play(key || "isha"); },
@@ -16096,6 +16197,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             return APL.bgAudio.playAlertIn(k, seconds || 8, volume(), sys.pref("radioDuringAlert") !== false);
         },
         isPlaying: function () { return !!playingKey; },
+        alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         filesPresent: function () {
             var ok = {};
             ["fajr", "dhuhr", "asr", "maghrib", "isha"].forEach(function (k) { ok[k] = asset(FILES[k]); });
@@ -33984,6 +34086,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.121: تنبيه الأذان في الخلفية من غير روت — المنبه بيقوم اللانشر في وقت الصلاة وبيشغّل الأذان لوحده حتى لو التلفزيون على تطبيق تاني أو مدخل HDMI، ولو النظام رفض الصلاحية بيرجع للطريقة القديمة بهدوء. والصورة التكيفية بقت بلاطة في مركز التحكم بتقرا حالة التلفزيون الحقيقية، ووضع الصورة بيرجع لوحده بعد قطع الكهرباء، ومركز التحكم والإعدادات بقوا بيسيبوا أمر فيترو يفشل في ثانية بدل ما يعلّقوا. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.119: ثيمين قراءة جديدين معتمدين — «كحلي وذهبي» و«زيتوني غامق» — في صفحة الحديث وصفحة الحكمة (بيتغيّروا من الإعدادات > المظهر أو بزر القنوات CH، والاختيار واحد للاتنين)، وإعدادات لحجم خط الحديث والحكمة ولونه، وشروح رياض الصالحين بقت ٧٨٧ حديث (النووي وابن عثيمين ودليل الفالحين) ومعاها سطر المصدر، وكل حديث بقى له معاني الكلمات الغريبة في نافذة الشرح، وألعاب بنك الحظ والشطرنج، وزر «حديث» في الرئيسية بترتيبه الجديد، وإصلاح الفاصلة العربية «،» اللي كانت بتطلع مربع فاضي. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
                 "✔ 8.9.118: ويدجت الأحاديث — كارت حديث جنب الحكمة أو لوحده (حكمة بس / أحاديث بس / الاتنين) بنفس المقاس والمكان واللون وكل ٥ دقائق، ورياض الصالحين بقى ٣٨٢ حديث على ٨ أبواب، ورجّعنا الزجاج والبلور في صفحة الإعدادات وصفحة الأدوات زي الأول. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
                 "✔ 8.9.117: رياض الصالحين: الباب الرابع والخامس اتحمّلوا (٢٥٧ حديث و٨٣٥ معنى كلمة). صفحة الأدوات معتمة من غير بلور فوق الشاشة الرئيسية. مفيش تغيير في الديمون ولا التنبيهات ولا التحديث. · 8.9.116: صفحة الأدوات بقت معتمة من غير بلور فوق الشاشة الرئيسية (ده كان مصدر تكسير عند فتح الشاشة)، رياض الصالحين بالباب الرابع ١٥١ حديث، بنك الحظ، ومواقع الأطفال التلاتة في «أخرى». مفيش تغيير في الديمون ولا التنبيهات ولا التحديث.",
@@ -34088,6 +34191,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.121: background adhan alerts without root - a system alarm wakes Salah Launcher at the prayer time and it plays the adhan itself even when the TV is on another app or an HDMI input, and it falls back to the old behaviour quietly if the system refuses the privilege. The Adaptive Picture tile in the Control Center reads the TV's real state, Picture Mode comes back by itself after a power cut, and the Control Center and Settings now let a Vetro command fail in a second instead of hanging. No daemon or updater change.",
                 "✔ 8.9.119: two new approved reading themes — Navy and gold, and Dark olive — in the hadith window and the Wisdom window (Settings > Appearance or the CH keys, one choice for both), settings for the hadith and wisdom type size and ink colour, Riyad as-Salihin explanations now on 787 hadiths (an-Nawawi, Ibn Uthaymeen, Dalil al-Falihin) with their source line, the difficult words of every hadith in the explanation panel, Bank el-Haz and chess, the «حديث» button on the Home Screen with its new order, and the Arabic comma «،» no longer drawn as an empty box. No change to the daemon, alerts or the updater.",
                 "✔ 8.9.118: the hadith widget - a hadith card beside the wisdom or on its own (wisdom only / hadiths only / both), same size, place, colour and 5-minute rotation; Riyad as-Salihin is 382 hadiths over 8 doors; and the frosted glass is back on the Settings page and the tool page exactly as before. No change to the daemon, alerts or the updater.",
                 "✔ 8.9.117: Riyad as-Salihin doors 4 and 5 loaded (257 hadiths, 835 word meanings). The tool page is opaque, no blur over the Home Screen. No change to the daemon, alerts or the updater. · 8.9.116: the tool page is opaque, with no blur over the Home Screen (that was the tear when a page opens); Riyad as-Salihin with door 4 at 151 hadiths, Bank el-Haz, and the three kids sites in Tools. No change to the daemon, alerts or the updater.",
