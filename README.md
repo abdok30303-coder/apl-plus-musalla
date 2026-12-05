@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-8.9.119-c9973b?style=for-the-badge">
+  <img alt="version" src="https://img.shields.io/badge/version-8.9.125-c9973b?style=for-the-badge">
   <img alt="platform" src="https://img.shields.io/badge/Samsung%20Tizen-6.5%2B-1b1f4a?style=for-the-badge">
   <img alt="ui" src="https://img.shields.io/badge/UI-Arabic%20%2B%20English-0b6e4f?style=for-the-badge">
   <img alt="offline" src="https://img.shields.io/badge/Mushaf%20%26%20tafsir-offline-8a5cf6?style=for-the-badge">
@@ -86,6 +86,7 @@ A TV is the one screen the whole family gathers around, yet its home screen know
 - **Prayer times and weather for any city in the world:** pick a city or search for one, with the usual calculation method for its country, Asr and high-latitude rules, and weather that follows the prayer city (Celsius or Fahrenheit). Umm Al-Qura uses the 120-minute Isha in Ramadan.
 - **Arabic and English:** every setting, the Quran reader and player, the Wisdom pages and the alerts show English when the app language is English. Verse, tafsir and wisdom texts stay Arabic.
 - **Spoken alerts** at each prayer, a *test alert* button, an option to pause the radio while the alert plays, and a *Friday reminders* option.
+- **A full-screen adhan card at each prayer**, in the mihrab design: a gold arch, an eight-pointed star and the prayer's name in gold. The sound starts before the card is painted, and the TV goes back by itself to the channel, input or app that was on before when the adhan ends.
 - **Hijri and Gregorian dates**, the *last third of the night* and *midnight* times, and countdown cards for **Ramadan**, **the last ten nights**, **mid-Sha'ban** and **Isra and Mi'raj**.
 - **Quran radio** from Cairo, **Surat Al-Kahf** with one press and **Eid takbeerat**. Both play the local file from the `APL-Audio` folder first and stream online (archive.org) only if it is not found.
 - **Ramadan cannon** at Maghrib, with its own switch and a cannon-only test button.
@@ -98,9 +99,10 @@ A TV is the one screen the whole family gathers around, yet its home screen know
 - **Surah index** and a separate **juz' index**, and your place is remembered between sessions.
 - **Instant search** while you type, results in Mushaf order, with an on-screen Arabic keyboard made for a remote.
 - **Tafsir al-Sa'di** for every surah, plus search inside the tafsir.
+- **Riyad al-Salihin** with its explanations, and **word meanings** inside the tafsir, so a verse can be read word by word.
 - **Quran listening page** with online reciters, a picture background, and surah and reciter pickers that match the rest of the launcher (frosted panes, the focused name lit in a neon gradient). In English mode the **English translation** (Saheeh International, from [QuranEnc](https://quranenc.com)) shows under each verse; it is fetched online one surah at a time and is hidden when the TV is offline.
 - **Playing-verse highlight in the Mushaf** is drawn as one dark band per line that never overlaps the next line, in every Mushaf look.
-- **Reading comfort:** font size, line spacing, paper and text colour options, and a page that fits the whole screen, and a screen-margins button so words are not cut at the edges.
+- **Reading comfort:** font size, line spacing, paper and text colour options, ready-made reading themes, and a page that fits the whole screen, and a screen-margins button so words are not cut at the edges.
 
 ### A real launcher
 - **Apple TV–style home** with a glass look, a Top Shelf, a dynamic sky and compact local wallpapers.
@@ -124,7 +126,7 @@ Ideal for Samsung TVs running **Tizen 6.5 and newer**. It is built to feel fast 
 **The easy way: Apps2Samsung** (free, no programming needed)
 
 1. On the TV, turn on **Developer Mode**: **Home › Apps**, type **12345**, switch Developer mode **On**, enter your computer's IP address, then **restart the TV**.
-2. Download `salah-launcher-v8.9.119.wgt` from the [Releases page](../../releases) (or directly: [`releases/salah-launcher-v8.9.119.wgt`](releases/salah-launcher-v8.9.119.wgt)).
+2. Download `salah-launcher-v8.9.125.wgt` from the [Releases page](../../releases) (or directly: [`releases/salah-launcher-v8.9.125.wgt`](releases/salah-launcher-v8.9.125.wgt)).
 3. Open [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases) on your computer, select your TV, choose a **custom `.wgt`**, pick the file and press **Install**.
 4. Open **Salah Launcher** from the TV's **Apps** list.
 
@@ -181,8 +183,10 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 
 **اللي هتلاقيه جواه**
 - **مواقيت الصلاة** بتتحسب على الشاشة نفسها، فتظهر حتى من غير إنترنت، مع تنبيهات صوتية عند كل صلاة.
+- **شاشة أذان كاملة عند كل صلاة** بتصميم المحراب: قوس ذهبي ونجمة ثمانية واسم الصلاة بالذهبي. الصوت بيبدأ قبل ما الشاشة ترسم، والتلفزيون بيرجع لوحده للقناة أو المدخل أو التطبيق اللي كان شغال قبل التنبيه أول ما الأذان يخلص.
 - **مصحف كامل** برواية حفص بالتشكيل جوه الحزمة، يفتح فورًا من غير إنترنت، مع **فهرس للسور وآخر للأجزاء** و**بحث فوري** أثناء الكتابة بلوحة مفاتيح عربية مناسبة للريموت.
 - **تفسير السعدي** لكل السور، **استماع للقرآن** بأصوات قرّاء مختلفين، **إذاعة القرآن الكريم من القاهرة**، **سورة الكهف** بضغطة واحدة، **تكبيرات العيد** و**مدفع رمضان**.
+- **رياض الصالحين** بشروحه، و**معاني الكلمات** جوه التفسير، فتقرأ الآية كلمة كلمة.
 - **ترجمة إنجليزية** تحت الآية في وضع اللغة الإنجليزية (من QuranEnc، بتتحمّل أونلاين وبتختفي لو مفيش نت)، وخلفية صورة لصفحة الاستماع، ونوافذ اختيار السورة والقارئ بزجاج شفاف واسم متضيّء بتدرّج نيون، وتظليل للآية الشغّالة في المصحف بشريط غامق لكل سطر من غير تداخل.
 - **ودجت رمضان** (عدّاد الإفطار والسحور) وزينة صغيرة فوق أرقام الساعة: هلال وفانوس في رمضان، ونجمة ثمانية وهلال في العيد، من غير ما تغيّر حجم الساعة أو مكانها.
 - **الأذكار والختمة والحكم** و**مناسباتي** (أعياد الميلاد والذكريات) مع عدّادات رمضان والعشر الأواخر ونصف شعبان والإسراء والمعراج.
