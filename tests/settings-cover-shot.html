@@ -34,9 +34,13 @@ window.__err.push("APL.sys=" + (typeof APL.sys) + " tree=" + (typeof APL.setting
                 var c = document.querySelector("#coverInfo .covinfo__card");
                 if (c) {
                     var r = c.getBoundingClientRect();
+                    var lines = document.querySelectorAll("#coverInfo .covinfo__line");
+                    var lastL = lines[lines.length - 1], lb = lastL ? Math.round(lastL.getBoundingClientRect().bottom) : 0;
+                    var body = document.querySelector("#coverInfo .covinfo__body");
                     window.__err.push("card=" + Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height) +
                         " clipped=" + (c.scrollHeight > c.clientHeight + 1 ? "YES " + c.scrollHeight + "/" + c.clientHeight : "no") +
-                        " lines=" + document.querySelectorAll("#coverInfo p, #coverInfo li").length);
+                        " lines=" + lines.length + " lastLineBottom=" + lb + " cardBottom=" + Math.round(r.bottom) +
+                        " bodyOverflow=" + (body && body.scrollHeight > body.clientHeight + 1 ? "YES" : "no"));
                 } else window.__err.push("card=none");
             } else {
                 var rows = document.querySelectorAll(".settings .srow");
