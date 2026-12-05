@@ -1,3 +1,12 @@
+## 8.9.126
+
+- The frosted glass is back on the tafsir window and on the listening page: the page behind is blurred for real (one static pass, switched on after the card has opened) and the card itself is a thin translucent pane, since this TV ignores backdrop-filter.
+- The ayah line in the tafsir window is 40px (from 46), so the tafsir gets the room.
+- The tafsir window takes all the space under it: every measure is screen-relative (vh/vw), so the card grows with the panel on 720p, 1080p and 4K, with only a small margin left for the hint line.
+- Opening an HDMI input has a plain route without root: when the root relay or Vetro is not available the switch goes straight to tizen.application.launchAppControl on org.tizen.tv-viewer, then tizen.tvwindow.setSource, then the root app_launcher as a last resort, with no message on screen. A TV with root keeps its native path unchanged, and the fallback runs only on an explicit failure.
+- A closed adhan card no longer takes the first remote press: it leaves the page the moment it closes (hide/exit), its capturing key listener is removed, and a leftover card is swept when the launcher comes back to the front.
+- No daemon or updater change.
+
 ## 8.9.125
 
 - The prayer alert opens the owner's mihrab design instead of the plain card: a gold arch on deep navy, an eight-pointed star, the prayer name in large gold, and the adhan line under it. Inline SVG and text only, no image, no library, no extra font.
