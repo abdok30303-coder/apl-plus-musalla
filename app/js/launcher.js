@@ -1344,6 +1344,8 @@
        launcher back over it within a second ("Return to the Launcher"). */
     var SAMSUNG_HOME_TILE = "apl.samsunghome";
     function openSamsungHome() {
+        /* v8.9.130: Smart Hub is the way out to Samsung's own screens, and from there to the sources list. */
+        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("smart-hub"); return; }
         if (APL.sys.PREVIEW) { toast(APL.t("Opens Samsung's Smart Hub on the screen")); return; }
         // The overlay opens it itself (it reaches Vetro on its own, without the bridge) and then
         // leaves it on screen; without the overlay, the launcher asks Vetro.
@@ -2163,7 +2165,11 @@
     };
     APL.allApps = function () { return allApps; };
     APL.reloadApps = function () { render(); };
-    APL.openSources = function () { if (APL.sources) APL.sources.open(); };
+    APL.openSources = function () {
+        /* v8.9.130: with the cover on, no route inside the launcher reaches the sources screen. */
+        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("sources"); return; }
+        if (APL.sources) APL.sources.open();
+    };
 
     /* Channel Up / Channel Down open Salah Launcher Settings (Settings › Remote and Devices › Channel Up / Down).
        These keys are only seen if Samsung hands them to the app: on many screens the system keeps

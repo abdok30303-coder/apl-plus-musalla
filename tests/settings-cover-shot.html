@@ -1,0 +1,57 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}</style></head>
+<body>
+<script>window.__err = []; window.onerror = function (m) { window.__err.push(String(m)); };</script>
+<script>try { localStorage.setItem("apl.prefs", JSON.stringify({ language: "ar" })); } catch (e) {}</script>
+<script src="js/lang-ar.js"></script>
+<script src="js/lang-fr.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/navigation.js"></script>
+<script src="../tests/settings-cover-stub.js"></script>
+<script src="js/cover-lock.js"></script>
+<script src="js/pin-pad.js"></script>
+<script src="js/hdmi-cover.js"></script>
+<script src="js/settings-tree.js"></script>
+<script src="js/settings.js"></script>
+<script>
+window.__err.push("APL.sys=" + (typeof APL.sys) + " tree=" + (typeof APL.settingsTree));
+(function () {
+    var info = String(location.search || "").indexOf("info") !== -1;
+    function box(sel) {
+        var e = document.querySelector(sel);
+        if (!e) return sel + "=none";
+        var r = e.getBoundingClientRect();
+        return sel + "=" + Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height);
+    }
+    try {
+        APL.settings.open(APL.t("HDMI Cover"));
+    } catch (e) { window.__err.push("open: " + e.message); }
+    setTimeout(function () {
+        try {
+            if (info) {
+                APL.hdmiCover.showInfo();
+                var c = document.querySelector("#coverInfo .covinfo__card");
+                if (c) {
+                    var r = c.getBoundingClientRect();
+                    window.__err.push("card=" + Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height) +
+                        " clipped=" + (c.scrollHeight > c.clientHeight + 1 ? "YES " + c.scrollHeight + "/" + c.clientHeight : "no") +
+                        " lines=" + document.querySelectorAll("#coverInfo p, #coverInfo li").length);
+                } else window.__err.push("card=none");
+            } else {
+                var rows = document.querySelectorAll(".settings .srow");
+                window.__err.push("rows=" + rows.length + " focus=" + (document.querySelector(".srow.is-focused") ? document.querySelector(".srow.is-focused").textContent.slice(0, 24) : "none"));
+                window.__err.push("detailOn=" + (document.querySelector(".settings__detail.is-on") ? "yes" : "no") + " lines=" + document.querySelectorAll(".settings__dline").length);
+                window.__err.push([box(".settings__title"), box(".settings__hero"), box(".settings__card"), box(".settings__detail"), box(".settings__listwrap"), box(".settings__list")].join(" | "));
+                var d = document.querySelector(".settings__detail"), last = document.querySelector(".settings__dline:last-child");
+                if (d && last) {
+                    var dr = d.getBoundingClientRect(), lr = last.getBoundingClientRect();
+                    window.__err.push("detailScroll=" + (d.scrollHeight > d.clientHeight + 1 ? "CLIPPED " + d.scrollHeight + "/" + d.clientHeight : "ok") + " lastLineBottom=" + Math.round(lr.bottom) + " vh=" + window.innerHeight);
+                }
+            }
+        } catch (e2) { window.__err.push("step: " + e2.message); }
+        document.title = "ERR:" + window.__err.join(" | ");
+    }, 300);
+})();
+</script>
+</body></html>

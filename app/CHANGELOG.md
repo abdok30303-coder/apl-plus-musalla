@@ -1,3 +1,23 @@
+## 8.9.130
+
+- Settings › HDMI Cover, off by default: instead of switching the screen to the input, the launcher keeps the screen, asks the TV to draw the input in a window behind its own page (`tizen.tvwindow.setSource` then `show(…, "MAIN", "BEHIND")`) and paints a coloured pane over it. The page is up before the picture arrives, so the input is never uncovered for a moment.
+- Cover strength 0-90% and three colours (black, navy, dark gray). Both rows appear only after the code has been typed in this session.
+- A four-digit code, set by the owner the first time the cover is turned on. Nothing is fixed in the app: only a salted SHA-256 of the code is kept, in this app's own localStorage, 600 rounds deep, with a fresh salt per screen. No server, nothing leaves the screen.
+- The code is asked for on the cover's Close button and on Back, and for turning the setting on or off. A wrong code keeps the cover up and asks again. The cover screen has that one button: the owner's decision is that nothing opens the input or closes the cover without the code, and the only way off the cover is the code (or the automatic fallback when the TV window refuses).
+- Forgetting the code: uninstall the app. That clears this app's storage, so the code and the cover settings go with it and the launcher comes back with the cover off. An in-place update keeps the code. This is written down in Settings › HDMI Cover and in the docs.
+- If the window API refuses or reports no picture, the input is opened the usual way with a clear message instead of a black screen, and `overlay-start`, `overlay-source-ok`, `tvwindow-behind-ok`, `overlay-shown`, `overlay-exit`, `overlay-fallback` and `overlay-unlock` are written into the same HDMI Hand-off log (Settings › About This Screen › HDMI Handoff Status).
+- A screen with no code saved is never trapped: the cover opens normally, because a lock with no key must not hold the screen.
+- No signal and a blocked picture are not failures. The window is asked for the input in pixels (0px,0px,<width>px,<height>px, "MAIN", "BEHIND"), then after 1.2 s the TV is asked whether the input has a signal (tvwindow.getSource().signal) and whether it reports a resolution. Nothing coming in, a signal with no readable picture (protected or black), and an unreadable answer all leave the cover up and are written down as overlay-nosignal-kept, overlay-signal-blocked or overlay-check. Only the window API refusing is a failure, and then the cover is taken down and the flag cleared before the caller is told (overlay-rollback).
+- The code is checked with PBKDF2-HMAC-SHA256, 20000 rounds, through Web Crypto; a webview without crypto.subtle falls back to the built-in SHA-256 chain, and the record says which one was used.
+- Guessing is slowed and then stopped: five wrong tries start a wait of 30 s, doubling per wrong try after that up to 15 minutes, stored with the hash so closing the app does not clear it. The right code resets it.
+- A wiped hash is not an open cover: apl.coverPin.set is written when a code is created and only clear() removes it, so a screen where a code existed but the hash is gone keeps the cover shut and says the code is missing instead of opening.
+- The hand-off log records the signal, the rectangle used and the result of the check.
+- It works on a TV with no root, because it uses only the public web APIs: tizen.tvwindow and tizen.systeminfo. Nothing in this path calls root, APLSourceHandoff.dll or tvExec, and `tests/hdmi-cover-public-only.test.js` fails if anything ever does.
+- While the cover is on, the launcher refuses its own ways to the sources screen: the Sources screen (APL.openSources and the screen itself), the Sources tile, the Control Center button and the Settings row, and the Smart Hub tile. Each says the cover is on instead of opening. This blocks routes inside the launcher only. The remote's Source and Home keys go to Samsung's own screens and no app can take them.
+- The row carries a long explanation, shown in the Settings hero area while it is focused: what it does, what it does not do, the code and how it is reset, that it is off by default, and that it steps back to the usual route when the TV refuses the window. One short line per point at reading size.
+- While the setting is off, an HDMI tile opens exactly as it did in 8.9.129: same payload, same call, same message. That is an acceptance condition, and `tests/hdmi-cover-off-route.test.js` holds it there.
+- Nothing changed in the daemon, the updater or the input routes.
+
 ## 8.9.129
 
 - The input request is the original APL Launcher's, field for field (launcher/js/system.js in Knikt/APL-Launcher): the source icon is the theme asset with a `.webp` extension, not `.png`.

@@ -6227,3 +6227,93 @@ body.mq-glass .mq__tf-content {
 .mq__tafsir-modal .mq__tf-content { flex: 1 1 auto; min-height: 0; padding: 2vh 2.1vw; }
 .mq__tafsir-modal .mq__tf-foot { margin-top: 0; padding-top: 0.9vh; }
 
+/* ============================================================
+   v8.9.130: the cover over an HDMI input (js/hdmi-cover.js).
+   While it is on the page itself is transparent, so the input the TV draws BEHIND the page shows
+   through, and this pane is what covers it. Everything else in the page steps out of the way.
+   ============================================================ */
+html.hdmicov-on, body.hdmicov-on { background: transparent !important; }
+body.hdmicov-on > *:not(#hdmiCover) { visibility: hidden !important; }
+#hdmiCover { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 9999; }
+body.hdmicov-on #hdmiCover { display: block; }
+.hdmicov__pane { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.hdmicov__card {
+    position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 1.4vh;
+    min-width: 44vw; max-width: 76vw; padding: 2.4vh 3vw;
+    border: 1px solid rgba(201, 151, 59, 0.55); border-radius: 22px;
+    background: rgba(8, 10, 16, 0.74); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+    text-align: center;
+}
+.hdmicov__title { margin: 0; font-size: 34px; line-height: 1.3; color: #f4e7c9; }
+.hdmicov__sub { margin: 0; font-size: 28px; line-height: 1.35; color: rgba(244, 231, 201, 0.78); }
+.hdmicov__btns { display: flex; gap: 1.2vw; margin-top: 0.6vh; }
+.hdmicov__btn {
+    font: inherit; font-size: 28px; padding: 1.3vh 1.8vw; border-radius: 999px;
+    border: 1px solid rgba(244, 231, 201, 0.32); background: rgba(255, 255, 255, 0.06);
+    color: #f4e7c9; cursor: pointer;
+}
+.hdmicov__btn.is-focused { border-color: #c9973b; background: rgba(201, 151, 59, 0.22); }
+.hdmicov__hint { margin: 0; font-size: 28px; line-height: 1.3; color: rgba(244, 231, 201, 0.55); }
+
+/* ---------- v8.9.130: the four-digit code screen (js/pin-pad.js) ---------- */
+#pinPad { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 10001; }
+#pinPad.is-open { display: flex; align-items: center; justify-content: center; }
+#pinPad::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(4, 6, 11, 0.62); }
+.pinpad__card {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.2vh;
+    width: 34vw; min-width: 520px; max-width: 760px; padding: 2.6vh 2vw;
+    border: 1px solid rgba(201, 151, 59, 0.55); border-radius: 24px;
+    background: rgba(8, 10, 16, 0.92); box-shadow: 0 22px 70px rgba(0, 0, 0, 0.55);
+    text-align: center;
+}
+.pinpad__title { margin: 0; font-size: 34px; line-height: 1.3; color: #f4e7c9; }
+.pinpad__sub { margin: 0; font-size: 28px; line-height: 1.35; color: rgba(244, 231, 201, 0.72); }
+.pinpad__dots { display: flex; gap: 16px; margin: 0.6vh 0; }
+.pinpad__dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(244, 231, 201, 0.45); display: block; }
+.pinpad__dot.is-on { background: #c9973b; border-color: #c9973b; }
+.pinpad__msg { margin: 0; min-height: 32px; font-size: 28px; line-height: 1.3; color: #e2a44a; }
+.pinpad__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; direction: ltr; }   /* 1 2 3 always read left to right, even in the Arabic interface */
+.pinpad__key {
+    font: inherit; font-size: 40px; line-height: 1; padding: 1.5vh 0; border-radius: 18px;
+    border: 1px solid rgba(244, 231, 201, 0.22); background: rgba(255, 255, 255, 0.05);
+    color: #f4e7c9; cursor: pointer;
+}
+.pinpad__key--del, .pinpad__key--ok { font-size: 30px; }
+.pinpad__key--ok { border-color: rgba(201, 151, 59, 0.6); color: #f0d9a8; }
+.pinpad__key.is-focused { border-color: #c9973b; background: rgba(201, 151, 59, 0.24); }
+.pinpad__hint { margin: 0.4vh 0 0; font-size: 28px; line-height: 1.3; color: rgba(244, 231, 201, 0.5); }
+
+/* ---------- v8.9.130: a long explanation in the Settings hero area (js/settings.js showDetail) ---------- */
+.settings__detail { display: none; }
+.settings__detail.is-on {
+    display: block; margin: 0; padding: 2.2vh 2vw;
+    border-inline-start: 4px solid rgba(201, 151, 59, 0.75); border-radius: 18px;
+    background: rgba(255, 255, 255, 0.06); text-align: start;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+/* while the explanation is on, it takes the hero column: the big icon and the one-line description step aside,
+   so nothing sits under the fold and nothing is clipped */
+.settings__hero.is-detail { top: 190px; width: 780px; }
+.settings__hero.is-detail .settings__card,
+.settings__hero.is-detail .settings__desc { display: none; }
+.settings__dline {
+    margin: 0 0 1.2vh; font-size: 30px; line-height: 1.5;
+    color: rgba(244, 231, 201, 0.9);
+}
+.settings__dline:last-child { margin-bottom: 0; }
+
+/* ---------- v8.9.130: the full explanation of the cover (js/hdmi-cover.js showInfo) ---------- */
+#coverInfo { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 10002; }
+#coverInfo.is-open { display: flex; align-items: center; justify-content: center; }
+#coverInfo::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(4, 6, 11, 0.72); }
+.covinfo__card {
+    position: relative; display: flex; flex-direction: column; gap: 1vh;
+    width: 62vw; max-width: 1400px; max-height: 84vh; overflow: hidden;
+    padding: 2.4vh 2.4vw; border: 1px solid rgba(201, 151, 59, 0.55); border-radius: 24px;
+    background: rgba(8, 10, 16, 0.96); box-shadow: 0 22px 70px rgba(0, 0, 0, 0.55); text-align: start;
+}
+.covinfo__title { margin: 0; font-size: 34px; line-height: 1.3; color: #f4e7c9; }
+.covinfo__body { overflow-y: auto; }
+.covinfo__line { margin: 0 0 1.2vh; font-size: 28px; line-height: 1.45; color: rgba(244, 231, 201, 0.88); }
+.covinfo__hint { margin: 0; font-size: 28px; line-height: 1.3; color: rgba(244, 231, 201, 0.55); }
