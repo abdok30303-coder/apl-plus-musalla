@@ -8372,6 +8372,17 @@ window.APL_CATALOG = [
         if ("quran_audio_speed" in pp) { delete pp.quran_audio_speed; save("apl.prefs." + p.id, pp); }
     });
 
+    /* v8.9.121: Dark is the default look. A screen left on "Automatic" used to turn light by itself at sunrise, which is the
+       white Settings screen seen on the TV. One time, a saved "auto" becomes "dark"; the flag lives in each profile's own prefs,
+       so a viewer who picks Automatic himself after that keeps it. Light and Automatic stay in the list for whoever wants them. */
+    household.list.forEach(function (p) {
+        var dpp = p.id === household.current ? pprefs : load("apl.prefs." + p.id, {});
+        if (dpp.migDarkDefault) return;
+        dpp.migDarkDefault = 1;
+        if (dpp.appearance === "auto") dpp.appearance = "dark";
+        save("apl.prefs." + p.id, dpp);
+    });
+
     function currentProfile() {
         for (var i = 0; i < household.list.length; i++) if (household.list[i].id === household.current) return household.list[i];
         return household.list[0];
