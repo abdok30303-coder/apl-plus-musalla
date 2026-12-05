@@ -1,3 +1,13 @@
+## 8.9.125
+
+- The prayer alert opens the owner's mihrab design instead of the plain card: a gold arch on deep navy, an eight-pointed star, the prayer name in large gold, and the adhan line under it. Inline SVG and text only, no image, no library, no extra font.
+- The arch closes on a gold base with a step under it, so the mihrab is a complete shape instead of a frame cut by the bottom of the screen.
+- The name changes with the prayer in Arabic, English and French, and steps its size down when it would be wider than the arch.
+- No key hints on the screen: the "press OK or Return to close" line is gone. OK and Return still close it, silently.
+- The screen closes itself the moment the adhan ends, and hide() (exit() as the fallback) returns the TV to whatever was on before the alert.
+- The sound is requested before the screen is painted.
+- No daemon or updater change.
+
 ## 8.9.124
 
 - Prayer alert route: with a working root daemon that holds the prayer schedule, the daemon plays the alert in the background and no system alarm is registered, so the launcher is not opened on the TV at the prayer time.

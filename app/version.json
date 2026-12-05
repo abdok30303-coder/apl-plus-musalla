@@ -1,8 +1,8 @@
 {
- "version": "8.9.124",
+ "version": "8.9.125",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.124: مسار التنبيه بقى بيفرّق: لو فيه روت والديمون مستلم مواقيت الصلاة، التنبيه بيشتغل من الديمون في الخلفية واللانشر مبيتفتحش على الشاشة، ولو مفيش روت بيفضل على منبه النظام اللي بيفتح اللانشر. وحماية من أذانين: لو الديمون شغّل الصلاة، التطبيق مبيلعبهاش تاني. مفيش تغيير في الديمون ولا التحديث. | v8.9.124: the alert route now depends on the TV: with a root daemon that holds the prayer times the daemon plays the alert in the background and the launcher is never opened, and without root it stays on the system alarm that opens the launcher. No double adhan either: if the daemon played the prayer, the app does not play it again. No daemon or updater change.",
+ "notes": "v8.9.125: شاشة الأذان بقت تصميم المحراب: قوس ذهبي على كحلي غامق واقف على قاعدة ذهبية، نجمة تمانية، واسم الصلاة ذهبي كبير بيتغير حسب الصلاة، وتحته «حان الآن موعد الأذان» — كله SVG ونصوص جوه الكود من غير صورة ولا مكتبة. وشيلنا سطر «اضغط OK أو رجوع للإغلاق» خلاص: الشاشة بتقفل لوحدها أول ما الأذان يخلص والتلفزيون بيرجع على اللي كان شغال قبلها. والصوت بقى يبدأ قبل ما الشاشة ترسم. مفيش تغيير في الديمون ولا التحديث. | v8.9.125: the adhan screen is now the mihrab design: a gold arch on deep navy standing on a gold base, an eight-pointed star, the prayer name in large gold that changes with the prayer, and the adhan line under it, all inline SVG and text with no image and no library. The \"press OK or Return to close\" line is gone: the screen closes itself the moment the adhan ends and the TV goes back to whatever was on before it. The sound now starts before the screen is painted. No daemon or updater change.",
  "custom": true,
  "scripts": [
   "js/errlog.js",
