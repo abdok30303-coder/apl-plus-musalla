@@ -8910,14 +8910,17 @@ window.APL_CATALOG = [
             /* Use the system theme asset exactly as Samsung's own source tile
                does. Do not substitute a generic Web API icon: tv-viewer treats
                the source icon as part of the native source-entry contract. */
-            var icon = SOURCE_ICON_DIR + (wanted.type === "HDMI" ? "r_icon_device_s_hdmi" + wanted.number : "r_icon_device_s_tv") + ".png";
+            /* v8.9.129: the original launcher's own icon name: this theme asset is a .webp on this firmware, and
+               tv-viewer treats the icon as part of the source-entry contract. */
+            var icon = SOURCE_ICON_DIR + (wanted.type === "HDMI" ? "r_icon_device_s_hdmi" + wanted.number : "r_icon_device_s_tv") + ".webp";
+            /* v8.9.129: exactly the four fields the original launcher sends. mbrIndex belongs to the app-control
+               call only, and __K_EX_LAUNCH_REQUESTOR to the app_launcher one only (app_launcher takes "-2" for an
+               option and rejects the command), so each route adds its own below. */
             return [
                 ["change_source", String(wanted.code)],
                 ["sourceType", String(wanted.code)],
                 ["sourceName", String(name)],
-                ["sourceIcon", String(icon)],
-                ["mbrIndex", "-2"],
-                ["__K_EX_LAUNCH_REQUESTOR", "user"]
+                ["sourceIcon", String(icon)]
             ];
         }
         /* The confirmed Vetro comparison on this TV showed the native
@@ -8967,7 +8970,8 @@ window.APL_CATALOG = [
             });
         }
         function viaVetro(extra) {
-            var args = extra.map(function (kv) { return kv[0] + " '" + kv[1].replace(/'/g, "") + "'"; }).join(" ");
+            /* v8.9.129: no mbrIndex here, the way the original launcher sends it. */
+            var args = extra.concat([["__K_EX_LAUNCH_REQUESTOR", "user"]]).map(function (kv) { return kv[0] + " '" + kv[1].replace(/'/g, "") + "'"; }).join(" ");
             return tvExec("app_launcher -s org.tizen.tv-viewer " + args + " 2>&1").then(function (r) {
                 if (!r || r.ok === false) throw new Error(APL.t("The screen refused the input change"));
                 return true;
@@ -8980,7 +8984,9 @@ window.APL_CATALOG = [
                         reject(new Error("Samsung source app-control is unavailable"));
                         return;
                     }
-                    var data = extra.map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
+                    /* v8.9.129: mbrIndex belongs to this call only, and no requestor field, the way the
+                       original launcher sends it. */
+                    var data = extra.concat([["mbrIndex", "-2"]]).map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
                     var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
                     tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve(true); }, function (err) {
                         reject(err || new Error("Samsung source switch failed"));
@@ -9019,8 +9025,9 @@ window.APL_CATALOG = [
         /* The plain Tizen routes, each one checked against the source the TV reports afterwards. The order is the
            one this app has always used when there is no root. A switch that was reported as done and was not
            starts at the official window API instead (see recoverNative). */
-        var PLAIN_ORDER = ["web-app-control", "tvwindow", "app-launcher-fallback"];
-        var RECOVER_ORDER = ["tvwindow", "web-app-control", "app-launcher-fallback"];
+        /* v8.9.129: the original launcher's order, app-control first, then the root launcher, then the window API. */
+        var PLAIN_ORDER = ["web-app-control", "app-launcher-fallback", "tvwindow"];
+        var RECOVER_ORDER = PLAIN_ORDER;
         function plainViewer(extra, wanted, nativeError, source, before, order) {
             var routes = {
                 "web-app-control": { stage: "app-control", selfLogs: false, run: function () { return launchSamsungViewer(extra); } },
@@ -34876,6 +34883,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.129: أمر فتح المدخل بقى زي اللانشر الأصلي بالحرف — أيقونة المصدر .webp، والـrequestor مع app_launcher بس، والـmbrIndex مع app-control بس، والترتيب: app-control ثم app_launcher ثم tvwindow. والتحقق إن الشاشة اتغيّرت فعلًا زي 128. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.128: فتح HDMI بقى يتأكد إن الشاشة اتغيّرت فعلًا — بعد كل محاولة بيسأل التلفزيون هو على أنهي مدخل، ولو ماتغيّرش بيكمّل على الطريق اللي بعده (tvwindow الأول) بدل ما يوقف على كلمة «نجح». وكل خطوة بتسجّل المصدر الحالي قبلها وبعدها. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.127: فتح HDMI من غير روت بقى بيستخدم الـAPI الصح — tvwindow.setSource بياخد كائن المصدر من التلفزيون نفسه مش اسم نص، وده كان سبب فشل الطريق العادي. وكل خطوة في تبديل المصدر بقت متسجّلة وبتتعرض في الإعدادات › عن الشاشة › HDMI Handoff Status. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.126: الزجاج المصنفر رجع لنافذة التفسير ولصفحة الاستماع (الصفحة اللي وراها بتتبلور بجد والصندوق بقى طبقة شفافة رقيقة)، وخط الآية بقى 40px، ونافذة التفسير بقت تاخد المساحة اللي تحتها بكلها بمقاسات نسبية للشاشة، وفتح HDMI بقى ليه طريق من غير روت لو فيترو/الروت مش متاح (وبنفس الشكل للناس اللي عندهم روت)، وكارت الأذان المقفول بقى مبياخدش أول ضغطة ريموت. مفيش تغيير في الديمون ولا التحديث.",
@@ -34988,6 +34996,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
                 "✔ 8.9.126: the frosted glass is back on the tafsir window and the listening page (the page behind is really blurred, the card is a thin translucent pane), the ayah line is 40px, the tafsir window takes all the room under it with screen-relative measures, opening an HDMI input has a plain route without root when Vetro/root is not available (and the root path is unchanged for those who have it), and a closed adhan card no longer takes the first remote press. No daemon or updater change.",

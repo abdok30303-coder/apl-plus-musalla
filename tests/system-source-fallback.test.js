@@ -10,7 +10,7 @@ function flush() { return new Promise(function (r) { setImmediate(r); }).then(fu
 
 function run(o) {
     o = o || {};
-    var exec = [], toasts = [], timers = [], appControl = 0, tvwin = [], store = [];
+    var exec = [], toasts = [], timers = [], appControl = 0, tvwin = [], store = [], ctlPairs = [];
     /* what the TV is showing; a route that really works moves it, one that only says so does not */
     var current = { type: "TV", number: 1 };
     function didSwitch() { if (!o.neverSwitches) current = { type: "HDMI", number: 1 }; }
@@ -23,7 +23,7 @@ function run(o) {
             }
         },
         ApplicationControlData: function (k, v) { this.k = k; this.v = v; },
-        ApplicationControl: function () {},
+        ApplicationControl: function (op, a, b, c, data) { ctlPairs = []; for (var k = 0; k < (data || []).length; k++) ctlPairs.push([data[k].k, data[k].v[0]]); },
         application: {
             launchAppControl: function (ctl, id, ok, err) {
                 appControl++;
@@ -76,10 +76,11 @@ function run(o) {
         return flush().then(function () {
             var rec = ctx.lastSourceSwitch || {};
             var handoff = (rec.selected && rec.selected.handoff) || null;
-            return { r: r, exec: exec, toasts: toasts, timers: timers, appControl: appControl, tvwin: tvwin, route: handoff && handoff.route, handoff: handoff, store: store,
+            return { r: r, exec: exec, toasts: toasts, timers: timers, appControl: appControl, tvwin: tvwin, route: handoff && handoff.route, handoff: handoff, store: store, ctlPairs: ctlPairs,
                      steps: (ctx.steps ? ctx.steps() : []).map(function (x) { return x.stage; }),
                      stepInfo: function (name) { var all = ctx.steps ? ctx.steps() : []; for (var k = all.length - 1; k >= 0; k--) if (all[k].stage === name) return all[k].info; return null; },
-                     firstStepInfo: function (name) { var all = ctx.steps ? ctx.steps() : []; for (var k = 0; k < all.length; k++) if (all[k].stage === name) return all[k].info; return null; } };
+                     firstStepInfo: function (name) { var all = ctx.steps ? ctx.steps() : []; for (var k = 0; k < all.length; k++) if (all[k].stage === name) return all[k].info; return null; },
+                     routeNextFrom: function () { var out = [], all = ctx.steps ? ctx.steps() : []; for (var k = 0; k < all.length; k++) if (all[k].stage === "route-next") out.push(all[k].info.from); return out; } };
         });
     });
 }
@@ -107,9 +108,10 @@ function launcherCalls(a) { return a.exec.filter(function (c) { return /app_laun
     assert.strictEqual(b0.tvwin.length, 1, "the window API is tried after the native route changed nothing");
     assert.strictEqual(typeof b0.tvwin[0], "object", "tvwindow.setSource gets the source object, not a name string");
     assert(b0.steps.indexOf("route-next") >= 0, "a route that reported success and changed nothing hands over");
-    assert.strictEqual(b0.firstStepInfo("route-next").from, "tvwindow", "the window API is the first route tried after a false success");
-    assert.strictEqual(b0.appControl, 1, "app-control is tried next");
-    assert.strictEqual(launcherCalls(b0), 1, "the root launcher is the last resort");
+    assert.strictEqual(b0.firstStepInfo("route-next").from, "web-app-control", "app-control is the first route tried after a false success");
+    assert.strictEqual(b0.appControl, 1, "app-control is tried");
+    assert.strictEqual(launcherCalls(b0), 1, "the root launcher is tried next");
+    assert.deepStrictEqual(b0.routeNextFrom(), ["web-app-control", "app-launcher-fallback", "tvwindow"], "the routes run in the original launcher's order, the window API last");
     assert.strictEqual(b0.route, "no-route-opened-the-input", "the record never keeps a route that changed nothing");
     assert(b0.steps.indexOf("all-routes-failed") >= 0, "the log ends by saying no route opened the input");
     assert.strictEqual(b0.toasts.length, 0, "nothing is said on screen");
@@ -150,8 +152,8 @@ function launcherCalls(a) { return a.exec.filter(function (c) { return /app_laun
     assert.strictEqual(d.appControl, 1, "app-control opens the input");
     assert.strictEqual(d.route, "web-app-control");
 
-    /* 4. no root, app-control refused: the Tizen window API is the next plain route */
-    var e = await run({ rootDown: true, webFails: true });
+    /* 4. no root, app-control refused and the root launcher refused: the Tizen window API is the route left */
+    var e = await run({ rootDown: true, webFails: true, vetroFails: true });
     assert.strictEqual(e.tvwin.length, 1, "tvwindow.setSource is called once");
     assert.strictEqual(e.tvwin[0] && e.tvwin[0].type, "HDMI", "tvwindow.setSource gets the HDMI source object");
     assert.strictEqual(e.route, "tvwindow", "the window route is recorded");
@@ -172,6 +174,19 @@ function launcherCalls(a) { return a.exec.filter(function (c) { return /app_laun
     assert.strictEqual(a.steps[0], "current-source", "the input the TV is on is read first");
     assert(c.steps.indexOf("plain-route-first") >= 0, "the reason the plain route went first is recorded");
     assert(e.steps.indexOf("app-control-error") >= 0 && e.steps.indexOf("tvwindow-start") >= 0 && e.steps.indexOf("tvwindow-ok") >= 0, "the failed route and the working one are both recorded");
+
+    /* 8. the app-control call is the original launcher's, field for field */
+    assert.deepStrictEqual(c.ctlPairs.map(function (kv) { return kv[0]; }),
+        ["change_source", "sourceType", "sourceName", "sourceIcon", "mbrIndex"],
+        "app-control sends the four source fields and mbrIndex, and no requestor field");
+    assert.strictEqual(c.ctlPairs[0][1], "13", "change_source is the HDMI 1 code");
+    assert.strictEqual(c.ctlPairs[1][1], "13", "sourceType is the same code");
+    assert(/\.webp$/.test(c.ctlPairs[3][1]), "the source icon is the theme .webp asset");
+    assert.strictEqual(c.ctlPairs[4][1], "-2", "mbrIndex is -2");
+    var vetro = f.exec.filter(function (x) { return /app_launcher -s org\.tizen\.tv-viewer/.test(x); })[0] || "";
+    assert(vetro.indexOf("__K_EX_LAUNCH_REQUESTOR") >= 0, "app_launcher carries the requestor field");
+    assert(vetro.indexOf("mbrIndex") < 0, "app_launcher does not carry mbrIndex");
+    assert(vetro.indexOf(".webp") >= 0, "app_launcher carries the same .webp icon");
 
     console.log("ok   source switch: the TV's own answer decides, a route that changed nothing hands over, silent either way");
 })().catch(function (e) { console.error(e); process.exit(1); });
