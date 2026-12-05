@@ -227,7 +227,7 @@
     var searchInFlight = false;
     var juzCache = {};
     var juzOrder = [];
-    var overlayEl = null;
+    var overlayEl = null, glassTimer = 0;
     var wasPlayingBeforeHidden = false;
     var qaNav = null;
     var preferredBase = "";
@@ -2808,6 +2808,14 @@
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
+        /* v8.9.126: the glass is switched on a beat after the card has finished opening. The backdrop behind it
+           (.quran-audio-overlay, the listening page's own picture) is blurred for real at that point - one static
+           pass, nothing animating, so the pane can never lag a frame the way the old sliced pane did in 8.9.113. */
+        if (glassTimer) { clearTimeout(glassTimer); glassTimer = 0; }
+        glassTimer = setTimeout(function () {
+            glassTimer = 0;
+            if (isOpen) document.body.classList.add("qa-glass");
+        }, 360);
         applyNight();
         applyBg();   /* the card's frosted pane is baked from the page's own picture */
 
@@ -2874,6 +2882,8 @@
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");
         document.body.classList.remove("quran-audio-active");
+        document.body.classList.remove("qa-glass");
+        if (glassTimer) { clearTimeout(glassTimer); glassTimer = 0; }
         document.body.classList.remove("qa-night-on");
         try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(""); } catch (eG2) {}
         window.removeEventListener("keydown", onKeyDown, true);

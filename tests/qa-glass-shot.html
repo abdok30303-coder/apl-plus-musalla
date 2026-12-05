@@ -1,0 +1,34 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b0b0d}
+.quran-audio-screen,.quran-audio-overlay{transition:none!important;opacity:1!important}
+#errs{position:fixed;left:0;bottom:0;z-index:999999;background:#000;color:#0f0;font:13px monospace;padding:4px}</style>
+</head><body class="quran-audio-active">
+<div class="quran-audio-overlay is-open"></div>
+<div class="quran-audio-screen is-open" id="card">
+  <div class="qa-top-bar">
+    <button class="qa-pill qa-pill--search"><svg class="qa-pill-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><span class="qa-pill-txt">البحث في الآيات</span></button>
+    <button class="qa-pill qa-pill--reciter"><svg class="qa-pill-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span class="qa-pill-txt">سعود بن إبراهيم الشريم</span></button>
+    <button class="qa-pill qa-pill--surah"><svg class="qa-pill-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/></svg><span class="qa-pill-txt">السورة: سورة البقرة - الآية ١٩١</span></button>
+    <button class="qa-pill qa-pill--close"><svg class="qa-pill-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg><span class="qa-pill-txt">إغلاق القرآن</span></button>
+  </div>
+  <div class="qa-center-area">
+    <div class="qa-verse-main">وَٱقْتُلُوهُمْ حَيْثُ ثَقِفْتُمُوهُمْ وَأَخْرِجُوهُم مِّنْ حَيْثُ أَخْرَجُوكُمْ ۚ وَٱلْفِتْنَةُ أَشَدُّ مِنَ ٱلْقَتْلِ ۚ وَلَا تُقَـٰتِلُوهُمْ عِندَ ٱلْمَسْجِدِ ٱلْحَرَامِ حَتَّىٰ يُقَـٰتِلُوكُمْ فِيهِ ۖ فَإِن قَـٰتَلُوكُمْ فَٱقْتُلُوهُمْ ۗ كَذَٰلِكَ جَزَآءُ ٱلْكَـٰفِرِينَ</div>
+    <div class="qa-tafsir-main">{191 - 192} {واقتلوهم حيث ثقفتموهم}؛ هذا أمر بقتالهم أينما وجدوا في كل وقت وفي كل زمان قتال مدافعة وقتال مهاجمة، ثم استثنى من هذا العموم قتالهم {عند المسجد الحرام}؛ وأنه لا يجوز إلا أن يَبْدَؤوا بالقتال فإنهم يُقَاتَلُون جزاء لهم على اعتدائهم، وهذا مستمر في كل وقت حتى ينتهوا عن كفرهم فيسلموا، فإن الله يتوب عليهم ولو حصل منهم ما حصل من الكفر بالله والشرك في المسجد الحرام وصد الرسول والمؤمنين عنه، وهذا من رحمته وكرمه بعباده.…</div>
+  </div>
+  <div class="qa-bottom-bar">
+    <button class="qa-btn qa-btn--mode"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span class="qa-badge"></span></button>
+    <button class="qa-btn qa-btn--tah"><span class="qa-tah-t">تحفيظ</span><span class="qa-tah-s"></span></button>
+    <button class="qa-btn qa-btn--prev"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M6 6h2.5v12H6zm3.5 6 9 6V6z"/></svg></button>
+    <button class="qa-btn qa-btn--play"><svg class="qa-play-ic" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+    <button class="qa-btn qa-btn--next"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M15.5 6H18v12h-2.5zM6 6l9 6-9 6z"/></svg></button>
+  </div>
+</div>
+<div id="errs"></div>
+<script>
+/* qa-glass harness: the listening/tafsir card over the listening page's own backdrop (images/quran-bg.webp).
+   #glass adds the settled class the app adds a beat after the card is open, so the shot shows the glass state. */
+if (location.hash.indexOf("glass") >= 0) document.body.classList.add("qa-glass");
+if (location.hash.indexOf("perf") >= 0) document.body.classList.add("perf");
+</script>
+</body></html>
