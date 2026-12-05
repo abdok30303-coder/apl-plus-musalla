@@ -67,6 +67,48 @@ ok(/else s = r\.start \+ dd;/.test(ij), "a correction without a base is counted 
 ok(/if \(fm\[key\] !== undefined && Math\.abs\(fm\[key\] - r\.start\) <= 3\)/.test(ij), "an online announcement more than 3 days from the estimate is ignored");
 ok(!/feedSave\([^)]*hijriFix/.test(ij), "a feed update never writes the manual correction keys");
 
+
+/* the self-test the workflow runs before it does anything */
+var c1 = cp.spawnSync("python3", [path.join(root, "tools/hijri_feed.py"), "--check"], { encoding: "utf8" });
+ok(c1.status === 0 && /PASS/.test(c1.stdout), "--check passes on the shipped feed and the workflow");
+var brokenPath = path.join(tmp, "broken.json");
+var bj = JSON.parse(fs.readFileSync(path.join(root, "feed/hijri-announced.json"), "utf8"));
+bj.countries.EG["1448-7"] = "2026-12-30";                    /* 49 days after 1448-6: not a Hijri month */
+fs.writeFileSync(brokenPath, JSON.stringify(bj, null, 2));
+var c2 = cp.spawnSync("python3", [path.join(root, "tools/hijri_feed.py"), "--check", "--file", brokenPath], { encoding: "utf8" });
+ok(c2.status === 1 && /FAIL/.test(c2.stdout), "--check fails when a month is not 29 or 30 days after the one before");
+var noScript = path.join(tmp, "wf.yml");
+fs.writeFileSync(noScript, "name: x\non:\n  workflow_dispatch:\n");
+var c3 = cp.spawnSync("python3", [path.join(root, "tools/hijri_feed.py"), "--check", "--workflow", noScript], { encoding: "utf8" });
+ok(c3.status === 1 && /cron/.test(c3.stdout), "--check fails when the workflow loses its schedule");
+
+/* the real bulletins write the day and the year in words, and only the sentence that says
+   "أول أيام شهر" may give the date: the publication date in the page header never can. */
+var spelled = path.join(tmp, "spelled.html");
+fs.writeFileSync(spelled, "<html><body><p>09 نوفمبر 2026 م</p><p>وأن يوم الأربعاء الموافق الحادي عشر من شهر نوفمبر " +
+    "لعام ألفين وستة وعشرين ميلاديًّا هو أول أيام شهر جمادى الآخرة لعام ألف وأربعمائة وثمانية وأربعين هجريًّا.</p></body></html>", "utf8");
+var feed1448_5 = path.join(tmp, "up-to-1448-5.json");
+var fj = JSON.parse(fs.readFileSync(path.join(root, "feed/hijri-announced.json"), "utf8"));
+delete fj.countries.EG["1448-6"];
+fs.writeFileSync(feed1448_5, JSON.stringify(fj, null, 2));
+function runOn(file, html, today) {
+    var r = cp.spawnSync("python3", [path.join(root, "tools/hijri_feed.py"), "--file", file, "--html", html,
+        "--force", "--today", today, "--no-commit"], { encoding: "utf8" });
+    return { code: r.status, out: (r.stdout || "") + (r.stderr || "") };
+}
+var r7 = runOn(feed1448_5, spelled, "2026-11-10");
+ok(r7.code === 0 && JSON.parse(fs.readFileSync(feed1448_5, "utf8")).countries.EG["1448-6"] === "2026-11-11",
+    "a bulletin that spells the date out gives 11 November, not the 9 November in its header");
+
+var relPath = path.join(tmp, "relative.html");
+fs.writeFileSync(relPath, "<html><body><h1>09 نوفمبر 2026 م</h1><p>دار الإفتاء: بعد غد أول أيام شهر جمادى الآخرة 1448</p></body></html>", "utf8");
+var feedCopy = path.join(tmp, "rel.json");
+fs.copyFileSync(feed1448_5, feedCopy);
+var beforeRel = fs.readFileSync(feedCopy, "utf8");
+var r8 = runOn(feedCopy, relPath, "2026-11-10");
+ok(r8.code === 0 && fs.readFileSync(feedCopy, "utf8") === beforeRel,
+    "a headline that only says \"بعد غد\" changes nothing (the header date is never taken as the announcement)");
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fails ? ("FAILED " + fails) : "PASS: hijri feed updater: adds only a missing month, never rewrites, never moves a hand correction");
 process.exit(fails ? 1 : 0);

@@ -32,6 +32,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Check the feed and this workflow
+        run: python3 tools/hijri_feed.py --check
       - name: Add the announced month
         run: python3 tools/hijri_feed.py
       - name: Show the change

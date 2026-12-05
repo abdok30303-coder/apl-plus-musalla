@@ -130,7 +130,7 @@ Ideal for Samsung TVs running **Tizen 6.5 and newer**. It is built to feel fast 
 
 📖 **[Step-by-step guide with troubleshooting, in English and Arabic →](docs/INSTALL.md)**
 
-**Testing:** the maintainer tests the features on a real Samsung TV. Before each release they are also checked in a desktop Chromium run and a scan for syntax that Chromium 76 does not support. Only the screenshots numbered 09 to 13 are real-TV captures; the others come from the desktop preview. The launcher update step stops if the package checksum is missing or does not match.
+**Testing:** the maintainer tests the features on a real Samsung TV. Before each release they are also checked in a desktop Chromium run and a scan for syntax that Chromium 76 does not support. Only the screenshots numbered 09 to 13 are real-TV captures; the others come from the desktop preview. The launcher update step stops if the package checksum is missing or does not match. **Release checklist, one extra line:** confirm that `.github/workflows/hijri-feed.yml` is on `main` and that its last run succeeded (`Actions > hijri-feed`), because that run is what adds each announced Hijri month to `feed/hijri-announced.json`.
 
 You can also sideload with Tizen Studio. Older entries in [`app/CHANGELOG.md`](app/CHANGELOG.md) are marked *Untested on physical TV*; [`app/TV-TEST.md`](app/TV-TEST.md) is the checklist for confirming a change on your own TV. Found something? Please open an issue.
 

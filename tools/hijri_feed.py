@@ -21,6 +21,7 @@ JSON after writing, git failure). "No announcement found" is 0: the page may sim
 """
 
 import argparse
+import io
 import json
 import os
 import re
@@ -41,12 +42,32 @@ GATE_HOUR = 20          # Cairo; the announcement comes after Maghrib/Isha on th
 EARLY_DAY = 28          # day of the month from which the month may be ending (29 or 30 days long)
 LATE_DAY = 31           # past this the month has certainly ended and the file is missing it
 
-LISTINGS = [
-    "https://www.dar-alifta.org/ar/articles",
-    "https://www.dar-alifta.org/ar/articles/index",
-    "https://www.dar-alifta.org/ar/search?searchQuery=%D8%BA%D8%B1%D8%A9",
-    "https://www.dar-alifta.org/ar",
+# The sources, in the order they are tried. Dar al-Ifta is the announcement itself; maspero.eg (the
+# state broadcaster's news site) is the fallback, and only a page that states the Gregorian date of the
+# first day is used, so a relative headline ("بعد غد أول أيام شهر ...") changes nothing.
+SOURCES = [
+    {
+        "name": "دار الإفتاء (dar-alifta.org)",
+        "listings": [
+            "https://www.dar-alifta.org/ar/articles",
+            "https://www.dar-alifta.org/ar/articles/index",
+            "https://www.dar-alifta.org/ar/search?searchQuery=%D8%BA%D8%B1%D8%A9",
+            "https://www.dar-alifta.org/ar",
+        ],
+        "link": re.compile(r'href="(/ar/[^"#?]+)"'),
+        "base": "https://www.dar-alifta.org",
+    },
+    {
+        "name": "ماسبيرو (maspero.eg)",
+        "listings": [
+            "https://www.maspero.eg/search?q=%D8%BA%D8%B1%D8%A9%20%D8%B4%D9%87%D8%B1",
+            "https://www.maspero.eg/search?q=%D8%A3%D9%88%D9%84%20%D8%A3%D9%8A%D8%A7%D9%85%20%D8%B4%D9%87%D8%B1",
+        ],
+        "link": re.compile(r'href="(https://www\.maspero\.eg/[a-z\-]+/\d{4}/\d{2}/\d{2}/\d+/[^"]+)"'),
+        "base": "",
+    },
 ]
+
 KEYWORDS = ("غرة", "هلال", "استطلاع", "رؤية")
 
 MONTH_AR = {
@@ -69,6 +90,7 @@ GREG_AR = {
 
 _DIGITS = {ord(c): str(i) for i, c in enumerate("٠١٢٣٤٥٦٧٨٩")}
 _DIGITS.update({ord(c): str(i) for i, c in enumerate("۰۱۲۳۴۵۶۷۸۹")})
+STRIP = ".,;:()[]«»" + chr(34) + chr(39)   # what a number word may carry around it
 _TASHKEEL = re.compile(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]")
 
 
@@ -94,6 +116,11 @@ def greg_pattern():
 
 
 DATE_AR, GREG_LOOKUP = greg_pattern()
+_GREG_ALT = "|".join(sorted((re.escape(norm(n)) for n in sum(GREG_AR.values(), [])), key=len, reverse=True))
+GREG_NAME_POS = re.compile(r"(" + _GREG_ALT + r")")
+for _n in sum(GREG_AR.values(), []):
+    GREG_LOOKUP.setdefault(norm(_n), None)
+GREG_LOOKUP = {norm(n): m for m in range(1, 13) for n in GREG_AR[m]}
 DATE_ISO = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 DATE_NUM = re.compile(r"\b(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4})\b")
 
@@ -114,21 +141,129 @@ def get(url, timeout):
     return raw.decode(charset, "replace")
 
 
-def article_links(html):
+def article_links(html, source):
     out, seen = [], set()
-    for m in re.finditer(r'href="(/ar/[^"#?]+)"', html):
+    for m in source["link"].finditer(html):
         href = m.group(1)
         if href in seen:
             continue
         seen.add(href)
-        slug = norm(urllib.request.unquote(href.split("/")[-1]))
+        slug = norm(urllib.request.unquote(href.rstrip("/").split("/")[-1]))
         if any(k in slug for k in KEYWORDS):
-            out.append("https://www.dar-alifta.org" + href)
+            out.append(href if href.startswith("http") else source["base"] + href)
     return out
 
 
+# The bulletin spells its dates out in words ("الحادي عشر من شهر نوفمبر لعام ألفين وستة وعشرين"),
+# so a digits-only parser reads nothing from the real page. Each word below is a value that is summed
+# with its neighbours ("ألفين وستة وعشرين" = 2000+6+20 = 2026, "ألف وأربعمائة وثمانية وأربعين" = 1448).
+NUM_WORDS = {
+    "واحد": 1, "واحده": 1, "اول": 1, "اولا": 1, "حادي": 1, "الحادي": 1,
+    "اثنان": 2, "اثنين": 2, "ثاني": 2, "الثاني": 2, "اثنتين": 2,
+    "ثلاثه": 3, "ثلاث": 3, "ثالث": 3, "الثالث": 3,
+    "اربعه": 4, "اربع": 4, "رابع": 4, "الرابع": 4,
+    "خمسه": 5, "خمس": 5, "خامس": 5, "الخامس": 5,
+    "سته": 6, "ست": 6, "سادس": 6, "السادس": 6,
+    "سبعه": 7, "سبع": 7, "سابع": 7, "السابع": 7,
+    "ثمانيه": 8, "ثمان": 8, "ثامن": 8, "الثامن": 8,
+    "تسعه": 9, "تسع": 9, "تاسع": 9, "التاسع": 9,
+    "عشره": 10, "عشر": 10, "عاشر": 10, "العاشر": 10,
+    "عشرون": 20, "عشرين": 20, "العشرون": 20, "العشرين": 20,
+    "ثلاثون": 30, "ثلاثين": 30, "الثلاثون": 30, "الثلاثين": 30,
+    "اربعون": 40, "اربعين": 40, "الاربعون": 40, "الاربعين": 40,
+    "خمسون": 50, "خمسين": 50, "الخمسون": 50, "الخمسين": 50,
+    "ستون": 60, "ستين": 60, "الستون": 60, "الستين": 60,
+    "سبعون": 70, "سبعين": 70, "السبعون": 70, "السبعين": 70,
+    "ثمانون": 80, "ثمانين": 80, "الثمانون": 80, "الثمانين": 80,
+    "تسعون": 90, "تسعين": 90, "التسعون": 90, "التسعين": 90,
+    "مائه": 100, "مايه": 100, "مئه": 100, "مئتان": 200, "مائتان": 200, "مائتين": 200, "مئتين": 200,
+    "ثلاثمائه": 300, "اربعمائه": 400, "خمسمائه": 500, "ستمائه": 600,
+    "سبعمائه": 700, "ثمانمائه": 800, "تسعمائه": 900,
+    "الف": 1000, "الفين": 2000, "الاف": 1000,
+}
+LEAD_FILLER = ("لعام", "عام", "لسنه", "سنه", "من", "شهر", "الموافق", "يوما", "يوم")
+TRAIL_STOP = ("ميلاديا", "هجريا", "هجري", "ميلادي", "م", "هـ", "هـ.")
+
+
+def word_value(w):
+    """The value of one token: Arabic glues the conjunction to the next word ("وستة" = and six)."""
+    w = w.strip(STRIP)
+    if not w or w in ("و", "ثم"):
+        return None
+    for cand in (w, w[1:] if w.startswith("و") else None, w[1:] if w.startswith("ال") else None,
+                 w[2:] if w.startswith("وال") else None):
+        if cand and cand in NUM_WORDS:
+            return NUM_WORDS[cand]
+    return None
+
+
+def is_num_token(w):
+    w = w.strip(STRIP)
+    return w.isdigit() or w == "و" or word_value(w) is not None
+
+
+def num_run(words):
+    """Sum the number words in a run of tokens, or None when there is no number."""
+    total, seen = 0, False
+    for w in words:
+        w = w.strip(STRIP)
+        if not w:
+            continue
+        if w == "و":
+            continue
+        v = word_value(w)
+        if v is None:
+            return total if seen else None
+        total += v
+        seen = True
+    return total if seen else None
+
+
+def day_from(window):
+    """The last number said in the text before a month name ("الموافق الحادي عشر من شهر ...")."""
+    words = window.split()
+    while words and words[-1].strip(".,;:()[]«»") in LEAD_FILLER:
+        words.pop()
+    tail = []
+    while words:
+        w = words[-1].strip(".,;:()[]«»")
+        if is_num_token(w):
+            tail.insert(0, w)
+            words.pop()
+            continue
+        break
+    if not tail:
+        return None
+    if tail[-1].isdigit():
+        return int(tail[-1]) if len(tail) == 1 else None
+    return num_run(tail)
+
+
+def year_from(window):
+    """The year said after a month name ("نوفمبر لعام ألفين وستة وعشرين ميلاديا")."""
+    words = window.split()
+    while words and words[0].strip(".,;:()[]«»") in LEAD_FILLER:
+        words.pop(0)
+    run = []
+    while words:
+        w = words[0].strip(".,;:()[]«»")
+        if w in TRAIL_STOP:
+            break
+        if is_num_token(w):
+            run.append(w)
+            words.pop(0)
+            continue
+        break
+    if not run:
+        return None
+    if run[-1].isdigit() and len(run) == 1:
+        return int(run[-1])
+    v = num_run(run)
+    return v if v and 1900 <= v <= 2200 else None
+
+
 def dates_in(text):
-    """Every Gregorian date the page mentions, in the order it appears."""
+    """Every Gregorian date the page states, with where it was said: [(pos, date)]."""
     found = []
     for m in DATE_AR.finditer(text):
         try:
@@ -145,7 +280,83 @@ def dates_in(text):
             found.append((m.start(), date(int(m.group(3)), int(m.group(2)), int(m.group(1)))))
         except ValueError:
             pass
-    return [d for _, d in sorted(found)]
+    # dates written in words: "<day words> من شهر <month> لعام <year words>"
+    for m in GREG_NAME_POS.finditer(text):
+        mon = GREG_LOOKUP[m.group(1)]
+        day = day_from(text[max(0, m.start() - 90):m.start()])
+        year = year_from(text[m.end():m.end() + 110])
+        if day and year and 1 <= day <= 31:
+            try:
+                found.append((m.start(), date(year, mon, day)))
+            except ValueError:
+                pass
+    found.sort()
+    return found
+
+
+ANCHORS = [
+    "اول ايام شهر", "اول يوم من شهر", "غره شهر", "غره يوم", "بدايه شهر", "اول ايام",
+    "يكون اول ايام", "تكون اول ايام", "هو اول ايام", "تبدا", "يبدا",
+]
+COMPLETE = "المتمم لشهر"
+
+
+SEGMENT = re.compile(r"[.،!?؟؛\n]+")
+
+
+def segments(text):
+    out, pos = [], 0
+    for m in SEGMENT.finditer(text):
+        out.append((pos, text[pos:m.start()]))
+        pos = m.end()
+    out.append((pos, text[pos:]))
+    return out
+
+
+def in_window(d, start, today):
+    return EARLY_DAY <= (d - start).days <= LATE_DAY and d <= today + timedelta(days=1)
+
+
+def find_announcement(html, want_y, want_m, start, today):
+    """The announced first day of month want_y-want_m, or (None, why). Pure: no network, no files.
+
+    Only a sentence that both names the month and says "أول أيام / غرة الشهر" can give the date, and
+    the date taken is the one closest to that phrase. A page that only says "بعد غد" gives nothing,
+    which is the safe answer: the publication date in a page header is never mistaken for the
+    announced day."""
+    text = norm(strip_html(html))
+    names = [norm(n) for n in MONTH_AR[want_m]]
+    if not any(n in text for n in names):
+        return None, "الصفحة مش بتذكر اسم الشهر المتوقع"
+    hijri_years = set(re.findall(r"\b(1[34]\d{2})\b", text))
+    if hijri_years and str(want_y) not in hijri_years:
+        return None, "الصفحة بتتكلم عن سنة هجرية تانية: " + ",".join(sorted(hijri_years))
+
+    hits = []
+    for pos0, seg in segments(text):
+        if not any(n in seg for n in names):
+            continue
+        anchors = [m.start() for a in ANCHORS for m in re.finditer(re.escape(a), seg)]
+        if not anchors:
+            continue
+        ds = dates_in(seg)
+        for a in anchors:
+            for p, d in sorted(ds, key=lambda pd: (abs(pd[0] - a), pd[0] > a)):
+                if in_window(d, start, today):
+                    hits.append((abs(p - a), p > a, d))
+                    break
+    if hits:
+        return min(hits)[2], "ok"
+
+    # "المتمم لشهر <the month before>" is the last day of the month before: the new month starts after it
+    for pos0, seg in segments(text):
+        if COMPLETE not in seg:
+            continue
+        for p, d in dates_in(seg):
+            if (d + timedelta(days=1)) in [x for _, x in dates_in(seg)] or in_window(d + timedelta(days=1), start, today):
+                if in_window(d + timedelta(days=1), start, today):
+                    return d + timedelta(days=1), "ok (المتمم)"
+    return None, "مالقيتش جملة فيها اسم الشهر وتاريخ ميلادي جوه المدى (يوم %d-%d من الشهر)" % (EARLY_DAY, LATE_DAY)
 
 
 def read_feed(path):
@@ -185,55 +396,43 @@ def state(feed, today):
     return {"y": y, "m": m, "start": start, "day": (today - start).days + 1, "has_next": len(keys) - 1 > idx}
 
 
-def find_announcement(html, want_y, want_m, start, today):
-    """The announced first day of month want_y-want_m, or None. Pure: no network, no files."""
-    text = norm(strip_html(html))
-    names = [norm(n) for n in MONTH_AR[want_m]]
-    if not any(n in text for n in names):
-        return None, "الصفحة مش بتذكر اسم الشهر المتوقع"
-    hijri_years = set(re.findall(r"\b(1[34]\d{2})\b", text))
-    if hijri_years and str(want_y) not in hijri_years:
-        return None, "الصفحة بتتكلم عن سنة هجرية تانية: " + ",".join(sorted(hijri_years))
-    for d in dates_in(text):
-        delta = (d - start).days
-        if EARLY_DAY <= delta <= LATE_DAY and d <= today + timedelta(days=1):
-            return d, "ok"
-    return None, "مالقيتش تاريخ ميلادي جوه المدى المتوقع (يوم %d-%d من الشهر)" % (EARLY_DAY, LATE_DAY)
-
-
 def collect(args, start, want_y, want_m, today):
-    """Return (date, url) or (None, reason)."""
+    """Return (date, where, source name) or (None, reason, tried names)."""
     if args.html:
-        with open(args.html, encoding="utf-8") as f:
+        with open(args.html, encoding="utf-8", errors="replace") as f:
             d, why = find_announcement(f.read(), want_y, want_m, start, today)
-        return d, args.html if d else why
-    reason = "مفيش صفحات اتقريت"
-    seen = set()
-    pages = []
-    for url in LISTINGS:
-        try:
-            html = get(url, args.timeout)
-        except Exception as e:                                   # noqa: BLE001 - any failure is just "not available"
-            reason = "%s: %s" % (url, e.__class__.__name__)
-            continue
-        links = article_links(html)
-        d, why = find_announcement(html, want_y, want_m, start, today)
-        if d:
-            return d, url
-        reason = why
-        pages.extend(l for l in links if l not in seen)
-        seen.update(links)
-    for url in pages[: args.max_articles]:
-        try:
-            html = get(url, args.timeout)
-        except Exception as e:                                   # noqa: BLE001
-            reason = "%s: %s" % (url, e.__class__.__name__)
-            continue
-        d, why = find_announcement(html, want_y, want_m, start, today)
-        if d:
-            return d, url
-        reason = why
-    return None, reason
+        return d, args.html if d else why, "ملف محلي"
+    tried, reason = [], "مفيش صفحات اتقريت"
+    for source in SOURCES:
+        pages, seen = [], set()
+        for url in source["listings"]:
+            try:
+                html = get(url, args.timeout)
+            except Exception as e:                               # noqa: BLE001 - any failure is just "not available"
+                reason = "%s: %s" % (url, e.__class__.__name__)
+                continue
+            tried.append(url)
+            d, why = find_announcement(html, want_y, want_m, start, today)
+            if d:
+                return d, url, source["name"]
+            reason = why
+            for l in article_links(html, source):
+                if l not in seen:
+                    seen.add(l)
+                    pages.append(l)
+        for url in pages[: args.max_articles]:
+            try:
+                html = get(url, args.timeout)
+            except Exception as e:                               # noqa: BLE001
+                reason = "%s: %s" % (url, e.__class__.__name__)
+                continue
+            tried.append(url)
+            d, why = find_announcement(html, want_y, want_m, start, today)
+            if d:
+                return d, url, source["name"]
+            reason = why
+        print("hijri-feed: %s: %s" % (source["name"], reason))
+    return None, reason, "، ".join(tried[:3]) + ("…" if len(tried) > 3 else "")
 
 
 def write_feed(path, feed, y, m, iso, today):
@@ -252,6 +451,62 @@ def write_feed(path, feed, y, m, iso, today):
         raise ValueError("الملف اللي اتكتب مش فيه الشهر الجديد")
 
 
+WORKFLOW = os.path.join(REPO, ".github", "workflows", "hijri-feed.yml")
+
+
+def check(feed_path, workflow_path):
+    """The self-test the workflow runs before it updates anything: the feed is where the launcher looks
+    for it, it parses, its months are real dates 29 or 30 days apart, and this workflow still has its
+    schedule, its manual run, its write permission and its script step. Returns a list of problems."""
+    problems, notes = [], []
+    try:
+        data = read_feed(feed_path)
+    except Exception as e:                                       # noqa: BLE001
+        problems.append("feed: %s" % e)
+        data = None
+    if data:
+        eg = data.get("countries", {}).get(COUNTRY)
+        if not isinstance(eg, dict) or not eg:
+            problems.append("feed: no %s months" % COUNTRY)
+        else:
+            keys = month_keys(data["countries"])
+            dated = []
+            for y, m in keys:
+                try:
+                    dated.append(((y, m), date.fromisoformat(eg["%d-%d" % (y, m)])))
+                except Exception:                                # noqa: BLE001
+                    problems.append("feed: %d-%d is not a real date" % (y, m))
+            for (k1, d1), (k2, d2) in zip(dated, dated[1:]):
+                gap = (d2 - d1).days
+                if not 29 <= gap <= 30:
+                    problems.append("feed: %d-%d starts %d days after %d-%d (a Hijri month is 29 or 30)"
+                                    % (k2[0], k2[1], gap, k1[0], k1[1]))
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(data.get("updated", ""))):
+                problems.append("feed: updated is not a YYYY-MM-DD date")
+            else:
+                try:
+                    date.fromisoformat(data["updated"])
+                except Exception:                                # noqa: BLE001
+                    problems.append("feed: updated is not a real date")
+            if dated:
+                notes.append("%d months, last %d-%d starting %s, updated %s"
+                             % (len(dated), dated[-1][0][0], dated[-1][0][1], dated[-1][1], data.get("updated")))
+    try:
+        wf = io.open(workflow_path, encoding="utf-8").read()
+    except Exception as e:                                       # noqa: BLE001
+        problems.append("workflow: %s" % e)
+    else:
+        for needle, why in (('cron: "30 18 * * *"', "the daily schedule"), ("workflow_dispatch", "the manual run"),
+                            ("contents: write", "the push permission"), ("tools/hijri_feed.py", "the script step"),
+                            ("--check", "this self-test step")):
+            if needle not in wf:
+                problems.append("workflow: %r is missing (%s)" % (needle, why))
+        if "permissions:" not in wf:
+            problems.append("workflow: no permissions block")
+        notes.append("workflow %s" % os.path.basename(workflow_path))
+    return problems, notes
+
+
 def commit(path, y, m, iso):
     msg = "feed: add %d-%d (%s)" % (y, m, iso)
     subprocess.run(["git", "add", os.path.relpath(path, REPO)], cwd=REPO, check=True)
@@ -267,9 +522,20 @@ def main():
     ap.add_argument("--html", help="parse this saved page instead of fetching (offline test)")
     ap.add_argument("--force", action="store_true", help="ignore the Cairo hour gate")
     ap.add_argument("--no-commit", action="store_true", help="write the file but do not commit")
+    ap.add_argument("--check", action="store_true", help="self-test the feed and this workflow, then exit")
+    ap.add_argument("--workflow", default=WORKFLOW, help="the workflow file the self-test reads")
     ap.add_argument("--timeout", type=int, default=25)
     ap.add_argument("--max-articles", type=int, default=4)
     args = ap.parse_args()
+
+    if args.check:
+        problems, notes = check(args.file, args.workflow)
+        for n in notes:
+            print("hijri-feed check: ok   " + n)
+        for pr in problems:
+            print("hijri-feed check: FAIL " + pr)
+        print("hijri-feed check: %s" % ("PASS" if not problems else "FAILED (%d)" % len(problems)))
+        return 0 if not problems else 1
 
     now = datetime.now(TZ)
     today = date.fromisoformat(args.today) if args.today else now.date()
@@ -305,11 +571,12 @@ def main():
               % (now.hour, now.minute, GATE_HOUR))
         return 0
 
-    found, where = collect(args, st["start"], want_y, want_m, today)
+    found, where, src = collect(args, st["start"], want_y, want_m, today)
     if not found:
-        print("hijri-feed: no clear announcement for %d-%d yet: %s" % (want_y, want_m, where))
+        print("hijri-feed: no clear announcement for %d-%d yet: %s (%s)" % (want_y, want_m, where, src))
         return 0
-    print("hijri-feed: announcement for %d-%d found: %s (%s)" % (want_y, want_m, found.isoformat(), where))
+    print("hijri-feed: announcement for %d-%d found: %s (%s, %s)"
+          % (want_y, want_m, found.isoformat(), src, where))
 
     if args.dry_run:
         print("hijri-feed: dry run, would add \"%d-%d\": \"%s\" and set updated to %s"
