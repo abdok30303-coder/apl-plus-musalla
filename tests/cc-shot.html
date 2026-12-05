@@ -1,6 +1,9 @@
 <!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
 <link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
 <style>html,body{margin:0;width:1920px;height:1080px;background:linear-gradient(160deg,#4a6b8a 0%,#7d6a86 45%,#2b3a4a 100%);font-family:sans-serif}
+/* the screenshot only: finish the open animation instantly so the shot is a settled panel */
+.cc__root,.cc__panel,.cc__panel *{transition:none!important;animation:none!important}
+.cc__panel{opacity:1!important}
 #state{position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:14px monospace;padding:6px;white-space:pre-wrap;max-width:1900px}
 </style></head><body>
 <script>
@@ -39,10 +42,15 @@ setTimeout(function(){
     var rounds=document.querySelectorAll(".cc__t--round"), out=[];
     Array.prototype.forEach.call(rounds,function(t){
       var st=t.querySelector(".cc__state");
-      out.push((st?"state="+st.textContent:"state=-"));
+      var lb=t.querySelector(".cc__t-title")||t.querySelector(".cc__t-label");
+      out.push((lb?lb.textContent:"?")+(st?"="+st.textContent:"=-"));
     });
+    var all=document.querySelectorAll(".cc__t"), names=[];
+    Array.prototype.forEach.call(all,function(x){ names.push((x.className||"").replace("cc__t","").trim()+"["+(x.textContent||"").replace(/\s+/g," ").trim().slice(0,42)+"]"); });
+    var pn=document.querySelector(".cc__panel"), rr=document.querySelector(".cc__rounds");
     var pre=document.createElement("pre"); pre.id="state";
-    pre.textContent="STATE rounds="+rounds.length+" | "+out.join(" || ")+" | errs="+(__errs.join(";")||"none");
+    window.__box="panelH="+(pn?pn.offsetHeight:0)+" panelW="+(pn?pn.offsetWidth:0)+" roundsRow="+(rr?rr.offsetHeight+"x"+rr.offsetWidth+" n="+rr.children.length:"none")+" vp="+window.innerWidth+"x"+window.innerHeight;
+    pre.textContent="BOX "+window.__box+" STATE rounds="+rounds.length+" | "+out.join(" || ")+" | TILES="+names.join(" ~ ")+" | errs="+(__errs.join(";")||"none");
     document.body.appendChild(pre);
   },1500);
 },400);
