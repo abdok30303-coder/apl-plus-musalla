@@ -9397,6 +9397,41 @@ window.APL_CATALOG = [
         });
     }
 
+    /* v8.9.121: the TV's web engine leaves its picture/media scratch files (/tmp/WebMedia-*) behind when an app stops badly, and on
+       a small-memory screen they pile up in RAM. A launcher start leaves a marker file; 90 s later only regular files named
+       WebMedia-* that are OLDER than that marker AND untouched for 30 minutes are removed, so nothing a running app is using is
+       taken. Nothing else in /tmp is named. Needs Vetro; never runs in the PC preview; gives up after 5 tries. Off with the pref
+       cleanTmpPictures = false. */
+    var CLEAN_MARK = "/tmp/apl-launcher-started";
+    function cleanLeftPicturesCmd() {
+        /* no marker, no delete. One pass: file names are read line by line (spaces are safe), and the number printed is the number really removed. */
+        return "[ -f " + CLEAN_MARK + " ] || { echo 0; exit 0; }; " +
+            "find /tmp -maxdepth 1 -name 'WebMedia-*' -type f ! -newer " + CLEAN_MARK + " -mmin +30 | " +
+            "while IFS= read -r x; do rm -f \"$x\" && echo d; done | wc -l";
+    }
+    var cleanBusy = false;
+    function cleanLeftPictures(tries) {
+        if (PREVIEW || !tz || noVetro || pref("cleanTmpPictures") === false || cleanBusy) return Promise.resolve(-1);
+        tries = tries || 0;
+        cleanBusy = true;
+        return tvExec("touch " + CLEAN_MARK + " && [ -f " + CLEAN_MARK + " ] && echo ok").then(function (m) {
+            if (String((m && m.output) || "").indexOf("ok") < 0) throw new Error("no marker");
+            return new Promise(function (ok) { setTimeout(ok, tries ? 0 : 90000); });
+        }).then(function () {
+            return tvExec(cleanLeftPicturesCmd());
+        }).then(function (r) {
+            cleanBusy = false;
+            var n = parseInt(String((r && r.output) || "").trim(), 10) || 0;
+            try { if (global.console && n) global.console.log("[apl] removed " + n + " old WebMedia files"); } catch (e) {}
+            return n;
+        }, function () {
+            cleanBusy = false;
+            if (tries >= 4) return -1;
+            return new Promise(function (ok) { setTimeout(ok, 60000); }).then(function () { return cleanLeftPictures(tries + 1); });
+        });
+    }
+    if (!PREVIEW && global.document) setTimeout(function () { cleanLeftPictures(0); }, 10000);
+
     /* v8.9.99: the start-up clean-up is for a DEAD player only. The background daemon plays the radio as
        "gst-launch-1.0 -q playbin uri=<station url>", and the station addresses contain radio/quran, so the
        pkill below used to kill a radio the user had running in the background on every reload or return

@@ -3450,6 +3450,23 @@ body, button, input, select, textarea {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 20px 48px rgba(0, 0, 0, 0.55) !important;
 }
 
+/* v8.9.121: the dark !important pane above also won over the Light theme (`.theme-light .aplpage--glass`, line ~878), so the
+   Prayer page and the other glass pages stayed black while their texts went dark: invisible titles, dark chips beside white
+   tiles. The Light theme gets its own pane back, with the same weight. Dark is untouched. */
+.theme-light .aplpage--glass {
+    background: linear-gradient(160deg, #eef0f5 0%, #d6d9e2 100%) !important;
+    border: 1px solid rgba(0, 0, 0, 0.08) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 20px 48px rgba(0, 0, 0, 0.18) !important;
+    color: #1d1d1f;
+}
+
+.theme-light .aplpage--glass .pw-btn,
+.theme-light .aplpage--glass .pw-ic { color: #1d1d1f; background: rgba(255, 255, 255, 0.62); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+.theme-light .aplpage--glass .pw-btn.is-on,
+.theme-light .aplpage--glass .pw-ic.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); box-shadow: inset 0 0 0 1.5px rgba(10, 122, 47, 0.45); }
+.theme-light .aplpage--glass .pw-btn.is-focused,
+.theme-light .aplpage--glass .pw-ic.is-focused { color: #1d1d1f; background: #fff; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22); }
+.theme-light .aplpage--glass .aplpage__hint { color: #55555b !important; opacity: 1; }
 /* 4. Smooth TV Page Entry Transitions (Opacity + translateY on GPU) */
 @keyframes tvPageEnter {
     0% {
