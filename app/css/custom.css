@@ -6149,3 +6149,66 @@ body.theme-light.perf .cc__t { background: rgba(255, 255, 255, 0.96) !important;
 body.theme-light .cc__t.is-focused,
 body.theme-light.perf .cc__t.is-focused { background: #fff !important; box-shadow: 0 18px 40px rgba(20, 28, 48, 0.22), inset 0 0 0 2px rgba(10, 132, 255, 0.55) !important; }
 body.theme-light .cc__sub { color: #5f5f66; }
+
+/* ============================================================
+   v8.9.126 — the listening/tafsir card over the mushaf is glass again, on every engine.
+   Why it went opaque: v8.9.113 replaced the baked pane with a solid fill, because the sliced pane lagged a
+   frame while the card animated in over live content. And the TV ignores backdrop-filter (see glass.js), so a
+   card can never blur what is behind it by itself. What is behind it here is the listening page's own
+   photograph (.quran-audio-overlay), so that photograph is blurred for real: one static pass on the element
+   that holds it, switched on a beat after the card has finished opening (body.qa-glass, from quran-audio.js),
+   so nothing is animating and no slice can lag. The card itself is then a thin translucent pane over it.
+   ============================================================ */
+body.quran-audio-active.qa-glass .quran-audio-overlay {
+    -webkit-filter: blur(20px) saturate(1.08) brightness(.86);
+    filter: blur(20px) saturate(1.08) brightness(.86);
+    -webkit-transform: scale(1.08) translateZ(0);
+    transform: scale(1.08) translateZ(0);   /* the blurred edge of the pane must fall outside the screen */
+}
+body.quran-audio-active.qa-glass .quran-audio-overlay::after { display: none !important; }
+/* the card opened straight over the live mushaf page (no listening-page picture behind it): blur the page itself */
+body.quran-audio-active.qa-glass .mq {
+    -webkit-filter: blur(18px) brightness(.9);
+    filter: blur(18px) brightness(.9);
+}
+.quran-audio-screen {
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.045) 40%, rgba(0, 0, 0, 0.06) 100%),
+        rgba(13, 17, 25, 0.52) !important;
+    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 0 70px rgba(255, 255, 255, 0.05), 0 26px 70px rgba(0, 0, 0, 0.42) !important;
+}
+/* performance mode keeps the cheap solid card: no blur is run there at all */
+body.perf .quran-audio-screen, body.auto-perf .quran-audio-screen { background: #171a21 !important; }
+
+/* v8.9.126 — the tafsir window over the mushaf is glass too: the same mechanism as the listening card.
+   The page behind it (.mq) is blurred for real while the window is open (body.mq-glass, from quran.js) and the
+   window itself is a thin pane, so the mushaf shows through as frost instead of disappearing behind a fill. */
+body.mq-glass .mq {
+    -webkit-filter: blur(22px) brightness(.82) saturate(1.05);
+    filter: blur(22px) brightness(.82) saturate(1.05);
+}
+/* the flat scrim of the no-rich-fx rule (line ~3778) has a heavier selector, so both are named here */
+.mq__tafsir-modal,
+body:not(.rich-fx) .mq__tafsir-modal {
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 20%, rgba(232, 182, 76, 0.13), transparent 70%),
+        linear-gradient(180deg, rgba(22, 15, 19, 0.40) 0%, rgba(11, 8, 11, 0.48) 100%) !important;
+}
+body.perf .mq__tafsir-modal, body.auto-perf .mq__tafsir-modal { background: #150f13 !important; }
+
+/* the reading surfaces inside the glass window stay solid, so the tafsir is as crisp as it was on the opaque window */
+body.mq-glass .mq__tf-verse-card {
+    background: linear-gradient(180deg, rgba(38, 26, 20, 0.86), rgba(24, 16, 14, 0.90)) !important;
+}
+body.mq-glass .mq__tf-content {
+    background: linear-gradient(180deg, rgba(24, 17, 15, 0.88), rgba(16, 11, 11, 0.92)) !important;
+}
+
+/* v8.9.126 — the owner's tweak on the tafsir window: the ayah line takes less room so the tafsir under it
+   gets more. The type drops from 46px to 43px (-6.5%, still the same reading weight) and the line height and
+   the card's padding come down with it, which hands the tafsir card about one more line of height. One rule for
+   every language: the Arabic, English and French windows all read this class. */
+.mq__tafsir-modal .mq__tf-verse-text { font-size: 40px; line-height: 1.9; }
+.mq__tafsir-modal .mq__tf-verse-card { padding: 20px 40px; }
+.mq__tafsir-modal .mq__tf-body { gap: 18px; }

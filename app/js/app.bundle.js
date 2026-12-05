@@ -37966,6 +37966,9 @@ window.APL_DEVICES = [
         var sName = surahName || (data && data.surahs && data.surahs[tfModalSurah - 1] ? data.surahs[tfModalSurah - 1][0] : ("سورة " + dg(tfModalSurah)));
 
         var modal = el("div", "mq__tafsir-modal is-open");
+        /* v8.9.126: the window is glass now - the page behind it is blurred for real (see the v8.9.126 block in
+           custom.css), because the TV ignores backdrop-filter and a window cannot blur what is behind it itself. */
+        document.body.classList.add("mq-glass");
         modal.style.display = "flex";
         modal.style.zIndex = "999999";
         tafModal = modal;
@@ -38095,6 +38098,7 @@ window.APL_DEVICES = [
     function cycleTafSkin(m, back) { try { global.localStorage.setItem(TAF_SKIN_KEY, String((tafSkin() + (back ? TAF_SKINS - 1 : 1)) % TAF_SKINS)); } catch (e) {} applyTafSkin(m); }
 
     function closeAyahTafsir() {
+        document.body.classList.remove("mq-glass");
         if (tafModal) {
             if (tafModal._nav) APL.popNav(tafModal._nav);
             if (tafModal.parentNode) tafModal.parentNode.removeChild(tafModal);
@@ -39131,7 +39135,7 @@ window.APL_DEVICES = [
     var searchInFlight = false;
     var juzCache = {};
     var juzOrder = [];
-    var overlayEl = null;
+    var overlayEl = null, glassTimer = 0;
     var wasPlayingBeforeHidden = false;
     var qaNav = null;
     var preferredBase = "";
@@ -41712,6 +41716,14 @@ window.APL_DEVICES = [
         if (overlayEl) overlayEl.classList.add("is-open");
         rootEl.classList.add("is-open");
         document.body.classList.add("quran-audio-active");
+        /* v8.9.126: the glass is switched on a beat after the card has finished opening. The backdrop behind it
+           (.quran-audio-overlay, the listening page's own picture) is blurred for real at that point - one static
+           pass, nothing animating, so the pane can never lag a frame the way the old sliced pane did in 8.9.113. */
+        if (glassTimer) { clearTimeout(glassTimer); glassTimer = 0; }
+        glassTimer = setTimeout(function () {
+            glassTimer = 0;
+            if (isOpen) document.body.classList.add("qa-glass");
+        }, 360);
         applyNight();
         applyBg();   /* the card's frosted pane is baked from the page's own picture */
 
@@ -41778,6 +41790,8 @@ window.APL_DEVICES = [
         if (rootEl) rootEl.classList.remove("is-open");
         if (overlayEl) overlayEl.classList.remove("is-open");
         document.body.classList.remove("quran-audio-active");
+        document.body.classList.remove("qa-glass");
+        if (glassTimer) { clearTimeout(glassTimer); glassTimer = 0; }
         document.body.classList.remove("qa-night-on");
         try { if (APL.glass && APL.glass.setSource) APL.glass.setSource(""); } catch (eG2) {}
         window.removeEventListener("keydown", onKeyDown, true);

@@ -1260,6 +1260,9 @@
         var sName = surahName || (data && data.surahs && data.surahs[tfModalSurah - 1] ? data.surahs[tfModalSurah - 1][0] : ("سورة " + dg(tfModalSurah)));
 
         var modal = el("div", "mq__tafsir-modal is-open");
+        /* v8.9.126: the window is glass now - the page behind it is blurred for real (see the v8.9.126 block in
+           custom.css), because the TV ignores backdrop-filter and a window cannot blur what is behind it itself. */
+        document.body.classList.add("mq-glass");
         modal.style.display = "flex";
         modal.style.zIndex = "999999";
         tafModal = modal;
@@ -1389,6 +1392,7 @@
     function cycleTafSkin(m, back) { try { global.localStorage.setItem(TAF_SKIN_KEY, String((tafSkin() + (back ? TAF_SKINS - 1 : 1)) % TAF_SKINS)); } catch (e) {} applyTafSkin(m); }
 
     function closeAyahTafsir() {
+        document.body.classList.remove("mq-glass");
         if (tafModal) {
             if (tafModal._nav) APL.popNav(tafModal._nav);
             if (tafModal.parentNode) tafModal.parentNode.removeChild(tafModal);
