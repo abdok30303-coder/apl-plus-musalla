@@ -173,11 +173,11 @@
        does, what it does not do, the code, that it is off by default, and that it steps back when the TV refuses. */
     /* v8.9.130 (owner): five short points while the row is focused, and the full explanation one press away. */
     var COVER_DETAIL = [
-        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
+        "What it does: it shows an HDMI input in a window on the launcher's screen, with a dimming layer over that window.",
         "It does not blur or hide chosen parts of the picture: the layer covers all of it.",
         "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.",
         "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.",
-        "Off by default, and if the TV refuses the window it steps back to the usual route."
+        "Off by default. If the TV refuses the window, or nothing is coming in, the launcher stays on screen and says why."
     ];
     function withDetail(row) { row.detail = COVER_DETAIL; return row; }
     function coverRows() {
@@ -187,7 +187,7 @@
         function run(fn) { return function () { if (APL.hdmiCover && APL.hdmiCover[fn]) APL.hdmiCover[fn](); }; }
         if (!on) {
             rows.push(withDetail(action(APL.t("Cover the HDMI Picture"), run("toggleSetting"),
-                APL.t("When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920\u00d71080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default, opened with your four-digit code. Your own TV is the test."), "eye")));
+                APL.t("When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920\u00d71080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, shows the input in a window on its own page and covers that window with a coloured layer, so the rest of the screen stays the launcher. Off by default, opened with your four-digit code. Your own TV is the test."), "eye")));
         } else if (!open) {
             rows.push(withDetail(action(APL.t("Open the cover settings"), run("unlockSettings"),
                 APL.t("Type your four-digit code to change the cover's strength or colour. The cover stays on."), "eye")));

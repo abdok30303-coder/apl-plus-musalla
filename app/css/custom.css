@@ -6229,32 +6229,54 @@ body.mq-glass .mq__tf-content {
 
 /* ============================================================
    v8.9.130: the cover over an HDMI input (js/hdmi-cover.js).
-   While it is on the page itself is transparent, so the input the TV draws BEHIND the page shows
-   through, and this pane is what covers it. Everything else in the page steps out of the way.
+   v8.9.132 (owner's TV): the input shows through one window, not the whole page, and the rest of the screen is a
+   launcher-styled frame that stays. The pane covers that window only, so no setting can turn the screen black.
    ============================================================ */
 html.hdmicov-on, body.hdmicov-on { background: transparent !important; }
-body.hdmicov-on > *:not(#hdmiCover) { visibility: hidden !important; }
+body.hdmicov-on > *:not(#hdmiCover):not(#toast) { visibility: hidden !important; }
+/* v8.9.132: the toast used to be hidden with everything else, so a wrong code or a refused action said nothing */
+body.hdmicov-on #toast { visibility: visible !important; z-index: 10002; }
 #hdmiCover { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 9999; }
 body.hdmicov-on #hdmiCover { display: block; }
+
+/* the window: the one part of the screen the input shows through, and the one part the pane covers */
+.hdmicov__win {
+    position: absolute; left: 20vw; top: 16vh; width: 60vw; height: 60vh;
+    border: 1px solid rgba(201, 151, 59, 0.55); border-radius: 18px; overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
 .hdmicov__pane { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+/* the frame around it: the launcher's own navy and gold, so the screen is never black and never empty */
+.hdmicov__chrome { position: absolute; background: linear-gradient(180deg, #131f36 0%, #0d1626 100%); }
+.hdmicov__chrome--top {
+    left: 0; top: 0; width: 100%; height: 16vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7vh;
+    border-bottom: 1px solid rgba(201, 151, 59, 0.3);
+}
+.hdmicov__chrome--left { left: 0; top: 16vh; width: 20vw; height: 60vh; }
+.hdmicov__chrome--right { right: 0; top: 16vh; width: 20vw; height: 60vh; }
+.hdmicov__chrome--bottom { left: 0; top: 76vh; width: 100%; height: 24vh; border-top: 1px solid rgba(201, 151, 59, 0.3); }
+.hdmicov__clock { margin: 0; font-size: 46px; line-height: 1.1; letter-spacing: 0.03em; color: #f4e7c9; }
+.hdmicov__rule { width: 14vw; height: 1px; background: linear-gradient(90deg, transparent, rgba(201, 151, 59, 0.8), transparent); }
+.hdmicov__title { margin: 0; font-size: 30px; line-height: 1.2; color: rgba(244, 231, 201, 0.82); }
 .hdmicov__card {
-    position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 1.4vh;
-    min-width: 44vw; max-width: 76vw; padding: 2.4vh 3vw;
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; gap: 1vh;
+    min-width: 44vw; max-width: 76vw; padding: 1.4vh 2.4vw;
     border: 1px solid rgba(201, 151, 59, 0.55); border-radius: 22px;
-    background: rgba(8, 10, 16, 0.74); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+    background: rgba(8, 10, 16, 0.82); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
     text-align: center;
 }
-.hdmicov__title { margin: 0; font-size: 34px; line-height: 1.3; color: #f4e7c9; }
-.hdmicov__sub { margin: 0; font-size: 28px; line-height: 1.35; color: rgba(244, 231, 201, 0.78); }
-.hdmicov__btns { display: flex; gap: 1.2vw; margin-top: 0.6vh; }
+.hdmicov__sub { margin: 0; font-size: 28px; line-height: 1.35; color: rgba(244, 231, 201, 0.82); }
+.hdmicov__btns { display: flex; gap: 1.2vw; margin-top: 0.4vh; }
 .hdmicov__btn {
-    font: inherit; font-size: 28px; padding: 1.3vh 1.8vw; border-radius: 999px;
+    font: inherit; font-size: 28px; padding: 1.2vh 1.8vw; border-radius: 999px;
     border: 1px solid rgba(244, 231, 201, 0.32); background: rgba(255, 255, 255, 0.06);
     color: #f4e7c9; cursor: pointer;
 }
 .hdmicov__btn.is-focused { border-color: #c9973b; background: rgba(201, 151, 59, 0.22); }
-.hdmicov__hint { margin: 0; font-size: 28px; line-height: 1.3; color: rgba(244, 231, 201, 0.55); }
+.hdmicov__hint { margin: 0; font-size: 28px; line-height: 1.3; color: rgba(244, 231, 201, 0.6); }
 
 /* ---------- v8.9.130: the four-digit code screen (js/pin-pad.js) ---------- */
 #pinPad { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 10001; }

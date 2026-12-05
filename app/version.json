@@ -1,8 +1,8 @@
 {
- "version": "8.9.131",
+ "version": "8.9.132",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.131: الشرح بقى يقول جودة الصورة بتقل إزاي مش بس إنها بتقل — الصورة بتترسم جوّه نافذة اللانشر مش مسار الفيديو الأصلي بتاع التلفزيون، فممكن تفقد شوية حدة أو تشبع وHDR غالبًا مش هيشتغل، والقياس بيحصل على 1920×1080 جوّه التطبيق، والريموت بيتحكم في اللانشر مش في الجهاز المتوصل. الكلام ده في وصف الخيار وفي أول شاشة «الطبقة بتشتغل إزاي». مفيش تغيير في الديمون ولا التحديث. | v8.9.131: the explanation now says how the picture quality drops, not only that it does. The picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour and HDR probably does not work that way; it is scaled to the app window (1920×1080) inside the app; and the remote controls the launcher, not the device on the input. This is in the option's description and at the top of the How the cover behaves screen. No daemon or updater change.",
+ "notes": "v8.9.132: الطبقة اتغيّرت على حسب اللي شفته على تلفزيونك. المدخل بقى بيظهر في نافذة في نص الشاشة، وحواليها إطار اللانشر (الساعة، اسم المدخل، الكارت)، والطبقة بتغطي النافذة دي بس — فالشاشة مبقتش تسود خالص. ولو مفيش إشارة أو النافذة ماحصلتش، اللانشر بيفضل زي ما هو وبيقول السبب بدل ما يحوّلك على «لا توجد إشارة». والرسايل بقت تبان فوق الطبقة (قبل كده كانت بتتخفي مع باقي الشاشة)، وسطر الإرشاد بيقول إن الكود هو اللي بيقفلها. مفيش تغيير في الديمون ولا التحديث. | v8.9.132: the cover follows what you saw on your TV. The input now shows in a window in the middle of the screen, with the launcher's frame around it (the clock, the input's name, the card), and the layer covers that window only, so the screen no longer goes black. If there is no signal, or the window cannot be drawn, the launcher stays as it was and says why instead of leaving you on the TV's \"no signal\" screen. Messages now show above the cover (they used to be hidden with the rest of the screen), and the hint line says the code is what closes it. No daemon or updater change.",
  "custom": true,
  "scripts": [
     "js/errlog.js",

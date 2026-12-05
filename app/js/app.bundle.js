@@ -2789,6 +2789,7 @@ window.APL_LANG_AR_EXTRA = {
     "Show an HDMI input inside the launcher, behind a coloured cover layer.": "عرض مدخل HDMI جوّه اللانشر ورا طبقة ستر بلون.",
     "Close the cover": "إغلاق الطبقة",
     "Open the input without the cover": "افتح المدخل من غير الطبقة",
+    "To close it: press OK, then type your code.": "عشان تقفلها: اضغط OK وبعدين اكتب الكود بتاعك.",
     "Back: close the cover · OK: the button you are on": "رجوع: إغلاق الطبقة · OK: الزرار اللي عليه التركيز",
     "The picture is behind a {dim}% {colour} cover.": "الصورة ورا طبقة {colour} بتغطية {dim}%.",
     "The cover could not be shown. Opening the input the usual way.": "الطبقة ماقدرتش تظهر، فبنفتح المدخل بالطريقة العادية.",
@@ -2813,6 +2814,7 @@ window.APL_LANG_AR_EXTRA = {
     "Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default. It is opened with your four-digit code.": "بدل ما الشاشة تتحوّل للمدخل، اللانشر بيفضل ماسك الشاشة، بيعرض المدخل ورا صفحته، وبيحط فوقه طبقة بلون. مقفول افتراضيًا، وبيتفتح بالكود اللي بتختاره (أربع أرقام).",
     "The cover could not be shown, so the launcher stays on screen.": "الطبقة ماقدرتش تظهر، فاللانشر بيفضل على الشاشة.",
     "Nothing is coming in on {name} right now, so the launcher stays on screen.": "مفيش إشارة جاية على {name} دلوقتي، فاللانشر بيفضل على الشاشة.",
+    "When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920×1080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, shows the input in a window on its own page and covers that window with a coloured layer, so the rest of the screen stays the launcher. Off by default, opened with your four-digit code. Your own TV is the test.": "لما تفعّله، صورة HDMI بتيجي من نافذة اللانشر نفسها مش من مسار الفيديو الأصلي بتاع التلفزيون، فجودتها بتقل: ممكن تفقد شوية حدة أو تشبع، وHDR غالبًا مش هيشتغل بالطريقة دي، والرسم بيبقى على 1920×1080 والقياس بيحصل جوّه التطبيق، والريموت بيتحكم في اللانشر مش في الجهاز المتوصل. بدل ما الشاشة تتحوّل للمدخل، اللانشر بيفضل ماسك الشاشة، بيعرض المدخل في نافذة على صفحته، وبيحط على النافذة دي طبقة بلون، فباقي الشاشة يفضل اللانشر. مقفول افتراضيًا، وبيتفتح بالكود اللي بتختاره (أربع أرقام). التجربة على تلفزيونك هي اللي هتأكد.",
     "When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920×1080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default, opened with your four-digit code. Your own TV is the test.": "لما تفعّله، صورة HDMI بتيجي من نافذة اللانشر نفسها مش من مسار الفيديو الأصلي بتاع التلفزيون، فجودتها بتقل: ممكن تفقد شوية حدة أو تشبع، وHDR غالبًا مش هيشتغل بالطريقة دي، والرسم بيبقى على 1920×1080 والقياس بيحصل جوّه التطبيق، والريموت بيتحكم في اللانشر مش في الجهاز المتوصل. بدل ما الشاشة تتحوّل للمدخل، اللانشر بيفضل ماسك الشاشة، بيعرض المدخل ورا صفحته، وبيحط فوقه طبقة بلون. مقفول افتراضيًا، وبيتفتح بالكود اللي بتختاره (أربع أرقام). التجربة على تلفزيونك هي اللي هتأكد.",
     "Why the picture quality changes: it is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work in this path.": "ليه جودة الصورة بتتغير: بتترسم جوّه نافذة اللانشر نفسها بدل مسار الفيديو الأصلي بتاع التلفزيون، فممكن تفقد شوية حدة أو تشبع، وHDR غالبًا مش هيشتغل في المسار ده.",
     "The picture is scaled to the app window (1920×1080) inside the app, so it is not a direct pass-through.": "الصورة بتتقاس على نافذة التطبيق (1920×1080) والقياس بيحصل جوّه التطبيق، فمش بتمرّ زي ما هي.",
@@ -2829,6 +2831,7 @@ window.APL_LANG_AR_EXTRA = {
     "The saved code is missing. Reinstall the app to reset the cover.": "الكود المحفوظ مش موجود. شيّل التطبيق وثبّته تاني عشان الطبقة ترجع لطبيعتها.",
     "No signal on this input right now. The cover stays over it.": "مفيش إشارة على المدخل ده دلوقتي، والطبقة فاضلة عليه.",
     "The cover is on: this is closed while it is on. Turn the cover off in Settings first.": "الستر شغال: الحاجة دي مقفولة طول ما هو شغال. اقفل الستر من الإعدادات الأول.",
+    "What it does: it shows an HDMI input in a window on the launcher's screen, with a dimming layer over that window.": "بيعمل إيه: بيعرض مدخل HDMI في نافذة على شاشة اللانشر، وفوق النافذة دي طبقة تغميق.",
     "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.": "بيعمل إيه: بيعرض مدخل HDMI جوّه اللانشر، وفوقه طبقة تغميق.",
     "The strength and the colour of that layer are yours to set.": "قوة الطبقة ولونها إنت اللي بتحددهم.",
     "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.": "مش بيعمله: مش بيموّه ولا بيخفي حتت معيّنة من الصورة. الطبقة بتغطي الصورة كلها.",
@@ -2837,6 +2840,7 @@ window.APL_LANG_AR_EXTRA = {
     "The first time you turn it on, you choose a four-digit code, kept on this TV only.": "أول مرة تشغّله بتختار كود أربع أرقام، وبيتخزن على التلفزيون ده بس.",
     "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "نسيت الكود؟ شيّل التطبيق وثبّته تاني: الكود والإعدادات دي بيروحوا معاه.",
     "Off by default. While it is off, an input opens exactly as it did before.": "مقفول افتراضيًا. وطول ما هو مقفول، المدخل بيفتح زي ما كان بالظبط.",
+    "If the TV refuses to draw the window, or nothing is coming in on the input, the launcher stays on screen and says why.": "ولو التلفزيون رفض يرسم النافذة، أو مفيش إشارة على المدخل، اللانشر بيفضل على الشاشة وبيقول السبب.",
     "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "ولو التلفزيون رفض يرسم النافذة، الستر بيقف والمدخل بيفتح بالطريقة العادية.",
     "How the cover behaves": "الطبقة بتشتغل إزاي",
     "The whole explanation: what it does, what it does not do, the code, and the way back.": "الشرح كله: بيعمل إيه، ومش بيعمل إيه، والكود، وطريق الرجوع.",
@@ -2844,6 +2848,7 @@ window.APL_LANG_AR_EXTRA = {
     "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "مش بيموّه ولا بيخفي حتت معيّنة: الطبقة بتغطي الصورة كلها.",
     "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "ومش بيمنع زرار Source وHome في الريموت، لأنهم بيروحوا لشاشات سامسونج.",
     "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "أول مرة بتختار كود أربع أرقام، بيتخزن على التلفزيون ده بس. نسيته؟ شيّل التطبيق وثبّته تاني.",
+    "Off by default. If the TV refuses the window, or nothing is coming in, the launcher stays on screen and says why.": "مقفول افتراضيًا. ولو التلفزيون رفض النافذة، أو مفيش إشارة جاية، اللانشر بيفضل على الشاشة وبيقول السبب.",
     "Off by default, and if the TV refuses the window it steps back to the usual route.": "مقفول افتراضيًا، ولو التلفزيون رفض النافذة بيرجع للطريقة العادية.",
 };
 
@@ -6685,6 +6690,7 @@ window.APL_LANG_FR = {
     "Show an HDMI input inside the launcher, behind a coloured cover layer.": "Afficher une entrée HDMI dans le lanceur, derrière un voile coloré.",
     "Close the cover": "Fermer le voile",
     "Open the input without the cover": "Ouvrir l'entrée sans le voile",
+    "To close it: press OK, then type your code.": "Pour la fermer : appuyez sur OK, puis tapez votre code.",
     "Back: close the cover · OK: the button you are on": "Retour : fermer le voile · OK : le bouton sélectionné",
     "The picture is behind a {dim}% {colour} cover.": "L'image est derrière un voile {colour} à {dim} %.",
     "The cover could not be shown. Opening the input the usual way.": "Le voile n'a pas pu s'afficher. Ouverture de l'entrée comme d'habitude.",
@@ -6709,6 +6715,7 @@ window.APL_LANG_FR = {
     "Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default. It is opened with your four-digit code.": "Au lieu de basculer l'écran sur l'entrée, le lanceur garde l'écran, affiche l'entrée derrière sa propre page et la couvre d'un voile coloré. Désactivé par défaut. Il s'ouvre avec votre code à quatre chiffres.",
     "The cover could not be shown, so the launcher stays on screen.": "Le voile n'a pas pu s'afficher : le lanceur reste à l'écran.",
     "Nothing is coming in on {name} right now, so the launcher stays on screen.": "Rien n'arrive sur {name} pour le moment : le lanceur reste à l'écran.",
+    "When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920×1080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, shows the input in a window on its own page and covers that window with a coloured layer, so the rest of the screen stays the launcher. Off by default, opened with your four-digit code. Your own TV is the test.": "Quand il est activé, l'image HDMI passe par la fenêtre du lanceur et non par le chemin vidéo natif du téléviseur : sa qualité baisse, elle peut perdre en netteté ou en saturation, le HDR ne fonctionne probablement pas ainsi, elle est mise à l'échelle 1920×1080 dans l'application, et la télécommande contrôle le lanceur, pas l'appareil relié à l'entrée. Au lieu de basculer l'écran sur l'entrée, le lanceur garde l'écran, affiche l'entrée dans une fenêtre sur sa propre page et couvre cette fenêtre d'un voile coloré, le reste de l'écran restant le lanceur. Désactivé par défaut, il s'ouvre avec votre code à quatre chiffres. Votre propre téléviseur fera foi.",
     "When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920×1080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default, opened with your four-digit code. Your own TV is the test.": "Quand il est activé, l'image HDMI passe par la fenêtre du lanceur et non par le chemin vidéo natif du téléviseur : sa qualité baisse, elle peut perdre en netteté ou en saturation, le HDR ne fonctionne probablement pas ainsi, elle est mise à l'échelle 1920×1080 dans l'application, et la télécommande contrôle le lanceur, pas l'appareil relié à l'entrée. Au lieu de basculer l'écran sur l'entrée, le lanceur garde l'écran, affiche l'entrée derrière sa propre page et la couvre d'un voile coloré. Désactivé par défaut, il s'ouvre avec votre code à quatre chiffres. Votre propre téléviseur fera foi.",
     "Why the picture quality changes: it is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work in this path.": "Pourquoi la qualité de l'image change : elle est dessinée dans la fenêtre du lanceur au lieu du chemin vidéo natif du téléviseur, elle peut donc perdre un peu de netteté ou de saturation, et le HDR ne fonctionne probablement pas dans ce chemin.",
     "The picture is scaled to the app window (1920×1080) inside the app, so it is not a direct pass-through.": "L'image est mise à l'échelle de la fenêtre de l'application (1920×1080) à l'intérieur de l'application : ce n'est pas un passage direct 1:1.",
@@ -6725,6 +6732,7 @@ window.APL_LANG_FR = {
     "The saved code is missing. Reinstall the app to reset the cover.": "Le code enregistré a disparu. Réinstallez l'application pour réinitialiser le voile.",
     "No signal on this input right now. The cover stays over it.": "Aucun signal sur cette entrée pour le moment. Le voile reste dessus.",
     "The cover is on: this is closed while it is on. Turn the cover off in Settings first.": "Le voile est actif : ceci est fermé tant qu'il l'est. Désactivez le voile dans les réglages d'abord.",
+    "What it does: it shows an HDMI input in a window on the launcher's screen, with a dimming layer over that window.": "Ce qu'il fait : il affiche une entrée HDMI dans une fenêtre sur l'écran du lanceur, avec un voile d'assombrissement sur cette fenêtre.",
     "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.": "Ce qu'il fait : il affiche une entrée HDMI dans le lanceur, avec un voile d'assombrissement par-dessus.",
     "The strength and the colour of that layer are yours to set.": "La force et la couleur de ce voile sont à vous.",
     "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.": "Ce qu'il ne fait pas : il ne floute ni ne cache des parties choisies de l'image. Le voile la couvre entièrement.",
@@ -6733,6 +6741,7 @@ window.APL_LANG_FR = {
     "The first time you turn it on, you choose a four-digit code, kept on this TV only.": "La première fois, vous choisissez un code à quatre chiffres, gardé sur ce téléviseur seulement.",
     "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "Code oublié ? Désinstallez l'application et réinstallez-la : le code et ces réglages partent avec.",
     "Off by default. While it is off, an input opens exactly as it did before.": "Désactivé par défaut. Tant qu'il l'est, une entrée s'ouvre exactement comme avant.",
+    "If the TV refuses to draw the window, or nothing is coming in on the input, the launcher stays on screen and says why.": "Si le téléviseur refuse de dessiner la fenêtre, ou si aucun signal n'arrive sur l'entrée, le lanceur reste à l'écran et en donne la raison.",
     "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "Si le téléviseur refuse de dessiner la fenêtre, le voile s'arrête et l'entrée s'ouvre comme d'habitude.",
     "How the cover behaves": "Comment le voile se comporte",
     "The whole explanation: what it does, what it does not do, the code, and the way back.": "Toute l'explication : ce qu'il fait, ce qu'il ne fait pas, le code, et le retour.",
@@ -6740,6 +6749,7 @@ window.APL_LANG_FR = {
     "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "Il ne floute ni ne cache des parties choisies : le voile couvre toute l'image.",
     "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "Il n'empêche pas les touches Source et Home, qui vont aux écrans Samsung.",
     "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "La première fois, vous choisissez un code à quatre chiffres, gardé sur ce téléviseur. Oublié ? Réinstallez l'application.",
+    "Off by default. If the TV refuses the window, or nothing is coming in, the launcher stays on screen and says why.": "Désactivé par défaut. Si le téléviseur refuse la fenêtre, ou si aucun signal n'arrive, le lanceur reste à l'écran et en donne la raison.",
     "Off by default, and if the TV refuses the window it steps back to the usual route.": "Désactivé par défaut, et si le téléviseur refuse la fenêtre, il revient à la méthode habituelle.",
 };
 
@@ -29598,15 +29608,17 @@ window.APL_DEVICES = [
    (dim it or hide it), never look inside it. The pane covers the whole input all the time, not the parts of it
    someone might object to.
 
-   If the window API refuses, or the window reports no picture, the input is opened the usual way instead and
-   the reason is written into the same log as the HDMI hand-off steps (Settings › About This Screen ›
-   HDMI Handoff Status).
+   v8.9.132 (owner's TV): the pane covers one window in the middle of the screen, not the whole screen. The
+   rest of the screen is a launcher-styled frame that stays: the clock, the input's name, and the card with the
+   way out. Nothing in this path switches the screen to the input: if there is no signal, or the window cannot
+   be drawn, the launcher stays where it was and says why.
    ============================================================ */
 (function (global) {
     "use strict";
 
     var APL = global.APL, sys = APL.sys;
-    var root = null, pane = null, nav = null, titleEl = null, subEl = null, btnClose = null;
+    var root = null, pane = null, win = null, nav = null, titleEl = null, subEl = null, btnClose = null;
+    var clockEl = null, clockTimer = 0;
     var active = false, busy = false, entry = null, onFallback = null, dim = 40, colour = "0, 0, 0";
     var COLOUR_NAME = { black: "Black", navy: "Navy", gray: "Dark gray" };
 
@@ -29630,13 +29642,33 @@ window.APL_DEVICES = [
     function build() {
         root = el("div", "hdmicov");
         root.id = "hdmiCover";
-        pane = el("div", "hdmicov__pane");
-        root.appendChild(pane);
 
-        var card = el("div", "hdmicov__card");
+        /* v8.9.132 (owner: "the whole screen goes black, keep the launcher on screen"): the input is shown
+           through one window in the middle of the screen, and the rest of the screen is a launcher-styled frame
+           that never goes away: the clock, the input's name, the strength, and the card with the way out. The
+           pane covers that window only, so nothing can turn the whole screen black any more. */
+        var top = el("div", "hdmicov__chrome hdmicov__chrome--top");
+        clockEl = el("p", "hdmicov__clock", "");
         titleEl = el("p", "hdmicov__title", "");
+        var rule = el("div", "hdmicov__rule");
+        top.appendChild(clockEl);
+        top.appendChild(rule);
+        top.appendChild(titleEl);
+        root.appendChild(top);
+
+        /* The one part of the screen the input shows through, and the one part the pane covers. */
+        win = el("div", "hdmicov__win");
+        pane = el("div", "hdmicov__pane");
+        win.appendChild(pane);
+        root.appendChild(win);
+
+        /* The frame around the window, in three pieces: nothing behind them can show through. */
+        root.appendChild(el("div", "hdmicov__chrome hdmicov__chrome--left"));
+        root.appendChild(el("div", "hdmicov__chrome hdmicov__chrome--right"));
+
+        var bottom = el("div", "hdmicov__chrome hdmicov__chrome--bottom");
+        var card = el("div", "hdmicov__card");
         subEl = el("p", "hdmicov__sub", "");
-        card.appendChild(titleEl);
         card.appendChild(subEl);
 
         var btns = el("div", "hdmicov__btns");
@@ -29645,10 +29677,14 @@ window.APL_DEVICES = [
         btnClose = el("button", "hdmicov__btn", APL.t("Close the cover"));
         btns.appendChild(btnClose);
         card.appendChild(btns);
-        var hintEl = el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on"));
+        /* v8.9.132 (owner: "a message with OK to close the cover, and it never goes away"): the line used to say
+           "OK: the button you are on", which is what the button does, not what gets you out. It says what the
+           code does now, so the screen is not a dead end with no explanation. */
+        var hintEl = el("p", "hdmicov__hint", APL.t("To close it: press OK, then type your code."));
         card.appendChild(hintEl);
-        root.appendChild(card);
-        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose);
+        bottom.appendChild(card);
+        root.appendChild(bottom);
+        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose); isolate(clockEl);
         document.body.appendChild(root);
 
         nav = new APL.Nav({
@@ -29665,17 +29701,40 @@ window.APL_DEVICES = [
         }, false);
     }
 
+    /* The clock in the frame: the launcher is still there, and it shows the time it always shows. */
+    function clockText() {
+        var d = new Date(), h = d.getHours(), m = d.getMinutes();
+        var out = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+        try { if (APL.digits) out = APL.digits(out); } catch (e) {}
+        return out;
+    }
+    function startClock() {
+        if (!clockEl) return;
+        clockEl.textContent = clockText();
+        try {
+            if (typeof global.setInterval === "function" && !clockTimer) {
+                clockTimer = global.setInterval(function () { try { clockEl.textContent = clockText(); } catch (e) {} }, 20000);
+            }
+        } catch (e) {}
+    }
+    function stopClock() {
+        try { if (clockTimer && typeof global.clearInterval === "function") global.clearInterval(clockTimer); } catch (e) {}
+        clockTimer = 0;
+    }
+
     function paint() {
         readPrefs();
         root.style.display = "block";
         pane.style.background = "rgba(" + colour + ", " + (dim / 100) + ")";
         document.documentElement.classList.add("hdmicov-on");
         document.body.classList.add("hdmicov-on");
-        note("overlay-pane", { dim: dim, colour: sys.pref("hdmiCoverColor") });
+        startClock();
+        note("overlay-pane", { dim: dim, colour: sys.pref("hdmiCoverColor"), where: "window" });
     }
     function unpaint() {
         try { document.documentElement.classList.remove("hdmicov-on"); } catch (e) {}
         try { document.body.classList.remove("hdmicov-on"); } catch (e) {}
+        stopClock();
         if (root) root.style.display = "none";
     }
 
@@ -29873,7 +29932,7 @@ window.APL_DEVICES = [
         "The picture is scaled to the app window (1920\u00d71080) inside the app, so it is not a direct pass-through.",
         "The remote controls the launcher, not the device on the input: you cannot change the receiver's channels from it.",
         "These are the honest expectations, not measurements: trying it on your own TV is what settles how it looks.",
-        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
+        "What it does: it shows an HDMI input in a window on the launcher's screen, with a dimming layer over that window.",
         "The strength and the colour of that layer are yours to set.",
         "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.",
         "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.",
@@ -29881,7 +29940,7 @@ window.APL_DEVICES = [
         "The first time you turn it on, you choose a four-digit code, kept on this TV only.",
         "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.",
         "Off by default. While it is off, an input opens exactly as it did before.",
-        "If the TV refuses to draw the window, the cover stops and the input opens the usual way."
+        "If the TV refuses to draw the window, or nothing is coming in on the input, the launcher stays on screen and says why."
     ];
     function showInfo() {
         if (infoRoot) return;
@@ -35945,6 +36004,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.132:  الطبقة بقت نافذة في نص الشاشة وحواليها إطار اللانشر بالساعة واسم المدخل، والطبقة بتغطي النافذة دي بس فالشاشة مبقتش تسود. ولو مفيش إشارة أو النافذة ماحصلتش، اللانشر بيفضل وبيقول السبب بدل «لا توجد إشارة». والرسايل بقت تبان فوق الطبقة. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.131:  الشرح بقى يقول جودة الصورة بتقل إزاي مش بس إنها بتقل — الصورة بتترسم جوّه نافذة اللانشر مش مسار الفيديو الأصلي بتاع التلفزيون، فممكن تفقد شوية حدة أو تشبع وHDR غالبًا مش هيشتغل، والقياس بيحصل على 1920×1080 جوّه التطبيق، والريموت بيتحكم في اللانشر مش في الجهاز المتوصل. الكلام ده في وصف الخيار وفي أول شاشة «الطبقة بتشتغل إزاي». مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.130:  طبقة ستر HDMI — الإعدادات › طبقة ستر HDMI بتخلي اللانشر يعرض المدخل جوه نافذته ويحط فوقه طبقة بلون بشفافية تتحكم فيها، بدل ما الشاشة تتحوّل للمدخل. مقفول افتراضيًا، وبيتفتح بكود أربع أرقام إنت اللي بتختاره أول مرة، والكود ده مطلوب كمان عشان تقفل الطبقة أو تغيّر قوتها ولونها. ولو الطبقة ماقدرتش تظهر بيرجع للطريق العادي ويقول السبب. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.129: أمر فتح المدخل بقى زي اللانشر الأصلي بالحرف — أيقونة المصدر .webp، والـrequestor مع app_launcher بس، والـmbrIndex مع app-control بس، والترتيب: app-control ثم app_launcher ثم tvwindow. والتحقق إن الشاشة اتغيّرت فعلًا زي 128. مفيش تغيير في الديمون ولا التحديث.",
@@ -36060,6 +36120,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.132:  the cover is a window in the middle of the screen now, with the launcher's frame around it (the clock, the input's name), and the layer covers that window only, so the screen no longer goes black. If there is no signal, or the window cannot be drawn, the launcher stays and says why instead of the TV's "no signal" screen. Messages now show above the cover. No daemon or updater change."no signal" screen. No daemon or updater change.",
                 "✔ 8.9.131:  the explanation now says how the picture quality drops, not only that it does. The picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour and HDR probably does not work that way; it is scaled to the app window (1920×1080) inside the app; and the remote controls the launcher, not the device on the input. This is in the option's description and at the top of the How the cover behaves screen. No daemon or updater change.",
                 "✔ 8.9.130:  an HDMI cover layer. Settings › HDMI Cover keeps the launcher on screen, draws the input behind its own page and puts a coloured layer over it at a strength you choose, instead of switching the screen to the input. Off by default; it is opened with a four-digit code you set the first time, and the same code is needed to close the cover or change its strength and colour. If the layer cannot be shown the input opens the usual way and says why. No daemon or updater change.",
                 "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",

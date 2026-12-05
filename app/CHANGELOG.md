@@ -1,3 +1,14 @@
+## 8.9.132
+
+- The cover is a window in the middle of the screen now, not the whole screen: the input shows through one window and the layer covers that window only. Around it the launcher's frame stays up (the clock, the input's name, a gold hairline), so no strength setting can turn the screen black.
+- The cover never hands the screen to the input at any point, including when it fails. It reads the input's signal before it draws anything; with no signal it keeps the launcher on screen and says so.
+- When the window cannot be drawn, the launcher also stays up. The failure path used to open the input the usual way, which on 8.9.131 left the TV on Samsung's "no signal" screen with the launcher gone.
+- Messages fired while the cover is up are visible now. Everything else on the page steps out of the way for the input to show through, and the message line was stepping out with it, so a wrong code or a refused action said nothing at all.
+- The hint under the button says what actually gets you out: press OK, then type your code. It used to describe the OK key instead.
+- Two new stages in Settings > About This Screen > HDMI Handoff Status: `overlay-nosignal-launcher` (no signal, nothing drawn) and `overlay-kept-launcher` (the launcher was kept, with the reason).
+- The two new messages are in Arabic, English and French, and the option's description and the explanation screen now describe the window instead of the old full-page layer.
+- No daemon or updater change.
+
 ## 8.9.131
 
 - The cover row's description and the top of the "How the cover behaves" screen now say how the picture quality drops, not only that it does: the picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour and HDR probably does not work in that path; the picture is scaled to the app window (1920×1080) inside the app; and the remote controls the launcher, not the device on the input, so the receiver's channels cannot be changed from it.

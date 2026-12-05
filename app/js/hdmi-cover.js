@@ -9,15 +9,17 @@
    (dim it or hide it), never look inside it. The pane covers the whole input all the time, not the parts of it
    someone might object to.
 
-   If the window API refuses, or the window reports no picture, the input is opened the usual way instead and
-   the reason is written into the same log as the HDMI hand-off steps (Settings › About This Screen ›
-   HDMI Handoff Status).
+   v8.9.132 (owner's TV): the pane covers one window in the middle of the screen, not the whole screen. The
+   rest of the screen is a launcher-styled frame that stays: the clock, the input's name, and the card with the
+   way out. Nothing in this path switches the screen to the input: if there is no signal, or the window cannot
+   be drawn, the launcher stays where it was and says why.
    ============================================================ */
 (function (global) {
     "use strict";
 
     var APL = global.APL, sys = APL.sys;
-    var root = null, pane = null, nav = null, titleEl = null, subEl = null, btnClose = null;
+    var root = null, pane = null, win = null, nav = null, titleEl = null, subEl = null, btnClose = null;
+    var clockEl = null, clockTimer = 0;
     var active = false, busy = false, entry = null, onFallback = null, dim = 40, colour = "0, 0, 0";
     var COLOUR_NAME = { black: "Black", navy: "Navy", gray: "Dark gray" };
 
@@ -41,13 +43,33 @@
     function build() {
         root = el("div", "hdmicov");
         root.id = "hdmiCover";
-        pane = el("div", "hdmicov__pane");
-        root.appendChild(pane);
 
-        var card = el("div", "hdmicov__card");
+        /* v8.9.132 (owner: "the whole screen goes black, keep the launcher on screen"): the input is shown
+           through one window in the middle of the screen, and the rest of the screen is a launcher-styled frame
+           that never goes away: the clock, the input's name, the strength, and the card with the way out. The
+           pane covers that window only, so nothing can turn the whole screen black any more. */
+        var top = el("div", "hdmicov__chrome hdmicov__chrome--top");
+        clockEl = el("p", "hdmicov__clock", "");
         titleEl = el("p", "hdmicov__title", "");
+        var rule = el("div", "hdmicov__rule");
+        top.appendChild(clockEl);
+        top.appendChild(rule);
+        top.appendChild(titleEl);
+        root.appendChild(top);
+
+        /* The one part of the screen the input shows through, and the one part the pane covers. */
+        win = el("div", "hdmicov__win");
+        pane = el("div", "hdmicov__pane");
+        win.appendChild(pane);
+        root.appendChild(win);
+
+        /* The frame around the window, in three pieces: nothing behind them can show through. */
+        root.appendChild(el("div", "hdmicov__chrome hdmicov__chrome--left"));
+        root.appendChild(el("div", "hdmicov__chrome hdmicov__chrome--right"));
+
+        var bottom = el("div", "hdmicov__chrome hdmicov__chrome--bottom");
+        var card = el("div", "hdmicov__card");
         subEl = el("p", "hdmicov__sub", "");
-        card.appendChild(titleEl);
         card.appendChild(subEl);
 
         var btns = el("div", "hdmicov__btns");
@@ -56,10 +78,14 @@
         btnClose = el("button", "hdmicov__btn", APL.t("Close the cover"));
         btns.appendChild(btnClose);
         card.appendChild(btns);
-        var hintEl = el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on"));
+        /* v8.9.132 (owner: "a message with OK to close the cover, and it never goes away"): the line used to say
+           "OK: the button you are on", which is what the button does, not what gets you out. It says what the
+           code does now, so the screen is not a dead end with no explanation. */
+        var hintEl = el("p", "hdmicov__hint", APL.t("To close it: press OK, then type your code."));
         card.appendChild(hintEl);
-        root.appendChild(card);
-        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose);
+        bottom.appendChild(card);
+        root.appendChild(bottom);
+        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose); isolate(clockEl);
         document.body.appendChild(root);
 
         nav = new APL.Nav({
@@ -76,17 +102,40 @@
         }, false);
     }
 
+    /* The clock in the frame: the launcher is still there, and it shows the time it always shows. */
+    function clockText() {
+        var d = new Date(), h = d.getHours(), m = d.getMinutes();
+        var out = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+        try { if (APL.digits) out = APL.digits(out); } catch (e) {}
+        return out;
+    }
+    function startClock() {
+        if (!clockEl) return;
+        clockEl.textContent = clockText();
+        try {
+            if (typeof global.setInterval === "function" && !clockTimer) {
+                clockTimer = global.setInterval(function () { try { clockEl.textContent = clockText(); } catch (e) {} }, 20000);
+            }
+        } catch (e) {}
+    }
+    function stopClock() {
+        try { if (clockTimer && typeof global.clearInterval === "function") global.clearInterval(clockTimer); } catch (e) {}
+        clockTimer = 0;
+    }
+
     function paint() {
         readPrefs();
         root.style.display = "block";
         pane.style.background = "rgba(" + colour + ", " + (dim / 100) + ")";
         document.documentElement.classList.add("hdmicov-on");
         document.body.classList.add("hdmicov-on");
-        note("overlay-pane", { dim: dim, colour: sys.pref("hdmiCoverColor") });
+        startClock();
+        note("overlay-pane", { dim: dim, colour: sys.pref("hdmiCoverColor"), where: "window" });
     }
     function unpaint() {
         try { document.documentElement.classList.remove("hdmicov-on"); } catch (e) {}
         try { document.body.classList.remove("hdmicov-on"); } catch (e) {}
+        stopClock();
         if (root) root.style.display = "none";
     }
 
@@ -284,7 +333,7 @@
         "The picture is scaled to the app window (1920\u00d71080) inside the app, so it is not a direct pass-through.",
         "The remote controls the launcher, not the device on the input: you cannot change the receiver's channels from it.",
         "These are the honest expectations, not measurements: trying it on your own TV is what settles how it looks.",
-        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
+        "What it does: it shows an HDMI input in a window on the launcher's screen, with a dimming layer over that window.",
         "The strength and the colour of that layer are yours to set.",
         "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.",
         "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.",
@@ -292,7 +341,7 @@
         "The first time you turn it on, you choose a four-digit code, kept on this TV only.",
         "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.",
         "Off by default. While it is off, an input opens exactly as it did before.",
-        "If the TV refuses to draw the window, the cover stops and the input opens the usual way."
+        "If the TV refuses to draw the window, or nothing is coming in on the input, the launcher stays on screen and says why."
     ];
     function showInfo() {
         if (infoRoot) return;
