@@ -315,6 +315,8 @@ window.APL_LANG_AR = {
     "All the screen's settings, the Apple TV way.": "كل إعدادات التلفاز بطريقة Apple TV.",
     "Picture": "الصورة",
     "Picture Mode": "وضع الصورة",
+    "Keep Picture Mode": "الاحتفاظ بوضع الصورة",
+    "After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.": "بعد قطع الكهرباء تعود الشاشة إلى «ديناميك». مع هذا الخيار يعيد البرنامج الوضع الذي كنت عليه مرة واحدة عند التشغيل التالي. مقفول افتراضيًا.",
     "Backlight": "الإضاءة الخلفية",
     "Contrast": "التباين",
     "Sharpness": "الوضوح",

@@ -2062,6 +2062,12 @@
     var lastShown = Date.now(), switcherOnShow = false, hiddenAt = 0;
     /* v8.9.89: heartbeat for the start-up log (Settings > Performance): tells a cold start from a reload */
     function beat(h) { try { global.localStorage.setItem("apl.alive", JSON.stringify({ t: Date.now(), h: h ? 1 : 0 })); } catch (e) {} }
+    /* v8.9.121: how long the screen was off before this start, read BEFORE the first heartbeat overwrites it. system.js uses
+       it to tell a power cut (put the picture mode back) from a reload or a short trip to an app (leave everything alone). */
+    try {
+        var alPrev = JSON.parse(global.localStorage.getItem("apl.alive") || "{}") || {};
+        global.APL_START_GAP = alPrev.t ? Math.round((Date.now() - alPrev.t) / 1000) : -1;
+    } catch (eGap) { global.APL_START_GAP = -1; }
     beat(false);
     setInterval(function () { if (!document.hidden) beat(false); }, 30000);
     document.addEventListener("visibilitychange", function () {

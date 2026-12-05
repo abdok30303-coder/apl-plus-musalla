@@ -1417,6 +1417,8 @@ window.APL_LANG_AR = {
     "All the screen's settings, the Apple TV way.": "كل إعدادات التلفاز بطريقة Apple TV.",
     "Picture": "الصورة",
     "Picture Mode": "وضع الصورة",
+    "Keep Picture Mode": "الاحتفاظ بوضع الصورة",
+    "After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.": "بعد قطع الكهرباء تعود الشاشة إلى «ديناميك». مع هذا الخيار يعيد البرنامج الوضع الذي كنت عليه مرة واحدة عند التشغيل التالي. مقفول افتراضيًا.",
     "Backlight": "الإضاءة الخلفية",
     "Contrast": "التباين",
     "Sharpness": "الوضوح",
@@ -8302,6 +8304,8 @@ window.APL_CATALOG = [
         showEmptyTaskHint: true,    // show compact Tasks status line when no upcoming task is scheduled
         taskAlerts: true,           // play background/foreground alert when a scheduled task is due
         hdmiTvName: true,           // v1.2.88: send the input name the screen itself keeps (e.g. "PC") to its viewer, as Samsung's own tile does
+        pictureKept: false,         // v8.9.121: put the picture mode back once after a power cut (off by default)
+        pictureWanted: 0,           // the picture mode the viewer last had (see restorePicture)
         hdmiPicFix: false,          // v1.2.86: opt-in. After an HDMI input opens from APL, put Warm/Cool tone back to Standard, Native color space to Auto, Movie/Eco picture mode to Standard
         vetroNotices: true          // v1.2.85: short on-screen notice when Vetro stops answering / is back (vetro-watch.js)
     };
@@ -9544,11 +9548,36 @@ window.APL_CATALOG = [
                             next = next.then(function () { return tvWrite(it, old[it.id].value); });
                         }
                     });
+                    rememberPicture(back);
                     return next.then(function () { tvCache = null; return back; });
                 });
             });
         });
     }
+
+    /* v8.9.121: a power cut at the wall brings the screen back on Dynamic, whatever the viewer had chosen. With Settings >
+       Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
+       a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
+       that refuses is left alone: best effort, not an enforcement. */
+    function rememberPicture(v) {
+        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
+    }
+    var pictureTried = false;
+    function restorePicture() {
+        if (pictureTried) return;
+        pictureTried = true;
+        if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
+        var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
+        if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
+        if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
+        tvSettings(true).then(function (list) {
+            var cur = null;
+            list.forEach(function (it) { if (it.id === "pictureMode") cur = it.value; });
+            if (cur === null || cur === want || cur === GAME_PICTURE) return;
+            return setPictureMode(want);
+        }).catch(function () {});
+    }
+    if (!PREVIEW && global.document) setTimeout(restorePicture, 25000);
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -10581,6 +10610,7 @@ window.APL_CATALOG = [
         native: { get: nativeGet, set: nativeSet, reset: nativeReset, info: function (id) { return NATIVE[id]; } },
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
+        restorePicture: restorePicture, rememberPicture: rememberPicture,
         tvSettings: tvSettings, tvItem: tvItem, tvAdjust: tvAdjust, tvValue: tvValue,
         version: (global.APL_UPDATE && global.APL_UPDATE.running) || "1.0.0"
     };
@@ -31681,6 +31711,12 @@ window.APL_DEVICES = [
     var lastShown = Date.now(), switcherOnShow = false, hiddenAt = 0;
     /* v8.9.89: heartbeat for the start-up log (Settings > Performance): tells a cold start from a reload */
     function beat(h) { try { global.localStorage.setItem("apl.alive", JSON.stringify({ t: Date.now(), h: h ? 1 : 0 })); } catch (e) {} }
+    /* v8.9.121: how long the screen was off before this start, read BEFORE the first heartbeat overwrites it. system.js uses
+       it to tell a power cut (put the picture mode back) from a reload or a short trip to an app (leave everything alone). */
+    try {
+        var alPrev = JSON.parse(global.localStorage.getItem("apl.alive") || "{}") || {};
+        global.APL_START_GAP = alPrev.t ? Math.round((Date.now() - alPrev.t) / 1000) : -1;
+    } catch (eGap) { global.APL_START_GAP = -1; }
     beat(false);
     setInterval(function () { if (!document.hidden) beat(false); }, 30000);
     document.addEventListener("visibilitychange", function () {

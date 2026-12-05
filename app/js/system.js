@@ -167,6 +167,8 @@
         showEmptyTaskHint: true,    // show compact Tasks status line when no upcoming task is scheduled
         taskAlerts: true,           // play background/foreground alert when a scheduled task is due
         hdmiTvName: true,           // v1.2.88: send the input name the screen itself keeps (e.g. "PC") to its viewer, as Samsung's own tile does
+        pictureKept: false,         // v8.9.121: put the picture mode back once after a power cut (off by default)
+        pictureWanted: 0,           // the picture mode the viewer last had (see restorePicture)
         hdmiPicFix: false,          // v1.2.86: opt-in. After an HDMI input opens from APL, put Warm/Cool tone back to Standard, Native color space to Auto, Movie/Eco picture mode to Standard
         vetroNotices: true          // v1.2.85: short on-screen notice when Vetro stops answering / is back (vetro-watch.js)
     };
@@ -1409,11 +1411,36 @@
                             next = next.then(function () { return tvWrite(it, old[it.id].value); });
                         }
                     });
+                    rememberPicture(back);
                     return next.then(function () { tvCache = null; return back; });
                 });
             });
         });
     }
+
+    /* v8.9.121: a power cut at the wall brings the screen back on Dynamic, whatever the viewer had chosen. With Settings >
+       Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
+       a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
+       that refuses is left alone: best effort, not an enforcement. */
+    function rememberPicture(v) {
+        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
+    }
+    var pictureTried = false;
+    function restorePicture() {
+        if (pictureTried) return;
+        pictureTried = true;
+        if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
+        var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
+        if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
+        if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
+        tvSettings(true).then(function (list) {
+            var cur = null;
+            list.forEach(function (it) { if (it.id === "pictureMode") cur = it.value; });
+            if (cur === null || cur === want || cur === GAME_PICTURE) return;
+            return setPictureMode(want);
+        }).catch(function () {});
+    }
+    if (!PREVIEW && global.document) setTimeout(restorePicture, 25000);
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -2446,6 +2473,7 @@
         native: { get: nativeGet, set: nativeSet, reset: nativeReset, info: function (id) { return NATIVE[id]; } },
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
+        restorePicture: restorePicture, rememberPicture: rememberPicture,
         tvSettings: tvSettings, tvItem: tvItem, tvAdjust: tvAdjust, tvValue: tvValue,
         version: (global.APL_UPDATE && global.APL_UPDATE.running) || "1.0.0"
     };

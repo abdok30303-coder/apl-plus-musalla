@@ -1090,6 +1090,8 @@
             /* -------- Picture (everything seen in the videos) -------- */
             menu(APL.t("Picture"), "display", [
                 { type: "tvmode", label: APL.t("Picture Mode"), desc: APL.t("Dynamic, Standard, Eco, Movie. Changes right away. Each mode keeps its own settings.") },
+                toggle(APL.t("Keep Picture Mode"), "pictureKept",
+                    APL.t("After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.")),
                 tv("backlight", APL.t("Backlight"), APL.t("Screen brightness. ◀ ▶ to adjust, live.")),
                 tv("contrast", APL.t("Contrast"), APL.t("◀ ▶ to adjust, live.")),
                 tv("sharpness", APL.t("Sharpness"), APL.t("◀ ▶ to adjust, live.")),
