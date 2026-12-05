@@ -1180,6 +1180,8 @@ window.APL_LANG_FR = {
  "HDMI Picture Recording: SHOW": "Enregistrement de l'image HDMI : AFFICHER",
  "Reading the recording…": "Lecture de l'enregistrement…",
  "No picture snapshots. Press START first.": "Aucun instantané d'image. Appuyez d'abord sur DÉMARRER.",
+ "No snapshots saved: the recording has not run yet, or its file is gone. Start it with the button below, then open this screen again after three minutes.": "Aucun instantané enregistré : l'enregistrement n'a pas encore tourné, ou son fichier a disparu. Lancez-le avec le bouton ci-dessous, puis rouvrez cet écran après trois minutes.",
+ "Start the recording now": "Lancer l'enregistrement maintenant",
  "Read-only. Take a photo of this screen.": "Lecture seule. Prenez cet écran en photo.",
  "Could not read the recording": "Impossible de lire l'enregistrement",
  "Shows what the recording captured: picture-setting changes and the source requests.": "Affiche ce que l'enregistrement a capturé : changements des réglages d'image et demandes de source.",

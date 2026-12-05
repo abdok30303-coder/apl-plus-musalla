@@ -167,6 +167,32 @@
     function action(label, run, desc, icon) { return { type: "action", label: label, run: run, desc: desc, icon: icon }; }
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
+    /* v8.9.123: the HDMI recording used to live only inside its START row, so the SHOW screen could only tell the user to
+       "press START" with no way to do it from there. The command is one function now, called from both places. */
+    function startHdmiRec() {
+        var AV = "busctl --system call org.tizen.tv.avoc /org/tizen/tv/avoc org.tizen.tv.avoc.AvOutputControl ";
+        var G = [["pm", "GetPictureMode i 0"], ["bl", "GetBacklight i 0"], ["ct", "GetContrast i 0"], ["sh", "GetSharpness i 0"],
+                 ["col", "GetColorStrength i 0"], ["bri", "GetBrightness i 0"], ["gam", "GetGamma i 0"], ["cspace", "GetColorSpace i 0"],
+                 ["hdmiblack", "GetHdmiBlackLevel i 0"], ["game", "GetGameMode i 0"], ["dyn", "GetDynamicContrast i 0"],
+                 ["tone", "GetColorToneMode i 0"], ["eco", "GetEnergySaving i 0"], ["eye", "GetEyeSaverMode i 0"]];
+        var body = G.map(function (g) { return 'printf "' + g[0] + '=%s | " "$(' + AV + g[1] + ' 2>/dev/null)"; '; }).join("");
+        var snap = 'i=0; while [ $i -lt 30 ]; do { printf "== %s fg=%s " "$(date +%T)" "$(vconftool get memory/appfw/current_appid 2>/dev/null)"; ' +
+                   body + 'echo; } >> /tmp/apl-hdmi-cap.snap 2>&1; i=$((i+1)); sleep 6; done';
+        var cmd = "rm -f /tmp/apl-hdmi-cap.snap /tmp/apl-hdmi-cap.dlog; S=$(command -v setsid); " +
+                  "$S sh -c '" + snap + "' >/dev/null 2>&1 & " +
+                  "$S sh -c 'dlogutil -v time 2>/dev/null | head -c 3000000 > /tmp/apl-hdmi-cap.dlog' >/dev/null 2>&1 & " +
+                  "$S sh -c 'sleep 185; pkill -f \"dlogutil -v time\"' >/dev/null 2>&1 & echo started";
+        return sys.exec(cmd);
+    }
+    function hdmiRecStarted() {
+        APL.alert({ title: APL.t("HDMI Picture Recording"),
+            message: APL.t("Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW."),
+            buttons: [{ label: APL.t("OK") }] });
+    }
+    function hdmiRecRun() {
+        APL.toast(APL.t("Starting the HDMI picture recording…"), true);
+        startHdmiRec().then(hdmiRecStarted, function (e) { APL.toast((e && e.message) || APL.t("Could not start the recording")); });
+    }
     /* Real setting of the screen (sys.native): slider without "options", otherwise a list of values. */
     function n(id, label, desc, options, format) { return { type: "native", id: id, label: label, desc: desc, options: options, format: format }; }
     var ON_OFF = [[0, APL.t("Off")], [1, APL.t("On")]];
@@ -1863,24 +1889,8 @@
                     info(APL.t("IP Address"), function () { return sys.network().ip; }),
                     info(APL.t("Link to Vetro"), function () { return sys.vetroLink(); },
                         APL.t("How the launcher talks to Vetro. Through the bridge it reads the screen's settings; without it, orders still go out but the settings show Unavailable.")),
-                    vetro(action(APL.t("HDMI Picture Recording: START"), function () {
-                        var AV = "busctl --system call org.tizen.tv.avoc /org/tizen/tv/avoc org.tizen.tv.avoc.AvOutputControl ";
-                        var G = [["pm", "GetPictureMode i 0"], ["bl", "GetBacklight i 0"], ["ct", "GetContrast i 0"], ["sh", "GetSharpness i 0"],
-                                 ["col", "GetColorStrength i 0"], ["bri", "GetBrightness i 0"], ["gam", "GetGamma i 0"], ["cspace", "GetColorSpace i 0"],
-                                 ["hdmiblack", "GetHdmiBlackLevel i 0"], ["game", "GetGameMode i 0"], ["dyn", "GetDynamicContrast i 0"],
-                                 ["tone", "GetColorToneMode i 0"], ["eco", "GetEnergySaving i 0"], ["eye", "GetEyeSaverMode i 0"]];
-                        var body = G.map(function (g) { return 'printf "' + g[0] + '=%s | " "$(' + AV + g[1] + ' 2>/dev/null)"; '; }).join("");
-                        var snap = 'i=0; while [ $i -lt 30 ]; do { printf "== %s fg=%s " "$(date +%T)" "$(vconftool get memory/appfw/current_appid 2>/dev/null)"; ' +
-                                   body + 'echo; } >> /tmp/apl-hdmi-cap.snap 2>&1; i=$((i+1)); sleep 6; done';
-                        var cmd = "rm -f /tmp/apl-hdmi-cap.snap /tmp/apl-hdmi-cap.dlog; S=$(command -v setsid); " +
-                                  "$S sh -c '" + snap + "' >/dev/null 2>&1 & " +
-                                  "$S sh -c 'dlogutil -v time 2>/dev/null | head -c 3000000 > /tmp/apl-hdmi-cap.dlog' >/dev/null 2>&1 & " +
-                                  "$S sh -c 'sleep 185; pkill -f \"dlogutil -v time\"' >/dev/null 2>&1 & echo started";
-                        APL.toast(APL.t("Starting the HDMI picture recording…"), true);
-                        sys.exec(cmd).then(function () {
-                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW."), buttons: [{ label: APL.t("OK") }] });
-                        }, function (e) { APL.toast((e && e.message) || APL.t("Could not start the recording")); });
-                    }, APL.t("Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen."), "info")),
+                    vetro(action(APL.t("HDMI Picture Recording: START"), hdmiRecRun,
+                        APL.t("Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen."), "info")),
                     vetro(action(APL.t("HDMI Picture Recording: SHOW"), function () {
                         var cmd = "echo SNAP; cat /tmp/apl-hdmi-cap.snap 2>/dev/null; echo DLOG; " +
                                   "grep -i -E 'change_source|sourceType|sourceName|sourceIcon|mbrIndex|REQUESTOR' /tmp/apl-hdmi-cap.dlog 2>/dev/null | tail -n 30; " +
@@ -1907,7 +1917,8 @@
                                 }
                                 prev = { toks: toks, fg: fg };
                             });
-                            if (!L.length) L.push(APL.t("No picture snapshots. Press START first."));
+                            var empty = !L.length;
+                            if (empty) L.push(APL.t("No snapshots saved: the recording has not run yet, or its file is gone. Start it with the button below, then open this screen again after three minutes."));
                             L.push("-- system source requests --");
                             if (!dlog.length) L.push("(none captured)");
                             dlog.slice(-10).forEach(function (x) { L.push(x.slice(0, 170)); });
@@ -1916,7 +1927,9 @@
                             var node = document.createElement("pre");
                             node.style.cssText = "width:1100px;max-height:560px;margin:-8px auto 26px;padding:18px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:14px/1.3 monospace;white-space:pre-wrap;word-break:break-all;";
                             node.textContent = L.join("\n").slice(0, 3800);
-                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Read-only. Take a photo of this screen."), node: node, buttons: [{ label: APL.t("OK") }] });
+                            var btns = [{ label: APL.t("OK") }];
+                            if (empty) btns.unshift({ label: APL.t("Start the recording now"), run: hdmiRecRun });
+                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Read-only. Take a photo of this screen."), node: node, buttons: btns });
                         }, function (e) { APL.toast((e && e.message) || APL.t("Could not read the recording")); });
                     }, APL.t("Shows what the recording captured: picture-setting changes and the source requests."), "info")),
                     vetro(action(APL.t("HDMI Handoff Status"), function () {

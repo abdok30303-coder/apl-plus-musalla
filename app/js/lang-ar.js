@@ -452,6 +452,8 @@ window.APL_LANG_AR_EXTRA = {
     "Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen.": "بيسجّل إعدادات الصورة كل 6 ثواني وطلبات تغيير المصدر من النظام لمدة 3 دقايق. مابيغيّرش حاجة في الشاشة.",
     "Reading the recording…": "بقرأ التسجيل…",
     "No picture snapshots. Press START first.": "مفيش لقطات للصورة. اضغط START الأول.",
+    "No snapshots saved: the recording has not run yet, or its file is gone. Start it with the button below, then open this screen again after three minutes.": "مفيش لقطات محفوظة: التسجيل لسه ما اشتغلش، أو ملفه اتمسح. ابدأ التسجيل من الزر اللي تحت، وبعد ٣ دقايق افتح الشاشة دي تاني.",
+    "Start the recording now": "ابدأ التسجيل دلوقتي",
     "Shows what the recording captured: picture-setting changes and the source requests.": "بيعرض اللي التسجيل التقطه: تغييرات إعدادات الصورة وطلبات المصدر.",
     "HDMI Handoff Status": "حالة تسليم HDMI",
     "Reading HDMI handoff status…": "بقرأ حالة تسليم HDMI…",
