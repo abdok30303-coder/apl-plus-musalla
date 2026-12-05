@@ -2018,10 +2018,17 @@
             (L || []).forEach(function (x) { if (x.key === "sunrise") sr = x.at; else if (x.key === "maghrib") mg = x.at; });
             if (sr && mg && sr < mg) return d < sr || d >= mg;
         } catch (e) {}
+        /* v8.9.121: this fallback ran while the prayer times were still loading, and it used a fixed Paris latitude with a
+           made-up longitude (2.35). On a TV in Egypt a start at 09:40 therefore came up dark and turned light a moment later
+           when the real times arrived. The city's own latitude and longitude are there from the first moment. */
+        var c = null;
+        try { c = APL.prayer && APL.prayer.city ? APL.prayer.city() : null; } catch (eC) { c = null; }
         var day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
-        var lat = 48.85 * Math.PI / 180, decl = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + day) / 365);
+        var lat = ((c && c.lat) || 30.0444) * Math.PI / 180, lon = (c && c.lon) || 31.2357;
+        var decl = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + day) / 365);
         var half = Math.acos(-Math.tan(lat) * Math.tan(decl)) * 12 / Math.PI;
-        var noon = 12 - d.getTimezoneOffset() / 60 - 2.35 / 15, h = d.getHours() + d.getMinutes() / 60;
+        var noon = 12 - d.getTimezoneOffset() / 60 - lon / 15, h = d.getHours() + d.getMinutes() / 60;
+        if (!isFinite(half)) return false;                 /* polar day: the sun does not set */
         return h < noon - half || h > noon + half;
     }
     function applyTheme() {
