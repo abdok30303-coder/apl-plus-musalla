@@ -237,9 +237,15 @@ function load(o) {
     assert(c2.toasts.indexOf("Wrong code.") >= 0, "the wrong code was said out loud");
     assert.strictEqual(c2.APL.hdmiCover.isActive(), true, "and the cover is still up after Back on the second try");
 
-    /* the button does the same as Back */
+    /* one button only, and it does the same as Back: there is no way off this screen without the code */
     var c3 = withCode({ pinAnswers: [null] });
     var n3 = await openCover(c3);
+    assert.strictEqual(n3.tiles.length, 1, "the cover screen has one button, the code-gated Close");
+    var coverRoot = c3.doc.getElementById("hdmiCover");
+    var texts = [];
+    (function walk(n) { texts.push(String(n.textContent || "")); (n.children || []).forEach(walk); })(coverRoot);
+    assert.strictEqual(texts.indexOf("Open the input without the cover"), -1, "the button that opened the input without the code is gone");
+    assert(texts.indexOf("Close the cover") >= 0, "and the Close button is there");
     n3.opts.onSelect(0);
     await flush();
     assert.strictEqual(c3.asked.length, 1, "the Close button asked for the code too");

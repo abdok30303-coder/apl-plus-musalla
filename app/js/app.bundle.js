@@ -29357,7 +29357,7 @@ window.APL_DEVICES = [
     "use strict";
 
     var APL = global.APL, sys = APL.sys;
-    var root = null, pane = null, nav = null, titleEl = null, subEl = null, btnClose = null, btnNormal = null;
+    var root = null, pane = null, nav = null, titleEl = null, subEl = null, btnClose = null;
     var active = false, busy = false, entry = null, onFallback = null, dim = 40, colour = "0, 0, 0";
     var COLOUR_NAME = { black: "Black", navy: "Navy", gray: "Dark gray" };
 
@@ -29391,23 +29391,23 @@ window.APL_DEVICES = [
         card.appendChild(subEl);
 
         var btns = el("div", "hdmicov__btns");
+        /* v8.9.130: one button, and it asks for the code. There is no second way off this screen: the owner's
+           decision is that nothing opens the input or closes the cover without the code. */
         btnClose = el("button", "hdmicov__btn", APL.t("Close the cover"));
-        btnNormal = el("button", "hdmicov__btn hdmicov__btn--alt", APL.t("Open the input without the cover"));
         btns.appendChild(btnClose);
-        btns.appendChild(btnNormal);
         card.appendChild(btns);
         var hintEl = el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on"));
         card.appendChild(hintEl);
         root.appendChild(card);
-        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose); isolate(btnNormal);
+        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose);
         document.body.appendChild(root);
 
         nav = new APL.Nav({
-            onSelect: function (i) { guarded(function () { if (i === 1) normalRoute(); else close("ok"); }); },
+            onSelect: function () { guarded(function () { close("ok"); }); },
             onBack: function () { guarded(function () { close("back"); }); }
         });
         nav.root = root;
-        nav.setTiles([btnClose, btnNormal]);
+        nav.setTiles([btnClose]);
 
         /* The TV hides the launcher the moment anything else comes to the front. A cover left behind would keep
            the input in a window nobody is looking at, so it goes with the page. */
@@ -29436,7 +29436,7 @@ window.APL_DEVICES = [
         titleEl.textContent = c.name || c.port || "HDMI";
         subEl.textContent = APL.t("The picture is behind a {dim}% {colour} cover.", { dim: dim, colour: APL.t(COLOUR_NAME[sys.pref("hdmiCoverColor")] || "Black") });
         APL.pushNav(nav);
-        nav.setTiles([btnClose, btnNormal]);
+        nav.setTiles([btnClose]);
         nav.focus(0);
     }
 
@@ -29475,21 +29475,6 @@ window.APL_DEVICES = [
         unpaint();
         note("overlay-close", { how: reason || "back" });
         sys.coverEnd().catch(function () {});
-    }
-
-    /* The second button: leave the cover and open the input the usual way. The window is taken down first,
-       so the two routes never fight over the screen. */
-    function normalRoute() {
-        var c = entry, wasActive = active;
-        active = false;
-        busy = false;
-        try { if (APL.pinPad && APL.pinPad.isOpen()) APL.pinPad.cancel(); } catch (eP) {}
-        if (wasActive && nav) { try { APL.popNav(nav); } catch (e) {} }
-        unpaint();
-        note("overlay-close", { how: "normal" });
-        sys.coverEnd().catch(function () {}).then(function () {
-            if (c && onFallback) { try { onFallback(); } catch (e2) {} }
-        });
     }
 
     /* ---------- the code ----------
