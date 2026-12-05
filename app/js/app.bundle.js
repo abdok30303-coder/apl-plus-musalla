@@ -9054,6 +9054,26 @@ window.APL_CATALOG = [
             return (w && h) ? { w: w, h: h } : null;
         } catch (e) { return null; }
     }
+    /* v8.9.132 (owner's TV, 8.9.131): the window used to be shown first and the signal read 1.2 s later, so on a
+       screen with nothing coming in the TV was already on the input (Samsung's "no signal") before the app could
+       decide. The signal is read now, before anything is drawn: true = something is coming in, false = nothing,
+       null = this firmware will not say. */
+    function coverWaitSignal(ms) {
+        var tries = Math.max(1, Math.round(ms / 250));
+        return new Promise(function (resolve) {
+            var n = 0, last = null;
+            function tick() {
+                var s = coverSignal();
+                if (s !== null) last = s;
+                if (s === true) { resolve(true); return; }
+                n += 1;
+                if (n >= tries) { resolve(last === null ? null : false); return; }
+                try { setTimeout(tick, 250); } catch (e) { resolve(null); }
+            }
+            tick();
+        });
+    }
+
     function coverTakeDown() {
         coverOn = false;
         try {
@@ -9080,22 +9100,34 @@ window.APL_CATALOG = [
                     }
                     tz.tvwindow.setSource(source, function () {
                         noteSourceStep("overlay-source-ok", { source: sourceLabel(source) });
-                        try {
-                            tz.tvwindow.show(function () {
-                                noteSourceStep("tvwindow-behind-ok", { rect: rect.join(","), units: "px", z: "BEHIND" });
-                                resolve(true);
-                            }, function (err) {
-                                noteSourceStep("overlay-error", { where: "show", error: errText(err) });
-                                reject(err || new Error(APL.t("The screen refused the input change")));
-                            }, rect, "MAIN", "BEHIND");
-                        } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
+                        /* v8.9.132: nothing is drawn until the input says it has a signal. A screen with no
+                           signal keeps the launcher, which is what the owner asked for after 8.9.131 put the TV
+                           on the input's "no signal" screen. */
+                        coverWaitSignal(2000).then(function (sig) {
+                            if (sig === false) {
+                                noteSourceStep("overlay-nosignal-launcher", { note: "nothing is coming in on this input; the launcher stays and no window is shown" });
+                                coverTakeDown();
+                                resolve({ signal: false, picture: false, kept: "launcher" });
+                                return;
+                            }
+                            try {
+                                tz.tvwindow.show(function () {
+                                    noteSourceStep("tvwindow-behind-ok", { rect: rect.join(","), units: "px", z: "BEHIND" });
+                                    resolve(true);
+                                }, function (err) {
+                                    noteSourceStep("overlay-error", { where: "show", error: errText(err) });
+                                    reject(err || new Error(APL.t("The screen refused the input change")));
+                                }, rect, "MAIN", "BEHIND");
+                            } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
+                        });
                     }, function (err) {
                         noteSourceStep("overlay-error", { where: "setSource", error: errText(err) });
                         reject(err || new Error(APL.t("The screen refused the input change")));
                     }, "MAIN");
                 } catch (e) { noteSourceStep("overlay-threw", { where: "setSource", error: errText(e) }); reject(e); }
             });
-        }).then(function () {
+        }).then(function (shown) {
+            if (shown && shown.kept) return shown;   /* nothing was drawn: the launcher is the screen */
             return new Promise(function (r) { setTimeout(r, 1200); }).then(function () {
                 /* v8.9.130 (review): three answers, and the cover stays up for all of them. A window that reports
                    no resolution is not "the cover failed": a protected picture and a black picture look exactly
@@ -28976,8 +29008,10 @@ window.APL_DEVICES = [
         /* v8.9.130: Settings › HDMI Cover, off by default. The launcher keeps the screen and the input is drawn
            behind a cover layer instead of the screen switching to it. Anything else, or any failure, goes the
            usual way. */
+        /* v8.9.132: no fallback any more. If the cover cannot be shown, the launcher stays and says why; the
+           screen is never handed to the input from this path. */
         if (c.type === "HDMI" && sys.pref("hdmiCover") && APL.hdmiCover) {
-            APL.hdmiCover.open(c, normally);
+            APL.hdmiCover.open(c);
             return;
         }
         normally();
@@ -29653,27 +29687,39 @@ window.APL_DEVICES = [
         nav.focus(0);
     }
 
-    function fail(e) {
+    /* v8.9.132 (owner's TV, 8.9.131): the cover never switches the screen to the input, not even when it fails.
+       8.9.131 fell back to the usual route, and on a screen with nothing coming in that left the TV on Samsung's
+       "no signal" and the launcher gone. A failure now keeps the launcher and says why. */
+    function keepLauncher(reason, message) {
         busy = false;
+        active = false;
         unpaint();
-        note("overlay-fallback", { reason: String((e && e.message) || e) });
-        sys.coverEnd().catch(function () {}).then(function () {
-            if (onFallback) { try { onFallback(); } catch (e2) {} }
-            APL.toast(APL.t("The cover could not be shown. Opening the input the usual way."), true);
-        });
+        note("overlay-kept-launcher", { reason: reason });
+        sys.coverEnd().catch(function () {});
+        APL.toast(message || APL.t("The cover could not be shown, so the launcher stays on screen."), true);
+    }
+    function fail(e) {
+        keepLauncher(String((e && e.message) || e));
     }
 
-    /* Open an input with the cover. onFallback runs the normal switch when the cover cannot be shown. */
+    /* Open an input with the cover. The second argument is kept for the callers' sake and is never used: the
+       cover path never hands the screen to the input (v8.9.132). */
     function open(c, fallback) {
         if (busy || active) return;
         busy = true;
         entry = c;
-        onFallback = fallback || null;
+        onFallback = null;
         if (!root) build();
         /* The pane goes up before the picture arrives, so the input is never uncovered for a moment. */
         paint();
         sys.coverBegin({ sourceType: c.sourceType, type: c.type, number: c.number, port: c.port, label: c.name })
-            .then(function (result) { shown(c, result); }, fail);
+            .then(function (result) {
+                if (result && result.kept) {
+                    keepLauncher("no-signal", APL.t("Nothing is coming in on {name} right now, so the launcher stays on screen.", { name: c.name }));
+                    return;
+                }
+                shown(c, result);
+            }, fail);
     }
 
     /* Leave the cover: the window goes, the page is the launcher again. */

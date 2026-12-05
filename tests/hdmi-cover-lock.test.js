@@ -340,19 +340,21 @@ function load(o) {
     assert.strictEqual(d.prefs.hdmiCover, undefined, "and the cover stays off");
 })();
 
-/* ================= E. when the TV refuses the window, the input opens the usual way ================= */
+/* ================= E. when the TV refuses the window, the launcher stays (v8.9.132) ================= */
 (async function () {
-    /* the cover never comes up, so the input must not be lost with it */
+    /* 8.9.131 fell back to the usual route here, and on a screen with nothing coming in that put the TV on
+       Samsung's "no signal" with the launcher gone. The cover path never switches the screen now. */
     var a = load({ beginFails: true });
     await a.APL.coverLock.set("1234");
     a.APL.coverLock.lock();
     a.APL.hdmiCover.open({ type: "HDMI", number: 1, sourceType: 13, name: "PC" }, function () { a.steps.push("fallback"); });
     await flush();
     assert.strictEqual(a.APL.hdmiCover.isActive(), false, "a refused window leaves no cover on screen");
-    assert(a.steps.indexOf("overlay-fallback") >= 0, "the reason is written into the hand-off log");
-    assert(a.steps.indexOf("fallback") >= 0, "the usual route runs");
-    assert(a.toasts.indexOf("The cover could not be shown. Opening the input the usual way.") >= 0, "and the viewer is told, not left on a black screen");
-    assert(a.ends() >= 1, "the window is taken down before the usual route runs");
+    assert(a.steps.indexOf("overlay-kept-launcher") >= 0, "the reason is written into the hand-off log");
+    assert.strictEqual(a.steps.indexOf("fallback"), -1, "the usual route never runs: the screen is not handed to the input");
+    assert(a.steps.indexOf("overlay-fallback") === -1, "and the old fallback step is gone from the log");
+    assert(a.toasts.indexOf("The cover could not be shown, so the launcher stays on screen.") >= 0, "and the viewer is told why the launcher is still there");
+    assert(a.ends() >= 1, "the window is taken down");
 
     /* the pane is up before the picture arrives, and it is taken down again when nothing comes */
     assert.strictEqual(a.doc.body.classList.contains("hdmicov-on"), false, "the page is the launcher again");

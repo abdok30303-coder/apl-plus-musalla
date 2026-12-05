@@ -742,6 +742,26 @@
             return (w && h) ? { w: w, h: h } : null;
         } catch (e) { return null; }
     }
+    /* v8.9.132 (owner's TV, 8.9.131): the window used to be shown first and the signal read 1.2 s later, so on a
+       screen with nothing coming in the TV was already on the input (Samsung's "no signal") before the app could
+       decide. The signal is read now, before anything is drawn: true = something is coming in, false = nothing,
+       null = this firmware will not say. */
+    function coverWaitSignal(ms) {
+        var tries = Math.max(1, Math.round(ms / 250));
+        return new Promise(function (resolve) {
+            var n = 0, last = null;
+            function tick() {
+                var s = coverSignal();
+                if (s !== null) last = s;
+                if (s === true) { resolve(true); return; }
+                n += 1;
+                if (n >= tries) { resolve(last === null ? null : false); return; }
+                try { setTimeout(tick, 250); } catch (e) { resolve(null); }
+            }
+            tick();
+        });
+    }
+
     function coverTakeDown() {
         coverOn = false;
         try {
@@ -768,22 +788,34 @@
                     }
                     tz.tvwindow.setSource(source, function () {
                         noteSourceStep("overlay-source-ok", { source: sourceLabel(source) });
-                        try {
-                            tz.tvwindow.show(function () {
-                                noteSourceStep("tvwindow-behind-ok", { rect: rect.join(","), units: "px", z: "BEHIND" });
-                                resolve(true);
-                            }, function (err) {
-                                noteSourceStep("overlay-error", { where: "show", error: errText(err) });
-                                reject(err || new Error(APL.t("The screen refused the input change")));
-                            }, rect, "MAIN", "BEHIND");
-                        } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
+                        /* v8.9.132: nothing is drawn until the input says it has a signal. A screen with no
+                           signal keeps the launcher, which is what the owner asked for after 8.9.131 put the TV
+                           on the input's "no signal" screen. */
+                        coverWaitSignal(2000).then(function (sig) {
+                            if (sig === false) {
+                                noteSourceStep("overlay-nosignal-launcher", { note: "nothing is coming in on this input; the launcher stays and no window is shown" });
+                                coverTakeDown();
+                                resolve({ signal: false, picture: false, kept: "launcher" });
+                                return;
+                            }
+                            try {
+                                tz.tvwindow.show(function () {
+                                    noteSourceStep("tvwindow-behind-ok", { rect: rect.join(","), units: "px", z: "BEHIND" });
+                                    resolve(true);
+                                }, function (err) {
+                                    noteSourceStep("overlay-error", { where: "show", error: errText(err) });
+                                    reject(err || new Error(APL.t("The screen refused the input change")));
+                                }, rect, "MAIN", "BEHIND");
+                            } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
+                        });
                     }, function (err) {
                         noteSourceStep("overlay-error", { where: "setSource", error: errText(err) });
                         reject(err || new Error(APL.t("The screen refused the input change")));
                     }, "MAIN");
                 } catch (e) { noteSourceStep("overlay-threw", { where: "setSource", error: errText(e) }); reject(e); }
             });
-        }).then(function () {
+        }).then(function (shown) {
+            if (shown && shown.kept) return shown;   /* nothing was drawn: the launcher is the screen */
             return new Promise(function (r) { setTimeout(r, 1200); }).then(function () {
                 /* v8.9.130 (review): three answers, and the cover stays up for all of them. A window that reports
                    no resolution is not "the cover failed": a protected picture and a black picture look exactly

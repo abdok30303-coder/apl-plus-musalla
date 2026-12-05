@@ -145,8 +145,10 @@
         /* v8.9.130: Settings › HDMI Cover, off by default. The launcher keeps the screen and the input is drawn
            behind a cover layer instead of the screen switching to it. Anything else, or any failure, goes the
            usual way. */
+        /* v8.9.132: no fallback any more. If the cover cannot be shown, the launcher stays and says why; the
+           screen is never handed to the input from this path. */
         if (c.type === "HDMI" && sys.pref("hdmiCover") && APL.hdmiCover) {
-            APL.hdmiCover.open(c, normally);
+            APL.hdmiCover.open(c);
             return;
         }
         normally();

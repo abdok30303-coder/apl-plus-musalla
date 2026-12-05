@@ -102,27 +102,39 @@
         nav.focus(0);
     }
 
-    function fail(e) {
+    /* v8.9.132 (owner's TV, 8.9.131): the cover never switches the screen to the input, not even when it fails.
+       8.9.131 fell back to the usual route, and on a screen with nothing coming in that left the TV on Samsung's
+       "no signal" and the launcher gone. A failure now keeps the launcher and says why. */
+    function keepLauncher(reason, message) {
         busy = false;
+        active = false;
         unpaint();
-        note("overlay-fallback", { reason: String((e && e.message) || e) });
-        sys.coverEnd().catch(function () {}).then(function () {
-            if (onFallback) { try { onFallback(); } catch (e2) {} }
-            APL.toast(APL.t("The cover could not be shown. Opening the input the usual way."), true);
-        });
+        note("overlay-kept-launcher", { reason: reason });
+        sys.coverEnd().catch(function () {});
+        APL.toast(message || APL.t("The cover could not be shown, so the launcher stays on screen."), true);
+    }
+    function fail(e) {
+        keepLauncher(String((e && e.message) || e));
     }
 
-    /* Open an input with the cover. onFallback runs the normal switch when the cover cannot be shown. */
+    /* Open an input with the cover. The second argument is kept for the callers' sake and is never used: the
+       cover path never hands the screen to the input (v8.9.132). */
     function open(c, fallback) {
         if (busy || active) return;
         busy = true;
         entry = c;
-        onFallback = fallback || null;
+        onFallback = null;
         if (!root) build();
         /* The pane goes up before the picture arrives, so the input is never uncovered for a moment. */
         paint();
         sys.coverBegin({ sourceType: c.sourceType, type: c.type, number: c.number, port: c.port, label: c.name })
-            .then(function (result) { shown(c, result); }, fail);
+            .then(function (result) {
+                if (result && result.kept) {
+                    keepLauncher("no-signal", APL.t("Nothing is coming in on {name} right now, so the launcher stays on screen.", { name: c.name }));
+                    return;
+                }
+                shown(c, result);
+            }, fail);
     }
 
     /* Leave the cover: the window goes, the page is the launcher again. */

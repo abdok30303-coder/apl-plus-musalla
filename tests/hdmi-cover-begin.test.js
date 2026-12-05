@@ -59,12 +59,15 @@ function run(o) {
     assert(check.info.resolution, "and the resolution it found");
     assert(a.steps.some(function (x) { return x.stage === "overlay-shown"; }), "and the result of the check");
 
-    /* 2. nothing coming in: the cover stays up, and that is not an error */
+    /* 2. v8.9.132 (owner's TV): nothing coming in means nothing is drawn at all, and the launcher stays.
+       8.9.131 showed the window first and left the TV on Samsung's "no signal" with the launcher gone. */
     var b = run({ signal: false });
     var r2 = await b.ctx.coverBegin({ type: "HDMI", number: 1, sourceType: 13 });
     assert.strictEqual(r2.signal, false, "no signal is reported");
-    assert.strictEqual(b.ctx.coverShown(), true, "the cover STAYS UP with no signal");
-    assert(b.steps.some(function (x) { return x.stage === "overlay-nosignal-kept"; }), "and it is logged as kept");
+    assert.strictEqual(r2.kept, "launcher", "the launcher is what stays on screen");
+    assert.strictEqual(b.ctx.coverShown(), false, "no window is left flagged as covering the screen");
+    assert.strictEqual(b.rects.length, 0, "and no window was ever shown");
+    assert(b.steps.some(function (x) { return x.stage === "overlay-nosignal-launcher"; }), "it is logged as the launcher being kept");
 
     /* 3. a signal with no readable picture: protected or black, which is the case the cover exists for */
     var c = run({ signal: true, resolution: { width: 0, height: 0 } });
