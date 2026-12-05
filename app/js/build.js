@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.9.131 */
+/* Build manifest for Salah Launcher v8.9.132 */
 window.APL_BUILD = {
-  "version": "8.9.131",
+  "version": "8.9.132",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -64,9 +64,6 @@ window.APL_BUILD = {
     "js/profiles.js",
     "js/devices.js",
     "js/sources.js",
-    "js/cover-lock.js",
-    "js/pin-pad.js",
-    "js/hdmi-cover.js",
     "js/search.js",
     "js/appmenu.js",
     "js/aerials.js",

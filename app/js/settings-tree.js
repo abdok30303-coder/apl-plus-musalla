@@ -164,50 +164,6 @@
     function choice(label, key, options, desc, apply) { return { type: "choice", label: label, key: key, options: options, desc: desc, apply: apply }; }
     /* v8.9.120: a choice that reads and writes through functions instead of one pref (the per-prayer iqama minutes) */
     function choiceFn(label, get, set, options, desc) { return { type: "choice", label: label, get: get, set: set, options: options, desc: desc }; }
-    /* v8.9.130: one option, off by default, opened with a four-digit code the owner sets the first time.
-       Three faces, because the code decides what the menu can show:
-         off              one row that sets or asks for the code and turns the cover on
-         on, locked       one row that asks for the code, so the cover can be adjusted without turning it off
-         on, unlocked     the switch-off row, then strength and colour */
-    /* v8.9.130 (owner): the row carries a long explanation, shown in the hero area while it is focused - what it
-       does, what it does not do, the code, that it is off by default, and that it steps back when the TV refuses. */
-    /* v8.9.130 (owner): five short points while the row is focused, and the full explanation one press away. */
-    var COVER_DETAIL = [
-        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
-        "It does not blur or hide chosen parts of the picture: the layer covers all of it.",
-        "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.",
-        "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.",
-        "Off by default, and if the TV refuses the window it steps back to the usual route."
-    ];
-    function withDetail(row) { row.detail = COVER_DETAIL; return row; }
-    function coverRows() {
-        var on = !!sys.pref("hdmiCover");
-        var open = APL.coverLock ? APL.coverLock.unlocked() : true;
-        var rows = [];
-        function run(fn) { return function () { if (APL.hdmiCover && APL.hdmiCover[fn]) APL.hdmiCover[fn](); }; }
-        if (!on) {
-            rows.push(withDetail(action(APL.t("Cover the HDMI Picture"), run("toggleSetting"),
-                APL.t("When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920\u00d71080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default, opened with your four-digit code. Your own TV is the test."), "eye")));
-        } else if (!open) {
-            rows.push(withDetail(action(APL.t("Open the cover settings"), run("unlockSettings"),
-                APL.t("Type your four-digit code to change the cover's strength or colour. The cover stays on."), "eye")));
-        }
-        rows.push(action(APL.t("How the cover behaves"), function () {
-            if (APL.hdmiCover && APL.hdmiCover.showInfo) APL.hdmiCover.showInfo();
-        }, APL.t("The whole explanation: what it does, what it does not do, the code, and the way back."), "info"));
-        if (on && open) {
-            rows.push(withDetail(action(APL.t("Turn the cover off"), run("toggleSetting"),
-                APL.t("The cover is off the next time an input is opened."), "eye")));
-            rows.push(choice(APL.t("Cover Strength"), "hdmiCoverDim",
-                [[0, "0%"], [10, "10%"], [20, "20%"], [30, "30%"], [40, "40%"], [50, "50%"], [60, "60%"], [70, "70%"], [80, "80%"], [90, "90%"]],
-                APL.t("How much of the picture the layer hides: 0% leaves it as it is, 90% hides almost all of it.")));
-            rows.push(choice(APL.t("Cover Colour"), "hdmiCoverColor",
-                [["black", APL.t("Black")], ["navy", APL.t("Navy")], ["gray", APL.t("Dark gray")]],
-                APL.t("The colour of the layer over the picture.")));
-        }
-        return rows;
-    }
-
     function action(label, run, desc, icon) { return { type: "action", label: label, run: run, desc: desc, icon: icon }; }
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
@@ -1195,10 +1151,6 @@
                 vetro(toggle(APL.t("HDMI via Samsung Home"), "hdmiViaHome",
                     APL.t("Opens HDMI as if chosen from Samsung's own home screen, for the clean picture. The Samsung home shows for a moment first. Turn off to send the request straight from the launcher.")))
             ], APL.t("Game Mode.")),
-
-            /* -------- HDMI Cover (v8.9.130) -------- */
-            menu(APL.t("HDMI Cover"), "eye", coverRows(),
-                APL.t("Show an HDMI input inside the launcher, behind a coloured cover layer.")),
 
             /* -------- Sound -------- */
             menu(APL.t("Sound"), "speaker", [

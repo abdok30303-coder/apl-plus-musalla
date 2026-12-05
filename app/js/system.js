@@ -57,9 +57,6 @@
         appOrder: [],
         sourceDevices: {},          // device chosen for each input (Sources screen)
         hdmiRemap: {},              // v1.2.103: remote button code -> HDMI number it opens (Remote Button Remapper); kept here, never sent to Vetro
-        hdmiCover: false,           // v8.9.130: show an HDMI input inside the launcher with a cover layer over it (off by default)
-        hdmiCoverDim: 40,           // v8.9.130: the cover's strength, 0 to 90 %
-        hdmiCoverColor: "black",    // v8.9.130: the cover's colour: black | navy | gray
         sourcePorts: null,          // the screen's HDMI ports, read through Vetro (sources.js)
         pinnedSources: [],          // inputs shown on the Home Screen as tiles (sources.js)
         autoUpdate: true,           // launcher updates from GitHub, on their own
@@ -704,124 +701,6 @@
                 }
                 return { switched: switched, verified: switched, reason: reason, now: now };
             });
-        });
-    }
-
-    /* v8.9.130: the cover over an input. The launcher keeps the screen, the TV draws the input in its window
-       BEHIND the page (tvwindow show ... "BEHIND"), and the page paints a coloured pane over it. Nothing here
-       reads the picture: Tizen publishes no pixels of an input, so a pane can dim or hide the input, never blur
-       what is in it. What can be read is whether the input has a signal at all, and that is not a failure. */
-    var COVER_COLOURS = { black: "0, 0, 0", navy: "11, 18, 32", gray: "26, 26, 29" };
-    var coverOn = false;
-    function coverShown() { return coverOn; }
-
-    /* The rectangle the window is asked for. The documentation shows pixels on show(), and mentions percentages
-       only for getRect, so the screen's own size goes in as pixels. The log records exactly what was sent. */
-    function coverRect() {
-        var w = 1920, h = 1080;
-        try {
-            if (global.innerWidth) { w = global.innerWidth; h = global.innerHeight; }
-            else if (global.screen && global.screen.width) { w = global.screen.width; h = global.screen.height; }
-        } catch (e) {}
-        return ["0px", "0px", w + "px", h + "px"];
-    }
-    /* signal: true (something is coming in), false (nothing on this input), null (this firmware would not say). */
-    function coverSignal() {
-        try {
-            if (!tz || !tz.tvwindow || !tz.tvwindow.getSource) return null;
-            var src = tz.tvwindow.getSource("MAIN");
-            if (!src || typeof src.signal === "undefined") return null;
-            return !!src.signal;
-        } catch (e) { return null; }
-    }
-    function coverResolution() {
-        try {
-            if (!tz || !tz.tvwindow || !tz.tvwindow.getVideoResolution) return null;
-            var res = tz.tvwindow.getVideoResolution("MAIN");
-            var w = res && Number(res.width), h = res && Number(res.height);
-            return (w && h) ? { w: w, h: h } : null;
-        } catch (e) { return null; }
-    }
-    function coverTakeDown() {
-        coverOn = false;
-        try {
-            if (tz && tz.tvwindow && tz.tvwindow.hide) tz.tvwindow.hide(function () {}, function () {}, "MAIN");
-        } catch (e) {}
-    }
-
-    function coverBegin(input) {
-        if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
-        var wanted = sourceTarget(input);
-        var rect = coverRect();
-        noteSourceStep("overlay-start", { input: wanted.type + " " + wanted.number, dim: pref("hdmiCoverDim"), colour: pref("hdmiCoverColor"), rect: rect.join(",") });
-        return releaseMediaForSource().then(function () { return resolveVideoSource(wanted); }).then(function (source) {
-            if (!source) {
-                noteSourceStep("overlay-error", { where: "source", why: "the TV listed no source for this input" });
-                throw new Error(APL.t("This input isn't supported on this screen"));
-            }
-            return new Promise(function (resolve, reject) {
-                try {
-                    if (!tz || !tz.tvwindow || !tz.tvwindow.setSource || !tz.tvwindow.show) {
-                        noteSourceStep("overlay-error", { where: "api", why: "tvwindow is unavailable" });
-                        reject(new Error(APL.t("The screen refused the input change")));
-                        return;
-                    }
-                    tz.tvwindow.setSource(source, function () {
-                        noteSourceStep("overlay-source-ok", { source: sourceLabel(source) });
-                        try {
-                            tz.tvwindow.show(function () {
-                                noteSourceStep("tvwindow-behind-ok", { rect: rect.join(","), units: "px", z: "BEHIND" });
-                                resolve(true);
-                            }, function (err) {
-                                noteSourceStep("overlay-error", { where: "show", error: errText(err) });
-                                reject(err || new Error(APL.t("The screen refused the input change")));
-                            }, rect, "MAIN", "BEHIND");
-                        } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
-                    }, function (err) {
-                        noteSourceStep("overlay-error", { where: "setSource", error: errText(err) });
-                        reject(err || new Error(APL.t("The screen refused the input change")));
-                    }, "MAIN");
-                } catch (e) { noteSourceStep("overlay-threw", { where: "setSource", error: errText(e) }); reject(e); }
-            });
-        }).then(function () {
-            return new Promise(function (r) { setTimeout(r, 1200); }).then(function () {
-                /* v8.9.130 (review): three answers, and the cover stays up for all of them. A window that reports
-                   no resolution is not "the cover failed": a protected picture and a black picture look exactly
-                   like that, and they are the case the cover is for. Only the window API refusing is a failure,
-                   and that is thrown above, before this point. */
-                var sig = coverSignal(), res = coverResolution();
-                var sigText = sig === null ? "unreadable" : (sig ? "yes" : "no");
-                noteSourceStep("overlay-check", { signal: sigText, resolution: res ? (res.w + "x" + res.h) : "none", rect: rect.join(",") });
-                if (sig === false) {
-                    noteSourceStep("overlay-nosignal-kept", { note: "nothing is coming in on this input; the cover stays up" });
-                    coverOn = true;
-                    return { signal: false, picture: false };
-                }
-                coverOn = true;
-                if (res) {
-                    noteSourceStep("overlay-shown", { resolution: res.w + "x" + res.h, signal: sigText, rect: rect.join(",") });
-                    return { signal: sig, picture: true };
-                }
-                noteSourceStep("overlay-signal-blocked", { signal: sigText, note: "a signal with no readable picture (protected or black); the cover stays up" });
-                return { signal: sig, picture: false };
-            });
-        }).catch(function (e) {
-            /* v8.9.130 (review): never hand the caller a failure while the flag still says the cover is up. */
-            if (coverOn) { coverTakeDown(); noteSourceStep("overlay-rollback", { why: errText(e) }); }
-            throw e;
-        });
-    }
-
-    /* Takes the input out of the TV window again, so the page and the normal route are back to themselves. */
-    function coverEnd() {
-        if (!coverOn) return Promise.resolve(false);
-        coverOn = false;
-        return new Promise(function (resolve) {
-            try {
-                if (!tz || !tz.tvwindow || !tz.tvwindow.hide) { noteSourceStep("overlay-exit", { where: "no tvwindow" }); resolve(false); return; }
-                tz.tvwindow.hide(function () { noteSourceStep("overlay-exit"); resolve(true); },
-                                  function () { noteSourceStep("overlay-exit", { where: "hide refused" }); resolve(false); }, "MAIN");
-            } catch (e) { noteSourceStep("overlay-exit", { where: errText(e) }); resolve(false); }
         });
     }
 
@@ -2820,7 +2699,6 @@
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource,
-        coverBegin: coverBegin, coverEnd: coverEnd, coverShown: coverShown, coverColours: COVER_COLOURS,
         /* Read-only record of the last direct input transaction. It is useful for
            a physical-TV validation and changes no video or picture setting. */
         noteSourceStep: function (stage, info) { return noteSourceStep(stage, info); },

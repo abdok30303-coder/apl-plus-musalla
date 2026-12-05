@@ -1,8 +1,8 @@
 {
- "version": "8.9.131",
+ "version": "8.9.132",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.131: الشرح بقى يقول جودة الصورة بتقل إزاي مش بس إنها بتقل — الصورة بتترسم جوّه نافذة اللانشر مش مسار الفيديو الأصلي بتاع التلفزيون، فممكن تفقد شوية حدة أو تشبع وHDR غالبًا مش هيشتغل، والقياس بيحصل على 1920×1080 جوّه التطبيق، والريموت بيتحكم في اللانشر مش في الجهاز المتوصل. الكلام ده في وصف الخيار وفي أول شاشة «الطبقة بتشتغل إزاي». مفيش تغيير في الديمون ولا التحديث. | v8.9.131: the explanation now says how the picture quality drops, not only that it does. The picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour and HDR probably does not work that way; it is scaled to the app window (1920×1080) inside the app; and the remote controls the launcher, not the device on the input. This is in the option's description and at the top of the How the cover behaves screen. No daemon or updater change.",
+ "notes": "v8.9.132: خيار طبقة ستر HDMI اتشال من النسخة دي — مش هيظهر في الإعدادات لحد ما يظبط على التلفزيون، والكود محفوظ على فرع لوحده. المداخل بترجع تفتح بالطريقة العادية. مفيش تغيير في الديمون ولا التحديث. | v8.9.132: the HDMI cover option is out of this release. It no longer appears in Settings until it works on the TV, and its code is kept on its own branch. Inputs open the usual way again. No daemon or updater change.",
  "custom": true,
  "scripts": [
     "js/errlog.js",
@@ -66,9 +66,6 @@
     "js/profiles.js",
     "js/devices.js",
     "js/sources.js",
-    "js/cover-lock.js",
-    "js/pin-pad.js",
-    "js/hdmi-cover.js",
     "js/search.js",
     "js/appmenu.js",
     "js/aerials.js",
