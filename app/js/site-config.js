@@ -61,7 +61,7 @@
            mail app straight away, which is why it is used here. Up to 216 characters. Empty = the Support
            item only says the link is not set. */
         support: {
-            url: "mailto:support@salahlauncher.anonaddy.me"
+            url: "https://ko-fi.com/abdulrahmankhalid32781"
         }
     };
 })(window);

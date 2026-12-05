@@ -163,7 +163,7 @@ Salah Launcher is free and open source. If it is useful to you, you can support 
 <!--SUPPORT-START-->
 <p align="center">
   <img src="docs/support-qr.png" width="200" alt="Support QR code"><br>
-  <a href="mailto:support@salahlauncher.anonaddy.me">support@salahlauncher.anonaddy.me</a>
+  <a href="https://ko-fi.com/abdulrahmankhalid32781">ko-fi.com/abdulrahmankhalid32781</a>
 </p>
 <!--SUPPORT-END-->
 
