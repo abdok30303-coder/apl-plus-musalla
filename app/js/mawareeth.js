@@ -55,7 +55,7 @@
         umariyya: ["العمرية: للأم ثلث الباقي بعد نصيب الزوج أو الزوجة (مادة ١٤).", "Umariyya: the mother takes one third of what remains after the spouse (art. 14)."],
         mushtaraka: ["المشتركة: الإخوة الأشقاء يشاركون الإخوة لأم في الثلث بالتساوي (مادة ١٠).", "Mushtaraka: full siblings share the third equally with the maternal siblings (art. 10)."],
         minbariyya: ["المنبرية: زوجة وبنتان وأبوان، وأصلها يعول إلى ٢٧.", "Minbariyya: a wife, two daughters and both parents; the base rises to 27."],
-        akdariyya: ["الأكدرية: حسب موقع المواريث وغير متحقق منه.", "Akdariyya: follows a specialist inheritance site, not independently verified."],
+        akdariyya: ["الأكدرية: زوج وأم وجد وأخت شقيقة، على قول زيد بن ثابت: أصلها ٦ تعول إلى ٩ ثم تصح من ٢٧، للزوج ٩ وللأم ٦ وللجد ٨ وللأخت ٤. المصدر: فتوى إسلام ويب ٢٠٤٧٦٠.", "Akdariyya: husband, mother, grandfather and one full sister, the answer of Zaid ibn Thabit: the base 6 awls to 9 and the case is corrected from 27, husband 9, mother 6, grandfather 8, sister 4. Source: IslamWeb fatwa 204760."],
         mudadda: ["الجد مع أخت شقيقة وأخ لأب (المعادّة): حسب موقع المواريث وغير متحقق منه. هذه الحالة بالذات فقط مدعومة.", "Grandfather with a full sister and a paternal brother (Mu'adda): follows a specialist inheritance site, not independently verified. Only this exact case is supported."],
         grandfather_sisters: ["الجد مع الأخوات: حسب موقع المواريث وغير متحقق منه.", "Grandfather with sisters: follows a specialist inheritance site, not independently verified."],
         grandfather_female_descendant: ["الجد مع الأخوات والبنات: حسب موقع المواريث وغير متحقق منه.", "Grandfather with sisters and daughters: follows a specialist inheritance site, not independently verified."]
