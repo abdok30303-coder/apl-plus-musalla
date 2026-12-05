@@ -154,7 +154,7 @@ def article_links(html, source):
         if href in seen:
             continue
         seen.add(href)
-        slug = norm(urllib.request.unquote(href.rstrip("/").split("/")[-1])).replace("-", " ")
+        slug = norm(urllib.request.unquote(href)).replace("-", " ")   # the whole path: the id can come last
         if any(k in slug for k in KEYWORDS):
             out.append(href if href.startswith("http") else source["base"] + href)
     return out
