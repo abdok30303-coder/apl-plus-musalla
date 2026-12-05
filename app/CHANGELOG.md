@@ -1,3 +1,9 @@
+## 8.9.127
+
+- Opening an HDMI input without root uses the right API now: tizen.tvwindow.setSource() takes a SystemInfoVideoSourceInfo object from tizen.systeminfo.getPropertyValue("VIDEOSOURCE"), not a name. The 8.9.126 fallback passed the string "HDMI1", which is a TypeMismatchError, so that route could never open anything.
+- Every step of an input switch is written down: the tile press, a rejected tile, the request, the source that was found, the TV's own source list when none matched, and each route (app-control, tvwindow, app_launcher) with the error name and message. The last 20 steps are kept and printed in Settings > About This Screen > HDMI Handoff Status, oldest first.
+- No daemon or updater change.
+
 ## 8.9.126
 
 - The frosted glass is back on the tafsir window and on the listening page: the page behind is blurred for real (one static pass, switched on after the card has opened) and the card itself is a thin translucent pane, since this TV ignores backdrop-filter.
