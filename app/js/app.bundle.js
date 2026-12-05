@@ -26864,6 +26864,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             { cls: "round", icon: "access", title: APL.t("Accessibility"), select: openSettings(APL.t("General & Privacy")) },
             { cls: "round", icon: "airplay", title: APL.t("AirPlay and iPhone"), select: function () { show("airplay"); } },
             { cls: "round", icon: "source", title: "Sources", select: function () { close(); APL.openSources(); } },
+            { cls: "round", icon: "eye", title: APL.t("Adaptive Picture"), tint: "#0a84ff",
+              sub: function () { return ap.busy ? APL.t("Applying…") : !ap.known ? APL.t("Unavailable") : ap.on ? APL.t("On") : APL.t("Off"); },
+              on: function () { return !!(ap.known && ap.on); },
+              select: apToggle },
             { cls: "slider", type: "backlight", icon: "sun", title: APL.t("Brightness") },
             { cls: "pill", icon: "airplayAudio", title: APL.t("Quran Radio"), tint: "#0f8a5f",
               sub: function () { return APL.radio && APL.radio.isPlaying() ? APL.t("Playing") : APL.t("Stopped"); },
@@ -26897,10 +26901,6 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
               select: function () { close(); if (APL.screensaver) APL.screensaver.start(); } },
             { cls: "pill", icon: "gear", title: APL.t("Settings"), sub: function () { return APL.t("All settings"); },
               select: openSettings() },
-            { cls: "round", icon: "eye", title: APL.t("Adaptive Picture"), tint: "#0a84ff",
-              sub: function () { return ap.busy ? APL.t("Applying…") : !ap.known ? APL.t("Unavailable") : ap.on ? APL.t("On") : APL.t("Off"); },
-              on: function () { return !!(ap.known && ap.on); },
-              select: apToggle },
             { cls: "round", icon: "search", title: APL.t("Search"), start: true,
               select: function () { close(); if (APL.search) APL.search.open(); } }
         ];
