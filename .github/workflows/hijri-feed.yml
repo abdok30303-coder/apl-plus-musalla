@@ -1,0 +1,45 @@
+# Adds the Hijri month Egypt's Dar al-Ifta announces to feed/hijri-announced.json.
+# The launcher fetches that file at run time (app/js/islamic.js, FEED_URL), so this workflow is the
+# safety net that keeps it current without anyone touching the TV.
+name: hijri-feed
+
+on:
+  schedule:
+    # 18:30 UTC = 20:30 Cairo in winter and 21:30 Cairo in summer (Egypt is back on DST). GitHub's
+    # cron is always UTC, so the script re-reads the Cairo clock itself and skips a run that lands
+    # before its 20:00 Cairo window; the next day's run covers it (the month-end window is 3 days).
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hijri-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Add the announced month
+        run: python3 tools/hijri_feed.py
+      - name: Show the change
+        run: git show --stat --oneline HEAD | head -5
+      - name: Push the feed commit
+        run: |
+          if [ -z "$(git log "origin/${GITHUB_REF_NAME}..HEAD" --oneline -- feed/hijri-announced.json)" ]; then
+            echo "no feed change"
+            exit 0
+          fi
+          git push origin "HEAD:${GITHUB_REF_NAME}"
