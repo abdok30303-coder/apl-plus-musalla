@@ -1019,6 +1019,8 @@ window.APL_LANG_FR = {
  "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• Voie d'alerte : démon root — l'alerte se joue en arrière-plan et le lanceur reste fermé",
  "• Alert route: system alarm — the launcher opens at the prayer time": "• Voie d'alerte : alarme système — le lanceur s'ouvre à l'heure de la prière",
  "The adhan is playing": "L'adhan est en cours",
+ "It is time for prayer": "C'est l'heure de la prière",
+ "It is time for the adhan": "C'est l'heure de l'adhan",
  "The adhan has ended": "L'adhan est terminé",
  "Press OK or Return to close": "Appuyez sur OK ou Retour pour fermer",
  "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "Programme une vraie alarme système dans une minute, pour prouver l'alerte d'arrière-plan sur ce téléviseur.",

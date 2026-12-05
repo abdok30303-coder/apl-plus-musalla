@@ -113,7 +113,7 @@
         var label = NAMES[key] ? t(NAMES[key]) : t("Prayer");
         if (APL.lang === "ar" && o.name) label = o.name;
         nameEl.textContent = label;
-        stateEl.textContent = t("The adhan is playing");
+        stateEl.textContent = t("It is time for the adhan");
         try { root.classList.add("is-on"); } catch (e) {}
         /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
            This timer is only a guard for an audio element that never reports 'ended'. */

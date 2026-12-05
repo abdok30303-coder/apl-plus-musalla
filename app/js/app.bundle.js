@@ -2059,6 +2059,8 @@ window.APL_LANG_AR_EXTRA = {
     "• Alert route: system alarm — the launcher opens at the prayer time": "• مسار التنبيه: منبه نظام — اللانشر بيتفتح في وقت الصلاة",
     "Prayer": "الصلاة",
     "The adhan is playing": "الأذان شغال",
+    "It is time for prayer": "حان الآن موعد الصلاة",
+    "It is time for the adhan": "حان الآن موعد الأذان",
     "The adhan has ended": "خلص الأذان",
     "Press OK or Return to close": "اضغط OK أو رجوع للإغلاق",
     "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "بيجدول منبه حقيقي من منبهات النظام بعد دقيقة، عشان نتأكد إن التنبيه بالخلفية بيشتغل على التلفزيون ده.",
@@ -3801,6 +3803,8 @@ window.APL_LANG_FR = {
  "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• Voie d'alerte : démon root — l'alerte se joue en arrière-plan et le lanceur reste fermé",
  "• Alert route: system alarm — the launcher opens at the prayer time": "• Voie d'alerte : alarme système — le lanceur s'ouvre à l'heure de la prière",
  "The adhan is playing": "L'adhan est en cours",
+ "It is time for prayer": "C'est l'heure de la prière",
+ "It is time for the adhan": "C'est l'heure de l'adhan",
  "The adhan has ended": "L'adhan est terminé",
  "Press OK or Return to close": "Appuyez sur OK ou Retour pour fermer",
  "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "Programme une vraie alarme système dans une minute, pour prouver l'alerte d'arrière-plan sur ce téléviseur.",
@@ -16540,7 +16544,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var label = NAMES[key] ? t(NAMES[key]) : t("Prayer");
         if (APL.lang === "ar" && o.name) label = o.name;
         nameEl.textContent = label;
-        stateEl.textContent = t("The adhan is playing");
+        stateEl.textContent = t("It is time for the adhan");
         try { root.classList.add("is-on"); } catch (e) {}
         /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
            This timer is only a guard for an audio element that never reports 'ended'. */

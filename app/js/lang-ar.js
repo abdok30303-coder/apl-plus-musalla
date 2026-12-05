@@ -957,6 +957,8 @@ window.APL_LANG_AR_EXTRA = {
     "• Alert route: system alarm — the launcher opens at the prayer time": "• مسار التنبيه: منبه نظام — اللانشر بيتفتح في وقت الصلاة",
     "Prayer": "الصلاة",
     "The adhan is playing": "الأذان شغال",
+    "It is time for prayer": "حان الآن موعد الصلاة",
+    "It is time for the adhan": "حان الآن موعد الأذان",
     "The adhan has ended": "خلص الأذان",
     "Press OK or Return to close": "اضغط OK أو رجوع للإغلاق",
     "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "بيجدول منبه حقيقي من منبهات النظام بعد دقيقة، عشان نتأكد إن التنبيه بالخلفية بيشتغل على التلفزيون ده.",
