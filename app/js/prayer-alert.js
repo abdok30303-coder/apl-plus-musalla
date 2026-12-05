@@ -269,13 +269,24 @@
     var alarmLaunchKey = "";
     function TZ(name) { try { return global.tizen && global.tizen[name] ? global.tizen[name] : null; } catch (e) { return null; } }
     function appId() { try { return global.tizen.application.getCurrentApplication().appInfo.id; } catch (e) { return null; } }
+    /* v8.9.127: the stored list holds {id, at, key} so a re-sync can keep the alarms that are already right instead of
+       clearing everything first. Older builds stored bare ids, so both shapes are read. */
     function alarmList() {
-        try { var a = JSON.parse(global.localStorage.getItem(ALARM_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+        var a;
+        try { a = JSON.parse(global.localStorage.getItem(ALARM_KEY) || "[]"); } catch (e) { return []; }
+        if (!Array.isArray(a)) return [];
+        var out = [];
+        a.forEach(function (e) {
+            if (!e) return;
+            if (typeof e === "string") { out.push({ id: e, at: 0, key: "" }); return; }
+            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
+        });
+        return out;
     }
     function clearAlarms() {
         var A = TZ("alarm"), n = 0;
-        if (!A) return 0;
-        alarmList().forEach(function (id) { try { A.remove(id); n++; } catch (e) {} });
+        if (!A || typeof A.remove !== "function") { try { global.localStorage.removeItem(ALARM_KEY); } catch (e0) {} return 0; }
+        alarmList().forEach(function (e) { try { A.remove(e.id); n++; } catch (e) {} });
         try { global.localStorage.removeItem(ALARM_KEY); } catch (e2) {}
         return n;
     }
@@ -294,33 +305,75 @@
         });
     }
     var ALARM_DAYS = 7;
+    /* v8.9.127: registering a week is only useful if a failure never takes the working alarms with it. So the old
+       list is read first, an alarm that is already right for the same prayer and minute is kept as it is, new ones are
+       added one by one, and only when something is actually in place does the rest of the old list get removed. If the
+       times are not ready, or every add fails, the old alarms are left exactly where they are. */
     function alarmSyncSystem() {
-        var A = TZ("alarm"), made = [];
-        if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
+        var A = TZ("alarm"), made = [], kept = 0, failed = 0;
+        if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
+            !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
+            diag({ route: "alarm", skipped: "no alarm api", count: alarmList().length });
+            return Promise.resolve(0);
+        }
         var id = appId();
-        if (!id) return Promise.resolve(0);
-        clearAlarms();
+        if (!id) {
+            diag({ route: "alarm", skipped: "no app id", count: alarmList().length });
+            return Promise.resolve(0);
+        }
         var now = Date.now(), L = [];
-        /* v8.9.126: a whole week ahead, not only the rest of today, so a TV that stays off for days still has alarms
-           waiting. APL.prayer.upcoming() is offline: a saved day when the month cache has it, the local calculation
-           otherwise. The today-only list stays as the fallback when the app has no upcoming() (an older bundle). */
+        /* a whole week ahead, offline: APL.prayer.upcoming() reads the saved month or the local calculation, never the
+           network. A build without upcoming() falls back to the today-only list. */
         try {
-            if (APL.prayer && APL.prayer.upcoming) L = APL.prayer.upcoming(ALARM_DAYS) || [];
-            else if (APL.prayer && APL.prayer.list) L = APL.prayer.list() || [];
+            if (APL.prayer && typeof APL.prayer.upcoming === "function") L = APL.prayer.upcoming(ALARM_DAYS) || [];
+            else if (APL.prayer && typeof APL.prayer.list === "function") L = APL.prayer.list() || [];
         } catch (e) { L = []; }
+        var old = alarmList();
+        /* the times are not ready yet (a cold start before the schedule loads): keep what is already registered */
+        if (!L.length) {
+            diag({ route: "alarm", synced: Date.now(), count: old.length, skipped: "no times", days: ALARM_DAYS, listLen: 0 });
+            return Promise.resolve(0);
+        }
+        var used = {}, next = [];
+        function alreadyThere(key, at) {
+            for (var i = 0; i < old.length; i++) {
+                var e = old[i];
+                if (used[e.id] || !e.at) continue;
+                if (e.key === key && Math.abs(e.at - at) <= 60000) return e;
+            }
+            return null;
+        }
         L.forEach(function (t) {
             if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
             var at = t.at.getTime ? t.at.getTime() : Number(t.at);
             if (!at || at < now + 30000) return;
+            var same = alreadyThere(t.key, at);
+            if (same) { used[same.id] = 1; kept++; next.push(same); return; }   /* already right: leave it alone */
             try {
                 var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [t.key])];
                 var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-                made.push(A.add(new global.tizen.AlarmAbsolute(new Date(at)), id, ac));
-            } catch (e2) {}
+                var aid = A.add(new global.tizen.AlarmAbsolute(new Date(at)), id, ac);
+                if (!aid) throw new Error("no alarm id");
+                next.push({ id: String(aid), at: at, key: t.key });
+                made.push(aid);
+            } catch (e2) { failed++; lastAlarmError = (e2 && e2.message) || "add failed"; }
         });
-        try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
-        diag({ route: "alarm", synced: Date.now(), count: made.length, days: ALARM_DAYS, listLen: L.length, error: lastAlarmError || "" });
-        return Promise.resolve(made.length);
+        /* nothing in place at all: the old alarms stay exactly as they are */
+        if (!next.length) {
+            diag({ route: "alarm", synced: Date.now(), count: old.length, added: 0, kept: 0, failed: failed, error: lastAlarmError || "" });
+            return Promise.resolve(0);
+        }
+        /* only now drop what is no longer part of the plan, and only when the whole sync went through: after a partial
+           failure every alarm that was already there is kept as well, so nothing is ever lost to a bad run */
+        if (failed) {
+            old.forEach(function (e) { if (!used[e.id]) next.push(e); });
+        } else {
+            old.forEach(function (e) { if (!used[e.id]) { try { A.remove(e.id); } catch (e3) {} } });
+        }
+        try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(next)); } catch (e4) {}
+        diag({ route: "alarm", synced: Date.now(), count: next.length, added: made.length, kept: kept, failed: failed,
+               days: ALARM_DAYS, listLen: L.length, error: lastAlarmError || "" });
+        return Promise.resolve(next.length);
     }
     var lastAlarmError = "", lastAlarmAt = 0;
     function alertsOff() { try { return !!(sys && sys.pref && sys.pref("prayerAlerts") === false); } catch (e) { return false; } }
@@ -405,9 +458,9 @@
     function alarmCheck() {
         var A = TZ("alarm"), ids = alarmList(), alive = 0, why = "";
         if (!A) return Promise.resolve({ registered: ids.length, alive: 0, why: "no alarm api" });
-        ids.forEach(function (id) {
+        ids.forEach(function (e) {
             try {
-                if (typeof A.getRemainingSeconds === "function") { A.getRemainingSeconds(id); alive++; }
+                if (typeof A.getRemainingSeconds === "function") { A.getRemainingSeconds(e.id); alive++; }
                 else alive++;
             } catch (e) { why = (e && e.message) || "missing"; }
         });
@@ -526,7 +579,7 @@
             else arm();
         } catch (e0) { arm(); }
         /* the user comes back from another app: re-arm for the rest of the day (a no-op when it is already armed) */
-        try { document.addEventListener("visibilitychange", function () {
+        try { if (global.document && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", function () {
             if (document.hidden) return;
             try { alarmSync(); } catch (e) {}
             try { catchUp(8); } catch (e2) {}

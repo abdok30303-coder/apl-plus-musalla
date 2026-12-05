@@ -87,21 +87,28 @@ w.ctx.alarmSync().then(function (n) {
     assert.strictEqual(w.added[0].app, "APL0001.SalahLauncher", "the launcher is the app that is started");
     assert.strictEqual(w.added[0].ac.data[0].key, "apl_alert", "the launch parameter");
     assert.ok(w.added[0].alarm.date instanceof Date, "an absolute alarm at the prayer time");
-    assert.strictEqual(w.ctx.localStorage.getItem("apl.alarmIds"), JSON.stringify(["alarm-1", "alarm-2", "alarm-3", "alarm-4"]),
+    /* v8.9.127: each entry keeps its id, its time and its prayer, so a later pass can tell what is already right */
+    var stored = JSON.parse(w.ctx.localStorage.getItem("apl.alarmIds"));
+    assert.deepStrictEqual(stored.map(function (e) { return e.id; }), ["alarm-1", "alarm-2", "alarm-3", "alarm-4"],
         "the ids are kept so they can be cleared next time");
+    assert.deepStrictEqual(stored.map(function (e) { return e.key; }), ["dhuhr", "asr", "maghrib", "isha"],
+        "each stored entry remembers its prayer");
+    assert.ok(stored[0].at > Date.now(), "each stored entry remembers its time");
 
-    /* 3. a second pass clears the old alarms first, so nothing is ever duplicated */
+    /* 3. a second pass over the same times keeps them as they are, so nothing is ever duplicated and nothing is lost */
     w.added.length = 0;
     return w.ctx.alarmSync();
 }).then(function (n) {
     assert.strictEqual(n, 4, "re-armed");
-    assert.deepStrictEqual(w.removed, ["alarm-1", "alarm-2", "alarm-3", "alarm-4"], "the old alarms are removed first");
+    assert.strictEqual(w.added.length, 0, "the same week is not added twice");
+    assert.deepStrictEqual(w.removed, [], "nothing is removed when the week is already right");
 
     /* 4. the privilege refused: nothing scheduled, nothing thrown */
     var w2 = world({ list: [{ key: "isha", at: at(60) }], refuse: true });
     return w2.ctx.alarmSync().then(function (m) {
         assert.strictEqual(m, 0, "refused: nothing scheduled");
-        assert.strictEqual(w2.ctx.localStorage.getItem("apl.alarmIds"), "[]", "refused: nothing remembered");
+        /* v8.9.127: a refused add leaves the stored list exactly as it was, instead of wiping it */
+        assert.strictEqual(w2.ctx.localStorage.getItem("apl.alarmIds"), null, "refused: the stored list is left untouched");
 
         /* 5. started by the alarm: the azan plays at once, the screen is woken, a muted TV is unmuted */
         var w3 = world({ launch: "fajr", mute: true });
