@@ -531,14 +531,10 @@
           background, so none of its media session is open at that instant; from the launcher it still was.
        2) fallbackNote: if the native helper could not be used and a fallback route had to be used (the Web route
           is the one known to give a dull picture), say so when the launcher is back in front. */
+    /* v8.9.126: the fallback is silent. The owner asked for the plain Tizen route to take over with no message
+       on screen, so the route that was used is only recorded (see Settings > About This Screen > HDMI Handoff
+       Status, which reads the same record). */
     var fallbackNote = "";
-    if (global.document) {
-        document.addEventListener("visibilitychange", function () {
-            if (document.hidden || !fallbackNote) return;
-            var note = fallbackNote; fallbackNote = "";
-            try { APL.toast(note); } catch (e) {}
-        });
-    }
     function releaseMediaForSource() {
         var did = false;
         try { if (actx && actx.state === "running" && actx.suspend) { actx.suspend(); did = true; } } catch (e) {}
@@ -717,6 +713,37 @@
                 } catch (e) { reject(e); }
             });
         }
+        /* v8.9.126: the official Tizen window API. It needs no root at all, and it is the last plain route
+           before the root app_launcher one. */
+        function tvWindowSource(wanted) {
+            return new Promise(function (resolve, reject) {
+                try {
+                    if (!tz || !tz.tvwindow || !tz.tvwindow.setSource) { reject(new Error("tvwindow is unavailable")); return; }
+                    var name = wanted.type === "HDMI" ? "HDMI" + wanted.number : "TV";
+                    tz.tvwindow.setSource(name, function () { resolve(true); }, reject, "MAIN");
+                } catch (e) { reject(e); }
+            });
+        }
+        /* True when the root relay can be tried at all. A root that is known to be down is not tried, so the
+           plain route starts at once instead of waiting for a request that cannot succeed. */
+        function rootRouteAvailable() {
+            if (PREVIEW) return false;
+            if (noVetro) return false;
+            return !rootDown();
+        }
+        /* The plain Tizen routes, in order: app-control, then the window API, then the root app_launcher as a
+           last resort. None of the first two needs a privilege beyond the ones already declared. */
+        function plainViewer(extra, wanted, nativeError) {
+            return launchSamsungViewer(extra).then(function () {
+                return { route: "web-app-control", nativeError: nativeError };
+            }).catch(function (webError) {
+                return tvWindowSource(wanted).then(function () {
+                    return { route: "tvwindow", nativeError: nativeError, webError: String((webError && webError.message) || webError) };
+                });
+            }).catch(function () {
+                return viaVetro(extra).then(function () { return { route: "app-launcher-fallback", nativeError: nativeError }; });
+            });
+        }
         function nudgeHdmiBg() {
             try { if (actx && actx.state === "running" && actx.suspend) actx.suspend(); } catch (e) {}
             /* This detached audio-only nudge never blocks or participates in the
@@ -730,23 +757,21 @@
             var extra = viewerExtras(source);
             snapshotSource("viewer-metadata", wanted, { sourceFound: !!source, source: source || null, extra: extra });
             /* This is one direct AppControl hand-off. TVWindow.setSource is
-               intentionally not part of the Tizen 6.5 path: it is an
-               embedded-video route and was reproduced as visually wrong here. */
-            return nativeViewerHandoff(extra).catch(function () {
-                /* v1.2.84: one more native attempt before any fallback route is used. */
+               intentionally not the first path: it is an embedded-video route
+               and was reproduced as visually wrong here. It is now the second
+               plain fallback, after app-control. */
+            /* v8.9.126: no root, no waiting. When the root relay is known to be down, the plain Tizen route is
+               used at once; the native helper is never tried and the 700 ms retry is skipped. */
+            if (!rootRouteAvailable()) return plainViewer(extra, wanted, "root-unavailable");
+            return nativeViewerHandoff(extra).catch(function (firstError) {
+                /* one more native attempt, but only while the root relay still looks alive */
+                if (rootDown()) throw firstError;
                 return new Promise(function (again) { setTimeout(again, 700); }).then(function () { return nativeViewerHandoff(extra); });
             }).catch(function (nativeError) {
-                /* Keep the established Web/AppLauncher route only as a safe
-                   compatibility fallback if the helper cannot be loaded on a
-                   future firmware. On the confirmed target, the native
-                   helper is the primary direct path. */
+                /* The plain route takes over silently: app-control, then tvwindow, then root app_launcher. */
                 var reason = String((nativeError && nativeError.message) || nativeError);
                 snapshotSource("native-helper-fallback", wanted, { error: reason });
-                return launchSamsungViewer(extra).then(function () {
-                    return { route: "web-app-control", nativeError: reason };
-                }).catch(function () {
-                    return viaVetro(extra).then(function () { return { route: "app-launcher-fallback", nativeError: reason }; });
-                });
+                return plainViewer(extra, wanted, reason);
             });
         }).then(function (handoff) {
             snapshotSource("viewer-requested", wanted, { handoff: handoff || null });
