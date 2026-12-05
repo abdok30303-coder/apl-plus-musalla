@@ -10,17 +10,24 @@ var css = fs.readFileSync(__dirname + "/../app/css/custom.css", "utf8");
 var fails = 0;
 function ok(c, m) { if (!c) { fails++; console.log("FAIL: " + m); } else console.log("PASS: " + m); }
 
-var now = new Date(), y = now.getFullYear(), mm = ("0" + (now.getMonth() + 1)).slice(-2), dd = ("0" + now.getDate()).slice(-2);
-/* the seeded day is read against a fixed clock at 23:59 of the same day, so the six times below are always in the
-   past and this test does not flip to FAILED for the first seven minutes after midnight (it did, on 2026-12-05). */
+/* The launcher works in Cairo time (prayer.js todayKey() = iso(cairoParts())), not in the runner's time zone,
+   so the seeded day and the fixed clock are both Cairo's. Under a UTC runner the old version seeded the local
+   day while the app asked for Cairo's next day, and the test failed on every CI run. */
+var cairoParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+var cp = cairoParts.split("-"), y = cp[0], mm = cp[1], dd = cp[2];
+/* the Cairo offset on that day, read back from the same formatter at noon */
+var noonUtc = Date.UTC(+y, +mm - 1, +dd, 12, 0, 0);
+var cairoNoonHour = +new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", hour12: false }).format(new Date(noonUtc));
+var cairoOffsetMs = (cairoNoonHour - 12) * 3600000;   /* Cairo is UTC+that many hours */
+var FIXED = Date.UTC(+y, +mm - 1, +dd, 23, 59, 0, 0) - cairoOffsetMs;   /* 23:59 in Cairo, same Cairo day */
 var RealDate = Date;
 function FixedDate() {
-    if (!arguments.length) return new RealDate(y, now.getMonth(), now.getDate(), 23, 59, 0, 0);
+    if (!arguments.length) return new RealDate(FIXED);
     var a = Array.prototype.slice.call(arguments);
     return new (Function.prototype.bind.apply(RealDate, [null].concat(a)))();
 }
 FixedDate.prototype = RealDate.prototype;
-FixedDate.now = function () { return new RealDate(y, now.getMonth(), now.getDate(), 23, 59, 0, 0).getTime(); };
+FixedDate.now = function () { return FIXED; };
 FixedDate.parse = RealDate.parse; FixedDate.UTC = RealDate.UTC;
 var iso = y + "-" + mm + "-" + dd;
 var times = { fajr: "00:01", sunrise: "00:02", dhuhr: "00:03", asr: "00:04", maghrib: "00:05", isha: "00:06" };  /* all in the past today */
