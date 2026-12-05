@@ -83,24 +83,33 @@ w.ctx.alarmSync().then(function (n) {
         assert.strictEqual(r2.ok, false, "no api: not ok");
         assert.strictEqual(r2.why, "no alarm api", "no api: the reason is named");
 
-        /* 5. a prayer that came in while the launcher was behind another app plays when it comes back, once */
+        /* 5. a prayer that came in while the launcher was behind another app plays when it comes back, once
+              (v8.9.124: catchUp answers with a promise, because it may ask the root daemon what it last played) */
         var w3 = world({ alerts: undefined, list: [{ key: "dhuhr", at: at(-3) }, { key: "asr", at: at(120) }] });
-        assert.strictEqual(w3.ctx.catchUp(8), "dhuhr", "catch-up plays the prayer that just passed");
-        assert.deepStrictEqual(w3.played, ["dhuhr"], "catch-up plays it once");
-        assert.strictEqual(w3.ctx.catchUp(8), "", "catch-up does not repeat the same prayer");
+        return w3.ctx.catchUp(8).then(function (k) {
+            assert.strictEqual(k, "dhuhr", "catch-up plays the prayer that just passed");
+            assert.deepStrictEqual(w3.played, ["dhuhr"], "catch-up plays it once");
+            return w3.ctx.catchUp(8);
+        }).then(function (k2) {
+            assert.strictEqual(k2, "", "catch-up does not repeat the same prayer");
 
-        /* 6. an old prayer is not played late */
-        var w4 = world({ alerts: undefined, list: [{ key: "fajr", at: at(-40) }] });
-        assert.strictEqual(w4.ctx.catchUp(8), "", "a prayer 40 minutes ago is not played");
-        assert.deepStrictEqual(w4.played, [], "nothing plays");
+            /* 6. an old prayer is not played late */
+            var w4 = world({ alerts: undefined, list: [{ key: "fajr", at: at(-40) }] });
+            return w4.ctx.catchUp(8).then(function (k3) {
+                assert.strictEqual(k3, "", "a prayer 40 minutes ago is not played");
+                assert.deepStrictEqual(w4.played, [], "nothing plays");
 
-        /* 7. catch-up obeys the alerts setting too */
-        var w5 = world({ alerts: false, list: [{ key: "dhuhr", at: at(-3) }] });
-        assert.strictEqual(w5.ctx.catchUp(8), "", "alerts off: no catch-up");
-        assert.deepStrictEqual(w5.played, [], "alerts off: still silent");
+                /* 7. catch-up obeys the alerts setting too */
+                var w5 = world({ alerts: false, list: [{ key: "dhuhr", at: at(-3) }] });
+                return w5.ctx.catchUp(8).then(function (k5) {
+                    assert.strictEqual(k5, "", "alerts off: no catch-up");
+                    assert.deepStrictEqual(w5.played, [], "alerts off: still silent");
 
-        console.log("prayer-alarm-gate: 7 groups ok");
-        console.log("prayer-alarm-gate.test.js passed");
+                    console.log("prayer-alarm-gate: 7 groups ok");
+                    console.log("prayer-alarm-gate.test.js passed");
+                });
+            });
+        });
     });
 }).then(null, function (e) {
     console.error("prayer-alarm-gate.test.js FAILED:", (e && e.stack) || e);

@@ -1566,9 +1566,12 @@
                     APL.toast(APL.t("Checking Vetro, daemon and Pulse…"), true);
                     if (APL.bgAudio && APL.bgAudio.health) {
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
-                        Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true)]).then(function (both) {
-                            var st = both[0], soundsGood = !!both[1];
+                        Promise.all([(APL.bgAudio.ensureRunning || APL.bgAudio.health)(), APL.bgAudio.soundsOk ? APL.bgAudio.soundsOk() : Promise.resolve(true),
+                                       /* v8.9.124: measure the alert route now, so the lines below say which one is actually in use */
+                                       (APL.prayerAlert && APL.prayerAlert.routeCheck) ? APL.prayerAlert.routeCheck() : Promise.resolve("alarm")]).then(function (both) {
+                            var st = both[0], soundsGood = !!both[1], route = both[2];
                             var al = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
+                            if (al) al.route = route;
                             var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") + (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
                                       (st.pulse ? APL.t("✓ PulseAudio Sound Socket: {p}", { p: st.pulse }) : APL.t("✗ PulseAudio Sound Socket: Missing")) + "\n" +
@@ -1577,6 +1580,8 @@
                                       (st.why ? APL.t("Why: {w}", { w: String(st.why).slice(0, 120) }) + "\n" : "") +
                                       ((!st.keeper && (st.cfg ? (st.cfg.PRAYER_ALERTS === false && st.cfg.TASK_ALERTS === false) : (sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false))) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
                                       (al ? (al.api ? APL.t("✓ System Alarm API: available ({n} scheduled)", { n: al.scheduled }) : APL.t("✗ System Alarm API: not on this TV")) + "\n" : "") +
+                                      (al ? (al.route === "daemon" ? APL.t("• Alert route: root daemon — the alert plays in the background and the launcher stays closed")
+                                                                    : APL.t("• Alert route: system alarm — the launcher opens at the prayer time")) + "\n" : "") +
                                       (al && al.lastError ? APL.t("Last alarm error: {w}", { w: al.lastError }) + "\n" : "") +
                                       APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch");

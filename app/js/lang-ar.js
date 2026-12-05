@@ -953,6 +953,8 @@ window.APL_LANG_AR_EXTRA = {
     "Test alert sent to background daemon": "تم إرسال التنبيه التجريبي للديمون",
     "Alert Readiness Check": "فحص جاهزية التنبيهات بالخلفية",
     "Test the Background Alarm in 60s": "اختبر منبه الخلفية بعد ٦٠ ثانية",
+    "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• مسار التنبيه: ديمون الروت — التنبيه بيشتغل في الخلفية واللانشر مبيتفتحش",
+    "• Alert route: system alarm — the launcher opens at the prayer time": "• مسار التنبيه: منبه نظام — اللانشر بيتفتح في وقت الصلاة",
     "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "بيجدول منبه حقيقي من منبهات النظام بعد دقيقة، عشان نتأكد إن التنبيه بالخلفية بيشتغل على التلفزيون ده.",
     "Background Alarm Test": "اختبار منبه الخلفية",
     "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "المنبه اتسجل. افتح تطبيق تاني أو مدخل HDMI دلوقتي واستنى دقيقة: الأذان لازم يبدأ لوحده.",

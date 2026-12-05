@@ -1016,6 +1016,8 @@ window.APL_LANG_FR = {
  "Plays the short alert sound through the root supervisor daemon even outside the launcher.": "Joue le court son d'alerte via le démon superviseur root, même hors du lanceur.",
  "Alert Readiness Check": "Vérification de disponibilité des alertes",
  "Test the Background Alarm in 60s": "Tester l'alarme d'arrière-plan dans 60 s",
+ "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• Voie d'alerte : démon root — l'alerte se joue en arrière-plan et le lanceur reste fermé",
+ "• Alert route: system alarm — the launcher opens at the prayer time": "• Voie d'alerte : alarme système — le lanceur s'ouvre à l'heure de la prière",
  "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "Programme une vraie alarme système dans une minute, pour prouver l'alerte d'arrière-plan sur ce téléviseur.",
  "Background Alarm Test": "Test de l'alarme d'arrière-plan",
  "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "Alarme programmée. Ouvrez une autre application ou une entrée HDMI maintenant et attendez une minute : l'adhan doit démarrer tout seul.",

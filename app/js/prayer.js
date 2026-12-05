@@ -345,6 +345,9 @@
                 syncedSig = sig;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
+                /* v8.9.124: the daemon really holds these times now, so prayer-alert.js may take the daemon route and
+                   stop registering system alarms (no launcher opening at the prayer time). */
+                try { global.localStorage.setItem("apl.daemonScheduleAt", String(Date.now())); } catch (e) {}
             });
         }).catch(function () {
             syncingVetro = false;

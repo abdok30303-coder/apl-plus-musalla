@@ -2055,6 +2055,8 @@ window.APL_LANG_AR_EXTRA = {
     "Test alert sent to background daemon": "تم إرسال التنبيه التجريبي للديمون",
     "Alert Readiness Check": "فحص جاهزية التنبيهات بالخلفية",
     "Test the Background Alarm in 60s": "اختبر منبه الخلفية بعد ٦٠ ثانية",
+    "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• مسار التنبيه: ديمون الروت — التنبيه بيشتغل في الخلفية واللانشر مبيتفتحش",
+    "• Alert route: system alarm — the launcher opens at the prayer time": "• مسار التنبيه: منبه نظام — اللانشر بيتفتح في وقت الصلاة",
     "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "بيجدول منبه حقيقي من منبهات النظام بعد دقيقة، عشان نتأكد إن التنبيه بالخلفية بيشتغل على التلفزيون ده.",
     "Background Alarm Test": "اختبار منبه الخلفية",
     "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "المنبه اتسجل. افتح تطبيق تاني أو مدخل HDMI دلوقتي واستنى دقيقة: الأذان لازم يبدأ لوحده.",
@@ -3792,6 +3794,8 @@ window.APL_LANG_FR = {
  "Plays the short alert sound through the root supervisor daemon even outside the launcher.": "Joue le court son d'alerte via le démon superviseur root, même hors du lanceur.",
  "Alert Readiness Check": "Vérification de disponibilité des alertes",
  "Test the Background Alarm in 60s": "Tester l'alarme d'arrière-plan dans 60 s",
+ "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• Voie d'alerte : démon root — l'alerte se joue en arrière-plan et le lanceur reste fermé",
+ "• Alert route: system alarm — the launcher opens at the prayer time": "• Voie d'alerte : alarme système — le lanceur s'ouvre à l'heure de la prière",
  "Schedules one real system alarm a minute from now, to prove the background alert on this TV.": "Programme une vraie alarme système dans une minute, pour prouver l'alerte d'arrière-plan sur ce téléviseur.",
  "Background Alarm Test": "Test de l'alarme d'arrière-plan",
  "Alarm scheduled. Open another app or an HDMI input now and wait a minute: the adhan should start by itself.": "Alarme programmée. Ouvrez une autre application ou une entrée HDMI maintenant et attendez une minute : l'adhan doit démarrer tout seul.",
@@ -15151,6 +15155,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 syncedSig = sig;
                 syncingVetro = false;
                 retryStep = 0; retryAt = 0;
+                /* v8.9.124: the daemon really holds these times now, so prayer-alert.js may take the daemon route and
+                   stop registering system alarms (no launcher opening at the prayer time). */
+                try { global.localStorage.setItem("apl.daemonScheduleAt", String(Date.now())); } catch (e) {}
             });
         }).catch(function () {
             syncingVetro = false;
@@ -16136,8 +16143,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     function alarmSync() {
+        if (alertsOff()) { clearAlarms(); diag({ route: "off" }); return Promise.resolve(0); }
+        return daemonRoute().then(function (rooted) {
+            if (rooted) {
+                /* the daemon already holds the times: drop any alarm left from a root-less period and register none,
+                   so the TV never opens the launcher at the prayer time */
+                var cleared = clearAlarms();
+                diag({ route: "daemon", daemonAt: Date.now(), cleared: cleared });
+                return 0;
+            }
+            return alarmSyncSystem();
+        });
+    }
+    function alarmSyncSystem() {
         var A = TZ("alarm"), made = [];
-        if (alertsOff()) { clearAlarms(); return Promise.resolve(0); }
         if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
         var id = appId();
         if (!id) return Promise.resolve(0);
@@ -16155,17 +16174,57 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             } catch (e2) {}
         });
         try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
-        diag({ synced: Date.now(), count: made.length, listLen: L.length, error: lastAlarmError || "" });
+        diag({ route: "alarm", synced: Date.now(), count: made.length, listLen: L.length, error: lastAlarmError || "" });
         return Promise.resolve(made.length);
     }
     var lastAlarmError = "", lastAlarmAt = 0;
     function alertsOff() { try { return !!(sys && sys.pref && sys.pref("prayerAlerts") === false); } catch (e) { return false; } }
+
+    /* v8.9.124: which route carries the prayer alert.
+       Root daemon reachable AND holding a fresh prayer schedule: the daemon plays the prayer itself in the background
+       (js/prayer.js pushes 30 days of times on every sync), so NO system alarm is registered and the launcher is never
+       pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
+       launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
+       written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    var routeCache = { at: 0, root: false };
+    function daemonScheduleFresh() {
+        var t = 0;
+        try { t = Number(global.localStorage.getItem(SCHED_KEY) || 0); } catch (e) { return false; }
+        return t > 0 && (Date.now() - t) < SCHED_FRESH_MS;
+    }
+    /* One Vetro round trip per minute at most: the retry ladder and every visibility change ask the same question. */
+    function daemonRoute() {
+        if (!APL.bgAudio || !APL.bgAudio.available) { routeCache = { at: Date.now(), root: false }; return Promise.resolve(false); }
+        if (routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
+        var p;
+        try { p = Promise.resolve(APL.bgAudio.available()); } catch (e) { p = Promise.resolve(false); }
+        return p.then(function (ok) {
+            routeCache = { at: Date.now(), root: !!ok && daemonScheduleFresh() };
+            return routeCache.root;
+        }, function () { routeCache = { at: Date.now(), root: false }; return false; });
+    }
+    /* "fajr@2026-12-05_12:46" is the daemon's last-fired stamp: is it this prayer, close to this time? */
+    function daemonPlayed(stamp, key, at) {
+        var m = /^([a-z_]+)@(\d{4})-(\d{2})-(\d{2})_(\d{2}):(\d{2})$/.exec(String(stamp || ""));
+        if (!m || (m[1] !== key && m[1].indexOf(key + "_") !== 0)) return false;
+        var t = new Date(+m[2], +m[3] - 1, +m[4], +m[5], +m[6], 0, 0).getTime();
+        return Math.abs(t - at) <= 15 * 60000;
+    }
+    function routeName() { return !routeCache.at ? "unknown" : (routeCache.root ? "daemon" : "alarm"); }
+    /* Settings asks this before showing the readiness lines, so the answer is measured now and not from a cold cache. */
+    function routeCheck() {
+        return daemonRoute().then(function (rooted) {
+            diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
+            return rooted ? "daemon" : "alarm";
+        }, function () { return "alarm"; });
+    }
     /* v8.9.122: what this TV can do with the alarm path, so a silent failure is never silent again. */
     function alarmState() {
         var A = TZ("alarm");
         return { api: !!A, absolute: !!(global.tizen && global.tizen.AlarmAbsolute), control: !!(global.tizen && global.tizen.ApplicationControl),
                  app: appId() || "", scheduled: alarmList().length, lastError: lastAlarmError, at: lastAlarmAt,
-                 off: alertsOff() };
+                 off: alertsOff(), route: routeName(), routeAt: routeCache.at, scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) };
     }
     /* A real system alarm a minute from now: the only way to prove on a TV that the path fires without waiting for a prayer. */
     function alarmTest(seconds) {
@@ -16215,6 +16274,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* Tizen does not wake an app that is already running for an alarm, so a prayer that came in while the launcher was
        behind another app is played the moment the launcher is in front again, if it is still close to the prayer time. */
     function catchUp(minutes) {
+        /* always a promise: the answer may need one Vetro round trip (what the daemon last played) */
+        return Promise.resolve().then(function () { return catchUpNow(minutes); });
+    }
+    function catchUpNow(minutes) {
         if (alertsOff()) return "";
         var win = (Number(minutes) || 8) * 60000, now = Date.now(), L = [];
         try { L = (APL.prayer && APL.prayer.list) ? (APL.prayer.list() || []) : []; } catch (e) { return ""; }
@@ -16228,9 +16291,24 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (!best) return "";
         var la = lastAlert();
         if (la && la.key === best.key && la.at >= best.at) return "";
-        markAlert(best.key);
-        try { play(best.key); } catch (e2) {}
-        return best.key;
+        var fire = function (daemonStamp) {
+            if (daemonPlayed(daemonStamp, best.key, best.at)) {
+                /* the root daemon already played this prayer in the background: never play it a second time in the app */
+                markAlert(best.key);
+                diag({ catchUpSkipped: best.key, daemon: String(daemonStamp || "").slice(0, 40) });
+                return "";
+            }
+            markAlert(best.key);
+            try { play(best.key); } catch (e3) {}
+            return best.key;
+        };
+        return daemonRoute().then(function (rooted) {
+            if (!rooted || !APL.bgAudio || !APL.bgAudio.lastFired) return fire("");
+            try {
+                return Promise.resolve(APL.bgAudio.lastFired()).then(function (lf) { return fire(lf && lf.prayer); },
+                                                                  function () { return fire(""); });
+            } catch (e4) { return fire(""); }
+        }, function () { return fire(""); });
     }
     /* Which prayer the launcher was started for (an alarm), or "" for a normal start. */
     function alertFromLaunch() {
@@ -16310,6 +16388,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         isPlaying: function () { return !!playingKey; },
         alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
+        routeCheck: routeCheck, daemonRoute: daemonRoute, daemonPlayed: daemonPlayed,
         filesPresent: function () {
             var ok = {};
             ["fajr", "dhuhr", "asr", "maghrib", "isha"].forEach(function (k) { ok[k] = asset(FILES[k]); });
