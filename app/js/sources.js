@@ -260,6 +260,8 @@
     }
 
     function open() {
+        /* v8.9.130: the second gate, for anything that reaches the screen without going through APL.openSources. */
+        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("sources-open"); return; }
         if (!root) buildDom();
         picking = null;
         render(0);

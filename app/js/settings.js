@@ -8,7 +8,7 @@
     "use strict";
 
     var APL = global.APL, sys = APL.sys;
-    var root, titleEl, cardEl, descEl, fullEl, pathEl, listEl, wrapEl, nav;
+    var root, titleEl, cardEl, descEl, fullEl, pathEl, detailEl, listEl, wrapEl, nav;
     var levels = [];
     var listY = 0;
     var isOpen = false;
@@ -28,8 +28,9 @@
         cardEl = el("div", "settings__card");
         descEl = el("p", "settings__desc");
         fullEl = el("p", "settings__full");            /* v8.9.121: the whole value of a row that does not fit */
+        detailEl = el("div", "settings__detail");      /* v8.9.130: a long explanation, shown while the row is focused */
         pathEl = el("p", "settings__path");
-        hero.appendChild(cardEl); hero.appendChild(descEl); hero.appendChild(fullEl); hero.appendChild(pathEl);
+        hero.appendChild(cardEl); hero.appendChild(descEl); hero.appendChild(fullEl); hero.appendChild(detailEl); hero.appendChild(pathEl);
         var wrap = wrapEl = el("div", "settings__listwrap");
         listEl = el("div", "settings__list");
         wrap.appendChild(listEl);
@@ -288,11 +289,31 @@
         listEl.style.transform = "translateY(" + listY + "px)";
     }
 
+    /* v8.9.130: a row can carry a long explanation instead of one line. It shows in the hero area while that row
+       is focused, one short line per point, at reading size, and goes away with the row. */
+    function detailText(t) {
+        return String(t === undefined || t === null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function showDetail(item) {
+        if (!detailEl) return;
+        var lines = item && item.detail;
+        if (!lines || !lines.length) {
+            detailEl.classList.remove("is-on");
+            detailEl.innerHTML = "";
+            return;
+        }
+        var html = "", i;
+        for (i = 0; i < lines.length; i++) html += '<p class="settings__dline">' + detailText(APL.t(lines[i])) + "</p>";
+        detailEl.innerHTML = html;
+        detailEl.classList.add("is-on");
+    }
+
     function onFocus(i, row) {
         cur().index = i;
         ensureVisible(row);
         var item = row._item;
         descEl.textContent = item.desc || (item.type === "menu" ? "" : "");
+        showDetail(item);
         fullRow = row;
         showFull();
         /* v8.7.94: looking through the Choose a Background list shows the picture and its name at once, with no OK needed */

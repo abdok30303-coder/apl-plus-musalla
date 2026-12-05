@@ -2821,6 +2821,16 @@ window.APL_LANG_AR_EXTRA = {
     "Too many wrong tries. Wait {n} seconds.": "محاولات غلط كتير. استنى {n} ثانية.",
     "The saved code is missing. Reinstall the app to reset the cover.": "الكود المحفوظ مش موجود. شيّل التطبيق وثبّته تاني عشان الطبقة ترجع لطبيعتها.",
     "No signal on this input right now. The cover stays over it.": "مفيش إشارة على المدخل ده دلوقتي، والطبقة فاضلة عليه.",
+    "The cover is on: this is closed while it is on. Turn the cover off in Settings first.": "الستر شغال: الحاجة دي مقفولة طول ما هو شغال. اقفل الستر من الإعدادات الأول.",
+    "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.": "بيعمل إيه: بيعرض مدخل HDMI جوّه اللانشر، وفوقه طبقة تغميق.",
+    "The strength and the colour of that layer are yours to set.": "قوة الطبقة ولونها إنت اللي بتحددهم.",
+    "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.": "مش بيعمله: مش بيموّه ولا بيخفي حتت معيّنة من الصورة. الطبقة بتغطي الصورة كلها.",
+    "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.": "ومش بيمنع الوصول للمدخل من برّه اللانشر: زرار Source وHome في الريموت بيروحوا لشاشات سامسونج، ومفيش تطبيق يقدر يمنعهم.",
+    "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.": "وطول ما الستر شغال، شاشة المصادر بتاعة اللانشر نفسه وSmart Hub مقفولين.",
+    "The first time you turn it on, you choose a four-digit code, kept on this TV only.": "أول مرة تشغّله بتختار كود أربع أرقام، وبيتخزن على التلفزيون ده بس.",
+    "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "نسيت الكود؟ شيّل التطبيق وثبّته تاني: الكود والإعدادات دي بيروحوا معاه.",
+    "Off by default. While it is off, an input opens exactly as it did before.": "مقفول افتراضيًا. وطول ما هو مقفول، المدخل بيفتح زي ما كان بالظبط.",
+    "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "ولو التلفزيون رفض يرسم النافذة، الستر بيقف والمدخل بيفتح بالطريقة العادية.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6693,6 +6703,16 @@ window.APL_LANG_FR = {
     "Too many wrong tries. Wait {n} seconds.": "Trop d'essais incorrects. Attendez {n} secondes.",
     "The saved code is missing. Reinstall the app to reset the cover.": "Le code enregistré a disparu. Réinstallez l'application pour réinitialiser le voile.",
     "No signal on this input right now. The cover stays over it.": "Aucun signal sur cette entrée pour le moment. Le voile reste dessus.",
+    "The cover is on: this is closed while it is on. Turn the cover off in Settings first.": "Le voile est actif : ceci est fermé tant qu'il l'est. Désactivez le voile dans les réglages d'abord.",
+    "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.": "Ce qu'il fait : il affiche une entrée HDMI dans le lanceur, avec un voile d'assombrissement par-dessus.",
+    "The strength and the colour of that layer are yours to set.": "La force et la couleur de ce voile sont à vous.",
+    "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.": "Ce qu'il ne fait pas : il ne floute ni ne cache des parties choisies de l'image. Le voile la couvre entièrement.",
+    "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.": "Il n'empêche pas d'atteindre l'entrée depuis l'extérieur du lanceur : les touches Source et Home de la télécommande vont aux écrans Samsung, et aucune application ne peut les prendre.",
+    "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.": "Tant que le voile est actif, l'écran Sources du lanceur et Smart Hub sont fermés.",
+    "The first time you turn it on, you choose a four-digit code, kept on this TV only.": "La première fois, vous choisissez un code à quatre chiffres, gardé sur ce téléviseur seulement.",
+    "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "Code oublié ? Désinstallez l'application et réinstallez-la : le code et ces réglages partent avec.",
+    "Off by default. While it is off, an input opens exactly as it did before.": "Désactivé par défaut. Tant qu'il l'est, une entrée s'ouvre exactement comme avant.",
+    "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "Si le téléviseur refuse de dessiner la fenêtre, le voile s'arrête et l'entrée s'ouvre comme d'habitude.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -26974,7 +26994,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     "use strict";
 
     var APL = global.APL, sys = APL.sys;
-    var root, titleEl, cardEl, descEl, fullEl, pathEl, listEl, wrapEl, nav;
+    var root, titleEl, cardEl, descEl, fullEl, pathEl, detailEl, listEl, wrapEl, nav;
     var levels = [];
     var listY = 0;
     var isOpen = false;
@@ -26994,8 +27014,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         cardEl = el("div", "settings__card");
         descEl = el("p", "settings__desc");
         fullEl = el("p", "settings__full");            /* v8.9.121: the whole value of a row that does not fit */
+        detailEl = el("div", "settings__detail");      /* v8.9.130: a long explanation, shown while the row is focused */
         pathEl = el("p", "settings__path");
-        hero.appendChild(cardEl); hero.appendChild(descEl); hero.appendChild(fullEl); hero.appendChild(pathEl);
+        hero.appendChild(cardEl); hero.appendChild(descEl); hero.appendChild(fullEl); hero.appendChild(detailEl); hero.appendChild(pathEl);
         var wrap = wrapEl = el("div", "settings__listwrap");
         listEl = el("div", "settings__list");
         wrap.appendChild(listEl);
@@ -27254,11 +27275,31 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         listEl.style.transform = "translateY(" + listY + "px)";
     }
 
+    /* v8.9.130: a row can carry a long explanation instead of one line. It shows in the hero area while that row
+       is focused, one short line per point, at reading size, and goes away with the row. */
+    function detailText(t) {
+        return String(t === undefined || t === null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function showDetail(item) {
+        if (!detailEl) return;
+        var lines = item && item.detail;
+        if (!lines || !lines.length) {
+            detailEl.classList.remove("is-on");
+            detailEl.innerHTML = "";
+            return;
+        }
+        var html = "", i;
+        for (i = 0; i < lines.length; i++) html += '<p class="settings__dline">' + detailText(APL.t(lines[i])) + "</p>";
+        detailEl.innerHTML = html;
+        detailEl.classList.add("is-on");
+    }
+
     function onFocus(i, row) {
         cur().index = i;
         ensureVisible(row);
         var item = row._item;
         descEl.textContent = item.desc || (item.type === "menu" ? "" : "");
+        showDetail(item);
         fullRow = row;
         showFull();
         /* v8.7.94: looking through the Choose a Background list shows the picture and its name at once, with no OK needed */
@@ -29023,6 +29064,8 @@ window.APL_DEVICES = [
     }
 
     function open() {
+        /* v8.9.130: the second gate, for anything that reaches the screen without going through APL.openSources. */
+        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("sources-open"); return; }
         if (!root) buildDom();
         picking = null;
         render(0);
@@ -29620,6 +29663,17 @@ window.APL_DEVICES = [
         sys.coverEnd().catch(function () {});
     }
 
+    /* ---------- the routes the cover closes ----------
+       v8.9.130 (owner's decision): while the cover is on, nothing inside the launcher may reach Samsung's sources
+       screen or open the input outside the cover. This covers the launcher's own Sources screen and the Smart Hub
+       tile. It cannot cover the remote's Source and Home keys: those go to the TV, and Tizen publishes no way to
+       take them. That is written down in the setting and in the CHANGELOG. */
+    function blocksSources() { return !!sys.pref("hdmiCover"); }
+    function refuse(what) {
+        note("overlay-sources-blocked", { what: what || "sources" });
+        APL.toast(APL.t("The cover is on: this is closed while it is on. Turn the cover off in Settings first."), true);
+    }
+
     /* ---------- the code ----------
        Leaving the cover, and turning it on or off, needs the four-digit code the owner set. The cover is the
        one screen where a stray press would uncover the input, so Back is gated too. With no code saved (a build
@@ -29733,7 +29787,8 @@ window.APL_DEVICES = [
     }
 
     APL.hdmiCover = { open: open, close: close, isActive: function () { return active; },
-        toggleSetting: toggleSetting, unlockSettings: unlockSettings };
+        toggleSetting: toggleSetting, unlockSettings: unlockSettings,
+        blocksSources: blocksSources, refuse: refuse };
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/hdmi-cover.js"]=1;
@@ -32834,6 +32889,8 @@ window.APL_DEVICES = [
        launcher back over it within a second ("Return to the Launcher"). */
     var SAMSUNG_HOME_TILE = "apl.samsunghome";
     function openSamsungHome() {
+        /* v8.9.130: Smart Hub is the way out to Samsung's own screens, and from there to the sources list. */
+        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("smart-hub"); return; }
         if (APL.sys.PREVIEW) { toast(APL.t("Opens Samsung's Smart Hub on the screen")); return; }
         // The overlay opens it itself (it reaches Vetro on its own, without the bridge) and then
         // leaves it on screen; without the overlay, the launcher asks Vetro.
@@ -33653,7 +33710,11 @@ window.APL_DEVICES = [
     };
     APL.allApps = function () { return allApps; };
     APL.reloadApps = function () { render(); };
-    APL.openSources = function () { if (APL.sources) APL.sources.open(); };
+    APL.openSources = function () {
+        /* v8.9.130: with the cover on, no route inside the launcher reaches the sources screen. */
+        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("sources"); return; }
+        if (APL.sources) APL.sources.open();
+    };
 
     /* Channel Up / Channel Down open Salah Launcher Settings (Settings › Remote and Devices › Channel Up / Down).
        These keys are only seen if Samsung hands them to the app: on many screens the system keeps

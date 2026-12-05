@@ -139,6 +139,17 @@
         sys.coverEnd().catch(function () {});
     }
 
+    /* ---------- the routes the cover closes ----------
+       v8.9.130 (owner's decision): while the cover is on, nothing inside the launcher may reach Samsung's sources
+       screen or open the input outside the cover. This covers the launcher's own Sources screen and the Smart Hub
+       tile. It cannot cover the remote's Source and Home keys: those go to the TV, and Tizen publishes no way to
+       take them. That is written down in the setting and in the CHANGELOG. */
+    function blocksSources() { return !!sys.pref("hdmiCover"); }
+    function refuse(what) {
+        note("overlay-sources-blocked", { what: what || "sources" });
+        APL.toast(APL.t("The cover is on: this is closed while it is on. Turn the cover off in Settings first."), true);
+    }
+
     /* ---------- the code ----------
        Leaving the cover, and turning it on or off, needs the four-digit code the owner set. The cover is the
        one screen where a stray press would uncover the input, so Back is gated too. With no code saved (a build
@@ -252,5 +263,6 @@
     }
 
     APL.hdmiCover = { open: open, close: close, isActive: function () { return active; },
-        toggleSetting: toggleSetting, unlockSettings: unlockSettings };
+        toggleSetting: toggleSetting, unlockSettings: unlockSettings,
+        blocksSources: blocksSources, refuse: refuse };
 })(window);

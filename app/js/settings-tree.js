@@ -169,20 +169,34 @@
          off              one row that sets or asks for the code and turns the cover on
          on, locked       one row that asks for the code, so the cover can be adjusted without turning it off
          on, unlocked     the switch-off row, then strength and colour */
+    /* v8.9.130 (owner): the row carries a long explanation, shown in the hero area while it is focused - what it
+       does, what it does not do, the code, that it is off by default, and that it steps back when the TV refuses. */
+    var COVER_DETAIL = [
+        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
+        "The strength and the colour of that layer are yours to set.",
+        "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.",
+        "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.",
+        "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.",
+        "The first time you turn it on, you choose a four-digit code, kept on this TV only.",
+        "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.",
+        "Off by default. While it is off, an input opens exactly as it did before.",
+        "If the TV refuses to draw the window, the cover stops and the input opens the usual way."
+    ];
+    function withDetail(row) { row.detail = COVER_DETAIL; return row; }
     function coverRows() {
         var on = !!sys.pref("hdmiCover");
         var open = APL.coverLock ? APL.coverLock.unlocked() : true;
         var rows = [];
         function run(fn) { return function () { if (APL.hdmiCover && APL.hdmiCover[fn]) APL.hdmiCover[fn](); }; }
         if (!on) {
-            rows.push(action(APL.t("Cover the HDMI Picture"), run("toggleSetting"),
-                APL.t("Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default. It is opened with your four-digit code."), "eye"));
+            rows.push(withDetail(action(APL.t("Cover the HDMI Picture"), run("toggleSetting"),
+                APL.t("Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default. It is opened with your four-digit code."), "eye")));
         } else if (!open) {
-            rows.push(action(APL.t("Open the cover settings"), run("unlockSettings"),
-                APL.t("Type your four-digit code to change the cover's strength or colour. The cover stays on."), "eye"));
+            rows.push(withDetail(action(APL.t("Open the cover settings"), run("unlockSettings"),
+                APL.t("Type your four-digit code to change the cover's strength or colour. The cover stays on."), "eye")));
         } else {
-            rows.push(action(APL.t("Turn the cover off"), run("toggleSetting"),
-                APL.t("The cover is off the next time an input is opened."), "eye"));
+            rows.push(withDetail(action(APL.t("Turn the cover off"), run("toggleSetting"),
+                APL.t("The cover is off the next time an input is opened."), "eye")));
             rows.push(choice(APL.t("Cover Strength"), "hdmiCoverDim",
                 [[0, "0%"], [10, "10%"], [20, "20%"], [30, "30%"], [40, "40%"], [50, "50%"], [60, "60%"], [70, "70%"], [80, "80%"], [90, "90%"]],
                 APL.t("How much of the picture the layer hides: 0% leaves it as it is, 90% hides almost all of it.")));

@@ -385,7 +385,7 @@ function load(o) {
 
 /* ================= F. the menu row the owner sees, in each of the three states ================= */
 (function () {
-    var i = TREE.indexOf("    function coverRows()"), j = TREE.indexOf("    function action(label, run, desc, icon) {");
+    var i = TREE.indexOf("    var COVER_DETAIL = ["), j = TREE.indexOf("    function action(label, run, desc, icon) {");
     assert(i > 0 && j > i, "coverRows is found in settings-tree.js");
     function rows(prefOn, unlocked) {
         var out = { sys: { pref: function () { return prefOn; } },
@@ -400,6 +400,8 @@ function load(o) {
     assert.strictEqual(off.length, 1, "with the cover off there is one row only");
     assert.strictEqual(off[0].label, "Cover the HDMI Picture", "and it is the switch-on row");
     assert.strictEqual(typeof off[0].run, "function", "it is an action, not a plain switch that changes the setting on its own");
+    assert(off[0].detail && off[0].detail.length >= 8, "the row carries the long explanation the owner asked for");
+    assert(off[0].detail.some(function (x) { return /Source and Home keys/.test(x); }), "and it says the remote can still reach Samsung");
 
     var locked = rows(true, false);
     assert.strictEqual(locked.length, 1, "while locked there is one row: strength and colour are not shown");
