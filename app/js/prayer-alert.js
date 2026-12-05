@@ -250,6 +250,103 @@
         htmlOrNothing();
     }
 
+    /* ============================================================
+       v8.9.121: the prayer alert with another app (or an HDMI input) in front, WITHOUT root.
+       A Tizen alarm starts the launcher at the prayer time; the launcher is then the app in front, so its own audio is
+       heard, and it plays the azan on the way in. Nothing here is required: no alarm API, a refused privilege or a
+       missing app id all end in a quiet 0, and the old paths (the in-app timer, and the root daemon when there is one)
+       carry on exactly as before.
+       ============================================================ */
+    var ALARM_KEY = "apl.alarmIds", ALERT_PARAM = "apl_alert";
+    function TZ(name) { try { return global.tizen && global.tizen[name] ? global.tizen[name] : null; } catch (e) { return null; } }
+    function appId() { try { return global.tizen.application.getCurrentApplication().appInfo.id; } catch (e) { return null; } }
+    function alarmList() {
+        try { var a = JSON.parse(global.localStorage.getItem(ALARM_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+    }
+    function clearAlarms() {
+        var A = TZ("alarm"), n = 0;
+        if (!A) return 0;
+        alarmList().forEach(function (id) { try { A.remove(id); n++; } catch (e) {} });
+        try { global.localStorage.removeItem(ALARM_KEY); } catch (e2) {}
+        return n;
+    }
+    /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
+    function alarmSync() {
+        var A = TZ("alarm"), made = [];
+        if (!A || !global.tizen.AlarmAbsolute || !global.tizen.ApplicationControl) return Promise.resolve(0);
+        var id = appId();
+        if (!id) return Promise.resolve(0);
+        clearAlarms();
+        var now = Date.now(), L = [];
+        try { L = (APL.prayer && APL.prayer.list) ? (APL.prayer.list() || []) : []; } catch (e) { L = []; }
+        L.forEach(function (t) {
+            if (!t || !t.at || t.key === "sunrise" || !FILES[t.key]) return;
+            var at = t.at.getTime ? t.at.getTime() : Number(t.at);
+            if (!at || at < now + 30000) return;
+            try {
+                var data = [new global.tizen.ApplicationControlData(ALERT_PARAM, [t.key])];
+                var ac = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
+                made.push(A.add(new global.tizen.AlarmAbsolute(new Date(at)), id, ac));
+            } catch (e2) {}
+        });
+        try { global.localStorage.setItem(ALARM_KEY, JSON.stringify(made)); } catch (e3) {}
+        return Promise.resolve(made.length);
+    }
+    /* Which prayer the launcher was started for (an alarm), or "" for a normal start. */
+    function alertFromLaunch() {
+        try {
+            var app = global.tizen && global.tizen.application ? global.tizen.application.getCurrentApplication() : null;
+            var ctl = app && app.getRequestedAppControl ? app.getRequestedAppControl() : null;
+            var data = ctl && ctl.appControl ? ctl.appControl.data : null;
+            for (var i = 0; data && i < data.length; i++) {
+                if (data[i] && data[i].key === ALERT_PARAM) {
+                    var v = data[i].value;
+                    return String((v && v[0]) || "");
+                }
+            }
+        } catch (e) {}
+        try { var m = /[?&]apl_alert=([a-z_]+)/.exec(String(global.location && global.location.search || "")); if (m) return m[1]; } catch (e2) {}
+        return "";
+    }
+    /* The screen must be on and the TV must not be muted, or the azan plays to nobody. The mute is put back after. */
+    function alarmAudible() {
+        try { var P = TZ("power"); if (P && P.request) P.request("SCREEN_NORMAL"); } catch (e) {}
+        var AC = TZ("tvaudiocontrol"), was = false;
+        if (!AC || !AC.getMute || !AC.setMute) return function () {};
+        try { was = !!AC.getMute(); } catch (e2) { return function () {}; }
+        if (!was) return function () {};
+        try { AC.setMute(false); } catch (e3) { return function () {}; }
+        return function () { try { AC.setMute(true); } catch (e4) {} };
+    }
+    function alarmPlay() {
+        var key = alertFromLaunch();
+        if (!key) return "";
+        var restore = alarmAudible();
+        setTimeout(restore, 20000);
+        try { play(FILES[key] ? key : "isha"); } catch (e) {}
+        return key;
+    }
+    if (global.document) {
+        var armOnce = false;
+        function arm() {
+            if (armOnce) return;
+            armOnce = true;
+            setTimeout(function () {
+                try { alarmPlay(); } catch (e) {}
+                try { alarmSync(); } catch (e2) {}
+                /* the prayer times may still be loading at 2.5 s: one more pass, then leave it to the app itself */
+                setTimeout(function () { try { alarmSync(); } catch (e3) {} }, 25000);
+            }, 2500);
+        }
+        try {
+            if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arm);
+            else arm();
+        } catch (e0) { arm(); }
+        /* the user comes back from another app: re-arm for the rest of the day (a no-op when it is already armed) */
+        try { document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { alarmSync(); } catch (e) {} } }); } catch (e1) {}
+    }
+    /* v8.9.121: end of the alarm path */
+
     APL.prayerAlert = {
         play: play,
         test: function (key) { play(key || "isha"); },
@@ -260,6 +357,7 @@
             return APL.bgAudio.playAlertIn(k, seconds || 8, volume(), sys.pref("radioDuringAlert") !== false);
         },
         isPlaying: function () { return !!playingKey; },
+        alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         filesPresent: function () {
             var ok = {};
             ["fajr", "dhuhr", "asr", "maghrib", "isha"].forEach(function (k) { ok[k] = asset(FILES[k]); });

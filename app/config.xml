@@ -28,6 +28,8 @@
     <!-- App enumeration, launch, audio, remote, storage, power & full Vetro bridge communication -->
     <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
     <tizen:privilege name="http://tizen.org/privilege/application.info"/>
+    <!-- v8.9.121: a background prayer alert without root: the system wakes the launcher at the prayer time -->
+    <tizen:privilege name="http://tizen.org/privilege/alarm"/>
     <tizen:privilege name="http://tizen.org/privilege/packagemanager.info"/>
     <tizen:privilege name="http://tizen.org/privilege/tv.audio"/>
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
