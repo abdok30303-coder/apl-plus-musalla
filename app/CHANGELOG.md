@@ -1,3 +1,11 @@
+## 8.9.132
+
+- The HDMI cover option is out of this release. It no longer appears in Settings, and its code is out of the build: the settings menu, the four-digit code screen, the cover page and the block on the Sources and Smart Hub tiles all go with it.
+- The code is not deleted from the history: it stays on the branch `fix/cover-safe-default`, with the window, the frame and the safe default, until it is made to work on the TV.
+- Inputs open the way they did before the cover existed, by the usual route, and nothing in the launcher is blocked.
+- README marks the feature as still under construction and says it was removed from the current release.
+- No daemon or updater change.
+
 ## 8.9.131
 
 - The cover row's description and the top of the "How the cover behaves" screen now say how the picture quality drops, not only that it does: the picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour and HDR probably does not work in that path; the picture is scaled to the app window (1920×1080) inside the app; and the remote controls the launcher, not the device on the input, so the receiver's channels cannot be changed from it.

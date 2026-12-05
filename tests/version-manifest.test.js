@@ -9,7 +9,7 @@ assert.ok(m, "no scripts array in js/build.js");
 var want = (m[1].match(/"[^"]+"/g) || []).map(function (s) { return s.slice(1, -1); });
 assert.ok(want.length > 50, "build.js lists " + want.length + " scripts");
 var vj = JSON.parse(fs.readFileSync(path.join(app, "version.json"), "utf8"));
-assert.strictEqual(vj.version, "8.9.131", "version.json version");
+assert.strictEqual(vj.version, "8.9.132", "version.json version");
 assert.deepStrictEqual(vj.scripts, want, "version.json scripts must equal js/build.js");
 /* every listed script must exist, and the bundle must hold it */
 var bundle = fs.readFileSync(path.join(app, "js", "app.bundle.js"), "utf8");

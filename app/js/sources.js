@@ -142,13 +142,6 @@
             APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
             sys.switchSource(payload).catch(function (e) { APL.toast(e.message); });
         }
-        /* v8.9.130: Settings › HDMI Cover, off by default. The launcher keeps the screen and the input is drawn
-           behind a cover layer instead of the screen switching to it. Anything else, or any failure, goes the
-           usual way. */
-        if (c.type === "HDMI" && sys.pref("hdmiCover") && APL.hdmiCover) {
-            APL.hdmiCover.open(c, normally);
-            return;
-        }
         normally();
     }
 
@@ -260,8 +253,6 @@
     }
 
     function open() {
-        /* v8.9.130: the second gate, for anything that reaches the screen without going through APL.openSources. */
-        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("sources-open"); return; }
         if (!root) buildDom();
         picking = null;
         render(0);

@@ -1525,7 +1525,6 @@ window.APL_LANG_AR = {
     "Remove from Home Screen": "إزالة من الشاشة الرئيسية",
     "Nothing Specific": "لا شيء محدد",
     "Input updated": "تم تحديث المدخل",
-    "This input isn't supported on this screen": "هذا المدخل غير مدعوم على هذا التلفاز",
     "Switching to {name}…": "جارٍ الانتقال إلى {name}…",
     "OK: switch to the input · Hold OK: choose the connected device · Back: Home": "OK: الانتقال إلى المدخل · ضغط مطوّل على OK: اختيار الجهاز · رجوع: الرئيسية",
     "APP": "تطبيق",
@@ -2457,7 +2456,6 @@ window.APL_LANG_AR_EXTRA = {
     "Opening the radio\u2026": "جارٍ فتح الراديو…",
     "Other Devices": "أجهزة أخرى",
     "PC preview: UI restart not sent": "معاينة الكمبيوتر: لم يتم إرسال إعادة تشغيل الواجهة",
-    "PC preview: input change not sent": "معاينة الكمبيوتر: لم يتم إرسال تغيير المدخل",
     "PC preview: launch unavailable ({id})": "معاينة الكمبيوتر: التشغيل غير متوفر ({id})",
     "PC preview: reboot not sent": "معاينة الكمبيوتر: لم يتم إرسال إعادة التشغيل",
     "PC preview: would open {url} in Internet": "معاينة الكمبيوتر: سيفتح الرابط {url} في المتصفح",
@@ -2534,7 +2532,6 @@ window.APL_LANG_AR_EXTRA = {
     "The screen didn't answer within {s} s. Try again in a minute.": "لم تستجب الشاشة خلال {s} ثوانٍ. حاول مجدداً بعد دقيقة.",
     "The screen kept {app} as its home app, Autorun Smart Hub {state}.": "احتفظت الشاشة بـ {app} كتطبيق رئيسي، والتشغيل التلقائي {state}.",
     "The screen refused Game Mode for now": "رفضت الشاشة وضع الألعاب حالياً",
-    "The screen refused the input change": "رفضت الشاشة تغيير المدخل",
     "The screen refused the key ({key})": "رفضت الشاشة المفتاح ({key})",
     "The screen refused this setting for now": "رفضت الشاشة هذا الإعداد حالياً",
     "The screen shows it when the iPhone connects \u00b7 set it in: Require Code": "تعرضه الشاشة عند اتصال الآيفون · اضبطه من: طلب رمز الدخول",
@@ -2777,72 +2774,9 @@ window.APL_LANG_AR_EXTRA = {
     "Off: the date changes at midnight. On: it moves to the next Hijri day after today's Maghrib.": "متوقف: التاريخ بيتقلب نص الليل. مفعّل: بيتقلب للنهار الهجري الجديد بعد مغرب النهاردة.",
     /* v8.9.108 (audit B29): a settings file that could not be read */
     "Some settings could not be read and went back to their defaults. A copy of the damaged file is kept.": "بعض الإعدادات ما اتقريتش ورجعت للافتراضي، وفيه نسخة من الملف التالف محفوظة.",
-    /* v8.9.130: the HDMI cover layer (js/hdmi-cover.js, Settings) */
-    "HDMI Cover": "طبقة ستر HDMI",
-    "Cover the HDMI Picture": "طبقة ستر فوق صورة HDMI",
-    "Cover Strength": "قوة التغطية",
-    "How much of the picture the layer hides: 0% leaves it as it is, 90% hides almost all of it.": "قد إيه الطبقة بتخفي الصورة: 0% تسيبها زي ما هي، و90% تخفي أغلبها.",
-    "Cover Colour": "لون الطبقة",
-    "The colour of the layer over the picture.": "لون الطبقة اللي فوق الصورة.",
-    "Navy": "كحلي",
-    "Dark gray": "رمادي غامق",
-    "Show an HDMI input inside the launcher, behind a coloured cover layer.": "عرض مدخل HDMI جوّه اللانشر ورا طبقة ستر بلون.",
-    "Close the cover": "إغلاق الطبقة",
-    "Open the input without the cover": "افتح المدخل من غير الطبقة",
-    "Back: close the cover · OK: the button you are on": "رجوع: إغلاق الطبقة · OK: الزرار اللي عليه التركيز",
-    "The picture is behind a {dim}% {colour} cover.": "الصورة ورا طبقة {colour} بتغطية {dim}%.",
-    "The cover could not be shown. Opening the input the usual way.": "الطبقة ماقدرتش تظهر، فبنفتح المدخل بالطريقة العادية.",
-
-    /* v8.9.130: the four-digit code that opens the HDMI cover (js/pin-pad.js, js/cover-lock.js) */
-    "Type the digits on the remote, or pick them here. Back: cancel.": "اكتب الأرقام من الريموت، أو اختارها من هنا. رجوع: إلغاء.",
-    "The code is {n} digits.": "الكود {n} أرقام.",
-    "Enter the code": "اكتب الكود",
-    "Set a code for the HDMI cover": "اختار كود لطبقة ستر HDMI",
-    "Four digits, chosen by you. Nobody here knows it.": "أربع أرقام تختارها بنفسك، ومحدش هنا يعرفها.",
-    "Type the same code again": "اكتب نفس الكود تاني",
-    "So a mistyped digit does not lock you out.": "عشان رقم غلط بالغلط مايقفلش عليك.",
-    "The two codes did not match. Start again.": "الكودين مش زي بعض. ابدأ من الأول.",
-    "Enter the code to close the cover": "اكتب الكود عشان تقفل الطبقة",
-    "The cover stays until the right code is typed.": "الطبقة بتفضل زي ما هي لحد ما يتكتب الكود الصح.",
-    "Wrong code.": "الكود غلط.",
-    "The HDMI cover is on. The code opens it.": "طبقة ستر HDMI شغالة، والكود هو اللي بيفتحها.",
-    "The HDMI cover is off.": "طبقة ستر HDMI مقفولة.",
-    "The code could not be saved.": "الكود ماتخزنش.",
-    "Enter the code to turn the cover on": "اكتب الكود عشان تشغّل الطبقة",
-    "Enter the code to turn the cover off": "اكتب الكود عشان توقّف الطبقة",
-    "Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default. It is opened with your four-digit code.": "بدل ما الشاشة تتحوّل للمدخل، اللانشر بيفضل ماسك الشاشة، بيعرض المدخل ورا صفحته، وبيحط فوقه طبقة بلون. مقفول افتراضيًا، وبيتفتح بالكود اللي بتختاره (أربع أرقام).",
-    "When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920×1080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default, opened with your four-digit code. Your own TV is the test.": "لما تفعّله، صورة HDMI بتيجي من نافذة اللانشر نفسها مش من مسار الفيديو الأصلي بتاع التلفزيون، فجودتها بتقل: ممكن تفقد شوية حدة أو تشبع، وHDR غالبًا مش هيشتغل بالطريقة دي، والرسم بيبقى على 1920×1080 والقياس بيحصل جوّه التطبيق، والريموت بيتحكم في اللانشر مش في الجهاز المتوصل. بدل ما الشاشة تتحوّل للمدخل، اللانشر بيفضل ماسك الشاشة، بيعرض المدخل ورا صفحته، وبيحط فوقه طبقة بلون. مقفول افتراضيًا، وبيتفتح بالكود اللي بتختاره (أربع أرقام). التجربة على تلفزيونك هي اللي هتأكد.",
-    "Why the picture quality changes: it is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work in this path.": "ليه جودة الصورة بتتغير: بتترسم جوّه نافذة اللانشر نفسها بدل مسار الفيديو الأصلي بتاع التلفزيون، فممكن تفقد شوية حدة أو تشبع، وHDR غالبًا مش هيشتغل في المسار ده.",
-    "The picture is scaled to the app window (1920×1080) inside the app, so it is not a direct pass-through.": "الصورة بتتقاس على نافذة التطبيق (1920×1080) والقياس بيحصل جوّه التطبيق، فمش بتمرّ زي ما هي.",
-    "The remote controls the launcher, not the device on the input: you cannot change the receiver's channels from it.": "الريموت بيتحكم في اللانشر مش في الجهاز المتوصل، فمش هتقدر تغيّر قنوات الرسيفر منه.",
-    "These are the honest expectations, not measurements: trying it on your own TV is what settles how it looks.": "دي توقعات صادقة مش قياسات: التجربة على تلفزيونك هي اللي هتأكد الشكل.",
-
-    "Open the cover settings": "افتح إعدادات الطبقة",
-    "Turn the cover off": "اقفل الطبقة",
-    "Type your four-digit code to change the cover's strength or colour. The cover stays on.": "اكتب الكود (أربع أرقام) عشان تغيّر قوة الطبقة أو لونها، والطبقة بتفضل شغالة.",
-    "The cover is off the next time an input is opened.": "الطبقة هتبقى مقفولة أول ما تفتح مدخل تاني.",
-    "Enter the code to open the cover settings": "اكتب الكود عشان تفتح إعدادات الطبقة",
-    "The cover settings are open.": "إعدادات الطبقة اتفتحت.",
-    "Too many wrong tries. Wait {n} seconds.": "محاولات غلط كتير. استنى {n} ثانية.",
-    "The saved code is missing. Reinstall the app to reset the cover.": "الكود المحفوظ مش موجود. شيّل التطبيق وثبّته تاني عشان الطبقة ترجع لطبيعتها.",
-    "No signal on this input right now. The cover stays over it.": "مفيش إشارة على المدخل ده دلوقتي، والطبقة فاضلة عليه.",
-    "The cover is on: this is closed while it is on. Turn the cover off in Settings first.": "الستر شغال: الحاجة دي مقفولة طول ما هو شغال. اقفل الستر من الإعدادات الأول.",
-    "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.": "بيعمل إيه: بيعرض مدخل HDMI جوّه اللانشر، وفوقه طبقة تغميق.",
-    "The strength and the colour of that layer are yours to set.": "قوة الطبقة ولونها إنت اللي بتحددهم.",
-    "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.": "مش بيعمله: مش بيموّه ولا بيخفي حتت معيّنة من الصورة. الطبقة بتغطي الصورة كلها.",
-    "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.": "ومش بيمنع الوصول للمدخل من برّه اللانشر: زرار Source وHome في الريموت بيروحوا لشاشات سامسونج، ومفيش تطبيق يقدر يمنعهم.",
-    "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.": "وطول ما الستر شغال، شاشة المصادر بتاعة اللانشر نفسه وSmart Hub مقفولين.",
-    "The first time you turn it on, you choose a four-digit code, kept on this TV only.": "أول مرة تشغّله بتختار كود أربع أرقام، وبيتخزن على التلفزيون ده بس.",
-    "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "نسيت الكود؟ شيّل التطبيق وثبّته تاني: الكود والإعدادات دي بيروحوا معاه.",
-    "Off by default. While it is off, an input opens exactly as it did before.": "مقفول افتراضيًا. وطول ما هو مقفول، المدخل بيفتح زي ما كان بالظبط.",
-    "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "ولو التلفزيون رفض يرسم النافذة، الستر بيقف والمدخل بيفتح بالطريقة العادية.",
-    "How the cover behaves": "الطبقة بتشتغل إزاي",
-    "The whole explanation: what it does, what it does not do, the code, and the way back.": "الشرح كله: بيعمل إيه، ومش بيعمل إيه، والكود، وطريق الرجوع.",
-    "Back: close this": "رجوع: اقفل الشاشة دي",
-    "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "مش بيموّه ولا بيخفي حتت معيّنة: الطبقة بتغطي الصورة كلها.",
-    "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "ومش بيمنع زرار Source وHome في الريموت، لأنهم بيروحوا لشاشات سامسونج.",
-    "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "أول مرة بتختار كود أربع أرقام، بيتخزن على التلفزيون ده بس. نسيته؟ شيّل التطبيق وثبّته تاني.",
-    "Off by default, and if the TV refuses the window it steps back to the usual route.": "مقفول افتراضيًا، ولو التلفزيون رفض النافذة بيرجع للطريقة العادية.",
+    "This input isn't supported on this screen": "هذا المدخل غير مدعوم على هذا التلفاز",
+    "PC preview: input change not sent": "معاينة الكمبيوتر: لم يتم إرسال تغيير المدخل",
+    "The screen refused the input change": "رفضت الشاشة تغيير المدخل",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -4076,7 +4010,6 @@ window.APL_LANG_FR = {
  "Hold OK to choose the device": "Maintenez OK pour choisir l'appareil",
  "Laptop, Mac, tablet": "Ordinateur portable, Mac, tablette",
  "Preview: on your TV, the screen would switch to {name}": "Aperçu : sur votre téléviseur, l'écran passerait à {name}",
- "This input isn't supported on this screen": "Cette entrée n'est pas prise en charge sur cet écran",
  "Switching to {name}…": "Passage à {name}…",
  "OK: switch to the input · Hold OK: choose the device, or add it to the Home Screen · Back: Home": "OK : passer à l'entrée · Maintenir OK : choisir l'appareil ou l'ajouter à l'écran d'accueil · Retour : Accueil",
  "What's connected to {port}?": "Qu'est-ce qui est branché sur {port} ?",
@@ -4109,8 +4042,6 @@ window.APL_LANG_FR = {
  "The screen refused the key ({key})": "L'écran a refusé la touche ({key})",
  "Vetro is not responding (open Vetro once on the screen)": "Vetro ne répond pas (ouvrez Vetro une fois sur l'écran)",
  "Access denied on the screen": "Accès refusé sur l'écran",
- "PC preview: input change not sent": "Aperçu PC : changement d'entrée non envoyé",
- "The screen refused the input change": "L'écran a refusé le changement d'entrée",
  "unavailable": "indisponible",
  "Auto Off could not turn the screen off: {why}": "L'arrêt automatique n'a pas pu éteindre l'écran : {why}",
  "Vetro is slow to answer": "Vetro met du temps à répondre",
@@ -6672,71 +6603,9 @@ window.APL_LANG_FR = {
  "Wisdom only": "Sagesse seule",
  "Hadith only": "Hadith seul",
  "Wisdom + hadith": "Sagesse + hadith",
-    /* v8.9.130: the HDMI cover layer (js/hdmi-cover.js, Settings) */
-    "HDMI Cover": "Voile HDMI",
-    "Cover the HDMI Picture": "Voiler l'image HDMI",
-    "Cover Strength": "Opacité du voile",
-    "How much of the picture the layer hides: 0% leaves it as it is, 90% hides almost all of it.": "Quelle part de l'image le voile cache : 0 % la laisse telle quelle, 90 % en cache presque tout.",
-    "Cover Colour": "Couleur du voile",
-    "The colour of the layer over the picture.": "La couleur du voile sur l'image.",
-    "Dark gray": "Gris foncé",
-    "Show an HDMI input inside the launcher, behind a coloured cover layer.": "Afficher une entrée HDMI dans le lanceur, derrière un voile coloré.",
-    "Close the cover": "Fermer le voile",
-    "Open the input without the cover": "Ouvrir l'entrée sans le voile",
-    "Back: close the cover · OK: the button you are on": "Retour : fermer le voile · OK : le bouton sélectionné",
-    "The picture is behind a {dim}% {colour} cover.": "L'image est derrière un voile {colour} à {dim} %.",
-    "The cover could not be shown. Opening the input the usual way.": "Le voile n'a pas pu s'afficher. Ouverture de l'entrée comme d'habitude.",
-
-    /* v8.9.130: the four-digit code that opens the HDMI cover (js/pin-pad.js, js/cover-lock.js) */
-    "Type the digits on the remote, or pick them here. Back: cancel.": "Tapez les chiffres sur la télécommande, ou choisissez-les ici. Retour : annuler.",
-    "The code is {n} digits.": "Le code fait {n} chiffres.",
-    "Enter the code": "Saisir le code",
-    "Set a code for the HDMI cover": "Choisir un code pour le voile HDMI",
-    "Four digits, chosen by you. Nobody here knows it.": "Quatre chiffres choisis par vous. Personne ici ne le connaît.",
-    "Type the same code again": "Saisissez le même code encore une fois",
-    "So a mistyped digit does not lock you out.": "Pour qu'un chiffre mal tapé ne vous enferme pas dehors.",
-    "The two codes did not match. Start again.": "Les deux codes ne correspondent pas. Recommencez.",
-    "Enter the code to close the cover": "Saisissez le code pour fermer le voile",
-    "The cover stays until the right code is typed.": "Le voile reste jusqu'à ce que le bon code soit saisi.",
-    "Wrong code.": "Code incorrect.",
-    "The HDMI cover is on. The code opens it.": "Le voile HDMI est activé. Le code l'ouvre.",
-    "The HDMI cover is off.": "Le voile HDMI est désactivé.",
-    "The code could not be saved.": "Le code n'a pas pu être enregistré.",
-    "Enter the code to turn the cover on": "Saisissez le code pour activer le voile",
-    "Enter the code to turn the cover off": "Saisissez le code pour désactiver le voile",
-    "Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default. It is opened with your four-digit code.": "Au lieu de basculer l'écran sur l'entrée, le lanceur garde l'écran, affiche l'entrée derrière sa propre page et la couvre d'un voile coloré. Désactivé par défaut. Il s'ouvre avec votre code à quatre chiffres.",
-    "When it is on, the HDMI picture comes through the launcher's own window instead of the TV's native video path, so its quality drops: it may lose sharpness or colour, HDR probably does not work this way, it is scaled to 1920×1080 inside the app, and the remote controls the launcher, not the device on the input. Instead of switching the screen to the input, the launcher keeps the screen, draws the input behind its own page and covers it with a coloured layer. Off by default, opened with your four-digit code. Your own TV is the test.": "Quand il est activé, l'image HDMI passe par la fenêtre du lanceur et non par le chemin vidéo natif du téléviseur : sa qualité baisse, elle peut perdre en netteté ou en saturation, le HDR ne fonctionne probablement pas ainsi, elle est mise à l'échelle 1920×1080 dans l'application, et la télécommande contrôle le lanceur, pas l'appareil relié à l'entrée. Au lieu de basculer l'écran sur l'entrée, le lanceur garde l'écran, affiche l'entrée derrière sa propre page et la couvre d'un voile coloré. Désactivé par défaut, il s'ouvre avec votre code à quatre chiffres. Votre propre téléviseur fera foi.",
-    "Why the picture quality changes: it is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work in this path.": "Pourquoi la qualité de l'image change : elle est dessinée dans la fenêtre du lanceur au lieu du chemin vidéo natif du téléviseur, elle peut donc perdre un peu de netteté ou de saturation, et le HDR ne fonctionne probablement pas dans ce chemin.",
-    "The picture is scaled to the app window (1920×1080) inside the app, so it is not a direct pass-through.": "L'image est mise à l'échelle de la fenêtre de l'application (1920×1080) à l'intérieur de l'application : ce n'est pas un passage direct 1:1.",
-    "The remote controls the launcher, not the device on the input: you cannot change the receiver's channels from it.": "La télécommande contrôle le lanceur, pas l'appareil relié à l'entrée : vous ne pouvez pas changer les chaînes du récepteur depuis celle-ci.",
-    "These are the honest expectations, not measurements: trying it on your own TV is what settles how it looks.": "Ce sont des attentes honnêtes, pas des mesures : l'essai sur votre propre téléviseur dira ce qu'il en est.",
-
-    "Open the cover settings": "Ouvrir les réglages du voile",
-    "Turn the cover off": "Désactiver le voile",
-    "Type your four-digit code to change the cover's strength or colour. The cover stays on.": "Saisissez votre code à quatre chiffres pour changer la force ou la couleur du voile. Le voile reste actif.",
-    "The cover is off the next time an input is opened.": "Le voile sera désactivé à la prochaine ouverture d'une entrée.",
-    "Enter the code to open the cover settings": "Saisissez le code pour ouvrir les réglages du voile",
-    "The cover settings are open.": "Les réglages du voile sont ouverts.",
-    "Too many wrong tries. Wait {n} seconds.": "Trop d'essais incorrects. Attendez {n} secondes.",
-    "The saved code is missing. Reinstall the app to reset the cover.": "Le code enregistré a disparu. Réinstallez l'application pour réinitialiser le voile.",
-    "No signal on this input right now. The cover stays over it.": "Aucun signal sur cette entrée pour le moment. Le voile reste dessus.",
-    "The cover is on: this is closed while it is on. Turn the cover off in Settings first.": "Le voile est actif : ceci est fermé tant qu'il l'est. Désactivez le voile dans les réglages d'abord.",
-    "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.": "Ce qu'il fait : il affiche une entrée HDMI dans le lanceur, avec un voile d'assombrissement par-dessus.",
-    "The strength and the colour of that layer are yours to set.": "La force et la couleur de ce voile sont à vous.",
-    "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.": "Ce qu'il ne fait pas : il ne floute ni ne cache des parties choisies de l'image. Le voile la couvre entièrement.",
-    "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.": "Il n'empêche pas d'atteindre l'entrée depuis l'extérieur du lanceur : les touches Source et Home de la télécommande vont aux écrans Samsung, et aucune application ne peut les prendre.",
-    "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.": "Tant que le voile est actif, l'écran Sources du lanceur et Smart Hub sont fermés.",
-    "The first time you turn it on, you choose a four-digit code, kept on this TV only.": "La première fois, vous choisissez un code à quatre chiffres, gardé sur ce téléviseur seulement.",
-    "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.": "Code oublié ? Désinstallez l'application et réinstallez-la : le code et ces réglages partent avec.",
-    "Off by default. While it is off, an input opens exactly as it did before.": "Désactivé par défaut. Tant qu'il l'est, une entrée s'ouvre exactement comme avant.",
-    "If the TV refuses to draw the window, the cover stops and the input opens the usual way.": "Si le téléviseur refuse de dessiner la fenêtre, le voile s'arrête et l'entrée s'ouvre comme d'habitude.",
-    "How the cover behaves": "Comment le voile se comporte",
-    "The whole explanation: what it does, what it does not do, the code, and the way back.": "Toute l'explication : ce qu'il fait, ce qu'il ne fait pas, le code, et le retour.",
-    "Back: close this": "Retour : fermer",
-    "It does not blur or hide chosen parts of the picture: the layer covers all of it.": "Il ne floute ni ne cache des parties choisies : le voile couvre toute l'image.",
-    "It does not stop the remote's Source and Home keys, which go to Samsung's own screens.": "Il n'empêche pas les touches Source et Home, qui vont aux écrans Samsung.",
-    "The first time, you choose a four-digit code, kept on this TV only. Forgot it? Reinstall the app.": "La première fois, vous choisissez un code à quatre chiffres, gardé sur ce téléviseur. Oublié ? Réinstallez l'application.",
-    "Off by default, and if the TV refuses the window it steps back to the usual route.": "Désactivé par défaut, et si le téléviseur refuse la fenêtre, il revient à la méthode habituelle.",
+ "This input isn't supported on this screen": "Cette entrée n'est pas prise en charge sur cet écran",
+ "PC preview: input change not sent": "Aperçu PC : changement d'entrée non envoyé",
+ "The screen refused the input change": "L'écran a refusé le changement d'entrée",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -8369,9 +8238,6 @@ window.APL_CATALOG = [
         appOrder: [],
         sourceDevices: {},          // device chosen for each input (Sources screen)
         hdmiRemap: {},              // v1.2.103: remote button code -> HDMI number it opens (Remote Button Remapper); kept here, never sent to Vetro
-        hdmiCover: false,           // v8.9.130: show an HDMI input inside the launcher with a cover layer over it (off by default)
-        hdmiCoverDim: 40,           // v8.9.130: the cover's strength, 0 to 90 %
-        hdmiCoverColor: "black",    // v8.9.130: the cover's colour: black | navy | gray
         sourcePorts: null,          // the screen's HDMI ports, read through Vetro (sources.js)
         pinnedSources: [],          // inputs shown on the Home Screen as tiles (sources.js)
         autoUpdate: true,           // launcher updates from GitHub, on their own
@@ -9016,124 +8882,6 @@ window.APL_CATALOG = [
                 }
                 return { switched: switched, verified: switched, reason: reason, now: now };
             });
-        });
-    }
-
-    /* v8.9.130: the cover over an input. The launcher keeps the screen, the TV draws the input in its window
-       BEHIND the page (tvwindow show ... "BEHIND"), and the page paints a coloured pane over it. Nothing here
-       reads the picture: Tizen publishes no pixels of an input, so a pane can dim or hide the input, never blur
-       what is in it. What can be read is whether the input has a signal at all, and that is not a failure. */
-    var COVER_COLOURS = { black: "0, 0, 0", navy: "11, 18, 32", gray: "26, 26, 29" };
-    var coverOn = false;
-    function coverShown() { return coverOn; }
-
-    /* The rectangle the window is asked for. The documentation shows pixels on show(), and mentions percentages
-       only for getRect, so the screen's own size goes in as pixels. The log records exactly what was sent. */
-    function coverRect() {
-        var w = 1920, h = 1080;
-        try {
-            if (global.innerWidth) { w = global.innerWidth; h = global.innerHeight; }
-            else if (global.screen && global.screen.width) { w = global.screen.width; h = global.screen.height; }
-        } catch (e) {}
-        return ["0px", "0px", w + "px", h + "px"];
-    }
-    /* signal: true (something is coming in), false (nothing on this input), null (this firmware would not say). */
-    function coverSignal() {
-        try {
-            if (!tz || !tz.tvwindow || !tz.tvwindow.getSource) return null;
-            var src = tz.tvwindow.getSource("MAIN");
-            if (!src || typeof src.signal === "undefined") return null;
-            return !!src.signal;
-        } catch (e) { return null; }
-    }
-    function coverResolution() {
-        try {
-            if (!tz || !tz.tvwindow || !tz.tvwindow.getVideoResolution) return null;
-            var res = tz.tvwindow.getVideoResolution("MAIN");
-            var w = res && Number(res.width), h = res && Number(res.height);
-            return (w && h) ? { w: w, h: h } : null;
-        } catch (e) { return null; }
-    }
-    function coverTakeDown() {
-        coverOn = false;
-        try {
-            if (tz && tz.tvwindow && tz.tvwindow.hide) tz.tvwindow.hide(function () {}, function () {}, "MAIN");
-        } catch (e) {}
-    }
-
-    function coverBegin(input) {
-        if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
-        var wanted = sourceTarget(input);
-        var rect = coverRect();
-        noteSourceStep("overlay-start", { input: wanted.type + " " + wanted.number, dim: pref("hdmiCoverDim"), colour: pref("hdmiCoverColor"), rect: rect.join(",") });
-        return releaseMediaForSource().then(function () { return resolveVideoSource(wanted); }).then(function (source) {
-            if (!source) {
-                noteSourceStep("overlay-error", { where: "source", why: "the TV listed no source for this input" });
-                throw new Error(APL.t("This input isn't supported on this screen"));
-            }
-            return new Promise(function (resolve, reject) {
-                try {
-                    if (!tz || !tz.tvwindow || !tz.tvwindow.setSource || !tz.tvwindow.show) {
-                        noteSourceStep("overlay-error", { where: "api", why: "tvwindow is unavailable" });
-                        reject(new Error(APL.t("The screen refused the input change")));
-                        return;
-                    }
-                    tz.tvwindow.setSource(source, function () {
-                        noteSourceStep("overlay-source-ok", { source: sourceLabel(source) });
-                        try {
-                            tz.tvwindow.show(function () {
-                                noteSourceStep("tvwindow-behind-ok", { rect: rect.join(","), units: "px", z: "BEHIND" });
-                                resolve(true);
-                            }, function (err) {
-                                noteSourceStep("overlay-error", { where: "show", error: errText(err) });
-                                reject(err || new Error(APL.t("The screen refused the input change")));
-                            }, rect, "MAIN", "BEHIND");
-                        } catch (e2) { noteSourceStep("overlay-threw", { where: "show", error: errText(e2) }); reject(e2); }
-                    }, function (err) {
-                        noteSourceStep("overlay-error", { where: "setSource", error: errText(err) });
-                        reject(err || new Error(APL.t("The screen refused the input change")));
-                    }, "MAIN");
-                } catch (e) { noteSourceStep("overlay-threw", { where: "setSource", error: errText(e) }); reject(e); }
-            });
-        }).then(function () {
-            return new Promise(function (r) { setTimeout(r, 1200); }).then(function () {
-                /* v8.9.130 (review): three answers, and the cover stays up for all of them. A window that reports
-                   no resolution is not "the cover failed": a protected picture and a black picture look exactly
-                   like that, and they are the case the cover is for. Only the window API refusing is a failure,
-                   and that is thrown above, before this point. */
-                var sig = coverSignal(), res = coverResolution();
-                var sigText = sig === null ? "unreadable" : (sig ? "yes" : "no");
-                noteSourceStep("overlay-check", { signal: sigText, resolution: res ? (res.w + "x" + res.h) : "none", rect: rect.join(",") });
-                if (sig === false) {
-                    noteSourceStep("overlay-nosignal-kept", { note: "nothing is coming in on this input; the cover stays up" });
-                    coverOn = true;
-                    return { signal: false, picture: false };
-                }
-                coverOn = true;
-                if (res) {
-                    noteSourceStep("overlay-shown", { resolution: res.w + "x" + res.h, signal: sigText, rect: rect.join(",") });
-                    return { signal: sig, picture: true };
-                }
-                noteSourceStep("overlay-signal-blocked", { signal: sigText, note: "a signal with no readable picture (protected or black); the cover stays up" });
-                return { signal: sig, picture: false };
-            });
-        }).catch(function (e) {
-            /* v8.9.130 (review): never hand the caller a failure while the flag still says the cover is up. */
-            if (coverOn) { coverTakeDown(); noteSourceStep("overlay-rollback", { why: errText(e) }); }
-            throw e;
-        });
-    }
-
-    /* Takes the input out of the TV window again, so the page and the normal route are back to themselves. */
-    function coverEnd() {
-        if (!coverOn) return Promise.resolve(false);
-        coverOn = false;
-        return new Promise(function (resolve) {
-            try {
-                if (!tz || !tz.tvwindow || !tz.tvwindow.hide) { noteSourceStep("overlay-exit", { where: "no tvwindow" }); resolve(false); return; }
-                tz.tvwindow.hide(function () { noteSourceStep("overlay-exit"); resolve(true); },
-                                  function () { noteSourceStep("overlay-exit", { where: "hide refused" }); resolve(false); }, "MAIN");
-            } catch (e) { noteSourceStep("overlay-exit", { where: errText(e) }); resolve(false); }
         });
     }
 
@@ -11132,7 +10880,6 @@ window.APL_CATALOG = [
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource,
-        coverBegin: coverBegin, coverEnd: coverEnd, coverShown: coverShown, coverColours: COVER_COLOURS,
         /* Read-only record of the last direct input transaction. It is useful for
            a physical-TV validation and changes no video or picture setting. */
         noteSourceStep: function (stage, info) { return noteSourceStep(stage, info); },
@@ -28973,13 +28720,6 @@ window.APL_DEVICES = [
             APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
             sys.switchSource(payload).catch(function (e) { APL.toast(e.message); });
         }
-        /* v8.9.130: Settings › HDMI Cover, off by default. The launcher keeps the screen and the input is drawn
-           behind a cover layer instead of the screen switching to it. Anything else, or any failure, goes the
-           usual way. */
-        if (c.type === "HDMI" && sys.pref("hdmiCover") && APL.hdmiCover) {
-            APL.hdmiCover.open(c, normally);
-            return;
-        }
         normally();
     }
 
@@ -29091,8 +28831,6 @@ window.APL_DEVICES = [
     }
 
     function open() {
-        /* v8.9.130: the second gate, for anything that reaches the screen without going through APL.openSources. */
-        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("sources-open"); return; }
         if (!root) buildDom();
         picking = null;
         render(0);
@@ -29155,722 +28893,6 @@ window.APL_DEVICES = [
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/sources.js"]=1;
-/* === js/cover-lock.js === */
-/* ============================================================
-   cover-lock.js — v8.9.130: the PIN of the HDMI cover layer.
-
-   The owner sets the PIN the first time the cover is turned on. It is never stored as typed: the entry is
-   salted with a random value made on this screen and run through PBKDF2-HMAC-SHA256 (Web Crypto) when the
-   webview has it, or through the built-in SHA-256 chain when it does not. Only the result is kept, in this
-   app's own localStorage. Nothing goes to a server and nothing leaves the screen.
-
-   Guessing is made slow and then stopped: five wrong tries start a wait (30 s, doubling, at most 15 min), and
-   the wait is stored with the hash so closing the app does not clear it.
-
-   A wiped hash is not an open cover. `apl.coverPin.set` is written the first time a code exists and is only
-   removed by clear(); if the hash is gone and that mark is still there, the cover stays shut (fail safe) and
-   the screen says the code is missing, because the honest answer is "reinstall", not "open".
-
-   What this is: a lock that stops someone picking up the remote and uncovering the input. What it is not: a
-   security boundary. A four-digit code is small, and anyone with root on the screen can read or replace this
-   storage. Forgetting it is recovered by uninstalling the app: an uninstall clears this app's storage (an
-   in-place update keeps it), and the launcher comes back with the cover off.
-   ============================================================ */
-(function (global) {
-    "use strict";
-
-    var KEY = "apl.coverPin";
-    var MARK = "apl.coverPin.set";
-    var ROUNDS_PBKDF2 = 20000;        // native PBKDF2: cheap once, expensive to guess
-    var ROUNDS_JS = 600;              // the fallback chain, for a webview with no crypto.subtle
-    var FREE_TRIES = 5;               // wrong tries before the first wait
-    var WAIT_MS = 30000;              // first wait, doubling per wrong try after that
-    var WAIT_MAX_MS = 15 * 60 * 1000;
-    var unlocked = false;             // this session only
-
-    /* --- SHA-256, for a webview without crypto.subtle --- */
-    var K = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
-    ];
-    function ror(x, n) { return (x >>> n) | (x << (32 - n)); }
-    function sha256(str) {
-        var bytes = [], i, j;
-        for (i = 0; i < str.length; i++) {
-            var c = str.charCodeAt(i);
-            if (c < 0x80) bytes.push(c);
-            else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63));
-            else bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
-        }
-        var bitLen = bytes.length * 8;
-        bytes.push(0x80);
-        while (bytes.length % 64 !== 56) bytes.push(0);
-        bytes.push(0, 0, 0, 0, (bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
-
-        var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-        var w = new Array(64);
-        for (var off = 0; off < bytes.length; off += 64) {
-            for (i = 0; i < 16; i++) {
-                j = off + i * 4;
-                w[i] = ((bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3]) >>> 0;
-            }
-            for (i = 16; i < 64; i++) {
-                var s0 = (ror(w[i - 15], 7) ^ ror(w[i - 15], 18) ^ (w[i - 15] >>> 3)) >>> 0;
-                var s1 = (ror(w[i - 2], 17) ^ ror(w[i - 2], 19) ^ (w[i - 2] >>> 10)) >>> 0;
-                w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
-            }
-            var a = H[0], b = H[1], c2 = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
-            for (i = 0; i < 64; i++) {
-                var S1 = (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) >>> 0;
-                var ch = ((e & f) ^ (~e & g)) >>> 0;
-                var t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
-                var S0 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) >>> 0;
-                var maj = ((a & b) ^ (a & c2) ^ (b & c2)) >>> 0;
-                var t2 = (S0 + maj) >>> 0;
-                h = g; g = f; f = e; e = (d + t1) >>> 0;
-                d = c2; c2 = b; b = a; a = (t1 + t2) >>> 0;
-            }
-            H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c2) >>> 0; H[3] = (H[3] + d) >>> 0;
-            H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
-        }
-        var out = "";
-        for (i = 0; i < 8; i++) out += ("0000000" + H[i].toString(16)).slice(-8);
-        return out;
-    }
-
-    function salt() {
-        var s = "", i, r;
-        try {
-            var buf = new Uint8Array(16);
-            global.crypto.getRandomValues(buf);
-            for (i = 0; i < buf.length; i++) s += ("0" + buf[i].toString(16)).slice(-2);
-            return s;
-        } catch (e) {}
-        for (i = 0; i < 32; i++) { r = Math.floor(Math.random() * 16); s += r.toString(16); }
-        return s;
-    }
-
-    function hexToBytes(hex) {
-        var out = new Uint8Array(hex.length / 2), i;
-        for (i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
-        return out;
-    }
-    function bytesToHex(buf) {
-        var out = "", i;
-        for (i = 0; i < buf.length; i++) out += ("0" + buf[i].toString(16)).slice(-2);
-        return out;
-    }
-    function subtle() {
-        try {
-            if (global.crypto && global.crypto.subtle && global.crypto.subtle.importKey && global.TextEncoder) return global.crypto.subtle;
-        } catch (e) {}
-        return null;
-    }
-
-    /* The fallback: the same idea, in the page's own arithmetic. Slower per round, so fewer rounds. */
-    function chain(pin, s, rounds) {
-        var h = sha256(s + ":" + pin);
-        for (var i = 0; i < rounds; i++) h = sha256(h + ":" + s);
-        return h;
-    }
-
-    /* derive(pin, record) → Promise<hex>. Which one ran is recorded in the record, so a later build can still
-       check an old code. */
-    function derive(pin, rec) {
-        var s = subtle();
-        if (rec.alg === "pbkdf2" && s) {
-            return s.importKey("raw", new global.TextEncoder().encode(String(pin)), { name: "PBKDF2" }, false, ["deriveBits"])
-                .then(function (key) {
-                    return s.deriveBits({ name: "PBKDF2", salt: hexToBytes(rec.s), iterations: rec.i || ROUNDS_PBKDF2, hash: "SHA-256" }, key, 256);
-                })
-                .then(function (bits) { return bytesToHex(new Uint8Array(bits)); })
-                .catch(function () { return chain(pin, rec.s, ROUNDS_JS); });
-        }
-        return Promise.resolve(chain(pin, rec.s, rec.i || ROUNDS_JS));
-    }
-
-    function read() {
-        try {
-            var raw = global.localStorage.getItem(KEY);
-            if (!raw) return null;
-            var o = JSON.parse(raw);
-            if (!o || !o.s || !o.h) return null;
-            return o;
-        } catch (e) { return null; }
-    }
-    function write(o) {
-        try { global.localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; }
-    }
-    function marked() {
-        try { return global.localStorage.getItem(MARK) === "1"; } catch (e) { return false; }
-    }
-
-    function isSet() { return !!read(); }
-    /* A code was set on this screen at some point, even if the hash is gone now. */
-    function wasSet() { return marked(); }
-
-    /* How long the screen is still refusing tries, in ms. */
-    function waitMs() {
-        var o = read();
-        if (!o || !o.until) return 0;
-        return Math.max(0, o.until - Date.now());
-    }
-
-    function set(pin) {
-        var s = salt(), rec = { v: 2, alg: subtle() ? "pbkdf2" : "sha256", s: s, i: subtle() ? ROUNDS_PBKDF2 : ROUNDS_JS, fail: 0, until: 0 };
-        return derive(pin, rec).then(function (h) {
-            rec.h = h;
-            if (!write(rec)) return false;
-            try { global.localStorage.setItem(MARK, "1"); } catch (e) {}
-            unlocked = true;
-            return true;
-        });
-    }
-
-    function verify(pin) {
-        var o = read();
-        if (!o) return Promise.resolve(false);
-        if (o.until && Date.now() < o.until) return Promise.resolve(false);   // still waiting out wrong tries
-        return derive(pin, o).then(function (h) {
-            var ok = h === o.h;
-            if (ok) {
-                o.fail = 0; o.until = 0;
-                write(o);
-                unlocked = true;
-                return true;
-            }
-            o.fail = (o.fail || 0) + 1;
-            if (o.fail >= FREE_TRIES) {
-                var over = o.fail - FREE_TRIES;                       // 0, 1, 2 … past the free tries
-                o.until = Date.now() + Math.min(WAIT_MAX_MS, WAIT_MS * Math.pow(2, over));
-            }
-            write(o);
-            return false;
-        });
-    }
-
-    /* Forgetting the PIN: uninstall the app. This is here for the owner's own reset, not for a UI button. */
-    function clear() {
-        try { global.localStorage.removeItem(KEY); } catch (e) {}
-        try { global.localStorage.removeItem(MARK); } catch (e2) {}
-        unlocked = false;
-    }
-
-    global.APL = global.APL || {};
-    global.APL.coverLock = {
-        isSet: isSet, wasSet: wasSet, set: set, verify: verify, clear: clear,
-        waitMs: waitMs,
-        /* The lock is open for this session only when it was opened on purpose. A screen where a code was once
-           set but the hash has gone is NOT open: fail safe, the cover stays shut. */
-        unlocked: function () { return unlocked || (!isSet() && !wasSet()); },
-        unlock: function () { unlocked = true; },
-        lock: function () { unlocked = false; },
-        _sha256: sha256, _chain: chain, _rounds: ROUNDS_JS, _roundsPbkdf2: ROUNDS_PBKDF2, _freeTries: FREE_TRIES
-    };
-})(window);
-
-;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/cover-lock.js"]=1;
-/* === js/pin-pad.js === */
-/* ============================================================
-   pin-pad.js — v8.9.130: a four-digit code screen for the HDMI cover.
-
-   Used in two places: the first time the cover is turned on (set the code, then type it again) and every
-   time the cover or its settings are unlocked. The digits are typed on the remote or picked from the
-   on-screen pad; Back cancels. The code itself is never shown, only how many digits are in.
-   ============================================================ */
-(function (global) {
-    "use strict";
-
-    var APL = global.APL;
-    var LEN = 4;
-    var root = null, card = null, titleEl = null, subEl = null, dotsEl = null, msgEl = null;
-    var nav = null, keys = [], buf = "", answer = null, opts = null, busy = false, session = 0;
-
-    /* dir="auto": the browser reads the first strong character and lays the line out in that direction. */
-    function isolate(e) { try { if (e && e.setAttribute) e.setAttribute("dir", "auto"); } catch (eI) {} }
-
-    function el(tag, cls, text) {
-        var e = document.createElement(tag);
-        if (cls) e.className = cls;
-        if (text !== undefined) e.textContent = text;
-        return e;
-    }
-
-    function build() {
-        root = el("div", "pinpad");
-        root.id = "pinPad";
-        card = el("div", "pinpad__card");
-        titleEl = el("p", "pinpad__title", "");
-        subEl = el("p", "pinpad__sub", "");
-        dotsEl = el("div", "pinpad__dots");
-        msgEl = el("p", "pinpad__msg", "");
-        card.appendChild(titleEl);
-        card.appendChild(subEl);
-        card.appendChild(dotsEl);
-        card.appendChild(msgEl);
-
-        var grid = el("div", "pinpad__grid");
-        var labels = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"];
-        keys = [];
-        for (var i = 0; i < labels.length; i++) {
-            var k = el("button", "pinpad__key" + (labels[i] === "ok" ? " pinpad__key--ok" : "") + (labels[i] === "del" ? " pinpad__key--del" : ""),
-                labels[i] === "del" ? APL.t("Delete") : labels[i] === "ok" ? APL.t("OK") : labels[i]);
-            k.setAttribute("data-k", labels[i]);
-            keys.push(k);
-            grid.appendChild(k);
-        }
-        card.appendChild(grid);
-        var hintEl = el("p", "pinpad__hint", APL.t("Type the digits on the remote, or pick them here. Back: cancel."));
-        card.appendChild(hintEl);
-        root.appendChild(card);
-        /* v8.9.130: every line of text takes its direction from its own first letter. An English line inside the
-           Arabic interface used to put its full stop at the wrong end. */
-        isolate(titleEl); isolate(subEl); isolate(msgEl); isolate(hintEl);
-    }
-
-    function render() {
-        var out = "", i;
-        for (i = 0; i < LEN; i++) out += '<i class="pinpad__dot' + (i < buf.length ? " is-on" : "") + '"></i>';
-        dotsEl.innerHTML = out;
-    }
-
-    function say(text) { msgEl.textContent = text || ""; }
-
-    function finish(value) {
-        if (!answer) return;
-        var r = answer;
-        answer = null;
-        busy = false;
-        try { APL.popNav(nav); } catch (e) {}
-        if (root) root.classList.remove("is-open");
-        if (root.parentNode) root.parentNode.removeChild(root);
-        root = null;
-        r(value);
-    }
-
-    function submit() {
-        if (buf.length < LEN) { say(APL.t("The code is {n} digits.", { n: LEN })); return; }
-        var v = buf;
-        buf = "";
-        render();
-        finish(v);
-    }
-
-    function type(ch) {
-        if (!answer) return;
-        if (buf.length >= LEN) return;
-        buf += ch;
-        say("");
-        render();
-        if (buf.length === LEN) {
-            var mine = session;                            // let the last dot show before the screen closes
-            setTimeout(function () { if (mine === session && answer) submit(); }, 140);
-        }
-    }
-    function del() {
-        if (!answer) return;
-        buf = buf.slice(0, -1);
-        say("");
-        render();
-    }
-
-    function onKey(code) {
-        if (code >= 48 && code <= 57) { type(String.fromCharCode(code)); return true; }
-        if (code >= 96 && code <= 105) { type(String(code - 96)); return true; }
-        if (code === 8) { del(); return true; }        // Backspace in the PC preview
-        return false;
-    }
-
-    /* ask(opts) → Promise<string|null>. null means cancelled with Back. */
-    function ask(o) {
-        opts = o || {};
-        if (busy) return Promise.resolve(null);
-        busy = true;
-        buf = "";
-        session++;
-        if (!root) build();
-        /* Over the cover the whole page except #hdmiCover is hidden, so the pad has to live inside it. */
-        var host = (document.body.classList.contains("hdmicov-on") && document.getElementById("hdmiCover")) || document.body;
-        host.appendChild(root);
-        root.classList.add("is-open");
-        titleEl.textContent = opts.title || APL.t("Enter the code");
-        subEl.textContent = opts.sub || "";
-        say(opts.msg || "");
-        render();
-
-        if (!nav) {
-            nav = new APL.Nav({
-                onSelect: function (i) {
-                    var k = keys[i] && keys[i].getAttribute("data-k");
-                    if (k === "del") del();
-                    else if (k === "ok") submit();
-                    else if (k) type(k);
-                },
-                onBack: function () { finish(null); },
-                onKey: function (code) { return onKey(code); }
-            });
-        }
-        nav.root = root;
-        nav.setTiles(keys);
-        APL.pushNav(nav);
-        nav.focus(0);
-        return new Promise(function (res) { answer = res; });
-    }
-
-    /* setup() → Promise<string|null>: set a code, then type it again to be sure. */
-    function setup() {
-        return ask({ title: APL.t("Set a code for the HDMI cover"), sub: APL.t("Four digits, chosen by you. Nobody here knows it.") })
-            .then(function (first) {
-                if (first === null) return null;
-                return ask({ title: APL.t("Type the same code again"), sub: APL.t("So a mistyped digit does not lock you out.") })
-                    .then(function (second) {
-                        if (second === null) return null;
-                        if (second !== first) {
-                            try { APL.toast(APL.t("The two codes did not match. Start again."), true); } catch (e) {}
-                            return setup();
-                        }
-                        return first;
-                    });
-            });
-    }
-
-    /* cancel(): the screen behind is closing under the pad (the cover going away, the page hiding). Answer
-       nothing and take the pad off the stack, so no stale screen keeps the remote. */
-    function cancel() { if (answer) finish(null); }
-
-    APL.pinPad = { ask: ask, setup: setup, cancel: cancel, isOpen: function () { return !!answer; } };
-})(window);
-
-;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/pin-pad.js"]=1;
-/* === js/hdmi-cover.js === */
-/* ============================================================
-   hdmi-cover.js — v8.9.130: an input shown inside the launcher with a cover layer over it.
-
-   Settings › HDMI Cover turns this on. Instead of switching the screen to the input, the launcher keeps the
-   screen: the TV draws the input in its own window BEHIND this page (tizen.tvwindow show … "BEHIND") and this
-   page paints a coloured pane over it, at the strength and colour chosen in Settings.
-
-   What this is not: a blur. Tizen publishes no pixels of an input, so the page can only cover the picture
-   (dim it or hide it), never look inside it. The pane covers the whole input all the time, not the parts of it
-   someone might object to.
-
-   If the window API refuses, or the window reports no picture, the input is opened the usual way instead and
-   the reason is written into the same log as the HDMI hand-off steps (Settings › About This Screen ›
-   HDMI Handoff Status).
-   ============================================================ */
-(function (global) {
-    "use strict";
-
-    var APL = global.APL, sys = APL.sys;
-    var root = null, pane = null, nav = null, titleEl = null, subEl = null, btnClose = null;
-    var active = false, busy = false, entry = null, onFallback = null, dim = 40, colour = "0, 0, 0";
-    var COLOUR_NAME = { black: "Black", navy: "Navy", gray: "Dark gray" };
-
-    function el(tag, cls, text) {
-        var e = document.createElement(tag);
-        if (cls) e.className = cls;
-        if (text !== undefined) e.textContent = text;
-        return e;
-    }
-    function note(stage, info) { try { if (sys.noteSourceStep) sys.noteSourceStep(stage, info); } catch (e) {} }
-    /* dir="auto": an English line inside the Arabic interface keeps its full stop at its own end. */
-    function isolate(e) { try { if (e && e.setAttribute) e.setAttribute("dir", "auto"); } catch (eI) {} }
-
-    function readPrefs() {
-        var d = Number(sys.pref("hdmiCoverDim"));
-        dim = isFinite(d) ? Math.max(0, Math.min(90, Math.round(d))) : 40;
-        var map = sys.coverColours || { black: "0, 0, 0" };
-        colour = map[sys.pref("hdmiCoverColor")] || map.black;
-    }
-
-    function build() {
-        root = el("div", "hdmicov");
-        root.id = "hdmiCover";
-        pane = el("div", "hdmicov__pane");
-        root.appendChild(pane);
-
-        var card = el("div", "hdmicov__card");
-        titleEl = el("p", "hdmicov__title", "");
-        subEl = el("p", "hdmicov__sub", "");
-        card.appendChild(titleEl);
-        card.appendChild(subEl);
-
-        var btns = el("div", "hdmicov__btns");
-        /* v8.9.130: one button, and it asks for the code. There is no second way off this screen: the owner's
-           decision is that nothing opens the input or closes the cover without the code. */
-        btnClose = el("button", "hdmicov__btn", APL.t("Close the cover"));
-        btns.appendChild(btnClose);
-        card.appendChild(btns);
-        var hintEl = el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on"));
-        card.appendChild(hintEl);
-        root.appendChild(card);
-        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose);
-        document.body.appendChild(root);
-
-        nav = new APL.Nav({
-            onSelect: function () { guarded(function () { close("ok"); }); },
-            onBack: function () { guarded(function () { close("back"); }); }
-        });
-        nav.root = root;
-        nav.setTiles([btnClose]);
-
-        /* The TV hides the launcher the moment anything else comes to the front. A cover left behind would keep
-           the input in a window nobody is looking at, so it goes with the page. */
-        document.addEventListener("visibilitychange", function () {
-            if (document.visibilityState === "hidden" && (active || busy)) close("hidden");
-        }, false);
-    }
-
-    function paint() {
-        readPrefs();
-        root.style.display = "block";
-        pane.style.background = "rgba(" + colour + ", " + (dim / 100) + ")";
-        document.documentElement.classList.add("hdmicov-on");
-        document.body.classList.add("hdmicov-on");
-        note("overlay-pane", { dim: dim, colour: sys.pref("hdmiCoverColor") });
-    }
-    function unpaint() {
-        try { document.documentElement.classList.remove("hdmicov-on"); } catch (e) {}
-        try { document.body.classList.remove("hdmicov-on"); } catch (e) {}
-        if (root) root.style.display = "none";
-    }
-
-    function shown(c, result) {
-        busy = false;
-        active = true;
-        titleEl.textContent = c.name || c.port || "HDMI";
-        subEl.textContent = (result && result.signal === false)
-            ? APL.t("No signal on this input right now. The cover stays over it.")
-            : APL.t("The picture is behind a {dim}% {colour} cover.", { dim: dim, colour: APL.t(COLOUR_NAME[sys.pref("hdmiCoverColor")] || "Black") });
-        APL.pushNav(nav);
-        nav.setTiles([btnClose]);
-        nav.focus(0);
-    }
-
-    function fail(e) {
-        busy = false;
-        unpaint();
-        note("overlay-fallback", { reason: String((e && e.message) || e) });
-        sys.coverEnd().catch(function () {}).then(function () {
-            if (onFallback) { try { onFallback(); } catch (e2) {} }
-            APL.toast(APL.t("The cover could not be shown. Opening the input the usual way."), true);
-        });
-    }
-
-    /* Open an input with the cover. onFallback runs the normal switch when the cover cannot be shown. */
-    function open(c, fallback) {
-        if (busy || active) return;
-        busy = true;
-        entry = c;
-        onFallback = fallback || null;
-        if (!root) build();
-        /* The pane goes up before the picture arrives, so the input is never uncovered for a moment. */
-        paint();
-        sys.coverBegin({ sourceType: c.sourceType, type: c.type, number: c.number, port: c.port, label: c.name })
-            .then(function (result) { shown(c, result); }, fail);
-    }
-
-    /* Leave the cover: the window goes, the page is the launcher again. */
-    function close(reason) {
-        if (!active && !busy) return;
-        var wasActive = active;
-        active = false;
-        busy = false;
-        /* A code screen left open over a cover that is going away would keep the remote for nothing. */
-        try { if (APL.pinPad && APL.pinPad.isOpen()) APL.pinPad.cancel(); } catch (eP) {}
-        if (wasActive && nav) { try { APL.popNav(nav); } catch (e) {} }
-        unpaint();
-        note("overlay-close", { how: reason || "back" });
-        sys.coverEnd().catch(function () {});
-    }
-
-    /* ---------- the routes the cover closes ----------
-       v8.9.130 (owner's decision): while the cover is on, nothing inside the launcher may reach Samsung's sources
-       screen or open the input outside the cover. This covers the launcher's own Sources screen and the Smart Hub
-       tile. It cannot cover the remote's Source and Home keys: those go to the TV, and Tizen publishes no way to
-       take them. That is written down in the setting and in the CHANGELOG. */
-    function blocksSources() { return !!sys.pref("hdmiCover"); }
-    function refuse(what) {
-        note("overlay-sources-blocked", { what: what || "sources" });
-        APL.toast(APL.t("The cover is on: this is closed while it is on. Turn the cover off in Settings first."), true);
-    }
-
-    /* ---------- the code ----------
-       Leaving the cover, and turning it on or off, needs the four-digit code the owner set. The cover is the
-       one screen where a stray press would uncover the input, so Back is gated too. With no code saved (a build
-       before this one, or storage wiped) it opens: a lock with no key must never trap the screen. */
-    /* A code was set on this screen and the hash is gone: nothing typed can be right, so say so instead of
-       opening a pad that can never succeed. The way back is the uninstall, as the docs say. */
-    function missingCode(lock) {
-        if (!lock.isSet() && lock.wasSet && lock.wasSet()) {
-            note("overlay-code-missing", {});
-            APL.toast(APL.t("The saved code is missing. Reinstall the app to reset the cover."), true);
-            return true;
-        }
-        return false;
-    }
-    function waitMessage(lock) {
-        var secs = Math.ceil(lock.waitMs() / 1000);
-        APL.toast(APL.t("Too many wrong tries. Wait {n} seconds.", { n: secs }), true);
-    }
-
-    function guarded(run) {
-        var lock = APL.coverLock;
-        if (!lock || lock.unlocked()) { run(); return; }
-        if (!APL.pinPad) { run(); return; }
-        if (missingCode(lock)) return;
-        if (lock.waitMs() > 0) { waitMessage(lock); return; }
-        var tries = 0;
-        function attempt() {
-            APL.pinPad.ask({
-                title: APL.t("Enter the code to close the cover"),
-                sub: APL.t("The cover stays until the right code is typed.")
-            }).then(function (code) {
-                if (code === null) { if (nav) { try { nav.focus(0); } catch (e) {} } return; }
-                return lock.verify(code).then(function (ok) {
-                    if (ok) { note("overlay-unlock", { ok: true, tries: tries }); run(); return; }
-                    tries++;
-                    note("overlay-unlock", { ok: false, tries: tries, wait: lock.waitMs() });
-                    if (lock.waitMs() > 0) { waitMessage(lock); return; }
-                    APL.toast(APL.t("Wrong code."), true);
-                    attempt();
-                });
-            });
-        }
-        attempt();
-    }
-
-    /* One code prompt, retried until it is right or Back is pressed. */
-    function askCode(title, onOk) {
-        var lock = APL.coverLock, tries = 0;
-        if (!lock || !APL.pinPad) return;
-        if (!lock.isSet()) { onOk(); return; }
-        if (lock.waitMs() > 0) { waitMessage(lock); return; }
-        function attempt() {
-            APL.pinPad.ask({ title: title }).then(function (code) {
-                if (code === null) return;
-                return lock.verify(code).then(function (ok) {
-                    if (ok) { onOk(); return; }
-                    tries++;
-                    note("overlay-unlock", { ok: false, tries: tries, where: "settings", wait: lock.waitMs() });
-                    if (lock.waitMs() > 0) { waitMessage(lock); return; }
-                    APL.toast(APL.t("Wrong code."), true);
-                    attempt();
-                });
-            });
-        }
-        attempt();
-    }
-
-    function rebuildMenu() {
-        /* The menu's rows follow the lock, so it is rebuilt where the owner is standing. */
-        try { APL.settings.open(APL.t("HDMI Cover")); } catch (e) {}
-    }
-
-    /* Settings › HDMI Cover, the one option. The first time it is turned on the owner sets the code; after that
-       the code has to be typed to change it in either direction. */
-    function toggleSetting() {
-        var lock = APL.coverLock;
-        if (!lock || !APL.pinPad) return;
-        var next = !sys.pref("hdmiCover");
-        function apply() {
-            sys.setPref("hdmiCover", next);
-            if (next) lock.unlock(); else lock.lock();
-            APL.toast(next ? APL.t("The HDMI cover is on. The code opens it.") : APL.t("The HDMI cover is off."));
-            rebuildMenu();
-        }
-        if (!lock.isSet()) {
-            APL.pinPad.setup().then(function (pin) {
-                if (!pin) return;
-                return lock.set(pin).then(function (saved) {
-                    if (!saved) { APL.toast(APL.t("The code could not be saved."), true); return; }
-                    note("overlay-code-set", {});
-                    apply();
-                });
-            });
-            return;
-        }
-        /* Already unlocked in this session (the code was typed to open the settings): no second prompt. */
-        if (lock.unlocked()) { apply(); return; }
-        askCode(next ? APL.t("Enter the code to turn the cover on") : APL.t("Enter the code to turn the cover off"), apply);
-    }
-
-    /* While the cover is on and the session is locked, the menu shows one row: this one. It opens the session so
-       the strength and colour rows appear, and it leaves the cover on. */
-    function unlockSettings() {
-        var lock = APL.coverLock;
-        if (!lock || !APL.pinPad) return;
-        if (lock.unlocked()) { rebuildMenu(); return; }
-        askCode(APL.t("Enter the code to open the cover settings"), function () {
-            APL.toast(APL.t("The cover settings are open."));
-            rebuildMenu();
-        });
-    }
-
-    /* ---------- the full explanation ----------
-       The row in Settings shows five short points; this is the rest, on its own screen, opened only when asked for. */
-    var infoRoot = null, infoNav = null;
-    var INFO_LINES = [
-        /* v8.9.131 (owner): how the quality drops, not only that it does - the three causes, each one honest
-           about what is certain and what is not. The owner's own TV is the test. */
-        "Why the picture quality changes: it is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work in this path.",
-        "The picture is scaled to the app window (1920\u00d71080) inside the app, so it is not a direct pass-through.",
-        "The remote controls the launcher, not the device on the input: you cannot change the receiver's channels from it.",
-        "These are the honest expectations, not measurements: trying it on your own TV is what settles how it looks.",
-        "What it does: it shows an HDMI input inside the launcher, with a dimming layer over it.",
-        "The strength and the colour of that layer are yours to set.",
-        "What it does not do: it does not blur or hide chosen parts of the picture. The layer covers all of it.",
-        "It does not stop the input being reached from outside the launcher: the remote's Source and Home keys go to Samsung's own screens, and no app can take them.",
-        "While the cover is on, the launcher's own Sources screen and Smart Hub are closed.",
-        "The first time you turn it on, you choose a four-digit code, kept on this TV only.",
-        "Forgot the code? Uninstall the app and install it again: the code and these settings go with it.",
-        "Off by default. While it is off, an input opens exactly as it did before.",
-        "If the TV refuses to draw the window, the cover stops and the input opens the usual way."
-    ];
-    function showInfo() {
-        if (infoRoot) return;
-        infoRoot = el("div", "covinfo");
-        infoRoot.id = "coverInfo";
-        var card = el("div", "covinfo__card");
-        var h = el("p", "covinfo__title", APL.t("How the cover behaves"));
-        card.appendChild(h);
-        var body = el("div", "covinfo__body");
-        for (var i = 0; i < INFO_LINES.length; i++) {
-            var line = el("p", "covinfo__line", APL.t(INFO_LINES[i]));
-            isolate(line);
-            body.appendChild(line);
-        }
-        card.appendChild(body);
-        var hint = el("p", "covinfo__hint", APL.t("Back: close this"));
-        card.appendChild(hint);
-        infoRoot.appendChild(card);
-        document.body.appendChild(infoRoot);
-        infoRoot.classList.add("is-open");
-        infoNav = new APL.Nav({ onBack: function () { hideInfo(); }, onSelect: function () { hideInfo(); } });
-        infoNav.root = infoRoot;
-        APL.pushNav(infoNav);
-        note("overlay-info", {});
-    }
-    function hideInfo() {
-        if (!infoRoot) return;
-        try { APL.popNav(infoNav); } catch (e) {}
-        if (infoRoot.parentNode) infoRoot.parentNode.removeChild(infoRoot);
-        infoRoot = null;
-        infoNav = null;
-    }
-
-    APL.hdmiCover = { open: open, close: close, isActive: function () { return active; },
-        toggleSetting: toggleSetting, unlockSettings: unlockSettings,
-        blocksSources: blocksSources, refuse: refuse, showInfo: showInfo };
-})(window);
-
-;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/hdmi-cover.js"]=1;
 /* === js/search.js === */
 /* ============================================================
    search.js — Search, the Apple TV way.
@@ -32968,8 +31990,6 @@ window.APL_DEVICES = [
        launcher back over it within a second ("Return to the Launcher"). */
     var SAMSUNG_HOME_TILE = "apl.samsunghome";
     function openSamsungHome() {
-        /* v8.9.130: Smart Hub is the way out to Samsung's own screens, and from there to the sources list. */
-        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("smart-hub"); return; }
         if (APL.sys.PREVIEW) { toast(APL.t("Opens Samsung's Smart Hub on the screen")); return; }
         // The overlay opens it itself (it reaches Vetro on its own, without the bridge) and then
         // leaves it on screen; without the overlay, the launcher asks Vetro.
@@ -33790,8 +32810,6 @@ window.APL_DEVICES = [
     APL.allApps = function () { return allApps; };
     APL.reloadApps = function () { render(); };
     APL.openSources = function () {
-        /* v8.9.130: with the cover on, no route inside the launcher reaches the sources screen. */
-        if (APL.hdmiCover && APL.hdmiCover.blocksSources && APL.hdmiCover.blocksSources()) { APL.hdmiCover.refuse("sources"); return; }
         if (APL.sources) APL.sources.open();
     };
 
@@ -35895,8 +34913,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.131:  الشرح بقى يقول جودة الصورة بتقل إزاي مش بس إنها بتقل — الصورة بتترسم جوّه نافذة اللانشر مش مسار الفيديو الأصلي بتاع التلفزيون، فممكن تفقد شوية حدة أو تشبع وHDR غالبًا مش هيشتغل، والقياس بيحصل على 1920×1080 جوّه التطبيق، والريموت بيتحكم في اللانشر مش في الجهاز المتوصل. الكلام ده في وصف الخيار وفي أول شاشة «الطبقة بتشتغل إزاي». مفيش تغيير في الديمون ولا التحديث.",
-                "✔ 8.9.130:  طبقة ستر HDMI — الإعدادات › طبقة ستر HDMI بتخلي اللانشر يعرض المدخل جوه نافذته ويحط فوقه طبقة بلون بشفافية تتحكم فيها، بدل ما الشاشة تتحوّل للمدخل. مقفول افتراضيًا، وبيتفتح بكود أربع أرقام إنت اللي بتختاره أول مرة، والكود ده مطلوب كمان عشان تقفل الطبقة أو تغيّر قوتها ولونها. ولو الطبقة ماقدرتش تظهر بيرجع للطريق العادي ويقول السبب. مفيش تغيير في الديمون ولا التحديث.",
+                "✔ 8.9.132:  خيار طبقة ستر HDMI اتشال من النسخة دي — مش هيظهر في الإعدادات تاني لحد ما نلاقي طريقة نظبّطه بيها على التلفزيون. الكود محفوظ على فرع لوحده، والمداخل بترجع تفتح بالطريقة العادية. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.129: أمر فتح المدخل بقى زي اللانشر الأصلي بالحرف — أيقونة المصدر .webp، والـrequestor مع app_launcher بس، والـmbrIndex مع app-control بس، والترتيب: app-control ثم app_launcher ثم tvwindow. والتحقق إن الشاشة اتغيّرت فعلًا زي 128. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.128: فتح HDMI بقى يتأكد إن الشاشة اتغيّرت فعلًا — بعد كل محاولة بيسأل التلفزيون هو على أنهي مدخل، ولو ماتغيّرش بيكمّل على الطريق اللي بعده (tvwindow الأول) بدل ما يوقف على كلمة «نجح». وكل خطوة بتسجّل المصدر الحالي قبلها وبعدها. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.127: فتح HDMI من غير روت بقى بيستخدم الـAPI الصح — tvwindow.setSource بياخد كائن المصدر من التلفزيون نفسه مش اسم نص، وده كان سبب فشل الطريق العادي. وكل خطوة في تبديل المصدر بقت متسجّلة وبتتعرض في الإعدادات › عن الشاشة › HDMI Handoff Status. مفيش تغيير في الديمون ولا التحديث.",
@@ -36010,8 +35027,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.131:  the explanation now says how the picture quality drops, not only that it does. The picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour and HDR probably does not work that way; it is scaled to the app window (1920×1080) inside the app; and the remote controls the launcher, not the device on the input. This is in the option's description and at the top of the How the cover behaves screen. No daemon or updater change.",
-                "✔ 8.9.130:  an HDMI cover layer. Settings › HDMI Cover keeps the launcher on screen, draws the input behind its own page and puts a coloured layer over it at a strength you choose, instead of switching the screen to the input. Off by default; it is opened with a four-digit code you set the first time, and the same code is needed to close the cover or change its strength and colour. If the layer cannot be shown the input opens the usual way and says why. No daemon or updater change.",
+                "✔ 8.9.132:  the HDMI cover option is out of this release. It no longer appears in Settings until it is made to work on the TV; the code is kept on its own branch, and inputs open the usual way again. No daemon or updater change.",
                 "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",

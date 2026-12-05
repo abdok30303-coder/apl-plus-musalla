@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-8.9.131-c9973b?style=for-the-badge">
+  <img alt="version" src="https://img.shields.io/badge/version-8.9.132-c9973b?style=for-the-badge">
   <img alt="platform" src="https://img.shields.io/badge/Samsung%20Tizen-6.5%2B-1b1f4a?style=for-the-badge">
   <img alt="languages" src="https://img.shields.io/badge/UI-Arabic%20%7C%20English%20%7C%20Fran%C3%A7ais-0b6e4f?style=for-the-badge">
   <img alt="features" src="https://img.shields.io/badge/features-53%20listed-c9973b?style=for-the-badge">
