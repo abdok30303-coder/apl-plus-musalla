@@ -161,6 +161,10 @@ function load(o) {
     var labels = all.map(function (n) { return n.attrs && n.attrs["data-k"]; }).filter(Boolean);
     assert.deepStrictEqual(labels, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"], "the twelve keys are there, in reading order");
 
+    /* every line of text takes its own direction, so an English line in the Arabic interface keeps its full stop */
+    var isolated = all.filter(function (n) { return n.attrs && n.attrs.dir === "auto"; });
+    assert(isolated.length >= 4, "title, subtitle, message and hint each carry dir=auto (got " + isolated.length + ")");
+
     assert.strictEqual(pushed.opts.onKey(49), true, "a digit from the remote is taken by the pad, not by the screen behind it");
     assert.strictEqual(pushed.opts.onKey(32), false, "other keys still reach the screen behind");
     pushed.opts.onKey(50); pushed.opts.onKey(51); pushed.opts.onKey(52);

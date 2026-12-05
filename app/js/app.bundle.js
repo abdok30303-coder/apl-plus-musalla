@@ -29181,6 +29181,9 @@ window.APL_DEVICES = [
     var root = null, card = null, titleEl = null, subEl = null, dotsEl = null, msgEl = null;
     var nav = null, keys = [], buf = "", answer = null, opts = null, busy = false, session = 0;
 
+    /* dir="auto": the browser reads the first strong character and lays the line out in that direction. */
+    function isolate(e) { try { if (e && e.setAttribute) e.setAttribute("dir", "auto"); } catch (eI) {} }
+
     function el(tag, cls, text) {
         var e = document.createElement(tag);
         if (cls) e.className = cls;
@@ -29212,8 +29215,12 @@ window.APL_DEVICES = [
             grid.appendChild(k);
         }
         card.appendChild(grid);
-        card.appendChild(el("p", "pinpad__hint", APL.t("Type the digits on the remote, or pick them here. Back: cancel.")));
+        var hintEl = el("p", "pinpad__hint", APL.t("Type the digits on the remote, or pick them here. Back: cancel."));
+        card.appendChild(hintEl);
         root.appendChild(card);
+        /* v8.9.130: every line of text takes its direction from its own first letter. An English line inside the
+           Arabic interface used to put its full stop at the wrong end. */
+        isolate(titleEl); isolate(subEl); isolate(msgEl); isolate(hintEl);
     }
 
     function render() {
@@ -29361,6 +29368,8 @@ window.APL_DEVICES = [
         return e;
     }
     function note(stage, info) { try { if (sys.noteSourceStep) sys.noteSourceStep(stage, info); } catch (e) {} }
+    /* dir="auto": an English line inside the Arabic interface keeps its full stop at its own end. */
+    function isolate(e) { try { if (e && e.setAttribute) e.setAttribute("dir", "auto"); } catch (eI) {} }
 
     function readPrefs() {
         var d = Number(sys.pref("hdmiCoverDim"));
@@ -29387,8 +29396,10 @@ window.APL_DEVICES = [
         btns.appendChild(btnClose);
         btns.appendChild(btnNormal);
         card.appendChild(btns);
-        card.appendChild(el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on")));
+        var hintEl = el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on"));
+        card.appendChild(hintEl);
         root.appendChild(card);
+        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose); isolate(btnNormal);
         document.body.appendChild(root);
 
         nav = new APL.Nav({

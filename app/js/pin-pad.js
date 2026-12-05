@@ -13,6 +13,9 @@
     var root = null, card = null, titleEl = null, subEl = null, dotsEl = null, msgEl = null;
     var nav = null, keys = [], buf = "", answer = null, opts = null, busy = false, session = 0;
 
+    /* dir="auto": the browser reads the first strong character and lays the line out in that direction. */
+    function isolate(e) { try { if (e && e.setAttribute) e.setAttribute("dir", "auto"); } catch (eI) {} }
+
     function el(tag, cls, text) {
         var e = document.createElement(tag);
         if (cls) e.className = cls;
@@ -44,8 +47,12 @@
             grid.appendChild(k);
         }
         card.appendChild(grid);
-        card.appendChild(el("p", "pinpad__hint", APL.t("Type the digits on the remote, or pick them here. Back: cancel.")));
+        var hintEl = el("p", "pinpad__hint", APL.t("Type the digits on the remote, or pick them here. Back: cancel."));
+        card.appendChild(hintEl);
         root.appendChild(card);
+        /* v8.9.130: every line of text takes its direction from its own first letter. An English line inside the
+           Arabic interface used to put its full stop at the wrong end. */
+        isolate(titleEl); isolate(subEl); isolate(msgEl); isolate(hintEl);
     }
 
     function render() {

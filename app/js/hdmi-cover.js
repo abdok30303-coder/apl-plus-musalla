@@ -28,6 +28,8 @@
         return e;
     }
     function note(stage, info) { try { if (sys.noteSourceStep) sys.noteSourceStep(stage, info); } catch (e) {} }
+    /* dir="auto": an English line inside the Arabic interface keeps its full stop at its own end. */
+    function isolate(e) { try { if (e && e.setAttribute) e.setAttribute("dir", "auto"); } catch (eI) {} }
 
     function readPrefs() {
         var d = Number(sys.pref("hdmiCoverDim"));
@@ -54,8 +56,10 @@
         btns.appendChild(btnClose);
         btns.appendChild(btnNormal);
         card.appendChild(btns);
-        card.appendChild(el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on")));
+        var hintEl = el("p", "hdmicov__hint", APL.t("Back: close the cover · OK: the button you are on"));
+        card.appendChild(hintEl);
         root.appendChild(card);
+        isolate(titleEl); isolate(subEl); isolate(hintEl); isolate(btnClose); isolate(btnNormal);
         document.body.appendChild(root);
 
         nav = new APL.Nav({
