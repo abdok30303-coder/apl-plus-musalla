@@ -16553,6 +16553,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         '<stop offset="0" stop-color="#ffeec2" stop-opacity=".5"/><stop offset="1" stop-color="#ffeec2" stop-opacity="0"/></linearGradient>' +
         '<linearGradient id="adhGold" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#f8e6b2"/><stop offset=".45" stop-color="#d9b258"/><stop offset="1" stop-color="#9c7228"/></linearGradient>' +
+        '<linearGradient id="adhBase" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#f3dda0"/><stop offset=".55" stop-color="#c9a03f"/><stop offset="1" stop-color="#8a6420"/></linearGradient>' +
         '<linearGradient id="adhInner" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0" stop-color="#132639"/><stop offset=".5" stop-color="#0b1725"/><stop offset="1" stop-color="#060c14"/></linearGradient>' +
         '<radialGradient id="adhVig" cx=".5" cy=".5" r=".72">' +
@@ -16560,13 +16562,23 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         '</defs>' +
         '<rect width="1920" height="1080" fill="url(#adhBg)"/>' +
         '<ellipse cx="960" cy="500" rx="760" ry="600" fill="url(#adhGlow)"/>' +
-        /* the mihrab: one path, a thinner inner line, and a dotted ornament line between them */
-        '<path d="M690 1080 L690 540 C690 356 812 246 960 196 C1108 246 1230 356 1230 540 L1230 1080 Z" ' +
-        'fill="url(#adhInner)" stroke="url(#adhGold)" stroke-width="3.2"/>' +
-        '<path d="M716 1080 L716 544 C716 368 830 266 960 222 C1090 266 1204 368 1204 544 L1204 1080" ' +
+        /* the mihrab: the arch closes on a gold base instead of running off the bottom of the screen.
+           the interior is one filled path, the frame is three open lines, and the base is a bar with a step
+           under it, the way the reference design stands its mihrab on a plinth. */
+        '<path d="M690 984 L690 540 C690 356 812 246 960 196 C1108 246 1230 356 1230 540 L1230 984 Z" ' +
+        'fill="url(#adhInner)" stroke="none"/>' +
+        '<path d="M690 992 L690 540 C690 356 812 246 960 196 C1108 246 1230 356 1230 540 L1230 992" ' +
+        'fill="none" stroke="url(#adhGold)" stroke-width="3.2" stroke-linecap="square"/>' +
+        '<path d="M716 984 L716 544 C716 368 830 266 960 222 C1090 266 1204 368 1204 544 L1204 984" ' +
         'fill="none" stroke="url(#adhGold)" stroke-width="1.5" opacity=".9"/>' +
-        '<path d="M703 1080 L703 542 C703 362 821 256 960 209 C1099 256 1217 362 1217 542 L1217 1080" ' +
+        '<path d="M703 992 L703 542 C703 362 821 256 960 209 C1099 256 1217 362 1217 542 L1217 992" ' +
         'fill="none" stroke="#e3c06a" stroke-width="1.5" stroke-dasharray="2 10" stroke-linecap="round" opacity=".65"/>' +
+        /* the base: the arch stands on a gold plinth, a step under it and a soft glow on the floor,
+           the way the reference design closes its mihrab instead of letting it run off the screen. */
+        '<ellipse cx="960" cy="1018" rx="300" ry="13" fill="#d9b258" opacity=".10"/>' +
+        '<rect x="636" y="984" width="648" height="16" fill="url(#adhBase)"/>' +
+        '<rect x="636" y="984" width="648" height="2.2" fill="#fbeec4" opacity=".6"/>' +
+        '<rect x="660" y="1000" width="600" height="7" fill="#a87c2c" opacity=".9"/>' +
         '<rect width="1920" height="1080" fill="url(#adhVig)"/>' +
         '</svg>';
 
@@ -16584,7 +16596,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         ".adh.is-on{opacity:1}" +
         ".adh__scene{position:absolute;top:0;left:0;width:100%;height:100%;display:block}" +
         ".adh__inner{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;" +
-        "transform:translateY(42px);padding:0 40px}" +
+        "transform:translateY(34px);padding:0 40px}" +
         ".adh__star{display:block;width:92px;height:92px;margin-bottom:30px;color:#e8c878;opacity:.96;" +
         "filter:drop-shadow(0 0 14px rgba(213,173,83,.45))}" +
         ".adh__name{display:inline-block;white-space:nowrap;font-family:'APL Noto Naskh',serif;font-weight:700;font-size:152px;line-height:1.08;color:#f0d79a;" +
