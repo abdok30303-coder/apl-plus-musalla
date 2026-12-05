@@ -729,14 +729,17 @@
             /* Use the system theme asset exactly as Samsung's own source tile
                does. Do not substitute a generic Web API icon: tv-viewer treats
                the source icon as part of the native source-entry contract. */
-            var icon = SOURCE_ICON_DIR + (wanted.type === "HDMI" ? "r_icon_device_s_hdmi" + wanted.number : "r_icon_device_s_tv") + ".png";
+            /* v8.9.129: the original launcher's own icon name: this theme asset is a .webp on this firmware, and
+               tv-viewer treats the icon as part of the source-entry contract. */
+            var icon = SOURCE_ICON_DIR + (wanted.type === "HDMI" ? "r_icon_device_s_hdmi" + wanted.number : "r_icon_device_s_tv") + ".webp";
+            /* v8.9.129: exactly the four fields the original launcher sends. mbrIndex belongs to the app-control
+               call only, and __K_EX_LAUNCH_REQUESTOR to the app_launcher one only (app_launcher takes "-2" for an
+               option and rejects the command), so each route adds its own below. */
             return [
                 ["change_source", String(wanted.code)],
                 ["sourceType", String(wanted.code)],
                 ["sourceName", String(name)],
-                ["sourceIcon", String(icon)],
-                ["mbrIndex", "-2"],
-                ["__K_EX_LAUNCH_REQUESTOR", "user"]
+                ["sourceIcon", String(icon)]
             ];
         }
         /* The confirmed Vetro comparison on this TV showed the native
@@ -786,7 +789,8 @@
             });
         }
         function viaVetro(extra) {
-            var args = extra.map(function (kv) { return kv[0] + " '" + kv[1].replace(/'/g, "") + "'"; }).join(" ");
+            /* v8.9.129: no mbrIndex here, the way the original launcher sends it. */
+            var args = extra.concat([["__K_EX_LAUNCH_REQUESTOR", "user"]]).map(function (kv) { return kv[0] + " '" + kv[1].replace(/'/g, "") + "'"; }).join(" ");
             return tvExec("app_launcher -s org.tizen.tv-viewer " + args + " 2>&1").then(function (r) {
                 if (!r || r.ok === false) throw new Error(APL.t("The screen refused the input change"));
                 return true;
@@ -799,7 +803,9 @@
                         reject(new Error("Samsung source app-control is unavailable"));
                         return;
                     }
-                    var data = extra.map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
+                    /* v8.9.129: mbrIndex belongs to this call only, and no requestor field, the way the
+                       original launcher sends it. */
+                    var data = extra.concat([["mbrIndex", "-2"]]).map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
                     var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
                     tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve(true); }, function (err) {
                         reject(err || new Error("Samsung source switch failed"));
@@ -838,8 +844,9 @@
         /* The plain Tizen routes, each one checked against the source the TV reports afterwards. The order is the
            one this app has always used when there is no root. A switch that was reported as done and was not
            starts at the official window API instead (see recoverNative). */
-        var PLAIN_ORDER = ["web-app-control", "tvwindow", "app-launcher-fallback"];
-        var RECOVER_ORDER = ["tvwindow", "web-app-control", "app-launcher-fallback"];
+        /* v8.9.129: the original launcher's order, app-control first, then the root launcher, then the window API. */
+        var PLAIN_ORDER = ["web-app-control", "app-launcher-fallback", "tvwindow"];
+        var RECOVER_ORDER = PLAIN_ORDER;
         function plainViewer(extra, wanted, nativeError, source, before, order) {
             var routes = {
                 "web-app-control": { stage: "app-control", selfLogs: false, run: function () { return launchSamsungViewer(extra); } },

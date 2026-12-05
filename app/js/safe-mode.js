@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.129: أمر فتح المدخل بقى زي اللانشر الأصلي بالحرف — أيقونة المصدر .webp، والـrequestor مع app_launcher بس، والـmbrIndex مع app-control بس، والترتيب: app-control ثم app_launcher ثم tvwindow. والتحقق إن الشاشة اتغيّرت فعلًا زي 128. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.128: فتح HDMI بقى يتأكد إن الشاشة اتغيّرت فعلًا — بعد كل محاولة بيسأل التلفزيون هو على أنهي مدخل، ولو ماتغيّرش بيكمّل على الطريق اللي بعده (tvwindow الأول) بدل ما يوقف على كلمة «نجح». وكل خطوة بتسجّل المصدر الحالي قبلها وبعدها. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.127: فتح HDMI من غير روت بقى بيستخدم الـAPI الصح — tvwindow.setSource بياخد كائن المصدر من التلفزيون نفسه مش اسم نص، وده كان سبب فشل الطريق العادي. وكل خطوة في تبديل المصدر بقت متسجّلة وبتتعرض في الإعدادات › عن الشاشة › HDMI Handoff Status. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.126: الزجاج المصنفر رجع لنافذة التفسير ولصفحة الاستماع (الصفحة اللي وراها بتتبلور بجد والصندوق بقى طبقة شفافة رقيقة)، وخط الآية بقى 40px، ونافذة التفسير بقت تاخد المساحة اللي تحتها بكلها بمقاسات نسبية للشاشة، وفتح HDMI بقى ليه طريق من غير روت لو فيترو/الروت مش متاح (وبنفس الشكل للناس اللي عندهم روت)، وكارت الأذان المقفول بقى مبياخدش أول ضغطة ريموت. مفيش تغيير في الديمون ولا التحديث.",
@@ -219,6 +220,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
                 "✔ 8.9.126: the frosted glass is back on the tafsir window and the listening page (the page behind is really blurred, the card is a thin translucent pane), the ayah line is 40px, the tafsir window takes all the room under it with screen-relative measures, opening an HDMI input has a plain route without root when Vetro/root is not available (and the root path is unchanged for those who have it), and a closed adhan card no longer takes the first remote press. No daemon or updater change.",

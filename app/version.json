@@ -1,8 +1,8 @@
 {
- "version": "8.9.128",
+ "version": "8.9.129",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.128: فتح HDMI مبقاش يعدّي على كلمة «نجح» من الطريق نفسه — بعد كل محاولة الكود بيستنى ٨٠٠ مللي ويسأل التلفزيون هو على أنهي مدخل دلوقتي (VIDEOSOURCE.currentSource)، ولو المدخل ماتغيّرش بيسجّل ده ويكمّل على الطريق اللي بعده بدل ما يوقف. يعني المسار الأصلي اللي بيرجع exit=0 وبيسيب الشاشة زي ما هي بقى بيتكشف، والطريق العادي بيبدأ بالـtvwindow (الـAPI الرسمي) وبعده app-control وبعده app_launcher. وكل خطوة بقت بتسجّل المصدر الحالي قبلها وبعدها. مفيش تغيير في الديمون ولا التحديث. | v8.9.128: opening an HDMI input no longer stops at a route's own word of success. After every attempt the code waits 800 ms and asks the TV which input it is on (VIDEOSOURCE.currentSource); if the input did not change, that is written down and the next route runs instead of stopping. So the native route that exits 0 and leaves the screen as it was is now caught, and the plain route starts with tvwindow (the official API), then app-control, then app_launcher. Every step now records the current input before and after it. No daemon or updater change.",
+ "notes": "v8.9.129: أمر فتح المدخل بقى نسخة من اللانشر الأصلي بالحرف — أيقونة المصدر بقت .webp زي الأصل، و__K_EX_LAUNCH_REQUESTOR بيتبعت مع app_launcher بس (مش مع app-control)، وmbrIndex بيتبعت مع app-control بس لأن app_launcher بيرفضه. والترتيب بقى زي الأصل: app-control الأول، بعده app_launcher، وبعدهم tvwindow. والتحقق من المصدر اللي في 128 زي ما هو: مفيش نجاح من غير ما التلفزيون نفسه يقول إنه على المدخل الجديد. مفيش تغيير في الديمون ولا التحديث. | v8.9.129: the input request is now field for field the original launcher's: the source icon is the theme .webp asset, __K_EX_LAUNCH_REQUESTOR goes with the app_launcher call only (not with app-control), and mbrIndex goes with app-control only, because app_launcher rejects it. The order is the original one too: app-control first, then app_launcher, then tvwindow. The source read-back from 8.9.128 stays: nothing counts as opened until the TV itself reports the new input. No daemon or updater change.",
  "custom": true,
  "scripts": [
   "js/errlog.js",

@@ -1,3 +1,11 @@
+## 8.9.129
+
+- The input request is the original APL Launcher's, field for field (launcher/js/system.js in Knikt/APL-Launcher): the source icon is the theme asset with a `.webp` extension, not `.png`.
+- `__K_EX_LAUNCH_REQUESTOR=user` goes with the app_launcher call only. The app-control call no longer carries it.
+- `mbrIndex=-2` goes with the app-control call only. The app_launcher command no longer carries it, because app_launcher takes "-2" for an option and rejects the command.
+- The routes run in the original launcher's order: app-control first, then the root app_launcher, then the window API.
+- The source read-back added in 8.9.128 is unchanged: a route is only counted when the TV reports the requested input.
+
 ## 8.9.128
 
 - A route that reports success is no longer taken at its word. This TV answers the native helper with exit 0 and transport=confirmed and then stays on the input it was already on, so after every attempt the app waits 800 ms and reads tizen.systeminfo.getPropertyValue("VIDEOSOURCE").currentSource. If the TV is not on the requested input, that is recorded and the next route runs.
