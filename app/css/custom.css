@@ -6158,7 +6158,7 @@ body.theme-light .cc__sub { color: #5f5f66; }
    photograph (.quran-audio-overlay), so that photograph is blurred for real: one static pass on the element
    that holds it, switched on a beat after the card has finished opening (body.qa-glass, from quran-audio.js),
    so nothing is animating and no slice can lag. The card itself is then a thin translucent pane over it.
-   ============================================================ */
+   ==================================================== */
 body.quran-audio-active.qa-glass .quran-audio-overlay {
     -webkit-filter: blur(20px) saturate(1.08) brightness(.86);
     filter: blur(20px) saturate(1.08) brightness(.86);
@@ -6212,3 +6212,18 @@ body.mq-glass .mq__tf-content {
 .mq__tafsir-modal .mq__tf-verse-text { font-size: 40px; line-height: 1.9; }
 .mq__tafsir-modal .mq__tf-verse-card { padding: 20px 40px; }
 .mq__tafsir-modal .mq__tf-body { gap: 18px; }
+=======
+   v8.9.126 — the tafsir window takes the room under it.
+   The owner saw empty space below the tafsir card. Every measure here is
+   relative to the screen (vh), so the card grows with the panel on 720p,
+   1080p and 4K alike, and only a small margin stays under it for the hint
+   line. The ayah card and its 40px line are untouched.
+   ============================================================ */
+/* scoped to the modal so these win over the 40px ayah rules above */
+.mq__tafsir-modal { padding: 2.2vh 3.2vw 0.7vh; }
+.mq__tafsir-modal .mq__tf-head { padding-bottom: 1.2vh; }
+.mq__tafsir-modal .mq__tf-body { flex: 1 1 auto; min-height: 0; padding: 1.3vh 0.2vw 0.3vh; gap: 1.6vh; }
+.mq__tafsir-modal .mq__tf-verse-card { padding: 2.2vh 2.1vw; }
+.mq__tafsir-modal .mq__tf-content { flex: 1 1 auto; min-height: 0; padding: 2vh 2.1vw; }
+.mq__tafsir-modal .mq__tf-foot { margin-top: 0; padding-top: 0.9vh; }
+
