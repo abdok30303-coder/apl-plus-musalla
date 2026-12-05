@@ -54,7 +54,7 @@ section{padding:30px 0}
 /* download card */
 .dl{
   background:var(--card);border:1px solid var(--line);border-radius:22px;
-  padding:26px 24px;max-width:660px;margin:0 auto;
+  padding:26px 24px;max-width:660px;margin:0 auto;text-align:center;
   backdrop-filter:blur(16px) saturate(130%);-webkit-backdrop-filter:blur(16px) saturate(130%);
   box-shadow:0 22px 60px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.06);
 }
@@ -74,7 +74,7 @@ section{padding:30px 0}
   cursor:pointer;text-decoration:none;width:100%;
 }
 .btn:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(224,180,87,.34);text-decoration:none}
-.btn small{font-weight:600;opacity:.75;font-size:.82rem}
+.btn small{font-weight:700;font-size:.8rem;background:rgba(0,0,0,.14);padding:2px 8px;border-radius:6px;direction:ltr}
 .btn2{
   display:inline-block;background:transparent;color:var(--gold);border:1px solid var(--line);
   padding:11px 20px;border-radius:12px;font-weight:700;font-size:.95rem;transition:background .15s
@@ -172,6 +172,10 @@ footer p{margin:6px 0}
   <div class="fact"><b>مش بياخد مكان تطبيقاتك</b>معرّف حزمة مستقل، وبينزل جنب أي لانشر تاني</div>
   <div class="fact"><b>عربي من اليمين لليسار</b>واجهة بخطوط كبيرة، سهلة بالريموت</div>
 </div>
+
+<section style="padding:28px 0 0;text-align:center">
+  <img src="../screenshots/01-home.jpg" alt="شاشة صلاة لانشر الرئيسية على تلفزيون سامسونج" style="width:100%;max-width:820px;border-radius:18px;border:1px solid var(--line2);box-shadow:0 20px 50px rgba(0,0,0,.45)">
+</section>
 
 <section id="features">
   <h2>المميزات</h2>
@@ -312,7 +316,9 @@ footer p{margin:6px 0}
       setText("date", fmtDate(d.published_at, "ar-EG"));
       setText("date-en", fmtDate(d.published_at, "en-GB"));
       if(sizeMB){
-        setText("size", sizeMB + " م.ب");
+        var arNum = sizeMB;
+        try{ arNum = new Intl.NumberFormat("ar-EG",{minimumFractionDigits:1,maximumFractionDigits:1}).format(sizeMB); }catch(e){}
+        setText("size", arNum + " م.ب");
         setText("size-en", sizeMB + " MB");
       }
       var href = wgt ? wgt.browser_download_url : REPO + "/releases/latest";
