@@ -120,7 +120,13 @@
     /* Switches to the input, straight from the app or through Vetro. */
     function switchTo(c) {
         if (sys.PREVIEW) { APL.toast(APL.t("Preview: on your TV, the screen would switch to {name}", { name: c.name })); return; }
-        if (c.sourceType < 0) { APL.toast(APL.t("This input isn't supported on this screen")); return; }
+        /* v8.9.127: the tile itself is written down too, so a press that never reaches the switch is visible. */
+        try { if (sys.noteSourceStep) sys.noteSourceStep("tile-pressed", { id: c.id, type: c.type, port: c.port, sourceType: c.sourceType }); } catch (e0) {}
+        if (c.sourceType < 0) {
+            try { if (sys.noteSourceStep) sys.noteSourceStep("tile-rejected", { why: "sourceType < 0", id: c.id, type: c.type }); } catch (e1) {}
+            APL.toast(APL.t("This input isn't supported on this screen"));
+            return;
+        }
         APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
         /* Pass the real input identity, not only Samsung's numeric viewer code.
            system.js resolves this against VIDEOSOURCE before requesting the

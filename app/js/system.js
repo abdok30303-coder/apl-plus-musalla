@@ -614,6 +614,36 @@
         });
     }
 
+    /* v8.9.127: every step of an input switch is written down, so a TV that will not open HDMI can be
+       read from Settings > About This Screen > HDMI Handoff Status instead of guessed at. The last 20 steps
+       are kept in localStorage "apl.sourceSteps" and the whole list rides along in apl.lastSourceSwitch. */
+    var sourceSteps = [];
+    try { sourceSteps = JSON.parse(global.localStorage.getItem("apl.sourceSteps") || "[]") || []; } catch (e0) { sourceSteps = []; }
+    function noteSourceStep(stage, info) {
+        var step = { at: Date.now(), stage: String(stage), info: info === undefined ? null : info };
+        sourceSteps.push(step);
+        if (sourceSteps.length > 20) sourceSteps = sourceSteps.slice(-20);
+        try { global.localStorage.setItem("apl.sourceSteps", JSON.stringify(sourceSteps)); } catch (e1) {}
+        try { if (lastSourceSwitch) { lastSourceSwitch.steps = sourceSteps.slice(); global.localStorage.setItem("apl.lastSourceSwitch", JSON.stringify(lastSourceSwitch)); } } catch (e2) {}
+        return step;
+    }
+    function sourceLabel(s) {
+        if (!s) return "none";
+        return String(s.type || "?") + (s.number ? " " + s.number : "") + (s.name ? " (" + s.name + ")" : "");
+    }
+    /* Every input the TV itself lists, so a failed request can say what the TV actually has. */
+    function listVideoSources() {
+        return new Promise(function (resolve) {
+            try {
+                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { resolve([]); return; }
+                tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
+                    var all = [].concat((list && list.connected) || [], (list && list.disconnected) || []);
+                    resolve(all || []);
+                }, function () { resolve([]); });
+            } catch (e) { resolve([]); }
+        });
+    }
+
     function switchSource(target) {
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var wanted = sourceTarget(target);
@@ -715,13 +745,23 @@
         }
         /* v8.9.126: the official Tizen window API. It needs no root at all, and it is the last plain route
            before the root app_launcher one. */
-        function tvWindowSource(wanted) {
+        /* setSource takes a SystemInfoVideoSourceInfo OBJECT, not a name: a string such as "HDMI1" is a
+           TypeMismatchError, which is why the first version of this fallback could never open anything.
+           The object comes from tizen.systeminfo.getPropertyValue("VIDEOSOURCE"). */
+        function tvWindowSource(wanted, source) {
             return new Promise(function (resolve, reject) {
                 try {
-                    if (!tz || !tz.tvwindow || !tz.tvwindow.setSource) { reject(new Error("tvwindow is unavailable")); return; }
-                    var name = wanted.type === "HDMI" ? "HDMI" + wanted.number : "TV";
-                    tz.tvwindow.setSource(name, function () { resolve(true); }, reject, "MAIN");
-                } catch (e) { reject(e); }
+                    if (!tz || !tz.tvwindow || !tz.tvwindow.setSource) { noteSourceStep("tvwindow-unavailable"); reject(new Error("tvwindow is unavailable")); return; }
+                    if (!source) { noteSourceStep("tvwindow-no-source", { wanted: wanted.type + " " + wanted.number }); reject(new Error("the TV listed no source for this input")); return; }
+                    noteSourceStep("tvwindow-start", { source: sourceLabel(source) });
+                    tz.tvwindow.setSource(source, function (changed) {
+                        noteSourceStep("tvwindow-ok", { changed: changed ? sourceLabel(changed) : null });
+                        resolve(true);
+                    }, function (err) {
+                        noteSourceStep("tvwindow-error", { error: (err && err.name ? err.name + ": " : "") + String((err && err.message) || err) });
+                        reject(err || new Error("the window API refused the source"));
+                    }, "MAIN");
+                } catch (e) { noteSourceStep("tvwindow-threw", { error: String((e && e.message) || e) }); reject(e); }
             });
         }
         /* True when the root relay can be tried at all. A root that is known to be down is not tried, so the
@@ -733,15 +773,25 @@
         }
         /* The plain Tizen routes, in order: app-control, then the window API, then the root app_launcher as a
            last resort. None of the first two needs a privilege beyond the ones already declared. */
-        function plainViewer(extra, wanted, nativeError) {
+        function plainViewer(extra, wanted, nativeError, source) {
+            noteSourceStep("app-control-start", { app: "org.tizen.tv-viewer" });
             return launchSamsungViewer(extra).then(function () {
+                noteSourceStep("app-control-ok");
                 return { route: "web-app-control", nativeError: nativeError };
             }).catch(function (webError) {
-                return tvWindowSource(wanted).then(function () {
+                noteSourceStep("app-control-error", { error: (webError && webError.name ? webError.name + ": " : "") + String((webError && webError.message) || webError) });
+                return tvWindowSource(wanted, source).then(function () {
                     return { route: "tvwindow", nativeError: nativeError, webError: String((webError && webError.message) || webError) };
                 });
-            }).catch(function () {
-                return viaVetro(extra).then(function () { return { route: "app-launcher-fallback", nativeError: nativeError }; });
+            }).catch(function (winError) {
+                noteSourceStep("app-launcher-start", { error: (winError && winError.name ? winError.name + ": " : "") + String((winError && winError.message) || winError) });
+                return viaVetro(extra).then(function () {
+                    noteSourceStep("app-launcher-ok");
+                    return { route: "app-launcher-fallback", nativeError: nativeError };
+                }, function (e3) {
+                    noteSourceStep("app-launcher-error", { error: String((e3 && e3.message) || e3) });
+                    throw e3;
+                });
             });
         }
         function nudgeHdmiBg() {
@@ -753,16 +803,19 @@
             }).catch(function () {});
         }
         snapshotSource("before", wanted, null);
+        noteSourceStep("requested", { code: wanted.code, type: wanted.type, number: wanted.number, label: wanted.label });
         return releaseMediaForSource().then(function () { return resolveVideoSource(wanted); }).then(function (source) {
             var extra = viewerExtras(source);
             snapshotSource("viewer-metadata", wanted, { sourceFound: !!source, source: source || null, extra: extra });
+            noteSourceStep("source-found", { found: !!source, source: sourceLabel(source) });
+            if (!source) listVideoSources().then(function (all) { noteSourceStep("tv-sources", all.map(sourceLabel).join(" | ") || "the TV listed nothing"); });
             /* This is one direct AppControl hand-off. TVWindow.setSource is
                intentionally not the first path: it is an embedded-video route
                and was reproduced as visually wrong here. It is now the second
                plain fallback, after app-control. */
             /* v8.9.126: no root, no waiting. When the root relay is known to be down, the plain Tizen route is
                used at once; the native helper is never tried and the 700 ms retry is skipped. */
-            if (!rootRouteAvailable()) return plainViewer(extra, wanted, "root-unavailable");
+            if (!rootRouteAvailable()) { noteSourceStep("plain-route-first", { why: "root-unavailable" }); return plainViewer(extra, wanted, "root-unavailable", source); }
             return nativeViewerHandoff(extra).catch(function (firstError) {
                 /* one more native attempt, but only while the root relay still looks alive */
                 if (rootDown()) throw firstError;
@@ -771,7 +824,8 @@
                 /* The plain route takes over silently: app-control, then tvwindow, then root app_launcher. */
                 var reason = String((nativeError && nativeError.message) || nativeError);
                 snapshotSource("native-helper-fallback", wanted, { error: reason });
-                return plainViewer(extra, wanted, reason);
+                noteSourceStep("native-error", { error: reason });
+                return plainViewer(extra, wanted, reason, source);
             });
         }).then(function (handoff) {
             snapshotSource("viewer-requested", wanted, { handoff: handoff || null });
@@ -822,6 +876,13 @@
                      "\ntransport=" + (handoff && handoff.transport ? handoff.transport : "n/a") +
                      "\nexit=" + (handoff && handoff.exitCode !== undefined ? handoff.exitCode : "n/a");
         if (handoff && handoff.nativeError) header += "\nnative fallback=" + handoff.nativeError;
+        var steps = sourceSteps.slice();
+        if (steps.length) {
+            header += "\n\nsteps (oldest first):";
+            steps.forEach(function (st) {
+                header += "\n  " + st.stage + (st.info === null || st.info === undefined ? "" : " " + (typeof st.info === "string" ? st.info : JSON.stringify(st.info)));
+            });
+        } else header += "\n\nsteps: nothing recorded yet. Press the HDMI tile once, then open this screen again.";
         if (PREVIEW) return Promise.resolve(header + "\n\nPreview: no native status file.");
         return tvExec("echo SHELL_STATUS; cat /tmp/apl-native-source-handoff.shell 2>/dev/null; echo HELPER_STATUS; cat /tmp/apl-native-source-handoff.status 2>/dev/null; echo PICFIX_LOG; cat /tmp/apl-hdmi-picfix.log 2>/dev/null; true").then(function (r) {
             var text = String((r && r.output) || "").trim();
@@ -2487,6 +2548,7 @@
         switchSource: switchSource,
         /* Read-only record of the last direct input transaction. It is useful for
            a physical-TV validation and changes no video or picture setting. */
+        noteSourceStep: function (stage, info) { return noteSourceStep(stage, info); },
         lastSourceSwitch: function () {
             if (lastSourceSwitch) return lastSourceSwitch;
             try { return JSON.parse(global.localStorage.getItem("apl.lastSourceSwitch") || "null"); } catch (e) { return null; }
