@@ -48,10 +48,10 @@ def _deflate(raw, name):
     return best
 
 
-# Dev-only files kept in the repo but not shipped to a TV: the test checklist, and the C# source and project of the
-# native helper. The compiled helper (native/APLSourceHandoff.dll + .runtimeconfig.json) stays: js/system.js runs it
-# on the TV for the PC/HDMI source handoff. apl-diag.sh is a dev tool too: ux-extras.js rootDiag() has a built-in fallback.
-EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh"}
+# Dev-only files kept in the repo but not shipped to a TV: the test checklist, the C# source, project and compiled
+# helper of the native source hand-off (v8.9.133: nothing in js/system.js runs it any more, the input request is the
+# original launcher's again), and apl-diag.sh (a dev tool too: ux-extras.js rootDiag() has a built-in fallback).
+EXCLUDE_NAMES = {"TV-TEST.md", "apl-diag.sh", "APLSourceHandoff.dll", "APLSourceHandoff.runtimeconfig.json"}
 EXCLUDE_EXT = {".cs", ".csproj"}
 EXCLUDE_PREFIX = ("js/_p_",)   # local scratch files, never tracked
 

@@ -61,9 +61,7 @@
             function text(key) { return ((new RegExp(key + ", value = ([^\\n]*) \\(String\\)").exec(out) || [])[1] || "").trim(); }
             for (var n = 1; n <= 4; n++) {
                 var state = (new RegExp("memory/sysman/hdmi" + n + ", value = (\\d+)").exec(out) || [])[1];
-                /* v8.7.31: a TV lists all four HDMI ports whatever their state (an empty port reads as 2 too, so
-                   state alone cannot say the port is missing). Only a Smart Monitor hides the ports it lacks. */
-                if (isMonitor() && (state === undefined || state === "2")) continue;
+                if (state === undefined || state === "2") continue;
                 var hdmi = "db/Canalysis-service/hdmi" + n;
                 ports.push({ type: "HDMI", number: n, label: (text(hdmi + "/manufacturer_name") + " " + text(hdmi + "/model_name")).trim() });
             }
@@ -120,41 +118,15 @@
     /* Switches to the input, straight from the app or through Vetro. */
     function switchTo(c) {
         if (sys.PREVIEW) { APL.toast(APL.t("Preview: on your TV, the screen would switch to {name}", { name: c.name })); return; }
-        /* v8.9.127: the tile itself is written down too, so a press that never reaches the switch is visible. */
-        try { if (sys.noteSourceStep) sys.noteSourceStep("tile-pressed", { id: c.id, type: c.type, port: c.port, sourceType: c.sourceType }); } catch (e0) {}
-        if (c.sourceType < 0) {
-            try { if (sys.noteSourceStep) sys.noteSourceStep("tile-rejected", { why: "sourceType < 0", id: c.id, type: c.type }); } catch (e1) {}
-            APL.toast(APL.t("This input isn't supported on this screen"));
-            return;
-        }
-        /* Pass the real input identity, not only Samsung's numeric viewer code.
-           system.js resolves this against VIDEOSOURCE before requesting the
-           full-screen viewer, so the saved PC/Game/AV input profile stays bound
-           to the physical port. */
-        var payload = {
-            sourceType: c.sourceType,
-            type: c.type,
-            number: (String(c.id || "").match(/\d+/) || [c.type === "TV" ? 1 : 1])[0],
-            port: c.port,
-            label: c.name
-        };
-        function normally() {
-            APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
-            sys.switchSource(payload).catch(function (e) { APL.toast(e.message); });
-        }
-        normally();
+        if (c.sourceType < 0) { APL.toast(APL.t("This input isn't supported on this screen")); return; }
+        APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
+        sys.switchSource(c.sourceType, c.type === "TV" ? "TV" : c.port).catch(function (e) { APL.toast(e.message); });
     }
 
     function cardHtml(c) {
-        var hdmiNum = (c.type === "HDMI") ? (parseInt(String(c.id || "").replace(/\D/g, ""), 10) || 1) : 0;
-        var art;
-        if (c.device) {
-            art = '<span class="scard__art" style="background-image:url(\'' + asset(c.device.tile) + '\')"></span>';
-        } else if (hdmiNum && APL.hdmiArt) {
-            art = '<span class="scard__art scard__art--hdmi' + hdmiNum + '" style="display:flex;align-items:center;justify-content:center;">' + APL.hdmiArt(hdmiNum, 84) + '</span>';
-        } else {
-            art = '<span class="scard__art scard__art--glass"><span class="scard__ico">' + APL.icon(c.icon, 64, 1.7) + '</span></span>';
-        }
+        var art = c.device
+            ? '<span class="scard__art" style="background-image:url(\'' + asset(c.device.tile) + '\')"></span>'
+            : '<span class="scard__art scard__art--glass"><span class="scard__ico">' + APL.icon(c.icon, 64, 1.7) + '</span></span>';
         return art + '<span class="scard__name"></span><span class="scard__sub"></span>';
     }
 
@@ -197,7 +169,7 @@
 
     function render(focus) {
         cards = inputs().concat(extras());
-        titleEl.textContent = "Sources";
+        titleEl.textContent = APL.t("Sources");
         hintEl.textContent = APL.t("OK: switch to the input · Hold OK: choose the device, or add it to the Home Screen · Back: Home");
         fill(cards, focus);
     }
@@ -210,7 +182,7 @@
         hintEl.textContent = APL.t("OK to choose · Back to cancel");
         var onHome = pinned().indexOf(c.id) !== -1;
         // Add to Home Screen first: at the end, after the 14 devices, it was below the bottom of the screen
-        cards = [{ device: null, icon: onHome ? "minus" : "addTray", name: onHome ? APL.t("Remove from Home Screen") : APL.t("Add to Home Screen"),
+        cards = [{ device: null, icon: onHome ? "minus" : "plus", name: onHome ? APL.t("Remove from Home Screen") : APL.t("Add to Home Screen"),
                    sub: c.name, key: "pin" }];
         // Live TV has no device to choose: only its place on the Home Screen
         if (c.type !== "TV") {
@@ -271,13 +243,11 @@
         var ids = pinned();
         if (!ids.length) return [];
         return inputs().filter(function (c) { return ids.indexOf(c.id) !== -1; }).map(function (c) {
-            var hdmiNum = (c.type === "HDMI") ? (parseInt(String(c.id || "").replace(/\D/g, ""), 10) || 1) : 0;
-            var artTile = hdmiNum && APL.hdmiArt ? APL.hdmiArt(hdmiNum, 112) : null;
-            var artShelf = hdmiNum && APL.hdmiArt ? APL.hdmiArt(hdmiNum, 180) : null;
-            return { id: "apl.source." + c.id, name: c.name, virtual: true, accent: hdmiNum === 1 ? "#1d4ed8" : hdmiNum === 2 ? "#0f766e" : "#2c5cc5", eyebrow: "SOURCE",
+            return { id: "apl.source." + c.id, name: c.name, virtual: true, accent: "#2c5cc5", eyebrow: "SOURCE",
                      tile: c.device ? asset(c.device.tile) : null,
-                     tileHtml: c.device ? null : (artTile ? '<div class="vtile vtile--hdmi vtile--hdmi' + hdmiNum + '">' + artTile + '</div>' : '<div class="vtile vtile--sources">' + APL.icon(c.icon, 92, 1.6) + '</div>'),
-                     shelfHtml: c.device ? null : (artShelf ? '<div class="brandcard__glyph vtile--hdmi vtile--hdmi' + hdmiNum + '">' + artShelf + '</div>' : '<div class="brandcard__glyph vtile--sources">' + APL.icon(c.icon, 180, 1.3) + '</div>'),
+                     consoleKey: c.device ? c.device.key : null,         // a console: its trending games on the Top Shelf (liveshelf.js)
+                     tileHtml: c.device ? null : '<div class="vtile vtile--sources">' + APL.icon(c.icon, 92, 1.6) + '</div>',
+                     shelfHtml: '<div class="brandcard__glyph vtile--sources">' + APL.icon(c.icon, 180, 1.3) + '</div>',
                      run: function () { switchTo(c); } };
         });
     }

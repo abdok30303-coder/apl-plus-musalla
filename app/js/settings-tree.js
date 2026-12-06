@@ -1144,12 +1144,6 @@
             /* -------- Gaming -------- */
             menu(APL.t("Gaming"), "gamepad", [
                 { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change.") },
-                vetro(toggle(APL.t("Use the Screen's Input Name"), "hdmiTvName",
-                    APL.t("Opens HDMI with the input name the screen itself keeps (for example PC), as Samsung's own home does, so the screen uses its PC picture. Turn off to send the launcher's own name."))),
-                vetro(toggle(APL.t("Neutral HDMI Picture on Open"), "hdmiPicFix",
-                    APL.t("After an HDMI input opens from the launcher, puts Warm/Cool color tone back to Standard and Native color space to Auto. The picture mode (Entertainment, Game…) is never changed. For a yellowish, dull picture. Off by default."))),
-                vetro(toggle(APL.t("HDMI via Samsung Home"), "hdmiViaHome",
-                    APL.t("Opens HDMI as if chosen from Samsung's own home screen, for the clean picture. The Samsung home shows for a moment first. Turn off to send the request straight from the launcher.")))
             ], APL.t("Game Mode.")),
 
             /* -------- Sound -------- */
@@ -1937,15 +1931,6 @@
                             APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Read-only. Take a photo of this screen."), node: node, buttons: btns });
                         }, function (e) { APL.toast((e && e.message) || APL.t("Could not read the recording")); });
                     }, APL.t("Shows what the recording captured: picture-setting changes and the source requests."), "info")),
-                    vetro(action(APL.t("HDMI Handoff Status"), function () {
-                        APL.toast(APL.t("Reading HDMI handoff status…"), true);
-                        sys.nativeHandoffReport().then(function (text) {
-                            var node = document.createElement("pre");
-                            node.style.cssText = "width:900px;max-height:470px;margin:-8px auto 26px;padding:20px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:16px/1.35 monospace;white-space:pre-wrap;";
-                            node.textContent = String(text || APL.t("No HDMI handoff record")).slice(0, 2600);
-                            APL.alert({ title: APL.t("HDMI Handoff Status"), message: APL.t("Read-only diagnostic. It does not change HDMI, picture settings, APL, or Vetro."), node: node, buttons: [{ label: APL.t("OK") }] });
-                        }, function (e) { APL.toast((e && e.message) || APL.t("HDMI status unavailable")); });
-                    }, APL.t("Shows whether APL used the native CAPI helper or fell back to the Web route on the last HDMI switch. Read-only."), "info")),
                     info("Salah Launcher", function () { return APL.t("Version {v}", { v: sys.version }); }, APL.t("Based on APL Launcher by Knikt (Gero Corp.)")), 
                     info(APL.t("Sources"), function () { return "TMDB, YouTube, App Store, Apple Music"; },
                         APL.t("Movies and shows: This product uses the TMDB API but is not endorsed or certified by TMDB."))

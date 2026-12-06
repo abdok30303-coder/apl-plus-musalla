@@ -1,3 +1,16 @@
+## 8.9.133
+
+- The HDMI input screen is the original APL launcher's again, property for property, and nothing else in the launcher was touched.
+- The input tiles are the original glass icons with the input's own symbol, not the coloured HDMI-number art this fork drew.
+- The port list is the original rule again: a port the screen does not report is not listed.
+- The screen's title is the translated one again, the picker asks for the original plus icon, and the input tiles pinned to the Home Screen are the original ones (console tiles get their trending games back).
+- The request to the TV is the original one again, field for field: the four fields (input number, input type, the screen's own input name, Samsung's theme icon), the app-control call with `mbrIndex` only, then the root `app_launcher` call with `__K_EX_LAUNCH_REQUESTOR` only, with Game Mode applied before it the way the original does.
+- Everything this fork had built around that request is out of the path: the native C# helper, the source read-back, the route ladder (app-control, then window API, then `app_launcher`), the twenty-step log, the media release before the request, the background-radio nudge after it, and the optional picture correction.
+- The HDMI toggles go with it, because there is nothing left for them to change: "Use the Screen's Input Name", "Neutral HDMI Picture on Open" and "HDMI via Samsung Home" are out of Settings > Gaming, and the "HDMI Handoff Status" screen is out of Settings > About This Screen.
+- The compiled helper is no longer packaged: `native/APLSourceHandoff.dll` and its runtime config stay in the repo and out of the `.wgt`.
+- The HDMI recording screen (the START button and its empty state) is untouched: this release is about the input screen only.
+- No daemon or updater change.
+
 ## 8.9.132
 
 - The HDMI cover option is out of this release. It no longer appears in Settings, and its code is out of the build: the settings menu, the four-digit code screen, the cover page and the block on the Sources and Smart Hub tiles all go with it.
