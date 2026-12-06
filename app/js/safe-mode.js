@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.133:  شاشة المداخل HDMI رجعت زي اللانشر الأصلي بالظبط — نفس أيقونات البلور ونفس قايمة المنافذ ونفس اسم الشاشة المترجم، وطلب الفتح بقى هو الأصلي بالحرف (أربع حقول، app-control وبعده app_launcher) من غير مساعد native ولا قراءة رجوع ولا سلّم طرق ولا سجل خطوات. واتشالت من الإعدادات: «اسم المدخل من الشاشة»، «صورة HDMI محايدة»، «HDMI عن طريق هوم سامسونج»، وشاشة «حالة تسليم HDMI». مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.132:  خيار طبقة ستر HDMI اتشال من النسخة دي — مش هيظهر في الإعدادات تاني لحد ما نلاقي طريقة نظبّطه بيها على التلفزيون. الكود محفوظ على فرع لوحده، والمداخل بترجع تفتح بالطريقة العادية. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.129: أمر فتح المدخل بقى زي اللانشر الأصلي بالحرف — أيقونة المصدر .webp، والـrequestor مع app_launcher بس، والـmbrIndex مع app-control بس، والترتيب: app-control ثم app_launcher ثم tvwindow. والتحقق إن الشاشة اتغيّرت فعلًا زي 128. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.128: فتح HDMI بقى يتأكد إن الشاشة اتغيّرت فعلًا — بعد كل محاولة بيسأل التلفزيون هو على أنهي مدخل، ولو ماتغيّرش بيكمّل على الطريق اللي بعده (tvwindow الأول) بدل ما يوقف على كلمة «نجح». وكل خطوة بتسجّل المصدر الحالي قبلها وبعدها. مفيش تغيير في الديمون ولا التحديث.",
@@ -221,6 +222,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.133: the HDMI input screen is the original APL launcher's again — the same glass icons, the same port list and the same translated screen title, and the request to the TV is the original one, field for field (four fields, app-control then app_launcher) with no native helper, no read-back, no route ladder and no step log. Gone from Settings: 'Use the Screen's Input Name', 'Neutral HDMI Picture on Open', 'HDMI via Samsung Home', and the HDMI Handoff Status screen. No daemon or updater change.",
                 "✔ 8.9.132:  the HDMI cover option is out of this release. It no longer appears in Settings until it is made to work on the TV; the code is kept on its own branch, and inputs open the usual way again. No daemon or updater change.",
                 "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
