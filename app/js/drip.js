@@ -28,7 +28,7 @@
         return (ng ? "-" : "") + cur() + dg(grp(ng ? parts[0].slice(1) : parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
     }
     function pctv(x) { return dg((isFinite(x) ? x : 0).toFixed(2)) + "%"; }
-    function dateStr(t) { var d = new Date(t); return dg(String(d.getUTCMonth() + 1).padStart(2, "0")) + "/" + dg(String(d.getUTCDate()).padStart(2, "0")) + "/" + dg(d.getUTCFullYear()); }
+    function dateStr(t) { var d = new Date(t), m = MONTHS[d.getUTCMonth()]; return dg(String(d.getUTCDate())) + " " + T(m[0], m[1]) + " " + dg(String(d.getUTCFullYear())); }
     var DAY = 86400000;
     var MONTHS = [["يناير", "January"], ["فبراير", "February"], ["مارس", "March"], ["أبريل", "April"], ["مايو", "May"], ["يونيو", "June"], ["يوليو", "July"], ["أغسطس", "August"], ["سبتمبر", "September"], ["أكتوبر", "October"], ["نوفمبر", "November"], ["ديسمبر", "December"]];
     var COMPARES = [
@@ -245,8 +245,8 @@
         var wrap = el("div", "dr-txt");
         var h = "";
         h += row(T("الرمز", "Symbol"), esc(syms[0]), r2 ? esc(syms[1]) : null);
-        h += row(T("تاريخ البداية", "Start date"), '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r.startT) + "</span>", r2 ? '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r2.startT) + "</span>" : null);
-        h += row(T("تاريخ النهاية", "End date"), '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r.endT) + "</span>", r2 ? '<span style="direction:ltr;unicode-bidi:isolate">' + dateStr(r2.endT) + "</span>" : null);
+        h += row(T("تاريخ البداية", "Start date"), '<span style="unicode-bidi:isolate">' + dateStr(r.startT) + "</span>", r2 ? '<span style="unicode-bidi:isolate">' + dateStr(r2.startT) + "</span>" : null);
+        h += row(T("تاريخ النهاية", "End date"), '<span style="unicode-bidi:isolate">' + dateStr(r.endT) + "</span>", r2 ? '<span style="unicode-bidi:isolate">' + dateStr(r2.endT) + "</span>" : null);
         h += row(T("سعر السهم في البداية", "Start price/share"), money(r.startPrice), r2 ? money(r2.startPrice) : null);
         h += row(T("سعر السهم في النهاية", "End price/share"), money(r.endPrice), r2 ? money(r2.endPrice) : null);
         if (reinv) {
