@@ -18,6 +18,12 @@ var depLine = lineWith(rt, '"Savings run out at age"');
 assert.ok(!/#ef4444/.test(depLine), "the depletion age is no longer alarm red");
 assert.ok(/#f59e0b/.test(depLine), "the depletion age takes the window's amber warning tone");
 
+/* 1b. the rest of the retirement window follows: a plan that fails under volatility and a balance that goes
+   negative in the yearly table are warnings too, and no alarm red is left anywhere in the file. */
+assert.strictEqual(rt.indexOf("#ef4444"), -1, "no alarm red left in retire.js");
+assert.ok(/#f59e0b/.test(lineWith(rt, "Plan success rate under market volatility")), "the monte-carlo failure line takes the amber");
+assert.ok(/#f59e0b/.test(lineWith(rt, "r.bal < 0")), "a negative balance in the yearly table takes the amber");
+
 /* 2. financial health: the grade colour and the bar share one colour per band, and the bands step green -> teal ->
    light blue -> amber -> orange -> red. The saturated browser blue that broke the step is gone. */
 var fh = src("finhealth.js");
@@ -36,6 +42,18 @@ var bar = lineWith(fh, 'class="fh-bar"');
 assert.ok(/background:" \+ g\[2\]/.test(bar), "the bar still takes the band colour");
 var grade = lineWith(fh, 'class="fh-grade"');
 assert.ok(/color:' \+ g\[2\]/.test(grade), "the grade line still takes the band colour");
+
+/* 2b. the retirement score bar uses the same palette, so the two bars read the same way. */
+var scSrc = /    var SCORES = (\[\[.*?\]\]);/.exec(rt);
+assert.ok(scSrc, "SCORES found");
+var scores = new Function("return " + scSrc[1] + ";")();
+var scCols = scores.map(function (x) { return x[2]; });
+scCols.forEach(function (c) { assert.ok(bands.indexOf(c) >= 0, "retirement band " + c + " is one of the financial-health bands"); });
+assert.strictEqual(scCols.length, 4, "four retirement bands");
+assert.strictEqual(scCols[3], "#22c55e", "On Track is the green");
+assert.strictEqual(scCols[2], bands[1], "Really Close is the same teal as the A band");
+assert.strictEqual(scCols[1], bands[2], "Getting Warm is the same light blue as the B band");
+assert.strictEqual(scCols[0], bands[3], "Nice Start is the same amber as the C band");
 
 /* 3. DRIP: dates read day, month name, year in both languages, never MM/DD/YYYY. */
 var dp = src("drip.js");

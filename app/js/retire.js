@@ -38,7 +38,7 @@
     ];
     var CURINC = ["curIncome", "دخلك الشهري الحالي (بعملتك)", "Your current monthly income (your currency)", "قبل الضريبة؛ يُستخدم مع نسبة الاستبدال", "Before tax; used with the replacement rate", 0];
     var REPL = ["replPct", "نسبة الاستبدال المطلوبة (%)", "The replacement rate you want (%)", "القاعدة الشائعة: 70-80% من دخلك قبل التقاعد", "The common rule: 70-80% of pre-retirement income", 1];
-    var SCORES = [["بداية طيبة", "Nice Start", "#f59e0b"], ["تقترب", "Getting Warm", "#60a5fa"], ["قريب جداً", "Really Close", "#3b82f6"], ["على المسار الصحيح", "On Track", "#22c55e"]];
+    var SCORES = [["بداية طيبة", "Nice Start", "#f59e0b"], ["تقترب", "Getting Warm", "#60a5fa"], ["قريب جداً", "Really Close", "#2dd4bf"], ["على المسار الصحيح", "On Track", "#22c55e"]];
     var GUIDE = [
         ["ماذا تحسب هذه الحاسبة؟", "What does this calculator compute?",
             "أربعة أرقام:\n١. المدخرات المتوقعة عند التقاعد: مدخراتك الحالية تنمو بالعائد الاستثماري، ويُضاف إليها ادخارك الشهري (مع زيادته السنوية) حتى سن التقاعد، وأي دفعات لمرة واحدة.\n٢. المدخرات المطلوبة عند التقاعد: المبلغ الذي يكفي لسحب دخلك السنوي (مرفوعاً بالتضخم، وبعد خصم أي دخل آخر بعد التقاعد، ومضروباً في عكس الضريبة) حتى العمر المتوقع، مع ترك المبلغ الذي تريده.\n٣. الفائض أو العجز: الفرق بينهما.\n٤. الادخار الشهري الإضافي اللازم لتغطية العجز كاملاً.",
@@ -237,7 +237,7 @@
             h += '<div class="rt-out"><span>' + esc(T("الدخل المستدام بقاعدة ٤٪", "Sustainable income by the 4% rule")) + "</span><b>" + money(swr) + "</b></div>";
             var df = Math.pow(1 + d.inflPct / 100, Math.max(0, d.retireAge - d.age));
             if (df > 1) h += '<div class="rt-out"><span>' + esc(T("بقيمة اليوم: المتوقع · المطلوب", "In today's value: projected · needed")) + "</span><b>" + money(r.projected / df) + " · " + money(r.needed / df) + "</b></div>";
-            if (d.volPct > 0) { var prob = APL.retireEngine.monteCarlo(d, 500, 42); h += '<div class="rt-out"><span>' + esc(T("نسبة نجاح الخطة مع تقلب السوق (٥٠٠ محاكاة)", "Plan success rate under market volatility (500 runs)")) + "</span><b style=\"color:" + (prob >= 0.8 ? "#22c55e" : prob >= 0.5 ? "#f59e0b" : "#ef4444") + "\">" + dg(Math.round(prob * 100)) + "%</b></div>"; }
+            if (d.volPct > 0) { var prob = APL.retireEngine.monteCarlo(d, 500, 42); h += '<div class="rt-out"><span>' + esc(T("نسبة نجاح الخطة مع تقلب السوق (٥٠٠ محاكاة)", "Plan success rate under market volatility (500 runs)")) + "</span><b style=\"color:" + (prob >= 0.8 ? "#22c55e" : "#f59e0b") + "\">" + dg(Math.round(prob * 100)) + "%</b></div>"; }
             h += '<div class="rt-ban" style="text-align:center;font-weight:700;color:' + sc[2] + '">' + esc(T(sc[0], sc[1])) + "</div>";
             h += '<div class="rt-segs">' + [0, 1, 2, 3].map(function (i) { return '<i class="' + (i <= r.score ? "on" : "") + '"></i>'; }).join("") + "</div>";
             h += '<div class="rt-sclbl"><span>' + esc(T("بداية طيبة", "Nice Start")) + "</span><span>" + esc(T("على المسار", "On Track")) + "</span></div>";
@@ -254,7 +254,7 @@
         var hd = el("div", "rt-row", "<div style='display:flex;flex:1;justify-content:space-between;font-size:22px;color:#d9a184'><span>" + esc(T("العمر", "Age")) + "</span><span>" + esc(T("إيداع", "Paid in")) + "</span><span>" + esc(T("سحب", "Withdrawn")) + "</span><span>" + esc(T("الرصيد", "Balance")) + "</span></div>");
         hd.style.border = "none"; list.appendChild(hd);
         APL.retireEngine.table(d).forEach(function (r) {
-            var row = el("div", "rt-row", "<div style='display:flex;flex:1;justify-content:space-between;font-size:24px'><span>" + dg(r.age) + "</span><span>" + (r.dep ? num(r.dep) : "—") + "</span><span>" + (r.wd ? num(r.wd) : "—") + "</span><span style='color:" + (r.bal < 0 ? "#ef4444" : "#d9a184") + "'>" + num(r.bal) + "</span></div>");
+            var row = el("div", "rt-row", "<div style='display:flex;flex:1;justify-content:space-between;font-size:24px'><span>" + dg(r.age) + "</span><span>" + (r.dep ? num(r.dep) : "—") + "</span><span>" + (r.wd ? num(r.wd) : "—") + "</span><span style='color:" + (r.bal < 0 ? "#f59e0b" : "#d9a184") + "'>" + num(r.bal) + "</span></div>");
             row.style.padding = "5px 24px"; row.style.margin = "3px 0"; list.appendChild(row);
         });
         st.txtEl = list;
