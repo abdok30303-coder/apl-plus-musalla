@@ -1,7 +1,10 @@
 /* ============================================================
    home-wallpapers.js — local home-screen and screen-saver pictures.
 
-   Thirty-three user-supplied wallpapers are packaged in images/wallpapers/.
+   Fifty-three wallpapers are packaged in images/wallpapers/: forty-three
+   user-supplied photographs and ten AI-generated Islamic artworks (mosques at
+   dawn and dusk, sand dunes, sea, forest, mountains, two geometric patterns
+   and two calligraphy pieces).
    They are 1920x1080 WebP files, centre-cropped to 16:9 and compressed
    for sharp full-HD playback on a 55-inch screen. They never download.
 
@@ -66,7 +69,17 @@
         { file: "images/wallpapers/wp50-dome-old-city.webp", ar: "قبة الصخرة والمدينة القديمة", en: "Dome of the Rock and the old city" },
         { file: "images/wallpapers/wp51-nabawi-wide.webp", ar: "المسجد النبوي من بعيد", en: "Al Masjid An Nabawi, wide view" },
         { file: "images/wallpapers/wp52-dome-tiles.webp", ar: "زخارف القبة", en: "Dome tilework" },
-        { file: "images/wallpapers/wp53-mosque-rose.webp", ar: "مسجد ووردة", en: "Mosque and a rose" }
+        { file: "images/wallpapers/wp53-mosque-rose.webp", ar: "مسجد ووردة", en: "Mosque and a rose" },
+        { file: "images/wallpapers/wp60-mosque-dawn.webp", ar: "مسجد وقت الشروق", en: "Mosque at sunrise" },
+        { file: "images/wallpapers/wp61-mosque-dusk.webp", ar: "مسجد وقت الغروب", en: "Mosque at dusk" },
+        { file: "images/wallpapers/wp62-dunes.webp", ar: "كثبان رملية", en: "Sand dunes" },
+        { file: "images/wallpapers/wp63-sea.webp", ar: "بحر وسماء", en: "Sea and sky" },
+        { file: "images/wallpapers/wp64-forest.webp", ar: "غابة خضراء", en: "Green forest" },
+        { file: "images/wallpapers/wp65-mountains.webp", ar: "جبال وبحيرة", en: "Mountains and a lake" },
+        { file: "images/wallpapers/wp66-girih.webp", ar: "زخرفة هندسية", en: "Geometric pattern" },
+        { file: "images/wallpapers/wp67-arabesque.webp", ar: "زخرفة عربية", en: "Arabesque pattern" },
+        { file: "images/wallpapers/wp68-bismillah.webp", ar: "بسم الله الرحمن الرحيم", en: "Bismillah calligraphy" },
+        { file: "images/wallpapers/wp69-hamd.webp", ar: "الحمد لله", en: "Alhamdulillah calligraphy" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";

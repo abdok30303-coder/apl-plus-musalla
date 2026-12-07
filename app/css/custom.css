@@ -2079,7 +2079,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 
 .hekam-w__inner { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .hekam-w__text {
-    font-size: calc(24px * var(--hekam-scale, 1));
+    font-size: calc(28px * var(--hekam-scale, 1));   /* v8.9.134: 24 -> 28: older eyes read it from the sofa; fitHekam steps a long text down */
     line-height: 1.65;
     font-weight: 700;
     color: var(--hekam-color, #ffffff);
@@ -2091,6 +2091,20 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     color: var(--hekam-color, #1d1d1f);
     text-shadow: none;
 }
+/* v8.9.134: the source line under a hadith card (the book and the hadith's number in it).
+   Smaller and calmer than the hadith itself, gold like the rest of the launcher's citations. */
+.hekam-w__src {
+    margin-top: calc(10px * var(--hekam-scale, 1));
+    font-size: calc(17px * var(--hekam-scale, 1));
+    line-height: 1.45;
+    font-weight: 600;
+    color: #f1d394;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    opacity: .95;
+}
+.hekam-w__src .hekam-w__trn { color: #e8dcc0; opacity: .8; font-weight: 400; }
+.theme-light .hekam-w__src { color: #7a5a12; text-shadow: none; }
+.theme-light .hekam-w__src .hekam-w__trn { color: #5a4a2a; }
 
 /* Colors */
 .hekam-widget--color-gold   { --hekam-color: #ffd700; --hekam-glow: rgba(255, 215, 0, 0.45); }
@@ -2152,7 +2166,9 @@ body.mihrab-active .hekam-w__text {
 }
 
 /* Inline mode in statusx */
-.hc__text--green { color: var(--aplx-acc-hi) !important; font-weight: 700 !important; font-size: calc(22px * var(--hekam-s, 1)) !important; line-height: 1.45 !important; }
+.hc__text--green { color: var(--aplx-acc-hi) !important; font-weight: 700 !important; font-size: calc(26px * var(--hekam-s, 1)) !important; line-height: 1.45 !important; }   /* v8.9.134: 22 -> 26 */
+/* v8.9.134: the hadith's source line in the inline row (attached to the prayer strip) */
+.hc__src { display: block; margin-top: 4px; font-size: calc(15px * var(--hekam-s, 1)); font-weight: 600; color: #f1d394; opacity: .9; }
 .hc__dow--hekam { color: #ffd700 !important; }
 
 /* ===== v8.5.0: Ayah selection & Tafsir Al-Saadi modal in Mushaf ===== */

@@ -141,9 +141,11 @@ def main():
         json.dump({"v": 3, "enc": "dfl", "d": base64.b64encode(blob).decode("ascii")}, f, separators=(",", ":"))
     after = os.path.getsize(PATH)
     # the Home widget needs only the short hadiths (the ones its card can hold), so it gets its own small file
-    short = [[h["id"], h["text"]] for h in d["hadiths"] if 20 < len(h.get("text") or "") <= 220]
+    # v8.9.134: [id, Arabic, English]. The English is the translation the book already ships (sunnah.com), so an
+    # English screen shows an English hadith under the same source line instead of Arabic inside an English launcher.
+    short = [[h["id"], h["text"], h.get("en") or ""] for h in d["hadiths"] if 20 < len(h.get("text") or "") <= 220]
     with open(WIDGET, "w", encoding="utf-8") as f:
-        json.dump({"v": 2, "w": short}, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump({"v": 3, "w": short}, f, ensure_ascii=False, separators=(",", ":"))
     wb = os.path.getsize(WIDGET)
     print(f"riyad.json: {before:,} -> {after:,} bytes ({100 - after * 100.0 / before:.1f}% smaller)")
     print(f"  plain json {len(plain):,} -> deflate {len(blob):,}; hadiths={len(packed['hadiths'])} bab-strings={len(packed['bab'])} sources={len(packed['msrc'])}")

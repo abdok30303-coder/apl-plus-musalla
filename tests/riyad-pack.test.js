@@ -75,16 +75,17 @@ assert.ok(/Fajr/.test(byId[132].en) && /البَرْدَيْنِ/.test(byId[132]
 
 /* 5) the Home card's file: only card-sized hadiths, each one exactly as the book has it */
 var w = lib.widget;
-assert.strictEqual(w.v, 2, "the widget file carries its version");
+assert.strictEqual(w.v, 3, "the widget file carries its version");
 assert.ok(Array.isArray(w.w) && w.w.length >= 300, "the card pool is there: " + (w.w && w.w.length));
 assert.ok(w.w.length < 1896, "the card does not need the whole book");
 var seen = {};
 w.w.forEach(function (row) {
-    assert.ok(Array.isArray(row) && row.length === 2, "a card row is [id, text]");
+    assert.ok(Array.isArray(row) && row.length === 3, "a card row is [id, text, English]");
     var h = byId[row[0]];
     assert.ok(h, "card row " + row[0] + " is not a hadith of the book");
     assert.strictEqual(h.text, row[1], "card row " + row[0] + " must be the book's own text");
     assert.ok(row[1].length > 20 && row[1].length <= 220, "card row " + row[0] + " is not card-sized: " + row[1].length);
+    assert.strictEqual(h.en || "", row[2], "card row " + row[0] + " carries the book's own translation");
     assert.ok(!seen[row[0]], "card row " + row[0] + " appears twice");
     seen[row[0]] = 1;
 });

@@ -26,6 +26,12 @@
 
     /* v8.7.22: English text for strings that were written in Arabic only */
     var HT_D = {
+        /* v8.9.134: the widget's rhythm */
+        "وقت تغيير الويدجت": "When the widget changes",
+        "كل ٥ دقائق": "Every 5 minutes",
+        "حكمة وحديث لليوم كله": "One for the whole day",
+        "كل ما تفتح الشاشة": "Each time the screen opens",
+        "الحكمة والحديث بيتغيّروا إمتى؟ «كل ٥ دقائق» زي الأول. «اليوم كله» بيثبّت حكمة وحديث واحد من أول اليوم لآخره ويتغيّر بعد نص الليل. «كل ما تفتح الشاشة» بيغيّرهم لما ترجع للشاشة الرئيسية بس، من غير مؤقّت.": "When the wisdom and the hadith change. Every 5 minutes is how it always worked. One for the whole day keeps one wisdom and one hadith from the start of the day to its end, and changes them after midnight. Each time the screen opens changes them only when you come back to the Home Screen, with no timer.",
         /* v8.7.24: English for rows that were Arabic only (applied to the whole tree by enTree) */
         "آخر نسخة شغالة": "Last Working Version",
         "نسخة احتياطية من اللانشر على التلفزيون، والرجوع ليها لو النسخة الجديدة وقفت في التشغيل.": "A backup copy of the launcher on the TV, to go back to if the new version stops at startup.",
@@ -83,6 +89,8 @@
         "تطبيقات مسموحة، حد يومي، قفل الصلاة والنوم. للكبار فقط.": "Allowed apps, a daily limit, and a prayer and sleep lock. For adults only.",
         "ويدجت حكم ومواعظ بالرئيسية": "Wisdom & Sermons Home Widget",
         "ويدجت حكم ومواعظ (٥ دقائق)": "Wisdom & Sermons Widget (5 min)",
+        "ويدجت حكم ومواعظ": "Wisdom & Sermons Widget",
+        "يعرض كارت حكمة أو موعظة منفصل على الشاشة الرئيسية، ويتغيّر على الإيقاع اللي تحت (أوفلاين).": "A separate wisdom or sermon card on the Home Screen, changing on the rhythm below (offline).",
         "يعرض كارت حكمة أو موعظة منفصل على الشاشة الرئيسية ويتغير تلقائياً كل ٥ دقائق (أوفلاين).": "Shows a separate wisdom or sermon card on the Home Screen, changing every 5 minutes (offline).",
         "موضع ويدجت الحكمة": "Wisdom Widget Position",
         "فوق التطبيقات بالمنتصف": "Above the apps, centered",
@@ -999,12 +1007,17 @@
                 toggle(HT("\u0639\u0631\u0636 \u0627\u0644\u0648\u064a\u062f\u062c\u062a \u0628\u0627\u0644\u0634\u0627\u0634\u0629 \u0643\u0627\u0645\u0644\u0629"), "prayerWidgetFull",
                     HT("\u0627\u0644\u0648\u064a\u062f\u062c\u062a \u0628\u064a\u0627\u062e\u062f \u0639\u0631\u0636 \u0627\u0644\u0634\u0627\u0634\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629 \u0641\u0648\u0642 \u0635\u0641 \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a\u060c \u0648\u0645\u0639\u0627\u0647 \u0623\u0642\u0631\u0628 \u0664 \u0645\u0646\u0627\u0633\u0628\u0627\u062a \u0648\u0627\u0644\u0645\u0647\u0627\u0645 \u0648\u0627\u0644\u0637\u0642\u0633.")),
                 toggle(HT("ويدجت حكم ومواعظ بالرئيسية"), "hekamWidget",
-                    HT("يعرض كارت حكمة أو موعظة منفصل على الشاشة الرئيسية ويتغير تلقائياً كل ٥ دقائق (أوفلاين).")),
+                    HT("يعرض كارت حكمة أو موعظة منفصل على الشاشة الرئيسية، ويتغيّر على الإيقاع اللي تحت (أوفلاين).")),
                 choice(HT("محتوى الويدجت"), "hekamWidgetMode", [
                     ["hk", HT("حكمة بس")],
                     ["hd", HT("أحاديث بس")],
                     ["both", HT("الاتنين: الحديث تحت الحكمة")]
                 ], HT("نفس الكارت والمقاس والمكان؛ الاختيار ده بيحدد المحتوى: حكمة، حديث من رياض الصالحين، أو الاتنين مع بعض.")),
+choice(HT("وقت تغيير الويدجت"), "hekamRotate", [
+                    ["five", HT("كل ٥ دقائق")],
+                    ["day", HT("حكمة وحديث لليوم كله")],
+                    ["open", HT("كل ما تفتح الشاشة")]
+                ], HT("الحكمة والحديث بيتغيّروا إمتى؟ «كل ٥ دقائق» زي الأول. «اليوم كله» بيثبّت حكمة وحديث واحد من أول اليوم لآخره ويتغيّر بعد نص الليل. «كل ما تفتح الشاشة» بيغيّرهم لما ترجع للشاشة الرئيسية بس، من غير مؤقّت.")),
                 choice(HT("موضع ويدجت الحكمة"), "hekamPos", [
                     ["above-dock", HT("فوق التطبيقات بالمنتصف")],
                     ["top-center", HT("أعلى المنتصف")],
@@ -1716,13 +1729,18 @@
                         toggle("\u0623\u064a\u0642\u0648\u0646\u0627\u062a \u0623\u0648\u0646\u0644\u0627\u064a\u0646", "onlineIcons", "\u0623\u064a\u0642\u0648\u0646\u0627\u062a \u062d\u0642\u064a\u0642\u064a\u0629 \u0645\u0646 \u0643\u062a\u0627\u0644\u0648\u062c \u0627\u0644\u062a\u0637\u0628\u064a\u0642\u0627\u062a. \u0645\u062d\u062a\u0627\u062c \u0646\u062a."),
                         toggle("\u0644\u0648\u0646 \u0645\u0646 \u0627\u0644\u062e\u0644\u0641\u064a\u0629", "wallTint", "\u0644\u0645\u0633\u0629 \u0644\u0648\u0646 \u062e\u0641\u064a\u0641\u0629 \u0645\u0646 \u0635\u0648\u0631\u0629 \u0627\u0644\u062e\u0644\u0641\u064a\u0629 \u0627\u0644\u0645\u062d\u0644\u064a\u0629."),
                         toggle("\u062d\u0631\u0643\u0629 \u0627\u0644\u0645\u062d\u0631\u0627\u0628 \u0627\u0644\u062d\u064a", "ambientFx", "\u062a\u062f\u0631\u0651\u062c \u0627\u0644\u0633\u0645\u0627 \u0648\u0644\u0645\u0639\u0629 \u0627\u0644\u0623\u0630\u0627\u0646 \u0627\u0644\u0645\u062a\u062d\u0631\u0643\u0629."),
-                        toggle(HT("ويدجت حكم ومواعظ (٥ دقائق)"), "hekamWidget", HT("يعرض كارت حكمة أو موعظة منفصل على الشاشة الرئيسية ويتغير تلقائياً كل ٥ دقائق (أوفلاين).")),
+                        toggle(HT("ويدجت حكم ومواعظ"), "hekamWidget", HT("يعرض كارت حكمة أو موعظة منفصل على الشاشة الرئيسية، ويتغيّر على الإيقاع اللي تحت (أوفلاين).")),
                         choice(HT("محتوى الويدجت"), "hekamWidgetMode", [
                             ["hk", HT("حكمة بس")],
                             ["hd", HT("أحاديث بس")],
                             ["both", HT("الاتنين: الحديث تحت الحكمة")]
                         ], HT("نفس الكارت والمقاس والمكان؛ الاختيار ده بيحدد المحتوى: حكمة، حديث من رياض الصالحين، أو الاتنين مع بعض.")),
-                        choice(HT("موضع ويدجت الحكمة"), "hekamPos", [
+        choice(HT("وقت تغيير الويدجت"), "hekamRotate", [
+                    ["five", HT("كل ٥ دقائق")],
+                    ["day", HT("حكمة وحديث لليوم كله")],
+                    ["open", HT("كل ما تفتح الشاشة")]
+                ], HT("الحكمة والحديث بيتغيّروا إمتى؟ «كل ٥ دقائق» زي الأول. «اليوم كله» بيثبّت حكمة وحديث واحد من أول اليوم لآخره ويتغيّر بعد نص الليل. «كل ما تفتح الشاشة» بيغيّرهم لما ترجع للشاشة الرئيسية بس، من غير مؤقّت.")),
+                choice(HT("موضع ويدجت الحكمة"), "hekamPos", [
                             ["above-dock", HT("فوق التطبيقات بالمنتصف")],
                             ["top-center", HT("أعلى المنتصف")],
                             ["top-right", HT("أعلى اليمين")],

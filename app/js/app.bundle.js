@@ -5985,6 +5985,12 @@ window.APL_LANG_FR = {
  "Shows the full prayer widget (times, weather, tasks and occasions) below the Quran player. On by default.": "Affiche le widget de prière complet (horaires, météo, tâches et occasions) sous le lecteur du Coran. Activé par défaut.",
  "Kid Mode Limits": "Limites du mode enfant",
  "Allowed apps, a daily limit, and a prayer and sleep lock. For adults only.": "Applications autorisées, une limite quotidienne, et un verrouillage pour la prière et le sommeil. Réservé aux adultes.",
+ "When the widget changes": "Quand le widget change",
+ "One for the whole day": "Un seul pour toute la journée",
+ "Each time the screen opens": "À chaque ouverture de l'écran",
+ "When the wisdom and the hadith change. Every 5 minutes is how it always worked. One for the whole day keeps one wisdom and one hadith from the start of the day to its end, and changes them after midnight. Each time the screen opens changes them only when you come back to the Home Screen, with no timer.": "Quand la sagesse et le hadith changent. « Toutes les 5 minutes » est le fonctionnement d'origine. « Un seul pour toute la journée » garde une sagesse et un hadith du début à la fin de la journée, et les change après minuit. « À chaque ouverture de l'écran » ne les change qu'au retour à l'écran d'accueil, sans minuteur.",
+ "Wisdom & Sermons Widget": "Widget Sagesses et sermons",
+ "A separate wisdom or sermon card on the Home Screen, changing on the rhythm below (offline).": "Une carte séparée de sagesse ou de sermon sur l'écran d'accueil, qui change selon le rythme ci-dessous (hors ligne).",
  "Wisdom & Sermons Home Widget": "Widget Sagesses et sermons de l'accueil",
  "Wisdom & Sermons Widget (5 min)": "Widget Sagesses et sermons (5 min)",
  "Shows a separate wisdom or sermon card on the Home Screen, changing every 5 minutes (offline).": "Affiche une carte de sagesse ou de sermon séparée sur l'écran d'accueil, qui change toutes les 5 minutes (hors ligne).",
@@ -10757,6 +10763,7 @@ window.APL_CATALOG = [
 
     var box = null;
     var rows = {};              // id -> { el, order }
+    function tx(s) { return APL.tx ? APL.tx(s) : s; }
 
     function build() {
         if (box) return box;
@@ -10944,7 +10951,24 @@ window.APL_CATALOG = [
             }
         });
     }
+    /* v8.9.134: the widget's own rhythm (Settings > Prayer > the wisdom widget).
+       five = a new wisdom every five minutes and every time the Home Screen comes back (the way it always worked);
+       day  = one wisdom and one hadith for the whole day, the same after a restart, a new pair after midnight;
+       open = a new pair each time the Home Screen comes back, and nothing on a timer. */
+    var DAYKEY = "apl.hk.day.v1";
+    function rotateMode() { var m = APL.sys && APL.sys.pref ? APL.sys.pref("hekamRotate") : ""; return (m === "day" || m === "open") ? m : "five"; }
+    function dayRead() { try { var o = JSON.parse(global.localStorage.getItem(DAYKEY) || "null"); return (o && o.day === dayKey()) ? o : null; } catch (e) { return null; } }
+    function dayPut(k, v) { try { var o = dayRead() || { day: dayKey() }; o[k] = v; global.localStorage.setItem(DAYKEY, JSON.stringify(o)); } catch (e) {} }
     function hekamPick() {
+        if (rotateMode() === "day") {
+            var dd = dayRead();
+            if (dd && dd.hk && dd.hk.text) { hekamCur = dd.hk; hekamLastPick = Date.now(); return hekamCur; }
+        }
+        var out = hekamPickAny();
+        if (out && rotateMode() === "day") dayPut("hk", { id: out.id, text: out.text, ref: out.ref || "", sec: out.sec || "" });
+        return out;
+    }
+    function hekamPickAny() {
         if (hkIndex && hkIndex.length && hkTotal > 0) {
             var r = Math.floor(Math.random() * hkTotal), sec = hkIndex[hkIndex.length - 1];
             for (var i = 0; i < hkIndex.length; i++) { r -= hkIndex[i].count; if (r < 0) { sec = hkIndex[i]; break; } }
@@ -11054,6 +11078,7 @@ window.APL_CATALOG = [
             if (!hkIndex && !hekamCache) { loadHekam(); return; }
             if (!force && Date.now() - hekamLastPick < 4000) return;
             hekamPick();
+            hadithPick();   /* v8.9.134: the hadith moves with the wisdom on the same rhythm */
             if (widgetOn) updateHekamWidget();
             if (fullOn || hkInFrame()) { lastSig = null; paint(); }
         } catch (e) {}
@@ -11094,11 +11119,22 @@ window.APL_CATALOG = [
             hadithLoading = false;
             if (e || !d || !d.w || !d.w.length) return;
             hadithCache = [];
-            for (var i = 0; i < d.w.length; i++) hadithCache.push({ id: d.w[i][0], text: d.w[i][1] });
+            /* v8.9.134: [id, Arabic, English] - the English is the translation the book ships (sunnah.com), so an
+               English screen shows an English hadith instead of Arabic inside an English launcher */
+            for (var i = 0; i < d.w.length; i++) hadithCache.push({ id: d.w[i][0], text: d.w[i][1], en: d.w[i][2] || "" });
             updateHadithWidget();
         });
     }
     function hadithPick() {
+        if (rotateMode() === "day") {
+            var dd = dayRead();
+            if (dd && dd.hd && dd.hd.text) { hadithCur = dd.hd; return hadithCur; }
+        }
+        var out = hadithPickAny();
+        if (out && rotateMode() === "day") dayPut("hd", { id: out.id, text: out.text, en: out.en || "" });
+        return out;
+    }
+    function hadithPickAny() {
         if (!hadithCache) { loadHadith(); return null; }
         var pool = [], i, t;
         for (i = 0; i < hadithCache.length; i++) { t = String(hadithCache[i].text || ""); if (t.length > 20 && t.length <= HADITH_MAXLEN) pool.push(hadithCache[i]); }
@@ -11109,7 +11145,17 @@ window.APL_CATALOG = [
         hadithCur = pool[j];
         return hadithCur;
     }
-    function hadithText(it) { return it ? String(it.text || "") : ""; }
+    /* v8.9.134: the card in the screen's language. The Arabic is the book's own text; the English is the translation the
+       book ships. A hadith with no verified English stays in Arabic rather than showing an invented one. */
+    function hadithText(it) { if (!it) return ""; if (APL.lang !== "ar" && it.en) return String(it.en); return String(it.text || ""); }
+    /* v8.9.134: the source line under the hadith: the book and the hadith's own number in it. The number is the book's id
+       in data/riyad, so the line can always be checked against the text that ships. */
+    function hadithRef(it) {
+        if (!it || it.id === undefined || it.id === null) return "";
+        var n = APL.digits ? APL.digits(String(it.id)) : String(it.id);
+        return (APL.lang === "ar" ? "\u0631\u064a\u0627\u0636 \u0627\u0644\u0635\u0627\u0644\u062d\u064a\u0646 \u00b7 \u062d\u062f\u064a\u062b " : tx("Riyad as-Salihin \u00b7 Hadith ")) + n;
+    }
+    function hadithTrNote() { return APL.lang === "ar" ? "" : tx("Translation: sunnah.com"); }
     function buildHadithBox() {
         if (hadithBox) return hadithBox;
         hadithBox = document.createElement("div");
@@ -11143,10 +11189,12 @@ window.APL_CATALOG = [
             }
         }
         var r = hekamBox.getBoundingClientRect();
-        /* horizontally the hadith keeps its own class anchoring (the same centre/left/right as the wisdom) and copies the
-           wisdom's measured width, so a re-fit of the wisdom can never leave the two cards out of line; only the vertical
-           position is taken from the wisdom's rect, right under it */
-        hadithBox.style.left = ""; hadithBox.style.right = ""; hadithBox.style.transform = "";
+        /* horizontally the hadith copies the wisdom's own measured placement (fitHekam put it in the gap the home panel
+           leaves free) and its width, so the pair stays in line and the hadith never slides under the prayer card;
+           only the vertical position is taken from the wisdom's rect, right under it */
+        hadithBox.style.left = hekamBox.style.left || "";
+        hadithBox.style.right = hekamBox.style.right || "";
+        hadithBox.style.transform = "";
         hadithBox.style.width = "";
         hadithBox.style.maxWidth = hekamBox.style.maxWidth || "";
         hadithBox.style.minWidth = hekamBox.style.minWidth || "";
@@ -11170,7 +11218,7 @@ window.APL_CATALOG = [
         if (!ssActive && frameWide()) {
             if (hadithBox && hadithBox.parentNode) { hadithBox.parentNode.removeChild(hadithBox); hadithBox = null; }
             lastFitH = null;
-            rows.hadith = { html: '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(hadithText(it)) + '</div></div>', order: 25 };
+            rows.hadith = { html: '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(hadithText(it)) + '</div><div class="sx-ayah__s">' + esc(hadithRef(it)) + '</div></div>', order: 25 };
             lastSig = null; paint();
             return;
         }
@@ -11183,7 +11231,8 @@ window.APL_CATALOG = [
             lastFitH = null;
             rows.hadith = { html: '<div class="statusx__card hc__row hc__row--hekam hk-wide" style="--hekam-s:' + (scale / 100) + '">' +
                 '<div class="hc__cell"><span class="hc__label hc__label--hekam">' + APL.enx("\u062d\u062f\u064a\u062b \u0627\u0644\u064a\u0648\u0645") + '</span></div>' +
-                '<div class="hc__date hc__date--hekam"><span class="hc__greg hc__greg--hekam hc__text--green"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(hadithText(it)) + '</span></div>' +
+                '<div class="hc__date hc__date--hekam"><span class="hc__greg hc__greg--hekam hc__text--green"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(hadithText(it)) + '</span>' +
+                '<span class="hc__src">' + esc(hadithRef(it)) + '</span></div>' +
             '</div>', order: 26 };
             lastSig = null; paint();
             return;
@@ -11192,7 +11241,11 @@ window.APL_CATALOG = [
         var hb = buildHadithBox();
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color + (HK_GRADS.indexOf(color) >= 0 ? " hekam-widget--grad" : "");
         hb.style.setProperty("--hekam-scale", String(scale / 100));
-        hb.innerHTML = '<div class="hekam-w__inner"><div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + esc(hadithText(it)) + '</div></div>';
+        var href = hadithRef(it), htrn = hadithTrNote(), latin = APL.lang !== "ar" && !!it.en;
+        hb.innerHTML = '<div class="hekam-w__inner">' +
+            '<div class="hekam-w__text"' + (latin ? ' dir="ltr" style="text-align:left"' : '') + '>' + esc(hadithText(it)) + '</div>' +
+            (href ? '<div class="hekam-w__src"' + (latin ? ' dir="ltr"' : '') + '>' + esc(href) + (htrn ? ' <span class="hekam-w__trn">' + esc(htrn) + '</span>' : '') + '</div>' : '') +
+        '</div>';
         if (mode === "both" && hekamBox && hekamBox.parentNode) {
             placeHadithUnderWisdom();
             lastFitH = [hb, scale, pos, ssActive];
@@ -11325,8 +11378,10 @@ window.APL_CATALOG = [
             var sbx = stageBox(), vw = sbx.w, vh = sbx.h;
             var mihrab = !!(document.body && document.body.classList.contains("mihrab-active"));
             var centered = ssActive || pos === "above-dock" || pos === "top-center" || pos === "bottom-center";
-            var fs = mihrab ? 28 : ssActive ? 23 : Math.round(24 * (scale / 100));
-            var min = Math.max(15, Math.round(vh / 72));
+            /* v8.9.134: a bigger base for older eyes (28px at 100% instead of 24) and an 18px readable floor;
+               a long text still steps down to fit, so nothing is ever cut */
+            var fs = mihrab ? 30 : ssActive ? 25 : Math.round(28 * (scale / 100));
+            var min = Math.max(18, Math.round(vh / 60));
             var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
             var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
             var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
@@ -11405,6 +11460,8 @@ window.APL_CATALOG = [
         } catch (e) {}
     });
     function rotateHekam() {
+        /* day: the five-minute timer only looks for the change of day - the same pair all day, a new one after midnight */
+        if (rotateMode() === "day") { if (dayRead()) return; hekamCur = null; hadithCur = null; }
         hekamPick();
         hadithPick();
         updateHekamWidget();
@@ -11415,7 +11472,9 @@ window.APL_CATALOG = [
         var show2 = APL.sys && APL.sys.pref("prayerWidgetShow");
         if ((APL.sys && APL.sys.pref("hekamWidget") === true) || ssActive || (frameWide() && show2 !== "ayah" && show2 !== "tafsir")) {   /* the dome in the unified widget rotates the wisdom too - unless it shows the ayah/tafsir (claude-9a H2) */
             updateHekamWidget();
-            if (APL.timers && APL.timers.every) APL.timers.every("hekamWidget", document.body.classList.contains("mihrab-active") ? 120000 : 300000, rotateHekam);   /* v8.7.69: the Living Mihrab changes the wisdom every 2 minutes */
+            if (APL.timers && APL.timers.cancel) APL.timers.cancel("hekamWidget");
+            /* open: nothing on a timer - the pair changes when the Home Screen comes back (hekamOnHome) */
+            if (rotateMode() !== "open" && APL.timers && APL.timers.every) APL.timers.every("hekamWidget", document.body.classList.contains("mihrab-active") ? 120000 : 300000, rotateHekam);   /* v8.7.69: the Living Mihrab changes the wisdom every 2 minutes */
         } else {
             if (APL.timers && APL.timers.cancel) APL.timers.cancel("hekamWidget");
             if (rows.hekam) { delete rows.hekam; lastSig = null; paint(); }
@@ -11616,6 +11675,7 @@ window.APL_CATALOG = [
     APL.sys.onPref("prayerWidgetShow", function () { lastSig = null; paint(); if (hekamFullMode() && !hekamCache) loadHekam(); });
     APL.sys.onPref("hekamWidget", function () { armHekamWidget(); });
     APL.sys.onPref("hekamWidgetMode", function () { armHekamWidget(); });
+    APL.sys.onPref("hekamRotate", function () { armHekamWidget(); });
     APL.sys.onPref("hekamPos", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamScale", function () { updateHekamWidget(); });
     APL.sys.onPref("hekamColor", function () { updateHekamWidget(); });
@@ -11948,7 +12008,10 @@ window.APL_CATALOG = [
 /* ============================================================
    home-wallpapers.js — local home-screen and screen-saver pictures.
 
-   Thirty-three user-supplied wallpapers are packaged in images/wallpapers/.
+   Fifty-three wallpapers are packaged in images/wallpapers/: forty-three
+   user-supplied photographs and ten AI-generated Islamic artworks (mosques at
+   dawn and dusk, sand dunes, sea, forest, mountains, two geometric patterns
+   and two calligraphy pieces).
    They are 1920x1080 WebP files, centre-cropped to 16:9 and compressed
    for sharp full-HD playback on a 55-inch screen. They never download.
 
@@ -12013,7 +12076,17 @@ window.APL_CATALOG = [
         { file: "images/wallpapers/wp50-dome-old-city.webp", ar: "قبة الصخرة والمدينة القديمة", en: "Dome of the Rock and the old city" },
         { file: "images/wallpapers/wp51-nabawi-wide.webp", ar: "المسجد النبوي من بعيد", en: "Al Masjid An Nabawi, wide view" },
         { file: "images/wallpapers/wp52-dome-tiles.webp", ar: "زخارف القبة", en: "Dome tilework" },
-        { file: "images/wallpapers/wp53-mosque-rose.webp", ar: "مسجد ووردة", en: "Mosque and a rose" }
+        { file: "images/wallpapers/wp53-mosque-rose.webp", ar: "مسجد ووردة", en: "Mosque and a rose" },
+        { file: "images/wallpapers/wp60-mosque-dawn.webp", ar: "مسجد وقت الشروق", en: "Mosque at sunrise" },
+        { file: "images/wallpapers/wp61-mosque-dusk.webp", ar: "مسجد وقت الغروب", en: "Mosque at dusk" },
+        { file: "images/wallpapers/wp62-dunes.webp", ar: "كثبان رملية", en: "Sand dunes" },
+        { file: "images/wallpapers/wp63-sea.webp", ar: "بحر وسماء", en: "Sea and sky" },
+        { file: "images/wallpapers/wp64-forest.webp", ar: "غابة خضراء", en: "Green forest" },
+        { file: "images/wallpapers/wp65-mountains.webp", ar: "جبال وبحيرة", en: "Mountains and a lake" },
+        { file: "images/wallpapers/wp66-girih.webp", ar: "زخرفة هندسية", en: "Geometric pattern" },
+        { file: "images/wallpapers/wp67-arabesque.webp", ar: "زخرفة عربية", en: "Arabesque pattern" },
+        { file: "images/wallpapers/wp68-bismillah.webp", ar: "بسم الله الرحمن الرحيم", en: "Bismillah calligraphy" },
+        { file: "images/wallpapers/wp69-hamd.webp", ar: "الحمد لله", en: "Alhamdulillah calligraphy" }
     ];
 
     var KEY = "apl.wallpaper", ONLINE_KEY = "apl.onlineWallpapers";
