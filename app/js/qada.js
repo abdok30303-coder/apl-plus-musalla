@@ -97,7 +97,7 @@
     var CSS = ".qd-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
         ".qd-head{padding:28px 56px 8px}.qd-head h1{margin:0;font-size:46px;color:#d9a184}.qd-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".qd-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.qd-body h2{margin:6px 0 10px;font-size:34px}.qd-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
-        ".qd-btns{display:flex;margin-top:8px}.qd-btns>*+*{margin-inline-start:28px}.qd-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
+        ".qd-btns{display:flex;margin-top:12px}.qd-btns>*+*{margin-inline-start:28px}.qd-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
         ".qd-box .is-focused{background:rgba(177,124,106,.22)!important;border-color:#d9a184!important}" +
         ".qd-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".qd-row small{display:block;font-size:22px;opacity:.7}.qd-v{font-size:36px;color:#d9a184;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
@@ -144,7 +144,7 @@
         t = t || st.txtEl; if (!t) return;
         function fit() {
             var cs = getComputedStyle(t), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-            var bar = body.querySelector(".qd-btns"), h = body.clientHeight - t.offsetTop - (bar ? bar.offsetHeight + 10 : 100) - pad;
+            var bar = body.querySelector(".qd-btns"), h = body.clientHeight - t.offsetTop - (bar ? bar.offsetHeight + 14 : 100) - pad;
             if (h > 60) t.style.height = h + "px";
         }
         fit(); setTimeout(fit, 0);   /* again once the layout has settled: a redraw or a font swap can move the row */

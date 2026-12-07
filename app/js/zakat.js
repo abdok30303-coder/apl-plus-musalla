@@ -303,7 +303,10 @@
         function fit() {
             var bar = body.querySelector(".zk-btns"); if (!bar) return;
             var cs = getComputedStyle(t), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-            var h = body.clientHeight - t.offsetTop - bar.offsetHeight - 10 - pad;
+            /* count everything below the list (the disclaimer note and the button row), not a guessed reserve */
+            var rest = 0, n = t.nextElementSibling;
+            while (n) { var ns = getComputedStyle(n); rest += n.offsetHeight + (parseFloat(ns.marginTop) || 0) + (parseFloat(ns.marginBottom) || 0); n = n.nextElementSibling; }
+            var h = body.clientHeight - t.offsetTop - rest - 12 - pad;
             if (h > 60) t.style.height = h + "px";
         }
         fit(); setTimeout(fit, 0);   /* again once the layout has settled: a redraw or a font swap can move the row */
@@ -311,7 +314,7 @@
     var CSS = ".zk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
         ".zk-head{padding:28px 56px 8px}.zk-head h1{margin:0;font-size:46px;color:#d9a184}.zk-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".zk-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.zk-body h2{margin:6px 0 10px;font-size:34px}.zk-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
-        ".zk-btns{display:flex;margin-top:8px}.zk-btns>*+*{margin-inline-start:28px}.zk-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
+        ".zk-btns{display:flex;margin-top:12px}.zk-btns>*+*{margin-inline-start:28px}.zk-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
         ".zk-box .is-focused{background:rgba(177,124,106,.22)!important;border-color:#d9a184!important}" +
         ".zk-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".zk-row small{display:block;font-size:22px;opacity:.7}.zk-v{font-size:36px;color:#d9a184;direction:ltr;unicode-bidi:isolate;font-weight:700}" +
@@ -560,8 +563,12 @@
             note(T("fitrNote"), true);
         }
         note(T("disc"), false);
-        st.list.style.height = "78%"; st.list.style.paddingBottom = "46px"; moreCue(st.list);
+        /* the disclaimer stays visible above the buttons instead of scrolling away under them */
+        var disc = st.list.lastChild;
+        if (disc && /zk-ban/.test(disc.className)) { st.list.removeChild(disc); disc.className += " zk-disc"; disc.style.marginBottom = "12px"; }
+        st.list.style.height = "78%"; st.list.style.paddingBottom = "0px"; moreCue(st.list);
         var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : TX("About"))); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
+        if (disc && disc.parentNode !== body) body.appendChild(disc);
         bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
         if (st.remDate && APL.tasks) { var rb = el("div", "zk-btn", esc((ar() ? "ذكّرني بموعد الزكاة" : TX("Remind me of the zakat date")))); rb.style.cssText = ab.style.cssText; bar.appendChild(rb); st.items.push(rb); st.resBtn.push(rb); }
         fitAboveBar(st.list);

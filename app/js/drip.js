@@ -66,7 +66,7 @@
     var CSS = ".dr-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
         ".dr-head{padding:28px 56px 8px}.dr-head h1{margin:0;font-size:46px;color:#d9a184}.dr-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".dr-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.dr-body h2{margin:6px 0 10px;font-size:34px}.dr-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
-        ".dr-btns{display:flex;margin-top:8px}.dr-btns>*+*{margin-inline-start:28px}.dr-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
+        ".dr-btns{display:flex;margin-top:12px}.dr-btns>*+*{margin-inline-start:28px}.dr-btn{flex:1;text-align:center;padding:10px;border-radius:22px;background:rgba(255,255,255,.1);font-size:30px;border:4px solid transparent;box-sizing:border-box}" +
         ".dr-box .is-focused{background:rgba(177,124,106,.22)!important;border-color:#d9a184!important}" +
         ".dr-row{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.06);border:3px solid transparent;box-sizing:border-box}" +
         ".dr-row small{display:block;font-size:22px;opacity:.7}.dr-ban{margin:6px 0;padding:10px 20px;font-size:24px}.dr-warn{color:#ffd9a8}.dr-list{height:100%;overflow:hidden}.dr-txt{overflow:hidden;font-size:30px;line-height:1.7}" +
@@ -95,7 +95,7 @@
         t = t || st.txtEl; if (!t) return;
         function fit() {
             var cs = getComputedStyle(t), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-            var bar = body.querySelector(".dr-btns"), h = body.clientHeight - t.offsetTop - (bar ? bar.offsetHeight + 10 : 100) - pad;
+            var bar = body.querySelector(".dr-btns"), h = body.clientHeight - t.offsetTop - (bar ? bar.offsetHeight + 14 : 100) - pad;
             if (h > 60) t.style.height = h + "px";
         }
         fit(); setTimeout(fit, 0);   /* again once the layout has settled: a redraw or a font swap can move the row */
