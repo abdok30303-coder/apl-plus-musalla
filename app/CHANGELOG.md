@@ -1,3 +1,12 @@
+## 8.9.134
+
+- New Kids section: nine Arabic kids websites as frosted-glass tiles with a gold edge, one tile per site. The three new ones come first (Atfal.net, Almasid Library, Bakiif Kids), and the six sites that were already there keep their addresses.
+- Each tile opens its site in the TV's own browser. The launcher has no embedded browser, and a cross-origin frame would swallow the remote's keys, so the site is handed to the TV browser: the remote drives the page there, and Home brings the user back to the launcher.
+- The kids window's menu now has one "Kids section" row that opens the tiles, instead of six separate site rows.
+- A "Kids" tile on the Home Screen opens the section in one press.
+- Eight-pointed star marks, thin lines and dots only; site names 31px and their descriptions 28px. Five new English strings get French entries.
+- No daemon or updater change.
+
 ## 8.9.133
 
 - The HDMI input screen is the original APL launcher's again, property for property, and nothing else in the launcher was touched.

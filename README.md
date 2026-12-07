@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-8.9.133-c9973b?style=for-the-badge">
+  <img alt="version" src="https://img.shields.io/badge/version-8.9.134-c9973b?style=for-the-badge">
   <img alt="platform" src="https://img.shields.io/badge/Samsung%20Tizen-6.5%2B-1b1f4a?style=for-the-badge">
   <img alt="languages" src="https://img.shields.io/badge/UI-Arabic%20%7C%20English%20%7C%20Fran%C3%A7ais-0b6e4f?style=for-the-badge">
   <img alt="features" src="https://img.shields.io/badge/features-53%20listed-c9973b?style=for-the-badge">
@@ -200,7 +200,7 @@ Settings › HDMI Cover keeps the launcher on screen and shows an HDMI input beh
 **The easy way: Apps2Samsung** (free, no programming needed)
 
 1. On the TV, turn on **Developer Mode**: **Home › Apps**, type **12345**, switch Developer mode **On**, enter your computer's IP address, then **restart the TV**.
-2. Download `salah-launcher-v8.9.133.wgt` from the [Releases page](../../releases) (or directly: [`releases/salah-launcher-v8.9.133.wgt`](releases/salah-launcher-v8.9.133.wgt)).
+2. Download `salah-launcher-v8.9.134.wgt` from the [Releases page](../../releases) (or directly: [`releases/salah-launcher-v8.9.134.wgt`](releases/salah-launcher-v8.9.134.wgt)).
 3. Open [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases) on your computer, select your TV, choose a **custom `.wgt`**, pick the file and press **Install**.
 4. Open **Salah Launcher** from the TV's **Apps** list.
 
@@ -384,7 +384,7 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 **الطريقة السهلة: Apps2Samsung** (مجاني، من غير برمجة)
 
 1. على الشاشة فعّل **وضع المطوّر**: **الرئيسية › التطبيقات**، اكتب **12345**، شغّل وضع المطوّر، اكتب IP الكمبيوتر، وبعدها **اعمل ريستارت للتلفزيون**.
-2. نزّل `salah-launcher-v8.9.133.wgt` من صفحة [Releases](../../releases) (أو مباشرة: [`releases/salah-launcher-v8.9.133.wgt`](releases/salah-launcher-v8.9.133.wgt)).
+2. نزّل `salah-launcher-v8.9.134.wgt` من صفحة [Releases](../../releases) (أو مباشرة: [`releases/salah-launcher-v8.9.134.wgt`](releases/salah-launcher-v8.9.134.wgt)).
 3. افتح [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases) على الكمبيوتر، اختار شاشتك، اختار **`.wgt` مخصص**، حدد الملف، واضغط **Install**.
 4. افتح **صلاة لانشر** من قايمة **التطبيقات** على الشاشة.
 
