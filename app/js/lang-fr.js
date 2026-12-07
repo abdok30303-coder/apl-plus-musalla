@@ -3823,4 +3823,9 @@ window.APL_LANG_FR = {
  "This input isn't supported on this screen": "Cette entrée n'est pas prise en charge sur cet écran",
  "PC preview: input change not sent": "Aperçu PC : changement d'entrée non envoyé",
  "The screen refused the input change": "L'écran a refusé le changement d'entrée",
+ "Kids section": "Section enfants",
+ "Kids section: websites that open in the TV browser": "Section enfants : des sites qui s'ouvrent dans le navigateur de la TV",
+ "Nine tiles for Arabic kids websites: Quran, stories, games and learning. Each tile opens its site in the TV browser, where the remote drives it": "Neuf tuiles de sites arabes pour enfants : Coran, histoires, jeux et apprentissage. Chaque tuile ouvre son site dans le navigateur de la TV, où la télécommande le pilote",
+ "Arabic kids websites that open in the TV browser · the remote moves a pointer there, and Home brings you back to the launcher": "Des sites arabes pour enfants qui s'ouvrent dans le navigateur de la TV · la télécommande y déplace un pointeur, et Home vous ramène au lanceur",
+ "▲▼◀▶ move · OK opens the site in the TV browser · Back": "▲▼◀▶ se déplacer · OK ouvre le site dans le navigateur de la TV · Retour",
 };

@@ -1291,6 +1291,21 @@
         } catch (e) { toast("Couldn't check VLC installation"); }
     }
 
+    /* v8.9.133: the kids section's mark - an eight-pointed star, thin lines and a dot (no cross, no four-point diamond) */
+    function kidsStar(px) {
+        return '<svg viewBox="0 0 64 64" width="' + px + '" height="' + px + '" aria-hidden="true"><path d="M32 5 L36.4 21.4 L51.1 12.9 L42.6 27.6 L59 32 L42.6 36.4 L51.1 51.1 L36.4 42.6 L32 59 L27.6 42.6 L12.9 51.1 L21.4 36.4 L5 32 L21.4 27.6 L12.9 12.9 L27.6 21.4 Z" fill="none" stroke="#ffd36b" stroke-width="2.4" stroke-linejoin="round"/><circle cx="32" cy="32" r="3.4" fill="#ffe3a6"/></svg>';
+    }
+    /* The kids window is lazy-loaded like the other tool windows; the tile lands on the sites screen. */
+    function openKidsSection() {
+        function go() { try { if (APL.kids && APL.kids.openSites) APL.kids.openSites(); } catch (e) {} }
+        if (APL.kids && APL.kids.openSites) { go(); return; }
+        if (!APL.lazyLoad) { go(); return; }
+        APL.lazyLoad("js/kids.js", function (ok) {
+            if (ok) go();
+            else toast(APL.lang === "ar" ? "تعذّر فتح هذه الصفحة" : "Couldn't open this page");
+        });
+    }
+
     /* Apps built into the launcher, like Settings on Apple TV. */
     function virtualApps() {
         return [
@@ -1311,6 +1326,11 @@
               tileHtml: '<div class="vtile vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(112) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               shelfHtml: '<div class="brandcard__glyph vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(190) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
+            /* v8.9.133: the kids section - the kids websites as frosted gold tiles, opened by the remote */
+            { id: "apl.kids", name: APL.lang === "ar" ? "أطفال" : "Kids", virtual: true, accent: "#e8b64c", eyebrow: APL.t("SYSTEM"),
+              tileHtml: '<div class="vtile vtile--kids">' + kidsStar(112) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--kids">' + kidsStar(190) + '</div>',
+              run: openKidsSection },
             /* Online Quran Listening Widget/Page matching image-1.png */
             { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : (APL.tx ? APL.tx("Listen Quran") : "Listen Quran"), virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--quran-audio">' + APL.icon("headphones", 92, 1.6) + '</div>',

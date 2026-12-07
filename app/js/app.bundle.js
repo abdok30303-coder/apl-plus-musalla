@@ -6606,6 +6606,11 @@ window.APL_LANG_FR = {
  "This input isn't supported on this screen": "Cette entrée n'est pas prise en charge sur cet écran",
  "PC preview: input change not sent": "Aperçu PC : changement d'entrée non envoyé",
  "The screen refused the input change": "L'écran a refusé le changement d'entrée",
+ "Kids section": "Section enfants",
+ "Kids section: websites that open in the TV browser": "Section enfants : des sites qui s'ouvrent dans le navigateur de la TV",
+ "Nine tiles for Arabic kids websites: Quran, stories, games and learning. Each tile opens its site in the TV browser, where the remote drives it": "Neuf tuiles de sites arabes pour enfants : Coran, histoires, jeux et apprentissage. Chaque tuile ouvre son site dans le navigateur de la TV, où la télécommande le pilote",
+ "Arabic kids websites that open in the TV browser · the remote moves a pointer there, and Home brings you back to the launcher": "Des sites arabes pour enfants qui s'ouvrent dans le navigateur de la TV · la télécommande y déplace un pointeur, et Home vous ramène au lanceur",
+ "▲▼◀▶ move · OK opens the site in the TV browser · Back": "▲▼◀▶ se déplacer · OK ouvre le site dans le navigateur de la TV · Retour",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -31393,6 +31398,21 @@ window.APL_DEVICES = [
         } catch (e) { toast("Couldn't check VLC installation"); }
     }
 
+    /* v8.9.133: the kids section's mark - an eight-pointed star, thin lines and a dot (no cross, no four-point diamond) */
+    function kidsStar(px) {
+        return '<svg viewBox="0 0 64 64" width="' + px + '" height="' + px + '" aria-hidden="true"><path d="M32 5 L36.4 21.4 L51.1 12.9 L42.6 27.6 L59 32 L42.6 36.4 L51.1 51.1 L36.4 42.6 L32 59 L27.6 42.6 L12.9 51.1 L21.4 36.4 L5 32 L21.4 27.6 L12.9 12.9 L27.6 21.4 Z" fill="none" stroke="#ffd36b" stroke-width="2.4" stroke-linejoin="round"/><circle cx="32" cy="32" r="3.4" fill="#ffe3a6"/></svg>';
+    }
+    /* The kids window is lazy-loaded like the other tool windows; the tile lands on the sites screen. */
+    function openKidsSection() {
+        function go() { try { if (APL.kids && APL.kids.openSites) APL.kids.openSites(); } catch (e) {} }
+        if (APL.kids && APL.kids.openSites) { go(); return; }
+        if (!APL.lazyLoad) { go(); return; }
+        APL.lazyLoad("js/kids.js", function (ok) {
+            if (ok) go();
+            else toast(APL.lang === "ar" ? "تعذّر فتح هذه الصفحة" : "Couldn't open this page");
+        });
+    }
+
     /* Apps built into the launcher, like Settings on Apple TV. */
     function virtualApps() {
         return [
@@ -31413,6 +31433,11 @@ window.APL_DEVICES = [
               tileHtml: '<div class="vtile vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(112) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               shelfHtml: '<div class="brandcard__glyph vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(190) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
+            /* v8.9.133: the kids section - the kids websites as frosted gold tiles, opened by the remote */
+            { id: "apl.kids", name: APL.lang === "ar" ? "أطفال" : "Kids", virtual: true, accent: "#e8b64c", eyebrow: APL.t("SYSTEM"),
+              tileHtml: '<div class="vtile vtile--kids">' + kidsStar(112) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--kids">' + kidsStar(190) + '</div>',
+              run: openKidsSection },
             /* Online Quran Listening Widget/Page matching image-1.png */
             { id: "apl.quran.audio", name: APL.lang === "ar" ? "استماع القرآن" : (APL.tx ? APL.tx("Listen Quran") : "Listen Quran"), virtual: true, accent: "#0d9488", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--quran-audio">' + APL.icon("headphones", 92, 1.6) + '</div>',
@@ -34369,6 +34394,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.134:  قسم أطفال جديد في اللانشر — تسع بلاطات لمواقع أطفال عربية على زجاج مصنفر بإطار دهبي، وأولها أطفال٠نت ومكتبة المسيد وبقيق كيدز. كل بلاطة بتفتح موقعها في متصفح التلفزيون، وزر الرئيسية بيرجّعك للمشغّل، وبلاطة «أطفال» بقت على الشاشة الرئيسية.",
                 "✔ 8.9.133:  شاشة المداخل HDMI رجعت زي اللانشر الأصلي بالظبط — نفس أيقونات البلور ونفس قايمة المنافذ ونفس اسم الشاشة المترجم، وطلب الفتح بقى هو الأصلي بالحرف (أربع حقول، app-control وبعده app_launcher) من غير مساعد native ولا قراءة رجوع ولا سلّم طرق ولا سجل خطوات. واتشالت من الإعدادات: «اسم المدخل من الشاشة»، «صورة HDMI محايدة»، «HDMI عن طريق هوم سامسونج»، وشاشة «حالة تسليم HDMI». مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.132:  خيار طبقة ستر HDMI اتشال من النسخة دي — مش هيظهر في الإعدادات تاني لحد ما نلاقي طريقة نظبّطه بيها على التلفزيون. الكود محفوظ على فرع لوحده، والمداخل بترجع تفتح بالطريقة العادية. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.129: أمر فتح المدخل بقى زي اللانشر الأصلي بالحرف — أيقونة المصدر .webp، والـrequestor مع app_launcher بس، والـmbrIndex مع app-control بس، والترتيب: app-control ثم app_launcher ثم tvwindow. والتحقق إن الشاشة اتغيّرت فعلًا زي 128. مفيش تغيير في الديمون ولا التحديث.",
@@ -34484,6 +34510,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.134:  a new Kids section - nine Arabic kids websites as frosted-glass tiles with a gold edge, led by Atfal.net, Almasid Library and Bakiif Kids. Each tile opens its site in the TV browser, Home brings you back to the launcher, and a Kids tile now sits on the Home Screen.",
                 "✔ 8.9.133: the HDMI input screen is the original APL launcher's again — the same glass icons, the same port list and the same translated screen title, and the request to the TV is the original one, field for field (four fields, app-control then app_launcher) with no native helper, no read-back, no route ladder and no step log. Gone from Settings: 'Use the Screen's Input Name', 'Neutral HDMI Picture on Open', 'HDMI via Samsung Home', and the HDMI Handoff Status screen. No daemon or updater change.",
                 "✔ 8.9.132:  the HDMI cover option is out of this release. It no longer appears in Settings until it is made to work on the TV; the code is kept on its own branch, and inputs open the usual way again. No daemon or updater change.",
                 "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",

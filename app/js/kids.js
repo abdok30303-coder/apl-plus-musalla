@@ -94,7 +94,22 @@
         ".kd-lesswrap img{display:block;height:590px}" +
         ".kd-lcell{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:4px solid transparent;border-radius:8px;line-height:1.2}" +
         ".kd-lcell span{font-size:19px;font-weight:700;color:#14586e;max-width:100%;overflow:hidden;line-height:1.15;text-align:center;padding:0 2px}" +
-        ".kd-poster{overflow-y:auto;border-radius:12px;line-height:0}.kd-poster img{display:block;width:100%}";
+        ".kd-poster{overflow-y:auto;border-radius:12px;line-height:0}.kd-poster img{display:block;width:100%}" +
+        /* v8.9.133: the kids section - every site is a frosted gold tile, one tile per site */
+        ".kd-box.kd-box--sites{background:linear-gradient(165deg,rgba(66,52,34,.76),rgba(22,17,12,.9));border-color:#e8b64c;-webkit-backdrop-filter:blur(40px) saturate(1.45);backdrop-filter:blur(40px) saturate(1.45)}" +
+        ".kd-box--sites .kd-head h1{color:#ffd36b}.kd-box--sites .kd-head p{opacity:.9}" +
+        "body.perf .kd-box.kd-box--sites,body.no-wblur .kd-box.kd-box--sites{background:#1b140e}" +
+        ".kd-sites{display:flex;flex-wrap:wrap;height:100%;align-content:flex-start;margin:-9px}" +
+        ".kd-site{width:calc(33.333% - 18px);height:calc(33.333% - 18px);margin:9px;box-sizing:border-box;display:flex;align-items:center;padding:8px 18px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:3px solid rgba(232,182,76,.4);overflow:hidden}" +
+        ".kd-site .kd-med{flex:0 0 auto;width:84px;height:84px;margin-inline-end:16px;position:relative;display:flex;align-items:center;justify-content:center}" +
+        ".kd-site .kd-med>svg{position:absolute;left:0;top:0;width:84px;height:84px}" +
+        ".kd-site .kd-med .kd-gl{position:static;width:44px;height:44px}" +
+        ".kd-site .kd-stx{min-width:0;display:block}" +
+        ".kd-site .kd-stx b{display:block;font-size:31px;line-height:1.22;color:#ffe3a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".kd-site .kd-stx i{display:block;font-style:normal;font-size:28px;line-height:1.22;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".kd-box .kd-site.is-focused{background:linear-gradient(160deg,rgba(232,182,76,.32),rgba(232,182,76,.13))!important;border-color:#ffd36b!important;box-shadow:0 0 0 3px rgba(255,211,107,.45),0 14px 34px rgba(0,0,0,.5)}" +
+        ".kd-sites .kd-site.is-focused .kd-stx b{color:#fff}" +
+        "@media (max-width:1500px){.kd-site{padding:4px 14px}.kd-site .kd-med{display:none}.kd-site .kd-stx b{font-size:29px}.kd-site .kd-stx i{font-size:26px}}";
     var STAR_OFF = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l4.6 9.8 10.4 1.2-7.7 7.2 2 10.4L20 27.5l-9.3 5.1 2-10.4-7.7-7.2 10.4-1.2z" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2.4" stroke-linejoin="round"/></svg>';
     var STAR_ON = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 4l4.6 9.8 10.4 1.2-7.7 7.2 2 10.4L20 27.5l-9.3 5.1 2-10.4-7.7-7.2 10.4-1.2z" fill="#ffd36b" stroke="#ffd36b" stroke-width="2.4" stroke-linejoin="round"/></svg>';
     var box, headT, headS, body, foot, handler, st, S;
@@ -118,8 +133,7 @@
          ["week", "جدول الأسبوع", "The week's chart", "المهام وأيام الأسبوع من السبت إلى الجمعة بالنجوم", "Tasks and the week Saturday to Friday, with stars"],
          ["lessons", "جدول الحصص", "The lessons timetable", "صورة جدول الحصص وعليها تسجيل مادة كل حصة واسم الصف", "The timetable picture with each lesson and the grade recorded on it"],
          ["poster", "صورة جدول المهام", "The tasks chart picture", "الصورة الأصلية كاملة لجدول المهام اليومية", "The full original daily-tasks chart picture"],
-         ["site_q", "قُرّة: حفظ القرآن للأطفال (يفتح متصفح التلفزيون)", "Qurrah: Quran memorization for kids (opens the TV browser)", "موقع على الإنترنت بالعربية وبالمجان. يغادر المشغّل إلى المتصفح ويتحكم فيه الريموت كمؤشر", "A free Arabic website. It leaves the launcher for the browser, and the remote drives a pointer there"],
-         ["site_g", "GT-SARARIM: قصص واختبارات للأطفال (يفتح متصفح التلفزيون)", "GT-SARARIM: kids stories and quizzes (opens the TV browser)", "موقع على الإنترنت بالعربية وبالمجان. يغادر المشغّل إلى المتصفح ويتحكم فيه الريموت كمؤشر", "A free Arabic website. It leaves the launcher for the browser, and the remote drives a pointer there"],
+         ["sites", "قسم أطفال: مواقع تفتح في متصفح التلفزيون", "Kids section: websites that open in the TV browser", "تسع بلاطات لمواقع عربية للأطفال: قرآن وقصص وألعاب وتعلّم. كل بلاطة تفتح موقعها في متصفح التلفزيون ويتحكم فيه الريموت", "Nine tiles for Arabic kids websites: Quran, stories, games and learning. Each tile opens its site in the TV browser, where the remote drives it"],
          ["retire", "حاسبة التقاعد", "Retirement calculator", "خطط مدخرات تقاعدك: المتوقع والمطلوب والفائض والادخار الشهري الإضافي", "Plan retirement savings: projected, needed, surplus and the extra monthly saving"],
          ["drip", "حاسبة إعادة استثمار الأرباح", "DRIP returns calculator", "نمو استثمار في سهم مع أو بدون إعادة استثمار التوزيعات، ومقارنة بالسوق", "A stock investment's growth with or without reinvested dividends, and a market comparison"],
          ["hijri", "التقويم الهجري", "Hijri calendar", "شهر هجري كامل بالمناسبات والأيام البيض وما يقابله بالميلادي", "A full Hijri month with the occasions, the White Days and the Gregorian dates"],
@@ -129,6 +143,31 @@
         moreCue(list);
         foot0(T("▲▼ للتنقل · OK للاختيار · رجوع للخروج", "▲▼ move · OK select · Back to close"));
     }
+    /* ---------- v8.9.133: the kids section - the sites as tiles ---------- */
+    /* Eight-pointed star: the section's gold mark (no cross, no four-point diamond anywhere) */
+    var STAR8 = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 L36.4 21.4 L51.1 12.9 L42.6 27.6 L59 32 L42.6 36.4 L51.1 51.1 L36.4 42.6 L32 59 L27.6 42.6 L12.9 51.1 L21.4 36.4 L5 32 L21.4 27.6 L12.9 12.9 L27.6 21.4 Z" fill="none" stroke="rgba(232,182,76,.72)" stroke-width="2.2" stroke-linejoin="round"/><circle cx="32" cy="32" r="3.2" fill="rgba(255,211,107,.85)"/></svg>';
+    function gl(inner) { return '<svg class="kd-gl" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#ffe3a6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' + inner + "</g></svg>"; }
+    var SITE_GLYPH = {
+        site_q:  gl('<path d="M8 14c8-4 16-4 24 0 8-4 16-4 24 0v34c-8-4-16-4-24 0-8-4-16-4-24 0z"/><path d="M32 14v34"/>'),
+        site_g:  gl('<path d="M10 13h44v27H27L13 52V40h-3z"/><circle cx="22" cy="27" r="2.6" fill="#ffe3a6"/><circle cx="32" cy="27" r="2.6" fill="#ffe3a6"/><circle cx="42" cy="27" r="2.6" fill="#ffe3a6"/>'),
+        site_d:  gl('<circle cx="32" cy="32" r="22"/><path d="M26 21l17 11-17 11z"/>'),
+        site_dp: gl('<path d="M14 50l4-14 24-24 10 10-24 24z"/><path d="M38 16l10 10"/><path d="M18 36l10 10"/>'),
+        site_a:  gl('<circle cx="22" cy="22" r="4"/><circle cx="42" cy="22" r="4"/><circle cx="22" cy="42" r="4"/><circle cx="42" cy="42" r="4"/>'),
+        site_k:  gl('<path d="M32 7c9 8 13 19 13 30l-13 9-13-9c0-11 4-22 13-30z"/><circle cx="32" cy="26" r="5"/><path d="M20 39l-7 9 10-3M44 39l7 9-10-3"/>'),
+        site_af: gl('<path d="M32 11c12 0 21 8 21 18 0 7-6 9-11 9h-5c-4 0-6 3-5 7 1 5-2 9-7 9-9 0-14-9-14-20S20 11 32 11z"/><circle cx="24" cy="26" r="2.6" fill="#ffe3a6"/><circle cx="36" cy="22" r="2.6" fill="#ffe3a6"/><circle cx="41" cy="33" r="2.6" fill="#ffe3a6"/>'),
+        site_am: gl('<path d="M13 18h9v30h-9zM26 18h9v30h-9zM39 18h10v30H39z"/><path d="M9 50h46"/>'),
+        site_bk: gl('<rect x="12" y="12" width="40" height="40" rx="11"/><path d="M32 21l3.6 7.6 8.4 1-6.2 5.8 1.6 8.4L32 39.8l-7.4 4 1.6-8.4L20 29.6l8.4-1z"/>')
+    };
+    function drawSites() {
+        var wrap = el("div", "kd-sites"); body.appendChild(wrap);
+        Object.keys(SITES).forEach(function (k) {
+            var s = SITES[k];
+            var t = el("div", "kd-site", '<span class="kd-med">' + STAR8 + (SITE_GLYPH[k] || "") + '</span><span class="kd-stx"><b>' + esc(T(s.ar, s.en)) + '</b><i>' + esc(T(s.d0, s.d1)) + '</i></span>');
+            t.setAttribute("data-s", k); st.items.push(t); wrap.appendChild(t);
+        });
+        foot0(T("▲▼◀▶ للتنقل · OK يفتح الموقع في متصفح التلفزيون · رجوع", "▲▼◀▶ move · OK opens the site in the TV browser · Back"));
+    }
+
     /* Today: the activities as picture cards in a grid */
     var COLS = 4;
     function drawToday() {
@@ -272,9 +311,13 @@
     function show(kind, f0) {
         box.setAttribute("dir", ar() ? "rtl" : "ltr"); box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         st.kind = kind; st.items = []; st.txtEl = null; st.resBtn = null; st.cells = null; st.onBtns = false; body.innerHTML = "";
-        headT.textContent = T("أخرى", "Other");
-        headS.textContent = T("متابعة أنشطة الطفل بالنجوم وجدول الحصص بالصور · يُحفظ على الجهاز", "The child's star chart and the lessons timetable on the pin pictures · kept on the device");
-        if (kind === "menu") drawMenu(); else if (kind === "grid") drawToday(); else if (kind === "week") drawWeek(); else if (kind === "tasks") drawTasks(); else if (kind === "lessons") drawLessons(); else if (kind === "subject") drawPick(); else if (kind === "poster") drawPoster(); else if (kind === "about") drawAbout();
+        /* v8.9.133: the kids section wears the gold frosted glass; the tracker screens keep their brown panel */
+        if (box) box.classList.toggle("kd-box--sites", kind === "sites");
+        headT.textContent = kind === "sites" ? T("قسم أطفال", "Kids section") : T("أخرى", "Other");
+        headS.textContent = kind === "sites"
+            ? T("مواقع عربية للأطفال تفتح في متصفح التلفزيون · الريموت يتحرك فيها كمؤشر، وزر Home يرجعك إلى المشغّل", "Arabic kids websites that open in the TV browser · the remote moves a pointer there, and Home brings you back to the launcher")
+            : T("متابعة أنشطة الطفل بالنجوم وجدول الحصص بالصور · يُحفظ على الجهاز", "The child's star chart and the lessons timetable on the pin pictures · kept on the device");
+        if (kind === "sites") drawSites(); else if (kind === "menu") drawMenu(); else if (kind === "grid") drawToday(); else if (kind === "week") drawWeek(); else if (kind === "tasks") drawTasks(); else if (kind === "lessons") drawLessons(); else if (kind === "subject") drawPick(); else if (kind === "poster") drawPoster(); else if (kind === "about") drawAbout();
         setFocus(f0 !== undefined ? f0 : (st.f0 || 0));
     }
     function onKey(e) {
@@ -291,7 +334,14 @@
         }
         if (kind === "menu") {
             if (c === K.DOWN) setFocus(f + 1); else if (c === K.UP) setFocus(f - 1);
-            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); if (t === "site_q" || t === "site_g") openKidsSite(t); else if (t === "retire") openRetire(); else if (t === "drip") openDrip(); else if (t === "hijri") openHijri(); else show(t === "kids" ? "grid" : t); }
+            else if (c === K.ENTER) { var t = it[f].getAttribute("data-t"); if (SITES[t]) openKidsSite(t); else if (t === "retire") openRetire(); else if (t === "drip") openDrip(); else if (t === "hijri") openHijri(); else show(t === "kids" ? "grid" : t); }
+        } else if (kind === "sites") {
+            /* the tiles sit three across; the remote walks them like the Home Screen grid */
+            var ns = it.length, SCOL = 3;
+            if (c === K.DOWN) setFocus(f + SCOL < ns ? f + SCOL : f);
+            else if (c === K.UP) setFocus(f - SCOL >= 0 ? f - SCOL : f);
+            else if (c === K.LEFT || c === K.RIGHT) setFocus(f + ((c === K.RIGHT) !== ar() ? 1 : -1));
+            else if (c === K.ENTER) { var sk = it[f] && it[f].getAttribute("data-s"); if (sk && SITES[sk]) openKidsSite(sk); }
         } else if (kind === "grid") {
             var nc = st.nCards, nb = it.length - nc;
             if (c === K.DOWN) setFocus(f + COLS > nc - 1 ? Math.min(f + COLS, it.length - 1) : f + COLS);
@@ -355,17 +405,26 @@
     var lazyFail = function () { if (APL.toast) APL.toast(APL.lang === "ar" ? "\u062A\u0639\u0630\u0651\u0631 \u0641\u062A\u062D \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629" : "Couldn't open this page", true); };   /* v8.9.97: a failed lazy load used to be a dead tap */
     /* v8.9.110: two free kids websites open in the TV's own browser (APL.openUrl: org.tizen.browser, then the system's choice). They are not bundled and the launcher is left,
        because both sites answer Tab only and a cross-origin frame hides the remote's keys from us. No internet or no browser: a clear message, never a blank screen. */
-    var SITES = { site_q: "https://www.qurrah.me/", site_g: "https://salehgnutux.github.io/GT-SARARIM/web/",
-        /* v1.0: the three kids sites the user asked for. Dani Kids and Abkoor send no framing headers,
-           Arab Fingers sends X-Frame-Options: DENY and CSP frame-ancestors none, so it can only open in the browser. */
-        site_d: "https://kidsdani.com/play/?lang=ar", site_dp: "https://kidsdani.com/ar/practice/",
-        site_a: "https://www.arabfingers.site/ar/games", site_k: "https://abkoor.com/mini-games" };
+    var SITES = {
+        /* v8.9.133: the three sites the user asked for come first in the section (checked in a browser at 1920x1080: they load, RTL Arabic, no ads, Tab and Enter work) */
+        site_af: { u: "https://atfal.net/", ar: "أطفال٠نت", en: "Atfal.net", d0: "تعلّم والعب ولوّن", d1: "Learn, play and colour" },
+        site_am: { u: "https://library.almsid.com/", ar: "مكتبة المسيد", en: "Almasid Library", d0: "دروس وألعاب تعليمية", d1: "Lessons and learning games" },
+        site_bk: { u: "https://bakiifmedia.com/ar/kids", ar: "بقيق كيدز", en: "Bakiif Kids", d0: "ألعاب إسلامية بلا إعلانات", d1: "Islamic games, no ads" },
+        site_q:  { u: "https://www.qurrah.me/", ar: "قُرّة", en: "Qurrah", d0: "حفظ القرآن للأطفال", d1: "Quran memorization for kids" },
+        site_g:  { u: "https://salehgnutux.github.io/GT-SARARIM/web/", ar: "GT-SARARIM", en: "GT-SARARIM", d0: "قصص واختبارات للأطفال", d1: "Stories and quizzes for kids" },
+        /* v1.0: Dani Kids and Abkoor send no framing headers; Arab Fingers sends X-Frame-Options: DENY and CSP frame-ancestors none. */
+        site_d:  { u: "https://kidsdani.com/play/?lang=ar", ar: "داني كيدز", en: "Dani Kids", d0: "ألعاب وأنشطة", d1: "Games and activities" },
+        site_dp: { u: "https://kidsdani.com/ar/practice/", ar: "داني كيدز: تدريب", en: "Dani Kids: practice", d0: "تمارين وحلول", d1: "Practice exercises" },
+        site_a:  { u: "https://www.arabfingers.site/ar/games", ar: "أصابع عربية", en: "Arab Fingers", d0: "ألعاب عربية", d1: "Arabic games" },
+        site_k:  { u: "https://abkoor.com/mini-games", ar: "أبكور", en: "Abkoor", d0: "ألعاب صغيرة", d1: "Mini games" }
+    };
     function openKidsSite(k) {
         function say(m) { try { if (APL.toast) APL.toast(m); } catch (e) {} }
+        var s = SITES[k]; if (!s) return;
         if (typeof navigator !== "undefined" && navigator.onLine === false) { say(T("لا يوجد اتصال بالإنترنت. تأكد من الشبكة ثم حاول مرة أخرى.", "No internet connection. Check the network and try again.")); return; }
         if (!APL.openUrl) { say(T("تعذّر فتح متصفح التلفزيون.", "The TV browser could not be opened.")); return; }
         say(T("جارٍ فتح متصفح التلفزيون… للعودة اضغط زر الرئيسية ثم اختر المشغّل.", "Opening the TV browser… to come back, press Home and choose the launcher."));
-        APL.openUrl(SITES[k]).catch(function () { say(T("تعذّر فتح متصفح التلفزيون على هذا الجهاز.", "The TV browser could not be opened on this TV.")); });
+        APL.openUrl(s.u).catch(function () { say(T("تعذّر فتح متصفح التلفزيون على هذا الجهاز.", "The TV browser could not be opened on this TV.")); });
     }
     function openRetire() {
         /* the retirement window opens on top; suspend this window's keys until it closes */
@@ -431,5 +490,6 @@
         box = null; var d = st && st.done; st = null; if (d) d();
     }
     function ensureCss() { if (document.getElementById("kd-css")) return; var s = el("style"); s.id = "kd-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
-    APL.kids = { open: open, close: close, site: openKidsSite };
+    /* v8.9.133: the Home Screen tile "أطفال" lands straight on the sites screen */
+    APL.kids = { open: open, close: close, site: openKidsSite, openSites: function () { open(); show("sites"); } };
 })(window);

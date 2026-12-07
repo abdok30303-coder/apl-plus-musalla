@@ -1,5 +1,5 @@
-<!doctype html><html dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;background:#16202c;height:1080px">
-<script>window.APL={lang:"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:location.hash==="#en"?String:function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});},toast:function(){},lazyLoad:function(p,cb){cb(true);}};</script>
+<!doctype html><html dir="rtl"><head><meta charset="utf-8"></head><body style="margin:0;background:linear-gradient(180deg,#16202c,#1d2a3a);height:100vh">
+<script>window.APL={lang:"ar",KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},digits:location.hash==="#en"?String:function(s){return String(s).replace(/\d/g,function(d){return "٠١٢٣٤٥٦٧٨٩"[d];});},toast:function(){},lazyLoad:function(p,cb){cb(true);},openUrl:function(u){window.__opened=u;return Promise.resolve();}};</script>
 <script src="../app/js/retire-engine.js"></script>
 <script src="../app/js/retire.js"></script>
 <script src="../app/js/kids.js"></script>
@@ -20,6 +20,9 @@ else if(h==="#lessons"){click("[data-t=lessons]");k(40,2);k(37);}
 else if(h==="#subject"){click("[data-t=lessons]");k(40);k(13);}
 else if(h==="#grade"){click("[data-t=lessons]");k(38,6);k(13);}
 else if(h==="#poster"){click("[data-t=poster]");}
+else if(h==="#sites"){click("[data-t=sites]");}
+else if(h==="#sites-nav"){click("[data-t=sites]");k(39);k(39);k(40);}
+else if(h.indexOf("#open-")===0){click("[data-t=sites]");var n=+h.slice(6);for(var i=0;i<n;i++)k(37);k(13);document.body.setAttribute("data-opened",window.__opened||"NONE");}
 else if(h==="#retire"){click("[data-t=retire]");}
 else if(h==="#about"){click('[data-t=about]');}
 </script></body></html>
