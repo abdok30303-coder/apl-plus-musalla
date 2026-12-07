@@ -207,7 +207,7 @@
        day  = one wisdom and one hadith for the whole day, the same after a restart, a new pair after midnight;
        open = a new pair each time the Home Screen comes back, and nothing on a timer. */
     var DAYKEY = "apl.hk.day.v1";
-    function rotateMode() { var m = APL.sys && APL.sys.pref ? APL.sys.pref("hekamRotate") : ""; return (m === "day" || m === "open") ? m : "five"; }
+    function rotateMode() { var m = APL.sys && APL.sys.pref ? APL.sys.pref("hekamRotate") : ""; return (m === "five" || m === "open") ? m : "day"; }
     function dayRead() { try { var o = JSON.parse(global.localStorage.getItem(DAYKEY) || "null"); return (o && o.day === dayKey()) ? o : null; } catch (e) { return null; } }
     function dayPut(k, v) { try { var o = dayRead() || { day: dayKey() }; o[k] = v; global.localStorage.setItem(DAYKEY, JSON.stringify(o)); } catch (e) {} }
     function hekamPick() {
@@ -314,7 +314,7 @@
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
         /* v8.9.9: no category caption under the wisdom — only the source citation, and only where there is one */
-        var cite = cur.ref ? '<div class="sx-ayah__s">' + esc(cur.ref) + '</div>' : "";
+        var cite = "";   /* v8.9.134: no source line on the screen, neither for a wisdom nor for a hadith */
         return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div>' + cite + '</div>';
     }
     /* v8.6.4: the launcher is back on the Home Screen (from an app, HDMI or a page): a new random wisdom. Calls that arrive in a burst
@@ -401,13 +401,7 @@
     function hadithText(it) { if (!it) return ""; if (APL.lang !== "ar" && it.en) return String(it.en); return String(it.text || ""); }
     /* v8.9.134: the source line under the hadith: the book and the hadith's own number in it. The number is the book's id
        in data/riyad, so the line can always be checked against the text that ships. */
-    function hadithRef(it) {
-        if (!it || it.id === undefined || it.id === null) return "";
-        var n = APL.digits ? APL.digits(String(it.id)) : String(it.id);
-        return (APL.lang === "ar" ? "\u0631\u064a\u0627\u0636 \u0627\u0644\u0635\u0627\u0644\u062d\u064a\u0646 \u00b7 \u062d\u062f\u064a\u062b " : tx("Riyad as-Salihin \u00b7 Hadith ")) + n;
-    }
-    function hadithTrNote() { return APL.lang === "ar" ? "" : tx("Translation: sunnah.com"); }
-    function buildHadithBox() {
+            function buildHadithBox() {
         if (hadithBox) return hadithBox;
         hadithBox = document.createElement("div");
         hadithBox.id = "hadith-standalone-widget";
@@ -469,7 +463,7 @@
         if (!ssActive && frameWide()) {
             if (hadithBox && hadithBox.parentNode) { hadithBox.parentNode.removeChild(hadithBox); hadithBox = null; }
             lastFitH = null;
-            rows.hadith = { html: '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(hadithText(it)) + '</div><div class="sx-ayah__s">' + esc(hadithRef(it)) + '</div></div>', order: 25 };
+            rows.hadith = { html: '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(hadithText(it)) + '</div></div>', order: 25 };
             lastSig = null; paint();
             return;
         }
@@ -483,7 +477,7 @@
             rows.hadith = { html: '<div class="statusx__card hc__row hc__row--hekam hk-wide" style="--hekam-s:' + (scale / 100) + '">' +
                 '<div class="hc__cell"><span class="hc__label hc__label--hekam">' + APL.enx("\u062d\u062f\u064a\u062b \u0627\u0644\u064a\u0648\u0645") + '</span></div>' +
                 '<div class="hc__date hc__date--hekam"><span class="hc__greg hc__greg--hekam hc__text--green"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(hadithText(it)) + '</span>' +
-                '<span class="hc__src">' + esc(hadithRef(it)) + '</span></div>' +
+                '</div>' +
             '</div>', order: 26 };
             lastSig = null; paint();
             return;
@@ -492,10 +486,9 @@
         var hb = buildHadithBox();
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color + (HK_GRADS.indexOf(color) >= 0 ? " hekam-widget--grad" : "");
         hb.style.setProperty("--hekam-scale", String(scale / 100));
-        var href = hadithRef(it), htrn = hadithTrNote(), latin = APL.lang !== "ar" && !!it.en;
+        var latin = APL.lang !== "ar" && !!it.en;
         hb.innerHTML = '<div class="hekam-w__inner">' +
             '<div class="hekam-w__text"' + (latin ? ' dir="ltr" style="text-align:left"' : '') + '>' + esc(hadithText(it)) + '</div>' +
-            (href ? '<div class="hekam-w__src"' + (latin ? ' dir="ltr"' : '') + '>' + esc(href) + (htrn ? ' <span class="hekam-w__trn">' + esc(htrn) + '</span>' : '') + '</div>' : '') +
         '</div>';
         if (mode === "both" && hekamBox && hekamBox.parentNode) {
             placeHadithUnderWisdom();

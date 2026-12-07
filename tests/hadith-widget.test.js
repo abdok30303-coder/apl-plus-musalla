@@ -65,20 +65,6 @@ ok(literals.length > 0, 'the card markup is built from string literals');
     ok(literals.every(function (lit) { return lit.indexOf(ch) < 0; }), 'no forbidden ornament ' + JSON.stringify(ch) + ' in the hadith card markup');
 });
 ok(markupSlice.indexOf('<svg') < 0, 'the card is text only: no drawn shape in it');
-/* 5) v8.9.134: the source line under the card - the book and the hadith's own number in it */
-var fnRef = SRC.match(/function hadithRef\(it\) \{[\s\S]*?\n    \}/)[0];
-function ref(it, lang, digits) {
-    var APL = { lang: lang, digits: digits || function (v) { return String(v); }, tx: function (v) { return v; } };
-    return new Function('APL', 'tx', fnRef + '; return hadithRef(' + JSON.stringify(it) + ');')(APL, function (v) { return v; });
-}
-ok(ref({ id: 3 }, 'ar') === '\u0631\u064a\u0627\u0636 \u0627\u0644\u0635\u0627\u0644\u062d\u064a\u0646 \u00b7 \u062d\u062f\u064a\u062b 3', 'Arabic line: ' + ref({ id: 3 }, 'ar'));
-ok(/Riyad as-Salihin . Hadith 3/.test(ref({ id: 3 }, 'en')), 'English line: ' + ref({ id: 3 }, 'en'));
-var AR = { '1': '\u0661', '2': '\u0662', '3': '\u0663', '4': '\u0664' };
-ok(ref({ id: 1234 }, 'ar', function (v) { return String(v).replace(/[1-4]/g, function (d) { return AR[d]; }); }).indexOf('\u0661\u0662\u0663\u0664') > 0, 'the number is written in the screen\'s own digits');
-ok(ref({}, 'ar') === '', 'no number, no line (never a made-up reference)');
-/* every card hadith's number is a real hadith of the book: the line can always be checked */
-ok(CARD.every(function (c) { return DATA.hadiths.some(function (h) { return h.id === c.id; }); }), 'every card number is a hadith of the book');
-
 /* 6) v8.9.134: the card in the screen's language, and never an invented English */
 var fnText = SRC.match(/function hadithText\(it\) \{[^\n]*\n/)[0];
 function txt(it, lang) {
@@ -89,11 +75,11 @@ ok(txt({ text: '\u0646\u0635', en: 'Nass' }, 'en') === 'Nass', 'English screen: 
 ok(txt({ text: '\u0646\u0635', en: '' }, 'en') === '\u0646\u0635', 'no verified English: the Arabic stays rather than an invented translation');
 ok(txt(null, 'en') === '', 'nothing to show, nothing drawn');
 
-/* 7) v8.9.134: the rhythm - five (default), day, open */
+/* 7) v8.9.134: the rhythm - day (default: calm, one for the whole day), five, open */
 var fnRot = SRC.match(/function rotateMode\(\) \{[^\n]*\n/)[0];
 function rot(v) { return new Function('APL', fnRot + '; return rotateMode();')({ sys: { pref: function () { return v; } } }); }
-ok(rot(undefined) === 'five' && rot('junk') === 'five', 'no pref / unknown = the old five-minute rhythm');
-ok(rot('day') === 'day' && rot('open') === 'open', 'day and open are honoured');
+ok(rot(undefined) === 'day' && rot('junk') === 'day', 'no pref / unknown = the calm default: one for the whole day');
+ok(rot('five') === 'five' && rot('open') === 'open', 'five minutes and every-open are honoured');
 ok(/hekamRotate/.test(SETTINGS) && /"day"/.test(SETTINGS) && /"open"/.test(SETTINGS), 'the rhythm choice is in Settings');
 
 /* 8) v8.9.134: a day's pick survives a restart and is the same all day */
@@ -105,6 +91,5 @@ function dayRead(store, today) {
 ok(dayRead(JSON.stringify({ day: '2026-12-07', hd: { id: 3, text: 'x' } }), '2026-12-07').hd.id === 3, 'today\'s stored pair comes back');
 ok(dayRead(JSON.stringify({ day: '2026-12-06', hd: { id: 3, text: 'x' } }), '2026-12-07') === null, 'yesterday\'s pair does not: a new day picks again');
 ok(dayRead('not json', '2026-12-07') === null, 'a broken store falls back to a normal pick');
-ok(/hekam-w__src/.test(SRC) && /hadithRef\(it\)/.test(SRC), 'the card and the inline row both draw the source line');
 
 console.log('hadith-widget: ok');
