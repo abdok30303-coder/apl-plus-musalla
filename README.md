@@ -30,12 +30,9 @@
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/U2WbUNMKaVg"><img src="docs/video/video-ar.jpg" alt="شاهد الفيديو العربي: صلاة لانشر على تلفزيون سامسونج" width="49%"></a>
-  <a href="https://youtu.be/DHUkmXvpLdQ"><img src="docs/video/video-en.jpg" alt="Watch the English video: Salah Launcher on a Samsung TV" width="49%"></a>
+  <a href="https://youtu.be/DHUkmXvpLdQ"><img src="docs/video/video-en.jpg" alt="Watch the English video: Salah Launcher on a Samsung TV" width="70%"></a>
 </p>
-<p align="center">
-  <b>عربي</b> · <a href="https://youtu.be/U2WbUNMKaVg">شاهد الفيديو على يوتيوب</a> &nbsp;·&nbsp; <b>English</b> · <a href="https://youtu.be/DHUkmXvpLdQ">Watch on YouTube</a>
-</p>
+<p align="center"><a href="https://youtu.be/DHUkmXvpLdQ">▶ Watch the video on YouTube</a></p>
 
 <p align="center">
   <img src="docs/screenshots/01-home.jpg" alt="Salah Launcher home screen: clock, Hijri date, prayer strip and app shelf" width="100%">
@@ -266,6 +263,11 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 </p>
 
 **صلاة لانشر** مشغّل بشكل Apple TV لشاشات سامسونج (Tizen 6.5 فأحدث)، بيحوّل الشاشة الرئيسية لمساحة للصلاة والقرآن: أول ما تفتح الشاشة تشوف الوقت والتاريخ الهجري **والمتبقي على الصلاة القادمة**، وعلى بعد ضغطة واحدة كل حاجة تخص الصلاة والقرآن، بالريموت وبالشكل اللي انت متعوّد عليه.
+
+<p align="center">
+  <a href="https://youtu.be/U2WbUNMKaVg"><img src="docs/video/video-ar.jpg" alt="شاهد الفيديو العربي: صلاة لانشر على تلفزيون سامسونج" width="70%"></a>
+</p>
+<p align="center"><a href="https://youtu.be/U2WbUNMKaVg">▶ شاهد الفيديو على يوتيوب</a></p>
 
 - **دايمًا في الوقت.** المواقيت بتتحسب على الشاشة نفسها، فالشريط اللي في الرئيسية موجود حتى من غير إنترنت. تنبيه عند كل صلاة، وشاشة أذان كاملة، ورجوع لوحدها لللي كان شغال.
 - **مصحف في البيت.** نص حفص بالتشكيل جوه الحزمة، مع تفسير كل آية ورياض الصالحين. من غير تحميل ومن غير حساب.
