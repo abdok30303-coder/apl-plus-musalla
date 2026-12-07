@@ -137,7 +137,18 @@
     }
     function foot0(t) { foot.textContent = t; }
     function row(html, attrs) { var r = el("div", "qd-row", html); if (attrs) for (var k in attrs) r.setAttribute(k, attrs[k]); st.items.push(r); return r; }
-    function buttons(list, small) { var bar = el("div", "qd-btns"); list.forEach(function (t, i) { var b = el("div", "qd-btn", esc(t)); if (small && i === list.length - 1) b.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center"; st.items.push(b); bar.appendChild(b); }); body.appendChild(bar); }
+    function buttons(list, small) { var bar = el("div", "qd-btns"); list.forEach(function (t, i) { var b = el("div", "qd-btn", esc(t)); if (small && i === list.length - 1) b.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center"; st.items.push(b); bar.appendChild(b); }); body.appendChild(bar); fitAboveBar(); }
+    /* The scrolling content ends where the button row starts, measured from the row itself: a guessed reserve, or a
+       height in per cent, let the last row sit under the buttons on a TV, where the fonts are taller than a desktop's. */
+    function fitAboveBar(t) {
+        t = t || st.txtEl; if (!t) return;
+        function fit() {
+            var cs = getComputedStyle(t), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+            var bar = body.querySelector(".qd-btns"), h = body.clientHeight - t.offsetTop - (bar ? bar.offsetHeight + 10 : 100) - pad;
+            if (h > 60) t.style.height = h + "px";
+        }
+        fit(); setTimeout(fit, 0);   /* again once the layout has settled: a redraw or a font swap can move the row */
+    }
     function ABT() { return mode === "track" ? T("عن المتابعة", "About") : T("عن القضاء", "About"); }
 
     /* ---------- state ---------- */

@@ -296,6 +296,18 @@
             "A pension: a fund you own (defined contribution) is counted here at 25% of its value as a proxy for its share portion (the NZF method); a monthly pension such as social insurance carries no value, and what you receive from it joins your cash. Shares: trading shares are zakated at full market value; long-term investment shares are counted either by the paid-out profits (one view) or at about 30% of the value as an approximate proxy (NZF, another view). A rented property carries no zakat on its value; saved rent joins your cash. Bills due within the year are deducted like debts. These are contemporary questions with scholarly differences, not a fatwa; ask a specialist."]
     ];
 
+    /* The result list ends where the button row starts, measured from the row itself: a height in per cent let the
+       last rows sit under the buttons on a TV, where the fonts are taller than a desktop's. */
+    function fitAboveBar(t) {
+        if (!t) return;
+        function fit() {
+            var bar = body.querySelector(".zk-btns"); if (!bar) return;
+            var cs = getComputedStyle(t), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+            var h = body.clientHeight - t.offsetTop - bar.offsetHeight - 10 - pad;
+            if (h > 60) t.style.height = h + "px";
+        }
+        fit(); setTimeout(fit, 0);   /* again once the layout has settled: a redraw or a font swap can move the row */
+    }
     var CSS = ".zk-box{position:fixed;left:120px;top:60px;right:120px;bottom:60px;z-index:9000;display:flex;flex-direction:column;font-size:30px;line-height:1.35;color:#fff}" +
         ".zk-head{padding:28px 56px 8px}.zk-head h1{margin:0;font-size:46px;color:#d9a184}.zk-head p{margin:6px 0 0;font-size:26px;opacity:.8}" +
         ".zk-body{flex:1;overflow:hidden;padding:12px 56px;position:relative}.zk-body h2{margin:6px 0 10px;font-size:34px}.zk-foot{padding:10px 56px 22px;font-size:24px;opacity:.75}" +
@@ -552,6 +564,7 @@
         var bar = el("div", "zk-btns"), a = el("div", "zk-btn", esc(T("menu"))), c = el("div", "zk-btn", esc(T("close"))), ab = el("div", "zk-btn", esc(ar() ? "عن الزكاة" : TX("About"))); ab.style.cssText = "flex:0 0 auto;font-size:24px;padding:10px 22px;align-self:center";
         bar.appendChild(a); bar.appendChild(c); bar.appendChild(ab); body.appendChild(bar); st.items.push(a); st.items.push(c); st.items.push(ab); st.resBtn = [a, c, ab];
         if (st.remDate && APL.tasks) { var rb = el("div", "zk-btn", esc((ar() ? "ذكّرني بموعد الزكاة" : TX("Remind me of the zakat date")))); rb.style.cssText = ab.style.cssText; bar.appendChild(rb); st.items.push(rb); st.resBtn.push(rb); }
+        fitAboveBar(st.list);
         var didSave = !st.fromAbout; if (didSave) saveHist(ty); st.fromAbout = false;
         foot.textContent = (ar() ? "▲▼ للتمرير · OK للاختيار · رجوع للخروج" : TX("▲▼ scroll · OK select · Back to close")) + (didSave ? " · " + T("saved") : "");
     }
