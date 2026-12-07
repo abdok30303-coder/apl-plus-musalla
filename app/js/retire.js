@@ -109,12 +109,25 @@
     function buttons(list) { var bar = el("div", "rt-btns"); list.forEach(function (t) { var b = el("div", "rt-btn", esc(t)); st.items.push(b); bar.appendChild(b); }); body.appendChild(bar); fitAboveBar(); }
     /* The scrolling content ends where the button row starts, measured from the row itself: a guessed reserve, or a
        height in per cent, let the last row sit under the buttons on a TV, where the fonts are taller than a desktop's. */
+    /* stop the box at the last whole line, never through the middle of one */
+    function snapLast(t, h) {
+        var ch = t.children; if (!ch || !ch.length) return h;
+        var cs = getComputedStyle(t), r = t.getBoundingClientRect();
+        var off = r.top + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.paddingTop) || 0) - t.scrollTop;
+        var best = 0;
+        for (var i = 0; i < ch.length; i++) {
+            var c = ch[i]; if (!c.offsetHeight) continue;
+            var b = c.getBoundingClientRect().bottom - off;
+            if (b <= h + 1) best = b; else break;
+        }
+        return best > 60 ? Math.floor(best) : h;
+    }
     function fitAboveBar(t) {
         t = t || st.txtEl; if (!t) return;
         function fit() {
             var cs = getComputedStyle(t), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
             var bar = body.querySelector(".rt-btns"), h = body.clientHeight - t.offsetTop - (bar ? bar.offsetHeight + 14 : 100) - pad;
-            if (h > 60) t.style.height = h + "px";
+            if (h > 60) { var sh = snapLast(t, h); t.style.height = sh + "px"; t.style.marginBottom = (h - sh) + "px"; }
         }
         fit(); setTimeout(fit, 0);   /* again once the layout has settled: a redraw or a font swap can move the row */
     }
