@@ -39,6 +39,9 @@
     var CURINC = ["curIncome", "دخلك الشهري الحالي (بعملتك)", "Your current monthly income (your currency)", "قبل الضريبة؛ يُستخدم مع نسبة الاستبدال", "Before tax; used with the replacement rate", 0];
     var REPL = ["replPct", "نسبة الاستبدال المطلوبة (%)", "The replacement rate you want (%)", "القاعدة الشائعة: 70-80% من دخلك قبل التقاعد", "The common rule: 70-80% of pre-retirement income", 1];
     var SCORES = [["بداية طيبة", "Nice Start", "#f59e0b"], ["تقترب", "Getting Warm", "#60a5fa"], ["قريب جداً", "Really Close", "#3b82f6"], ["على المسار الصحيح", "On Track", "#22c55e"]];
+    /* The shortfall, the age the money runs out and a negative balance are warnings, not errors: the launcher's own
+       warn tone (css/custom.css, --aplx-warn) instead of a web red, so the result screen reads as a caution. */
+    var WARN = "#ff9f0a";
     var GUIDE = [
         ["ماذا تحسب هذه الحاسبة؟", "What does this calculator compute?",
             "أربعة أرقام:\n١. المدخرات المتوقعة عند التقاعد: مدخراتك الحالية تنمو بالعائد الاستثماري، ويُضاف إليها ادخارك الشهري (مع زيادته السنوية) حتى سن التقاعد، وأي دفعات لمرة واحدة.\n٢. المدخرات المطلوبة عند التقاعد: المبلغ الذي يكفي لسحب دخلك السنوي (مرفوعاً بالتضخم، وبعد خصم أي دخل آخر بعد التقاعد، ومضروباً في عكس الضريبة) حتى العمر المتوقع، مع ترك المبلغ الذي تريده.\n٣. الفائض أو العجز: الفرق بينهما.\n٤. الادخار الشهري الإضافي اللازم لتغطية العجز كاملاً.",
@@ -230,9 +233,9 @@
             var sc = SCORES[r.score];
             h += '<div class="rt-out"><span>' + esc(T("المدخرات المتوقعة عند التقاعد", "Projected savings at retirement")) + "</span><b>" + money(r.projected) + "</b></div>";
             h += '<div class="rt-out"><span>' + esc(T("المدخرات المطلوبة عند التقاعد", "Savings needed at retirement")) + '<br><small style="font-size:20px;opacity:.7">' + esc(T("لدخل ", "for a monthly income of ") + money(d.annualIncome / 12) + T(" شهرياً بقيمة اليوم", " in today's value")) + "</small></span><b>" + money(r.needed) + "</b></div>";
-            h += '<div class="rt-out"><span>' + esc(r.surplus >= 0 ? T("الفائض", "Surplus") : T("العجز", "Shortfall")) + "</span><b style=\"color:" + (r.surplus >= 0 ? "#22c55e" : "#ef4444") + '">' + money(Math.abs(r.surplus)) + "</b></div>";
+            h += '<div class="rt-out"><span>' + esc(r.surplus >= 0 ? T("الفائض", "Surplus") : T("العجز", "Shortfall")) + "</span><b style=\"color:" + (r.surplus >= 0 ? "#22c55e" : WARN) + '">' + money(Math.abs(r.surplus)) + "</b></div>";
             if (r.extra > 0) h += '<div class="rt-out"><span>' + esc(T("ادخر إضافياً كل شهر لتغطية العجز", "Extra monthly saving to close the gap")) + "</span><b>" + money(r.extra) + "</b></div>";
-            if (r.surplus < 0) { var dep = APL.retireEngine.depletionAge(d, r.projected); if (dep) h += '<div class="rt-out"><span>' + esc(T("تنفد المدخرات في عمر", "Savings run out at age")) + "</span><b style=\"color:#ef4444\">" + dg(dep) + "</b></div>"; }
+            if (r.surplus < 0) { var dep = APL.retireEngine.depletionAge(d, r.projected); if (dep) h += '<div class="rt-out"><span>' + esc(T("تنفد المدخرات في عمر", "Savings run out at age")) + "</span><b style=\"color:" + WARN + "\">" + dg(dep) + "</b></div>"; }
             var swr = r.projected * 0.04;
             h += '<div class="rt-out"><span>' + esc(T("الدخل المستدام بقاعدة ٤٪", "Sustainable income by the 4% rule")) + "</span><b>" + money(swr) + "</b></div>";
             var df = Math.pow(1 + d.inflPct / 100, Math.max(0, d.retireAge - d.age));
@@ -254,7 +257,7 @@
         var hd = el("div", "rt-row", "<div style='display:flex;flex:1;justify-content:space-between;font-size:22px;color:#d9a184'><span>" + esc(T("العمر", "Age")) + "</span><span>" + esc(T("إيداع", "Paid in")) + "</span><span>" + esc(T("سحب", "Withdrawn")) + "</span><span>" + esc(T("الرصيد", "Balance")) + "</span></div>");
         hd.style.border = "none"; list.appendChild(hd);
         APL.retireEngine.table(d).forEach(function (r) {
-            var row = el("div", "rt-row", "<div style='display:flex;flex:1;justify-content:space-between;font-size:24px'><span>" + dg(r.age) + "</span><span>" + (r.dep ? num(r.dep) : "—") + "</span><span>" + (r.wd ? num(r.wd) : "—") + "</span><span style='color:" + (r.bal < 0 ? "#ef4444" : "#d9a184") + "'>" + num(r.bal) + "</span></div>");
+            var row = el("div", "rt-row", "<div style='display:flex;flex:1;justify-content:space-between;font-size:24px'><span>" + dg(r.age) + "</span><span>" + (r.dep ? num(r.dep) : "—") + "</span><span>" + (r.wd ? num(r.wd) : "—") + "</span><span style='color:" + (r.bal < 0 ? WARN : "#d9a184") + "'>" + num(r.bal) + "</span></div>");
             row.style.padding = "5px 24px"; row.style.margin = "3px 0"; list.appendChild(row);
         });
         st.txtEl = list;

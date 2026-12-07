@@ -28,7 +28,9 @@
         return (ng ? "-" : "") + cur() + dg(grp(ng ? parts[0].slice(1) : parts[0])) + (parts[1] ? "." + dg(parts[1]) : "");
     }
     function pctv(x) { return dg((isFinite(x) ? x : 0).toFixed(2)) + "%"; }
-    function dateStr(t) { var d = new Date(t); return dg(String(d.getUTCMonth() + 1).padStart(2, "0")) + "/" + dg(String(d.getUTCDate()).padStart(2, "0")) + "/" + dg(d.getUTCFullYear()); }
+    /* the launcher's own date form (see js/islamic.js gregorian().date and js/personal.js): day, month name, year,
+       in the launcher's digits - not a US MM/DD/YYYY with padded zeros */
+    function dateStr(t) { var d = new Date(t); return dg(d.getUTCDate()) + " " + LT(MONTHS[d.getUTCMonth()], 0, 1) + " " + dg(d.getUTCFullYear()); }
     var DAY = 86400000;
     var MONTHS = [["يناير", "January"], ["فبراير", "February"], ["مارس", "March"], ["أبريل", "April"], ["مايو", "May"], ["يونيو", "June"], ["يوليو", "July"], ["أغسطس", "August"], ["سبتمبر", "September"], ["أكتوبر", "October"], ["نوفمبر", "November"], ["ديسمبر", "December"]];
     var COMPARES = [

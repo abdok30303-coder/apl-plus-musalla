@@ -95,7 +95,7 @@
     var SCORERS = { incomeVsExpenses: scIncome, emergencyFund: scEmergency, debtRatio: scDebt, savingsRate: scSavings, investments: scInvest, retirement: scRetire, insurance: scInsurance };
     function gradeOf(total) {
         if (total >= 90) return [T("A+ ممتاز", "A+ excellent"), T("أنت في القمة المالية، استمر", "you are at the financial top, keep going"), "#22c55e"];
-        if (total >= 80) return [T("A جيد جداً", "A very good"), T("وضعك قوي مع مجال بسيط للتحسين", "a strong position with a little room to improve"), "#3b82f6"];
+        if (total >= 80) return [T("A جيد جداً", "A very good"), T("وضعك قوي مع مجال بسيط للتحسين", "a strong position with a little room to improve"), "#4ade80"];   /* the A band sits in the green family under A+, so the ramp runs green, green, blue, amber, orange, red */
         if (total >= 70) return [T("B جيد", "B good"), T("أساس متين لكن تحتاج لتحسينات واضحة", "a solid base, but clear improvements are needed"), "#60a5fa"];
         if (total >= 60) return [T("C مقبول", "C acceptable"), T("تحتاج لخطة تحسين فورية", "you need an improvement plan now"), "#f59e0b"];
         if (total >= 50) return [T("D يحتاج تحسين", "D needs improvement"), T("خطر مالي متوسط", "moderate financial risk"), "#fb923c"];
