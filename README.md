@@ -32,7 +32,7 @@
 <p align="center">
   <a href="https://youtu.be/DHUkmXvpLdQ"><img src="docs/video/video-en.jpg" alt="Watch the English video: Salah Launcher on a Samsung TV" width="70%"></a>
 </p>
-<p align="center"><a href="https://youtu.be/DHUkmXvpLdQ">▶ Watch the video on YouTube</a></p>
+<p align="center"><a href="https://youtu.be/DHUkmXvpLdQ">▶ Watch the video on YouTube</a> · <a href="https://github.com/abdok30303-coder/apl-plus-musalla/releases/download/v8.9.133/salah-launcher-video-en.mp4">⬇ Download the video (MP4, 4.8 MB)</a></p>
 
 <p align="center">
   <img src="docs/screenshots/01-home.jpg" alt="Salah Launcher home screen: clock, Hijri date, prayer strip and app shelf" width="100%">
@@ -267,7 +267,7 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 <p align="center">
   <a href="https://youtu.be/U2WbUNMKaVg"><img src="docs/video/video-ar.jpg" alt="شاهد الفيديو العربي: صلاة لانشر على تلفزيون سامسونج" width="70%"></a>
 </p>
-<p align="center"><a href="https://youtu.be/U2WbUNMKaVg">▶ شاهد الفيديو على يوتيوب</a></p>
+<p align="center"><a href="https://youtu.be/U2WbUNMKaVg">▶ شاهد الفيديو على يوتيوب</a> · <a href="https://github.com/abdok30303-coder/apl-plus-musalla/releases/download/v8.9.133/salah-launcher-video-ar.mp4">⬇ نزّل الفيديو (MP4، 6 ميجا)</a></p>
 
 - **دايمًا في الوقت.** المواقيت بتتحسب على الشاشة نفسها، فالشريط اللي في الرئيسية موجود حتى من غير إنترنت. تنبيه عند كل صلاة، وشاشة أذان كاملة، ورجوع لوحدها لللي كان شغال.
 - **مصحف في البيت.** نص حفص بالتشكيل جوه الحزمة، مع تفسير كل آية ورياض الصالحين. من غير تحميل ومن غير حساب.
