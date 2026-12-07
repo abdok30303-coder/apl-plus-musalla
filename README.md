@@ -30,6 +30,14 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/U2WbUNMKaVg"><img src="docs/video/video-ar.jpg" alt="شاهد الفيديو العربي: صلاة لانشر على تلفزيون سامسونج" width="49%"></a>
+  <a href="https://youtu.be/DHUkmXvpLdQ"><img src="docs/video/video-en.jpg" alt="Watch the English video: Salah Launcher on a Samsung TV" width="49%"></a>
+</p>
+<p align="center">
+  <b>عربي</b> · <a href="https://youtu.be/U2WbUNMKaVg">شاهد الفيديو على يوتيوب</a> &nbsp;·&nbsp; <b>English</b> · <a href="https://youtu.be/DHUkmXvpLdQ">Watch on YouTube</a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/01-home.jpg" alt="Salah Launcher home screen: clock, Hijri date, prayer strip and app shelf" width="100%">
 </p>
 
