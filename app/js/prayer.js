@@ -290,6 +290,15 @@
     /* Push rolling 30-day prayer timestamps + alert config to Vetro persistent daemon */
     /* v8.7.22: the Ramadan cannon switch (Ramadan mode panel) now also decides the Maghrib alert key */
     function cannonOn() { try { return !(APL.ramadan && APL.ramadan.cannonOn && !APL.ramadan.cannonOn()); } catch (e) { return true; } }
+    /* v8.9.135: the cannon is a Ramadan SOUND, so only the Hijri month decides it, never the Ramadan mode switch.
+       "Always on" outside Ramadan is a preview (ramadan.js:170 keeps its reminders off then), and it used to change the
+       real Maghrib alert for the rest of the year: one tap in the Ramadan panel and every Maghrib became cannon + adhan,
+       which is how the cannon was heard on 2026-12-08 (28 Jumada II 1448). The cannon's own switch still silences it
+       (cannonOn), and syncToVetro below marks Ramadan per day the same way, so the background schedule agrees. */
+    function ramadanMonthNow() {
+        try { var h = (APL.islamic && APL.islamic.hijriToday) ? APL.islamic.hijriToday() : null; return !!(h && h.m === 9); } catch (e) { return false; }
+    }
+    function alertKeyFor(key) { return (key === "maghrib" && ramadanMonthNow() && cannonOn()) ? "maghrib_ramadan" : key; }
     var retryAt = 0, retryStep = 0;
     function backOff() { retryStep = Math.min(retryStep + 1, 5); retryAt = Date.now() + Math.min(15000 * Math.pow(2, retryStep - 1), 300000); }
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { retryAt = 0; } });
@@ -786,15 +795,7 @@
         var doPlay = function () {
             if (lastFired === stamp) return;
             markFired(stamp);
-            var isRam = false;
-            try {
-                if (APL.ramadan && APL.ramadan.active && APL.ramadan.active()) isRam = true;
-                else if (APL.islamic && APL.islamic.hijriToday) {
-                    var h = APL.islamic.hijriToday();
-                    if (h && h.m === 9) isRam = true;
-                }
-            } catch (e) {}
-            var alertKey = (key === "maghrib" && isRam && cannonOn()) ? "maghrib_ramadan" : key;
+            var alertKey = alertKeyFor(key);   /* v8.9.135: the Hijri month alone picks the cannon (see alertKeyFor) */
             if (APL.prayerAlert && APL.prayerAlert.play) APL.prayerAlert.play(alertKey);
             if (APL.toast) APL.toast(APL.t("It is time for {prayer}", { prayer: nameOf(key) }) + " — " + hhmmText(t[key]));
             showAdhanDua();
@@ -973,6 +974,7 @@
         source: function () { var d = days[todayKey()], cb = calib(), c = city(); return { kind: !d ? "none" : (d.calc ? "calc" : "aladhan"), calibrated: !!(d && d.calc && cb && c && cb.city === c.key), n: cb ? cb.n : 0, adjusted: anyAdj() }; },   // v3.4.1
         _calcDay: calcDay,
         _dueKeys: dueKeys,          /* v8.9.108: the one-adhan-per-minute rule, tested on its own */
+        _alertKeyFor: alertKeyFor,  /* v8.9.135: the cannon only in Ramadan, whatever the mode switch says, tested on its own */
         _extrasTick: extrasTick,    /* v8.9.120: the two Home Screen status lines (the sunnah-fast one has a switch), tested on its own */
         _at: at,
         upcoming: upcoming,   /* v8.9.126: the next N days of times for the alarm path, offline included */
