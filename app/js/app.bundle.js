@@ -34395,6 +34395,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.135:  مدفع الإفطار بقى في رمضان بس — صوت المغرب كان بيتحدد من مفتاح «وضع رمضان» مش من الشهر الهجري، فلو المفتاح على «شغال دايمًا» كان المدفع بيشتغل مع كل مغرب طول السنة. دلوقتي القرار من الشهر الهجري وسويتش المدفع. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.134:  قسم أطفال جديد في اللانشر — تسع بلاطات لمواقع أطفال عربية على زجاج مصنفر بإطار دهبي، وأولها أطفال٠نت ومكتبة المسيد وبقيق كيدز. كل بلاطة بتفتح موقعها في متصفح التلفزيون، وزر الرئيسية بيرجّعك للمشغّل، وبلاطة «أطفال» بقت على الشاشة الرئيسية.",
                 "✔ 8.9.133:  شاشة المداخل HDMI رجعت زي اللانشر الأصلي بالظبط — نفس أيقونات البلور ونفس قايمة المنافذ ونفس اسم الشاشة المترجم، وطلب الفتح بقى هو الأصلي بالحرف (أربع حقول، app-control وبعده app_launcher) من غير مساعد native ولا قراءة رجوع ولا سلّم طرق ولا سجل خطوات. واتشالت من الإعدادات: «اسم المدخل من الشاشة»، «صورة HDMI محايدة»، «HDMI عن طريق هوم سامسونج»، وشاشة «حالة تسليم HDMI». مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.132:  خيار طبقة ستر HDMI اتشال من النسخة دي — مش هيظهر في الإعدادات تاني لحد ما نلاقي طريقة نظبّطه بيها على التلفزيون. الكود محفوظ على فرع لوحده، والمداخل بترجع تفتح بالطريقة العادية. مفيش تغيير في الديمون ولا التحديث.",
@@ -34511,6 +34512,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.135: the iftar cannon plays in Ramadan only - the Maghrib alert key was taken from the Ramadan mode switch instead of the Hijri month, so with the switch on 'Always on' the cannon played at every Maghrib all year. It now comes from the Hijri month and the cannon's own switch. No daemon or updater change.",
                 "✔ 8.9.134:  a new Kids section - nine Arabic kids websites as frosted-glass tiles with a gold edge, led by Atfal.net, Almasid Library and Bakiif Kids. Each tile opens its site in the TV browser, Home brings you back to the launcher, and a Kids tile now sits on the Home Screen.",
                 "✔ 8.9.133: the HDMI input screen is the original APL launcher's again — the same glass icons, the same port list and the same translated screen title, and the request to the TV is the original one, field for field (four fields, app-control then app_launcher) with no native helper, no read-back, no route ladder and no step log. Gone from Settings: 'Use the Screen's Input Name', 'Neutral HDMI Picture on Open', 'HDMI via Samsung Home', and the HDMI Handoff Status screen. No daemon or updater change.",
                 "✔ 8.9.132:  the HDMI cover option is out of this release. It no longer appears in Settings until it is made to work on the TV; the code is kept on its own branch, and inputs open the usual way again. No daemon or updater change.",

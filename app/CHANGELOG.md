@@ -1,3 +1,9 @@
+## 8.9.135
+
+- The iftar cannon plays in Ramadan only. The Maghrib alert key was taken from the Ramadan mode switch, and that switch includes "Always on", which is the Ramadan panel's preview outside Ramadan - so a user who left it on heard the cannon at every Maghrib for the rest of the year. The key now comes from the Hijri month and the cannon's own switch.
+- The background daemon's rolling 30-day schedule already marked Ramadan per day from the Hijri month, so the foreground alert and the background schedule now agree.
+- No daemon or updater change.
+
 ## 8.9.134
 
 - New Kids section: nine Arabic kids websites as frosted-glass tiles with a gold edge, one tile per site. The three new ones come first (Atfal.net, Almasid Library, Bakiif Kids), and the six sites that were already there keep their addresses.

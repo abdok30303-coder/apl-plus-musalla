@@ -1,8 +1,8 @@
 {
- "version": "8.9.134",
+ "version": "8.9.135",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.134: قسم أطفال جديد في اللانشر — تسع بلاطات لمواقع أطفال عربية على زجاج مصنفر بإطار دهبي، وأولها أطفال٠نت ومكتبة المسيد وبقيق كيدز. كل بلاطة تفتح موقعها في متصفح التلفزيون، وزر الرئيسية بيرجّعك للمشغّل، وبلاطة «أطفال» بقت على الشاشة الرئيسية. | v8.9.134: a new Kids section - nine Arabic kids websites as frosted-glass tiles with a gold edge, led by Atfal.net, Almasid Library and Bakiif Kids. Each tile opens its site in the TV browser, Home brings you back to the launcher, and a Kids tile now sits on the Home Screen.",
+ "notes": "v8.9.135: مدفع الإفطار بقى في رمضان بس — صوت المغرب كان بيتحدد من مفتاح «وضع رمضان» مش من الشهر الهجري، فلو المفتاح على «شغال دايمًا» كان المدفع بيشتغل مع كل مغرب طول السنة. دلوقتي القرار من الشهر الهجري وسويتش المدفع. مفيش تغيير في الديمون ولا التحديث. | v8.9.135: the iftar cannon plays in Ramadan only - the Maghrib alert key was taken from the Ramadan mode switch instead of the Hijri month, so with the switch on 'Always on' the cannon played at every Maghrib all year. It now comes from the Hijri month and the cannon's own switch. No daemon or updater change.",
  "custom": true,
  "scripts": [
   "js/errlog.js",
