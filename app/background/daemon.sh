@@ -9,7 +9,8 @@
 #   - Records compact, on-device diagnostics at each foreground audio handoff.
 # ============================================================
 
-DAEMON_VER="4.23"
+DAEMON_VER="4.24"   # v4.24: main's 4.23 plus the quran recitation mode
+#
 trap '' HUP 2>/dev/null || true
 
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:$PATH"
@@ -1034,10 +1035,12 @@ check_foreground_transition() {
     # player within seconds). The marker clears on the next foreground change off the media app,
     # so the radio comes back on its own when the user leaves YouTube & co.
     if is_media_app "$now_fg"; then
-        if wanted; then
+        if wanted || qwanted; then
             log_msg "media app in foreground ($now_fg); yielding audio to prevent conflicts"
             : > "$YIELDFILE"
             kill_player >/dev/null 2>&1
+            quran_mark_pos
+            kill_quran >/dev/null 2>&1
         fi
     else
         rm -f "$YIELDFILE"
@@ -1072,6 +1075,246 @@ check_hdmi_transition() {
         log_msg "Returned from HDMI — verifying audio route"
         unmute_pulse_streams
     fi
+}
+
+# ---------------------------------------------------------------- quran recitation
+# The page writes a playlist file through the bridge, then drives playback with
+# commands. Playlist format (QLIST): line 1 is the mode - "surah <bitrate>" or
+# "ayah". Surah mode: line 2 is the whole-surah url, then one fromMs per ayah
+# (ayah N = line N+2); ONE gapless pipeline plays the file and the ayah is
+# located from the timings. A jump reopens the file at the ayah's estimated
+# byte offset (CBR), letting mpegaudioparse resync at the next frame. Ayah mode:
+# one url per line from line 2; files are walked in order (repeat/memorize is
+# orchestrated by the page through jump).
+QWANT="$DATADIR/quran.want"
+QLIST="$DATADIR/quran.playlist"
+QIDX="$DATADIR/quran.idx"
+QREQ="$RUNDIR/quran.req"
+QPIDF="$RUNDIR/quran.pid"
+QSTART="$RUNDIR/quran.start"
+QPIPE="$DATADIR/quran.pipe"
+QPAUSE="$DATADIR/quran.paused"
+QEND="$RUNDIR/quran.ended"
+QLOCK="$RUNDIR/quran.lock"
+
+qwanted() { [ -f "$QWANT" ]; }
+
+quran_running_pid() {
+    qp=$(cat "$QPIDF" 2>/dev/null)
+    [ -n "$qp" ] && alive "$qp" && { echo "$qp"; return 0; }
+    return 1
+}
+
+kill_quran() {
+    qp=$(cat "$QPIDF" 2>/dev/null)
+    [ -n "$qp" ] && kill_group "$qp"
+    rm -f "$QPIDF" "$QSTART"
+}
+
+quran_mode() { sed -n '1p' "$QLIST" 2>/dev/null; }
+quran_bitrate() { set -- $(quran_mode); echo "${2:-128000}"; }
+quran_url() { sed -n '2p' "$QLIST" 2>/dev/null; }
+quran_ayah_url() { sed -n "$(( $1 + 1 ))p" "$QLIST" 2>/dev/null; }
+quran_from_ms() { sed -n "$(( $1 + 2 ))p" "$QLIST" 2>/dev/null; }
+quran_ayah_total() {
+    case "$(quran_mode)" in
+        surah*) echo $(( $(wc -l < "$QLIST" 2>/dev/null || echo 2) - 2 )) ;;
+        *)      echo $(( $(wc -l < "$QLIST" 2>/dev/null || echo 1) - 1 )) ;;
+    esac
+}
+# last ayah whose fromMs is at or before the position (surah timings from line 3)
+quran_ayah_at() { awk -v p="$1" 'NR>2 && $1+0 <= p {n=NR-2} END {print n+0}' "$QLIST" 2>/dev/null; }
+quran_pos_ms() {
+    set -- $(cat "$QSTART" 2>/dev/null)
+    epoch="${1:-0}"; base="${2:-0}"
+    now=$(date +%s 2>/dev/null || echo 0)
+    echo $(( base + (now - epoch) * 1000 ))
+}
+quran_current_ayah() {
+    idx=$(cat "$QIDX" 2>/dev/null); case "$idx" in ''|*[!0-9]*) idx=1 ;; esac
+    case "$(quran_mode)" in
+        surah*) [ -f "$QSTART" ] && { ay=$(quran_ayah_at "$(quran_pos_ms)"); case "$ay" in ''|*[!0-9]*) : ;; *) [ "$ay" -ge 1 ] && idx="$ay" ;; esac; } ;;
+    esac
+    echo "$idx"
+}
+quran_mark_pos() {  # fold the live position into QIDX before an interrupt kills the player
+    case "$(quran_mode)" in
+        surah*) [ -f "$QSTART" ] && echo "$(quran_current_ayah)" > "$QIDX" ;;
+    esac
+}
+
+quran_seek_cmd() {  # bin url nth offset_bytes
+    bin="$1"; url="$2"; nth="$3"; off="$4"
+    pdir=$(find_pulse_dir 2>/dev/null || echo "")
+    penv=""
+    [ -n "$pdir" ] && penv="PULSE_RUNTIME_PATH='$pdir' PULSE_SERVER='unix:$pdir/native' PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'"
+    case "$nth" in
+        0|1|2) dec=$(pick_decoder mp3) || { echo ""; return 0; }
+               echo "curl -sL --max-time 1800 -r $off- '$url' | $penv $bin -q fdsrc ! mpegaudioparse ! $dec ! audioconvert ! audioresample quality=8 ! $PULSECAPS ! pulsesink" ;;
+        3) dec=$(pick_decoder mp3) || { echo ""; return 0; }
+           echo "curl -sL --max-time 1800 -r $off- '$url' | $penv $bin -q fdsrc ! mpegaudioparse ! $dec ! audioconvert ! audioresample ! $PULSECAPS ! pulsesink" ;;
+        4) dec=$(pick_decoder mp3) || { echo ""; return 0; }
+           echo "curl -sL --max-time 1800 -r $off- '$url' | $penv $bin -q fdsrc ! mpegaudioparse ! $dec ! audioconvert ! audioresample ! pulsesink" ;;
+        *) echo "" ;;
+    esac
+}
+
+quran_spawn() {  # url byte_offset base_ms
+    url="$1"; off="${2:-0}"; base="${3:-0}"
+    [ -n "$url" ] || return 1
+    valid_url "$url" || return 1
+    bin=$(player_bin)
+    [ -n "$bin" ] || return 1
+    start_at=$(cat "$QPIPE" 2>/dev/null); case "$start_at" in ''|*[!0-9]*) start_at=0 ;; esac
+    tried=0
+    while [ "$tried" -lt "$PIPELINE_TOTAL" ]; do
+        nth=$(( (start_at + tried) % PIPELINE_TOTAL ))
+        case "$off" in
+            ''|*[!0-9]|0) cmd=$(pipe_cmd "$bin" "$url" "$nth") ;;
+            *)            cmd=$(quran_seek_cmd "$bin" "$url" "$nth" "$off") ;;
+        esac
+        if [ -n "$cmd" ]; then
+            if command -v setsid >/dev/null 2>&1; then
+                setsid sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $OOM_RESET$cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
+            else
+                nohup sh -c "export PULSE_PROP='media.role=event application.name=APL_Launcher application.id=APLMusalla.Home'; $OOM_RESET$cmd" </dev/null >>"$LOGFILE" 2>&1 3>&- 4>&- 5>&- &
+            fi
+            newpid=$!
+            echo "$newpid" > "$QPIDF"
+            sleep 2
+            if ! qwanted || [ -f "$QPAUSE" ] || [ -f "$YIELDFILE" ] || [ -d "$ALERTLOCK" ]; then
+                kill_group "$newpid"; rm -f "$QPIDF"
+                return 1
+            fi
+            if alive "$newpid" && group_has_player "$newpid"; then
+                echo "$nth" > "$QPIPE"
+                echo "$(date +%s 2>/dev/null || echo 0) $base" > "$QSTART"
+                log_msg "quran playing pid=$newpid pipe=$nth url=$url off=$off"
+                return 0
+            fi
+            kill_group "$newpid"; rm -f "$QPIDF"
+        fi
+        tried=$((tried + 1))
+    done
+    log_msg "quran spawn failed for $url"
+    return 1
+}
+
+# one loop per mode, guarded by QLOCK; the page's commands steer it through QREQ/QIDX
+quran_loop() {
+    mkdir "$QLOCK" 2>/dev/null || exit 0
+    protect_oom
+    log_msg "quran player v$DAEMON_VER started pid=$$"
+    while qwanted; do
+        rm -f "$QEND"
+        if [ -f "$QPAUSE" ] || [ -f "$YIELDFILE" ] || [ -d "$ALERTLOCK" ]; then
+            sleep 3
+            continue
+        fi
+        mode=$(quran_mode)
+        case "$mode" in surah*|ayah) : ;; *) log_msg "quran: no usable playlist"; break ;; esac
+        req=$(cat "$QREQ" 2>/dev/null); case "$req" in ''|*[!0-9]*) req="" ;; esac
+        [ -n "$req" ] && { echo "$req" > "$QIDX"; rm -f "$QREQ"; }
+        idx=$(cat "$QIDX" 2>/dev/null); case "$idx" in ''|*[!0-9]*) idx=1 ;; esac
+        [ "$idx" -lt 1 ] 2>/dev/null && idx=1
+        total=$(quran_ayah_total)
+        if [ "$idx" -gt "$total" ] 2>/dev/null; then
+            : > "$QEND"; rm -f "$QWANT"
+            break
+        fi
+        case "$mode" in
+            surah*)
+                url=$(quran_url)
+                [ -n "$url" ] || break
+                from=$(quran_from_ms "$idx"); case "$from" in ''|*[!0-9]*) from=0 ;; esac
+                br=$(quran_bitrate)
+                if [ "$idx" -le 1 ]; then
+                    quran_spawn "$url" 0 0 || { sleep 5; continue; }
+                else
+                    quran_spawn "$url" $(( from * br / 8000 )) "$from" || { sleep 5; continue; }
+                fi
+                ;;
+            ayah)
+                url=$(quran_ayah_url "$idx")
+                [ -n "$url" ] || { : > "$QEND"; rm -f "$QWANT"; break; }
+                quran_spawn "$url" 0 0 || { sleep 5; continue; }
+                ;;
+        esac
+        qpid=$(cat "$QPIDF" 2>/dev/null)
+        while [ -n "$qpid" ] && alive "$qpid"; do
+            sleep 2
+            if [ -f "$QREQ" ] || ! qwanted || [ -f "$QPAUSE" ] || [ -f "$YIELDFILE" ] || [ -d "$ALERTLOCK" ]; then
+                quran_mark_pos
+                kill_quran
+                break
+            fi
+            qpid=$(cat "$QPIDF" 2>/dev/null)
+        done
+        [ -f "$QREQ" ] && continue
+        qwanted || break
+        if [ -f "$QPAUSE" ] || [ -f "$YIELDFILE" ] || [ -d "$ALERTLOCK" ]; then continue; fi
+        case "$mode" in
+            surah*) : > "$QEND"; rm -f "$QWANT"; break ;;   # one file = the whole surah
+            ayah)   idx=$((idx + 1)); echo "$idx" > "$QIDX" ;;
+        esac
+    done
+    kill_quran
+    rmdir "$QLOCK" 2>/dev/null || true
+    log_msg "quran player stopped"
+    exit 0
+}
+
+start_quran() { qwanted && ! quran_running_pid >/dev/null 2>&1 && daemon_spawn _quran; }
+
+do_quran_play() {
+    [ -f "$QLIST" ] || { echo "NOPLAYLIST"; return 1; }
+    rm -f "$QPAUSE" "$QEND"
+    : > "$QWANT"
+    if quran_running_pid >/dev/null 2>&1; then echo "QURAN_PLAYING $(quran_current_ayah)"; return 0; fi
+    daemon_spawn _quran
+    echo "QURAN_OK"
+}
+
+do_quran_stop() {
+    rm -f "$QWANT" "$QPAUSE"
+    kill_quran >/dev/null 2>&1
+    echo "QURAN_STOPPED"
+}
+
+do_quran_pause() {
+    qwanted || { echo "NOTHING"; return 1; }
+    : > "$QPAUSE"
+    quran_mark_pos
+    kill_quran >/dev/null 2>&1
+    echo "QURAN_PAUSED $(cat "$QIDX" 2>/dev/null)"
+}
+
+do_quran_jump() {  # 1-based ayah number
+    case "$1" in ''|*[!0-9]*) echo "BADAYAH"; return 1 ;; esac
+    [ "$1" -lt 1 ] && { echo "BADAYAH"; return 1; }
+    qwanted || { echo "NOTHING"; return 1; }
+    echo "$1" > "$QREQ"
+    if quran_running_pid >/dev/null 2>&1; then kill_quran >/dev/null 2>&1; else daemon_spawn _quran; fi
+    echo "QURAN_JUMP $1"
+}
+
+do_quran_step() {  # +1 / -1 from the live ayah
+    cur=$(quran_current_ayah)
+    do_quran_jump $(( cur + $1 ))
+}
+
+do_quran_status() {
+    if quran_running_pid >/dev/null 2>&1; then
+        echo "QURAN_PLAYING $(quran_current_ayah) $(quran_pos_ms)"
+        return 0
+    fi
+    [ -f "$QEND" ] && { echo "QURAN_ENDED"; return 0; }
+    if qwanted; then
+        [ -f "$QPAUSE" ] && { echo "QURAN_PAUSED $(cat "$QIDX" 2>/dev/null)"; return 0; }
+        echo "QURAN_STARTING"
+        return 0
+    fi
+    echo "QURAN_STOPPED"
 }
 
 # ---------------------------------------------------------------- prayer & task alerts
@@ -1453,6 +1696,14 @@ run_alert_worker() {
         did_pause=1
         sleep 1
     fi
+    # an alert always pauses a playing recitation and resumes it afterwards
+    did_qpause=0
+    if qwanted && quran_running_pid >/dev/null 2>&1; then
+        : > "$QPAUSE"
+        quran_mark_pos
+        kill_quran >/dev/null 2>&1
+        did_qpause=1
+    fi
 
     if [ "$key" = "maghrib_ramadan" ]; then
         cfile=$(find_sound_file "ramadan-cannon")
@@ -1484,6 +1735,12 @@ run_alert_worker() {
     repair_pulse_streams
     [ "$played" = "1" ] && log_msg "alert completed key=$key" || log_msg "alert playback failed key=$key"
 
+    if [ "$did_qpause" = "1" ]; then
+        rm -f "$QPAUSE"
+        if qwanted && [ ! -f "$YIELDFILE" ]; then
+            daemon_spawn _quran
+        fi
+    fi
     if [ "$did_pause" = "1" ]; then
         rm -f "$PAUSEFILE"
         # a media app in front (YIELDED) is treated like paused: do not bring the radio back over it
@@ -2338,6 +2595,15 @@ case "$1" in
     log)           tail -n 25 "$LOGFILE" 2>/dev/null ;;
     remap-ensure)  start_remap_watcher; echo "REMAP_OK" ;;
     remap-stop)    rm -f "$REMAPPID"; echo "REMAP_STOPPED" ;;
+    quran-play)    do_quran_play ;;
+    quran-stop)    do_quran_stop ;;
+    quran-pause)   do_quran_pause ;;
+    quran-resume)  rm -f "$QPAUSE"; do_quran_play ;;
+    quran-next)    do_quran_step 1 ;;
+    quran-prev)    do_quran_step -1 ;;
+    quran-jump)    do_quran_jump "$2" ;;
+    quran-status)  do_quran_status ;;
+    _quran)        quran_loop ;;
     guard-status)    do_guard_status ;;
     airplay-keepoff-on)   do_airplay_on ;;
     airplay-keepoff-off)  do_airplay_off ;;
@@ -2354,7 +2620,7 @@ case "$1" in
     _alert_worker)   run_alert_worker "$2" "$3" "$4" ;;
     _alert_later)    run_alert_later "$2" "$3" "$4" "$5" ;;
     *)
-        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log|guard-status|guard-enable|guard-uninstall|guard-arm|guard-check|airplay-keepoff-on|airplay-keepoff-off|airplay-status|airplay-restore"
+        echo "USAGE start|stop|pause|resume|ensure|hdmi-recover|quran-play|quran-stop|quran-pause|quran-resume|quran-next|quran-prev|quran-jump|quran-status|status|tick|heartbeat|alert|repair|health|diagnostic|sounds-ok|sounds-sync|last-fired|version|log|guard-status|guard-enable|guard-uninstall|guard-arm|guard-check|airplay-keepoff-on|airplay-keepoff-off|airplay-status|airplay-restore"
         ;;
 esac
 exit 0
