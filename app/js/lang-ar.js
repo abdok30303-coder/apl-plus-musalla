@@ -1675,4 +1675,10 @@ window.APL_LANG_AR_EXTRA = {
     "This input isn't supported on this screen": "هذا المدخل غير مدعوم على هذا التلفاز",
     "PC preview: input change not sent": "معاينة الكمبيوتر: لم يتم إرسال تغيير المدخل",
     "The screen refused the input change": "رفضت الشاشة تغيير المدخل",
+    "Last alert: {k} · was playing: {p} · resumed after: {r}": "آخر تنبيه: {k} · كان شغّال: {p} · رجع بعده: {r}",
+    "nothing": "لا شيء",
+    "Maghrib (Ramadan)": "المغرب (رمضان)",
+    "Ramadan cannon": "مدفع رمضان",
+    "Recording": "تسجيل",
+    "Task": "مهمة",
 };
