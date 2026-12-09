@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-25",
+  "updated": "2026-12-09",
   "note": "Month starts announced by each country's fatwa authority. Only countries with a verified announcement are listed; others use the launcher's estimate.",
   "countries": {
     "EG": {
@@ -12,7 +12,8 @@
       "1448-3": "2026-08-14",
       "1448-4": "2026-09-13",
       "1448-5": "2026-10-12",
-      "1448-6": "2026-11-11"
+      "1448-6": "2026-11-11",
+      "1448-7": "2026-12-10"
     }
   }
 }
