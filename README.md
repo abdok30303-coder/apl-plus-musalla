@@ -198,6 +198,13 @@ Settings › HDMI Cover keeps the launcher on screen and shows an HDMI input beh
 - **Backups and a safe mode** that bring you back if something goes wrong, and an updater that installs from this repository.
 - **Two honest limits**: the automatic install inside the launcher needs Vetro on the TV (without it you install the `.wgt` the same way as the first time), and the online features (translation, English tafsir, nasheeds, the full station list) need the internet.
 
+### What the launcher sends
+
+The launcher needs no account and knows nothing about you. The one thing it sends is a count of how many TVs use it:
+once every three days, a random id made on the TV itself, the launcher version and the language. No name, no city,
+no country, no device number, and the counter keeps a hash that changes every day, so two days can never be linked
+to one TV. Nothing else is ever sent, and if the TV is offline the request fails silently.
+
 ## Install
 
 > Requires a Samsung Smart TV from **2022 or newer** (Tizen 6.5+).
@@ -386,6 +393,13 @@ Salah Launcher uses its own package IDs (`APLMusalla`, `APLMusalla.Home`, `APLMu
 - مكتوب لكروميوم ٧٦ بتاع Tizen 6.5، وله بدايل للـAPIs الأحدث، وبيتفحّص قبل كل إصدار.
 - **نسخ احتياطي ووضع آمن** يرجّعوك لو حصلت مشكلة، وتحديث من نفس المستودع ده.
 - **حدّين بصراحة**: التثبيت التلقائي من جوه اللانشر محتاج فيترو على التلفزيون (من غيره بتثبّت الـ`.wgt` زي أول مرة)، والحاجات الأونلاين (الترجمة، التفسير الإنجليزي، الأناشيد، قايمة المحطات الكاملة) محتاجة إنترنت.
+
+### اللانشر بيبعت إيه
+
+اللانشر مابيحتاجش حساب ومابيعرفش عنك حاجة. الحاجة الوحيدة اللي بيبعتها هي عدد التلفزيونات اللي بتستخدمه: كل تلات
+أيام، معرّف عشوائي بيتولّد على التلفزيون نفسه، ورقم نسخة اللانشر، ولغة الواجهة. من غير اسم ولا بلد ولا مدينة ولا رقم
+جهاز، والعدّاد بيحتفظ ببصمة بتتغير كل يوم، فمستحيل يتربط يومين بتلفزيون واحد. مفيش أي حاجة تانية بتتبعت، ولو التلفزيون
+أوفلاين الطلب بيفشل في صمت.
 
 ### التثبيت
 
