@@ -3827,4 +3827,9 @@ window.APL_LANG_FR = {
  "Nine tiles for Arabic kids websites: Quran, stories, games and learning. Each tile opens its site in the TV browser, where the remote drives it": "Neuf tuiles de sites arabes pour enfants : Coran, histoires, jeux et apprentissage. Chaque tuile ouvre son site dans le navigateur de la TV, où la télécommande le pilote",
  "Arabic kids websites that open in the TV browser · the remote moves a pointer there, and Home brings you back to the launcher": "Des sites arabes pour enfants qui s'ouvrent dans le navigateur de la TV · la télécommande y déplace un pointeur, et Home vous ramène au lanceur",
  "▲▼◀▶ move · OK opens the site in the TV browser · Back": "▲▼◀▶ se déplacer · OK ouvre le site dans le navigateur de la TV · Retour",
+ "Last alert: {k} · was playing: {p} · resumed after: {r}": "Dernière alerte : {k} · en lecture alors : {p} · reprise après : {r}",
+ "Maghrib (Ramadan)": "Maghrib (Ramadan)",
+ "Ramadan cannon": "Canon du Ramadan",
+ "Recording": "Enregistrement",
+ "nothing": "rien",
 };

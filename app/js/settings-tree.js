@@ -1566,6 +1566,15 @@
                             var st = both[0], soundsGood = !!both[1], route = both[2];
                             var al = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
                             if (al) al.route = route;
+                            /* v8.9.136: the last alert in words, so the manager can see on the TV what was playing and what came back */
+                            function srcName(s) { return APL.t(s === "radio" ? "Radio" : s === "recording" ? "Recording" : s === "quran" ? "Quran" : String(s)); }
+                            function alertName(k) {
+                                var t = String(k || "");
+                                if (t === "maghrib_ramadan") return APL.t("Maghrib (Ramadan)");
+                                if (t === "task") return APL.t("Task");
+                                if (t === "cannon" || t === "ramadan-cannon") return APL.t("Ramadan cannon");
+                                return t ? APL.t(t.charAt(0).toUpperCase() + t.slice(1)) : "—";
+                            }
                             var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") + (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
                                       (st.pulse ? APL.t("✓ PulseAudio Sound Socket: {p}", { p: st.pulse }) : APL.t("✗ PulseAudio Sound Socket: Missing")) + "\n" +
@@ -1577,6 +1586,9 @@
                                       (al ? (al.route === "daemon" ? APL.t("• Alert route: root daemon — the alert plays in the background and the launcher stays closed")
                                                                     : APL.t("• Alert route: system alarm — the launcher opens at the prayer time")) + "\n" : "") +
                                       (al && al.lastError ? APL.t("Last alarm error: {w}", { w: al.lastError }) + "\n" : "") +
+                                      (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
+                                          p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(", ") : APL.t("nothing"),
+                                          r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(", ") : APL.t("nothing") }) + "\n" : "") +
                                       APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
                                       APL.t("• HDMI Audio Route: Recovers automatically on switch");
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });

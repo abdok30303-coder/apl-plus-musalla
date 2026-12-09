@@ -2777,6 +2777,12 @@ window.APL_LANG_AR_EXTRA = {
     "This input isn't supported on this screen": "هذا المدخل غير مدعوم على هذا التلفاز",
     "PC preview: input change not sent": "معاينة الكمبيوتر: لم يتم إرسال تغيير المدخل",
     "The screen refused the input change": "رفضت الشاشة تغيير المدخل",
+    "Last alert: {k} · was playing: {p} · resumed after: {r}": "آخر تنبيه: {k} · كان شغّال: {p} · رجع بعده: {r}",
+    "nothing": "لا شيء",
+    "Maghrib (Ramadan)": "المغرب (رمضان)",
+    "Ramadan cannon": "مدفع رمضان",
+    "Recording": "تسجيل",
+    "Task": "مهمة",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6610,6 +6616,11 @@ window.APL_LANG_FR = {
  "Nine tiles for Arabic kids websites: Quran, stories, games and learning. Each tile opens its site in the TV browser, where the remote drives it": "Neuf tuiles de sites arabes pour enfants : Coran, histoires, jeux et apprentissage. Chaque tuile ouvre son site dans le navigateur de la TV, où la télécommande le pilote",
  "Arabic kids websites that open in the TV browser · the remote moves a pointer there, and Home brings you back to the launcher": "Des sites arabes pour enfants qui s'ouvrent dans le navigateur de la TV · la télécommande y déplace un pointeur, et Home vous ramène au lanceur",
  "▲▼◀▶ move · OK opens the site in the TV browser · Back": "▲▼◀▶ se déplacer · OK ouvre le site dans le navigateur de la TV · Retour",
+ "Last alert: {k} · was playing: {p} · resumed after: {r}": "Dernière alerte : {k} · en lecture alors : {p} · reprise après : {r}",
+ "Maghrib (Ramadan)": "Maghrib (Ramadan)",
+ "Ramadan cannon": "Canon du Ramadan",
+ "Recording": "Enregistrement",
+ "nothing": "rien",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -15660,6 +15671,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         "ramadan-cannon": "sounds/ramadan-cannon.wav"
     };
     var el = null, playingKey = "", resumeTimer = null;
+    /* v8.9.136: a prayer alert does not bring back what it paused. The manager heard the Isha alert and then the
+       radio's own adhan (the station broadcasts it at the same minute), which sounds like takbeer right after the
+       alert. Only a non-prayer alert resumes now, and every alert records what was playing and what came back, for
+       Settings > Alert Readiness Check. */
+    var PRAYER_KEYS = { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, maghrib_ramadan: 1 };
+    function isPrayerAlert(key) { return !!PRAYER_KEYS[String(key || "")]; }
+    var wasPlaying = [];
+    function sourcesPlaying() {
+        var out = [];
+        try { if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) out.push("radio"); } catch (e1) {}
+        try { if (APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) out.push("recording"); } catch (e2) {}
+        try { if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) out.push("quran"); } catch (e3) {}
+        return out;
+    }
 
     function asset(p) { return p && global.APL_ASSET ? global.APL_ASSET(p) : p; }
     function volume() {
@@ -15696,26 +15721,36 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         } catch (e) {}
     }
 
-    function finish() {
+    function finish(force) {   /* v8.9.136: force = the alert never played (daemon failed), so the paused sources come back whatever the key is */
+        var ended = playingKey;                 /* v8.9.136: what just ended decides the resume and the diagnostic line */
         clearTimeout(resumeTimer);
         resumeTimer = null;
         playingKey = "";
-        if (APL.radio && APL.radio.resumeAfterAlert) {
-            APL.radio.resumeAfterAlert().then(function (resumed) {
-                if (resumed && APL.toast) APL.toast(APL.t("Radio resumed"), true);
-            });
+        var resumed = [];
+        if (force || !isPrayerAlert(ended)) {
+            if (APL.radio && APL.radio.resumeAfterAlert) {
+                resumed.push("radio");
+                APL.radio.resumeAfterAlert().then(function (r) {
+                    if (r && APL.toast) APL.toast(APL.t("Radio resumed"), true);
+                });
+            }
+            /* v1.2.116: Surat Al-Kahf / the Eid takbeer (js/audio-pack.js) are paused and resumed like the radio */
+            if (APL.audioPack && APL.audioPack.resumeAfterAlert) {
+                resumed.push("recording");
+                APL.audioPack.resumeAfterAlert().then(function (r) {
+                    if (r && APL.toast) APL.toast(APL.t("Recording resumed"), true);
+                });
+            }
+            if (APL.quranAudio && APL.quranAudio.resumeAfterAlert) {
+                resumed.push("quran");
+                APL.quranAudio.resumeAfterAlert().then(function (r) {
+                    if (r && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true);
+                });
+            }
         }
-        /* v1.2.116: Surat Al-Kahf / the Eid takbeer (js/audio-pack.js) are paused and resumed like the radio */
-        if (APL.audioPack && APL.audioPack.resumeAfterAlert) {
-            APL.audioPack.resumeAfterAlert().then(function (resumed) {
-                if (resumed && APL.toast) APL.toast(APL.t("Recording resumed"), true);
-            });
-        }
-        if (APL.quranAudio && APL.quranAudio.resumeAfterAlert) {
-            APL.quranAudio.resumeAfterAlert().then(function (resumed) {
-                if (resumed && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true);
-            });
-        }
+        /* the line Settings > Alert Readiness Check shows: which alert, what it paused, what came back after it */
+        diag({ lastAlert: { key: ended || "", at: Date.now(), wasPlaying: wasPlaying, resumed: resumed } });
+        wasPlaying = [];
         /* v8.9.125: the adhan of an alarm launch ended: close the small card now, which also takes the TV back to
            the screen that was there before the alarm. The flag is cleared so a later alert cannot close a card twice. */
         if (alarmLaunchKey) {
@@ -15846,6 +15881,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function play(key) {
         var rawKey = key;
         var validKey = (rawKey === "maghrib_ramadan") ? "maghrib_ramadan" : (FILES[key] ? key : "isha");
+        wasPlaying = sourcesPlaying();   /* v8.9.136: recorded before anything is paused, for the diagnostic line */
         var pauseRad = sys.pref("radioDuringAlert") !== false;
         var isMagRam = (validKey === "maghrib_ramadan");
         var resumeHold = isMagRam ? 22000 : DAEMON_ALERT_MS;
@@ -15859,7 +15895,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         /* failure AFTER the radio / recitation was paused: give them back, or they stay silent with no alert */
         function failedAfterPause(paused) {
             cancelDaemonResume();
-            if (hidden) { bgFailed(validKey); if (paused) finish(); return; }
+            if (hidden) { bgFailed(validKey); if (paused) finish(true); return; }
             playHtml(validKey);   /* pauses again if needed and calls finish() itself */
         }
 
@@ -16054,10 +16090,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
     /* v8.9.122: what this TV can do with the alarm path, so a silent failure is never silent again. */
     function alarmState() {
-        var A = TZ("alarm");
+        var A = TZ("alarm"), d = diag();
         return { api: !!A, absolute: !!(global.tizen && global.tizen.AlarmAbsolute), control: !!(global.tizen && global.tizen.ApplicationControl),
                  app: appId() || "", scheduled: alarmList().length, lastError: lastAlarmError, at: lastAlarmAt,
-                 off: alertsOff(), route: routeName(), routeAt: routeCache.at, scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) };
+                 off: alertsOff(), route: routeName(), routeAt: routeCache.at, scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0),
+                 last: (d && d.lastAlert) || null };   /* v8.9.136: the last alert, what was playing, what resumed */
     }
     /* A real system alarm a minute from now: the only way to prove on a TV that the path fires without waiting for a prayer. */
     function alarmTest(seconds) {
@@ -16233,6 +16270,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             return APL.bgAudio.playAlertIn(k, seconds || 8, volume(), sys.pref("radioDuringAlert") !== false);
         },
         isPlaying: function () { return !!playingKey; },
+        _isPrayerAlert: isPrayerAlert,     /* v8.9.136: tested on its own: a prayer alert resumes nothing */
+        _sourcesPlaying: sourcesPlaying,
         alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,
         routeCheck: routeCheck, daemonRoute: daemonRoute, daemonPlayed: daemonPlayed,
