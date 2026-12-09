@@ -1,3 +1,10 @@
+## 8.9.136
+
+- After a prayer alert the launcher no longer brings back what was playing on its own. A prayer alert pauses the radio, the Quran recitation and a recording; finish() then resumed them, so a radio left on a station broadcasting the adhan at the same minute sounded like a second adhan right after the alert. A prayer alert now leaves them paused. A daemon failure that already paused them still gives them back.
+- Settings > Alert Readiness Check has a new line: the last alert, what was playing and what came back after it ("Last alert: Isha · was playing: Radio · resumed after: nothing"). Arabic and French entries included.
+- Task alerts resume everything, as before.
+- No daemon or updater change.
+
 ## 8.9.135
 
 - The iftar cannon plays in Ramadan only. The Maghrib alert key was taken from the Ramadan mode switch, and that switch includes "Always on", which is the Ramadan panel's preview outside Ramadan - so a user who left it on heard the cannon at every Maghrib for the rest of the year. The key now comes from the Hijri month and the cannon's own switch.
