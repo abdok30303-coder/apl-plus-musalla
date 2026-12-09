@@ -15788,7 +15788,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         el = document.createElement("audio");
         el.preload = "auto";
         el.addEventListener("ended", finish);
-        el.addEventListener("error", function () { beep(); finish(); });
+        el.addEventListener("error", function () { beep(); finish(true); });   /* v8.9.136: the sound never played, so the paused sources come back */
         document.body.appendChild(el);
         return el;
     }
@@ -15877,7 +15877,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     a.removeEventListener("ended", onCannonEnd);
                     a.src = adhanSrc;
                     a.addEventListener("ended", finish);
-                    a.play().catch(function () { beep(); finish(); });
+                    a.play().catch(function () { beep(); finish(true); });   /* v8.9.136: same: no adhan played, give the sources back */
                 };
                 a.removeEventListener("ended", finish);
                 a.addEventListener("ended", onCannonEnd);
@@ -15885,7 +15885,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     a.removeEventListener("ended", onCannonEnd);   /* v8.9.97: else the adhan starts a second time when it ends */
                     a.src = adhanSrc;
                     a.addEventListener("ended", finish);
-                    a.play().catch(function () { beep(); finish(); });
+                    a.play().catch(function () { beep(); finish(true); });   /* v8.9.136: same: no adhan played, give the sources back */
                 });
                 clearTimeout(resumeTimer);
                 resumeTimer = setTimeout(finish, 26000);
@@ -15910,8 +15910,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             try {
                 a.src = src;
                 var p = a.play();
-                if (p && p.catch) p.catch(function () { beep(); finish(); });
-            } catch (e) { beep(); finish(); return; }
+                if (p && p.catch) p.catch(function () { beep(); finish(true); });   /* v8.9.136: the alert never played */
+            } catch (e) { beep(); finish(true); return; }   /* v8.9.136: the alert never played */
             clearTimeout(resumeTimer);
             resumeTimer = setTimeout(finish, 20000);
         };
