@@ -1,4 +1,7 @@
-/* worker.js — the launcher's anonymous user counter (Cloudflare Worker, service-worker syntax).
+/* worker.js — the launcher's anonymous user counter (Cloudflare Worker, ES module syntax).
+ *
+ * ES module, not the older service-worker syntax: Cloudflare refuses a D1 binding on a service-worker worker,
+ * so this file exports `default { fetch, scheduled }` and takes its bindings from `env`.
  *
  * The TV sends one small request every three days: { id, v, lang } — a random id made on that TV, the launcher
  * version, the interface language. This worker stores SHA-256(id + "|" + the UTC day), cut to 32 characters, and
@@ -13,8 +16,19 @@
  *
  * Bindings (wrangler.toml): COUNT_DB = the D1 database, STATS_TOKEN = a long random string you keep.
  */
-addEventListener("fetch", function (event) { event.respondWith(handle(event.request)); });
-addEventListener("scheduled", function (event) { event.waitUntil(prune()); });
+export default {
+    async fetch(req, env) {
+        if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
+        var url = new URL(req.url);
+        if (url.pathname === "/ping" && req.method === "POST") return ping(req, env);
+        if (url.pathname === "/stats" && req.method === "GET") return stats(url, env);
+        return json({ error: "not found" }, 404);
+    },
+    async scheduled(event, env, ctx) {
+        var work = prune(env);
+        if (ctx && ctx.waitUntil) ctx.waitUntil(work); else await work;
+    }
+};
 
 function cors() {
     return {
@@ -35,39 +49,32 @@ async function sha32(s) {
     return out;
 }
 
-async function handle(req) {
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
-    var url = new URL(req.url);
-    if (url.pathname === "/ping" && req.method === "POST") return ping(req);
-    if (url.pathname === "/stats" && req.method === "GET") return stats(url);
-    return json({ error: "not found" }, 404);
-}
-
-async function ping(req) {
+async function ping(req, env) {
     var body = {};
     try { body = JSON.parse(await req.text()); } catch (e) { return json({ error: "bad body" }, 400); }
     var id = String((body && body.id) || "");
     if (!/^[0-9a-f]{32}$/.test(id)) return json({ error: "bad id" }, 400);
     var v = String(body.v || "").slice(0, 16), lang = String(body.lang || "").slice(0, 5);
     var day = dayOf(Date.now()), hash = await sha32(id + "|" + day);
-    await COUNT_DB.prepare("INSERT OR IGNORE INTO daily (day, hash, v, lang) VALUES (?, ?, ?, ?)")
+    await env.COUNT_DB.prepare("INSERT OR IGNORE INTO daily (day, hash, v, lang) VALUES (?, ?, ?, ?)")
         .bind(day, hash, v, lang).run();
     return new Response(null, { status: 204, headers: cors() });
 }
 
-async function stats(url) {
-    if (!STATS_TOKEN || url.searchParams.get("token") !== STATS_TOKEN) return json({ error: "forbidden" }, 403);
+async function stats(url, env) {
+    var token = env.STATS_TOKEN;
+    if (!token || url.searchParams.get("token") !== token) return json({ error: "forbidden" }, 403);
     var days = parseInt(url.searchParams.get("days") || "30", 10);
     if (!(days >= 1 && days <= 90)) days = 30;
     var since = dayOf(Date.now() - (days - 1) * 86400000);
-    var per = await COUNT_DB.prepare("SELECT day, COUNT(DISTINCT hash) AS users FROM daily WHERE day >= ? GROUP BY day ORDER BY day DESC")
+    var per = await env.COUNT_DB.prepare("SELECT day, COUNT(DISTINCT hash) AS users FROM daily WHERE day >= ? GROUP BY day ORDER BY day DESC")
         .bind(since).all();
     var win = dayOf(Date.now() - 2 * 86400000);
-    var act = await COUNT_DB.prepare("SELECT COUNT(DISTINCT hash) AS users FROM daily WHERE day >= ?").bind(win).first();
+    var act = await env.COUNT_DB.prepare("SELECT COUNT(DISTINCT hash) AS users FROM daily WHERE day >= ?").bind(win).first();
     return json({ active3d: (act && act.users) || 0, perDay: (per && per.results) || [] });
 }
 
-async function prune() {
+async function prune(env) {
     var cut = dayOf(Date.now() - 90 * 86400000);
-    await COUNT_DB.prepare("DELETE FROM daily WHERE day < ?").bind(cut).run();
+    await env.COUNT_DB.prepare("DELETE FROM daily WHERE day < ?").bind(cut).run();
 }

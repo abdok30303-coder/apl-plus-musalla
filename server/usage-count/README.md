@@ -31,7 +31,8 @@ days later.
 3. `wrangler d1 execute apl-usage --remote --file schema.sql`
 4. `wrangler secret put STATS_TOKEN` — a long random string you keep; `/stats` needs it.
 5. `wrangler deploy` — it prints the worker's address, e.g. `https://apl-usage.<you>.workers.dev`.
-6. In `app/js/usage-count.js`, set `ENDPOINT` to that address plus `/ping`.
+6. `app/js/usage-count.js` already carries that address plus `/ping` in `ENDPOINT`; change it only if you deploy
+   somewhere else.
 7. The daily cron in `wrangler.toml` prunes rows older than 90 days; it is already set.
 
 Free tier is more than enough: D1 allows 100,000 row writes a day and the counter writes at most one row per TV
@@ -52,7 +53,9 @@ day, newest first.
 
 ## Files
 
-- `worker.js` — the whole server (`POST /ping`, `GET /stats`, daily prune).
+- `worker.js` — the whole server (`POST /ping`, `GET /stats`, daily prune). It is an ES module
+  (`export default { fetch, scheduled }`, bindings from `env`) because Cloudflare refuses a D1 binding on the
+  older service-worker format.
 - `schema.sql` — one table, one row per TV per day.
 - `wrangler.toml` — the D1 binding, the secret name and the cron trigger.
 

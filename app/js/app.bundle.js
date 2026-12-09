@@ -779,8 +779,8 @@
    (a line in the README) is a separate decision that is not part of this branch: see the docs/usage-count-readme
    branch. `usageCount` in the prefs is an internal kill switch (absent = on); it has no row in Settings.
 
-   The counter itself (a Cloudflare Worker over D1, free tier) is in server/usage-count/: ENDPOINT below is its
-   address. Empty ENDPOINT = nothing is sent, which is how this branch ships until the worker is deployed.
+   The counter itself (a Cloudflare Worker over D1, free tier) is in server/usage-count/, deployed at the address
+   in ENDPOINT below. Empty ENDPOINT = nothing is sent, which is what the tests use for the offline case.
    ============================================================ */
 (function (global) {
     "use strict";
@@ -790,7 +790,7 @@
     var ID_KEY = "apl.uid", LAST_KEY = "apl.uid.last";
     var EVERY = 3;          /* days between two pings from one TV */
     var DELAY = 40000;      /* wait this long after start: never slow the launcher's first screen */
-    var ENDPOINT = "";      /* the worker's /ping address, set when it is deployed */
+    var ENDPOINT = "https://apl-usage.elsiedabdulrahman.workers.dev/ping";   /* the deployed worker's /ping address */
 
     /* the kill switch, deliberately with no row in Settings: absent means on */
     function on() { try { return !!(APL.sys && APL.sys.pref("usageCount") !== false); } catch (e) { return false; } }
@@ -851,7 +851,7 @@
     APL.usageCount = {
         on: on, id: id, payload: payload, due: due, send: send, endpoint: function () { return ENDPOINT; },
         _every: EVERY, _daysBetween: daysBetween, _today: today, _newId: newId,
-        _setEndpoint: function (u) { ENDPOINT = String(u || ""); }   /* for the tests: this branch ships with no address */
+        _setEndpoint: function (u) { ENDPOINT = String(u || ""); }   /* for the tests: set or clear the address */
     };
 })(typeof window !== "undefined" ? window : null);
 

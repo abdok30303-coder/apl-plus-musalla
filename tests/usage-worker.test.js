@@ -42,29 +42,29 @@ function fakeDb() {
     return { rows: rows, prepare: stmt };
 }
 
-function boot(db) {
-    var handlers = {};
+function boot(db, token) {
+    /* the worker is an ES module (export default), so the test swaps that one keyword and runs it as a script */
     var sandbox = {
-        addEventListener: function (t, fn) { handlers[t] = fn; },
         Response: Response, Request: Request, URL: URL, TextEncoder: TextEncoder, Uint8Array: Uint8Array,
         crypto: nodeCrypto.webcrypto, JSON: JSON, Date: Date, parseInt: parseInt, console: console,
-        COUNT_DB: db, STATS_TOKEN: TOKEN, Promise: Promise, Error: Error, RegExp: RegExp, String: String
+        Promise: Promise, Error: Error, RegExp: RegExp, String: String
     };
     vm.createContext(sandbox);
-    vm.runInContext(src, sandbox);
+    vm.runInContext(src.replace(/^export default/m, "var __worker ="), sandbox);
+    var worker = sandbox.__worker;
+    var env = { COUNT_DB: db, STATS_TOKEN: token === undefined ? TOKEN : token };
     return {
-        handlers: handlers,
+        worker: worker, env: env,
         ping: function (body) {
             var req = new Request("https://counter.example/ping", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
-            var out = null;
-            handlers.fetch({ request: req, respondWith: function (p) { out = p; } });
-            return out;
+            return worker.fetch(req, env, {});
         },
         stats: function (q) {
             var req = new Request("https://counter.example/stats" + (q || ""), { method: "GET" });
-            var out = null;
-            handlers.fetch({ request: req, respondWith: function (p) { out = p; } });
-            return out;
+            return worker.fetch(req, env, {});
+        },
+        scheduled: function () {
+            return worker.scheduled({}, env, { waitUntil: function (p) { return p; } });
         }
     };
 }
@@ -107,8 +107,17 @@ var ID1 = "0123456789abcdef0123456789abcdef", ID2 = "fedcba9876543210fedcba98765
     ok(j.perDay[0].day === "2026-12-09", "newest day first (got " + j.perDay[0].day + ")");
 
     /* the prune keeps the table small */
-    await w.handlers.scheduled({ waitUntil: function (p) { return p; } });
+    await w.scheduled();
     ok(!db.rows.some(function (x) { return x.day < "2026-09-10"; }), "rows older than 90 days are pruned");
+
+    /* the shape Cloudflare requires for a D1 binding */
+    ok(/export default\s*\{/.test(src), "the worker is an ES module (export default), the shape a D1 binding needs");
+    ok(!/addEventListener\s*\(\s*["']fetch/.test(src) && !/addEventListener\s*\(\s*["']scheduled/.test(src),
+        "no service-worker addEventListener: Cloudflare refuses a D1 binding in that format");
+    var bare = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    ok((bare.match(/COUNT_DB/g) || []).length === (bare.match(/env\.COUNT_DB/g) || []).length,
+        "every COUNT_DB use is env.COUNT_DB: no global binding");
+    ok(/env\.STATS_TOKEN/.test(src), "the stats token comes from env too");
 
     /* nothing about the address, and nothing raw */
     var code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
@@ -116,6 +125,10 @@ var ID1 = "0123456789abcdef0123456789abcdef", ID2 = "fedcba9876543210fedcba98765
     ok(!/console\.log/.test(code), "the worker logs nothing");
     ok(/INSERT OR IGNORE INTO daily \(day, hash, v, lang\)/.test(code), "only the hash is written, with no id column");
     ok(!/CREATE TABLE[^;]*\bid\b/i.test(schema), "the table has no id column");
+
+    var noTok = boot(fakeDb(), "");
+    r = await noTok.stats("?token=");
+    ok(r.status === 403, "with no secret set, /stats refuses everything (got " + r.status + ")");
 
     console.log(fails ? ("FAILED " + fails) : "PASS: the counter stores a daily hash, counts each TV once, and answers only the token");
     process.exit(fails ? 1 : 0);

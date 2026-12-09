@@ -1,5 +1,5 @@
 /* The launcher's anonymous user count: one request every three days, three fields, nothing else, and silence when
-   anything fails. This checks the rule on its own (the branch ships with no server address, so the tests set one). */
+   anything fails. This checks the rule on its own: the shipped address is the deployed worker, and the offline cases clear it. */
 var fs = require("fs"), vm = require("vm"), path = require("path");
 var src = fs.readFileSync(path.join(__dirname, "..", "app", "js", "usage-count.js"), "utf8");
 var fails = 0;
@@ -39,6 +39,7 @@ function world(opts) {
 
 /* ---- the message itself ---- */
 var w = world({ today: "2026-12-09" });
+ok(w.U.endpoint() === "https://apl-usage.elsiedabdulrahman.workers.dev/ping", "the launcher ships with the deployed worker's address (got " + w.U.endpoint() + ")");
 var p = w.U.payload();
 ok(Object.keys(p).sort().join(",") === "id,lang,v", "the whole message is three fields: " + Object.keys(p).sort().join(","));
 ok(/^[0-9a-f]{32}$/.test(p.id), "the id is 32 hex characters (got " + p.id + ")");
@@ -52,7 +53,7 @@ ok(/^[0-9a-f]{32}$/.test(w2.U.id()) && w2.U.id() !== "not-an-id", "a damaged id 
 /* ---- once every three days ---- */
 w = world({ today: "2026-12-09" });
 w.U._setEndpoint("https://counter.example/ping");
-ok(w.U.endpoint() === "https://counter.example/ping", "the endpoint can be set (empty on this branch)");
+ok(w.U.endpoint() === "https://counter.example/ping", "the endpoint can be replaced (the tests point it elsewhere)");
 ok(w.U.due() === true, "a TV that never sent is due");
 ok(w.U.send(false) === true && w.reqs.length === 1, "the first run sends one request");
 ok(w.reqs[0].method === "POST" && w.reqs[0].url === "https://counter.example/ping", "it is a POST to the counter's address");
@@ -76,6 +77,7 @@ ok(w.store["apl.uid.last"] === "2026-12-12", "the new day is recorded");
 
 /* ---- silence ---- */
 w = world({ today: "2026-12-09" });
+w.U._setEndpoint("");
 ok(w.U.send(false) === false && w.reqs.length === 0, "no address set: nothing leaves the TV");
 w.U._setEndpoint("https://counter.example/ping");
 w.reqs.length = 0;
