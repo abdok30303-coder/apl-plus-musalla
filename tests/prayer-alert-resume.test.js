@@ -17,7 +17,7 @@ function player(name) {
     };
 }
 
-function world() {
+function world(opts) {
     var store = {}, timers = [], audioEl = null, toasts = [];
     function noop() {}
     function addEl(tag) {
@@ -25,7 +25,7 @@ function world() {
             setAttribute: noop, appendChild: noop,
             addEventListener: function (t, h) { el.handlers[t] = h; },
             removeEventListener: function (t, h) { if (el.handlers[t] === h) delete el.handlers[t]; },
-            play: function () { return Promise.resolve(); }, pause: noop };
+            play: function () { return (opts && opts.failPlay) ? Promise.reject(new Error("no sound")) : Promise.resolve(); }, pause: noop };
         if (tag === "audio") audioEl = el;
         return el;
     }
@@ -127,6 +127,15 @@ function world() {
     await w3.flush(3);
     var d3 = P3.alarmDiag();
     ok(d3.lastAlert.key === "maghrib" && d3.lastAlert.wasPlaying.length === 0 && d3.lastAlert.resumed.length === 0, "a quiet TV records an empty line, not a crash (got " + JSON.stringify(d3.lastAlert) + ")");
+
+    /* ---- an alert whose sound never plays gives the paused players back ---- */
+    var w4 = world({ failPlay: true }), P4 = w4.P;
+    P4.play("isha");
+    await w4.flush(6);
+    w4.runShort();
+    await w4.flush(4);
+    ok(w4.radio._st.resumed === 1 && w4.pack._st.resumed === 1 && w4.quran._st.resumed === 1,
+        "an alert that never played gives the paused players back (got radio " + w4.radio._st.resumed + ", recording " + w4.pack._st.resumed + ", quran " + w4.quran._st.resumed + ")");
 
     /* ---- the guard is the rule, not an accident of the call sites ---- */
     var fin = src.slice(src.indexOf("function finish(force)"), src.indexOf("function pauseAudioPack()"));
