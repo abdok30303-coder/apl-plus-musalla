@@ -1,0 +1,12 @@
+# The counter's D1 binding, its secret and the daily prune. Fill database_id from `wrangler d1 create apl-usage`.
+name = "apl-usage"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "COUNT_DB"
+database_name = "apl-usage"
+database_id = "PUT-THE-ID-FROM-wrangler-d1-create-HERE"
+
+[triggers]
+crons = ["17 3 * * *"]
