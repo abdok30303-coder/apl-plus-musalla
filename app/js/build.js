@@ -9,6 +9,7 @@ window.APL_BUILD = {
     "js/data-pack.js",
     "js/safe-store.js",
     "js/timers.js",
+    "js/usage-count.js",
     "js/lifecycle.js",
     "js/site-config.js",
     "js/diag.js",
