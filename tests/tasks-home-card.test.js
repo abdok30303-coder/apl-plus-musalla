@@ -84,4 +84,20 @@ assert.strictEqual(tick.ms, 15000, "every 15 s, so the countdown is never more t
 clock.ms += 60000;
 tick.fn();
 assert(M.shown.tasks.html.indexOf("1 h 30 min left") >= 0, "and the tick redraws the card with the new countdown");
+/* the card writes the time with the same rule as the list: the half of the day comes from the hour, never from the
+   digits. 00:50 is half past midnight (12:50 ص), and noon is 12:00 م - the manager read the harness as "12:50 م"
+   (11:44 PM), so this is pinned for both halves. */
+[["00:50", "12:50", "ص"], ["09:00", "9:00", "ص"], ["12:00", "12:00", "م"], ["21:00", "9:00", "م"]].forEach(function (c) {
+    var p = M.api.clockParts(c[0]);
+    assert.strictEqual(p.t + " " + p.s, c[1] + " " + c[2], c[0] + " reads as " + c[1] + " " + c[2] + ", got " + p.t + " " + p.s);
+    assert.strictEqual(M.api.hhmm(c[0]), c[1] + " " + c[2], "and the list's own formatter agrees for " + c[0]);
+});
+
+/* and the card for a task right after midnight says ص, not م */
+clock.ms = new Date(2026, 5, 11, 22, 39, 0, 0).getTime();
+M.api.render();
+var midnightCard = M.shown.tasks.html;
+assert(midnightCard.indexOf("12:50") >= 0, "the card shows 12:50");
+assert(/<span class="hc__s">\s*ص\s*<\/span>/.test(midnightCard), "with the morning half: " + midnightCard);
+
 console.log("ok   the Home card names the nearest task and its countdown keeps up with the clock");
