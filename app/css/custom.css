@@ -3991,8 +3991,8 @@ body.quran-audio-active .qa-widget-slot .statusx--qa {
 .tile.is-focused { box-shadow: none !important; }
 .mq .is-focused,
 .mq .mq__button.is-focused,
-.mq .mq__menu.is-focused { transform: none !important; transition: background-color 90ms linear, color 90ms linear, border-color 90ms linear !important; box-shadow: none !important; }
-.mq .mq__focus.is-focused { box-shadow: inset 0 0 0 1px var(--mq-green, #a6e22e) !important; }
+.mq .mq__menu.is-focused { transform: none !important; transition: background-color 90ms linear, color 90ms linear, border-color 90ms linear !important; box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px var(--aplx-ring, #F5C842) !important; } /* v8.9.142: the Mushaf controls were the one place with no focus ring at all - focus is one language, gold, everywhere */
+.mq .mq__focus.is-focused { box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px var(--aplx-ring, #F5C842) !important; } /* v8.9.142: a 1px green inset line is not a focus signal on a TV at 3 m; the gold ring replaces it, the green stays in the page itself */
 /* no backdrop blur on the Mushaf panels: the side panel is nearly opaque anyway and the blur made every move slow */
 .rich-fx:not(.perf):not(.auto-perf) .mq__pane,
 .rich-fx:not(.perf):not(.auto-perf) .mq__side { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
