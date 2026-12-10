@@ -876,9 +876,13 @@
             }
             /* v8.9.7 (round-9 improvement 8): night dimming from Isha + 2 h until Fajr. A fixed shade
                over the wallpaper and the dock (z-index 8: under every page, menu and the status box,
-               which all sit at z >= 9/10). On by default; pref nightDim === false disables. */
+               which all sit at z >= 9/10).
+               v8.9.142: the guard was left over from the boolean pref (nightDim === false). The pref has been a
+               string since v1.2.92 ("off", "sun", "21"...), so "off" passed the check and the shade painted
+               every night whatever the user chose. "off" now means off. */
+            var ndPref = sys.pref("nightDim");
             var dimOn = false;
-            if (sys.pref("nightDim") !== false && t) {
+            if (ndPref !== false && ndPref !== "off" && t) {
                 var isha = t.isha ? at(dayIso, t.isha) : null, fajr = t.fajr ? at(dayIso, t.fajr) : null;
                 if (isha && now >= new Date(isha.getTime() + 2 * 3600000)) dimOn = true;
                 if (fajr && now <= fajr) dimOn = true;
