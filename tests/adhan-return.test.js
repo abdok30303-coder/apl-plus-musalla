@@ -183,9 +183,11 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var t5 = r5.api.backTarget();
     assert(t5 && t5.input === "15" && t5.how === "switch-record", "the HDMI tile's own record is the fallback");
 
-    /* 5b. a record from hours ago is not where anyone is watching any more */
-    var r5b = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", at: 1000 - 4 * 3600 * 1000, how: "hidden" }) } });
-    assert.strictEqual(r5b.api.backTarget(), null, "an input left behind hours ago is not returned to");
+    /* 5b. a record is good for a day, and no longer */
+    var r5b = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 1000 - 20 * 3600 * 1000, how: "hidden" }) } });
+    assert.strictEqual(r5b.api.backTarget().input, "13", "a record from 20 hours ago still says where the TV was left");
+    var r5c = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 1000 - 25 * 3600 * 1000, how: "hidden" }) } });
+    assert.strictEqual(r5c.api.backTarget(), null, "a record older than a day is not returned to");
 
     /* 6. an alarm read: an HDMI answer is taken fresh, a TV answer is not */
     var r6 = rig({ tvSource: { type: "TV", number: 1 }, store: { "apl.screenBack": JSON.stringify({ input: "14", name: "HDMI 2", type: "HDMI", number: 2, at: 5, how: "hidden" }) } });
@@ -226,7 +228,7 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     assert(r10.elapsed() < 20000, "the whole switch took " + r10.elapsed() + " ms of screen time, inside the card's 20 s guard");
     /* 10. review D3: the first adhan after hours of idleness - both records have aged out, so the card reads the
        screen once when it opens and that reading is what the way back uses. */
-    var OLD = 1000 - 4 * 3600 * 1000;
+    var OLD = 1000 - 30 * 3600 * 1000;
     var r11 = rig({ tvSource: { type: "HDMI", number: 2 },
                     store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: OLD, how: "hidden" }),
                              "apl.hdmiSwitch": JSON.stringify({ at: OLD, stage: "opened", input: "13", route: "app-control" }) } });

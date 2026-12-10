@@ -8846,9 +8846,11 @@ window.APL_CATALOG = [
        screen was on is remembered while the launcher is away and asked for again when the adhan ends, through the
        same app-control request the HDMI tile uses: no root and no Vetro on this screen. */
     var SCREEN_BACK_KEY = "apl.screenBack";
-    /* A record older than this is not a screen anyone is watching any more: an input left behind hours ago is not
-       where the user should land after the adhan. Alarms come several times a day, so a live one stays fresh. */
-    var BACK_MAX_MS = 3 * 3600 * 1000;
+    /* A record older than this is not a screen anyone is watching any more: an input left behind a day ago is not
+       where the user should land after the adhan. v8.9.141 (review D3): three hours was too short for the first adhan
+       after a long idle (Fajr), so a record now stays usable for 24 hours - and every record carries its own `at`
+       stamp, which is what this window is measured against. */
+    var BACK_MAX_MS = 24 * 3600 * 1000;
     function screenBack() {
         try { return JSON.parse(global.localStorage.getItem(SCREEN_BACK_KEY) || "null"); } catch (e) { return null; }
     }
