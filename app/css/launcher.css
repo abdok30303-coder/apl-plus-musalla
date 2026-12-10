@@ -628,8 +628,9 @@ body.is-editing .rows {
 .srow.is-focused {
     background: #fff;
     color: #1d1d1f;
-    
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+    /* v8.9.142: the white plate is the row's own look; the gold ring is what says "this row". Without it the row was
+       a white plate with no edge, which is the same signal as a row that is simply light. */
+    box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px var(--aplx-ring, #F5C842), 0 16px 36px rgba(0, 0, 0, 0.28);
 }
 
 .srow.is-focused .srow__value,
