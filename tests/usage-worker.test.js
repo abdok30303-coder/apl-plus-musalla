@@ -42,11 +42,18 @@ function fakeDb() {
     return { rows: rows, prepare: stmt };
 }
 
+/* The worker reads Date.now() for the UTC day, so the test freezes it at NOW: without this the check passed only
+   on the day it was written. */
+function FrozenDate(v) { return v === undefined ? new Date(NOW) : new Date(v); }
+FrozenDate.now = function () { return NOW; };
+FrozenDate.UTC = Date.UTC;
+FrozenDate.parse = Date.parse;
+
 function boot(db, token) {
     /* the worker is an ES module (export default), so the test swaps that one keyword and runs it as a script */
     var sandbox = {
         Response: Response, Request: Request, URL: URL, TextEncoder: TextEncoder, Uint8Array: Uint8Array,
-        crypto: nodeCrypto.webcrypto, JSON: JSON, Date: Date, parseInt: parseInt, console: console,
+        crypto: nodeCrypto.webcrypto, JSON: JSON, Date: FrozenDate, parseInt: parseInt, console: console,
         Promise: Promise, Error: Error, RegExp: RegExp, String: String
     };
     vm.createContext(sandbox);

@@ -11,7 +11,19 @@ function ok(c, m) { if (!c) { fails++; console.log("FAIL: " + m); } else console
 
 var tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hijri-feed-"));
 var feedPath = path.join(tmp, "hijri-announced.json");
-fs.copyFileSync(path.join(root, "feed/hijri-announced.json"), feedPath);
+/* The working copy is the shipped feed with the newest announced month taken out, so these checks keep meaning the
+   same thing every time a month is added (they used to break the day a new month landed in the file). */
+function monthAtLeast(key, y, m) {
+    var p = String(key).split("-");
+    return Number(p[0]) > y || (Number(p[0]) === y && Number(p[1]) >= m);
+}
+var shippedFeed = JSON.parse(fs.readFileSync(path.join(root, "feed/hijri-announced.json"), "utf8"));
+var newestMonth = Object.keys(shippedFeed.countries.EG).sort(function (a, b) {
+    var x = a.split("-"), y = b.split("-");
+    return (Number(x[0]) - Number(y[0])) || (Number(x[1]) - Number(y[1]));
+}).pop();
+delete shippedFeed.countries.EG[newestMonth];
+fs.writeFileSync(feedPath, JSON.stringify(shippedFeed, null, 2) + "\n", "utf8");
 var page = path.join(tmp, "ok.html");
 fs.writeFileSync(page, "<html><body><div class=\"article\"><p>تعلن دار الإفتاء المصرية أن غرة شهر رجب لعام ١٤٤٨ هـ " +
     "ستكون يوم الأربعاء الموافق ١٠ ديسمبر ٢٠٢٦ م، بعد ثبوت رؤية الهلال.</p></div></body></html>", "utf8");
@@ -89,7 +101,7 @@ fs.writeFileSync(spelled, "<html><body><p>09 نوفمبر 2026 م</p><p>وأن �
     "لعام ألفين وستة وعشرين ميلاديًّا هو أول أيام شهر جمادى الآخرة لعام ألف وأربعمائة وثمانية وأربعين هجريًّا.</p></body></html>", "utf8");
 var feed1448_5 = path.join(tmp, "up-to-1448-5.json");
 var fj = JSON.parse(fs.readFileSync(path.join(root, "feed/hijri-announced.json"), "utf8"));
-delete fj.countries.EG["1448-6"];
+Object.keys(fj.countries.EG).forEach(function (k) { if (monthAtLeast(k, 1448, 6)) delete fj.countries.EG[k]; });
 fs.writeFileSync(feed1448_5, JSON.stringify(fj, null, 2));
 function runOn(file, html, today) {
     var r = cp.spawnSync("python3", [path.join(root, "tools/hijri_feed.py"), "--file", file, "--html", html,
