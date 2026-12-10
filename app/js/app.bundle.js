@@ -8839,11 +8839,22 @@ window.APL_CATALOG = [
     }
     /* The launcher's own sound is let go BEFORE the request. With a media session still open the screen can keep the
        app in front instead of opening the input (v1.2.84; v8.9.133 took it out with the rest of the hand-off). */
+    var mediaReleased = "";
     function releaseMediaForSource() {
-        var did = false;
-        try { if (actx && actx.state === "running" && actx.suspend) { actx.suspend(); did = true; } } catch (e) {}
-        try { if (APL.radio && typeof APL.radio.releaseForVideo === "function" && APL.radio.releaseForVideo()) did = true; } catch (e2) {}
+        var did = "";
+        try { if (actx && actx.state === "running" && actx.suspend) { actx.suspend(); did = "audio"; } } catch (e) {}
+        try { if (APL.radio && typeof APL.radio.releaseForVideo === "function" && APL.radio.releaseForVideo()) did = did ? did + "+radio" : "radio"; } catch (e2) {}
+        mediaReleased = did;
         return new Promise(function (resolve) { setTimeout(resolve, did ? 450 : 0); });
+    }
+    /* No input opened, so the sound that was let go comes back: the user is still in the launcher and nothing took
+       the screen. A switch that did open keeps it stopped, as before. */
+    function restoreMedia() {
+        var did = mediaReleased;
+        mediaReleased = "";
+        if (!did) return;
+        try { if (/radio/.test(did) && APL.radio && APL.radio.play) { var p = APL.radio.play(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+        try { if (/audio/.test(did) && actx && actx.resume) actx.resume(); } catch (e2) {}
     }
     /* What the screen says it is showing now, when it can say it at all. */
     function readCurrentSource() {
@@ -8863,8 +8874,10 @@ window.APL_CATALOG = [
         return new Promise(function (resolve, reject) {
             var done = false;
             var t = setTimeout(function () { if (!done) { done = true; reject(new Error("no answer in " + ms + " ms")); } }, ms);
-            run().then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } },
-                       function (e) { if (!done) { done = true; clearTimeout(t); reject(e); } });
+            var p;
+            try { p = run(); } catch (e) { done = true; clearTimeout(t); reject(e); return; }
+            p.then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+                   function (e) { if (!done) { done = true; clearTimeout(t); reject(e); } });
         });
     }
     function switchSource(type, label) {
@@ -8894,26 +8907,34 @@ window.APL_CATALOG = [
                 return "app-launcher";
             });
         }
-        /* Did the screen really move? A readable answer that names another input means it did not. A screen that
-           publishes no current source leaves the app going to the background as the only sign there is. A timer
-           that comes back long after it was due means this app spent that time behind the input: it worked. */
+        /* Did the screen really move? The screen is asked, not timed: a readable answer that keeps naming another
+           input means it did not move, and the question is asked again a few times because a hand-off takes a moment.
+           The screen can name an input differently from the number it was asked for (USB-C is asked for as 14 and
+           reported as its own type), so another name counts once this app is behind the input for a full interval.
+           A screen that publishes no current input at all leaves the app going to the background as the only sign. */
         function moved() {
-            var asked = Date.now(), SETTLE = 1800;
-            return new Promise(function (r) { setTimeout(r, SETTLE); }).then(function () {
-                if (Date.now() - asked > SETTLE * 3) { hdmiNote("readback-late", { input: n }); return true; }
+            if (!wanted.type) { hdmiNote("readback-skipped", { input: n }); return Promise.resolve(true); }
+            var tries = 0, MAX = 4, GAP = 700;
+            function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+            function label(src) { return String(src.type || "") + " " + Number(src.number || 1); }
+            function check() {
+                tries++;
                 return readCurrentSource().then(function (now) {
-                    if (now.known) {
-                        var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
-                        hdmiNote(on ? "tv-on-input" : "tv-still-on-other",
-                            { input: n, now: String(now.source.type || "") + " " + Number(now.source.number || 1) });
-                        return on;
-                    }
                     var hid = false;
                     try { hid = !!global.document && global.document.visibilityState === "hidden"; } catch (e) {}
-                    hdmiNote("tv-source-unreadable", { input: n, hidden: hid, why: now.why });
-                    return hid;
+                    if (now.known) {
+                        var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
+                        if (on) { hdmiNote("tv-on-input", { input: n, now: label(now.source) }); return true; }
+                        if (hid && tries > 1) { hdmiNote("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        if (tries >= MAX) { hdmiNote("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
+                        return wait(GAP).then(check);
+                    }
+                    if (hid) { hdmiNote("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (tries >= MAX) { hdmiNote("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
+                    return wait(GAP).then(check);
                 });
-            });
+            }
+            return check();
         }
         function attempt(route, run, ms) {
             hdmiNote(route + "-start", { input: n });
@@ -8931,12 +8952,12 @@ window.APL_CATALOG = [
             return used ? used : attempt("app-launcher", viaVetro, 6000);
         }).then(function (used) {
             hdmiNote(used ? "opened" : "failed", { input: n, route: used || null });
-            /* Game Mode is a setting of its own: applied after the hand-off and never awaited, so it cannot delay
-               or cancel the switch (the order this app used before v8.9.133). */
+            if (!used) { restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
+            /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
+               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
             if (pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
-            if (!used) throw new Error(APL.t("The screen refused the input change"));
             return true;
-        });
+        }, function (e) { restoreMedia(); throw e; });
     }
 
     /* Apps running right now (ids), without going through Vetro. */
