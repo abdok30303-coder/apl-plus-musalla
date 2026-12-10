@@ -8837,6 +8837,90 @@ window.APL_CATALOG = [
     function hdmiRecord() {
         try { return JSON.parse(global.localStorage.getItem(HDMI_RECORD_KEY) || "null"); } catch (e) { return null; }
     }
+
+    /* ---------- the screen to go back to (v8.9.138) ----------
+       An alarm brings the launcher to the front, so whatever the user was watching is behind it. hide() alone did not
+       take this screen back (user, 10 Dec 2026: after the adhan the TV stayed on the launcher), so the input the
+       screen was on is remembered while the launcher is away and asked for again when the adhan ends, through the
+       same app-control request the HDMI tile uses: no root and no Vetro on this screen. */
+    var SCREEN_BACK_KEY = "apl.screenBack";
+    /* A record older than this is not a screen anyone is watching any more: an input left behind hours ago is not
+       where the user should land after the adhan. Alarms come several times a day, so a live one stays fresh. */
+    var BACK_MAX_MS = 3 * 3600 * 1000;
+    function screenBack() {
+        try { return JSON.parse(global.localStorage.getItem(SCREEN_BACK_KEY) || "null"); } catch (e) { return null; }
+    }
+    function screenBackSet(rec) {
+        try {
+            if (!rec) { global.localStorage.removeItem(SCREEN_BACK_KEY); return null; }
+            global.localStorage.setItem(SCREEN_BACK_KEY, JSON.stringify(rec));
+            return rec;
+        } catch (e) { return null; }
+    }
+    /* The input number tv-viewer is asked for, out of what the screen says it is showing: HDMI 1-4 = 13-16, TV = 0.
+       Anything else (an app in front, no answer at all) is not an input this app can come back to. */
+    function inputOf(src) {
+        if (!src) return null;
+        var ty = String(src.type || "").toUpperCase();
+        if (ty === "TV") return { input: "0", name: "TV", type: "TV", number: 1 };
+        if (ty === "HDMI") {
+            var n = Number(src.number || 1);
+            if (n >= 1 && n <= 4) return { input: String(12 + n), name: "HDMI " + n, type: "HDMI", number: n };
+        }
+        return null;
+    }
+    function sourceNow() {
+        return readCurrentSource().then(function (now) { return now && now.known ? inputOf(now.source) : null; },
+                                        function () { return null; });
+    }
+    /* The moment the launcher leaves the screen is the moment the input that took over is known. */
+    function watchScreenBack() {
+        if (!global.document || !global.document.addEventListener) return;
+        global.document.addEventListener("visibilitychange", function () {
+            if (!global.document.hidden) return;
+            try {
+                sourceNow().then(function (got) {
+                    if (got) screenBackSet({ input: got.input, name: got.name, type: got.type, number: got.number, at: Date.now(), how: "hidden" });
+                }, function () {});
+            } catch (e) {}
+        });
+    }
+    /* An alarm launch puts this app in front while an input is still what the screen is on: a readable HDMI answer
+       there is the freshest truth there is, so it replaces the remembered one. A TV answer is not taken from here,
+       because a screen with an app in front can name the TV tuner even when an input was what the user was watching. */
+    function refreshScreenBack() {
+        return sourceNow().then(function (got) {
+            if (got && got.type === "HDMI") screenBackSet({ input: got.input, name: got.name, type: got.type, number: got.number, at: Date.now(), how: "alarm" });
+            return got;
+        }, function () { return null; });
+    }
+    /* What to go back to: the remembered input, or - on a screen that publishes no current input - the last input
+       this app itself opened, which is the record the HDMI tile keeps. */
+    function backTarget() {
+        var fresh = function (rec) { return rec && rec.input != null && (!rec.at || (Date.now() - Number(rec.at)) <= BACK_MAX_MS); };
+        var rec = screenBack();
+        if (fresh(rec)) return rec;
+        var hd = hdmiRecord();
+        if (hd && hd.stage === "opened" && hd.input != null && (!hd.at || (Date.now() - Number(hd.at)) <= BACK_MAX_MS)) {
+            var got = inputOf({ type: (Number(hd.input) >= 13 && Number(hd.input) <= 16) ? "HDMI" : "TV", number: Number(hd.input) - 12 });
+            if (got) return { input: got.input, name: got.name, type: got.type, number: got.number, at: hd.at || 0, how: "switch-record" };
+        }
+        return null;
+    }
+    /* Back to that input. Resolves with the route that opened it, or "" when there is nothing to go back to or the
+       screen did not take it - the caller then leaves the app the old way (hide, else exit). */
+    function backToScreen() {
+        var rec = backTarget();
+        if (!rec) { hdmiNote("back-none"); return Promise.resolve(""); }
+        hdmiNote("back-start", { input: rec.input, how: rec.how });
+        return switchSource(rec.input, rec.name, { quiet: true }).then(function () {
+            hdmiNote("back-opened", { input: rec.input, route: "app-control" });
+            return "app-control";
+        }, function (err) {
+            hdmiNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
+            return "";
+        });
+    }
     /* The launcher's own sound is let go BEFORE the request. With a media session still open the screen can keep the
        app in front instead of opening the input (v1.2.84; v8.9.133 took it out with the rest of the hand-off). */
     var mediaReleased = "";
@@ -8880,7 +8964,10 @@ window.APL_CATALOG = [
                    function (e) { if (!done) { done = true; clearTimeout(t); reject(e); } });
         });
     }
-    function switchSource(type, label) {
+    function switchSource(type, label, opts) {
+        /* v8.9.138: quiet = the way back after the adhan. Nothing was playing, so the launcher's own sound is not
+           let go and Game Mode is not applied; and only the app-control route is tried (no root, no Vetro). */
+        var quiet = !!(opts && opts.quiet);
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var n = String(type);
         var isHdmi = (type >= 13 && type <= 16);
@@ -8946,18 +9033,18 @@ window.APL_CATALOG = [
                 return null;
             });
         }
-        return releaseMediaForSource().then(function () {
+        return (quiet ? Promise.resolve("") : releaseMediaForSource()).then(function () {
             return attempt("app-control", viaAppControl, 2500);
         }).then(function (used) {
-            return used ? used : attempt("app-launcher", viaVetro, 6000);
+            return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 6000));
         }).then(function (used) {
             hdmiNote(used ? "opened" : "failed", { input: n, route: used || null });
-            if (!used) { restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
+            if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
-            if (pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
+            if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
-        }, function (e) { restoreMedia(); throw e; });
+        }, function (e) { if (!quiet) restoreMedia(); throw e; });
     }
 
     /* Apps running right now (ids), without going through Vetro. */
@@ -9046,6 +9133,7 @@ window.APL_CATALOG = [
     }
     setInterval(sleepWatchTick, 5000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) sleepWatchTick(); });
+    try { watchScreenBack(); } catch (e0) {}   /* v8.9.138: remember the input the screen is left on */
     /* Timer set from the native Control Center: the launcher picks it up. */
     function readSleepTimer() {
         if (PREVIEW) return Promise.resolve();
@@ -10614,6 +10702,7 @@ window.APL_CATALOG = [
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
+        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
@@ -16647,7 +16736,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     /* Tizen: hide() keeps the app warm and puts the TV back on the screen that was there before the alarm.
        exit() is the fallback when hide() is not available on this firmware. */
-    function leave() {
+    function hideOrExit() {
         var how = "";
         try {
             var app = global.tizen && global.tizen.application ? global.tizen.application.getCurrentApplication() : null;
@@ -16656,7 +16745,34 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (!how) {
             try { global.tizen.application.getCurrentApplication().exit(); how = "exit"; } catch (e2) {}
         }
-        try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how }); } catch (e3) {}
+        return how;
+    }
+
+    /* v8.9.138: hide() alone left the TV on the launcher (user, 10 Dec 2026), so the input the screen was on is
+       asked for first, through the same request the HDMI tile sends. Only when there is nothing to go back to, or
+       the screen does not take it, does the app leave the old way. */
+    function leave() {
+        var how = "", back = "";
+        try {
+            var S = APL.sys;
+            if (S && S.backToScreen) {
+                var b = S.backTarget ? S.backTarget() : null;
+                back = b && b.name ? b.name : "";
+                how = "source";
+                S.backToScreen().then(function (route) {
+                    if (route) return;
+                    back = (back ? back + " " : "") + "failed";
+                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+                    hideOrExit();
+                }, function () {
+                    back = (back ? back + " " : "") + "failed";
+                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+                    hideOrExit();
+                });
+            }
+        } catch (e) { how = ""; back = ""; }
+        if (!how) how = hideOrExit();
+        try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how, back: back }); } catch (e3) {}
         return how;
     }
 
@@ -16682,7 +16798,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         zombie = node;
         setTimeout(function () { detach(node); }, 240);
         var how = (o.onDone ? o.onDone(reason) : leave());
-        if (how === "hide" || how === "exit") detach(node);
+        if (how === "hide" || how === "exit" || how === "source") detach(node);
         return how || "";
     }
 
@@ -16716,6 +16832,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         setTimeout(function () { if (me === nameEl) fit(me.textContent); }, 220);
         try { if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { if (me === nameEl) fit(me.textContent); }); } catch (e0) {}
         stateEl.textContent = t("It is time for the adhan");
+        /* v8.9.138: what the screen is on now, so the TV can be taken back there when the adhan ends */
+        try { if (APL.sys && APL.sys.refreshScreenBack) APL.sys.refreshScreenBack(); } catch (e1) {}
         try { root.classList.add("is-on"); } catch (e) {}
         /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
            This timer is only a guard for an audio element that never reports 'ended'. */
