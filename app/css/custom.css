@@ -27,6 +27,9 @@
     --aplx-radius: 28px;
     /* v8.9.142: the colour of the gap between the gold focus ring and the element it surrounds */
     --aplx-ring-gap: #06070a;
+    /* v8.9.142: the ring itself, and the darker one for a light page (gold on #f5f5f7 is 1.46:1, this one is 4.65:1) */
+    --aplx-ring: #F5C842;
+    --aplx-ring-light: #8A6A12;
 }
 
 html.lang-ar body,
@@ -1023,7 +1026,7 @@ body.night .bg.is-slide > img { animation: none; }
 .pw-btn svg { width: 18px; height: 18px; flex: none; }
 .pw-btn--round { flex: 0 0 44px; width: 44px; padding: 0; margin-inline-start: auto; }
 .pw-btn.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.16); }
-.pw-btn.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
+.pw-btn.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px var(--aplx-ring, #F5C842), 0 16px 36px rgba(0, 0, 0, 0.28); } /* v8.9.142: the white plate keeps its lift, and the gold ring says which button it is */
 .theme-light .pw-btn { color: #1d1d1f; background: rgba(255, 255, 255, 0.62); }
 .theme-light .pw-btn.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); }
 .theme-light .pw-btn.is-focused { background: #fff; }
@@ -1256,7 +1259,7 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
 .pw-ic svg { width: 24px; height: 24px; flex: none; }
 .pw-ic span { font-size: 13px; font-weight: 600; line-height: 1.1; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pw-ic.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.16); }
-.pw-ic.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28); }
+.pw-ic.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px var(--aplx-ring, #F5C842), 0 16px 36px rgba(0, 0, 0, 0.28); } /* v8.9.142: ring on the icon button too */
 .theme-light .pw-ic { color: #1d1d1f; background: rgba(255, 255, 255, 0.62); }
 .theme-light .pw-ic.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); }
 .theme-light .pw-ic.is-focused { background: #fff; }
@@ -2357,7 +2360,7 @@ body.mihrab-active .hekam-w__text {
 .pp-row .pw-btn { height: 60px; border-radius: 18px; font-size: 18px; font-weight: 700; padding: 0 14px; gap: 9px; background: rgba(255, 255, 255, 0.11); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
 .pp-row .pw-btn svg { width: 21px; height: 21px; }
 .pp-row .pw-btn.is-on, .pp-row .pw-ic.is-on { color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb), 0.15); box-shadow: inset 0 0 0 1.5px rgba(var(--aplx-acc-rgb), 0.5); }
-.pp-row .pw-btn.is-focused, .pp-row .pw-ic.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42); }
+.pp-row .pw-btn.is-focused, .pp-row .pw-ic.is-focused { background: #fff; color: #1d1d1f;  box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px var(--aplx-ring, #F5C842), 0 14px 34px rgba(0, 0, 0, 0.42); } /* v8.9.142: ring, plate kept */
 
 /* occasions + night line + hint */
 .evt-strip { gap: 14px; }
@@ -3487,7 +3490,7 @@ body, button, input, select, textarea {
 .theme-light .aplpage--glass .pw-btn.is-on,
 .theme-light .aplpage--glass .pw-ic.is-on { color: #0a7a2f; background: rgba(48, 209, 88, 0.26); box-shadow: inset 0 0 0 1.5px rgba(10, 122, 47, 0.45); }
 .theme-light .aplpage--glass .pw-btn.is-focused,
-.theme-light .aplpage--glass .pw-ic.is-focused { color: #1d1d1f; background: #fff; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22); }
+.theme-light .aplpage--glass .pw-ic.is-focused { color: #1d1d1f; background: #fff; box-shadow: 0 0 0 3px #ffffff, 0 0 0 7px var(--aplx-ring-light, #8A6A12), 0 14px 34px rgba(0, 0, 0, 0.22); } /* v8.9.142: on a light page the ring is the darker gold, 4.65:1 instead of 1.46:1 */
 .theme-light .aplpage--glass .aplpage__hint { color: #55555b !important; opacity: 1; }
 
 /* v8.9.121: and in the low-power look (no blur: `body.perf`, or Visual Effects off) the dark pane those modes add
