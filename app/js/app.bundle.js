@@ -8846,9 +8846,11 @@ window.APL_CATALOG = [
        screen was on is remembered while the launcher is away and asked for again when the adhan ends, through the
        same app-control request the HDMI tile uses: no root and no Vetro on this screen. */
     var SCREEN_BACK_KEY = "apl.screenBack";
-    /* A record older than this is not a screen anyone is watching any more: an input left behind hours ago is not
-       where the user should land after the adhan. Alarms come several times a day, so a live one stays fresh. */
-    var BACK_MAX_MS = 3 * 3600 * 1000;
+    /* A record older than this is not a screen anyone is watching any more: an input left behind a day ago is not
+       where the user should land after the adhan. v8.9.141 (review D3): three hours was too short for the first adhan
+       after a long idle (Fajr), so a record now stays usable for 24 hours - and every record carries its own `at`
+       stamp, which is what this window is measured against. */
+    var BACK_MAX_MS = 24 * 3600 * 1000;
     function screenBack() {
         try { return JSON.parse(global.localStorage.getItem(SCREEN_BACK_KEY) || "null"); } catch (e) { return null; }
     }
@@ -8887,6 +8889,30 @@ window.APL_CATALOG = [
             } catch (e) {}
         });
     }
+    /* v8.9.141 (review D3): the first adhan after hours of idleness had nothing to go back to - both records had aged
+       out (BACK_MAX_MS) and hide() left the TV on the launcher, the original symptom, at Fajr of all times. So the
+       screen is read once, right before the card covers it, with a 3 s cap, and what it says is stored with a fresh
+       timestamp. An HDMI answer is the strongest evidence there is and goes to the front of the queue. */
+    var SCREEN_WEAK_KEY = "apl.screenWeak";
+    function screenWeak() {
+        try { return JSON.parse(global.localStorage.getItem(SCREEN_WEAK_KEY) || "null"); } catch (e) { return null; }
+    }
+    function captureBackSource() {
+        return readCurrentSource(3000).then(function (now) {
+            if (!now || !now.known) { backNote("capture-none", { why: now ? now.why : "no answer" }); return null; }
+            var got = inputOf(now.source);
+            if (!got) { backNote("capture-none", { why: "not an input this app can return to" }); return null; }
+            var rec = { input: got.input, name: got.name, type: got.type, number: got.number, at: Date.now(), how: "card-open" };
+            /* an HDMI answer is strong evidence and replaces the remembered input; a tuner answer is weak (an app in
+               front can make the screen name the tuner while an input was being watched), so it is kept aside and
+               never overwrites a real one - it is only the last resort when nothing else is left. */
+            try {
+                if (got.type === "HDMI") global.localStorage.setItem(SCREEN_BACK_KEY, JSON.stringify(rec));
+                else global.localStorage.setItem(SCREEN_WEAK_KEY, JSON.stringify(rec));
+            } catch (e) {}
+            return got;
+        }, function () { return null; });
+    }
     /* An alarm launch puts this app in front while an input is still what the screen is on: a readable HDMI answer
        there is the freshest truth there is, so it replaces the remembered one. A TV answer is not taken from here,
        because a screen with an app in front can name the TV tuner even when an input was what the user was watching. */
@@ -8901,12 +8927,24 @@ window.APL_CATALOG = [
     function backTarget() {
         var fresh = function (rec) { return rec && rec.input != null && (!rec.at || (Date.now() - Number(rec.at)) <= BACK_MAX_MS); };
         var rec = screenBack();
-        if (fresh(rec)) return rec;
+        /* 1) what the screen said a moment ago, when it named an input: the strongest evidence there is */
+        if (fresh(rec) && rec.type === "HDMI") return rec;
+        /* 2) the last input this app itself opened, while that is recent enough to be what is on screen */
         var hd = hdmiRecord();
         if (hd && hd.stage === "opened" && hd.input != null && (!hd.at || (Date.now() - Number(hd.at)) <= BACK_MAX_MS)) {
-            var got = inputOf({ type: (Number(hd.input) >= 13 && Number(hd.input) <= 16) ? "HDMI" : "TV", number: Number(hd.input) - 12 });
+            /* v8.9.141 (review D3): the stored number is an input number, 13-16 for HDMI or "0" for the tuner. Anything
+               else is a value this app never wrote, and it must not be turned into a silent jump to the TV tuner. */
+            var num = String(hd.input), got = null;
+            if (/^(1[3-6])$/.test(num)) got = inputOf({ type: "HDMI", number: Number(num) - 12 });
+            else if (num === "0") got = inputOf({ type: "TV", number: 1 });
             if (got) return { input: got.input, name: got.name, type: got.type, number: got.number, at: hd.at || 0, how: "switch-record" };
+            backNote("switch-record-ignored", { input: num });
         }
+        /* 3) the last resort: a tuner answer captured when the card opened. Weak (an app in front can make the screen
+           name the tuner), so it is only used when nothing else is left - better than leaving the TV on the launcher. */
+        if (fresh(rec)) return rec;
+        var weak = screenWeak();
+        if (fresh(weak)) return weak;
         return null;
     }
     /* v8.9.139: the way back writes into a record of its own. It used to write into the HDMI tile's record, so the
@@ -10743,7 +10781,7 @@ window.APL_CATALOG = [
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
-        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, adhanBack: adhanBack,
+        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
@@ -16888,8 +16926,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         setTimeout(function () { if (me === nameEl) fit(me.textContent); }, 220);
         try { if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { if (me === nameEl) fit(me.textContent); }); } catch (e0) {}
         stateEl.textContent = t("It is time for the adhan");
-        /* v8.9.138: what the screen is on now, so the TV can be taken back there when the adhan ends */
-        try { if (APL.sys && APL.sys.refreshScreenBack) APL.sys.refreshScreenBack(); } catch (e1) {}
+        /* v8.9.138: what the screen is on now, so the TV can be taken back there when the adhan ends.
+           v8.9.141 (review D3): read it ONCE here, before the card covers the screen - the first adhan after hours of
+           idleness had no fresh record at all, so the TV stayed on the launcher. */
+        try {
+            if (APL.sys && APL.sys.captureBackSource) APL.sys.captureBackSource();
+            else if (APL.sys && APL.sys.refreshScreenBack) APL.sys.refreshScreenBack();
+        } catch (e1) {}
         try { root.classList.add("is-on"); } catch (e) {}
         /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
            This timer is only a guard for an audio element that never reports 'ended'. */
@@ -34863,6 +34906,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.141:  أول أذان بعد خمول طويل (الفجر مثلًا) بقى يرجع للتلفزيون على المدخل اللي كان عليه — كان سجل الرجوع بيسقط بعد ٣ ساعات، فالكارت كان بيقفل بـ hide والتلفزيون يفضل على اللانشر. دلوقتي الكارت بيقرأ مدخل الشاشة مرة واحدة قبل ما يغطيها، والسجل بقى صالح ٢٤ ساعة بطابع وقت، وأي رقم مدخل غريب مابقاش يتحوّل صامت لقناة TV. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.140:  كارت «الموعد التالي» في الشاشة الرئيسية بقى بيقول أقرب موعد جاي فعلاً — كان بياخد أول مهمة لسه جاية في القائمة، والمهمة اليومية اللي عدّى وقتها النهارده بتبقى «فات» فكان بيتخطاها ويسيب مهمة تانية بعيدة (مثال المالك: 9:00 بتذكير الكهف بعد 10 ساعات، والمهمة 12:50 ص كانت على بعد ساعتين). دلوقتي بيختار الأقرب من كل المهام، والعدّاد بيتحدّث كل 15 ثانية، ووقت بعد منتصف الليل بيتكتب «ص» صح. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.139:  المهام اللي عدّى وقتها مابقتش تختفي — بقت تفضل في القائمة بشارة «فات» تحت المهام الجاية، فتقدر تعلّمها بدل ما تضيع، والترتيب زي ما هو: الجاي بالأقرب وبعده اللي فات. وصفحة المهام بقت تقول «القائمة فاضية» لما مفيش حاجة بتتعرض فعلاً. وفي الأذان: سجل الرجوع بقى منفصل عن «سجل تبديل HDMI» فمابيمسحوش، ومهلة قراءة مدخل الشاشة بقت 3 ثواني، وحراسة الـ12 ثانية بتتقفل في كل المسارات فمش هتتنادى تاني بعد رجوعك. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.138:  بعد الأذان التلفزيون بيرجع للمدخل اللي كان عليه — بطاقة الأذان كانت بتقفل بـ hide() بس من غير أي طلب تبديل، فالتلفزيون كان بيفضل على اللانشر. دلوقتي بنسجّل المدخل اللي الشاشة عليه (HDMI أو TV) وبعد الأذان بنبعت نفس طلب مربع HDMI (app-control)، من غير روت ومن غير Vetro، ومن غير أي لمس لصوت اللانشر ولا Game Mode. لو مفيش مدخل معروف أو الشاشة رفضت، بيرجع لـ hide() وبعدها exit() زي الأول، وكل خطوة بتتكتب في «سجل تبديل HDMI». التطبيقات زي يوتيوب مش بترجع من غير روت. مفيش تغيير في الديمون ولا التحديث.",
@@ -34985,6 +35029,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.141: the first adhan after a long idle (Fajr, for instance) goes back to the input the TV was on - the back record used to expire after three hours, so the card closed with hide() and the TV stayed on the launcher. The card now reads the screen's input once before it covers it, a record stays good for 24 hours against its own timestamp, and an unexpected input number no longer turns into a silent jump to the TV tuner. No daemon or updater change.",
                 "✔ 8.9.140: the Home Screen next-task card now names the nearest appointment ahead - it used to take the first upcoming row, so a daily task whose own time had already gone by today (a miss row) was skipped and a task hours away was named (the manager's case: 9:00 Al-Kahf with 10 h 21 min left while a 00:50 task was two hours away). It now picks the nearest across every task, the countdown refreshes every 15 s, and a time after midnight reads as the morning half. No daemon or updater change.",
                 "✔ 8.9.139: a task whose time went by no longer disappears - it stays in the list with a short Missed badge below the upcoming ones, so you can still tick it, and the order is unchanged: nearest upcoming first, passed rows below. The Tasks page also says the list is empty only when nothing was actually shown. In the adhan: the way back keeps a record of its own, separate from the HDMI Switch Record, the screen's input read gets 3 s, and the 12 s guard is disarmed on every path so it cannot fire again after you are back. No daemon or updater change.",
                 "✔ 8.9.138: after the adhan the TV goes back to the input it was on - the adhan card used to close with hide() alone and no request at all, so the TV stayed on the launcher. The input the screen is on (HDMI or TV) is now remembered and asked for again when the adhan ends, through the same app-control request the HDMI tile sends, with no root and no Vetro, and without touching the launcher's sound or Game Mode. When no input is known, or the screen refuses, it falls back to hide() and then exit(), and every step is written into the HDMI Switch Record. Apps such as YouTube cannot be returned to without root. No daemon or updater change.",
