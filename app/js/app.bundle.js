@@ -2054,6 +2054,7 @@ window.APL_LANG_AR_EXTRA = {
     "Tomorrow": "غدًا",
     "Repeats daily": "تتكرر يوميًا",
     "Past due": "فائتة",
+    "Missed": "فات",
     "Mark as Done": "تحديد كمكتملة ✓",
     "Mark as Active": "إعادة تفعيل المهمة",
     "Snooze 15 min": "تأجيل ١٥ دقيقة",
@@ -18865,6 +18866,21 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return null;
     }
 
+    /* v8.9.139: the occurrence after the one that already went by. nextOccurrence() reports today's miss first, on
+       purpose, so a missed task stays visible; this is the one after it, and it is what says when the miss stops
+       being worth a row of its own. */
+    function nextRegular(t) {
+        if (!recurs(t)) return null;
+        var now = new Date(), tk = todayKey();
+        for (var off = 0; off < 9; off++) {
+            var di = dayPlus(off, tk);
+            if (!occursOn(t, di)) continue;
+            var w = at(di, taskTime(t, di));
+            if (w && w.getTime() > now.getTime()) return w;
+        }
+        return null;
+    }
+
     function decorateTask(t) {
         var now = new Date();
         var tk = todayKey();
@@ -18889,6 +18905,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
         }
 
+        /* v8.9.139: a repeating task whose own time went by today drops off the list once the next one is less than
+           a day away (a daily one is gone the moment it passes, a weekly one keeps its "missed" row until its next
+           day is close). A one-off task is never hidden: it is a real appointment the user still has to tick. */
+        var nxt = recurs(t) ? nextRegular(t) : null;
+        var hidePast = status === "overdue" && recurs(t) && !!nxt && (nxt.getTime() - now.getTime()) <= 24 * 3600 * 1000;
         return {
             id: t.id,
             title: t.title,
@@ -18899,6 +18920,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             done: isDone,
             status: status,
             at: targetAt,
+            nextAt: nxt,
+            hidePast: hidePast,
             ms: ms,
             today: targetDay === tk,
             tomorrow: targetDay === dayPlus(1, tk),
@@ -25334,6 +25357,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             listWrap.appendChild(empty);
         } else {
             items.forEach(function (it) {
+                /* v8.9.139: a repeating task whose time went by drops off the list once the next one is close
+                   (tasks.js sets hidePast); a one-off task is always shown, it still has to be ticked. */
+                if (it.hidePast) return;
                 var badgeCls = "aplx-badge--on";
                 var badgeTxt = "";
                 var icon = "";
@@ -25346,8 +25372,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                     badgeTxt = APL.t("Done") + " ✓";
                     icon = "✓ ";
                 } else {
+                    /* v8.9.139: "فات" (a short "missed"), not the long "Past due" */
                     badgeCls = "aplx-badge--warn";
-                    badgeTxt = APL.t("Past due");
+                    badgeTxt = APL.t("Missed");
                     icon = "";
                 }
                 var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +

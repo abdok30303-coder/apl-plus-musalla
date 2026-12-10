@@ -861,6 +861,7 @@ window.APL_LANG_AR_EXTRA = {
     "Tomorrow": "غدًا",
     "Repeats daily": "تتكرر يوميًا",
     "Past due": "فائتة",
+    "Missed": "فات",
     "Mark as Done": "تحديد كمكتملة ✓",
     "Mark as Active": "إعادة تفعيل المهمة",
     "Snooze 15 min": "تأجيل ١٥ دقيقة",

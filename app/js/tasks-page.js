@@ -328,6 +328,9 @@
             listWrap.appendChild(empty);
         } else {
             items.forEach(function (it) {
+                /* v8.9.139: a repeating task whose time went by drops off the list once the next one is close
+                   (tasks.js sets hidePast); a one-off task is always shown, it still has to be ticked. */
+                if (it.hidePast) return;
                 var badgeCls = "aplx-badge--on";
                 var badgeTxt = "";
                 var icon = "";
@@ -340,8 +343,9 @@
                     badgeTxt = APL.t("Done") + " ✓";
                     icon = "✓ ";
                 } else {
+                    /* v8.9.139: "فات" (a short "missed"), not the long "Past due" */
                     badgeCls = "aplx-badge--warn";
-                    badgeTxt = APL.t("Past due");
+                    badgeTxt = APL.t("Missed");
                     icon = "";
                 }
                 var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +
