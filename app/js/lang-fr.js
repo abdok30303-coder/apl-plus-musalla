@@ -3831,5 +3831,12 @@ window.APL_LANG_FR = {
  "Maghrib (Ramadan)": "Maghrib (Ramadan)",
  "Ramadan cannon": "Canon du Ramadan",
  "Recording": "Enregistrement",
+ "HDMI Switch Record": "Journal du changement HDMI",
+ "No input switch has been tried since this version was installed.": "Aucun changement d'entrée n'a été tenté depuis l'installation de cette version.",
+ "Input asked for: {n}": "Entrée demandée : {n}",
+ "Last step: {s}": "Dernière étape : {s}",
+ "Opened by: {r}": "Ouverte par : {r}",
+ "No route opened it": "Aucune voie ne l'a ouverte",
+ "What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch.": "Ce que le lanceur a demandé à l'écran, la voie qui a ouvert l'entrée, et ce que l'écran disait afficher. Lecture seule ; les douze dernières étapes du dernier changement.",
  "nothing": "rien",
 };
