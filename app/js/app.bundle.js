@@ -8960,7 +8960,8 @@ window.APL_CATALOG = [
         try { if (/audio/.test(did) && actx && actx.resume) actx.resume(); } catch (e2) {}
     }
     /* What the screen says it is showing now, when it can say it at all. */
-    function readCurrentSource() {
+    function readCurrentSource(ms) {
+        var deadline = Math.max(300, Number(ms) || 3000);
         return new Promise(function (resolve) {
             /* v8.9.139: the screen can take the question and never answer it. Without this the promise never settles,
                the switch never resolves, and the card never gets to hide - the TV would sit on the launcher for good.
@@ -8970,7 +8971,7 @@ window.APL_CATALOG = [
             /* v8.9.139 (review): 1200 ms was tight for a screen that is busy handing off, so the answer gets 3 s.
                once() is settled-once, so an answer that arrives after the deadline is dropped as no answer instead
                of waking a path that already moved on. */
-            var guard = setTimeout(function () { once({ known: false, source: null, why: "no answer in 3000 ms" }); }, 3000);
+            var guard = setTimeout(function () { once({ known: false, source: null, why: "no answer in " + deadline + " ms" }); }, deadline);
             try {
                 if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { clearTimeout(guard); once({ known: false, source: null, why: "no systeminfo" }); return; }
                 tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
@@ -9035,11 +9036,18 @@ window.APL_CATALOG = [
         function moved() {
             if (!wanted.type) { note("readback-skipped", { input: n }); return Promise.resolve(true); }
             var tries = 0, MAX = 4, GAP = 700;
+            /* v8.9.139 (review): the whole read-back keeps one budget. The first question gets the full 3 s, and a
+               screen that already let one question time out gets 1.2 s for the rest, so four unanswered reads can no
+               longer add up to ~15 s and outlast the card's guard. A readable answer that names the wanted input
+               still ends the loop on the spot. */
+            var started = Date.now(), BUDGET = 9000;
             function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
             function label(src) { return String(src.type || "") + " " + Number(src.number || 1); }
             function check() {
                 tries++;
-                return readCurrentSource().then(function (now) {
+                var left = BUDGET - (Date.now() - started);
+                var deadline = Math.max(600, Math.min(tries === 1 ? 3000 : 1200, left));
+                return readCurrentSource(deadline).then(function (now) {
                     var hid = false;
                     try { hid = !!global.document && global.document.visibilityState === "hidden"; } catch (e) {}
                     if (now.known) {
@@ -16803,7 +16811,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 var b = S.backTarget ? S.backTarget() : null;
                 back = b && b.name ? b.name : "";
                 how = "source";
-                guard = setTimeout(function () { guard = 0; out("failed"); }, 12000);
+                /* v8.9.139 (review): 12 s was shorter than a read-back that timed out on every question, so the
+                   card could close while the way back was still working. 20 s leaves room for the whole switch. */
+                guard = setTimeout(function () { guard = 0; out("failed"); }, 20000);
                 S.backToScreen().then(function (route) {
                     if (guard) { clearTimeout(guard); guard = 0; }
                     if (route) { left = true; return; }
