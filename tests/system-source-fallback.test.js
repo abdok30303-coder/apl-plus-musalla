@@ -33,14 +33,21 @@ assert(sys.indexOf('hdmiNote(route + "-error"') > 0, "a failed route is written 
 
 /* ---- 4. the screen's own answer decides, not the call's return value ---- */
 assert(sys.indexOf('getPropertyValue("VIDEOSOURCE"') > 0, "the current input is read back from the screen");
-assert(/hdmiNote\(on \? "tv-on-input" : "tv-still-on-other"/.test(sys), "an input the screen did not leave is not counted as switched");
-assert(sys.indexOf("readback-late") > 0, "a timer that returns late (the app spent it behind the input) counts as switched");
+assert(sys.indexOf('hdmiNote("tv-on-input"') > 0 && sys.indexOf('hdmiNote("tv-still-on-other"') > 0,
+    "an input the screen did not leave is not counted as switched");
+assert(/var tries = 0, MAX = 4, GAP = 700;/.test(sys) && /return wait\(GAP\)\.then\(check\);/.test(sys),
+    "the screen is asked again over a short window instead of once after a fixed wait");
+assert(sys.indexOf("readback-late") < 0, "elapsed time alone is no longer accepted as proof that the input opened");
+assert(sys.indexOf("tv-other-source-page-hidden") > 0, "an input the screen names differently counts once the app is behind it");
 assert(sys.indexOf("tv-source-unreadable") > 0, "a screen that publishes no current input falls back to the page going hidden");
 
 /* ---- 5. Game Mode can no longer hold up or cancel the switch ---- */
 assert(sys.indexOf("game.applyOnInput().then(function () {") < 0, "Game Mode is not awaited in front of the request any more");
 assert(/if \(pref\("gameWanted"\)\) \{ try \{ game.applyOnInput\(\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
     "Game Mode is applied after the hand-off and never awaited");
+assert(/if \(!used\) \{ restoreMedia\(\); throw new Error/.test(sys), "Game Mode runs only when an input really opened");
+assert(sys.indexOf("function restoreMedia()") > 0 && /function \(e\) \{ restoreMedia\(\); throw e; \}/.test(sys),
+    "a switch that opened nothing gives the launcher's own sound back");
 
 /* ---- 6. the screen tells us which route worked ---- */
 assert(sys.indexOf('var HDMI_RECORD_KEY = "apl.hdmiSwitch"') > 0, "the last switch is recorded on the TV");
@@ -117,7 +124,7 @@ async function drive(promise, r) {
     var done = false, value, error;
     promise.then(function (v) { done = true; value = v; }, function (e) { done = true; error = e; });
     for (var i = 0; i < 200 && !done; i++) {
-        for (var k = 0; k < 12; k++) await null;     /* let the promise chain run before the next timer */
+        for (var k = 0; k < 60; k++) await null;     /* let the promise chain run before the next timer */
         if (done) break;
         r.nextTimer();
     }
@@ -146,7 +153,7 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     assert.strictEqual(r2.record().route, "app-control", "the record says app-control");
 
     /* app-control answers, the screen stays where it was: the root call takes over */
-    var r3 = rig({ appControl: "ok", tvSource: function (n) { return n <= 1 ? { type: "TV", number: 1 } : { type: "HDMI", number: 1 }; } });
+    var r3 = rig({ appControl: "ok", tvSource: function (n) { return n <= 4 ? { type: "TV", number: 1 } : { type: "HDMI", number: 1 }; } });
     var ok3 = await drive(r3.api.switchSource(13, "PC"), r3);
     assert.strictEqual(ok3, true, "a call that reported success but changed nothing does not end the switch");
     assert(r3.log.indexOf("app-launcher") > 0, "the root call was tried after the screen said it had not moved");
@@ -164,6 +171,20 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var ok5 = await drive(r5.api.switchSource(13, "PC"), r5);
     assert.strictEqual(ok5, true, "a refusing Game Mode does not undo an input that opened");
     assert(r5.applied.length === 1 && r5.log.indexOf("read") > 0, "Game Mode is applied after the hand-off, not in front of it");
+
+    /* an input the screen names differently from the number it was asked for (USB-C is asked for as 14): a page that
+       went hidden while the screen answers with another input is a switch that happened */
+    var r6 = rig({ appControl: "ok", tvSource: { type: "DP", number: 1 }, hidden: true });
+    var ok6 = await drive(r6.api.switchSource(14, "USB-C"), r6);
+    assert.strictEqual(ok6, true, "an input the screen names differently is not reported as refused while the page is hidden");
+    assert(r6.log.indexOf("app-launcher") < 0, "and no second route is fired for it");
+    assert.strictEqual(r6.record().stage, "opened", "the record says the input opened");
+
+    /* the same answer with the page still in front is a switch that did not happen */
+    var r7 = rig({ appControl: "ok", tvSource: { type: "DP", number: 1 }, hidden: false });
+    var failed7 = null;
+    try { await drive(r7.api.switchSource(14, "USB-C"), r7); } catch (e) { failed7 = e; }
+    assert(failed7 && /refused the input change/.test(failed7.message), "with the page still in front the same answer is a failed switch");
 
     console.log("ok   the switch behaves: timeout, fallback, read-back, record, Game Mode after");
 })().catch(function (e) { console.log("FAILED: " + (e && e.message)); process.exit(1); });
