@@ -151,24 +151,37 @@
        the screen does not take it, does the app leave the old way. */
     function leave() {
         var how = "", back = "";
+        /* v8.9.139: whatever happens on the way back, the app still has to leave. A switch that never settles
+           (a screen that takes the question and never answers it) would otherwise leave the TV on the card. */
+        var left = false, guard = 0;
+        function out(why) {
+            if (left) return;
+            left = true;
+            if (guard) { clearTimeout(guard); guard = 0; }
+            if (why) back = (back ? back + " " : "") + why;
+            try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+            hideOrExit();
+        }
         try {
             var S = APL.sys;
             if (S && S.backToScreen) {
                 var b = S.backTarget ? S.backTarget() : null;
                 back = b && b.name ? b.name : "";
                 how = "source";
+                guard = setTimeout(function () { guard = 0; out("failed"); }, 12000);
                 S.backToScreen().then(function (route) {
-                    if (route) return;
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                }, function () {
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                });
+                    if (guard) { clearTimeout(guard); guard = 0; }
+                    if (route) { left = true; return; }
+                    out("failed");
+                }, function () { if (guard) { clearTimeout(guard); guard = 0; } out("failed"); });
             }
-        } catch (e) { how = ""; back = ""; }
+        } catch (e) {
+            /* v8.9.139 (review): a throw on the way in (no backToScreen, a broken target) must not leave the 12 s
+               guard armed behind it: it would call hideOrExit() a second time, after the user is already back. */
+            if (guard) { clearTimeout(guard); guard = 0; }
+            left = true;
+            how = ""; back = "";
+        }
         if (!how) how = hideOrExit();
         try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how, back: back }); } catch (e3) {}
         return how;

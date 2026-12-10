@@ -606,17 +606,34 @@
         }
         return null;
     }
+    /* v8.9.139: the way back writes into a record of its own. It used to write into the HDMI tile's record, so the
+       first adhan that could not go back wiped the last switch the settings screen was showing. */
+    var ADHAN_BACK_KEY = "apl.adhanBack";
+    function adhanBack() {
+        try { return JSON.parse(global.localStorage.getItem(ADHAN_BACK_KEY) || "null"); } catch (e) { return null; }
+    }
+    function backNote(stage, info) {
+        var rec = adhanBack() || {};
+        rec.at = Date.now();
+        rec.stage = String(stage);
+        if (info && info.input) rec.input = String(info.input);
+        if (info && info.route) rec.route = String(info.route);
+        if (info && info.how) rec.how = String(info.how);
+        rec.steps = (rec.steps || []).concat([{ at: Date.now(), stage: String(stage), info: info || null }]).slice(-8);
+        try { global.localStorage.setItem(ADHAN_BACK_KEY, JSON.stringify(rec)); } catch (e2) {}
+        return rec;
+    }
     /* Back to that input. Resolves with the route that opened it, or "" when there is nothing to go back to or the
        screen did not take it - the caller then leaves the app the old way (hide, else exit). */
     function backToScreen() {
         var rec = backTarget();
-        if (!rec) { hdmiNote("back-none"); return Promise.resolve(""); }
-        hdmiNote("back-start", { input: rec.input, how: rec.how });
+        if (!rec) { backNote("back-none"); return Promise.resolve(""); }
+        backNote("back-start", { input: rec.input, how: rec.how });
         return switchSource(rec.input, rec.name, { quiet: true }).then(function () {
-            hdmiNote("back-opened", { input: rec.input, route: "app-control" });
+            backNote("back-opened", { input: rec.input, route: "app-control" });
             return "app-control";
         }, function (err) {
-            hdmiNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
+            backNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
             return "";
         });
     }
@@ -642,14 +659,24 @@
     /* What the screen says it is showing now, when it can say it at all. */
     function readCurrentSource() {
         return new Promise(function (resolve) {
+            /* v8.9.139: the screen can take the question and never answer it. Without this the promise never settles,
+               the switch never resolves, and the card never gets to hide - the TV would sit on the launcher for good.
+               Every caller already treats {known:false} as "the screen did not say", so this is the same answer. */
+            var done = false;
+            function once(v) { if (!done) { done = true; resolve(v); } }
+            /* v8.9.139 (review): 1200 ms was tight for a screen that is busy handing off, so the answer gets 3 s.
+               once() is settled-once, so an answer that arrives after the deadline is dropped as no answer instead
+               of waking a path that already moved on. */
+            var guard = setTimeout(function () { once({ known: false, source: null, why: "no answer in 3000 ms" }); }, 3000);
             try {
-                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { resolve({ known: false, source: null, why: "no systeminfo" }); return; }
+                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { clearTimeout(guard); once({ known: false, source: null, why: "no systeminfo" }); return; }
                 tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
+                    clearTimeout(guard);
                     var cur = list && (list.currentSource || list.CurrentSource);
-                    if (!cur || !cur.type) { resolve({ known: false, source: null, why: "no current source in the list" }); return; }
-                    resolve({ known: true, source: cur, why: "" });
-                }, function (err) { resolve({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
-            } catch (e) { resolve({ known: false, source: null, why: String((e && e.message) || e) }); }
+                    if (!cur || !cur.type) { once({ known: false, source: null, why: "no current source in the list" }); return; }
+                    once({ known: true, source: cur, why: "" });
+                }, function (err) { clearTimeout(guard); once({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
+            } catch (e) { clearTimeout(guard); once({ known: false, source: null, why: String((e && e.message) || e) }); }
         });
     }
     /* A route that never calls back must not leave the tile doing nothing. */
@@ -667,6 +694,10 @@
         /* v8.9.138: quiet = the way back after the adhan. Nothing was playing, so the launcher's own sound is not
            let go and Game Mode is not applied; and only the app-control route is tried (no root, no Vetro). */
         var quiet = !!(opts && opts.quiet);
+        /* v8.9.139 (review): the way back after the adhan keeps its own record. Everything this switch writes -
+           the route it tried, what the screen answered - goes to apl.adhanBack when it is the quiet way back, so
+           the HDMI tile's record stays the record of the last switch the user made. */
+        var note = quiet ? backNote : hdmiNote;
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var n = String(type);
         var isHdmi = (type >= 13 && type <= 16);
@@ -699,7 +730,7 @@
            reported as its own type), so another name counts once this app is behind the input for a full interval.
            A screen that publishes no current input at all leaves the app going to the background as the only sign. */
         function moved() {
-            if (!wanted.type) { hdmiNote("readback-skipped", { input: n }); return Promise.resolve(true); }
+            if (!wanted.type) { note("readback-skipped", { input: n }); return Promise.resolve(true); }
             var tries = 0, MAX = 4, GAP = 700;
             function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
             function label(src) { return String(src.type || "") + " " + Number(src.number || 1); }
@@ -710,25 +741,25 @@
                     try { hid = !!global.document && global.document.visibilityState === "hidden"; } catch (e) {}
                     if (now.known) {
                         var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
-                        if (on) { hdmiNote("tv-on-input", { input: n, now: label(now.source) }); return true; }
-                        if (hid && tries > 1) { hdmiNote("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
-                        if (tries >= MAX) { hdmiNote("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
+                        if (on) { note("tv-on-input", { input: n, now: label(now.source) }); return true; }
+                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        if (tries >= MAX) { note("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
                         return wait(GAP).then(check);
                     }
-                    if (hid) { hdmiNote("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
-                    if (tries >= MAX) { hdmiNote("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
+                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (tries >= MAX) { note("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
                     return wait(GAP).then(check);
                 });
             }
             return check();
         }
         function attempt(route, run, ms) {
-            hdmiNote(route + "-start", { input: n });
+            note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
-                hdmiNote(route + "-ok", { input: n, route: used });
+                note(route + "-ok", { input: n, route: used });
                 return moved().then(function (ok) { return ok ? used : null; });
             }, function (err) {
-                hdmiNote(route + "-error", { input: n, error: String((err && err.message) || err) });
+                note(route + "-error", { input: n, error: String((err && err.message) || err) });
                 return null;
             });
         }
@@ -737,7 +768,7 @@
         }).then(function (used) {
             return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 6000));
         }).then(function (used) {
-            hdmiNote(used ? "opened" : "failed", { input: n, route: used || null });
+            note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
@@ -2401,7 +2432,7 @@
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
-        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack,
+        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, adhanBack: adhanBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
