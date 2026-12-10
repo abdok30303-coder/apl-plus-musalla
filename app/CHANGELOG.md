@@ -1,3 +1,11 @@
+## 8.9.137
+
+- Opening an HDMI input from the launcher works again. v8.9.133 made the switch the original launcher's, field for field, and also removed what surrounds the request on this screen: the launcher's own sound was not let go before the request, the app-control call had no deadline, and there was no second route. A call that never called back, or that reported success while the screen stayed on another input, left the tile doing nothing and said nothing.
+- Back, with the request unchanged: the launcher's sound is released first; app-control gets 2.5 s; the root app_launcher call follows when app-control failed, timed out or changed nothing; the screen's own answer (VIDEOSOURCE) decides whether the input opened; a screen that publishes no current input falls back to the page going hidden, and a timer that returns late counts as switched.
+- Game Mode is applied after the hand-off and never awaited, so it cannot delay or cancel the switch.
+- Settings > About This Screen > HDMI Switch Record shows the last switch: the input asked for, the route that opened it, what the screen said it was showing, and the last twelve steps. Arabic and French entries included.
+- No daemon or updater change.
+
 ## 8.9.136
 
 - After a prayer alert the launcher no longer brings back what was playing on its own. A prayer alert pauses the radio, the Quran recitation and a recording; finish() then resumed them, so a radio left on a station broadcasting the adhan at the same minute sounded like a second adhan right after the alert. A prayer alert now leaves them paused. A daemon failure that already paused them still gives them back.

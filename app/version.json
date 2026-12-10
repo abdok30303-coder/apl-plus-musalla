@@ -1,8 +1,8 @@
 {
- "version": "8.9.136",
+ "version": "8.9.137",
  "loader": 1,
  "reinstall": "1.0.0",
- "notes": "v8.9.136: بعد تنبيه الصلاة اللانشر مبقى يرجّع اللي كان شغال لوحده — كان التنبيه بيوقّف الراديو أو التلاوة وبعد ما يخلص كان بيرجّعهم، فلو الراديو كان على محطة بتذيع الأذان في نفس الدقيقة كنت بتسمع أذان تاني وراه. دلوقتي تنبيه الصلاة بيسيبهم واقفين، وسطر جديد في الإعدادات › فحص جاهزية التنبيهات بيقول آخر تنبيه كان إيه وإيه اللي كان شغال وإيه اللي رجع بعده. مفيش تغيير في الديمون ولا التحديث. | v8.9.136: after a prayer alert the launcher no longer brings back what was playing on its own - the alert paused the radio, the recitation or a recording and finish() resumed them, so a radio left on a station broadcasting the adhan at the same minute sounded like a second adhan right after the alert. A prayer alert now leaves them paused, and a new line in Settings > Alert Readiness Check says what the last alert was, what was playing and what came back after it. No daemon or updater change.",
+ "notes": "v8.9.137: فتح HDMI من اللانشر رجع يشتغل — إصدار 8.9.133 كان شال اللي حوالين الطلب (إطلاق صوت اللانشر قبل الطلب، ومهلة على نداء app-control، وطريق تاني عن طريق Vetro لو الشاشة ما ردّتش)، فالطلب كان بيتبعت والشاشة ما بتتحركش. رجعوا كلهم، والطلب نفسه لسه الأصلي بالحرف، وGame Mode بعد التبديل. وفي الإعدادات › عن هذه الشاشة › «سجل تبديل HDMI» آخر تبديل: المدخل والطريق ورد الشاشة. مفيش تغيير في الديمون ولا التحديث. | 8.9.137: opening an HDMI input from the launcher works again - v8.9.133 had removed what surrounds the request (letting the launcher's own sound go first, a deadline on the app-control call, and a second route through Vetro when the screen never answers), so the request went out and the screen stayed where it was, silently. All three are back, the request itself is still the original one field for field, and Game Mode is applied after the switch instead of in front of it. Settings > About This Screen > HDMI Switch Record shows the last switch: the input asked for, the route that opened it, and what the screen said it was showing. No daemon or updater change.",
  "custom": true,
  "scripts": [
   "js/errlog.js",

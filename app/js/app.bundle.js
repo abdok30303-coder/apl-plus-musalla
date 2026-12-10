@@ -2868,6 +2868,13 @@ window.APL_LANG_AR_EXTRA = {
     "This input isn't supported on this screen": "هذا المدخل غير مدعوم على هذا التلفاز",
     "PC preview: input change not sent": "معاينة الكمبيوتر: لم يتم إرسال تغيير المدخل",
     "The screen refused the input change": "رفضت الشاشة تغيير المدخل",
+    "HDMI Switch Record": "سجل تبديل HDMI",
+    "No input switch has been tried since this version was installed.": "مفيش أي تبديل مدخل اتجرب من ساعة ما النسخة دي اتركبت.",
+    "Input asked for: {n}": "المدخل المطلوب: {n}",
+    "Last step: {s}": "آخر خطوة: {s}",
+    "Opened by: {r}": "اللي فتحه: {r}",
+    "No route opened it": "مفيش طريق فتحه",
+    "What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch.": "بيوضّح اللانشر طلب من الشاشة إيه، وأنهي طريق فتح المدخل، والشاشة قالت إنها بتعرض إيه. للقراءة فقط؛ آخر ١٢ خطوة من آخر تبديل.",
     "Last alert: {k} · was playing: {p} · resumed after: {r}": "آخر تنبيه: {k} · كان شغّال: {p} · رجع بعده: {r}",
     "nothing": "لا شيء",
     "Maghrib (Ramadan)": "المغرب (رمضان)",
@@ -6711,6 +6718,13 @@ window.APL_LANG_FR = {
  "Maghrib (Ramadan)": "Maghrib (Ramadan)",
  "Ramadan cannon": "Canon du Ramadan",
  "Recording": "Enregistrement",
+ "HDMI Switch Record": "Journal du changement HDMI",
+ "No input switch has been tried since this version was installed.": "Aucun changement d'entrée n'a été tenté depuis l'installation de cette version.",
+ "Input asked for: {n}": "Entrée demandée : {n}",
+ "Last step: {s}": "Dernière étape : {s}",
+ "Opened by: {r}": "Ouverte par : {r}",
+ "No route opened it": "Aucune voie ne l'a ouverte",
+ "What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch.": "Ce que le lanceur a demandé à l'écran, la voie qui a ouvert l'entrée, et ce que l'écran disait afficher. Lecture seule ; les douze dernières étapes du dernier changement.",
  "nothing": "rien",
 };
 
@@ -8800,29 +8814,150 @@ window.APL_CATALOG = [
        tv-viewer is asked to show input number `type` (TV 0, HDMI 1 to 4 = 13 to 16;
        on the Smart Monitor M8, number 14 would be the USB-C input, not yet checked with a device plugged in).
        First directly from the app, otherwise through Vetro. */
+    /* Switch to an input, like Samsung's Source tile (and Vetro's launcher):
+       tv-viewer is asked to show input number `type` (TV 0, HDMI 1 to 4 = 13 to 16;
+       on the Smart Monitor M8, number 14 would be the USB-C input, not yet checked with a device plugged in).
+       The request is the original launcher's, field for field (v8.9.133). v8.9.137 puts back the part that made it
+       work on this screen: the launcher's own sound is let go first, the app-control call gets 2.5 s, the root
+       app_launcher call follows it, and what the TV says it is showing decides whether the input really opened.
+       Every step is kept in one small record (Settings > About This Screen > HDMI Switch Record), so a screen that
+       still does not switch says which route was tried and what it answered. */
+    var HDMI_RECORD_KEY = "apl.hdmiSwitch";
+    function hdmiNote(stage, info) {
+        var rec = {};
+        try { rec = JSON.parse(global.localStorage.getItem(HDMI_RECORD_KEY) || "null") || {}; } catch (e) { rec = {}; }
+        rec.at = Date.now();
+        rec.stage = String(stage);
+        if (info && info.input) rec.input = String(info.input);
+        if (info && info.route) rec.route = String(info.route);
+        rec.steps = (rec.steps || []).concat([{ at: Date.now(), stage: String(stage), info: info || null }]).slice(-12);
+        try { global.localStorage.setItem(HDMI_RECORD_KEY, JSON.stringify(rec)); } catch (e2) {}
+        return rec;
+    }
+    function hdmiRecord() {
+        try { return JSON.parse(global.localStorage.getItem(HDMI_RECORD_KEY) || "null"); } catch (e) { return null; }
+    }
+    /* The launcher's own sound is let go BEFORE the request. With a media session still open the screen can keep the
+       app in front instead of opening the input (v1.2.84; v8.9.133 took it out with the rest of the hand-off). */
+    var mediaReleased = "";
+    function releaseMediaForSource() {
+        var did = "";
+        try { if (actx && actx.state === "running" && actx.suspend) { actx.suspend(); did = "audio"; } } catch (e) {}
+        try { if (APL.radio && typeof APL.radio.releaseForVideo === "function" && APL.radio.releaseForVideo()) did = did ? did + "+radio" : "radio"; } catch (e2) {}
+        mediaReleased = did;
+        return new Promise(function (resolve) { setTimeout(resolve, did ? 450 : 0); });
+    }
+    /* No input opened, so the sound that was let go comes back: the user is still in the launcher and nothing took
+       the screen. A switch that did open keeps it stopped, as before. */
+    function restoreMedia() {
+        var did = mediaReleased;
+        mediaReleased = "";
+        if (!did) return;
+        try { if (/radio/.test(did) && APL.radio && APL.radio.play) { var p = APL.radio.play(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+        try { if (/audio/.test(did) && actx && actx.resume) actx.resume(); } catch (e2) {}
+    }
+    /* What the screen says it is showing now, when it can say it at all. */
+    function readCurrentSource() {
+        return new Promise(function (resolve) {
+            try {
+                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { resolve({ known: false, source: null, why: "no systeminfo" }); return; }
+                tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
+                    var cur = list && (list.currentSource || list.CurrentSource);
+                    if (!cur || !cur.type) { resolve({ known: false, source: null, why: "no current source in the list" }); return; }
+                    resolve({ known: true, source: cur, why: "" });
+                }, function (err) { resolve({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
+            } catch (e) { resolve({ known: false, source: null, why: String((e && e.message) || e) }); }
+        });
+    }
+    /* A route that never calls back must not leave the tile doing nothing. */
+    function within(ms, run) {
+        return new Promise(function (resolve, reject) {
+            var done = false;
+            var t = setTimeout(function () { if (!done) { done = true; reject(new Error("no answer in " + ms + " ms")); } }, ms);
+            var p;
+            try { p = run(); } catch (e) { done = true; clearTimeout(t); reject(e); return; }
+            p.then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+                   function (e) { if (!done) { done = true; clearTimeout(t); reject(e); } });
+        });
+    }
     function switchSource(type, label) {
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var n = String(type);
+        var isHdmi = (type >= 13 && type <= 16);
+        var wanted = { type: isHdmi ? "HDMI" : (Number(type) === 0 ? "TV" : ""), number: isHdmi ? type - 12 : 1 };
         var icon = "/usr/apps/com.samsung.tv.theme-resource/shared/res/org.tizen.menu/Settings_Popup/device_icon/" +
-                   (type >= 13 && type <= 16 ? "r_icon_device_s_hdmi" + (type - 12) : "r_icon_device_s_tv") + ".webp";
+                   (isHdmi ? "r_icon_device_s_hdmi" + (type - 12) : "r_icon_device_s_tv") + ".webp";
         var extra = [["change_source", n], ["sourceType", n], ["sourceName", String(label || "HDMI " + (type - 12)).replace(/[^A-Za-z0-9 +-]/g, "")],
                      ["sourceIcon", icon]];
-        function viaVetro() {
-            // No mbrIndex here: app_launcher takes "-2" for an option and rejects the command
-            var args = extra.concat([["__K_EX_LAUNCH_REQUESTOR", "user"]]).map(function (kv) { return kv[0] + " '" + kv[1] + "'"; }).join(" ");
-            return tvExec("app_launcher -s org.tizen.tv-viewer " + args + " 2>&1").then(function (r) {
-                if (r.ok === false) throw new Error(APL.t("The screen refused the input change"));
-            });
-        }
-        return game.applyOnInput().then(function () {
+        function viaAppControl() {
             return new Promise(function (resolve, reject) {
                 try {
                     var data = extra.concat([["mbrIndex", "-2"]]).map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
                     var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", resolve, function () { viaVetro().then(resolve, reject); });
-                } catch (e) { viaVetro().then(resolve, reject); }
+                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve("app-control"); },
+                        function (err) { reject(err || new Error(APL.t("The screen refused the input change"))); });
+                } catch (e) { reject(e); }
             });
-        });
+        }
+        function viaVetro() {
+            // No mbrIndex here: app_launcher takes "-2" for an option and rejects the command
+            var args = extra.concat([["__K_EX_LAUNCH_REQUESTOR", "user"]]).map(function (kv) { return kv[0] + " '" + kv[1] + "'"; }).join(" ");
+            return tvExec("app_launcher -s org.tizen.tv-viewer " + args + " 2>&1").then(function (r) {
+                if (r && r.ok === false) throw new Error(APL.t("The screen refused the input change"));
+                return "app-launcher";
+            });
+        }
+        /* Did the screen really move? The screen is asked, not timed: a readable answer that keeps naming another
+           input means it did not move, and the question is asked again a few times because a hand-off takes a moment.
+           The screen can name an input differently from the number it was asked for (USB-C is asked for as 14 and
+           reported as its own type), so another name counts once this app is behind the input for a full interval.
+           A screen that publishes no current input at all leaves the app going to the background as the only sign. */
+        function moved() {
+            if (!wanted.type) { hdmiNote("readback-skipped", { input: n }); return Promise.resolve(true); }
+            var tries = 0, MAX = 4, GAP = 700;
+            function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+            function label(src) { return String(src.type || "") + " " + Number(src.number || 1); }
+            function check() {
+                tries++;
+                return readCurrentSource().then(function (now) {
+                    var hid = false;
+                    try { hid = !!global.document && global.document.visibilityState === "hidden"; } catch (e) {}
+                    if (now.known) {
+                        var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
+                        if (on) { hdmiNote("tv-on-input", { input: n, now: label(now.source) }); return true; }
+                        if (hid && tries > 1) { hdmiNote("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        if (tries >= MAX) { hdmiNote("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
+                        return wait(GAP).then(check);
+                    }
+                    if (hid) { hdmiNote("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (tries >= MAX) { hdmiNote("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
+                    return wait(GAP).then(check);
+                });
+            }
+            return check();
+        }
+        function attempt(route, run, ms) {
+            hdmiNote(route + "-start", { input: n });
+            return within(ms, run).then(function (used) {
+                hdmiNote(route + "-ok", { input: n, route: used });
+                return moved().then(function (ok) { return ok ? used : null; });
+            }, function (err) {
+                hdmiNote(route + "-error", { input: n, error: String((err && err.message) || err) });
+                return null;
+            });
+        }
+        return releaseMediaForSource().then(function () {
+            return attempt("app-control", viaAppControl, 2500);
+        }).then(function (used) {
+            return used ? used : attempt("app-launcher", viaVetro, 6000);
+        }).then(function (used) {
+            hdmiNote(used ? "opened" : "failed", { input: n, route: used || null });
+            if (!used) { restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
+            /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
+               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
+            if (pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
+            return true;
+        }, function (e) { restoreMedia(); throw e; });
     }
 
     /* Apps running right now (ids), without going through Vetro. */
@@ -10478,7 +10613,7 @@ window.APL_CATALOG = [
         loadFailures: function () { return loadFailures.slice(); },
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
-        switchSource: switchSource,
+        switchSource: switchSource, hdmiRecord: hdmiRecord,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
@@ -34525,6 +34660,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.137:  فتح HDMI من اللانشر رجع يشتغل — إصدار 8.9.133 كان شال اللي حوالين الطلب (إطلاق صوت اللانشر قبل الطلب، ومهلة على نداء app-control، وطريق تاني عن طريق Vetro لو الشاشة ما ردّتش)، فالطلب كان بيتبعت والشاشة ما بتتحركش من غير أي رسالة. رجعوا كلهم، والطلب نفسه لسه هو الأصلي بالحرف، وGame Mode بقى بعد التبديل مش قبله. وفي الإعدادات › عن هذه الشاشة › «سجل تبديل HDMI» بيقول آخر تبديل: المدخل المطلوب، والطريق اللي فتحه، والشاشة كانت بتعرض إيه. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.136:  بعد تنبيه الصلاة اللانشر مبقى يرجّع اللي كان شغال لوحده — الراديو أو التلاوة أو التسجيل بيفضلوا واقفين بدل ما يرجعوا لوحدهم بعد التنبيه، وسطر جديد في الإعدادات › فحص جاهزية التنبيهات بيقول آخر تنبيه كان إيه وإيه اللي كان شغال وإيه اللي رجع بعده. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.135:  مدفع الإفطار بقى في رمضان بس — صوت المغرب كان بيتحدد من مفتاح «وضع رمضان» مش من الشهر الهجري، فلو المفتاح على «شغال دايمًا» كان المدفع بيشتغل مع كل مغرب طول السنة. دلوقتي القرار من الشهر الهجري وسويتش المدفع. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.134:  قسم أطفال جديد في اللانشر — تسع بلاطات لمواقع أطفال عربية على زجاج مصنفر بإطار دهبي، وأولها أطفال٠نت ومكتبة المسيد وبقيق كيدز. كل بلاطة بتفتح موقعها في متصفح التلفزيون، وزر الرئيسية بيرجّعك للمشغّل، وبلاطة «أطفال» بقت على الشاشة الرئيسية.",
@@ -34643,6 +34779,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.137: opening an HDMI input from the launcher works again - v8.9.133 had removed what surrounds the request (letting the launcher's own sound go first, a deadline on the app-control call, and a second route through Vetro when the screen never answers), so the request went out and the screen stayed where it was, silently. All three are back, the request itself is still the original one field for field, and Game Mode is applied after the switch instead of in front of it. Settings > About This Screen > HDMI Switch Record shows the last switch: the input asked for, the route that opened it, and what the screen said it was showing. No daemon or updater change.",
                 "✔ 8.9.136: after a prayer alert the launcher no longer brings back what was playing on its own - the radio, the recitation or a recording stays paused instead of resuming after the alert, and a new line in Settings > Alert Readiness Check says what the last alert was, what was playing and what came back after it. No daemon or updater change.",
                 "✔ 8.9.135: the iftar cannon plays in Ramadan only - the Maghrib alert key was taken from the Ramadan mode switch instead of the Hijri month, so with the switch on 'Always on' the cannon played at every Maghrib all year. It now comes from the Hijri month and the cannon's own switch. No daemon or updater change.",
                 "✔ 8.9.134:  a new Kids section - nine Arabic kids websites as frosted-glass tiles with a gold edge, led by Atfal.net, Almasid Library and Bakiif Kids. Each tile opens its site in the TV browser, Home brings you back to the launcher, and a Kids tile now sits on the Home Screen.",
