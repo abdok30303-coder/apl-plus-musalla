@@ -134,7 +134,7 @@
 
     /* Tizen: hide() keeps the app warm and puts the TV back on the screen that was there before the alarm.
        exit() is the fallback when hide() is not available on this firmware. */
-    function leave() {
+    function hideOrExit() {
         var how = "";
         try {
             var app = global.tizen && global.tizen.application ? global.tizen.application.getCurrentApplication() : null;
@@ -143,7 +143,34 @@
         if (!how) {
             try { global.tizen.application.getCurrentApplication().exit(); how = "exit"; } catch (e2) {}
         }
-        try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how }); } catch (e3) {}
+        return how;
+    }
+
+    /* v8.9.138: hide() alone left the TV on the launcher (user, 10 Dec 2026), so the input the screen was on is
+       asked for first, through the same request the HDMI tile sends. Only when there is nothing to go back to, or
+       the screen does not take it, does the app leave the old way. */
+    function leave() {
+        var how = "", back = "";
+        try {
+            var S = APL.sys;
+            if (S && S.backToScreen) {
+                var b = S.backTarget ? S.backTarget() : null;
+                back = b && b.name ? b.name : "";
+                how = "source";
+                S.backToScreen().then(function (route) {
+                    if (route) return;
+                    back = (back ? back + " " : "") + "failed";
+                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+                    hideOrExit();
+                }, function () {
+                    back = (back ? back + " " : "") + "failed";
+                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+                    hideOrExit();
+                });
+            }
+        } catch (e) { how = ""; back = ""; }
+        if (!how) how = hideOrExit();
+        try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how, back: back }); } catch (e3) {}
         return how;
     }
 
@@ -169,7 +196,7 @@
         zombie = node;
         setTimeout(function () { detach(node); }, 240);
         var how = (o.onDone ? o.onDone(reason) : leave());
-        if (how === "hide" || how === "exit") detach(node);
+        if (how === "hide" || how === "exit" || how === "source") detach(node);
         return how || "";
     }
 
@@ -203,6 +230,8 @@
         setTimeout(function () { if (me === nameEl) fit(me.textContent); }, 220);
         try { if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { if (me === nameEl) fit(me.textContent); }); } catch (e0) {}
         stateEl.textContent = t("It is time for the adhan");
+        /* v8.9.138: what the screen is on now, so the TV can be taken back there when the adhan ends */
+        try { if (APL.sys && APL.sys.refreshScreenBack) APL.sys.refreshScreenBack(); } catch (e1) {}
         try { root.classList.add("is-on"); } catch (e) {}
         /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
            This timer is only a guard for an audio element that never reports 'ended'. */

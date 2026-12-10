@@ -1,0 +1,178 @@
+/* v8.9.138: after the adhan the TV must go back to the input it was on (user, 10 Dec 2026: it stayed on the
+   launcher). hide() alone does not do it on this screen, so the input the screen is left on is remembered and asked
+   for again when the card closes - through the app-control request only, because this TV has no root and no Vetro.
+   Nothing was playing at that moment, so the way back must not touch the launcher's sound and must not apply Game
+   Mode. */
+var assert = require("assert"), fs = require("fs"), path = require("path");
+function read(p) { return fs.readFileSync(path.join(__dirname, "..", "app", "js", p), "utf8"); }
+var sys = read("system.js"), card = read("adhan-screen.js");
+
+/* ---- 1. the card asks for the screen back before it leaves the old way ---- */
+assert(card.indexOf("function hideOrExit()") > 0, "hide()/exit() are kept as the fallback");
+assert(card.indexOf("var S = APL.sys;") > 0 && card.indexOf("S.backToScreen()") > 0, "the card asks the system (APL.sys) for the screen it came from");
+assert(card.indexOf('how = "source"') > 0, "the card records that it left by the source, not by hide");
+assert(card.indexOf("APL.sys.refreshScreenBack()") > 0, "what the screen is on is read when the card opens");
+
+/* ---- 2. the way back is the HDMI tile's request, quiet ---- */
+assert(sys.indexOf("function backToScreen()") > 0, "the system can take the screen back");
+assert(/switchSource\(rec\.input, rec\.name, \{ quiet: true \}\)/.test(sys), "it uses the same request as the HDMI tile");
+assert(sys.indexOf("function switchSource(type, label, opts)") > 0, "switchSource takes the quiet option");
+assert(/return \(quiet \? Promise\.resolve\(""\) : releaseMediaForSource\(\)\)\.then/.test(sys),
+    "the launcher's own sound is left alone on the way back");
+assert(sys.indexOf('(quiet ? null : attempt("app-launcher", viaVetro, 6000))') > 0,
+    "no Vetro on the way back: this screen has no root");
+assert(sys.indexOf("if (!quiet && pref(\"gameWanted\"))") > 0, "Game Mode is not applied on the way back");
+assert(sys.indexOf("if (!quiet) restoreMedia()") > 0, "a failed way back does not restart the radio");
+
+/* ---- 3. and it behaves, run for real against fake Tizen objects ---- */
+var vm = require("vm");
+var start = sys.indexOf('    var HDMI_RECORD_KEY = "apl.hdmiSwitch";');
+var stop = sys.indexOf('    /* Apps running right now (ids), without going through Vetro. */');
+assert(start > 0 && stop > start, "the switch block is where the test expects it");
+var block = sys.slice(start, stop);
+var build = new Function("APL", "tz", "tvExec", "pref", "game", "actx", "global", "PREVIEW",
+    "setTimeout", "clearTimeout", "Date", "Promise", "JSON", "String", "Number", "Error",
+    block + "\nreturn { switchSource: switchSource, hdmiRecord: hdmiRecord, backToScreen: backToScreen," +
+            " backTarget: backTarget, screenBack: screenBack, watchScreenBack: watchScreenBack," +
+            " refreshScreenBack: refreshScreenBack, sourceNow: sourceNow };");
+
+function rig(opts) {
+    opts = opts || {};
+    var store = {}, timers = [], now = 1000, log = [], reads = 0, handlers = [];
+    if (opts.store) for (var k in opts.store) store[k] = opts.store[k];
+    var tvSource = opts.tvSource || { type: "HDMI", number: 1 };
+    function later(fn, ms) { timers.push({ at: now + (ms || 0), fn: fn }); return timers.length; }
+    function cancel(id) { if (timers[id - 1]) timers[id - 1].fn = null; }
+    function nextTimer() {
+        var t = null;
+        for (var i = 0; i < timers.length; i++) if (timers[i].fn && (!t || timers[i].at < t.at)) t = timers[i];
+        if (!t) return false;
+        var f = t.fn;
+        t.fn = null;
+        if (t.at > now) now = t.at;
+        f();
+        return true;
+    }
+    var doc = {
+        hidden: false,
+        visibilityState: "visible",
+        addEventListener: function (name, fn) { if (name === "visibilitychange") handlers.push(fn); }
+    };
+    var g = {
+        localStorage: {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+            setItem: function (k, v) { store[k] = String(v); },
+            removeItem: function (k) { delete store[k]; }
+        },
+        document: doc
+    };
+    var APL = { t: function (k) { return k; }, radio: { releaseForVideo: function () { log.push("release"); return true; } } };
+    var tz = {
+        ApplicationControlData: function (k, v) { this.k = k; this.v = v; },
+        ApplicationControl: function () {},
+        application: {
+            launchAppControl: function (ctl, id, ok, fail) {
+                log.push("app-control:" + id);
+                if (opts.appControl === "error") fail(new Error("refused"));
+                else ok();
+            }
+        },
+        systeminfo: {
+            getPropertyValue: function (name, cb) {
+                reads++;
+                log.push("read");
+                cb({ currentSource: typeof opts.tvSource === "function" ? opts.tvSource(reads) : tvSource });
+            }
+        }
+    };
+    var tvExec = function (cmd) { log.push("app-launcher"); return Promise.resolve({ ok: true }); };
+    var applied = [];
+    var game = { applyOnInput: function () { applied.push("game"); return Promise.resolve(); } };
+    var api = build(APL, tz, tvExec, function () { return false; }, game,
+                    { state: "suspended", suspend: function () { log.push("suspend"); }, resume: function () { log.push("resume"); } },
+                    g, false, later, cancel, { now: function () { return now; } }, Promise, JSON, String, Number, Error);
+    return {
+        api: api, log: log, applied: applied, nextTimer: nextTimer, doc: doc,
+        hide: function (on) { doc.hidden = !!on; doc.visibilityState = on ? "hidden" : "visible"; handlers.forEach(function (f) { f(); }); },
+        store: function (k) { return store[k] ? JSON.parse(store[k]) : null; }
+    };
+}
+async function drive(promise, r) {
+    var done = false, value, error;
+    promise.then(function (v) { done = true; value = v; }, function (e) { done = true; error = e; });
+    for (var i = 0; i < 200 && !done; i++) {
+        for (var k = 0; k < 60; k++) await null;
+        if (done) break;
+        r.nextTimer();
+    }
+    for (var j = 0; j < 6; j++) await null;
+    if (!done) throw new Error("the way back never settled");
+    if (error) throw error;
+    return value;
+}
+
+process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " + (e && e.message)); process.exit(1); });
+(async function () {
+    /* 1. leaving the launcher for HDMI 1 remembers HDMI 1 */
+    var r1 = rig({ tvSource: { type: "HDMI", number: 1 } });
+    r1.api.watchScreenBack();
+    r1.hide(true);
+    await drive(r1.api.sourceNow(), r1);
+    var rec1 = r1.store("apl.screenBack");
+    assert(rec1 && rec1.input === "13" && rec1.name === "HDMI 1", "the input the screen is left on is remembered");
+    assert.strictEqual(r1.api.backTarget().input, "13", "and that is what the card goes back to");
+
+    /* 2. the way back: app-control only, no sound, no Game Mode, and the screen's answer confirms it */
+    var r2 = rig({ tvSource: { type: "HDMI", number: 1 } });
+    r2.api.watchScreenBack();
+    r2.hide(true);
+    await drive(r2.api.sourceNow(), r2);
+    r2.hide(false);
+    var route = await drive(r2.api.backToScreen(), r2);
+    assert.strictEqual(route, "app-control", "the input opens again through app-control");
+    assert(r2.log.indexOf("app-control:org.tizen.tv-viewer") > 0, "the request goes to tv-viewer");
+    assert(r2.log.indexOf("app-launcher") < 0, "no Vetro, no root");
+    assert(r2.log.indexOf("release") < 0 && r2.log.indexOf("suspend") < 0, "the launcher's sound is not let go");
+    assert.strictEqual(r2.applied.length, 0, "Game Mode is not applied on the way back");
+    var rec2 = r2.api.hdmiRecord();
+    assert.strictEqual(rec2.stage, "back-opened", "the record says the way back opened");
+    assert.strictEqual(rec2.input, "13", "and which input it opened");
+
+    /* 3. nothing remembered, nothing opened by this app: no request is sent at all */
+    var r3 = rig({});
+    assert.strictEqual(r3.api.backTarget(), null, "nothing to go back to");
+    var none = await drive(r3.api.backToScreen(), r3);
+    assert.strictEqual(none, "", "and it says so");
+    assert(r3.log.indexOf("app-control:org.tizen.tv-viewer") < 0, "nothing is sent to the screen");
+    assert.strictEqual(r3.api.hdmiRecord().stage, "back-none", "the record says why nothing was tried");
+
+    /* 4. the screen refuses: the card falls back to hide() and the radio is not restarted */
+    var r4 = rig({ appControl: "error", tvSource: { type: "HDMI", number: 1 } });
+    r4.api.watchScreenBack();
+    r4.hide(true);
+    await drive(r4.api.sourceNow(), r4);
+    r4.hide(false);
+    var failed = await drive(r4.api.backToScreen(), r4);
+    assert.strictEqual(failed, "", "a refused way back resolves empty, it does not throw");
+    assert.strictEqual(r4.api.hdmiRecord().stage, "back-failed", "and it is written down");
+    assert(r4.log.indexOf("resume") < 0 && r4.log.indexOf("release") < 0, "no sound is touched");
+
+    /* 5. a screen that publishes no current input: the last input this app opened is used */
+    var r5 = rig({ store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "opened", input: "15", route: "app-control" }) } });
+    var t5 = r5.api.backTarget();
+    assert(t5 && t5.input === "15" && t5.how === "switch-record", "the HDMI tile's own record is the fallback");
+
+    /* 5b. a record from hours ago is not where anyone is watching any more */
+    var r5b = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", at: 1000 - 4 * 3600 * 1000, how: "hidden" }) } });
+    assert.strictEqual(r5b.api.backTarget(), null, "an input left behind hours ago is not returned to");
+
+    /* 6. an alarm read: an HDMI answer is taken fresh, a TV answer is not */
+    var r6 = rig({ tvSource: { type: "TV", number: 1 }, store: { "apl.screenBack": JSON.stringify({ input: "14", name: "HDMI 2", type: "HDMI", number: 2, at: 5, how: "hidden" }) } });
+    await drive(r6.api.refreshScreenBack(), r6);
+    assert.strictEqual(r6.store("apl.screenBack").input, "14", "a TV answer does not overwrite a real input");
+    var r7 = rig({ tvSource: { type: "HDMI", number: 3 } });
+    await drive(r7.api.refreshScreenBack(), r7);
+    assert.strictEqual(r7.store("apl.screenBack").input, "15", "an HDMI answer is taken as the freshest truth");
+
+    console.log("ok   the adhan card goes back to the input the TV was on, without root and without Vetro");
+})().catch(function (e) { console.log("FAILED: " + (e && e.message)); process.exit(1); });

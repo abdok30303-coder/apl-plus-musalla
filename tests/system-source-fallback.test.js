@@ -8,7 +8,7 @@ function read(p) { return fs.readFileSync(path.join(__dirname, "..", "app", "js"
 var sys = read("system.js"), src = read("sources.js"), tree = read("settings-tree.js");
 
 /* ---- 1. the request is still the original's ---- */
-assert(sys.indexOf("function switchSource(type, label) {") > 0, "switchSource keeps the original signature");
+assert(sys.indexOf("function switchSource(type, label, opts) {") > 0, "switchSource keeps the original request and gains one options argument");
 assert.strictEqual(sys.split('["change_source", n]').length - 1, 1, "the request is built once");
 assert(sys.indexOf('["sourceName", String(label || "HDMI " + (type - 12)).replace(/[^A-Za-z0-9 +-]/g, "")]') > 0,
     "the source name is the original's (sanitised, tile label first)");
@@ -22,13 +22,14 @@ assert(src.indexOf('sys.switchSource(c.sourceType, c.type === "TV" ? "TV" : c.po
 /* ---- 2. nothing may be sent while the launcher's own sound is still open ---- */
 assert(sys.indexOf("function releaseMediaForSource()") > 0, "the media release is back");
 assert(sys.indexOf("APL.radio.releaseForVideo") > 0, "the radio's AVPlay session is released");
-assert(/return releaseMediaForSource\(\)\.then\(function \(\) \{/.test(sys), "the release comes before any route is asked");
+assert(/return \(quiet \? Promise\.resolve\(""\) : releaseMediaForSource\(\)\)\.then\(function \(\) \{/.test(sys),
+    "the release comes before any route is asked (and is skipped on the quiet way back)");
 
 /* ---- 3. a route that never calls back cannot leave the tile dead ---- */
 assert(sys.indexOf("function within(ms, run)") > 0, "every route is given a deadline");
 assert(/attempt\("app-control", viaAppControl, 2500\)/.test(sys), "app-control is given 2.5 s, then it is over");
-assert(/return used \? used : attempt\("app-launcher", viaVetro, 6000\)/.test(sys),
-    "the root app_launcher call follows when app-control failed or timed out");
+assert(/return used \? used : \(quiet \? null : attempt\("app-launcher", viaVetro, 6000\)\)/.test(sys),
+    "the root app_launcher call follows when app-control failed or timed out (never on the quiet way back)");
 assert(sys.indexOf('hdmiNote(route + "-error"') > 0, "a failed route is written down");
 
 /* ---- 4. the screen's own answer decides, not the call's return value ---- */
@@ -43,10 +44,10 @@ assert(sys.indexOf("tv-source-unreadable") > 0, "a screen that publishes no curr
 
 /* ---- 5. Game Mode can no longer hold up or cancel the switch ---- */
 assert(sys.indexOf("game.applyOnInput().then(function () {") < 0, "Game Mode is not awaited in front of the request any more");
-assert(/if \(pref\("gameWanted"\)\) \{ try \{ game.applyOnInput\(\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
-    "Game Mode is applied after the hand-off and never awaited");
-assert(/if \(!used\) \{ restoreMedia\(\); throw new Error/.test(sys), "Game Mode runs only when an input really opened");
-assert(sys.indexOf("function restoreMedia()") > 0 && /function \(e\) \{ restoreMedia\(\); throw e; \}/.test(sys),
+assert(/if \(!quiet && pref\("gameWanted"\)\) \{ try \{ game.applyOnInput\(\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
+    "Game Mode is applied after the hand-off and never awaited, and never on the quiet way back");
+assert(/if \(!used\) \{ if \(!quiet\) restoreMedia\(\); throw new Error/.test(sys), "Game Mode runs only when an input really opened");
+assert(sys.indexOf("function restoreMedia()") > 0 && /function \(e\) \{ if \(!quiet\) restoreMedia\(\); throw e; \}/.test(sys),
     "a switch that opened nothing gives the launcher's own sound back");
 
 /* ---- 6. the screen tells us which route worked ---- */

@@ -1,3 +1,12 @@
+## 8.9.138
+
+- After the adhan the TV goes back to the input it was on. The adhan card used to close with `hide()` alone and never asked for the screen back, so on this screen the TV stayed on the launcher after the prayer (user, 10 Dec 2026). The input the screen is on is now remembered - read when the launcher goes to the background, and again when the card opens (an HDMI answer only) - and asked for again when the card closes, through the same app-control request the HDMI tile sends.
+- That route needs neither root nor Vetro, which is what this TV has. `hide()`, else `exit()`, stays as the fallback when there is nothing to go back to or the screen refuses.
+- The way back is quiet: nothing was playing, so the launcher's sound is not let go, a refused switch does not restart the radio, and Game Mode is not applied.
+- A remembered input older than three hours is not used, so an input left behind hours ago is not where the user lands after an adhan. Every step is written into Settings > About This Screen > HDMI Switch Record (`back-start`, `back-opened`, `back-failed`, `back-none`).
+- Limit: apps (YouTube and the like) cannot be returned to without root - Tizen publishes no foreground-app id to an app. HDMI and TV inputs do come back.
+- No daemon or updater change.
+
 ## 8.9.137
 
 - Opening an HDMI input from the launcher works again. v8.9.133 made the switch the original launcher's, field for field, and also removed what surrounds the request on this screen: the launcher's own sound was not let go before the request, the app-control call had no deadline, and there was no second route. A call that never called back, or that reported success while the screen stayed on another input, left the tile doing nothing and said nothing.
