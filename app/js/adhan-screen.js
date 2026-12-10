@@ -157,16 +157,22 @@
                 var b = S.backTarget ? S.backTarget() : null;
                 back = b && b.name ? b.name : "";
                 how = "source";
+                /* v8.9.139: whatever happens on the way back, the app still has to leave. A switch that never settles
+                   (a screen that takes the question and never answers it) would otherwise leave the TV on the card. */
+                var left = false;
+                function out(why) {
+                    if (left) return;
+                    left = true;
+                    if (why) back = (back ? back + " " : "") + why;
+                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+                    hideOrExit();
+                }
+                var guard = setTimeout(function () { out("failed"); }, 12000);
                 S.backToScreen().then(function (route) {
-                    if (route) return;
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                }, function () {
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                });
+                    clearTimeout(guard);
+                    if (route) { left = true; return; }
+                    out("failed");
+                }, function () { clearTimeout(guard); out("failed"); });
             }
         } catch (e) { how = ""; back = ""; }
         if (!how) how = hideOrExit();

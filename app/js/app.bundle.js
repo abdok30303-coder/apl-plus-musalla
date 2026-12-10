@@ -8907,17 +8907,34 @@ window.APL_CATALOG = [
         }
         return null;
     }
+    /* v8.9.139: the way back writes into a record of its own. It used to write into the HDMI tile's record, so the
+       first adhan that could not go back wiped the last switch the settings screen was showing. */
+    var ADHAN_BACK_KEY = "apl.adhanBack";
+    function adhanBack() {
+        try { return JSON.parse(global.localStorage.getItem(ADHAN_BACK_KEY) || "null"); } catch (e) { return null; }
+    }
+    function backNote(stage, info) {
+        var rec = adhanBack() || {};
+        rec.at = Date.now();
+        rec.stage = String(stage);
+        if (info && info.input) rec.input = String(info.input);
+        if (info && info.route) rec.route = String(info.route);
+        if (info && info.how) rec.how = String(info.how);
+        rec.steps = (rec.steps || []).concat([{ at: Date.now(), stage: String(stage), info: info || null }]).slice(-8);
+        try { global.localStorage.setItem(ADHAN_BACK_KEY, JSON.stringify(rec)); } catch (e2) {}
+        return rec;
+    }
     /* Back to that input. Resolves with the route that opened it, or "" when there is nothing to go back to or the
        screen did not take it - the caller then leaves the app the old way (hide, else exit). */
     function backToScreen() {
         var rec = backTarget();
-        if (!rec) { hdmiNote("back-none"); return Promise.resolve(""); }
-        hdmiNote("back-start", { input: rec.input, how: rec.how });
+        if (!rec) { backNote("back-none"); return Promise.resolve(""); }
+        backNote("back-start", { input: rec.input, how: rec.how });
         return switchSource(rec.input, rec.name, { quiet: true }).then(function () {
-            hdmiNote("back-opened", { input: rec.input, route: "app-control" });
+            backNote("back-opened", { input: rec.input, route: "app-control" });
             return "app-control";
         }, function (err) {
-            hdmiNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
+            backNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
             return "";
         });
     }
@@ -8943,14 +8960,21 @@ window.APL_CATALOG = [
     /* What the screen says it is showing now, when it can say it at all. */
     function readCurrentSource() {
         return new Promise(function (resolve) {
+            /* v8.9.139: the screen can take the question and never answer it. Without this the promise never settles,
+               the switch never resolves, and the card never gets to hide - the TV would sit on the launcher for good.
+               Every caller already treats {known:false} as "the screen did not say", so this is the same answer. */
+            var done = false;
+            function once(v) { if (!done) { done = true; resolve(v); } }
+            var guard = setTimeout(function () { once({ known: false, source: null, why: "no answer in 1200 ms" }); }, 1200);
             try {
-                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { resolve({ known: false, source: null, why: "no systeminfo" }); return; }
+                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { clearTimeout(guard); once({ known: false, source: null, why: "no systeminfo" }); return; }
                 tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
+                    clearTimeout(guard);
                     var cur = list && (list.currentSource || list.CurrentSource);
-                    if (!cur || !cur.type) { resolve({ known: false, source: null, why: "no current source in the list" }); return; }
-                    resolve({ known: true, source: cur, why: "" });
-                }, function (err) { resolve({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
-            } catch (e) { resolve({ known: false, source: null, why: String((e && e.message) || e) }); }
+                    if (!cur || !cur.type) { once({ known: false, source: null, why: "no current source in the list" }); return; }
+                    once({ known: true, source: cur, why: "" });
+                }, function (err) { clearTimeout(guard); once({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
+            } catch (e) { clearTimeout(guard); once({ known: false, source: null, why: String((e && e.message) || e) }); }
         });
     }
     /* A route that never calls back must not leave the tile doing nothing. */
@@ -10702,7 +10726,7 @@ window.APL_CATALOG = [
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
-        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack,
+        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, adhanBack: adhanBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
@@ -16759,16 +16783,22 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 var b = S.backTarget ? S.backTarget() : null;
                 back = b && b.name ? b.name : "";
                 how = "source";
+                /* v8.9.139: whatever happens on the way back, the app still has to leave. A switch that never settles
+                   (a screen that takes the question and never answers it) would otherwise leave the TV on the card. */
+                var left = false;
+                function out(why) {
+                    if (left) return;
+                    left = true;
+                    if (why) back = (back ? back + " " : "") + why;
+                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+                    hideOrExit();
+                }
+                var guard = setTimeout(function () { out("failed"); }, 12000);
                 S.backToScreen().then(function (route) {
-                    if (route) return;
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                }, function () {
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                });
+                    clearTimeout(guard);
+                    if (route) { left = true; return; }
+                    out("failed");
+                }, function () { clearTimeout(guard); out("failed"); });
             }
         } catch (e) { how = ""; back = ""; }
         if (!how) how = hideOrExit();
