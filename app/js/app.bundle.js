@@ -18892,7 +18892,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     /* Compute next scheduled Date for a task relative to `now` */
-    function nextOccurrence(t, refDate) {
+    function nextOccurrence(t, refDate, futureOnly) {
         var now = refDate || new Date();
         var tk = refDate ? dateToIso(now) : todayKey();   /* a caller that passes its own clock keeps that clock's day */
         if (recurs(t)) {
@@ -18908,7 +18908,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (snz && (!regular || snz.at.getTime() < regular.at.getTime())) return snz;
             /* v8.9.108 (review 5/25): today's occurrence that has already passed and was not ticked is a
                missed one. Without this the task jumped straight to tomorrow and today's miss was invisible. */
-            if (occursOn(t, tk) && t.doneDate !== tk) {
+            if (!futureOnly && occursOn(t, tk) && t.doneDate !== tk) {
                 var pw = at(tk, taskTime(t, tk));
                 if (pw && pw.getTime() <= now.getTime()) return { at: pw, dayIso: tk };
             }
@@ -18945,8 +18945,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
         }
 
+        /* v8.9.140: the row may be the occurrence that already went by (a miss), while the Home card has to answer
+           "what comes next" - so the next future occurrence is kept next to it, whatever the row says. */
+        var futureOcc = nextOccurrence(t, null, true);
+        var nextAt = futureOcc ? futureOcc.at : null;
         return {
             id: t.id,
+            nextAt: nextAt,
+            nextDay: futureOcc ? futureOcc.dayIso : null,
             title: t.title,
             date: t.date || tk,
             targetDay: targetDay,
@@ -18975,12 +18981,31 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return decorated;
     }
 
+    /* v8.9.140: "the next task" is the nearest appointment ahead, whoever it belongs to. The row list can put a
+       daily task that was missed today at the bottom while its next occurrence is only two hours away, and the old
+       first-upcoming-row answer then named a weekly task ten hours out (manager's Home card, 10 Dec 2026 11:40 PM:
+       9:00 with 10 h 21 min left while a 00:50 task was two hours away). */
     function next() {
-        var all = list();
-        for (var i = 0; i < all.length; i++) {
-            if (all[i].status === "upcoming" && all[i].ms > 0) return all[i];
-        }
-        return null;
+        var now = Date.now(), best = null;
+        list().forEach(function (x) {
+            if (!x.nextAt) return;
+            var ms = x.nextAt.getTime() - now;
+            if (!(ms > 0)) return;
+            if (best && ms >= best.ms) return;
+            var d = x.nextAt;
+            best = {
+                id: x.id,
+                title: x.title,
+                repeat: x.repeat,
+                targetDay: x.nextDay,
+                time: pad(d.getHours()) + ":" + pad(d.getMinutes()),
+                at: d,
+                ms: ms,
+                today: x.nextDay === todayKey(),
+                status: "upcoming"
+            };
+        });
+        return best;
     }
     /* v8.9.108 (review 5/25 follow-up): a task whose time passed today is overdue, so next() no longer returns
        it. Without this the Home card fell back to "No upcoming tasks" while a task was sitting missed. */
@@ -19380,6 +19405,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         clearFinished: clearFinished,
         finishedCount: finishedCount,
         hhmm: hhmmText,
+        render: render,
+        clockParts: clockParts,
         left: leftText,
         dayLabel: dayLabel,
         weekdayOf: weekdayOf,

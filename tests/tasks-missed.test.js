@@ -26,12 +26,18 @@ assert.strictEqual(item.today, true, "and it is still today's");
 assert.ok(item.at && item.at.getTime() <= Date.now(), "its time is in the past");
 console.log("ok   a daily task whose time passed is missed (overdue), not moved to tomorrow");
 
-/* the widget's "next" line must not pick a miss: it only takes an upcoming task */
-assert.strictEqual(T.next(), null, "next() ignores the missed occurrence");
+/* the widget's "next" line answers "what comes next": it takes the next occurrence that is still ahead, even when
+   the row for today's occurrence is a miss. The miss itself is not lost - missed() names it, and the list shows it
+   with the "Missed" badge (v8.9.140: the card used to name a task hours away while a nearer one was already missed). */
+var nxt = T.next();
+assert.ok(nxt && nxt.id === daily.id, "next() names the task's next occurrence, not a task further away");
+assert.strictEqual(nxt.time, hhmm(past), "at its own time");
+assert.ok(nxt.ms > 0 && nxt.ms <= 24 * 3600 * 1000, "and it is the next one, less than a day ahead");
+assert.strictEqual(nxt.today, false, "tomorrow's, because today's went by");
 var m = T.missed();
 assert.ok(m && m.id === daily.id, "missed() names the task whose time passed");
 assert.strictEqual(m.status, "overdue", "and it is the overdue one");
-console.log("ok   next() does not point at the missed occurrence, missed() does");
+console.log("ok   next() points at the next occurrence ahead, missed() names the miss");
 
 /* ticking it clears the miss: the task goes back to tomorrow */
 T.toggleDone(daily.id);
