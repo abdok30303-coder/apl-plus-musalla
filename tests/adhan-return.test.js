@@ -26,11 +26,15 @@ assert(sys.indexOf("if (!quiet) restoreMedia()") > 0, "a failed way back does no
 assert(sys.indexOf('var ADHAN_BACK_KEY = "apl.adhanBack";') > 0, "the way back keeps a record of its own");
 assert(sys.indexOf('hdmiNote("back-') < 0, "and never writes into the HDMI tile's record");
 assert(sys.indexOf('backNote("back-start"') > 0 && sys.indexOf('backNote("back-opened"') > 0, "the steps are written into it");
-assert(/no answer in 3000 ms/.test(sys) && /\}, 3000\);/.test(sys), "the screen's answer has a deadline of its own, 3 s");
+assert(/function readCurrentSource\(ms\)/.test(sys) && /no answer in " \+ deadline \+ " ms/.test(sys),
+    "the screen's answer has a deadline of its own, and every caller can set it");
+assert(/var started = Date\.now\(\), BUDGET = 9000;/.test(sys) && /Math\.min\(tries === 1 \? 3000 : 1200, left\)/.test(sys),
+    "the read-back keeps one budget: 3 s for the first question, 1.2 s after a timeout, 9 s in all");
 assert(!/hdmiNote\(/.test(sys.slice(sys.indexOf("function switchSource(type, label, opts) {"),
                                     sys.indexOf('/* Apps running right now (ids)') )),
     "switchSource writes only into the record it is pointed at, never straight into the HDMI tile's");
-assert(card.indexOf("clearTimeout(guard)") > 0 && card.indexOf("12000") > 0, "and the card leaves even if the way back never settles");
+assert(card.indexOf("clearTimeout(guard)") > 0 && card.indexOf("20000") > 0,
+    "and the card leaves even if the way back never settles, with a guard longer than the whole read-back");
 assert(/\} catch \(e\) \{[\s\S]{0,400}if \(guard\) \{ clearTimeout\(guard\); guard = 0; \}/.test(card),
     "a throw on the way in disarms the 12 s guard, so hideOrExit() cannot run again after the user is back");
 
@@ -104,6 +108,7 @@ function rig(opts) {
                     g, false, later, cancel, { now: function () { return now; } }, Promise, JSON, String, Number, Error);
     return {
         api: api, log: log, applied: applied, nextTimer: nextTimer, doc: doc,
+        elapsed: function () { return now - 1000; },
         hide: function (on) { doc.hidden = !!on; doc.visibilityState = on ? "hidden" : "visible"; handlers.forEach(function (f) { f(); }); },
         store: function (k) { return store[k] ? JSON.parse(store[k]) : null; }
     };
@@ -209,5 +214,11 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var r9 = rig({ silentSource: true });
     var got = await drive(r9.api.sourceNow(), r9);
     assert.strictEqual(got, null, "no answer is treated as no answer, not as a promise that never settles");
+    /* 9. a screen that never answers: the whole way back still settles well inside the card's 20 s guard */
+    var r10 = rig({ silentSource: true, store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 900, how: "hidden" }) } });
+    var route10 = await drive(r10.api.backToScreen(), r10);
+    assert.strictEqual(route10, "", "a screen that never answers resolves empty");
+    assert.strictEqual(r10.api.adhanBack().stage, "back-failed", "and the way back is written down as failed");
+    assert(r10.elapsed() < 20000, "the whole switch took " + r10.elapsed() + " ms of screen time, inside the card's 20 s guard");
     console.log("ok   the adhan card goes back to the input the TV was on, without root and without Vetro");
 })().catch(function (e) { console.log("FAILED: " + (e && e.message)); process.exit(1); });
