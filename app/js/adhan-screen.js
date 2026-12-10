@@ -245,8 +245,13 @@
         setTimeout(function () { if (me === nameEl) fit(me.textContent); }, 220);
         try { if (global.document.fonts && global.document.fonts.ready) global.document.fonts.ready.then(function () { if (me === nameEl) fit(me.textContent); }); } catch (e0) {}
         stateEl.textContent = t("It is time for the adhan");
-        /* v8.9.138: what the screen is on now, so the TV can be taken back there when the adhan ends */
-        try { if (APL.sys && APL.sys.refreshScreenBack) APL.sys.refreshScreenBack(); } catch (e1) {}
+        /* v8.9.138: what the screen is on now, so the TV can be taken back there when the adhan ends.
+           v8.9.141 (review D3): read it ONCE here, before the card covers the screen - the first adhan after hours of
+           idleness had no fresh record at all, so the TV stayed on the launcher. */
+        try {
+            if (APL.sys && APL.sys.captureBackSource) APL.sys.captureBackSource();
+            else if (APL.sys && APL.sys.refreshScreenBack) APL.sys.refreshScreenBack();
+        } catch (e1) {}
         try { root.classList.add("is-on"); } catch (e) {}
         /* the window follows the audio, not a guess: done() is called from finish() the moment the sound ends.
            This timer is only a guard for an audio element that never reports 'ended'. */

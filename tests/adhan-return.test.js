@@ -11,7 +11,11 @@ var sys = read("system.js"), card = read("adhan-screen.js");
 assert(card.indexOf("function hideOrExit()") > 0, "hide()/exit() are kept as the fallback");
 assert(card.indexOf("var S = APL.sys;") > 0 && card.indexOf("S.backToScreen()") > 0, "the card asks the system (APL.sys) for the screen it came from");
 assert(card.indexOf('how = "source"') > 0, "the card records that it left by the source, not by hide");
-assert(card.indexOf("APL.sys.refreshScreenBack()") > 0, "what the screen is on is read when the card opens");
+assert(card.indexOf("APL.sys.captureBackSource()") > 0, "what the screen is on is read once, when the card opens");
+assert(/if \(APL\.sys && APL\.sys\.refreshScreenBack\) APL\.sys\.refreshScreenBack\(\);/.test(card),
+    "and the older read is still there as a fallback");
+assert(/var num = String\(hd\.input\), got = null;/.test(sys) && /\/\^\(1\[3-6\]\)\$\//.test(sys),
+    "the switch record is range-checked before it is used");
 
 /* ---- 2. the way back is the HDMI tile's request, quiet ---- */
 assert(sys.indexOf("function backToScreen()") > 0, "the system can take the screen back");
@@ -48,7 +52,7 @@ var build = new Function("APL", "tz", "tvExec", "pref", "game", "actx", "global"
     "setTimeout", "clearTimeout", "Date", "Promise", "JSON", "String", "Number", "Error",
     block + "\nreturn { switchSource: switchSource, hdmiRecord: hdmiRecord, backToScreen: backToScreen," +
             " backTarget: backTarget, screenBack: screenBack, watchScreenBack: watchScreenBack," +
-            " refreshScreenBack: refreshScreenBack, sourceNow: sourceNow, adhanBack: adhanBack };");
+            " refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, sourceNow: sourceNow, adhanBack: adhanBack };");
 
 function rig(opts) {
     opts = opts || {};
@@ -179,9 +183,11 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var t5 = r5.api.backTarget();
     assert(t5 && t5.input === "15" && t5.how === "switch-record", "the HDMI tile's own record is the fallback");
 
-    /* 5b. a record from hours ago is not where anyone is watching any more */
-    var r5b = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", at: 1000 - 4 * 3600 * 1000, how: "hidden" }) } });
-    assert.strictEqual(r5b.api.backTarget(), null, "an input left behind hours ago is not returned to");
+    /* 5b. a record is good for a day, and no longer */
+    var r5b = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 1000 - 20 * 3600 * 1000, how: "hidden" }) } });
+    assert.strictEqual(r5b.api.backTarget().input, "13", "a record from 20 hours ago still says where the TV was left");
+    var r5c = rig({ store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 1000 - 25 * 3600 * 1000, how: "hidden" }) } });
+    assert.strictEqual(r5c.api.backTarget(), null, "a record older than a day is not returned to");
 
     /* 6. an alarm read: an HDMI answer is taken fresh, a TV answer is not */
     var r6 = rig({ tvSource: { type: "TV", number: 1 }, store: { "apl.screenBack": JSON.stringify({ input: "14", name: "HDMI 2", type: "HDMI", number: 2, at: 5, how: "hidden" }) } });
@@ -220,5 +226,40 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     assert.strictEqual(route10, "", "a screen that never answers resolves empty");
     assert.strictEqual(r10.api.adhanBack().stage, "back-failed", "and the way back is written down as failed");
     assert(r10.elapsed() < 20000, "the whole switch took " + r10.elapsed() + " ms of screen time, inside the card's 20 s guard");
+    /* 10. review D3: the first adhan after hours of idleness - both records have aged out, so the card reads the
+       screen once when it opens and that reading is what the way back uses. */
+    var OLD = 1000 - 30 * 3600 * 1000;
+    var r11 = rig({ tvSource: { type: "HDMI", number: 2 },
+                    store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: OLD, how: "hidden" }),
+                             "apl.hdmiSwitch": JSON.stringify({ at: OLD, stage: "opened", input: "13", route: "app-control" }) } });
+    assert.strictEqual(r11.api.backTarget(), null, "with every record aged out there is nothing to go back to");
+    await drive(r11.api.captureBackSource(), r11);
+    var cap = r11.store("apl.screenBack");
+    assert(cap && cap.input === "14" && cap.how === "card-open", "the card's own reading of the screen is stored fresh");
+    assert.strictEqual(r11.api.backTarget().input, "14", "and it is what the way back goes to, not the stale record");
+    assert.strictEqual(r11.api.backTarget().how, "card-open", "named as the card's reading");
+    var route11 = await drive(r11.api.backToScreen(), r11);
+    assert.strictEqual(route11, "app-control", "so the first adhan after a long idle still opens the input");
+
+    /* 10b. a tuner answer at card open is the last resort only: an HDMI reading stays in front of it */
+    var r12 = rig({ tvSource: { type: "TV", number: 1 },
+                    store: { "apl.screenBack": JSON.stringify({ input: "15", name: "HDMI 3", type: "HDMI", number: 3, at: 900, how: "hidden" }) } });
+    await drive(r12.api.captureBackSource(), r12);
+    assert.strictEqual(r12.api.backTarget().input, "15", "a fresh HDMI record is not overruled by a tuner answer");
+    assert.strictEqual(r12.store("apl.screenBack").input, "15", "and the tuner answer did not overwrite the HDMI record");
+    var r12b = rig({ tvSource: { type: "TV", number: 1 } });
+    await drive(r12b.api.captureBackSource(), r12b);
+    assert.strictEqual(r12b.store("apl.screenWeak").input, "0", "with nothing else, the tuner answer is kept aside");
+    assert.strictEqual(r12b.api.backTarget().input, "0", "and used rather than leaving the launcher");
+
+    /* 11. review D3: an input number outside 13-16 and "0" is never turned into a silent jump to the tuner */
+    var r13 = rig({ store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "opened", input: "7", route: "app-control" }) } });
+    assert.strictEqual(r13.api.backTarget(), null, "a stored input of 7 is not an input this app can return to");
+    assert.strictEqual(r13.api.adhanBack().stage, "switch-record-ignored", "and it says so in the way back's record");
+    var r13b = rig({ store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "opened", input: "0", route: "app-control" }) } });
+    assert.strictEqual(r13b.api.backTarget().input, "0", "0 is the tuner, and it is still honoured");
+    var r13c = rig({ store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "opened", input: "16", route: "app-control" }) } });
+    assert.strictEqual(r13c.api.backTarget().input, "16", "16 is HDMI 4, the top of the range");
+
     console.log("ok   the adhan card goes back to the input the TV was on, without root and without Vetro");
 })().catch(function (e) { console.log("FAILED: " + (e && e.message)); process.exit(1); });
