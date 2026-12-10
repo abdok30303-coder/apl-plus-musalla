@@ -18892,7 +18892,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     /* Compute next scheduled Date for a task relative to `now` */
-    function nextOccurrence(t, refDate) {
+    function nextOccurrence(t, refDate, futureOnly) {
         var now = refDate || new Date();
         var tk = refDate ? dateToIso(now) : todayKey();   /* a caller that passes its own clock keeps that clock's day */
         if (recurs(t)) {
@@ -18908,7 +18908,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (snz && (!regular || snz.at.getTime() < regular.at.getTime())) return snz;
             /* v8.9.108 (review 5/25): today's occurrence that has already passed and was not ticked is a
                missed one. Without this the task jumped straight to tomorrow and today's miss was invisible. */
-            if (occursOn(t, tk) && t.doneDate !== tk) {
+            if (!futureOnly && occursOn(t, tk) && t.doneDate !== tk) {
                 var pw = at(tk, taskTime(t, tk));
                 if (pw && pw.getTime() <= now.getTime()) return { at: pw, dayIso: tk };
             }
@@ -18945,8 +18945,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
         }
 
+        /* v8.9.140: the row may be the occurrence that already went by (a miss), while the Home card has to answer
+           "what comes next" - so the next future occurrence is kept next to it, whatever the row says. */
+        var futureOcc = nextOccurrence(t, null, true);
+        var nextAt = futureOcc ? futureOcc.at : null;
         return {
             id: t.id,
+            nextAt: nextAt,
+            nextDay: futureOcc ? futureOcc.dayIso : null,
             title: t.title,
             date: t.date || tk,
             targetDay: targetDay,
@@ -18975,12 +18981,31 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return decorated;
     }
 
+    /* v8.9.140: "the next task" is the nearest appointment ahead, whoever it belongs to. The row list can put a
+       daily task that was missed today at the bottom while its next occurrence is only two hours away, and the old
+       first-upcoming-row answer then named a weekly task ten hours out (manager's Home card, 10 Dec 2026 11:40 PM:
+       9:00 with 10 h 21 min left while a 00:50 task was two hours away). */
     function next() {
-        var all = list();
-        for (var i = 0; i < all.length; i++) {
-            if (all[i].status === "upcoming" && all[i].ms > 0) return all[i];
-        }
-        return null;
+        var now = Date.now(), best = null;
+        list().forEach(function (x) {
+            if (!x.nextAt) return;
+            var ms = x.nextAt.getTime() - now;
+            if (!(ms > 0)) return;
+            if (best && ms >= best.ms) return;
+            var d = x.nextAt;
+            best = {
+                id: x.id,
+                title: x.title,
+                repeat: x.repeat,
+                targetDay: x.nextDay,
+                time: pad(d.getHours()) + ":" + pad(d.getMinutes()),
+                at: d,
+                ms: ms,
+                today: x.nextDay === todayKey(),
+                status: "upcoming"
+            };
+        });
+        return best;
     }
     /* v8.9.108 (review 5/25 follow-up): a task whose time passed today is overdue, so next() no longer returns
        it. Without this the Home card fell back to "No upcoming tasks" while a task was sitting missed. */
@@ -19380,6 +19405,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         clearFinished: clearFinished,
         finishedCount: finishedCount,
         hhmm: hhmmText,
+        render: render,
+        clockParts: clockParts,
         left: leftText,
         dayLabel: dayLabel,
         weekdayOf: weekdayOf,
@@ -34836,6 +34863,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.140:  كارت «الموعد التالي» في الشاشة الرئيسية بقى بيقول أقرب موعد جاي فعلاً — كان بياخد أول مهمة لسه جاية في القائمة، والمهمة اليومية اللي عدّى وقتها النهارده بتبقى «فات» فكان بيتخطاها ويسيب مهمة تانية بعيدة (مثال المالك: 9:00 بتذكير الكهف بعد 10 ساعات، والمهمة 12:50 ص كانت على بعد ساعتين). دلوقتي بيختار الأقرب من كل المهام، والعدّاد بيتحدّث كل 15 ثانية، ووقت بعد منتصف الليل بيتكتب «ص» صح. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.139:  المهام اللي عدّى وقتها مابقتش تختفي — بقت تفضل في القائمة بشارة «فات» تحت المهام الجاية، فتقدر تعلّمها بدل ما تضيع، والترتيب زي ما هو: الجاي بالأقرب وبعده اللي فات. وصفحة المهام بقت تقول «القائمة فاضية» لما مفيش حاجة بتتعرض فعلاً. وفي الأذان: سجل الرجوع بقى منفصل عن «سجل تبديل HDMI» فمابيمسحوش، ومهلة قراءة مدخل الشاشة بقت 3 ثواني، وحراسة الـ12 ثانية بتتقفل في كل المسارات فمش هتتنادى تاني بعد رجوعك. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.138:  بعد الأذان التلفزيون بيرجع للمدخل اللي كان عليه — بطاقة الأذان كانت بتقفل بـ hide() بس من غير أي طلب تبديل، فالتلفزيون كان بيفضل على اللانشر. دلوقتي بنسجّل المدخل اللي الشاشة عليه (HDMI أو TV) وبعد الأذان بنبعت نفس طلب مربع HDMI (app-control)، من غير روت ومن غير Vetro، ومن غير أي لمس لصوت اللانشر ولا Game Mode. لو مفيش مدخل معروف أو الشاشة رفضت، بيرجع لـ hide() وبعدها exit() زي الأول، وكل خطوة بتتكتب في «سجل تبديل HDMI». التطبيقات زي يوتيوب مش بترجع من غير روت. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.137:  فتح HDMI من اللانشر رجع يشتغل — إصدار 8.9.133 كان شال اللي حوالين الطلب (إطلاق صوت اللانشر قبل الطلب، ومهلة على نداء app-control، وطريق تاني عن طريق Vetro لو الشاشة ما ردّتش)، فالطلب كان بيتبعت والشاشة ما بتتحركش من غير أي رسالة. رجعوا كلهم، والطلب نفسه لسه هو الأصلي بالحرف، وGame Mode بقى بعد التبديل مش قبله. وفي الإعدادات › عن هذه الشاشة › «سجل تبديل HDMI» بيقول آخر تبديل: المدخل المطلوب، والطريق اللي فتحه، والشاشة كانت بتعرض إيه. مفيش تغيير في الديمون ولا التحديث.",
@@ -34957,6 +34985,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.140: the Home Screen next-task card now names the nearest appointment ahead - it used to take the first upcoming row, so a daily task whose own time had already gone by today (a miss row) was skipped and a task hours away was named (the manager's case: 9:00 Al-Kahf with 10 h 21 min left while a 00:50 task was two hours away). It now picks the nearest across every task, the countdown refreshes every 15 s, and a time after midnight reads as the morning half. No daemon or updater change.",
                 "✔ 8.9.139: a task whose time went by no longer disappears - it stays in the list with a short Missed badge below the upcoming ones, so you can still tick it, and the order is unchanged: nearest upcoming first, passed rows below. The Tasks page also says the list is empty only when nothing was actually shown. In the adhan: the way back keeps a record of its own, separate from the HDMI Switch Record, the screen's input read gets 3 s, and the 12 s guard is disarmed on every path so it cannot fire again after you are back. No daemon or updater change.",
                 "✔ 8.9.138: after the adhan the TV goes back to the input it was on - the adhan card used to close with hide() alone and no request at all, so the TV stayed on the launcher. The input the screen is on (HDMI or TV) is now remembered and asked for again when the adhan ends, through the same app-control request the HDMI tile sends, with no root and no Vetro, and without touching the launcher's sound or Game Mode. When no input is known, or the screen refuses, it falls back to hide() and then exit(), and every step is written into the HDMI Switch Record. Apps such as YouTube cannot be returned to without root. No daemon or updater change.",
                 "✔ 8.9.137: opening an HDMI input from the launcher works again - v8.9.133 had removed what surrounds the request (letting the launcher's own sound go first, a deadline on the app-control call, and a second route through Vetro when the screen never answers), so the request went out and the screen stayed where it was, silently. All three are back, the request itself is still the original one field for field, and Game Mode is applied after the switch instead of in front of it. Settings > About This Screen > HDMI Switch Record shows the last switch: the input asked for, the route that opened it, and what the screen said it was showing. No daemon or updater change.",
