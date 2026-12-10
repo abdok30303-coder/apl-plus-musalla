@@ -5092,10 +5092,9 @@ html[lang="en"] .qa-modal-inner--tahfeez .qa-tah-intro, html[lang="en"] .qa-moda
 .pp-qibla { font-family: "APL Punct", "APL Tajawal", "APLArabic", sans-serif; font-size: 22px; opacity: 0.72; margin: 4px 0 0; color: inherit; }
 .pp-qibla svg { vertical-align: -3px; }
 
-/* v8.9.7: night dimming (round-9 improvement 8): a fixed shade over the wallpaper and the dock
-   from Isha + 2 h until Fajr. z-index 8: under the status box (10) and every page/menu (30+). */
-body.night-dim::after { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 8;
-    background: rgba(0, 0, 0, 0.45); pointer-events: none; }
+/* v8.9.142: the second night shade (a 45% black layer at z 8) is gone. Night dimming has one implementation,
+   body.night::before (line 746), driven by the nightDim pref in js/ux-extras.js: "off" paints nothing,
+   "sun" runs Maghrib to Fajr, "21" runs 21:00 to Fajr. */
 
 /* v8.9.7: the screen saver's hadith card (round-9 improvement 3). */
 .saver__hadith { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1300px; max-width: 82%;

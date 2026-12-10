@@ -28,16 +28,22 @@
     function nightOn() {
         var v = sys.pref("nightDim");
         if (!v || v === "off") return false;
+        var n = null, now = new Date();
+        try { n = APL.prayer && APL.prayer.night ? APL.prayer.night() : null; } catch (e) { n = null; }
         if (v === "sun") {                 // v1.2.117: from Maghrib to Fajr (the saved, adjusted prayer times)
-            var n = null, now = new Date();
-            try { n = APL.prayer && APL.prayer.night ? APL.prayer.night() : null; } catch (e) { n = null; }
             if (n) return now >= n.start && now < n.end;
             return now.getHours() >= 20 || now.getHours() < 6;      // no saved times yet: 8 PM to 6 AM
         }
         var start = parseInt(v, 10);
         if (isNaN(start)) return false;
-        var h = new Date().getHours();
-        return h >= start || h < 6;
+        var h = now.getHours();
+        if (h >= start) return true;                                    // from the chosen hour until midnight
+        /* v8.9.142: the chosen hour runs until Fajr, the same end as "sun" (the saved, adjusted times);
+           before this it stopped at a hard-coded 6 AM. After midnight APL.prayer.night() reports last
+           night's window (yesterday's Maghrib to today's Fajr), so this is the same window, not a new one. */
+        if (!n || !n.end || !n.start) return h < 6;                     // no saved times yet: until 6 AM
+        if (h >= 12) return false;                                     // evening, before the chosen hour: still undimmed
+        return now < n.end;                                            // after midnight: until Fajr
     }
     function applyNight() { document.body.classList.toggle("night", nightOn()); }
 

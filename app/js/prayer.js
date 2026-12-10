@@ -874,20 +874,11 @@
                     fridayHtml = APL.lang === "ar" ? "الجمعة: سورة الكهف · الصلاة على النبي ﷺ" : TX("Friday: Surat Al-Kahf · blessings on the Prophet \uFDFA");
                 }
             }
-            /* v8.9.7 (round-9 improvement 8): night dimming from Isha + 2 h until Fajr. A fixed shade
-               over the wallpaper and the dock (z-index 8: under every page, menu and the status box,
-               which all sit at z >= 9/10).
-               v8.9.142: the guard was left over from the boolean pref (nightDim === false). The pref has been a
-               string since v1.2.92 ("off", "sun", "21"...), so "off" passed the check and the shade painted
-               every night whatever the user chose. "off" now means off. */
-            var ndPref = sys.pref("nightDim");
-            var dimOn = false;
-            if (ndPref !== false && ndPref !== "off" && t) {
-                var isha = t.isha ? at(dayIso, t.isha) : null, fajr = t.fajr ? at(dayIso, t.fajr) : null;
-                if (isha && now >= new Date(isha.getTime() + 2 * 3600000)) dimOn = true;
-                if (fajr && now <= fajr) dimOn = true;
-            }
-            document.body.classList.toggle("night-dim", dimOn);
+            /* v8.9.142: the shade that lived here (body.night-dim, Isha + 2 h to Fajr, 45% black at z 8) is gone.
+               Night dimming has one implementation now: js/ux-extras.js nightOn() -> body.night, which reads the
+               nightDim pref ("off" = nothing, "sun" = Maghrib to Fajr, "21" = 21:00 to Fajr) and ends at Fajr.
+               Two shades were painting on top of each other, and this one ignored the pref whenever it was a
+               string, so "off" still dimmed the screen every night. */
         } catch (e) { fastHtml = ""; fridayHtml = ""; }
         if (APL.homeStatus && APL.homeStatus.set) {
             var esc2 = function (s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); };
