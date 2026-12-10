@@ -156,10 +156,10 @@ body.glass.perf .scard__art--glass .cg__glass::after {
    Hiding it uncovered the tile's own dark fill for the 150 ms the plate took to
    come in, which was a black flash on every move in the Control Center, and the
    pane had to be drawn again each time the focus left it. */
-body.glass .cc__t.is-focused .cg__glass::after { background: #f5f5f7; box-shadow: none; }
+body.glass .cc__t.is-focused .cg__glass::after { background: #f5f5f7; box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842; } /* v8.9.142: the light plate stays, but the gold ring is the focus signal now */
 body.glass.theme-light .cc__t.is-focused .cg__glass::after { background: #fff; }
 body.glass .cc__t--round.is-on .cg__glass::after { background: var(--tint, #0a84ff); box-shadow: none; }
-body.glass .cc__t--round.is-on.is-focused .cg__glass::after { background: #f5f5f7; }
+body.glass .cc__t--round.is-on.is-focused .cg__glass::after { background: #f5f5f7; box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842; } /* v8.9.142: a tile that is on and focused keeps the gold ring, not only the light plate */
 
 /* The screen's light mode (launcher.js applyPerf) no longer hides the pane: the
    glass is a frozen slice baked once per picture, so it costs nothing on the

@@ -25,6 +25,8 @@
     --aplx-acc-hi: #b6ff4d;
     --aplx-warn: #ff9f0a;
     --aplx-radius: 28px;
+    /* v8.9.142: the colour of the gap between the gold focus ring and the element it surrounds */
+    --aplx-ring-gap: #06070a;
 }
 
 html.lang-ar body,
@@ -228,6 +230,16 @@ html[dir="rtl"] .statusx { right: auto; left: 40px; flex-direction: column; }
 .aplx-card__label { font-size: 19px; color: var(--aplx-ink-2); }
 .aplx-card__value { font-size: 27px; font-weight: 650; }
 .aplx-card__note { font-size: 15px; color: rgba(255, 255, 255, 0.45); line-height: 1.4; }
+/* v8.9.142: one gold focus ring, everywhere. The round Control Centre tile and the Home tiles are drawn here because
+   their old rules live in launcher.css ahead of a block the browser stops reading, so a rule written next to them is
+   dropped; custom.css loads last, so these win. */
+.tile.is-focused .tile__card {
+    box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 24px 48px rgba(0, 0, 0, 0.5) !important;
+}
+.cc__t--round.is-focused {
+    box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842 !important;
+}
+
 /* v8.9.142: the focus ring is gold, 4px, with a 3px gap of the page behind it. It used to be a 2px white ring with
    outline:none !important - the brightest thing on the screen, and it overruled every other focus rule. The gap is
    painted with the page's own base colour so the ring reads as a ring, not as a white box around the card. */
@@ -657,8 +669,8 @@ html[dir="rtl"] .statusx { right: auto; left: 40px; }
     cursor: pointer;
 }
 .apl-tilepicker__item.is-focused {
-    
-    box-shadow: 0 0 0 4px #fff, 0 16px 32px rgba(0, 0, 0, 0.6);
+    /* v8.9.142: the white 4px ring is gold now, with the page colour as the gap */
+    box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 16px 32px rgba(0, 0, 0, 0.6);
     z-index: 2;
 }
 
@@ -1407,9 +1419,11 @@ html[dir="rtl"] .aplpage--glass .occ { padding: 12px 14px 12px 24px; }
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
     transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-/* v8.7.28: the white ring around the focused icon is drawn only when Settings > Focus Highlight is on (off by default) */
+/* v8.7.28: the ring around the focused icon was drawn only when Settings > Focus Highlight is on (off by default).
+   v8.9.142: it is gold, 4px with a 3px gap, and it is drawn by the focused .tile itself - so a tile has exactly one
+   ring whether Focus Highlight is on or off, and the card inside keeps its elevation only. */
 body.rich-fx:not(.no-focus-fx) .tile.is-focused .tile__card {
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.85);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
 }
 .rich-fx .aplx-card.is-focused,
 .rich-fx .aplpage--glass .aplx-row.is-focused {
@@ -5705,7 +5719,7 @@ html body .statusx .statusx__row--weather .num, html body.txt-mauve .statusx .st
 
 /* v8.9.96: monthly prayer times. The focused row stays in place (the global .is-focused scale + ring made it jump), the month and year do not collide. */
 .pm-row, .pm-row.is-focused, .pm-row.is-today { -webkit-transform: none !important; transform: none !important; transition: none !important; animation: none !important; }
-.pm-row.is-focused { background: #ffd700 !important; color: #000 !important; box-shadow: inset 0 0 0 2px #fff !important; }
+.pm-row.is-focused { background: #ffd700 !important; color: #000 !important; box-shadow: inset 0 0 0 2px var(--aplx-ring-gap, #06070a) !important; } /* v8.9.142: the white inset line on a focused prayer row is the page colour now */
 .pm-row.is-today:not(.is-focused) { box-shadow: inset 0 0 0 1px rgba(120, 190, 255, 0.55) !important; }
 .pm-month { min-width: 260px; white-space: nowrap; text-align: center; font-family: "Samsung Sans", "Segoe UI", Tahoma, sans-serif; letter-spacing: 0; }
 .pm-month .pm-mn { display: inline-block; font-weight: 800; margin: 0 14px; }

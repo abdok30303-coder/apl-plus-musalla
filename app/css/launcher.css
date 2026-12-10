@@ -811,7 +811,7 @@ body.is-editing .rows {
 
 .cc__t.is-focused { background: #f5f5f7; color: #1c1c1e; box-shadow: 0 20px 44px rgba(0,0,0,0.38); z-index: 1; } /* v8.9.113: class swap only, no scale */
 
-.cc__t--round.is-focused { box-shadow: 0 0 0 4px #fff; } /* v8.9.113: ring, no scale */
+.cc__t--round.is-focused { box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842; } /* v8.9.142: gold ring, page-colour gap */ /* v8.9.113: ring, no scale */
 
 .cc__t.is-focused .cc__sub { color: #6e6e73; }
 
@@ -1290,7 +1290,8 @@ body.is-editing .rows {
 
 .theme-light .search-hint { background: rgba(236, 238, 244, 0.7); color: #1c1c1e; }
 
-.scard.is-focused .scard__art { box-shadow: 0 0 0 5px #fff, 0 14px 30px rgba(0,0,0,0.3); } /* v8.9.113: instant ring, no scale - the scale tore the card picture on TV */
+.scard.is-focused { box-shadow: none; } /* v8.9.142: the ring belongs to the art inside, not the whole card */
+.scard.is-focused .scard__art { box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 14px 30px rgba(0,0,0,0.3); } /* v8.9.113: instant ring, no scale - the scale tore the card picture on TV */
 
 .scard.is-focused .scard__art--glass { background: #f5f5f7; color: #1c1c1e; }
 
@@ -1310,7 +1311,7 @@ body.is-editing .rows {
 /* ===================== PROFILES (Apple TV style) ===================== */
 .status__avatar.is-profile { display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #fff; }
 
-.cc__avatar.is-focused { box-shadow: 0 0 0 4px #fff, 0 10px 24px rgba(0,0,0,0.4); } /* v8.9.113: ring, no scale */
+.cc__avatar.is-focused { box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 10px 24px rgba(0,0,0,0.4); } /* v8.9.113: ring, no scale */
 
 .cc__avatar { transition: transform 220ms var(--spring, ease); }
 
@@ -1347,7 +1348,8 @@ body.is-editing .rows {
     box-shadow: 0 4px 10px rgba(0,0,0,0.35);
 }
 
-.pitem.is-focused .pitem__avatar { box-shadow: 0 0 0 5px #fff, 0 24px 44px rgba(0,0,0,0.5); } /* v8.9.113: ring, no scale */
+.pitem.is-focused { box-shadow: none; } /* v8.9.142: one ring, on the avatar */
+.pitem.is-focused .pitem__avatar { box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 24px 44px rgba(0,0,0,0.5); } /* v8.9.113: ring, no scale */
 
 .pitem.is-focused .pitem__name { color: #fff; }
 
@@ -1364,7 +1366,8 @@ body.is-editing .rows {
 
 .precent__art img { height: 70%; }
 
-.precent.is-focused .precent__art { box-shadow: 0 0 0 3px #fff, 0 16px 30px rgba(0,0,0,0.5); } /* v8.9.113: ring, no scale */
+.precent.is-focused { box-shadow: none; } /* v8.9.142: one ring, on the art */
+.precent.is-focused .precent__art { box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 16px 30px rgba(0,0,0,0.5); } /* v8.9.113: ring, no scale */
 
 .pprompt { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 46; display: flex; align-items: center; justify-content: center; background: rgba(6,8,14,0.85); }
 
@@ -1408,7 +1411,7 @@ body.is-editing .rows {
 .status__avatar .pavatar--memoji,
 .cc__avatar .pavatar--memoji { margin-top: 14%; }
 
-.apicker__item.is-focused { box-shadow: 0 0 0 5px #fff, 0 18px 36px rgba(0,0,0,0.5); } /* v8.9.113: ring, no scale */
+.apicker__item.is-focused { box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 18px 36px rgba(0,0,0,0.5); } /* v8.9.113: ring, no scale */
 
 .pitem__avatar { overflow: hidden; }
 
