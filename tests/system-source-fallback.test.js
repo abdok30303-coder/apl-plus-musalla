@@ -30,11 +30,13 @@ assert(sys.indexOf("function within(ms, run)") > 0, "every route is given a dead
 assert(/attempt\("app-control", viaAppControl, 2500\)/.test(sys), "app-control is given 2.5 s, then it is over");
 assert(/return used \? used : \(quiet \? null : attempt\("app-launcher", viaVetro, 6000\)\)/.test(sys),
     "the root app_launcher call follows when app-control failed or timed out (never on the quiet way back)");
-assert(sys.indexOf('hdmiNote(route + "-error"') > 0, "a failed route is written down");
+/* v8.9.139: the switch writes through one note function, so the quiet way back keeps its own record */
+assert(sys.indexOf('var note = quiet ? backNote : hdmiNote;') > 0, "the switch picks the record it writes into");
+assert(sys.indexOf('note(route + "-error"') > 0, "a failed route is written down");
 
 /* ---- 4. the screen's own answer decides, not the call's return value ---- */
 assert(sys.indexOf('getPropertyValue("VIDEOSOURCE"') > 0, "the current input is read back from the screen");
-assert(sys.indexOf('hdmiNote("tv-on-input"') > 0 && sys.indexOf('hdmiNote("tv-still-on-other"') > 0,
+assert(sys.indexOf('note("tv-on-input"') > 0 && sys.indexOf('note("tv-still-on-other"') > 0,
     "an input the screen did not leave is not counted as switched");
 assert(/var tries = 0, MAX = 4, GAP = 700;/.test(sys) && /return wait\(GAP\)\.then\(check\);/.test(sys),
     "the screen is asked again over a short window instead of once after a fixed wait");

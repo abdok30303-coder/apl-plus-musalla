@@ -8965,7 +8965,10 @@ window.APL_CATALOG = [
                Every caller already treats {known:false} as "the screen did not say", so this is the same answer. */
             var done = false;
             function once(v) { if (!done) { done = true; resolve(v); } }
-            var guard = setTimeout(function () { once({ known: false, source: null, why: "no answer in 1200 ms" }); }, 1200);
+            /* v8.9.139 (review): 1200 ms was tight for a screen that is busy handing off, so the answer gets 3 s.
+               once() is settled-once, so an answer that arrives after the deadline is dropped as no answer instead
+               of waking a path that already moved on. */
+            var guard = setTimeout(function () { once({ known: false, source: null, why: "no answer in 3000 ms" }); }, 3000);
             try {
                 if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { clearTimeout(guard); once({ known: false, source: null, why: "no systeminfo" }); return; }
                 tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
@@ -8992,6 +8995,10 @@ window.APL_CATALOG = [
         /* v8.9.138: quiet = the way back after the adhan. Nothing was playing, so the launcher's own sound is not
            let go and Game Mode is not applied; and only the app-control route is tried (no root, no Vetro). */
         var quiet = !!(opts && opts.quiet);
+        /* v8.9.139 (review): the way back after the adhan keeps its own record. Everything this switch writes -
+           the route it tried, what the screen answered - goes to apl.adhanBack when it is the quiet way back, so
+           the HDMI tile's record stays the record of the last switch the user made. */
+        var note = quiet ? backNote : hdmiNote;
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var n = String(type);
         var isHdmi = (type >= 13 && type <= 16);
@@ -9024,7 +9031,7 @@ window.APL_CATALOG = [
            reported as its own type), so another name counts once this app is behind the input for a full interval.
            A screen that publishes no current input at all leaves the app going to the background as the only sign. */
         function moved() {
-            if (!wanted.type) { hdmiNote("readback-skipped", { input: n }); return Promise.resolve(true); }
+            if (!wanted.type) { note("readback-skipped", { input: n }); return Promise.resolve(true); }
             var tries = 0, MAX = 4, GAP = 700;
             function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
             function label(src) { return String(src.type || "") + " " + Number(src.number || 1); }
@@ -9035,25 +9042,25 @@ window.APL_CATALOG = [
                     try { hid = !!global.document && global.document.visibilityState === "hidden"; } catch (e) {}
                     if (now.known) {
                         var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
-                        if (on) { hdmiNote("tv-on-input", { input: n, now: label(now.source) }); return true; }
-                        if (hid && tries > 1) { hdmiNote("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
-                        if (tries >= MAX) { hdmiNote("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
+                        if (on) { note("tv-on-input", { input: n, now: label(now.source) }); return true; }
+                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        if (tries >= MAX) { note("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
                         return wait(GAP).then(check);
                     }
-                    if (hid) { hdmiNote("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
-                    if (tries >= MAX) { hdmiNote("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
+                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (tries >= MAX) { note("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
                     return wait(GAP).then(check);
                 });
             }
             return check();
         }
         function attempt(route, run, ms) {
-            hdmiNote(route + "-start", { input: n });
+            note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
-                hdmiNote(route + "-ok", { input: n, route: used });
+                note(route + "-ok", { input: n, route: used });
                 return moved().then(function (ok) { return ok ? used : null; });
             }, function (err) {
-                hdmiNote(route + "-error", { input: n, error: String((err && err.message) || err) });
+                note(route + "-error", { input: n, error: String((err && err.message) || err) });
                 return null;
             });
         }
@@ -9062,7 +9069,7 @@ window.APL_CATALOG = [
         }).then(function (used) {
             return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 6000));
         }).then(function (used) {
-            hdmiNote(used ? "opened" : "failed", { input: n, route: used || null });
+            note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
@@ -16777,30 +16784,37 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        the screen does not take it, does the app leave the old way. */
     function leave() {
         var how = "", back = "";
+        /* v8.9.139: whatever happens on the way back, the app still has to leave. A switch that never settles
+           (a screen that takes the question and never answers it) would otherwise leave the TV on the card. */
+        var left = false, guard = 0;
+        function out(why) {
+            if (left) return;
+            left = true;
+            if (guard) { clearTimeout(guard); guard = 0; }
+            if (why) back = (back ? back + " " : "") + why;
+            try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+            hideOrExit();
+        }
         try {
             var S = APL.sys;
             if (S && S.backToScreen) {
                 var b = S.backTarget ? S.backTarget() : null;
                 back = b && b.name ? b.name : "";
                 how = "source";
-                /* v8.9.139: whatever happens on the way back, the app still has to leave. A switch that never settles
-                   (a screen that takes the question and never answers it) would otherwise leave the TV on the card. */
-                var left = false;
-                function out(why) {
-                    if (left) return;
-                    left = true;
-                    if (why) back = (back ? back + " " : "") + why;
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                }
-                var guard = setTimeout(function () { out("failed"); }, 12000);
+                guard = setTimeout(function () { guard = 0; out("failed"); }, 12000);
                 S.backToScreen().then(function (route) {
-                    clearTimeout(guard);
+                    if (guard) { clearTimeout(guard); guard = 0; }
                     if (route) { left = true; return; }
                     out("failed");
-                }, function () { clearTimeout(guard); out("failed"); });
+                }, function () { if (guard) { clearTimeout(guard); guard = 0; } out("failed"); });
             }
-        } catch (e) { how = ""; back = ""; }
+        } catch (e) {
+            /* v8.9.139 (review): a throw on the way in (no backToScreen, a broken target) must not leave the 12 s
+               guard armed behind it: it would call hideOrExit() a second time, after the user is already back. */
+            if (guard) { clearTimeout(guard); guard = 0; }
+            left = true;
+            how = ""; back = "";
+        }
         if (!how) how = hideOrExit();
         try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how, back: back }); } catch (e3) {}
         return how;

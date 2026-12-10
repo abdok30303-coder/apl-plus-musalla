@@ -26,8 +26,13 @@ assert(sys.indexOf("if (!quiet) restoreMedia()") > 0, "a failed way back does no
 assert(sys.indexOf('var ADHAN_BACK_KEY = "apl.adhanBack";') > 0, "the way back keeps a record of its own");
 assert(sys.indexOf('hdmiNote("back-') < 0, "and never writes into the HDMI tile's record");
 assert(sys.indexOf('backNote("back-start"') > 0 && sys.indexOf('backNote("back-opened"') > 0, "the steps are written into it");
-assert(/no answer in 1200 ms/.test(sys), "the screen's answer has a deadline of its own");
+assert(/no answer in 3000 ms/.test(sys) && /\}, 3000\);/.test(sys), "the screen's answer has a deadline of its own, 3 s");
+assert(!/hdmiNote\(/.test(sys.slice(sys.indexOf("function switchSource(type, label, opts) {"),
+                                    sys.indexOf('/* Apps running right now (ids)') )),
+    "switchSource writes only into the record it is pointed at, never straight into the HDMI tile's");
 assert(card.indexOf("clearTimeout(guard)") > 0 && card.indexOf("12000") > 0, "and the card leaves even if the way back never settles");
+assert(/\} catch \(e\) \{[\s\S]{0,400}if \(guard\) \{ clearTimeout\(guard\); guard = 0; \}/.test(card),
+    "a throw on the way in disarms the 12 s guard, so hideOrExit() cannot run again after the user is back");
 
 /* ---- 3. and it behaves, run for real against fake Tizen objects ---- */
 var vm = require("vm");
@@ -143,7 +148,7 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var rec2 = r2.api.adhanBack();
     assert.strictEqual(rec2.stage, "back-opened", "the adhan own record says the way back opened");
     assert.strictEqual(rec2.input, "13", "and which input it opened");
-    assert.strictEqual(r2.api.hdmiRecord().stage, "opened", "the HDMI tile record only says the switch it made");
+    assert.strictEqual(r2.api.hdmiRecord(), null, "the way back writes nothing at all into the HDMI tile's record");
 
     /* 3. nothing remembered, nothing opened by this app: no request is sent at all */
     var r3 = rig({});
@@ -181,18 +186,24 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     await drive(r7.api.refreshScreenBack(), r7);
     assert.strictEqual(r7.store("apl.screenBack").input, "15", "an HDMI answer is taken as the freshest truth");
 
-    /* 7. the record is its own: the HDMI tile's last switch is left alone */
-    var r8 = rig({ tvSource: { type: "HDMI", number: 1 },
-                   store: { "apl.hdmiSwitch": JSON.stringify({ at: 900, stage: "opened", input: "13", route: "app-control" }) } });
+    /* 7. the record is its own: the HDMI tile's last switch is left alone. The fixture names an input the way back
+       does NOT use (15, while the screen is on HDMI 1 = 13), so a write into it could not hide behind equal values. */
+    var HDMI_LAST = JSON.stringify({ at: 900, stage: "opened", input: "15", route: "app-control",
+                                     steps: [{ at: 900, stage: "opened", info: { input: "15", route: "app-control" } }] });
+    var r8 = rig({ tvSource: { type: "HDMI", number: 1 }, store: { "apl.hdmiSwitch": HDMI_LAST } });
     r8.api.watchScreenBack();
     r8.hide(true);
     await drive(r8.api.sourceNow(), r8);
     r8.hide(false);
-    await drive(r8.api.backToScreen(), r8);
-    assert.strictEqual(r8.api.hdmiRecord().input, "13", "the HDMI tile's record is untouched by the way back");
-    assert.strictEqual(r8.api.hdmiRecord().stage, "opened", "and still says what it said");
+    var route8 = await drive(r8.api.backToScreen(), r8);
+    assert.strictEqual(route8, "app-control", "the way back opened HDMI 1");
+    assert.strictEqual(JSON.stringify(r8.api.hdmiRecord()), HDMI_LAST,
+        "the HDMI tile's record is byte for byte what it was: the way back wrote nothing into it");
     var ab = r8.api.adhanBack();
     assert(ab && ab.stage === "back-opened" && ab.input === "13", "the way back is written into its own record");
+    assert((ab.steps || []).length >= 3, "and its steps are all there, from start to opened");
+    var wroteHdmi = (ab.steps || []).some(function (st) { return /^opened$|^failed$/.test(st.stage) && st.info && st.info.input === "15"; });
+    assert.strictEqual(wroteHdmi, false, "nothing from the way back leaked into the tile's record");
 
     /* 8. a screen that takes the question and never answers: the read settles anyway */
     var r9 = rig({ silentSource: true });
