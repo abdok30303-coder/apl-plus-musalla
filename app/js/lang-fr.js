@@ -1306,6 +1306,7 @@ window.APL_LANG_FR = {
  "Press OK here to add your first task now.": "Appuyez sur OK ici pour ajouter votre première tâche maintenant.",
  "Done": "Terminé",
  "Past due": "En retard",
+ "Missed": "Manquée",
  "Repeats daily": "Se répète tous les jours",
  "Repeats weekly": "Se répète toutes les semaines",
  "OK on a task for options · Back to return": "OK sur une tâche pour les options · Retour pour revenir",

@@ -5,7 +5,22 @@
 "use strict";
 var fs = require("fs"), assert = require("assert");
 var src = fs.readFileSync(__dirname + "/../app/js/tasks.js", "utf8");
-function load(lang) {
+/* a fixed clock, so a "passed" row in the tests below is passed at any hour of any day */
+function clockAt(ms) {
+    var R = Date;
+    function F() {
+        if (!arguments.length) return new R(ms);
+        if (arguments.length === 1) return new R(arguments[0]);
+        return new R(arguments[0], arguments[1], arguments[2] || 1, arguments[3] || 0,
+                     arguments[4] || 0, arguments[5] || 0, arguments[6] || 0);
+    }
+    F.prototype = R.prototype;
+    F.now = function () { return ms; };
+    F.parse = R.parse;
+    F.UTC = R.UTC;
+    return F;
+}
+function load(lang, fixedMs) {
     var store = {};
     var g = { localStorage: { getItem: function (k) { return store[k] === undefined ? null : store[k]; },
                               setItem: function (k, v) { store[k] = String(v); },
@@ -15,7 +30,9 @@ function load(lang) {
         homeStatus: { set: function () {}, clear: function () {} },
         sys: { pref: function () { return undefined; }, onPref: function () {} },
         timers: { every: function () {} }, prayer: { list: function () { return [{ key: "dhuhr", time: "11:47" }]; } } };
-    new Function("window", "document", "setTimeout", "setInterval", src)(g, g.document, function () {}, function () {});
+    new Function("window", "document", "setTimeout", "setInterval", "Date", src)(
+        g, g.document, function () {}, function () {},
+        typeof fixedMs === "number" ? clockAt(fixedMs) : Date);
     g.APL.tasks._store = store;
     return g.APL.tasks;
 }
@@ -64,22 +81,34 @@ if (firstPast >= 0) {
 console.log("ok   the list reads like a timetable: nearest first, past below");
 
 /* ---- 3. a task whose time went by stays in the list, with "فات", below the upcoming ones ---- */
-var passed = new Date(Date.now() - 90 * 60000);
-if (passed.getDate() === now.getDate()) {
-    var M = load("ar");
-    var missed = M.add({ title: "Daily passed", repeat: "daily", time: hh(passed) });
-    var row = M.list().filter(function (x) { return x.id === missed.id; })[0];
-    assert.ok(row, "a passed task is still in the list: it is never hidden on its own");
-    assert.strictEqual(row.status, "overdue", "and it is marked as a miss, not as upcoming");
-    var at = M.list().findIndex(function (x) { return x.id === missed.id; });
-    var anyUpcomingAfter = M.list().slice(at + 1).some(function (x) { return x.status === "upcoming"; });
-    assert.strictEqual(anyUpcomingAfter, false, "and it sits below every upcoming task");
-    var once = M.add({ title: "One off passed", time: hh(passed) });
-    var orow = M.list().filter(function (x) { return x.id === once.id; })[0];
-    assert.ok(orow && orow.status === "overdue", "a one-off task that passed stays too, waiting to be ticked");
-    /* and nothing disappears between two reads */
-    assert.strictEqual(M.list().length, M.list().length, "the same list twice, the same rows");
-    console.log("ok   a passed task stays visible with a miss, below the upcoming ones");
-} else {
-    console.log("ok   skipped the past-row check: less than 90 min into the day");
-}
+/* Wednesday 10 June 2026, 14:30 local: 09:00 is behind us, 20:00 is still ahead, 9 June is yesterday */
+var CLOCK = new Date(2026, 5, 10, 14, 30, 0, 0).getTime();
+var M = load("ar", CLOCK);
+var dPast = M.add({ title: "Daily 09:00 passed", repeat: "daily", time: "09:00" });
+var dNext = M.add({ title: "Daily 20:00 ahead", repeat: "daily", time: "20:00" });
+var wPast = M.add({ title: "Weekly Wednesday 09:00 passed", repeat: "weekly", wd: 3, time: "09:00" });
+var oPast = M.add({ title: "One off yesterday", time: "18:00", date: "2026-06-09" });
+var oNext = M.add({ title: "One off tonight", time: "21:00", date: "2026-06-10" });
+
+var rows = M.list();
+function rowOf(id) { return rows.filter(function (x) { return x.id === id; })[0]; }
+assert.strictEqual(rows.length, 5, "nothing is dropped from the list: a task never disappears on its own");
+assert.strictEqual(rowOf(dPast.id).status, "overdue", "a daily task whose time went by is a miss");
+assert.strictEqual(rowOf(wPast.id).status, "overdue", "a weekly task whose time went by today is a miss");
+assert.strictEqual(rowOf(oPast.id).status, "overdue", "a one-off task that went by is a miss, still waiting to be ticked");
+assert.strictEqual(rowOf(dNext.id).status, "upcoming", "a daily task still ahead is upcoming");
+assert.strictEqual(rowOf(oNext.id).status, "upcoming", "a one-off task still ahead is upcoming");
+
+/* and every miss sits below every upcoming row */
+var lastUpcoming = -1, firstMiss = rows.length;
+rows.forEach(function (x, i) {
+    if (x.status === "upcoming" && i > lastUpcoming) lastUpcoming = i;
+    if (x.status === "overdue" && i < firstMiss) firstMiss = i;
+});
+assert.ok(lastUpcoming < firstMiss, "the misses come after the upcoming rows, never mixed in");
+
+/* nothing disappears between two reads */
+var ids1 = M.list().map(function (x) { return x.id; }).join(",");
+var ids2 = M.list().map(function (x) { return x.id; }).join(",");
+assert.strictEqual(ids1, ids2, "the same list twice, the same rows");
+console.log("ok   a passed task stays visible with a miss, below the upcoming ones");

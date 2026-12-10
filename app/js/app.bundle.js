@@ -4194,6 +4194,7 @@ window.APL_LANG_FR = {
  "Press OK here to add your first task now.": "Appuyez sur OK ici pour ajouter votre première tâche maintenant.",
  "Done": "Terminé",
  "Past due": "En retard",
+ "Missed": "Manquée",
  "Repeats daily": "Se répète tous les jours",
  "Repeats weekly": "Se répète toutes les semaines",
  "OK on a task for options · Back to return": "OK sur une tâche pour les options · Retour pour revenir",
@@ -25321,7 +25322,38 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
         var items = tApi() ? tApi().list() : [];
         var listWrap = el("div", "aplx-list task-list");
-        if (!items.length) {
+        items.forEach(function (it) {
+            var badgeCls = "aplx-badge--on";
+            var badgeTxt = "";
+            var icon = "";
+            if (it.status === "upcoming") {
+                badgeCls = "aplx-badge--on";
+                badgeTxt = tApi().left(it.ms);
+                icon = "";
+            } else if (it.status === "done") {
+                badgeCls = "aplx-badge--off";
+                badgeTxt = APL.t("Done") + " ✓";
+                icon = "✓ ";
+            } else {
+                /* v8.9.139: "فات" (a short "missed"), not the long "Past due" */
+                badgeCls = "aplx-badge--warn";
+                badgeTxt = APL.t("Missed");
+                icon = "";
+            }
+            var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +
+                      (it.repeat === "daily" ? " · " + APL.t("Repeats daily") : it.repeat === "weekly" ? " · " + APL.t("Repeats weekly") : "");
+            var row = el("div", "aplx-row task-row" + (it.status === "done" ? " is-done" : ""),
+                '<div class="aplx-row__main">' +
+                '<span class="aplx-row__label">' + icon + esc(it.title) + "</span>" +
+                '<span class="aplx-row__sub num">' + esc(sub) + "</span>" +
+                "</div>" +
+                '<span class="aplx-badge ' + badgeCls + '">' + esc(badgeTxt) + "</span>");
+            tiles.push({ el: row, run: function () { openTaskActions(it, row); } });
+            listWrap.appendChild(row);
+        });
+        /* v8.9.139 (review): the empty message follows what was actually rendered, not the raw count, so a list
+           that filtered everything out shows the message instead of a blank screen. */
+        if (!listWrap.children.length) {
             var empty = el("div", "aplx-row task-row--empty",
                 '<div class="aplx-row__main">' +
                 '<span class="aplx-row__label">' + esc(APL.t("Your task list is empty")) + "</span>" +
@@ -25333,36 +25365,6 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 run: function () { initDraft(null); mode = "edit"; focusIndex = 0; render(); }
             });
             listWrap.appendChild(empty);
-        } else {
-            items.forEach(function (it) {
-                var badgeCls = "aplx-badge--on";
-                var badgeTxt = "";
-                var icon = "";
-                if (it.status === "upcoming") {
-                    badgeCls = "aplx-badge--on";
-                    badgeTxt = tApi().left(it.ms);
-                    icon = "";
-                } else if (it.status === "done") {
-                    badgeCls = "aplx-badge--off";
-                    badgeTxt = APL.t("Done") + " ✓";
-                    icon = "✓ ";
-                } else {
-                    /* v8.9.139: "فات" (a short "missed"), not the long "Past due" */
-                    badgeCls = "aplx-badge--warn";
-                    badgeTxt = APL.t("Missed");
-                    icon = "";
-                }
-                var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +
-                          (it.repeat === "daily" ? " · " + APL.t("Repeats daily") : it.repeat === "weekly" ? " · " + APL.t("Repeats weekly") : "");
-                var row = el("div", "aplx-row task-row" + (it.status === "done" ? " is-done" : ""),
-                    '<div class="aplx-row__main">' +
-                    '<span class="aplx-row__label">' + icon + esc(it.title) + "</span>" +
-                    '<span class="aplx-row__sub num">' + esc(sub) + "</span>" +
-                    "</div>" +
-                    '<span class="aplx-badge ' + badgeCls + '">' + esc(badgeTxt) + "</span>");
-                tiles.push({ el: row, run: function () { openTaskActions(it, row); } });
-                listWrap.appendChild(row);
-            });
         }
         bodyEl.appendChild(listWrap);
         hintEl.textContent = APL.t("OK on a task for options · Back to return");
