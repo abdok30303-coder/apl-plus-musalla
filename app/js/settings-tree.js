@@ -1900,6 +1900,29 @@
                     info(APL.t("IP Address"), function () { return sys.network().ip; }),
                     info(APL.t("Link to Vetro"), function () { return sys.vetroLink(); },
                         APL.t("How the launcher talks to Vetro. Through the bridge it reads the screen's settings; without it, orders still go out but the settings show Unavailable.")),
+                    /* v8.9.137: the last input switch in the screen's own words: what was asked for, which route opened
+                       it, and what the TV said it was showing. Read-only; it is how a screen that does not switch says why. */
+                    action(APL.t("HDMI Switch Record"), function () {
+                        var rec = (sys.hdmiRecord ? sys.hdmiRecord() : null);
+                        if (!rec) {
+                            APL.alert({ title: APL.t("HDMI Switch Record"),
+                                message: APL.t("No input switch has been tried since this version was installed."),
+                                buttons: [{ label: APL.t("OK") }] });
+                            return;
+                        }
+                        var L = [APL.t("Input asked for: {n}", { n: rec.input || "?" }),
+                                 APL.t("Last step: {s}", { s: rec.stage || "?" }),
+                                 rec.route ? APL.t("Opened by: {r}", { r: rec.route }) : APL.t("No route opened it")];
+                        (rec.steps || []).slice(-8).forEach(function (x) {
+                            var info = x.info || {}, more = [];
+                            if (info.error) more.push("error: " + String(info.error).slice(0, 90));
+                            if (info.now) more.push("tv: " + info.now);
+                            if (info.hidden !== undefined) more.push("hidden: " + info.hidden);
+                            if (info.why) more.push(String(info.why).slice(0, 60));
+                            L.push(new Date(x.at).toTimeString().slice(0, 8) + "  " + x.stage + (more.length ? "  (" + more.join(", ") + ")" : ""));
+                        });
+                        APL.alert({ title: APL.t("HDMI Switch Record"), message: L.join("\n"), buttons: [{ label: APL.t("OK") }] });
+                    }, APL.t("What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch."), "info"),
                     vetro(action(APL.t("HDMI Picture Recording: START"), hdmiRecRun,
                         APL.t("Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen."), "info")),
                     vetro(action(APL.t("HDMI Picture Recording: SHOW"), function () {

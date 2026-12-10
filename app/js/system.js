@@ -513,28 +513,128 @@
        tv-viewer is asked to show input number `type` (TV 0, HDMI 1 to 4 = 13 to 16;
        on the Smart Monitor M8, number 14 would be the USB-C input, not yet checked with a device plugged in).
        First directly from the app, otherwise through Vetro. */
+    /* Switch to an input, like Samsung's Source tile (and Vetro's launcher):
+       tv-viewer is asked to show input number `type` (TV 0, HDMI 1 to 4 = 13 to 16;
+       on the Smart Monitor M8, number 14 would be the USB-C input, not yet checked with a device plugged in).
+       The request is the original launcher's, field for field (v8.9.133). v8.9.137 puts back the part that made it
+       work on this screen: the launcher's own sound is let go first, the app-control call gets 2.5 s, the root
+       app_launcher call follows it, and what the TV says it is showing decides whether the input really opened.
+       Every step is kept in one small record (Settings > About This Screen > HDMI Switch Record), so a screen that
+       still does not switch says which route was tried and what it answered. */
+    var HDMI_RECORD_KEY = "apl.hdmiSwitch";
+    function hdmiNote(stage, info) {
+        var rec = {};
+        try { rec = JSON.parse(global.localStorage.getItem(HDMI_RECORD_KEY) || "null") || {}; } catch (e) { rec = {}; }
+        rec.at = Date.now();
+        rec.stage = String(stage);
+        if (info && info.input) rec.input = String(info.input);
+        if (info && info.route) rec.route = String(info.route);
+        rec.steps = (rec.steps || []).concat([{ at: Date.now(), stage: String(stage), info: info || null }]).slice(-12);
+        try { global.localStorage.setItem(HDMI_RECORD_KEY, JSON.stringify(rec)); } catch (e2) {}
+        return rec;
+    }
+    function hdmiRecord() {
+        try { return JSON.parse(global.localStorage.getItem(HDMI_RECORD_KEY) || "null"); } catch (e) { return null; }
+    }
+    /* The launcher's own sound is let go BEFORE the request. With a media session still open the screen can keep the
+       app in front instead of opening the input (v1.2.84; v8.9.133 took it out with the rest of the hand-off). */
+    function releaseMediaForSource() {
+        var did = false;
+        try { if (actx && actx.state === "running" && actx.suspend) { actx.suspend(); did = true; } } catch (e) {}
+        try { if (APL.radio && typeof APL.radio.releaseForVideo === "function" && APL.radio.releaseForVideo()) did = true; } catch (e2) {}
+        return new Promise(function (resolve) { setTimeout(resolve, did ? 450 : 0); });
+    }
+    /* What the screen says it is showing now, when it can say it at all. */
+    function readCurrentSource() {
+        return new Promise(function (resolve) {
+            try {
+                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { resolve({ known: false, source: null, why: "no systeminfo" }); return; }
+                tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
+                    var cur = list && (list.currentSource || list.CurrentSource);
+                    if (!cur || !cur.type) { resolve({ known: false, source: null, why: "no current source in the list" }); return; }
+                    resolve({ known: true, source: cur, why: "" });
+                }, function (err) { resolve({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
+            } catch (e) { resolve({ known: false, source: null, why: String((e && e.message) || e) }); }
+        });
+    }
+    /* A route that never calls back must not leave the tile doing nothing. */
+    function within(ms, run) {
+        return new Promise(function (resolve, reject) {
+            var done = false;
+            var t = setTimeout(function () { if (!done) { done = true; reject(new Error("no answer in " + ms + " ms")); } }, ms);
+            run().then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+                       function (e) { if (!done) { done = true; clearTimeout(t); reject(e); } });
+        });
+    }
     function switchSource(type, label) {
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var n = String(type);
+        var isHdmi = (type >= 13 && type <= 16);
+        var wanted = { type: isHdmi ? "HDMI" : (Number(type) === 0 ? "TV" : ""), number: isHdmi ? type - 12 : 1 };
         var icon = "/usr/apps/com.samsung.tv.theme-resource/shared/res/org.tizen.menu/Settings_Popup/device_icon/" +
-                   (type >= 13 && type <= 16 ? "r_icon_device_s_hdmi" + (type - 12) : "r_icon_device_s_tv") + ".webp";
+                   (isHdmi ? "r_icon_device_s_hdmi" + (type - 12) : "r_icon_device_s_tv") + ".webp";
         var extra = [["change_source", n], ["sourceType", n], ["sourceName", String(label || "HDMI " + (type - 12)).replace(/[^A-Za-z0-9 +-]/g, "")],
                      ["sourceIcon", icon]];
-        function viaVetro() {
-            // No mbrIndex here: app_launcher takes "-2" for an option and rejects the command
-            var args = extra.concat([["__K_EX_LAUNCH_REQUESTOR", "user"]]).map(function (kv) { return kv[0] + " '" + kv[1] + "'"; }).join(" ");
-            return tvExec("app_launcher -s org.tizen.tv-viewer " + args + " 2>&1").then(function (r) {
-                if (r.ok === false) throw new Error(APL.t("The screen refused the input change"));
-            });
-        }
-        return game.applyOnInput().then(function () {
+        function viaAppControl() {
             return new Promise(function (resolve, reject) {
                 try {
                     var data = extra.concat([["mbrIndex", "-2"]]).map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
                     var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", resolve, function () { viaVetro().then(resolve, reject); });
-                } catch (e) { viaVetro().then(resolve, reject); }
+                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve("app-control"); },
+                        function (err) { reject(err || new Error(APL.t("The screen refused the input change"))); });
+                } catch (e) { reject(e); }
             });
+        }
+        function viaVetro() {
+            // No mbrIndex here: app_launcher takes "-2" for an option and rejects the command
+            var args = extra.concat([["__K_EX_LAUNCH_REQUESTOR", "user"]]).map(function (kv) { return kv[0] + " '" + kv[1] + "'"; }).join(" ");
+            return tvExec("app_launcher -s org.tizen.tv-viewer " + args + " 2>&1").then(function (r) {
+                if (r && r.ok === false) throw new Error(APL.t("The screen refused the input change"));
+                return "app-launcher";
+            });
+        }
+        /* Did the screen really move? A readable answer that names another input means it did not. A screen that
+           publishes no current source leaves the app going to the background as the only sign there is. A timer
+           that comes back long after it was due means this app spent that time behind the input: it worked. */
+        function moved() {
+            var asked = Date.now(), SETTLE = 1800;
+            return new Promise(function (r) { setTimeout(r, SETTLE); }).then(function () {
+                if (Date.now() - asked > SETTLE * 3) { hdmiNote("readback-late", { input: n }); return true; }
+                return readCurrentSource().then(function (now) {
+                    if (now.known) {
+                        var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
+                        hdmiNote(on ? "tv-on-input" : "tv-still-on-other",
+                            { input: n, now: String(now.source.type || "") + " " + Number(now.source.number || 1) });
+                        return on;
+                    }
+                    var hid = false;
+                    try { hid = !!global.document && global.document.visibilityState === "hidden"; } catch (e) {}
+                    hdmiNote("tv-source-unreadable", { input: n, hidden: hid, why: now.why });
+                    return hid;
+                });
+            });
+        }
+        function attempt(route, run, ms) {
+            hdmiNote(route + "-start", { input: n });
+            return within(ms, run).then(function (used) {
+                hdmiNote(route + "-ok", { input: n, route: used });
+                return moved().then(function (ok) { return ok ? used : null; });
+            }, function (err) {
+                hdmiNote(route + "-error", { input: n, error: String((err && err.message) || err) });
+                return null;
+            });
+        }
+        return releaseMediaForSource().then(function () {
+            return attempt("app-control", viaAppControl, 2500);
+        }).then(function (used) {
+            return used ? used : attempt("app-launcher", viaVetro, 6000);
+        }).then(function (used) {
+            hdmiNote(used ? "opened" : "failed", { input: n, route: used || null });
+            /* Game Mode is a setting of its own: applied after the hand-off and never awaited, so it cannot delay
+               or cancel the switch (the order this app used before v8.9.133). */
+            if (pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
+            if (!used) throw new Error(APL.t("The screen refused the input change"));
+            return true;
         });
     }
 
@@ -2191,7 +2291,7 @@
         loadFailures: function () { return loadFailures.slice(); },
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
-        switchSource: switchSource,
+        switchSource: switchSource, hdmiRecord: hdmiRecord,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
