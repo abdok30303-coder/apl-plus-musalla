@@ -2054,6 +2054,7 @@ window.APL_LANG_AR_EXTRA = {
     "Tomorrow": "غدًا",
     "Repeats daily": "تتكرر يوميًا",
     "Past due": "فائتة",
+    "Missed": "فات",
     "Mark as Done": "تحديد كمكتملة ✓",
     "Mark as Active": "إعادة تفعيل المهمة",
     "Snooze 15 min": "تأجيل ١٥ دقيقة",
@@ -4193,6 +4194,7 @@ window.APL_LANG_FR = {
  "Press OK here to add your first task now.": "Appuyez sur OK ici pour ajouter votre première tâche maintenant.",
  "Done": "Terminé",
  "Past due": "En retard",
+ "Missed": "Manquée",
  "Repeats daily": "Se répète tous les jours",
  "Repeats weekly": "Se répète toutes les semaines",
  "OK on a task for options · Back to return": "OK sur une tâche pour les options · Retour pour revenir",
@@ -8907,17 +8909,34 @@ window.APL_CATALOG = [
         }
         return null;
     }
+    /* v8.9.139: the way back writes into a record of its own. It used to write into the HDMI tile's record, so the
+       first adhan that could not go back wiped the last switch the settings screen was showing. */
+    var ADHAN_BACK_KEY = "apl.adhanBack";
+    function adhanBack() {
+        try { return JSON.parse(global.localStorage.getItem(ADHAN_BACK_KEY) || "null"); } catch (e) { return null; }
+    }
+    function backNote(stage, info) {
+        var rec = adhanBack() || {};
+        rec.at = Date.now();
+        rec.stage = String(stage);
+        if (info && info.input) rec.input = String(info.input);
+        if (info && info.route) rec.route = String(info.route);
+        if (info && info.how) rec.how = String(info.how);
+        rec.steps = (rec.steps || []).concat([{ at: Date.now(), stage: String(stage), info: info || null }]).slice(-8);
+        try { global.localStorage.setItem(ADHAN_BACK_KEY, JSON.stringify(rec)); } catch (e2) {}
+        return rec;
+    }
     /* Back to that input. Resolves with the route that opened it, or "" when there is nothing to go back to or the
        screen did not take it - the caller then leaves the app the old way (hide, else exit). */
     function backToScreen() {
         var rec = backTarget();
-        if (!rec) { hdmiNote("back-none"); return Promise.resolve(""); }
-        hdmiNote("back-start", { input: rec.input, how: rec.how });
+        if (!rec) { backNote("back-none"); return Promise.resolve(""); }
+        backNote("back-start", { input: rec.input, how: rec.how });
         return switchSource(rec.input, rec.name, { quiet: true }).then(function () {
-            hdmiNote("back-opened", { input: rec.input, route: "app-control" });
+            backNote("back-opened", { input: rec.input, route: "app-control" });
             return "app-control";
         }, function (err) {
-            hdmiNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
+            backNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
             return "";
         });
     }
@@ -8941,16 +8960,27 @@ window.APL_CATALOG = [
         try { if (/audio/.test(did) && actx && actx.resume) actx.resume(); } catch (e2) {}
     }
     /* What the screen says it is showing now, when it can say it at all. */
-    function readCurrentSource() {
+    function readCurrentSource(ms) {
+        var deadline = Math.max(300, Number(ms) || 3000);
         return new Promise(function (resolve) {
+            /* v8.9.139: the screen can take the question and never answer it. Without this the promise never settles,
+               the switch never resolves, and the card never gets to hide - the TV would sit on the launcher for good.
+               Every caller already treats {known:false} as "the screen did not say", so this is the same answer. */
+            var done = false;
+            function once(v) { if (!done) { done = true; resolve(v); } }
+            /* v8.9.139 (review): 1200 ms was tight for a screen that is busy handing off, so the answer gets 3 s.
+               once() is settled-once, so an answer that arrives after the deadline is dropped as no answer instead
+               of waking a path that already moved on. */
+            var guard = setTimeout(function () { once({ known: false, source: null, why: "no answer in " + deadline + " ms" }); }, deadline);
             try {
-                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { resolve({ known: false, source: null, why: "no systeminfo" }); return; }
+                if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) { clearTimeout(guard); once({ known: false, source: null, why: "no systeminfo" }); return; }
                 tz.systeminfo.getPropertyValue("VIDEOSOURCE", function (list) {
+                    clearTimeout(guard);
                     var cur = list && (list.currentSource || list.CurrentSource);
-                    if (!cur || !cur.type) { resolve({ known: false, source: null, why: "no current source in the list" }); return; }
-                    resolve({ known: true, source: cur, why: "" });
-                }, function (err) { resolve({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
-            } catch (e) { resolve({ known: false, source: null, why: String((e && e.message) || e) }); }
+                    if (!cur || !cur.type) { once({ known: false, source: null, why: "no current source in the list" }); return; }
+                    once({ known: true, source: cur, why: "" });
+                }, function (err) { clearTimeout(guard); once({ known: false, source: null, why: "VIDEOSOURCE refused: " + String((err && err.message) || err) }); });
+            } catch (e) { clearTimeout(guard); once({ known: false, source: null, why: String((e && e.message) || e) }); }
         });
     }
     /* A route that never calls back must not leave the tile doing nothing. */
@@ -8968,6 +8998,10 @@ window.APL_CATALOG = [
         /* v8.9.138: quiet = the way back after the adhan. Nothing was playing, so the launcher's own sound is not
            let go and Game Mode is not applied; and only the app-control route is tried (no root, no Vetro). */
         var quiet = !!(opts && opts.quiet);
+        /* v8.9.139 (review): the way back after the adhan keeps its own record. Everything this switch writes -
+           the route it tried, what the screen answered - goes to apl.adhanBack when it is the quiet way back, so
+           the HDMI tile's record stays the record of the last switch the user made. */
+        var note = quiet ? backNote : hdmiNote;
         if (PREVIEW) return Promise.reject(new Error(APL.t("PC preview: input change not sent")));
         var n = String(type);
         var isHdmi = (type >= 13 && type <= 16);
@@ -9000,36 +9034,43 @@ window.APL_CATALOG = [
            reported as its own type), so another name counts once this app is behind the input for a full interval.
            A screen that publishes no current input at all leaves the app going to the background as the only sign. */
         function moved() {
-            if (!wanted.type) { hdmiNote("readback-skipped", { input: n }); return Promise.resolve(true); }
+            if (!wanted.type) { note("readback-skipped", { input: n }); return Promise.resolve(true); }
             var tries = 0, MAX = 4, GAP = 700;
+            /* v8.9.139 (review): the whole read-back keeps one budget. The first question gets the full 3 s, and a
+               screen that already let one question time out gets 1.2 s for the rest, so four unanswered reads can no
+               longer add up to ~15 s and outlast the card's guard. A readable answer that names the wanted input
+               still ends the loop on the spot. */
+            var started = Date.now(), BUDGET = 9000;
             function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
             function label(src) { return String(src.type || "") + " " + Number(src.number || 1); }
             function check() {
                 tries++;
-                return readCurrentSource().then(function (now) {
+                var left = BUDGET - (Date.now() - started);
+                var deadline = Math.max(600, Math.min(tries === 1 ? 3000 : 1200, left));
+                return readCurrentSource(deadline).then(function (now) {
                     var hid = false;
                     try { hid = !!global.document && global.document.visibilityState === "hidden"; } catch (e) {}
                     if (now.known) {
                         var on = String(now.source.type || "").toUpperCase() === wanted.type && Number(now.source.number || 1) === wanted.number;
-                        if (on) { hdmiNote("tv-on-input", { input: n, now: label(now.source) }); return true; }
-                        if (hid && tries > 1) { hdmiNote("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
-                        if (tries >= MAX) { hdmiNote("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
+                        if (on) { note("tv-on-input", { input: n, now: label(now.source) }); return true; }
+                        if (hid && tries > 1) { note("tv-other-source-page-hidden", { input: n, now: label(now.source) }); return true; }
+                        if (tries >= MAX) { note("tv-still-on-other", { input: n, now: label(now.source) }); return false; }
                         return wait(GAP).then(check);
                     }
-                    if (hid) { hdmiNote("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
-                    if (tries >= MAX) { hdmiNote("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
+                    if (hid) { note("tv-source-unreadable", { input: n, hidden: true, why: now.why }); return true; }
+                    if (tries >= MAX) { note("tv-source-unreadable", { input: n, hidden: false, why: now.why }); return false; }
                     return wait(GAP).then(check);
                 });
             }
             return check();
         }
         function attempt(route, run, ms) {
-            hdmiNote(route + "-start", { input: n });
+            note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
-                hdmiNote(route + "-ok", { input: n, route: used });
+                note(route + "-ok", { input: n, route: used });
                 return moved().then(function (ok) { return ok ? used : null; });
             }, function (err) {
-                hdmiNote(route + "-error", { input: n, error: String((err && err.message) || err) });
+                note(route + "-error", { input: n, error: String((err && err.message) || err) });
                 return null;
             });
         }
@@ -9038,7 +9079,7 @@ window.APL_CATALOG = [
         }).then(function (used) {
             return used ? used : (quiet ? null : attempt("app-launcher", viaVetro, 6000));
         }).then(function (used) {
-            hdmiNote(used ? "opened" : "failed", { input: n, route: used || null });
+            note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
                never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
@@ -10702,7 +10743,7 @@ window.APL_CATALOG = [
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
-        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack,
+        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, adhanBack: adhanBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
@@ -16753,24 +16794,39 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        the screen does not take it, does the app leave the old way. */
     function leave() {
         var how = "", back = "";
+        /* v8.9.139: whatever happens on the way back, the app still has to leave. A switch that never settles
+           (a screen that takes the question and never answers it) would otherwise leave the TV on the card. */
+        var left = false, guard = 0;
+        function out(why) {
+            if (left) return;
+            left = true;
+            if (guard) { clearTimeout(guard); guard = 0; }
+            if (why) back = (back ? back + " " : "") + why;
+            try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
+            hideOrExit();
+        }
         try {
             var S = APL.sys;
             if (S && S.backToScreen) {
                 var b = S.backTarget ? S.backTarget() : null;
                 back = b && b.name ? b.name : "";
                 how = "source";
+                /* v8.9.139 (review): 12 s was shorter than a read-back that timed out on every question, so the
+                   card could close while the way back was still working. 20 s leaves room for the whole switch. */
+                guard = setTimeout(function () { guard = 0; out("failed"); }, 20000);
                 S.backToScreen().then(function (route) {
-                    if (route) return;
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                }, function () {
-                    back = (back ? back + " " : "") + "failed";
-                    try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ back: back }); } catch (e) {}
-                    hideOrExit();
-                });
+                    if (guard) { clearTimeout(guard); guard = 0; }
+                    if (route) { left = true; return; }
+                    out("failed");
+                }, function () { if (guard) { clearTimeout(guard); guard = 0; } out("failed"); });
             }
-        } catch (e) { how = ""; back = ""; }
+        } catch (e) {
+            /* v8.9.139 (review): a throw on the way in (no backToScreen, a broken target) must not leave the 12 s
+               guard armed behind it: it would call hideOrExit() a second time, after the user is already back. */
+            if (guard) { clearTimeout(guard); guard = 0; }
+            left = true;
+            how = ""; back = "";
+        }
         if (!how) how = hideOrExit();
         try { if (APL.prayerAlert && APL.prayerAlert.alarmDiag) APL.prayerAlert.alarmDiag({ adhanClosed: Date.now(), how: how, back: back }); } catch (e3) {}
         return how;
@@ -25320,7 +25376,38 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
         var items = tApi() ? tApi().list() : [];
         var listWrap = el("div", "aplx-list task-list");
-        if (!items.length) {
+        items.forEach(function (it) {
+            var badgeCls = "aplx-badge--on";
+            var badgeTxt = "";
+            var icon = "";
+            if (it.status === "upcoming") {
+                badgeCls = "aplx-badge--on";
+                badgeTxt = tApi().left(it.ms);
+                icon = "";
+            } else if (it.status === "done") {
+                badgeCls = "aplx-badge--off";
+                badgeTxt = APL.t("Done") + " ✓";
+                icon = "✓ ";
+            } else {
+                /* v8.9.139: "فات" (a short "missed"), not the long "Past due" */
+                badgeCls = "aplx-badge--warn";
+                badgeTxt = APL.t("Missed");
+                icon = "";
+            }
+            var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +
+                      (it.repeat === "daily" ? " · " + APL.t("Repeats daily") : it.repeat === "weekly" ? " · " + APL.t("Repeats weekly") : "");
+            var row = el("div", "aplx-row task-row" + (it.status === "done" ? " is-done" : ""),
+                '<div class="aplx-row__main">' +
+                '<span class="aplx-row__label">' + icon + esc(it.title) + "</span>" +
+                '<span class="aplx-row__sub num">' + esc(sub) + "</span>" +
+                "</div>" +
+                '<span class="aplx-badge ' + badgeCls + '">' + esc(badgeTxt) + "</span>");
+            tiles.push({ el: row, run: function () { openTaskActions(it, row); } });
+            listWrap.appendChild(row);
+        });
+        /* v8.9.139 (review): the empty message follows what was actually rendered, not the raw count, so a list
+           that filtered everything out shows the message instead of a blank screen. */
+        if (!listWrap.children.length) {
             var empty = el("div", "aplx-row task-row--empty",
                 '<div class="aplx-row__main">' +
                 '<span class="aplx-row__label">' + esc(APL.t("Your task list is empty")) + "</span>" +
@@ -25332,35 +25419,6 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 run: function () { initDraft(null); mode = "edit"; focusIndex = 0; render(); }
             });
             listWrap.appendChild(empty);
-        } else {
-            items.forEach(function (it) {
-                var badgeCls = "aplx-badge--on";
-                var badgeTxt = "";
-                var icon = "";
-                if (it.status === "upcoming") {
-                    badgeCls = "aplx-badge--on";
-                    badgeTxt = tApi().left(it.ms);
-                    icon = "";
-                } else if (it.status === "done") {
-                    badgeCls = "aplx-badge--off";
-                    badgeTxt = APL.t("Done") + " ✓";
-                    icon = "✓ ";
-                } else {
-                    badgeCls = "aplx-badge--warn";
-                    badgeTxt = APL.t("Past due");
-                    icon = "";
-                }
-                var sub = tApi().dayLabel(it.targetDay, it.repeat) + " · " + tApi().hhmm(it.time) +
-                          (it.repeat === "daily" ? " · " + APL.t("Repeats daily") : it.repeat === "weekly" ? " · " + APL.t("Repeats weekly") : "");
-                var row = el("div", "aplx-row task-row" + (it.status === "done" ? " is-done" : ""),
-                    '<div class="aplx-row__main">' +
-                    '<span class="aplx-row__label">' + icon + esc(it.title) + "</span>" +
-                    '<span class="aplx-row__sub num">' + esc(sub) + "</span>" +
-                    "</div>" +
-                    '<span class="aplx-badge ' + badgeCls + '">' + esc(badgeTxt) + "</span>");
-                tiles.push({ el: row, run: function () { openTaskActions(it, row); } });
-                listWrap.appendChild(row);
-            });
         }
         bodyEl.appendChild(listWrap);
         hintEl.textContent = APL.t("OK on a task for options · Back to return");
@@ -34778,6 +34836,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.139:  المهام اللي عدّى وقتها مابقتش تختفي — بقت تفضل في القائمة بشارة «فات» تحت المهام الجاية، فتقدر تعلّمها بدل ما تضيع، والترتيب زي ما هو: الجاي بالأقرب وبعده اللي فات. وصفحة المهام بقت تقول «القائمة فاضية» لما مفيش حاجة بتتعرض فعلاً. وفي الأذان: سجل الرجوع بقى منفصل عن «سجل تبديل HDMI» فمابيمسحوش، ومهلة قراءة مدخل الشاشة بقت 3 ثواني، وحراسة الـ12 ثانية بتتقفل في كل المسارات فمش هتتنادى تاني بعد رجوعك. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.138:  بعد الأذان التلفزيون بيرجع للمدخل اللي كان عليه — بطاقة الأذان كانت بتقفل بـ hide() بس من غير أي طلب تبديل، فالتلفزيون كان بيفضل على اللانشر. دلوقتي بنسجّل المدخل اللي الشاشة عليه (HDMI أو TV) وبعد الأذان بنبعت نفس طلب مربع HDMI (app-control)، من غير روت ومن غير Vetro، ومن غير أي لمس لصوت اللانشر ولا Game Mode. لو مفيش مدخل معروف أو الشاشة رفضت، بيرجع لـ hide() وبعدها exit() زي الأول، وكل خطوة بتتكتب في «سجل تبديل HDMI». التطبيقات زي يوتيوب مش بترجع من غير روت. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.137:  فتح HDMI من اللانشر رجع يشتغل — إصدار 8.9.133 كان شال اللي حوالين الطلب (إطلاق صوت اللانشر قبل الطلب، ومهلة على نداء app-control، وطريق تاني عن طريق Vetro لو الشاشة ما ردّتش)، فالطلب كان بيتبعت والشاشة ما بتتحركش من غير أي رسالة. رجعوا كلهم، والطلب نفسه لسه هو الأصلي بالحرف، وGame Mode بقى بعد التبديل مش قبله. وفي الإعدادات › عن هذه الشاشة › «سجل تبديل HDMI» بيقول آخر تبديل: المدخل المطلوب، والطريق اللي فتحه، والشاشة كانت بتعرض إيه. مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.136:  بعد تنبيه الصلاة اللانشر مبقى يرجّع اللي كان شغال لوحده — الراديو أو التلاوة أو التسجيل بيفضلوا واقفين بدل ما يرجعوا لوحدهم بعد التنبيه، وسطر جديد في الإعدادات › فحص جاهزية التنبيهات بيقول آخر تنبيه كان إيه وإيه اللي كان شغال وإيه اللي رجع بعده. مفيش تغيير في الديمون ولا التحديث.",
@@ -34898,6 +34957,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.139: a task whose time went by no longer disappears - it stays in the list with a short Missed badge below the upcoming ones, so you can still tick it, and the order is unchanged: nearest upcoming first, passed rows below. The Tasks page also says the list is empty only when nothing was actually shown. In the adhan: the way back keeps a record of its own, separate from the HDMI Switch Record, the screen's input read gets 3 s, and the 12 s guard is disarmed on every path so it cannot fire again after you are back. No daemon or updater change.",
                 "✔ 8.9.138: after the adhan the TV goes back to the input it was on - the adhan card used to close with hide() alone and no request at all, so the TV stayed on the launcher. The input the screen is on (HDMI or TV) is now remembered and asked for again when the adhan ends, through the same app-control request the HDMI tile sends, with no root and no Vetro, and without touching the launcher's sound or Game Mode. When no input is known, or the screen refuses, it falls back to hide() and then exit(), and every step is written into the HDMI Switch Record. Apps such as YouTube cannot be returned to without root. No daemon or updater change.",
                 "✔ 8.9.137: opening an HDMI input from the launcher works again - v8.9.133 had removed what surrounds the request (letting the launcher's own sound go first, a deadline on the app-control call, and a second route through Vetro when the screen never answers), so the request went out and the screen stayed where it was, silently. All three are back, the request itself is still the original one field for field, and Game Mode is applied after the switch instead of in front of it. Settings > About This Screen > HDMI Switch Record shows the last switch: the input asked for, the route that opened it, and what the screen said it was showing. No daemon or updater change.",
                 "✔ 8.9.136: after a prayer alert the launcher no longer brings back what was playing on its own - the radio, the recitation or a recording stays paused instead of resuming after the alert, and a new line in Settings > Alert Readiness Check says what the last alert was, what was playing and what came back after it. No daemon or updater change.",

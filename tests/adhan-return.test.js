@@ -23,6 +23,20 @@ assert(sys.indexOf('(quiet ? null : attempt("app-launcher", viaVetro, 6000))') >
     "no Vetro on the way back: this screen has no root");
 assert(sys.indexOf("if (!quiet && pref(\"gameWanted\"))") > 0, "Game Mode is not applied on the way back");
 assert(sys.indexOf("if (!quiet) restoreMedia()") > 0, "a failed way back does not restart the radio");
+assert(sys.indexOf('var ADHAN_BACK_KEY = "apl.adhanBack";') > 0, "the way back keeps a record of its own");
+assert(sys.indexOf('hdmiNote("back-') < 0, "and never writes into the HDMI tile's record");
+assert(sys.indexOf('backNote("back-start"') > 0 && sys.indexOf('backNote("back-opened"') > 0, "the steps are written into it");
+assert(/function readCurrentSource\(ms\)/.test(sys) && /no answer in " \+ deadline \+ " ms/.test(sys),
+    "the screen's answer has a deadline of its own, and every caller can set it");
+assert(/var started = Date\.now\(\), BUDGET = 9000;/.test(sys) && /Math\.min\(tries === 1 \? 3000 : 1200, left\)/.test(sys),
+    "the read-back keeps one budget: 3 s for the first question, 1.2 s after a timeout, 9 s in all");
+assert(!/hdmiNote\(/.test(sys.slice(sys.indexOf("function switchSource(type, label, opts) {"),
+                                    sys.indexOf('/* Apps running right now (ids)') )),
+    "switchSource writes only into the record it is pointed at, never straight into the HDMI tile's");
+assert(card.indexOf("clearTimeout(guard)") > 0 && card.indexOf("20000") > 0,
+    "and the card leaves even if the way back never settles, with a guard longer than the whole read-back");
+assert(/\} catch \(e\) \{[\s\S]{0,400}if \(guard\) \{ clearTimeout\(guard\); guard = 0; \}/.test(card),
+    "a throw on the way in disarms the 12 s guard, so hideOrExit() cannot run again after the user is back");
 
 /* ---- 3. and it behaves, run for real against fake Tizen objects ---- */
 var vm = require("vm");
@@ -34,7 +48,7 @@ var build = new Function("APL", "tz", "tvExec", "pref", "game", "actx", "global"
     "setTimeout", "clearTimeout", "Date", "Promise", "JSON", "String", "Number", "Error",
     block + "\nreturn { switchSource: switchSource, hdmiRecord: hdmiRecord, backToScreen: backToScreen," +
             " backTarget: backTarget, screenBack: screenBack, watchScreenBack: watchScreenBack," +
-            " refreshScreenBack: refreshScreenBack, sourceNow: sourceNow };");
+            " refreshScreenBack: refreshScreenBack, sourceNow: sourceNow, adhanBack: adhanBack };");
 
 function rig(opts) {
     opts = opts || {};
@@ -81,6 +95,7 @@ function rig(opts) {
             getPropertyValue: function (name, cb) {
                 reads++;
                 log.push("read");
+                if (opts.silentSource) return;   /* the screen takes the question and never answers it */
                 cb({ currentSource: typeof opts.tvSource === "function" ? opts.tvSource(reads) : tvSource });
             }
         }
@@ -93,6 +108,7 @@ function rig(opts) {
                     g, false, later, cancel, { now: function () { return now; } }, Promise, JSON, String, Number, Error);
     return {
         api: api, log: log, applied: applied, nextTimer: nextTimer, doc: doc,
+        elapsed: function () { return now - 1000; },
         hide: function (on) { doc.hidden = !!on; doc.visibilityState = on ? "hidden" : "visible"; handlers.forEach(function (f) { f(); }); },
         store: function (k) { return store[k] ? JSON.parse(store[k]) : null; }
     };
@@ -134,9 +150,10 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     assert(r2.log.indexOf("app-launcher") < 0, "no Vetro, no root");
     assert(r2.log.indexOf("release") < 0 && r2.log.indexOf("suspend") < 0, "the launcher's sound is not let go");
     assert.strictEqual(r2.applied.length, 0, "Game Mode is not applied on the way back");
-    var rec2 = r2.api.hdmiRecord();
-    assert.strictEqual(rec2.stage, "back-opened", "the record says the way back opened");
+    var rec2 = r2.api.adhanBack();
+    assert.strictEqual(rec2.stage, "back-opened", "the adhan own record says the way back opened");
     assert.strictEqual(rec2.input, "13", "and which input it opened");
+    assert.strictEqual(r2.api.hdmiRecord(), null, "the way back writes nothing at all into the HDMI tile's record");
 
     /* 3. nothing remembered, nothing opened by this app: no request is sent at all */
     var r3 = rig({});
@@ -144,7 +161,7 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var none = await drive(r3.api.backToScreen(), r3);
     assert.strictEqual(none, "", "and it says so");
     assert(r3.log.indexOf("app-control:org.tizen.tv-viewer") < 0, "nothing is sent to the screen");
-    assert.strictEqual(r3.api.hdmiRecord().stage, "back-none", "the record says why nothing was tried");
+    assert.strictEqual(r3.api.adhanBack().stage, "back-none", "the adhan own record says why nothing was tried");
 
     /* 4. the screen refuses: the card falls back to hide() and the radio is not restarted */
     var r4 = rig({ appControl: "error", tvSource: { type: "HDMI", number: 1 } });
@@ -154,7 +171,7 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     r4.hide(false);
     var failed = await drive(r4.api.backToScreen(), r4);
     assert.strictEqual(failed, "", "a refused way back resolves empty, it does not throw");
-    assert.strictEqual(r4.api.hdmiRecord().stage, "back-failed", "and it is written down");
+    assert.strictEqual(r4.api.adhanBack().stage, "back-failed", "and it is written down");
     assert(r4.log.indexOf("resume") < 0 && r4.log.indexOf("release") < 0, "no sound is touched");
 
     /* 5. a screen that publishes no current input: the last input this app opened is used */
@@ -174,5 +191,34 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     await drive(r7.api.refreshScreenBack(), r7);
     assert.strictEqual(r7.store("apl.screenBack").input, "15", "an HDMI answer is taken as the freshest truth");
 
+    /* 7. the record is its own: the HDMI tile's last switch is left alone. The fixture names an input the way back
+       does NOT use (15, while the screen is on HDMI 1 = 13), so a write into it could not hide behind equal values. */
+    var HDMI_LAST = JSON.stringify({ at: 900, stage: "opened", input: "15", route: "app-control",
+                                     steps: [{ at: 900, stage: "opened", info: { input: "15", route: "app-control" } }] });
+    var r8 = rig({ tvSource: { type: "HDMI", number: 1 }, store: { "apl.hdmiSwitch": HDMI_LAST } });
+    r8.api.watchScreenBack();
+    r8.hide(true);
+    await drive(r8.api.sourceNow(), r8);
+    r8.hide(false);
+    var route8 = await drive(r8.api.backToScreen(), r8);
+    assert.strictEqual(route8, "app-control", "the way back opened HDMI 1");
+    assert.strictEqual(JSON.stringify(r8.api.hdmiRecord()), HDMI_LAST,
+        "the HDMI tile's record is byte for byte what it was: the way back wrote nothing into it");
+    var ab = r8.api.adhanBack();
+    assert(ab && ab.stage === "back-opened" && ab.input === "13", "the way back is written into its own record");
+    assert((ab.steps || []).length >= 3, "and its steps are all there, from start to opened");
+    var wroteHdmi = (ab.steps || []).some(function (st) { return /^opened$|^failed$/.test(st.stage) && st.info && st.info.input === "15"; });
+    assert.strictEqual(wroteHdmi, false, "nothing from the way back leaked into the tile's record");
+
+    /* 8. a screen that takes the question and never answers: the read settles anyway */
+    var r9 = rig({ silentSource: true });
+    var got = await drive(r9.api.sourceNow(), r9);
+    assert.strictEqual(got, null, "no answer is treated as no answer, not as a promise that never settles");
+    /* 9. a screen that never answers: the whole way back still settles well inside the card's 20 s guard */
+    var r10 = rig({ silentSource: true, store: { "apl.screenBack": JSON.stringify({ input: "13", name: "HDMI 1", type: "HDMI", number: 1, at: 900, how: "hidden" }) } });
+    var route10 = await drive(r10.api.backToScreen(), r10);
+    assert.strictEqual(route10, "", "a screen that never answers resolves empty");
+    assert.strictEqual(r10.api.adhanBack().stage, "back-failed", "and the way back is written down as failed");
+    assert(r10.elapsed() < 20000, "the whole switch took " + r10.elapsed() + " ms of screen time, inside the card's 20 s guard");
     console.log("ok   the adhan card goes back to the input the TV was on, without root and without Vetro");
 })().catch(function (e) { console.log("FAILED: " + (e && e.message)); process.exit(1); });
