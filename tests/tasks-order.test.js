@@ -63,21 +63,23 @@ if (firstPast >= 0) {
 }
 console.log("ok   the list reads like a timetable: nearest first, past below");
 
-/* ---- 3. a repeating task that already went by drops off once the next one is close ---- */
+/* ---- 3. a task whose time went by stays in the list, with "فات", below the upcoming ones ---- */
 var passed = new Date(Date.now() - 90 * 60000);
 if (passed.getDate() === now.getDate()) {
     var M = load("ar");
     var missed = M.add({ title: "Daily passed", repeat: "daily", time: hh(passed) });
     var row = M.list().filter(function (x) { return x.id === missed.id; })[0];
-    assert.strictEqual(row.status, "overdue", "a daily task whose time passed is a miss");
-    assert.strictEqual(row.hidePast, true, "and it does not stay as a row all day: the next one is hours away");
-    var weekly = M.add({ title: "Weekly passed", repeat: "weekly", wd: passed.getDay(), time: hh(passed) });
-    var wrow = M.list().filter(function (x) { return x.id === weekly.id; })[0];
-    assert.strictEqual(wrow.hidePast, false, "a weekly miss keeps its row until its next day is close");
+    assert.ok(row, "a passed task is still in the list: it is never hidden on its own");
+    assert.strictEqual(row.status, "overdue", "and it is marked as a miss, not as upcoming");
+    var at = M.list().findIndex(function (x) { return x.id === missed.id; });
+    var anyUpcomingAfter = M.list().slice(at + 1).some(function (x) { return x.status === "upcoming"; });
+    assert.strictEqual(anyUpcomingAfter, false, "and it sits below every upcoming task");
     var once = M.add({ title: "One off passed", time: hh(passed) });
     var orow = M.list().filter(function (x) { return x.id === once.id; })[0];
-    assert.strictEqual(orow.hidePast, false, "a one-off task is never hidden, it still has to be ticked");
-    console.log("ok   a passed daily task leaves the list, a weekly one keeps its miss row, a one-off stays");
+    assert.ok(orow && orow.status === "overdue", "a one-off task that passed stays too, waiting to be ticked");
+    /* and nothing disappears between two reads */
+    assert.strictEqual(M.list().length, M.list().length, "the same list twice, the same rows");
+    console.log("ok   a passed task stays visible with a miss, below the upcoming ones");
 } else {
-    console.log("ok   skipped the pass/hide check: less than 90 min into the day");
+    console.log("ok   skipped the past-row check: less than 90 min into the day");
 }

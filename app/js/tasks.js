@@ -220,21 +220,6 @@
         return null;
     }
 
-    /* v8.9.139: the occurrence after the one that already went by. nextOccurrence() reports today's miss first, on
-       purpose, so a missed task stays visible; this is the one after it, and it is what says when the miss stops
-       being worth a row of its own. */
-    function nextRegular(t) {
-        if (!recurs(t)) return null;
-        var now = new Date(), tk = todayKey();
-        for (var off = 0; off < 9; off++) {
-            var di = dayPlus(off, tk);
-            if (!occursOn(t, di)) continue;
-            var w = at(di, taskTime(t, di));
-            if (w && w.getTime() > now.getTime()) return w;
-        }
-        return null;
-    }
-
     function decorateTask(t) {
         var now = new Date();
         var tk = todayKey();
@@ -259,11 +244,6 @@
             ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
         }
 
-        /* v8.9.139: a repeating task whose own time went by today drops off the list once the next one is less than
-           a day away (a daily one is gone the moment it passes, a weekly one keeps its "missed" row until its next
-           day is close). A one-off task is never hidden: it is a real appointment the user still has to tick. */
-        var nxt = recurs(t) ? nextRegular(t) : null;
-        var hidePast = status === "overdue" && recurs(t) && !!nxt && (nxt.getTime() - now.getTime()) <= 24 * 3600 * 1000;
         return {
             id: t.id,
             title: t.title,
@@ -274,8 +254,6 @@
             done: isDone,
             status: status,
             at: targetAt,
-            nextAt: nxt,
-            hidePast: hidePast,
             ms: ms,
             today: targetDay === tk,
             tomorrow: targetDay === dayPlus(1, tk),

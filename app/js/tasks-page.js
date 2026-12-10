@@ -328,9 +328,6 @@
             listWrap.appendChild(empty);
         } else {
             items.forEach(function (it) {
-                /* v8.9.139: a repeating task whose time went by drops off the list once the next one is close
-                   (tasks.js sets hidePast); a one-off task is always shown, it still has to be ticked. */
-                if (it.hidePast) return;
                 var badgeCls = "aplx-badge--on";
                 var badgeTxt = "";
                 var icon = "";
