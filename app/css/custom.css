@@ -228,11 +228,13 @@ html[dir="rtl"] .statusx { right: auto; left: 40px; flex-direction: column; }
 .aplx-card__label { font-size: 19px; color: var(--aplx-ink-2); }
 .aplx-card__value { font-size: 27px; font-weight: 650; }
 .aplx-card__note { font-size: 15px; color: rgba(255, 255, 255, 0.45); line-height: 1.4; }
+/* v8.9.142: the focus ring is gold, 4px, with a 3px gap of the page behind it. It used to be a 2px white ring with
+   outline:none !important - the brightest thing on the screen, and it overruled every other focus rule. The gap is
+   painted with the page's own base colour so the ring reads as a ring, not as a white box around the card. */
 .aplx-card.is-focused, .ptime.is-focused, .aplx-row.is-focused {
-    
     background: var(--aplx-panel-2);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 16px 36px rgba(0, 0, 0, 0.55);
-    outline: none !important;
+    box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 16px 36px rgba(0, 0, 0, 0.55);
+    outline: none;
 }
 .aplx-card.is-focused .aplx-card__note { color: rgba(255, 255, 255, 0.72); }
 
@@ -1412,7 +1414,9 @@ body.rich-fx:not(.no-focus-fx) .tile.is-focused .tile__card {
 .rich-fx .aplx-card.is-focused,
 .rich-fx .aplpage--glass .aplx-row.is-focused {
     transform: translateY(-2px);
-    box-shadow: 0 20px 42px rgba(0, 0, 0, 0.35);
+    /* v8.9.142: the enhanced-glass rule used to drop the ring altogether (a shadow only). The gold ring is part of
+       what "focused" means on this screen, so it stays here too. */
+    box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 20px 42px rgba(0, 0, 0, 0.35);
     transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), background 200ms ease, box-shadow 220ms ease;
 }
 .rich-fx .cc__panel {
@@ -3390,10 +3394,12 @@ a:focus {
 .qa-btn.is-focused,
 .dock__item.is-focused,
 .is-focused {
-    
     transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
     outline: none !important;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+    /* v8.9.142: this is the rule that was painting a 2px WHITE ring over every focused element with !important - the
+       brightest thing on the screen, and it overruled every other focus style. The ring is gold now, 4px, with a 3px
+       gap of the page behind it, and it is no longer !important, so a component with its own focus look still wins. */
+    box-shadow: 0 0 0 3px var(--aplx-ring-gap, #06070a), 0 0 0 7px #F5C842, 0 12px 28px rgba(0, 0, 0, 0.55);
 }
 
 /* 2. Typography & 10-Foot Viewing Refinements */
