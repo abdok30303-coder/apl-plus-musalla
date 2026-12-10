@@ -584,6 +584,30 @@
             } catch (e) {}
         });
     }
+    /* v8.9.141 (review D3): the first adhan after hours of idleness had nothing to go back to - both records had aged
+       out (BACK_MAX_MS) and hide() left the TV on the launcher, the original symptom, at Fajr of all times. So the
+       screen is read once, right before the card covers it, with a 3 s cap, and what it says is stored with a fresh
+       timestamp. An HDMI answer is the strongest evidence there is and goes to the front of the queue. */
+    var SCREEN_WEAK_KEY = "apl.screenWeak";
+    function screenWeak() {
+        try { return JSON.parse(global.localStorage.getItem(SCREEN_WEAK_KEY) || "null"); } catch (e) { return null; }
+    }
+    function captureBackSource() {
+        return readCurrentSource(3000).then(function (now) {
+            if (!now || !now.known) { backNote("capture-none", { why: now ? now.why : "no answer" }); return null; }
+            var got = inputOf(now.source);
+            if (!got) { backNote("capture-none", { why: "not an input this app can return to" }); return null; }
+            var rec = { input: got.input, name: got.name, type: got.type, number: got.number, at: Date.now(), how: "card-open" };
+            /* an HDMI answer is strong evidence and replaces the remembered input; a tuner answer is weak (an app in
+               front can make the screen name the tuner while an input was being watched), so it is kept aside and
+               never overwrites a real one - it is only the last resort when nothing else is left. */
+            try {
+                if (got.type === "HDMI") global.localStorage.setItem(SCREEN_BACK_KEY, JSON.stringify(rec));
+                else global.localStorage.setItem(SCREEN_WEAK_KEY, JSON.stringify(rec));
+            } catch (e) {}
+            return got;
+        }, function () { return null; });
+    }
     /* An alarm launch puts this app in front while an input is still what the screen is on: a readable HDMI answer
        there is the freshest truth there is, so it replaces the remembered one. A TV answer is not taken from here,
        because a screen with an app in front can name the TV tuner even when an input was what the user was watching. */
@@ -598,12 +622,24 @@
     function backTarget() {
         var fresh = function (rec) { return rec && rec.input != null && (!rec.at || (Date.now() - Number(rec.at)) <= BACK_MAX_MS); };
         var rec = screenBack();
-        if (fresh(rec)) return rec;
+        /* 1) what the screen said a moment ago, when it named an input: the strongest evidence there is */
+        if (fresh(rec) && rec.type === "HDMI") return rec;
+        /* 2) the last input this app itself opened, while that is recent enough to be what is on screen */
         var hd = hdmiRecord();
         if (hd && hd.stage === "opened" && hd.input != null && (!hd.at || (Date.now() - Number(hd.at)) <= BACK_MAX_MS)) {
-            var got = inputOf({ type: (Number(hd.input) >= 13 && Number(hd.input) <= 16) ? "HDMI" : "TV", number: Number(hd.input) - 12 });
+            /* v8.9.141 (review D3): the stored number is an input number, 13-16 for HDMI or "0" for the tuner. Anything
+               else is a value this app never wrote, and it must not be turned into a silent jump to the TV tuner. */
+            var num = String(hd.input), got = null;
+            if (/^(1[3-6])$/.test(num)) got = inputOf({ type: "HDMI", number: Number(num) - 12 });
+            else if (num === "0") got = inputOf({ type: "TV", number: 1 });
             if (got) return { input: got.input, name: got.name, type: got.type, number: got.number, at: hd.at || 0, how: "switch-record" };
+            backNote("switch-record-ignored", { input: num });
         }
+        /* 3) the last resort: a tuner answer captured when the card opened. Weak (an app in front can make the screen
+           name the tuner), so it is only used when nothing else is left - better than leaving the TV on the launcher. */
+        if (fresh(rec)) return rec;
+        var weak = screenWeak();
+        if (fresh(weak)) return weak;
         return null;
     }
     /* v8.9.139: the way back writes into a record of its own. It used to write into the HDMI tile's record, so the
@@ -2440,7 +2476,7 @@
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
-        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, adhanBack: adhanBack,
+        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
