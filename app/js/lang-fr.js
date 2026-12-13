@@ -688,6 +688,8 @@ window.APL_LANG_FR = {
  "Makes the prayer widget on the Home Screen bigger than its current size.": "Agrandit le widget de prière de l'écran d'accueil par rapport à sa taille actuelle.",
  "Prayer Alerts": "Alertes de prière",
  "A short spoken alert at each prayer time. Not the full call to prayer.": "Une courte alerte vocale à chaque heure de prière. Pas l'appel à la prière complet.",
+ "Takbeer after the prayer alert": "Takbîr après l'alerte de prière",
+ "Off by default: the alert alone. On, whatever the alert paused (the Quran Radio, a recitation or a recording) comes back after it, and the station's own adhan sounds like takbeer right after the alert.": "Désactivé par défaut : l'alerte seule. Activé, ce que l'alerte a mis en pause (Radio Coran, récitation ou enregistrement) revient après elle, et l'adhan de la station ressemble alors à un takbîr juste après l'alerte.",
  "Test the Isha Alert": "Tester l'alerte d'Isha",
  "Plays the short alert of the Isha prayer.": "Joue la courte alerte de la prière d'Isha.",
  "A black layer inside the launcher, not the screen's own light off. Any button brings the picture back.": "Une couche noire dans le lanceur, pas la lumière de l'écran éteinte. N'importe quel bouton ramène l'image.",

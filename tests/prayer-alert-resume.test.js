@@ -1,7 +1,9 @@
 /* v8.9.136: a prayer alert must not bring back what it paused. The manager heard the Isha alert and then the radio's
    own adhan (the station broadcasts it at the same minute), which sounds like takbeer after the alert. Only a
    non-prayer alert resumes now, and every alert leaves a line for Settings > Alert Readiness Check saying what was
-   playing and what came back. Runs the real prayer-alert.js against stubbed players. */
+   playing and what came back. Runs the real prayer-alert.js against stubbed players.
+   v8.9.142: that is the default, not the only answer - the old behaviour is kept behind Settings > Prayer and Quran >
+   Takbeer after the prayer alert (pref alertTakbeer, off unless it is turned on). */
 var fs = require("fs"), vm = require("vm"), path = require("path");
 var src = fs.readFileSync(path.join(__dirname, "..", "app", "js", "prayer-alert.js"), "utf8");
 var fails = 0;
@@ -43,7 +45,7 @@ function world(opts) {
         t: function (k) { return k; },
         digits: function (x) { return String(x); },
         toast: function (m) { toasts.push(m); },
-        sys: { pref: function () { return undefined; } },
+        sys: { pref: function (k) { return (opts && opts.prefs && Object.prototype.hasOwnProperty.call(opts.prefs, k)) ? opts.prefs[k] : undefined; } },
         prayer: { list: function () { return []; }, todayKey: function () { return "2026-12-09"; } },
         bgAudio: null, radio: radio, audioPack: pack, quranAudio: quran,
         adhanScreen: { show: noop, done: noop }
@@ -137,12 +139,37 @@ function world(opts) {
     ok(w4.radio._st.resumed === 1 && w4.pack._st.resumed === 1 && w4.quran._st.resumed === 1,
         "an alert that never played gives the paused players back (got radio " + w4.radio._st.resumed + ", recording " + w4.pack._st.resumed + ", quran " + w4.quran._st.resumed + ")");
 
+    /* ---- v8.9.142: the takbeer after the alert is a switch, and it is off unless someone turns it on ---- */
+    var w5 = world({ prefs: { alertTakbeer: true } }), P5 = w5.P;
+    ok(P5._takbeerAfterAlert() === true, "the switch reads the alertTakbeer pref (on)");
+    P5.play("isha");
+    await w5.flush(5);
+    w5.runShort();
+    await w5.flush(2);
+    w5.ended();
+    await w5.flush(3);
+    ok(w5.radio._st.resumed === 1 && w5.pack._st.resumed === 1 && w5.quran._st.resumed === 1,
+        "with the takbeer switch on, a prayer alert gives back what it paused (got radio " + w5.radio._st.resumed + ", recording " + w5.pack._st.resumed + ", quran " + w5.quran._st.resumed + ")");
+    var d5 = P5.alarmDiag();
+    ok(d5.lastAlert.key === "isha" && d5.lastAlert.resumed.join(",") === "radio,recording,quran", "and the line says what came back (got " + JSON.stringify(d5.lastAlert) + ")");
+
+    var w6 = world({ prefs: { alertTakbeer: false } }), P6 = w6.P;
+    ok(P6._takbeerAfterAlert() === false, "the switch reads the alertTakbeer pref (off)");
+    P6.play("fajr");
+    await w6.flush(5);
+    w6.runShort();
+    await w6.flush(2);
+    w6.ended();
+    await w6.flush(3);
+    ok(w6.radio._st.resumed === 0 && w6.pack._st.resumed === 0 && w6.quran._st.resumed === 0,
+        "with the switch off, the Fajr alert still resumes nothing (got radio " + w6.radio._st.resumed + ", recording " + w6.pack._st.resumed + ", quran " + w6.quran._st.resumed + ")");
+
     /* ---- the guard is the rule, not an accident of the call sites ---- */
     var fin = src.slice(src.indexOf("function finish(force)"), src.indexOf("function pauseAudioPack()"));
-    ok(/if \(force \|\| !isPrayerAlert\(ended\)\)/.test(fin), "finish() resumes only inside the non-prayer branch (or when the alert never played)");
+    ok(/if \(force \|\| !isPrayerAlert\(ended\) \|\| takbeerAfterAlert\(\)\)/.test(fin), "finish() resumes only inside the non-prayer branch, the takbeer switch, or when the alert never played");
     ok(/finish\(true\)/.test(src), "a daemon failure that already paused the sources gives them back through finish(true)");
     ok((fin.match(/resumeAfterAlert/g) || []).length === 6, "all three resumes live inside that one branch (guard + call each)");
 
-    console.log(fails ? ("FAILED " + fails) : "PASS: a prayer alert resumes nothing and records what it paused; every other alert is unchanged");
+    console.log(fails ? ("FAILED " + fails) : "PASS: a prayer alert resumes nothing by default (the takbeer switch, off by default, brings the old behaviour back) and records what it paused; every other alert is unchanged");
     process.exit(fails ? 1 : 0);
 })();

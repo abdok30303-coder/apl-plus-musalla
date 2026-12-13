@@ -132,6 +132,8 @@ window.APL_LANG_AR = {
     "Choose City": "اختيار المدينة",
     "Prayer Alerts": "تنبيهات الصلاة",
     "A short spoken alert at each prayer time. Not the full call to prayer.": "تنبيه منطوق قصير عند كل صلاة. ليس الأذان الكامل.",
+    "Takbeer after the prayer alert": "تكبيرات بعد تنبيه الصلاة",
+    "Off by default: the alert alone. On, whatever the alert paused (the Quran Radio, a recitation or a recording) comes back after it, and the station's own adhan sounds like takbeer right after the alert.": "مقفول افتراضيًا: التنبيه لوحده. لما تشغّله، اللي التنبيه وقفه (راديو القرآن أو تلاوة أو تسجيل) بيرجع بعده، والإذاعة بتبقى بتذيع الأذان في نفس الدقيقة فبيبان زي تكبيرات بعد التنبيه.",
     "Test the Isha Alert": "تجربة تنبيه العشاء",
     "Plays the short alert of the Isha prayer.": "يشغّل التنبيه القصير لصلاة العشاء.",
     "Alerts are on": "التنبيهات مفعّلة",

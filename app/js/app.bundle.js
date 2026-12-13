@@ -1325,6 +1325,8 @@ window.APL_LANG_AR = {
     "Choose City": "اختيار المدينة",
     "Prayer Alerts": "تنبيهات الصلاة",
     "A short spoken alert at each prayer time. Not the full call to prayer.": "تنبيه منطوق قصير عند كل صلاة. ليس الأذان الكامل.",
+    "Takbeer after the prayer alert": "تكبيرات بعد تنبيه الصلاة",
+    "Off by default: the alert alone. On, whatever the alert paused (the Quran Radio, a recitation or a recording) comes back after it, and the station's own adhan sounds like takbeer right after the alert.": "مقفول افتراضيًا: التنبيه لوحده. لما تشغّله، اللي التنبيه وقفه (راديو القرآن أو تلاوة أو تسجيل) بيرجع بعده، والإذاعة بتبقى بتذيع الأذان في نفس الدقيقة فبيبان زي تكبيرات بعد التنبيه.",
     "Test the Isha Alert": "تجربة تنبيه العشاء",
     "Plays the short alert of the Isha prayer.": "يشغّل التنبيه القصير لصلاة العشاء.",
     "Alerts are on": "التنبيهات مفعّلة",
@@ -3576,6 +3578,8 @@ window.APL_LANG_FR = {
  "Makes the prayer widget on the Home Screen bigger than its current size.": "Agrandit le widget de prière de l'écran d'accueil par rapport à sa taille actuelle.",
  "Prayer Alerts": "Alertes de prière",
  "A short spoken alert at each prayer time. Not the full call to prayer.": "Une courte alerte vocale à chaque heure de prière. Pas l'appel à la prière complet.",
+ "Takbeer after the prayer alert": "Takbîr après l'alerte de prière",
+ "Off by default: the alert alone. On, whatever the alert paused (the Quran Radio, a recitation or a recording) comes back after it, and the station's own adhan sounds like takbeer right after the alert.": "Désactivé par défaut : l'alerte seule. Activé, ce que l'alerte a mis en pause (Radio Coran, récitation ou enregistrement) revient après elle, et l'adhan de la station ressemble alors à un takbîr juste après l'alerte.",
  "Test the Isha Alert": "Tester l'alerte d'Isha",
  "Plays the short alert of the Isha prayer.": "Joue la courte alerte de la prière d'Isha.",
  "A black layer inside the launcher, not the screen's own light off. Any button brings the picture back.": "Une couche noire dans le lanceur, pas la lumière de l'écran éteinte. N'importe quel bouton ramène l'image.",
@@ -8439,6 +8443,7 @@ window.APL_CATALOG = [
         hijriFixBase: {},           // v8.7.52: the automatic start of each corrected month when it was corrected (js/islamic.js setFix); a manual correction wins over online dates
         hijriFix: {},               // v8.7.27: Ramadan / Eid corrected by hand: { "1448-9": 1 } = month 9 of 1448 starts 1 day later (js/islamic.js setFix)
         prayerAlerts: true,         // a short spoken alert at each prayer time
+        alertTakbeer: false,        // v8.9.142: OFF by default. ON = after a prayer alert the launcher gives back what the alert paused (radio, recitation, recording), which is where the takbeer after the alert came from (js/prayer-alert.js)
         prayerAlertVolume: 0.92,
         prayerWidgetShow: "occ",    // v7.2.1/v8.5.0: "occ" | "ayah" | "tafsir" | "hekam" | "pers"
         ramadanWidget: true,        // v8.7.40: the Ramadan widget (crescent / lantern, duas, tips) on the Home Screen, shown by itself in Ramadan only
@@ -16071,6 +16076,12 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        Settings > Alert Readiness Check. */
     var PRAYER_KEYS = { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, maghrib_ramadan: 1 };
     function isPrayerAlert(key) { return !!PRAYER_KEYS[String(key || "")]; }
+    /* v8.9.142: the takbeer after the alert is a choice again, and it is off unless someone asks for it.
+       v8.9.136 stopped every prayer alert from giving back what it paused, because the radio came back on the
+       station's own adhan ("الله أكبر الله أكبر") a second after the alert. The manager wants the alert alone, so
+       that stays the default; the old behaviour is kept behind its own switch instead of being removed:
+       Settings > Prayer and Quran > Takbeer after the prayer alert (pref alertTakbeer, off by default). */
+    function takbeerAfterAlert() { try { return !!(sys && sys.pref && sys.pref("alertTakbeer") === true); } catch (e) { return false; } }
     var wasPlaying = [];
     function sourcesPlaying() {
         var out = [];
@@ -16121,7 +16132,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         resumeTimer = null;
         playingKey = "";
         var resumed = [];
-        if (force || !isPrayerAlert(ended)) {
+        if (force || !isPrayerAlert(ended) || takbeerAfterAlert()) {
             if (APL.radio && APL.radio.resumeAfterAlert) {
                 resumed.push("radio");
                 APL.radio.resumeAfterAlert().then(function (r) {
@@ -16665,6 +16676,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         },
         isPlaying: function () { return !!playingKey; },
         _isPrayerAlert: isPrayerAlert,     /* v8.9.136: tested on its own: a prayer alert resumes nothing */
+        _takbeerAfterAlert: takbeerAfterAlert,   /* v8.9.142: the switch that brings the old behaviour back, off by default */
         _sourcesPlaying: sourcesPlaying,
         alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,

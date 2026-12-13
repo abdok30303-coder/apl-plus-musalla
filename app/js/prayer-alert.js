@@ -31,6 +31,12 @@
        Settings > Alert Readiness Check. */
     var PRAYER_KEYS = { fajr: 1, dhuhr: 1, asr: 1, maghrib: 1, isha: 1, maghrib_ramadan: 1 };
     function isPrayerAlert(key) { return !!PRAYER_KEYS[String(key || "")]; }
+    /* v8.9.142: the takbeer after the alert is a choice again, and it is off unless someone asks for it.
+       v8.9.136 stopped every prayer alert from giving back what it paused, because the radio came back on the
+       station's own adhan ("الله أكبر الله أكبر") a second after the alert. The manager wants the alert alone, so
+       that stays the default; the old behaviour is kept behind its own switch instead of being removed:
+       Settings > Prayer and Quran > Takbeer after the prayer alert (pref alertTakbeer, off by default). */
+    function takbeerAfterAlert() { try { return !!(sys && sys.pref && sys.pref("alertTakbeer") === true); } catch (e) { return false; } }
     var wasPlaying = [];
     function sourcesPlaying() {
         var out = [];
@@ -81,7 +87,7 @@
         resumeTimer = null;
         playingKey = "";
         var resumed = [];
-        if (force || !isPrayerAlert(ended)) {
+        if (force || !isPrayerAlert(ended) || takbeerAfterAlert()) {
             if (APL.radio && APL.radio.resumeAfterAlert) {
                 resumed.push("radio");
                 APL.radio.resumeAfterAlert().then(function (r) {
@@ -625,6 +631,7 @@
         },
         isPlaying: function () { return !!playingKey; },
         _isPrayerAlert: isPrayerAlert,     /* v8.9.136: tested on its own: a prayer alert resumes nothing */
+        _takbeerAfterAlert: takbeerAfterAlert,   /* v8.9.142: the switch that brings the old behaviour back, off by default */
         _sourcesPlaying: sourcesPlaying,
         alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,

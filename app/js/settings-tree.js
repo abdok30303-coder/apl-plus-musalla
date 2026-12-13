@@ -1045,6 +1045,8 @@
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
                     APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
+                toggle(APL.t("Takbeer after the prayer alert"), "alertTakbeer",
+                    APL.t("Off by default: the alert alone. On, whatever the alert paused (the Quran Radio, a recitation or a recording) comes back after it, and the station's own adhan sounds like takbeer right after the alert.")),
                 choice(APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة" : TX("Prayer Alert Volume"), "prayerAlertVolume",
                     [[0.3, "30%"], [0.5, "50%"], [0.7, "70%"], [0.92, APL.lang === "ar" ? "92% (الافتراضي)" : TX("92% (default)")], [1, "100%"]],
                     APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة نفسه، يشمل التنبيه في الخلفية. جرّبه بزر اختبار التنبيه بعده." : TX("The level of the prayer alert itself, including the background alert. Try it with the test button right after.")),
