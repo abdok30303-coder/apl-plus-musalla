@@ -1044,7 +1044,7 @@
                     ["mihrabgold", APL.lang === "ar" ? "ذهبي الميحراب (#F1D394)" : TX("Mihrab gold (#F1D394)")]
                 ], HT("اختر لون خط وتوهج نصوص ويدجت الحكمة.")),
                 toggle(APL.t("Prayer Alerts"), "prayerAlerts",
-                    APL.t("A short spoken alert at each prayer time. Not the full call to prayer.")),
+                    APL.t("A short spoken alert at each prayer time. Not the full call to prayer. Off: no alert, and the launcher does not open at the prayer time.")),
                 choice(APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة" : TX("Prayer Alert Volume"), "prayerAlertVolume",
                     [[0.3, "30%"], [0.5, "50%"], [0.7, "70%"], [0.92, APL.lang === "ar" ? "92% (الافتراضي)" : TX("92% (default)")], [1, "100%"]],
                     APL.lang === "ar" ? "مستوى صوت تنبيه الصلاة نفسه، يشمل التنبيه في الخلفية. جرّبه بزر اختبار التنبيه بعده." : TX("The level of the prayer alert itself, including the background alert. Try it with the test button right after.")),
@@ -1583,8 +1583,9 @@
                                       (st.why ? APL.t("Why: {w}", { w: String(st.why).slice(0, 120) }) + "\n" : "") +
                                       ((!st.keeper && (st.cfg ? (st.cfg.PRAYER_ALERTS === false && st.cfg.TASK_ALERTS === false) : (sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false))) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
                                       (al ? (al.api ? APL.t("✓ System Alarm API: available ({n} scheduled)", { n: al.scheduled }) : APL.t("✗ System Alarm API: not on this TV")) + "\n" : "") +
-                                      (al ? (al.route === "daemon" ? APL.t("• Alert route: root daemon — the alert plays in the background and the launcher stays closed")
-                                                                    : APL.t("• Alert route: system alarm — the launcher opens at the prayer time")) + "\n" : "") +
+                                      (al ? (al.off ? APL.t("• Alert route: off. No alert, and the launcher does not open at the prayer time")
+                                                    : (al.route === "daemon" ? APL.t("• Alert route: root daemon — the alert plays in the background and the launcher stays closed")
+                                                                    : APL.t("• Alert route: system alarm — the launcher opens at the prayer time"))) + "\n" : "") +
                                       (al && al.lastError ? APL.t("Last alarm error: {w}", { w: al.lastError }) + "\n" : "") +
                                       (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
                                           p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(", ") : APL.t("nothing"),

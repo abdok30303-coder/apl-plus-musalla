@@ -687,7 +687,7 @@ window.APL_LANG_FR = {
  "Prayer Widget Size": "Taille du widget de prière",
  "Makes the prayer widget on the Home Screen bigger than its current size.": "Agrandit le widget de prière de l'écran d'accueil par rapport à sa taille actuelle.",
  "Prayer Alerts": "Alertes de prière",
- "A short spoken alert at each prayer time. Not the full call to prayer.": "Une courte alerte vocale à chaque heure de prière. Pas l'appel à la prière complet.",
+ "A short spoken alert at each prayer time. Not the full call to prayer. Off: no alert, and the launcher does not open at the prayer time.": "Une courte alerte vocale à chaque heure de prière. Pas l'appel à la prière complet. Désactivé : pas d'alerte, et le lanceur ne s'ouvre pas à l'heure de la prière.",
  "Test the Isha Alert": "Tester l'alerte d'Isha",
  "Plays the short alert of the Isha prayer.": "Joue la courte alerte de la prière d'Isha.",
  "A black layer inside the launcher, not the screen's own light off. Any button brings the picture back.": "Une couche noire dans le lanceur, pas la lumière de l'écran éteinte. N'importe quel bouton ramène l'image.",
@@ -3840,4 +3840,5 @@ window.APL_LANG_FR = {
  "No route opened it": "Aucune voie ne l'a ouverte",
  "What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch.": "Ce que le lanceur a demandé à l'écran, la voie qui a ouvert l'entrée, et ce que l'écran disait afficher. Lecture seule ; les douze dernières étapes du dernier changement.",
  "nothing": "rien",
+ "• Alert route: off. No alert, and the launcher does not open at the prayer time": "• Voie de l'alerte : désactivée. Pas d'alerte, et le lanceur ne s'ouvre pas à l'heure de la prière",
 };
