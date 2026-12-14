@@ -2545,7 +2545,20 @@
             if (e.stopPropagation) e.stopPropagation();
             return;
         }
-        var step = (activeModal === "surah" ? 4 : (activeModal === "reciter" ? 2 : 1));
+        /* v8.9.142: one step is one row of the grid. The column count is read from the grid itself, so the surah picker
+           (three columns) and the reciter picker (two) can never drift away from the arrow keys again. */
+        var step = 1;
+        if (activeModal === "surah" || activeModal === "reciter") {
+            step = activeModal === "surah" ? 4 : 2;
+            var gridEl = modalContent.querySelector(".qa-surah-grid, .qa-reciter-grid");
+            if (gridEl && typeof getComputedStyle === "function") {
+                var cols = getComputedStyle(gridEl).gridTemplateColumns;
+                if (cols && cols !== "none") {
+                    var nCols = cols.trim().split(/\s+/).length;
+                    if (nCols > 0) step = nCols;
+                }
+            }
+        }
 
         if (code === (K && K.DOWN) || code === 40) {
             modalFocusIdx = Math.min(items.length - 1, modalFocusIdx + step);
