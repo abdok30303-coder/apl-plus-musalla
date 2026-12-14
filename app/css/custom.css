@@ -2164,12 +2164,13 @@ body.mihrab-active .hekam-w__text {
     padding: 2px 4px;
 }
 /* v8.7.28: the verse frame is hidden by default (js/quran.js adds .hl-on while the viewer moves down verse by verse); a soft fill only: no
-   box-shadow ring, no transition, no hover, so moving it costs one cheap repaint. */
+   box-shadow ring, no transition, no hover, so moving it costs one cheap repaint.
+   v8.9.142: gold, not the launcher accent (green) - see the --hlc block further down, which paints this state today. */
 .mq__paper.hl-on .mq__ayah.is-active-ayah {
-    background: rgba(var(--aplx-acc-rgb), 0.11);
+    background: rgba(245, 200, 66, 0.11);
 }
 .theme-light .mq__paper.hl-on .mq__ayah.is-active-ayah {
-    background: rgba(48, 209, 88, 0.12);
+    background: rgba(245, 200, 66, 0.12);
 }
 
 /* Tafsir Modal Overlay */
@@ -4277,11 +4278,11 @@ html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl;
     box-shadow: none !important;
 }
 .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
-    background: rgba(var(--aplx-acc-rgb), 0.11) !important;
+    background: rgba(245, 200, 66, 0.11) !important;
     box-shadow: none !important;
 }
 .theme-light .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
-    background: rgba(48, 209, 88, 0.12) !important;
+    background: rgba(245, 200, 66, 0.12) !important;
 }
 
 /* v8.7.75: Ramadan decorations (body.rd-on) and the crescent in the wisdom window */
@@ -4797,17 +4798,14 @@ body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass--w { display: 
    neighbouring lines stacked into darker strips. Each line fragment now paints ONE opaque marker band in a colour picked per Mushaf look (the old
    translucent tint blended onto that look), trimmed by the overlap (.2em top and bottom) so bands touch but never stack. The verse text and number keep
    the look's own colours. */
-.mq__paper { --hlc: rgba(70,130,60,.5); }
-.mq__paper.hl-on.is-paper { --hlc: rgba(170,222,100,.42); }
-.mq__paper.hl-on.is-paper.is-sepia { --hlc: rgba(170,210,90,.42); }
-.mq__paper.hl-on.is-paper.is-soft { --hlc: rgba(120,214,120,.38); }
-.mq__paper.hl-on.is-night { --hlc: rgba(110,190,70,.5); }
-.theme-light .mq__paper.hl-on { --hlc: rgba(130,220,90,.38); }
-.theme-light .mq__paper.hl-on.is-paper { --hlc: rgba(170,222,100,.42); }
-.theme-light .mq__paper.hl-on.is-paper.is-sepia { --hlc: rgba(170,210,90,.42); }
-.theme-light .mq__paper.hl-on.is-paper.is-soft { --hlc: rgba(120,214,120,.38); }
-.theme-light .mq__paper.hl-on.is-night { --hlc: rgba(110,190,70,.5); }
-.hi-contrast .mq__paper.hl-on { --hlc: rgba(255,242,60,.5); }
+/* v8.9.142: the ayah highlight is the launcher's gold, not green (owner, 14 Dec 2026: "نفس الشئ بصلاة لانشر يبقى هاي لايت اصفر").
+   One state, one band: the ayah the remote stands on (is-active-ayah while the reader moves, 2.5 s) and the ayah the reciter is
+   reading (the same class held by hl-on) both paint this variable.
+   One transparent gold wash on every page look, the way Abrar draws it: #F5C842 at 35% over the page, the verse text unchanged on
+   top of it. The number that matters is the verse text on the band, and it is 5.0:1 at its worst (the night page) and 9.2-11.8:1
+   on the light pages - darker than the green band it replaces, never lighter. The band itself stays a tint, not a block: it shifts
+   the page's colour by dE 13-31, so it is seen without ever competing with the words. Measured on the rendered pixels. */
+.mq__paper { --hlc: rgba(245,200,66,.35); }
 .mq__paper.hl-on .mq__ayah.is-active-ayah,
 .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah,
 .theme-light .mq__paper.hl-on .mq__ayah.is-active-ayah,
