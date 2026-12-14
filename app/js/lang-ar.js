@@ -131,7 +131,7 @@ window.APL_LANG_AR = {
     "City": "المدينة",
     "Choose City": "اختيار المدينة",
     "Prayer Alerts": "تنبيهات الصلاة",
-    "A short spoken alert at each prayer time. Not the full call to prayer.": "تنبيه منطوق قصير عند كل صلاة. ليس الأذان الكامل.",
+    "A short spoken alert at each prayer time. Not the full call to prayer. Off: no alert, and the launcher does not open at the prayer time.": "تنبيه منطوق قصير عند كل صلاة. ليس الأذان الكامل. ولما يكون مقفول: مفيش تنبيه، واللانشر مابيفتحش وقت الصلاة.",
     "Test the Isha Alert": "تجربة تنبيه العشاء",
     "Plays the short alert of the Isha prayer.": "يشغّل التنبيه القصير لصلاة العشاء.",
     "Alerts are on": "التنبيهات مفعّلة",
@@ -1689,4 +1689,5 @@ window.APL_LANG_AR_EXTRA = {
     "Ramadan cannon": "مدفع رمضان",
     "Recording": "تسجيل",
     "Task": "مهمة",
+    "• Alert route: off. No alert, and the launcher does not open at the prayer time": "• طريق التنبيه: مقفول. مفيش تنبيه، واللانشر مابيفتحش وقت الصلاة",
 };

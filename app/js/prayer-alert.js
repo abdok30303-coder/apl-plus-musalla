@@ -309,11 +309,41 @@
         return out;
     }
     function clearAlarms() {
-        var A = TZ("alarm"), n = 0;
-        if (!A || typeof A.remove !== "function") { try { global.localStorage.removeItem(ALARM_KEY); } catch (e0) {} return 0; }
-        alarmList().forEach(function (e) { try { A.remove(e.id); n++; } catch (e) {} });
-        try { global.localStorage.removeItem(ALARM_KEY); } catch (e2) {}
-        return n;
+        /* v8.9.142: an id is only dropped from the record when the system really let the alarm go. Before this, a
+           missing alarm API deleted the ids and returned, and a remove() that threw still dropped the id, so an alarm
+           kept opening the launcher at its prayer time while the app no longer knew what to remove. */
+        var A = TZ("alarm"), n = 0, left = [], swept = 0, allGone = false;
+        var list = alarmList();
+        if (A && typeof A.remove === "function") {
+            list.forEach(function (e) {
+                try { A.remove(e.id); n++; } catch (e2) { left.push(e); }
+            });
+        } else {
+            left = list;
+        }
+        /* v8.9.142: alarms registered by a build that lost their ids, or by a firmware that refused remove(), are
+           found by their own apl_alert payload. removeAll() covers every alarm this app registered (the prayer
+           alerts are the only alarms it makes); getAll() is the fallback when removeAll is not there. */
+        try {
+            if (A && typeof A.removeAll === "function") { A.removeAll(); allGone = true; }
+            else if (A && typeof A.getAll === "function") {
+                A.getAll().forEach(function (al) {
+                    var d = null;
+                    try { var ac = al && al.getAppControl ? al.getAppControl() : null; d = ac && ac.data; } catch (e3) { d = null; }
+                    var hit = false;
+                    for (var i = 0; d && i < d.length; i++) { if (d[i] && d[i].key === ALERT_PARAM) hit = true; }
+                    if (!hit) return;
+                    try { A.remove(al.id); swept++; } catch (e4) {}
+                });
+            }
+        } catch (e5) {}
+        if (allGone) left = [];   /* removeAll took every alarm this app registered, so no id has to be kept */
+        try {
+            if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
+            else global.localStorage.removeItem(ALARM_KEY);
+        } catch (e6) {}
+        if (left.length || swept) diag({ alarms: { cleared: n, swept: swept, left: left.length, at: Date.now() } });
+        return n + swept;
     }
     /* One alarm per prayer still ahead today, each carrying the prayer's name into the launch. */
     function alarmSync() {
@@ -402,6 +432,13 @@
     }
     var lastAlarmError = "", lastAlarmAt = 0;
     function alertsOff() { try { return !!(sys && sys.pref && sys.pref("prayerAlerts") === false); } catch (e) { return false; } }
+    /* v8.9.142: switching the prayer alerts off must clear the alarms that are already registered, at that moment.
+       The only clear used to be the next boot, the next return to the launcher or the six-hour tick, so a TV left on
+       another app kept its week of alarms and the launcher still opened at every prayer time (silently: alarmPlay()
+       suppresses the sound and the card when the alerts are off). */
+    try {
+        if (sys && sys.onPref) sys.onPref("prayerAlerts", function () { try { alarmSync(); } catch (e) {} });
+    } catch (e) {}
 
     /* v8.9.124: which route carries the prayer alert.
        Root daemon reachable AND holding a fresh prayer schedule: the daemon plays the prayer itself in the background
@@ -560,10 +597,28 @@
         try { AC.setMute(false); } catch (e3) { return function () {}; }
         return function () { try { AC.setMute(true); } catch (e4) {} };
     }
+    /* v8.9.142: an alarm opened the app and the prayer alerts are off, so there is nothing to show and nothing to
+       play. The alarm is the only reason the app is in front, so it leaves the same way the adhan card does: hide()
+       puts the TV back on the screen that was there before, exit() is the fallback. Recorded for Alert Readiness. */
+    function alarmLeave(key) {
+        var how = "";
+        diag({ launchOff: key, launchOffAt: Date.now() });
+        try {
+            var app = global.tizen && global.tizen.application ? global.tizen.application.getCurrentApplication() : null;
+            if (app && typeof app.hide === "function") { app.hide(); how = "hide"; }
+        } catch (e) { how = ""; }
+        if (!how) {
+            try { global.tizen.application.getCurrentApplication().exit(); how = "exit"; } catch (e2) { how = "none"; }
+        }
+        diag({ launchOffLeft: how });
+        return how;
+    }
     function alarmPlay() {
-        if (alertsOff()) return "";
         var key = alertFromLaunch();
         if (!key) return "";
+        /* v8.9.142: an alarm launch while the prayer alerts are off must not leave the TV sitting on the launcher.
+           The alarm is the only thing that opened the app, so it leaves the way the adhan card does. */
+        if (alertsOff()) { alarmLeave(key); return ""; }
         diag({ launch: key, launchAt: Date.now() });
         var restore = alarmAudible();
         setTimeout(restore, 20000);
