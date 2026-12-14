@@ -1,3 +1,21 @@
+## 8.9.142
+
+- Switching the prayer alerts off now stops the launcher opening on the TV at the prayer time. There were two holes. Nothing cleared the alarms that were already registered at the moment the switch went off: the only clear ran at boot, on returning to the launcher, or on the six-hour tick, so a TV left on another app kept its whole week of alarms and the launcher still opened at every prayer time (silently: the sound and the card were already suppressed). And `clearAlarms()` could strand an alarm for good: a missing alarm API deleted the ids and returned, and a `remove()` that threw still dropped the id, so the alarm stayed in the system while the app no longer knew what to remove.
+- `js/prayer-alert.js` now listens to the `prayerAlerts` pref itself and syncs at that moment (off clears every alarm and registers none). An id is forgotten only when the system really let the alarm go, and every alarm this app registered is swept too (`removeAll()`, or the `apl_alert` payload through `getAll()`), so alarms orphaned by an older build go away as well.
+- An alarm launch while the alerts are off leaves the screen the way the adhan card does (`hide()`, `exit()` as the fallback) instead of showing the Home Screen, and Alert Readiness records `launchOff` / `launchOffLeft`.
+- Alert Readiness says "Alert route: off. No alert, and the launcher does not open at the prayer time", and the Prayer Alerts row's description says the same, in Arabic and French.
+- `tests/alerts-off-no-launch.test.js` runs the real `prayer-alert.js` against a stubbed Tizen alarm API and a stubbed app launch: off clears and registers nothing, a refused remove keeps the id, the pref switch clears at once, an alarm launch with the alerts off leaves the screen, and with the alerts on the card and the sound are exactly as before.
+- No daemon or updater change.
+
+### 8.9.142 — عربي
+
+- إيقاف تنبيهات الصلاة بقى يمنع فتح اللانشر على الشاشة وقت الصلاة. كان فيه ثغرتين. الأولى: مفيش حاجة بتمسح المنبهات المسجّلة لحظة ما المفتاح يتقفل — المسح كان بيحصل عند التشغيل، أو الرجوع للانشر، أو كل ٦ ساعات، فالتلفزيون اللي على تطبيق تاني كان بيحتفظ بأسبوع كامل من المنبهات واللانشر لسه بيفتح عند كل صلاة (بصمت: الصوت والكارت كانوا متوقفين خلاص). والتانية: `clearAlarms()` كانت ممكن تسيب منبه معلّق للأبد — لو الـalarm API مش موجود كانت بتمسح الأرقام وترجع، ولو `remove()` رمت خطأ كانت بتمسح الرقم برضه، فالمنبه يفضل في النظام والتطبيق مابقاش يعرف يشيله.
+- `js/prayer-alert.js` بقى بيسمع مفتاح `prayerAlerts` بنفسه وبيعمل sync في نفس اللحظة (مقفول = يمسح كل المنبهات وميسجّلش حاجة). ورقم المنبه بيتنسي بس لما النظام فعلاً يشيله، وكل منبه سجّله التطبيق بيتمسح كمان (`removeAll()`، أو عن طريق حمولة `apl_alert` بـ`getAll()`)، فالمنبهات اللي سابها إصدار قديم بتتمسح هي كمان.
+- منبه فتح التطبيق والتنبيهات مقفولة: التطبيق بيطلع من الشاشة زي كارت الأذان (`hide()`، و`exit()` كخطة بديلة) بدل ما يسيبها على الشاشة الرئيسية، وفحص الجاهزية بيسجّل `launchOff` و`launchOffLeft`.
+- فحص الجاهزية بقى يقول «طريق التنبيه: مقفول. مفيش تنبيه، واللانشر مابيفتحش وقت الصلاة»، ووصف صف «تنبيهات الصلاة» بيقول نفس الكلام، بالعربي والفرنساوي.
+- `tests/alerts-off-no-launch.test.js` بيشغّل `prayer-alert.js` الحقيقي على Tizen alarm API مزيّف وعلى إطلاق تطبيق مزيّف: والمفتاح مقفول مفيش تسجيل وكل حاجة بتتمسح، ولو `remove` رفض الرقم بيفضل، والمفتاح بيمسح لحظتها، ومنبه بيفتح التطبيق والتنبيهات مقفولة بيطلع من الشاشة، ولما التنبيهات شغالة الكارت والصوت زي ما هما بالظبط.
+- مفيش تغيير في الديمون ولا التحديث.
+
 ## 8.9.138
 
 - After the adhan the TV goes back to the input it was on. The adhan card used to close with `hide()` alone and never asked for the screen back, so on this screen the TV stayed on the launcher after the prayer (user, 10 Dec 2026). The input the screen is on is now remembered - read when the launcher goes to the background, and again when the card opens (an HDMI answer only) - and asked for again when the card closes, through the same app-control request the HDMI tile sends.
