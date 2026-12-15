@@ -44,7 +44,7 @@ function world(opts) {
     }
     function fireAll(el, type) { (el.handlers[type] || []).slice().forEach(function (h) { h(); }); }
     var doc = {
-        readyState: "loading", hidden: false,   /* boot's arm() waits for DOMContentLoaded, which this harness never fires: each case calls alarmPlay() itself */
+        readyState: "loading", hidden: !!opts.hidden,   /* boot's arm() waits for DOMContentLoaded, which this harness never fires: each case calls alarmPlay() itself */
         addEventListener: noop, removeEventListener: noop,
         createElement: addEl,
         body: { appendChild: noop, classList: { add: noop, remove: noop } },
@@ -123,7 +123,8 @@ function world(opts) {
         flush: flush, run: run,
         startAudio: function () { if (audioEl) fireAll(audioEl, "playing"); },
         userVolume: function (v) { if (tizen.__vol) tizen.__vol(v); },
-        externalMute: function (m) { muteState = !!m; },      /* the TV muted by something other than the app */
+        externalMute: function (m) { muteState = !!m; },
+        setHidden: function (v) { doc.hidden = !!v; },      /* the TV muted by something other than the app */
         endAudio: function () { if (audioEl) fireAll(audioEl, "ended"); }
     };
 }
@@ -348,7 +349,33 @@ function world(opts) {
     ok(w16.tizen.__vol === prevRef, "and it is the one in place again after the alert");
     ok(w16.mute === false, "the volume change still stopped the re-mute (mutes " + JSON.stringify(w16.mutes) + ")");
 
-    /* ---------- 19) مؤقت التنبيه داخل التطبيق بيسأل قبل ما يشغّل نفس الصلاة ---------- */
+    /* ---------- 19) فشل مخفي من غير paused: لازم يحرر الـpending فورًا ---------- */
+    var w17 = world({ launchKey: "isha", prayers: prayers, hidden: true });
+    w17.P.alarmPlay();
+    await w17.flush();
+    ok(pendingOf(w17.P) === "", "a hidden launch that cannot reach background audio releases the launch at once");
+    ok(w17.plays === 0, "and nothing was played");
+    w17.setHidden(false);
+    var r17 = await w17.P.catchUp(8);
+    await w17.flush();
+    ok(r17 === "isha", "so coming back to the launcher can still play the prayer (got " + JSON.stringify(r17) + ")");
+
+    /* ---------- 20) مغرب رمضان: نهاية الأذان بتحرر الـpending رغم اختلاف اسم المفتاح ---------- */
+    var w18 = world({ launchKey: "maghrib_ramadan", noPlaying: true });
+    w18.P.alarmPlay();
+    await w18.flush();
+    ok(pendingOf(w18.P) === "maghrib", "the Ramadan maghrib is pending under the prayer's key (got " + JSON.stringify(pendingOf(w18.P)) + ")");
+    w18.run(1000);                            /* the cannon starts (it announces no 'playing' in this world) */
+    await w18.flush();
+    w18.endAudio();                           /* the cannon ends, the adhan phase starts */
+    await w18.flush();
+    ok(pendingOf(w18.P) === "maghrib", "still pending while the adhan has not announced its start");
+    w18.endAudio();                           /* the adhan ends: finish() must clear it */
+    await w18.flush();
+    ok(pendingOf(w18.P) === "", "the adhan's end releases the mark even though it ends as maghrib_ramadan (got " + JSON.stringify(pendingOf(w18.P)) + ")");
+    ok(lastAlertOf(w18.P) === null, "and nothing was recorded as played, because no start was ever announced");
+
+    /* ---------- 21) مؤقت التنبيه داخل التطبيق بيسأل قبل ما يشغّل نفس الصلاة ---------- */
     ok(/APL\.prayerAlert\.playedRecently\(alertKey\)/.test(PRAYER_SRC),
         "js/prayer.js asks playedRecently() before it plays a prayer");
     ok(/APL\.prayerAlert\.launchPending\(\) === alertKey/.test(PRAYER_SRC),

@@ -244,6 +244,10 @@
         try { var st = APL.bgAudio && APL.bgAudio.state && APL.bgAudio.state(); return (st && st.why) || "vetro unreachable"; } catch (e) { return "vetro unreachable"; }
     }
     function bgFailed(key) {
+        /* v8.9.143: this is a confirmed failure - nothing will play - so the launch must stop being pending here.
+           The paths that land here with nothing paused never call finish(), and the prayer would have stayed blocked
+           for the whole safety window. */
+        clearLaunchPending(key);
         var rec = { at: Date.now(), key: key, why: bgWhy() };
         try { APL.prayerAlert.bgFailure = rec; } catch (e) {}
         try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("alert", "no background audio route: " + rec.why, "prayer-alert.js"); } catch (e2) {}
@@ -337,7 +341,9 @@
         }, LAUNCH_PENDING_MS);
     }
     function clearLaunchPending(k) {
-        if (k && launchPending && String(k) !== launchPending) return;
+        /* v8.9.143: compared as prayer identities - the Ramadan maghrib is pending as "maghrib" and ends as
+           "maghrib_ramadan", and a strict string compare left it pending for the whole safety window. */
+        if (k && launchPending && prayerKey(k) !== launchPending) return;
         launchPending = "";
         try { clearTimeout(launchPendingTimer); } catch (e) {}
     }
