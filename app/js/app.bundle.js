@@ -15749,8 +15749,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
         var doPlay = function () {
             if (lastFired === stamp) return;
-            markFired(stamp);
             var alertKey = alertKeyFor(key);   /* v8.9.135: the Hijri month alone picks the cannon (see alertKeyFor) */
+            /* v8.9.143: the alarm that just opened the launcher played this same prayer (js/prayer-alert.js marks it
+               when the sound starts). The in-app timer must not play it a second time on top - that was the doubled
+               adhan heard on a cold start at the prayer time. */
+            if (APL.prayerAlert && APL.prayerAlert.launchPending && APL.prayerAlert.launchPending() === alertKey) {
+                /* v8.9.143: the alarm is bringing this same prayer up right now (the sound has not started yet).
+                   Skip without marking, so if that sound fails the next tick still plays it. */
+                return;
+            }
+            if (APL.prayerAlert && APL.prayerAlert.playedRecently && APL.prayerAlert.playedRecently(alertKey)) {
+                markFired(stamp);
+                return;
+            }
+            markFired(stamp);
             if (APL.prayerAlert && APL.prayerAlert.play) APL.prayerAlert.play(alertKey);
             if (APL.toast) APL.toast(APL.t("It is time for {prayer}", { prayer: nameOf(key) }) + " — " + hhmmText(t[key]));
             showAdhanDua();
@@ -16119,6 +16131,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function finish(force) {   /* v8.9.136: force = the alert never played (daemon failed), so the paused sources come back whatever the key is */
         var ended = playingKey;                 /* v8.9.136: what just ended decides the resume and the diagnostic line */
+        /* v8.9.143: the alert is over - started or not - so nothing is pending any more. A confirmed failure
+           (force) and the alert's own end both land here. */
+        clearLaunchPending(ended || launchPending);
         clearTimeout(resumeTimer);
         resumeTimer = null;
         playingKey = "";
@@ -16144,6 +16159,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 });
             }
         }
+        /* v8.9.143: the adhan ended, so the mute lifted for it can go back now - unless the user took the sound. */
+        releaseMute("alert-end", ended);
         /* the line Settings > Alert Readiness Check shows: which alert, what it paused, what came back after it */
         diag({ lastAlert: { key: ended || "", at: Date.now(), wasPlaying: wasPlaying, resumed: resumed } });
         wasPlaying = [];
@@ -16169,7 +16186,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         });
     }
 
-    function playHtml(key) {
+    function playHtml(key, onStart) {
         if (key === "maghrib_ramadan") {
             var cannonSrc = asset("sounds/ramadan-cannon.wav");
             var adhanSrc = asset(FILES.maghrib);
@@ -16177,10 +16194,17 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 var a = audio();
                 a.volume = volume();
                 playingKey = "maghrib_ramadan";
+                /* v8.9.143: the cannon is the lead-in, not the adhan: the alert counts as played when the ADHAN part
+                   starts (or, on the cannon's failure path, when the adhan starts in its place), never on the boom. */
+                var onceAdhan = function () {
+                    try { a.removeEventListener("playing", onceAdhan); } catch (e0) {}
+                    try { if (onStart) onStart("maghrib_ramadan"); } catch (e1) {}
+                };
                 a.src = cannonSrc;
                 var onCannonEnd = function () {
                     a.removeEventListener("ended", onCannonEnd);
                     a.src = adhanSrc;
+                    try { a.addEventListener("playing", onceAdhan); } catch (e6) {}
                     a.addEventListener("ended", finish);
                     a.play().catch(function () { beep(); finish(true); });   /* v8.9.136: same: no adhan played, give the sources back */
                 };
@@ -16189,6 +16213,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 a.play().catch(function () {
                     a.removeEventListener("ended", onCannonEnd);   /* v8.9.97: else the adhan starts a second time when it ends */
                     a.src = adhanSrc;
+                    try { a.addEventListener("playing", onceAdhan); } catch (e7) {}
                     a.addEventListener("ended", finish);
                     a.play().catch(function () { beep(); finish(true); });   /* v8.9.136: same: no adhan played, give the sources back */
                 });
@@ -16212,6 +16237,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var a = audio();
             a.volume = volume();
             playingKey = key;
+            if (onStart) {
+                /* v8.9.143: recorded on the element's own 'playing' event, not on the call: a rejected play()
+                   still falls through to finish(true) and must not count as "this prayer has been played". */
+                var once = function () {
+                    try { a.removeEventListener("playing", once); } catch (e0) {}
+                    try { onStart(key); } catch (e1) {}
+                };
+                try { a.addEventListener("playing", once); } catch (e2) {}
+            }
             try {
                 a.src = src;
                 var p = a.play();
@@ -16274,7 +16308,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return Promise.resolve(APL.bgAudio.install()).then(function () { return APL.bgAudio.available(); }, function () { return false; });
     }
 
-    function play(key) {
+    function play(key, onStart) {
         var rawKey = key;
         var validKey = (rawKey === "maghrib_ramadan") ? "maghrib_ramadan" : (FILES[key] ? key : "isha");
         wasPlaying = sourcesPlaying();   /* v8.9.136: recorded before anything is paused, for the diagnostic line */
@@ -16286,13 +16320,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         /* failure before anything was paused: hidden = record why and stop, visible = HTML fallback as before */
         function htmlOrNothing() {
             if (hidden) { bgFailed(validKey); return; }
-            playHtml(validKey);
+            playHtml(validKey, onStart);
         }
         /* failure AFTER the radio / recitation was paused: give them back, or they stay silent with no alert */
         function failedAfterPause(paused) {
             cancelDaemonResume();
             if (hidden) { bgFailed(validKey); if (paused) finish(true); return; }
-            playHtml(validKey);   /* pauses again if needed and calls finish() itself */
+            playHtml(validKey, onStart);   /* pauses again if needed and calls finish() itself */
         }
 
         if (APL.bgAudio && APL.bgAudio.playAlert) {
@@ -16314,7 +16348,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     try { started = Promise.resolve(APL.bgAudio.playAlert(validKey, volume(), pauseRad)); } catch (e1) { started = Promise.reject(e1); }
                     return started.then(function (st) {
                         if (!st) failedAfterPause(paused);
-                        else if (paused) scheduleDaemonResume(resumeHold);
+                        else {
+                            /* v8.9.143: the alert really started - record it, so nothing plays this same prayer again */
+                            if (onStart) { try { onStart(validKey); } catch (e5) {} }
+                            if (paused) scheduleDaemonResume(resumeHold);
+                        }
                     }, function () { failedAfterPause(paused); });
                 });
             }).then(null, function () { if (!attempted) htmlOrNothing(); });   /* once the daemon was asked, never add HTML on top (double sound) */
@@ -16334,7 +16372,32 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     /* v8.9.125: set while the adhan playing belongs to an alarm launch, so the small adhan card is closed the
        moment that sound ends (js/adhan-screen.js). Empty on every other path. */
     var alarmLaunchKey = "";
+    /* v8.9.143: the alarm has asked for the adhan but the sound has not started yet (no 'playing' event, no daemon
+       answer). In that window the in-app timer and catchUp() must not start the same prayer on top of it - that was
+       the other half of the doubled adhan. It clears when the sound starts, when it fails, or after 10 s. */
+    var launchPending = "", launchPendingTimer = 0;
+    var LAUNCH_PENDING_MS = 30000;   /* safety only: it never releases while an alert is still in progress */
+    function markLaunchPending(k) {
+        launchPending = String(k || "");
+        try { clearTimeout(launchPendingTimer); } catch (e) {}
+        launchPendingTimer = setTimeout(function () {
+            /* v8.9.143: a timeout alone must not open the door to a second request - that is how the doubled adhan
+               came back. It only releases when nothing is on the speakers any more (the alert never started at all);
+               a start, a confirmed failure or the alert's own end release it sooner. */
+            if (launchPending !== String(k || "")) return;
+            if (playingKey) { diag({ launchPendingHeld: k, at: Date.now() }); return; }
+            launchPending = "";
+            diag({ launchPendingTimeout: k, at: Date.now() });
+        }, LAUNCH_PENDING_MS);
+    }
+    function clearLaunchPending(k) {
+        if (k && launchPending && String(k) !== launchPending) return;
+        launchPending = "";
+        try { clearTimeout(launchPendingTimer); } catch (e) {}
+    }
     function TZ(name) { try { return global.tizen && global.tizen[name] ? global.tizen[name] : null; } catch (e) { return null; } }
+    /* v8.9.143: remember any volume listener registered before ours, so the mute fix never replaces one */
+    try { watchVolumeControl(); } catch (eVol) {}
     function appId() { try { return global.tizen.application.getCurrentApplication().appInfo.id; } catch (e) { return null; } }
     /* v8.9.127: the stored list holds {id, at, key} so a re-sync can keep the alarms that are already right instead of
        clearing everything first. Older builds stored bare ids, so both shapes are read. */
@@ -16572,8 +16635,36 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return Promise.resolve({ registered: ids.length, alive: alive, why: why });
     }
     var LAST_KEY = "apl.lastAlert";
-    function lastAlert() { try { return JSON.parse(global.localStorage.getItem(LAST_KEY) || "null"); } catch (e) { return null; } }
-    function markAlert(key) { try { global.localStorage.setItem(LAST_KEY, JSON.stringify({ key: key, at: Date.now() })); } catch (e) {} }
+    /* v8.9.143: one prayer, one name. The Ramadan maghrib plays a cannon then the adhan and the in-app timer calls it
+       "maghrib_ramadan", while the schedule, the alarm and catchUp() call the same prayer "maghrib" - recording the
+       audio variant made catchUp() replay it. Everything is stored under the prayer's own key. */
+    function prayerKey(k) {
+        k = String(k || "");
+        return (k === "maghrib_ramadan" || k === "cannon" || k === "ramadan-cannon") ? "maghrib" : k;
+    }
+    /* v8.9.143: a TV whose localStorage refuses writes (quota, private mode) must not lose the "already played" record,
+       or the adhan comes back on the next return. The last mark is kept in memory too and read from there when the
+       stored one is missing or older. */
+    var memAlert = null;
+    function lastAlert() {
+        var stored = null;
+        try { stored = JSON.parse(global.localStorage.getItem(LAST_KEY) || "null"); } catch (e) { stored = null; }
+        if (stored && memAlert && Number(memAlert.at || 0) > Number(stored.at || 0)) return memAlert;
+        return stored || memAlert;
+    }
+    function markAlert(key) {
+        var rec = { key: prayerKey(key), at: Date.now() };
+        memAlert = rec;
+        try { global.localStorage.setItem(LAST_KEY, JSON.stringify(rec)); } catch (e) { diag({ alertMarkInMemory: rec.key, at: rec.at }); }
+    }
+    /* v8.9.143: did this exact prayer already play a moment ago? Asked by the in-app timer (js/prayer.js) so an alarm
+       launch and the timer cannot both play the same adhan, and by catchUp() so a return to the app does not repeat it. */
+    function playedRecently(key, minutes) {
+        var la = lastAlert();
+        if (!la || !la.key || String(la.key) !== prayerKey(key)) return false;
+        var win = (Number(minutes) || 15) * 60000;
+        return (Date.now() - Number(la.at || 0)) < win;
+    }
     /* Tizen does not wake an app that is already running for an alarm, so a prayer that came in while the launcher was
        behind another app is played the moment the launcher is in front again, if it is still close to the prayer time. */
     function catchUp(minutes) {
@@ -16593,8 +16684,19 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         });
         if (!best) return "";
         var la = lastAlert();
-        if (la && la.key === best.key && la.at >= best.at) return "";
+        if (la && String(la.key) === prayerKey(best.key) && la.at >= best.at) return "";
         var fire = function (daemonStamp) {
+            if (typeof playingKey !== "undefined" && playingKey && playingKey === best.key) {
+                /* v8.9.143: the same adhan is on the speakers right now (the alarm just started it) */
+                markAlert(best.key);
+                diag({ catchUpSkipped: best.key, why: "playing" });
+                return "";
+            }
+            if (launchPending && launchPending === prayerKey(best.key)) {
+                /* v8.9.143: the alarm has started it but the sound has not begun yet */
+                diag({ catchUpSkipped: best.key, why: "launch-pending" });
+                return "";
+            }
             if (daemonPlayed(daemonStamp, best.key, best.at)) {
                 /* the root daemon already played this prayer in the background: never play it a second time in the app */
                 markAlert(best.key);
@@ -16629,15 +16731,97 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         try { var m = /[?&]apl_alert=([a-z_]+)/.exec(String(global.location && global.location.search || "")); if (m) return m[1]; } catch (e2) {}
         return "";
     }
-    /* The screen must be on and the TV must not be muted, or the azan plays to nobody. The mute is put back after. */
+    /* The screen must be on and the TV must not be muted, or the azan plays to nobody.
+       v8.9.143: the mute we lift goes back only when the adhan has ENDED and only when the user has not touched the
+       sound since. Before this, a blind setTimeout(restore, 20000) muted the TV again twenty seconds after the alarm
+       even when the manager had just unmuted it (or was still listening), which is the "الكتم بيرجع" report.
+       The Tizen TV audio API has no mute-change listener (tvaudiocontrol exposes only isMute/setMute), so what can
+       be observed is the app's own mute control: every call to APL.sys.audio.setMute that is not ours means the
+       user has taken the sound back, and then we leave it alone. */
+    var MUTE_SAFETY_MS = 90000;     /* only if the adhan's own end never arrives (audio stuck): never a fixed 20 s */
+    var muteLift = null;            /* { restore, timer, user, at } while a mute of ours is lifted */
+    var volListener = null;         /* the volume listener in place on tvaudiocontrol, as far as this module can see */
+    /* v8.9.143: tvaudiocontrol holds one volume listener and has no getter, so the only way not to clobber one that is
+       already there is to remember every registration that goes through this object. Installed once, at load. */
+    function watchVolumeControl() {
+        try {
+            var AC = TZ("tvaudiocontrol");
+            if (!AC || typeof AC.setVolumeChangeListener !== "function" || AC.__aplVolWatch) return;
+            var orig = AC.setVolumeChangeListener;
+            AC.setVolumeChangeListener = function (cb) { volListener = cb || null; return orig.apply(AC, arguments); };
+            AC.__aplVolWatch = true;
+        } catch (e) {}
+    }
+    function muteUserTookOver() { if (muteLift) muteLift.user = true; }
+    function watchMuteControl() {
+        try {
+            var A = APL.sys && APL.sys.audio;
+            if (!A || typeof A.setMute !== "function" || A.__aplMuteWatch) return;
+            var orig = A.setMute;
+            A.setMute = function (m) { muteUserTookOver(); return orig.apply(A, arguments); };
+            A.__aplMuteWatch = true;
+        } catch (e) {}
+    }
+    /* why: "alert-end" (the adhan finished), "safety" (it never reported an end), "off" (the alerts were switched off).
+       endedKey: the alert that just ended. A different alert ending (a task alert while the adhan plays) must not put
+       the mute back on top of the adhan, so the lift keeps waiting for its own alert. */
+    function releaseMute(why, endedKey) {
+        var lift = muteLift;
+        if (!lift) return "";
+        if (endedKey && lift.key && String(endedKey) !== String(lift.key)) return "";
+        muteLift = null;
+        try { clearTimeout(lift.timer); } catch (e) {}
+        try {
+            if (lift.vol && lift.AC && typeof lift.AC.unsetVolumeChangeListener === "function") lift.AC.unsetVolumeChangeListener();
+            if (lift.vol && lift.prevVol && lift.AC && typeof lift.AC.setVolumeChangeListener === "function") lift.AC.setVolumeChangeListener(lift.prevVol);
+            if (lift.vol) volListener = lift.prevVol || null;
+        } catch (e3) {}
+        if (lift.user) { diag({ muteLeftToUser: why, at: Date.now() }); return "user"; }
+        /* v8.9.143: if the TV is muted already (the user muted it, or something else did), there is nothing to put
+           back - and no second setMute call on top of a state we did not set. */
+        try {
+            if (lift.AC && typeof lift.AC.getMute === "function" && lift.AC.getMute()) {
+                diag({ muteAlreadyOn: why, at: Date.now() });
+                return "already";
+            }
+        } catch (e4) {}
+        try { lift.restore(); } catch (e2) {}
+        diag({ muteRestored: why, at: Date.now() });
+        return "restored";
+    }
     function alarmAudible() {
         try { var P = TZ("power"); if (P && P.request) P.request("SCREEN_NORMAL"); } catch (e) {}
-        var AC = TZ("tvaudiocontrol"), was = false;
-        if (!AC || !AC.getMute || !AC.setMute) return function () {};
-        try { was = !!AC.getMute(); } catch (e2) { return function () {}; }
-        if (!was) return function () {};
-        try { AC.setMute(false); } catch (e3) { return function () {}; }
-        return function () { try { AC.setMute(true); } catch (e4) {} };
+        watchMuteControl();
+        var AC = TZ("tvaudiocontrol");
+        if (!AC || !AC.getMute || !AC.setMute) return;
+        var was = false;
+        try { was = !!AC.getMute(); } catch (e2) { return; }
+        if (!was) return;                       /* the TV was not muted: nothing was lifted, nothing to put back */
+        try { AC.setMute(false); } catch (e3) { return; }
+        muteLift = {
+            at: Date.now(), user: false, AC: AC, vol: false,
+            restore: function () { try { AC.setMute(true); } catch (e4) {} },
+            timer: setTimeout(function () { releaseMute("safety"); }, MUTE_SAFETY_MS)
+        };
+        /* The one supported signal that the user wants to hear it: the TV's own volume. tvaudiocontrol has no
+           mute-change listener, but it does have setVolumeChangeListener (Tizen TV AudioControl API), so a volume
+           the user sets during the adhan means "leave my sound alone". */
+        try {
+            if (typeof AC.setVolumeChangeListener === "function") {
+                /* v8.9.143: the API holds ONE volume listener. Chain whatever is already there (this module or another)
+                   instead of replacing it, and put it back when the lift is released. */
+                watchVolumeControl();
+                var prev = volListener;
+                var mine = function (v) {
+                    try { if (prev) prev(v); } catch (e6) {}
+                    muteUserTookOver();
+                };
+                AC.setVolumeChangeListener(mine);
+                muteLift.vol = true;
+                muteLift.prevVol = prev;
+                volListener = mine;
+            }
+        } catch (e5) {}
     }
     /* v8.9.142: an alarm opened the app and the prayer alerts are off, so there is nothing to show and nothing to
        play. The alarm is the only reason the app is in front, so it leaves the same way the adhan card does: hide()
@@ -16660,16 +16844,28 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (!key) return "";
         /* v8.9.142: an alarm launch while the prayer alerts are off must not leave the TV sitting on the launcher.
            The alarm is the only thing that opened the app, so it leaves the way the adhan card does. */
-        if (alertsOff()) { alarmLeave(key); return ""; }
+        if (alertsOff()) { releaseMute("off"); alarmLeave(key); return ""; }
         diag({ launch: key, launchAt: Date.now() });
-        var restore = alarmAudible();
-        setTimeout(restore, 20000);
+        /* v8.9.143: no blind timer. The mute goes back in finish() (the adhan's own end) or in the safety timer. */
+        alarmAudible();
+        if (muteLift) muteLift.key = key;
         /* v8.9.125: an alarm launch opens the small adhan card instead of the Home screen. It is one DOM node with an
            inline star, no library and no image, and the sound starts on the very next line; the card is closed by
            finish() the moment the adhan ends, so the TV returns to the screen that was there before the alarm. */
         alarmLaunchKey = key;
         /* the sound is asked for first and the screen is painted after it, so nothing waits on the layout */
-        try { play(FILES[key] ? key : "isha"); } catch (e) {}
+        /* v8.9.143: the alarm launch used to play the adhan and record nothing, so coming back to the app within
+           eight minutes made catchUp() play the very same adhan again. It is recorded the moment the sound starts. */
+        var playKey = (key === "maghrib_ramadan" || key === "cannon" || key === "ramadan-cannon")
+            ? "maghrib_ramadan" : (FILES[key] ? key : "isha");
+        markLaunchPending(prayerKey(playKey));
+        try {
+            play(playKey, function (started) {
+                markAlert(started);
+                clearLaunchPending(started);
+                diag({ launchPlayed: started, at: Date.now() });
+            });
+        } catch (e) {}
         try {
             if (APL.adhanScreen && APL.adhanScreen.show) {
                 APL.adhanScreen.show({ key: key, holdMs: key === "maghrib_ramadan" ? 26000 : 22000 });
@@ -16722,6 +16918,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         },
         isPlaying: function () { return !!playingKey; },
         _isPrayerAlert: isPrayerAlert,     /* v8.9.136: tested on its own: a prayer alert resumes nothing */
+        /* v8.9.143: the same two questions the in-app timer asks before it plays a prayer */
+        lastAlert: lastAlert, playedRecently: playedRecently, launchPending: function () { return launchPending; },
+        _releaseMute: releaseMute, _muteState: function () { return muteLift; }, _watchMuteControl: watchMuteControl,
         _sourcesPlaying: sourcesPlaying,
         alarmSync: alarmSync, clearAlarms: clearAlarms, alarmPlay: alarmPlay, alertFromLaunch: alertFromLaunch,
         alarmState: alarmState, alarmTest: alarmTest, catchUp: catchUp, alarmCheck: alarmCheck, alarmDiag: diag,

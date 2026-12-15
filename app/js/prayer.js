@@ -794,8 +794,20 @@
 
         var doPlay = function () {
             if (lastFired === stamp) return;
-            markFired(stamp);
             var alertKey = alertKeyFor(key);   /* v8.9.135: the Hijri month alone picks the cannon (see alertKeyFor) */
+            /* v8.9.143: the alarm that just opened the launcher played this same prayer (js/prayer-alert.js marks it
+               when the sound starts). The in-app timer must not play it a second time on top - that was the doubled
+               adhan heard on a cold start at the prayer time. */
+            if (APL.prayerAlert && APL.prayerAlert.launchPending && APL.prayerAlert.launchPending() === alertKey) {
+                /* v8.9.143: the alarm is bringing this same prayer up right now (the sound has not started yet).
+                   Skip without marking, so if that sound fails the next tick still plays it. */
+                return;
+            }
+            if (APL.prayerAlert && APL.prayerAlert.playedRecently && APL.prayerAlert.playedRecently(alertKey)) {
+                markFired(stamp);
+                return;
+            }
+            markFired(stamp);
             if (APL.prayerAlert && APL.prayerAlert.play) APL.prayerAlert.play(alertKey);
             if (APL.toast) APL.toast(APL.t("It is time for {prayer}", { prayer: nameOf(key) }) + " — " + hhmmText(t[key]));
             showAdhanDua();
