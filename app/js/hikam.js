@@ -158,8 +158,13 @@
         function xhr() {
             var r = new XMLHttpRequest();
             r.open("GET", path, true);
-            r.onload = function () { try { cb(null, JSON.parse(r.responseText)); } catch (err) { cb(err); } };
+            /* v8.9.143: a stalled request ends in cb(err) instead of hanging the reader on "جارٍ القراءة…" */
+            r.timeout = 10000;
+            /* v8.9.143: only the parse is guarded. It used to guard the callback too, so a throw inside a caller's
+               callback came back as "could not read this section" and hid the real reason. */
+            r.onload = function () { var d = null, err = null; try { d = JSON.parse(r.responseText); } catch (e2) { err = e2; } cb(err, d); };
             r.onerror = function () { cb(new Error("XHR failed")); };
+            r.ontimeout = function () { cb(new Error("XHR timeout")); };
             r.send();
         }
         if (APL.fetchJSON) APL.fetchJSON(path, 10000).then(function (d) { cb(null, d); }, xhr); else xhr();
@@ -175,6 +180,12 @@
         for (i = n - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
         return a;
     }
+
+    /* v8.9.143: a stored position is data, not trust - a whole number inside the section, else the nearest end / 0 */
+    function clampPos(p, n) { p = Number(p); if (p !== p) p = 0; return Math.max(0, Math.min(n - 1, Math.floor(p))); }
+    /* v8.9.143: a stored section index must be a whole number inside the list, else the fallback (a float or a stale
+       index used to reach secs[1.5] = undefined and show "could not read this section") */
+    function wholeIn(v, n, dflt) { return (typeof v === "number" && isFinite(v) && Math.floor(v) === v && v >= 0 && v < n) ? v : dflt; }
 
     function readStore() { try { var o = JSON.parse(global.localStorage.getItem(KEY) || "null"); return (o && typeof o === "object") ? o : {}; } catch (e) { return {}; } }
     function saveStore(o) { try { global.localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
@@ -204,13 +215,13 @@
             if (!good.length) { cb(false); return; }
             st.si = si; st.sec = sec; st.items = good;
             st.ord = order(good.length, dayKey() + ":" + st.g.id + ":" + sec.id);
-            st.pos = Math.max(0, Math.min(good.length - 1, pos || 0));
+            st.pos = clampPos(pos, good.length);
             cb(true);
         };
         if (cache[sec.id]) { finish(cache[sec.id]); return; }
         loadJSON("data/hekam/" + sec.file, function (e, d) {
             if (!st || !box) return;
-            if (e || !d || !d.items || !d.items.length) { cb(false); return; }
+            if (e || !d || !Array.isArray(d.items) || !d.items.length) { cb(false); return; }
             cache[sec.id] = d; cacheOrder.push(sec.id);
             while (cacheOrder.length > 2) delete cache[cacheOrder.shift()];
             finish(d);
@@ -222,6 +233,8 @@
 
     function paint() {
         if (!box || !st) return;
+        /* v8.9.143: never dereference a position the section cannot hold - a bad stored index used to throw here */
+        if (!st.items || !st.ord || !st.items[st.ord[st.pos]]) return;
         var it = st.items[st.ord[st.pos]], ref = cleanRef(it.ref), g = st.g, fs;
         box.style.setProperty("--hk", HUES[g.id] || "232,182,76");
         box.setAttribute("data-pat", String(st.gi % 4));
@@ -275,10 +288,10 @@
     /* v8.9.110: a random wisdom from the whole library. Sections are chosen by their size, so every wisdom is as likely as any other. */
     function openRandom(tries) {
         var idx = secIndex || [], tot = 0, i, r, sec = null, keep = st;
-        for (i = 0; i < idx.length; i++) if (idx[i].count > 0) tot += idx[i].count;
+        for (i = 0; i < idx.length; i++) if (idx[i] && idx[i].count > 0) tot += idx[i].count;
         if (!tot) { st.text.textContent = T("تعذّر تحميل قائمة الأقسام", "Could not read the section list"); return; }
         r = Math.floor(Math.random() * tot);
-        for (i = 0; i < idx.length; i++) { if (idx[i].count > 0) { if (r < idx[i].count) { sec = idx[i]; break; } r -= idx[i].count; } }
+        for (i = 0; i < idx.length; i++) { if (idx[i] && idx[i].count > 0) { if (r < idx[i].count) { sec = idx[i]; break; } r -= idx[i].count; } }
         st.rand = true; st.gi = 0; st.g = RAND_G; st.secs = [sec]; st.items = null;
         st.headT.textContent = T(RAND_G.ar, RAND_G.en); st.headS.textContent = "";
         if (st.foot) st.foot.textContent = T("موافق / ▶ حكمة عشوائية أخرى · زر القناة أو ◀ تغيير الشكل · رجوع", "OK / Right: another random wisdom · CH or Left: change look · Back");
@@ -293,8 +306,8 @@
     function openGroup(gi) {
         st.rand = false;
         if (st.foot) st.foot.textContent = T("موافق / ▶ التالي · زر القناة أو ◀ تغيير الشكل · ▲▼ قسم · رجوع", "OK / Right: next · CH or Left: change look · Up Down: section · Back");
-        var g = GROUPS[(gi + GROUPS.length) % GROUPS.length], idx = secIndex, byId = {}, secs = [], i;
-        for (i = 0; i < idx.length; i++) byId[idx[i].id] = idx[i];
+        var g = GROUPS[(gi + GROUPS.length) % GROUPS.length], idx = secIndex || [], byId = {}, secs = [], i;
+        for (i = 0; i < idx.length; i++) if (idx[i] && idx[i].id) byId[idx[i].id] = idx[i];
         for (i = 0; i < g.secs.length; i++) if (byId[g.secs[i]] && byId[g.secs[i]].count) secs.push(byId[g.secs[i]]);
         st.gi = (gi + GROUPS.length) % GROUPS.length; st.g = g; st.secs = secs; st.items = null;
         st.headT.textContent = T(g.ar, g.en); st.headS.textContent = "";
@@ -302,13 +315,21 @@
         if (!secs.length) { st.text.textContent = T("القسم غير متاح في هذه الحزمة", "This section is not in this package"); return; }
         var o = readStore(), saved = (o.day === dayKey() && o[g.id]) ? o[g.id] : null;
         /* a new day starts a group in a different section, so the same first wisdom does not greet the reader every time */
-        var si = saved && saved.s >= 0 && saved.s < secs.length ? saved.s : seed(dayKey() + g.id) % secs.length;
-        var keep = st;
-        useSection(si, saved ? saved.p : 0, function (ok) {
-            if (st !== keep) return;
-            if (!ok) { st.text.textContent = T("تعذّر تحميل القسم", "Could not read this section"); return; }
-            paint();
-        });
+        var sv = saved ? wholeIn(saved.s, secs.length, -1) : -1;
+        var si = sv >= 0 ? sv : seed(dayKey() + g.id) % secs.length;
+        var keep = st, tried = 0;
+        /* v8.9.143: one unreadable section used to leave the whole group on "could not read this section"; it now
+           steps to the next section (at most three, like openRandom), and the first section that works is the one shown */
+        var attempt = function (k, p) {
+            useSection(k, p, function (ok) {
+                if (st !== keep) return;
+                if (ok) { paint(); return; }
+                tried++;
+                if (tried < Math.min(secs.length, 3)) { attempt((k + 1) % secs.length, 0); return; }
+                st.text.textContent = T("تعذّر تحميل القسم", "Could not read this section");
+            });
+        };
+        attempt(si, (sv >= 0 && saved) ? saved.p : 0);
     }
 
     function onKey(e) {
@@ -366,8 +387,10 @@
         if (secIndex) { go(); return; }
         loadJSON("data/hekam/sections.json", function (e, d) {
             if (st !== keep) return;
-            if (e || !d || !d.length) { tx.textContent = T("تعذّر تحميل قائمة الأقسام", "Could not read the section list"); return; }
-            secIndex = d; go();
+            /* v8.9.143: the list is filtered once, here - a null row in it used to throw later in openGroup */
+            var good = (!e && Array.isArray(d)) ? d.filter(function (x) { return x && x.id; }) : [];
+            if (!good.length) { tx.textContent = T("تعذّر تحميل قائمة الأقسام", "Could not read the section list"); return; }
+            secIndex = good; go();
         });
     }
     function close() {
@@ -383,12 +406,18 @@
     function counts(cb) {
         var go = function (idx) {
             var byId = {}, i, out = [];
-            for (i = 0; i < idx.length; i++) byId[idx[i].id] = idx[i].count || 0;
+            for (i = 0; i < idx.length; i++) if (idx[i] && idx[i].id) byId[idx[i].id] = idx[i].count || 0;
             GROUPS.forEach(function (g) { var n = 0; g.secs.forEach(function (id) { n += byId[id] || 0; }); out.push(n); });
             cb(out);
         };
         if (secIndex) { go(secIndex); return; }
-        loadJSON("data/hekam/sections.json", function (e, d) { if (!e && d && d.length) { secIndex = d; go(d); } });
+        loadJSON("data/hekam/sections.json", function (e, d) {
+            /* v8.9.143: the callback is always called. A failed or empty list answers with zeros (the tiles show no
+               number, exactly as they do for a section with no records) plus a flag the caller may use for a message. */
+            var good = (!e && Array.isArray(d)) ? d.filter(function (x) { return x && x.id; }) : [];
+            if (good.length) { secIndex = good; go(good); return; }
+            cb(GROUPS.map(function () { return 0; }), true);
+        });
     }
-    APL.hikam = { open: open, close: close, groups: GROUPS, counts: counts };
+    APL.hikam = { open: open, close: close, groups: GROUPS, counts: counts, _clampPos: clampPos, _wholeIn: wholeIn, _loadJSON: loadJSON };
 })(window);
