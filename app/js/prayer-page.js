@@ -811,11 +811,17 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     var HK_BAR_AT = 7;   /* 5 columns x 4 rows: index 7 is row 2, column 3 - the true center cell of the grid */
+    /* v8.9.143: the random button's cell is HK_BAR_AT, or the last cell when the list is shorter than that. With fewer
+       than 8 groups the button was never inserted at all, so bar stayed null and the scroll line below threw. */
+    function hkBarAt(n) { return Math.max(0, Math.min(HK_BAR_AT, n - 1)); }
+    var hkWantBarFocus = false;   /* openHekam asks for the focus to start on the button; the next real build puts it there */
     function openHekam() {
         if (!root) buildDom();
         mainReturn = focusIndex;
         mode = "hikam-home";
-        focusIndex = HK_BAR_AT;   /* the remote starts ON the random button, without pressing it */
+        /* the remote starts ON the random button, without pressing it - at the cell the list can hold */
+        focusIndex = hkBarAt(APL.hikam ? APL.hikam.groups.length : HK_BAR_AT + 1);
+        hkWantBarFocus = true;    /* and if the module is still loading, the build below puts it there */
         render();
     }
     /* Wisdom & Sermons: section squares like the adhkar page; OK opens the section on its first wisdom in the reading window
@@ -823,7 +829,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function openHikamFor(gi) {
         var go = function () { if (APL.hikam) APL.hikam.open(gi); };
         if (APL.hikam) { go(); return; }
-        if (!APL.lazyLoad) return;
+        if (!APL.lazyLoad) { loadFail(); return; }   /* v8.9.143: a dead tap is worse than a message */
         APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam) go(); else loadFail(); });
     }
     /* رياض الصالحين: the Wisdom page's own home grid, then its reading window (js/riyad.js). */
@@ -896,14 +902,29 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         hintEl.textContent = ar ? "موافق: فتح القسم أو حكمة عشوائية · رجوع" : TX("OK: open a section or a random wisdom · Back");
         hintEl.style.cssText = "font-size:26px;opacity:.95;color:#f0dcae;letter-spacing:.2px";
         if (!APL.hikam) {
-            bodyEl.appendChild(el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>'));
-            if (APL.lazyLoad) APL.lazyLoad("js/hikam.js", function (ok) { if (ok && APL.hikam && mode === "hikam-home") render(); else if (!ok) loadFail(); });
+            var ldRow = el("div", "aplx-row", '<div class="aplx-row__main"><span class="aplx-row__label">' + L("جارٍ التحميل…", "Loading…") + '</span></div>');
+            bodyEl.appendChild(ldRow);
+            /* v8.9.143: a module that never arrives used to leave "Loading…" on the page for good */
+            var ldBad = function () {
+                var lbl = ldRow.querySelector ? ldRow.querySelector(".aplx-row__label") : null;
+                if (lbl) lbl.textContent = L("تعذّر التحميل", "Could not load"); else ldRow.textContent = L("تعذّر التحميل", "Could not load");
+                loadFail();
+            };
+            if (APL.lazyLoad) APL.lazyLoad("js/hikam.js", function (ok) {
+                if (!(ok && APL.hikam)) { ldBad(); return; }
+                if (mode !== "hikam-home") return;
+                /* v8.9.143: render() takes the focus at its own start, so it has to be right before the call */
+                if (hkWantBarFocus) { focusIndex = hkBarAt(APL.hikam.groups.length); hkWantBarFocus = false; }
+                render();
+            });
+            else ldBad();
             return;
         }
         /* v8.9.110: every section of the library on this one page, no "see all" step. The grid scrolls with the remote;
            19 sections + the random-wisdom button = 20 tiles = 5 columns x 4 rows with no empty cells. The button
            sits in the center cell (row 2, column 3) and is where the focus lands when the page opens (focus only, OK starts it). */
         var cntEls = [], gw = el("div", "adhh-scroll"), grid = el("div", "adhh-grid adhh-grid--hk"), bar = null;
+        var barAt = hkBarAt(APL.hikam.groups.length);   /* v8.9.143: the button is in the grid for any list length */
         APL.hikam.groups.forEach(function (g, gi) {
             var t = el("div", "adhh-tile",
                 '<div class="adhh-ico">' + APL.icon(g.icon, 56, 1.5) + '</div>' +
@@ -911,7 +932,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             cntEls.push(t.querySelector(".adhh-n"));
             var run = function () { openHikamFor(gi); };
             t.addEventListener("click", run);
-            if (gi === HK_BAR_AT) {
+            if (gi === barAt) {
                 bar = el("div", "adhh-tile adhh-tile--rnd",
                     '<div class="adhh-ico">' + APL.icon("bookStar", 60, 1.5) + '</div>' +
                     '<div class="adhh-name">' + L("حكمة عشوائية", "Random wisdom") + '</div>');
@@ -923,6 +944,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             tiles.push({ el: t, run: run });
             grid.appendChild(t);
         });
+        /* v8.9.143: the focus openHekam asked for lands on the button's real cell, and never outside the tiles */
+        if (hkWantBarFocus) { focusIndex = barAt; hkWantBarFocus = false; }
+        if (focusIndex > tiles.length - 1) focusIndex = Math.max(0, tiles.length - 1);
         if (APL.hikam.counts) APL.hikam.counts(function (c) {
             if (mode !== "hikam-home") return;
             for (var i = 0; i < cntEls.length && i < c.length; i++) if (c[i] > 0) cntEls[i].textContent = dg(c[i]) + L(" نص", " texts");
@@ -931,7 +955,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         gw.appendChild(grid);
         bodyEl.appendChild(gw);
         /* the tiles array is in page order, so the bar's place in it is HK_BAR_AT; start the page with the bar in the middle of the view */
-        gw.scrollTop = Math.max(0, bar.offsetTop - Math.round((gw.clientHeight - bar.offsetHeight) / 2));
+        if (bar) gw.scrollTop = Math.max(0, bar.offsetTop - Math.round((gw.clientHeight - bar.offsetHeight) / 2));   /* v8.9.143: an empty list has no button to centre */
         fitAdhkarTiles();
         if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(fitAdhkarTiles);
     }
@@ -2756,7 +2780,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (mode === "stations") { mode = "main"; focusIndex = stationReturn; render(); return; }
                 if (mode === "hikam-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
                 if (mode === "riyad-home") { focusIndex = mainReturn; mode = "main"; render(); return; }
-                if (mode === "hekam") { mode = "hikam-home"; focusIndex = HK_BAR_AT; render(); return; }
+                if (mode === "hekam") { mode = "hikam-home"; focusIndex = hkBarAt(APL.hikam ? APL.hikam.groups.length : HK_BAR_AT + 1); render(); return; }   /* v8.9.143: the same cell, not a fixed 7 */
                 if (mode === "city" && cityCC) { cityCC = null; focusIndex = 0; render(); return; }      // v8.7.28: back from a country's cities to the countries
                 if (mode === "city" || mode === "events" || mode === "weather" || mode === "adjust" || mode === "sleep" || mode === "adhkar" || mode === "adhkar-home" || mode === "tasbih") {
                     focusIndex = mainReturn;

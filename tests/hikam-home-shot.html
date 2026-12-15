@@ -1,0 +1,76 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%)}
+#state{position:fixed;left:-9999px;top:0;font:14px monospace;white-space:pre-wrap}</style></head>
+<body>
+<script>
+/* hikam-home-shot.html (v8.9.143): the REAL Wisdom home grid from prayer-page.js, drawn with a group list of any length.
+   #n3 draws three groups, #n0 none; no hash draws the shipped nineteen. The point is the random-wisdom button's cell and
+   where the remote starts: with fewer than eight groups the button used to be missing and the build threw.
+   The state line sits off-screen so the screenshot is only the page. */
+window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+var en=location.hash.indexOf("en")>=0, N=19;
+if(location.hash.indexOf("n0")>=0) N=0; else if(location.hash.indexOf("n3")>=0) N=3; else if(location.hash.indexOf("n7")>=0) N=7;
+if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
+</script>
+<script src="js/lang-ar.js"></script>
+<script>
+window.APL={
+  lang:en?"en":"ar", rtl:!en,
+  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+  digits:function(x){return String(x);},
+  t:function(x){return (en||!window.APL_LANG_AR[x])?x:window.APL_LANG_AR[x];},
+  enx:function(x){return x;},
+  deg:function(x){return x+"°";},
+  toast:function(){},
+  sound:{tick:function(){}},
+  pushNav:function(){},
+  lazyLoad:function(p,cb){ var sc=document.createElement("script"); sc.src=p; sc.onload=function(){cb(true);}; sc.onerror=function(){cb(false);}; document.head.appendChild(sc); },
+  prayer:{
+    today:function(){return null;}, refresh:function(){return {then:function(){}};}, widgetHtml:function(){return "";},
+    hijri:function(){return "١ ذو الحجة ١٤٤٧هـ";}, cityName:function(){return "القاهرة";},
+    alertsOn:function(){return true;}, summerOn:function(){return false;}, namesOn:function(){return false;},
+    scaleOf:function(){return 0;}, source:function(){return null;}, iqama:function(){return null;},
+    setAlerts:function(){}, setSummer:function(){}, setNames:function(){},
+    next:function(){return null;}, night:function(){return false;}, left:function(){return null;},
+    state:function(){return {error:null};}, list:function(){return [];}, dayTimes:function(){return null;},
+    names:function(){return [];}, nameOf:function(){return "";}, hhmm:function(){return "";},
+    iqamaOf:function(){return 0;}, adjOf:function(){return 0;}, cityKey:function(){return "";}, todayKey:function(){return "";},
+    ensureMonth:function(){return {then:function(){}};}, setAdj:function(){}, setCity:function(){}, setIqama:function(){}, resetAdj:function(){}
+  },
+  radio:{onChange:function(){}, state:function(){return {playing:false,starting:false,mode:"launcher"};}, pause:function(){}, idle:function(){}, url:function(){return null;}, icons:function(){}, play:function(){}, stop:function(){}, toggle:function(){}},
+  radioStations:{list:[{id:"quran",nameAr:"إذاعة القرآن الكريم",nameEn:"Quran Radio",lang:"ar"}], get:function(){return null;}},
+  weather:{get:function(){return null;}, placeName:function(){return null;}},
+  tasks:{badge:function(){return "";}}, personal:{open:function(){}}, quranAudio:{open:function(){}},
+  adhkarLib:{loaded:function(){return true;}}, dataUsage:{panel:function(){}},
+  sys:{pref:function(k){ if(k==="sleepAt")return Date.now()+30*60000; if(k==="sleepTimer")return 30; return null; }, onPref:function(){}, setPref:function(){}}
+};
+/* the group list the page will draw: the shipped nineteen, or a shorter one from the hash */
+(function(){
+  var all=[["salaf","lantern"],["zuhd","leaf"],["maathur","book"],["qayyim","heart"],["jawzi","moonStar"],["taymiyya","shield"],["adab","heartCircle"],["tazkiya","drop"],["himma","peak"],["ilm","pen"],["durar","pearl"],["dunya","cloud"],["zawajir","scale"],["salat","prayerRug"],["sira","mosque"],["ghazali","sunrise"],["muqaddam","mic"],["hazm","scroll"],["albani","search"]], g=[], i;
+  for(i=0;i<N;i++) g.push({id:all[i%all.length][0],icon:all[i%all.length][1],ar:"القسم "+(i+1),en:"Group "+(i+1),secs:[i]});
+  APL.hikam={ groups:g, open:function(){}, counts:function(cb){ var z=[],j; for(j=0;j<g.length;j++) z.push(j%3?0:120+j); cb(z,false); } };
+})();
+</script>
+<script src="js/icons.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/adhkar.js"></script>
+<script src="js/adhkar-info.js"></script>
+<script src="js/islamic.js"></script>
+<script src="js/prayer-page.js"></script>
+<script>
+setTimeout(function(){
+  try { APL.prayerPage.open(); APL.prayerPage.openHekam(); }
+  catch(e) { __errs.push("OPEN: "+e.message); }
+  setTimeout(function(){
+    var tiles=document.querySelectorAll(".adhh-tile"), bar=-1, i, tl=[];
+    for(i=0;i<tiles.length;i++){ if(tiles[i].classList.contains("adhh-tile--rnd")) bar=i; var n=tiles[i].querySelector(".adhh-name"); tl.push(n?n.textContent.trim():"?"); }
+    var focused=-1, all=tiles;
+    for(i=0;i<all.length;i++){ if(all[i].classList.contains("is-focused")){focused=i;break;} }
+    var pre=document.createElement("pre"); pre.id="state";
+    pre.textContent="N="+N+" tiles="+tiles.length+" bar="+bar+" focused="+focused+" names="+tl.join("|")+" errs="+(__errs.join(";")||"none");
+    document.body.appendChild(pre);
+  }, 700);
+}, 400);
+</script>
+</body></html>

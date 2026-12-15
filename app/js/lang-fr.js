@@ -65,6 +65,7 @@ window.APL_LANG_FR = {
  "Prayer Times": "Horaires de prière",
  "Times unavailable: connect the screen to the internet once.": "Horaires indisponibles : connectez l'écran à Internet une fois.",
  "Loading…": "Chargement…",
+ "Could not load": "Impossible de charger",
  "Next Prayer": "Prochaine prière",
  "Preparing…": "Préparation…",
  "Playing in the launcher only": "Lecture dans le lanceur uniquement",
