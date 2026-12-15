@@ -1,0 +1,128 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><base href="../app/">
+<link rel="stylesheet" href="css/launcher.css"><link rel="stylesheet" href="css/custom.css">
+<style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden}body{background:linear-gradient(180deg,#16202c 0%,#1d2a3a 100%)}
+#state{position:fixed;left:-9999px;top:0;font:14px monospace;white-space:pre-wrap}</style></head>
+<body>
+<script>
+/* hikam-home-shot.html (v8.9.143): the REAL Wisdom home grid from prayer-page.js, drawn with a group list of any length.
+   #n3 draws three groups, #n0 none; no hash draws the shipped nineteen. The point is the random-wisdom button's cell and
+   where the remote starts: with fewer than eight groups the button used to be missing and the build threw.
+   The state line sits off-screen so the screenshot is only the page. */
+window.__errs=[]; window.onerror=function(m,s,l){__errs.push(m+" @"+(s||"").split("/").pop()+":"+l);};
+window.ST={steps:[],toasts:[],lazy:"",lazyAll:[],opens:[]};
+var en=location.hash.indexOf("en")>=0, N=19;
+if(location.hash.indexOf("n0")>=0) N=0; else if(location.hash.indexOf("n3")>=0) N=3; else if(location.hash.indexOf("n7")>=0) N=7;
+if(en){document.documentElement.dir="ltr";document.documentElement.lang="en";}
+</script>
+<script src="js/lang-ar.js"></script>
+<script>
+window.APL={
+  lang:en?"en":"ar", rtl:!en,
+  KEY:{LEFT:37,UP:38,RIGHT:39,DOWN:40,ENTER:13,RETURN:10009,ESC:27,BACKSPACE:8},
+  digits:function(x){return String(x);},
+  t:function(x){return (en||!window.APL_LANG_AR[x])?x:window.APL_LANG_AR[x];},
+  enx:function(x){return x;},
+  deg:function(x){return x+"°";},
+  toast:function(){},
+  sound:{tick:function(){},select:function(){},ok:function(){},back:function(){},error:function(){},move:function(){}},
+  pushNav:function(){},
+  lazyLoad:function(p,cb){ ST.lazy="asked:"+p; ST.lazyAll.push(p); var sc=document.createElement("script"); sc.src=p; sc.onload=function(){ST.lazy="loaded:"+p+":hikam="+!!window.APL.hikam;cb(true);}; sc.onerror=function(){ST.lazy="failed:"+p;cb(false);}; document.head.appendChild(sc); },
+  prayer:{
+    today:function(){return null;}, refresh:function(){return {then:function(){}};}, widgetHtml:function(){return "";},
+    hijri:function(){return "١ ذو الحجة ١٤٤٧هـ";}, cityName:function(){return "القاهرة";},
+    alertsOn:function(){return true;}, summerOn:function(){return false;}, namesOn:function(){return false;},
+    scaleOf:function(){return 0;}, source:function(){return null;}, iqama:function(){return null;},
+    setAlerts:function(){}, setSummer:function(){}, setNames:function(){},
+    next:function(){return null;}, night:function(){return false;}, left:function(){return null;},
+    state:function(){return {error:null};}, list:function(){return [];}, dayTimes:function(){return null;},
+    names:function(){return [];}, nameOf:function(){return "";}, hhmm:function(){return "";},
+    iqamaOf:function(){return 0;}, adjOf:function(){return 0;}, cityKey:function(){return "";}, todayKey:function(){return "";},
+    ensureMonth:function(){return {then:function(){}};}, setAdj:function(){}, setCity:function(){}, setIqama:function(){}, resetAdj:function(){}
+  },
+  radio:{onChange:function(){}, state:function(){return {playing:false,starting:false,mode:"launcher"};}, pause:function(){}, idle:function(){}, url:function(){return null;}, icons:function(){}, play:function(){}, stop:function(){}, toggle:function(){}},
+  radioStations:{list:[{id:"quran",nameAr:"إذاعة القرآن الكريم",nameEn:"Quran Radio",lang:"ar"}], get:function(){return null;}},
+  weather:{get:function(){return null;}, placeName:function(){return null;}},
+  tasks:{badge:function(){return "";}}, personal:{open:function(){}}, quranAudio:{open:function(){}},
+  adhkarLib:{loaded:function(){return true;}}, dataUsage:{panel:function(){}},
+  sys:{pref:function(k){ if(k==="sleepAt")return Date.now()+30*60000; if(k==="sleepTimer")return 30; return null; }, onPref:function(){}, setPref:function(){}}
+};
+/* no APL.hikam here: the page loads js/hikam.js itself, the way the TV does on the first tap */
+</script>
+<script src="js/icons.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/adhkar.js"></script>
+<script src="js/adhkar-info.js"></script>
+<script src="js/islamic.js"></script>
+<script src="js/prayer-page.js"></script>
+<script>
+/* The button path, driven with the app's own keys. The group list starts empty on purpose (the trap below), so the first
+   OK on a section goes through the real lazy load: js/hikam.js arrives, the reader opens on the section the focus was on,
+   and Back closes it. #reader stops with the reader open (for a screenshot of it), #fail makes the module never arrive,
+   so the home grid's loading row has to become the failure row. The state line sits off-screen. */
+var ST = window.ST;
+(function () { var hk; Object.defineProperty(APL, "hikam", { configurable: true, get: function () { return hk; }, set: function (v) {
+  if (v && v.open) { var o = v.open; v.open = function (g) { ST.opens.push(g); return o.apply(v, arguments); }; }
+  hk = v;
+} }); })();
+function k(c, n) { for (var i = 0; i < (n || 1); i++) document.dispatchEvent(new KeyboardEvent("keydown", { keyCode: c, bubbles: true, cancelable: true })); }
+function tiles() { return document.querySelectorAll(".adhh-tile"); }
+function focusedIdx() { var t = tiles(), i; for (i = 0; i < t.length; i++) if (t[i].classList.contains("is-focused")) return i; return -1; }
+function nameAt(i) { var t = tiles()[i]; if (!t) return "?"; var n = t.querySelector(".adhh-name"); return n ? n.textContent.trim() : "?"; }
+function box() { return document.querySelector(".hk-box"); }
+function headTxt() { var h = document.querySelector(".hk-head h1"); return h ? h.textContent.trim() : ""; }
+function wisdom() { var t = document.querySelector(".hk-text"); return t ? t.textContent.trim().slice(0, 30) : ""; }
+function loading() { return /جارٍ القراءة/.test(wisdom()); }
+function note(s) { ST.steps.push(s); }
+function dump() {
+  var pre = document.createElement("pre"); pre.id = "state";
+  pre.textContent = "MODE=" + (location.hash || "#ok") + " steps=" + ST.steps.join(" | ") + " errs=" + (__errs.join(";") || "none");
+  document.body.appendChild(pre);
+}
+if (location.hash.indexOf("fail") >= 0) {
+  APL.toast = function (m) { ST.toasts.push(m); };
+  APL.lazyLoad = function (p, cb) { setTimeout(function () { cb(false); }, 60); };
+}
+function waitFor(test, then, limit) {
+  var t0 = Date.now();
+  (function poll() {
+    if (test()) { then(true); return; }
+    if (Date.now() - t0 > (limit || 5000)) { then(false); return; }
+    setTimeout(poll, 100);
+  })();
+}
+setTimeout(function () {
+  try { APL.prayerPage.open(); APL.prayerPage.openHekam(); } catch (e) { __errs.push("OPEN: " + e.message); }
+  if (location.hash.indexOf("fail") >= 0) {
+    waitFor(function () { var l = document.querySelector(".aplx-row__label"); return l && l.textContent.indexOf("جارٍ") < 0; }, function () {
+      var lbl = document.querySelector(".aplx-row__label");
+      note("row=" + (lbl ? lbl.textContent.trim() : "none") + " tiles=" + tiles().length + " toasts=" + ST.toasts.length + "(" + ST.toasts.join("/") + ")");
+      dump();
+    }, 5000);
+    return;
+  }
+  waitFor(function () { return tiles().length > 0; }, function () {
+    note("afterOpen focus=" + focusedIdx() + "(" + nameAt(focusedIdx()) + ") tiles=" + tiles().length);
+    k(39);                                    /* RIGHT: one cell along from the random button */
+    setTimeout(function () {
+      var was = focusedIdx(), wasName = nameAt(was);
+      note("afterRight focus=" + was + "(" + wasName + ")");
+      k(13);                                  /* OK on that section */
+      waitFor(function () { return !!box(); }, function (opened) {
+        if (!opened) { note("reader=never opened lazyAll=" + ST.lazyAll.join("+")); dump(); return; }
+        waitFor(function () { return !loading(); }, function (loaded) {
+          note("reader=open header=" + headTxt() + " wisdom=" + wisdom() + " opens=" + JSON.stringify(ST.opens));
+          if (location.hash.indexOf("reader") >= 0) { dump(); return; }
+          k(10009);                           /* Back out of the reader */
+          waitFor(function () { return !box(); }, function (closed) {
+            setTimeout(function () {
+              note("afterBack reader=" + (closed ? "closed" : "still open") + " focus=" + focusedIdx() + "(" + nameAt(focusedIdx()) + ") expected=" + was + " sameCell=" + (focusedIdx() === was) + " tiles=" + tiles().length);
+              dump();
+            }, 250);
+          });
+        }, 5000);
+      });
+    }, 300);
+  });
+}, 400);
+</script>
+</body></html>
