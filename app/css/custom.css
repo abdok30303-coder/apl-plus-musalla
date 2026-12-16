@@ -1516,6 +1516,9 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 @font-face { font-family: "APL Hafs"; src: url("../fonts/AmiriQuran.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 .mq {
     --mq-green: var(--aplx-acc); --mq-ink: #f4f7f2; --mq-muted: #aebcb3;
+    /* v8.9.144: the ayah highlight is the owner's warm gold, not the app's green: a muted gold that sits with the
+       frame's #D4AF37 and never reads as fluorescent over the page */
+    --mq-mark: #C6A040; --mq-mark-rgb: 198,160,64;
     --mq-card: rgba(255,255,255,.055); --mq-stroke: rgba(217,242,225,.14);
     display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 34;
     padding: 38px; box-sizing: border-box; color: var(--mq-ink); direction: rtl;
@@ -1563,7 +1566,7 @@ body.wall-tint .scrim { background-image: linear-gradient(180deg, var(--wall-tin
 .mq__basmala { text-align: center; color: var(--mq-ink); line-height: 2.5; margin: 3px 0 12px; }
 .mq__flow { text-align: justify; text-align-last: right; padding-bottom: 22px; }
 .mq__ayah { border-radius: 8px; padding-top: 7px; padding-bottom: 8px; }
-.mq__ayah.is-target { background: rgba(var(--aplx-acc-rgb),.15); box-shadow: 0 2px 0 var(--mq-green); }
+.mq__ayah.is-target { background: rgba(var(--mq-mark-rgb),.16); box-shadow: 0 2px 0 var(--mq-mark); }
 .mq__ayah-number { color: var(--mq-green); font-size: .7em; white-space: nowrap; }
 .mq__progress { background: rgba(255,255,255,.07); height: 4px; border-radius: 5px; overflow: hidden; margin: 16px 4px 8px; flex: none; }
 .mq__progress i { display: block; height: 100%; background: var(--mq-green); }
@@ -2166,10 +2169,10 @@ body.mihrab-active .hekam-w__text {
 /* v8.7.28: the verse frame is hidden by default (js/quran.js adds .hl-on while the viewer moves down verse by verse); a soft fill only: no
    box-shadow ring, no transition, no hover, so moving it costs one cheap repaint. */
 .mq__paper.hl-on .mq__ayah.is-active-ayah {
-    background: rgba(var(--aplx-acc-rgb), 0.11);
+    background: rgba(var(--mq-mark-rgb), 0.12);
 }
 .theme-light .mq__paper.hl-on .mq__ayah.is-active-ayah {
-    background: rgba(48, 209, 88, 0.12);
+    background: rgba(212, 175, 55, 0.16);
 }
 
 /* Tafsir Modal Overlay */
@@ -4277,11 +4280,11 @@ html[dir="rtl"] .aplpage__netl, html[dir="rtl"] .aplpage__netr { direction: rtl;
     box-shadow: none !important;
 }
 .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
-    background: rgba(var(--aplx-acc-rgb), 0.11) !important;
+    background: rgba(var(--mq-mark-rgb), 0.12) !important;
     box-shadow: none !important;
 }
 .theme-light .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah {
-    background: rgba(48, 209, 88, 0.12) !important;
+    background: rgba(212, 175, 55, 0.16) !important;
 }
 
 /* v8.7.75: Ramadan decorations (body.rd-on) and the crescent in the wisdom window */
@@ -4797,17 +4800,17 @@ body.quran-audio-active .qa-widget-slot .statusx--qa > .cg__glass--w { display: 
    neighbouring lines stacked into darker strips. Each line fragment now paints ONE opaque marker band in a colour picked per Mushaf look (the old
    translucent tint blended onto that look), trimmed by the overlap (.2em top and bottom) so bands touch but never stack. The verse text and number keep
    the look's own colours. */
-.mq__paper { --hlc: rgba(70,130,60,.5); }
-.mq__paper.hl-on.is-paper { --hlc: rgba(170,222,100,.42); }
-.mq__paper.hl-on.is-paper.is-sepia { --hlc: rgba(170,210,90,.42); }
-.mq__paper.hl-on.is-paper.is-soft { --hlc: rgba(120,214,120,.38); }
-.mq__paper.hl-on.is-night { --hlc: rgba(110,190,70,.5); }
-.theme-light .mq__paper.hl-on { --hlc: rgba(130,220,90,.38); }
-.theme-light .mq__paper.hl-on.is-paper { --hlc: rgba(170,222,100,.42); }
-.theme-light .mq__paper.hl-on.is-paper.is-sepia { --hlc: rgba(170,210,90,.42); }
-.theme-light .mq__paper.hl-on.is-paper.is-soft { --hlc: rgba(120,214,120,.38); }
-.theme-light .mq__paper.hl-on.is-night { --hlc: rgba(110,190,70,.5); }
-.hi-contrast .mq__paper.hl-on { --hlc: rgba(255,242,60,.5); }
+.mq__paper { --hlc: rgba(206,168,62,.50); }
+.mq__paper.hl-on.is-paper { --hlc: rgba(212,175,55,.42); }
+.mq__paper.hl-on.is-paper.is-sepia { --hlc: rgba(196,152,52,.44); }
+.mq__paper.hl-on.is-paper.is-soft { --hlc: rgba(206,174,84,.40); }
+.mq__paper.hl-on.is-night { --hlc: rgba(206,166,70,.46); }
+.theme-light .mq__paper.hl-on { --hlc: rgba(212,175,55,.38); }
+.theme-light .mq__paper.hl-on.is-paper { --hlc: rgba(212,175,55,.42); }
+.theme-light .mq__paper.hl-on.is-paper.is-sepia { --hlc: rgba(196,152,52,.44); }
+.theme-light .mq__paper.hl-on.is-paper.is-soft { --hlc: rgba(206,174,84,.40); }
+.theme-light .mq__paper.hl-on.is-night { --hlc: rgba(206,166,70,.46); }
+.hi-contrast .mq__paper.hl-on { --hlc: rgba(255,214,64,.5); }
 .mq__paper.hl-on .mq__ayah.is-active-ayah,
 .mq__paper.hl-on .mq__ayah.is-target.is-active-ayah,
 .theme-light .mq__paper.hl-on .mq__ayah.is-active-ayah,
