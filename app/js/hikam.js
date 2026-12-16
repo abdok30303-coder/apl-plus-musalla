@@ -65,7 +65,9 @@
     }
     /* v8.9.119: the same two prefs the hadith window reads: the reader's type size and ink colour */
     function sizePref() { var v = Number(APL.sys && APL.sys.pref ? APL.sys.pref("readerFontSize") : 0); return (v >= 32 && v <= 56) ? v / 56 : 1; }
-    /* v8.9.119: the same reading scale as the hadith window in the two approved designs (58px / 600 / 1.9) */
+    /* v8.9.119: the same reading scale as the hadith window in the two approved designs (58px / 600 / 1.9).
+       v8.9.144: 58px is their floor now, not their only size - as a flat size, multiplied by the smallest saved
+       readerFontSize, it was the 33px wisdom the owner photographed at three metres. */
     function themeBase() { var t = readerTheme(); return (t === "calm-blue" || t === "calm-olive") ? 58 : 0; }
     var INK = { cream: "#F3E7CF", gold: "#E8C86A", sand: "#DCC9A2", ivory: "#FFF4E0" };
     function inkPref() { var c = APL.sys && APL.sys.pref ? APL.sys.pref("readerFontColor") : ""; return INK[c] || ""; }
@@ -145,6 +147,10 @@
             ".hk-s-lawha .hk-medal{display:flex;width:150px;height:150px;margin:10px auto 0}.hk-s-lawha .hk-star,.hk-s-lawha .hk-star2{opacity:.55}" +
             ".hk-s-minbar .hk-medal{display:flex;width:150px;height:150px}.hk-s-minbar .hk-mb{display:none}" +
             ".hk-niche{box-shadow:inset 0 0 110px rgba(var(--hk),.16),inset 0 0 0 1px rgba(212,175,55,.4),0 30px 60px rgba(0,0,0,.7)}" +
+            /* v8.9.144: a wisdom too long for the card gives up the medallion before it gives up its size -
+               the text gets the height the medallion held, the way the hadith window already does */
+            ".hk-box.hk-long .hk-medal{display:none}" +
+            ".hk-box.hk-tight .hk-text{line-height:1.6}" +
             ".hk-in{animation:hkin .55s cubic-bezier(.2,.7,.2,1)}" +
             "@keyframes hkin{from{opacity:.25;transform:translateY(14px)}to{opacity:1;transform:none}}" +
             "@keyframes hkglow{0%{opacity:1;transform:scale(1.25)}100%{opacity:.65;transform:scale(1)}}" +
@@ -228,14 +234,87 @@
         });
     }
 
-    function fontFor(n) { return n <= 90 ? 68 : n <= 170 ? 56 : n <= 260 ? 47 : n <= 350 ? 41 : 36; }
+    /* ---------------- the reading size (v8.9.144) ----------------
+       The size is set for a television about three metres away, not for a hand-held screen. The old ladder topped
+       out at 68px and fell to 36px for the long wisdoms, and its step-down loop could take a wisdom all the way to
+       26px - phone text on a TV. The ladder below is the size each length is meant to get; the room the look really
+       leaves (the column width and the height under the medallion) caps it, and FS_MIN is a floor that keeps even the
+       longest wisdom legible. Nothing is ever cut: if the floor still does not fit, the medallion goes first and the
+       line height tightens as a last resort. */
+    var FS_MIN = 40, FS_MAX = 96, LONG_AT = 170;
+    function fontFor(n) { return n <= 90 ? 96 : n <= LONG_AT ? 80 : n <= 260 ? 66 : n <= 350 ? 56 : 44; }
+    /* Amiri sets about 0.38em per letter and a line is 1.75em tall, so a wisdom of n letters fits the w x h the look
+       leaves when fs <= sqrt(w*h / (0.665*n)); the 2px step-down below is the safety net when a line breaks early */
+    function roomSize(w, h, n) { return (w > 0 && h > 0) ? Math.floor(Math.sqrt((w * h) / (0.665 * Math.max(1, n)))) : 0; }
+    function floorFor(skin, pref) { return Math.round((skin === "mushaf" ? FS_MIN - 4 : FS_MIN) * Math.max(pref, 0.85)); }
+    /* The medallion's height is only usable in a look with straight sides: the mihrab arch narrows exactly where the
+       medallion sits, so the room it frees there is behind the frame's curve. The calm cards, the minbar, the plaque
+       and the open book can give it up; the arch keeps it. */
+    function canDropMedallion() {
+        var t = readerTheme();
+        return t === "calm-blue" || t === "calm-olive" || st.skin === "minbar" || st.skin === "lawha" || st.skin === "mushaf";
+    }
+    function overflows() { return !!(st && st.text && st.text.scrollHeight && st.text.scrollHeight > st.text.clientHeight + 1); }
     function restart(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
+
+    /* size one wisdom into the room the current look leaves. Called on every paint, and again once the font has
+       loaded: the old loop measured once, before Amiri was ready, and a slow TV kept whatever that first frame said. */
+    function sizeText() {
+        if (!box || !st || !st.text || !st.bodyEl) return;
+        var n = Math.max(1, String(st.text.textContent || "").length), pref = sizePref();
+        var want = Math.round(Math.max(themeBase(), fontFor(n) * (SKIN_MUL[st.skin] || 1)) * pref);
+        var floor = floorFor(st.skin, pref), fs = want, room = 0, w, h;
+        box.classList.remove("hk-long", "hk-tight");
+        w = st.text.clientWidth || st.bodyEl.clientWidth || 0;
+        h = st.bodyEl.clientHeight || 0;
+        if (w > 0 && h > 0) {
+            room = roomSize(w, h, n);
+            if (room > 0 && room < fs) fs = room;
+            /* a passage - not a saying - gives up the medallion for the height it holds, where the look has straight
+               sides to use it; a short wisdom keeps the medallion and is read inside it */
+            if (canDropMedallion() && (n > LONG_AT || fs < floor)) {
+                box.classList.add("hk-long");
+                var h2 = st.bodyEl.clientHeight || 0, room2 = roomSize(w, h2, n);
+                if (room2 > fs + 2) { fs = room2; room = room2; } else box.classList.remove("hk-long");
+            }
+        }
+        /* the floor is what a television three metres away needs, but the card has the last word: a text the card
+           cannot hold at the floor is set at the size the card does hold, never cut */
+        var lower = room > 0 ? Math.min(floor, room) : floor, guard = 0;
+        fs = Math.min(FS_MAX, Math.max(fs, lower));
+        st.text.style.fontSize = fs + "px";
+        while (overflows() && fs > lower && guard++ < 90) { fs -= 2; st.text.style.fontSize = fs + "px"; }
+        if (overflows()) {
+            box.classList.add("hk-tight");
+            guard = 0;
+            while (overflows() && fs > 24 && guard++ < 90) { fs -= 2; st.text.style.fontSize = fs + "px"; }
+        }
+    }
+    /* the first paint can land before Amiri has loaded (a TV decodes the woff2 slowly), so the size is measured
+       again once the font is ready and on the next frame; the node check keeps a later wisdom from being re-sized. */
+    function refit() {
+        if (!st || !st.text) return;
+        var node = st.text, tries = 0;
+        var again = function () {
+            if (!st || st.text !== node || tries++ > 4) return;
+            sizeText();
+            if (overflows() && tries < 4) later(again);
+        };
+        later(again);
+        if (global.document && global.document.fonts && global.document.fonts.ready && global.document.fonts.ready.then) {
+            global.document.fonts.ready.then(function () { tries = 0; again(); });
+        }
+    }
+    function later(fn) {
+        if (typeof global.requestAnimationFrame === "function") global.requestAnimationFrame(fn);
+        else if (typeof global.setTimeout === "function") global.setTimeout(fn, 60);
+    }
 
     function paint() {
         if (!box || !st) return;
         /* v8.9.143: never dereference a position the section cannot hold - a bad stored index used to throw here */
         if (!st.items || !st.ord || !st.items[st.ord[st.pos]]) return;
-        var it = st.items[st.ord[st.pos]], ref = cleanRef(it.ref), g = st.g, fs;
+        var it = st.items[st.ord[st.pos]], ref = cleanRef(it.ref), g = st.g;
         box.style.setProperty("--hk", HUES[g.id] || "232,182,76");
         box.setAttribute("data-pat", String(st.gi % 4));
         box.className = "hk-box apl-gbox hk-s-" + st.skin;
@@ -243,12 +322,9 @@
         st.headS.textContent = st.rand ? "" : dg(st.pos + 1) + " / " + dg(st.items.length);
         if (st.iconFor !== g.id) { st.ico.innerHTML = APL.icon ? APL.icon(g.icon, 50, 1.4) : ""; st.iconFor = g.id; }
         st.text.textContent = it.text;
-        fs = Math.round((themeBase() || Math.round(fontFor(String(it.text).length) * (SKIN_MUL[st.skin] || 1))) * sizePref());
-        st.text.style.fontSize = fs + "px";
         st.text.style.color = inkPref() || "";
-        /* never cut a wisdom: if the niche is too short for it, step the type down until it fits */
-        var fl = st.skin === "mushaf" ? 24 : 26;
-        while (fs > fl && st.text.scrollHeight > st.text.clientHeight + 1) { fs -= 2; st.text.style.fontSize = fs + "px"; }
+        sizeText();
+        refit();
         st.src.textContent = "";
         if (ref) { st.src.appendChild(document.createTextNode(T("المصدر: ", "Source: ") + ref)); }
         else {
@@ -419,5 +495,6 @@
             cb(GROUPS.map(function () { return 0; }), true);
         });
     }
-    APL.hikam = { open: open, close: close, groups: GROUPS, counts: counts, _clampPos: clampPos, _wholeIn: wholeIn, _loadJSON: loadJSON };
+    APL.hikam = { open: open, close: close, groups: GROUPS, counts: counts, _clampPos: clampPos, _wholeIn: wholeIn, _loadJSON: loadJSON,
+                  _fit: { fontFor: fontFor, roomSize: roomSize, floorFor: floorFor, min: FS_MIN, max: FS_MAX } };
 })(window);
