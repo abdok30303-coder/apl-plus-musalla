@@ -52,10 +52,15 @@ jobs:
             echo "::error::Missing $file for $TAG, and no release named $TAG exists. Commit the .wgt, or upload it by hand."
             exit 1
           fi
+          # v8.9.146: the .sha256 goes up with the .wgt, and an existing release is still made the latest -
+          # a hand-made release used to end up with the package only, and the upload path never set --latest.
+          assets="$file"
+          if [ -f "$file.sha256" ]; then assets="$file $file.sha256"; fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$file" --clobber
+            gh release upload "$TAG" $assets --clobber
+            gh release edit "$TAG" --latest
           else
-            gh release create "$TAG" "$file" --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest \
+            gh release create "$TAG" $assets --target "$GITHUB_SHA" --title "Salah Launcher v${ver}" --latest \
               --notes "Install the .wgt with Apps2Samsung (custom .wgt). Own package IDs (APLMusalla*): it installs next to APL Launcher and does not replace it. If you have 8.7.17 installed, uninstall it first. MIT licensed, see LICENSE. Tested by the maintainer on a real Samsung TV."
           fi
       - name: Retire superseded files (older builds used APL Launcher's ids or the old name)
