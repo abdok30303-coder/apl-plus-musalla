@@ -241,8 +241,14 @@
        leaves (the column width and the height under the medallion) caps it, and FS_MIN is a floor that keeps even the
        longest wisdom legible. Nothing is ever cut: if the floor still does not fit, the medallion goes first and the
        line height tightens as a last resort. */
-    var FS_MIN = 40, FS_MAX = 96, LONG_AT = 170;
-    function fontFor(n) { return n <= 90 ? 96 : n <= LONG_AT ? 80 : n <= 260 ? 66 : n <= 350 ? 56 : 44; }
+    /* 17 Dec 2026 (owner): «الحكم ... بتبقي خطها صغير». Measured on 8.9.144 across 24 wisdoms from five doors and the
+       random button: median 58px, minimum 39px, seven of the twenty-four under 48px, two of them forced into hk-tight.
+       The reader was never opening small from one door and big from another - every path runs this same function -
+       it was the long passages giving up the screen. The floor is 48 now (44 on the mushaf look, where the column is
+       narrower), the long tiers start higher (60 and 52 instead of 56 and 44), and the forced shrink is the last
+       resort at 36px instead of 24: a television three metres away reads 48, not 39. */
+    var FS_MIN = 48, FS_MAX = 96, LONG_AT = 170;
+    function fontFor(n) { return n <= 90 ? 96 : n <= LONG_AT ? 80 : n <= 260 ? 66 : n <= 350 ? 60 : 52; }
     /* Amiri sets about 0.38em per letter and a line is 1.75em tall, so a wisdom of n letters fits the w x h the look
        leaves when fs <= sqrt(w*h / (0.665*n)); the 2px step-down below is the safety net when a line breaks early */
     function roomSize(w, h, n) { return (w > 0 && h > 0) ? Math.floor(Math.sqrt((w * h) / (0.665 * Math.max(1, n)))) : 0; }
@@ -250,9 +256,11 @@
     /* The medallion's height is only usable in a look with straight sides: the mihrab arch narrows exactly where the
        medallion sits, so the room it frees there is behind the frame's curve. The calm cards, the minbar, the plaque
        and the open book can give it up; the arch keeps it. */
+    /* 17 Dec 2026 (owner, measured): the medallion was only given up in some looks, so on the default one a long
+       passage kept the medallion and lost the height it holds - which is where the 39px came from. The height is
+       the text's, in every look: the medallion steps aside whenever a passage needs its room. */
     function canDropMedallion() {
-        var t = readerTheme();
-        return t === "calm-blue" || t === "calm-olive" || st.skin === "minbar" || st.skin === "lawha" || st.skin === "mushaf";
+        return true;
     }
     function overflows() { return !!(st && st.text && st.text.scrollHeight && st.text.scrollHeight > st.text.clientHeight + 1); }
     function restart(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
@@ -287,7 +295,7 @@
         if (overflows()) {
             box.classList.add("hk-tight");
             guard = 0;
-            while (overflows() && fs > 24 && guard++ < 90) { fs -= 2; st.text.style.fontSize = fs + "px"; }
+            while (overflows() && fs > 36 && guard++ < 90) { fs -= 2; st.text.style.fontSize = fs + "px"; }
         }
     }
     /* the first paint can land before Amiri has loaded (a TV decodes the woff2 slowly), so the size is measured
