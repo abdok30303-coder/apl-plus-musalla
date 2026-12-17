@@ -256,13 +256,30 @@
     /* The medallion's height is only usable in a look with straight sides: the mihrab arch narrows exactly where the
        medallion sits, so the room it frees there is behind the frame's curve. The calm cards, the minbar, the plaque
        and the open book can give it up; the arch keeps it. */
-    /* 17 Dec 2026 (owner, measured): the medallion was only given up in some looks, so on the default one a long
-       passage kept the medallion and lost the height it holds - which is where the 39px came from. The height is
-       the text's, in every look: the medallion steps aside whenever a passage needs its room. */
+    /* 17 Dec 2026 (owner, 5:51am): «الحكمة بقت طالعه بره البرواز». Giving the medallion's height to the text on
+       every look pushed the first line past the frame's inner edge - the frame is part of the page, not spare
+       room. The medallion is kept where it was kept before, and the text shrinks inside the frame instead. */
     function canDropMedallion() {
-        return true;
+        var t = readerTheme();
+        return t === "calm-blue" || t === "calm-olive" || st.skin === "minbar" || st.skin === "lawha" || st.skin === "mushaf";
     }
-    function overflows() { return !!(st && st.text && st.text.scrollHeight && st.text.scrollHeight > st.text.clientHeight + 1); }
+    /* 17 Dec 2026 (owner): «الفيضان مرفوض». The old check only asked the text box whether its content was taller
+       than itself - but the box grows with its text, so a passage could grow past the frame's inner edge and the
+       check still said "fits". The frame is the measure now: the text's own box, the body it sits in, and the
+       source line under it all have to hold it. */
+    function overflows() {
+        if (!st || !st.text || !st.bodyEl) return false;
+        var t = st.text;
+        if (t.scrollHeight && t.clientHeight && t.scrollHeight > t.clientHeight + 1) return true;
+        try {
+            var tr = t.getBoundingClientRect(), br = st.bodyEl.getBoundingClientRect();
+            if (!tr.height || !br.height) return false;
+            if (tr.bottom > br.bottom + 1 || tr.top < br.top - 1) return true;
+            var inner = box ? box.getBoundingClientRect() : null;
+            if (inner && (tr.bottom > inner.bottom - 2 || tr.top < inner.top + 2)) return true;
+        } catch (e) {}
+        return false;
+    }
     function restart(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
 
     /* size one wisdom into the room the current look leaves. Called on every paint, and again once the font has
@@ -295,7 +312,9 @@
         if (overflows()) {
             box.classList.add("hk-tight");
             guard = 0;
-            while (overflows() && fs > 36 && guard++ < 90) { fs -= 2; st.text.style.fontSize = fs + "px"; }
+            /* 17 Dec 2026 (owner): «لو لازم يقلّ عن ٤٨ في الحالات الطويلة يبقى يقلّ، الفيضان مرفوض». 36 was still a
+               floor of its own; the frame decides now, and 28 is only where the loop stops asking. */
+            while (overflows() && fs > 28 && guard++ < 120) { fs -= 2; st.text.style.fontSize = fs + "px"; }
         }
     }
     /* the first paint can land before Amiri has loaded (a TV decodes the woff2 slowly), so the size is measured
