@@ -20,8 +20,8 @@ var hk = read("app/js/hikam.js");
 /* 1. the two pickers carry the same metrics: two columns each, and one name size for both */
 assert.ok(/\.qa-modal-inner--surah \.qa-surah-grid \{[\s\S]*?grid-template-columns: repeat\(2, 1fr\)/.test(css),
     "the surah grid is not two columns like the reciter grid");
-assert.ok(/\.qa-modal-inner--surah \.qa-surah-item \{ padding: 14px 20px; border-radius: 14px; \}/.test(css),
-    "the surah rows do not take the reciter rows' padding");
+assert.ok(/\.qa-modal-inner--surah \.qa-surah-item \{ padding: 9px 16px; border-radius: 10px; min-height: 62px; \}/.test(css),
+    "the surah rows do not take the reciter rows' padding and height");
 var shared = /\.qa-modal-inner--surah \.qa-surah-item \.qa-item-name,[\s\S]*?\.qa-modal-inner--reciter \.qa-reciter-item\.is-focused \.qa-rec-name \{\s*font-size: 26px !important;/.exec(css);
 assert.ok(shared, "the two pickers do not share one name size (26px) for the plain and the focused row");
 
@@ -42,8 +42,16 @@ var floor = /var FS_MIN = (\d+), FS_MAX = (\d+), LONG_AT = (\d+);/.exec(hk);
 assert.ok(floor, "FS_MIN/FS_MAX/LONG_AT were not found");
 assert.ok(parseInt(floor[1], 10) >= 48, "the reader floor is below 48px (a television three metres away)");
 assert.ok(/n <= 350 \? 60 : 52/.test(hk), "the long-text tiers are not 60/52");
-assert.ok(/while \(overflows\(\) && fs > 36 &&/.test(hk), "the forced shrink still goes below 36px");
-assert.ok(/function canDropMedallion\(\) \{\s*return true;/.test(hk),
-    "the medallion is still kept on some looks, which takes the height the long text needs");
+/* 17 Dec 2026 (owner, 5:51am): «الفيضان مرفوض» - the frame decides the size, not a floor of its own */
+assert.ok(/while \(overflows\(\) && fs > 28 &&/.test(hk), "the forced shrink stops above 28px, so a passage can spill");
+assert.ok(/tr\.bottom > br\.bottom \+ 1 \|\| tr\.top < br\.top - 1/.test(hk),
+    "overflows() does not measure the text against the body it sits in");
+assert.ok(/function canDropMedallion\(\) \{\s*var t = readerTheme\(\);/.test(hk),
+    "the medallion is given up on every look, which pushed the text past the frame's inner edge");
+/* the surah page takes the reciter page's own numbers */
+assert.ok(/\.qa-modal-inner--rec\.qa-modal-inner--surah \{\s*width: 78% !important;\s*max-width: 1240px !important;/.test(css),
+    "the surah panel is not the reciter panel's size");
+assert.ok(/\.qa-modal-inner--surah \.qa-surah-item \{ padding: 9px 16px; border-radius: 10px; min-height: 62px; \}/.test(css),
+    "a surah row is not a reciter row");
 
 console.log("ok   pickers share their metrics, focus changes no name size, and the wisdom floor is 48px");
