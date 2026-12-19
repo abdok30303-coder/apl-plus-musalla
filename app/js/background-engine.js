@@ -40,8 +40,11 @@
         });
     }
 
+    /* v8.9.161: a probe never waits the full root deadline (sixty seconds on a screen whose Vetro answers in 22).
+       Boot and the alert route get twelve, and a timeout is the safe answer: the alarm route is used. */
+    var PROBE_MS = 12000;
     function execCheck(cmd) {
-        return sys.exec(cmd).then(function (r) {
+        return sys.exec(cmd, { timeout: PROBE_MS }).then(function (r) {
             if (!r) return false;
             if (r.ok === false) return false;
             if (r.exit_code !== undefined && Number(r.exit_code) !== 0) return false;
@@ -227,12 +230,22 @@
     }
 
     var availOkAt = 0;
+    /* v8.9.156 (review): a "no" is never final. After a cold boot Vetro can take up to 90 s to connect its root agent,
+       so the question is asked again on its own at 0/10/30/60/120 s until it answers yes once. A good answer is still
+       reused for five minutes. */
+    var availTries = 0, availTriedAt = 0, AVAIL_GAPS = [0, 10000, 30000, 60000, 120000];
+    function availableRetry() {
+        if (availOkAt || availTries >= AVAIL_GAPS.length) return Promise.resolve(false);
+        if (Date.now() - availTriedAt < AVAIL_GAPS[Math.min(availTries, AVAIL_GAPS.length - 1)]) return Promise.resolve(false);
+        availTriedAt = Date.now(); availTries++;
+        return available();
+    }
     function available() {
         if (preview()) return Promise.resolve(false);
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
         if (availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
         if (checking) return checking;
-        checking = sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1").then(function (r) {
+        checking = sys.exec("command -v gst-launch-1.0 >/dev/null 2>&1 || command -v gst-launch >/dev/null 2>&1", { timeout: PROBE_MS }).then(function (r) {
             checking = null;
             if (!r || typeof r.ok !== "boolean" || r.exit_code === undefined) { state.why = "vetro unreachable (port 8099)"; return false; }
             if (r.ok !== true || Number(r.exit_code) !== 0) { state.why = "no gstreamer"; return false; }
@@ -732,6 +745,7 @@
     APL.bgAudio = {
         scriptPath: PERSIST_SCRIPT,
         available: available,
+        availableRetry: availableRetry,
         install: install,
         start: start,
         stop: stop,

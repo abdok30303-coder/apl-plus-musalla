@@ -28,7 +28,8 @@ function pairing(ctx) {
             getItem: function (k) { return store[k] === undefined ? null : store[k]; },
             setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; }
         },
-        bridgeRequest: ctx.bridgeRequest
+        bridgeRequest: ctx.bridgeRequest,
+        vetroRoute: ctx.bridgeRequest
     };
     w.window = w; w.global = w;
     vm.runInNewContext(pairCode, w);
@@ -176,7 +177,7 @@ r1.restartVetroService().then(function (id) {
 }).catch(function (e) { console.error("FAIL " + (e && e.stack || e)); process.exit(1); });
 
 /* ---------- 3. the waits that were too short ---------- */
-assert.ok(/\}, 6000\);/.test(sys), "the bridge token wait is 6 s, not 1.5 s");
+assert.ok(/\}, 3500\);/.test(sys), "the bridge token wait is not 3.5 s (v8.9.163: it sits inside a four-second deadline)");
 assert.ok(/var VETRO_FIRST_MS = 6000, VETRO_RETRY_GAPS = \[1000, 2000, 4000\], VETRO_TOTAL_MS = 15000;/.test(sys),
     "Vetro gets 6 s, then 1 s / 2 s / 4 s apart, 15 s in all");
 assert.ok(/return vetroConnect\(\)\.then\(function \(r\) \{/.test(sys), "the reconnect uses the patient path and reports what came back");

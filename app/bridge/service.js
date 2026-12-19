@@ -12,9 +12,258 @@
  *      APLMusalla.Home is suspended behind YouTube, Netflix, IPTV, or HDMI inputs.
  */
 
+/* v8.9.158 (owner, 19 Dec 2026): on his screen the service started and its ports opened, and it never answered a
+   single message. In a Tizen Node service the platform object is not always a global, and a missing one made
+   openPorts() throw into a silent catch. Every way of getting it is tried once and the outcome is kept, so the
+   launcher can read which one worked (or that none did) instead of seeing silence. */
+var tz = null, tzWhy = "";
+(function () {
+    try { if (typeof tizen !== "undefined" && tizen && tizen.messageport) { tz = tizen; tzWhy = "global tizen"; return; } } catch (eG) {}
+    try {
+        var t = require("tizen");
+        if (t && t.messageport) { tz = t; tzWhy = "require('tizen')"; return; }
+        tzWhy = "require('tizen') gave no messageport";
+    } catch (eR) { tzWhy = "require('tizen') failed: " + String((eR && eR.message) || eR).slice(0, 80); }
+})();
+var svcState = { startedAt: Date.now(), api: tzWhy || "none", ports: {}, messages: 0, firstMessageAt: 0, lastReplyAt: 0,
+                 lastReplyErr: "", lastPath: "", errors: [], helloAt: 0 };
+function svcErr(where, e) {
+    try {
+        svcState.errors.push(where + ": " + String((e && e.message) || e).replace(/\s+/g, " ").slice(0, 110));
+        if (svcState.errors.length > 12) svcState.errors.shift();
+    } catch (e2) {}
+}
+function mp() { return (tz && tz.messageport) ? tz.messageport : null; }
+/* v8.9.160: the service keeps its own log - a ring of 200 lines, the same lines appended to a file, and the same
+   lines served over loopback so the launcher (or anyone with a browser on the TV) can read them without sdb. */
+/* v8.9.163: the path is computed after the requires, and the file is capped so it cannot grow for ever */
+var BRIDGE_LOG_FILE = (function () {
+    try { return pathMod.join(os.tmpdir(), "apl-bridge.log"); } catch (e) { return "/tmp/apl-bridge.log"; }
+})();
+var LOG_MAX_BYTES = 256 * 1024;
+var bridgeLog = [];
+function blog(line) {
+    var t = new Date().toISOString().slice(11, 19);
+    var one = t + " " + String(line == null ? "" : line).replace(/\s+/g, " ").slice(0, 220);
+    bridgeLog.push(one);
+    if (bridgeLog.length > 200) bridgeLog.shift();
+    try {
+        var st = null;
+        try { st = fs.statSync(BRIDGE_LOG_FILE); } catch (eS) {}
+        if (st && st.size > LOG_MAX_BYTES) fs.writeFileSync(BRIDGE_LOG_FILE, "");
+        fs.appendFileSync(BRIDGE_LOG_FILE, one + "\n");
+    } catch (e) {}
+}
+/* v8.9.160 (owner, 19 Dec 2026, from the architecture review): the loopback HTTP server is the PRIMARY channel to this
+   service, not a side door. A message port that silently never opens left the launcher with nothing; HTTP either
+   answers or it does not, and it says so in words. The port is opened before the message ports, and a failure to
+   open it does not stop the message ports from opening.
+   WHAT THIS PORT MAY DO: it is reachable by any process on the TV, so it runs a two-command allowlist (id, uname -r)
+   and nothing else. The full relay stays on the trusted message port, which Tizen limits to apps signed with this
+   package's certificate. */
+var started = false, httpState = "not started", statusCache = null, statusAt = 0, rooting = "unknown";
+var ALLOWED_CMDS = ["id", "uname -r"];
+var execQueue = [], execRunning = null, execSeen = {};
+
+function guard(name, fn) {
+    try { var r = fn(); blog("ok " + name); return r; }
+    catch (e) { svcErr(name, e); blog("FAIL " + name + ": " + String((e && e.stack) || e || "").slice(0, 180)); return null; }
+}
+
+/* one Vetro command at a time, sixty seconds, three waiting at most, identical requests merged, and a root that is
+   known not to be there is refused at once instead of burning twenty-two seconds */
+function vetroExec(cmd, cb) {
+    if (/\\/.test(cmd)) { blog("exec refused: backslash in the command (the root agent doubles them)"); cb("backslash in the command", 0, ""); return; }
+    /* v8.9.163: "id" is always allowed - it is how the root is measured, so refusing it when the last answer said
+       "down" would lock the measurement behind its own result */
+    if (cmd !== "id" && rooting === "down") { blog("exec refused: root_unavailable"); cb("root_unavailable", 0, ""); return; }
+    if (execSeen[cmd]) { execSeen[cmd].push(cb); return; }
+    var job = { cmd: cmd, at: Date.now(), cbs: [cb] };
+    execSeen[cmd] = job.cbs;
+    execQueue.push(job);
+    pumpExec();
+}
+
+var execRunning = null;
+function pumpExec() {
+    if (execRunning || !execQueue.length) return;
+    var job = execQueue.shift();
+    /* a request that waited too long is answered at once instead of running late */
+    if (Date.now() - job.at > 70000) { finishJob(job, "expired in the queue", 0, ""); pumpExec(); return; }
+    execRunning = job;
+    var t0 = Date.now();
+    var answered = false;
+    /* v8.9.163: a watchdog - if the transport never calls back, the job still ends and the queue moves on */
+    var watchdog = setTimeout(function () {
+        if (answered) return;
+        answered = true;
+        blog("exec '" + job.cmd.slice(0, 20) + "' watchdog after 65 s");
+        finishJob(job, "no answer from Vetro in 65 s", 0, "");
+        pumpExec();
+    }, 65000);
+    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: job.cmd }), 60000, function (err, status, text) {
+        if (answered) return;
+        answered = true;
+        clearTimeout(watchdog);
+        blog("exec '" + job.cmd.slice(0, 20) + "' " + (err ? "failed: " + String(err.message || err).slice(0, 50) : "HTTP " + status) + " " + (Date.now() - t0) + "ms");
+        if (!err && status >= 200 && status < 400 && job.cmd === "id") {
+            /* the proof comes from the answer's own text, not from a key we hope is there */
+            var all = String(text || "");
+            if (/uid=0/.test(all)) rooting = "up";
+            else if (/uid=\d+/.test(all)) rooting = "down";
+        }
+        finishJob(job, err ? String(err.message || err) : "", status, text);
+        pumpExec();
+    });
+}
+function finishJob(job, err, status, text) {
+    delete execSeen[job.cmd];
+    if (execRunning === job) execRunning = null;
+    for (var i = 0; i < job.cbs.length; i++) { try { job.cbs[i](err, status, text); } catch (e) {} }
+}
+
+function pollStatus() {
+    forwardToVetro("GET", "/status", "", 8000, function (err, status, text) {
+        statusAt = Date.now();
+        if (err) { blog("status failed: " + String(err.message || err).slice(0, 60)); return; }
+        try {
+            statusCache = JSON.parse(text);
+            var ag = statusCache && statusCache.agent;
+            if (ag && ag.connected === false) rooting = "down";
+            else if (ag && ag.connected === true && rooting !== "up") rooting = "connected-not-proven";
+        } catch (e) { blog("status unreadable: " + String((e && e.message) || e)); }
+    });
+}
+
+/* v8.9.163 (review): the launcher runs from file://, so its Origin is "null" and the browser throws every answer away
+   unless the reply allows it. Every answer carries CORS, OPTIONS is answered, and an unknown path is a 404 instead of
+   the friendly index page. */
+function corsHeaders(extra) {
+    var h = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "content-type, x-apl-token",
+        "Access-Control-Max-Age": "600",
+        "Cache-Control": "no-store"
+    };
+    if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) h[k] = extra[k];
+    return h;
+}
+function httpJson(res, code, obj) {
+    var body = typeof obj === "string" ? obj : JSON.stringify(obj);
+    res.writeHead(code, corsHeaders({ "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(body) }));
+    res.end(body);
+}
+
+function startHttp() {
+    if (diagServer) return true;
+    try {
+        diagServer = http.createServer(function (req, res) {
+            var u = String(req.url || "/").split("?")[0];
+            if (req.method === "OPTIONS") { res.writeHead(204, corsHeaders({ "Content-Length": "0" })); res.end(); return; }
+            guard("http " + u, function () {
+                if (u === "/diag") {
+                    var st = JSON.parse(svcJson());
+                    st.vetroUp = vetroUp; st.reached = workingHost || ""; st.port = VETRO_PORT;
+                    st.lastErrors = lastErrors; st.uptimeMs = Date.now() - startedAt; st.rooting = rooting;
+                    st.statusAt = statusAt; st.execBusy = !!execRunning; st.execWaiting = execQueue.length;
+                    st.http = httpState;
+                    httpJson(res, 200, st);
+                    return;
+                }
+                if (u === "/log") {
+                    var body = bridgeLog.slice(-120).join("\n");
+                    res.writeHead(200, corsHeaders({ "Content-Type": "text/plain; charset=utf-8" }));
+                    res.end(body);
+                    return;
+                }
+                if (u === "/status") {
+                    httpJson(res, 200, { rooting: rooting, at: statusAt, vetro: statusCache, reached: workingHost || "" });
+                    return;
+                }
+                if (u === "/exec" && req.method !== "POST") { httpJson(res, 405, { error: "POST only" }); return; }
+                if (u === "/exec") {
+                    /* v8.9.163: this port is reachable by any page in the TV's browser, so a command needs the
+                       launcher's own token AND a loopback Host. Without both it is refused before anything runs. */
+                    var hostHdr = String((req.headers && req.headers.host) || "");
+                    if (!/^(127\.0\.0\.1|localhost|\[::1\]):8765$/.test(hostHdr)) {
+                        blog("exec refused: host " + hostHdr);
+                        httpJson(res, 403, { error: "host not allowed" });
+                        return;
+                    }
+                    /* text/plain keeps it a simple request: no preflight from the page, and the body is still JSON */
+                    var chunks = [];
+                    req.on("data", function (c) { chunks.push(c); if (chunks.length > 20) req.destroy(); });
+                    req.on("end", function () {
+                        var payload = {};
+                        try { payload = JSON.parse(Buffer.concat(chunks).toString("utf8")) || {}; } catch (e) { payload = {}; }
+                        var cmd = String(payload.cmd || "");
+                        var tokIn = String(payload.token || (req.headers && req.headers["x-apl-token"]) || "");
+                        if (!verifyPlainToken(tokIn)) { blog("exec refused: token"); httpJson(res, 403, { error: "token required" }); return; }
+                        if (!cmd) { httpJson(res, 400, { error: "no cmd" }); return; }
+                        if (ALLOWED_CMDS.indexOf(cmd) < 0) { httpJson(res, 403, { error: "not in the allowlist", allowed: ALLOWED_CMDS }); return; }
+                        var t0 = Date.now();
+                        vetroExec(cmd, function (err, status, text) {
+                            if (err) { httpJson(res, 502, { error: err, ms: Date.now() - t0 }); return; }
+                            httpJson(res, 200, { ok: status >= 200 && status < 400, status: status, vetro: text, ms: Date.now() - t0 });
+                        });
+                    });
+                    return;
+                }
+                if (u === "/") { httpJson(res, 200, { bridge: true, version: BRIDGE_VERSION, endpoints: ["/diag", "/log", "/status", "/exec"], allowed: ALLOWED_CMDS, log: BRIDGE_LOG_FILE }); return; }
+                httpJson(res, 404, { error: "not found", endpoints: ["/diag", "/log", "/status", "/exec"] });
+            });
+        });
+        diagServer.on("error", function (e) { httpState = "error: " + String((e && e.message) || e); svcErr("http", e); blog("FAIL http: " + httpState); diagServer = null; started = false; });
+        diagServer.listen(DIAG_PORT, "127.0.0.1", function () {
+            /* v8.9.160: started is set only AFTER the port is really open - the trap is a service that marks itself
+               started, fails to listen, and never tries again */
+            started = true;
+            httpState = "open";
+            blog("http open on 127.0.0.1:" + DIAG_PORT);
+        });
+        return true;
+    } catch (e) {
+        diagServer = null;
+        httpState = "failed: " + String((e && e.message) || e);
+        svcErr("http", e);
+        blog("FAIL http: " + httpState);
+        return false;
+    }
+}
+
+var initDone = false, pollTimer = null, pollBusy = false;
+function init(why) {
+    /* v8.9.163: only the http port is retried on a second call - the ports, the heartbeat and the status poll are
+       started once, or every init() would add another interval */
+    if (!started) guard("http", function () { startHttp(); });
+    if (initDone) return;
+    initDone = true;
+    blog("init (" + why + ")");
+    guard("ports", function () { openPorts(); });
+    guard("portWatch", function () { startPortWatch(); });
+    guard("heartbeat", function () { startHeartbeat(); });
+    guard("probe", function () { probeVetroAtStart(); });
+    guard("statusPoll", function () {
+        if (!pollTimer) {
+            pollStatus();
+            pollTimer = setInterval(function () {
+                if (pollBusy) return;
+                pollBusy = true;
+                var done = function () { pollBusy = false; };
+                setTimeout(done, 10000);      /* a stuck poll never blocks the next one */
+                pollStatus();
+            }, 30000);
+        }
+    });
+}
+function svcJson() {
+    try { return JSON.stringify(svcState); } catch (e) { return "{}"; }
+}
 var http = require("http");
 var os = require("os");
 var fs = require("fs");
+var pathMod = require("path");
 
 var PORT_NAME = "APL_BRIDGE";
 var PORT_NAME_PLAIN = "APL_BRIDGE_PLAIN";
@@ -26,6 +275,8 @@ var REPLY_PORT = "APL_BRIDGE_REPLY";
 var REPLY_PORT_PLAIN = "APL_BRIDGE_REPLY_PLAIN";
 var UI_APP = "APLMusalla.Home";
 var VETRO_PORT = 8099;
+var DIAG_PORT = 8765;
+var diagServer = null;
 var CHUNK_SIZE = 20000;
 var HEARTBEAT_MS = 60 * 1000;
 
@@ -228,9 +479,14 @@ function lanAddresses() {
     return out;
 }
 
-/* Tizen 6.5 uses IPv4 127.0.0.1 directly; newer dual-stack Tizen also uses ::ffff:127.0.0.1 */
+/* Tizen 6.5 uses IPv4 127.0.0.1 directly; newer dual-stack Tizen also uses ::ffff:127.0.0.1, and on a Frame 2025
+   127.0.0.1 itself can answer EHOSTUNREACH while the name "localhost" or the TV's own LAN address works
+   (reported 19 Dec 2026). The order is the one that was asked for: 127.0.0.1, localhost, [::1], then the LAN address. */
 function getHosts() {
-    return ["127.0.0.1", "::ffff:127.0.0.1"].concat(lanAddresses());
+    return ["127.0.0.1", "::ffff:127.0.0.1", "localhost", "::1"].concat(lanAddresses());
+}
+function isLoopbackHost(host) {
+    return host === "127.0.0.1" || host === "::ffff:127.0.0.1" || host === "localhost" || host === "::1";
 }
 
 function kv(data, key) {
@@ -247,12 +503,12 @@ function sendVia(route, payload, attached) {
         return true;
     }
     if (route === "trusted") {
-        var tp = tizen.messageport.requestTrustedRemoteMessagePort(UI_APP, REPLY_PORT);
+        var tp = mp().requestTrustedRemoteMessagePort(UI_APP, REPLY_PORT);
         tp.sendMessage(payload);
         return true;
     }
     if (route === "plain") {
-        var pp = tizen.messageport.requestRemoteMessagePort(UI_APP, REPLY_PORT_PLAIN);
+        var pp = mp().requestRemoteMessagePort(UI_APP, REPLY_PORT_PLAIN);
         pp.sendMessage(payload);
         return true;
     }
@@ -301,7 +557,8 @@ function answer(id, status, body, attached, preferPlain) {
             { key: "parts", value: String(totalParts) },
             { key: "body", value: slice }
         ];
-        if (!sendChunk(payload, attached, preferPlain)) replyDrops++;
+        if (sendChunk(payload, attached, preferPlain)) svcState.lastReplyAt = Date.now();
+        else { replyDrops++; svcState.lastReplyErr = "no route to " + UI_APP + " (trusted, plain and attached all failed)"; }
     }
 }
 
@@ -324,13 +581,13 @@ function callHost(host, method, path, body, timeout, done, vetroAuth) {
        and the rest are not among them, so every root command came back 401 "Pair this device first" once pairing
        turned on by itself (reported 19 Dec 2026). With no Origin, a loopback request with an IP Host is the TV
        itself to Vetro (auth.js selfTv), which is what this bridge is: a service on the TV. */
-    if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
+    if (isLoopbackHost(host)) {
         headers.Host = "127.0.0.1:" + VETRO_PORT;
     }
     /* A paired key, when the launcher has one (Vetro keeps one key per client, sent as "Authorization: Bearer").
        Only inside the loopback block and only after a shape check: Node throws on a header value with a CR, LF or a
        character outside the visible range, and a throw there would take the whole relay down. */
-    if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
+    if (isLoopbackHost(host)) {
         var vtok = cleanVetroAuth(vetroAuth);
         if (vtok) headers.Authorization = "Bearer " + vtok;
     }
@@ -448,7 +705,18 @@ function forwardToVetro(method, path, body, timeout, cb, vetroAuth) {
 }
 
 function handleMessage(data, reply, preferPlain) {
+    /* v8.9.158: counted first, so "a message arrived" and "a reply went out" are two different facts on the screen */
+    svcState.messages++;
+    if (!svcState.firstMessageAt) { svcState.firstMessageAt = Date.now(); blog("first message arrived"); }
     if (!Array.isArray(data)) return;
+    /* the smallest possible answer, before any other logic: if this one goes out, the channel itself is alive */
+    var earlyId = kv(data, "id");
+    var earlyPath = String(kv(data, "path") || "");
+    if (earlyId && (earlyPath === "/__ping" || kv(data, "pongFirst") === "1")) {
+        svcState.lastPath = "/__ping";
+        answer(earlyId, 200, '{"pong":true,"service":' + svcJson() + '}', reply, preferPlain);
+        return;
+    }
 
     var frontVal = kv(data, "front");
     if (frontVal !== "" && !kv(data, "id")) {
@@ -516,6 +784,7 @@ function handleMessage(data, reply, preferPlain) {
     if (path === "/__ping" || path === "/bridge-info") {
         answer(id, 200, JSON.stringify({
             bridge: true,
+            service: svcState,
             bridgeVersion: BRIDGE_VERSION,
             uptimeMs: Date.now() - startedAt,
             vetroUp: vetroUp,
@@ -560,8 +829,20 @@ function handleMessage(data, reply, preferPlain) {
     var released = false;
     function release() { if (!released) { released = true; if (inflight > 0) inflight--; } }
     setTimeout(release, timeout + 5000);      // a request can never hold a slot longer than its own timeout
+    /* v8.9.160: Vetro answers a root command in ~22 s, so /exec gets sixty; and only ONE root command is in flight at
+       a time, because his root agent doubles backslashes and a second connection on top of a slow first one is what
+       turned one slow command into a failure. */
+    if (basePath === "/exec") {
+        if (execBusy) { blog("/exec refused: one is already running"); answer(id, 0, '{"error":"a root command is already running","busy":true}', reply, preferPlain); release(); return; }
+        execBusy = true;
+        if (timeout < 60000) timeout = 60000;
+        if (/\\/.test(body)) blog("/exec body has a backslash - Vetro's root agent doubles them");
+    }
+    var reqT0 = Date.now();
+    function done() { if (basePath === "/exec") execBusy = false; release(); }
     forwardToVetro(method, path, body, timeout, function (err, status, text) {
-        release();
+        blog(path + " " + (err ? "failed: " + String(err.message || err).slice(0, 60) : "HTTP " + status) + " " + (Date.now() - reqT0) + "ms");
+        done();
         if (err) {
             /* slow: Vetro already has this request (connected, answer late or cut): the launcher must not send it again. */
             answer(id, 0, JSON.stringify({ error: String(err.message || err), errors: lastErrors, slow: !!err.afterConnect }), reply, preferPlain);
@@ -769,6 +1050,7 @@ function probeVetroAtStart() {
    (never its screen). The service id is looked up among the installed apps (vetrotvapp...svc/service), nothing is
    guessed. At most one try every 90 seconds and 8 tries every 30 minutes (v8.7.16), so it can never loop. */
 var BRIDGE_START = Date.now();
+var execBusy = false;
 function tryRecoverVetro() {
     var now = Date.now();
     if (now - BRIDGE_START < 90000) return;      // v8.7.16: Vetro can take 30-60 s to connect at cold boot: never restart it during that time
@@ -776,7 +1058,7 @@ function tryRecoverVetro() {
     if (!recovery.windowStart || now - recovery.windowStart > 30 * 60000) { recovery.windowStart = now; recovery.windowCount = 0; }
     if (recovery.windowCount >= 8) return;
     try {
-        tizen.application.getAppsInfo(function (list) {
+        (tz.application).getAppsInfo(function (list) {
             var ids = [];
             for (var i = 0; i < (list || []).length; i++) {
                 var id = String((list[i] && list[i].id) || "");
@@ -785,7 +1067,7 @@ function tryRecoverVetro() {
             recovery.lastAt = Date.now();
             if (!ids.length) { recovery.target = "service not found"; return; }
             recovery.attempts++; recovery.windowCount++; recovery.target = ids[0];
-            try { tizen.application.launch(ids[0], function () {}, function () {}); } catch (eL) {}
+            try { tz.application.launch(ids[0], function () {}, function () {}); } catch (eL) {}
             /* v8.7.16: did it come back? look 4, 10 and 20 s after the restart instead of waiting for the next heartbeat */
             [4000, 10000, 20000].forEach(function (ms) {
                 setTimeout(function () {
@@ -803,50 +1085,67 @@ function startHeartbeat() {
 }
 
 function openPorts() {
+    var m = mp();
+    if (!m) { svcState.ports = { api: "none - " + svcState.api }; return; }
     if (!localPort) {
         try {
-            localPort = tizen.messageport.requestTrustedLocalMessagePort(PORT_NAME);
-            localPort.addMessagePortListener(function (data, reply) {
-                handleMessage(data, reply, false);
-            });
+            localPort = m.requestTrustedLocalMessagePort(PORT_NAME);
+            localPort.addMessagePortListener(function (data, reply) { handleMessage(data, reply, false); });
+            svcState.ports.trusted = "open";
+            blog("port APL_BRIDGE open (trusted)");
         } catch (e) {
             localPort = null;
+            svcState.ports.trusted = "failed: " + String((e && e.message) || e).slice(0, 60);
+            svcErr("trusted port", e);
         }
     }
     if (!localPortPlain) {
         try {
-            localPortPlain = tizen.messageport.requestLocalMessagePort(PORT_NAME_PLAIN);
-            localPortPlain.addMessagePortListener(function (data, reply) {
-                handleMessage(data, reply, true);
-            });
-        } catch (e) {
+            localPortPlain = m.requestLocalMessagePort(PORT_NAME_PLAIN);
+            localPortPlain.addMessagePortListener(function (data, reply) { handleMessage(data, reply, true); });
+            svcState.ports.plain = "open";
+            blog("port APL_BRIDGE_PLAIN open");
+        } catch (e2) {
             localPortPlain = null;
+            svcState.ports.plain = "failed: " + String((e2 && e2.message) || e2).slice(0, 60);
+            svcErr("plain port", e2);
         }
     }
     if (!localShortcutPort) {
         try {
-            localShortcutPort = tizen.messageport.requestLocalMessagePort(SHORTCUT_PORT);
-            localShortcutPort.addMessagePortListener(function (data, reply) {
-                handleShortcutMessage(data, reply);
-            });
-        } catch (e) {
+            localShortcutPort = m.requestLocalMessagePort(SHORTCUT_PORT);
+            localShortcutPort.addMessagePortListener(function (data, reply) { handleShortcutMessage(data, reply); });
+            svcState.ports.shortcut = "open";
+        } catch (e3) {
             localShortcutPort = null;
+            svcState.ports.shortcut = "failed: " + String((e3 && e3.message) || e3).slice(0, 60);
+            svcErr("shortcut port", e3);
         }
     }
+    /* v8.9.160: there is no requestServiceMessagePort in Tizen - the API has four functions only (requestLocalMessagePort,
+       requestTrustedLocalMessagePort, requestRemoteMessagePort, requestTrustedRemoteMessagePort). Calling a function
+       that does not exist threw into the silent catch and cost nothing but noise; it is gone. */
+    if (!svcState.helloAt && (localPort || localPortPlain)) sendHello();
+    blog("api " + svcState.api + " · ports " + JSON.stringify(svcState.ports));
 }
 
-module.exports.onStart = function () {
-    openPorts();
-    startPortWatch();
-    startHeartbeat();
-    probeVetroAtStart();
-};
+/* v8.9.158: the service says hello in its own words. If the launcher receives this, the channel works one way at
+   least and the launcher can show what the service itself thinks: which API it found, which ports opened, how many
+   messages arrived, and the last error. Silence here is evidence too. */
+function sendHello() {
+    try {
+        var payload = [{ key: "bridgeHello", value: svcJson() }];
+        if (sendChunk(payload, null, false)) svcState.helloAt = Date.now();
+    } catch (e) { svcErr("hello", e); }
+}
 
-module.exports.onRequest = function () {
-    openPorts();
-    if (!portWatchTimer) startPortWatch();
-    if (!heartbeatTimer) startHeartbeat();
-};
+module.exports.onStart = function () { init("onStart"); };
+
+/* v8.9.160: onStart is not guaranteed to be called in this service model, so the service starts itself on load too.
+   init() is idempotent and started only turns true once the HTTP port is really open. */
+guard("autostart", function () { setTimeout(function () { init("load"); }, 800); });
+
+module.exports.onRequest = function () { init("onRequest"); };
 
 module.exports.onExit = function () {
     if (heartbeatTimer) {

@@ -54,9 +54,9 @@ function mode(f) { return (fs.statSync(f).mode & 0o777).toString(8); }
   console.log("ok   heartbeat runs a safe daemon file and refuses a writable one, and never looks under /tmp");
   /* every root command is sent with umask 022 first (system.js vetroPost) */
   var sysSrc = fs.readFileSync(__dirname + "/../app/js/system.js", "utf8");
-  var i1 = sysSrc.indexOf("function vetroPost(path, body) {"), seg = sysSrc.slice(i1, sysSrc.indexOf("var text = JSON.stringify(body);", i1));
+  var i1 = sysSrc.indexOf("function vetroPost(path, body, waitMs) {"), seg = sysSrc.slice(i1, sysSrc.indexOf("var text = JSON.stringify(body);", i1));
   assert.ok(seg.indexOf('"umask 022; " + body.cmd') > 0);
-  var pre = new Function("path", "body", seg.replace(/^function vetroPost\(path, body\) \{/, "") + " return body;");
+  var pre = new Function("path", "body", seg.replace(/^function vetroPost\(path, body, waitMs\) \{/, "") + " return body;");
   assert.equal(pre("/exec", { cmd: "echo hi" }).cmd, "umask 022; echo hi");
   assert.equal(pre("/exec", { cmd: "umask 022; echo hi" }).cmd, "umask 022; echo hi");
   assert.equal(pre("/status", { cmd: "x" }).cmd, "x");
