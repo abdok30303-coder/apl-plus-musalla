@@ -2883,6 +2883,28 @@ window.APL_LANG_AR_EXTRA = {
     "Recording": "تسجيل",
     "Task": "مهمة",
     "• Alert route: off. No alert, and the launcher does not open at the prayer time": "• طريق التنبيه: مقفول. مفيش تنبيه، واللانشر مابيفتحش وقت الصلاة",
+    "The screen did not answer the app list after {n} tries ({s} s)": "الشاشة مردّتش على قايمة التطبيقات بعد {n} محاولات ({s} ثانية)",
+    "showing the last list the screen gave": "بيتم عرض آخر قايمة جاية من الشاشة",
+    "no saved list: the screen gave no apps": "مفيش قايمة محفوظة، والشاشة ماجابتش تطبيقات",
+    "The screen has not answered the app list yet": "الشاشة لسه مردّتش على قايمة التطبيقات",
+    "no reason given": "من غير سبب معروف",
+    "unreadable answer": "رد غير مقروء",
+    "{n} tries in {ms} ms": "{n} محاولات في {ms} مللي ثانية",
+    "Vetro's service did not come back": "خدمة Vetro مرجعتش",
+    "The screen did not accept the service start": "الشاشة مقبلتش تشغيل الخدمة",
+    "Vetro's root: {why}": "روت Vetro: {why}",
+    "Memory could not be read": "مقدرتش أقرا الذاكرة",
+    "{n} apps closed": "اتقفل {n} تطبيقات",
+    "{n} app closed": "اتقفل تطبيق واحد",
+    "{mb} MB freed": "تحرّر {mb} م.ب",
+    "no measurable change in available memory": "الذاكرة المتاحة ماتغيّرتش بشكل مقيس",
+    "Vetro needs pairing": "Vetro محتاج يتربط بالجهاز ده (pairing)",
+    "Vetro did not start a pairing": "Vetro مابدأش عملية الربط",
+    "Vetro showed no pairing code": "Vetro ماعرضش كود الربط",
+    "Vetro refused the pairing": "Vetro رفض الربط",
+    "pairing from the launcher failed": "والربط من اللانشر فشل",
+    "Vetro did not answer after the restart": "Vetro مردّش بعد إعادة التشغيل",
+    "Vetro's root did not accept the restart": "روت Vetro مارفضش أمر إعادة التشغيل",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -9292,10 +9314,13 @@ window.APL_CATALOG = [
             return Promise.resolve(bridgeToken);
         }
         tokenPromise = new Promise(function (resolve) {
+            /* v8.9.147: the first read of the token file gets 6 s, not 1.5 s. On a cold TV the filesystem can take
+               longer than that; the launcher then went on with a token the bridge did not have, the bridge refused
+               every request, and the only thing shown was "Vetro is not responding" (reported 19 Dec 2026). */
             var raceTimer = setTimeout(function () {
                 if (!bridgeToken) bridgeToken = tokCandidate;
                 resolve(bridgeToken);
-            }, 1500);
+            }, 6000);
 
             function finish(tok) {
                 clearTimeout(raceTimer);
@@ -9443,7 +9468,8 @@ window.APL_CATALOG = [
                         { key: "path", value: path },
                         { key: "body", value: body || "" },
                         { key: "timeout", value: String(bridgeMs) },
-                        { key: "token", value: tok || bridgeToken || "" }
+                        { key: "token", value: tok || bridgeToken || "" },
+                        { key: "vauth", value: vetroToken || "" }
                     ];
                     /* v7.0.7: the plain port always carries a reply port: the bridge checks its appId (the sender) before
                        relaying a command; without it the plain port only answers read-only diagnostics. */
@@ -9489,15 +9515,100 @@ window.APL_CATALOG = [
         document.addEventListener("visibilitychange", function () { bridgeFront(!document.hidden); });
         setTimeout(function () { startBridge().catch(function () {}); if (!document.hidden) bridgeFront(true); }, 1500);
     }
+    /* ---------- pairing with Vetro (v8.9.147) ----------
+       From Vetro 0.5 on, a client on the home network pairs once and then carries a key: 64 hex characters, sent as
+       "Authorization: Bearer <key>". Each client gets its own key (up to 20 on one TV, kept as hashes, valid a year),
+       so this is the launcher's own key, not the TV's. A refusal before pairing is HTTP 401 with
+       {"error":"Pair this device first: open the dashboard and enter the code shown on the TV"} - reported on a
+       QA55QN85BAUXG on 19 Dec 2026 as "unknown error", because the launcher threw the status away.
+       The launcher runs on the TV itself, so it can pair without anyone typing anything: it asks for a code
+       (/auth/pair), reads that code the way the TV's own widget does (/auth/pending), confirms it (/auth/confirm)
+       and keeps the key. The key is only needed if Vetro ever stops trusting the TV's own apps; it is kept anyway
+       so a TV that asks for it is never left with a dead Vetro. */
+    var VETRO_TOKEN_KEY = "apl.vetroToken";
+    var vetroToken = (function () { try { return String(global.localStorage.getItem(VETRO_TOKEN_KEY) || ""); } catch (e) { return ""; } })();
+    var vetroPairing = null;
+    function vetroTokenValue() { return vetroToken; }
+    function setVetroToken(t) {
+        vetroToken = String(t || "");
+        try {
+            if (vetroToken) global.localStorage.setItem(VETRO_TOKEN_KEY, vetroToken);
+            else global.localStorage.removeItem(VETRO_TOKEN_KEY);
+        } catch (e) {}
+    }
+    function jsonOf(text) { try { return JSON.parse(text) || {}; } catch (e) { return {}; } }
+    /* v8.9.147 (Claude review): one pairing at a time, however many calls hit 401 together (a status poll, a root
+       command and a restart can all be in flight), and a stale key is dropped before pairing so it is not sent to the
+       pairing routes. If another call already stored a different key, that key is used instead of pairing again. */
+    function vetroPairOnce(sentToken) {
+        var cur = null;
+        try { cur = global.localStorage ? global.localStorage.getItem(VETRO_TOKEN_KEY) : null; } catch (e1) {}
+        if (vetroPairing) return vetroPairing;
+        if (cur && cur !== sentToken) return Promise.resolve(cur);
+        try { if (global.localStorage) global.localStorage.removeItem(VETRO_TOKEN_KEY); } catch (e2) {}
+        vetroToken = "";
+        return vetroPair();
+    }
+    function vetroPair() {
+        if (PREVIEW || !tz) return Promise.reject(new Error(APL.t("Not available here")));
+        if (vetroPairing) return vetroPairing;
+        vetroPairing = bridgeRequest("POST", "/auth/pair", JSON.stringify({ name: "Salah Launcher" }), 12000).then(function (r) {
+            var d = jsonOf(r.body);
+            if (!d.id) throw new Error(APL.t("Vetro did not start a pairing") + (d.error ? ": " + d.error : ""));
+            return bridgeRequest("GET", "/auth/pending", "", 12000).then(function (p) {
+                var c = jsonOf(p.body);
+                if (!c.code) throw new Error(APL.t("Vetro showed no pairing code"));
+                return bridgeRequest("POST", "/auth/confirm", JSON.stringify({ id: d.id, code: String(c.code) }), 12000);
+            });
+        }).then(function (r3) {
+            var t = jsonOf(r3.body);
+            if (!t.token) throw new Error(APL.t("Vetro refused the pairing") + (t.error ? ": " + t.error : ""));
+            setVetroToken(t.token);
+            vetroPairing = null;
+            return t.token;
+        }, function (e) { vetroPairing = null; throw e; });
+        return vetroPairing;
+    }
+    /* A call that reads Vetro's answer properly: a 401/403 is a pairing question, not "no answer", and it is asked
+       once by itself. Everything else keeps the status for the reason text. */
+    function vetroCall(method, path, body, waitMs, noPair) {
+        var sent = vetroToken || "";
+        function once() { return bridgeRequest(method, path, body, waitMs); }
+        return once().then(function (r) {
+            if (!r) return r;
+            var why = String(jsonOf(r.body).error || "");
+            /* A 403 is not always a pairing question (a cross-site refusal is not): pair on 401, or on a 403 that
+               names pairing itself. */
+            var wantsPair = r.status === 401 || (r.status === 403 && /pair/i.test(why));
+            if (!wantsPair) return r;
+            var err = new Error(APL.t("Vetro needs pairing") + (why ? ": " + why : "") + " (HTTP " + r.status + ")");
+            err.pairing = true; err.status = r.status;
+            if (noPair) throw err;
+            return vetroPairOnce(sent).then(once, function (ePair) {
+                /* Vetro's own words are already in the message (it names the dashboard and the code); what it cannot
+                   say is that the launcher's own attempt failed, and why. */
+                err.message += " — " + APL.t("pairing from the launcher failed") + ": " + ((ePair && ePair.message) || "?");
+                throw err;
+            });
+        });
+    }
+
     function vetroGet(path) {
-        return bridgeRequest("GET", path, "").then(function (r) {
-            if (!r || r.status === 0 || r.status >= 400) throw new Error("Vetro " + (r ? r.status : 0));
+        return vetroCall("GET", path, "").then(function (r) {
+            if (!r || r.status === 0 || r.status >= 400) throw new Error("Vetro HTTP " + (r ? r.status : 0));
             return JSON.parse(r.body);
-        }).catch(function () {
-            return global.fetch(vetroUrl(path)).then(function (r) {
-                if (!r.ok) throw new Error("Vetro " + r.status);
+        }).catch(function (eBridge) {
+            /* A pairing question is not a transport failure: the direct route would only be refused again, and its
+               HTTP 401 would hide Vetro's own words. */
+            if (eBridge && eBridge.pairing) throw eBridge;
+            /* v8.9.147: a failure keeps its reason - the bridge's timeout, the direct call's HTTP code - instead of
+               one line that said only "Vetro is not responding". */
+            return global.fetch(vetroUrl(path), vetroToken ? { headers: { Authorization: "Bearer " + vetroToken } } : undefined).then(function (r) {
+                if (!r.ok) throw new Error("Vetro HTTP " + r.status);
                 return r.json();
-            }, function () { throw new Error(APL.t("Vetro is not responding")); });
+            }, function (eFetch) {
+                throw new Error(APL.t("Vetro is not responding") + " (" + errDetail(eBridge) + " · " + errDetail(eFetch) + ")");
+            });
         });
     }
     function vetroPost(path, body) {
@@ -9508,7 +9619,7 @@ window.APL_CATALOG = [
             b2.cmd = "umask 022; " + body.cmd; body = b2;
         }
         var text = JSON.stringify(body);
-        return bridgeRequest("POST", path, text).then(function (r) {
+        return vetroCall("POST", path, text).then(function (r) {
             if (!r || r.status === 0) {
                 /* v1.2.85: the bridge says "slow" when Vetro already HAS the request (connected, answer late). Sending it
                    again by the direct route would run the same command twice. Only a request that never reached Vetro
@@ -9520,14 +9631,16 @@ window.APL_CATALOG = [
             }
             try { return JSON.parse(r.body); } catch (e) { return {}; }
         }).catch(function (eFirst) {
-            if (eFirst && eFirst.noResend) throw eFirst;
+            if (eFirst && (eFirst.noResend || eFirst.pairing)) throw eFirst;
             /* Try readable direct fetch first (works in Tizen WRT with <access origin="*">), then no-cors */
+            var hdrs = { "content-type": "text/plain" };
+            if (vetroToken) hdrs.Authorization = "Bearer " + vetroToken;
             return global.fetch(vetroUrl(path), {
                 method: "POST",
-                headers: { "content-type": "text/plain" },
+                headers: hdrs,
                 body: text
             }).then(function (r) {
-                if (!r.ok) throw new Error("Vetro " + r.status);
+                if (!r.ok) throw new Error("Vetro HTTP " + r.status);
                 return r.json();
             }).catch(function () {
                 return global.fetch(vetroUrl(path), {
@@ -9549,18 +9662,65 @@ window.APL_CATALOG = [
        comes back works again without a restart. */
     var rootOk = true, rootChecked = 0;
     function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+
+    /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
+       code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
+    function errDetail(e) {
+        if (!e) return APL.t("no reason given");
+        var n = e.name || "Error";
+        var c = (e.code !== undefined && e.code !== null) ? e.code : "n/a";
+        var m = e.message || String(e);
+        return n + " · code " + c + " · " + m;
+    }
+    /* One question to Vetro, answered as a result instead of a throw: { ok, status, ms, why }. */
+    function vetroStatusOnce(waitMs) {
+        var t0 = Date.now();
+        return vetroCall("GET", "/status", "", waitMs || 25000).then(function (r) {
+            var s = null;
+            try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
+            notePort(s);
+            if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+            rootOk = !(s && s.agent && s.agent.connected === false);
+            rootChecked = Date.now();
+            return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
+        }, function (e) {
+            return { ok: false, status: null, ms: Date.now() - t0, why: errDetail(e) };
+        });
+    }
+    /* v8.9.147: the first answer from Vetro is waited for properly. Right after a cold start Vetro is still bringing
+       its service up, so one short question that comes back empty is not "Vetro is down": three tries (6 s, then
+       1 s, 2 s and 4 s apart, 15 s in all) and the last reason is kept for the screen to show. */
+    var VETRO_FIRST_MS = 6000, VETRO_RETRY_GAPS = [1000, 2000, 4000], VETRO_TOTAL_MS = 15000;
+    function vetroConnect(opts) {
+        opts = opts || {};
+        if (PREVIEW) return Promise.resolve({ ok: false, why: APL.t("Preview"), tries: 0, ms: 0 });
+        var firstMs = opts.firstMs || VETRO_FIRST_MS, gaps = opts.gaps || VETRO_RETRY_GAPS, totalMs = opts.totalMs || VETRO_TOTAL_MS;
+        var floorMs = Math.min(2000, firstMs);       // the tests ask with much shorter numbers
+        var started = Date.now(), tries = 0;
+        function once() {
+            tries++;
+            var left = totalMs - (Date.now() - started);
+            var wait = Math.max(floorMs, Math.min(firstMs, left));
+            return vetroStatusOnce(wait).then(function (r) {
+                if (r.ok) { alive = true; aliveAt = Date.now(); return { ok: true, why: "", tries: tries, ms: Date.now() - started, status: r.status }; }
+                var gap = gaps[tries - 1];
+                if (!gap || Date.now() - started + gap + floorMs > totalMs) {
+                    alive = false; aliveAt = Date.now();
+                    return { ok: false, why: r.why, tries: tries, ms: Date.now() - started };
+                }
+                return new Promise(function (go) { setTimeout(go, gap); }).then(once);
+            });
+        }
+        return once();
+    }
+
     function vetroAlive() {
         if (PREVIEW) return Promise.resolve(false);
         if (Date.now() - aliveAt < (alive ? 20000 : 3000)) return Promise.resolve(alive);
-        return vetroGet("/status").then(function (s) {
-                                            notePort(s);
-                                            if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
-                                            rootOk = !(s && s.agent && s.agent.connected === false);
-                                            rootChecked = Date.now();
-                                            return !!s && rootOk;
-                                        },
-                                        function () { return false; })
-            .then(function (ok) { alive = ok; aliveAt = Date.now(); return ok; });
+        return vetroStatusOnce().then(function (r) {
+            alive = r.ok; aliveAt = Date.now();
+            return r.ok;
+        });
     }
     // Start Bridge & probe Vetro across startup window so background audio & alerts connect immediately
     if (!PREVIEW) {
@@ -10713,35 +10873,78 @@ window.APL_CATALOG = [
     }
 
     /* ---------- v1.2.85: Vetro tools (Settings › Vetro Root Controls). Each runs only when chosen: no timers. ---------- */
-    /* Clears the launcher's cached "Vetro is down" state and checks the whole link again. Changes nothing on the screen. */
+    /* Clears the launcher's cached "Vetro is down" state and checks the whole link again. Changes nothing on the
+       screen. v8.9.147: the check is the patient one (vetroConnect: 6 s, then retries up to 15 s), and a failure says
+       what actually happened - a timeout, a refused connection, an HTTP code - instead of "Vetro is not responding"
+       with no reason. */
     function vetroReconnect() {
         if (PREVIEW) return Promise.resolve(APL.t("Preview"));
         bridgeDownUntil = 0; aliveAt = 0;
-        return vetroLink().then(function (text) {
-            return vetroAlive().then(function (ok) {
-                return (ok ? APL.t("Vetro is answering") : APL.t("Vetro is not responding")) + "\n" + text;
-            });
+        return vetroConnect().then(function (r) {
+            var head = (r.ok ? APL.t("Vetro is answering") : APL.t("Vetro is not responding")) +
+                       " (" + APL.t("{n} tries in {ms} ms", { n: r.tries, ms: r.ms }) + ")" +
+                       (r.ok ? "" : ": " + (r.why || APL.t("no reason given")));
+            if (!r.ok) return head;
+            return vetroLink().then(function (text) { return head + "\n" + text; },
+                                    function () { return head; });
         });
     }
     /* Starts Vetro's background SERVICE again (never its screen): the same step the bridge takes by itself after
-       several minutes of silence, here on demand. The service id is looked up among the installed apps. */
-    function restartVetroService() {
+       several minutes of silence, here on demand.
+
+       v8.9.147 - what was wrong. The old code looked the id up with getAppsInfo (which on the reported TV never
+       answers, so the call could not even find the id) and then called tizen.application.launch() on a SERVICE id.
+       That is not how a Tizen service is started: the platform answers with a WebAPIError that carries no name and
+       no message, which the screen showed as "unknown error".
+
+       Vetro 0.7.x restarts its own service with two root steps - "app_launcher -k vetrotvapp.svc" then
+       "app_launcher -s vetrotvapp.svc" (app/service/updater.js, restartLines()) - because a plain start on a service
+       that is already running does nothing. There is no HTTP route in Vetro for it. So:
+         1. through Vetro's root, when it answers: stop, then start, then read back that the service is listed again;
+         2. otherwise the public service operation (no root needed), which is the supported way to ask the screen to
+            start a service app;
+         3. if both fail, the message names both reasons, with the platform's own error name and code.
+       The id is the one Vetro installs (config.xml: <tizen:service id="vetrotvapp.svc">). */
+    var VETRO_SERVICE_ID = "vetrotvapp.svc";
+    function startVetroServicePublic() {
         return new Promise(function (resolve, reject) {
-            if (PREVIEW || !tz || !tz.application) { reject(new Error(APL.t("Not available here"))); return; }
             try {
-                tz.application.getAppsInfo(function (list) {
-                    var ids = [];
-                    for (var i = 0; i < (list || []).length; i++) {
-                        var id = String((list[i] && list[i].id) || "");
-                        if (/^vetrotvapp/i.test(id) && /(svc|service)$/i.test(id)) ids.push(id);
-                    }
-                    if (!ids.length) { reject(new Error(APL.t("Vetro service not found"))); return; }
-                    try {
-                        tz.application.launch(ids[0], function () { aliveAt = 0; bridgeDownUntil = 0; resolve(ids[0]); },
-                                              function (e) { reject(new Error((e && e.message) || APL.t("Vetro is not responding"))); });
-                    } catch (eL) { reject(eL); }
-                }, function (e) { reject(new Error((e && e.message) || APL.t("Vetro is not responding"))); });
-            } catch (eA) { reject(eA); }
+                var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service");
+                tz.application.launchAppControl(ctl, VETRO_SERVICE_ID, function () { resolve(true); },
+                                                function (e) { reject(new Error(errDetail(e))); });
+            } catch (e) { reject(new Error(errDetail(e))); }
+        });
+    }
+    /* v8.9.147 (Claude review): the command goes through Vetro, which is the process it kills. Run in the foreground,
+       "app_launcher -k" could take the shell down with the service before "app_launcher -s" ever runs - and then the
+       fallback would hide it. So the two steps are detached (setsid, else nohup) and the call returns at once; what
+       proves the restart is Vetro answering /status again, not a process listing. */
+    function restartVetroService() {
+        if (PREVIEW || !tz || !tz.application) return Promise.reject(new Error(APL.t("Not available here")));
+        var steps = "app_launcher -k " + VETRO_SERVICE_ID + "; sleep 2; app_launcher -s " + VETRO_SERVICE_ID;
+        var cmd = "if command -v setsid >/dev/null 2>&1; then (setsid sh -c '" + steps + "' >/dev/null 2>&1 &); " +
+                  "else (nohup sh -c '" + steps + "' >/dev/null 2>&1 &); fi; echo started";
+        function waitForVetro() {
+            return new Promise(function (res) { setTimeout(res, 3500); }).then(function () {
+                return vetroConnect({ firstMs: 6000, gaps: [1000, 2000, 4000], totalMs: 20000 });
+            }).then(function (r) {
+                if (!r.ok) throw new Error(APL.t("Vetro did not answer after the restart") + ": " + (r.why || "?"));
+                aliveAt = 0; bridgeDownUntil = 0;
+                return VETRO_SERVICE_ID;
+            });
+        }
+        return tvExec(cmd).then(function (r) {
+            if (!r || r.ok === false || String(r.output || "").indexOf("started") === -1) {
+                throw new Error(APL.t("Vetro's root did not accept the restart") + ": " + String((r && r.output) || "").slice(0, 80));
+            }
+            return waitForVetro();
+        }).catch(function (eRoot) {
+            /* No root to give the command to (Vetro is the thing that is down): ask the screen for the public service
+               start instead, and say exactly what both answered if that is refused too. */
+            return startVetroServicePublic().then(waitForVetro).catch(function (ePub) {
+                throw new Error(APL.t("The screen did not accept the service start") + ": " + errDetail(ePub) +
+                                " · " + APL.t("Vetro's root: {why}", { why: errDetail(eRoot) }));
+            });
         });
     }
     /* Read-only: what Vetro's app inventory says (counts only). */
@@ -10792,6 +10995,7 @@ window.APL_CATALOG = [
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
         vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
+        vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
         rebootTV: rebootTV, restartSystemUI: restartSystemUI, clearSystemCache: clearSystemCache,
         restartAlertDaemon: restartAlertDaemon, syncAlertSounds: syncAlertSounds, restoreHomeSmartHub: restoreHomeSmartHub,
         getRemapRules: getRemapRules, setRemapRule: setRemapRule, resumeRemap: resumeRemap, recoverRemapHold: recoverRemapHold, clearAllRemapRules: clearAllRemapRules, captureRemoteKey: captureRemoteKey,
@@ -20635,52 +20839,117 @@ window.APL_KEYS = {
         } catch (e) { return null; }
     }
 
-    function loadApps() {
-        return new Promise(function (resolve) {
-            if (!hasTizen()) {
-                resolve(order(DEMO_APPS.map(decorate)));
-                return;
+    /* v8.9.147: the screen's list of apps is asked for three times before the Home Screen gives up on it.
+       On the TV this was reported from (QA55QN85BAUXG, Tizen 6.5, firmware T-PTMUABC-1722.1) getAppsInfo took the
+       question and never answered it: the launcher waited on the splash for good, and Vetro's own probe reports the
+       same call as "No answer in time: Installed apps" (it gives it 8 s). Each try here gets 5 s, with 1 s and 2 s
+       between them, so the worst case is 18 s and never a screen that waits forever. A late answer still counts: the
+       callback of a try that already timed out settles the whole sequence, so a slow screen is not asked for nothing. */
+    var APPS_TRIES = 3, APPS_TRY_MS = 5000, APPS_GAPS = [1000, 2000];
+    /* The last outcome, for Settings and the error log: { ok, tries, ms, reason, at }. */
+    var appsStatus = { ok: null, tries: 0, ms: 0, reason: "", at: 0 };
+
+    function errName(e) {
+        if (!e) return "no reason given";
+        var out = [];
+        if (e.name) out.push(String(e.name));
+        if (e.code !== undefined && e.code !== null && String(e.code) !== "") out.push("code " + e.code);
+        var m = e.message ? String(e.message) : "";
+        if (m && out.indexOf(m) === -1) out.push(m);
+        return out.length ? out.join(" · ") : String(e);
+    }
+
+    function appsInfo(tries, tryMs, gaps) {
+        tries = tries || APPS_TRIES; tryMs = tryMs || APPS_TRY_MS; gaps = gaps || APPS_GAPS;
+        return new Promise(function (resolve, reject) {
+            var done = false, made = 0, started = Date.now(), guard = null;
+            function settle(ok, value, why) {
+                if (done) return;
+                done = true;
+                if (guard) { try { clearTimeout(guard); } catch (e) {} }
+                appsStatus = { ok: !!ok, tries: made, ms: Date.now() - started, reason: why || "", at: Date.now() };
+                if (ok) resolve(value); else reject(new Error(why));
             }
-            try {
-                global.tizen.application.getAppsInfo(function (list) {
-                    var apps = [], systems = [], rawApps = [], rawSys = [];
-                    for (var i = 0; i < list.length; i++) {
-                        var a = list[i];
-                        // `show:true` == meant to appear in the real Samsung menu.
-                        // This is what strips the ~250 internal services.
-                        if (!a.show && !isDummyYouTube(a.id, a.name)) continue;
-                        if (BLOCKLIST[a.id]) continue;
-                        if (!isRealApp(a.id, a.name)) {
-                            // Kept aside, not dropped: Settings › Apps › System Components shows it again
-                            if (looksLikeSystem(a.id, a.name)) {
-                                var sy = decorate({ id: a.id, name: a.name, icon: a.iconPath });
-                                sy.system = true;
-                                systems.push(sy);
-                                rawSys.push({ id: a.id, name: a.name, icon: a.iconPath });
-                            }
-                            continue;
-                        }
-                        apps.push(decorate({ id: a.id, name: a.name, icon: a.iconPath }));
-                        rawApps.push({ id: a.id, name: a.name, icon: a.iconPath });
+            function attempt(n) {
+                made = n;
+                guard = setTimeout(function () {
+                    if (done) return;
+                    if (n >= tries) {
+                        settle(false, null, "no answer after " + n + (n === 1 ? " try" : " tries") +
+                                             " (" + Math.round((Date.now() - started) / 1000) + " s)");
+                        return;
                     }
-                    systemApps = systems;
-                    // A screen that answers with nothing gets nothing: the demo apps are for the PC
-                    // preview only. Showing them here made the launcher look populated when the
-                    // enumeration had in fact failed.
-                    if (!apps.length) { resolve([]); return; }
-                    // Overscan takes the place of Samsung Internet
-                    overscanInstalled = apps.some(function (a) { return a.id === OVERSCAN; });
-                    if (overscanInstalled) apps = apps.filter(function (a) { return !/^org\.tizen\.browser/.test(a.id); });
-                    saveAppCache(rawApps, rawSys);        // v8.7.57: the last list, to draw the Home Screen at once at the next start
-                    resolve(order(dedupe(apps)));
-                }, function () {
-                    resolve([]);            // enumeration refused: no apps, and no pretend ones
-                });
-            } catch (e) {
-                resolve([]);
+                    setTimeout(function () { if (!done) attempt(n + 1); }, gaps[n - 1] || 1000);
+                }, tryMs);
+                try {
+                    global.tizen.application.getAppsInfo(function (list) { settle(true, list || [], ""); },
+                                                       function (e) { settle(false, null, "the screen refused: " + errName(e)); });
+                } catch (e) { settle(false, null, "the call threw: " + errName(e)); }
             }
+            attempt(1);
         });
     }
+
+    /* The answer, turned into the Home Screen's list. Unchanged from v8.9.146 apart from being a function of its own. */
+    function fromList(list) {
+        var apps = [], systems = [], rawApps = [], rawSys = [];
+        for (var i = 0; i < list.length; i++) {
+            var a = list[i];
+            // `show:true` == meant to appear in the real Samsung menu.
+            // This is what strips the ~250 internal services.
+            if (!a.show && !isDummyYouTube(a.id, a.name)) continue;
+            if (BLOCKLIST[a.id]) continue;
+            if (!isRealApp(a.id, a.name)) {
+                // Kept aside, not dropped: Settings › Apps › System Components shows it again
+                if (looksLikeSystem(a.id, a.name)) {
+                    var sy = decorate({ id: a.id, name: a.name, icon: a.iconPath });
+                    sy.system = true;
+                    systems.push(sy);
+                    rawSys.push({ id: a.id, name: a.name, icon: a.iconPath });
+                }
+                continue;
+            }
+            apps.push(decorate({ id: a.id, name: a.name, icon: a.iconPath }));
+            rawApps.push({ id: a.id, name: a.name, icon: a.iconPath });
+        }
+        systemApps = systems;
+        // A screen that answers with nothing gets nothing: the demo apps are for the PC
+        // preview only. Showing them here made the launcher look populated when the
+        // enumeration had in fact failed.
+        if (!apps.length) return [];
+        // Overscan takes the place of Samsung Internet
+        overscanInstalled = apps.some(function (a) { return a.id === OVERSCAN; });
+        if (overscanInstalled) apps = apps.filter(function (a) { return !/^org\.tizen\.browser/.test(a.id); });
+        saveAppCache(rawApps, rawSys);        // v8.7.57: the last list, to draw the Home Screen at once at the next start
+        return order(dedupe(apps));
+    }
+
+    /* v8.9.147: an unanswered list is said out loud, and the last saved list is what the Home Screen keeps.
+       An empty Home Screen drawn from no answer at all looked like "the apps are gone". */
+    function appsFailed(err) {
+        var st = appsStatus, cached = cachedApps();
+        var reason = (st && st.reason) || (err && err.message) || "no answer";
+        try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("apps", "app list: " + reason, "apps.loadApps"); } catch (e) {}
+        try {
+            if (global.APL.toast) {
+                global.APL.toast(global.APL.t("The screen did not answer the app list after {n} tries ({s} s)", {
+                    n: (st && st.tries) || APPS_TRIES, s: Math.round(((st && st.ms) || 0) / 1000)
+                }) + " — " + (cached && cached.length ? global.APL.t("showing the last list the screen gave")
+                                                      : global.APL.t("no saved list: the screen gave no apps")), true);
+            }
+        } catch (eT) {}
+        return cached || [];
+    }
+
+    function loadApps(opts) {      /* opts only shortens the retry for tests; every caller passes nothing */
+        if (!hasTizen()) return Promise.resolve(order(DEMO_APPS.map(decorate)));
+        return appsInfo(opts && opts.tries, opts && opts.ms, opts && opts.gaps).then(function (list) {
+            try { return fromList(list); } catch (e) { return appsFailed(e); }
+        }, function (err) { return appsFailed(err); });
+    }
+
+    /* The last outcome of the app list, read by Settings › Apps and the Error Report. */
+    function lastAppsStatus() { return { ok: appsStatus.ok, tries: appsStatus.tries, ms: appsStatus.ms, reason: appsStatus.reason, at: appsStatus.at }; }
 
     /* Websites added as apps (they open in Internet). The list is
        personal: "webApps" in js/keys.local.js (never published), filled in
@@ -20944,6 +21213,8 @@ window.APL_KEYS = {
     global.APL = global.APL || {};
     global.APL.loadApps = loadApps;
     global.APL.cachedApps = cachedApps;
+    global.APL.appsStatus = lastAppsStatus;      /* v8.9.147: the last outcome of the app list (Settings › Apps, Error Report) */
+    global.APL.appsInfo = appsInfo;              /* v8.9.147: the retry itself (tests ask with shorter numbers) */
     /* The Samsung services and plugins kept aside (system:true), for Settings › Apps */
     global.APL.systemApps = function () { return systemApps.slice(); };
     global.APL.isInstalled = isInstalled;
@@ -29285,19 +29556,10 @@ window.APL_DEVICES = [
             },
             onBack: close,
             onKey: function (code, e) {
-                if ((code === K.LEFT || code === K.RIGHT) && nav.current && nav.current() && nav.current()._app) {   // v8.7.67: on an app, left/right = next/previous letter
-                    var act = null, k, r, from, cand = null, cd = 1e9, dx;
-                    for (k = 0; k < keys.length; k++) if (keys[k].el.classList.contains("is-picked")) act = keys[k];
-                    if (!act) return true;
-                    from = keys[keys.indexOf(act)].el.getBoundingClientRect(); from = from.left + from.width / 2;
-                    for (k = 0; k < keys.length; k++) {
-                        r = keys[k].el.getBoundingClientRect(); dx = r.left + r.width / 2 - from;
-                        if (code === K.LEFT ? dx >= -1 : dx <= 1) continue;
-                        if (Math.abs(dx) < cd) { cd = Math.abs(dx); cand = keys[k]; }
-                    }
-                    if (cand) press(cand);
-                    return true;
-                }
+                /* v8.9.148 (user, 19 Dec 2026): LEFT/RIGHT on a result move along the results row - to the app
+                   beside it - and stop at the end of the row instead of jumping up to the letter bar. The v8.7.67
+                   rule that turned them into "next/previous letter" is gone; the letters are still one press of UP
+                   away, and the bar filters as soon as it takes the focus. */
                 if (code >= 48 && code <= 57) { type(String(code - 48)); return true; }             // the remote's digits
                 if (code === K.BACKSPACE && e.key === "Backspace") { erase(); return true; }        // a keyboard's ⌫
                 if (e.key && e.key.length === 1 && /[\w \u0600-\u06FF]/.test(e.key)) { type(norm(e.key)); return true; }
@@ -31894,21 +32156,62 @@ window.APL_DEVICES = [
        and the big video apps: never a screen service. TizenTube stays ready (20 s from cold). */
     var KEEP_OPEN = /^(APLMusalla\.|APLauncher\.|apl\.launcher\.|xvvl3S1bvH\.|vetrotvapp)/;
     var VIDEO_APPS = ["org.tizen.netflix-app", "org.tizen.primevideo", "HEPsqFNie0.tvplusstandalone"];   // their tile carries a different id
-    function memoryLeft() {
-        return APL.sys.exec("awk '/MemAvailable|SwapFree/{s+=$2} END{print s}' /proc/meminfo").then(function (r) { return parseInt(r.output, 10) || 0; });
+    /* v8.9.147: the memory figure needs an answer, not a zero. Reported on a QA55QN85BAUXG (Tizen 6.5, firmware
+       T-PTMUABC-1722.1): "3 apps closed, 0 MB freed". The read went through Vetro's root, and a refused command
+       (ok:false) or an empty answer became parseInt(...) || 0 - a made-up zero that says "nothing was freed" when
+       in fact nothing was read. Vetro's own diagnostics read the same line on that TV ("MemAvailable:" in
+       /proc/meminfo, service/screen-status.js), so the source stays; what is added is a second, root-free source
+       (the public MEMORY property of systeminfo) and an honest "not available" when neither answers. Both readings
+       are in kB. */
+    /* A reading is digits only. parseInt would take "401 {...}" as 401 and hand back a figure nobody measured
+       (Claude review, 19 Dec 2026); null means "no reading" and the caller says so. */
+    function parseKb(out) {
+        var t = String(out === null || out === undefined ? "" : out).replace(/^\s+|\s+$/g, "");
+        if (!/^\d+$/.test(t)) return null;
+        var n = parseInt(t, 10);
+        return n > 0 ? n : null;
+    }
+    function memPropertyKb() {
+        return new Promise(function (resolve, reject) {
+            try {
+                if (global.tizen && global.tizen.systeminfo && global.tizen.systeminfo.getPropertyValue) {
+                    global.tizen.systeminfo.getPropertyValue("MEMORY", function (m) {
+                        var a = m && (m.availableMemory !== undefined ? m.availableMemory : m.available);
+                        var tot = m && (m.totalMemory !== undefined ? m.totalMemory : 0);
+                        if (!(a > 0)) { reject(new Error(APL.t("Memory could not be read"))); return; }
+                        /* The unit comes from the total, never from the figure being read: a TV with 1.5-2 GB of memory
+                           reports a total no smaller than 100000000 (bytes) or 1000000 (kB), so a low available figure -
+                           exactly when memory is tight - can never be mistaken for the other unit. */
+                        resolve(tot > 100000000 ? Math.round(a / 1024) : Math.round(a));
+                    }, function () { reject(new Error(APL.t("Memory could not be read"))); });
+                    return;
+                }
+            } catch (e) {}
+            reject(new Error(APL.t("Memory could not be read")));
+        });
+    }
+    function memAvailableKb() {
+        return APL.sys.exec("awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null").then(function (r) {
+            var kb = (r && r.ok === false) ? null : parseKb(r && r.output);
+            return kb !== null ? kb : memPropertyKb();
+        }, function () { return memPropertyKb(); });
     }
     APL.freeMemory = function () {
         return APL.sys.runningApps().then(function (ids) {
             var known = allApps.filter(function (a) { return !a.virtual; }).map(function (a) { return a.id; }).concat(VIDEO_APPS);   // not Samsung's YouTube: it comes back by itself within 25 s
             var open = ids.filter(function (id) { return known.indexOf(id) !== -1 && !KEEP_OPEN.test(id); });
             if (!open.length) { toast(APL.t("No apps to close"), true); return; }
-            return memoryLeft().then(function (before) {
-                var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 1";
-                return APL.sys.exec(cmd).then(memoryLeft).then(function (after) {
-                    var freed = Math.max(0, Math.round((after - before) / 1024));
-                    toast(open.length > 1 ? APL.t("{n} apps closed: {mb} MB freed", { n: open.length, mb: freed }) : APL.t("{n} app closed: {mb} MB freed", { n: open.length, mb: freed }), true);
-                });
-            });
+            return memAvailableKb().then(function (before) {
+                var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 3";
+                return APL.sys.exec(cmd).then(memAvailableKb).then(function (after) {
+                    var freed = Math.round((after - before) / 1024);
+                    var closed = open.length > 1 ? APL.t("{n} apps closed", { n: open.length }) : APL.t("{n} app closed", { n: open.length });
+                    /* No measured gain is said as it is: "0 MB freed" reads like a broken number, and a negative
+                       difference (another app took the memory) is never shown as freed. */
+                    toast(freed > 0 ? closed + ": " + APL.t("{mb} MB freed", { mb: freed })
+                                    : closed + ": " + APL.t("no measurable change in available memory"), true);
+                }, function (e) { toast((e && e.message) || APL.t("Memory could not be read"), true); });
+            }, function (e) { toast((e && e.message) || APL.t("Memory could not be read"), true); });
         }).catch(function (e) { toast(e.message); });
     };
 
@@ -32351,7 +32654,19 @@ window.APL_DEVICES = [
         var cachedList = APL.cachedApps ? APL.cachedApps() : null;
         var fromCache = !!(cachedList && cachedList.length);
         var realList = APL.loadApps();
+        /* v8.9.147: a screen that never answers the app list must not leave the splash up for good (reported from a
+           QA55QN85BAUXG on Tizen 6.5, where getAppsInfo takes the question and never calls back). The list has three
+           tries of its own (apps.js, 18 s at worst): at 9 s the splash says what it is waiting for, and at 20 s it
+           goes away so the remote is never left on a dead screen. Both timers are cleared the moment a list arrives. */
+        var splashNote = setTimeout(function () {
+            try { dom.boot.querySelector(".boot__name").textContent = APL.t("The screen has not answered the app list yet"); } catch (eS) {}
+        }, 9000);
+        var splashGone = setTimeout(function () {
+            try { dom.boot.classList.add("is-hidden"); } catch (eS2) {}
+        }, 20000);
+        function clearSplashTimers() { try { clearTimeout(splashNote); clearTimeout(splashGone); } catch (eC) {} }
         (fromCache ? Promise.resolve(cachedList) : realList).then(function (list) {
+            clearSplashTimers();
             buildList(list);
             watchPackages();
             setTimeout(preloadDock, 400);
@@ -32380,6 +32695,7 @@ window.APL_DEVICES = [
             if (!fromCache && requestedAction()) runAction(requestedAction());   // opened for a specific reason: TizenTube, App Switcher…
             setTimeout(function () { dom.boot.classList.add("is-hidden"); }, 120);
         }).catch(function (eBoot) {   /* v8.9.97: a throw in start-up must not leave the splash up forever */
+            clearSplashTimers();
             try { global.APL_BOOT_ERR = String(eBoot && eBoot.message || eBoot); if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("boot", global.APL_BOOT_ERR, "launcher.boot"); } catch (eL) {}
             try { dom.boot.classList.add("is-hidden"); } catch (eH) {}
         });
@@ -35193,6 +35509,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.147:  قايمة التطبيقات بقت بتتسأل ٣ مرات (٥ ثواني للمحاولة) بدل ما اللانشر يستنى للأبد، ولو الشاشة مردّتش بيفضل يعرض آخر قايمة محفوظة ويقول السبب. والـ401 من Vetro بقى يتقرا «محتاج ربط» — اللانشر بيربط نفسه ويحفظ المفتاح بدل «خطأ غير معروف». «إعادة تشغيل خدمة Vetro» بقت بطريقة Vetro نفسها، و«تفريغ الذاكرة» بيوري رقم حقيقي أو «غير متاح» بدل صفر.",
                 "✔ 8.9.146:  نص الحكمة بقى يفضل جوّه البرواز في كل الحالات — الميدالية رجعت تتبع الشكل زي الأول بدل ما تتنحّى في كل شكل (ده اللي كان بيخرّج النص بره البرواز)، والقياس بقى على مساحة النص جوّه البرواز نفسه، فالنص بياخد أكبر حجم يقدر عليه جوّه البرواز (المتوسط ٦١px وأطول نص ٣٩px) ومفيش فيضان؛ وصفحة اختيار السور بقت بنفس مقاسات صفوف القارئ بالظبط — نفس العرض ونفس الارتفاع ونفس حجم الخط (٤٥١×٦٢ و٢٦px للاتنين). مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.145:  نص الحِكم بقى أكبر — أرضية ٤٨px بدل ٤٠، والنصوص الطويلة ٦٠/٥٢ بدل ٥٦/٤٤، والتصغير القسري مابقاش ينزل تحت ٣٦px، والميدالية بتتنحّى للنص الطويل في كل شكل؛ وصفحة اختيار السور بقت بنفس مقاس صفحة اختيار القارئ، واسم السورة أو القارئ مابقاش يصغر وقت الوقوف عليه",
                 "✔ 8.9.144:  نص الحِكم بقى بحجم التلفزيون مش الموبايل — خط أكبر ومسافة سطور أوسع، وتظليل الآية في المصحف بقى ذهبي دافي بدل الأخضر، وعلامات الوقف والابتداء العالية خدت مساحتها فمابقتش تغطي الكسور اللي فوق السطر",
@@ -35321,6 +35638,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.147:  The app list is asked three times (5 s each) instead of waiting for good, and a screen that never answers keeps the last saved list and says why. A 401 from Vetro now reads as needing pairing - the launcher pairs itself and keeps the key - instead of an unknown error. Restart Vetro Service uses Vetro own steps, and Free Up Memory shows a real figure or not available instead of a zero.",
                 "✔ 8.9.146:  The Wisdom text stays inside its frame in every case - the medallion follows the theme and skin again instead of being dropped everywhere (that is what pushed the text past the frame), and the text is measured against the room inside the frame itself, so it takes the largest size that fits (median 61px, 39px for the longest passage) with no overflow; the surah picker rows now match the reciter rows exactly - same width, same height, same font (451x62 and 26px for both). No daemon or updater change.",
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",
                 "✔ 8.9.144: the Wisdom text is set for a television rather than a phone - larger type and wider line spacing; the mushaf's ayah highlight is a warm gold instead of the app's green; and the high waqf and madd marks have the room they need, so they no longer sit on the line above. No daemon or updater change.",
@@ -37491,7 +37809,19 @@ window.APL_DEVICES = [
         radio: '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
         back: '<path d="M4 12h16m-6-6 6 6-6 6"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
     };
-    function dg(n) { return APL.digits ? APL.digits(String(n)) : String(n); }
+    /* v8.9.148 (user, 19 Dec 2026): every number in the mushaf is Arabic-Indic in Arabic - the verse number inside
+       its marker first of all, then the juz, the page, the surah's verse count, the index cards and the search hits.
+       APL.digits() follows the screen's own digit setting (Settings > General & Privacy > Digits, "1 2 3" by default,
+       made for the clock, the weather and the menus), which is why the mushaf printed 123 instead of ١٢٣: a verse
+       number is part of the Arabic text of the page, not a reading of a setting. English and French are untouched. */
+    var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+    function dg(n) {
+        var s = String(n);
+        if (APL.lang === "ar") {
+            return s.replace(/[0-9]/g, function (d) { return AR_DIGITS.charAt(+d); });
+        }
+        return APL.digits ? APL.digits(s) : s;
+    }
     function el(tag, cls, text) {
         var n = document.createElement(tag);
         if (cls) n.className = cls;
