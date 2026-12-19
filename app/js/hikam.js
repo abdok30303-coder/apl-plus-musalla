@@ -93,24 +93,27 @@
             "background:radial-gradient(ellipse 70% 62% at 50% 38%,rgba(var(--hk),.20) 0%,rgba(var(--hk),.05) 55%,transparent 80%),linear-gradient(180deg,#241a20 0%,#1a1116 50%,#0f0a0d 100%);" +
             "border:2px solid #b17c6a;border-radius:28px;color:#f5ead6;transition:background .6s ease}" +
             "body.perf .hk-box{background:#1c1317}" +
-            ".hk-head{position:relative;z-index:2;padding:22px 52px 0;display:flex;align-items:center;justify-content:space-between;direction:ltr}" +
-            ".hk-head h1{margin:0;font-size:34px;font-weight:600;color:#E8C86A;letter-spacing:.5px}.hk-head span{font-size:24px;opacity:.7;font-variant-numeric:tabular-nums}" +
+            ".hk-head{position:relative;z-index:2;padding:12px 40px 0;display:flex;align-items:center;justify-content:space-between;direction:ltr}" +
+            ".hk-head h1{margin:0;font-size:30px;font-weight:600;color:#E8C86A;letter-spacing:.5px}.hk-head span{font-size:22px;opacity:.7;font-variant-numeric:tabular-nums}" +
             ".hk-stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center}" +
-            ".hk-niche{position:absolute;top:6px;bottom:14px;width:1260px;border:2px solid rgba(232,182,76,.62);border-bottom-width:1px;border-radius:630px 630px 22px 22px / 380px 380px 22px 22px;" +
+            ".hk-niche{position:absolute;top:2px;bottom:6px;width:1720px;width:min(1720px,92vw);border:2px solid rgba(232,182,76,.62);border-bottom-width:1px;border-radius:22px;" +
             "box-shadow:inset 0 0 110px rgba(var(--hk),.16),0 0 40px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012))}" +
-            ".hk-niche::before{content:'';position:absolute;inset:14px;border:1px solid rgba(232,182,76,.30);border-radius:616px 616px 12px 12px / 366px 366px 12px 12px}" +
-            ".hk-medal{position:relative;z-index:1;width:132px;height:132px;margin:22px auto 0;display:flex;align-items:center;justify-content:center;flex:0 0 auto}" +
+            ".hk-niche::before{content:'';position:absolute;inset:14px;border:1px solid rgba(232,182,76,.30);border-radius:12px}" +
+            ".hk-medal{position:relative;z-index:1;width:132px;height:132px;margin:6px auto 0;display:flex;align-items:center;justify-content:center;flex:0 0 auto}" +
             ".hk-star{position:absolute;inset:0;width:100%;height:100%;animation:hkspin 90s linear infinite}" +
             ".hk-medal::before{content:'';position:absolute;inset:-18px;border-radius:50%;background:radial-gradient(circle,rgba(var(--hk),.40),transparent 68%);opacity:.65}" +
             ".hk-medal.hk-pulse::before{animation:hkglow .9s ease-out}" +
             ".hk-ico{position:relative;color:#f3d489;display:flex;filter:drop-shadow(0 2px 10px rgba(var(--hk),.6))}.hk-ico svg{width:50px;height:50px}" +
-            ".hk-col{position:relative;z-index:1;width:1000px;flex:0 0 1000px;min-height:0;display:flex;flex-direction:column;align-items:center;margin:0 auto}" +
-            ".hk-body{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}" +
-            ".hk-text{font-family:'HkAmiri',serif;line-height:1.75;max-height:100%;overflow:hidden;color:#fffaf0;text-shadow:0 2px 12px rgba(0,0,0,.75)}" +
-            ".hk-foot2{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding-bottom:30px}" +
-            ".hk-orn{width:220px;height:24px;opacity:.9}" +
-            ".hk-src{margin-top:8px;font-size:25px;line-height:1.45;color:#e8c98a;text-align:center;max-width:960px}.hk-srcnote{display:block;font-size:20px;opacity:.65;color:#f5ead6}" +
-            ".hk-foot{position:relative;z-index:2;padding:6px 52px 18px;font-size:22px;opacity:.62;text-align:center}" +
+            ".hk-col{position:relative;z-index:1;width:1640px;width:min(1640px,86vw);flex:0 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;margin:0 auto}" +
+            ".hk-body{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px 26px 0;box-sizing:border-box}" +
+            ".hk-page{position:relative;width:100%;overflow:hidden}" +
+            ".hk-bar{position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:3px;background:rgba(255,255,255,.08);opacity:0;transition:opacity .3s}" +
+            ".hk-bar-thumb{position:absolute;left:0;width:5px;border-radius:3px;background:rgba(232,182,76,.8)}" +
+            ".hk-text{font-family:'HkAmiri',serif;line-height:1.75;width:100%;color:#f5efe0;text-shadow:0 1px 2px rgba(0,0,0,.9),0 3px 10px rgba(0,0,0,.6)}" +
+            ".hk-foot2{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;padding-bottom:8px}" +
+            ".hk-orn{width:180px;height:16px;opacity:.9}" +
+            ".hk-src{margin-top:4px;font-size:22px;line-height:1.4;color:#f3dda6;text-align:center;max-width:1400px}.hk-srcnote{display:block;font-size:18px;opacity:.65;color:#f5ead6}" +
+            ".hk-foot{position:relative;z-index:2;padding:4px 40px 10px;font-size:22px;opacity:.62;text-align:center}" +
             ".hk-pat{position:absolute;inset:0;pointer-events:none;opacity:.9;transition:opacity .6s}" +
             ".hk-box[data-pat='0'] .hk-pat{background:radial-gradient(circle at 50% 50%,rgba(var(--hk),.13) 0 2px,transparent 3px) 0 0/46px 46px}" +
             ".hk-box[data-pat='1'] .hk-pat{background:repeating-linear-gradient(45deg,rgba(var(--hk),.07) 0 1px,transparent 1px 34px)}" +
@@ -143,16 +146,18 @@
             ".hk-head span{font-size:28px;font-weight:700;background:rgba(0,0,0,.45);padding:4px 18px;border-radius:999px}" +
             ".hk-niche{border-color:#D4AF37}.hk-s-lawha .hk-col{border-color:#D4AF37}" +
             /* depth: strong drop shadow, a 1px inner gold line, a gold halo behind a fixed 92px icon in every look */
-            ".hk-medal{width:168px;height:168px;margin:14px auto 0}.hk-ico svg{width:92px;height:92px}.hk-medal::before{inset:-56px;opacity:.25;background:radial-gradient(circle,rgba(212,175,55,.9),transparent 68%)}" +
-            ".hk-s-lawha .hk-medal{display:flex;width:150px;height:150px;margin:10px auto 0}.hk-s-lawha .hk-star,.hk-s-lawha .hk-star2{opacity:.55}" +
-            ".hk-s-minbar .hk-medal{display:flex;width:150px;height:150px}.hk-s-minbar .hk-mb{display:none}" +
+            /* v8.9.148: the medallion is 168px on a 1080p window and a share of it on a smaller one - at 720p it was eating
+               182 of the 600 pixels the frame leaves, which is a third of the reading room */
+            ".hk-medal{width:var(--hk-medal,168px);height:var(--hk-medal,168px);margin:2px auto 0}.hk-ico svg{width:calc(var(--hk-medal,168px)*.55);height:calc(var(--hk-medal,168px)*.55)}.hk-medal::before{inset:-56px;opacity:.25;background:radial-gradient(circle,rgba(212,175,55,.9),transparent 68%)}" +
+            ".hk-s-lawha .hk-medal{display:flex;width:calc(var(--hk-medal,168px)*.89);height:calc(var(--hk-medal,168px)*.89);margin:10px auto 0}.hk-s-lawha .hk-star,.hk-s-lawha .hk-star2{opacity:.55}" +
+            ".hk-s-minbar .hk-medal{display:flex;width:calc(var(--hk-medal,168px)*.89);height:calc(var(--hk-medal,168px)*.89)}.hk-s-minbar .hk-mb{display:none}" +
             ".hk-niche{box-shadow:inset 0 0 110px rgba(var(--hk),.16),inset 0 0 0 1px rgba(212,175,55,.4),0 30px 60px rgba(0,0,0,.7)}" +
             /* v8.9.144: a wisdom too long for the card gives up the medallion before it gives up its size -
                the text gets the height the medallion held, the way the hadith window already does */
             ".hk-box.hk-long .hk-medal{display:none}" +
             ".hk-box.hk-tight .hk-text{line-height:1.6}" +
             ".hk-in{animation:hkin .55s cubic-bezier(.2,.7,.2,1)}" +
-            "@keyframes hkin{from{opacity:.25;transform:translateY(14px)}to{opacity:1;transform:none}}" +
+            "@keyframes hkin{from{opacity:.6;transform:translateY(10px)}to{opacity:1;transform:none}}" +
             "@keyframes hkglow{0%{opacity:1;transform:scale(1.25)}100%{opacity:.65;transform:scale(1)}}" +
             "@keyframes hkspin{to{transform:rotate(360deg)}}" +
             "body.perf .hk-star,body.perf .hk-in,body.perf .hk-medal.hk-pulse::before{animation:none}" +
@@ -247,12 +252,21 @@
        it was the long passages giving up the screen. The floor is 48 now (44 on the mushaf look, where the column is
        narrower), the long tiers start higher (60 and 52 instead of 56 and 44), and the forced shrink is the last
        resort at 36px instead of 24: a television three metres away reads 48, not 39. */
-    var FS_MIN = 48, FS_MAX = 96, LONG_AT = 170;
+    /* v8.9.148: the owner read 48px on the television and said «يسطي الخط برضه صغير في الحكمة الكبيره» - the floor
+       is 66 at 1920x1080 now, and the same share of the window elsewhere */
+    var FS_MIN = 66, FS_MAX = 96, LONG_AT = 170;
     function fontFor(n) { return n <= 90 ? 96 : n <= LONG_AT ? 80 : n <= 260 ? 66 : n <= 350 ? 60 : 52; }
     /* Amiri sets about 0.38em per letter and a line is 1.75em tall, so a wisdom of n letters fits the w x h the look
        leaves when fs <= sqrt(w*h / (0.665*n)); the 2px step-down below is the safety net when a line breaks early */
     function roomSize(w, h, n) { return (w > 0 && h > 0) ? Math.floor(Math.sqrt((w * h) / (0.665 * Math.max(1, n)))) : 0; }
-    function floorFor(skin, pref) { return Math.round((skin === "mushaf" ? FS_MIN - 4 : FS_MIN) * Math.max(pref, 0.85)); }
+    function floorFor(skin, pref) { return Math.round((skin === "mushaf" ? FS_MIN - 6 : FS_MIN) * Math.max(pref, 0.85)); }
+    /* v8.9.148: the numbers above are the 1920x1080 ones, and a television that is not 1080p has less of everything -
+       the same share of the window is what a viewer three metres away reads, so the ladder and the floor follow the
+       window height (720p gets 32px of the 48, 4K gets 134px of the 96, never below 30px or above 134px) */
+    function winScale() {
+        var d = global.document, h = (d && d.documentElement && d.documentElement.clientHeight) || Number(global.innerHeight) || 1080;
+        return Math.max(0.62, Math.min(2, h / 1080));
+    }
     /* The medallion's height is only usable in a look with straight sides: the mihrab arch narrows exactly where the
        medallion sits, so the room it frees there is behind the frame's curve. The calm cards, the minbar, the plaque
        and the open book can give it up; the arch keeps it. */
@@ -282,40 +296,86 @@
     }
     function restart(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
 
+    /* ---------------- the page (v8.9.148) ----------------
+       19 Dec 2026 (owner): «لما بفتح حكمة مبعرفش اقراها من صغر الغط». Measured in tools/preview/hikam-harness.html at
+       1920x1080 with the library's own wisdoms: the reader set a 445-letter passage at 39px, an 854-letter one at 28px
+       and the longest in the library (4,044 letters) at 14px - a phone size on a television, because sizeText() lowered
+       the size until the whole passage fitted the frame (the room formula alone allows 14px for 4,044 letters).
+       The floor is a floor for every passage now: the frame never takes the size under it, and the part that does not
+       fit becomes another page, cut at a whole line so no line is ever half shown. The size may still step down to the
+       floor to keep a passage on one page; below the floor it pages instead of shrinking. */
+    function textHeight() { return (st && st.text) ? (st.text.scrollHeight || st.text.offsetHeight || 0) : 0; }
+    function lineHeightPx() {
+        var fs = parseFloat(st.text.style.fontSize) || FS_MIN, lh = 0;
+        try { if (global.getComputedStyle) lh = parseFloat(global.getComputedStyle(st.text).lineHeight); } catch (e) {}
+        if (!lh || !isFinite(lh)) lh = Math.round(fs * 1.75);
+        return lh;
+    }
+    /* does the whole passage fit the room the look leaves? read from the text's own height and the room the body
+       holds - nothing is touched here, so this can be asked at any time, from the reader or from a test */
+    function fits() {
+        if (!st || !st.text || !st.bodyEl) return true;
+        var avail = st.bodyEl.clientHeight || 0, need = textHeight();
+        return !avail || !need || need <= avail + 1;
+    }
+    function applyScroll() {
+        if (!st || !st.text) return;
+        var y = Math.max(0, Math.min(st.scroll || 0, st.scrollMax || 0));
+        st.scroll = y;
+        st.text.style.transform = y ? "translateY(" + (-y) + "px)" : "";
+        /* the thin bar on the side says where in the wisdom the reader is - the owner asked for it instead of a
+           page counter («مؤشر تمرير رفيع على الجنب يوضّح هو فين في الحكمة») */
+        if (st.bar && st.barThumb) {
+            var track = st.pageH || 0, total = track + (st.scrollMax || 0);
+            var thumb = Math.round(Math.max(10, track && total ? Math.min(track, track * track / total) : 10));
+            st.bar.style.opacity = (st.scrollMax > 2) ? "1" : "0";
+            st.barThumb.style.height = thumb + "px";
+            st.barThumb.style.top = Math.round(st.scrollMax > 0 ? (y / st.scrollMax) * Math.max(0, track - thumb) : 0) + "px";
+        }
+        if (st.headS && st.items) st.headS.textContent = st.rand ? "" : dg(st.pos + 1) + " / " + dg(st.items.length);
+    }
+    /* how much of the passage the frame shows at once, and how far it can be scrolled */
+    function measure() {
+        if (!st || !st.text || !st.pageEl || !st.bodyEl) return;
+        st.text.style.transform = ""; st.pageEl.style.height = "";
+        var lh = lineHeightPx(), avail = st.bodyEl.clientHeight || 0, need = textHeight();
+        st.lh = lh; st.pageH = avail;
+        st.scrollMax = Math.max(0, need - avail);
+        if (!(st.scroll >= 0)) st.scroll = 0;
+        if (st.scroll > st.scrollMax) st.scroll = st.scrollMax;
+        st.pageEl.style.height = Math.min(avail || need, need) + "px";
+        applyScroll();
+    }
+    function scrollBy(px) {
+        if (!st || !st.scrollMax) return false;
+        var y = Math.max(0, Math.min(st.scroll + px, st.scrollMax));
+        if (y === st.scroll) return false;
+        st.scroll = y; applyScroll(); return true;
+    }
+    function atEnd() { return !st || !st.scrollMax || st.scroll >= st.scrollMax - 2; }
+    function atTop() { return !st || !st.scrollMax || st.scroll <= 2; }
+    function lineStep() { return Math.round((st && st.lh ? st.lh : 40) * 2); }
+
     /* size one wisdom into the room the current look leaves. Called on every paint, and again once the font has
        loaded: the old loop measured once, before Amiri was ready, and a slow TV kept whatever that first frame said. */
     function sizeText() {
-        if (!box || !st || !st.text || !st.bodyEl) return;
-        var n = Math.max(1, String(st.text.textContent || "").length), pref = sizePref();
-        var want = Math.round(Math.max(themeBase(), fontFor(n) * (SKIN_MUL[st.skin] || 1)) * pref);
-        var floor = floorFor(st.skin, pref), fs = want, room = 0, w, h;
-        box.classList.remove("hk-long", "hk-tight");
-        w = st.text.clientWidth || st.bodyEl.clientWidth || 0;
-        h = st.bodyEl.clientHeight || 0;
-        if (w > 0 && h > 0) {
-            room = roomSize(w, h, n);
-            if (room > 0 && room < fs) fs = room;
-            /* a passage - not a saying - gives up the medallion for the height it holds, where the look has straight
-               sides to use it; a short wisdom keeps the medallion and is read inside it */
-            if (canDropMedallion() && (n > LONG_AT || fs < floor)) {
-                box.classList.add("hk-long");
-                var h2 = st.bodyEl.clientHeight || 0, room2 = roomSize(w, h2, n);
-                if (room2 > fs + 2) { fs = room2; room = room2; } else box.classList.remove("hk-long");
-            }
-        }
-        /* the floor is what a television three metres away needs, but the card has the last word: a text the card
-           cannot hold at the floor is set at the size the card does hold, never cut */
-        var lower = room > 0 ? Math.min(floor, room) : floor, guard = 0;
-        fs = Math.min(FS_MAX, Math.max(fs, lower));
+        if (!box || !st || !st.text || !st.bodyEl || !st.pageEl) return;
+        var n = Math.max(1, String(st.text.textContent || "").length), pref = sizePref(), sc = winScale();
+        var want = Math.round(Math.max(themeBase(), fontFor(n) * (SKIN_MUL[st.skin] || 1)) * pref * sc);
+        /* v8.9.148: the type is big and fixed - the owner asked for it twice («كبّر الخط وسيب النص يكمل سطور/يتنقل»,
+           «متصغّرش الخط أبدًا عشان النص يدخل»). The size is the larger of what the ladder asks and the floor, and a
+           passage longer than the frame is scrolled, never set smaller */
+        var floor = Math.max(24, Math.round(floorFor(st.skin, pref) * sc)), fs = Math.min(Math.round(FS_MAX * sc), Math.max(want, floor));
+        box.classList.remove("hk-tight");
+        if (n > LONG_AT && canDropMedallion()) box.classList.add("hk-long"); else box.classList.remove("hk-long");
         st.text.style.fontSize = fs + "px";
-        while (overflows() && fs > lower && guard++ < 90) { fs -= 2; st.text.style.fontSize = fs + "px"; }
-        if (overflows()) {
-            box.classList.add("hk-tight");
-            guard = 0;
-            /* 17 Dec 2026 (owner): «لو لازم يقلّ عن ٤٨ في الحالات الطويلة يبقى يقلّ، الفيضان مرفوض». 36 was still a
-               floor of its own; the frame decides now, and 28 is only where the loop stops asking. */
-            while (overflows() && fs > 28 && guard++ < 120) { fs -= 2; st.text.style.fontSize = fs + "px"; }
-        }
+        var dh = (global.document && global.document.documentElement && global.document.documentElement.clientHeight) || Number(global.innerHeight) || 1080;
+        /* v8.9.148: a long passage keeps the medallion out of its way - the owner asked for it smaller and higher
+           when the text is long («الميدالية: صغّرها أكتر أو خليها أعلى/أخفّ لما النص طويل») */
+        var medal = Math.round(Math.max(88, Math.min(168, dh * 0.1555)));
+        if (n > LONG_AT) medal = Math.round(medal * 0.5); else if (n > 260) medal = Math.round(medal * 0.78);
+        box.style.setProperty("--hk-medal", medal + "px");
+        measure();
     }
     /* the first paint can land before Amiri has loaded (a TV decodes the woff2 slowly), so the size is measured
        again once the font is ready and on the next frame; the node check keeps a later wisdom from being re-sized. */
@@ -325,7 +385,6 @@
         var again = function () {
             if (!st || st.text !== node || tries++ > 4) return;
             sizeText();
-            if (overflows() && tries < 4) later(again);
         };
         later(again);
         if (global.document && global.document.fonts && global.document.fonts.ready && global.document.fonts.ready.then) {
@@ -350,6 +409,8 @@
         if (st.iconFor !== g.id) { st.ico.innerHTML = APL.icon ? APL.icon(g.icon, 50, 1.4) : ""; st.iconFor = g.id; }
         st.text.textContent = it.text;
         st.text.style.color = inkPref() || "";
+        var _pk = st.pos + "|" + ((st.items && st.items[st.ord[st.pos]] && st.items[st.ord[st.pos]].id) || "");
+        if (st.paintKey !== _pk) { st.scroll = 0; st.paintKey = _pk; }
         sizeText();
         refit();
         st.src.textContent = "";
@@ -366,7 +427,7 @@
         st.tr.className = "hk-tr" + (tr ? " hk-has" : "");
         st.tr.textContent = "";
         if (tr) { st.tr.appendChild(document.createTextNode(tr)); var sm = el("small"); sm.textContent = T("ترجمة للمعنى", "Translation of the meaning"); st.tr.appendChild(sm); }
-        restart(st.bodyEl, "hk-in"); restart(st.medal, "hk-pulse");
+        restart(st.medal, "hk-pulse");
         remember();
     }
 
@@ -444,13 +505,19 @@
         if (e.repeat && st._lk === c && now - st._lt < 220) return;   /* a held key moves at a readable pace */
         st._lk = c; st._lt = now;
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { close(); return; }
+        /* v8.9.148: a long passage is read by scrolling it - Down/Up move two lines at a time, PageDown/PageUp a
+           view at a time, and only at the end (or the top) of the passage do they move to the next (previous) wisdom */
+        if (c === K.DOWN && scrollBy(lineStep())) { if (APL.sound && APL.sound.tick) APL.sound.tick(); return; }
+        if (c === K.UP && scrollBy(-lineStep())) { if (APL.sound && APL.sound.tick) APL.sound.tick(); return; }
+        if (c === 34 && scrollBy(st.pageH || 400)) { if (APL.sound && APL.sound.tick) APL.sound.tick(); return; }
+        if (c === 33 && scrollBy(-(st.pageH || 400))) { if (APL.sound && APL.sound.tick) APL.sound.tick(); return; }
         if (st.rand && (c === K.ENTER || c === K.RIGHT || c === K.DOWN || c === K.UP || c === 34 || c === 33)) { openRandom(0); if (APL.sound && APL.sound.tick) APL.sound.tick(); return; }
         if (c === K.ENTER || c === K.RIGHT) step(1);
+        else if (c === K.DOWN) step(1);      /* at the end of the passage Down moves on */
+        else if (c === K.UP) step(-1);       /* at the top of it Up goes back */
         else if (c === K.LEFT || c === 427 || c === 428) { var dsk = (c === 428) ? SKINS.length - 1 : 1; st.skin = SKINS[(SKINS.indexOf(st.skin) + dsk) % SKINS.length]; putSkin(st.skin); if (st.items) paint(); }   /* CH Up/Down and Left change the look */
         else if (c === 34) step(1);
         else if (c === 33) step(-1);
-        else if (c === K.DOWN) openGroup(st.gi + 1);
-        else if (c === K.UP) openGroup(st.gi - 1);
         if (APL.sound && APL.sound.tick && c >= 37 && c <= 40) APL.sound.tick();
     }
 
@@ -464,8 +531,11 @@
         var stage = el("div", "hk-stage"), niche = el("div", "hk-niche"), col = el("div", "hk-col");
         var medal = el("div", "hk-medal"), ico = el("div", "hk-ico");
         
-        var bodyEl = el("div", "hk-body"), tx = el("div", "hk-text");
-        bodyEl.appendChild(tx);
+        /* v8.9.148: the text sits in a window of its own (.hk-page) - a passage longer than the frame turns pages
+           inside that window instead of being set smaller to fit it */
+        var bodyEl = el("div", "hk-body"), pageEl = el("div", "hk-page"), tx = el("div", "hk-text");
+        var bar = el("div", "hk-bar"), barThumb = el("div", "hk-bar-thumb");
+        bar.appendChild(barThumb); pageEl.appendChild(tx); pageEl.appendChild(bar); bodyEl.appendChild(pageEl);
         var f2 = el("div", "hk-foot2"), src = el("div", "hk-src");
         f2.innerHTML = ORN; f2.appendChild(src);
         col.appendChild(medal); col.appendChild(bodyEl); col.appendChild(f2);
@@ -480,7 +550,7 @@
         var foot = el("div", "hk-foot");
         foot.textContent = T("موافق / ▶ التالي · زر القناة أو ◀ تغيير الشكل · ▲▼ قسم · رجوع", "OK / Right: next · CH or Left: change look · Up Down: section · Back");
         box.appendChild(head); box.appendChild(stage); box.appendChild(foot); st.foot = foot;
-        st.headT = h1; st.headS = sp; st.text = tx; st.src = src; st.bodyEl = bodyEl; st.medal = medal; st.ico = ico;
+        st.headT = h1; st.headS = sp; st.text = tx; st.pageEl = pageEl; st.src = src; st.bodyEl = bodyEl; st.medal = medal; st.ico = ico; st.scroll = 0; st.scrollMax = 0; st.bar = bar; st.barThumb = barThumb;
         document.body.appendChild(box); document.body.classList.add("hk-modal");
         handler = onKey; document.addEventListener("keydown", handler, true);
         if (!trTried) { trTried = true; loadJSON("data/hekam/tr_en.json", function (e, d) { if (!e && d && d.v === 1 && d.t) { trMap = d.t; if (st && st.items) paint(); } }); }
@@ -523,5 +593,7 @@
         });
     }
     APL.hikam = { open: open, close: close, groups: GROUPS, counts: counts, _clampPos: clampPos, _wholeIn: wholeIn, _loadJSON: loadJSON,
-                  _fit: { fontFor: fontFor, roomSize: roomSize, floorFor: floorFor, min: FS_MIN, max: FS_MAX } };
+                  _fit: { fontFor: fontFor, roomSize: roomSize, floorFor: floorFor, min: FS_MIN, max: FS_MAX, scale: winScale },
+                  _size: sizeText, _paint: paint, _overflows: overflows, _page: function () { return st ? { scroll: st.scroll || 0, scrollMax: st.scrollMax || 0, pageH: st.pageH || 0, lh: st.lh || 0 } : null; },
+                  _turn: scrollBy, _scroll: scrollBy, _end: atEnd, _state: function () { return st; } };   /* v8.9.148: measured in tools/preview/hikam-harness.html */
 })(window);
