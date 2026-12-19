@@ -1113,34 +1113,9 @@
                 info(APL.t("Current Profile"), function () { return sys.pref("profileName") || "—"; }, APL.t("The profile chosen at the top right."))
             ], APL.t("Household profiles.")),
 
-            /* -------- Picture (everything seen in the videos) -------- */
-            menu(APL.t("Picture"), "display", [
-                { type: "tvmode", label: APL.t("Picture Mode"), desc: APL.t("Dynamic, Standard, Eco, Movie. Changes right away. Each mode keeps its own settings.") },
-                toggle(APL.t("Keep Picture Mode"), "pictureKept",
-                    APL.t("After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.")),
-                tv("backlight", APL.t("Backlight"), APL.t("Screen brightness. ◀ ▶ to adjust, live.")),
-                tv("contrast", APL.t("Contrast"), APL.t("◀ ▶ to adjust, live.")),
-                tv("sharpness", APL.t("Sharpness"), APL.t("◀ ▶ to adjust, live.")),
-                tv("color", APL.t("Color"), APL.t("Color saturation. ◀ ▶ to adjust, live.")),
-                menu(APL.t("Eye Care"), "eye", [
-                    n("eyeSaver", APL.t("Eye Saver Mode"), APL.t("Reduces blue light."), ON_OFF),
-                    n("adaptive", APL.t("Adaptive Picture"), APL.t("Adjusts the picture to the light in the room."), ON_OFF)
-                ], APL.t("Eye protection and adaptive picture.")),
-                menu(APL.t("Expert Settings"), "sliders", [
-                    n("tint", APL.t("Tint (G/R)"), APL.t("◀ ▶ to adjust, live."), null, tintText),
-                    n("contrastUp", APL.t("Contrast Enhancer"), APL.t("Adjusts the picture's contrast automatically."), [[0, APL.t("Disabled")], [1, APL.t("Low")], [3, APL.t("High")]]),
-                    n("shadow", APL.t("Shadow Detail"), APL.t("Brightens or darkens the dark areas."), null, signed),
-                    n("gamma", APL.t("Gamma"), APL.t("BT.1886 curve: darker or brighter in the midtones."), null, signed),
-                    n("colorSpace", APL.t("Color Space"), APL.t("Auto follows the source, Native uses all the colors of the screen."), [[0, APL.t("Auto")], [1, APL.t("Native")]]),
-                    n("colorTone", APL.t("Color Tone"), APL.t("Cool leans blue, warm leans red."), [[1, APL.t("Cool")], [2, APL.t("Standard")], [5, APL.t("Warm1")], [6, APL.t("Warm2")]]),
-                    n("clarity", APL.t("Picture Clarity"), APL.t("Smooths moving pictures."), [[0, APL.t("Disabled")], [2, APL.t("Auto")], [4, APL.t("Custom")]]),
-                    n("blur", APL.t("Blur Reduction"), APL.t("In Custom mode."), null),
-                    n("judder", APL.t("Judder Reduction"), APL.t("In Custom mode."), null)
-                ], APL.t("Fine-tuning of the picture.")),
-                info(APL.t("Screen Resolution"), sys.display),
-                info("HDR", function () { return sys.hdr(); })
-            ], APL.t("Picture Mode, colors and fine-tuning.")),
-
+            /* v8.9.150 (owner, 19 Dec 2026): «فيه اعدادات بتفرض علي التلفاز ... واعدادات الصورة الخاصة بيه ... ووضع
+               الالعاب مباشرة لما ينتقل لـhdmi». The Picture and Gaming pages are gone: the launcher does not change
+               the screen's picture, its colours or its Game Mode. The screen's own menu is where those belong. */
             /* -------- Gaming -------- */
             menu(APL.t("Gaming"), "gamepad", [
                 { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change.") },
@@ -1260,40 +1235,118 @@
                     APL.t("How the launcher talks to Vetro through the private bridge.")),
 
                 action(APL.t("Vetro Health"), function () {
+                    /* v8.9.157 (owner, 19 Dec 2026): this fired three requests at once. Now it reads what the launcher
+                       already knows without asking anything, then makes ONE request through the same queue. */
                     APL.toast(APL.t("Checking Vetro…"), true);
-                    function ask(path, ms) {
-                        return sys.bridge("GET", path, "", ms).then(function (r) {
-                            try { return JSON.parse(r.body); } catch (e) { return null; }
-                        }, function () { return null; });
-                    }
-                    function ago(t) {
-                        if (!t) return "never";
-                        var sec = Math.max(0, Math.round((Date.now() - t) / 1000));
-                        return sec < 90 ? sec + " s ago" : Math.round(sec / 60) + " min ago";
-                    }
-                    Promise.all([ask("/bridge-info", 10000), ask("/__vetro-health", 12000), ask("/status", 10000)]).then(function (r) {
-                        var info = r[0], live = r[1], st = r[2], L = [];
-                        if (!info) {
-                            L.push(APL.t("Bridge: NOT ANSWERING"));
-                            L.push("The launcher's background service did not reply.");
-                            L.push("Open the launcher again, or restart the screen.");
-                        } else {
-                            L.push("Bridge: " + (info.bridgeVersion || "old build") + " (running " + Math.round((info.uptimeMs || 0) / 60000) + " min)");
-                            if (info.ports) L.push("Ports: trusted " + (info.ports.trusted ? "OK" : "closed") + " · plain " + (info.ports.plain ? "OK" : "closed") + " · shortcut " + (info.ports.shortcut ? "OK" : "closed"));
-                            L.push("Vetro now: " + (live ? (live.ok ? "ANSWERING (" + live.ms + " ms)" : "NOT ANSWERING" + (live.error ? " — " + live.error : "")) : "unknown (old bridge)"));
-                            L.push("Address: " + ((live && live.reached) || info.reached || "none") + " · port " + (info.port || sys.vetroPort()));
-                            if (st && st.app) L.push("Vetro: version " + (st.app.version || "?") + " · root agent " + (st.agent ? (st.agent.connected === false ? "NOT connected" : "connected") : "unknown"));
-                            L.push("Last good answer: " + ago(info.vetroLastOkAt));
-                            L.push("Heartbeat failures in a row: " + (info.heartbeatFailures || 0));
-                            L.push("Replies lost: " + (info.replyDrops || 0));
-                            if (info.recovery) L.push("Auto-recovery: " + info.recovery.attempts + " attempt(s), last " + ago(info.recovery.lastAt) + (info.recovery.target ? " → " + info.recovery.target : ""));
-                        }
+                    var L = [];
+                    (sys.bridgeState ? sys.bridgeState() : "no bridge state").split("\n").forEach(function (l) { L.push(l); });
+                    var q = sys.vetroQueue ? sys.vetroQueue() : null;
+                    if (q) L.push("queue: " + q.waiting + " waiting · " + q.inMinute + " in the last minute");
+                    function show() {
                         var node = document.createElement("pre");
                         node.style.cssText = "width:900px;max-height:470px;margin:-8px auto 26px;padding:20px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:18px/1.45 monospace;white-space:pre-wrap;";
                         node.textContent = L.join("\n");
                         APL.alert({ title: APL.t("Vetro Health"), message: APL.t("Read-only check. It changes nothing on the screen."), node: node, buttons: [{ label: APL.t("OK") }] });
+                    }
+                    var t0 = Date.now();
+                    sys.bridge("GET", "/__vetro-health", "", 8000).then(function (r) {
+                        var h = {};
+                        try { h = JSON.parse((r && r.body) || "{}"); } catch (e) {}
+                        L.push("one live check (" + (Date.now() - t0) + " ms): " + (h.ok ? "Vetro ANSWERING" : "Vetro NOT ANSWERING") +
+                               (h.error ? " — " + h.error : "") + " · address " + (h.reached || "none") + ":" + (h.port || "?") +
+                               " · /status " + (h.status || 0) + " · " + (h.ms || 0) + " ms · fails in a row " + (h.streak || 0));
+                        show();
+                    }, function (e) {
+                        L.push("one live check (" + (Date.now() - t0) + " ms): FAILED — " + String((e && e.message) || e));
+                        show();
                     });
                 }, APL.t("Shows if the bridge and Vetro are answering, how fast, and the last good answer."), "info"),
+
+                /* v8.9.157: the host-by-method matrix, one button per row - nothing is fired at once any more */
+                (function () {
+                    var rows = [
+                        /* v8.9.158 (owner, 19 Dec 2026): «خلي في أمر ترتيبه أول واحد لفحص كل دول واعطاء تقرير في صفحة
+                           واحدة فقط علشان يسهل التقاط صورة لها» - one button, every check in order, one page. */
+                        action("Run all checks (one page)", function () {
+                            APL.toast("Starting the full check… (about a minute, one request at a time)", true);
+                            var p = sys.vetroFullCheck ? sys.vetroFullCheck(function (n, line) {
+                                APL.toast("فحص " + n + ": " + String(line || "").slice(0, 48), true);
+                            }) : Promise.resolve("no full check in this build");
+                            Promise.resolve(p).then(function (txt) {
+                                try { sys.setPref("rootDiagText", String(txt || "")); } catch (e) {}
+                                var node = document.createElement("pre");
+                                /* v8.9.158: big enough to photograph from a phone, one line per fact, no wrapping */
+                                node.style.cssText = "width:1560px;max-height:none;margin:-6px auto 18px;padding:22px 26px;box-sizing:border-box;overflow:visible;border-radius:16px;background:rgba(255,255,255,.12);color:#eafff6;text-align:left;font:600 38px/1.45 monospace;white-space:pre;";
+                                node.textContent = String(txt || "");
+                                APL.alert({ title: "Vetro full check", message: "", node: node, buttons: [{ label: "OK" }] });
+                            }, function (e) { APL.alert({ title: "Vetro full check", message: String((e && e.message) || e), buttons: [{ label: "OK" }] }); });
+                        }, "Bridge ping, bridge health, then every address by GET /status and POST /exec, then the last reply, the root state and the queue - one request at a time, all on one page.", "info"),
+                        action("Bridge ping (no Vetro)", function () {
+                            APL.toast("Asking the bridge…", true);
+                            var t0 = Date.now();
+                            sys.bridge("GET", "/__ping", "", 2500).then(function () {
+                                APL.alert({ title: "Bridge ping", message: "Answered in " + (Date.now() - t0) + " ms.", buttons: [{ label: "OK" }] });
+                            }, function (e) {
+                                APL.alert({ title: "Bridge ping", message: "No answer in " + (Date.now() - t0) + " ms: " + String((e && e.message) || e), buttons: [{ label: "OK" }] });
+                            });
+                        }, "Asks the launcher's own service only. This one does not touch Vetro at all.", "info"),
+                        action("Bridge health (one Vetro call)", function () {
+                            APL.toast("Asking the bridge…", true);
+                            var t0 = Date.now();
+                            sys.bridge("GET", "/__vetro-health", "", 8000).then(function (r) {
+                                APL.alert({ title: "Bridge health", message: (Date.now() - t0) + " ms: " + String((r && r.body) || "").slice(0, 500), buttons: [{ label: "OK" }] });
+                            }, function (e) {
+                                APL.alert({ title: "Bridge health", message: (Date.now() - t0) + " ms: FAILED " + String((e && e.message) || e), buttons: [{ label: "OK" }] });
+                            });
+                        }, "One real /status through the bridge, with the address it reached.", "info")
+                    ];
+                    (sys.vetroHosts ? sys.vetroHosts() : []).forEach(function (h) {
+                        ["GET", "POST"].forEach(function (m) {
+                            var pth = m === "POST" ? "/exec" : "/status";
+                            rows.push(action(m + " " + pth + " · " + h, function () {
+                                APL.toast("Trying " + h + "…", true);
+                                sys.vetroProbe(h, m).then(function (txt) {
+                                    APL.alert({ title: m + " · " + h, message: txt, buttons: [{ label: "OK" }] });
+                                });
+                            }, "One direct request to this address only, then it stops. Each row is one request.", "info"));
+                        });
+                    });
+                    rows.push(action("Root proof (uid=0, over 8765)", function () {
+                        APL.toast("Asking the service for `id`… (up to a minute)", true);
+                        (sys.rootProof ? sys.rootProof() : Promise.resolve("no root proof")).then(function (txt) {
+                            APL.alert({ title: "Root proof", message: txt, buttons: [{ label: "OK" }] });
+                        });
+                    }, "One command, id, run by the service itself. This is the only way the root is called proven.", "info"));
+                    rows.push(action("Main-thread lag (for a freeze)", function () {
+                        APL.alert({ title: "Main thread", message: sys.lagReport ? sys.lagReport() : "not measured", buttons: [{ label: "OK" }] });
+                    }, "Worst lag, spikes, keys seen and the page state - read this right after a freeze.", "info"));
+                    rows.push(action("Service diag (port 8098)", function () {
+                        APL.toast("Reading the service…", true);
+                        (sys.serviceDiag ? sys.serviceDiag("diag") : Promise.resolve("no service diag")).then(function (txt) {
+                            APL.alert({ title: "Service diag", message: txt, buttons: [{ label: "OK" }] });
+                        });
+                    }, "Reads the launcher's own service state from its loopback server. No root, no bridge, nothing changed.", "info"));
+                    rows.push(action("Service log (port 8098)", function () {
+                        APL.toast("Reading the log…", true);
+                        (sys.serviceDiag ? sys.serviceDiag("log") : Promise.resolve("no service log")).then(function (txt) {
+                            APL.alert({ title: "Service log", message: txt, buttons: [{ label: "OK" }] });
+                        });
+                    }, "The service's last 120 log lines: the API it found, the ports, the first message, every request with its time.", "info"));
+                    rows.push(action("Discover Vetro's routes", function () {
+                        APL.toast("Asking Vetro one path at a time (up to a minute)…", true);
+                        (sys.vetroDiscover ? sys.vetroDiscover() : Promise.resolve("no discovery")).then(function (txt) {
+                            APL.alert({ title: "Vetro's routes", message: txt, buttons: [{ label: "OK" }] });
+                        });
+                    }, "Asks /, /help, /api, /routes, /docs, /status and /exec once each and shows the code and the answer. One request at a time.", "info"));
+                    rows.push(action("Last reply (raw)", function () {
+                        APL.alert({ title: "Last reply", message: sys.vetroLastReply ? sys.vetroLastReply() : "none", buttons: [{ label: "OK" }] });
+                    }, "The last path the launcher asked, and the raw answer with its code and time. Nothing is sent.", "info"));
+                    rows.push(action("Request log (last 50)", function () {
+                        APL.alert({ title: "Request log", message: sys.vetroLogText ? sys.vetroLogText() : "none", buttons: [{ label: "OK" }] });
+                    }, "What the launcher asked Vetro, when, and what came back. Nothing is sent.", "info"));
+                    return menu("Vetro check by row", "info", rows, "One request per row, so the check itself never loads Vetro.");
+                })(),
+
 
                 (function () {
                     var it = vetro(action(APL.t("Persistence Guard"), openGuardStatus,
@@ -1561,6 +1614,34 @@
                         ]
                     });
                 }, APL.t("Plays the short alert sound through the root supervisor daemon even outside the launcher."), "speaker")),
+
+                info(APL.t("Root for the alert"), function () {
+                    var v = "unknown";
+                    try { v = (APL.prayerAlert && APL.prayerAlert.rootState) ? APL.prayerAlert.rootState() : "unknown"; } catch (e) {}
+                    return v === "true" ? APL.t("Available: the adhan plays in the background and the launcher stays off the screen")
+                         : v === "false" ? APL.t("Not available: a system alarm opens the launcher so the sound is never lost")
+                         : APL.t("Not measured yet: a system alarm is used until it is");
+                }),
+                vetro(action(APL.t("Root and Vetro check"), function () {
+                    APL.toast(APL.t("Asking Vetro and the bridge…"), true);
+                    var p = (sys.vetroDiag ? sys.vetroDiag() : Promise.resolve("no diagnostic"));
+                    Promise.resolve(p).then(function (txt) {
+                        try { sys.setPref("rootDiagText", String(txt || "")); } catch (e) {}
+                        APL.alert({ title: APL.t("Root and Vetro check"), message: String(txt || ""), buttons: [{ label: APL.t("OK") }] });
+                    }, function (e) { APL.toast(String(e && e.message || e), false); });
+                }, APL.t("Shows, in plain text, what each route to the screen's root answered: the bridge's command, the direct status and the direct command, with the port. Nothing is changed."), "vetro")),
+
+                vetro(action(APL.t("Measure the root now"), function () {
+                    APL.toast(APL.t("Measuring the root…"), true);
+                    var p = (APL.prayerAlert && APL.prayerAlert.rootCheck) ? APL.prayerAlert.rootCheck() : Promise.resolve("false");
+                    Promise.resolve(p).then(function (v) {
+                        APL.toast(v === "true" ? APL.t("Root available: the adhan will play in the background")
+                                               : APL.t("Root not available: the alarm will open the launcher"), v === "true");
+                        if (sys.vetroDiag) Promise.resolve(sys.vetroDiag()).then(function (txt) {
+                            try { sys.setPref("rootDiagText", String(txt || "")); } catch (e2) {}
+                        }, function () {});
+                    }, function () { APL.toast(APL.t("Could not measure the root"), false); });
+                }, APL.t("Checks once and remembers the answer on this TV. The alert uses it from then on, and it is checked again quietly in the background."), "vetro")),
 
                 vetro(action(APL.t("Alert Readiness Check"), function () {
                     APL.toast(APL.t("Checking Vetro, daemon and Pulse…"), true);
