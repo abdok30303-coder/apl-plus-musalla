@@ -166,7 +166,6 @@
         showEmptyTaskHint: true,    // show compact Tasks status line when no upcoming task is scheduled
         taskAlerts: true,           // play background/foreground alert when a scheduled task is due
         pictureKept: false,         // v8.9.121: put the picture mode back once after a power cut (off by default)
-        pictureWanted: 0,           // the picture mode the viewer last had (see restorePicture)
         vetroNotices: true          // v1.2.85: short on-screen notice when Vetro stops answering / is back (vetro-watch.js)
     };
     /* OLED panels, told by the model the screen reports: the S8x / S9x TVs from 2022 on, whatever the
@@ -578,6 +577,11 @@
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
         global.document.addEventListener("visibilitychange", function () {
+            /* v8.9.148: behind another input the launcher's own window is still composited, and its warm sky gradient
+               (asr/maghrib: rgba(230,170,90,.22), rgba(255,140,60,.28)) tints whatever is playing on HDMI - the owner
+               saw a yellow veil that makes everything look faded. The tinted layers are switched off while the
+               launcher is behind, and put back the moment it is in front. Nothing else about the look changes. */
+            try { global.document.body.classList.toggle("apl-behind", !!global.document.hidden); } catch (eB) {}
             if (!global.document.hidden) return;
             try {
                 sourceNow().then(function (got) {
@@ -816,8 +820,9 @@
         }).then(function (used) {
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
-            /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
-               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
+            /* v8.9.150: Game Mode is wanted (owner: «مفروض وضع الالعاب يتفعل وقت مفتح الpc»), applied only once the
+               input really opened, never awaited. It is a latency setting, not a picture one: the only write the
+               launcher still sends to the screen. */
             if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -1332,8 +1337,18 @@
        like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
        that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
        comes back works again without a restart. */
-    var rootOk = true, rootChecked = 0;
-    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+    var rootOk = true, rootChecked = 0, lastStatus = null;
+    /* v8.9.148: the gate is a hint, not a verdict, and it expires in seconds instead of a minute. 8.9.147 turned one
+       "agent.connected: false" answer into a 60 s refusal of every root command - the updater then failed at step 1
+       and asked for a USB install while the root was there (reported 19 Dec 2026). */
+    function rootDown() { return rootOk === false && Date.now() - rootChecked < 8000; }
+    /* which of the two it really is: a TV without root, or Vetro's agent between connections (it comes back alone) */
+    function rootWhy() {
+        var s = lastStatus;
+        if (s && s.agent && s.agent.connected === false) return APL.t("Vetro's root agent is not connected (it reconnects on its own - try again in a moment)");
+        if (s && !s.agent) return APL.t("the TV is not rooted (Vetro has no root agent)");
+        return APL.t("Vetro's root is not connected");
+    }
 
     /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
        code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
@@ -1352,6 +1367,7 @@
             try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
             notePort(s);
             if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+            lastStatus = s;
             rootOk = !(s && s.agent && s.agent.connected === false);
             rootChecked = Date.now();
             return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
@@ -1435,11 +1451,17 @@
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
-        if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
-        return vetroPost("/exec", { cmd: cmd }).then(function (r) {
-            if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
-            return r;
-        });
+        /* v8.9.148: a closed gate asks again and then lets the command try anyway - a real refusal comes back from
+           Vetro with its own words, and one refused command is worth more than a minute of refusing them all. */
+        var run = function () {
+            return vetroPost("/exec", { cmd: cmd }).then(function (r) {
+                if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
+                rootOk = true; rootChecked = Date.now();   /* an answer that ran is proof the root is there */
+                return r;
+            });
+        };
+        if (!rootDown()) return run();
+        return vetroStatusOnce(8000).then(run, run);
     }
 
     /* v8.9.121: the TV's web engine leaves its picture/media scratch files (/tmp/WebMedia-*) behind when an app stops badly, and on
@@ -1552,6 +1574,12 @@
     /* Writes a value and reads it back: the value read back is what counts. The last argument is 1:
        the screen saves the value (with 0, it applies but the screen forgets it in under a second). */
     function tvWrite(it, want) {
+        /* v8.9.150: the launcher does not change the screen's picture. Every write in this file (picture mode,
+           backlight, contrast, sharpness, colour and the AV settings) goes through here, so this one refusal is the
+           whole guarantee. Reading is still allowed: a screen may show what the TV has. */
+        return Promise.reject(new Error(APL.t("Salah Launcher does not change the screen's picture settings")));
+    }
+    function tvWriteDisabled(it, want) {
         var p = it.def;
         return tvExec(AVOC + p.set + " " + want + " 1 2>&1; " + AVOC + p.get + " 2>&1").then(function (r) {
             var lines = String(r.output || "").trim().split("\n");
@@ -1578,7 +1606,6 @@
                             next = next.then(function () { return tvWrite(it, old[it.id].value); });
                         }
                     });
-                    rememberPicture(back);
                     return next.then(function () { tvCache = null; return back; });
                 });
             });
@@ -1589,25 +1616,10 @@
        Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
        a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
        that refuses is left alone: best effort, not an enforcement. */
-    function rememberPicture(v) {
-        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
-    }
-    var pictureTried = false;
-    function restorePicture() {
-        if (pictureTried) return;
-        pictureTried = true;
-        if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
-        var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
-        if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
-        if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
-        tvSettings(true).then(function (list) {
-            var cur = null;
-            list.forEach(function (it) { if (it.id === "pictureMode") cur = it.value; });
-            if (cur === null || cur === want || cur === GAME_PICTURE) return;
-            return setPictureMode(want);
-        }).catch(function () {});
-    }
-    if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
+    /* v8.9.150 (owner, 19 Dec 2026): «فيه اعدادات بتفرض علي التلفاز ... واعدادات الصورة الخاصة بيه ... ووضع الالعاب
+       مباشرة لما ينتقل لـhdmi». The launcher no longer remembers a picture mode, no longer puts one back after a power
+       cut, and never writes a picture setting to the screen. tvWrite() below refuses every write, so no screen can
+       reach the TV's picture again - not even by mistake. */
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -1638,11 +1650,9 @@
                 });
             });
         },
-        /* Keep the connected device's own picture / graphics settings untouched */
+        /* Game Mode is the one setting applied when an input opens, and only that one */
         applyOnInput: function () {
-            if (pref("gameWanted")) {
-                return game.set(true).catch(function () {});
-            }
+            if (pref("gameWanted")) return game.set(true).catch(function () {});
             return Promise.resolve();
         }
     };
@@ -2678,7 +2688,6 @@
         native: { get: nativeGet, set: nativeSet, reset: nativeReset, info: function (id) { return NATIVE[id]; } },
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
-        restorePicture: restorePicture, rememberPicture: rememberPicture,
         rootDown: rootDown,
         tvSettings: tvSettings, tvItem: tvItem, tvAdjust: tvAdjust, tvValue: tvValue,
         version: (global.APL_UPDATE && global.APL_UPDATE.running) || "1.0.0"

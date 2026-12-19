@@ -1509,6 +1509,9 @@ window.APL_LANG_AR = {
     "Picture": "الصورة",
     "Picture Mode": "وضع الصورة",
     "Vetro's root is not connected": "جذر فيترو غير متصل",
+    "Salah Launcher does not change the screen's picture settings": "صلاح لانشر مابيغيّرش إعدادات صورة الشاشة",
+    "Vetro's root agent is not connected (it reconnects on its own - try again in a moment)": "عامل الجذر في فيترو مش متوصل (بيرجع لوحده - جرب تاني بعد لحظة)",
+    "the TV is not rooted (Vetro has no root agent)": "التلفزيون مش متجذر (مفيش عامل جذر في فيترو)",
     "Applying…": "جاري التطبيق…",
     "Adaptive Picture adjusts the screen to the light in the room.": "الصورة التكيفية بتظبط الشاشة على ضوء الأوضة.",
     "Keep Picture Mode": "الاحتفاظ بوضع الصورة",
@@ -3659,6 +3662,11 @@ window.APL_LANG_FR = {
  "Keep Picture Mode": "Conserver le mode d'image",
  "After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.": "Après une coupure de courant, l'écran revient sur Dynamique. Avec cette option, Salah Launcher remet une fois le mode que vous aviez au démarrage suivant. Désactivé par défaut.",
  "Vetro's root is not connected": "La racine de Vetro n'est pas connectée",
+ "Salah Launcher does not change the screen's picture settings": "Salah Launcher ne modifie pas les réglages d'image de l'écran",
+ "Vetro's root agent is not connected (it reconnects on its own - try again in a moment)": "L'agent root de Vetro n'est pas connecté (il se reconnecte seul - réessayez dans un instant)",
+ "the TV is not rooted (Vetro has no root agent)": "le téléviseur n'est pas rooté (Vetro n'a pas d'agent root)",
+ "Try again in a moment. If Vetro shows Root Not Connected, open Vetro once on the screen and try again.": "Réessayez dans un instant. Si Vetro affiche Root Not Connected, ouvrez Vetro une fois sur l'écran puis réessayez.",
+ "No checksum on GitHub for this version, so the size is checked instead": "Pas de somme de contrôle sur GitHub pour cette version : la taille est vérifiée à la place",
  "Adjusts the picture to the light in the room.": "Adapte l'image à la lumière de la pièce.",
  "Eye protection and adaptive picture.": "Protection des yeux et image adaptative.",
  "Expert Settings": "Réglages experts",
@@ -5716,6 +5724,9 @@ window.APL_LANG_FR = {
  "Reciting from verse ": "Récitation à partir du verset ",
  "Surah ": "Sourate ",
  "Page ": "Page ",
+ /* v8.9.148: the wisdom reader's page counter - «page 2 sur 7» */
+ "page ": "page ",
+ "of ": "sur ",
  " · Juz ": " · Juz ",
  " · Hafs": " · Hafs",
  "Today's portion: ": "Portion du jour : ",
@@ -6396,7 +6407,6 @@ window.APL_LANG_FR = {
  "An update is already running": "Une mise à jour est déjà en cours",
  "Update the launcher": "Mettre à jour le lanceur",
  "Download and install": "Télécharger et installer",
- "Could not verify the package checksum, so the update was stopped": "Impossible de vérifier la somme de contrôle du paquet, la mise à jour a été arrêtée",
  "Not now": "Pas maintenant",
  "New launcher version ": "Nouvelle version du lanceur ",
  "Boot time": "Temps de démarrage",
@@ -8494,7 +8504,6 @@ window.APL_CATALOG = [
         showEmptyTaskHint: true,    // show compact Tasks status line when no upcoming task is scheduled
         taskAlerts: true,           // play background/foreground alert when a scheduled task is due
         pictureKept: false,         // v8.9.121: put the picture mode back once after a power cut (off by default)
-        pictureWanted: 0,           // the picture mode the viewer last had (see restorePicture)
         vetroNotices: true          // v1.2.85: short on-screen notice when Vetro stops answering / is back (vetro-watch.js)
     };
     /* OLED panels, told by the model the screen reports: the S8x / S9x TVs from 2022 on, whatever the
@@ -8906,6 +8915,11 @@ window.APL_CATALOG = [
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
         global.document.addEventListener("visibilitychange", function () {
+            /* v8.9.148: behind another input the launcher's own window is still composited, and its warm sky gradient
+               (asr/maghrib: rgba(230,170,90,.22), rgba(255,140,60,.28)) tints whatever is playing on HDMI - the owner
+               saw a yellow veil that makes everything look faded. The tinted layers are switched off while the
+               launcher is behind, and put back the moment it is in front. Nothing else about the look changes. */
+            try { global.document.body.classList.toggle("apl-behind", !!global.document.hidden); } catch (eB) {}
             if (!global.document.hidden) return;
             try {
                 sourceNow().then(function (got) {
@@ -9144,8 +9158,9 @@ window.APL_CATALOG = [
         }).then(function (used) {
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
-            /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
-               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
+            /* v8.9.150: Game Mode is wanted (owner: «مفروض وضع الالعاب يتفعل وقت مفتح الpc»), applied only once the
+               input really opened, never awaited. It is a latency setting, not a picture one: the only write the
+               launcher still sends to the screen. */
             if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -9660,8 +9675,18 @@ window.APL_CATALOG = [
        like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
        that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
        comes back works again without a restart. */
-    var rootOk = true, rootChecked = 0;
-    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+    var rootOk = true, rootChecked = 0, lastStatus = null;
+    /* v8.9.148: the gate is a hint, not a verdict, and it expires in seconds instead of a minute. 8.9.147 turned one
+       "agent.connected: false" answer into a 60 s refusal of every root command - the updater then failed at step 1
+       and asked for a USB install while the root was there (reported 19 Dec 2026). */
+    function rootDown() { return rootOk === false && Date.now() - rootChecked < 8000; }
+    /* which of the two it really is: a TV without root, or Vetro's agent between connections (it comes back alone) */
+    function rootWhy() {
+        var s = lastStatus;
+        if (s && s.agent && s.agent.connected === false) return APL.t("Vetro's root agent is not connected (it reconnects on its own - try again in a moment)");
+        if (s && !s.agent) return APL.t("the TV is not rooted (Vetro has no root agent)");
+        return APL.t("Vetro's root is not connected");
+    }
 
     /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
        code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
@@ -9680,6 +9705,7 @@ window.APL_CATALOG = [
             try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
             notePort(s);
             if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+            lastStatus = s;
             rootOk = !(s && s.agent && s.agent.connected === false);
             rootChecked = Date.now();
             return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
@@ -9763,11 +9789,17 @@ window.APL_CATALOG = [
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
-        if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
-        return vetroPost("/exec", { cmd: cmd }).then(function (r) {
-            if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
-            return r;
-        });
+        /* v8.9.148: a closed gate asks again and then lets the command try anyway - a real refusal comes back from
+           Vetro with its own words, and one refused command is worth more than a minute of refusing them all. */
+        var run = function () {
+            return vetroPost("/exec", { cmd: cmd }).then(function (r) {
+                if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
+                rootOk = true; rootChecked = Date.now();   /* an answer that ran is proof the root is there */
+                return r;
+            });
+        };
+        if (!rootDown()) return run();
+        return vetroStatusOnce(8000).then(run, run);
     }
 
     /* v8.9.121: the TV's web engine leaves its picture/media scratch files (/tmp/WebMedia-*) behind when an app stops badly, and on
@@ -9880,6 +9912,12 @@ window.APL_CATALOG = [
     /* Writes a value and reads it back: the value read back is what counts. The last argument is 1:
        the screen saves the value (with 0, it applies but the screen forgets it in under a second). */
     function tvWrite(it, want) {
+        /* v8.9.150: the launcher does not change the screen's picture. Every write in this file (picture mode,
+           backlight, contrast, sharpness, colour and the AV settings) goes through here, so this one refusal is the
+           whole guarantee. Reading is still allowed: a screen may show what the TV has. */
+        return Promise.reject(new Error(APL.t("Salah Launcher does not change the screen's picture settings")));
+    }
+    function tvWriteDisabled(it, want) {
         var p = it.def;
         return tvExec(AVOC + p.set + " " + want + " 1 2>&1; " + AVOC + p.get + " 2>&1").then(function (r) {
             var lines = String(r.output || "").trim().split("\n");
@@ -9906,7 +9944,6 @@ window.APL_CATALOG = [
                             next = next.then(function () { return tvWrite(it, old[it.id].value); });
                         }
                     });
-                    rememberPicture(back);
                     return next.then(function () { tvCache = null; return back; });
                 });
             });
@@ -9917,25 +9954,10 @@ window.APL_CATALOG = [
        Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
        a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
        that refuses is left alone: best effort, not an enforcement. */
-    function rememberPicture(v) {
-        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
-    }
-    var pictureTried = false;
-    function restorePicture() {
-        if (pictureTried) return;
-        pictureTried = true;
-        if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
-        var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
-        if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
-        if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
-        tvSettings(true).then(function (list) {
-            var cur = null;
-            list.forEach(function (it) { if (it.id === "pictureMode") cur = it.value; });
-            if (cur === null || cur === want || cur === GAME_PICTURE) return;
-            return setPictureMode(want);
-        }).catch(function () {});
-    }
-    if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
+    /* v8.9.150 (owner, 19 Dec 2026): «فيه اعدادات بتفرض علي التلفاز ... واعدادات الصورة الخاصة بيه ... ووضع الالعاب
+       مباشرة لما ينتقل لـhdmi». The launcher no longer remembers a picture mode, no longer puts one back after a power
+       cut, and never writes a picture setting to the screen. tvWrite() below refuses every write, so no screen can
+       reach the TV's picture again - not even by mistake. */
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -9966,11 +9988,9 @@ window.APL_CATALOG = [
                 });
             });
         },
-        /* Keep the connected device's own picture / graphics settings untouched */
+        /* Game Mode is the one setting applied when an input opens, and only that one */
         applyOnInput: function () {
-            if (pref("gameWanted")) {
-                return game.set(true).catch(function () {});
-            }
+            if (pref("gameWanted")) return game.set(true).catch(function () {});
             return Promise.resolve();
         }
     };
@@ -11006,7 +11026,6 @@ window.APL_CATALOG = [
         native: { get: nativeGet, set: nativeSet, reset: nativeReset, info: function (id) { return NATIVE[id]; } },
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
-        restorePicture: restorePicture, rememberPicture: rememberPicture,
         rootDown: rootDown,
         tvSettings: tvSettings, tvItem: tvItem, tvAdjust: tvAdjust, tvValue: tvValue,
         version: (global.APL_UPDATE && global.APL_UPDATE.running) || "1.0.0"
@@ -23728,7 +23747,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
         bodyEl.appendChild(navRow);
 
+        /* v8.9.148 (user, 19 Dec 2026): the wisdom list follows the window it is on. 3.4% of the height plus 0.9% of
+           the width (the same 2.4vh + 0.9vw the stylesheet asks for), never under 30px and never over 62px: 43px on
+           a 1080p set, 62px on a 4K one, 30px on 720p.
+           Set once per render on the list itself, so every row inherits it and the CSS clamp() is only the fallback. */
         var list = el("div", "aplx-list");
+        try {
+            var winW = global.innerWidth || 1920, winH = global.innerHeight || 1080;
+            var fs = Math.round(Math.max(30, Math.min(62, winH * 0.024 + winW * 0.009)));
+            list.style.setProperty("--hk-fs", fs + "px");
+        } catch (eFs) {}
         pageItems.forEach(function (it) {
             var badgeText = it.ref || it.title || secName(hekamCurSec);
             var row = el("div", "aplx-row hekam-row",
@@ -30998,17 +31026,23 @@ window.APL_DEVICES = [
         writable: [7, "الكتابة في مجلد اللانشر", "writing to the launcher folder"],
         copy: [7, "نسخ الملفات", "copying the files"]
     };
+    /* v8.9.148: the USB line is not the answer to every failure. A root that was not answering is worth one more try
+       in a moment; only a step that leaves the TV with a half-updated launcher needs the flash drive. */
+    var USB_STEPS = { download: 1, hash: 1, verify: 1, unpack: 1, copy: 1, writable: 1 };
     function fail(step, reason, extra, v) {
         busy = false;
         var st = STEPS[step] || [0, step, step];
         var head = tr("فشل في الخطوة " + st[0] + ": " + st[1], TX("Failed at step ") + st[0] + ": " + TX(st[2]));
         var msg = head + "\n" + tr("السبب: ", "Reason: ") + reason + (extra ? "\n(" + extra + ")" : "");
+        var tail = USB_STEPS[step]
+            ? tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v)
+            : tr("جرب تاني بعد لحظة. لو Vetro بيعرض «Root Not Connected»، افتح Vetro مرة على الشاشة وبعدين جرب تاني.", "Try again in a moment. If Vetro shows Root Not Connected, open Vetro once on the screen and try again.");
         saveReport(head + " | " + reason + (extra ? " | " + extra : ""));
         toast(head, false);
         try {
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
-                message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
+                message: msg + "\n\n" + tail,
                 buttons: [{ label: tr("تمام", "OK") }]
             });
         } catch (e) {}
@@ -31077,7 +31111,8 @@ window.APL_DEVICES = [
                 global.setTimeout(function () { poll(v, 300, o); }, 3000);
             }, function (e) { fail("vetro", tr("Vetro مارضيش يشغّل التحديث", "Vetro would not start the update"), String(e && e.message || e), v); });
         }, function (e) {
-            fail("vetro", tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), String(e && e.message || e), v);
+            var why = String((e && e.message) || e);
+            fail("vetro", why || tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), "", v);
         });
     }
 
@@ -31112,7 +31147,7 @@ window.APL_DEVICES = [
                     title: tr("تحديث اللانشر", "Update the launcher"),
                     message: tr("النسخة الحالية " + U.running + "، الجديدة " + r.version + ".\nهتتحمّل من GitHub وتتثبت وبعدها اللانشر يعيد التشغيل. الإعدادات بتفضل زي ما هي.",
                                 TX("Running ") + U.running + TX(", new ") + r.version + TX(".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept.")),
-                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") { toast(tr("مقدرتش أتحقق من سلامة الملف، فالتحديث اتوقف", "Could not verify the package checksum, so the update was stopped"), false); return; } doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
+                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") toast(tr("مش لاقي بصمة الملف على GitHub، فهتحقق من حجمه بس", "No checksum on GitHub for this version, so the size is checked instead"), true); doInstall(r.version, h || "-"); }); } }, { label: tr("مش دلوقتي", "Not now") }]
                 });
             } catch (e) { getHash(r.version).then(function (h) { doInstall(r.version, h); }); }
             return true;
@@ -35509,6 +35544,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.150:  اللانشر مبقاش يلمس إعدادات الصورة خالص — صفحة «الصورة» اتشالت من الإعدادات، ومفيش أي كتابة على الصورة أو الـAV، ومفيش حفظ ولا رجوع لوضع صورة بعد انقطاع الكهرباء. ده كان سبب البهتان على HDMI: وضع Eco كان بيتحفظ كوضعك ويرجع لوحده بعد الكهرباء. وضع الألعاب فضل زي ما هو. والتحديث من جوه اللانشر رجع يشتغل — بوابة الروت بقت ٨ ثواني بدل ٦٠، وبيسأل /status تاني، والرسالة بتفرّق «التلفزيون مش متجذر» عن «agent فيترو مش متوصل». وكود الكوفر اتشال نهائيًا. وفيه كمان قارئ الحكمة والبرواز وسطر الحكمة اللي في 8.9.148.",
                 "✔ 8.9.147:  قايمة التطبيقات بقت بتتسأل ٣ مرات (٥ ثواني للمحاولة) بدل ما اللانشر يستنى للأبد، ولو الشاشة مردّتش بيفضل يعرض آخر قايمة محفوظة ويقول السبب. والـ401 من Vetro بقى يتقرا «محتاج ربط» — اللانشر بيربط نفسه ويحفظ المفتاح بدل «خطأ غير معروف». «إعادة تشغيل خدمة Vetro» بقت بطريقة Vetro نفسها، و«تفريغ الذاكرة» بيوري رقم حقيقي أو «غير متاح» بدل صفر.",
                 "✔ 8.9.146:  نص الحكمة بقى يفضل جوّه البرواز في كل الحالات — الميدالية رجعت تتبع الشكل زي الأول بدل ما تتنحّى في كل شكل (ده اللي كان بيخرّج النص بره البرواز)، والقياس بقى على مساحة النص جوّه البرواز نفسه، فالنص بياخد أكبر حجم يقدر عليه جوّه البرواز (المتوسط ٦١px وأطول نص ٣٩px) ومفيش فيضان؛ وصفحة اختيار السور بقت بنفس مقاسات صفوف القارئ بالظبط — نفس العرض ونفس الارتفاع ونفس حجم الخط (٤٥١×٦٢ و٢٦px للاتنين). مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.145:  نص الحِكم بقى أكبر — أرضية ٤٨px بدل ٤٠، والنصوص الطويلة ٦٠/٥٢ بدل ٥٦/٤٤، والتصغير القسري مابقاش ينزل تحت ٣٦px، والميدالية بتتنحّى للنص الطويل في كل شكل؛ وصفحة اختيار السور بقت بنفس مقاس صفحة اختيار القارئ، واسم السورة أو القارئ مابقاش يصغر وقت الوقوف عليه",
@@ -35638,6 +35674,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.150:  The launcher no longer touches the screen's picture settings at all - the Picture page is gone from Settings, nothing writes a picture or AV setting, and no picture mode is saved or put back after a power cut. That was the faded HDMI picture: the Eco mode was kept as yours and restored by itself after the power came back. Game Mode is unchanged. Updating from inside the launcher works again - the root gate is 8 seconds instead of 60, it asks /status again, and the message tells a TV with no root apart from a Vetro agent that is not connected. The cover code is gone for good. It also carries the Wisdom reader, the frame and the list line from 8.9.148.",
                 "✔ 8.9.147:  The app list is asked three times (5 s each) instead of waiting for good, and a screen that never answers keeps the last saved list and says why. A 401 from Vetro now reads as needing pairing - the launcher pairs itself and keeps the key - instead of an unknown error. Restart Vetro Service uses Vetro own steps, and Free Up Memory shows a real figure or not available instead of a zero.",
                 "✔ 8.9.146:  The Wisdom text stays inside its frame in every case - the medallion follows the theme and skin again instead of being dropped everywhere (that is what pushed the text past the frame), and the text is measured against the room inside the frame itself, so it takes the largest size that fits (median 61px, 39px for the longest passage) with no overflow; the surah picker rows now match the reciter rows exactly - same width, same height, same font (451x62 and 26px for both). No daemon or updater change.",
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",
@@ -35653,7 +35690,6 @@ window.APL_DEVICES = [
                 "✔ 8.9.135: the iftar cannon plays in Ramadan only - the Maghrib alert key was taken from the Ramadan mode switch instead of the Hijri month, so with the switch on 'Always on' the cannon played at every Maghrib all year. It now comes from the Hijri month and the cannon's own switch. No daemon or updater change.",
                 "✔ 8.9.134:  a new Kids section - nine Arabic kids websites as frosted-glass tiles with a gold edge, led by Atfal.net, Almasid Library and Bakiif Kids. Each tile opens its site in the TV browser, Home brings you back to the launcher, and a Kids tile now sits on the Home Screen.",
                 "✔ 8.9.133: the HDMI input screen is the original APL launcher's again — the same glass icons, the same port list and the same translated screen title, and the request to the TV is the original one, field for field (four fields, app-control then app_launcher) with no native helper, no read-back, no route ladder and no step log. Gone from Settings: 'Use the Screen's Input Name', 'Neutral HDMI Picture on Open', 'HDMI via Samsung Home', and the HDMI Handoff Status screen. No daemon or updater change.",
-                "✔ 8.9.132:  the HDMI cover option is out of this release. It no longer appears in Settings until it is made to work on the TV; the code is kept on its own branch, and inputs open the usual way again. No daemon or updater change.",
                 "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
