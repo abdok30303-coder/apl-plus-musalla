@@ -184,17 +184,23 @@
         writable: [7, "الكتابة في مجلد اللانشر", "writing to the launcher folder"],
         copy: [7, "نسخ الملفات", "copying the files"]
     };
+    /* v8.9.148: the USB line is not the answer to every failure. A root that was not answering is worth one more try
+       in a moment; only a step that leaves the TV with a half-updated launcher needs the flash drive. */
+    var USB_STEPS = { download: 1, hash: 1, verify: 1, unpack: 1, copy: 1, writable: 1 };
     function fail(step, reason, extra, v) {
         busy = false;
         var st = STEPS[step] || [0, step, step];
         var head = tr("فشل في الخطوة " + st[0] + ": " + st[1], TX("Failed at step ") + st[0] + ": " + TX(st[2]));
         var msg = head + "\n" + tr("السبب: ", "Reason: ") + reason + (extra ? "\n(" + extra + ")" : "");
+        var tail = USB_STEPS[step]
+            ? tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v)
+            : tr("جرب تاني بعد لحظة. لو Vetro بيعرض «Root Not Connected»، افتح Vetro مرة على الشاشة وبعدين جرب تاني.", "Try again in a moment. If Vetro shows Root Not Connected, open Vetro once on the screen and try again.");
         saveReport(head + " | " + reason + (extra ? " | " + extra : ""));
         toast(head, false);
         try {
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
-                message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
+                message: msg + "\n\n" + tail,
                 buttons: [{ label: tr("تمام", "OK") }]
             });
         } catch (e) {}
@@ -263,7 +269,8 @@
                 global.setTimeout(function () { poll(v, 300, o); }, 3000);
             }, function (e) { fail("vetro", tr("Vetro مارضيش يشغّل التحديث", "Vetro would not start the update"), String(e && e.message || e), v); });
         }, function (e) {
-            fail("vetro", tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), String(e && e.message || e), v);
+            var why = String((e && e.message) || e);
+            fail("vetro", why || tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), "", v);
         });
     }
 
@@ -298,7 +305,7 @@
                     title: tr("تحديث اللانشر", "Update the launcher"),
                     message: tr("النسخة الحالية " + U.running + "، الجديدة " + r.version + ".\nهتتحمّل من GitHub وتتثبت وبعدها اللانشر يعيد التشغيل. الإعدادات بتفضل زي ما هي.",
                                 TX("Running ") + U.running + TX(", new ") + r.version + TX(".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept.")),
-                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") { toast(tr("مقدرتش أتحقق من سلامة الملف، فالتحديث اتوقف", "Could not verify the package checksum, so the update was stopped"), false); return; } doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
+                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") toast(tr("مش لاقي بصمة الملف على GitHub، فهتحقق من حجمه بس", "No checksum on GitHub for this version, so the size is checked instead"), true); doInstall(r.version, h || "-"); }); } }, { label: tr("مش دلوقتي", "Not now") }]
                 });
             } catch (e) { getHash(r.version).then(function (h) { doInstall(r.version, h); }); }
             return true;
