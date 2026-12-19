@@ -2805,6 +2805,9 @@ window.APL_LANG_FR = {
  "Reciting from verse ": "Récitation à partir du verset ",
  "Surah ": "Sourate ",
  "Page ": "Page ",
+ /* v8.9.148: the wisdom reader's page counter - «page 2 sur 7» */
+ "page ": "page ",
+ "of ": "sur ",
  " · Juz ": " · Juz ",
  " · Hafs": " · Hafs",
  "Today's portion: ": "Portion du jour : ",

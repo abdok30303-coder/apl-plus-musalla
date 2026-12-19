@@ -5716,6 +5716,9 @@ window.APL_LANG_FR = {
  "Reciting from verse ": "Récitation à partir du verset ",
  "Surah ": "Sourate ",
  "Page ": "Page ",
+ /* v8.9.148: the wisdom reader's page counter - «page 2 sur 7» */
+ "page ": "page ",
+ "of ": "sur ",
  " · Juz ": " · Juz ",
  " · Hafs": " · Hafs",
  "Today's portion: ": "Portion du jour : ",
@@ -23728,7 +23731,16 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
         bodyEl.appendChild(navRow);
 
+        /* v8.9.148 (user, 19 Dec 2026): the wisdom list follows the window it is on. 3.4% of the height plus 0.9% of
+           the width (the same 2.4vh + 0.9vw the stylesheet asks for), never under 30px and never over 62px: 43px on
+           a 1080p set, 62px on a 4K one, 30px on 720p.
+           Set once per render on the list itself, so every row inherits it and the CSS clamp() is only the fallback. */
         var list = el("div", "aplx-list");
+        try {
+            var winW = global.innerWidth || 1920, winH = global.innerHeight || 1080;
+            var fs = Math.round(Math.max(30, Math.min(62, winH * 0.024 + winW * 0.009)));
+            list.style.setProperty("--hk-fs", fs + "px");
+        } catch (eFs) {}
         pageItems.forEach(function (it) {
             var badgeText = it.ref || it.title || secName(hekamCurSec);
             var row = el("div", "aplx-row hekam-row",
@@ -35509,6 +35521,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.148:  نص الحكمة في القايمة بقى يتبع الشاشة (٣٠px على 720، ٤٣px على 1080، ٦٢px على 4K) والشارة كبرت معاه، وقارئ الحكمة بقى بخط ٦٦px في إطار أوسع وبتمرير للنص الطويل بدل ما يصغّر الخط لـ١٣px — النص ما بقاش يلمس القوس",
                 "✔ 8.9.147:  قايمة التطبيقات بقت بتتسأل ٣ مرات (٥ ثواني للمحاولة) بدل ما اللانشر يستنى للأبد، ولو الشاشة مردّتش بيفضل يعرض آخر قايمة محفوظة ويقول السبب. والـ401 من Vetro بقى يتقرا «محتاج ربط» — اللانشر بيربط نفسه ويحفظ المفتاح بدل «خطأ غير معروف». «إعادة تشغيل خدمة Vetro» بقت بطريقة Vetro نفسها، و«تفريغ الذاكرة» بيوري رقم حقيقي أو «غير متاح» بدل صفر.",
                 "✔ 8.9.146:  نص الحكمة بقى يفضل جوّه البرواز في كل الحالات — الميدالية رجعت تتبع الشكل زي الأول بدل ما تتنحّى في كل شكل (ده اللي كان بيخرّج النص بره البرواز)، والقياس بقى على مساحة النص جوّه البرواز نفسه، فالنص بياخد أكبر حجم يقدر عليه جوّه البرواز (المتوسط ٦١px وأطول نص ٣٩px) ومفيش فيضان؛ وصفحة اختيار السور بقت بنفس مقاسات صفوف القارئ بالظبط — نفس العرض ونفس الارتفاع ونفس حجم الخط (٤٥١×٦٢ و٢٦px للاتنين). مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.145:  نص الحِكم بقى أكبر — أرضية ٤٨px بدل ٤٠، والنصوص الطويلة ٦٠/٥٢ بدل ٥٦/٤٤، والتصغير القسري مابقاش ينزل تحت ٣٦px، والميدالية بتتنحّى للنص الطويل في كل شكل؛ وصفحة اختيار السور بقت بنفس مقاس صفحة اختيار القارئ، واسم السورة أو القارئ مابقاش يصغر وقت الوقوف عليه",
@@ -35638,6 +35651,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.148:  The wisdom text in the list now follows the screen (30px at 720, 43px at 1080, 62px at 4K) with the badge grown to match, and the wisdom reader keeps 66px type in a wider frame and scrolls a long passage instead of shrinking to 13px - the text no longer touches the arch",
                 "✔ 8.9.147:  The app list is asked three times (5 s each) instead of waiting for good, and a screen that never answers keeps the last saved list and says why. A 401 from Vetro now reads as needing pairing - the launcher pairs itself and keeps the key - instead of an unknown error. Restart Vetro Service uses Vetro own steps, and Free Up Memory shows a real figure or not available instead of a zero.",
                 "✔ 8.9.146:  The Wisdom text stays inside its frame in every case - the medallion follows the theme and skin again instead of being dropped everywhere (that is what pushed the text past the frame), and the text is measured against the room inside the frame itself, so it takes the largest size that fits (median 61px, 39px for the longest passage) with no overflow; the surah picker rows now match the reciter rows exactly - same width, same height, same font (451x62 and 26px for both). No daemon or updater change.",
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",

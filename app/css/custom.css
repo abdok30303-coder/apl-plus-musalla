@@ -2021,8 +2021,13 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 /* In-page Hekam list & cards */
 .hekam-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 24px; text-align: right; }
 .hekam__head { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-.hekam__badge { font-size: 19px; font-weight: 700; color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb),.12); padding: 4px 14px; border-radius: 12px; }
-.hekam__text { font-size: 24px; line-height: 1.7; color: #f4f7f2; white-space: pre-line; word-break: break-word; }
+.hekam__badge { font-size: 19px; font-size: clamp(19px, 1.1vh + 0.45vw, 30px); font-weight: 700; color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb),.12); padding: 4px 14px; border-radius: 12px; }
+/* v8.9.148 (user, 19 Dec 2026): «الحكم ... بخط صغير» / «خلي الخط يتناسب مع النافذة». 24px was a phone size on a
+   television. The size is now a share of the window (a little over 3% of its height, plus a little of its width),
+   so a 1080p set reads about 40px and a 4K one about 60, while a 720p set keeps the 30px floor instead of shrinking
+   under it. The fallback line stays for engines without clamp(); prayer-page.js also sets --hk-fs from the window it
+   is really on, and that wins when it is there. */
+.hekam__text { font-size: 30px; font-size: clamp(30px, 2.4vh + 0.9vw, 62px); font-size: var(--hk-fs, clamp(30px, 2.4vh + 0.9vw, 62px)); line-height: 1.6; color: #f4f7f2; white-space: pre-line; word-break: break-word; }
 .theme-light .hekam__badge { color: #0a7a2f; background: rgba(10,122,47,.1); }
 .theme-light .hekam__text { color: #1a1a1a; }
 
