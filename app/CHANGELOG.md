@@ -1,3 +1,38 @@
+## 8.9.157
+
+- **The pressure is off Vetro.** Every request the launcher makes - through the bridge or direct - now goes through one queue: single-flight, at least five seconds between two starts, no more than twelve starts in any minute, and a depth of ten (beyond it a request is refused at once instead of waiting minutes). Nothing runs in parallel and nothing is retried in parallel. `vetroAlive()` keeps a "no" for fifteen seconds and a "yes" for a minute, so polling itself stops adding requests.
+- **The direct call is back as the second route.** The bridge is asked first; if it does not answer, the same request goes straight to the addresses in order (`127.0.0.1`, `localhost`, `[::1]`, the TV's own address), three seconds each, and the one that answered is remembered. A timeout is never re-sent directly: the bridge may have relayed it, and the same root command would run twice. The updater, the picture writes and the alert route all work again on a TV whose bridge service is dead.
+- **The diagnostic no longer fires a matrix at once.** "Vetro Health" reads the bridge's own state without asking Vetro anything, then makes one request. The host-by-method matrix is a new "Vetro check by row" menu: one button per address and method, one request per tap, each through the same queue. "Root and Vetro check" makes two requests in order instead of a burst.
+- **What the bridge did is written down**: whether its ports opened, when it was launched, the last reply, the last error and the start error, plus a ring of the last fifty requests with their route, path, time and result, shown on the TV. So a screen that dies leaves the last thing that was asked of it.
+- `tests/vetro-queue-fallback.test.js` runs the real queue: single-flight, the five-second floor, the depth, the direct fallback when the bridge is silent, and no direct re-send after a timeout.
+
+### 8.9.157 — عربي
+
+- **الضغط على فترو اتخفف.** كل طلب اللانشر بيعمله — من البريدج أو مباشر — بقى بيمر على طابور واحد: طلب واحد في المرة، ٥ ثواني على الأقل بين أي طلبين، ١٢ طلب كتير في الدقيقة، وعمق ١٠ (بعده الطلب بيترفض فورًا بدل ما يستنى دقايق). مفيش حاجة بتشتغل بالتوازي ومفيش إعادة محاولة بالتوازي. و`vetroAlive()` بقى يحتفظ بـ«لأ» ١٥ ثانية و«أيوه» دقيقة، فالسؤال المتكرر نفسه مابقاش بيزوّد طلبات.
+- **النداء المباشر رجع كمسار تاني.** البريدج بيتسأل الأول، ولو ماردش الطلب نفسه بيروح للعناوين بالترتيب (`127.0.0.1`، `localhost`، `[::1]`، عنوان الشاشة)، ٣ ثواني لكل واحد، واللي يرد بيتم حفظه. والـtimeout مابيتعادش مباشرة أبدًا: ممكن البريدج يكون وصّل الطلب ورد متأخر، والأمر نفسه كان هيتنفذ مرتين. التحديث وكتابة الصورة ومسار التنبيه رجعوا يشتغلوا على شاشة البريدج فيها ميت.
+- **شاشة التشخيص مابقتش بتضرب مصفوفة مرة واحدة.** «حالة Vetro» بتقرا حالة البريدج نفسه من غير ما تسأل فترو حاجة، وبعدين تعمل طلب واحد. ومصفوفة العناوين × الطرق بقت قايمة جديدة «فحص Vetro صف صف»: زرار لكل عنوان وطريقة، طلب واحد لكل ضغطة، وكلها على نفس الطابور. و«Root and Vetro check» بيعمل طلبين بالترتيب بدل رشقة.
+- **اللي البريدج عمله بقى مكتوب**: هل بورتاته اتفتحت، إمتى اتشغّل، آخر رد، آخر خطأ، وخطأ التشغيل، وحلقة بآخر ٥٠ طلب بطريقه ومساره ووقته ونتيجته، كلها معروضة على الشاشة. يعني شاشة تقع تسيب آخر حاجة اتطلبت منها.
+- `tests/vetro-queue-fallback.test.js` بيشغّل الطابور الحقيقي: طلب واحد في المرة، أرضية الـ٥ ثواني، العمق، النداء المباشر لما البريدج يسكت، ومنع الإعادة المباشرة بعد timeout.
+
+## 8.9.156
+
+- Every call to Vetro now goes through the launcher's own bridge. The page runs from `file://`, so its Origin is `null` and a direct fetch to the loopback address fails the preflight with `TypeError: Failed to fetch`; that fallback could never succeed, it only replaced the bridge's real reason with a meaningless one. `vetroGet()` and `vetroPost()` no longer touch the network themselves, and a bridge failure keeps its own reason (timeout, refused, pairing).
+- The bridge tries every address before it gives up: `127.0.0.1`, `::ffff:127.0.0.1`, `localhost`, `::1`, then the TV's own LAN address, keeps the one that answered and reports it back as `reached`. A loopback name is still presented to Vetro with the canonical `127.0.0.1` Host header, so it is recognised as the TV itself.
+- A "no" is never final. The daemon question is asked again at 0, 10, 30, 60 and 120 seconds until it answers yes once, and the root probe's ladder runs to the same two minutes. A stored verdict from Vetro still ends the asking, because that is an answer, not a silence.
+- `config.xml` now allows the loopback origins (`127.0.0.1:8099`, `localhost:8099`, `[::1]:8099`) and `connect-src` covers them, and the page records every `securitypolicyviolation` and `window.onerror` instead of failing silently.
+- The diagnostic screen shows the bridge's own health with the host and port it reached, then every host by `GET /status` and `POST /exec` with the code, the text and the time each one took, and finally what the platform refused. The TV's own address is read from `tizen.systeminfo` so the matrix can try it.
+- `tests/vetro-host-fallback.test.js` holds the order, the bridge-only rule, the platform entries, the matrix and the two-minute ladder.
+
+### 8.9.156 — عربي
+
+- كل نداء لفترو بقى يعدّي من بريدج اللانشر نفسه. الصفحة شغالة من `file://`، يعني الـOrigin بتاعها `null`، فأي نداء مباشر على العنوان المحلي بيفشل في الـpreflight بـ`TypeError: Failed to fetch` — يعني الطريق الاحتياطي دا ماكانش ينفع ينجح أصلًا، وكان بس بيستبدل سبب البريدج الحقيقي بسبب ماله معنى. `vetroGet()` و`vetroPost()` مابقوش يلمسوا الشبكة بنفسهم، وفشل البريدج بيفضل محتفظ بسببه (timeout، أو رفض، أو pairing).
+- البريدج بيجرب كل عنوان قبل ما يستسلم: `127.0.0.1`، بعدين `::ffff:127.0.0.1`، بعدين `localhost`، بعدين `::1`، بعدين عنوان الشاشة نفسه على الشبكة، وبيحتفظ باللي رد ويرجّعه في `reached`. وأي اسم محلي بيتقدّم لفترو بهيدر `127.0.0.1` نفسه، ففترو يعرفه إنه الشاشة.
+- «لأ» مابقتش نهائية. سؤال الديمون بيتكرر عند 0 و10 و30 و60 و120 ثانية لحد ما يرد بـ«أيوه» مرة واحدة، وسلّم فحص الروت بقى بيوصل لنفس الدقيقتين. ولو فترو رد بحكم صريح، السؤال بيقف عند الحكم دا، لأنه إجابة مش سكوت.
+- `config.xml` بقى بيسمح بالعناوين المحلية (`127.0.0.1:8099`، `localhost:8099`، `[::1]:8099`) و`connect-src` بقى بيغطيها، والصفحة بقت بتسجّل كل `securitypolicyviolation` و`window.onerror` بدل ما تفشل بصمت.
+- شاشة التشخيص بقت بتعرض صحة البريدج والعنوان والبورت اللي وصلهم، وبعدين كل عنوان بـ`GET /status` و`POST /exec` مع الكود والنص والوقت اللي خده كل واحد، وفي الآخر اللي المنصة رفضته. وعنوان الشاشة بيتقري من `tizen.systeminfo` عشان المتريكس تجربه.
+- `tests/vetro-host-fallback.test.js` ماسك الترتيب، وقاعدة «البريدج بس»، ومدخلات المنصة، والمتريكس، وسلّم الدقيقتين.
+
+- v8.9.152: the launcher no longer remembers a picture mode or puts one back after a power cut, and every picture write (mode, backlight, contrast, sharpness, colour and the AV settings) is refused in one place - a viewer who had set Eco on the screen keeps the screen's own setting instead of the launcher's memory. Game Mode still turns on when an input opens.
 ## 8.9.142
 
 - Switching the prayer alerts off now stops the launcher opening on the TV at the prayer time. There were two holes. Nothing cleared the alarms that were already registered at the moment the switch went off: the only clear ran at boot, on returning to the launcher, or on the six-hour tick, so a TV left on another app kept its whole week of alarms and the launcher still opened at every prayer time (silently: the sound and the card were already suppressed). And `clearAlarms()` could strand an alarm for good: a missing alarm API deleted the ids and returned, and a `remove()` that threw still dropped the id, so the alarm stayed in the system while the app no longer knew what to remove.

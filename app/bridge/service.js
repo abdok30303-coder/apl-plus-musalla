@@ -228,9 +228,14 @@ function lanAddresses() {
     return out;
 }
 
-/* Tizen 6.5 uses IPv4 127.0.0.1 directly; newer dual-stack Tizen also uses ::ffff:127.0.0.1 */
+/* Tizen 6.5 uses IPv4 127.0.0.1 directly; newer dual-stack Tizen also uses ::ffff:127.0.0.1, and on a Frame 2025
+   127.0.0.1 itself can answer EHOSTUNREACH while the name "localhost" or the TV's own LAN address works
+   (reported 19 Dec 2026). The order is the one that was asked for: 127.0.0.1, localhost, [::1], then the LAN address. */
 function getHosts() {
-    return ["127.0.0.1", "::ffff:127.0.0.1"].concat(lanAddresses());
+    return ["127.0.0.1", "::ffff:127.0.0.1", "localhost", "::1"].concat(lanAddresses());
+}
+function isLoopbackHost(host) {
+    return host === "127.0.0.1" || host === "::ffff:127.0.0.1" || host === "localhost" || host === "::1";
 }
 
 function kv(data, key) {
@@ -324,13 +329,13 @@ function callHost(host, method, path, body, timeout, done, vetroAuth) {
        and the rest are not among them, so every root command came back 401 "Pair this device first" once pairing
        turned on by itself (reported 19 Dec 2026). With no Origin, a loopback request with an IP Host is the TV
        itself to Vetro (auth.js selfTv), which is what this bridge is: a service on the TV. */
-    if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
+    if (isLoopbackHost(host)) {
         headers.Host = "127.0.0.1:" + VETRO_PORT;
     }
     /* A paired key, when the launcher has one (Vetro keeps one key per client, sent as "Authorization: Bearer").
        Only inside the loopback block and only after a shape check: Node throws on a header value with a CR, LF or a
        character outside the visible range, and a throw there would take the whole relay down. */
-    if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
+    if (isLoopbackHost(host)) {
         var vtok = cleanVetroAuth(vetroAuth);
         if (vtok) headers.Authorization = "Bearer " + vtok;
     }

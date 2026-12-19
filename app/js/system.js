@@ -166,7 +166,12 @@
         showEmptyTaskHint: true,    // show compact Tasks status line when no upcoming task is scheduled
         taskAlerts: true,           // play background/foreground alert when a scheduled task is due
         pictureKept: false,         // v8.9.121: put the picture mode back once after a power cut (off by default)
-        pictureWanted: 0,           // the picture mode the viewer last had (see restorePicture)
+        /* v8.9.153 (owner): the route the prayer alert takes is remembered on the TV, not worked out again on every
+           start - "unknown" until the root has been measured once, and it survives a restart with the rest of the
+           settings. true = the daemon plays the adhan in the background and no alarm opens the launcher;
+           false = a system alarm opens the launcher, so the sound is never lost; unknown = a system alarm (safety). */
+        rootState: "unknown",       // "true" | "false" | "unknown"
+        lastRootCheck: 0,           // when the state above was measured
         vetroNotices: true          // v1.2.85: short on-screen notice when Vetro stops answering / is back (vetro-watch.js)
     };
     /* OLED panels, told by the model the screen reports: the S8x / S9x TVs from 2022 on, whatever the
@@ -578,6 +583,11 @@
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
         global.document.addEventListener("visibilitychange", function () {
+            /* v8.9.148: behind another input the launcher's own window is still composited, and its warm sky gradient
+               (asr/maghrib: rgba(230,170,90,.22), rgba(255,140,60,.28)) tints whatever is playing on HDMI - the owner
+               saw a yellow veil that makes everything look faded. The tinted layers are switched off while the
+               launcher is behind, and put back the moment it is in front. Nothing else about the look changes. */
+            try { global.document.body.classList.toggle("apl-behind", !!global.document.hidden); } catch (eB) {}
             if (!global.document.hidden) return;
             try {
                 sourceNow().then(function (got) {
@@ -816,8 +826,9 @@
         }).then(function (used) {
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
-            /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
-               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
+            /* v8.9.150: Game Mode is wanted (owner: «مفروض وضع الالعاب يتفعل وقت مفتح الpc»), applied only once the
+               input really opened, never awaited. It is a latency setting, not a picture one: the only write the
+               launcher still sends to the screen. */
             if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -930,7 +941,186 @@
        Vetro gives a port that is not the usual one, and keeps it for the direct calls and icons. */
     var VETRO_PORT_KEY = "apl.vetroPort";
     var vetroPortNum = (function () { var p = parseInt(load(VETRO_PORT_KEY, 0), 10); return p >= 1024 && p <= 65535 ? p : 8099; })();
-    function vetroUrl(path) { return "http://127.0.0.1:" + vetroPortNum + (path || ""); }
+    /* v8.9.156 (review): on a Frame 2025 127.0.0.1 can answer EHOSTUNREACH at once and ::ffff:127.0.0.1 can hang for
+       two minutes, while the TV's own LAN address works. So the host is not assumed: the bridge tries 127.0.0.1, then
+       localhost, then [::1], then the TV's own address, keeps the first that answers, and reports it back as "reached"
+       (bridge/service.js getHosts/callHost). The launcher itself makes no direct request to 8099 - see vetroGet. */
+    /* v8.9.156 (review): what the page itself refused, and what threw - the diagnostic screen shows both */
+    var cspNotes = [];
+    try {
+        if (global.document && global.document.addEventListener) {
+            global.document.addEventListener("securitypolicyviolation", function (e) {
+                try { cspNotes.push("CSP " + (e.violatedDirective || "?") + " blocked " + (e.blockedURI || "?")); } catch (e1) {}
+                if (cspNotes.length > 12) cspNotes.shift();
+            });
+            global.addEventListener("error", function (e) {
+                try { cspNotes.push("error " + String((e && e.message) || "?").slice(0, 120)); } catch (e2) {}
+                if (cspNotes.length > 12) cspNotes.shift();
+            });
+        }
+    } catch (e0) {}
+    var VETRO_HOSTS = ["127.0.0.1", "localhost", "[::1]"];
+    /* v8.9.156 (review): the TV's own LAN address, so the check can try it too - on a Frame 2025 loopback can refuse
+       while the LAN address answers. Read once from the platform, never guessed. */
+    var tvIpTried = false;
+    function findTvIp() {
+        if (tvIpTried) return;
+        tvIpTried = true;
+        try {
+            var tz = global.tizen;
+            if (!tz || !tz.systeminfo || !tz.systeminfo.getPropertyValue) return;
+            ["WIFI", "ETHERNET"].forEach(function (n) {
+                try {
+                    tz.systeminfo.getPropertyValue(n, function (p) {
+                        var ip = p && p.ipAddress;
+                        if (ip && /^\d+\.\d+\.\d+\.\d+$/.test(ip) && ip !== "0.0.0.0") global.APL_TV_IP = ip;
+                    }, function () {});
+                } catch (e) {}
+            });
+        } catch (e0) {}
+    }
+    function hostList() {
+        findTvIp();
+        var out = VETRO_HOSTS.slice();
+        var lan = global.APL_TV_IP;
+        if (lan && out.indexOf(lan) < 0) out.push(lan);
+        return out;
+    }
+    function vetroUrl(path, host) { return "http://" + (host || VETRO_HOSTS[0]) + ":" + vetroPortNum + (path || ""); }
+
+    /* ---------- v8.9.157 (owner, 19 Dec 2026): one request at a time, and a floor under the pressure ----------
+       His Vetro fell over three times in one day, and 8.9.155/8.9.156 had just added a retry ladder and a screen
+       that fired dozens of probes at once. Now every request the launcher makes to Vetro - through the bridge or
+       direct - goes through ONE queue: single-flight, at least five seconds between two starts, and no more than
+       twelve starts in any minute. Nothing runs in parallel, and nothing is retried in parallel. */
+    var VETRO_MIN_GAP = 5000, VETRO_PER_MIN = 12, VETRO_MAX_QUEUE = 10;
+    var gateLast = 0, gateStamps = [], gateChain = Promise.resolve(), gateDepth = 0;
+    /* the last fifty requests, so a screen that dies still shows what was asked of it */
+    var vetroLog = [];
+    function logVetro(rec) {
+        try { vetroLog.push(rec); if (vetroLog.length > 50) vetroLog.shift(); } catch (e) {}
+    }
+    function vetroGate(fn) {
+        if (gateDepth >= VETRO_MAX_QUEUE) {
+            logVetro({ at: Date.now(), via: "queue", path: "-", ms: 0, result: "busy: " + gateDepth + " waiting" });
+            return Promise.reject(new Error(APL.t("Busy: too many Vetro requests are waiting")));
+        }
+        gateDepth++;
+        var run = gateChain.then(function () {
+            return new Promise(function (resolve, reject) {
+                (function wait() {
+                    var now = Date.now();
+                    gateStamps = gateStamps.filter(function (t) { return now - t < 60000; });
+                    var wGap = VETRO_MIN_GAP - (now - gateLast);
+                    var wCap = gateStamps.length >= VETRO_PER_MIN ? (60000 - (now - gateStamps[0])) : 0;
+                    var w = Math.max(wGap, wCap);
+                    if (w > 0) { global.setTimeout(wait, Math.min(w, 1000)); return; }
+                    gateStamps.push(Date.now());
+                    gateLast = Date.now();
+                    try { resolve(fn()); } catch (e) { reject(e); }
+                })();
+            });
+        });
+        gateChain = run.then(function () { gateDepth--; }, function () { gateDepth--; });
+        return run;
+    }
+    /* the TV's own answer on which address works, kept for the direct route */
+    var DIRECT_HOST_KEY = "apl.directHost";
+    var directHost = (function () { try { return String(global.localStorage.getItem(DIRECT_HOST_KEY) || ""); } catch (e) { return ""; } })();
+    function noteDirectHost(h) {
+        if (!h || h === directHost) return;
+        directHost = h;
+        try { global.localStorage.setItem(DIRECT_HOST_KEY, h); } catch (e) {}
+    }
+    function directHosts() {
+        var out = hostList();
+        if (directHost) out = [directHost].concat(out.filter(function (h) { return h !== directHost; }));
+        return out;
+    }
+    /* One address, one method, three seconds. The page runs from file://, so its Origin is "null" and this can be
+       refused outright - the reason is kept, never swallowed. */
+    function directOnce(host, method, path, body, ms) {
+        if (!global.fetch) return Promise.reject(new Error("no fetch"));
+        var ctl = null;
+        try { ctl = global.AbortController ? new global.AbortController() : null; } catch (e) {}
+        var to = global.setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, ms || 3000);
+        var opt = { method: method };
+        if (ctl) opt.signal = ctl.signal;
+        if (method !== "GET" && body) { opt.headers = { "content-type": "text/plain" }; opt.body = body; }
+        if (vetroToken) { opt.headers = opt.headers || {}; opt.headers.Authorization = "Bearer " + vetroToken; }
+        return global.fetch(vetroUrl(path, host), opt).then(function (r) {
+            return r.text().then(function (t) {
+                global.clearTimeout(to);
+                if (!r.ok) { var e = new Error("HTTP " + r.status + " " + String(t || "").replace(/\s+/g, " ").slice(0, 100)); e.status = r.status; throw e; }
+                return { status: r.status, body: t };
+            });
+        }, function (e) {
+            global.clearTimeout(to);
+            throw new Error(host + ": " + ((e && (e.name + ": " + e.message)) || e));
+        });
+    }
+    function directCall(method, path, body, ms) {
+        var list = directHosts(), i = 0, why = [];
+        function next() {
+            if (i >= list.length) { var e = new Error(why.join(" · ") || "no address answered"); e.reasons = why; throw e; }
+            var h = list[i++];
+            return directOnce(h, method, path, body, ms).then(function (r) { noteDirectHost(h); return r; }, function (e) {
+                why.push(String((e && e.message) || e));
+                return next();
+            });
+        }
+        return Promise.resolve().then(next);
+    }
+    /* Does the bridge answer at all? This asks the bridge itself, not Vetro, so it loads nothing: two and a half
+       seconds, and the answer is kept for a few seconds. */
+    var bridgePingAt = 0, bridgePingOk = false;
+    function vetroPing(force) {
+        var now = Date.now();
+        if (!force && bridgePingAt && now - bridgePingAt < 10000) return Promise.resolve(bridgePingOk);
+        var t0 = Date.now();
+        return bridgeRequest("GET", "/__ping", "", 2500).then(function () {
+            bridgePingOk = true; bridgePingAt = Date.now();
+            logVetro({ at: t0, via: "bridge-ping", path: "/__ping", ms: Date.now() - t0, result: "answered" });
+            return true;
+        }, function (e) {
+            bridgePingOk = false; bridgePingAt = Date.now();
+            logVetro({ at: t0, via: "bridge-ping", path: "/__ping", ms: Date.now() - t0, result: "no answer: " + String((e && e.message) || e).slice(0, 60) });
+            return false;
+        });
+    }
+    /* The one way to Vetro: the bridge first, the direct call when the bridge does not answer. Both are logged. */
+    function vetroRoute(method, path, body, waitMs) {
+        return vetroGate(function () {
+            var t0 = Date.now();
+            function viaDirect(whyBridge) {
+                return directCall(method, path, body, 3000).then(function (r) {
+                    logVetro({ at: t0, via: "direct", path: path, ms: Date.now() - t0, result: "HTTP " + r.status });
+                    return r;
+                }, function (e) {
+                    logVetro({ at: t0, via: "direct", path: path, ms: Date.now() - t0, result: "failed: " + String((e && e.message) || e).slice(0, 80) });
+                    var err = new Error(APL.t("Vetro is not responding") + " (" + String(whyBridge || "").slice(0, 60) + " · " + String((e && e.message) || e).slice(0, 80) + ")");
+                    err.bridgeWhy = whyBridge; err.directWhy = String((e && e.message) || e);
+                    throw err;
+                });
+            }
+            return vetroPing().then(function (up) {
+                if (!up) return viaDirect("bridge: no answer");
+                return bridgeRequest(method, path, body, waitMs).then(function (r) {
+                    logVetro({ at: t0, via: "bridge", path: path, ms: Date.now() - t0, result: "HTTP " + (r && r.status) });
+                    return r;
+                }, function (eB) {
+                    /* A timeout is not a lost request: the bridge may have relayed it and answered late, and sending
+                       it again by the direct route would run the same root command twice. */
+                    if (eB && (eB.message === "timeout" || eB.noResend || eB.pairing)) {
+                        logVetro({ at: t0, via: "bridge", path: path, ms: Date.now() - t0, result: "gave up: " + String((eB && eB.message) || eB).slice(0, 60) });
+                        throw eB;
+                    }
+                    logVetro({ at: t0, via: "bridge", path: path, ms: Date.now() - t0, result: "failed: " + String((eB && eB.message) || eB).slice(0, 60) });
+                    return viaDirect("bridge: " + String((eB && eB.message) || eB).slice(0, 60));
+                });
+            });
+        });
+    }
     function notePort(s) {
         if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return;
         var p = parseInt(s.app.port, 10) || 8099;
@@ -944,6 +1134,8 @@
        (reserved for apps signed with the same certificate; no network port is opened). */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
     var replyPort = null, plainReplyPort = null, pending = {}, seq = 0, bridgeDownUntil = 0, bridgeStarting = null;
+    /* v8.9.157: the last thing the bridge said or the last thing that went wrong with it */
+    var lastBridgeReplyAt = 0, lastBridgeErr = "", bridgeStartErr = "", bridgeLaunchedAt = 0;
     var usePlainBridge = false;
     var bridgeToken = "";
 
@@ -1076,17 +1268,22 @@
     function startBridge() {
         if (bridgeStarting) return bridgeStarting;
         function done() { bridgeStarting = null; }
+        bridgeLaunchedAt = Date.now();
         bridgeStarting = new Promise(function (resolve) {
             function plain() { try { tz.application.launch(BRIDGE_ID, resolve, resolve); } catch (e) { resolve(); } }
             try {
                 tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
                                                 BRIDGE_ID, resolve, plain);
             } catch (e) { plain(); }
-        }).then(function () { return waitBridge(Date.now() + 12000); });
+        }).then(function () { return waitBridge(Date.now() + 12000); }).catch(function (e) {
+            bridgeStartErr = String((e && e.message) || e).slice(0, 80);
+            throw e;
+        });
         bridgeStarting.then(done, done);
         return bridgeStarting;
     }
     function onReply(data) {
+        lastBridgeReplyAt = Date.now();
         var m = {};
         for (var i = 0; i < data.length; i++) m[data[i].key] = data[i].value;
         var p = pending[m.id];
@@ -1114,6 +1311,21 @@
             } catch (e2) { plainReplyPort = null; }
         }
         return replyPort || plainReplyPort;
+    }
+    /* v8.9.157: is the service there at all? Registration is in config.xml (<tizen:service>), so what is left to say
+       is whether its ports opened, whether it ever answered, and what the last error was. */
+    function bridgeStateText() {
+        var lines = [];
+        function ago(t) {
+            if (!t) return "never";
+            var sec = Math.max(0, Math.round((Date.now() - t) / 1000));
+            return sec < 90 ? sec + " s ago" : Math.round(sec / 60) + " min ago";
+        }
+        lines.push("service APLMusalla.Bridge, registered in config.xml (on-boot, auto-restart)");
+        lines.push("tizen " + tizenMajor() + " · trusted port " + (replyPort ? "open" : "NOT open") + " · plain port " + (plainReplyPort ? "open" : "NOT open") + " · plain route " + (usePlainBridge ? "in use" : "not used"));
+        lines.push("launched " + ago(bridgeLaunchedAt) + " · last reply " + ago(lastBridgeReplyAt) + " · last error " + (lastBridgeErr || "none") + " · start error " + (bridgeStartErr || "none"));
+        lines.push("down for another " + (Date.now() < bridgeDownUntil ? Math.round((bridgeDownUntil - Date.now()) / 1000) + " s" : "0 s") + " · queue " + gateDepth + " waiting · " + gateStamps.length + " in the last minute");
+        return lines.join("\n");
     }
     function bridgeRequest(method, path, body, waitMs) {
         if (PREVIEW || !tz || !tz.messageport || Date.now() < bridgeDownUntil) return Promise.reject(new Error("bridge unavailable"));
@@ -1171,6 +1383,7 @@
             });
         }).catch(function (e) {
             if (!(e && e.message === "timeout")) bridgeDownUntil = Date.now() + 3000;
+            lastBridgeErr = String((e && e.message) || e).slice(0, 80);
             throw e;
         });
     }
@@ -1224,13 +1437,13 @@
     function vetroPair() {
         if (PREVIEW || !tz) return Promise.reject(new Error(APL.t("Not available here")));
         if (vetroPairing) return vetroPairing;
-        vetroPairing = bridgeRequest("POST", "/auth/pair", JSON.stringify({ name: "Salah Launcher" }), 12000).then(function (r) {
+        vetroPairing = vetroRoute("POST", "/auth/pair", JSON.stringify({ name: "Salah Launcher" }), 12000).then(function (r) {
             var d = jsonOf(r.body);
             if (!d.id) throw new Error(APL.t("Vetro did not start a pairing") + (d.error ? ": " + d.error : ""));
-            return bridgeRequest("GET", "/auth/pending", "", 12000).then(function (p) {
+            return vetroRoute("GET", "/auth/pending", "", 12000).then(function (p) {
                 var c = jsonOf(p.body);
                 if (!c.code) throw new Error(APL.t("Vetro showed no pairing code"));
-                return bridgeRequest("POST", "/auth/confirm", JSON.stringify({ id: d.id, code: String(c.code) }), 12000);
+                return vetroRoute("POST", "/auth/confirm", JSON.stringify({ id: d.id, code: String(c.code) }), 12000);
             });
         }).then(function (r3) {
             var t = jsonOf(r3.body);
@@ -1245,7 +1458,8 @@
        once by itself. Everything else keeps the status for the reason text. */
     function vetroCall(method, path, body, waitMs, noPair) {
         var sent = vetroToken || "";
-        function once() { return bridgeRequest(method, path, body, waitMs); }
+        /* v8.9.157: one queue, bridge first, direct when the bridge is silent */
+        function once() { return vetroRoute(method, path, body, waitMs); }
         return once().then(function (r) {
             if (!r) return r;
             var why = String(jsonOf(r.body).error || "");
@@ -1269,19 +1483,8 @@
         return vetroCall("GET", path, "").then(function (r) {
             if (!r || r.status === 0 || r.status >= 400) throw new Error("Vetro HTTP " + (r ? r.status : 0));
             return JSON.parse(r.body);
-        }).catch(function (eBridge) {
-            /* A pairing question is not a transport failure: the direct route would only be refused again, and its
-               HTTP 401 would hide Vetro's own words. */
-            if (eBridge && eBridge.pairing) throw eBridge;
-            /* v8.9.147: a failure keeps its reason - the bridge's timeout, the direct call's HTTP code - instead of
-               one line that said only "Vetro is not responding". */
-            return global.fetch(vetroUrl(path), vetroToken ? { headers: { Authorization: "Bearer " + vetroToken } } : undefined).then(function (r) {
-                if (!r.ok) throw new Error("Vetro HTTP " + r.status);
-                return r.json();
-            }, function (eFetch) {
-                throw new Error(APL.t("Vetro is not responding") + " (" + errDetail(eBridge) + " · " + errDetail(eFetch) + ")");
-            });
         });
+        /* v8.9.157: the message from the route already carries both reasons (the bridge's and the direct call's). */
     }
     function vetroPost(path, body) {
         /* v8.9.103: every root command starts with umask 022. The relay's own umask is open (000), which made files written
@@ -1294,34 +1497,13 @@
         return vetroCall("POST", path, text).then(function (r) {
             if (!r || r.status === 0) {
                 /* v1.2.85: the bridge says "slow" when Vetro already HAS the request (connected, answer late). Sending it
-                   again by the direct route would run the same command twice. Only a request that never reached Vetro
-                   goes on to the fallback below. */
+                   again would run the same command twice. */
                 var slow = false;
                 try { var eb = JSON.parse((r && r.body) || "{}"); slow = !!(eb && eb.slow === true); } catch (e0) {}
                 if (slow) { var se = new Error(APL.t("Vetro is slow to answer")); se.noResend = true; throw se; }
-                throw new Error("bridge unreachable");
+                throw new Error(APL.t("Vetro is not responding") + " (bridge unreachable)");
             }
             try { return JSON.parse(r.body); } catch (e) { return {}; }
-        }).catch(function (eFirst) {
-            if (eFirst && (eFirst.noResend || eFirst.pairing)) throw eFirst;
-            /* Try readable direct fetch first (works in Tizen WRT with <access origin="*">), then no-cors */
-            var hdrs = { "content-type": "text/plain" };
-            if (vetroToken) hdrs.Authorization = "Bearer " + vetroToken;
-            return global.fetch(vetroUrl(path), {
-                method: "POST",
-                headers: hdrs,
-                body: text
-            }).then(function (r) {
-                if (!r.ok) throw new Error("Vetro HTTP " + r.status);
-                return r.json();
-            }).catch(function () {
-                return global.fetch(vetroUrl(path), {
-                    method: "POST",
-                    mode: "no-cors",
-                    headers: { "content-type": "text/plain" },
-                    body: text
-                }).then(function () { return { sent: true }; });
-            });
         });
     }
     /* Is Vetro answering? (a yes is cached for 20 s; a no only for 3 s: right after cold boot Vetro
@@ -1332,8 +1514,18 @@
        like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
        that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
        comes back works again without a restart. */
-    var rootOk = true, rootChecked = 0;
-    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+    var rootOk = true, rootChecked = 0, lastStatus = null, rootProbe = null;
+    /* v8.9.148: the gate is a hint, not a verdict, and it expires in seconds instead of a minute. 8.9.147 turned one
+       "agent.connected: false" answer into a 60 s refusal of every root command - the updater then failed at step 1
+       and asked for a USB install while the root was there (reported 19 Dec 2026). */
+    function rootDown() { return rootOk === false && Date.now() - rootChecked < 8000; }
+    /* which of the two it really is: a TV without root, or Vetro's agent between connections (it comes back alone) */
+    function rootWhy() {
+        var s = lastStatus;
+        if (s && s.agent && s.agent.connected === false) return APL.t("Vetro's root agent is not connected (it reconnects on its own - try again in a moment)");
+        if (s && !s.agent) return APL.t("the TV is not rooted (Vetro has no root agent)");
+        return APL.t("Vetro's root is not connected");
+    }
 
     /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
        code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
@@ -1352,6 +1544,7 @@
             try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
             notePort(s);
             if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+            lastStatus = s;
             rootOk = !(s && s.agent && s.agent.connected === false);
             rootChecked = Date.now();
             return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
@@ -1388,7 +1581,7 @@
 
     function vetroAlive() {
         if (PREVIEW) return Promise.resolve(false);
-        if (Date.now() - aliveAt < (alive ? 20000 : 3000)) return Promise.resolve(alive);
+        if (Date.now() - aliveAt < (alive ? 60000 : 15000)) return Promise.resolve(alive);
         return vetroStatusOnce().then(function (r) {
             alive = r.ok; aliveAt = Date.now();
             return r.ok;
@@ -1409,11 +1602,11 @@
         // 1. Does the bridge get the request and answer at all? The web bridge answers this one itself,
         //    without Vetro (bridge/service.js); the .NET bridge says "not relayed", which is an answer too.
         var t0 = Date.now(), info = null;
-        return bridgeRequest("GET", "/bridge-info", "", 10000).then(function (r) {
+        return vetroRoute("GET", "/bridge-info", "", 10000).then(function (r) {
             try { info = JSON.parse(r.body); } catch (e) {}
             // 2. Then a command through Vetro
             t0 = Date.now();
-            return bridgeRequest("POST", "/exec", JSON.stringify({ cmd: "true" }), 20000).then(function (x) {
+            return vetroRoute("POST", "/exec", JSON.stringify({ cmd: "true" }), 20000).then(function (x) {
                 var ok = false, why = "";
                 try { var j = JSON.parse(x.body); ok = j.ok !== false; why = String(j.error || j.stderr || "").slice(0, 80); } catch (e) {}
                 // Vetro answers but runs nothing (an S95C on Tizen 9, Reddit): most often its root agent is not
@@ -1435,11 +1628,22 @@
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
-        if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
-        return vetroPost("/exec", { cmd: cmd }).then(function (r) {
-            if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
-            return r;
-        });
+        /* v8.9.148: a closed gate asks again and then lets the command try anyway - a real refusal comes back from
+           Vetro with its own words, and one refused command is worth more than a minute of refusing them all. */
+        var run = function () {
+            return vetroPost("/exec", { cmd: cmd }).then(function (r) {
+                if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
+                rootOk = true; rootChecked = Date.now();   /* an answer that ran is proof the root is there */
+                return r;
+            });
+        };
+        if (!rootDown()) return run();
+        /* v8.9.152 (review): one shared question, not one per command - a burst of root commands must not turn into a
+           burst of /status calls on the same screen */
+        if (!rootProbe) {
+            rootProbe = vetroStatusOnce(8000).then(function () { rootProbe = null; }, function () { rootProbe = null; });
+        }
+        return rootProbe.then(run, run);
     }
 
     /* v8.9.121: the TV's web engine leaves its picture/media scratch files (/tmp/WebMedia-*) behind when an app stops badly, and on
@@ -1552,15 +1756,10 @@
     /* Writes a value and reads it back: the value read back is what counts. The last argument is 1:
        the screen saves the value (with 0, it applies but the screen forgets it in under a second). */
     function tvWrite(it, want) {
-        var p = it.def;
-        return tvExec(AVOC + p.set + " " + want + " 1 2>&1; " + AVOC + p.get + " 2>&1").then(function (r) {
-            var lines = String(r.output || "").trim().split("\n");
-            var back = answerValue(lines[lines.length - 1]);
-            if (isNaN(back)) throw new Error(APL.t("The screen did not respond"));
-            it.value = back;
-            if (back !== want) throw new Error(APL.t("The screen refused this setting for now"));
-            return back;
-        });
+        /* v8.9.150: the launcher does not change the screen's picture. Every write in this file (picture mode,
+           backlight, contrast, sharpness, colour and the AV settings) goes through here, so this one refusal is the
+           whole guarantee. Reading is still allowed: a screen may show what the TV has. */
+        return Promise.reject(new Error(APL.t("Salah Launcher does not change the screen's picture settings")));
     }
     /* On the M8, Standard has its backlight and contrast at 0 (black picture, unreadable menus):
        in that case a mode takes over the values of the mode being left. */
@@ -1578,7 +1777,6 @@
                             next = next.then(function () { return tvWrite(it, old[it.id].value); });
                         }
                     });
-                    rememberPicture(back);
                     return next.then(function () { tvCache = null; return back; });
                 });
             });
@@ -1589,25 +1787,10 @@
        Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
        a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
        that refuses is left alone: best effort, not an enforcement. */
-    function rememberPicture(v) {
-        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
-    }
-    var pictureTried = false;
-    function restorePicture() {
-        if (pictureTried) return;
-        pictureTried = true;
-        if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
-        var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
-        if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
-        if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
-        tvSettings(true).then(function (list) {
-            var cur = null;
-            list.forEach(function (it) { if (it.id === "pictureMode") cur = it.value; });
-            if (cur === null || cur === want || cur === GAME_PICTURE) return;
-            return setPictureMode(want);
-        }).catch(function () {});
-    }
-    if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
+    /* v8.9.150 (owner, 19 Dec 2026): «فيه اعدادات بتفرض علي التلفاز ... واعدادات الصورة الخاصة بيه ... ووضع الالعاب
+       مباشرة لما ينتقل لـhdmi». The launcher no longer remembers a picture mode, no longer puts one back after a power
+       cut, and never writes a picture setting to the screen. tvWrite() below refuses every write, so no screen can
+       reach the TV's picture again - not even by mistake. */
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -1638,11 +1821,9 @@
                 });
             });
         },
-        /* Keep the connected device's own picture / graphics settings untouched */
+        /* Game Mode is the one setting applied when an input opens, and only that one */
         applyOnInput: function () {
-            if (pref("gameWanted")) {
-                return game.set(true).catch(function () {});
-            }
+            if (pref("gameWanted")) return game.set(true).catch(function () {});
             return Promise.resolve();
         }
     };
@@ -2660,6 +2841,79 @@
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
         backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
+        /* v8.9.155 (owner, 19 Dec 2026): «ربط الروت باللانشر هو اللي فيه مشكلة» - one screen that shows, in plain text,
+           what each route to the screen's root really answered: the bridge's exec, the direct /status, the direct /exec,
+           and the port the launcher is talking to. Nothing is changed here; it only reports. */
+        /* v8.9.157 (owner, 19 Dec 2026): the check is no longer a storm. It asks the bridge (which loads Vetro not at
+           all) and makes two Vetro requests, one after the other through the same queue as everything else, and it
+           prints what the launcher has been asking for from its last fifty requests. The host-by-method matrix is
+           one button per row in Settings, so nothing is fired at once. */
+        vetroDiag: function () {
+            var out = [];
+            function add(k, v) { out.push(k + ": " + v); }
+            function cut(x, n) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n || 170); }
+            add("port", String(vetroPortNum) + (vetroToken ? " (paired key)" : " (no key)"));
+            add("path", (global.location && global.location.pathname) || "?");
+            add("rootState", (function () { try { return String(APL.sys.pref("rootState")); } catch (e) { return "?"; } })());
+            var st = bridgeStateText();
+            st.split("\n").forEach(function (line) { add("bridge", line); });
+            var chain = Promise.resolve();
+            chain = chain.then(function () {
+                var t0 = Date.now();
+                return vetroPing(true).then(function (ok) {
+                    add("bridge ping (" + (Date.now() - t0) + " ms)", ok ? "answered" : "NO ANSWER" + (lastBridgeErr ? " · " + lastBridgeErr : ""));
+                });
+            });
+            chain = chain.then(function () {
+                var t0 = Date.now();
+                return vetroRoute("GET", "/__vetro-health", "", 8000).then(function (r) {
+                    var h = {};
+                    try { h = JSON.parse((r && r.body) || "{}"); } catch (e0) {}
+                    add("health (" + (Date.now() - t0) + " ms)", (h.ok ? "ok" : "not ok") + " · host " + (h.reached || "none") + ":" + (h.port || "?") +
+                        " · /status " + (h.status || 0) + " · " + (h.ms || 0) + " ms · fails in a row " + (h.streak || 0) + (h.error ? " · " + cut(h.error, 90) : ""));
+                }, function (e) { add("health", "FAILED: " + cut(e && e.message || e)); });
+            });
+            chain = chain.then(function () {
+                var t0 = Date.now();
+                return vetroGet("/status").then(function (st2) {
+                    add("GET /status (" + (Date.now() - t0) + " ms)", "version " + cut((st2 && st2.app && st2.app.version) || "?", 20) +
+                        " · root agent " + (st2 && st2.agent ? (st2.agent.connected === false ? "NOT connected" : "connected") : "unknown"));
+                }, function (e) { add("GET /status", "FAILED: " + cut(e && e.message || e)); });
+            });
+            chain = chain.then(function () {
+                add("page violations", cspNotes.length ? cspNotes.slice(-6).join(" | ") : "none recorded");
+                var tail = vetroLog.slice(-12).map(function (r) {
+                    return new Date(r.at).toTimeString().slice(0, 8) + " " + r.via + " " + r.path + " " + (r.ms || 0) + " ms -> " + cut(r.result, 60);
+                });
+                add("last requests (" + vetroLog.length + " of 50 kept)", tail.length ? "" : "none yet");
+                tail.forEach(function (l) { add("  ", l); });
+            });
+            return chain.then(function () { return out.join("\n"); }, function (e) { out.push("diag failed: " + cut(e && e.message || e)); return out.join("\n"); });
+        },
+        /* one row of the matrix, one request, through the same queue: Settings calls this per button */
+        vetroProbe: function (host, method) {
+            var m = (method === "POST" ? "POST" : "GET");
+            var path = m === "POST" ? "/exec" : "/status";
+            var body = m === "POST" ? JSON.stringify({ cmd: "id -u" }) : "";
+            var t0 = Date.now();
+            return vetroGate(function () { return directOnce(host, m, path, body, 3000); }).then(function (r) {
+                logVetro({ at: t0, via: "probe " + host, path: path, ms: Date.now() - t0, result: "HTTP " + r.status });
+                return m + " " + host + path + " (" + (Date.now() - t0) + " ms): HTTP " + r.status + " " + String(r.body || "").replace(/\s+/g, " ").slice(0, 150);
+            }, function (e) {
+                logVetro({ at: t0, via: "probe " + host, path: path, ms: Date.now() - t0, result: "failed: " + String((e && e.message) || e).slice(0, 80) });
+                return m + " " + host + path + " (" + (Date.now() - t0) + " ms): FAILED " + String((e && e.message) || e).slice(0, 150);
+            });
+        },
+        vetroHosts: function () { return hostList(); },
+        vetroLogText: function () {
+            if (!vetroLog.length) return "no requests yet";
+            return vetroLog.slice().reverse().map(function (r) {
+                return new Date(r.at).toTimeString().slice(0, 8) + " · " + r.via + " · " + r.path + " · " + (r.ms || 0) + " ms · " + String(r.result || "").slice(0, 70);
+            }).join("\n");
+        },
+        bridgeState: function () { return bridgeStateText(); },
+        vetroQueue: function () { return { waiting: gateDepth, lastAt: gateLast, inMinute: gateStamps.length }; },
+        bridgeRaw: bridgeRequest,
         vetroAlive: vetroAlive, vetroLink: vetroLink,
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
@@ -2678,7 +2932,6 @@
         native: { get: nativeGet, set: nativeSet, reset: nativeReset, info: function (id) { return NATIVE[id]; } },
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
-        restorePicture: restorePicture, rememberPicture: rememberPicture,
         rootDown: rootDown,
         tvSettings: tvSettings, tvItem: tvItem, tvAdjust: tvAdjust, tvValue: tvValue,
         version: (global.APL_UPDATE && global.APL_UPDATE.running) || "1.0.0"
