@@ -1,8 +1,9 @@
 /* Build manifest for Salah Launcher v8.9.132 */
 window.APL_BUILD = {
-  "version": "8.9.147",
+  "version": "8.9.166",
   "custom": true,
   "scripts": [
+    "js/boot-banner.js",
     "js/errlog.js",
     "js/lazy-load.js",
     "js/inflate.js",

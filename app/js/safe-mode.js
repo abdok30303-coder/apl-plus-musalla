@@ -107,6 +107,9 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.166:  نافذة «الجديد في» بقت تعرض مدخل واحد بس ومحدودة الطول، وبتقفل نفسها لو مفيش زرار اتضغط ٣٠ ثانية — فالشاشة مابتفضلش مخفية ورا نافذة. والباقي زي 8.9.162 بالحرف.",
+                "✔ 8.9.165:  نسخة تشخيص — شريط ثابت فوق الشاشة بيقول النسخة، والوقت من onload لأول رسم، وأسوأ تعليق للـmain thread، وحالة الصفحة، وآخر ٣ موارد اتحاولوا يتحمّلوا ونتيجة كل واحد، وحالة خلفية اللانشر، وأي استثناء في الإقلاع. مفيش أي كود جسر في النسخة دي.",
+                "✔ 8.9.162:  رجوع كامل لآخر نسخة مستقرة — كل اللي اتضاف في 8.9.160 و8.9.161 اتشال (بورت الـHTTP 8765، والتشغيل عند التحميل، والمهل الطويلة)، ومفيش تغيير غير رقم الإصدار.",
                 "✔ 8.9.147:  قايمة التطبيقات بقت بتتسأل ٣ مرات (٥ ثواني للمحاولة) بدل ما اللانشر يستنى للأبد، ولو الشاشة مردّتش بيفضل يعرض آخر قايمة محفوظة ويقول السبب. والـ401 من Vetro بقى يتقرا «محتاج ربط» — اللانشر بيربط نفسه ويحفظ المفتاح بدل «خطأ غير معروف». «إعادة تشغيل خدمة Vetro» بقت بطريقة Vetro نفسها، و«تفريغ الذاكرة» بيوري رقم حقيقي أو «غير متاح» بدل صفر.",
                 "✔ 8.9.146:  نص الحكمة بقى يفضل جوّه البرواز في كل الحالات — الميدالية رجعت تتبع الشكل زي الأول بدل ما تتنحّى في كل شكل (ده اللي كان بيخرّج النص بره البرواز)، والقياس بقى على مساحة النص جوّه البرواز نفسه، فالنص بياخد أكبر حجم يقدر عليه جوّه البرواز (المتوسط ٦١px وأطول نص ٣٩px) ومفيش فيضان؛ وصفحة اختيار السور بقت بنفس مقاسات صفوف القارئ بالظبط — نفس العرض ونفس الارتفاع ونفس حجم الخط (٤٥١×٦٢ و٢٦px للاتنين). مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.145:  نص الحِكم بقى أكبر — أرضية ٤٨px بدل ٤٠، والنصوص الطويلة ٦٠/٥٢ بدل ٥٦/٤٤، والتصغير القسري مابقاش ينزل تحت ٣٦px، والميدالية بتتنحّى للنص الطويل في كل شكل؛ وصفحة اختيار السور بقت بنفس مقاس صفحة اختيار القارئ، واسم السورة أو القارئ مابقاش يصغر وقت الوقوف عليه",
@@ -236,6 +239,9 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.166:  the What's New dialog shows one entry only and is capped, and it closes itself if nothing is pressed for thirty seconds - so the screen can never stay hidden behind it. Everything else is 8.9.162 exactly.",
+                "✔ 8.9.165:  a diagnostic build — a fixed bar at the top of the screen with the version, the time from onload to the first paint, the worst main-thread lag, the page state, the last three resources and whether each one loaded, the state of the launcher background, and any boot exception. No bridge code at all in this build.",
+                "✔ 8.9.162:  a full return to the last stable build — everything added in 8.9.160 and 8.9.161 is gone (the 8765 HTTP port, init at load, the long deadlines). Nothing changed but the version number.",
                 "✔ 8.9.147:  The app list is asked three times (5 s each) instead of waiting for good, and a screen that never answers keeps the last saved list and says why. A 401 from Vetro now reads as needing pairing - the launcher pairs itself and keeps the key - instead of an unknown error. Restart Vetro Service uses Vetro own steps, and Free Up Memory shows a real figure or not available instead of a zero.",
                 "✔ 8.9.146:  The Wisdom text stays inside its frame in every case - the medallion follows the theme and skin again instead of being dropped everywhere (that is what pushed the text past the frame), and the text is measured against the room inside the frame itself, so it takes the largest size that fits (median 61px, 39px for the longest passage) with no overflow; the surah picker rows now match the reciter rows exactly - same width, same height, same font (451x62 and 26px for both). No daemon or updater change.",
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",
@@ -251,7 +257,6 @@
                 "✔ 8.9.135: the iftar cannon plays in Ramadan only - the Maghrib alert key was taken from the Ramadan mode switch instead of the Hijri month, so with the switch on 'Always on' the cannon played at every Maghrib all year. It now comes from the Hijri month and the cannon's own switch. No daemon or updater change.",
                 "✔ 8.9.134:  a new Kids section - nine Arabic kids websites as frosted-glass tiles with a gold edge, led by Atfal.net, Almasid Library and Bakiif Kids. Each tile opens its site in the TV browser, Home brings you back to the launcher, and a Kids tile now sits on the Home Screen.",
                 "✔ 8.9.133: the HDMI input screen is the original APL launcher's again — the same glass icons, the same port list and the same translated screen title, and the request to the TV is the original one, field for field (four fields, app-control then app_launcher) with no native helper, no read-back, no route ladder and no step log. Gone from Settings: 'Use the Screen's Input Name', 'Neutral HDMI Picture on Open', 'HDMI via Samsung Home', and the HDMI Handoff Status screen. No daemon or updater change.",
-                "✔ 8.9.132:  the HDMI cover option is out of this release. It no longer appears in Settings until it is made to work on the TV; the code is kept on its own branch, and inputs open the usual way again. No daemon or updater change.",
                 "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
@@ -364,8 +369,43 @@
         "\u26a0 Untested on the TV \u2014 needs a test on the screen"
     ];
     function newsList() { return (APL.lang === "ar") ? NEWS_AR : NEWS_EN; }
+    /* v8.9.166 (owner, 19 Dec 2026): the whole history in one dialog is what broke the screen. This dialog is the only
+       code that changed between 8.9.159 (which came up) and 8.9.162 (which hung): every build from 8.9.148 to 8.9.161
+       carried build version "8.9.147", so `apl.newsSeen` matched and the news never opened; 8.9.162 was the first
+       build with a new version, so it opened - with twenty long entries, and an alert hides the rest of the screen
+       (hideRest sets aria-hidden on everything but the dialog). One entry now, capped, and the dialog can never leave
+       the screen hidden: it closes itself if nothing was pressed. */
+    var NEWS_STATE = { seen: "", state: "not shown", openedAt: 0, keysAtOpen: 0, keys: 0 };
+    try { global.APL_NEWS_STATE = NEWS_STATE; } catch (eNS) {}
+    try {
+        global.document.addEventListener("keydown", function () { NEWS_STATE.keys++; }, true);
+    } catch (eK) {}
+    function newsText() {
+        var list = newsList();
+        var one = list.length ? String(list[0]) : "";
+        if (one.length > 700) one = one.slice(0, 700) + "…";
+        return one;
+    }
     function showNews() {
-        APL.alert({ title: APL.t("What's New"), message: newsList().join("\n"), buttons: [{ label: APL.t("OK") }] });
+        var text = newsText();
+        NEWS_STATE.state = "shown";
+        NEWS_STATE.openedAt = Date.now();
+        NEWS_STATE.keysAtOpen = NEWS_STATE.keys;
+        try {
+            APL.alert({ title: APL.t("What's New"), message: text, buttons: [{ label: APL.t("OK") }] });
+        } catch (e) {
+            NEWS_STATE.state = "failed: " + String((e && e.message) || e).slice(0, 40);
+            return;
+        }
+        /* the screen must never stay behind a dialog: if nothing was pressed for thirty seconds, it closes itself */
+        global.setTimeout(function () {
+            try {
+                if (NEWS_STATE.keys === NEWS_STATE.keysAtOpen && APL.alert.isOpen && APL.alert.isOpen()) {
+                    NEWS_STATE.state = "self-closed";
+                    APL.alert.close();
+                }
+            } catch (e2) {}
+        }, 30000);
     }
     /* v7.0.4: "What's New" only shows on the bare home screen. If something is open (a page, Settings,
        the Mushaf reader, a menu) it waits and tries again; the version is marked seen only once shown. */
@@ -385,10 +425,14 @@
     function newsOnce() {
         var v = (global.APL_BUILD && global.APL_BUILD.version) || "", k = "apl.newsSeen", tries = 0;
         try { if (!v || global.localStorage.getItem(k) === v) return; } catch (e) { return; }
+        try { NEWS_STATE.seen = String(global.localStorage.getItem(k) || ""); } catch (eS) {}
         function attempt() {
-            if (global.APL_SAFE) return;
+            if (global.APL_SAFE) { NEWS_STATE.state = "safe mode"; return; }
+            /* v8.9.166: three tries, not a hundred and twenty - a dialog that keeps coming back is worse than no news */
             if (document.hidden || !homeIsBare()) {
-                if (++tries < 120) global.setTimeout(attempt, 5000);
+                NEWS_STATE.state = "waiting for a bare screen";
+                if (++tries < 3) global.setTimeout(attempt, 6000);
+                else NEWS_STATE.state = "skipped (screen busy)";
                 return;
             }
             try {

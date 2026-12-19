@@ -227,6 +227,16 @@
     }
 
     var availOkAt = 0;
+    /* v8.9.156 (review): a "no" is never final. After a cold boot Vetro can take up to 90 s to connect its root agent,
+       so the question is asked again on its own at 0/10/30/60/120 s until it answers yes once. A good answer is still
+       reused for five minutes. */
+    var availTries = 0, availTriedAt = 0, AVAIL_GAPS = [0, 10000, 30000, 60000, 120000];
+    function availableRetry() {
+        if (availOkAt || availTries >= AVAIL_GAPS.length) return Promise.resolve(false);
+        if (Date.now() - availTriedAt < AVAIL_GAPS[Math.min(availTries, AVAIL_GAPS.length - 1)]) return Promise.resolve(false);
+        availTriedAt = Date.now(); availTries++;
+        return available();
+    }
     function available() {
         if (preview()) return Promise.resolve(false);
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
@@ -732,6 +742,7 @@
     APL.bgAudio = {
         scriptPath: PERSIST_SCRIPT,
         available: available,
+        availableRetry: availableRetry,
         install: install,
         start: start,
         stop: stop,
