@@ -503,7 +503,7 @@
        pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
-    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 15000;   /* v8.9.152: the route is asked again every 15 s, not every minute */
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
         var t = 0;
@@ -511,6 +511,13 @@
         return t > 0 && (Date.now() - t) < SCHED_FRESH_MS;
     }
     /* One Vetro round trip per minute at most: the retry ladder and every visibility change ask the same question. */
+    /* v8.9.171: the saved root verdict of 8.9.153/154 is gone with the rest of the root path. The route is decided by
+       one question to the background engine, which answers "no" at once while the bridge is off - so the system alarm
+       is always registered in this build, and the sound is never lost. */
+
+
+    /* v8.9.171: the retry ladder of 8.9.154 is gone; the route asks once, and a "no" means the system alarm. */
+
     function daemonRoute() {
         if (!APL.bgAudio || !APL.bgAudio.available) { routeCache = { at: Date.now(), root: false }; return Promise.resolve(false); }
         if (routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
@@ -521,6 +528,7 @@
             return routeCache.root;
         }, function () { routeCache = { at: Date.now(), root: false }; return false; });
     }
+
     /* "fajr@2026-12-05_12:46" is the daemon's last-fired stamp: is it this prayer, close to this time? */
     function daemonPlayed(stamp, key, at) {
         var m = /^([a-z_]+)@(\d{4})-(\d{2})-(\d{2})_(\d{2}):(\d{2})$/.exec(String(stamp || ""));
@@ -861,6 +869,9 @@
 
     APL.prayerAlert = {
         play: play,
+        /* v8.9.170 (owner, 19 Dec 2026): the root state the 8.9.153/154 builds kept is gone with the rest of the root
+           path. rootCheck asks the 8.9.147 route again, which answers "no root" at once in this build. */
+        rootCheck: function () { routeCache = { at: 0, root: false }; return daemonRoute().then(function (r) { return r ? "true" : "false"; }); },
         test: function (key) { play(key || "isha"); },
         /* v8.7.35: the Background Test. The TV's root daemon waits and plays, so it works with another app in front. */
         testLater: function (key, seconds) {

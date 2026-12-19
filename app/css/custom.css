@@ -2021,8 +2021,13 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 /* In-page Hekam list & cards */
 .hekam-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 24px; text-align: right; }
 .hekam__head { display: flex; align-items: center; justify-content: space-between; width: 100%; }
-.hekam__badge { font-size: 19px; font-weight: 700; color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb),.12); padding: 4px 14px; border-radius: 12px; }
-.hekam__text { font-size: 24px; line-height: 1.7; color: #f4f7f2; white-space: pre-line; word-break: break-word; }
+.hekam__badge { font-size: 19px; font-size: clamp(19px, 1.1vh + 0.45vw, 30px); font-weight: 700; color: var(--aplx-acc-hi); background: rgba(var(--aplx-acc-rgb),.12); padding: 4px 14px; border-radius: 12px; }
+/* v8.9.148 (user, 19 Dec 2026): «الحكم ... بخط صغير» / «خلي الخط يتناسب مع النافذة». 24px was a phone size on a
+   television. The size is now a share of the window (a little over 3% of its height, plus a little of its width),
+   so a 1080p set reads about 40px and a 4K one about 60, while a 720p set keeps the 30px floor instead of shrinking
+   under it. The fallback line stays for engines without clamp(); prayer-page.js also sets --hk-fs from the window it
+   is really on, and that wins when it is there. */
+.hekam__text { font-size: 30px; font-size: clamp(30px, 2.4vh + 0.9vw, 62px); font-size: var(--hk-fs, clamp(30px, 2.4vh + 0.9vw, 62px)); line-height: 1.6; color: #f4f7f2; white-space: pre-line; word-break: break-word; }
 .theme-light .hekam__badge { color: #0a7a2f; background: rgba(10,122,47,.1); }
 .theme-light .hekam__text { color: #1a1a1a; }
 
@@ -3812,6 +3817,9 @@ body:not(.rich-fx) .perf .search__dim {
     z-index: 1;
 }
 .sky.is-on { opacity: 1; }
+
+/* v8.9.173 (owner, 19 Dec 2026): the "behind" rules of 8.9.148 are gone. They painted the whole launcher black the
+   moment the page reported itself hidden, which on his screen looked like a launcher that never finished drawing. */
 body.perf .sky, body.reduce-motion .sky { transition: none; }
 body:not(.fx-dynamic-sky) .sky { display: none; }
 
@@ -6263,21 +6271,6 @@ body.mq-glass .mq__tf-content {
 }
 .settings__dline:last-child { margin-bottom: 0; }
 
-/* ---------- v8.9.130: the full explanation of the cover (js/hdmi-cover.js showInfo) ---------- */
-#coverInfo { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: none; z-index: 10002; }
-#coverInfo.is-open { display: flex; align-items: center; justify-content: center; }
-#coverInfo::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: rgba(4, 6, 11, 0.72); }
-.covinfo__card {
-    position: relative; display: flex; flex-direction: column; gap: 0.6vh;
-    width: 78vw; max-width: 1560px; max-height: 92vh; overflow: hidden;
-    padding: 2vh 2vw; border: 1px solid rgba(201, 151, 59, 0.55); border-radius: 24px;
-    background: rgba(8, 10, 16, 0.96); box-shadow: 0 22px 70px rgba(0, 0, 0, 0.55); text-align: start;
-}
-.covinfo__title { margin: 0; font-size: 34px; line-height: 1.3; color: #f4e7c9; }
-.covinfo__body { overflow: visible; }   /* every line must be on screen: a remote cannot scroll this */
-.covinfo__line { margin: 0 0 0.9vh; font-size: 28px; line-height: 1.4; color: rgba(244, 231, 201, 0.88); }
-.covinfo__line:first-child { color: #f4e7c9; }   /* the quality note leads */
-.covinfo__hint { margin: 0; font-size: 28px; line-height: 1.3; color: rgba(244, 231, 201, 0.55); }
 
 /* ============================================================================
    17 Dec 2026 (owner): «صفحة اختيار السور بصفحة الاستماع لسه الصفحة صغيرة لازم تكبر زي صفحة اختيار القاري»

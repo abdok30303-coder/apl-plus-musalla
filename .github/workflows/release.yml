@@ -31,6 +31,7 @@ jobs:
           sh tools/run-tests.sh
           python3 tools/check-old-engines.py
           python3 tools/make-bundle.py --check
+          python3 tools/gate-boot-clean.py
           ver="${TAG#v}"
           for f in releases/salah-launcher-v${ver}.wgt; do
             if [ -f "$f" ] && [ -f "$f.sha256" ]; then
