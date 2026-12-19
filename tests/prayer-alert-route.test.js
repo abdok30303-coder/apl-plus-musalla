@@ -72,17 +72,19 @@ w.ctx.alarmSync().then(function (n) {
     var d = JSON.parse(w.ctx.localStorage.getItem("apl.alarmDiag"));
     assert.strictEqual(d.route, "daemon", "diag: the route is recorded for the readiness check");
 
-    /* 2. the same TV, but the daemon never received a schedule: the alarm path stays, so the prayer is not lost */
+    /* 2. v8.9.150 (owner): the daemon is there, so the alarm path is NOT taken even before the times are written -
+          the times are asked for again, and no alarm is left to open the launcher on screen */
     var w2 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true });
     return w2.ctx.alarmSync().then(function (n2) {
-        assert.strictEqual(n2, 1, "root without a schedule: one alarm");
-        assert.strictEqual(w2.added.length, 1, "root without a schedule: the alarm is registered");
-        assert.strictEqual(w2.ctx.alarmState().route, "alarm", "state: the alarm route is named");
+        assert.strictEqual(n2, 0, "root without a schedule: still no system alarm");
+        assert.strictEqual(w2.added.length, 0, "root without a schedule: nothing is registered that would open the app");
+        assert.strictEqual(w2.ctx.alarmState().route, "daemon", "state: the daemon route is named");
 
-        /* 3. a schedule the daemon got more than a day and a half ago is not trusted either */
+        /* 3. a schedule the daemon got more than a day and a half ago: the same - the route is the daemon, and the
+              times are written again */
         var w3 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 40 * 3600000 });
         return w3.ctx.alarmSync().then(function (n3) {
-            assert.strictEqual(n3, 1, "stale schedule: the alarm path is used");
+            assert.strictEqual(n3, 0, "stale schedule: still no system alarm");
 
             /* 4. no root at all (the owner's TV): exactly the v8.9.121 behaviour */
             var w4 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }] });

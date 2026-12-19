@@ -166,23 +166,8 @@ All of these are guidance tools that help you work the numbers out. They are not
 - **Apps, folders and search**, with the app order you choose.
 - **A Control Center**: Wi-Fi, do not disturb, sleep timer, audio, brightness, tasks, Quran radio and Settings.
 - **HDMI and other sources** as tiles of their own, so you never see Samsung's source screen. Opening an input uses the TV's own native route when root is available, and the plain Tizen route when it is not.
-- **A cover layer over an HDMI input (still under construction, and out of this release)**: Settings › HDMI Cover keeps the launcher on screen and shows the input behind a coloured pane at a strength you choose, instead of switching the screen to it. Off by default, and opened with a four-digit code you set yourself. If you forget the code, uninstall the app: that clears its storage, so the code and the cover settings go with it and the launcher comes back with the cover off.
 - **Themes, a light mode and a screensaver**, with performance switches for a slow panel.
 
-### The HDMI cover
-
-> **Feature still under construction.** The option is out of the build: it was removed from Settings temporarily, until it is made to work on the TV. What follows is what it is meant to do, kept here so the description does not get lost.
-
-Settings › HDMI Cover keeps the launcher on screen and shows an HDMI input behind its own page, with a coloured pane over it, instead of switching the screen to the input. Off by default.
-
-- **Turning it on**: Settings › HDMI Cover › "Cover the HDMI Picture". The first time, you choose a four-digit code.
-- **The code** is kept on this TV only, as a salted hash (PBKDF2-HMAC-SHA256, 20000 rounds; a webview without Web Crypto falls back to a 600-round SHA-256 chain). It is asked for when you close the cover, when you press Back, and when you turn the cover off or change its strength or colour. Five wrong tries start a 30-second wait that doubles up to 15 minutes.
-- **Forgot the code?** Uninstall the app. That clears its storage, so the code and the cover settings go with it and the launcher comes back with the cover off. An in-place update keeps them.
-- **Strength and colour**: 0-90% in 10% steps, and three colours: black, navy and dark gray.
-- **No root needed**: it uses only the public web APIs (tizen.tvwindow and tizen.systeminfo). Nothing in this path calls root, APLSourceHandoff.dll or tvExec, and a test fails if anything ever does.
-- **The picture quality drops when it is on, and here is how**: the picture is drawn inside the launcher's own window instead of the TV's native video path, so it may lose some sharpness or colour, and HDR probably does not work that way. It is scaled to the app window (1920×1080) inside the app, so it is not a direct pass-through. The remote controls the launcher, not the device on the input, so you cannot change the receiver's channels from it. These are expectations, not measurements: trying it on your own TV is what settles how it looks.
-- **It closes the launcher's own routes only**: while the cover is on, the Sources screen, the Sources tile, the Control Center button and the Smart Hub tile in the launcher say the cover is on instead of opening. The remote's Source and Home keys go to Samsung's own screens, and no app can take those keys.
-- **If the TV refuses the window**, the cover steps back and the input opens the usual way, with the reason on screen. No signal and a blocked picture are not failures: the cover stays up.
 - **Every step is written down** in Settings › About This Screen › HDMI Handoff Status.
 
 ### Language, remote and accessibility

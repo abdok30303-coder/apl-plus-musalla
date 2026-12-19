@@ -514,10 +514,23 @@
     function daemonRoute() {
         if (!APL.bgAudio || !APL.bgAudio.available) { routeCache = { at: Date.now(), root: false }; return Promise.resolve(false); }
         if (routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
-        var p;
-        try { p = Promise.resolve(APL.bgAudio.available()); } catch (e) { p = Promise.resolve(false); }
-        return p.then(function (ok) {
-            routeCache = { at: Date.now(), root: !!ok && daemonScheduleFresh() };
+        var ask = function () {
+            try { return Promise.resolve(APL.bgAudio.available()); } catch (e) { return Promise.resolve(false); }
+        };
+        /* v8.9.150 (owner, 19 Dec 2026): «بس مع وجود الروت الصوت هيشتغل من غير ميفتحوا». The daemon route is the one that
+           plays the adhan without opening the launcher, so it must not be given up on one answer: the probe goes through
+           Vetro, and a single refused or slow command used to read as "no root" - the alert then fell back to a system
+           alarm, and the system alarm is what opens the app on screen. Now the question is asked again before giving up,
+           the schedule stamp no longer decides the route (it only says whether the times were written), and when the
+           daemon answers but the times are not fresh they are written again instead of leaving for the alarm route. */
+        return ask().then(function (ok) {
+            if (ok) return true;
+            return new Promise(function (go) { setTimeout(go, 1500); }).then(ask);
+        }).then(function (ok) {
+            routeCache = { at: Date.now(), root: !!ok };
+            if (ok && !daemonScheduleFresh()) {
+                try { if (APL.bgAudio.syncPrayerSchedule) APL.bgAudio.syncPrayerSchedule(); } catch (e2) {}
+            }
             return routeCache.root;
         }, function () { routeCache = { at: Date.now(), root: false }; return false; });
     }
