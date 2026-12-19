@@ -2,7 +2,7 @@
 <widget xmlns="http://www.w3.org/ns/widgets"
         xmlns:tizen="http://tizen.org/ns/widgets"
         id="http://apl-plus-musalla.local/APLMusalla"
-        version="8.9.147"
+        version="8.9.165"
         viewmodes="maximized">
 
     <tizen:application id="APLMusalla.Home"
@@ -79,6 +79,11 @@
     </tizen:service>
 
     <access origin="*" subdomains="true"/>
+    <!-- v8.9.156 (review): Vetro's dashboard on the TV, by loopback name and by the TV's own address. The page runs from
+         file://, so its Origin is "null" and cannot be changed from JS; these entries keep the requests allowed. -->
+    <access origin="http://127.0.0.1:8099" subdomains="true"/>
+    <access origin="http://localhost:8099" subdomains="true"/>
+    <access origin="http://[::1]:8099" subdomains="true"/>
     <tizen:allow-navigation>*</tizen:allow-navigation>
-    <tizen:content-security-policy>default-src 'self' file: data: blob:; script-src 'self' file: data: blob: 'unsafe-inline'; style-src 'self' file: data: 'unsafe-inline'; img-src 'self' file: data: blob: https: http://127.0.0.1:* http://localhost:* http://127.0.0.1:8099; font-src 'self' file: data:; media-src 'self' file: data: blob: http: https:; connect-src 'self' file: data: blob: http: https: ws: wss:</tizen:content-security-policy>
+    <tizen:content-security-policy>default-src 'self' file: data: blob:; script-src 'self' file: data: blob: 'unsafe-inline'; style-src 'self' file: data: 'unsafe-inline'; img-src 'self' file: data: blob: https: http://127.0.0.1:* http://localhost:* http://127.0.0.1:8099; font-src 'self' file: data:; media-src 'self' file: data: blob: http: https:; connect-src 'self' file: data: blob: http: https: ws: wss: http://127.0.0.1:* http://localhost:* http://[::1]:*</tizen:content-security-policy>
 </widget>

@@ -12,6 +12,31 @@
  *      APLMusalla.Home is suspended behind YouTube, Netflix, IPTV, or HDMI inputs.
  */
 
+/* v8.9.158 (owner, 19 Dec 2026): on his screen the service started and its ports opened, and it never answered a
+   single message. In a Tizen Node service the platform object is not always a global, and a missing one made
+   openPorts() throw into a silent catch. Every way of getting it is tried once and the outcome is kept, so the
+   launcher can read which one worked (or that none did) instead of seeing silence. */
+var tz = null, tzWhy = "";
+(function () {
+    try { if (typeof tizen !== "undefined" && tizen && tizen.messageport) { tz = tizen; tzWhy = "global tizen"; return; } } catch (eG) {}
+    try {
+        var t = require("tizen");
+        if (t && t.messageport) { tz = t; tzWhy = "require('tizen')"; return; }
+        tzWhy = "require('tizen') gave no messageport";
+    } catch (eR) { tzWhy = "require('tizen') failed: " + String((eR && eR.message) || eR).slice(0, 80); }
+})();
+var svcState = { startedAt: Date.now(), api: tzWhy || "none", ports: {}, messages: 0, firstMessageAt: 0, lastReplyAt: 0,
+                 lastReplyErr: "", lastPath: "", errors: [], helloAt: 0 };
+function svcErr(where, e) {
+    try {
+        svcState.errors.push(where + ": " + String((e && e.message) || e).replace(/\s+/g, " ").slice(0, 110));
+        if (svcState.errors.length > 12) svcState.errors.shift();
+    } catch (e2) {}
+}
+function mp() { return (tz && tz.messageport) ? tz.messageport : null; }
+function svcJson() {
+    try { return JSON.stringify(svcState); } catch (e) { return "{}"; }
+}
 var http = require("http");
 var os = require("os");
 var fs = require("fs");
@@ -150,6 +175,7 @@ var inflight = 0;
 
 var localPort = null;
 var localPortPlain = null;
+var localServicePort = null;
 var localShortcutPort = null;
 var workingHost = null;
 var lastErrors = {};
@@ -228,9 +254,14 @@ function lanAddresses() {
     return out;
 }
 
-/* Tizen 6.5 uses IPv4 127.0.0.1 directly; newer dual-stack Tizen also uses ::ffff:127.0.0.1 */
+/* Tizen 6.5 uses IPv4 127.0.0.1 directly; newer dual-stack Tizen also uses ::ffff:127.0.0.1, and on a Frame 2025
+   127.0.0.1 itself can answer EHOSTUNREACH while the name "localhost" or the TV's own LAN address works
+   (reported 19 Dec 2026). The order is the one that was asked for: 127.0.0.1, localhost, [::1], then the LAN address. */
 function getHosts() {
-    return ["127.0.0.1", "::ffff:127.0.0.1"].concat(lanAddresses());
+    return ["127.0.0.1", "::ffff:127.0.0.1", "localhost", "::1"].concat(lanAddresses());
+}
+function isLoopbackHost(host) {
+    return host === "127.0.0.1" || host === "::ffff:127.0.0.1" || host === "localhost" || host === "::1";
 }
 
 function kv(data, key) {
@@ -247,12 +278,12 @@ function sendVia(route, payload, attached) {
         return true;
     }
     if (route === "trusted") {
-        var tp = tizen.messageport.requestTrustedRemoteMessagePort(UI_APP, REPLY_PORT);
+        var tp = mp().requestTrustedRemoteMessagePort(UI_APP, REPLY_PORT);
         tp.sendMessage(payload);
         return true;
     }
     if (route === "plain") {
-        var pp = tizen.messageport.requestRemoteMessagePort(UI_APP, REPLY_PORT_PLAIN);
+        var pp = mp().requestRemoteMessagePort(UI_APP, REPLY_PORT_PLAIN);
         pp.sendMessage(payload);
         return true;
     }
@@ -301,7 +332,8 @@ function answer(id, status, body, attached, preferPlain) {
             { key: "parts", value: String(totalParts) },
             { key: "body", value: slice }
         ];
-        if (!sendChunk(payload, attached, preferPlain)) replyDrops++;
+        if (sendChunk(payload, attached, preferPlain)) svcState.lastReplyAt = Date.now();
+        else { replyDrops++; svcState.lastReplyErr = "no route to " + UI_APP + " (trusted, plain and attached all failed)"; }
     }
 }
 
@@ -324,13 +356,13 @@ function callHost(host, method, path, body, timeout, done, vetroAuth) {
        and the rest are not among them, so every root command came back 401 "Pair this device first" once pairing
        turned on by itself (reported 19 Dec 2026). With no Origin, a loopback request with an IP Host is the TV
        itself to Vetro (auth.js selfTv), which is what this bridge is: a service on the TV. */
-    if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
+    if (isLoopbackHost(host)) {
         headers.Host = "127.0.0.1:" + VETRO_PORT;
     }
     /* A paired key, when the launcher has one (Vetro keeps one key per client, sent as "Authorization: Bearer").
        Only inside the loopback block and only after a shape check: Node throws on a header value with a CR, LF or a
        character outside the visible range, and a throw there would take the whole relay down. */
-    if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
+    if (isLoopbackHost(host)) {
         var vtok = cleanVetroAuth(vetroAuth);
         if (vtok) headers.Authorization = "Bearer " + vtok;
     }
@@ -448,7 +480,18 @@ function forwardToVetro(method, path, body, timeout, cb, vetroAuth) {
 }
 
 function handleMessage(data, reply, preferPlain) {
+    /* v8.9.158: counted first, so "a message arrived" and "a reply went out" are two different facts on the screen */
+    svcState.messages++;
+    if (!svcState.firstMessageAt) svcState.firstMessageAt = Date.now();
     if (!Array.isArray(data)) return;
+    /* the smallest possible answer, before any other logic: if this one goes out, the channel itself is alive */
+    var earlyId = kv(data, "id");
+    var earlyPath = String(kv(data, "path") || "");
+    if (earlyId && (earlyPath === "/__ping" || kv(data, "pongFirst") === "1")) {
+        svcState.lastPath = "/__ping";
+        answer(earlyId, 200, '{"pong":true,"service":' + svcJson() + '}', reply, preferPlain);
+        return;
+    }
 
     var frontVal = kv(data, "front");
     if (frontVal !== "" && !kv(data, "id")) {
@@ -516,6 +559,7 @@ function handleMessage(data, reply, preferPlain) {
     if (path === "/__ping" || path === "/bridge-info") {
         answer(id, 200, JSON.stringify({
             bridge: true,
+            service: svcState,
             bridgeVersion: BRIDGE_VERSION,
             uptimeMs: Date.now() - startedAt,
             vetroUp: vetroUp,
@@ -776,7 +820,7 @@ function tryRecoverVetro() {
     if (!recovery.windowStart || now - recovery.windowStart > 30 * 60000) { recovery.windowStart = now; recovery.windowCount = 0; }
     if (recovery.windowCount >= 8) return;
     try {
-        tizen.application.getAppsInfo(function (list) {
+        (tz.application).getAppsInfo(function (list) {
             var ids = [];
             for (var i = 0; i < (list || []).length; i++) {
                 var id = String((list[i] && list[i].id) || "");
@@ -785,7 +829,7 @@ function tryRecoverVetro() {
             recovery.lastAt = Date.now();
             if (!ids.length) { recovery.target = "service not found"; return; }
             recovery.attempts++; recovery.windowCount++; recovery.target = ids[0];
-            try { tizen.application.launch(ids[0], function () {}, function () {}); } catch (eL) {}
+            try { tz.application.launch(ids[0], function () {}, function () {}); } catch (eL) {}
             /* v8.7.16: did it come back? look 4, 10 and 20 s after the restart instead of waiting for the next heartbeat */
             [4000, 10000, 20000].forEach(function (ms) {
                 setTimeout(function () {
@@ -803,49 +847,81 @@ function startHeartbeat() {
 }
 
 function openPorts() {
+    var m = mp();
+    if (!m) { svcState.ports = { api: "none - " + svcState.api }; return; }
     if (!localPort) {
         try {
-            localPort = tizen.messageport.requestTrustedLocalMessagePort(PORT_NAME);
-            localPort.addMessagePortListener(function (data, reply) {
-                handleMessage(data, reply, false);
-            });
+            localPort = m.requestTrustedLocalMessagePort(PORT_NAME);
+            localPort.addMessagePortListener(function (data, reply) { handleMessage(data, reply, false); });
+            svcState.ports.trusted = "open";
         } catch (e) {
             localPort = null;
+            svcState.ports.trusted = "failed: " + String((e && e.message) || e).slice(0, 60);
+            svcErr("trusted port", e);
         }
     }
     if (!localPortPlain) {
         try {
-            localPortPlain = tizen.messageport.requestLocalMessagePort(PORT_NAME_PLAIN);
-            localPortPlain.addMessagePortListener(function (data, reply) {
-                handleMessage(data, reply, true);
-            });
-        } catch (e) {
+            localPortPlain = m.requestLocalMessagePort(PORT_NAME_PLAIN);
+            localPortPlain.addMessagePortListener(function (data, reply) { handleMessage(data, reply, true); });
+            svcState.ports.plain = "open";
+        } catch (e2) {
             localPortPlain = null;
+            svcState.ports.plain = "failed: " + String((e2 && e2.message) || e2).slice(0, 60);
+            svcErr("plain port", e2);
         }
     }
     if (!localShortcutPort) {
         try {
-            localShortcutPort = tizen.messageport.requestLocalMessagePort(SHORTCUT_PORT);
-            localShortcutPort.addMessagePortListener(function (data, reply) {
-                handleShortcutMessage(data, reply);
-            });
-        } catch (e) {
+            localShortcutPort = m.requestLocalMessagePort(SHORTCUT_PORT);
+            localShortcutPort.addMessagePortListener(function (data, reply) { handleShortcutMessage(data, reply); });
+            svcState.ports.shortcut = "open";
+        } catch (e3) {
             localShortcutPort = null;
+            svcState.ports.shortcut = "failed: " + String((e3 && e3.message) || e3).slice(0, 60);
+            svcErr("shortcut port", e3);
         }
     }
+    /* v8.9.158: the platform has a third kind of port for a service on some versions; if it exists it is opened too,
+       with the same handler, so a launcher that reaches the service that way is answered as well. */
+    if (!localServicePort && typeof m.requestServiceMessagePort === "function") {
+        try {
+            localServicePort = m.requestServiceMessagePort(PORT_NAME);
+            localServicePort.addMessagePortListener(function (data, reply) { handleMessage(data, reply, false); });
+            svcState.ports.service = "open";
+        } catch (e4) {
+            localServicePort = null;
+            svcState.ports.service = "failed: " + String((e4 && e4.message) || e4).slice(0, 60);
+            svcErr("service port", e4);
+        }
+    }
+    if (!svcState.helloAt && (localPort || localPortPlain)) sendHello();
+}
+
+/* v8.9.158: the service says hello in its own words. If the launcher receives this, the channel works one way at
+   least and the launcher can show what the service itself thinks: which API it found, which ports opened, how many
+   messages arrived, and the last error. Silence here is evidence too. */
+function sendHello() {
+    try {
+        var payload = [{ key: "bridgeHello", value: svcJson() }];
+        if (sendChunk(payload, null, false)) svcState.helloAt = Date.now();
+    } catch (e) { svcErr("hello", e); }
 }
 
 module.exports.onStart = function () {
-    openPorts();
-    startPortWatch();
-    startHeartbeat();
-    probeVetroAtStart();
+    /* v8.9.158: a service that throws here is a service that exists and answers nothing. Every step is guarded and
+       the failure is kept, so the launcher sees "start error" instead of silence. */
+    try { openPorts(); } catch (e1) { svcErr("onStart openPorts", e1); }
+    try { startPortWatch(); } catch (e2) { svcErr("onStart portWatch", e2); }
+    try { startHeartbeat(); } catch (e3) { svcErr("onStart heartbeat", e3); }
+    try { probeVetroAtStart(); } catch (e4) { svcErr("onStart probe", e4); }
+    setTimeout(function () { try { if (!svcState.helloAt) { openPorts(); } } catch (e5) { svcErr("retry", e5); } }, 4000);
 };
 
 module.exports.onRequest = function () {
-    openPorts();
-    if (!portWatchTimer) startPortWatch();
-    if (!heartbeatTimer) startHeartbeat();
+    try { openPorts(); } catch (e1) { svcErr("onRequest openPorts", e1); }
+    try { if (!portWatchTimer) startPortWatch(); } catch (e2) { svcErr("onRequest portWatch", e2); }
+    try { if (!heartbeatTimer) startHeartbeat(); } catch (e3) { svcErr("onRequest heartbeat", e3); }
 };
 
 module.exports.onExit = function () {
