@@ -316,6 +316,8 @@ window.APL_LANG_AR = {
     "Picture": "الصورة",
     "Picture Mode": "وضع الصورة",
     "Vetro's root is not connected": "جذر فيترو غير متصل",
+    "Vetro's root agent is not connected (it reconnects on its own - try again in a moment)": "عامل الجذر في فيترو مش متوصل (بيرجع لوحده - جرب تاني بعد لحظة)",
+    "the TV is not rooted (Vetro has no root agent)": "التلفزيون مش متجذر (مفيش عامل جذر في فيترو)",
     "Applying…": "جاري التطبيق…",
     "Adaptive Picture adjusts the screen to the light in the room.": "الصورة التكيفية بتظبط الشاشة على ضوء الأوضة.",
     "Keep Picture Mode": "الاحتفاظ بوضع الصورة",

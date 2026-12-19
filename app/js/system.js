@@ -578,6 +578,11 @@
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
         global.document.addEventListener("visibilitychange", function () {
+            /* v8.9.148: behind another input the launcher's own window is still composited, and its warm sky gradient
+               (asr/maghrib: rgba(230,170,90,.22), rgba(255,140,60,.28)) tints whatever is playing on HDMI - the owner
+               saw a yellow veil that makes everything look faded. The tinted layers are switched off while the
+               launcher is behind, and put back the moment it is in front. Nothing else about the look changes. */
+            try { global.document.body.classList.toggle("apl-behind", !!global.document.hidden); } catch (eB) {}
             if (!global.document.hidden) return;
             try {
                 sourceNow().then(function (got) {
@@ -1332,8 +1337,18 @@
        like a hang on the TV. The state is remembered for a minute: root commands fail at once and quietly, and everything
        that does not need root (the Home Screen, the pages, the audio) carries on. It expires on its own, so a root that
        comes back works again without a restart. */
-    var rootOk = true, rootChecked = 0;
-    function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+    var rootOk = true, rootChecked = 0, lastStatus = null;
+    /* v8.9.148: the gate is a hint, not a verdict, and it expires in seconds instead of a minute. 8.9.147 turned one
+       "agent.connected: false" answer into a 60 s refusal of every root command - the updater then failed at step 1
+       and asked for a USB install while the root was there (reported 19 Dec 2026). */
+    function rootDown() { return rootOk === false && Date.now() - rootChecked < 8000; }
+    /* which of the two it really is: a TV without root, or Vetro's agent between connections (it comes back alone) */
+    function rootWhy() {
+        var s = lastStatus;
+        if (s && s.agent && s.agent.connected === false) return APL.t("Vetro's root agent is not connected (it reconnects on its own - try again in a moment)");
+        if (s && !s.agent) return APL.t("the TV is not rooted (Vetro has no root agent)");
+        return APL.t("Vetro's root is not connected");
+    }
 
     /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
        code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
@@ -1352,6 +1367,7 @@
             try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
             notePort(s);
             if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+            lastStatus = s;
             rootOk = !(s && s.agent && s.agent.connected === false);
             rootChecked = Date.now();
             return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
@@ -1435,11 +1451,17 @@
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
-        if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
-        return vetroPost("/exec", { cmd: cmd }).then(function (r) {
-            if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
-            return r;
-        });
+        /* v8.9.148: a closed gate asks again and then lets the command try anyway - a real refusal comes back from
+           Vetro with its own words, and one refused command is worth more than a minute of refusing them all. */
+        var run = function () {
+            return vetroPost("/exec", { cmd: cmd }).then(function (r) {
+                if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
+                rootOk = true; rootChecked = Date.now();   /* an answer that ran is proof the root is there */
+                return r;
+            });
+        };
+        if (!rootDown()) return run();
+        return vetroStatusOnce(8000).then(run, run);
     }
 
     /* v8.9.121: the TV's web engine leaves its picture/media scratch files (/tmp/WebMedia-*) behind when an app stops badly, and on
@@ -1589,8 +1611,17 @@
        Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
        a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
        that refuses is left alone: best effort, not an enforcement. */
+    /* v8.9.148: a dimming mode is never remembered and never put back. Eco (65552) turns the whole screen down, and the
+       launcher kept it as "the viewer's mode" and re-applied it 40 s after every power cut - so the HDMI picture came
+       back faded until the launcher's own settings were reset (reported 19 Dec 2026: «البهتان في الـHDMI مشكلة كانت
+       موجودة زمان وحلّيناها بس بعد فترة رجعت»، والحل اللي نجح كان إرجاع إعدادات اللانشر). */
+    var DIMMING_MODES = [65552];
+    function isDimming(v) { return DIMMING_MODES.indexOf(v) >= 0; }
     function rememberPicture(v) {
-        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
+        try {
+            if (typeof v === "number" && v > 0 && v !== GAME_PICTURE && !isDimming(v)) { prefs.pictureWanted = v; save("apl.prefs", prefs); }
+            else if (isDimming(v)) { prefs.pictureWanted = 0; save("apl.prefs", prefs); }
+        } catch (e) {}
     }
     var pictureTried = false;
     function restorePicture() {
@@ -1599,6 +1630,7 @@
         if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
         var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
         if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
+        if (isDimming(want)) return;                 /* a dim screen is not a mode worth putting back */
         if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
         tvSettings(true).then(function (list) {
             var cur = null;
