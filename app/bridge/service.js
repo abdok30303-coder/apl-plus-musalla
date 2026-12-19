@@ -305,6 +305,12 @@ function answer(id, status, body, attached, preferPlain) {
     }
 }
 
+/* v8.9.147: a key from the launcher is only used when it could be a header value at all. */
+function cleanVetroAuth(v) {
+    if (typeof v !== "string" || v.length < 1 || v.length > 1024) return "";
+    return /^[\x21-\x7E]+$/.test(v) ? v : "";
+}
+
 function callHost(host, method, path, body, timeout, done, vetroAuth) {
     var payload = body ? Buffer.from(body, "utf8") : null;
     var headers = { Accept: "application/json, text/plain, */*" };
@@ -321,8 +327,13 @@ function callHost(host, method, path, body, timeout, done, vetroAuth) {
     if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
         headers.Host = "127.0.0.1:" + VETRO_PORT;
     }
-    /* A paired key, when the launcher has one (Vetro keeps one key per client, sent as "Authorization: Bearer"). */
-    if (vetroAuth) headers.Authorization = "Bearer " + vetroAuth;
+    /* A paired key, when the launcher has one (Vetro keeps one key per client, sent as "Authorization: Bearer").
+       Only inside the loopback block and only after a shape check: Node throws on a header value with a CR, LF or a
+       character outside the visible range, and a throw there would take the whole relay down. */
+    if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
+        var vtok = cleanVetroAuth(vetroAuth);
+        if (vtok) headers.Authorization = "Bearer " + vtok;
+    }
     if (payload && method !== "GET" && method !== "HEAD") {
         headers["Content-Type"] = "application/json";
         headers["Content-Length"] = payload.length;

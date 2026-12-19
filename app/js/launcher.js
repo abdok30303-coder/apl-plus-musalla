@@ -995,14 +995,26 @@
        /proc/meminfo, service/screen-status.js), so the source stays; what is added is a second, root-free source
        (the public MEMORY property of systeminfo) and an honest "not available" when neither answers. Both readings
        are in kB. */
+    /* A reading is digits only. parseInt would take "401 {...}" as 401 and hand back a figure nobody measured
+       (Claude review, 19 Dec 2026); null means "no reading" and the caller says so. */
+    function parseKb(out) {
+        var t = String(out === null || out === undefined ? "" : out).replace(/^\s+|\s+$/g, "");
+        if (!/^\d+$/.test(t)) return null;
+        var n = parseInt(t, 10);
+        return n > 0 ? n : null;
+    }
     function memPropertyKb() {
         return new Promise(function (resolve, reject) {
             try {
                 if (global.tizen && global.tizen.systeminfo && global.tizen.systeminfo.getPropertyValue) {
                     global.tizen.systeminfo.getPropertyValue("MEMORY", function (m) {
                         var a = m && (m.availableMemory !== undefined ? m.availableMemory : m.available);
+                        var tot = m && (m.totalMemory !== undefined ? m.totalMemory : 0);
                         if (!(a > 0)) { reject(new Error(APL.t("Memory could not be read"))); return; }
-                        resolve(a > 50000000 ? Math.round(a / 1024) : Math.round(a));   // the property is kB; bytes are taken as bytes
+                        /* The unit comes from the total, never from the figure being read: a TV with 1.5-2 GB of memory
+                           reports a total no smaller than 100000000 (bytes) or 1000000 (kB), so a low available figure -
+                           exactly when memory is tight - can never be mistaken for the other unit. */
+                        resolve(tot > 100000000 ? Math.round(a / 1024) : Math.round(a));
                     }, function () { reject(new Error(APL.t("Memory could not be read"))); });
                     return;
                 }
@@ -1012,9 +1024,8 @@
     }
     function memAvailableKb() {
         return APL.sys.exec("awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null").then(function (r) {
-            if (r && r.ok === false) return memPropertyKb();
-            var kb = parseInt(String((r && r.output) || "").trim(), 10);
-            return kb > 0 ? kb : memPropertyKb();
+            var kb = (r && r.ok === false) ? null : parseKb(r && r.output);
+            return kb !== null ? kb : memPropertyKb();
         }, function () { return memPropertyKb(); });
     }
     APL.freeMemory = function () {
@@ -1023,7 +1034,7 @@
             var open = ids.filter(function (id) { return known.indexOf(id) !== -1 && !KEEP_OPEN.test(id); });
             if (!open.length) { toast(APL.t("No apps to close"), true); return; }
             return memAvailableKb().then(function (before) {
-                var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 1";
+                var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 3";
                 return APL.sys.exec(cmd).then(memAvailableKb).then(function (after) {
                     var freed = Math.round((after - before) / 1024);
                     var closed = open.length > 1 ? APL.t("{n} apps closed", { n: open.length }) : APL.t("{n} app closed", { n: open.length });

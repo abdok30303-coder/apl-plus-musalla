@@ -1710,4 +1710,6 @@ window.APL_LANG_AR_EXTRA = {
     "Vetro showed no pairing code": "Vetro ماعرضش كود الربط",
     "Vetro refused the pairing": "Vetro رفض الربط",
     "pairing from the launcher failed": "والربط من اللانشر فشل",
+    "Vetro did not answer after the restart": "Vetro مردّش بعد إعادة التشغيل",
+    "Vetro's root did not accept the restart": "روت Vetro مارفضش أمر إعادة التشغيل",
 };

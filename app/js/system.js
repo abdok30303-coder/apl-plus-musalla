@@ -1209,6 +1209,18 @@
         } catch (e) {}
     }
     function jsonOf(text) { try { return JSON.parse(text) || {}; } catch (e) { return {}; } }
+    /* v8.9.147 (Claude review): one pairing at a time, however many calls hit 401 together (a status poll, a root
+       command and a restart can all be in flight), and a stale key is dropped before pairing so it is not sent to the
+       pairing routes. If another call already stored a different key, that key is used instead of pairing again. */
+    function vetroPairOnce(sentToken) {
+        var cur = null;
+        try { cur = global.localStorage ? global.localStorage.getItem(VETRO_TOKEN_KEY) : null; } catch (e1) {}
+        if (vetroPairing) return vetroPairing;
+        if (cur && cur !== sentToken) return Promise.resolve(cur);
+        try { if (global.localStorage) global.localStorage.removeItem(VETRO_TOKEN_KEY); } catch (e2) {}
+        vetroToken = "";
+        return vetroPair();
+    }
     function vetroPair() {
         if (PREVIEW || !tz) return Promise.reject(new Error(APL.t("Not available here")));
         if (vetroPairing) return vetroPairing;
@@ -1232,14 +1244,19 @@
     /* A call that reads Vetro's answer properly: a 401/403 is a pairing question, not "no answer", and it is asked
        once by itself. Everything else keeps the status for the reason text. */
     function vetroCall(method, path, body, waitMs, noPair) {
+        var sent = vetroToken || "";
         function once() { return bridgeRequest(method, path, body, waitMs); }
         return once().then(function (r) {
-            if (!r || (r.status !== 401 && r.status !== 403)) return r;
+            if (!r) return r;
             var why = String(jsonOf(r.body).error || "");
+            /* A 403 is not always a pairing question (a cross-site refusal is not): pair on 401, or on a 403 that
+               names pairing itself. */
+            var wantsPair = r.status === 401 || (r.status === 403 && /pair/i.test(why));
+            if (!wantsPair) return r;
             var err = new Error(APL.t("Vetro needs pairing") + (why ? ": " + why : "") + " (HTTP " + r.status + ")");
             err.pairing = true; err.status = r.status;
             if (noPair) throw err;
-            return vetroPair().then(once, function (ePair) {
+            return vetroPairOnce(sent).then(once, function (ePair) {
                 /* Vetro's own words are already in the message (it names the dashboard and the code); what it cannot
                    say is that the launcher's own attempt failed, and why. */
                 err.message += " — " + APL.t("pairing from the launcher failed") + ": " + ((ePair && ePair.message) || "?");
@@ -1322,12 +1339,10 @@
        code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
     function errDetail(e) {
         if (!e) return APL.t("no reason given");
-        var out = [];
-        if (e.name) out.push(String(e.name));
-        if (e.code !== undefined && e.code !== null && String(e.code) !== "") out.push("code " + e.code);
-        var m = e.message ? String(e.message) : "";
-        if (m && out.indexOf(m) === -1) out.push(m);
-        return out.length ? out.join(" · ") : String(e);
+        var n = e.name || "Error";
+        var c = (e.code !== undefined && e.code !== null) ? e.code : "n/a";
+        var m = e.message || String(e);
+        return n + " · code " + c + " · " + m;
     }
     /* One question to Vetro, answered as a result instead of a throw: { ok, status, ms, why }. */
     function vetroStatusOnce(waitMs) {
@@ -2563,11 +2578,6 @@
          3. if both fail, the message names both reasons, with the platform's own error name and code.
        The id is the one Vetro installs (config.xml: <tizen:service id="vetrotvapp.svc">). */
     var VETRO_SERVICE_ID = "vetrotvapp.svc";
-    function vetroServiceRunning() {
-        return tvExec("app_launcher -S 2>/dev/null | grep -c '" + VETRO_SERVICE_ID + " ('").then(function (r) {
-            return parseInt(String((r && r.output) || "0").trim(), 10) > 0;
-        });
-    }
     function startVetroServicePublic() {
         return new Promise(function (resolve, reject) {
             try {
@@ -2577,22 +2587,33 @@
             } catch (e) { reject(new Error(errDetail(e))); }
         });
     }
+    /* v8.9.147 (Claude review): the command goes through Vetro, which is the process it kills. Run in the foreground,
+       "app_launcher -k" could take the shell down with the service before "app_launcher -s" ever runs - and then the
+       fallback would hide it. So the two steps are detached (setsid, else nohup) and the call returns at once; what
+       proves the restart is Vetro answering /status again, not a process listing. */
     function restartVetroService() {
         if (PREVIEW || !tz || !tz.application) return Promise.reject(new Error(APL.t("Not available here")));
-        return tvExec("app_launcher -k " + VETRO_SERVICE_ID + " >/dev/null 2>&1; sleep 2; " +
-                      "app_launcher -s " + VETRO_SERVICE_ID + " >/dev/null 2>&1; sleep 2; " +
-                      "app_launcher -S 2>/dev/null | grep -c '" + VETRO_SERVICE_ID + " ('").then(function (r) {
-            var n = parseInt(String((r && r.output) || "0").trim(), 10) || 0;
-            if (!n) throw new Error(APL.t("Vetro's service did not come back") + " (" + VETRO_SERVICE_ID + ")");
-            aliveAt = 0; bridgeDownUntil = 0;
-            return VETRO_SERVICE_ID;
-        }).catch(function (eRoot) {
-            /* No root to give the command to (Vetro is the thing that is down): ask the screen for the public
-               service start instead, and say exactly what both answered if that is refused too. */
-            return startVetroServicePublic().then(function () {
+        var steps = "app_launcher -k " + VETRO_SERVICE_ID + "; sleep 2; app_launcher -s " + VETRO_SERVICE_ID;
+        var cmd = "if command -v setsid >/dev/null 2>&1; then (setsid sh -c '" + steps + "' >/dev/null 2>&1 &); " +
+                  "else (nohup sh -c '" + steps + "' >/dev/null 2>&1 &); fi; echo started";
+        function waitForVetro() {
+            return new Promise(function (res) { setTimeout(res, 3500); }).then(function () {
+                return vetroConnect({ firstMs: 6000, gaps: [1000, 2000, 4000], totalMs: 20000 });
+            }).then(function (r) {
+                if (!r.ok) throw new Error(APL.t("Vetro did not answer after the restart") + ": " + (r.why || "?"));
                 aliveAt = 0; bridgeDownUntil = 0;
                 return VETRO_SERVICE_ID;
-            }, function (ePub) {
+            });
+        }
+        return tvExec(cmd).then(function (r) {
+            if (!r || r.ok === false || String(r.output || "").indexOf("started") === -1) {
+                throw new Error(APL.t("Vetro's root did not accept the restart") + ": " + String((r && r.output) || "").slice(0, 80));
+            }
+            return waitForVetro();
+        }).catch(function (eRoot) {
+            /* No root to give the command to (Vetro is the thing that is down): ask the screen for the public service
+               start instead, and say exactly what both answered if that is refused too. */
+            return startVetroServicePublic().then(waitForVetro).catch(function (ePub) {
                 throw new Error(APL.t("The screen did not accept the service start") + ": " + errDetail(ePub) +
                                 " · " + APL.t("Vetro's root: {why}", { why: errDetail(eRoot) }));
             });
