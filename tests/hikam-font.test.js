@@ -40,5 +40,10 @@ assert.ok(src.indexOf(".hk-box.hk-long .hk-medal{display:none}") > 0, "a long wi
 assert.ok(/canDropMedallion\(\)/.test(src), "only a look with straight sides may give the medallion up");
 assert.ok(src.indexOf("? 24 : 26") < 0 && src.indexOf("st.skin === \"mushaf\" ? 24") < 0, "the old 24/26px floor is gone");
 assert.ok(/Math\.max\(themeBase\(\), fontFor\(n\)/.test(src), "the two approved designs are a floor now, not a flat size");
-assert.ok(/while \(overflows\(\) && fs > lower/.test(src), "nothing is ever cut: the text steps down until it fits");
+/* 19 Dec 2026 (owner): «متصغّرش النص عشان تدخّل النص كله» - the size steps down to the floor and no further; what
+   the frame cannot hold at the floor becomes another page */
+assert.ok(/Math\.max\(want, floor\)/.test(src), "the size is not the larger of the ladder and the floor");
+assert.ok(src.indexOf("fs -= 2") < 0, "the reader still steps the type down to fit the frame");
+assert.ok(/function measure\(\)/.test(src) && /function scrollBy\(px\)/.test(src),
+    "a passage the frame cannot hold is not scrolled");
 console.log("PASS: the Wisdom reader is set for a television, and nothing is cut");

@@ -28,7 +28,8 @@ function pairing(ctx) {
             getItem: function (k) { return store[k] === undefined ? null : store[k]; },
             setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; }
         },
-        bridgeRequest: ctx.bridgeRequest
+        bridgeRequest: ctx.bridgeRequest,
+        vetroRoute: ctx.bridgeRequest
     };
     w.window = w; w.global = w;
     vm.runInNewContext(pairCode, w);
