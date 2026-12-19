@@ -406,12 +406,20 @@
     function alarmSync() {
         if (alertsOff()) { clearAlarms(); diag({ route: "off" }); return Promise.resolve(0); }
         return daemonRoute().then(function (rooted) {
-            if (rooted) {
-                /* the daemon already holds the times: drop any alarm left from a root-less period and register none,
-                   so the TV never opens the launcher at the prayer time */
+            if (rooted && daemonScheduleFresh()) {
+                /* the daemon holds the times: drop any alarm left from a root-less period and register none, so the
+                   TV never opens the launcher at the prayer time */
                 var cleared = clearAlarms();
                 diag({ route: "daemon", daemonAt: Date.now(), cleared: cleared });
                 return 0;
+            }
+            if (rooted) {
+                /* v8.9.152 (review): the daemon answered but its times are not in place. Clearing every alarm here
+                   would leave the prayer with no sound at all if the schedule never arrives, so one system alarm is
+                   kept for the next prayer as a safety net - the sound is never lost to a silent background. */
+                routeCache = { at: Date.now(), root: false };   /* the alert really comes from the alarm */
+                diag({ route: "alarm", daemonAt: Date.now(), why: "schedule not confirmed", backup: 1 });
+                return alarmSyncSystem(1);
             }
             return alarmSyncSystem();
         });
@@ -421,7 +429,7 @@
        list is read first, an alarm that is already right for the same prayer and minute is kept as it is, new ones are
        added one by one, and only when something is actually in place does the rest of the old list get removed. If the
        times are not ready, or every add fails, the old alarms are left exactly where they are. */
-    function alarmSyncSystem() {
+    function alarmSyncSystem(limit) {
         var A = TZ("alarm"), made = [], kept = 0, failed = 0;
         if (!A || typeof A.add !== "function" || !global.tizen.AlarmAbsolute ||
             !global.tizen.ApplicationControl || !global.tizen.ApplicationControlData) {
@@ -440,6 +448,8 @@
             if (APL.prayer && typeof APL.prayer.upcoming === "function") L = APL.prayer.upcoming(ALARM_DAYS) || [];
             else if (APL.prayer && typeof APL.prayer.list === "function") L = APL.prayer.list() || [];
         } catch (e) { L = []; }
+        /* v8.9.152 (review): a backup keeps only the next prayer - one safety net, not a week of them */
+        if (limit) L = L.slice(0, limit);
         var old = alarmList();
         /* the times are not ready yet (a cold start before the schedule loads): keep what is already registered */
         if (!L.length) {
@@ -503,7 +513,7 @@
        pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
-    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 15000;   /* v8.9.152: the route is asked again every 15 s, not every minute */
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
         var t = 0;
@@ -514,10 +524,23 @@
     function daemonRoute() {
         if (!APL.bgAudio || !APL.bgAudio.available) { routeCache = { at: Date.now(), root: false }; return Promise.resolve(false); }
         if (routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
-        var p;
-        try { p = Promise.resolve(APL.bgAudio.available()); } catch (e) { p = Promise.resolve(false); }
-        return p.then(function (ok) {
-            routeCache = { at: Date.now(), root: !!ok && daemonScheduleFresh() };
+        var ask = function () {
+            try { return Promise.resolve(APL.bgAudio.available()); } catch (e) { return Promise.resolve(false); }
+        };
+        /* v8.9.150 (owner, 19 Dec 2026): «بس مع وجود الروت الصوت هيشتغل من غير ميفتحوا». The daemon route is the one that
+           plays the adhan without opening the launcher, so it must not be given up on one answer: the probe goes through
+           Vetro, and a single refused or slow command used to read as "no root" - the alert then fell back to a system
+           alarm, and the system alarm is what opens the app on screen. Now the question is asked again before giving up,
+           the schedule stamp no longer decides the route (it only says whether the times were written), and when the
+           daemon answers but the times are not fresh they are written again instead of leaving for the alarm route. */
+        return ask().then(function (ok) {
+            if (ok) return true;
+            return new Promise(function (go) { setTimeout(go, 1500); }).then(ask);
+        }).then(function (ok) {
+            routeCache = { at: Date.now(), root: !!ok };
+            if (ok && !daemonScheduleFresh()) {
+                try { if (APL.bgAudio.syncPrayerSchedule) APL.bgAudio.syncPrayerSchedule(); } catch (e2) {}
+            }
             return routeCache.root;
         }, function () { routeCache = { at: Date.now(), root: false }; return false; });
     }

@@ -1113,34 +1113,9 @@
                 info(APL.t("Current Profile"), function () { return sys.pref("profileName") || "—"; }, APL.t("The profile chosen at the top right."))
             ], APL.t("Household profiles.")),
 
-            /* -------- Picture (everything seen in the videos) -------- */
-            menu(APL.t("Picture"), "display", [
-                { type: "tvmode", label: APL.t("Picture Mode"), desc: APL.t("Dynamic, Standard, Eco, Movie. Changes right away. Each mode keeps its own settings.") },
-                toggle(APL.t("Keep Picture Mode"), "pictureKept",
-                    APL.t("After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.")),
-                tv("backlight", APL.t("Backlight"), APL.t("Screen brightness. ◀ ▶ to adjust, live.")),
-                tv("contrast", APL.t("Contrast"), APL.t("◀ ▶ to adjust, live.")),
-                tv("sharpness", APL.t("Sharpness"), APL.t("◀ ▶ to adjust, live.")),
-                tv("color", APL.t("Color"), APL.t("Color saturation. ◀ ▶ to adjust, live.")),
-                menu(APL.t("Eye Care"), "eye", [
-                    n("eyeSaver", APL.t("Eye Saver Mode"), APL.t("Reduces blue light."), ON_OFF),
-                    n("adaptive", APL.t("Adaptive Picture"), APL.t("Adjusts the picture to the light in the room."), ON_OFF)
-                ], APL.t("Eye protection and adaptive picture.")),
-                menu(APL.t("Expert Settings"), "sliders", [
-                    n("tint", APL.t("Tint (G/R)"), APL.t("◀ ▶ to adjust, live."), null, tintText),
-                    n("contrastUp", APL.t("Contrast Enhancer"), APL.t("Adjusts the picture's contrast automatically."), [[0, APL.t("Disabled")], [1, APL.t("Low")], [3, APL.t("High")]]),
-                    n("shadow", APL.t("Shadow Detail"), APL.t("Brightens or darkens the dark areas."), null, signed),
-                    n("gamma", APL.t("Gamma"), APL.t("BT.1886 curve: darker or brighter in the midtones."), null, signed),
-                    n("colorSpace", APL.t("Color Space"), APL.t("Auto follows the source, Native uses all the colors of the screen."), [[0, APL.t("Auto")], [1, APL.t("Native")]]),
-                    n("colorTone", APL.t("Color Tone"), APL.t("Cool leans blue, warm leans red."), [[1, APL.t("Cool")], [2, APL.t("Standard")], [5, APL.t("Warm1")], [6, APL.t("Warm2")]]),
-                    n("clarity", APL.t("Picture Clarity"), APL.t("Smooths moving pictures."), [[0, APL.t("Disabled")], [2, APL.t("Auto")], [4, APL.t("Custom")]]),
-                    n("blur", APL.t("Blur Reduction"), APL.t("In Custom mode."), null),
-                    n("judder", APL.t("Judder Reduction"), APL.t("In Custom mode."), null)
-                ], APL.t("Fine-tuning of the picture.")),
-                info(APL.t("Screen Resolution"), sys.display),
-                info("HDR", function () { return sys.hdr(); })
-            ], APL.t("Picture Mode, colors and fine-tuning.")),
-
+            /* v8.9.150 (owner, 19 Dec 2026): «فيه اعدادات بتفرض علي التلفاز ... واعدادات الصورة الخاصة بيه ... ووضع
+               الالعاب مباشرة لما ينتقل لـhdmi». The Picture and Gaming pages are gone: the launcher does not change
+               the screen's picture, its colours or its Game Mode. The screen's own menu is where those belong. */
             /* -------- Gaming -------- */
             menu(APL.t("Gaming"), "gamepad", [
                 { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change.") },
