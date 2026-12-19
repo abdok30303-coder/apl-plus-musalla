@@ -129,19 +129,10 @@
             },
             onBack: close,
             onKey: function (code, e) {
-                if ((code === K.LEFT || code === K.RIGHT) && nav.current && nav.current() && nav.current()._app) {   // v8.7.67: on an app, left/right = next/previous letter
-                    var act = null, k, r, from, cand = null, cd = 1e9, dx;
-                    for (k = 0; k < keys.length; k++) if (keys[k].el.classList.contains("is-picked")) act = keys[k];
-                    if (!act) return true;
-                    from = keys[keys.indexOf(act)].el.getBoundingClientRect(); from = from.left + from.width / 2;
-                    for (k = 0; k < keys.length; k++) {
-                        r = keys[k].el.getBoundingClientRect(); dx = r.left + r.width / 2 - from;
-                        if (code === K.LEFT ? dx >= -1 : dx <= 1) continue;
-                        if (Math.abs(dx) < cd) { cd = Math.abs(dx); cand = keys[k]; }
-                    }
-                    if (cand) press(cand);
-                    return true;
-                }
+                /* v8.9.148 (user, 19 Dec 2026): LEFT/RIGHT on a result move along the results row - to the app
+                   beside it - and stop at the end of the row instead of jumping up to the letter bar. The v8.7.67
+                   rule that turned them into "next/previous letter" is gone; the letters are still one press of UP
+                   away, and the bar filters as soon as it takes the focus. */
                 if (code >= 48 && code <= 57) { type(String(code - 48)); return true; }             // the remote's digits
                 if (code === K.BACKSPACE && e.key === "Backspace") { erase(); return true; }        // a keyboard's ⌫
                 if (e.key && e.key.length === 1 && /[\w \u0600-\u06FF]/.test(e.key)) { type(norm(e.key)); return true; }
