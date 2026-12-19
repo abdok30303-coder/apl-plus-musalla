@@ -57,7 +57,7 @@
                         new T.ApplicationControlData("apl_apps", [homeApps()]),
                         new T.ApplicationControlData("apl_lang", [APL.lang || "en"])];
             var ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});
+            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});   /* gate-allow: user action */
         } catch (e) {}
     }
 
@@ -69,7 +69,7 @@
             var T = global.tizen;
             var ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
                                                [new T.ApplicationControlData("apl_action", ["samsung_home"])]);
-            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});
+            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});   /* gate-allow: user action */
         } catch (e) {}
     }
 

@@ -1510,7 +1510,8 @@
             if (APL.overlay) APL.overlay.start();
             slowKeyRepeat(8);
             setTimeout(function () { bootCleanup(8); }, 25000);
-            global.APL_BOOT_OK = true;          // the version (installed or updated) starts fine
+            /* v8.9.172 (review): the Home Screen is drawn - this is what stops boot.js drawing its failure screen */
+            try { global.APL_BOOT_OK = true; } catch (eOk) {}   // the version (installed or updated) starts fine
             try { global.APL_READY_MS = Math.round(global.performance.now()); } catch (e) {}   // v1.2.101: for the Error Report
             /* v8.7.16: the last 5 start-up times (load = the code is in, ready = the Home Screen is up), shown in Settings > Performance */
             try {

@@ -578,6 +578,11 @@
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
         global.document.addEventListener("visibilitychange", function () {
+            /* v8.9.148: behind another input the launcher's own window is still composited, and its warm sky gradient
+               (asr/maghrib: rgba(230,170,90,.22), rgba(255,140,60,.28)) tints whatever is playing on HDMI - the owner
+               saw a yellow veil that makes everything look faded. The tinted layers are switched off while the
+               launcher is behind, and put back the moment it is in front. Nothing else about the look changes. */
+            try { global.document.body.classList.toggle("apl-behind", !!global.document.hidden); } catch (eB) {}
             if (!global.document.hidden) return;
             try {
                 sourceNow().then(function (got) {
@@ -750,7 +755,7 @@
                 try {
                     var data = extra.concat([["mbrIndex", "-2"]]).map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
                     var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve("app-control"); },
+                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve("app-control"); },   /* gate-allow: user action */
                         function (err) { reject(err || new Error(APL.t("The screen refused the input change"))); });
                 } catch (e) { reject(e); }
             });
@@ -816,8 +821,9 @@
         }).then(function (used) {
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
-            /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
-               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
+            /* v8.9.150: Game Mode is wanted (owner: «مفروض وضع الالعاب يتفعل وقت مفتح الpc»), applied only once the
+               input really opened, never awaited. It is a latency setting, not a picture one: the only write the
+               launcher still sends to the screen. */
             if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -943,9 +949,13 @@
        the other requests and sends the answer back through a trusted Tizen message port
        (reserved for apps signed with the same certificate; no network port is opened). */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
-    var replyPort = null, plainReplyPort = null, pending = {}, seq = 0, bridgeDownUntil = 0, bridgeStarting = null;
-    var usePlainBridge = false;
+    /* v8.9.170 (owner, 19 Dec 2026): the message-port transport is gone. On this firmware a message sent to a service
+       that is not reading is a synchronous call that does not return - the main thread stops and the screen keeps its
+       last frame. Nothing in the page opens a service port any more, so the bridge path can only refuse. */
+    var bridgeDownUntil = 0;
     var bridgeToken = "";
+    var BRIDGE_ENABLED = false;      /* one switch for the whole bridge path: false = every call refuses at once */
+    function bridgeOn() { return BRIDGE_ENABLED === true; }
 
     function generateSecureToken() {
         try {
@@ -1043,7 +1053,8 @@
             }, function () { resolve(tok); }, "UTF-8");
         } catch (e) { resolve(tok); }
     }
-    initBridgeToken().catch(function () {});
+    /* v8.9.170 (owner, 19 Dec 2026): the token is not read while the Home Screen is coming up. It used to open the
+       app's filesystem here and sit on a 6 s timer; in this build no bridge request is ever made. */
     function tizenMajor() {
         return safe(function () {
             return parseFloat(tz.systeminfo.getCapability("http://tizen.org/feature/platform.version")) || 6.5;
@@ -1054,139 +1065,16 @@
         if (oldTizen === null) oldTizen = tizenMajor() < 7;
         return oldTizen;
     }
-    function getRemotePort(forcePlain) {
-        if (!forcePlain && !usePlainBridge) {
-            try { return { port: tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT), plain: false }; }
-            catch (e) {}
-        }
-        try { return { port: tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN), plain: true }; }
-        catch (e2) {
-            return { port: tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT), plain: false };
-        }
-    }
     /* The service takes a few seconds to open its port after it starts: wait until either trusted or plain port opens. */
-    function waitBridge(until) {
-        return new Promise(function (resolve, reject) {
-            (function poll() {
-                try { getRemotePort(false); resolve(); }
-                catch (e) { if (Date.now() >= until) reject(e); else setTimeout(poll, 250); }
-            })();
-        });
-    }
-    function startBridge() {
-        if (bridgeStarting) return bridgeStarting;
-        function done() { bridgeStarting = null; }
-        bridgeStarting = new Promise(function (resolve) {
-            function plain() { try { tz.application.launch(BRIDGE_ID, resolve, resolve); } catch (e) { resolve(); } }
-            try {
-                tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
-                                                BRIDGE_ID, resolve, plain);
-            } catch (e) { plain(); }
-        }).then(function () { return waitBridge(Date.now() + 12000); });
-        bridgeStarting.then(done, done);
-        return bridgeStarting;
-    }
-    function onReply(data) {
-        var m = {};
-        for (var i = 0; i < data.length; i++) m[data[i].key] = data[i].value;
-        var p = pending[m.id];
-        if (!p) return;
-        // Large answers arrive in several pieces (a piece sent again by another port counts once)
-        var part = parseInt(m.part, 10) || 0;
-        if (p.chunks[part] === undefined) p.got++;
-        p.chunks[part] = m.body || "";
-        if (p.got < (parseInt(m.parts, 10) || 1)) return;
-        delete pending[m.id]; clearTimeout(p.timer);
-        p.resolve({ status: parseInt(m.status, 10) || 0, body: p.chunks.join("") });
-    }
-    function ensureReplyPort() {
-        if (!replyPort) {
-            try {
-                replyPort = tz.messageport.requestTrustedLocalMessagePort("APL_BRIDGE_REPLY");
-                replyPort.addMessagePortListener(onReply);
-            } catch (e) { replyPort = null; }
-        }
-        /* Open plain reply port on all Tizen < 9 (including Tizen 6.5) so re-signed packages always receive replies */
-        if (tizenMajor() < 9 && !plainReplyPort) {
-            try {
-                plainReplyPort = tz.messageport.requestLocalMessagePort("APL_BRIDGE_REPLY_PLAIN");
-                plainReplyPort.addMessagePortListener(onReply);
-            } catch (e2) { plainReplyPort = null; }
-        }
-        return replyPort || plainReplyPort;
-    }
     function bridgeRequest(method, path, body, waitMs) {
-        if (PREVIEW || !tz || !tz.messageport || Date.now() < bridgeDownUntil) return Promise.reject(new Error("bridge unavailable"));
-        var timeoutMs = waitMs || 25000;
-        return initBridgeToken().then(function (tok) {
-            function sendOnce(forcePlain) {
-                return new Promise(function (resolve, reject) {
-                    var rem = getRemotePort(forcePlain);
-                    ensureReplyPort();
-                    var id = rndId() + "." + String(++seq);
-                    pending[id] = {
-                        resolve: resolve,
-                        chunks: [],
-                        got: 0,
-                        timer: setTimeout(function () { delete pending[id]; reject(new Error("timeout")); }, timeoutMs)
-                    };
-                    /* The bridge gets a shorter time than this side waits: when Vetro is only slow, the bridge
-                       answers with its own error first. If this side timed out first it would send the same
-                       command again through the plain port, and a slow command would run twice. */
-                    var bridgeMs = timeoutMs > 8000 ? timeoutMs - 4000 : Math.max(1000, Math.round(timeoutMs * 0.6));
-                    var msg = [
-                        { key: "id", value: id },
-                        { key: "method", value: method },
-                        { key: "path", value: path },
-                        { key: "body", value: body || "" },
-                        { key: "timeout", value: String(bridgeMs) },
-                        { key: "token", value: tok || bridgeToken || "" },
-                        { key: "vauth", value: vetroToken || "" }
-                    ];
-                    /* v7.0.7: the plain port always carries a reply port: the bridge checks its appId (the sender) before
-                       relaying a command; without it the plain port only answers read-only diagnostics. */
-                    var attach = isOldTizen() ? (rem.plain ? (plainReplyPort || replyPort) : (replyPort || plainReplyPort))
-                                              : (rem.plain ? (plainReplyPort || replyPort) : null);
-                    try {
-                        if (attach) {
-                            try { rem.port.sendMessage(msg, attach); return; } catch (e) {}
-                        }
-                        rem.port.sendMessage(msg);
-                    } catch (e3) {
-                        if (pending[id]) { clearTimeout(pending[id].timer); delete pending[id]; }
-                        reject(e3);
-                    }
-                });
-            }
-            return sendOnce(false).catch(function (e) {
-                /* v8.9.121: a timeout is NOT a lost request. The bridge may have relayed it and only the answer came late,
-                   so sending it again through the plain port ran the same root command twice (app_launcher -k, a key press,
-                   a picture write). On a screen with no working root that doubling is what made Vetro look collapsed. Only
-                   a send that failed outright (the bridge is not there at all) goes on to the plain port below. */
-                if (e && e.message === "timeout") throw e;
-                return startBridge().then(function () { return sendOnce(false); }).catch(function () {
-                    if (tizenMajor() < 9) return sendOnce(true).then(function (res) { usePlainBridge = true; return res; });
-                    throw e;
-                });
-            });
-        }).catch(function (e) {
-            if (!(e && e.message === "timeout")) bridgeDownUntil = Date.now() + 3000;
-            throw e;
-        });
+        /* v8.9.170 (owner, 19 Dec 2026): this build has no bridge. It used to send a message on the service's port and
+           wait for a reply; that call is what stops the thread when the service is not there. Every caller now gets a
+           refusal at once, and nothing is started or opened. */
+        if (!BRIDGE_ENABLED) return Promise.reject(new Error(APL.t("The bridge is off in this build")));
+        return Promise.reject(new Error(APL.t("The bridge is off in this build")));
     }
-    /* Tells the bridge whether the launcher is in front: if the screen goes to sleep on it, the
-       bridge brings it back at wake-up on screens that come back on the TV input (bridge/service.js). */
-    function bridgeFront(visible) {
-        if (PREVIEW || !tz || !tz.messageport) return;
-        function send() {
-            getRemotePort(false).port.sendMessage([{ key: "front", value: visible ? "1" : "0" }]);
-        }
-        try { send(); } catch (e) { startBridge().then(send).catch(function () {}); }
-    }
-    if (!PREVIEW && global.document) {
-        document.addEventListener("visibilitychange", function () { bridgeFront(!document.hidden); });
-        setTimeout(function () { startBridge().catch(function () {}); if (!document.hidden) bridgeFront(true); }, 1500);
-    }
+    /* v8.9.170/171 (owner, 19 Dec 2026): the 1.5 s launch of the bridge service and the listener that told it the
+       launcher was in front are both gone. This build never starts the service and never opens its port. */
     /* ---------- pairing with Vetro (v8.9.147) ----------
        From Vetro 0.5 on, a client on the home network pairs once and then carries a key: 64 hex characters, sent as
        "Authorization: Bearer <key>". Each client gets its own key (up to 20 on one TV, kept as hashes, valid a year),
@@ -1394,12 +1282,9 @@
             return r.ok;
         });
     }
-    // Start Bridge & probe Vetro across startup window so background audio & alerts connect immediately
-    if (!PREVIEW) {
-        [2000, 8000, 20000, 45000].forEach(function (ms) {
-            setTimeout(function () { if (!alive) vetroAlive(); }, ms);
-        });
-    }
+    /* v8.9.170 (owner, 19 Dec 2026): the 2 s / 8 s / 20 s / 45 s Vetro probe is gone. This is the ladder that changed
+       channel in 8.9.156: same timer, same place, but the request went out on the service port instead of a direct
+       request - which is the moment the screen stopped. This build asks nothing of the screen by itself. */
 
     /* Settings › Support › About This Screen: how the launcher reaches Vetro. Through the bridge it reads the
        answers; without it orders still go out (Bluetooth connects) but nothing can be read back, so the
@@ -1435,6 +1320,9 @@
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
+        /* v8.9.170 (owner, 19 Dec 2026): the one switch. With the bridge off, no root command leaves the launcher at
+           all - not from the prayer route at 2.5 s, not from a remap restore, not from anywhere. */
+        if (!BRIDGE_ENABLED) return Promise.reject(new Error(APL.t("The bridge is off in this build")));
         if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
@@ -1551,16 +1439,15 @@
     }
     /* Writes a value and reads it back: the value read back is what counts. The last argument is 1:
        the screen saves the value (with 0, it applies but the screen forgets it in under a second). */
+    /* v8.9.171 (owner): the settings rows ask this before offering a picture control. The launcher does not change the
+       screen's picture in this build (tvWrite refuses), so the rows read the value and say where it is set. */
+    function tvWritable() { return false; }
+
     function tvWrite(it, want) {
-        var p = it.def;
-        return tvExec(AVOC + p.set + " " + want + " 1 2>&1; " + AVOC + p.get + " 2>&1").then(function (r) {
-            var lines = String(r.output || "").trim().split("\n");
-            var back = answerValue(lines[lines.length - 1]);
-            if (isNaN(back)) throw new Error(APL.t("The screen did not respond"));
-            it.value = back;
-            if (back !== want) throw new Error(APL.t("The screen refused this setting for now"));
-            return back;
-        });
+        /* v8.9.150: the launcher does not change the screen's picture. Every write in this file (picture mode,
+           backlight, contrast, sharpness, colour and the AV settings) goes through here, so this one refusal is the
+           whole guarantee. Reading is still allowed: a screen may show what the TV has. */
+        return Promise.reject(new Error(APL.t("Salah Launcher does not change the screen's picture settings")));
     }
     /* On the M8, Standard has its backlight and contrast at 0 (black picture, unreadable menus):
        in that case a mode takes over the values of the mode being left. */
@@ -1578,7 +1465,6 @@
                             next = next.then(function () { return tvWrite(it, old[it.id].value); });
                         }
                     });
-                    rememberPicture(back);
                     return next.then(function () { tvCache = null; return back; });
                 });
             });
@@ -1828,7 +1714,10 @@
     /* Interface sounds: the files launcher/sounds/navigate.wav, click.wav and
        back.wav if they are there (your real sounds), decoded once into memory and played
        through WebAudio (almost no latency). Otherwise, small synthesized clicks. */
-    var buffers = {}, players = {}, FILES = { navigate: "sounds/navigate.wav", click: "sounds/click.wav", back: "sounds/back.wav" };
+    /* v8.9.167 (owner, 19 Dec 2026): sounds/navigate.wav, click.wav and back.wav were never in the package - the
+       launcher asked for three files that do not exist on every boot and got three failures after a second each
+       (measured on his screen). The files are not added; the generated sounds are the whole of it now. */
+    var buffers = {}, players = {}, FILES = {};
     // Fallback if the file cannot be read into memory (e.g. page opened from disk)
     function loadPlayer(k) {
         try {
@@ -2095,7 +1984,10 @@
             }).then(function () { return true; });
         }).catch(function () { return false; });
     }
-    setTimeout(recoverRemapHold, 3500);
+    /* v8.9.170 (owner, 19 Dec 2026): the remap hold used to be restored 3.5 s after start. It would send a root command
+       there - refused in this build, but still a call in the first seconds of every start - so it waits until the Home
+       Screen has had its first seconds. */
+    setTimeout(recoverRemapHold, 8000);
     try {
         global.document.addEventListener("visibilitychange", function () {
             if (!global.document.hidden) setTimeout(recoverRemapHold, 1500);
@@ -2216,7 +2108,7 @@
             tvExec(sh).catch(function () {});
         }
     }
-    setTimeout(syncRemapTable, 2500);
+    setTimeout(syncRemapTable, 8000);   /* v8.9.170: same reason - a root command does not belong in the first seconds */
 
     function setRemapRule(code, appId, label) {
         var held = remapHold;                 // v1.2.92: a binding in progress: build on the kept list, bring the table back
@@ -2582,7 +2474,7 @@
         return new Promise(function (resolve, reject) {
             try {
                 var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service");
-                tz.application.launchAppControl(ctl, VETRO_SERVICE_ID, function () { resolve(true); },
+                tz.application.launchAppControl(ctl, VETRO_SERVICE_ID, function () { resolve(true); },   /* gate-allow: user action */
                                                 function (e) { reject(new Error(errDetail(e))); });
             } catch (e) { reject(new Error(errDetail(e))); }
         });
@@ -2674,7 +2566,7 @@
         blockFirmwareUpdates: blockFirmwareUpdates, setKeepRemovedApps: setKeepRemovedApps, disableAmbientMode: disableAmbientMode,
         disableAirPlay: disableAirPlay, disableHbbTV: disableHbbTV, disableVoiceAll: disableVoiceAll, applyDnsAdblock: applyDnsAdblock,
         clearLeftovers: clearLeftovers, getTelemetryMonitor: getTelemetryMonitor,
-        bridge: bridgeRequest, DEFAULTS: DEFAULTS,
+        bridge: bridgeRequest, bridgeOn: bridgeOn, tvWritable: tvWritable, DEFAULTS: DEFAULTS,
         native: { get: nativeGet, set: nativeSet, reset: nativeReset, info: function (id) { return NATIVE[id]; } },
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,

@@ -28,7 +28,8 @@ function pairing(ctx) {
             getItem: function (k) { return store[k] === undefined ? null : store[k]; },
             setItem: function (k, v) { store[k] = String(v); }, removeItem: function (k) { delete store[k]; }
         },
-        bridgeRequest: ctx.bridgeRequest
+        bridgeRequest: ctx.bridgeRequest,
+        vetroRoute: ctx.bridgeRequest
     };
     w.window = w; w.global = w;
     vm.runInNewContext(pairCode, w);
@@ -107,10 +108,12 @@ w.vetroCall("POST", "/exec", JSON.stringify({ cmd: "true" }), 5000).then(functio
 }).catch(function (e) { console.error("FAIL " + (e && e.stack || e)); process.exit(1); });
 
 /* the key travels with every request, and the bridge carries it only when it could be a header */
-assert.ok(/\{ key: "vauth", value: vetroToken \|\| "" \}/.test(sys), "the launcher sends its key with each bridge request");
-assert.ok(/if \(vtok\) headers\.Authorization = "Bearer " \+ vtok;/.test(bridge), "the bridge sends it as a bearer key");
+/* v8.9.170: no message on a service port exists any more, so the key travels on the direct request only */
+assert.ok(!/sendMessage|addMessagePortListener/.test(sys), "the page still uses a service port");
+assert.ok(/if \(vetroToken\) hdrs\.Authorization = "Bearer " \+ vetroToken;/.test(sys), "the launcher no longer sends its Vetro key on the direct request");
+assert.ok(/Authorization/.test(bridge), "the service no longer sets an Authorization header");
 assert.ok(/function cleanVetroAuth\(v\)/.test(bridge) && /\^\[\\x21-\\x7E\]\+\$/.test(bridge), "after a shape check (no CR/LF/space)");
-assert.ok(/kv\(data, "vauth"\) \|\| ""/.test(bridge), "and reads it from the message");
+assert.ok(/Authorization/.test(bridge), "the service no longer sets an Authorization header");
 assert.ok(!/headers\.Origin = "null";/.test(bridge), "the bridge no longer sends an opaque Origin");
 assert.ok(/"\/auth\/pair": 1, "\/auth\/pending": 1, "\/auth\/confirm": 1/.test(bridge), "the pairing routes are allowed");
 

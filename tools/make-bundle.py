@@ -111,5 +111,18 @@ def main(argv):
     return 0
 
 
+def run_gate():
+    """The page must not open a service port and must not launch anything by itself (see tools/gate-boot-clean.py).
+    It runs here, after the bundle is written, so a stale bundle cannot slip into a package."""
+    import subprocess
+    gate = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gate-boot-clean.py")
+    if not os.path.isfile(gate):
+        return 0
+    return subprocess.call([sys.executable, gate])
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    _rc = main(sys.argv[1:])
+    if _rc == 0 and run_gate() != 0:
+        sys.exit("make-bundle: the page gate failed (tools/gate-boot-clean.py)")
+    sys.exit(_rc)

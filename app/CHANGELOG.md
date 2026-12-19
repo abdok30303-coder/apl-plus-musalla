@@ -1,3 +1,179 @@
+## 8.9.172
+
+- **The failure screen cannot cover a working launcher.** `failureScreen()` returns at once when `APL_BOOT_OK` is set, so the 8 s watchdog and a late throw from a background timer draw nothing once the Home Screen is up. `APL_BOOT_OK` itself is set inside a guard, right after the rows are drawn in `launcher.js` (it was already set there in 8.9.147; the patch for 8.9.171 did not touch that file, which is why a grep over the patch alone missed it).
+- A test now proves both directions: the screen appears for a throw, an unhandled rejection and the watchdog while the app is not ready, and it stays away when it is.
+
+### 8.9.172 — عربي
+
+- **شاشة الفشل مابقتش تغطي لانشر شغال.** `failureScreen()` بترجع فورًا لو `APL_BOOT_OK` متسجّل، فمؤقت الـ٨ ثواني وأي استثناء متأخر من مؤقت في الخلفية مابيرسموش حاجة بعد ما الشاشة الرئيسية تبقى شغالة. و`APL_BOOT_OK` نفسه بقى بيتسجّل جوه حارس، بعد رسم الصفوف في `launcher.js` (كان بيتسجّل هناك من 8.9.147؛ باتش 8.9.171 مالمسش الملف ده، وعشان كده grep على الباتش لوحده مالقاهوش).
+- تست دلوقتي بيثبت الاتجاهين: الشاشة بتظهر لاستثناء أو promise مرفوض أو المؤقت والتطبيق مش جاهز، ومابتظهرش لما يكون جاهز.
+
+## 8.9.171
+
+- **A wider boot guard.** The try/catch in `boot.js` only covered loading the scripts; a bundle that throws while it runs went straight past it. `boot.js` now sets `window.onerror` and `unhandledrejection` and draws a plain failure screen: one sentence in Arabic, the version, and a **Try again** button. An 8 s watchdog draws the same screen if the Home Screen never becomes ready, so the TV cannot sit on an empty page.
+- **Picture settings are read-only.** `tvWrite` refuses every write in this build, so the picture rows (mode, backlight, contrast, sharpness…) no longer offer a control that can only refuse: they show the value and "Set on the TV".
+- **The prayer alarm does not depend on the bridge.** A test now proves that `alarmSync()` registers a system alarm while `bridgeOn()` is false, so the prayer can never lose its sound in this build.
+- **Cleanups:** the 8.9.153/154 root comments in `prayer-alert.js` are gone, the empty `bridgeFront` and its `visibilitychange` listener are removed, and the two remap-timer comments say what is true.
+
+### 8.9.171 — عربي
+
+- **حارس إقلاع أوسع.** الـtry/catch في `boot.js` كان بيلف تحميل السكريبت بس؛ فباندل بيرمي استثناء وهو شغال كان بيعدّي. دلوقتي `boot.js` بيسجّل `window.onerror` و`unhandledrejection` وبيرسم شاشة فشل بسيطة: جملة واحدة بالعربي + رقم النسخة + زرار **جرب تاني**. ومؤقت ٨ ثواني بيرسم نفس الشاشة لو الشاشة الرئيسية ماجاتش، فالتلفزيون مايفضلش على صفحة فاضية.
+- **إعدادات الصورة للقراءة بس.** `tvWrite` بيرفض أي كتابة في النسخة دي، فصفوف الصورة (الوضع، الإضاءة، التباين، الحدة…) مابقتش تعرض تحكم بيرفض دايمًا: بتعرض القيمة و«متظبّطة على التلفاز».
+- **منبه الصلاة مش معتمد على الجسر.** فيه تست دلوقتي بيثبت إن `alarmSync()` بيسجّل منبه نظام و`bridgeOn()` = false، فصوت الصلاة مايضيعش في النسخة دي.
+- **تنضيف:** تعليقات الروت بتاعة 8.9.153/154 في `prayer-alert.js` اتشالت، و`bridgeFront` الفاضي ومستمع `visibilitychange` اتحذفوا، وتعليقي مؤقتات الـremap بقوا صحيحين.
+
+## 8.9.170
+
+The bridge and the root path are **out of the plan**: this build is the 8.9.167 tree with that path put back the way it
+was in 8.9.147, and switched off.
+
+- **No message on a service port anywhere in the page.** On this firmware a message sent to a service that is not
+  reading is a synchronous call that does not return: the main thread stops and the screen keeps its last frame. That
+  is the change 8.9.156 made to `bridgeRequest` (direct request → service port), on the same 2 s timer - which is the
+  moment the screen stopped. The transport is gone, the port helpers are gone, and `tools/gate-boot-clean.py` fails the
+  build if any of it comes back.
+- **One switch: `BRIDGE_ENABLED = false`** at the top of the bridge section. `bridgeRequest()` and `tvExec()` refuse at
+  once while it is off, so no root command leaves the launcher at all.
+- **Nothing starts the service at boot.** The 1.5 s launch and the 2/8/20/45 s Vetro probe ladder are gone; the remap
+  restore and the remap table sync wait until 8 s instead of 3.5 s and 2.5 s, because both send a root command.
+- **The bridge service is the 8.9.147 file verbatim** (`app/bridge/service.js`), and `config.xml` is the 8.9.147 file
+  (the 8.9.156 loopback `access` entries and the extra `connect-src` are gone).
+- **A boot guard**: the whole start-up in `boot.js` is wrapped, so a throw still puts a screen in front of the person.
+- **The measuring banner is not in this build** (`boot-banner.js` deleted, out of `build.js`).
+- **Kept from today**: the focus return after a dialog, the three missing sound files gone, the app list at 2×2.5 s,
+  `afterLoad`, the one-entry What's New, and the rest of the 8.9.148–8.9.167 fixes that are not the root path.
+
+### 8.9.170 — عربي
+
+الجسر ومسار الروت خرجوا من الخطة: النسخة دي هي شجرة 8.9.167 ومسار الروت رجع زي ما كان في 8.9.147 ومقفول.
+
+- **مفيش أي رسالة على بورت خدمة في الصفحة.** على الفيرموير ده، رسالة لبورت خدمة مش بتقرا هي نداء متزامن مابيرجعش: الثريد بيقف والشاشة بتفضل على آخر فريم. وده بالظبط اللي 8.9.156 عملته في `bridgeRequest` (طلب مباشر → بورت الخدمة)، على نفس مؤقت الـ٢ ثانية — وهي لحظة ما الشاشة وقفت. النقل اتشال، ودوال البورت اتشالت، و`tools/gate-boot-clean.py` بيفشّل البناء لو رجع أي منها.
+- **مفتاح واحد: `BRIDGE_ENABLED = false`** في أول قسم الجسر. `bridgeRequest()` و`tvExec()` بيرفضوا فورًا وهو مقفول، فمفيش أمر روت بيخرج من اللانشر خالص.
+- **مفيش حاجة بتشغّل الخدمة في الإقلاع.** تشغيل الـ١.٥ ثانية وسلّم فحص فيترو عند ٢/٨/٢٠/٤٥ ثانية اتشالوا؛ واسترجاع الـremap ومزامنة جدول الـremap بقوا عند ٨ ثواني بدل ٣.٥ و٢.٥ لأن الاتنين بيبعتوا أمر روت.
+- **خدمة الجسر هي ملف 8.9.147 بالحرف** (`app/bridge/service.js`)، و`config.xml` هو ملف 8.9.147 (سطور الـloopback في `access` و`connect-src` الزيادة اللي دخلوا في 8.9.156 اتشالوا).
+- **حارس إقلاع:** جسم الإقلاع كله في `boot.js` ملفوف، فأي خطأ لسه بيحط شاشة قدام المستخدم.
+- **بانر القياس مش في النسخة دي** (`boot-banner.js` اتشال من الحزمة ومن `build.js`).
+- **اللي فضل من النهارده:** رجوع التركيز بعد أي نافذة، شيل ملفات الصوت التلاتة المفقودة، قايمة التطبيقات ٢×٢.٥ ثانية، `afterLoad`، نافذة «الجديد في» بمدخل واحد، وباقي إصلاحات 8.9.148–8.9.167 اللي مش مسار الروت.
+
+## 8.9.167
+
+- **The focus comes back to the Home Screen.** The 8.9.165 banner on his screen read `keys 0` while the page was drawn and visible: the What's New dialog opens with nothing selected, `hideRest()` hides every other child of `<body>`, and on close `giveBack()` tried to focus `body`, which cannot take focus - so the remote did nothing afterwards. `refocusHome()` now puts the focus on the first tile of the Home Screen whenever the active element is the body, and it leaves an already focused element alone.
+- **The three sound files that were never in the package are gone from the requests.** `sounds/navigate.wav`, `click.wav` and `back.wav` do not exist (the folder has `ramadan-cannon.wav`, `task-alert.wav` and `sounds/prayer/`), so every boot asked for three files and got three failures after a second each - measured on his screen: `xhr navigate FAIL 1009 ms`, `click FAIL 1009 ms`, `back FAIL 1009 ms`. The request list is empty and the generated WebAudio clicks are the whole of it, which was always the fallback path.
+- **The banner says who holds the focus**: `focus: <tag#id.class>` or `focus: BODY (nothing focused)`, how many tiles there are, and whether a layer is open (`aplalert open`, `appmenu open`, ...). The background is also checked at 1.5 s as well as 3 s and 9 s, so a photo taken early is not blank.
+- `tests/focus-after-dialog.test.js` runs the real `refocusHome()`: with the body focused the first tile takes the focus, with a tile focused nothing is disturbed; and it holds the banner line and the empty sound list.
+
+### 8.9.167 — عربي
+
+- **التركيز بيرجع للشاشة الرئيسية.** بانر 8.9.165 على شاشته قرأ `keys 0` والصفحة مرسومة وظاهرة: نافذة «الجديد في» بتفتح ومفيش حاجة متحددة، و`hideRest()` بيخفي كل عنصر تاني في `<body>`، وعند الإغلاق `giveBack()` بيحاول يركّز على `body` اللي مش بياخد تركيز — فالريموت مابيعملش حاجة بعدها. `refocusHome()` بقى بيحط التركيز على أول مربع في الشاشة الرئيسية لما يكون الـactiveElement هو body، وبيسيب أي عنصر متحدد في حاله.
+- **التلات ملفات صوت اللي كانوا مش موجودين في الحزمة اتشالوا من الطلبات.** `sounds/navigate.wav` و`click.wav` و`back.wav` مش موجودين (المجلد فيه `ramadan-cannon.wav` و`task-alert.wav` و`sounds/prayer/`)، فكل إقلاع كان بيطلب تلات ملفات وياخد تلات فشل بعد ثانية كل واحد — مقاس على شاشته: `xhr navigate FAIL 1009 ms`، `click FAIL 1009 ms`، `back FAIL 1009 ms`. قايمة الطلبات بقت فاضية والأصوات المولّدة بـWebAudio هي الباقية، ودي كانت مسار الاحتياط من الأول.
+- **البانر بيقول مين ماسك التركيز**: `focus: <tag#id.class>` أو `focus: BODY (nothing focused)`، وكام مربع، وفيه طبقة مفتوحة ولا لأ (`aplalert open`، `appmenu open`، ...). والخلفية بقت تتفحص عند ١.٥ ثانية كمان غير ٣ و٩، فالصورة اللي تتاخد بدري ماتطلعش فاضية.
+- `tests/focus-after-dialog.test.js` بيشغّل `refocusHome()` الحقيقية: لو body هو المتحدد، أول مربع بياخد التركيز؛ ولو مربع متحدد، مفيش حاجة بتتغير؛ وماسك سطر البانر وقايمة الأصوات الفاضية.
+
+## 8.9.166
+
+- **The What's New dialog is what hid the screen, and it is the only code that changed.** Every build from 8.9.148 to 8.9.161 carried `"version": "8.9.147"` in `build.js`, so `apl.newsSeen` already held that number and `newsOnce()` returned without opening anything. 8.9.162 was the first build with a new version number, so the dialog opened for the first time - with the whole history, twenty long entries in one message - and an alert calls `hideRest(true)`, which sets `aria-hidden` on every child of `<body>` except the dialog. The Home Screen and the background layer sit behind it: the screen looks half-drawn, the background looks unloaded, and the remote does nothing until OK is pressed.
+- **One entry, capped at 700 characters**, the dialog wrapped in a try/catch, three attempts instead of a hundred and twenty, and a self-close after thirty seconds when no key was pressed - so the screen can never stay hidden behind it.
+- **The banner says which it was**: `news: seen=<value> · <state>`, next to the boot line, so the next screen photo answers the question directly.
+- The tree is 8.9.162 plus this change and the banner: no bridge, no HTTP, nothing else.
+
+### 8.9.166 — عربي
+
+- **نافذة «الجديد في» هي اللي كانت بتخفي الشاشة، وهي الكود الوحيد اللي اتغير.** كل بناء من 8.9.148 لـ8.9.161 كان شايل `"version": "8.9.147"` في `build.js`، فـ`apl.newsSeen` كان فيه الرقم دا و`newsOnce()` بترجع من غير ما تفتح حاجة. 8.9.162 أول بناء برقم إصدار جديد، فالنافذة اتفتحت لأول مرة — بالتاريخ كله، عشرين مدخل طويل في رسالة واحدة — والنافذة بتنادي `hideRest(true)` اللي بيحط `aria-hidden` على كل عنصر في `<body>` ما عدا النافذة. الشاشة الرئيسية وطبقة الخلفية بيبقوا وراها: الشاشة تبان ناقصة، والخلفية تبان مابتحمّلتش، والريموت مابيعملش حاجة لحد ما OK يتضغط.
+- **مدخل واحد بس، بحد ٧٠٠ حرف**، والنافذة متلفة بـtry/catch، و٣ محاولات بدل ١٢٠، وبتقفل نفسها بعد ٣٠ ثانية لو مفيش زرار اتضغط — فالشاشة مابتفضلش مخفية وراها أبدًا.
+- **البانر بيقول أي واحدة**: `news: seen=<value> · <state>` جنب سطر الإقلاع، فصورة الشاشة الجاية تجاوب على السؤال على طول.
+- الشجرة هي 8.9.162 زائد التغيير دا والبانر: مفيش جسر، مفيش HTTP، مفيش أي حاجة تانية.
+
+## 8.9.165
+
+- **A diagnostic build and nothing else.** The tree is 8.9.162 verbatim - no bridge, no `startBridge`, no `initBridgeToken`, no HTTP. On top of it there is one fixed banner at the top of the screen, and it says where the boot stopped:
+  - the version, the time from `onload` to the first paint, and how long the app has been up;
+  - the worst lag of the main thread and how many spikes, the page state, and how many keys were pressed;
+  - the state of the background layer (`loaded`, or `EMPTY` with the fallback it applied);
+  - the last three resources the page asked for - XHR, images including a CSS background, scripts and links - with ok/FAIL, the code and the time;
+  - any exception or rejected promise thrown while booting, written on the screen instead of the console.
+- **The background gets a fallback**: if the layer holds nothing three and nine seconds after the first paint, one local wallpaper is put in and the banner says so, so the screen is not left black while we find out why.
+- `js/boot-banner.js` is first in the package, it starts no network of its own, and it changes nothing else.
+
+### 8.9.165 — عربي
+
+- **نسخة تشخيص ومفيش أي حاجة تانية.** الشجرة هي 8.9.162 بالحرف — مفيش جسر، مفيش `startBridge`، مفيش `initBridgeToken`، مفيش HTTP. وفوقها شريط ثابت في أعلى الشاشة بيقول الوقفة فين:
+  - النسخة، والوقت من `onload` لأول رسم، ومدة تشغيل التطبيق؛
+  - أسوأ تعليق للـmain thread وعدد الـspikes، وحالة الصفحة، وعدد المفاتيح اللي اتضغطت؛
+  - حالة طبقة الخلفية (`loaded`، أو `EMPTY` ومعاها الورقة اللي اتحطت بدلًا منها)؛
+  - آخر ٣ موارد الصفحة طلبتها — XHR، وصور بما فيها خلفية CSS، وسكريبتات ولينكات — بنتيجة ok/FAIL والكود والوقت؛
+  - أي استثناء أو promise مرفوض في الإقلاع، مكتوب على الشاشة مش في الكونسول.
+- **الخلفية بقى لها بديل**: لو الطبقة فاضية بعد ٣ و٩ ثواني من أول رسم، بيتحط ورقة محلية والبanner بيقول كده، فالشاشة ماتفضلش سودة لحد ما نعرف السبب.
+- `js/boot-banner.js` أول حاجة في الحزمة، ومابيفتحش أي اتصال بنفسه، ومابيغيّرش أي حاجة تانية.
+
+## 8.9.162
+
+- **A full return to the 8.9.158 tree**, which is the last build confirmed not to freeze. The tree is byte-identical to that build: `git diff` against it is empty. Everything added in 8.9.160 and 8.9.161 - the 8765 HTTP port, `init()` at module load, the sixty-second root deadline, the service log and diag server - is gone. Nothing changed but the version number.
+- **A measured finding for the next step**: on this tree `startBridge()` has no deadline. When the bridge never answers, a Vetro call stays pending for ever (measured: never settles in five seconds, both for a refused port and for a port that opens and stays silent). That is a hang inside the bridge path, and it is the first thing to fix when the bridge is re-entered step by step.
+- `tests/boot-budget.test.js` measures the boot: `system.js` loads in 3 ms with no synchronous request and no blocking loop, and it reports the bridge-call timing instead of hiding it.
+
+### 8.9.162 — عربي
+
+- **رجوع كامل لشجرة 8.9.158**، وهي آخر نسخة اتأكد إنها مابتتجمدش. الشجرة مطابقة لها بالبايت: `git diff` معاها فاضي. كل اللي اتضاف في 8.9.160 و8.9.161 — بورت الـHTTP 8765، و`init()` عند التحميل، ومهلة الروت ٦٠ ثانية، ولوج الخدمة وسيرفر التشخيص — اتشال. مفيش تغيير غير رقم الإصدار.
+- **نتيجة مقاسة للخطوة الجاية**: في الشجرة دي `startBridge()` مالهاش مهلة. لما البريدج مابيردش، نداء فترو بيفضل معلّق للأبد (مقاس: مابيحلّش في ٥ ثواني، سواء البورت اترفض أو اتفتح وسكت). دا تعليق جوه مسار البريدج، وأول حاجة تتصلح لما نعيد إدخال البريدج خطوة بخطوة.
+- `tests/boot-budget.test.js` بيقيس الإقلاع: `system.js` بيتحمّل في ٣ مللي ثانية من غير أي طلب متزامن ومن غير أي حلقة blocking، وبيقيس وقت نداء البريدج ويعرضه بدل ما يخفيه.
+
+## 8.9.158
+
+- **The service was there and never answered, and now it says why.** In a Tizen Node service the platform object is not always a global; a missing one made `openPorts()` throw into a silent catch, so the service started, opened nothing and stayed quiet. Both ways of getting it are tried (the global, then `require("tizen")`), the outcome is kept, every port records whether it opened, and `onStart`/`onRequest` guard each step. The service also says hello unprompted to the launcher with its own state (API used, ports, messages received, last reply, last error), and `/__ping` is answered with `pong` before any other logic. If the platform has `requestServiceMessagePort`, that port is opened with the same handler.
+- **The deadlines follow Vetro's real speed.** Vetro answers a root command in about 22 seconds on his screen (its own root test: "answer time: 22065 ms"), and we were giving up at 3-8. A root command now gets 35 seconds, `/status` 8 seconds, anything else 12. A late answer is a success, and every reply's time is shown.
+- **A 404 is a wrong path, not a slow screen.** `/__ping`, `/__vetro-health` and `/bridge-info` belong to our own bridge; when the direct route was added they were being sent to Vetro, which answers `404 {"error":"not found"}` - that is exactly the 404 that was read as a broken API. They are now never sent to Vetro. A 404 reads "Vetro does not know this path", a 401/403 "Vetro refused this request", a timeout "Vetro is not responding", each with the path, the code and the time.
+- **The queue cannot pile up.** Depth four, single-flight, five seconds between starts, and a request that has waited more than forty seconds is dropped with its waiting time instead of running late. Three failures in a row stop new work for twenty seconds.
+- **"Discover Vetro's routes"** in Settings asks `/`, `/help`, `/api`, `/routes`, `/docs`, `/status` and `/exec` once each, in order, and shows the code and the first words of each answer - so the API is read from the screen instead of guessed. "Last reply (raw)" shows the last path with its raw answer and time.
+- The update has a five-minute total budget and says "still working" every thirty seconds, and its first step says it can take half a minute.
+- **"Run all checks (one page)"** is the first row of the check menu. It runs the bridge ping and health, then every address by `GET /status` and `POST /exec`, one request at a time, and prints ONE page at 30 px: the problem on the first line in Vetro's own words (`localhost POST /exec → 404 "not found" · 12ms`), then the bridge, the root state with when it was last measured, the shortest working address and the queue. No title, no version, no line that only says "fine"; a check that hangs is written `timeout` and the rest carry on. When nothing is wrong the page is a single line: `كله تمام · 15:12:03`.
+- `tests/bridge-service-ports.test.js` runs the real service against a fake platform: the API is found, the ports open, the hello goes out, `/__ping` answers `pong`, and with no platform object nothing pretends to be open. `tests/vetro-timeouts.test.js` holds the deadlines, the bridge-only paths and the 404/timeout wording.
+
+### 8.9.158 — عربي
+
+- **الخدمة كانت موجودة ومابتجاوبش، ودلوقتي بتقول ليه.** في خدمة Tizen Node الكائن بتاع المنصة مش دايمًا global؛ لما يكون مش موجود `openPorts()` كانت بترمي في catch صامت، فالخدمة تقوم وتفتح ولا حاجة وتسكت. بقى بنجرب الطريقتين (الـglobal، وبعدين `require("tizen")`)، والنتيجة بتتسجل، وكل بورت بيسجل فتح ولا لأ، و`onStart`/`onRequest` بيحموا كل خطوة. والخدمة بقت تقول «أهلاً» من نفسها للانشر بحالتها (الـAPI اللي استخدمته، البورتات، عدد الرسايل، آخر رد، آخر خطأ)، و`/__ping` بقى بيترد عليه بـ`pong` قبل أي منطق تاني. ولو المنصة فيها `requestServiceMessagePort` بيتفتح بنفس الهاندلر.
+- **المهل بقت على سرعة فترو الحقيقية.** فترو بيرد على أمر روت في حوالي ٢٢ ثانية على شاشته (اختبار الروت عنده: «زمن الرد 22065 ms»)، وإحنا كنا بنستسلم عند ٣–٨. أمر الروت بقى له ٣٥ ثانية، و`/status` ٨ ثواني، وأي حاجة تانية ١٢. والرد المتأخر نجاح، ووقت كل رد معروض.
+- **الـ404 معناه مسار غلط مش شاشة بطيئة.** `/__ping` و`/__vetro-health` و`/bridge-info` بتوع بريدجنا؛ لما ضفنا المسار المباشر كانوا بيتبعتوا لفترو، وفترو يرد `404 {"error":"not found"}` — ودا بالظبط الـ404 اللي اتقري كأن الـAPI غلط. بقوا مابيتبعتوش لفترو أبدًا. والـ404 بقى يقول «فترو مابيعرفش المسار دا»، و401/403 «فترو رفض الطلب دا»، والـtimeout «فترو مش بيستجيب»، وكل واحد معاه المسار والكود والوقت.
+- **الطابور مابيتكدّسش.** عمق ٤، طلب واحد في المرة، ٥ ثواني بين أي طلبين، وأي طلب استنى أكتر من ٤٠ ثانية بيتلغي ومعاه وقته بدل ما يتنفذ متأخر. و٣ فشل ورا بعض بيوقفوا الشغل الجديد ٢٠ ثانية.
+- **«اكتشف مسارات فترو»** في الإعدادات بيسأل `/` و`/help` و`/api` و`/routes` و`/docs` و`/status` و`/exec` مرة كل واحد بالترتيب، ويعرض الكود وأول كلام من كل رد — يعني الـAPI بيتقري من الشاشة مش بيتخمّن. و«آخر رد (خام)» بيعرض آخر مسار وردّه الخام ووقته.
+- التحديث بقى له سقف ٥ دقايق وبيقول «لسه بيشتغل» كل ٣٠ ثانية، وأول خطوة بتقول إنها ممكن تاخد نص دقيقة.
+- **«فحص كامل (صفحة واحدة)»** بقى أول صف في قايمة الفحص. بيشغّل بينج البريدج وصحته، وبعدين كل عنوان بـ`GET /status` و`POST /exec`، طلب واحد في المرة، وبيطلع **صفحة واحدة بخط ٣٠**: المشكلة أول سطر بكلام فترو نفسه (`localhost POST /exec → 404 "not found" · 12ms`)، وبعدها البريدج، وحالة الروت ووقت آخر قياس، وأقصر عنوان شغال، والطابور. مفيش عنوان، مفيش رقم إصدار، مفيش سطر بيقول «تمام» لوحده؛ وأي فحص يعلّق بيتكتب `timeout` والباقي بيكمل. ولو مفيش مشاكل الصفحة سطر واحد: `كله تمام · 15:12:03`.
+- `tests/bridge-service-ports.test.js` بيشغّل الخدمة الحقيقية على منصة وهمية: الـAPI بيتلاقى، البورتات بتتفتح، الأهلاً بتخرج، `/__ping` بيرد `pong`، ومن غير منصة مفيش حاجة بتدّعي إنها مفتوحة. و`tests/vetro-timeouts.test.js` ماسك المهل ومسارات البريدج وصياغة 404 مقابل timeout.
+
+## 8.9.157
+
+- **The pressure is off Vetro.** Every request the launcher makes - through the bridge or direct - now goes through one queue: single-flight, at least five seconds between two starts, no more than twelve starts in any minute, and a depth of ten (beyond it a request is refused at once instead of waiting minutes). Nothing runs in parallel and nothing is retried in parallel. `vetroAlive()` keeps a "no" for fifteen seconds and a "yes" for a minute, so polling itself stops adding requests.
+- **The direct call is back as the second route.** The bridge is asked first; if it does not answer, the same request goes straight to the addresses in order (`127.0.0.1`, `localhost`, `[::1]`, the TV's own address), three seconds each, and the one that answered is remembered. A timeout is never re-sent directly: the bridge may have relayed it, and the same root command would run twice. The updater, the picture writes and the alert route all work again on a TV whose bridge service is dead.
+- **The diagnostic no longer fires a matrix at once.** "Vetro Health" reads the bridge's own state without asking Vetro anything, then makes one request. The host-by-method matrix is a new "Vetro check by row" menu: one button per address and method, one request per tap, each through the same queue. "Root and Vetro check" makes two requests in order instead of a burst.
+- **What the bridge did is written down**: whether its ports opened, when it was launched, the last reply, the last error and the start error, plus a ring of the last fifty requests with their route, path, time and result, shown on the TV. So a screen that dies leaves the last thing that was asked of it.
+- `tests/vetro-queue-fallback.test.js` runs the real queue: single-flight, the five-second floor, the depth, the direct fallback when the bridge is silent, and no direct re-send after a timeout.
+
+### 8.9.157 — عربي
+
+- **الضغط على فترو اتخفف.** كل طلب اللانشر بيعمله — من البريدج أو مباشر — بقى بيمر على طابور واحد: طلب واحد في المرة، ٥ ثواني على الأقل بين أي طلبين، ١٢ طلب كتير في الدقيقة، وعمق ١٠ (بعده الطلب بيترفض فورًا بدل ما يستنى دقايق). مفيش حاجة بتشتغل بالتوازي ومفيش إعادة محاولة بالتوازي. و`vetroAlive()` بقى يحتفظ بـ«لأ» ١٥ ثانية و«أيوه» دقيقة، فالسؤال المتكرر نفسه مابقاش بيزوّد طلبات.
+- **النداء المباشر رجع كمسار تاني.** البريدج بيتسأل الأول، ولو ماردش الطلب نفسه بيروح للعناوين بالترتيب (`127.0.0.1`، `localhost`، `[::1]`، عنوان الشاشة)، ٣ ثواني لكل واحد، واللي يرد بيتم حفظه. والـtimeout مابيتعادش مباشرة أبدًا: ممكن البريدج يكون وصّل الطلب ورد متأخر، والأمر نفسه كان هيتنفذ مرتين. التحديث وكتابة الصورة ومسار التنبيه رجعوا يشتغلوا على شاشة البريدج فيها ميت.
+- **شاشة التشخيص مابقتش بتضرب مصفوفة مرة واحدة.** «حالة Vetro» بتقرا حالة البريدج نفسه من غير ما تسأل فترو حاجة، وبعدين تعمل طلب واحد. ومصفوفة العناوين × الطرق بقت قايمة جديدة «فحص Vetro صف صف»: زرار لكل عنوان وطريقة، طلب واحد لكل ضغطة، وكلها على نفس الطابور. و«Root and Vetro check» بيعمل طلبين بالترتيب بدل رشقة.
+- **اللي البريدج عمله بقى مكتوب**: هل بورتاته اتفتحت، إمتى اتشغّل، آخر رد، آخر خطأ، وخطأ التشغيل، وحلقة بآخر ٥٠ طلب بطريقه ومساره ووقته ونتيجته، كلها معروضة على الشاشة. يعني شاشة تقع تسيب آخر حاجة اتطلبت منها.
+- `tests/vetro-queue-fallback.test.js` بيشغّل الطابور الحقيقي: طلب واحد في المرة، أرضية الـ٥ ثواني، العمق، النداء المباشر لما البريدج يسكت، ومنع الإعادة المباشرة بعد timeout.
+
+## 8.9.156
+
+- Every call to Vetro now goes through the launcher's own bridge. The page runs from `file://`, so its Origin is `null` and a direct fetch to the loopback address fails the preflight with `TypeError: Failed to fetch`; that fallback could never succeed, it only replaced the bridge's real reason with a meaningless one. `vetroGet()` and `vetroPost()` no longer touch the network themselves, and a bridge failure keeps its own reason (timeout, refused, pairing).
+- The bridge tries every address before it gives up: `127.0.0.1`, `::ffff:127.0.0.1`, `localhost`, `::1`, then the TV's own LAN address, keeps the one that answered and reports it back as `reached`. A loopback name is still presented to Vetro with the canonical `127.0.0.1` Host header, so it is recognised as the TV itself.
+- A "no" is never final. The daemon question is asked again at 0, 10, 30, 60 and 120 seconds until it answers yes once, and the root probe's ladder runs to the same two minutes. A stored verdict from Vetro still ends the asking, because that is an answer, not a silence.
+- `config.xml` now allows the loopback origins (`127.0.0.1:8099`, `localhost:8099`, `[::1]:8099`) and `connect-src` covers them, and the page records every `securitypolicyviolation` and `window.onerror` instead of failing silently.
+- The diagnostic screen shows the bridge's own health with the host and port it reached, then every host by `GET /status` and `POST /exec` with the code, the text and the time each one took, and finally what the platform refused. The TV's own address is read from `tizen.systeminfo` so the matrix can try it.
+- `tests/vetro-host-fallback.test.js` holds the order, the bridge-only rule, the platform entries, the matrix and the two-minute ladder.
+
+### 8.9.156 — عربي
+
+- كل نداء لفترو بقى يعدّي من بريدج اللانشر نفسه. الصفحة شغالة من `file://`، يعني الـOrigin بتاعها `null`، فأي نداء مباشر على العنوان المحلي بيفشل في الـpreflight بـ`TypeError: Failed to fetch` — يعني الطريق الاحتياطي دا ماكانش ينفع ينجح أصلًا، وكان بس بيستبدل سبب البريدج الحقيقي بسبب ماله معنى. `vetroGet()` و`vetroPost()` مابقوش يلمسوا الشبكة بنفسهم، وفشل البريدج بيفضل محتفظ بسببه (timeout، أو رفض، أو pairing).
+- البريدج بيجرب كل عنوان قبل ما يستسلم: `127.0.0.1`، بعدين `::ffff:127.0.0.1`، بعدين `localhost`، بعدين `::1`، بعدين عنوان الشاشة نفسه على الشبكة، وبيحتفظ باللي رد ويرجّعه في `reached`. وأي اسم محلي بيتقدّم لفترو بهيدر `127.0.0.1` نفسه، ففترو يعرفه إنه الشاشة.
+- «لأ» مابقتش نهائية. سؤال الديمون بيتكرر عند 0 و10 و30 و60 و120 ثانية لحد ما يرد بـ«أيوه» مرة واحدة، وسلّم فحص الروت بقى بيوصل لنفس الدقيقتين. ولو فترو رد بحكم صريح، السؤال بيقف عند الحكم دا، لأنه إجابة مش سكوت.
+- `config.xml` بقى بيسمح بالعناوين المحلية (`127.0.0.1:8099`، `localhost:8099`، `[::1]:8099`) و`connect-src` بقى بيغطيها، والصفحة بقت بتسجّل كل `securitypolicyviolation` و`window.onerror` بدل ما تفشل بصمت.
+- شاشة التشخيص بقت بتعرض صحة البريدج والعنوان والبورت اللي وصلهم، وبعدين كل عنوان بـ`GET /status` و`POST /exec` مع الكود والنص والوقت اللي خده كل واحد، وفي الآخر اللي المنصة رفضته. وعنوان الشاشة بيتقري من `tizen.systeminfo` عشان المتريكس تجربه.
+- `tests/vetro-host-fallback.test.js` ماسك الترتيب، وقاعدة «البريدج بس»، ومدخلات المنصة، والمتريكس، وسلّم الدقيقتين.
+
+- v8.9.152: the launcher no longer remembers a picture mode or puts one back after a power cut, and every picture write (mode, backlight, contrast, sharpness, colour and the AV settings) is refused in one place - a viewer who had set Eco on the screen keeps the screen's own setting instead of the launcher's memory. Game Mode still turns on when an input opens.
 ## 8.9.142
 
 - Switching the prayer alerts off now stops the launcher opening on the TV at the prayer time. There were two holes. Nothing cleared the alarms that were already registered at the moment the switch went off: the only clear ran at boot, on returning to the launcher, or on the six-hour tick, so a TV left on another app kept its whole week of alarms and the launcher still opened at every prayer time (silently: the sound and the card were already suppressed). And `clearAlarms()` could strand an alarm for good: a missing alarm API deleted the ids and returned, and a `remove()` that threw still dropped the id, so the alarm stayed in the system while the app no longer knew what to remove.

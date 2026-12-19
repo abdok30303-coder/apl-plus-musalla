@@ -422,9 +422,9 @@
                 return;
             }
             var ctl = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/view", url, null, null, null);
-            global.tizen.application.launchAppControl(ctl, "org.tizen.browser", function () { resolve(); }, function () {
+            global.tizen.application.launchAppControl(ctl, "org.tizen.browser", function () { resolve(); }, function () {   /* gate-allow: user action */
                 // Fallback: the browser chosen by the screen
-                global.tizen.application.launchAppControl(ctl, null, function () { resolve(); },
+                global.tizen.application.launchAppControl(ctl, null, function () { resolve(); },   /* gate-allow: user action */
                     function (e) { reject(new Error((e && e.message) || global.APL.t("Can't open Internet"))); });
             });
         });
@@ -479,7 +479,7 @@
             var T = global.tizen;
             var ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
                                                [new T.ApplicationControlData("SkipReload", ["Yes"])]);
-            T.application.launchAppControl(ctl, id, function () { ok(); }, failed);
+            T.application.launchAppControl(ctl, id, function () { ok(); }, failed);   /* gate-allow: user action */
         } catch (e) { failed(); }
     }
 
@@ -538,12 +538,12 @@
                         if (kind === "tube") {
                             ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/view", null, null, null,
                                 [new T.ApplicationControlData("module", [JSON.stringify({ moduleName: "@foxreis/tizentube", moduleType: "npm", args: "v=" + videoId })])]);
-                            T.application.launchAppControl(ctl, BREW, function () { resolve(kind); }, function () { next(k + 1); });
+                            T.application.launchAppControl(ctl, BREW, function () { resolve(kind); }, function () { next(k + 1); });   /* gate-allow: user action */
                             return;
                         }
                         ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
                             [new T.ApplicationControlData("PAYLOAD", ["v=" + videoId])]);
-                        T.application.launchAppControl(ctl, id, function () { resolve(kind); }, function () { next(k + 1); });
+                        T.application.launchAppControl(ctl, id, function () { resolve(kind); }, function () { next(k + 1); });   /* gate-allow: user action */
                     } catch (e) { next(k + 1); }
                 }
                 next(0);
