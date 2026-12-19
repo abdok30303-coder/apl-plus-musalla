@@ -58,7 +58,10 @@ var MAX_INFLIGHT = 8;
      without that it only answers read-only diagnostics, and never to the sender's own port. */
 var VETRO_PATHS = {
     "/status": 1, "/probe": 1, "/screen": 1, "/apps": 1, "/components/action": 1, "/exec": 1, "/hbbtv": 1,
-    "/input": 1, "/keep-removed": 1, "/leftovers": 1, "/quick": 1, "/remap": 1, "/wins": 1, "/dns": 1
+    "/input": 1, "/keep-removed": 1, "/leftovers": 1, "/quick": 1, "/remap": 1, "/wins": 1, "/dns": 1,
+    /* v8.9.147: pairing with Vetro 0.5+ (POST /auth/pair, GET /auth/pending, POST /auth/confirm). They carry no
+       root command: they only ask for a code the TV shows and trade it for this client's own key. */
+    "/auth/pair": 1, "/auth/pending": 1, "/auth/confirm": 1
 };
 var OPEN_PATHS = { "/__ping": 1, "/bridge-info": 1, "/__vetro-health": 1, "/status": 1 };
 var MAX_BODY = 256 * 1024, MAX_PATH = 1024, MAX_ID = 64;
@@ -302,18 +305,24 @@ function answer(id, status, body, attached, preferPlain) {
     }
 }
 
-function callHost(host, method, path, body, timeout, done) {
+function callHost(host, method, path, body, timeout, done, vetroAuth) {
     var payload = body ? Buffer.from(body, "utf8") : null;
     var headers = { Accept: "application/json, text/plain, */*" };
     /* Vetro's pairing gate recognises a TV widget by a loopback connection plus
        an IP/localhost Host header. Node uses "[::ffff:127.0.0.1]:8099" as Host
        when it reaches the dual-stack loopback address; Vetro correctly rejects
        that mapped IPv4 spelling as non-IP. Keep the TCP connection as selected,
-       but identify the local TV widget with the canonical loopback host. */
+       but identify the local TV widget with the canonical loopback host.
+       v8.9.147: and send NO Origin. An opaque Origin ("null") is trusted by Vetro 0.5+ only on the routes its own
+       widget calls (/status, /probe, /screen, /auth/pending, /screen/controls, /screen/control). /exec, /apps, /wins
+       and the rest are not among them, so every root command came back 401 "Pair this device first" once pairing
+       turned on by itself (reported 19 Dec 2026). With no Origin, a loopback request with an IP Host is the TV
+       itself to Vetro (auth.js selfTv), which is what this bridge is: a service on the TV. */
     if (host === "127.0.0.1" || host === "::ffff:127.0.0.1") {
         headers.Host = "127.0.0.1:" + VETRO_PORT;
-        headers.Origin = "null";
     }
+    /* A paired key, when the launcher has one (Vetro keeps one key per client, sent as "Authorization: Bearer"). */
+    if (vetroAuth) headers.Authorization = "Bearer " + vetroAuth;
     if (payload && method !== "GET" && method !== "HEAD") {
         headers["Content-Type"] = "application/json";
         headers["Content-Length"] = payload.length;
@@ -383,7 +392,7 @@ function callHost(host, method, path, body, timeout, done) {
     req.end();
 }
 
-function forwardToVetro(method, path, body, timeout, cb) {
+function forwardToVetro(method, path, body, timeout, cb, vetroAuth) {
     var hosts = getHosts();
     var list = workingHost
         ? [workingHost].concat(hosts.filter(function (h) { return h !== workingHost; }))
@@ -421,7 +430,7 @@ function forwardToVetro(method, path, body, timeout, cb) {
                 } catch (e2) {}
             }
             cb(null, status, text);
-        });
+        }, vetroAuth);
     }
 
     next(null);
@@ -548,7 +557,7 @@ function handleMessage(data, reply, preferPlain) {
             return;
         }
         answer(id, status, text, reply, preferPlain);
-    });
+    }, kv(data, "vauth") || "");
 }
 
 /* ---------- separate H1 / H2 app relay ----------

@@ -276,52 +276,117 @@
         } catch (e) { return null; }
     }
 
-    function loadApps() {
-        return new Promise(function (resolve) {
-            if (!hasTizen()) {
-                resolve(order(DEMO_APPS.map(decorate)));
-                return;
+    /* v8.9.147: the screen's list of apps is asked for three times before the Home Screen gives up on it.
+       On the TV this was reported from (QA55QN85BAUXG, Tizen 6.5, firmware T-PTMUABC-1722.1) getAppsInfo took the
+       question and never answered it: the launcher waited on the splash for good, and Vetro's own probe reports the
+       same call as "No answer in time: Installed apps" (it gives it 8 s). Each try here gets 5 s, with 1 s and 2 s
+       between them, so the worst case is 18 s and never a screen that waits forever. A late answer still counts: the
+       callback of a try that already timed out settles the whole sequence, so a slow screen is not asked for nothing. */
+    var APPS_TRIES = 3, APPS_TRY_MS = 5000, APPS_GAPS = [1000, 2000];
+    /* The last outcome, for Settings and the error log: { ok, tries, ms, reason, at }. */
+    var appsStatus = { ok: null, tries: 0, ms: 0, reason: "", at: 0 };
+
+    function errName(e) {
+        if (!e) return "no reason given";
+        var out = [];
+        if (e.name) out.push(String(e.name));
+        if (e.code !== undefined && e.code !== null && String(e.code) !== "") out.push("code " + e.code);
+        var m = e.message ? String(e.message) : "";
+        if (m && out.indexOf(m) === -1) out.push(m);
+        return out.length ? out.join(" · ") : String(e);
+    }
+
+    function appsInfo(tries, tryMs, gaps) {
+        tries = tries || APPS_TRIES; tryMs = tryMs || APPS_TRY_MS; gaps = gaps || APPS_GAPS;
+        return new Promise(function (resolve, reject) {
+            var done = false, made = 0, started = Date.now(), guard = null;
+            function settle(ok, value, why) {
+                if (done) return;
+                done = true;
+                if (guard) { try { clearTimeout(guard); } catch (e) {} }
+                appsStatus = { ok: !!ok, tries: made, ms: Date.now() - started, reason: why || "", at: Date.now() };
+                if (ok) resolve(value); else reject(new Error(why));
             }
-            try {
-                global.tizen.application.getAppsInfo(function (list) {
-                    var apps = [], systems = [], rawApps = [], rawSys = [];
-                    for (var i = 0; i < list.length; i++) {
-                        var a = list[i];
-                        // `show:true` == meant to appear in the real Samsung menu.
-                        // This is what strips the ~250 internal services.
-                        if (!a.show && !isDummyYouTube(a.id, a.name)) continue;
-                        if (BLOCKLIST[a.id]) continue;
-                        if (!isRealApp(a.id, a.name)) {
-                            // Kept aside, not dropped: Settings › Apps › System Components shows it again
-                            if (looksLikeSystem(a.id, a.name)) {
-                                var sy = decorate({ id: a.id, name: a.name, icon: a.iconPath });
-                                sy.system = true;
-                                systems.push(sy);
-                                rawSys.push({ id: a.id, name: a.name, icon: a.iconPath });
-                            }
-                            continue;
-                        }
-                        apps.push(decorate({ id: a.id, name: a.name, icon: a.iconPath }));
-                        rawApps.push({ id: a.id, name: a.name, icon: a.iconPath });
+            function attempt(n) {
+                made = n;
+                guard = setTimeout(function () {
+                    if (done) return;
+                    if (n >= tries) {
+                        settle(false, null, "no answer after " + n + (n === 1 ? " try" : " tries") +
+                                             " (" + Math.round((Date.now() - started) / 1000) + " s)");
+                        return;
                     }
-                    systemApps = systems;
-                    // A screen that answers with nothing gets nothing: the demo apps are for the PC
-                    // preview only. Showing them here made the launcher look populated when the
-                    // enumeration had in fact failed.
-                    if (!apps.length) { resolve([]); return; }
-                    // Overscan takes the place of Samsung Internet
-                    overscanInstalled = apps.some(function (a) { return a.id === OVERSCAN; });
-                    if (overscanInstalled) apps = apps.filter(function (a) { return !/^org\.tizen\.browser/.test(a.id); });
-                    saveAppCache(rawApps, rawSys);        // v8.7.57: the last list, to draw the Home Screen at once at the next start
-                    resolve(order(dedupe(apps)));
-                }, function () {
-                    resolve([]);            // enumeration refused: no apps, and no pretend ones
-                });
-            } catch (e) {
-                resolve([]);
+                    setTimeout(function () { if (!done) attempt(n + 1); }, gaps[n - 1] || 1000);
+                }, tryMs);
+                try {
+                    global.tizen.application.getAppsInfo(function (list) { settle(true, list || [], ""); },
+                                                       function (e) { settle(false, null, "the screen refused: " + errName(e)); });
+                } catch (e) { settle(false, null, "the call threw: " + errName(e)); }
             }
+            attempt(1);
         });
     }
+
+    /* The answer, turned into the Home Screen's list. Unchanged from v8.9.146 apart from being a function of its own. */
+    function fromList(list) {
+        var apps = [], systems = [], rawApps = [], rawSys = [];
+        for (var i = 0; i < list.length; i++) {
+            var a = list[i];
+            // `show:true` == meant to appear in the real Samsung menu.
+            // This is what strips the ~250 internal services.
+            if (!a.show && !isDummyYouTube(a.id, a.name)) continue;
+            if (BLOCKLIST[a.id]) continue;
+            if (!isRealApp(a.id, a.name)) {
+                // Kept aside, not dropped: Settings › Apps › System Components shows it again
+                if (looksLikeSystem(a.id, a.name)) {
+                    var sy = decorate({ id: a.id, name: a.name, icon: a.iconPath });
+                    sy.system = true;
+                    systems.push(sy);
+                    rawSys.push({ id: a.id, name: a.name, icon: a.iconPath });
+                }
+                continue;
+            }
+            apps.push(decorate({ id: a.id, name: a.name, icon: a.iconPath }));
+            rawApps.push({ id: a.id, name: a.name, icon: a.iconPath });
+        }
+        systemApps = systems;
+        // A screen that answers with nothing gets nothing: the demo apps are for the PC
+        // preview only. Showing them here made the launcher look populated when the
+        // enumeration had in fact failed.
+        if (!apps.length) return [];
+        // Overscan takes the place of Samsung Internet
+        overscanInstalled = apps.some(function (a) { return a.id === OVERSCAN; });
+        if (overscanInstalled) apps = apps.filter(function (a) { return !/^org\.tizen\.browser/.test(a.id); });
+        saveAppCache(rawApps, rawSys);        // v8.7.57: the last list, to draw the Home Screen at once at the next start
+        return order(dedupe(apps));
+    }
+
+    /* v8.9.147: an unanswered list is said out loud, and the last saved list is what the Home Screen keeps.
+       An empty Home Screen drawn from no answer at all looked like "the apps are gone". */
+    function appsFailed(err) {
+        var st = appsStatus, cached = cachedApps();
+        var reason = (st && st.reason) || (err && err.message) || "no answer";
+        try { if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("apps", "app list: " + reason, "apps.loadApps"); } catch (e) {}
+        try {
+            if (global.APL.toast) {
+                global.APL.toast(global.APL.t("The screen did not answer the app list after {n} tries ({s} s)", {
+                    n: (st && st.tries) || APPS_TRIES, s: Math.round(((st && st.ms) || 0) / 1000)
+                }) + " — " + (cached && cached.length ? global.APL.t("showing the last list the screen gave")
+                                                      : global.APL.t("no saved list: the screen gave no apps")), true);
+            }
+        } catch (eT) {}
+        return cached || [];
+    }
+
+    function loadApps(opts) {      /* opts only shortens the retry for tests; every caller passes nothing */
+        if (!hasTizen()) return Promise.resolve(order(DEMO_APPS.map(decorate)));
+        return appsInfo(opts && opts.tries, opts && opts.ms, opts && opts.gaps).then(function (list) {
+            try { return fromList(list); } catch (e) { return appsFailed(e); }
+        }, function (err) { return appsFailed(err); });
+    }
+
+    /* The last outcome of the app list, read by Settings › Apps and the Error Report. */
+    function lastAppsStatus() { return { ok: appsStatus.ok, tries: appsStatus.tries, ms: appsStatus.ms, reason: appsStatus.reason, at: appsStatus.at }; }
 
     /* Websites added as apps (they open in Internet). The list is
        personal: "webApps" in js/keys.local.js (never published), filled in
@@ -585,6 +650,8 @@
     global.APL = global.APL || {};
     global.APL.loadApps = loadApps;
     global.APL.cachedApps = cachedApps;
+    global.APL.appsStatus = lastAppsStatus;      /* v8.9.147: the last outcome of the app list (Settings › Apps, Error Report) */
+    global.APL.appsInfo = appsInfo;              /* v8.9.147: the retry itself (tests ask with shorter numbers) */
     /* The Samsung services and plugins kept aside (system:true), for Settings › Apps */
     global.APL.systemApps = function () { return systemApps.slice(); };
     global.APL.isInstalled = isInstalled;

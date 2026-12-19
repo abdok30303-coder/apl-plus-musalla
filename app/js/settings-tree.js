@@ -379,7 +379,7 @@
             if (!st.kv) return APL.t("No answer");
             if (st.kv.disabled === "1") return APL.t("Uninstalled");
             return runState(st.kv.alive);
-        }, function () { return APL.t("No answer"); });
+        }, function (e) { return APL.t("No answer") + (e && e.message ? " (" + e.message + ")" : ""); });
     }
 
     function openAirPlayKeepOff() {
@@ -416,7 +416,7 @@
             var st = splitStatus(out, "AIRPLAY_STATUS");
             if (!st.kv) return APL.t("No answer");
             return (st.kv.keepoff === "1" ? APL.t("Enabled") : APL.t("Disabled")) + " · " + (st.kv.running === "0" ? APL.t("service stopped") : APL.t("service running"));
-        }, function () { return APL.t("No answer"); });
+        }, function (e) { return APL.t("No answer") + (e && e.message ? " (" + e.message + ")" : ""); });
     }
     /* v8.7.21: world support for the prayer times and the weather. */
     function weatherOptions() { return [["same", APL.t("Same as prayer city")]].concat(cityOptions()); }
@@ -1350,7 +1350,13 @@
                                 APL.toast(APL.t("Starting Vetro's service…"), true);
                                 sys.restartVetroService().then(function () {
                                     APL.toast(APL.t("Vetro's service was started. Give it up to a minute."), true);
-                                }, function (e) { APL.toast((e && e.message) || APL.t("Vetro is not responding")); });
+                                }, function (e) {
+                                    /* v8.9.147: the reason, in a box that can be read - a one-line toast used to cut
+                                       it to "unknown error" with nothing to act on. */
+                                    APL.alert({ title: APL.t("Restart Vetro Service"),
+                                                message: (e && e.message) || APL.t("Vetro is not responding"),
+                                                buttons: [{ label: APL.t("OK") }] });
+                                });
                             } }
                         ]
                     });

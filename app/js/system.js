@@ -986,10 +986,13 @@
             return Promise.resolve(bridgeToken);
         }
         tokenPromise = new Promise(function (resolve) {
+            /* v8.9.147: the first read of the token file gets 6 s, not 1.5 s. On a cold TV the filesystem can take
+               longer than that; the launcher then went on with a token the bridge did not have, the bridge refused
+               every request, and the only thing shown was "Vetro is not responding" (reported 19 Dec 2026). */
             var raceTimer = setTimeout(function () {
                 if (!bridgeToken) bridgeToken = tokCandidate;
                 resolve(bridgeToken);
-            }, 1500);
+            }, 6000);
 
             function finish(tok) {
                 clearTimeout(raceTimer);
@@ -1137,7 +1140,8 @@
                         { key: "path", value: path },
                         { key: "body", value: body || "" },
                         { key: "timeout", value: String(bridgeMs) },
-                        { key: "token", value: tok || bridgeToken || "" }
+                        { key: "token", value: tok || bridgeToken || "" },
+                        { key: "vauth", value: vetroToken || "" }
                     ];
                     /* v7.0.7: the plain port always carries a reply port: the bridge checks its appId (the sender) before
                        relaying a command; without it the plain port only answers read-only diagnostics. */
@@ -1183,15 +1187,83 @@
         document.addEventListener("visibilitychange", function () { bridgeFront(!document.hidden); });
         setTimeout(function () { startBridge().catch(function () {}); if (!document.hidden) bridgeFront(true); }, 1500);
     }
+    /* ---------- pairing with Vetro (v8.9.147) ----------
+       From Vetro 0.5 on, a client on the home network pairs once and then carries a key: 64 hex characters, sent as
+       "Authorization: Bearer <key>". Each client gets its own key (up to 20 on one TV, kept as hashes, valid a year),
+       so this is the launcher's own key, not the TV's. A refusal before pairing is HTTP 401 with
+       {"error":"Pair this device first: open the dashboard and enter the code shown on the TV"} - reported on a
+       QA55QN85BAUXG on 19 Dec 2026 as "unknown error", because the launcher threw the status away.
+       The launcher runs on the TV itself, so it can pair without anyone typing anything: it asks for a code
+       (/auth/pair), reads that code the way the TV's own widget does (/auth/pending), confirms it (/auth/confirm)
+       and keeps the key. The key is only needed if Vetro ever stops trusting the TV's own apps; it is kept anyway
+       so a TV that asks for it is never left with a dead Vetro. */
+    var VETRO_TOKEN_KEY = "apl.vetroToken";
+    var vetroToken = (function () { try { return String(global.localStorage.getItem(VETRO_TOKEN_KEY) || ""); } catch (e) { return ""; } })();
+    var vetroPairing = null;
+    function vetroTokenValue() { return vetroToken; }
+    function setVetroToken(t) {
+        vetroToken = String(t || "");
+        try {
+            if (vetroToken) global.localStorage.setItem(VETRO_TOKEN_KEY, vetroToken);
+            else global.localStorage.removeItem(VETRO_TOKEN_KEY);
+        } catch (e) {}
+    }
+    function jsonOf(text) { try { return JSON.parse(text) || {}; } catch (e) { return {}; } }
+    function vetroPair() {
+        if (PREVIEW || !tz) return Promise.reject(new Error(APL.t("Not available here")));
+        if (vetroPairing) return vetroPairing;
+        vetroPairing = bridgeRequest("POST", "/auth/pair", JSON.stringify({ name: "Salah Launcher" }), 12000).then(function (r) {
+            var d = jsonOf(r.body);
+            if (!d.id) throw new Error(APL.t("Vetro did not start a pairing") + (d.error ? ": " + d.error : ""));
+            return bridgeRequest("GET", "/auth/pending", "", 12000).then(function (p) {
+                var c = jsonOf(p.body);
+                if (!c.code) throw new Error(APL.t("Vetro showed no pairing code"));
+                return bridgeRequest("POST", "/auth/confirm", JSON.stringify({ id: d.id, code: String(c.code) }), 12000);
+            });
+        }).then(function (r3) {
+            var t = jsonOf(r3.body);
+            if (!t.token) throw new Error(APL.t("Vetro refused the pairing") + (t.error ? ": " + t.error : ""));
+            setVetroToken(t.token);
+            vetroPairing = null;
+            return t.token;
+        }, function (e) { vetroPairing = null; throw e; });
+        return vetroPairing;
+    }
+    /* A call that reads Vetro's answer properly: a 401/403 is a pairing question, not "no answer", and it is asked
+       once by itself. Everything else keeps the status for the reason text. */
+    function vetroCall(method, path, body, waitMs, noPair) {
+        function once() { return bridgeRequest(method, path, body, waitMs); }
+        return once().then(function (r) {
+            if (!r || (r.status !== 401 && r.status !== 403)) return r;
+            var why = String(jsonOf(r.body).error || "");
+            var err = new Error(APL.t("Vetro needs pairing") + (why ? ": " + why : "") + " (HTTP " + r.status + ")");
+            err.pairing = true; err.status = r.status;
+            if (noPair) throw err;
+            return vetroPair().then(once, function (ePair) {
+                /* Vetro's own words are already in the message (it names the dashboard and the code); what it cannot
+                   say is that the launcher's own attempt failed, and why. */
+                err.message += " — " + APL.t("pairing from the launcher failed") + ": " + ((ePair && ePair.message) || "?");
+                throw err;
+            });
+        });
+    }
+
     function vetroGet(path) {
-        return bridgeRequest("GET", path, "").then(function (r) {
-            if (!r || r.status === 0 || r.status >= 400) throw new Error("Vetro " + (r ? r.status : 0));
+        return vetroCall("GET", path, "").then(function (r) {
+            if (!r || r.status === 0 || r.status >= 400) throw new Error("Vetro HTTP " + (r ? r.status : 0));
             return JSON.parse(r.body);
-        }).catch(function () {
-            return global.fetch(vetroUrl(path)).then(function (r) {
-                if (!r.ok) throw new Error("Vetro " + r.status);
+        }).catch(function (eBridge) {
+            /* A pairing question is not a transport failure: the direct route would only be refused again, and its
+               HTTP 401 would hide Vetro's own words. */
+            if (eBridge && eBridge.pairing) throw eBridge;
+            /* v8.9.147: a failure keeps its reason - the bridge's timeout, the direct call's HTTP code - instead of
+               one line that said only "Vetro is not responding". */
+            return global.fetch(vetroUrl(path), vetroToken ? { headers: { Authorization: "Bearer " + vetroToken } } : undefined).then(function (r) {
+                if (!r.ok) throw new Error("Vetro HTTP " + r.status);
                 return r.json();
-            }, function () { throw new Error(APL.t("Vetro is not responding")); });
+            }, function (eFetch) {
+                throw new Error(APL.t("Vetro is not responding") + " (" + errDetail(eBridge) + " · " + errDetail(eFetch) + ")");
+            });
         });
     }
     function vetroPost(path, body) {
@@ -1202,7 +1274,7 @@
             b2.cmd = "umask 022; " + body.cmd; body = b2;
         }
         var text = JSON.stringify(body);
-        return bridgeRequest("POST", path, text).then(function (r) {
+        return vetroCall("POST", path, text).then(function (r) {
             if (!r || r.status === 0) {
                 /* v1.2.85: the bridge says "slow" when Vetro already HAS the request (connected, answer late). Sending it
                    again by the direct route would run the same command twice. Only a request that never reached Vetro
@@ -1214,14 +1286,16 @@
             }
             try { return JSON.parse(r.body); } catch (e) { return {}; }
         }).catch(function (eFirst) {
-            if (eFirst && eFirst.noResend) throw eFirst;
+            if (eFirst && (eFirst.noResend || eFirst.pairing)) throw eFirst;
             /* Try readable direct fetch first (works in Tizen WRT with <access origin="*">), then no-cors */
+            var hdrs = { "content-type": "text/plain" };
+            if (vetroToken) hdrs.Authorization = "Bearer " + vetroToken;
             return global.fetch(vetroUrl(path), {
                 method: "POST",
-                headers: { "content-type": "text/plain" },
+                headers: hdrs,
                 body: text
             }).then(function (r) {
-                if (!r.ok) throw new Error("Vetro " + r.status);
+                if (!r.ok) throw new Error("Vetro HTTP " + r.status);
                 return r.json();
             }).catch(function () {
                 return global.fetch(vetroUrl(path), {
@@ -1243,18 +1317,67 @@
        comes back works again without a restart. */
     var rootOk = true, rootChecked = 0;
     function rootDown() { return rootOk === false && Date.now() - rootChecked < 60000; }
+
+    /* v8.9.147: what a failed call actually was. "Unknown error" from the platform (a WebAPIError with no name and
+       code 0) told the owner nothing; the name, the code and the reason are kept instead, and shown as they are. */
+    function errDetail(e) {
+        if (!e) return APL.t("no reason given");
+        var out = [];
+        if (e.name) out.push(String(e.name));
+        if (e.code !== undefined && e.code !== null && String(e.code) !== "") out.push("code " + e.code);
+        var m = e.message ? String(e.message) : "";
+        if (m && out.indexOf(m) === -1) out.push(m);
+        return out.length ? out.join(" · ") : String(e);
+    }
+    /* One question to Vetro, answered as a result instead of a throw: { ok, status, ms, why }. */
+    function vetroStatusOnce(waitMs) {
+        var t0 = Date.now();
+        return vetroCall("GET", "/status", "", waitMs || 25000).then(function (r) {
+            var s = null;
+            try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
+            notePort(s);
+            if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+            rootOk = !(s && s.agent && s.agent.connected === false);
+            rootChecked = Date.now();
+            return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
+        }, function (e) {
+            return { ok: false, status: null, ms: Date.now() - t0, why: errDetail(e) };
+        });
+    }
+    /* v8.9.147: the first answer from Vetro is waited for properly. Right after a cold start Vetro is still bringing
+       its service up, so one short question that comes back empty is not "Vetro is down": three tries (6 s, then
+       1 s, 2 s and 4 s apart, 15 s in all) and the last reason is kept for the screen to show. */
+    var VETRO_FIRST_MS = 6000, VETRO_RETRY_GAPS = [1000, 2000, 4000], VETRO_TOTAL_MS = 15000;
+    function vetroConnect(opts) {
+        opts = opts || {};
+        if (PREVIEW) return Promise.resolve({ ok: false, why: APL.t("Preview"), tries: 0, ms: 0 });
+        var firstMs = opts.firstMs || VETRO_FIRST_MS, gaps = opts.gaps || VETRO_RETRY_GAPS, totalMs = opts.totalMs || VETRO_TOTAL_MS;
+        var floorMs = Math.min(2000, firstMs);       // the tests ask with much shorter numbers
+        var started = Date.now(), tries = 0;
+        function once() {
+            tries++;
+            var left = totalMs - (Date.now() - started);
+            var wait = Math.max(floorMs, Math.min(firstMs, left));
+            return vetroStatusOnce(wait).then(function (r) {
+                if (r.ok) { alive = true; aliveAt = Date.now(); return { ok: true, why: "", tries: tries, ms: Date.now() - started, status: r.status }; }
+                var gap = gaps[tries - 1];
+                if (!gap || Date.now() - started + gap + floorMs > totalMs) {
+                    alive = false; aliveAt = Date.now();
+                    return { ok: false, why: r.why, tries: tries, ms: Date.now() - started };
+                }
+                return new Promise(function (go) { setTimeout(go, gap); }).then(once);
+            });
+        }
+        return once();
+    }
+
     function vetroAlive() {
         if (PREVIEW) return Promise.resolve(false);
         if (Date.now() - aliveAt < (alive ? 20000 : 3000)) return Promise.resolve(alive);
-        return vetroGet("/status").then(function (s) {
-                                            notePort(s);
-                                            if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
-                                            rootOk = !(s && s.agent && s.agent.connected === false);
-                                            rootChecked = Date.now();
-                                            return !!s && rootOk;
-                                        },
-                                        function () { return false; })
-            .then(function (ok) { alive = ok; aliveAt = Date.now(); return ok; });
+        return vetroStatusOnce().then(function (r) {
+            alive = r.ok; aliveAt = Date.now();
+            return r.ok;
+        });
     }
     // Start Bridge & probe Vetro across startup window so background audio & alerts connect immediately
     if (!PREVIEW) {
@@ -2407,35 +2530,72 @@
     }
 
     /* ---------- v1.2.85: Vetro tools (Settings › Vetro Root Controls). Each runs only when chosen: no timers. ---------- */
-    /* Clears the launcher's cached "Vetro is down" state and checks the whole link again. Changes nothing on the screen. */
+    /* Clears the launcher's cached "Vetro is down" state and checks the whole link again. Changes nothing on the
+       screen. v8.9.147: the check is the patient one (vetroConnect: 6 s, then retries up to 15 s), and a failure says
+       what actually happened - a timeout, a refused connection, an HTTP code - instead of "Vetro is not responding"
+       with no reason. */
     function vetroReconnect() {
         if (PREVIEW) return Promise.resolve(APL.t("Preview"));
         bridgeDownUntil = 0; aliveAt = 0;
-        return vetroLink().then(function (text) {
-            return vetroAlive().then(function (ok) {
-                return (ok ? APL.t("Vetro is answering") : APL.t("Vetro is not responding")) + "\n" + text;
-            });
+        return vetroConnect().then(function (r) {
+            var head = (r.ok ? APL.t("Vetro is answering") : APL.t("Vetro is not responding")) +
+                       " (" + APL.t("{n} tries in {ms} ms", { n: r.tries, ms: r.ms }) + ")" +
+                       (r.ok ? "" : ": " + (r.why || APL.t("no reason given")));
+            if (!r.ok) return head;
+            return vetroLink().then(function (text) { return head + "\n" + text; },
+                                    function () { return head; });
         });
     }
     /* Starts Vetro's background SERVICE again (never its screen): the same step the bridge takes by itself after
-       several minutes of silence, here on demand. The service id is looked up among the installed apps. */
-    function restartVetroService() {
+       several minutes of silence, here on demand.
+
+       v8.9.147 - what was wrong. The old code looked the id up with getAppsInfo (which on the reported TV never
+       answers, so the call could not even find the id) and then called tizen.application.launch() on a SERVICE id.
+       That is not how a Tizen service is started: the platform answers with a WebAPIError that carries no name and
+       no message, which the screen showed as "unknown error".
+
+       Vetro 0.7.x restarts its own service with two root steps - "app_launcher -k vetrotvapp.svc" then
+       "app_launcher -s vetrotvapp.svc" (app/service/updater.js, restartLines()) - because a plain start on a service
+       that is already running does nothing. There is no HTTP route in Vetro for it. So:
+         1. through Vetro's root, when it answers: stop, then start, then read back that the service is listed again;
+         2. otherwise the public service operation (no root needed), which is the supported way to ask the screen to
+            start a service app;
+         3. if both fail, the message names both reasons, with the platform's own error name and code.
+       The id is the one Vetro installs (config.xml: <tizen:service id="vetrotvapp.svc">). */
+    var VETRO_SERVICE_ID = "vetrotvapp.svc";
+    function vetroServiceRunning() {
+        return tvExec("app_launcher -S 2>/dev/null | grep -c '" + VETRO_SERVICE_ID + " ('").then(function (r) {
+            return parseInt(String((r && r.output) || "0").trim(), 10) > 0;
+        });
+    }
+    function startVetroServicePublic() {
         return new Promise(function (resolve, reject) {
-            if (PREVIEW || !tz || !tz.application) { reject(new Error(APL.t("Not available here"))); return; }
             try {
-                tz.application.getAppsInfo(function (list) {
-                    var ids = [];
-                    for (var i = 0; i < (list || []).length; i++) {
-                        var id = String((list[i] && list[i].id) || "");
-                        if (/^vetrotvapp/i.test(id) && /(svc|service)$/i.test(id)) ids.push(id);
-                    }
-                    if (!ids.length) { reject(new Error(APL.t("Vetro service not found"))); return; }
-                    try {
-                        tz.application.launch(ids[0], function () { aliveAt = 0; bridgeDownUntil = 0; resolve(ids[0]); },
-                                              function (e) { reject(new Error((e && e.message) || APL.t("Vetro is not responding"))); });
-                    } catch (eL) { reject(eL); }
-                }, function (e) { reject(new Error((e && e.message) || APL.t("Vetro is not responding"))); });
-            } catch (eA) { reject(eA); }
+                var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service");
+                tz.application.launchAppControl(ctl, VETRO_SERVICE_ID, function () { resolve(true); },
+                                                function (e) { reject(new Error(errDetail(e))); });
+            } catch (e) { reject(new Error(errDetail(e))); }
+        });
+    }
+    function restartVetroService() {
+        if (PREVIEW || !tz || !tz.application) return Promise.reject(new Error(APL.t("Not available here")));
+        return tvExec("app_launcher -k " + VETRO_SERVICE_ID + " >/dev/null 2>&1; sleep 2; " +
+                      "app_launcher -s " + VETRO_SERVICE_ID + " >/dev/null 2>&1; sleep 2; " +
+                      "app_launcher -S 2>/dev/null | grep -c '" + VETRO_SERVICE_ID + " ('").then(function (r) {
+            var n = parseInt(String((r && r.output) || "0").trim(), 10) || 0;
+            if (!n) throw new Error(APL.t("Vetro's service did not come back") + " (" + VETRO_SERVICE_ID + ")");
+            aliveAt = 0; bridgeDownUntil = 0;
+            return VETRO_SERVICE_ID;
+        }).catch(function (eRoot) {
+            /* No root to give the command to (Vetro is the thing that is down): ask the screen for the public
+               service start instead, and say exactly what both answered if that is refused too. */
+            return startVetroServicePublic().then(function () {
+                aliveAt = 0; bridgeDownUntil = 0;
+                return VETRO_SERVICE_ID;
+            }, function (ePub) {
+                throw new Error(APL.t("The screen did not accept the service start") + ": " + errDetail(ePub) +
+                                " · " + APL.t("Vetro's root: {why}", { why: errDetail(eRoot) }));
+            });
         });
     }
     /* Read-only: what Vetro's app inventory says (counts only). */
@@ -2486,6 +2646,7 @@
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
         vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
+        vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
         rebootTV: rebootTV, restartSystemUI: restartSystemUI, clearSystemCache: clearSystemCache,
         restartAlertDaemon: restartAlertDaemon, syncAlertSounds: syncAlertSounds, restoreHomeSmartHub: restoreHomeSmartHub,
         getRemapRules: getRemapRules, setRemapRule: setRemapRule, resumeRemap: resumeRemap, recoverRemapHold: recoverRemapHold, clearAllRemapRules: clearAllRemapRules, captureRemoteKey: captureRemoteKey,

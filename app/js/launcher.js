@@ -988,21 +988,51 @@
        and the big video apps: never a screen service. TizenTube stays ready (20 s from cold). */
     var KEEP_OPEN = /^(APLMusalla\.|APLauncher\.|apl\.launcher\.|xvvl3S1bvH\.|vetrotvapp)/;
     var VIDEO_APPS = ["org.tizen.netflix-app", "org.tizen.primevideo", "HEPsqFNie0.tvplusstandalone"];   // their tile carries a different id
-    function memoryLeft() {
-        return APL.sys.exec("awk '/MemAvailable|SwapFree/{s+=$2} END{print s}' /proc/meminfo").then(function (r) { return parseInt(r.output, 10) || 0; });
+    /* v8.9.147: the memory figure needs an answer, not a zero. Reported on a QA55QN85BAUXG (Tizen 6.5, firmware
+       T-PTMUABC-1722.1): "3 apps closed, 0 MB freed". The read went through Vetro's root, and a refused command
+       (ok:false) or an empty answer became parseInt(...) || 0 - a made-up zero that says "nothing was freed" when
+       in fact nothing was read. Vetro's own diagnostics read the same line on that TV ("MemAvailable:" in
+       /proc/meminfo, service/screen-status.js), so the source stays; what is added is a second, root-free source
+       (the public MEMORY property of systeminfo) and an honest "not available" when neither answers. Both readings
+       are in kB. */
+    function memPropertyKb() {
+        return new Promise(function (resolve, reject) {
+            try {
+                if (global.tizen && global.tizen.systeminfo && global.tizen.systeminfo.getPropertyValue) {
+                    global.tizen.systeminfo.getPropertyValue("MEMORY", function (m) {
+                        var a = m && (m.availableMemory !== undefined ? m.availableMemory : m.available);
+                        if (!(a > 0)) { reject(new Error(APL.t("Memory could not be read"))); return; }
+                        resolve(a > 50000000 ? Math.round(a / 1024) : Math.round(a));   // the property is kB; bytes are taken as bytes
+                    }, function () { reject(new Error(APL.t("Memory could not be read"))); });
+                    return;
+                }
+            } catch (e) {}
+            reject(new Error(APL.t("Memory could not be read")));
+        });
+    }
+    function memAvailableKb() {
+        return APL.sys.exec("awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null").then(function (r) {
+            if (r && r.ok === false) return memPropertyKb();
+            var kb = parseInt(String((r && r.output) || "").trim(), 10);
+            return kb > 0 ? kb : memPropertyKb();
+        }, function () { return memPropertyKb(); });
     }
     APL.freeMemory = function () {
         return APL.sys.runningApps().then(function (ids) {
             var known = allApps.filter(function (a) { return !a.virtual; }).map(function (a) { return a.id; }).concat(VIDEO_APPS);   // not Samsung's YouTube: it comes back by itself within 25 s
             var open = ids.filter(function (id) { return known.indexOf(id) !== -1 && !KEEP_OPEN.test(id); });
             if (!open.length) { toast(APL.t("No apps to close"), true); return; }
-            return memoryLeft().then(function (before) {
+            return memAvailableKb().then(function (before) {
                 var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 1";
-                return APL.sys.exec(cmd).then(memoryLeft).then(function (after) {
-                    var freed = Math.max(0, Math.round((after - before) / 1024));
-                    toast(open.length > 1 ? APL.t("{n} apps closed: {mb} MB freed", { n: open.length, mb: freed }) : APL.t("{n} app closed: {mb} MB freed", { n: open.length, mb: freed }), true);
-                });
-            });
+                return APL.sys.exec(cmd).then(memAvailableKb).then(function (after) {
+                    var freed = Math.round((after - before) / 1024);
+                    var closed = open.length > 1 ? APL.t("{n} apps closed", { n: open.length }) : APL.t("{n} app closed", { n: open.length });
+                    /* No measured gain is said as it is: "0 MB freed" reads like a broken number, and a negative
+                       difference (another app took the memory) is never shown as freed. */
+                    toast(freed > 0 ? closed + ": " + APL.t("{mb} MB freed", { mb: freed })
+                                    : closed + ": " + APL.t("no measurable change in available memory"), true);
+                }, function (e) { toast((e && e.message) || APL.t("Memory could not be read"), true); });
+            }, function (e) { toast((e && e.message) || APL.t("Memory could not be read"), true); });
         }).catch(function (e) { toast(e.message); });
     };
 
@@ -1445,7 +1475,19 @@
         var cachedList = APL.cachedApps ? APL.cachedApps() : null;
         var fromCache = !!(cachedList && cachedList.length);
         var realList = APL.loadApps();
+        /* v8.9.147: a screen that never answers the app list must not leave the splash up for good (reported from a
+           QA55QN85BAUXG on Tizen 6.5, where getAppsInfo takes the question and never calls back). The list has three
+           tries of its own (apps.js, 18 s at worst): at 9 s the splash says what it is waiting for, and at 20 s it
+           goes away so the remote is never left on a dead screen. Both timers are cleared the moment a list arrives. */
+        var splashNote = setTimeout(function () {
+            try { dom.boot.querySelector(".boot__name").textContent = APL.t("The screen has not answered the app list yet"); } catch (eS) {}
+        }, 9000);
+        var splashGone = setTimeout(function () {
+            try { dom.boot.classList.add("is-hidden"); } catch (eS2) {}
+        }, 20000);
+        function clearSplashTimers() { try { clearTimeout(splashNote); clearTimeout(splashGone); } catch (eC) {} }
         (fromCache ? Promise.resolve(cachedList) : realList).then(function (list) {
+            clearSplashTimers();
             buildList(list);
             watchPackages();
             setTimeout(preloadDock, 400);
@@ -1474,6 +1516,7 @@
             if (!fromCache && requestedAction()) runAction(requestedAction());   // opened for a specific reason: TizenTube, App Switcher…
             setTimeout(function () { dom.boot.classList.add("is-hidden"); }, 120);
         }).catch(function (eBoot) {   /* v8.9.97: a throw in start-up must not leave the splash up forever */
+            clearSplashTimers();
             try { global.APL_BOOT_ERR = String(eBoot && eBoot.message || eBoot); if (global.APL_ERRLOG && global.APL_ERRLOG.push) global.APL_ERRLOG.push("boot", global.APL_BOOT_ERR, "launcher.boot"); } catch (eL) {}
             try { dom.boot.classList.add("is-hidden"); } catch (eH) {}
         });
