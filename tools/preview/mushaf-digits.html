@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>mushaf ayah number: before / after</title>
+<style>
+  @font-face { font-family: "UthmanicHafs"; src: url("fonts/UthmanicHafs.woff2") format("woff2"); font-display: block; }
+  html, body { margin: 0; background: #0b0f14; color: #e8eef5; font-family: system-ui, sans-serif; }
+  .wrap { padding: 24px 40px; }
+  h2 { font-size: 20px; margin: 18px 0 6px; font-weight: 500; color: #9fb3c8; }
+  .line { font-family: "UthmanicHafs", "Amiri Quran", serif; direction: rtl; text-align: center;
+          font-size: 44px; line-height: 1.9; color: #f3f7fb; margin: 4px 0 14px; }
+  /* the reader's own rule, from app/css/custom.css:1573 */
+  .mq__ayah-number { color: #2f9e6a; font-size: .7em; white-space: nowrap; }
+  .tag { font-size: 14px; color: #7d8fa3; margin: 0 0 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>البقرة — أرقام الآيات (1920×1080)</h2>
+  <p class="tag">قبل: APL.digits() على إعداد «1 2 3» (الافتراضي)</p>
+  <div class="line" id="before">ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ <span class="mq__ayah-number"> ﴿2﴾ </span></div>
+  <p class="tag">بعد: أرقام عربية-هندية داخل المصحف</p>
+  <div class="line" id="after">ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ <span class="mq__ayah-number"> ﴿٢﴾ </span></div>
+
+  <h2>آية ١ و٩ و١٠ و١٢٣ و٢٨٦</h2>
+  <p class="tag">قبل</p>
+  <div class="line">بِسْمِ ٱللَّهِ <span class="mq__ayah-number"> ﴿1﴾ </span> · ٱلْحَمْدُ <span class="mq__ayah-number"> ﴿9﴾ </span> · ٱلَّذِينَ <span class="mq__ayah-number"> ﴿10﴾ </span> · فَإِذَا <span class="mq__ayah-number"> ﴿123﴾ </span> · لَا يُكَلِّفُ <span class="mq__ayah-number"> ﴿286﴾ </span></div>
+  <p class="tag">بعد</p>
+  <div class="line">بِسْمِ ٱللَّهِ <span class="mq__ayah-number"> ﴿١﴾ </span> · ٱلْحَمْدُ <span class="mq__ayah-number"> ﴿٩﴾ </span> · ٱلَّذِينَ <span class="mq__ayah-number"> ﴿١٠﴾ </span> · فَإِذَا <span class="mq__ayah-number"> ﴿١٢٣﴾ </span> · لَا يُكَلِّفُ <span class="mq__ayah-number"> ﴿٢٨٦﴾ </span></div>
+</div>
+</body>
+</html>

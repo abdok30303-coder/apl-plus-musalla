@@ -165,7 +165,19 @@
         radio: '<circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
         back: '<path d="M4 12h16m-6-6 6 6-6 6"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
     };
-    function dg(n) { return APL.digits ? APL.digits(String(n)) : String(n); }
+    /* v8.9.148 (user, 19 Dec 2026): every number in the mushaf is Arabic-Indic in Arabic - the verse number inside
+       its marker first of all, then the juz, the page, the surah's verse count, the index cards and the search hits.
+       APL.digits() follows the screen's own digit setting (Settings > General & Privacy > Digits, "1 2 3" by default,
+       made for the clock, the weather and the menus), which is why the mushaf printed 123 instead of ١٢٣: a verse
+       number is part of the Arabic text of the page, not a reading of a setting. English and French are untouched. */
+    var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+    function dg(n) {
+        var s = String(n);
+        if (APL.lang === "ar") {
+            return s.replace(/[0-9]/g, function (d) { return AR_DIGITS.charAt(+d); });
+        }
+        return APL.digits ? APL.digits(s) : s;
+    }
     function el(tag, cls, text) {
         var n = document.createElement(tag);
         if (cls) n.className = cls;
