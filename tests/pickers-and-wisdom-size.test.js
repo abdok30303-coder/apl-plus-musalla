@@ -42,8 +42,11 @@ var floor = /var FS_MIN = (\d+), FS_MAX = (\d+), LONG_AT = (\d+);/.exec(hk);
 assert.ok(floor, "FS_MIN/FS_MAX/LONG_AT were not found");
 assert.ok(parseInt(floor[1], 10) >= 48, "the reader floor is below 48px (a television three metres away)");
 assert.ok(/n <= 350 \? 60 : 52/.test(hk), "the long-text tiers are not 60/52");
-/* 17 Dec 2026 (owner, 5:51am): «الفيضان مرفوض» - the frame decides the size, not a floor of its own */
-assert.ok(/while \(overflows\(\) && fs > 28 &&/.test(hk), "the forced shrink stops above 28px, so a passage can spill");
+/* 19 Dec 2026 (owner): «متصغّرش النص عشان تدخّل النص كله - كبّر الخط وسيب النص يكمل سطور/يتنقل» - the shrink
+   under the floor is gone; a passage the frame cannot hold at the floor turns pages instead */
+assert.ok(hk.indexOf("fs > 28") < 0, "the reader still shrinks a passage under the television floor");
+assert.ok(/Math\.max\(want, floor\)/.test(hk), "the size is not the larger of the ladder and the floor");
+assert.ok(/function scrollBy\(px\)/.test(hk), "the reader cannot scroll a long passage");
 assert.ok(/tr\.bottom > br\.bottom \+ 1 \|\| tr\.top < br\.top - 1/.test(hk),
     "overflows() does not measure the text against the body it sits in");
 assert.ok(/function canDropMedallion\(\) \{\s*var t = readerTheme\(\);/.test(hk),

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><base href="../../app/"><title>hikam reader measurement</title></head>
+<body>
+<script>
+/* v8.9.148: measures the REAL reader overlay (app/js/hikam.js) at this window size, with real wisdoms from the
+   library, and prints what the reader did: the size it chose, the lines it holds, and the pages a passage needs.
+   Run through a local server from the repo root (python3 -m http.server), then
+   tools/preview/hikam-harness.html            - the longest wisdom in the library
+   tools/preview/hikam-harness.html?show=445   - the wisdom nearest 445 letters
+   tools/preview/hikam-harness.html?page=3     - the third page of it
+   The live line is rewritten every frame, so the numbers in the picture always describe the picture. */
+(function () {
+    var prefs = { hikamSize: 100 };
+    window.APL = {
+        lang: "ar", locale: "ar", digits: function (s) { return String(s).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); }); },
+        t: function (s) { return s; }, tx: function (s) { return s; }, enx: function (s) { return s; },
+        toast: function () {}, later: function (f) { setTimeout(f, 0); },
+        sound: { select: function () {}, back: function () {}, tick: function () {} },
+        sys: { pref: function (k, d) { return prefs[k] === undefined ? d : prefs[k]; }, setPref: function () {}, rootDown: function () { return false; } },
+        KEY: { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, RETURN: 10009, CHANNEL_UP: 427, CHANNEL_DOWN: 428, ESC: 27 }
+    };
+    window.APL.timers = { every: function () {}, after: function (ms, f) { return setTimeout(f, ms); } };
+})();
+</script>
+<script src="js/hikam.js"></script>
+<script>
+(function () {
+    var out = [];
+    function get(url) {
+        return new Promise(function (ok, no) {
+            var r = new XMLHttpRequest(); r.open("GET", url, true);
+            r.onload = function () { try { ok(JSON.parse(r.responseText)); } catch (e) { no(e); } };
+            r.onerror = function () { no(new Error("xhr " + url)); };
+            r.send();
+        });
+    }
+    function stats(label, text) {
+        var st = window.APL.hikam._state();
+        st.text.textContent = text;
+        st.text.style.fontSize = "";
+        window.APL.hikam._size();
+        var cs = getComputedStyle(st.text), fs = parseFloat(cs.fontSize) || 0, lh = parseFloat(cs.lineHeight) || fs * 1.75;
+        var pg = (window.APL.hikam._page ? window.APL.hikam._page() : {}) || {};
+        var bodyH = st.bodyEl.clientHeight, need = st.text.scrollHeight;
+        out.push(label + " | letters=" + text.length + " | font=" + Math.round(fs) + "px | lineH=" + Math.round(lh) +
+            " | room=" + st.bodyEl.clientWidth + "x" + bodyH + " | textH=" + Math.round(need) +
+            " | lines=" + Math.ceil(need / lh) + " | scrollMax=" + Math.round(pg.scrollMax || 0));
+    }
+    function rect(sel) {
+        var n = document.querySelector(sel); if (!n) return sel + "=none";
+        var r = n.getBoundingClientRect();
+        return sel + " " + Math.round(r.top) + ".." + Math.round(r.bottom);
+    }
+    /* the reader's own paint path (head, source line, size, page badge) with one wisdom in it */
+    function show(it) {
+        var st = window.APL.hikam._state();
+        st.items = raw; st.ord = raw.map(function (_, i) { return i; });
+        st.pos = Math.max(0, raw.indexOf(it)); st.rand = false;
+        st.g = st.g || { id: "qayyim", ar: "ابن القيم", en: "Ibn al-Qayyim", icon: "heart" };
+        st.gi = st.gi || 3;
+        st.sec = st.sec || { id: 66, file: "sec_66.json", name: "ابن القيم" };
+        if (window.APL.hikam._paint) window.APL.hikam._paint();
+        else {
+            /* 8.9.147 has no paint hook, and its own paint lands whenever the section file arrives - so the wisdom
+               is held in place until the picture is taken */
+            var hold = function () { var s2 = window.APL.hikam._state(); if (!s2 || !s2.text) return; s2.items = null; s2.text.textContent = it.text; window.APL.hikam._size(); };
+            hold(); if (!window.__hold) window.__hold = setInterval(hold, 80);
+        }
+    }
+    var raw = [];
+    var want = Number((location.search.match(/show=(\d+)/) || [])[1] || 0);
+    var scTo = (location.search.match(/scroll=([a-z0-9]+)/) || [])[1] || "";
+    function stable(cb) {
+        var last = { h: -1, w: -1 }, same = 0, guard = 0;
+        (function tick() {
+            var h = document.documentElement.clientHeight, w = document.documentElement.clientWidth;
+            if (h === last.h && w === last.w) same++; else { same = 0; last = { h: h, w: w }; }
+            if (same >= 6 || guard++ > 400) return cb();
+            requestAnimationFrame(tick);
+        })();
+    }
+    var rep = document.createElement("pre");
+    rep.id = "report";
+    rep.style.cssText = "position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:13px monospace;padding:8px;direction:ltr;white-space:pre-wrap;max-width:100%" + (/[?&]bare=1/.test(location.search) ? ";display:none" : "");
+    var samples = "";
+    /* ?bare=1 hides the green measurement line, for a picture of the reader alone */
+    var bare = /[?&]bare=1/.test(location.search);
+    function live() {
+        var st = window.APL.hikam._state();
+        if (!st || !st.text) return "reader not open";
+        var pg = (window.APL.hikam._page ? window.APL.hikam._page() : {}) || {}, cs = getComputedStyle(st.text);
+        return "LIVE " + innerWidth + "x" + innerHeight + " clientH=" + document.documentElement.clientHeight + " scale=" + (window.APL.hikam._fit.scale ? window.APL.hikam._fit.scale().toFixed(3) : "n/a") + " | color=" + cs.color + " opacity=" + getComputedStyle(st.bodyEl).opacity + " | skin=" + (st.skin) + " inline=" + st.text.style.fontSize + " floor=" + Math.max(24, Math.round(window.APL.hikam._fit.floorFor(st.skin, 1) * (window.APL.hikam._fit.scale ? window.APL.hikam._fit.scale() : 1))) + " | font=" + cs.fontSize + " lineH=" + cs.lineHeight +
+            " | pageH=" + Math.round(pg.pageH || 0) + " | scroll=" + Math.round(pg.scroll || 0) + "/" + Math.round(pg.scrollMax || 0) +
+            " | textH=" + st.text.scrollHeight + " | clip=" + (st.pageEl ? getComputedStyle(st.pageEl).overflow : "none") +
+            "\n     " + rect(".hk-box") + "   " + rect(".hk-body") + "   " + rect(".hk-page") + "   " + rect(".hk-foot2") +
+            "\n     GAP " + gap() +
+            "\n     pageEl same=" + (st.pageEl === document.querySelector(".hk-page")) + " boxes=" + document.querySelectorAll(".hk-box").length +
+            " inlineH=" + st.pageEl.style.height + " computedH=" + getComputedStyle(st.pageEl).height +
+            " flex=" + getComputedStyle(st.pageEl).flex + " bodyComputedH=" + getComputedStyle(st.bodyEl).height +
+            " st.pageH=" + st.pageH + " st.pages=" + st.pages + " st.lh=" + st.lh;
+    }
+    /* how far the text's own box is from the frame line, on every side - the number the frame work is judged by */
+    function gap() {
+        var n = document.querySelector(".hk-niche"), t = document.querySelector(".hk-text"), b = document.querySelector(".hk-page");
+        if (!n || !t || !b) return "no frame";
+        var nr = n.getBoundingClientRect(), tr = t.getBoundingClientRect(), br = b.getBoundingClientRect();
+        var top = Math.round(Math.max(tr.top, br.top) - nr.top), left = Math.round(tr.left - nr.left), right = Math.round(nr.right - tr.right);
+        return "frame " + Math.round(nr.left) + ".." + Math.round(nr.right) + " x " + Math.round(nr.top) + ".." + Math.round(nr.bottom) +
+            " | text " + Math.round(tr.left) + ".." + Math.round(tr.right) + " y " + Math.round(Math.max(tr.top, br.top)) +
+            " | gap left=" + left + " right=" + right + " top=" + top;
+    }
+    function frame() {
+        /* the scroll is asked for on every frame: the reader re-measures once Amiri has loaded, so the height it can
+           scroll is only known a beat after the paint */
+        if (scTo) { var p2 = window.APL.hikam._page(); if (p2 && p2.scrollMax > 0 && p2.scroll === 0) window.APL.hikam._scroll(scTo === "end" ? 1e6 : Number(scTo)); }
+        rep.textContent = samples + "\n" + live(); requestAnimationFrame(frame);
+    }
+    get("data/hekam/sec_66.json").then(function (d) {
+        raw = (d.items || []).filter(function (x) { return x && x.text; });
+        var items = raw.slice().sort(function (a, b) { return a.text.length - b.text.length; });
+        function near(n) { var best = items[0]; items.forEach(function (x) { if (Math.abs(x.text.length - n) < Math.abs(best.text.length - n)) best = x; }); return best; }
+        var shown = want ? near(want) : items[items.length - 1];
+        /* the window size arrives from the browser a moment after the page starts, so the reader is opened only
+           once the viewport has held still for a few frames - otherwise it is sized for one screen and photographed
+           on another */
+        window.APL.hikam.open();
+        setTimeout(function () {
+            [near(174), near(445), near(854), items[items.length - 1]].forEach(function (it) { stats("sample", it.text); });
+            setTimeout(function () {
+                /* the state that is photographed: the reader's own paint, with one real wisdom as its only item,
+                   then left alone - the reader re-measures once Amiri has loaded, so it is painted twice, a beat
+                   apart, and the live line follows every frame */
+                show(shown);
+                setTimeout(function () {
+                    show(shown);
+                    if (scTo === "end") window.APL.hikam._scroll(1e6); else if (scTo) window.APL.hikam._scroll(Number(scTo));
+                    samples = out.join("\n");
+                    document.body.appendChild(rep);
+                    frame();
+                    document.title = "done";
+                }, 900);
+            }, 900);
+        }, 1400);
+    }, function (e) { document.title = "error: " + e.message; });
+})();
+</script>
+</body>
+</html>
