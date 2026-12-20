@@ -3812,6 +3812,15 @@ body:not(.rich-fx) .perf .search__dim {
     z-index: 1;
 }
 .sky.is-on { opacity: 1; }
+
+/* v8.9.181 (owner, 20 Dec 2026): the faded HDMI picture of 8.9.147. Behind an input the launcher's two translucent
+   layers are still composited over the picture, and the warm sky gradient of asr/maghrib tints it - the yellow veil
+   that reads as a faded HDMI picture. They are switched off only while the page reports itself hidden AND has no focus
+   AND the screen itself answers that it is on an input (js/system.js, watchScreenBack). The wallpaper and the body's
+   own background are deliberately NOT touched: a rule on body is what painted the whole launcher black, and this
+   replaces that idea entirely. */
+body.apl-over-input .sky,
+body.apl-over-input .bgblur { opacity: 0 !important; }
 body.perf .sky, body.reduce-motion .sky { transition: none; }
 body:not(.fx-dynamic-sky) .sky { display: none; }
 

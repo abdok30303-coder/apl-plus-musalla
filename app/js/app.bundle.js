@@ -8903,13 +8903,46 @@ window.APL_CATALOG = [
                                         function () { return null; });
     }
     /* The moment the launcher leaves the screen is the moment the input that took over is known. */
+    /* v8.9.181 (owner, 20 Dec 2026): the faded HDMI picture of 8.9.147 has two causes and both are handled. The proven
+       one is the dimming mode below (Eco kept as "the viewer's mode" and put back after a power cut). The second is the
+       launcher's own translucent layers, which are still composited over the picture while it sits behind an input: the
+       warm sky gradient of asr/maghrib tints it, and that reads as the same faded picture. They are switched off only
+       when three real signals agree: the page reports itself hidden, the window has no focus, and the screen itself
+       answers that it is on an input (sourceNow(), the same VIDEOSOURCE read the adhan's way back uses). document.hidden
+       alone is not enough: on this firmware a window can report itself hidden while its last frame is still the picture
+       on the screen. Nothing here touches the wallpaper or the body's background - only the two translucent layers - so
+       the worst a wrong answer can do is drop a gradient, never the screen. A key press proves the launcher is in front,
+       so it takes the class off at once, and so does a page that reports itself visible again. */
+    function inFrontNow() {
+        try {
+            var d = global.document;
+            if (!d || !d.hidden) return true;
+            return !!(d.hasFocus && d.hasFocus());
+        } catch (e) { return true; }
+    }
+    function overInputClass(on) {
+        try {
+            var b = global.document && global.document.body;
+            if (!b || !b.classList) return;
+            if (on) b.classList.add("apl-over-input"); else b.classList.remove("apl-over-input");
+        } catch (e) {}
+    }
+    function overInputRecheck() { if (inFrontNow()) overInputClass(false); }
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
+        try {
+            if (global.addEventListener) {
+                ["keydown", "mousedown", "focus"].forEach(function (n) { global.addEventListener(n, function () { overInputClass(false); }, true); });
+            }
+        } catch (eL) {}
         global.document.addEventListener("visibilitychange", function () {
-            if (!global.document.hidden) return;
+            if (!global.document.hidden) { overInputClass(false); return; }
             try {
                 sourceNow().then(function (got) {
                     if (got) screenBackSet({ input: got.input, name: got.name, type: got.type, number: got.number, at: Date.now(), how: "hidden" });
+                    /* only an input the launcher can name, and only while it is really away */
+                    if (got && !inFrontNow()) { overInputClass(true); setTimeout(overInputRecheck, 3000); }
+                    else overInputClass(false);
                 }, function () {});
             } catch (e) {}
         });
@@ -9917,8 +9950,16 @@ window.APL_CATALOG = [
        Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
        a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
        that refuses is left alone: best effort, not an enforcement. */
+    /* v8.9.181 (owner, 20 Dec 2026): a dimming mode is never remembered and never put back. Eco (65552) turns the whole
+       screen down, and 8.9.147 kept it as "the viewer's mode" and re-applied it 40 s after every power cut - so the HDMI
+       picture came back faded until the launcher's own settings were reset. */
+    var DIMMING_MODES = [65552];
+    function isDimming(v) { return DIMMING_MODES.indexOf(v) >= 0; }
     function rememberPicture(v) {
-        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
+        try {
+            if (typeof v === "number" && v > 0 && v !== GAME_PICTURE && !isDimming(v)) { prefs.pictureWanted = v; save("apl.prefs", prefs); }
+            else if (isDimming(v)) { prefs.pictureWanted = 0; save("apl.prefs", prefs); }
+        } catch (e) {}
     }
     var pictureTried = false;
     function restorePicture() {
@@ -9927,6 +9968,7 @@ window.APL_CATALOG = [
         if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
         var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
         if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
+        if (isDimming(want)) return;                /* v8.9.181: a dim screen is not a mode worth putting back */
         if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
         tvSettings(true).then(function (list) {
             var cur = null;
@@ -9936,6 +9978,14 @@ window.APL_CATALOG = [
         }).catch(function () {});
     }
     if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
+    /* v8.9.181: a screen that already carries the poisoned value (a TV that ran 8.9.147 or earlier) is cleaned once at
+       start, so it is never put back and the setting is not left holding a dim mode. Outside restorePicture's slice on
+       purpose: this is the one-off repair, not part of the rule the test checks. */
+    (function clearDimmingWanted() {
+        try {
+            if (isDimming(prefs.pictureWanted)) { prefs.pictureWanted = 0; save("apl.prefs", prefs); }
+        } catch (e) {}
+    })();
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -35509,6 +35559,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.181:  8.9.147 بالحرف + إصلاح بهتان HDMI بس — وضع التعتيم (Eco) مابقاش يتحفظ ولا يترجع بعد انقطاع الكهرباء، والقيمة القديمة بتتصفّر مرة واحدة عند الإقلاع، وطبقات اللانشر الشفافة بتتقفل وهي ورا مدخل HDMI بإشارة من الشاشة نفسها. مفيش تغيير تاني عن 8.9.147.",
                 "✔ 8.9.147:  قايمة التطبيقات بقت بتتسأل ٣ مرات (٥ ثواني للمحاولة) بدل ما اللانشر يستنى للأبد، ولو الشاشة مردّتش بيفضل يعرض آخر قايمة محفوظة ويقول السبب. والـ401 من Vetro بقى يتقرا «محتاج ربط» — اللانشر بيربط نفسه ويحفظ المفتاح بدل «خطأ غير معروف». «إعادة تشغيل خدمة Vetro» بقت بطريقة Vetro نفسها، و«تفريغ الذاكرة» بيوري رقم حقيقي أو «غير متاح» بدل صفر.",
                 "✔ 8.9.146:  نص الحكمة بقى يفضل جوّه البرواز في كل الحالات — الميدالية رجعت تتبع الشكل زي الأول بدل ما تتنحّى في كل شكل (ده اللي كان بيخرّج النص بره البرواز)، والقياس بقى على مساحة النص جوّه البرواز نفسه، فالنص بياخد أكبر حجم يقدر عليه جوّه البرواز (المتوسط ٦١px وأطول نص ٣٩px) ومفيش فيضان؛ وصفحة اختيار السور بقت بنفس مقاسات صفوف القارئ بالظبط — نفس العرض ونفس الارتفاع ونفس حجم الخط (٤٥١×٦٢ و٢٦px للاتنين). مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.145:  نص الحِكم بقى أكبر — أرضية ٤٨px بدل ٤٠، والنصوص الطويلة ٦٠/٥٢ بدل ٥٦/٤٤، والتصغير القسري مابقاش ينزل تحت ٣٦px، والميدالية بتتنحّى للنص الطويل في كل شكل؛ وصفحة اختيار السور بقت بنفس مقاس صفحة اختيار القارئ، واسم السورة أو القارئ مابقاش يصغر وقت الوقوف عليه",
@@ -35638,6 +35689,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.181:  8.9.147 verbatim plus the HDMI tint fix only — a dimming mode (Eco) is never remembered or put back after a power cut, an old saved value is cleared once at start, and the launcher's translucent layers switch off while it sits behind an HDMI input, on a signal from the screen itself. Nothing else changed from 8.9.147.",
                 "✔ 8.9.147:  The app list is asked three times (5 s each) instead of waiting for good, and a screen that never answers keeps the last saved list and says why. A 401 from Vetro now reads as needing pairing - the launcher pairs itself and keeps the key - instead of an unknown error. Restart Vetro Service uses Vetro own steps, and Free Up Memory shows a real figure or not available instead of a zero.",
                 "✔ 8.9.146:  The Wisdom text stays inside its frame in every case - the medallion follows the theme and skin again instead of being dropped everywhere (that is what pushed the text past the frame), and the text is measured against the room inside the frame itself, so it takes the largest size that fits (median 61px, 39px for the longest passage) with no overflow; the surah picker rows now match the reciter rows exactly - same width, same height, same font (451x62 and 26px for both). No daemon or updater change.",
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",

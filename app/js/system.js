@@ -575,13 +575,46 @@
                                         function () { return null; });
     }
     /* The moment the launcher leaves the screen is the moment the input that took over is known. */
+    /* v8.9.181 (owner, 20 Dec 2026): the faded HDMI picture of 8.9.147 has two causes and both are handled. The proven
+       one is the dimming mode below (Eco kept as "the viewer's mode" and put back after a power cut). The second is the
+       launcher's own translucent layers, which are still composited over the picture while it sits behind an input: the
+       warm sky gradient of asr/maghrib tints it, and that reads as the same faded picture. They are switched off only
+       when three real signals agree: the page reports itself hidden, the window has no focus, and the screen itself
+       answers that it is on an input (sourceNow(), the same VIDEOSOURCE read the adhan's way back uses). document.hidden
+       alone is not enough: on this firmware a window can report itself hidden while its last frame is still the picture
+       on the screen. Nothing here touches the wallpaper or the body's background - only the two translucent layers - so
+       the worst a wrong answer can do is drop a gradient, never the screen. A key press proves the launcher is in front,
+       so it takes the class off at once, and so does a page that reports itself visible again. */
+    function inFrontNow() {
+        try {
+            var d = global.document;
+            if (!d || !d.hidden) return true;
+            return !!(d.hasFocus && d.hasFocus());
+        } catch (e) { return true; }
+    }
+    function overInputClass(on) {
+        try {
+            var b = global.document && global.document.body;
+            if (!b || !b.classList) return;
+            if (on) b.classList.add("apl-over-input"); else b.classList.remove("apl-over-input");
+        } catch (e) {}
+    }
+    function overInputRecheck() { if (inFrontNow()) overInputClass(false); }
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
+        try {
+            if (global.addEventListener) {
+                ["keydown", "mousedown", "focus"].forEach(function (n) { global.addEventListener(n, function () { overInputClass(false); }, true); });
+            }
+        } catch (eL) {}
         global.document.addEventListener("visibilitychange", function () {
-            if (!global.document.hidden) return;
+            if (!global.document.hidden) { overInputClass(false); return; }
             try {
                 sourceNow().then(function (got) {
                     if (got) screenBackSet({ input: got.input, name: got.name, type: got.type, number: got.number, at: Date.now(), how: "hidden" });
+                    /* only an input the launcher can name, and only while it is really away */
+                    if (got && !inFrontNow()) { overInputClass(true); setTimeout(overInputRecheck, 3000); }
+                    else overInputClass(false);
                 }, function () {});
             } catch (e) {}
         });
@@ -1589,8 +1622,16 @@
        Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
        a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
        that refuses is left alone: best effort, not an enforcement. */
+    /* v8.9.181 (owner, 20 Dec 2026): a dimming mode is never remembered and never put back. Eco (65552) turns the whole
+       screen down, and 8.9.147 kept it as "the viewer's mode" and re-applied it 40 s after every power cut - so the HDMI
+       picture came back faded until the launcher's own settings were reset. */
+    var DIMMING_MODES = [65552];
+    function isDimming(v) { return DIMMING_MODES.indexOf(v) >= 0; }
     function rememberPicture(v) {
-        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
+        try {
+            if (typeof v === "number" && v > 0 && v !== GAME_PICTURE && !isDimming(v)) { prefs.pictureWanted = v; save("apl.prefs", prefs); }
+            else if (isDimming(v)) { prefs.pictureWanted = 0; save("apl.prefs", prefs); }
+        } catch (e) {}
     }
     var pictureTried = false;
     function restorePicture() {
@@ -1599,6 +1640,7 @@
         if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
         var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
         if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
+        if (isDimming(want)) return;                /* v8.9.181: a dim screen is not a mode worth putting back */
         if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
         tvSettings(true).then(function (list) {
             var cur = null;
@@ -1608,6 +1650,14 @@
         }).catch(function () {});
     }
     if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
+    /* v8.9.181: a screen that already carries the poisoned value (a TV that ran 8.9.147 or earlier) is cleaned once at
+       start, so it is never put back and the setting is not left holding a dim mode. Outside restorePicture's slice on
+       purpose: this is the one-off repair, not part of the rule the test checks. */
+    (function clearDimmingWanted() {
+        try {
+            if (isDimming(prefs.pictureWanted)) { prefs.pictureWanted = 0; save("apl.prefs", prefs); }
+        } catch (e) {}
+    })();
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
