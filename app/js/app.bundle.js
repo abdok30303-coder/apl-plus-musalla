@@ -1509,22 +1509,6 @@ window.APL_LANG_AR = {
     "Picture": "الصورة",
     "Picture Mode": "وضع الصورة",
     "Vetro's root is not connected": "جذر فيترو غير متصل",
-    "Root and Vetro check": "فحص الروت وVetro",
-    "Shows, in plain text, what each route to the screen's root answered: the bridge's command, the direct status and the direct command, with the port. Nothing is changed.": "بيعرض بالنص اللي كل مسار للروت رد بيه: أمر الجسر، والstatus المباشر، والأمر المباشر، مع البورت. مفيش أي تغيير.",
-    "Asking Vetro and the bridge…": "بسأل Vetro والجسر…",
-    "Root for the alert": "الروت للتنبيه",
-    "Available: the adhan plays in the background and the launcher stays off the screen": "متاح: الأذان بيشتغل في الخلفية واللانشر مابيفتحش على الشاشة",
-    "Not available: a system alarm opens the launcher so the sound is never lost": "غير متاح: منبه النظام بيفتح اللانشر عشان الصوت ميتوهش",
-    "Not measured yet: a system alarm is used until it is": "لسه ماتقاسش: منبه النظام هو المستخدم لحد ما يتقاس",
-    "Measure the root now": "اقيس الروت دلوقتي",
-    "Checks once and remembers the answer on this TV. The alert uses it from then on, and it is checked again quietly in the background.": "بيقيس مرة واحدة وبيحفظ الإجابة على التلفزيون، والتنبيه بيستخدمها بعد كده.",
-    "Measuring the root…": "باقيس الروت…",
-    "Root available: the adhan will play in the background": "الروت متاح: الأذان هيشتغل في الخلفية",
-    "Root not available: the alarm will open the launcher": "الروت غير متاح: منبه النظام هيفتح اللانشر",
-    "Could not measure the root": "مقدرتش أقيس الروت",
-    "Salah Launcher does not change the screen's picture settings": "صلاح لانشر مابيغيّرش إعدادات صورة الشاشة",
-    "Vetro's root agent is not connected (it reconnects on its own - try again in a moment)": "عامل الجذر في فيترو مش متوصل (بيرجع لوحده - جرب تاني بعد لحظة)",
-    "the TV is not rooted (Vetro has no root agent)": "التلفزيون مش متجذر (مفيش عامل جذر في فيترو)",
     "Applying…": "جاري التطبيق…",
     "Adaptive Picture adjusts the screen to the light in the room.": "الصورة التكيفية بتظبط الشاشة على ضوء الأوضة.",
     "Keep Picture Mode": "الاحتفاظ بوضع الصورة",
@@ -1616,9 +1600,6 @@ window.APL_LANG_AR = {
 
     /* ---------- Alerts and messages ---------- */
     "Vetro is not responding": "Vetro لا يستجيب",
-    "Busy: too many Vetro requests are waiting": "مشغول: فيه طلبات كتير مستنية لفترو",
-    "Vetro does not know this path": "فترو مابيعرفش المسار دا",
-    "Vetro refused this request": "فترو رفض الطلب دا",
     "Vetro is not responding (open Vetro once on the screen)": "Vetro لا يستجيب (افتح Vetro مرة واحدة على التلفاز)",
     "Needs Vetro": "يحتاج Vetro",
     "This needs Vetro, which isn't on this screen.": "هذا يحتاج Vetro، وهو غير موجود على هذا التلفاز.",
@@ -1890,8 +1871,6 @@ window.APL_LANG_AR_EXTRA = {
     "Scan the code with your phone's camera. Thank you!": "امسح الرمز بكاميرا هاتفك. شكرًا لك!",
     "Salah Launcher is free and open source. If it is useful to you, you can support its development: OK shows a code to scan with your phone.": "Salah Launcher مجاني ومفتوح المصدر. إن أفادك يمكنك دعم تطويره: اضغط OK لعرض رمز تمسحه بهاتفك.",
     "Link to Vetro": "الاتصال بـ Vetro",
-    "The bridge is off in this build": "الجسر مقفول في النسخة دي",
-    "Set on the TV": "متظبّطة على التلفاز",
     "Vetro Health": "حالة Vetro",
     "Persistence Guard": "حارس الثبات",
     "Checking the persistence guard…": "بنفحص حارس الثبات…",
@@ -3149,11 +3128,6 @@ window.APL_LANG_FR = {
  "Cancel": "Annuler",
  "your computer": "votre ordinateur",
  "Vetro is not responding": "Vetro ne répond pas",
- "Busy: too many Vetro requests are waiting": "Occupé : trop de requêtes Vetro en attente",
- "Vetro does not know this path": "Vetro ne connaît pas ce chemin",
- "Vetro refused this request": "Vetro a refusé cette requête",
- "Update running — still working": "Mise à jour en cours — ça travaille encore",
- "Checking the TV before the update... (up to half a minute)": "Vérification du téléviseur avant la mise à jour... (jusqu'à une demi-minute)",
  "This needs Vetro and the bridge: without them the backups stay on this screen.": "Cela nécessite Vetro et le pont : sans eux, les sauvegardes restent sur cet écran.",
  "No backup file found in {path}": "Aucun fichier de sauvegarde trouvé dans {path}",
  "Save Settings and App Order": "Enregistrer les réglages et l'ordre des applications",
@@ -3685,24 +3659,6 @@ window.APL_LANG_FR = {
  "Keep Picture Mode": "Conserver le mode d'image",
  "After a power cut the screen comes back on Dynamic. With this on, Salah Launcher puts the mode you had back once, at the next start. Off by default.": "Après une coupure de courant, l'écran revient sur Dynamique. Avec cette option, Salah Launcher remet une fois le mode que vous aviez au démarrage suivant. Désactivé par défaut.",
  "Vetro's root is not connected": "La racine de Vetro n'est pas connectée",
- "Root and Vetro check": "Vérification racine et Vetro",
- "Shows, in plain text, what each route to the screen's root answered: the bridge's command, the direct status and the direct command, with the port. Nothing is changed.": "Affiche en clair ce que chaque route vers la racine a répondu : la commande du pont, le statut direct et la commande directe, avec le port. Rien n'est modifié.",
- "Asking Vetro and the bridge…": " interrogation de Vetro et du pont…",
- "Root for the alert": "Racine pour l'alerte",
- "Available: the adhan plays in the background and the launcher stays off the screen": "Disponible : l'adhan joue en arrière-plan et le lanceur reste hors de l'écran",
- "Not available: a system alarm opens the launcher so the sound is never lost": "Indisponible : une alarme système ouvre le lanceur pour que le son ne soit jamais perdu",
- "Not measured yet: a system alarm is used until it is": "Pas encore mesurée : une alarme système est utilisée en attendant",
- "Measure the root now": "Mesurer la racine maintenant",
- "Checks once and remembers the answer on this TV. The alert uses it from then on, and it is checked again quietly in the background.": "Mesuré une fois puis mémorisé sur ce téléviseur ; l'alerte l'utilise ensuite.",
- "Measuring the root…": "Mesure de la racine…",
- "Root available: the adhan will play in the background": "Racine disponible : l'adhan jouera en arrière-plan",
- "Root not available: the alarm will open the launcher": "Racine indisponible : l'alarme ouvrira le lanceur",
- "Could not measure the root": "Impossible de mesurer la racine",
- "Salah Launcher does not change the screen's picture settings": "Salah Launcher ne modifie pas les réglages d'image de l'écran",
- "Vetro's root agent is not connected (it reconnects on its own - try again in a moment)": "L'agent root de Vetro n'est pas connecté (il se reconnecte seul - réessayez dans un instant)",
- "the TV is not rooted (Vetro has no root agent)": "le téléviseur n'est pas rooté (Vetro n'a pas d'agent root)",
- "Try again in a moment. If Vetro shows Root Not Connected, open Vetro once on the screen and try again.": "Réessayez dans un instant. Si Vetro affiche Root Not Connected, ouvrez Vetro une fois sur l'écran puis réessayez.",
- "No checksum on GitHub for this version, so the size is checked instead": "Pas de somme de contrôle sur GitHub pour cette version : la taille est vérifiée à la place",
  "Adjusts the picture to the light in the room.": "Adapte l'image à la lumière de la pièce.",
  "Eye protection and adaptive picture.": "Protection des yeux et image adaptative.",
  "Expert Settings": "Réglages experts",
@@ -5760,9 +5716,6 @@ window.APL_LANG_FR = {
  "Reciting from verse ": "Récitation à partir du verset ",
  "Surah ": "Sourate ",
  "Page ": "Page ",
- /* v8.9.148: the wisdom reader's page counter - «page 2 sur 7» */
- "page ": "page ",
- "of ": "sur ",
  " · Juz ": " · Juz ",
  " · Hafs": " · Hafs",
  "Today's portion: ": "Portion du jour : ",
@@ -6443,6 +6396,7 @@ window.APL_LANG_FR = {
  "An update is already running": "Une mise à jour est déjà en cours",
  "Update the launcher": "Mettre à jour le lanceur",
  "Download and install": "Télécharger et installer",
+ "Could not verify the package checksum, so the update was stopped": "Impossible de vérifier la somme de contrôle du paquet, la mise à jour a été arrêtée",
  "Not now": "Pas maintenant",
  "New launcher version ": "Nouvelle version du lanceur ",
  "Boot time": "Temps de démarrage",
@@ -8949,18 +8903,46 @@ window.APL_CATALOG = [
                                         function () { return null; });
     }
     /* The moment the launcher leaves the screen is the moment the input that took over is known. */
+    /* v8.9.181 (owner, 20 Dec 2026): the faded HDMI picture of 8.9.147 has two causes and both are handled. The proven
+       one is the dimming mode below (Eco kept as "the viewer's mode" and put back after a power cut). The second is the
+       launcher's own translucent layers, which are still composited over the picture while it sits behind an input: the
+       warm sky gradient of asr/maghrib tints it, and that reads as the same faded picture. They are switched off only
+       when three real signals agree: the page reports itself hidden, the window has no focus, and the screen itself
+       answers that it is on an input (sourceNow(), the same VIDEOSOURCE read the adhan's way back uses). document.hidden
+       alone is not enough: on this firmware a window can report itself hidden while its last frame is still the picture
+       on the screen. Nothing here touches the wallpaper or the body's background - only the two translucent layers - so
+       the worst a wrong answer can do is drop a gradient, never the screen. A key press proves the launcher is in front,
+       so it takes the class off at once, and so does a page that reports itself visible again. */
+    function inFrontNow() {
+        try {
+            var d = global.document;
+            if (!d || !d.hidden) return true;
+            return !!(d.hasFocus && d.hasFocus());
+        } catch (e) { return true; }
+    }
+    function overInputClass(on) {
+        try {
+            var b = global.document && global.document.body;
+            if (!b || !b.classList) return;
+            if (on) b.classList.add("apl-over-input"); else b.classList.remove("apl-over-input");
+        } catch (e) {}
+    }
+    function overInputRecheck() { if (inFrontNow()) overInputClass(false); }
     function watchScreenBack() {
         if (!global.document || !global.document.addEventListener) return;
+        try {
+            if (global.addEventListener) {
+                ["keydown", "mousedown", "focus"].forEach(function (n) { global.addEventListener(n, function () { overInputClass(false); }, true); });
+            }
+        } catch (eL) {}
         global.document.addEventListener("visibilitychange", function () {
-            /* v8.9.173 (owner, 19 Dec 2026): this used to toggle the "apl-behind" class, and that class painted the whole
-               launcher black. Nothing here touches the page any more. What it does instead is leave one line in the
-               store the moment the page reports itself hidden - written once per change, never in a loop - so a single
-               photo or log says whether the screen ever went hidden while the launcher was in front. */
-            try { global.localStorage.setItem("apl.lastHidden", String(global.document.hidden ? "1" : "0") + "@" + Date.now()); } catch (eH) {}
-            if (!global.document.hidden) return;
+            if (!global.document.hidden) { overInputClass(false); return; }
             try {
                 sourceNow().then(function (got) {
                     if (got) screenBackSet({ input: got.input, name: got.name, type: got.type, number: got.number, at: Date.now(), how: "hidden" });
+                    /* only an input the launcher can name, and only while it is really away */
+                    if (got && !inFrontNow()) { overInputClass(true); setTimeout(overInputRecheck, 3000); }
+                    else overInputClass(false);
                 }, function () {});
             } catch (e) {}
         });
@@ -9129,7 +9111,7 @@ window.APL_CATALOG = [
                 try {
                     var data = extra.concat([["mbrIndex", "-2"]]).map(function (kv) { return new tz.ApplicationControlData(kv[0], [kv[1]]); });
                     var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve("app-control"); },   /* gate-allow: user action */
+                    tz.application.launchAppControl(ctl, "org.tizen.tv-viewer", function () { resolve("app-control"); },
                         function (err) { reject(err || new Error(APL.t("The screen refused the input change"))); });
                 } catch (e) { reject(e); }
             });
@@ -9195,9 +9177,8 @@ window.APL_CATALOG = [
         }).then(function (used) {
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
-            /* v8.9.150: Game Mode is wanted (owner: «مفروض وضع الالعاب يتفعل وقت مفتح الpc»), applied only once the
-               input really opened, never awaited. It is a latency setting, not a picture one: the only write the
-               launcher still sends to the screen. */
+            /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
+               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
             if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -9323,13 +9304,9 @@ window.APL_CATALOG = [
        the other requests and sends the answer back through a trusted Tizen message port
        (reserved for apps signed with the same certificate; no network port is opened). */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
-    /* v8.9.170 (owner, 19 Dec 2026): the message-port transport is gone. On this firmware a message sent to a service
-       that is not reading is a synchronous call that does not return - the main thread stops and the screen keeps its
-       last frame. Nothing in the page opens a service port any more, so the bridge path can only refuse. */
-    var bridgeDownUntil = 0;
+    var replyPort = null, plainReplyPort = null, pending = {}, seq = 0, bridgeDownUntil = 0, bridgeStarting = null;
+    var usePlainBridge = false;
     var bridgeToken = "";
-    var BRIDGE_ENABLED = false;      /* one switch for the whole bridge path: false = every call refuses at once */
-    function bridgeOn() { return BRIDGE_ENABLED === true; }
 
     function generateSecureToken() {
         try {
@@ -9427,8 +9404,7 @@ window.APL_CATALOG = [
             }, function () { resolve(tok); }, "UTF-8");
         } catch (e) { resolve(tok); }
     }
-    /* v8.9.170 (owner, 19 Dec 2026): the token is not read while the Home Screen is coming up. It used to open the
-       app's filesystem here and sit on a 6 s timer; in this build no bridge request is ever made. */
+    initBridgeToken().catch(function () {});
     function tizenMajor() {
         return safe(function () {
             return parseFloat(tz.systeminfo.getCapability("http://tizen.org/feature/platform.version")) || 6.5;
@@ -9439,16 +9415,139 @@ window.APL_CATALOG = [
         if (oldTizen === null) oldTizen = tizenMajor() < 7;
         return oldTizen;
     }
-    /* The service takes a few seconds to open its port after it starts: wait until either trusted or plain port opens. */
-    function bridgeRequest(method, path, body, waitMs) {
-        /* v8.9.170 (owner, 19 Dec 2026): this build has no bridge. It used to send a message on the service's port and
-           wait for a reply; that call is what stops the thread when the service is not there. Every caller now gets a
-           refusal at once, and nothing is started or opened. */
-        if (!BRIDGE_ENABLED) return Promise.reject(new Error(APL.t("The bridge is off in this build")));
-        return Promise.reject(new Error(APL.t("The bridge is off in this build")));
+    function getRemotePort(forcePlain) {
+        if (!forcePlain && !usePlainBridge) {
+            try { return { port: tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT), plain: false }; }
+            catch (e) {}
+        }
+        try { return { port: tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN), plain: true }; }
+        catch (e2) {
+            return { port: tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT), plain: false };
+        }
     }
-    /* v8.9.170/171 (owner, 19 Dec 2026): the 1.5 s launch of the bridge service and the listener that told it the
-       launcher was in front are both gone. This build never starts the service and never opens its port. */
+    /* The service takes a few seconds to open its port after it starts: wait until either trusted or plain port opens. */
+    function waitBridge(until) {
+        return new Promise(function (resolve, reject) {
+            (function poll() {
+                try { getRemotePort(false); resolve(); }
+                catch (e) { if (Date.now() >= until) reject(e); else setTimeout(poll, 250); }
+            })();
+        });
+    }
+    function startBridge() {
+        if (bridgeStarting) return bridgeStarting;
+        function done() { bridgeStarting = null; }
+        bridgeStarting = new Promise(function (resolve) {
+            function plain() { try { tz.application.launch(BRIDGE_ID, resolve, resolve); } catch (e) { resolve(); } }
+            try {
+                tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
+                                                BRIDGE_ID, resolve, plain);
+            } catch (e) { plain(); }
+        }).then(function () { return waitBridge(Date.now() + 12000); });
+        bridgeStarting.then(done, done);
+        return bridgeStarting;
+    }
+    function onReply(data) {
+        var m = {};
+        for (var i = 0; i < data.length; i++) m[data[i].key] = data[i].value;
+        var p = pending[m.id];
+        if (!p) return;
+        // Large answers arrive in several pieces (a piece sent again by another port counts once)
+        var part = parseInt(m.part, 10) || 0;
+        if (p.chunks[part] === undefined) p.got++;
+        p.chunks[part] = m.body || "";
+        if (p.got < (parseInt(m.parts, 10) || 1)) return;
+        delete pending[m.id]; clearTimeout(p.timer);
+        p.resolve({ status: parseInt(m.status, 10) || 0, body: p.chunks.join("") });
+    }
+    function ensureReplyPort() {
+        if (!replyPort) {
+            try {
+                replyPort = tz.messageport.requestTrustedLocalMessagePort("APL_BRIDGE_REPLY");
+                replyPort.addMessagePortListener(onReply);
+            } catch (e) { replyPort = null; }
+        }
+        /* Open plain reply port on all Tizen < 9 (including Tizen 6.5) so re-signed packages always receive replies */
+        if (tizenMajor() < 9 && !plainReplyPort) {
+            try {
+                plainReplyPort = tz.messageport.requestLocalMessagePort("APL_BRIDGE_REPLY_PLAIN");
+                plainReplyPort.addMessagePortListener(onReply);
+            } catch (e2) { plainReplyPort = null; }
+        }
+        return replyPort || plainReplyPort;
+    }
+    function bridgeRequest(method, path, body, waitMs) {
+        if (PREVIEW || !tz || !tz.messageport || Date.now() < bridgeDownUntil) return Promise.reject(new Error("bridge unavailable"));
+        var timeoutMs = waitMs || 25000;
+        return initBridgeToken().then(function (tok) {
+            function sendOnce(forcePlain) {
+                return new Promise(function (resolve, reject) {
+                    var rem = getRemotePort(forcePlain);
+                    ensureReplyPort();
+                    var id = rndId() + "." + String(++seq);
+                    pending[id] = {
+                        resolve: resolve,
+                        chunks: [],
+                        got: 0,
+                        timer: setTimeout(function () { delete pending[id]; reject(new Error("timeout")); }, timeoutMs)
+                    };
+                    /* The bridge gets a shorter time than this side waits: when Vetro is only slow, the bridge
+                       answers with its own error first. If this side timed out first it would send the same
+                       command again through the plain port, and a slow command would run twice. */
+                    var bridgeMs = timeoutMs > 8000 ? timeoutMs - 4000 : Math.max(1000, Math.round(timeoutMs * 0.6));
+                    var msg = [
+                        { key: "id", value: id },
+                        { key: "method", value: method },
+                        { key: "path", value: path },
+                        { key: "body", value: body || "" },
+                        { key: "timeout", value: String(bridgeMs) },
+                        { key: "token", value: tok || bridgeToken || "" },
+                        { key: "vauth", value: vetroToken || "" }
+                    ];
+                    /* v7.0.7: the plain port always carries a reply port: the bridge checks its appId (the sender) before
+                       relaying a command; without it the plain port only answers read-only diagnostics. */
+                    var attach = isOldTizen() ? (rem.plain ? (plainReplyPort || replyPort) : (replyPort || plainReplyPort))
+                                              : (rem.plain ? (plainReplyPort || replyPort) : null);
+                    try {
+                        if (attach) {
+                            try { rem.port.sendMessage(msg, attach); return; } catch (e) {}
+                        }
+                        rem.port.sendMessage(msg);
+                    } catch (e3) {
+                        if (pending[id]) { clearTimeout(pending[id].timer); delete pending[id]; }
+                        reject(e3);
+                    }
+                });
+            }
+            return sendOnce(false).catch(function (e) {
+                /* v8.9.121: a timeout is NOT a lost request. The bridge may have relayed it and only the answer came late,
+                   so sending it again through the plain port ran the same root command twice (app_launcher -k, a key press,
+                   a picture write). On a screen with no working root that doubling is what made Vetro look collapsed. Only
+                   a send that failed outright (the bridge is not there at all) goes on to the plain port below. */
+                if (e && e.message === "timeout") throw e;
+                return startBridge().then(function () { return sendOnce(false); }).catch(function () {
+                    if (tizenMajor() < 9) return sendOnce(true).then(function (res) { usePlainBridge = true; return res; });
+                    throw e;
+                });
+            });
+        }).catch(function (e) {
+            if (!(e && e.message === "timeout")) bridgeDownUntil = Date.now() + 3000;
+            throw e;
+        });
+    }
+    /* Tells the bridge whether the launcher is in front: if the screen goes to sleep on it, the
+       bridge brings it back at wake-up on screens that come back on the TV input (bridge/service.js). */
+    function bridgeFront(visible) {
+        if (PREVIEW || !tz || !tz.messageport) return;
+        function send() {
+            getRemotePort(false).port.sendMessage([{ key: "front", value: visible ? "1" : "0" }]);
+        }
+        try { send(); } catch (e) { startBridge().then(send).catch(function () {}); }
+    }
+    if (!PREVIEW && global.document) {
+        document.addEventListener("visibilitychange", function () { bridgeFront(!document.hidden); });
+        setTimeout(function () { startBridge().catch(function () {}); if (!document.hidden) bridgeFront(true); }, 1500);
+    }
     /* ---------- pairing with Vetro (v8.9.147) ----------
        From Vetro 0.5 on, a client on the home network pairs once and then carries a key: 64 hex characters, sent as
        "Authorization: Bearer <key>". Each client gets its own key (up to 20 on one TV, kept as hashes, valid a year),
@@ -9656,9 +9755,12 @@ window.APL_CATALOG = [
             return r.ok;
         });
     }
-    /* v8.9.170 (owner, 19 Dec 2026): the 2 s / 8 s / 20 s / 45 s Vetro probe is gone. This is the ladder that changed
-       channel in 8.9.156: same timer, same place, but the request went out on the service port instead of a direct
-       request - which is the moment the screen stopped. This build asks nothing of the screen by itself. */
+    // Start Bridge & probe Vetro across startup window so background audio & alerts connect immediately
+    if (!PREVIEW) {
+        [2000, 8000, 20000, 45000].forEach(function (ms) {
+            setTimeout(function () { if (!alive) vetroAlive(); }, ms);
+        });
+    }
 
     /* Settings › Support › About This Screen: how the launcher reaches Vetro. Through the bridge it reads the
        answers; without it orders still go out (Bluetooth connects) but nothing can be read back, so the
@@ -9694,9 +9796,6 @@ window.APL_CATALOG = [
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
-        /* v8.9.170 (owner, 19 Dec 2026): the one switch. With the bridge off, no root command leaves the launcher at
-           all - not from the prayer route at 2.5 s, not from a remap restore, not from anywhere. */
-        if (!BRIDGE_ENABLED) return Promise.reject(new Error(APL.t("The bridge is off in this build")));
         if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
@@ -9813,15 +9912,16 @@ window.APL_CATALOG = [
     }
     /* Writes a value and reads it back: the value read back is what counts. The last argument is 1:
        the screen saves the value (with 0, it applies but the screen forgets it in under a second). */
-    /* v8.9.171 (owner): the settings rows ask this before offering a picture control. The launcher does not change the
-       screen's picture in this build (tvWrite refuses), so the rows read the value and say where it is set. */
-    function tvWritable() { return false; }
-
     function tvWrite(it, want) {
-        /* v8.9.150: the launcher does not change the screen's picture. Every write in this file (picture mode,
-           backlight, contrast, sharpness, colour and the AV settings) goes through here, so this one refusal is the
-           whole guarantee. Reading is still allowed: a screen may show what the TV has. */
-        return Promise.reject(new Error(APL.t("Salah Launcher does not change the screen's picture settings")));
+        var p = it.def;
+        return tvExec(AVOC + p.set + " " + want + " 1 2>&1; " + AVOC + p.get + " 2>&1").then(function (r) {
+            var lines = String(r.output || "").trim().split("\n");
+            var back = answerValue(lines[lines.length - 1]);
+            if (isNaN(back)) throw new Error(APL.t("The screen did not respond"));
+            it.value = back;
+            if (back !== want) throw new Error(APL.t("The screen refused this setting for now"));
+            return back;
+        });
     }
     /* On the M8, Standard has its backlight and contrast at 0 (black picture, unreadable menus):
        in that case a mode takes over the values of the mode being left. */
@@ -9839,6 +9939,7 @@ window.APL_CATALOG = [
                             next = next.then(function () { return tvWrite(it, old[it.id].value); });
                         }
                     });
+                    rememberPicture(back);
                     return next.then(function () { tvCache = null; return back; });
                 });
             });
@@ -9849,8 +9950,16 @@ window.APL_CATALOG = [
        Picture > Keep Picture Mode on (off by default) the mode the viewer last had is put back ONCE, at the first start after
        a real gap. Never in Game Mode (the input's own mode is the screen's business), never twice in one start, and a screen
        that refuses is left alone: best effort, not an enforcement. */
+    /* v8.9.181 (owner, 20 Dec 2026): a dimming mode is never remembered and never put back. Eco (65552) turns the whole
+       screen down, and 8.9.147 kept it as "the viewer's mode" and re-applied it 40 s after every power cut - so the HDMI
+       picture came back faded until the launcher's own settings were reset. */
+    var DIMMING_MODES = [65552];
+    function isDimming(v) { return DIMMING_MODES.indexOf(v) >= 0; }
     function rememberPicture(v) {
-        try { if (typeof v === "number" && v > 0 && v !== GAME_PICTURE) { prefs.pictureWanted = v; save("apl.prefs", prefs); } } catch (e) {}
+        try {
+            if (typeof v === "number" && v > 0 && v !== GAME_PICTURE && !isDimming(v)) { prefs.pictureWanted = v; save("apl.prefs", prefs); }
+            else if (isDimming(v)) { prefs.pictureWanted = 0; save("apl.prefs", prefs); }
+        } catch (e) {}
     }
     var pictureTried = false;
     function restorePicture() {
@@ -9859,6 +9968,7 @@ window.APL_CATALOG = [
         if (PREVIEW || !tz || noVetro || pref("pictureKept") !== true) return;
         var want = prefs.pictureWanted, gap = (typeof global.APL_START_GAP === "number") ? global.APL_START_GAP : -1;
         if (typeof want !== "number" || !want || want === GAME_PICTURE) return;
+        if (isDimming(want)) return;                /* v8.9.181: a dim screen is not a mode worth putting back */
         if (gap < 300) return;                      /* a reload, an update or a short trip to an app: not a power cut */
         tvSettings(true).then(function (list) {
             var cur = null;
@@ -9868,6 +9978,14 @@ window.APL_CATALOG = [
         }).catch(function () {});
     }
     if (!PREVIEW && global.document) setTimeout(restorePicture, 40000);   /* v8.9.121: after the boot clean-up burst, not on top of it */
+    /* v8.9.181: a screen that already carries the poisoned value (a TV that ran 8.9.147 or earlier) is cleaned once at
+       start, so it is never put back and the setting is not left holding a dim mode. Outside restorePicture's slice on
+       purpose: this is the one-off repair, not part of the rule the test checks. */
+    (function clearDimmingWanted() {
+        try {
+            if (isDimming(prefs.pictureWanted)) { prefs.pictureWanted = 0; save("apl.prefs", prefs); }
+        } catch (e) {}
+    })();
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
@@ -10088,10 +10206,7 @@ window.APL_CATALOG = [
     /* Interface sounds: the files launcher/sounds/navigate.wav, click.wav and
        back.wav if they are there (your real sounds), decoded once into memory and played
        through WebAudio (almost no latency). Otherwise, small synthesized clicks. */
-    /* v8.9.167 (owner, 19 Dec 2026): sounds/navigate.wav, click.wav and back.wav were never in the package - the
-       launcher asked for three files that do not exist on every boot and got three failures after a second each
-       (measured on his screen). The files are not added; the generated sounds are the whole of it now. */
-    var buffers = {}, players = {}, FILES = {};
+    var buffers = {}, players = {}, FILES = { navigate: "sounds/navigate.wav", click: "sounds/click.wav", back: "sounds/back.wav" };
     // Fallback if the file cannot be read into memory (e.g. page opened from disk)
     function loadPlayer(k) {
         try {
@@ -10358,10 +10473,7 @@ window.APL_CATALOG = [
             }).then(function () { return true; });
         }).catch(function () { return false; });
     }
-    /* v8.9.170 (owner, 19 Dec 2026): the remap hold used to be restored 3.5 s after start. It would send a root command
-       there - refused in this build, but still a call in the first seconds of every start - so it waits until the Home
-       Screen has had its first seconds. */
-    setTimeout(recoverRemapHold, 8000);
+    setTimeout(recoverRemapHold, 3500);
     try {
         global.document.addEventListener("visibilitychange", function () {
             if (!global.document.hidden) setTimeout(recoverRemapHold, 1500);
@@ -10482,7 +10594,7 @@ window.APL_CATALOG = [
             tvExec(sh).catch(function () {});
         }
     }
-    setTimeout(syncRemapTable, 8000);   /* v8.9.170: same reason - a root command does not belong in the first seconds */
+    setTimeout(syncRemapTable, 2500);
 
     function setRemapRule(code, appId, label) {
         var held = remapHold;                 // v1.2.92: a binding in progress: build on the kept list, bring the table back
@@ -10848,7 +10960,7 @@ window.APL_CATALOG = [
         return new Promise(function (resolve, reject) {
             try {
                 var ctl = new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service");
-                tz.application.launchAppControl(ctl, VETRO_SERVICE_ID, function () { resolve(true); },   /* gate-allow: user action */
+                tz.application.launchAppControl(ctl, VETRO_SERVICE_ID, function () { resolve(true); },
                                                 function (e) { reject(new Error(errDetail(e))); });
             } catch (e) { reject(new Error(errDetail(e))); }
         });
@@ -10940,7 +11052,7 @@ window.APL_CATALOG = [
         blockFirmwareUpdates: blockFirmwareUpdates, setKeepRemovedApps: setKeepRemovedApps, disableAmbientMode: disableAmbientMode,
         disableAirPlay: disableAirPlay, disableHbbTV: disableHbbTV, disableVoiceAll: disableVoiceAll, applyDnsAdblock: applyDnsAdblock,
         clearLeftovers: clearLeftovers, getTelemetryMonitor: getTelemetryMonitor,
-        bridge: bridgeRequest, bridgeOn: bridgeOn, tvWritable: tvWritable, DEFAULTS: DEFAULTS,
+        bridge: bridgeRequest, DEFAULTS: DEFAULTS,
         native: { get: nativeGet, set: nativeSet, reset: nativeReset, info: function (id) { return NATIVE[id]; } },
         isOled: function () { return OLED; },
         PICTURE_MODES: PICTURE_MODES, pictureModeName: pictureModeName, setPictureMode: setPictureMode,
@@ -13057,18 +13169,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     var availOkAt = 0;
-    /* v8.9.156 (review): a "no" is never final. After a cold boot Vetro can take up to 90 s to connect its root agent,
-       so the question is asked again on its own at 0/10/30/60/120 s until it answers yes once. A good answer is still
-       reused for five minutes. */
-
     function available() {
         if (preview()) return Promise.resolve(false);
-        /* v8.9.170 (owner, 19 Dec 2026): while the launcher's bridge is off, nothing asks the screen for root - not the
-           prayer-alert route at 2.5 s, not anything else. Before this the question went out as a direct request to the
-           TV at every start, whether or not anyone wanted it. */
-        if (!(global.APL && global.APL.sys && global.APL.sys.bridgeOn && global.APL.sys.bridgeOn())) {
-            state.why = "bridge off"; return Promise.resolve(false);
-        }
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
         if (availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
         if (checking) return checking;
@@ -13572,7 +13674,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     APL.bgAudio = {
         scriptPath: PERSIST_SCRIPT,
         available: available,
-
         install: install,
         start: start,
         stop: stop,
@@ -16711,7 +16812,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        pulled to the front. No root, or a schedule the daemon never received: the v8.9.121 system alarm starts the
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
-    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 15000;   /* v8.9.152: the route is asked again every 15 s, not every minute */
+    var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
         var t = 0;
@@ -16719,13 +16820,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return t > 0 && (Date.now() - t) < SCHED_FRESH_MS;
     }
     /* One Vetro round trip per minute at most: the retry ladder and every visibility change ask the same question. */
-    /* v8.9.171: the saved root verdict of 8.9.153/154 is gone with the rest of the root path. The route is decided by
-       one question to the background engine, which answers "no" at once while the bridge is off - so the system alarm
-       is always registered in this build, and the sound is never lost. */
-
-
-    /* v8.9.171: the retry ladder of 8.9.154 is gone; the route asks once, and a "no" means the system alarm. */
-
     function daemonRoute() {
         if (!APL.bgAudio || !APL.bgAudio.available) { routeCache = { at: Date.now(), root: false }; return Promise.resolve(false); }
         if (routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
@@ -16736,7 +16830,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             return routeCache.root;
         }, function () { routeCache = { at: Date.now(), root: false }; return false; });
     }
-
     /* "fajr@2026-12-05_12:46" is the daemon's last-fired stamp: is it this prayer, close to this time? */
     function daemonPlayed(stamp, key, at) {
         var m = /^([a-z_]+)@(\d{4})-(\d{2})-(\d{2})_(\d{2}):(\d{2})$/.exec(String(stamp || ""));
@@ -17077,9 +17170,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     APL.prayerAlert = {
         play: play,
-        /* v8.9.170 (owner, 19 Dec 2026): the root state the 8.9.153/154 builds kept is gone with the rest of the root
-           path. rootCheck asks the 8.9.147 route again, which answers "no root" at once in this build. */
-        rootCheck: function () { routeCache = { at: 0, root: false }; return daemonRoute().then(function (r) { return r ? "true" : "false"; }); },
         test: function (key) { play(key || "isha"); },
         /* v8.7.35: the Background Test. The TV's root daemon waits and plays, so it works with another app in front. */
         testLater: function (key, seconds) {
@@ -20945,9 +21035,9 @@ window.APL_KEYS = {
                 return;
             }
             var ctl = new global.tizen.ApplicationControl("http://tizen.org/appcontrol/operation/view", url, null, null, null);
-            global.tizen.application.launchAppControl(ctl, "org.tizen.browser", function () { resolve(); }, function () {   /* gate-allow: user action */
+            global.tizen.application.launchAppControl(ctl, "org.tizen.browser", function () { resolve(); }, function () {
                 // Fallback: the browser chosen by the screen
-                global.tizen.application.launchAppControl(ctl, null, function () { resolve(); },   /* gate-allow: user action */
+                global.tizen.application.launchAppControl(ctl, null, function () { resolve(); },
                     function (e) { reject(new Error((e && e.message) || global.APL.t("Can't open Internet"))); });
             });
         });
@@ -21002,7 +21092,7 @@ window.APL_KEYS = {
             var T = global.tizen;
             var ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
                                                [new T.ApplicationControlData("SkipReload", ["Yes"])]);
-            T.application.launchAppControl(ctl, id, function () { ok(); }, failed);   /* gate-allow: user action */
+            T.application.launchAppControl(ctl, id, function () { ok(); }, failed);
         } catch (e) { failed(); }
     }
 
@@ -21061,12 +21151,12 @@ window.APL_KEYS = {
                         if (kind === "tube") {
                             ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/view", null, null, null,
                                 [new T.ApplicationControlData("module", [JSON.stringify({ moduleName: "@foxreis/tizentube", moduleType: "npm", args: "v=" + videoId })])]);
-                            T.application.launchAppControl(ctl, BREW, function () { resolve(kind); }, function () { next(k + 1); });   /* gate-allow: user action */
+                            T.application.launchAppControl(ctl, BREW, function () { resolve(kind); }, function () { next(k + 1); });
                             return;
                         }
                         ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
                             [new T.ApplicationControlData("PAYLOAD", ["v=" + videoId])]);
-                        T.application.launchAppControl(ctl, id, function () { resolve(kind); }, function () { next(k + 1); });   /* gate-allow: user action */
+                        T.application.launchAppControl(ctl, id, function () { resolve(kind); }, function () { next(k + 1); });
                     } catch (e) { next(k + 1); }
                 }
                 next(0);
@@ -23688,16 +23778,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
         bodyEl.appendChild(navRow);
 
-        /* v8.9.148 (user, 19 Dec 2026): the wisdom list follows the window it is on. 3.4% of the height plus 0.9% of
-           the width (the same 2.4vh + 0.9vw the stylesheet asks for), never under 30px and never over 62px: 43px on
-           a 1080p set, 62px on a 4K one, 30px on 720p.
-           Set once per render on the list itself, so every row inherits it and the CSS clamp() is only the fallback. */
         var list = el("div", "aplx-list");
-        try {
-            var winW = global.innerWidth || 1920, winH = global.innerHeight || 1080;
-            var fs = Math.round(Math.max(30, Math.min(62, winH * 0.024 + winW * 0.009)));
-            list.style.setProperty("--hk-fs", fs + "px");
-        } catch (eFs) {}
         pageItems.forEach(function (it) {
             var badgeText = it.ref || it.title || secName(hekamCurSec);
             var row = el("div", "aplx-row hekam-row",
@@ -29677,17 +29758,6 @@ window.APL_DEVICES = [
     function giveBack(el) {
         try { if (el && el.isConnected !== false && document.body.contains(el) && typeof el.focus === "function") el.focus({ preventScroll: true }); } catch (e) {}
     }
-    /* v8.9.167 (owner, 19 Dec 2026, measured on his screen: "keys 0"): if nothing was focused when the dialog opened,
-       giveBack() focused nothing - body cannot take focus - and the remote did nothing after it closed. The first tile
-       on the Home Screen takes the focus instead, so the screen is never left without one. */
-    function refocusHome() {
-        try {
-            var ae = document.activeElement;
-            if (ae && ae !== document.body && ae !== document.documentElement) return;
-            var t = document.querySelector("#row0 .tile, #rows .tile, .home .tile, #home [tabindex='0'], [tabindex='0']");
-            if (t && typeof t.focus === "function") t.focus({ preventScroll: true });
-        } catch (e) {}
-    }
 
     function buildMenu() {
         menuRoot = el("div", "appmenu");
@@ -29872,7 +29942,6 @@ window.APL_DEVICES = [
         alertRoot.classList.remove("is-open");
         APL.popNav(alertNav);
         hideRest(false); giveBack(alertOpener); alertOpener = null;
-        refocusHome();
     }
 
     APL.contextMenu = { open: openMenu, close: closeMenu, isOpen: function () { return menuOpen; } };
@@ -30613,7 +30682,7 @@ window.APL_DEVICES = [
                         new T.ApplicationControlData("apl_apps", [homeApps()]),
                         new T.ApplicationControlData("apl_lang", [APL.lang || "en"])];
             var ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null, data);
-            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});   /* gate-allow: user action */
+            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});
         } catch (e) {}
     }
 
@@ -30625,7 +30694,7 @@ window.APL_DEVICES = [
             var T = global.tizen;
             var ctl = new T.ApplicationControl("http://tizen.org/appcontrol/operation/default", null, null, null,
                                                [new T.ApplicationControlData("apl_action", ["samsung_home"])]);
-            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});   /* gate-allow: user action */
+            T.application.launchAppControl(ctl, OVERLAY, function () {}, function () {});
         } catch (e) {}
     }
 
@@ -30979,23 +31048,17 @@ window.APL_DEVICES = [
         writable: [7, "الكتابة في مجلد اللانشر", "writing to the launcher folder"],
         copy: [7, "نسخ الملفات", "copying the files"]
     };
-    /* v8.9.148: the USB line is not the answer to every failure. A root that was not answering is worth one more try
-       in a moment; only a step that leaves the TV with a half-updated launcher needs the flash drive. */
-    var USB_STEPS = { download: 1, hash: 1, verify: 1, unpack: 1, copy: 1, writable: 1 };
     function fail(step, reason, extra, v) {
         busy = false;
         var st = STEPS[step] || [0, step, step];
         var head = tr("فشل في الخطوة " + st[0] + ": " + st[1], TX("Failed at step ") + st[0] + ": " + TX(st[2]));
         var msg = head + "\n" + tr("السبب: ", "Reason: ") + reason + (extra ? "\n(" + extra + ")" : "");
-        var tail = USB_STEPS[step]
-            ? tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v)
-            : tr("جرب تاني بعد لحظة. لو Vetro بيعرض «Root Not Connected»، افتح Vetro مرة على الشاشة وبعدين جرب تاني.", "Try again in a moment. If Vetro shows Root Not Connected, open Vetro once on the screen and try again.");
         saveReport(head + " | " + reason + (extra ? " | " + extra : ""));
         toast(head, false);
         try {
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
-                message: msg + "\n\n" + tail,
+                message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
                 buttons: [{ label: tr("تمام", "OK") }]
             });
         } catch (e) {}
@@ -31033,12 +31096,7 @@ window.APL_DEVICES = [
             } else if (tries <= 0) {
                 fail("download", tr("الخطوة " + (s || "؟") + " أخدت وقت طويل جداً", TX("step ") + (s || "?") + TX(" took too long")), "status=" + s, v);
             } else {
-                /* v8.9.158: progress for every step, not only the download - and Vetro answers a root command in
-                   ~22 s on his screen, so a quiet minute is normal, not a hang */
-                if (tries % 8 === 0) {
-                    toast(s === "DOWNLOAD" ? tr("بنزّل النسخة " + v + "...", "Downloading version " + v + "...")
-                                           : tr("التحديث شغال — لسه بيشتغل", "Update running — still working"), true);
-                }
+                if (s === "DOWNLOAD" && tries % 15 === 0) toast(tr("بنزّل النسخة " + v + "...", "Downloading version " + v + "..."), true);
                 global.setTimeout(function () { poll(v, tries - 1, o); }, 4000);
             }
         }, function (e) {
@@ -31051,7 +31109,7 @@ window.APL_DEVICES = [
         var sys = APL.sys;
         if (!sys || typeof sys.exec !== "function") { fail("vetro", tr("اللانشر مفيهوش وصلة لـ Vetro", "this launcher has no connection to Vetro"), "", v); return; }
         busy = true;
-        toast(tr("بفحص التلفزيون قبل التحديث... (قد يأخذ نصف دقيقة)", "Checking the TV before the update... (up to half a minute)"), true);
+        toast(tr("بفحص التلفزيون قبل التحديث...", "Checking the TV before the update..."), true);
         sys.exec(preflightCmd()).then(function (r) {
             var o = kv(r && r.output), why;
             info = o;
@@ -31066,11 +31124,10 @@ window.APL_DEVICES = [
                       "$N sh -c '" + script(v, o, hash) + "' </dev/null >" + o.DIR + "/log2 2>&1 & sleep 1; echo STARTED";
             return sys.exec(cmd).then(function () {
                 toast(tr("بدأ التحديث...", "Update started..."), true);
-                global.setTimeout(function () { poll(v, 75, o); }, 3000);   /* v8.9.158: five minutes, then it says so */
+                global.setTimeout(function () { poll(v, 300, o); }, 3000);
             }, function (e) { fail("vetro", tr("Vetro مارضيش يشغّل التحديث", "Vetro would not start the update"), String(e && e.message || e), v); });
         }, function (e) {
-            var why = String((e && e.message) || e);
-            fail("vetro", why || tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), "", v);
+            fail("vetro", tr("Vetro مش بيرد (افتح Vetro مرة على الشاشة)", "Vetro is not answering (open Vetro once on the screen)"), String(e && e.message || e), v);
         });
     }
 
@@ -31105,7 +31162,7 @@ window.APL_DEVICES = [
                     title: tr("تحديث اللانشر", "Update the launcher"),
                     message: tr("النسخة الحالية " + U.running + "، الجديدة " + r.version + ".\nهتتحمّل من GitHub وتتثبت وبعدها اللانشر يعيد التشغيل. الإعدادات بتفضل زي ما هي.",
                                 TX("Running ") + U.running + TX(", new ") + r.version + TX(".\nIt downloads from GitHub, installs, then the launcher restarts. Your settings are kept.")),
-                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") toast(tr("مش لاقي بصمة الملف على GitHub، فهتحقق من حجمه بس", "No checksum on GitHub for this version, so the size is checked instead"), true); doInstall(r.version, h || "-"); }); } }, { label: tr("مش دلوقتي", "Not now") }]
+                    buttons: [{ label: tr("نزّل وثبّت", "Download and install"), run: function () { getHash(r.version).then(function (h) { if (h === "-") { toast(tr("مقدرتش أتحقق من سلامة الملف، فالتحديث اتوقف", "Could not verify the package checksum, so the update was stopped"), false); return; } doInstall(r.version, h); }); } }, { label: tr("مش دلوقتي", "Not now") }]
                 });
             } catch (e) { getHash(r.version).then(function (h) { doInstall(r.version, h); }); }
             return true;
@@ -32671,8 +32728,7 @@ window.APL_DEVICES = [
             if (APL.overlay) APL.overlay.start();
             slowKeyRepeat(8);
             setTimeout(function () { bootCleanup(8); }, 25000);
-            /* v8.9.172 (review): the Home Screen is drawn - this is what stops boot.js drawing its failure screen */
-            try { global.APL_BOOT_OK = true; } catch (eOk) {}   // the version (installed or updated) starts fine
+            global.APL_BOOT_OK = true;          // the version (installed or updated) starts fine
             try { global.APL_READY_MS = Math.round(global.performance.now()); } catch (e) {}   // v1.2.101: for the Error Report
             /* v8.7.16: the last 5 start-up times (load = the code is in, ready = the Home Screen is up), shown in Settings > Performance */
             try {
@@ -35503,14 +35559,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.173:  شيل قواعد «apl-behind» اللي كانت بتسوّد الشاشة لما الصفحة تقول إنها في الخلفية. والباقي زي 8.9.172 بالحرف.",
-                "✔ 8.9.172:  شاشة الفشل مابقتش تغطي لانشر شغال — بتظهر بس لو الشاشة الرئيسية ماجاتش فعلًا، وأي خطأ متأخر بعد ما التطبيق يشتغل مابيغطيهوش.",
-                "✔ 8.9.171:  حارس إقلاع أوسع — أي خطأ وقت التشغيل أو promise مرفوض بيرسم شاشة فشل بسيطة فيها سبب مختصر ورقم النسخة وزرار «جرب تاني»، ومؤقت ٨ ثواني بيعمل نفس الحاجة لو الشاشة الرئيسية ماجاتش. وصفوف إعدادات الصورة بقت للقراءة بس.",
-                "✔ 8.9.170:  الجسر والروت خرجوا من الخطة. الشجرة هي 8.9.167 بكل إصلاحاتها، وكود الجسر والروت رجع لنسخة 8.9.147 بالحرف — ومفيش أي رسالة على بورت خدمة في الصفحة (دي اللي كانت بتقفل الشاشة)، ومفيش تشغيل للخدمة في الإقلاع، والبانر اتشال.",
-                "✔ 8.9.167:  التركيز بيرجع لأول مربع في الشاشة الرئيسية بعد ما أي نافذة تقفل — قبل كده لو مفيش حاجة متحددة كان يفضل على body والريموت مايعملش حاجة. والتلات ملفات صوت اللي كان اللانشر بيطلبها ومش موجودة اتشالت، والأصوات المولّدة هي الباقية. والبانر بقى يقول مين ماسك التركيز وكام مربع وفيه طبقة مفتوحة ولا لأ.",
-                "✔ 8.9.166:  نافذة «الجديد في» بقت تعرض مدخل واحد بس ومحدودة الطول، وبتقفل نفسها لو مفيش زرار اتضغط ٣٠ ثانية — فالشاشة مابتفضلش مخفية ورا نافذة. والباقي زي 8.9.162 بالحرف.",
-                "✔ 8.9.165:  نسخة تشخيص — شريط ثابت فوق الشاشة بيقول النسخة، والوقت من onload لأول رسم، وأسوأ تعليق للـmain thread، وحالة الصفحة، وآخر ٣ موارد اتحاولوا يتحمّلوا ونتيجة كل واحد، وحالة خلفية اللانشر، وأي استثناء في الإقلاع. مفيش أي كود جسر في النسخة دي.",
-                "✔ 8.9.162:  رجوع كامل لآخر نسخة مستقرة — كل اللي اتضاف في 8.9.160 و8.9.161 اتشال (بورت الـHTTP 8765، والتشغيل عند التحميل، والمهل الطويلة)، ومفيش تغيير غير رقم الإصدار.",
+                "✔ 8.9.181:  8.9.147 بالحرف + إصلاح بهتان HDMI بس — وضع التعتيم (Eco) مابقاش يتحفظ ولا يترجع بعد انقطاع الكهرباء، والقيمة القديمة بتتصفّر مرة واحدة عند الإقلاع، وطبقات اللانشر الشفافة بتتقفل وهي ورا مدخل HDMI بإشارة من الشاشة نفسها. مفيش تغيير تاني عن 8.9.147.",
                 "✔ 8.9.147:  قايمة التطبيقات بقت بتتسأل ٣ مرات (٥ ثواني للمحاولة) بدل ما اللانشر يستنى للأبد، ولو الشاشة مردّتش بيفضل يعرض آخر قايمة محفوظة ويقول السبب. والـ401 من Vetro بقى يتقرا «محتاج ربط» — اللانشر بيربط نفسه ويحفظ المفتاح بدل «خطأ غير معروف». «إعادة تشغيل خدمة Vetro» بقت بطريقة Vetro نفسها، و«تفريغ الذاكرة» بيوري رقم حقيقي أو «غير متاح» بدل صفر.",
                 "✔ 8.9.146:  نص الحكمة بقى يفضل جوّه البرواز في كل الحالات — الميدالية رجعت تتبع الشكل زي الأول بدل ما تتنحّى في كل شكل (ده اللي كان بيخرّج النص بره البرواز)، والقياس بقى على مساحة النص جوّه البرواز نفسه، فالنص بياخد أكبر حجم يقدر عليه جوّه البرواز (المتوسط ٦١px وأطول نص ٣٩px) ومفيش فيضان؛ وصفحة اختيار السور بقت بنفس مقاسات صفوف القارئ بالظبط — نفس العرض ونفس الارتفاع ونفس حجم الخط (٤٥١×٦٢ و٢٦px للاتنين). مفيش تغيير في الديمون ولا التحديث.",
                 "✔ 8.9.145:  نص الحِكم بقى أكبر — أرضية ٤٨px بدل ٤٠، والنصوص الطويلة ٦٠/٥٢ بدل ٥٦/٤٤، والتصغير القسري مابقاش ينزل تحت ٣٦px، والميدالية بتتنحّى للنص الطويل في كل شكل؛ وصفحة اختيار السور بقت بنفس مقاس صفحة اختيار القارئ، واسم السورة أو القارئ مابقاش يصغر وقت الوقوف عليه",
@@ -35640,14 +35689,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.173:  the apl-behind rules are gone — they painted the screen black whenever the page reported itself hidden. Everything else is 8.9.172 exactly.",
-                "✔ 8.9.172:  the failure screen no longer covers a working launcher — it appears only when the Home Screen really did not come up, and a late error after the app is running cannot cover it.",
-                "✔ 8.9.171:  a wider boot guard — a runtime error or an unhandled promise draws a plain failure screen with a short reason, the version and a Try again button, and an 8 s watchdog does the same if the Home Screen never comes. Picture settings rows are read-only now.",
-                "✔ 8.9.170:  the bridge and the root path are out of the plan. The tree is 8.9.167 with all of its fixes, the bridge and root code is back to 8.9.147 verbatim — no message on a service port anywhere in the page (that is what stopped the screen), no service launch at boot, and the banner is gone.",
-                "✔ 8.9.167:  the focus returns to the first Home tile after any dialog closes - with nothing selected it stayed on body and the remote did nothing. The three sound files the launcher asked for and were never in the package are gone, and the generated sounds are what remains. The banner now says who holds the focus, how many tiles there are and whether a layer is open.",
-                "✔ 8.9.166:  the What's New dialog shows one entry only and is capped, and it closes itself if nothing is pressed for thirty seconds - so the screen can never stay hidden behind it. Everything else is 8.9.162 exactly.",
-                "✔ 8.9.165:  a diagnostic build — a fixed bar at the top of the screen with the version, the time from onload to the first paint, the worst main-thread lag, the page state, the last three resources and whether each one loaded, the state of the launcher background, and any boot exception. No bridge code at all in this build.",
-                "✔ 8.9.162:  a full return to the last stable build — everything added in 8.9.160 and 8.9.161 is gone (the 8765 HTTP port, init at load, the long deadlines). Nothing changed but the version number.",
+                "✔ 8.9.181:  8.9.147 verbatim plus the HDMI tint fix only — a dimming mode (Eco) is never remembered or put back after a power cut, an old saved value is cleared once at start, and the launcher's translucent layers switch off while it sits behind an HDMI input, on a signal from the screen itself. Nothing else changed from 8.9.147.",
                 "✔ 8.9.147:  The app list is asked three times (5 s each) instead of waiting for good, and a screen that never answers keeps the last saved list and says why. A 401 from Vetro now reads as needing pairing - the launcher pairs itself and keeps the key - instead of an unknown error. Restart Vetro Service uses Vetro own steps, and Free Up Memory shows a real figure or not available instead of a zero.",
                 "✔ 8.9.146:  The Wisdom text stays inside its frame in every case - the medallion follows the theme and skin again instead of being dropped everywhere (that is what pushed the text past the frame), and the text is measured against the room inside the frame itself, so it takes the largest size that fits (median 61px, 39px for the longest passage) with no overflow; the surah picker rows now match the reciter rows exactly - same width, same height, same font (451x62 and 26px for both). No daemon or updater change.",
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",
@@ -35663,6 +35705,7 @@ window.APL_DEVICES = [
                 "✔ 8.9.135: the iftar cannon plays in Ramadan only - the Maghrib alert key was taken from the Ramadan mode switch instead of the Hijri month, so with the switch on 'Always on' the cannon played at every Maghrib all year. It now comes from the Hijri month and the cannon's own switch. No daemon or updater change.",
                 "✔ 8.9.134:  a new Kids section - nine Arabic kids websites as frosted-glass tiles with a gold edge, led by Atfal.net, Almasid Library and Bakiif Kids. Each tile opens its site in the TV browser, Home brings you back to the launcher, and a Kids tile now sits on the Home Screen.",
                 "✔ 8.9.133: the HDMI input screen is the original APL launcher's again — the same glass icons, the same port list and the same translated screen title, and the request to the TV is the original one, field for field (four fields, app-control then app_launcher) with no native helper, no read-back, no route ladder and no step log. Gone from Settings: 'Use the Screen's Input Name', 'Neutral HDMI Picture on Open', 'HDMI via Samsung Home', and the HDMI Handoff Status screen. No daemon or updater change.",
+                "✔ 8.9.132:  the HDMI cover option is out of this release. It no longer appears in Settings until it is made to work on the TV; the code is kept on its own branch, and inputs open the usual way again. No daemon or updater change.",
                 "✔ 8.9.129: the input request is now the original launcher's, field for field — the .webp source icon, the requestor only with app_launcher, mbrIndex only with app-control, and the order app-control, app_launcher, tvwindow. The read-back from 8.9.128 stays. No daemon or updater change.",
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
@@ -35775,43 +35818,8 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 needs a test on the screen"
     ];
     function newsList() { return (APL.lang === "ar") ? NEWS_AR : NEWS_EN; }
-    /* v8.9.166 (owner, 19 Dec 2026): the whole history in one dialog is what broke the screen. This dialog is the only
-       code that changed between 8.9.159 (which came up) and 8.9.162 (which hung): every build from 8.9.148 to 8.9.161
-       carried build version "8.9.147", so `apl.newsSeen` matched and the news never opened; 8.9.162 was the first
-       build with a new version, so it opened - with twenty long entries, and an alert hides the rest of the screen
-       (hideRest sets aria-hidden on everything but the dialog). One entry now, capped, and the dialog can never leave
-       the screen hidden: it closes itself if nothing was pressed. */
-    var NEWS_STATE = { seen: "", state: "not shown", openedAt: 0, keysAtOpen: 0, keys: 0 };
-    try { global.APL_NEWS_STATE = NEWS_STATE; } catch (eNS) {}
-    try {
-        global.document.addEventListener("keydown", function () { NEWS_STATE.keys++; }, true);
-    } catch (eK) {}
-    function newsText() {
-        var list = newsList();
-        var one = list.length ? String(list[0]) : "";
-        if (one.length > 700) one = one.slice(0, 700) + "…";
-        return one;
-    }
     function showNews() {
-        var text = newsText();
-        NEWS_STATE.state = "shown";
-        NEWS_STATE.openedAt = Date.now();
-        NEWS_STATE.keysAtOpen = NEWS_STATE.keys;
-        try {
-            APL.alert({ title: APL.t("What's New"), message: text, buttons: [{ label: APL.t("OK") }] });
-        } catch (e) {
-            NEWS_STATE.state = "failed: " + String((e && e.message) || e).slice(0, 40);
-            return;
-        }
-        /* the screen must never stay behind a dialog: if nothing was pressed for thirty seconds, it closes itself */
-        global.setTimeout(function () {
-            try {
-                if (NEWS_STATE.keys === NEWS_STATE.keysAtOpen && APL.alert.isOpen && APL.alert.isOpen()) {
-                    NEWS_STATE.state = "self-closed";
-                    APL.alert.close();
-                }
-            } catch (e2) {}
-        }, 30000);
+        APL.alert({ title: APL.t("What's New"), message: newsList().join("\n"), buttons: [{ label: APL.t("OK") }] });
     }
     /* v7.0.4: "What's New" only shows on the bare home screen. If something is open (a page, Settings,
        the Mushaf reader, a menu) it waits and tries again; the version is marked seen only once shown. */
@@ -35831,14 +35839,10 @@ window.APL_DEVICES = [
     function newsOnce() {
         var v = (global.APL_BUILD && global.APL_BUILD.version) || "", k = "apl.newsSeen", tries = 0;
         try { if (!v || global.localStorage.getItem(k) === v) return; } catch (e) { return; }
-        try { NEWS_STATE.seen = String(global.localStorage.getItem(k) || ""); } catch (eS) {}
         function attempt() {
-            if (global.APL_SAFE) { NEWS_STATE.state = "safe mode"; return; }
-            /* v8.9.166: three tries, not a hundred and twenty - a dialog that keeps coming back is worse than no news */
+            if (global.APL_SAFE) return;
             if (document.hidden || !homeIsBare()) {
-                NEWS_STATE.state = "waiting for a bare screen";
-                if (++tries < 3) global.setTimeout(attempt, 6000);
-                else NEWS_STATE.state = "skipped (screen busy)";
+                if (++tries < 120) global.setTimeout(attempt, 5000);
                 return;
             }
             try {

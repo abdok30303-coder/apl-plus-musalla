@@ -24,8 +24,7 @@ function world(opts) {
         FILES: { fajr: "salah", dhuhr: "dhuhr", asr: "asr", maghrib: "maghrib", isha: "isha" },
         play: function (k) { played.push(k); },
         APL: { prayer: { list: function () { return opts.list || []; } } },
-        sys: { pref: function (k) { return k === "prayerAlerts" ? opts.alerts : undefined; },
-               bridgeOn: function () { return opts.bridgeOn !== false; } }
+        sys: { pref: function (k) { return k === "prayerAlerts" ? opts.alerts : undefined; } }
     };
     ctx.global = ctx;
     ctx.localStorage = store();
@@ -33,8 +32,7 @@ function world(opts) {
     /* opts.root === undefined means this build has no background engine at all (the owner's TV today) */
     if (opts.root !== undefined) {
         ctx.APL.bgAudio = {
-            /* v8.9.171: the real engine answers "no" at once while the launcher's bridge is off, whatever Vetro can do */
-            available: function () { availCalls++; return Promise.resolve(opts.bridgeOn === false ? false : !!opts.root); },
+            available: function () { availCalls++; return Promise.resolve(!!opts.root); },
             lastFired: function () { firedCalls++; return Promise.resolve({ prayer: opts.lastFired || "", task: "" }); }
         };
     }
@@ -74,19 +72,17 @@ w.ctx.alarmSync().then(function (n) {
     var d = JSON.parse(w.ctx.localStorage.getItem("apl.alarmDiag"));
     assert.strictEqual(d.route, "daemon", "diag: the route is recorded for the readiness check");
 
-    /* 2. v8.9.150 (owner): the daemon is there, so the alarm path is NOT taken even before the times are written -
-          the times are asked for again, and no alarm is left to open the launcher on screen */
+    /* 2. the same TV, but the daemon never received a schedule: the alarm path stays, so the prayer is not lost */
     var w2 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true });
     return w2.ctx.alarmSync().then(function (n2) {
-        assert.strictEqual(n2, 1, "root without a schedule: one backup alarm, so the prayer is never lost");
-        assert.strictEqual(w2.added.length, 1, "root without a schedule: exactly one backup, not a week");
+        assert.strictEqual(n2, 1, "root without a schedule: one alarm");
+        assert.strictEqual(w2.added.length, 1, "root without a schedule: the alarm is registered");
         assert.strictEqual(w2.ctx.alarmState().route, "alarm", "state: the alarm route is named");
 
-        /* 3. a schedule the daemon got more than a day and a half ago: the same - the route is the daemon, and the
-              times are written again */
+        /* 3. a schedule the daemon got more than a day and a half ago is not trusted either */
         var w3 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, scheduleAt: NOW - 40 * 3600000 });
         return w3.ctx.alarmSync().then(function (n3) {
-            assert.strictEqual(n3, 1, "stale schedule: one backup alarm");
+            assert.strictEqual(n3, 1, "stale schedule: the alarm path is used");
 
             /* 4. no root at all (the owner's TV): exactly the v8.9.121 behaviour */
             var w4 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }] });
@@ -124,17 +120,6 @@ w.ctx.alarmSync().then(function (n) {
                             assert.strictEqual(w.ctx.daemonPlayed(stamp("dhuhr", at(-90)), "dhuhr", just.getTime()), false, "an hour and a half away");
                             assert.strictEqual(w.ctx.daemonPlayed(stamp("maghrib_ramadan", just), "maghrib", just.getTime()), true, "the Ramadan maghrib key counts");
                             assert.strictEqual(w.ctx.daemonPlayed("", "dhuhr", just.getTime()), false, "no stamp at all");
-
-                            /* 9. v8.9.171 (owner): with the launcher's bridge off, the prayer must never lose its
-                                  sound - the system alarm is registered, whatever Vetro could have done */
-                            var w9 = world({ alerts: undefined, list: [{ key: "isha", at: at(60) }], root: true, bridgeOn: false });
-                            return w9.ctx.alarmSync().then(function (n9) {
-                                assert.strictEqual(n9, 1, "bridge off: one system alarm is registered");
-                                assert.strictEqual(w9.added.length, 1, "bridge off: the alarm really went to the system");
-                                assert.strictEqual(w9.ctx.alarmState().route, "alarm", "bridge off: the route is the alarm");
-                                console.log("prayer-alert-route: 9 groups ok");
-                                console.log("prayer-alert-route.test.js passed");
-                            });
 
                             console.log("prayer-alert-route: 8 groups ok");
                             console.log("prayer-alert-route.test.js passed");

@@ -48,48 +48,6 @@
         try { (global.APL_BOOT_FAILED = global.APL_BOOT_FAILED || []).push(src); } catch (eF) {}
         try { if (global.console && console.error) console.error("boot: " + why + " " + src); } catch (eC) {}
     }
-    /* v8.9.171 (owner, 19 Dec 2026): the guard around the loader below only covers loading the scripts. A bundle that
-       throws while it RUNS is not caught by it, so the page keeps a failure screen of its own: window.onerror and
-       window.onunhandledrejection draw it, and a watchdog draws it at 8 s if the Home Screen is still not ready. One
-       sentence, the version, and a button. */
-    var failed = false;
-    function failureScreen(why) {
-        /* v8.9.172 (review): once the Home Screen is up, nothing covers it - not a late throw from a background timer,
-           not the watchdog. launcher.js sets APL_BOOT_OK after it has drawn the rows. */
-        if (global.APL_BOOT_OK) return;
-        if (failed) return;
-        failed = true;
-        try {
-            var old = document.getElementById("apl-boot-fail");
-            if (old && old.parentNode) old.parentNode.removeChild(old);
-            var d = document.createElement("div");
-            d.id = "apl-boot-fail";
-            d.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#101418;color:#fff;font:30px/1.6 sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px";
-            var a = document.createElement("div");
-            a.style.cssText = "font-size:40px;margin-bottom:18px";
-            a.textContent = "تعذر تشغيل المشغل";
-            var b = document.createElement("div");
-            b.style.cssText = "opacity:.75;font-size:24px;margin-bottom:8px";
-            b.textContent = "Salah Launcher could not start";
-            var v = document.createElement("div");
-            v.style.cssText = "opacity:.55;font-size:20px;margin-bottom:34px";
-            v.textContent = "v" + (BUILD.version || "?");
-            var btn = document.createElement("div");
-            btn.style.cssText = "font-size:28px;padding:18px 46px;border-radius:16px;background:#1f6feb;color:#fff;cursor:pointer";
-            btn.textContent = "جرب تاني";
-            btn.onclick = function () { try { global.location.reload(); } catch (e) {} };
-            d.appendChild(a); d.appendChild(b); d.appendChild(v); d.appendChild(btn);
-            (document.body || document.documentElement).appendChild(d);
-        } catch (e) {}
-    }
-    try { global.onerror = function (msg) { failureScreen(msg); return false; }; } catch (eO) {}
-    try {
-        if (global.addEventListener) global.addEventListener("unhandledrejection", function (e) {
-            failureScreen((e && e.reason && (e.reason.message || e.reason)) || "promise");
-        });
-    } catch (eR) {}
-    try { setTimeout(function () { if (!global.APL_BOOT_OK) failureScreen("watchdog"); }, 8000); } catch (eW) {}
-
     function bootError(src, why) {
         try {
             var d = document.createElement("div");
@@ -121,9 +79,6 @@
             document.body.appendChild(s);
         })();
     }
-    /* v8.9.170 (owner, 19 Dec 2026): the whole start-up is wrapped, so a throw anywhere in it still puts a screen in
-       front of the person instead of a black page with the loader stopped. */
-    try {
     if (BUILD.bundle) {
         var b = document.createElement("script");
         b.src = BUILD.bundle;
@@ -141,9 +96,5 @@
         document.body.appendChild(b);
     } else {
         separate();
-    }
-    } catch (eBoot) {
-        try { fail("boot", (eBoot && eBoot.message) || "throw"); } catch (eF) {}
-        try { failureScreen((eBoot && eBoot.message) || "throw"); } catch (eB2) {}
     }
 })(window);

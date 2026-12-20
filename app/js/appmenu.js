@@ -23,17 +23,6 @@
     function giveBack(el) {
         try { if (el && el.isConnected !== false && document.body.contains(el) && typeof el.focus === "function") el.focus({ preventScroll: true }); } catch (e) {}
     }
-    /* v8.9.167 (owner, 19 Dec 2026, measured on his screen: "keys 0"): if nothing was focused when the dialog opened,
-       giveBack() focused nothing - body cannot take focus - and the remote did nothing after it closed. The first tile
-       on the Home Screen takes the focus instead, so the screen is never left without one. */
-    function refocusHome() {
-        try {
-            var ae = document.activeElement;
-            if (ae && ae !== document.body && ae !== document.documentElement) return;
-            var t = document.querySelector("#row0 .tile, #rows .tile, .home .tile, #home [tabindex='0'], [tabindex='0']");
-            if (t && typeof t.focus === "function") t.focus({ preventScroll: true });
-        } catch (e) {}
-    }
 
     function buildMenu() {
         menuRoot = el("div", "appmenu");
@@ -218,7 +207,6 @@
         alertRoot.classList.remove("is-open");
         APL.popNav(alertNav);
         hideRest(false); giveBack(alertOpener); alertOpener = null;
-        refocusHome();
     }
 
     APL.contextMenu = { open: openMenu, close: closeMenu, isOpen: function () { return menuOpen; } };

@@ -1073,16 +1073,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         }
         bodyEl.appendChild(navRow);
 
-        /* v8.9.148 (user, 19 Dec 2026): the wisdom list follows the window it is on. 3.4% of the height plus 0.9% of
-           the width (the same 2.4vh + 0.9vw the stylesheet asks for), never under 30px and never over 62px: 43px on
-           a 1080p set, 62px on a 4K one, 30px on 720p.
-           Set once per render on the list itself, so every row inherits it and the CSS clamp() is only the fallback. */
         var list = el("div", "aplx-list");
-        try {
-            var winW = global.innerWidth || 1920, winH = global.innerHeight || 1080;
-            var fs = Math.round(Math.max(30, Math.min(62, winH * 0.024 + winW * 0.009)));
-            list.style.setProperty("--hk-fs", fs + "px");
-        } catch (eFs) {}
         pageItems.forEach(function (it) {
             var badgeText = it.ref || it.title || secName(hekamCurSec);
             var row = el("div", "aplx-row hekam-row",

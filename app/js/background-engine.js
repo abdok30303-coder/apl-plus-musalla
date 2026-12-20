@@ -227,18 +227,8 @@
     }
 
     var availOkAt = 0;
-    /* v8.9.156 (review): a "no" is never final. After a cold boot Vetro can take up to 90 s to connect its root agent,
-       so the question is asked again on its own at 0/10/30/60/120 s until it answers yes once. A good answer is still
-       reused for five minutes. */
-
     function available() {
         if (preview()) return Promise.resolve(false);
-        /* v8.9.170 (owner, 19 Dec 2026): while the launcher's bridge is off, nothing asks the screen for root - not the
-           prayer-alert route at 2.5 s, not anything else. Before this the question went out as a direct request to the
-           TV at every start, whether or not anyone wanted it. */
-        if (!(global.APL && global.APL.sys && global.APL.sys.bridgeOn && global.APL.sys.bridgeOn())) {
-            state.why = "bridge off"; return Promise.resolve(false);
-        }
         /* v8.7.35: a good answer is reused for 5 minutes, so a test alert does not wait for one more round trip to Vetro */
         if (availOkAt && Date.now() - availOkAt < 300000) return Promise.resolve(true);
         if (checking) return checking;
@@ -742,7 +732,6 @@
     APL.bgAudio = {
         scriptPath: PERSIST_SCRIPT,
         available: available,
-
         install: install,
         start: start,
         stop: stop,
