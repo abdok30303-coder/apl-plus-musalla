@@ -850,8 +850,13 @@
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
-               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
-            if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
+               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133).
+               v8.9.188: an HDMI input opened from inside the launcher turns Game Mode on by itself when the owner's
+               "Game Mode on HDMI" option is on (the default), which is the same AVOC SetGameMode call the Gaming row
+               makes through Vetro - not a second mechanism. Off, or on a non-HDMI input, nothing changes and the old
+               held request (gameWanted) is the only thing that can apply it. */
+            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) { try { game.set(true).catch(function () {}); } catch (e) {} }
+            else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
     }
@@ -963,7 +968,22 @@
        Vetro gives a port that is not the usual one, and keeps it for the direct calls and icons. */
     var VETRO_PORT_KEY = "apl.vetroPort";
     var vetroPortNum = (function () { var p = parseInt(load(VETRO_PORT_KEY, 0), 10); return p >= 1024 && p <= 65535 ? p : 8099; })();
-    function vetroUrl(path) { return "http://127.0.0.1:" + vetroPortNum + (path || ""); }
+    /* v8.9.183: which address Vetro answers on. Some firmwares refuse an app the loopback address (Vetro's own note,
+       app/service/auth.js: The Frame 2025 / Tizen 9, #122), and the screen's own address is the same "this TV" to
+       Vetro (fromThisTv), so whichever address answers first is kept for every later direct call. */
+    var vetroHost = "";
+    function vetroUrlOn(host, path) { return "http://" + host + ":" + vetroPortNum + (path || ""); }
+    function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
+    function vetroHosts() {
+        var list = [];
+        if (vetroHost) list.push(vetroHost);
+        if (list.indexOf("127.0.0.1") < 0) list.push("127.0.0.1");
+        try {
+            var ip = network().ip;
+            if (ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && ip !== "0.0.0.0" && list.indexOf(ip) < 0) list.push(ip);
+        } catch (e) {}
+        return list;
+    }
     function notePort(s) {
         if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return;
         var p = parseInt(s.app.port, 10) || 8099;
@@ -1377,19 +1397,172 @@
         var m = e.message || String(e);
         return n + " · code " + c + " · " + m;
     }
-    /* One question to Vetro, answered as a result instead of a throw: { ok, status, ms, why }. */
+    /* ---------- reading Vetro's state straight from Vetro (v8.9.182) ----------
+       Vetro answers /status itself, and it lets the screen's own page read it: /status and /probe are in its
+       SELF_OPAQUE_ROUTES (app/service/auth.js) and its server answers the page's opaque Origin with
+       Access-Control-Allow-Origin (app/service/main.js). So the launcher asks Vetro directly: no bridge service to
+       start, nothing to wait for, and it still works on a screen where the bridge - a Tizen web service, which needs
+       a partner-level certificate to be sure of coming up after a reboot - never answers.
+       A plain GET with no headers of its own: Vetro's preflight answer allows only Content-Type, so a bearer key
+       cannot travel here, and /status is exactly the route Vetro trusts the page's own origin on. Every wait is
+       bounded: AbortController where the engine has it, and a timer either way. */
+    var VETRO_DIRECT_MS = 2500;
+    /* One attempt against one address. Answers with the parsed body, or throws with the reason and, for a refusal, the
+       HTTP code (Vetro answers a refused /status with Access-Control-Allow-Origin: *, so even that answer is readable). */
+    function vetroDirectOn(host, path, limit) {
+        var doFetch = global.fetch;
+        if (PREVIEW || !doFetch) return Promise.reject(new Error(APL.t("Not available here")));
+        var ctrl = null;
+        try { if (typeof global.AbortController === "function") ctrl = new global.AbortController(); } catch (e0) { ctrl = null; }
+        var opts = { method: "GET", cache: "no-store" };
+        if (ctrl) opts.signal = ctrl.signal;
+        return new Promise(function (resolve, reject) {
+            var settled = false, timer = 0;
+            function end(fn, v) {
+                if (settled) return;
+                settled = true;
+                if (timer) { clearTimeout(timer); timer = 0; }
+                fn(v);
+            }
+            timer = setTimeout(function () {
+                try { if (ctrl) ctrl.abort(); } catch (e1) {}
+                end(reject, new Error(APL.t("no answer in {ms} ms", { ms: limit })));
+            }, limit);
+            var call;
+            try { call = doFetch(vetroUrlOn(host, path), opts); } catch (e2) { end(reject, e2); return; }
+            Promise.resolve(call).then(function (r) {
+                if (!r || !r.ok) {
+                    var code = r ? r.status : 0, e3 = new Error(code === 401 || code === 403 ? APL.t("Vetro refused the page (HTTP {code})", { code: code }) : "Vetro HTTP " + code);
+                    e3.status = code;
+                    end(reject, e3);
+                    return;
+                }
+                var body;
+                try { body = r.json(); } catch (e4) { end(reject, new Error(APL.t("unreadable answer"))); return; }
+                Promise.resolve(body).then(function (d) { end(resolve, d); }, function () { end(reject, new Error(APL.t("unreadable answer"))); });
+            }, function (e) { end(reject, e); });
+        });
+    }
+    /* Vetro itself, on every address the screen may answer on (vetroHosts). The first that answers is kept; a failure
+       names every address with its own reason and time, so the health screen can show what actually happened instead of
+       one general sentence. */
+    function vetroDirect(path, ms) {
+        var hosts = vetroHosts(), limit = Math.max(800, ms || VETRO_DIRECT_MS), attempts = [];
+        function step(i) {
+            if (i >= hosts.length) {
+                var e = new Error(attempts.map(function (a) { return a.host + ": " + a.why + " (" + a.ms + " ms)"; }).join(" · "));
+                e.attempts = attempts;
+                return Promise.reject(e);
+            }
+            var t0 = Date.now();
+            return vetroDirectOn(hosts[i], path, limit).then(function (d) {
+                if (vetroHost !== hosts[i]) vetroHost = hosts[i];
+                return d;
+            }, function (err) {
+                attempts.push({ host: hosts[i], why: errDetail(err), ms: Date.now() - t0, code: (err && err.status) || 0 });
+                return step(i + 1);
+            });
+        }
+        return step(0);
+    }
+    /* ---------- which field of Vetro's /status says the root is there (v8.9.185) ----------
+       Read from Vetro's own code (andrearicci93/vetro, 0.7.6), not guessed:
+         app/service/main.js  GET /status answers with platform.status() unchanged - no field is added or hidden per
+           route, so the page and the bridge read the same object.
+         rooting/service/platform.js  keeps the root state in `agent` - the helper process that connects back and runs
+           every command as uid 0 - and in `rooting` (the phase of the last attempt, its failure, whether this firmware
+           can be rooted at all); `self` is Vetro's own service process.
+         app/service/screen-status.js  builds the TV screen's verdict as root.connected = agent.connected === true and
+           turns the same fields into a reason (rootReason). app/service/dashboard.js says "Root not connected", or
+           "Root not supported on this firmware" for vddebugTaskRefused.
+       So agent.connected IS Vetro's root flag, not another client's. What was wrong was the answer drawn from one field
+       alone: a helper that had dropped, a firmware that refuses root for good, and a Vetro that does not answer all came
+       out as the same "Not Responding". Every field that describes the root is read here and kept, the reason is named
+       in Vetro's own terms, and the health screen prints the raw keys so one screenshot settles it.
+       Root counts as up on positive evidence only: the helper connected, or its uid is 0. `rooting.phase` is not
+       evidence - it stays 'connected' after the helper is lost until the next attempt. `self.uid` is shown but does not
+       count: the launcher's commands go through Vetro's agent, and Vetro refuses them when it is not connected
+       (agentExecute: 'no root agent connected'). */
+    function vetroRootSignals(s) {
+        var agent = (s && s.agent) || {}, rooting = (s && s.rooting) || {}, self = (s && s.self) || {};
+        function uid(v) { return (v === 0 || v === "0") ? 0 : (v === undefined || v === null || v === "" ? null : String(v)); }
+        var g = {
+            mode: String((s && s.mode) || ""),
+            connected: agent.connected === true ? true : (agent.connected === false ? false : null),
+            agentUid: uid(agent.uid),
+            phase: String(rooting.phase || ""),
+            failure: String((rooting.failure && rooting.failure.code) || ""),
+            selfUid: uid(self.uid),
+            unsupported: !!(s && s.unsupported === true)
+        };
+        g.up = g.connected === true || g.agentUid === 0;
+        if (g.up) g.why = "";
+        else if (g.mode && g.mode !== "tv-integration") g.why = APL.t("app-only");
+        else if (g.unsupported) g.why = APL.t(g.failure === "vddebugTaskRefused" ? "this firmware refuses root" : "this screen cannot run the root agent");
+        else if (g.failure) g.why = APL.t("last failure: {code}", { code: g.failure });
+        else g.why = APL.t("Vetro's root is not connected");
+        /* The raw answer, short, in Vetro's own key names: what a screenshot of the health screen shows. */
+        g.keys = "agent.connected=" + (g.connected === null ? "?" : String(g.connected)) +
+                 " · agent.uid=" + (g.agentUid === null ? "?" : g.agentUid) +
+                 " · rooting.phase=" + (g.phase || "?") +
+                 " · self.uid=" + (g.selfUid === null ? "?" : g.selfUid) +
+                 " · mode=" + (g.mode || "?") +
+                 " · unsupported=" + (g.unsupported ? "true" : "false") +
+                 (g.failure ? " · failure=" + g.failure : "");
+        return g;
+    }
+    /* What a /status answer says, whichever route brought it: { ok, root, status, ms, why, via }. */
+    function vetroStatusRead(s, via, t0) {
+        if (!s || typeof s !== "object") return { ok: false, status: null, ms: Date.now() - t0, why: APL.t("unreadable answer"), via: via };
+        notePort(s);
+        if (s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+        var sig = vetroRootSignals(s);
+        rootOk = sig.up;
+        rootChecked = Date.now();
+        return { ok: rootOk, root: sig, status: s, ms: Date.now() - t0, why: rootOk ? "" : sig.why, via: via };
+    }
+    /* One question to Vetro, answered as a result instead of a throw: { ok, status, ms, why, via }.
+       v8.9.182: Vetro itself first (vetroDirect), the bridge only if that is refused or does not answer, and a failure
+       that names both - "Vetro is not available (direct: ... · bridge: ...)" - instead of one line that said only that
+       the bridge had given no answer at all. */
     function vetroStatusOnce(waitMs) {
         var t0 = Date.now();
-        return vetroCall("GET", "/status", "", waitMs || 25000).then(function (r) {
-            var s = null;
-            try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
-            notePort(s);
-            if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
-            rootOk = !(s && s.agent && s.agent.connected === false);
-            rootChecked = Date.now();
-            return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
+        /* Only a Vetro answer is taken as Vetro's: its /status always carries app.version (dashboard.js reads it), and
+           8099 is also where other apps listen. Anything else that answers there is not the root service, so the
+           bridge is asked instead of trusting it. */
+        return vetroDirect("/status", Math.min(waitMs || VETRO_DIRECT_MS, VETRO_DIRECT_MS)).then(function (s) {
+            if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return { ok: false, why: new Error(APL.t("unreadable answer")) };
+            return { ok: true, status: s };
         }, function (e) {
-            return { ok: false, status: null, ms: Date.now() - t0, why: errDetail(e) };
+            return { ok: false, why: e };
+        }).then(function (direct) {
+            if (direct.ok) {
+                var done = vetroStatusRead(direct.status, "direct", t0);
+                done.host = vetroHost || "127.0.0.1";
+                return done;
+            }
+            return vetroCall("GET", "/status", "", waitMs || 25000).then(function (r) {
+                var s = null;
+                try { s = JSON.parse(r.body); } catch (e) { s = null; }
+                if (!s) return { ok: false, status: null, ms: Date.now() - t0, why: APL.t("unreadable answer"), via: "bridge" };
+                return vetroStatusRead(s, "bridge", t0);
+            }, function (eBridge) {
+                return { ok: false, status: null, ms: Date.now() - t0, via: "none", attempts: (direct.why && direct.why.attempts) || [],
+                         why: APL.t("Vetro is not available") + " (" + APL.t("direct") + ": " + errDetail(direct.why) + " · " + APL.t("bridge") + ": " + errDetail(eBridge) + ")" };
+            });
+        });
+    }
+    /* Three answers, not two (v8.9.185). The settings row used to ask vetroAlive(), which means "may a root command run
+       now": a Vetro that had just answered in 433 ms was shown as "Not Responding" because its root helper was down,
+       and that is exactly what the owner read as a false alarm. The row asks this instead:
+         ready      Vetro answers and its root is there;
+         root-down  Vetro answers, the root is not there, and Vetro's own reason is named;
+         down       Vetro did not answer at all. */
+    function vetroRootState(waitMs) {
+        if (PREVIEW) return Promise.resolve({ state: "ready", why: "", keys: "", ms: 0, via: "preview", root: null });
+        return vetroStatusOnce(waitMs).then(function (r) {
+            if (!r || r.via === "none" || !r.status) return { state: "down", why: (r && r.why) || "", keys: "", ms: (r && r.ms) || 0, via: (r && r.via) || "none", attempts: (r && r.attempts) || [], root: null };
+            return { state: r.ok ? "ready" : "root-down", why: r.why || "", keys: (r.root && r.root.keys) || "", root: r.root || null, ms: r.ms, via: r.via, status: r.status };
         });
     }
     /* v8.9.147: the first answer from Vetro is waited for properly. Right after a cold start Vetro is still bringing
@@ -1439,6 +1612,20 @@
        picture settings say Unavailable. For reports (issue #21, Tizen 6.5). */
     function vetroLink() {
         if (PREVIEW) return Promise.resolve(APL.t("Preview"));
+        /* v8.9.182: reading comes straight from Vetro when it answers (vetroDirect); the bridge is only asked when that
+           is refused, so the row names the route that actually answered. */
+        var t0 = Date.now();
+        return vetroDirect("/status", VETRO_DIRECT_MS).then(function (s) {
+            /* v8.9.185: the row names the reason Vetro itself gives (app-only, a firmware that refuses root, the last
+               failure code) instead of one sentence that fitted none of them. */
+            var sig = vetroRootSignals(s);
+            return APL.t("Directly from Vetro") + " (" + (Date.now() - t0) + " ms" +
+                   (sig.up ? "" : ", " + sig.why) + ")";
+        }, function () {
+            return vetroLinkViaBridge();
+        });
+    }
+    function vetroLinkViaBridge() {
         // 1. Does the bridge get the request and answer at all? The web bridge answers this one itself,
         //    without Vetro (bridge/service.js); the .NET bridge says "not relayed", which is an answer too.
         var t0 = Date.now(), info = null;
@@ -2710,7 +2897,8 @@
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
         backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
-        vetroAlive: vetroAlive, vetroLink: vetroLink,
+        vetroAlive: vetroAlive, vetroLink: vetroLink, vetroStatus: vetroStatusOnce, vetroRootState: vetroRootState,
+        vetroRootSignals: vetroRootSignals, vetroHost: function () { return vetroHost || "127.0.0.1"; },
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,

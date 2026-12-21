@@ -46,8 +46,10 @@ assert(sys.indexOf("tv-source-unreadable") > 0, "a screen that publishes no curr
 
 /* ---- 5. Game Mode can no longer hold up or cancel the switch ---- */
 assert(sys.indexOf("game.applyOnInput().then(function () {") < 0, "Game Mode is not awaited in front of the request any more");
-assert(/if \(!quiet && pref\("gameWanted"\)\) \{ try \{ game.applyOnInput\(\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
-    "Game Mode is applied after the hand-off and never awaited, and never on the quiet way back");
+assert(/if \(!quiet && isHdmi && pref\("gameOnHdmi"\) !== false\) \{ try \{ game\.set\(true\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
+    "an HDMI input applies Game Mode after the hand-off, never awaited, never on the quiet way back");
+assert(/else if \(!quiet && pref\("gameWanted"\)\) \{ try \{ game\.applyOnInput\(\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
+    "and the held request still applies on the other inputs");
 assert(/if \(!used\) \{ if \(!quiet\) restoreMedia\(\); throw new Error/.test(sys), "Game Mode runs only when an input really opened");
 assert(sys.indexOf("function restoreMedia()") > 0 && /function \(e\) \{ if \(!quiet\) restoreMedia\(\); throw e; \}/.test(sys),
     "a switch that opened nothing gives the launcher's own sound back");
@@ -117,8 +119,14 @@ function rig(opts) {
     };
     var tvExec = function (cmd) { log.push("app-launcher"); return Promise.resolve({ ok: opts.vetroOk !== false }); };
     var applied = [];
-    var game = { applyOnInput: function () { applied.push("game"); return opts.gameRejects ? Promise.reject(new Error("no")) : Promise.resolve(); } };
-    var api = build(APL, tz, tvExec, function (k) { return k === "gameWanted" ? !!opts.gameWanted : undefined; },
+    var game = { applyOnInput: function () { applied.push("game"); return opts.gameRejects ? Promise.reject(new Error("no")) : Promise.resolve(); },
+                 /* v8.9.188: an HDMI input applies Game Mode directly (the AVOC call), so the rig records that too */
+                 set: function (on) { applied.push("set:" + on); return opts.gameRejects ? Promise.reject(new Error("no")) : Promise.resolve({ available: true, on: !!on }); } };
+    var api = build(APL, tz, tvExec, function (k) {
+                        if (k === "gameWanted") return !!opts.gameWanted;
+                        if (k === "gameOnHdmi") return opts.gameOnHdmi;   /* undefined = the default, on */
+                        return undefined;
+                    },
                     game, { state: "running", suspend: function () { log.push("suspend"); } }, g, false,
                     later, cancel, { now: function () { return now; } }, Promise, JSON, String, Number, Error);
     return { api: api, log: log, applied: applied, nextTimer: nextTimer, record: function () { return api.hdmiRecord(); } };
@@ -173,7 +181,16 @@ process.on("unhandledRejection", function (e) { console.log("FAIL(unhandled): " 
     var r5 = rig({ appControl: "ok", tvSource: { type: "HDMI", number: 1 }, gameWanted: true, gameRejects: true });
     var ok5 = await drive(r5.api.switchSource(13, "PC"), r5);
     assert.strictEqual(ok5, true, "a refusing Game Mode does not undo an input that opened");
-    assert(r5.applied.length === 1 && r5.log.indexOf("read") > 0, "Game Mode is applied after the hand-off, not in front of it");
+    assert(r5.applied.length === 1 && r5.applied[0] === "set:true" && r5.log.indexOf("read") > 0,
+        "Game Mode is applied after the hand-off, not in front of it (v8.9.188: the HDMI call): " + r5.applied.join(","));
+
+    /* v8.9.188: the option switched off puts the old held request back in charge, and a TV input never takes the HDMI path */
+    var r5b = rig({ appControl: "ok", tvSource: { type: "HDMI", number: 1 }, gameWanted: true, gameOnHdmi: false });
+    await drive(r5b.api.switchSource(13, "PC"), r5b);
+    assert.deepStrictEqual(r5b.applied, ["game"], "option off: the held request applies, exactly as before");
+    var r5c = rig({ appControl: "ok", tvSource: { type: "TV", number: 1 }, gameOnHdmi: true });
+    await drive(r5c.api.switchSource(0, "TV"), r5c);
+    assert.deepStrictEqual(r5c.applied, [], "a TV input never turns Game Mode on");
 
     /* an input the screen names differently from the number it was asked for (USB-C is asked for as 14): a page that
        went hidden while the screen answers with another input is a switch that happened */

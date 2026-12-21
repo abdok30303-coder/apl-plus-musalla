@@ -1,0 +1,99 @@
+/* node tests/route-remembered.test.js - v8.9.187
+   The alert route is remembered, not re-discovered at every question.
+   What this test holds:
+     1. A stored answer younger than a day is used with NO call to Vetro - the prayer-time path cannot be slow.
+     2. The first run (nothing stored) asks once and stores the answer with its time.
+     3. A Vetro that does not answer does not turn a known root into "no root": the last good answer stands.
+     4. A real "no daemon" answer is stored as no root, so the no-root path still opens the launcher as before.
+     5. The quiet refresh only probes when the stored answer is a day old, and Settings measures now.
+*/
+"use strict";
+var assert = require("assert"), fs = require("fs"), path = require("path"), vm = require("vm");
+var src = fs.readFileSync(path.join(__dirname, "..", "app", "js", "prayer-alert.js"), "utf8");
+
+var a = src.indexOf('    var SCHED_KEY = "apl.daemonScheduleAt"');
+var b = src.indexOf("    /* \"fajr@2026-12-05_12:46\" is the daemon's last-fired stamp");
+assert(a > 0 && b > a, "the route block is where the test expects it");
+var code = src.slice(a, b) +
+    "\nthis.daemonRoute = daemonRoute; this.storedRoute = storedRoute; this.storeRoute = storeRoute;" +
+    "\nthis.refresh = refreshRouteWhenQuiet; this.cache = function () { return routeCache; };";
+
+function world(opts) {
+    opts = opts || {};
+    var store = opts.store || {};
+    var w = {
+        Promise: Promise, JSON: JSON, Date: Date, String: String, Number: Number, Error: Error,
+        setTimeout: function () { return 0; },
+        APL: { bgAudio: opts.available ? { available: opts.available } : null },
+        localStorage: {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+            setItem: function (k, v) { store[k] = String(v); },
+            removeItem: function (k) { delete store[k]; }
+        },
+        store: store, calls: 0, diagCalls: []
+    };
+    w.diag = function (p) { w.diagCalls.push(p || {}); };
+    w.global = w; w.window = w;
+    vm.runInNewContext(code, w);
+    return w;
+}
+
+async function main() {
+    /* 1. a stored answer younger than a day: no probe at all */
+    var w1 = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 3600000 }) },
+                     available: function () { w1.calls++; return Promise.resolve(true); } });
+    var r1 = await w1.daemonRoute();
+    assert.strictEqual(r1, true, "the remembered answer is used");
+    assert.strictEqual(w1.calls, 0, "with no call to Vetro at all: " + w1.calls);
+
+    var w1b = world({ store: { "apl.daemonRoute": JSON.stringify({ root: false, at: Date.now() - 3600000 }) },
+                      available: function () { w1b.calls++; return Promise.resolve(true); } });
+    var r1b = await w1b.daemonRoute();
+    assert.strictEqual(r1b, false, "a remembered 'no root' is used too");
+    assert.strictEqual(w1b.calls, 0, "and it is not re-asked either");
+
+    /* 2. nothing stored: one question, and the answer is kept with its time */
+    var w2 = world({ available: function () { w2.calls++; return Promise.resolve(true); },
+                     store: { "apl.daemonScheduleAt": String(Date.now() - 60000) } });
+    var r2 = await w2.daemonRoute();
+    assert.strictEqual(w2.calls, 1, "the first run asks once");
+    assert.strictEqual(r2, true, "a daemon with a fresh schedule is the root route");
+    var kept = JSON.parse(w2.store["apl.daemonRoute"]);
+    assert.strictEqual(kept.root, true, "and the answer is stored");
+    assert.ok(Date.now() - kept.at < 5000, "with the time it was checked");
+    assert.ok(w2.diagCalls.some(function (d) { return d.routeStoredAt; }), "the check time also reaches the diagnostics");
+
+    /* 3. Vetro does not answer: the known root stands (this is what opened the launcher at a prayer time) */
+    var w3 = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 90000000 }) },
+                     available: function () { w3.calls++; return Promise.reject(new Error("timeout")); } });
+    var r3 = await w3.daemonRoute();
+    assert.strictEqual(r3, true, "a refused answer is not 'no root': " + r3);
+    assert.strictEqual(JSON.parse(w3.store["apl.daemonRoute"]).root, true, "and the stored answer is not overwritten");
+
+    /* 4. a real no-daemon answer is remembered as no root, so the no-root path still opens the launcher */
+    var w4 = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 90000000 }) }, available: null });
+    var r4 = await w4.daemonRoute();
+    assert.strictEqual(r4, false, "no daemon is the no-root route");
+    assert.strictEqual(JSON.parse(w4.store["apl.daemonRoute"]).root, false, "and that is what is remembered");
+
+    /* 5. the quiet refresh: only when the stored answer is a day old */
+    var fresh = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 60000 }) },
+                        available: function () { fresh.calls++; return Promise.resolve(false); } });
+    fresh.refresh();
+    assert.strictEqual(fresh.calls, 0, "a fresh answer is not re-checked in the background");
+    var stale = world({ store: { "apl.daemonRoute": JSON.stringify({ root: true, at: Date.now() - 25 * 3600000 }) },
+                        available: function () { stale.calls++; return Promise.resolve(false); } });
+    stale.refresh();
+    await new Promise(function (r) { setTimeout(r, 20); });
+    assert.strictEqual(stale.calls, 1, "a day-old answer is checked once, quietly");
+
+    /* 6. the source: the alert path reads the stored answer, and Settings measures now */
+    assert.ok(/function daemonRoute\(probe\)/.test(src), "the probe is opt-in");
+    assert.ok(/return daemonRoute\(true\)\.then/.test(src), "Settings measures the route now");
+    var alarmSync = src.slice(src.indexOf("function alarmSync()"), src.indexOf("var ALARM_DAYS"));
+    assert.ok(!/daemonRoute\(true\)/.test(alarmSync), "the alert path never forces a probe");
+    assert.ok(/stored: storedRoute\(\)/.test(src), "the remembered answer reaches the diagnostics");
+    console.log("ok   route: remembered with no probe, a refusal is not 'no root', the no-root path is unchanged");
+}
+
+main().catch(function (e) { console.error("FAIL " + (e && e.stack || e)); process.exit(1); });

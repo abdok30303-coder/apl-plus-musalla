@@ -2140,14 +2140,14 @@ window.APL_LANG_AR_EXTRA = {
     "Syncs Azan prayer and task audio files to persistent root storage (/opt/usr/home/owner/APL/bg/sounds/).": "يتحقق من وجود ملفات الأذان والمهام وينسخها لذاكرة الروت الدائمة.",
     "Sound files verified and synchronized": "تم فحص ملفات الصوت ومزامنتها بنجاح",
     "Play a Test Alert": "تشغيل تنبيه تجريبي بالخلفية",
-    "✗ Alert Sound Files: Not on the TV yet": "✗ ملفات صوت التنبيه: لسه مش على التلفزيون",
+    "✗ Alert Sound Files: Not on the TV yet": "✗ ملفات صوت الأذان: لسه مش على التلفزيون",
     "Why: {w}": "السبب: {w}",
     "Plays the short alert sound through the root supervisor daemon even outside the launcher.": "يشغل تنبيهاً تجريبياً عبر ديمون الروت حتى أثناء فتح تطبيقات أخرى.",
     "Test alert sent to background daemon": "تم إرسال التنبيه التجريبي للديمون",
     "Alert Readiness Check": "فحص جاهزية التنبيهات بالخلفية",
     "Test the Background Alarm in 60s": "اختبر منبه الخلفية بعد ٦٠ ثانية",
-    "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• مسار التنبيه: ديمون الروت — التنبيه بيشتغل في الخلفية واللانشر مبيتفتحش",
-    "• Alert route: system alarm — the launcher opens at the prayer time": "• مسار التنبيه: منبه نظام — اللانشر بيتفتح في وقت الصلاة",
+    "• Alert route: root daemon — the alert plays in the background and the launcher stays closed": "• مسار التنبيه: خدمة الروت في الخلفية — التنبيه بيشتغل والتلفزيون على أي تطبيق، واللانشر مابيفتحش",
+    "• Alert route: system alarm — the launcher opens at the prayer time": "• مسار التنبيه: منبه النظام — اللانشر بيفتح لوحده وقت الصلاة ويشغّل التنبيه",
     "Prayer": "الصلاة",
     "The adhan is playing": "الأذان شغال",
     "It is time for prayer": "حان الآن موعد الصلاة",
@@ -2160,7 +2160,7 @@ window.APL_LANG_AR_EXTRA = {
     "The alarm path is not loaded": "مسار المنبه مش محمّل",
     "Scheduling a real alarm a minute from now…": "بنسجل منبه حقيقي بعد دقيقة…",
     "✓ System Alarm API: available ({n} scheduled)": "✓ منبهات النظام: متاحة ({n} مسجّل)",
-    "✗ System Alarm API: not on this TV": "✗ منبهات النظام: مش موجودة على التلفزيون ده",
+    "✗ System Alarm API: not on this TV": "✗ منبهات النظام: مش متاحة على التلفزيون ده",
     "Last alarm error: {w}": "آخر خطأ في المنبه: {w}",
     "Audio Diagnostic Report": "تقرير تشخيص الصوت والروت",
     "Full report of background audio routing, GStreamer, Pulse streams and daemon log.": "تقرير كامل عن مسارات الصوت ومشغل GStreamer وسجل الديمون.",
@@ -2439,7 +2439,7 @@ window.APL_LANG_AR_EXTRA = {
     "Checking Vetro, daemon and Pulse\u2026": "جارٍ فحص Vetro والخدمة وPulse…",
     "Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.": "تنبيهات الصلاة وتنبيهات المهام الاتنين مقفولين في الإعدادات، فمفيش حاجة للحارس يشغّلها.",
     "The daemon file had unsafe permissions: the app rewrites it with safe ones. Run the check again.": "ملف الخدمة كانت صلاحياته مفتوحة وغير آمنة: التطبيق بيعيد كتابته بصلاحيات آمنة. شغّل الفحص تاني.",
-    "Repaired: the alert keeper was restarted": "تم الإصلاح: اتعمل إعادة تشغيل للحارس الجذري",
+    "Repaired: the alert keeper was restarted": "تم الإصلاح: حارس التنبيه اتعمله إعادة تشغيل",
     "Choose Avatar": "اختر الصورة الرمزية",
     "Choose Your Avatar": "اختر صورتك الرمزية",
     "Choose a quick template\u2026": "اختر قالباً سريعاً…",
@@ -2673,18 +2673,18 @@ window.APL_LANG_AR_EXTRA = {
     "\u201c{name}\u201d isn't responding: open the case or turn on the headphones, then try again.": "“{name}” لا يستجيب: افتح العلبة أو شغل السماعات ثم حاول مجدداً.",
     "\u201c{name}\u201d was deleted": "تم حذف “{name}”",
     "\u201c{name}\u201d was deleted (preview)": "تم حذف “{name}” (معاينة)",
-    "\u2022 Alert Engine Status: Standby (Active 24/7)": "• حالة محرك التنبيهات: بالاستعداد (يعمل 24/7)",
-    "\u2022 HDMI Audio Route: Recovers automatically on switch": "• مسار صوت HDMI: يستعيد الصوت تلقائياً عند التبديل",
+    "\u2022 Alert Engine Status: Standby (Active 24/7)": "• محرك التنبيهات: مستعد وشغّال طول الوقت (٢٤/٧)",
+    "\u2022 HDMI Audio Route: Recovers automatically on switch": "• صوت HDMI: بيرجع لوحده لما تبدّل المدخل",
     "\u25c0 \u25b6 to adjust, live.": "◀ ▶ للضبط المباشر.",
     "\u25c0 \u25b6 to adjust. The screen's real setting.": "◀ ▶ للضبط. إعداد الشاشة الفعلي.",
     "\u25c0 \u25b6 toward the left or the right.": "◀ ▶ نحو اليسار أو اليمين.",
-    "\u2713 Alert Sound Files: Verified & Synced": "✓ ملفات صوت الأذان: متطابقة ومحدثة",
-    "\u2713 Audio Supervisor: Connected": "✓ المشرف الصوتي: متصل ويعمل",
+    "\u2713 Alert Sound Files: Verified & Synced": "✓ ملفات صوت الأذان: موجودة ومطابقة",
+    "\u2713 Audio Supervisor: Connected": "✓ مشرف الصوت: متصل وشغّال",
     "\u2713 PulseAudio Sound Socket: {p}": "✓ مقبس صوت PulseAudio: {p}",
-    "\u2713 Root Alert Keeper: Running & Ready": "✓ الحارس الجذري: يعمل وجاهز",
-    "\u2717 Audio Supervisor: Disconnected": "✗ المشرف الصوتي: غير متصل",
-    "\u2717 PulseAudio Sound Socket: Missing": "✗ مقبس صوت PulseAudio: مفقود",
-    "\u2717 Root Alert Keeper: Stopped": "✗ الحارس الجذري: متوقف",
+    "\u2713 Root Alert Keeper: Running & Ready": "✓ حارس التنبيه في الخلفية: شغّال وجاهز",
+    "\u2717 Audio Supervisor: Disconnected": "✗ مشرف الصوت: مش متصل",
+    "\u2717 PulseAudio Sound Socket: Missing": "✗ مقبس الصوت: مش موجود",
+    "\u2717 Root Alert Keeper: Stopped": "✗ حارس التنبيه في الخلفية: متوقف",
 
     /* ---------- start-up error screen (js/diag.js) ---------- */
     "Salah Launcher couldn't start": "تعذّر تشغيل Salah Launcher",
@@ -2876,13 +2876,13 @@ window.APL_LANG_AR_EXTRA = {
     "Opened by: {r}": "اللي فتحه: {r}",
     "No route opened it": "مفيش طريق فتحه",
     "What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch.": "بيوضّح اللانشر طلب من الشاشة إيه، وأنهي طريق فتح المدخل، والشاشة قالت إنها بتعرض إيه. للقراءة فقط؛ آخر ١٢ خطوة من آخر تبديل.",
-    "Last alert: {k} · was playing: {p} · resumed after: {r}": "آخر تنبيه: {k} · كان شغّال: {p} · رجع بعده: {r}",
-    "nothing": "لا شيء",
+    "Last alert: {k} · was playing: {p} · resumed after: {r}": "آخر تنبيه: {k}. اللي كان شغّال وقتها: {p}. اللي رجع بعد التنبيه: {r}.",
+    "nothing": "مفيش حاجة",
     "Maghrib (Ramadan)": "المغرب (رمضان)",
     "Ramadan cannon": "مدفع رمضان",
     "Recording": "تسجيل",
     "Task": "مهمة",
-    "• Alert route: off. No alert, and the launcher does not open at the prayer time": "• طريق التنبيه: مقفول. مفيش تنبيه، واللانشر مابيفتحش وقت الصلاة",
+    "• Alert route: off. No alert, and the launcher does not open at the prayer time": "• مسار التنبيه: مقفول — مفيش تنبيه، واللانشر مابيفتحش وقت الصلاة",
     "The screen did not answer the app list after {n} tries ({s} s)": "الشاشة مردّتش على قايمة التطبيقات بعد {n} محاولات ({s} ثانية)",
     "showing the last list the screen gave": "بيتم عرض آخر قايمة جاية من الشاشة",
     "no saved list: the screen gave no apps": "مفيش قايمة محفوظة، والشاشة ماجابتش تطبيقات",
@@ -2905,6 +2905,44 @@ window.APL_LANG_AR_EXTRA = {
     "pairing from the launcher failed": "والربط من اللانشر فشل",
     "Vetro did not answer after the restart": "Vetro مردّش بعد إعادة التشغيل",
     "Vetro's root did not accept the restart": "روت Vetro مارفضش أمر إعادة التشغيل",
+    "Vetro is not available": "Vetro غير متاح",
+    "Directly from Vetro": "مباشرة من Vetro",
+    "no answer in {ms} ms": "لا يوجد رد في {ms} مللي ثانية",
+    "direct": "مباشر",
+    "bridge": "الجسر",
+    "Direct read: OK": "القراءة المباشرة: نجحت",
+    "Direct read: FAILED": "القراءة المباشرة: فشلت",
+    "Direct read: not available in this build": "القراءة المباشرة: مش متاحة في النسخة دي",
+    "root connected": "الروت متصل",
+    "root NOT connected": "الروت مش متصل",
+    "Vetro refused the page (HTTP {code})": "Vetro رفض الصفحة (HTTP {code})",
+    "The launcher's background service did not reply.": "خدمة اللانشر في الخلفية ماردّتش.",
+    "Open the launcher again, or restart the screen.": "افتح اللانشر تاني، أو أعد تشغيل الشاشة.",
+    "Vetro's state was read through the bridge instead": "حالة Vetro اتقرأت من الجسر بدل كده",
+    "app-only": "بدون خدمة الروت (app-only)",
+    "this firmware refuses root": "الفيرموير ده بيرفض الروت",
+    "this screen cannot run the root agent": "الشاشة دي مش بتشغّل عميل الروت",
+    "last failure: {code}": "آخر محاولة فشلت: {code}",
+    "Vetro answers · root not connected": "فترو بيرد · الروت مش متصل",
+    "Vetro answers · app-only, no root": "فترو بيرد · بدون خدمة روت",
+    "Vetro answers · the firmware refuses root": "فترو بيرد · الفيرموير بيرفض الروت",
+    "Quran": "القرآن",
+    "Why:": "السبب:",
+    "Last alarm error:": "آخر خطأ في المنبه:",
+    "✓ PulseAudio Sound Socket: Present": "✓ مقبس الصوت: موجود",
+    "• System alarms: not needed — the root service plays the alert": "• منبهات النظام: مش محتاجة — التنبيه بيمشي على خدمة الروت",
+    "✓ System alarms: ready ({n} registered)": "✓ منبهات النظام: جاهزة (المسجّل منها: {n})",
+    "⚠ System alarms: available, but none is registered — no alert while another app is on the screen": "⚠ منبهات النظام: متاحة بس مفيش ولا منبه مسجّل — يعني مفيش تنبيه والتلفزيون على تطبيق تاني",
+    "• System alarms: off with the alerts": "• منبهات النظام: مقفولة مع التنبيهات",
+    "• Root state: remembered as {s} · last check {w} ago": "• حالة الروت المحفوظة: {s} · آخر فحص من {w}",
+    "there": "موجود",
+    "not there": "مش موجود",
+    "{n} seconds": "{n} ثانية",
+    "{n} minutes": "{n} دقيقة",
+    "{n} hours": "{n} ساعة",
+    "{n} days": "{n} يوم",
+    "Game Mode on HDMI": "وضع الألعاب لما أفتح HDMI",
+    "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "مفتوح (وده الافتراضي): لما تفتح مدخل HDMI من اللانشر، وضع الألعاب في الشاشة بيتفعّل للمدخل ده، فالكونسول أو الكمبيوتر يشتغل بتأخير أقل. مقفول: المدخل بيفضل زي ما الشاشة سايباه.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6753,6 +6791,44 @@ window.APL_LANG_FR = {
  "What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch.": "Ce que le lanceur a demandé à l'écran, la voie qui a ouvert l'entrée, et ce que l'écran disait afficher. Lecture seule ; les douze dernières étapes du dernier changement.",
  "nothing": "rien",
  "• Alert route: off. No alert, and the launcher does not open at the prayer time": "• Voie de l'alerte : désactivée. Pas d'alerte, et le lanceur ne s'ouvre pas à l'heure de la prière",
+ "Vetro is not available": "Vetro n'est pas disponible",
+ "Directly from Vetro": "Directement depuis Vetro",
+ "no answer in {ms} ms": "aucune réponse en {ms} ms",
+ "direct": "direct",
+ "bridge": "pont",
+ "Direct read: OK": "Lecture directe : OK",
+ "Direct read: FAILED": "Lecture directe : échec",
+ "Direct read: not available in this build": "Lecture directe : indisponible dans cette version",
+ "root connected": "root connecté",
+ "root NOT connected": "root NON connecté",
+ "Vetro refused the page (HTTP {code})": "Vetro a refusé la page (HTTP {code})",
+ "The launcher's background service did not reply.": "Le service en arrière-plan du lanceur n'a pas répondu.",
+ "Open the launcher again, or restart the screen.": "Rouvrez le lanceur, ou redémarrez l'écran.",
+ "Vetro's state was read through the bridge instead": "L'état de Vetro a été lu par le pont à la place",
+ "app-only": "sans service root (app-only)",
+ "this firmware refuses root": "ce firmware refuse le root",
+ "this screen cannot run the root agent": "cet écran ne peut pas lancer l'agent root",
+ "last failure: {code}": "dernier échec : {code}",
+ "Vetro answers · root not connected": "Vetro répond · root non connecté",
+ "Vetro answers · app-only, no root": "Vetro répond · sans service root",
+ "Vetro answers · the firmware refuses root": "Vetro répond · le firmware refuse le root",
+ "Quran": "Coran",
+ "Why:": "Raison :",
+ "Last alarm error:": "Dernière erreur d'alarme :",
+ "✓ PulseAudio Sound Socket: Present": "✓ Prise audio PulseAudio : présente",
+ "• System alarms: not needed — the root service plays the alert": "• Alarmes système : inutiles — le service root joue l'alerte",
+ "✓ System alarms: ready ({n} registered)": "✓ Alarmes système : prêtes ({n} enregistrées)",
+ "⚠ System alarms: available, but none is registered — no alert while another app is on the screen": "⚠ Alarmes système : disponibles, mais aucune n'est enregistrée — pas d'alerte quand une autre app est à l'écran",
+ "• System alarms: off with the alerts": "• Alarmes système : désactivées avec les alertes",
+ "• Root state: remembered as {s} · last check {w} ago": "• État root mémorisé : {s} · dernier contrôle il y a {w}",
+ "there": "présent",
+ "not there": "absent",
+ "{n} seconds": "{n} secondes",
+ "{n} minutes": "{n} minutes",
+ "{n} hours": "{n} heures",
+ "{n} days": "{n} jours",
+ "Game Mode on HDMI": "Mode Jeu sur HDMI",
+ "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "Activé (par défaut) : ouvrir une entrée HDMI depuis le lanceur active le mode Jeu de l'écran pour cette entrée, donc une console ou un PC joue avec moins de retard. Désactivé : l'entrée reste telle que l'écran la laisse.",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -9178,8 +9254,13 @@ window.APL_CATALOG = [
             note(used ? "opened" : "failed", { input: n, route: used || null });
             if (!used) { if (!quiet) restoreMedia(); throw new Error(APL.t("The screen refused the input change")); }
             /* Game Mode is a setting of its own: applied only once the input really opened, after the hand-off and
-               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133). */
-            if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
+               never awaited, so it cannot delay or cancel the switch (the order this app used before v8.9.133).
+               v8.9.188: an HDMI input opened from inside the launcher turns Game Mode on by itself when the owner's
+               "Game Mode on HDMI" option is on (the default), which is the same AVOC SetGameMode call the Gaming row
+               makes through Vetro - not a second mechanism. Off, or on a non-HDMI input, nothing changes and the old
+               held request (gameWanted) is the only thing that can apply it. */
+            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) { try { game.set(true).catch(function () {}); } catch (e) {} }
+            else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
     }
@@ -9291,7 +9372,22 @@ window.APL_CATALOG = [
        Vetro gives a port that is not the usual one, and keeps it for the direct calls and icons. */
     var VETRO_PORT_KEY = "apl.vetroPort";
     var vetroPortNum = (function () { var p = parseInt(load(VETRO_PORT_KEY, 0), 10); return p >= 1024 && p <= 65535 ? p : 8099; })();
-    function vetroUrl(path) { return "http://127.0.0.1:" + vetroPortNum + (path || ""); }
+    /* v8.9.183: which address Vetro answers on. Some firmwares refuse an app the loopback address (Vetro's own note,
+       app/service/auth.js: The Frame 2025 / Tizen 9, #122), and the screen's own address is the same "this TV" to
+       Vetro (fromThisTv), so whichever address answers first is kept for every later direct call. */
+    var vetroHost = "";
+    function vetroUrlOn(host, path) { return "http://" + host + ":" + vetroPortNum + (path || ""); }
+    function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
+    function vetroHosts() {
+        var list = [];
+        if (vetroHost) list.push(vetroHost);
+        if (list.indexOf("127.0.0.1") < 0) list.push("127.0.0.1");
+        try {
+            var ip = network().ip;
+            if (ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && ip !== "0.0.0.0" && list.indexOf(ip) < 0) list.push(ip);
+        } catch (e) {}
+        return list;
+    }
     function notePort(s) {
         if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return;
         var p = parseInt(s.app.port, 10) || 8099;
@@ -9705,19 +9801,172 @@ window.APL_CATALOG = [
         var m = e.message || String(e);
         return n + " · code " + c + " · " + m;
     }
-    /* One question to Vetro, answered as a result instead of a throw: { ok, status, ms, why }. */
+    /* ---------- reading Vetro's state straight from Vetro (v8.9.182) ----------
+       Vetro answers /status itself, and it lets the screen's own page read it: /status and /probe are in its
+       SELF_OPAQUE_ROUTES (app/service/auth.js) and its server answers the page's opaque Origin with
+       Access-Control-Allow-Origin (app/service/main.js). So the launcher asks Vetro directly: no bridge service to
+       start, nothing to wait for, and it still works on a screen where the bridge - a Tizen web service, which needs
+       a partner-level certificate to be sure of coming up after a reboot - never answers.
+       A plain GET with no headers of its own: Vetro's preflight answer allows only Content-Type, so a bearer key
+       cannot travel here, and /status is exactly the route Vetro trusts the page's own origin on. Every wait is
+       bounded: AbortController where the engine has it, and a timer either way. */
+    var VETRO_DIRECT_MS = 2500;
+    /* One attempt against one address. Answers with the parsed body, or throws with the reason and, for a refusal, the
+       HTTP code (Vetro answers a refused /status with Access-Control-Allow-Origin: *, so even that answer is readable). */
+    function vetroDirectOn(host, path, limit) {
+        var doFetch = global.fetch;
+        if (PREVIEW || !doFetch) return Promise.reject(new Error(APL.t("Not available here")));
+        var ctrl = null;
+        try { if (typeof global.AbortController === "function") ctrl = new global.AbortController(); } catch (e0) { ctrl = null; }
+        var opts = { method: "GET", cache: "no-store" };
+        if (ctrl) opts.signal = ctrl.signal;
+        return new Promise(function (resolve, reject) {
+            var settled = false, timer = 0;
+            function end(fn, v) {
+                if (settled) return;
+                settled = true;
+                if (timer) { clearTimeout(timer); timer = 0; }
+                fn(v);
+            }
+            timer = setTimeout(function () {
+                try { if (ctrl) ctrl.abort(); } catch (e1) {}
+                end(reject, new Error(APL.t("no answer in {ms} ms", { ms: limit })));
+            }, limit);
+            var call;
+            try { call = doFetch(vetroUrlOn(host, path), opts); } catch (e2) { end(reject, e2); return; }
+            Promise.resolve(call).then(function (r) {
+                if (!r || !r.ok) {
+                    var code = r ? r.status : 0, e3 = new Error(code === 401 || code === 403 ? APL.t("Vetro refused the page (HTTP {code})", { code: code }) : "Vetro HTTP " + code);
+                    e3.status = code;
+                    end(reject, e3);
+                    return;
+                }
+                var body;
+                try { body = r.json(); } catch (e4) { end(reject, new Error(APL.t("unreadable answer"))); return; }
+                Promise.resolve(body).then(function (d) { end(resolve, d); }, function () { end(reject, new Error(APL.t("unreadable answer"))); });
+            }, function (e) { end(reject, e); });
+        });
+    }
+    /* Vetro itself, on every address the screen may answer on (vetroHosts). The first that answers is kept; a failure
+       names every address with its own reason and time, so the health screen can show what actually happened instead of
+       one general sentence. */
+    function vetroDirect(path, ms) {
+        var hosts = vetroHosts(), limit = Math.max(800, ms || VETRO_DIRECT_MS), attempts = [];
+        function step(i) {
+            if (i >= hosts.length) {
+                var e = new Error(attempts.map(function (a) { return a.host + ": " + a.why + " (" + a.ms + " ms)"; }).join(" · "));
+                e.attempts = attempts;
+                return Promise.reject(e);
+            }
+            var t0 = Date.now();
+            return vetroDirectOn(hosts[i], path, limit).then(function (d) {
+                if (vetroHost !== hosts[i]) vetroHost = hosts[i];
+                return d;
+            }, function (err) {
+                attempts.push({ host: hosts[i], why: errDetail(err), ms: Date.now() - t0, code: (err && err.status) || 0 });
+                return step(i + 1);
+            });
+        }
+        return step(0);
+    }
+    /* ---------- which field of Vetro's /status says the root is there (v8.9.185) ----------
+       Read from Vetro's own code (andrearicci93/vetro, 0.7.6), not guessed:
+         app/service/main.js  GET /status answers with platform.status() unchanged - no field is added or hidden per
+           route, so the page and the bridge read the same object.
+         rooting/service/platform.js  keeps the root state in `agent` - the helper process that connects back and runs
+           every command as uid 0 - and in `rooting` (the phase of the last attempt, its failure, whether this firmware
+           can be rooted at all); `self` is Vetro's own service process.
+         app/service/screen-status.js  builds the TV screen's verdict as root.connected = agent.connected === true and
+           turns the same fields into a reason (rootReason). app/service/dashboard.js says "Root not connected", or
+           "Root not supported on this firmware" for vddebugTaskRefused.
+       So agent.connected IS Vetro's root flag, not another client's. What was wrong was the answer drawn from one field
+       alone: a helper that had dropped, a firmware that refuses root for good, and a Vetro that does not answer all came
+       out as the same "Not Responding". Every field that describes the root is read here and kept, the reason is named
+       in Vetro's own terms, and the health screen prints the raw keys so one screenshot settles it.
+       Root counts as up on positive evidence only: the helper connected, or its uid is 0. `rooting.phase` is not
+       evidence - it stays 'connected' after the helper is lost until the next attempt. `self.uid` is shown but does not
+       count: the launcher's commands go through Vetro's agent, and Vetro refuses them when it is not connected
+       (agentExecute: 'no root agent connected'). */
+    function vetroRootSignals(s) {
+        var agent = (s && s.agent) || {}, rooting = (s && s.rooting) || {}, self = (s && s.self) || {};
+        function uid(v) { return (v === 0 || v === "0") ? 0 : (v === undefined || v === null || v === "" ? null : String(v)); }
+        var g = {
+            mode: String((s && s.mode) || ""),
+            connected: agent.connected === true ? true : (agent.connected === false ? false : null),
+            agentUid: uid(agent.uid),
+            phase: String(rooting.phase || ""),
+            failure: String((rooting.failure && rooting.failure.code) || ""),
+            selfUid: uid(self.uid),
+            unsupported: !!(s && s.unsupported === true)
+        };
+        g.up = g.connected === true || g.agentUid === 0;
+        if (g.up) g.why = "";
+        else if (g.mode && g.mode !== "tv-integration") g.why = APL.t("app-only");
+        else if (g.unsupported) g.why = APL.t(g.failure === "vddebugTaskRefused" ? "this firmware refuses root" : "this screen cannot run the root agent");
+        else if (g.failure) g.why = APL.t("last failure: {code}", { code: g.failure });
+        else g.why = APL.t("Vetro's root is not connected");
+        /* The raw answer, short, in Vetro's own key names: what a screenshot of the health screen shows. */
+        g.keys = "agent.connected=" + (g.connected === null ? "?" : String(g.connected)) +
+                 " · agent.uid=" + (g.agentUid === null ? "?" : g.agentUid) +
+                 " · rooting.phase=" + (g.phase || "?") +
+                 " · self.uid=" + (g.selfUid === null ? "?" : g.selfUid) +
+                 " · mode=" + (g.mode || "?") +
+                 " · unsupported=" + (g.unsupported ? "true" : "false") +
+                 (g.failure ? " · failure=" + g.failure : "");
+        return g;
+    }
+    /* What a /status answer says, whichever route brought it: { ok, root, status, ms, why, via }. */
+    function vetroStatusRead(s, via, t0) {
+        if (!s || typeof s !== "object") return { ok: false, status: null, ms: Date.now() - t0, why: APL.t("unreadable answer"), via: via };
+        notePort(s);
+        if (s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
+        var sig = vetroRootSignals(s);
+        rootOk = sig.up;
+        rootChecked = Date.now();
+        return { ok: rootOk, root: sig, status: s, ms: Date.now() - t0, why: rootOk ? "" : sig.why, via: via };
+    }
+    /* One question to Vetro, answered as a result instead of a throw: { ok, status, ms, why, via }.
+       v8.9.182: Vetro itself first (vetroDirect), the bridge only if that is refused or does not answer, and a failure
+       that names both - "Vetro is not available (direct: ... · bridge: ...)" - instead of one line that said only that
+       the bridge had given no answer at all. */
     function vetroStatusOnce(waitMs) {
         var t0 = Date.now();
-        return vetroCall("GET", "/status", "", waitMs || 25000).then(function (r) {
-            var s = null;
-            try { s = JSON.parse(r.body); } catch (e) { return { ok: false, status: null, ms: Date.now() - t0, why: "unreadable answer" }; }
-            notePort(s);
-            if (s && s.app && typeof s.app === "object" && s.app.version) clearNoVetro();
-            rootOk = !(s && s.agent && s.agent.connected === false);
-            rootChecked = Date.now();
-            return { ok: !!s && rootOk, status: s, ms: Date.now() - t0, why: rootOk ? "" : APL.t("Vetro's root is not connected") };
+        /* Only a Vetro answer is taken as Vetro's: its /status always carries app.version (dashboard.js reads it), and
+           8099 is also where other apps listen. Anything else that answers there is not the root service, so the
+           bridge is asked instead of trusting it. */
+        return vetroDirect("/status", Math.min(waitMs || VETRO_DIRECT_MS, VETRO_DIRECT_MS)).then(function (s) {
+            if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return { ok: false, why: new Error(APL.t("unreadable answer")) };
+            return { ok: true, status: s };
         }, function (e) {
-            return { ok: false, status: null, ms: Date.now() - t0, why: errDetail(e) };
+            return { ok: false, why: e };
+        }).then(function (direct) {
+            if (direct.ok) {
+                var done = vetroStatusRead(direct.status, "direct", t0);
+                done.host = vetroHost || "127.0.0.1";
+                return done;
+            }
+            return vetroCall("GET", "/status", "", waitMs || 25000).then(function (r) {
+                var s = null;
+                try { s = JSON.parse(r.body); } catch (e) { s = null; }
+                if (!s) return { ok: false, status: null, ms: Date.now() - t0, why: APL.t("unreadable answer"), via: "bridge" };
+                return vetroStatusRead(s, "bridge", t0);
+            }, function (eBridge) {
+                return { ok: false, status: null, ms: Date.now() - t0, via: "none", attempts: (direct.why && direct.why.attempts) || [],
+                         why: APL.t("Vetro is not available") + " (" + APL.t("direct") + ": " + errDetail(direct.why) + " · " + APL.t("bridge") + ": " + errDetail(eBridge) + ")" };
+            });
+        });
+    }
+    /* Three answers, not two (v8.9.185). The settings row used to ask vetroAlive(), which means "may a root command run
+       now": a Vetro that had just answered in 433 ms was shown as "Not Responding" because its root helper was down,
+       and that is exactly what the owner read as a false alarm. The row asks this instead:
+         ready      Vetro answers and its root is there;
+         root-down  Vetro answers, the root is not there, and Vetro's own reason is named;
+         down       Vetro did not answer at all. */
+    function vetroRootState(waitMs) {
+        if (PREVIEW) return Promise.resolve({ state: "ready", why: "", keys: "", ms: 0, via: "preview", root: null });
+        return vetroStatusOnce(waitMs).then(function (r) {
+            if (!r || r.via === "none" || !r.status) return { state: "down", why: (r && r.why) || "", keys: "", ms: (r && r.ms) || 0, via: (r && r.via) || "none", attempts: (r && r.attempts) || [], root: null };
+            return { state: r.ok ? "ready" : "root-down", why: r.why || "", keys: (r.root && r.root.keys) || "", root: r.root || null, ms: r.ms, via: r.via, status: r.status };
         });
     }
     /* v8.9.147: the first answer from Vetro is waited for properly. Right after a cold start Vetro is still bringing
@@ -9767,6 +10016,20 @@ window.APL_CATALOG = [
        picture settings say Unavailable. For reports (issue #21, Tizen 6.5). */
     function vetroLink() {
         if (PREVIEW) return Promise.resolve(APL.t("Preview"));
+        /* v8.9.182: reading comes straight from Vetro when it answers (vetroDirect); the bridge is only asked when that
+           is refused, so the row names the route that actually answered. */
+        var t0 = Date.now();
+        return vetroDirect("/status", VETRO_DIRECT_MS).then(function (s) {
+            /* v8.9.185: the row names the reason Vetro itself gives (app-only, a firmware that refuses root, the last
+               failure code) instead of one sentence that fitted none of them. */
+            var sig = vetroRootSignals(s);
+            return APL.t("Directly from Vetro") + " (" + (Date.now() - t0) + " ms" +
+                   (sig.up ? "" : ", " + sig.why) + ")";
+        }, function () {
+            return vetroLinkViaBridge();
+        });
+    }
+    function vetroLinkViaBridge() {
         // 1. Does the bridge get the request and answer at all? The web bridge answers this one itself,
         //    without Vetro (bridge/service.js); the .NET bridge says "not relayed", which is an answer too.
         var t0 = Date.now(), info = null;
@@ -11038,7 +11301,8 @@ window.APL_CATALOG = [
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
         backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
-        vetroAlive: vetroAlive, vetroLink: vetroLink,
+        vetroAlive: vetroAlive, vetroLink: vetroLink, vetroStatus: vetroStatusOnce, vetroRootState: vetroRootState,
+        vetroRootSignals: vetroRootSignals, vetroHost: function () { return vetroHost || "127.0.0.1"; },
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
         noVetro: function () { return noVetro; },
         handleRemapKey: handleRemapKey,
@@ -16813,23 +17077,63 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
     var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    /* v8.9.187: the answer is REMEMBERED, not worked out again at every question. Every question used to be a Vetro
+       round trip; at a prayer time one slow or refused answer made the launcher believe there was no root, register
+       system alarms instead of the daemon's own play, and the TV then opened the launcher on the screen to play the
+       adhan - the owner's report ("التنبيه بقى يفتح اللانشر مع إن فيه روت"). The state is kept in the app's own
+       storage, which survives a restart, and it is read with no call at all: no probe, no timeout, nothing that can be
+       slow at the prayer time. A probe runs while the launcher is open and quiet - 45 s after a start, when the user
+       comes back to it, and at most once a day - so a root that really went away is still noticed. The time of the
+       last real check is stored with it and shown in Settings > Alert Readiness Check. */
+    var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 24 * 3600000;
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
         var t = 0;
         try { t = Number(global.localStorage.getItem(SCHED_KEY) || 0); } catch (e) { return false; }
         return t > 0 && (Date.now() - t) < SCHED_FRESH_MS;
     }
-    /* One Vetro round trip per minute at most: the retry ladder and every visibility change ask the same question. */
-    function daemonRoute() {
-        if (!APL.bgAudio || !APL.bgAudio.available) { routeCache = { at: Date.now(), root: false }; return Promise.resolve(false); }
-        if (routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
+    function storedRoute() {
+        try {
+            var d = JSON.parse(global.localStorage.getItem(ROUTE_KEY) || "null");
+            if (!d || typeof d !== "object") return null;
+            var at = Number(d.at) || 0;
+            if (!at) return null;
+            return { root: d.root === true, at: at };
+        } catch (e) { return null; }
+    }
+    function storeRoute(root) {
+        routeCache = { at: Date.now(), root: !!root };
+        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); } catch (e) {}
+        try { diag({ routeStored: !!root, routeStoredAt: routeCache.at }); } catch (e2) {}
+    }
+    /* A remembered answer, used as it is. `probe` asks for a fresh one: Settings, and the quiet background refresh.
+       A Vetro that does not answer is not a "no root": the last good answer stands until a later check. */
+    function daemonRoute(probe) {
+        var st = storedRoute();
+        if (!probe && st && Date.now() - st.at < ROUTE_TTL_MS) {
+            routeCache = { at: st.at, root: st.root };
+            return Promise.resolve(st.root);
+        }
+        if (!APL.bgAudio || !APL.bgAudio.available) { storeRoute(false); return Promise.resolve(false); }
+        if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
         var p;
         try { p = Promise.resolve(APL.bgAudio.available()); } catch (e) { p = Promise.resolve(false); }
         return p.then(function (ok) {
-            routeCache = { at: Date.now(), root: !!ok && daemonScheduleFresh() };
+            storeRoute(!!ok && daemonScheduleFresh());
             return routeCache.root;
-        }, function () { routeCache = { at: Date.now(), root: false }; return false; });
+        }, function () {
+            if (st) { routeCache = { at: st.at, root: st.root }; return st.root; }
+            storeRoute(false);
+            return false;
+        });
     }
+    /* The quiet re-check: only while the launcher is open, and only when the remembered answer is a day old. */
+    function refreshRouteWhenQuiet() {
+        var st = storedRoute();
+        if (st && Date.now() - st.at < ROUTE_TTL_MS) return;
+        try { daemonRoute(true); } catch (e) {}
+    }
+    try { if (global.setTimeout) global.setTimeout(function () { try { refreshRouteWhenQuiet(); } catch (e) {} }, 45000); } catch (e00) {}
     /* "fajr@2026-12-05_12:46" is the daemon's last-fired stamp: is it this prayer, close to this time? */
     function daemonPlayed(stamp, key, at) {
         var m = /^([a-z_]+)@(\d{4})-(\d{2})-(\d{2})_(\d{2}):(\d{2})$/.exec(String(stamp || ""));
@@ -16840,7 +17144,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function routeName() { return !routeCache.at ? "unknown" : (routeCache.root ? "daemon" : "alarm"); }
     /* Settings asks this before showing the readiness lines, so the answer is measured now and not from a cold cache. */
     function routeCheck() {
-        return daemonRoute().then(function (rooted) {
+        return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
             return rooted ? "daemon" : "alarm";
         }, function () { return "alarm"; });
@@ -16851,7 +17155,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return { api: !!A, absolute: !!(global.tizen && global.tizen.AlarmAbsolute), control: !!(global.tizen && global.tizen.ApplicationControl),
                  app: appId() || "", scheduled: alarmList().length, lastError: lastAlarmError, at: lastAlarmAt,
                  off: alertsOff(), route: routeName(), routeAt: routeCache.at, scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0),
-                 last: (d && d.lastAlert) || null };   /* v8.9.136: the last alert, what was playing, what resumed */
+                 last: (d && d.lastAlert) || null, stored: storedRoute() };   /* v8.9.136 last alert; v8.9.187 the remembered route */
     }
     /* A real system alarm a minute from now: the only way to prove on a TV that the path fires without waiting for a prayer. */
     function alarmTest(seconds) {
@@ -17163,6 +17467,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         try { if (global.document && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", function () {
             if (document.hidden) return;
             try { alarmSync(); } catch (e) {}
+            try { refreshRouteWhenQuiet(); } catch (e3) {}
             try { catchUp(8); } catch (e2) {}
         }); } catch (e1) {}
     }
@@ -35559,6 +35864,12 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.188:  خيار «وضع الألعاب لما أفتح HDMI» في إعدادات HDMI ومفعّل افتراضيًا — لما تفتح HDMI من اللانشر وضع الألعاب بيتفعّل للمدخل ده بعد ما يفتح فعلاً، بنفس أمر الشاشة اللي صف Game Mode بيستخدمه. مقفول = المدخل زي ما هو.",
+                "✔ 8.9.187:  حالة الروت بقت محفوظة في التطبيق ومش بتتسأل كل شوية — صفر كشف في مسار التنبيه، والفحص الحقيقي بيحصل والتطبيق فاتح وهادي (وبحد أقصى مرة كل يوم)؛ فالتنبيه بقى يشتغل من الديمون في الخلفية والتلفزيون على أي حاجة، ومسار من غير روت زي ما هو بيفتح التطبيق. ومعاها كل تعديلات نصوص 8.9.186.",
+                "✔ 8.9.186:  نصوص «فحص جاهزية التنبيهات» اتكتبت من جديد عربي واضح — «ديمون الروت» بقت «خدمة الروت في الخلفية»، وسطر آخر تنبيه بقى جملة مفهومة، و«Quran» بقت «القرآن»، والأرقام اللي جوّه جملة عربية بقت هندية (٠١٢٣) والأرقام التقنية سيبتها لاتينية على سطر لوحدها؛ وعلامة منبهات النظام بقت تحذير لما مفيش ولا منبه مسجّل على مسار منبه النظام.",
+                "✔ 8.9.185:  حالة الروت بقت بتتقرا من كل حقول فيترو مش من حقل واحد — agent.connected مع agent.uid وrooting.phase وself.uid وmode — والصف بقى يفرّق بين «الروت حاضر» و«فترو بيرد والروت مش متصل» (بسبب فيترو نفسه) و«غير مستجيب» لما فيترو ماردّش؛ وشاشة «حالة Vetro» بتعرض المفاتيح الخام.",
+                "✔ 8.9.183:  قراءة حالة الروت بقت تجرب عنوانين — 127.0.0.1 وعنوان التلفزيون نفسه — وأول واحد يرد هو اللي يتثبت؛ وشاشة «حالة Vetro» بقت تعرض القراءة المباشرة الأول بالأرقام (العنوان، الزمن، كود الخطأ) وبعدها الجسر، بدل ما تقول «الجسر لا يستجيب» وخلاص.",
+                "✔ 8.9.182:  اللانشر بقى يقرا حالة الروت من Vetro نفسه مباشرة (http://127.0.0.1:8099/status) بمهلة ٢.٥ ثانية، والجسر بقى بديل تاني بس لو النداء المباشر اترفض أو ماردّش — ولو الاتنين ماردّوش، الرسالة بتقول «Vetro غير متاح» وبتذكر سبب كل واحد بدل «لا توجد استجابة إطلاقًا». مفيش تغيير تاني عن 8.9.181.",
                 "✔ 8.9.181:  8.9.147 بالحرف + إصلاح بهتان HDMI بس — وضع التعتيم (Eco) مابقاش يتحفظ ولا يترجع بعد انقطاع الكهرباء، والقيمة القديمة بتتصفّر مرة واحدة عند الإقلاع، وطبقات اللانشر الشفافة بتتقفل وهي ورا مدخل HDMI بإشارة من الشاشة نفسها. مفيش تغيير تاني عن 8.9.147.",
                 "✔ 8.9.147:  قايمة التطبيقات بقت بتتسأل ٣ مرات (٥ ثواني للمحاولة) بدل ما اللانشر يستنى للأبد، ولو الشاشة مردّتش بيفضل يعرض آخر قايمة محفوظة ويقول السبب. والـ401 من Vetro بقى يتقرا «محتاج ربط» — اللانشر بيربط نفسه ويحفظ المفتاح بدل «خطأ غير معروف». «إعادة تشغيل خدمة Vetro» بقت بطريقة Vetro نفسها، و«تفريغ الذاكرة» بيوري رقم حقيقي أو «غير متاح» بدل صفر.",
                 "✔ 8.9.146:  نص الحكمة بقى يفضل جوّه البرواز في كل الحالات — الميدالية رجعت تتبع الشكل زي الأول بدل ما تتنحّى في كل شكل (ده اللي كان بيخرّج النص بره البرواز)، والقياس بقى على مساحة النص جوّه البرواز نفسه، فالنص بياخد أكبر حجم يقدر عليه جوّه البرواز (المتوسط ٦١px وأطول نص ٣٩px) ومفيش فيضان؛ وصفحة اختيار السور بقت بنفس مقاسات صفوف القارئ بالظبط — نفس العرض ونفس الارتفاع ونفس حجم الخط (٤٥١×٦٢ و٢٦px للاتنين). مفيش تغيير في الديمون ولا التحديث.",
@@ -35689,6 +36000,12 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.188:  a Game Mode on HDMI option in the HDMI settings, on by default - opening HDMI from the launcher turns the screen's Game Mode on for that input once it has really opened, through the same call the Game Mode row makes. Off: the input is left as it is.",
+                "✔ 8.9.187:  the root state is remembered by the app instead of being asked again and again - no probe on the alert path, the real check runs while the launcher is open and quiet (and at most once a day), so the alert plays from the daemon in the background whatever the TV is showing, and the no-root path still opens the app as before. Includes every text fix from 8.9.186.",
+                "✔ 8.9.186:  the Alert Readiness lines are written in plain Arabic - the transliterated daemon is gone, the last-alert line is a sentence, Quran is translated, a number inside an Arabic sentence is written in Arabic-Indic digits while a technical value keeps its own Latin line; and the system-alarm marker is a warning when nothing is registered on the system-alarm route.",
+                "✔ 8.9.185:  the root state is read from every field Vetro writes instead of one - agent.connected with agent.uid, rooting.phase, self.uid and mode - and the row now tells Root Ready from Vetro answers but root not connected (with Vetro's own reason) and from Not Responding, which is only when Vetro itself does not answer; the Vetro Health screen prints the raw keys.",
+                "✔ 8.9.183:  The root state is read from two addresses - 127.0.0.1 and the screen's own address - and the first that answers is kept; the Vetro Health screen now shows the direct read first with numbers (address, time, error code) and the bridge after it, instead of saying only that the bridge did not answer.",
+                "✔ 8.9.182:  The launcher reads the root state straight from Vetro itself (http://127.0.0.1:8099/status), bounded at 2.5 s; the bridge is only the fallback when that call is refused or does not answer, and a failure now says Vetro is not available with each route's reason instead of no answer at all. Nothing else changed from 8.9.181.",
                 "✔ 8.9.181:  8.9.147 verbatim plus the HDMI tint fix only — a dimming mode (Eco) is never remembered or put back after a power cut, an old saved value is cleared once at start, and the launcher's translucent layers switch off while it sits behind an HDMI input, on a signal from the screen itself. Nothing else changed from 8.9.147.",
                 "✔ 8.9.147:  The app list is asked three times (5 s each) instead of waiting for good, and a screen that never answers keeps the last saved list and says why. A 401 from Vetro now reads as needing pairing - the launcher pairs itself and keeps the key - instead of an unknown error. Restart Vetro Service uses Vetro own steps, and Free Up Memory shows a real figure or not available instead of a zero.",
                 "✔ 8.9.146:  The Wisdom text stays inside its frame in every case - the medallion follows the theme and skin again instead of being dropped everywhere (that is what pushed the text past the frame), and the text is measured against the room inside the frame itself, so it takes the largest size that fits (median 61px, 39px for the longest passage) with no overflow; the surah picker rows now match the reciter rows exactly - same width, same height, same font (451x62 and 26px for both). No daemon or updater change.",
