@@ -504,23 +504,63 @@
        launcher at the prayer time and the launcher plays the adhan. The route is decided the same way everywhere, and
        written to apl.alarmDiag so Settings > Alert Readiness Check can say which one is in use. */
     var SCHED_KEY = "apl.daemonScheduleAt", SCHED_FRESH_MS = 36 * 3600000, ROUTE_MS = 60000;
+    /* v8.9.187: the answer is REMEMBERED, not worked out again at every question. Every question used to be a Vetro
+       round trip; at a prayer time one slow or refused answer made the launcher believe there was no root, register
+       system alarms instead of the daemon's own play, and the TV then opened the launcher on the screen to play the
+       adhan - the owner's report ("التنبيه بقى يفتح اللانشر مع إن فيه روت"). The state is kept in the app's own
+       storage, which survives a restart, and it is read with no call at all: no probe, no timeout, nothing that can be
+       slow at the prayer time. A probe runs while the launcher is open and quiet - 45 s after a start, when the user
+       comes back to it, and at most once a day - so a root that really went away is still noticed. The time of the
+       last real check is stored with it and shown in Settings > Alert Readiness Check. */
+    var ROUTE_KEY = "apl.daemonRoute", ROUTE_TTL_MS = 24 * 3600000;
     var routeCache = { at: 0, root: false };
     function daemonScheduleFresh() {
         var t = 0;
         try { t = Number(global.localStorage.getItem(SCHED_KEY) || 0); } catch (e) { return false; }
         return t > 0 && (Date.now() - t) < SCHED_FRESH_MS;
     }
-    /* One Vetro round trip per minute at most: the retry ladder and every visibility change ask the same question. */
-    function daemonRoute() {
-        if (!APL.bgAudio || !APL.bgAudio.available) { routeCache = { at: Date.now(), root: false }; return Promise.resolve(false); }
-        if (routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
+    function storedRoute() {
+        try {
+            var d = JSON.parse(global.localStorage.getItem(ROUTE_KEY) || "null");
+            if (!d || typeof d !== "object") return null;
+            var at = Number(d.at) || 0;
+            if (!at) return null;
+            return { root: d.root === true, at: at };
+        } catch (e) { return null; }
+    }
+    function storeRoute(root) {
+        routeCache = { at: Date.now(), root: !!root };
+        try { global.localStorage.setItem(ROUTE_KEY, JSON.stringify({ root: !!root, at: routeCache.at })); } catch (e) {}
+        try { diag({ routeStored: !!root, routeStoredAt: routeCache.at }); } catch (e2) {}
+    }
+    /* A remembered answer, used as it is. `probe` asks for a fresh one: Settings, and the quiet background refresh.
+       A Vetro that does not answer is not a "no root": the last good answer stands until a later check. */
+    function daemonRoute(probe) {
+        var st = storedRoute();
+        if (!probe && st && Date.now() - st.at < ROUTE_TTL_MS) {
+            routeCache = { at: st.at, root: st.root };
+            return Promise.resolve(st.root);
+        }
+        if (!APL.bgAudio || !APL.bgAudio.available) { storeRoute(false); return Promise.resolve(false); }
+        if (!probe && routeCache.at && Date.now() - routeCache.at < ROUTE_MS) return Promise.resolve(routeCache.root);
         var p;
         try { p = Promise.resolve(APL.bgAudio.available()); } catch (e) { p = Promise.resolve(false); }
         return p.then(function (ok) {
-            routeCache = { at: Date.now(), root: !!ok && daemonScheduleFresh() };
+            storeRoute(!!ok && daemonScheduleFresh());
             return routeCache.root;
-        }, function () { routeCache = { at: Date.now(), root: false }; return false; });
+        }, function () {
+            if (st) { routeCache = { at: st.at, root: st.root }; return st.root; }
+            storeRoute(false);
+            return false;
+        });
     }
+    /* The quiet re-check: only while the launcher is open, and only when the remembered answer is a day old. */
+    function refreshRouteWhenQuiet() {
+        var st = storedRoute();
+        if (st && Date.now() - st.at < ROUTE_TTL_MS) return;
+        try { daemonRoute(true); } catch (e) {}
+    }
+    try { if (global.setTimeout) global.setTimeout(function () { try { refreshRouteWhenQuiet(); } catch (e) {} }, 45000); } catch (e00) {}
     /* "fajr@2026-12-05_12:46" is the daemon's last-fired stamp: is it this prayer, close to this time? */
     function daemonPlayed(stamp, key, at) {
         var m = /^([a-z_]+)@(\d{4})-(\d{2})-(\d{2})_(\d{2}):(\d{2})$/.exec(String(stamp || ""));
@@ -531,7 +571,7 @@
     function routeName() { return !routeCache.at ? "unknown" : (routeCache.root ? "daemon" : "alarm"); }
     /* Settings asks this before showing the readiness lines, so the answer is measured now and not from a cold cache. */
     function routeCheck() {
-        return daemonRoute().then(function (rooted) {
+        return daemonRoute(true).then(function (rooted) {
             diag({ route: rooted ? "daemon" : "alarm", routeAt: Date.now(), scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0) });
             return rooted ? "daemon" : "alarm";
         }, function () { return "alarm"; });
@@ -542,7 +582,7 @@
         return { api: !!A, absolute: !!(global.tizen && global.tizen.AlarmAbsolute), control: !!(global.tizen && global.tizen.ApplicationControl),
                  app: appId() || "", scheduled: alarmList().length, lastError: lastAlarmError, at: lastAlarmAt,
                  off: alertsOff(), route: routeName(), routeAt: routeCache.at, scheduleAt: Number(global.localStorage.getItem(SCHED_KEY) || 0),
-                 last: (d && d.lastAlert) || null };   /* v8.9.136: the last alert, what was playing, what resumed */
+                 last: (d && d.lastAlert) || null, stored: storedRoute() };   /* v8.9.136 last alert; v8.9.187 the remembered route */
     }
     /* A real system alarm a minute from now: the only way to prove on a TV that the path fires without waiting for a prayer. */
     function alarmTest(seconds) {
@@ -854,6 +894,7 @@
         try { if (global.document && typeof document.addEventListener === "function") document.addEventListener("visibilitychange", function () {
             if (document.hidden) return;
             try { alarmSync(); } catch (e) {}
+            try { refreshRouteWhenQuiet(); } catch (e3) {}
             try { catchUp(8); } catch (e2) {}
         }); } catch (e1) {}
     }

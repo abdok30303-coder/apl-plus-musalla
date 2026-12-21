@@ -338,6 +338,23 @@
         return m[1] + ": " + (map[m[2]] || (m[2] + m[3]));
     }
     function runState(v) { return v === "1" ? APL.t("Running") : APL.t("Stopped"); }
+    /* v8.9.186: a count inside an Arabic sentence is written in Arabic-Indic digits (٠١٢٣…), whatever the Digits
+       setting says: that setting is about clocks and figures, and a number dropped into an Arabic sentence as 0 or 24
+       reads as a foreign word on the screen. A technical value (a uid, a version, a path, an IP, an error message from
+       the system) never goes through here - it keeps its own Latin line. */
+    /* v8.9.187: how old a remembered answer is, in words an older viewer reads. */
+    function ageText(ms) {
+        var sec = Math.max(0, Math.round((Date.now() - (Number(ms) || 0)) / 1000));
+        if (sec < 90) return APL.t("{n} seconds", { n: arN(sec) });
+        if (sec < 5400) return APL.t("{n} minutes", { n: arN(Math.round(sec / 60)) });
+        if (sec < 172800) return APL.t("{n} hours", { n: arN(Math.round(sec / 3600)) });
+        return APL.t("{n} days", { n: arN(Math.round(sec / 86400)) });
+    }
+    function arN(x) {
+        var t = String(x);
+        if (APL.lang !== "ar") return t;
+        return t.replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); });
+    }
 
     function openGuardStatus() {
         APL.toast(APL.t("Checking the persistence guard…"), true);
@@ -1215,6 +1232,11 @@
                 ], APL.t("Network status and addresses.")),
                 action("AirPlay", function () { APL.settings.close(); APL.controlCenter.openAirPlay(); }, APL.t("Stream from an iPhone, iPad or Mac."), "airplay"),
                 menu("HDMI", "hdmi", [
+                    /* v8.9.188: on by default, as the owner asked: opening an HDMI input from the launcher turns the
+                       screen's Game Mode on for that input, so a console or a PC gets the low-latency picture without
+                       anyone hunting through the TV's own menus. It is the same call the Gaming row makes. */
+                    toggle(APL.t("Game Mode on HDMI"), "gameOnHdmi",
+                        APL.t("On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.")),
                     n("hdmiBlack", APL.t("HDMI Black Level"), APL.t("Change it if blacks look gray or crushed."), [[0, APL.t("Normal")], [1, APL.t("Auto")], [2, APL.t("Low")]])
                 ], APL.t("HDMI input settings."))
             ], APL.t("Network, AirPlay, HDMI.")),
@@ -1251,8 +1273,21 @@
             /* -------- Vetro Root Controls -------- */
             menu(APL.t("Vetro Root Controls"), "shield", [
                 info(APL.t("Root Agent Status"), function () {
-                    return sys.vetroAlive().then(function (ok) {
-                        return ok ? APL.t("Connected (Root Ready)") : APL.t("Not Responding");
+                    /* v8.9.185: three answers, not one false for two different things. The row asked vetroAlive(), which
+                       answers "may a root command run now", so a Vetro that had just answered in 433 ms showed as
+                       "Not Responding" when its root helper was down. The wording follows Vetro's own dashboard:
+                       "Root not connected", or "Root not supported on this firmware" when the firmware refuses root. */
+                    if (!sys.vetroRootState) return sys.vetroAlive().then(function (ok) { return ok ? APL.t("Connected (Root Ready)") : APL.t("Not Responding"); });
+                    return sys.vetroRootState(4000).then(function (r) {
+                        if (r.state === "ready") return APL.t("Connected (Root Ready)");
+                        if (r.state === "root-down") {
+                            var sig = r.root || {};
+                            var head = (sig.mode && sig.mode !== "tv-integration") ? APL.t("Vetro answers · app-only, no root")
+                                     : sig.unsupported ? APL.t("Vetro answers · the firmware refuses root")
+                                     : APL.t("Vetro answers · root not connected");
+                            return head + (r.why ? " · " + r.why : "");
+                        }
+                        return APL.t("Not Responding");
                     });
                 }, APL.t("Status of Vetro's background root agent on port 8099.")),
 
@@ -1271,25 +1306,49 @@
                         var sec = Math.max(0, Math.round((Date.now() - t) / 1000));
                         return sec < 90 ? sec + " s ago" : Math.round(sec / 60) + " min ago";
                     }
-                    Promise.all([ask("/bridge-info", 10000), ask("/__vetro-health", 12000), ask("/status", 10000)]).then(function (r) {
-                        var info = r[0], live = r[1], st = r[2], L = [];
+                    Promise.all([(sys.vetroStatus ? sys.vetroStatus(4000) : Promise.resolve(null)), ask("/bridge-info", 10000), ask("/__vetro-health", 12000), ask("/status", 10000)]).then(function (r) {
+                        var d = r[0], info = r[1], live = r[2], st = r[3], L = [], keysShown = false;
+                        /* v8.9.183: the direct read first - the route that needs no bridge - with the address it used,
+                           the time it took, and, when it failed, every address tried with its own reason and time. */
+                        if (!d) {
+                            L.push(APL.t("Direct read: not available in this build"));
+                        } else if (d.via === "direct") {
+                            /* v8.9.185: the verdict first, then the raw keys Vetro answered with, so one screenshot
+                               says which field was true and which was not. */
+                            var sig = d.root || (sys.vetroRootSignals ? sys.vetroRootSignals(d.status) : {});
+                            L.push(APL.t("Direct read: OK") + " · " + (d.host || "127.0.0.1") + " · " + d.ms + " ms · Vetro " +
+                                   ((d.status && d.status.app && d.status.app.version) || "?"));
+                            L.push("Root: " + (sig.up ? APL.t("root connected") : APL.t("root NOT connected") + (sig.why ? " — " + sig.why : "")));
+                            if (sig.keys) { L.push("Root keys: " + sig.keys); keysShown = true; }
+                        } else {
+                            L.push(APL.t("Direct read: FAILED") + " (" + d.ms + " ms)");
+                            var tries = d.attempts || [];
+                            if (tries.length) tries.forEach(function (a) { L.push("  " + a.host + " — " + a.why + " · " + a.ms + " ms"); });
+                            else L.push("  " + (d.why || "?"));
+                            if (d.via === "bridge") L.push("  " + APL.t("Vetro's state was read through the bridge instead"));
+                        }
+                        L.push("");
                         if (!info) {
                             L.push(APL.t("Bridge: NOT ANSWERING"));
-                            L.push("The launcher's background service did not reply.");
-                            L.push("Open the launcher again, or restart the screen.");
+                            L.push(APL.t("The launcher's background service did not reply."));
+                            L.push(APL.t("Open the launcher again, or restart the screen."));
                         } else {
                             L.push("Bridge: " + (info.bridgeVersion || "old build") + " (running " + Math.round((info.uptimeMs || 0) / 60000) + " min)");
                             if (info.ports) L.push("Ports: trusted " + (info.ports.trusted ? "OK" : "closed") + " · plain " + (info.ports.plain ? "OK" : "closed") + " · shortcut " + (info.ports.shortcut ? "OK" : "closed"));
                             L.push("Vetro now: " + (live ? (live.ok ? "ANSWERING (" + live.ms + " ms)" : "NOT ANSWERING" + (live.error ? " — " + live.error : "")) : "unknown (old bridge)"));
                             L.push("Address: " + ((live && live.reached) || info.reached || "none") + " · port " + (info.port || sys.vetroPort()));
-                            if (st && st.app) L.push("Vetro: version " + (st.app.version || "?") + " · root agent " + (st.agent ? (st.agent.connected === false ? "NOT connected" : "connected") : "unknown"));
+                            if (st && st.app) {
+                                var bsig = sys.vetroRootSignals ? sys.vetroRootSignals(st) : null;
+                                L.push("Vetro: version " + (st.app.version || "?") + " · root " + (bsig && bsig.up ? "connected" : "NOT connected" + (bsig && bsig.why ? " — " + bsig.why : "")));
+                                if (bsig && bsig.keys && !keysShown) L.push("Root keys: " + bsig.keys);
+                            }
                             L.push("Last good answer: " + ago(info.vetroLastOkAt));
                             L.push("Heartbeat failures in a row: " + (info.heartbeatFailures || 0));
                             L.push("Replies lost: " + (info.replyDrops || 0));
                             if (info.recovery) L.push("Auto-recovery: " + info.recovery.attempts + " attempt(s), last " + ago(info.recovery.lastAt) + (info.recovery.target ? " → " + info.recovery.target : ""));
                         }
                         var node = document.createElement("pre");
-                        node.style.cssText = "width:900px;max-height:470px;margin:-8px auto 26px;padding:20px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:18px/1.45 monospace;white-space:pre-wrap;";
+                        node.style.cssText = "width:900px;max-height:560px;margin:-8px auto 26px;padding:20px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:18px/1.45 monospace;white-space:pre-wrap;";
                         node.textContent = L.join("\n");
                         APL.alert({ title: APL.t("Vetro Health"), message: APL.t("Read-only check. It changes nothing on the screen."), node: node, buttons: [{ label: APL.t("OK") }] });
                     });
@@ -1581,23 +1640,38 @@
                                 if (t === "cannon" || t === "ramadan-cannon") return APL.t("Ramadan cannon");
                                 return t ? APL.t(t.charAt(0).toUpperCase() + t.slice(1)) : "—";
                             }
-                            var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") + (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
+                            /* v8.9.186: the lines an older viewer reads, not a developer's log. The system-alarm line now
+                               answers the question the marker asks: a week of alarms is registered only on the system-alarm
+                               route (js/prayer-alert.js alarmSyncSystem), so with the root daemon in charge none is
+                               registered and none is needed - while on the alarm route zero registered means the alert
+                               cannot fire at all, and that is a warning, not a tick. */
+                            var SEP = APL.lang === "ar" ? "، " : ", ";
+                            var alarmLine = !al ? "" :
+                                !al.api ? APL.t("✗ System Alarm API: not on this TV") :
+                                al.off ? APL.t("• System alarms: off with the alerts") :
+                                al.route === "daemon" ? APL.t("• System alarms: not needed — the root service plays the alert") :
+                                al.scheduled > 0 ? APL.t("✓ System alarms: ready ({n} registered)", { n: arN(al.scheduled) }) :
+                                APL.t("⚠ System alarms: available, but none is registered — no alert while another app is on the screen");
+                            var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") +
+                                      (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
-                                      (st.pulse ? APL.t("✓ PulseAudio Sound Socket: {p}", { p: st.pulse }) : APL.t("✗ PulseAudio Sound Socket: Missing")) + "\n" +
+                                      (st.pulse ? APL.t("✓ PulseAudio Sound Socket: Present") : APL.t("✗ PulseAudio Sound Socket: Missing")) + "\n" +
                                       (soundsGood ? APL.t("✓ Alert Sound Files: Verified & Synced") : APL.t("✗ Alert Sound Files: Not on the TV yet")) + "\n" +
                                       (st.permsFix ? APL.t("The daemon file had unsafe permissions: the app rewrites it with safe ones. Run the check again.") + "\n" : "") +
-                                      (st.why ? APL.t("Why: {w}", { w: String(st.why).slice(0, 120) }) + "\n" : "") +
+                                      (alarmLine ? alarmLine + "\n" : "") +
                                       ((!st.keeper && (st.cfg ? (st.cfg.PRAYER_ALERTS === false && st.cfg.TASK_ALERTS === false) : (sys.pref("prayerAlerts") === false && sys.pref("taskAlerts") === false))) ? APL.t("Prayer alerts and task alerts are both switched off in settings, so the keeper has nothing to run.") + "\n" : "") +
-                                      (al ? (al.api ? APL.t("✓ System Alarm API: available ({n} scheduled)", { n: al.scheduled }) : APL.t("✗ System Alarm API: not on this TV")) + "\n" : "") +
                                       (al ? (al.off ? APL.t("• Alert route: off. No alert, and the launcher does not open at the prayer time")
                                                     : (al.route === "daemon" ? APL.t("• Alert route: root daemon — the alert plays in the background and the launcher stays closed")
                                                                     : APL.t("• Alert route: system alarm — the launcher opens at the prayer time"))) + "\n" : "") +
-                                      (al && al.lastError ? APL.t("Last alarm error: {w}", { w: al.lastError }) + "\n" : "") +
+                                      (al && al.stored ? APL.t("• Root state: remembered as {s} · last check {w} ago", { s: al.stored.root ? APL.t("there") : APL.t("not there"), w: ageText(al.stored.at) }) + "\n" : "") +
                                       (al && al.last ? APL.t("Last alert: {k} · was playing: {p} · resumed after: {r}", { k: alertName(al.last.key),
-                                          p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(", ") : APL.t("nothing"),
-                                          r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(", ") : APL.t("nothing") }) + "\n" : "") +
+                                          p: (al.last.wasPlaying && al.last.wasPlaying.length) ? al.last.wasPlaying.map(srcName).join(SEP) : APL.t("nothing"),
+                                          r: (al.last.resumed && al.last.resumed.length) ? al.last.resumed.map(srcName).join(SEP) : APL.t("nothing") }) + "\n" : "") +
                                       APL.t("• Alert Engine Status: Standby (Active 24/7)") + "\n" +
-                                      APL.t("• HDMI Audio Route: Recovers automatically on switch");
+                                      APL.t("• HDMI Audio Route: Recovers automatically on switch") +
+                                      /* a system value keeps its own line: never inside an Arabic sentence */
+                                      (st.why ? "\n\n" + APL.t("Why:") + "\n" + String(st.why).slice(0, 120) : "") +
+                                      (al && al.lastError ? "\n\n" + APL.t("Last alarm error:") + "\n" + String(al.lastError).slice(0, 160) : "");
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast(e.message); });
                     }
