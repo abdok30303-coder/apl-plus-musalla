@@ -29,7 +29,12 @@ DROP = ("config.xml", "TV-TEST.md", "apl-diag.sh", "background", "bridge", "nati
 def index_html():
     src = open(os.path.join(APP, "index.html"), encoding="utf-8").read()
     src = re.sub(r'[ \t]*<script src="\$WEBAPIS/[^"]*"></script>\n', "", src)
-    lg = '    <script src="js/webos-boot.js"></script>\n    <script src="js/webos-tizen.js"></script>\n'
+    # a content stamp on the two LG files: the preview is served with a 10-minute cache, and a changed
+    # file must reach the browser the moment it is published
+    def stamp(name):
+        h = hashlib.md5(open(os.path.join(APP, "js", name), "rb").read()).hexdigest()[:8]
+        return 'js/%s?v=%s' % (name, h)
+    lg = ('    <script src="%s"></script>\n    <script src="%s"></script>\n' % (stamp("webos-boot.js"), stamp("webos-tizen.js")))
     src = src.replace('    <script src="js/idb-mirror.js"></script>\n', lg + '    <script src="js/idb-mirror.js"></script>\n', 1)
     return src
 
