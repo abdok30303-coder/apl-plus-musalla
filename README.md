@@ -13,6 +13,12 @@
 <h3 align="center">Your TV's home screen, rebuilt around prayer and the Quran.</h3>
 
 <p align="center">
+  <b>معاينة مباشرة في المتصفح · Live preview in your browser</b><br>
+  <a href="https://abdok30303-coder.github.io/apl-plus-musalla/lg-preview/">▶ جرّب صلاة لانشر · Try Salah Launcher</a><br>
+  <sub>نسخة تجريبية ببيانات تجريبية · A demo build with sample data</sub>
+</p>
+
+<p align="center">
   Prayer times and the adhan · A full Mushaf with tafsir · Reciters, radio and nasheeds · Adhkar, tasbih and Riyad al-Salihin<br>
   Calculators · Children's corner · Profiles and a kid lock · HDMI sources · One remote, no account, no ads
 </p>
