@@ -12,6 +12,11 @@ var APP = path.join(ROOT, "app");
 var BUILD = path.join(__dirname, "..", "tools", "make-webos.py");
 var src = fs.readFileSync(BUILD, "utf8");
 
+/* ---- 0. the TV loads one file: app/js/app.bundle.js must hold the sources as they are now ---- */
+var drift = cp.spawnSync("python3", [path.join(ROOT, "tools", "make-bundle.py"), "--check"], { cwd: ROOT, encoding: "utf8" });
+assert.strictEqual(drift.status, 0,
+    "app/js/app.bundle.js is in sync with js/build.js (run: python3 tools/make-bundle.py)\n" + (drift.stdout || "") + (drift.stderr || ""));
+
 /* ---- 1. the build script must not drop or delete anything the app reads ---- */
 var dropBlock = /DROP = \(([\s\S]*?)\)/.exec(src);
 assert.ok(dropBlock, "DROP found in make-webos.py");
