@@ -17,7 +17,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 APP = os.path.join(ROOT, "app")
 DIST = os.path.join(ROOT, "dist")
 APP_ID = "com.abdok.salahlauncher"
-VERSION = "0.1.0"
+# v8.9.193: the LG package follows the launcher's own version, so one number names the build on both
+# platforms. app/version.json is the source of truth (it is the file the updater reads).
+VERSION = json.load(open(os.path.join(ROOT, "app", "version.json"), encoding="utf-8"))["version"]
 
 # Tizen only: never in an LG package or preview
 DROP = ("config.xml", "TV-TEST.md", "apl-diag.sh", "background", "bridge", "native",
