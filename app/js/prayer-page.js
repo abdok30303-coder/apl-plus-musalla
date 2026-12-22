@@ -2971,6 +2971,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         var W = APL.wallpapers;
         if (!W || !W.choices) return;
         var items = [["", L("تلقائي (بتتغير لوحدها)", "Automatic (rotating)")]].concat(W.choices());
+        try { if (W.usbChoices) items = items.concat(W.usbChoices()); } catch (eU) {}   /* v8.9.190: the USB pictures too */
         var box = el("div", "pm-box pm-box--side"), card = el("div", "pm-card pm-card--side");
         card.appendChild(el("div", "pm-head", '<h3>' + L("اختيار الخلفية", "Choose a Background") + '</h3>'));
         var list = el("div", "pm-list pm-list--side"), rows = [], idx = 0, saved = W.pinned() || "";

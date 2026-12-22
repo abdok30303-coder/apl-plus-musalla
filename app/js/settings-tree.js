@@ -200,6 +200,29 @@
     function tv(id, label, desc) { return { type: "tv", id: id, label: label, desc: desc }; }
     /* Sound output and Bluetooth: the Audio panel of Control Center. */
     function openAudio() { APL.settings.close(); APL.controlCenter.openAudio(); }
+    /* v8.9.189: the pictures on the stick plugged into the screen, copied into the app so they keep working after the
+       stick comes out, the first one pinned. By remote only: one row, one toast. Nothing here throws. */
+    function addFromUsb() {
+        var w = APL.wallpapers;
+        if (!w || !w.usbScan) { APL.toast(APL.t("Unavailable")); return; }
+        APL.toast(APL.t("Reading the USB stick\u2026"), true);
+        try {
+            w.usbScan(function (list, err) {
+                try {
+                    if (err === "no stick") { APL.toast(APL.t("No USB stick is plugged into the screen"), true); return; }
+                    if (!list || !list.length) { APL.toast(err ? APL.t("The stick could not be read") : APL.t("No pictures found on the stick"), true); return; }
+                    w.usbAdd(list, function (added, why) {
+                        try {
+                            if (why === "busy") { APL.toast(APL.t("Still reading the stick…"), true); return; }
+                            if (!added || !added.length) { APL.toast(APL.t("No new picture: these are already added"), true); return; }
+                            APL.sys.setPref("wallpaperPick", "usb:" + added[0]);
+                            APL.toast(APL.t("{n} pictures added from the stick", { n: added.length }), true);
+                        } catch (e) {}
+                    });
+                } catch (e) {}
+            });
+        } catch (e) { APL.toast(APL.t("Unavailable"), true); }
+    }
     /* The Egyptian places of js/cities.js, for the prayer times and the weather. */
     function cityOptions() {
         var list = [], cu = global.APL_CITY_CUSTOM && global.APL_CITY_CUSTOM();
@@ -753,8 +776,11 @@
                         APL.t("Six photographs, a new one every five minutes.")),
                     choice(APL.t("Choose a Background"), "wallpaperPick",
                         [["", APL.t("Automatic (rotating)")]].concat(APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : [])
+                        .concat(APL.wallpapers && APL.wallpapers.usbChoices ? APL.wallpapers.usbChoices() : [])
                         .concat([["custom", APL.t("My own picture (internet link)")]]),
                         APL.t("Pick one of the pictures inside the launcher to keep it on the Home Screen, or leave Automatic to rotate them.")),
+                    action(APL.t("Add a picture from a USB stick"), addFromUsb,
+                        APL.t("The pictures on the stick plugged into the screen: JPEG, PNG or WebP, up to 8 MB. The last twelve are kept.")),
                     action(APL.t("Set My Own Picture Link"), function () { askWallpaperUrl(); },
                         APL.t("Paste the web address (https://...) of a picture. It is used only after it loads, and Choose a Background must be set to My own picture."), "photo"),
                     choice(APL.t("Change Every"), "wallpaperEvery", [[5, "5"], [10, "10"], [15, "15"], [30, "30"]],

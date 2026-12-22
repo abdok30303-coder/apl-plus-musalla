@@ -323,6 +323,8 @@
         if (item.type === "option" && item.key === "wallpaperPick" && APL.wallpapers) {
             var W = APL.wallpapers, f = "", l = W.list ? W.list() : [], k;
             if (item.v && item.v !== "custom") for (k = 0; k < l.length; k++) if (l[k].file.slice(-item.v.length) === item.v) { f = l[k].file; break; }
+            /* feat/usb-wallpapers: a picture from a USB stick is not a file name - it is a copied file behind a usb: key. */
+            if (f && f.indexOf("usb:") === 0) { try { f = W.usbUrl ? W.usbUrl(f.slice(4)) : ""; } catch (eU) { f = ""; } }
             if (f) {
                 cardEl.innerHTML = '<div class="settings__wpbox"><div class="settings__wpprev" style="background-image:url(\'' + f + '\')"></div><div class="settings__wpname"></div></div>';
                 cardEl.querySelector(".settings__wpname").textContent = item.label;
