@@ -85,6 +85,7 @@
        A browser window that reports 1280 x 720 makes those layers 1280 wide inside a 1920 page: the wallpaper
        covered two thirds of the screen and the dock sat off the bottom. The window reports the TV page size
        here, and the page is scaled to fit - the app then draws exactly what it draws on the TV. */
+    var realW = global.innerWidth || 1920, realH = global.innerHeight || 1080;
     if (!isWebOS) {
         try {
             Object.defineProperty(global, "innerWidth", { configurable: true, get: function () { return 1920; } });
@@ -94,7 +95,9 @@
     function fit() {
         if (isWebOS || !global.document) return;
         var d = global.document.documentElement;
-        var s = Math.min((global.innerWidth || 1920) / 1920, (global.innerHeight || 1080) / 1080);
+        var vv = global.visualViewport;
+        var w = (vv && vv.width) || realW, h = (vv && vv.height) || realH;
+        var s = Math.min(w / 1920, h / 1080);
         d.style.width = "1920px";
         d.style.height = "1080px";
         d.style.transformOrigin = "top left";
@@ -104,6 +107,10 @@
     if (global.document) {
         if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); });
         else { fit(); badge(); }
-        if (!isWebOS) global.addEventListener("resize", fit);
+        if (!isWebOS) global.addEventListener("resize", function () {
+            var vv = global.visualViewport;
+            if (vv) { realW = vv.width; realH = vv.height; }
+            fit();
+        });
     }
 })(window);
