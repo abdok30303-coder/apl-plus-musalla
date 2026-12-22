@@ -168,9 +168,24 @@
         /* ---------- sound ---------- */
         tvaudiocontrol: {
             getVolume: function () { return volume; },
-            setVolume: function (v) { volume = v; if (!FAKE) luna("com.webos.service.audio/setVolume", { volume: v }, noop, noop); },
+            /* v8.9.200 (LG): the volume lives on com.webos.audio on an LG screen (setMuted / setVolume / volumeUp /
+               volumeDown - the service the atlas lists), not on com.webos.service.audio, which is where this used to
+               ask. The old address stays as the fallback, so a screen that answers the other one is not left worse off. */
+            setVolume: function (v) {
+                volume = v;
+                if (FAKE) return;
+                luna("com.webos.audio/setVolume", { volume: v }, noop, function () {
+                    luna("com.webos.service.audio/setVolume", { volume: v }, noop, noop);
+                });
+            },
             isMute: function () { return muted; },
-            setMute: function (m) { muted = !!m; if (!FAKE) luna("com.webos.service.audio/setMute", { mute: muted }, noop, noop); },
+            setMute: function (m) {
+                muted = !!m;
+                if (FAKE) return;
+                luna("com.webos.audio/setMuted", { muted: muted }, noop, function () {
+                    luna("com.webos.service.audio/setMute", { mute: muted }, noop, noop);
+                });
+            },
             getOutputMode: function () { return "PCM"; },
             setOutputMode: noop
         },
