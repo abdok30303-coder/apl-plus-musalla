@@ -121,9 +121,39 @@ small{display:block;margin-top:14px;color:#8ea0bb;font-size:13px}
   <h1>صلاة لانشر — نسخة LG</h1>
   <p>لانشر لشاشة التلفزيون: مواقيت الصلاة والأذان، الأذكار والتسبيح، المصحف، الراديو، والخلفيات.</p>
   <div class="badge">معاينة ببيانات تجريبية · Demo preview with sample data</div>
-  <a class="go" href="app/index.html">افتح المعاينة · Open the preview</a>
+  <a class="go" href="play.html">افتح المعاينة · Open the preview</a>
   <small>هذه ليست نسخة التلفزيون: التطبيقات والأصوات هنا تجريبية. النسخة الحقيقية تُثبَّت على شاشة LG.</small>
 </div>
+</body>
+</html>
+"""
+
+PLAY_HTML = """<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صلاة لانشر — معاينة / Salah Launcher preview</title>
+<style>
+html,body{margin:0;height:100%;background:#05070c;overflow:hidden}
+#fit{position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;transform-origin:top left}
+#note{position:fixed;left:10px;bottom:10px;z-index:9;font:600 12px/1.5 -apple-system,system-ui,sans-serif;
+ color:#ffb4b4;background:rgba(58,29,29,.9);border:1px solid #6b2b2b;border-radius:999px;padding:2px 10px}
+</style>
+</head>
+<body>
+<iframe id="fit" src="app/index.html" title="Salah Launcher preview" allow="autoplay"></iframe>
+<div id="note">معاينة · preview</div>
+<script>
+function fit(){
+  var s = Math.min(window.innerWidth/1920, window.innerHeight/1080);
+  var f = document.getElementById("fit");
+  f.style.transform = "scale(" + s + ")";
+  f.style.left = Math.max(0, (window.innerWidth - 1920*s)/2) + "px";
+  f.style.top  = Math.max(0, (window.innerHeight - 1080*s)/2) + "px";
+}
+window.addEventListener("resize", fit); fit();
+</script>
 </body>
 </html>
 """
@@ -133,6 +163,7 @@ def build_preview(out):
         shutil.rmtree(out)
     os.makedirs(out)
     copy_app(os.path.join(out, "app"))
+    open(os.path.join(out, "play.html"), "w", encoding="utf-8").write(PLAY_HTML)
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(card_html())
     size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(out) for f in fs)
     print("preview: %s (%.1f MB)" % (out, size / 1048576.0))
