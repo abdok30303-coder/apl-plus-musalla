@@ -28,6 +28,16 @@ DROP = ("config.xml", "TV-TEST.md", "apl-diag.sh", "background", "bridge", "nati
 # Inside a kept folder: the Quran audio is out, the short interface sounds stay (the launcher asks for
 # them on every key press, and a 404 there is a broken sound, not a saving), and the hekam sections go
 # but the index that lists them stays, so nothing asks for a file that is not there.
+def stamp_bundle(dst):
+    """boot.js loads BUILD.bundle by name, so the bundle needs its own stamp or a changed build never arrives."""
+    b = os.path.join(dst, "js", "app.bundle.js")
+    f = os.path.join(dst, "js", "build.js")
+    if not (os.path.isfile(b) and os.path.isfile(f)):
+        return
+    h = hashlib.md5(open(b, "rb").read()).hexdigest()[:8]
+    s2 = open(f, encoding="utf-8").read().replace('"bundle": "js/app.bundle.js"', '"bundle": "js/app.bundle.js?v=%s"' % h)
+    open(f, "w", encoding="utf-8").write(s2)
+
 def prune(dst):
     snd = os.path.join(dst, "sounds")
     if os.path.isdir(snd):
@@ -52,6 +62,18 @@ def index_html():
         return 'js/%s?v=%s' % (name, h)
     lg = ('    <script src="%s"></script>\n    <script src="%s"></script>\n' % (stamp("webos-boot.js"), stamp("webos-tizen.js")))
     src = src.replace('    <script src="js/idb-mirror.js"></script>\n', lg + '    <script src="js/idb-mirror.js"></script>\n', 1)
+    # every local script and stylesheet gets a content stamp: Pages serves them with a 10-minute cache, and a
+    # changed bundle behind an unchanged URL is a page that mixes two versions (the LG boot, then a stale app)
+    def stamp_ref(m):
+        url = m.group(2)
+        if url.startswith(("http", "//", "data:", "$")):
+            return m.group(0)
+        f = os.path.join(APP, url.split("?")[0])
+        if not os.path.isfile(f):
+            return m.group(0)
+        h = hashlib.md5(open(f, "rb").read()).hexdigest()[:8]
+        return '%s="%s?v=%s"' % (m.group(1), url.split("?")[0], h)
+    src = re.sub(r'(src|href)="([^"]+)"', stamp_ref, src)
     return src
 
 def copy_app(dst, skip_dirs=()):
@@ -65,6 +87,7 @@ def copy_app(dst, skip_dirs=()):
         else:
             shutil.copy2(s, d)
     prune(dst)
+    stamp_bundle(dst)
     for name in DROP:                       # nested paths too (data/hekam, ...)
         if "/" in name:
             shutil.rmtree(os.path.join(dst, name), ignore_errors=True)
