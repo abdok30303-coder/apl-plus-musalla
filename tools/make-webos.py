@@ -60,7 +60,9 @@ def index_html():
     def stamp(name):
         h = hashlib.md5(open(os.path.join(APP, "js", name), "rb").read()).hexdigest()[:8]
         return 'js/%s?v=%s' % (name, h)
-    lg = ('    <script src="%s"></script>\n    <script src="%s"></script>\n' % (stamp("webos-boot.js"), stamp("webos-tizen.js")))
+    th = hashlib.md5(open(os.path.join(ROOT, "webos", "touch.js"), "rb").read()).hexdigest()[:8]
+    lg = ('    <script src="%s"></script>\n    <script src="%s"></script>\n    <script src="js/webos-touch.js?v=%s"></script>\n'
+          % (stamp("webos-boot.js"), stamp("webos-tizen.js"), th))
     src = src.replace('    <script src="js/idb-mirror.js"></script>\n', lg + '    <script src="js/idb-mirror.js"></script>\n', 1)
     # every local script and stylesheet gets a content stamp: Pages serves them with a 10-minute cache, and a
     # changed bundle behind an unchanged URL is a page that mixes two versions (the LG boot, then a stale app)
@@ -88,6 +90,8 @@ def copy_app(dst, skip_dirs=()):
             shutil.copy2(s, d)
     prune(dst)
     stamp_bundle(dst)
+    # the touch/pointer layer: LG only, so it is copied in here and never lives in app/js (the Tizen bundle)
+    shutil.copy2(os.path.join(ROOT, "webos", "touch.js"), os.path.join(dst, "js", "webos-touch.js"))
     for name in DROP:                       # nested paths too (data/hekam, ...)
         if "/" in name:
             shutil.rmtree(os.path.join(dst, name), ignore_errors=True)
@@ -132,27 +136,37 @@ PLAY_HTML = """<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>صلاة لانشر — معاينة / Salah Launcher preview</title>
 <style>
-html,body{margin:0;height:100%;background:#05070c;overflow:hidden}
+html,body{margin:0;height:100%;background:#05070c;overflow:hidden;touch-action:none;overscroll-behavior:none;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #fit{position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;transform-origin:top left}
 #note{position:fixed;left:10px;bottom:10px;z-index:9;font:600 12px/1.5 -apple-system,system-ui,sans-serif;
  color:#ffb4b4;background:rgba(58,29,29,.9);border:1px solid #6b2b2b;border-radius:999px;padding:2px 10px}
+#rot{display:none;position:fixed;top:0;left:0;right:0;z-index:8;padding:8px 12px;text-align:center;
+ font:600 13px/1.5 -apple-system,system-ui,sans-serif;color:#cfe0ff;background:#12203a;border-bottom:1px solid #1f2c45}
 </style>
 </head>
 <body>
+<div id="rot">لف الموبايل بالعرض · Turn your phone sideways for a bigger picture</div>
 <iframe id="fit" src="app/index.html" title="Salah Launcher preview" allow="autoplay"></iframe>
 <div id="note">معاينة · preview</div>
 <script>
+/* The launcher is a 1920 x 1080 screen. On a phone held upright that is a narrow strip in the middle,
+   so the page says which way to turn it and gives the strip the whole width until then. */
 function fit(){
-  var s = Math.min(window.innerWidth/1920, window.innerHeight/1080);
-  var f = document.getElementById("fit");
+  var f = document.getElementById("fit"), rot = document.getElementById("rot");
+  var portrait = window.innerHeight > window.innerWidth;
+  rot.style.display = portrait ? "block" : "none";
+  var top = portrait ? rot.offsetHeight : 0;
+  var h = window.innerHeight - top;
+  var s = Math.min(window.innerWidth/1920, h/1080);
   f.style.transform = "scale(" + s + ")";
   f.style.left = Math.max(0, (window.innerWidth - 1920*s)/2) + "px";
-  f.style.top  = Math.max(0, (window.innerHeight - 1080*s)/2) + "px";
+  f.style.top  = (top + Math.max(0, (h - 1080*s)/2)) + "px";
 }
-window.addEventListener("resize", fit); fit();
+window.addEventListener("resize", fit); window.addEventListener("orientationchange", function(){ setTimeout(fit, 120); }); fit();
 </script>
 </body>
 </html>

@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.192:  خلفية الشاشة الرئيسية رجعت تظهر — الدالة اللي بتيجي بالصورة كانت مش متنشورة، فالشاشة كانت بتقع على فن التطبيق. سطر واحد + اختبار.",
                 "✔ 8.9.191:  ميزة صورة الفلاشة اتشالت مؤقتًا لحد ما تتجرب على التلفزيون. وضع الألعاب بقى يحفظ اختيار المنفذ صح (الحفظ بيستنى قراءة المنفذ)، وفحص بورت فترو بقى على نسخة فترو بس.",
                 "✔ 8.9.190:  إصلاح عيوب 189: وضع الألعاب لكل منفذ بقى بيحفظ فعلًا (المفتاح من type/number، والقراءة قبل الأمر، والماستر هو مفتاح HDMI)، وصور الفلاشة بتتنسخ صح وكلها مش أول ١٢ بس مع مسح اللي برّه الـ١٢، وفلترة بورت فترو بتحفظ البورت بعد التأكد إنه فترو وبترجع لـ8099.",
                 "✔ 8.9.189:  وضع الألعاب بقى لكل منفذ لوحده — غيّره والمنفذ مفتوح فيتخزن للمنفذ ده بس ويرجع معاه، والمنافذ التانية زي ما هي. ومعاه «أضف صورة من فلاشة USB» في خلفيات الشاشة الرئيسية (بتنسخ الصور جوه التطبيق وتحفظ آخر ١٢)، وفلترة بورت فترو على 8000 في «Link to Vetro» والتشخيص بس، مش في مسار التنبيه.",
@@ -246,6 +247,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.192:  the Home Screen wallpaper is back - the function that hands the picture over was never exported, so the screen fell back to the app art. One line, plus a test.",
                 "✔ 8.9.191:  the USB wallpaper feature is set aside until it is tried on the TV. Game Mode now saves an input's choice correctly (the save waits for the read), and the Vetro port check is app.version only.",
                 "✔ 8.9.190:  the defects 189 shipped are fixed: Game Mode per input now really remembers (key from type/number, read before the command, the HDMI switch is the master), USB pictures copy correctly and all of them with the ones beyond twelve deleted, and the Vetro port ladder keeps a port only after proving it is Vetro and goes back to 8099.",
                 "✔ 8.9.189:  Game Mode is kept per input — change it while an input is open and only that input remembers it, and the others are left as they are. With it: Add a picture from a USB stick in the Home Wallpapers (the pictures are copied into the app and the last twelve are kept), and a Vetro port fallback to 8000 in Link to Vetro and the diagnostics only, never on the alert path.",
