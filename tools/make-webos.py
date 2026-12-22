@@ -1,0 +1,131 @@
+"""Builds the LG webOS side of Salah Launcher (branch feat/lg-webos).
+
+    python tools/make-webos.py --preview      the browser preview: a folder that can be served as it is
+    python tools/make-webos.py --ipk          the installable package for an LG TV (dist/*.ipk)
+
+Neither touches the Tizen build: app/config.xml, app/background/, app/bridge/ and the Tizen-only
+files stay out, and nothing in the shared code is edited here - the LG difference is webos-boot.js
+and webos-tizen.js, loaded before everything else.
+
+The preview is built from the same app/ tree, so there is never a second copy of the launcher to
+keep in step. What it leaves out is the weight a phone does not need to download: the Quran audio,
+the adhan sounds and the Tizen service folder.
+"""
+import json, os, re, shutil, subprocess, sys, hashlib
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+APP = os.path.join(ROOT, "app")
+DIST = os.path.join(ROOT, "dist")
+APP_ID = "com.abdok.salahlauncher"
+VERSION = "0.1.0"
+
+# Tizen only: never in an LG package or preview
+DROP = ("config.xml", "TV-TEST.md", "apl-diag.sh", "background", "bridge", "native",
+        "sounds", "js/keys.local.js", "CHANGELOG.md", "docs",
+        # weight a phone does not need to look at the screens: the long text collections
+        "data/hekam", "data/tafsir", "data/tafsir-muyassar", "data/riyad")
+
+# The webOS page: the Tizen page without the $WEBAPIS script, with the two LG files first
+def index_html():
+    src = open(os.path.join(APP, "index.html"), encoding="utf-8").read()
+    src = re.sub(r'[ \t]*<script src="\$WEBAPIS/[^"]*"></script>\n', "", src)
+    lg = '    <script src="js/webos-boot.js"></script>\n    <script src="js/webos-tizen.js"></script>\n'
+    src = src.replace('    <script src="js/idb-mirror.js"></script>\n', lg + '    <script src="js/idb-mirror.js"></script>\n', 1)
+    return src
+
+def copy_app(dst, skip_dirs=()):
+    os.makedirs(dst, exist_ok=True)
+    for name in os.listdir(APP):
+        if name in DROP or name in skip_dirs:
+            continue
+        s, d = os.path.join(APP, name), os.path.join(dst, name)
+        if os.path.isdir(s):
+            shutil.copytree(s, d, dirs_exist_ok=True)
+        else:
+            shutil.copy2(s, d)
+    for name in DROP:                       # nested paths too (data/hekam, ...)
+        if "/" in name:
+            shutil.rmtree(os.path.join(dst, name), ignore_errors=True)
+    open(os.path.join(dst, "index.html"), "w", encoding="utf-8").write(index_html())
+
+def card_html():
+    return """<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صلاة لانشر — معاينة / Salah Launcher preview</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1220;color:#eef2f8;
+ font:16px/1.7 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:28px}
+.card{max-width:640px;width:100%;background:#111a2b;border:1px solid #1f2c45;border-radius:20px;padding:28px}
+h1{font-size:26px;margin:0 0 6px}
+p{margin:0 0 14px;color:#c3cee0}
+.badge{display:inline-block;background:#3a1d1d;color:#ffb4b4;border:1px solid #6b2b2b;border-radius:999px;
+ padding:3px 12px;font-size:14px;margin:0 0 18px}
+a.go{display:block;text-align:center;background:#1f6feb;color:#fff;text-decoration:none;font-weight:700;
+ padding:14px 18px;border-radius:14px;font-size:18px}
+a.go:hover{background:#2f81f7}
+small{display:block;margin-top:14px;color:#8ea0bb;font-size:13px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>صلاة لانشر — نسخة LG</h1>
+  <p>لانشر لشاشة التلفزيون: مواقيت الصلاة والأذان، الأذكار والتسبيح، المصحف، الراديو، والخلفيات.</p>
+  <div class="badge">معاينة ببيانات تجريبية · Demo preview with sample data</div>
+  <a class="go" href="app/index.html">افتح المعاينة · Open the preview</a>
+  <small>هذه ليست نسخة التلفزيون: التطبيقات والأصوات هنا تجريبية. النسخة الحقيقية تُثبَّت على شاشة LG.</small>
+</div>
+</body>
+</html>
+"""
+
+def build_preview(out):
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+    copy_app(os.path.join(out, "app"))
+    open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(card_html())
+    size = sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(out) for f in fs)
+    print("preview: %s (%.1f MB)" % (out, size / 1048576.0))
+
+def build_ipk():
+    stage = os.path.join(DIST, "ipk")
+    if os.path.isdir(stage):
+        shutil.rmtree(stage)
+    data = os.path.join(stage, "data")
+    os.makedirs(data)
+    copy_app(data)
+    json.dump({
+        "id": APP_ID, "version": VERSION, "vendor": "Abdulrahman Elsied",
+        "type": "web", "main": "index.html", "title": "صلاة لانشر", "icon": "icon.png",
+        "resolution": "1920x1080", "disableBackHistoryAPI": True, "handlesRelaunch": True,
+        "noSplashOnLaunch": False, "trustLevel": "default",
+    }, open(os.path.join(data, "appinfo.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=4)
+    ctl = os.path.join(stage, "control")
+    os.makedirs(ctl)
+    open(os.path.join(ctl, "control"), "w").write(
+        "Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: Abdulrahman Elsied\n"
+        "Description: Salah Launcher for LG webOS (preview build)\n" % (APP_ID, VERSION))
+    open(os.path.join(stage, "debian-binary"), "w").write("2.0\n")
+    for name, src in (("control.tar.gz", ctl), ("data.tar.gz", data)):
+        subprocess.check_call(["tar", "-czf", os.path.join(stage, name), "-C", src, "."])
+    out = os.path.join(DIST, "%s_%s_all.ipk" % (APP_ID, VERSION))
+    if os.path.exists(out):
+        os.remove(out)
+    subprocess.check_call(["ar", "rc", out, os.path.join(stage, "debian-binary"),
+                           os.path.join(stage, "control.tar.gz"), os.path.join(stage, "data.tar.gz")])
+    print("ipk: %s (%.1f MB)" % (out, os.path.getsize(out) / 1048576.0))
+    print("sha256: %s" % hashlib.sha256(open(out, "rb").read()).hexdigest())
+
+if "--preview" in sys.argv:
+    i = sys.argv.index("--preview")
+    out = sys.argv[i + 1] if len(sys.argv) > i + 1 and not sys.argv[i + 1].startswith("-") else os.path.join(DIST, "lg-preview")
+    build_preview(out)
+elif "--ipk" in sys.argv:
+    build_ipk()
+else:
+    print(__doc__)

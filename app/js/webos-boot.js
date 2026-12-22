@@ -1,0 +1,68 @@
+/* ============================================================
+   webos-boot.js — the LG webOS boot line (branch feat/lg-webos).
+
+   Loaded first, before every other script, and does nothing on a Tizen screen.
+   It answers two questions for the rest of the launcher:
+     IS_WEBOS     - is this an LG TV?  (PalmSystem / webOSSystem, and no tizen)
+     APL_PLATFORM - "webos" | "tizen" | "browser"
+   It also turns LG's own remote codes into the Samsung codes the launcher
+   already reads, so the navigation code is the same on both platforms, and
+   it marks a browser build as a preview so it can never be mistaken for a
+   real one.
+   ============================================================ */
+(function (global) {
+    "use strict";
+
+    var PS = global.PalmSystem || global.webOSSystem || null;
+    var isWebOS = !!PS && !global.tizen;
+    global.IS_WEBOS = isWebOS;
+    global.APL_PLATFORM = isWebOS ? "webos" : (global.tizen ? "tizen" : "browser");
+
+    /* ---------- LG remote codes -> the codes navigation.js already knows ----------
+       Back on LG is 461 (the launcher reads 10009 on Samsung); the colour keys and
+       the media keys are the same numbers on both. A synthesised event carries the
+       Samsung code so nothing downstream has to know which TV it is. */
+    var MAP = { 461: 10009, 10009: 10009 };
+    function synth(code, src) {
+        var e;
+        try {
+            e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Unidentified" });
+        } catch (err) { return false; }
+        try {
+            Object.defineProperty(e, "keyCode", { get: function () { return code; } });
+            Object.defineProperty(e, "which", { get: function () { return code; } });
+            Object.defineProperty(e, "timeStamp", { get: function () { return src.timeStamp; } });
+        } catch (err) {}
+        (global.document.body || global.document.documentElement).dispatchEvent(e);
+        return true;
+    }
+    if (isWebOS) {
+        global.addEventListener("keydown", function (e) {
+            var to = MAP[e.keyCode];
+            if (!to || to === e.keyCode) return;
+            e.preventDefault();
+            e.stopPropagation();
+            synth(to, e);
+        }, true);
+    }
+
+    /* ---------- a preview says so, on the screen ----------
+       One small bar, bottom-left, that never takes a key press: a browser build must
+       never be mistaken for the package on the TV. */
+    function badge() {
+        try {
+            if (global.IS_WEBOS || !global.document) return;
+            var b = global.document.createElement("div");
+            b.id = "apl-preview-badge";
+            b.textContent = "LG preview · شيم · مش نسخة التلفزيون";
+            b.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:2147483647;pointer-events:none;" +
+                "font:600 15px/1.6 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(180,30,30,.86);" +
+                "padding:3px 12px;border-radius:8px;letter-spacing:.2px";
+            global.document.body.appendChild(b);
+        } catch (e) {}
+    }
+    if (global.document) {
+        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", badge);
+        else badge();
+    }
+})(window);

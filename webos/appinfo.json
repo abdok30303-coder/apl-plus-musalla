@@ -1,0 +1,14 @@
+{
+    "id": "com.abdok.salahlauncher",
+    "version": "0.1.0",
+    "vendor": "Abdulrahman Elsied",
+    "type": "web",
+    "main": "index.html",
+    "title": "صلاة لانشر",
+    "icon": "icon.png",
+    "resolution": "1920x1080",
+    "disableBackHistoryAPI": true,
+    "handlesRelaunch": true,
+    "noSplashOnLaunch": false,
+    "trustLevel": "default"
+}
