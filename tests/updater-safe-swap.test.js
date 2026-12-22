@@ -25,6 +25,10 @@ assert.ok(/NW=\$W\.aplnew; OW=\$W\.aplold/.test(src), "staging and old folders a
 assert.ok(/mv \$W \$OW/.test(src) && /mv \$NW \$W/.test(src), "the swap is two renames");
 assert.ok(/mv \$OW \$W/.test(src), "the old folder is put back when the swap fails");
 assert.ok(/last-good\.wgt/.test(src), "the package that worked is kept on the TV");
+assert.ok(/for f in config\.xml author-signature\.xml signature1\.xml/.test(src), "the installed config.xml and signatures are carried into the new tree");
+assert.ok(/recover-failed/.test(src), "a rerun repairs an interrupted swap before deleting anything");
+assert.ok(/grep -Fqw \$V/.test(src), "the version match is exact, not a pattern");
+assert.ok(/function cleanOld\(\)/.test(U) && /setTimeout\(cleanOld/.test(U), "the app drops the kept old tree once it boots");
 assert.ok(/f swap cannot-create-staging/.test(src), "a staging failure is reported as a swap failure");
 /* Vetro's rules for the command: one line, no backslash, no single quote inside the script */
 assert.ok(src.indexOf("\n") < 0, "the script is one line");
@@ -34,6 +38,7 @@ assert.ok(src.indexOf("'") < 0, "the script carries no single quote");
 /* ---- throwaway folders ---- */
 function mkTree(dir, version, big) {
     fs.mkdirSync(path.join(dir, "js"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "config.xml"), "<widget id=\"com.abdok.salahlauncher\" version=\"" + version + "\"/>");
     fs.writeFileSync(path.join(dir, "index.html"), "<html><body>launcher</body></html>");
     fs.writeFileSync(path.join(dir, "js", "boot.js"), "/* boot " + version + " */");
     fs.writeFileSync(path.join(dir, "js", "app.bundle.js"), "/* bundle " + version + " */");
@@ -70,8 +75,11 @@ assert.strictEqual(status(upd), "OK", "happy path reports OK (" + status(upd) + 
 assert.strictEqual(versionOf(app), "8.9.193", "the launcher folder holds the new version");
 assert.ok(has(path.join(app, "index.html")) && has(path.join(app, "js", "boot.js")) && has(path.join(app, "js", "app.bundle.js")), "the essential files are there");
 assert.ok(has(path.join(upd, "last-good.wgt")), "the package that worked is kept on the TV");
-assert.ok(!has(app + ".aplold") && !has(app + ".aplnew"), "no staging or old folder is left behind");
+assert.ok(!has(app + ".aplnew"), "the staging folder is gone");
+assert.ok(has(app + ".aplold"), "the old tree is kept until the app proves it boots (updater.cleanOld drops it)");
 assert.ok(!has(path.join(upd, "u.wgt")), "the download is cleaned up");
+assert.ok(has(path.join(app, "config.xml")), "the installed config.xml survives the swap (the package copy is dropped)");
+assert.ok(/<widget/.test(fs.readFileSync(path.join(app, "config.xml"), "utf8")), "and it is the real one, not an empty file");
 
 /* 2. a package that is not this launcher: nothing is touched */
 mkTree(app, "8.9.192", false);
@@ -109,6 +117,22 @@ assert.ok(/NEED_D_KB = \d+/.test(U) && /NEED_W_KB = \d+/.test(U), "the free-spac
 assert.ok(/freeD < NEED_D_KB/.test(U) && /freeW < NEED_W_KB/.test(U), "both partitions are checked before the download");
 assert.ok(/echo FREE_W_KB=/.test(U), "the launcher folder's partition is measured in the preflight");
 assert.ok(/space: \[4,/.test(U), "the space failure has its own step in the report");
+
+/* 5b. the version match is exact: 8.9.19 must not pass for 8.9.190 */
+mkTree(app, "8.9.192", false);
+var oldPkg = path.join(root, "old"), oldWgt = path.join(root, "old.wgt");
+mkTree(oldPkg, "8.9.19", true);
+pack(oldPkg, oldWgt);
+var r5 = run(buildScript("8.9.190", { DIR: upd, W: app }, "-"), oldWgt);
+assert.ok(/^FAIL:verify/.test(status(upd)), "8.9.19 is not accepted as 8.9.190 (" + status(upd) + ")");
+assert.strictEqual(versionOf(app), "8.9.192", "the launcher folder is untouched");
+
+/* 5c. an interrupted swap (folder gone, .aplold beside it) is put back before anything is deleted */
+fs.rmSync(app + ".aplold", { recursive: true, force: true });
+fs.renameSync(app, app + ".aplold");
+var r6 = run(buildScript("8.9.193", { DIR: upd, W: app }, "-"), wgt);
+assert.strictEqual(status(upd), "OK", "a rerun recovers the old folder and installs (" + status(upd) + ")");
+assert.strictEqual(versionOf(app), "8.9.193", "and ends on the new version");
 
 /* 6. the report names every step */
 ["DOWNLOAD", "CHECK", "UNPACK", "VERIFY", "WRITE", "SWAP", "OK"].forEach(function (s) {
