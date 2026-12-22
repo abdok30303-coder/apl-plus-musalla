@@ -31,8 +31,11 @@ var i = sw.indexOf('pref("gameOnHdmi") !== false');
 assert.ok(i > 0, "the switch asks the option");
 var line = sw.slice(sw.lastIndexOf("\n", i), sw.indexOf("\n", i));
 assert.ok(/!quiet && isHdmi/.test(line), "only a real switch (not the quiet way back) and only an HDMI input: " + line.trim());
-assert.ok(/game\.set\(true\)\.catch/.test(line), "the call is not awaited and cannot fail the switch: " + line.trim());
-assert.ok(sw.indexOf("game.set(true)") > sw.indexOf('note(used ? "opened"'), "applied after the input really opened");
+/* v8.9.190: the branch is a block now - the input's own record decides, and the master switch gates the whole thing */
+var blk = sw.slice(i - 120, sw.indexOf("else if (!quiet && pref(\"gameWanted\"))", i));
+assert.ok(/game\.set\(gWant\)\.catch/.test(blk), "the call is not awaited and cannot fail the switch: " + blk.replace(/\s+/g, " ").slice(0, 200));
+assert.ok(/var gWant = \(gRec !== false\);/.test(blk), "an input recorded as off is the only thing that turns it off");
+assert.ok(sw.indexOf("game.set(gWant)") > sw.indexOf('note(used ? "opened"'), "applied after the input really opened");
 
 /* 4. the old behaviour is still there for everything else */
 assert.ok(/else if \(!quiet && pref\("gameWanted"\)\)/.test(sw), "the held request still applies on other inputs");

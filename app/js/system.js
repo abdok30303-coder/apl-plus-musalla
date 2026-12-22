@@ -98,6 +98,8 @@
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
         cleanFrameBackdrops: false, // a poster only where an app shows nothing of its own (app-art.js)
         gameWanted: false,          // Game Mode requested (applied when switching to an input)
+        gameInputs: {},             // v8.9.189: Game Mode per input, e.g. { "IN13": true }. A record made on one
+                                    // input wins over gameOnHdmi; no record = the 8.9.188 default.
         ccHintCount: 0,             // number of times the Control Center tip has been shown
         appearance: "dark",         // "dark" | "light" | "auto" (follows the sun)
         folders: [],                // Home Screen folders: { id, name, apps: [ids] }
@@ -855,7 +857,16 @@
                "Game Mode on HDMI" option is on (the default), which is the same AVOC SetGameMode call the Gaming row
                makes through Vetro - not a second mechanism. Off, or on a non-HDMI input, nothing changes and the old
                held request (gameWanted) is the only thing that can apply it. */
-            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) { try { game.set(true).catch(function () {}); } catch (e) {} }
+            /* v8.9.189: each input keeps its own Game Mode. A record made on one input (the owner using the Gaming
+               row while that input was open) wins over the "Game Mode on HDMI" default, so the console's input comes
+               back with it on and the others with it off. No record for this input: the 8.9.188 behaviour, unchanged. */
+            /* v8.9.190: "Game Mode on HDMI" is the master switch: off, the launcher touches nothing on any input, record
+               or not. On, the input's own record decides (off or on); an input with no record gets it on. */
+            var gRec = (pref("gameInputs") || {})["IN" + n];
+            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
+                var gWant = (gRec !== false);
+                try { game.set(gWant).catch(function () {}); } catch (e) {}
+            }
             else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -972,7 +983,8 @@
        app/service/auth.js: The Frame 2025 / Tizen 9, #122), and the screen's own address is the same "this TV" to
        Vetro (fromThisTv), so whichever address answers first is kept for every later direct call. */
     var vetroHost = "";
-    function vetroUrlOn(host, path) { return "http://" + host + ":" + vetroPortNum + (path || ""); }
+    function vetroUrlOnPort(host, port, path) { return "http://" + host + ":" + port + (path || ""); }
+    function vetroUrlOn(host, path) { return vetroUrlOnPort(host, vetroPortNum, path); }
     function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
     function vetroHosts() {
         var list = [];
@@ -983,6 +995,14 @@
             if (ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && ip !== "0.0.0.0" && list.indexOf(ip) < 0) list.push(ip);
         } catch (e) {}
         return list;
+    }
+    /* v8.9.189: keep the port that answered, so the next read goes straight there. 8099 is the default and is not
+       written at all (the key is removed), the way notePort already did it. */
+    function setVetroPort(p) {
+        p = parseInt(p, 10);
+        if (!(p >= 1024 && p <= 65535) || p === vetroPortNum) return;
+        vetroPortNum = p;
+        try { if (p === 8099) global.localStorage.removeItem(VETRO_PORT_KEY); else save(VETRO_PORT_KEY, p); } catch (e) {}
     }
     function notePort(s) {
         if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return;
@@ -1409,7 +1429,7 @@
     var VETRO_DIRECT_MS = 2500;
     /* One attempt against one address. Answers with the parsed body, or throws with the reason and, for a refusal, the
        HTTP code (Vetro answers a refused /status with Access-Control-Allow-Origin: *, so even that answer is readable). */
-    function vetroDirectOn(host, path, limit) {
+    function vetroDirectOn(host, path, limit, port) {
         var doFetch = global.fetch;
         if (PREVIEW || !doFetch) return Promise.reject(new Error(APL.t("Not available here")));
         var ctrl = null;
@@ -1429,7 +1449,7 @@
                 end(reject, new Error(APL.t("no answer in {ms} ms", { ms: limit })));
             }, limit);
             var call;
-            try { call = doFetch(vetroUrlOn(host, path), opts); } catch (e2) { end(reject, e2); return; }
+            try { call = doFetch((port && typeof vetroUrlOnPort === "function") ? vetroUrlOnPort(host, port, path) : vetroUrlOn(host, path), opts); } catch (e2) { end(reject, e2); return; }
             Promise.resolve(call).then(function (r) {
                 if (!r || !r.ok) {
                     var code = r ? r.status : 0, e3 = new Error(code === 401 || code === 403 ? APL.t("Vetro refused the page (HTTP {code})", { code: code }) : "Vetro HTTP " + code);
@@ -1446,24 +1466,52 @@
     /* Vetro itself, on every address the screen may answer on (vetroHosts). The first that answers is kept; a failure
        names every address with its own reason and time, so the health screen can show what actually happened instead of
        one general sentence. */
-    function vetroDirect(path, ms) {
+    function vetroDirect(path, ms, probe) {
         var hosts = vetroHosts(), limit = Math.max(800, ms || VETRO_DIRECT_MS), attempts = [];
-        function step(i) {
-            if (i >= hosts.length) {
-                var e = new Error(attempts.map(function (a) { return a.host + ": " + a.why + " (" + a.ms + " ms)"; }).join(" · "));
+        var basePort = (typeof vetroPortNum === "number" && vetroPortNum) ? vetroPortNum : 8099;
+        /* v8.9.190: the ports to try, in order. Without probe there is exactly one - the port in use - so the alert path
+           and the quiet refresh behave exactly as in 8.9.187: no extra attempt. With probe (the manual Link to Vetro and
+           the diagnostics screen) 8000 and 8099 are tried too, whichever is not the port in use. */
+        var ports = [basePort];
+        if (probe) {
+            if (ports.indexOf(8000) < 0) ports.push(8000);
+            if (ports.indexOf(8099) < 0) ports.push(8099);
+        }
+        function stepPort(pi) {
+            if (pi >= ports.length) {
+                var e = new Error(attempts.map(function (a) { return a.host + ": " + a.why + " (" + a.ms + " ms)"; }).join(" \u00b7 "));
                 e.attempts = attempts;
                 return Promise.reject(e);
             }
-            var t0 = Date.now();
-            return vetroDirectOn(hosts[i], path, limit).then(function (d) {
-                if (vetroHost !== hosts[i]) vetroHost = hosts[i];
-                return d;
-            }, function (err) {
-                attempts.push({ host: hosts[i], why: errDetail(err), ms: Date.now() - t0, code: (err && err.status) || 0 });
-                return step(i + 1);
-            });
+            var port = ports[pi];
+            function stepHost(hi) {
+                if (hi >= hosts.length) return stepPort(pi + 1);
+                var t0 = Date.now();
+                return vetroDirectOn(hosts[hi], path, limit, port).then(function (d) {
+                    /* v8.9.190: a port is kept only when what answered there really is Vetro. Another app on 8000 that
+                       returns any JSON must never become the launcher's Vetro. */
+                    if (!looksLikeVetro(d)) {
+                        attempts.push({ host: hosts[hi] + (port !== basePort ? ":" + port : ""), why: "not Vetro", ms: Date.now() - t0, code: 0 });
+                        return stepHost(hi + 1);
+                    }
+                    if (vetroHost !== hosts[hi]) vetroHost = hosts[hi];
+                    if (port !== basePort && typeof setVetroPort === "function") setVetroPort(port);
+                    return d;
+                }, function (err) {
+                    attempts.push({ host: hosts[hi] + (port !== basePort ? ":" + port : ""), why: errDetail(err), ms: Date.now() - t0, code: (err && err.status) || 0 });
+                    return stepHost(hi + 1);
+                });
+            }
+            return stepHost(0);
         }
-        return step(0);
+        return stepPort(0);
+    }
+    /* v8.9.190: what only Vetro answers with - /status carries app.version (dashboard.js reads it), and the root fields
+       sit under agent / root. A page served by another app on the same port has none of them. */
+    function looksLikeVetro(d) {
+        /* v8.9.191: app.version only. Every Vetro /status carries it (dashboard.js reads it), and accepting any object
+           with an agent or root field made the check too wide for a port other apps can listen on. */
+        return !!(d && typeof d === "object" && d.app && typeof d.app === "object" && d.app.version);
     }
     /* ---------- which field of Vetro's /status says the root is there (v8.9.185) ----------
        Read from Vetro's own code (andrearicci93/vetro, 0.7.6), not guessed:
@@ -1525,12 +1573,12 @@
        v8.9.182: Vetro itself first (vetroDirect), the bridge only if that is refused or does not answer, and a failure
        that names both - "Vetro is not available (direct: ... · bridge: ...)" - instead of one line that said only that
        the bridge had given no answer at all. */
-    function vetroStatusOnce(waitMs) {
+    function vetroStatusOnce(waitMs, probe) {
         var t0 = Date.now();
         /* Only a Vetro answer is taken as Vetro's: its /status always carries app.version (dashboard.js reads it), and
            8099 is also where other apps listen. Anything else that answers there is not the root service, so the
            bridge is asked instead of trusting it. */
-        return vetroDirect("/status", Math.min(waitMs || VETRO_DIRECT_MS, VETRO_DIRECT_MS)).then(function (s) {
+        return vetroDirect("/status", Math.min(waitMs || VETRO_DIRECT_MS, VETRO_DIRECT_MS), probe).then(function (s) {
             if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return { ok: false, why: new Error(APL.t("unreadable answer")) };
             return { ok: true, status: s };
         }, function (e) {
@@ -1558,9 +1606,9 @@
          ready      Vetro answers and its root is there;
          root-down  Vetro answers, the root is not there, and Vetro's own reason is named;
          down       Vetro did not answer at all. */
-    function vetroRootState(waitMs) {
+    function vetroRootState(waitMs, probe) {
         if (PREVIEW) return Promise.resolve({ state: "ready", why: "", keys: "", ms: 0, via: "preview", root: null });
-        return vetroStatusOnce(waitMs).then(function (r) {
+        return vetroStatusOnce(waitMs, probe).then(function (r) {
             if (!r || r.via === "none" || !r.status) return { state: "down", why: (r && r.why) || "", keys: "", ms: (r && r.ms) || 0, via: (r && r.via) || "none", attempts: (r && r.attempts) || [], root: null };
             return { state: r.ok ? "ready" : "root-down", why: r.why || "", keys: (r.root && r.root.keys) || "", root: r.root || null, ms: r.ms, via: r.via, status: r.status };
         });
@@ -1615,7 +1663,8 @@
         /* v8.9.182: reading comes straight from Vetro when it answers (vetroDirect); the bridge is only asked when that
            is refused, so the row names the route that actually answered. */
         var t0 = Date.now();
-        return vetroDirect("/status", VETRO_DIRECT_MS).then(function (s) {
+        return vetroDirect("/status", VETRO_DIRECT_MS, true).then(function (s) {
+            /* v8.9.189: the manual Link to Vetro may try the other port (8000); the alert path may not. */
             /* v8.9.185: the row names the reason Vetro itself gives (app-only, a firmware that refuses root, the last
                failure code) instead of one sentence that fitted none of them. */
             var sig = vetroRootSignals(s);
@@ -1848,6 +1897,15 @@
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
+    /* v8.9.190: the input that is open, as a key of its own. VIDEOSOURCE names the type as text ("HDMI") and puts the
+       port in number, so 12 + number is Samsung's input number: HDMI 1 = 13. Anything else (the tuner, an app) keeps
+       no Game Mode. */
+    function gameKeyOf(src) {
+        var t = String((src && src.type) || "").toUpperCase();
+        var num = Number((src && src.number) || 1);   /* the same default as inputOf */
+        if (t !== "HDMI" || !(num >= 1 && num <= 4)) return null;
+        return "IN" + (12 + num);
+    }
     var game = {
         get: function () {
             if (PREVIEW) return Promise.resolve({ available: true, on: !!pref("gameWanted") });
@@ -1874,6 +1932,27 @@
                     return { available: true, on: now };
                 });
             });
+        },
+        /* v8.9.190: which input is open behind the launcher, as a key ("IN13"). Read BEFORE the command is sent, so a
+           slow answer cannot lose the choice. Never throws; null when the screen does not say. */
+        inputKey: function () {
+            try {
+                return readCurrentSource(1500).then(function (now) {
+                    return (now && now.known && now.source) ? gameKeyOf(now.source) : null;
+                }, function () { return null; });
+            } catch (e) { return Promise.resolve(null); }
+        },
+        /* v8.9.190: remember a choice for one input. A copy of the map is written - pref() can hand back the DEFAULTS
+           object itself, and writing into it would make the choice permanent for every input. */
+        rememberKey: function (key, on) {
+            try {
+                if (!key) return false;
+                var m = {}, cur = pref("gameInputs") || {}, k;
+                for (k in cur) if (Object.prototype.hasOwnProperty.call(cur, k)) m[k] = cur[k];
+                m[key] = !!on;
+                setPref("gameInputs", m);
+                return true;
+            } catch (e) { return false; }
         },
         /* Keep the connected device's own picture / graphics settings untouched */
         applyOnInput: function () {

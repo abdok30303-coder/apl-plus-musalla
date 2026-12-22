@@ -406,15 +406,34 @@
                     back();
                 }, function (e) { APL.toast(e.message); });
                 break;
-            case "game":
+            case "game": {
+                /* v8.9.190: the input is read BEFORE the command goes out - the AVOC round trip can take a second and the
+                   screen's answer must not decide which input the choice belongs to. No input, no record: the row says so
+                   instead of dropping the choice silently. */
+                var gKeyP = null;
+                try { gKeyP = sys.game.inputKey ? sys.game.inputKey() : null; } catch (e) {}
                 sys.game.get().then(function (g) {
                     return sys.game.set(!g.on);
                 }).then(function (g) {
                     APL.toast(g.pending ? APL.t("Game Mode requested: it will turn on as soon as you switch to HDMI or USB-C")
                                         : (g.on ? APL.t("Game Mode on") : APL.t("Game Mode off")), true);
+                    /* v8.9.191: the save WAITS for the input read. The read starts before the command, but the command can
+                       answer first (a 200 ms AVOC round trip against a 1.5 s VIDEOSOURCE read), and reading a captured
+                       variable at this point is what told the owner "not on an input" while he was on one. */
+                    try {
+                        var save = function (k) {
+                            try {
+                                if (k && sys.game.rememberKey) sys.game.rememberKey(k, g.on);
+                                else if (!k && sys.game.inputKey) APL.toast(APL.t("Not on an input: this choice is not kept for one"), true);
+                            } catch (e) {}
+                        };
+                        if (gKeyP && gKeyP.then) gKeyP.then(save, function () { save(null); });
+                        else save(null);
+                    } catch (e) {}
                     refreshRow(row);
                 }, function (e) { APL.toast(e.message); });
                 break;
+            }
             case "native":
                 L.index = i;
                 if (item.options) nativeChoice(item, row);

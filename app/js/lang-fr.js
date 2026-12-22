@@ -3880,4 +3880,6 @@ window.APL_LANG_FR = {
  "{n} days": "{n} jours",
  "Game Mode on HDMI": "Mode Jeu sur HDMI",
  "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "Activé (par défaut) : ouvrir une entrée HDMI depuis le lanceur active le mode Jeu de l'écran pour cette entrée, donc une console ou un PC joue avec moins de retard. Désactivé : l'entrée reste telle que l'écran la laisse.",
+    "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "Réduit le retard des consoles et des PC sur HDMI et USB-C. OK pour changer. Chaque entrée garde le sien : activez-le une fois sur l'entrée de la console et il revient à chaque bascule.",
+    "Not on an input: this choice is not kept for one": "Pas sur une entrée : ce choix n'est gardé pour aucune",
 };

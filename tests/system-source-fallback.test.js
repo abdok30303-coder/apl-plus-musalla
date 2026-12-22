@@ -46,8 +46,12 @@ assert(sys.indexOf("tv-source-unreadable") > 0, "a screen that publishes no curr
 
 /* ---- 5. Game Mode can no longer hold up or cancel the switch ---- */
 assert(sys.indexOf("game.applyOnInput().then(function () {") < 0, "Game Mode is not awaited in front of the request any more");
-assert(/if \(!quiet && isHdmi && pref\("gameOnHdmi"\) !== false\) \{ try \{ game\.set\(true\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
-    "an HDMI input applies Game Mode after the hand-off, never awaited, never on the quiet way back");
+/* v8.9.189: Game Mode is kept per input - an explicit record for this input wins over the gameOnHdmi default */
+assert(/var gRec = \(pref\("gameInputs"\) \|\| \{\}\)\["IN" \+ n\]/.test(sys),
+    "the input's own Game Mode record is read for the input that opened");
+assert(/if \(!quiet && isHdmi && pref\("gameOnHdmi"\) !== false\) \{\n\s+var gWant = \(gRec !== false\);/.test(sys),
+    "the master switch gates the whole thing, and an input recorded as off is the only thing that turns it off");
+assert(sys.indexOf("gRec === true ||") < 0, "a record of on no longer beats the master switch being off");
 assert(/else if \(!quiet && pref\("gameWanted"\)\) \{ try \{ game\.applyOnInput\(\)\.catch\(function \(\) \{\}\); \} catch \(e\) \{\} \}/.test(sys),
     "and the held request still applies on the other inputs");
 assert(/if \(!used\) \{ if \(!quiet\) restoreMedia\(\); throw new Error/.test(sys), "Game Mode runs only when an input really opened");

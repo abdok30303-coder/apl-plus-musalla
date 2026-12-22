@@ -161,7 +161,8 @@ async function main() {
     assert.strictEqual(s6d.state, "down", "an unreadable answer is not a root verdict: " + s6d.state);
 
     /* 7. the row and the health screen read what this produces */
-    assert.ok(/sys\.vetroRootState\(4000\)/.test(tree), "the row asks the three-state read");
+    /* v8.9.189: the diagnostics row passes true, which lets the read try port 8000 - the alert path never asks for it */
+    assert.ok(/sys\.vetroRootState\(4000(, true)?\)/.test(tree), "the row asks the three-state read");
     assert.ok(/r\.state === "root-down"/.test(tree), "and has its own line for Vetro answering with the root down");
     assert.ok(/Vetro answers · root not connected/.test(tree), "with Vetro's own wording");
     assert.ok(/Vetro answers · the firmware refuses root/.test(tree), "and the firmware case named");
