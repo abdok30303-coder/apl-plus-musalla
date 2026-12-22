@@ -92,9 +92,13 @@ def copy_app(dst, skip_dirs=()):
     stamp_bundle(dst)
     # the touch/pointer layer: LG only, so it is copied in here and never lives in app/js (the Tizen bundle)
     shutil.copy2(os.path.join(ROOT, "webos", "touch.js"), os.path.join(dst, "js", "webos-touch.js"))
-    for name in DROP:                       # nested paths too (data/hekam, ...)
+    for name in DROP:                       # nested paths too (js/keys.local.js, data/tafsir, ...)
         if "/" in name:
-            shutil.rmtree(os.path.join(dst, name), ignore_errors=True)
+            p = os.path.join(dst, name)
+            if os.path.isdir(p):
+                shutil.rmtree(p, ignore_errors=True)
+            elif os.path.isfile(p):
+                os.remove(p)                # a file, not a folder: rmtree alone left it in the package
     open(os.path.join(dst, "index.html"), "w", encoding="utf-8").write(index_html())
 
 def card_html():
@@ -189,6 +193,12 @@ def build_ipk():
     data = os.path.join(stage, "data")
     os.makedirs(data)
     copy_app(data)
+    # the licence of the code this launcher is built on (MIT, Knikt / APL Launcher) and the notice that
+    # says what the LG layer is: both travel with the package, as MIT requires
+    for src, name in ((os.path.join(ROOT, "LICENSE"), "LICENSE"),
+                      (os.path.join(ROOT, "webos", "NOTICE.md"), "NOTICE.md")):
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(data, name))
     json.dump({
         "id": APP_ID, "version": VERSION, "vendor": "Abdulrahman Elsied",
         "type": "web", "main": "index.html", "title": "صلاة لانشر", "icon": "icon.png",
@@ -199,11 +209,27 @@ def build_ipk():
     os.makedirs(ctl)
     open(os.path.join(ctl, "control"), "w").write(
         "Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: Abdulrahman Elsied\n"
-        "Description: Salah Launcher for LG webOS (preview build)\n" % (APP_ID, VERSION))
+        "Description: Salah Launcher for LG webOS - prayer times, adhan and the Quran on the TV\n" % (APP_ID, VERSION))
     open(os.path.join(stage, "debian-binary"), "w").write("2.0\n")
     for name, src in (("control.tar.gz", ctl), ("data.tar.gz", data)):
         subprocess.check_call(["tar", "-czf", os.path.join(stage, name), "-C", src, "."])
-    out = os.path.join(DIST, "%s_%s_all.ipk" % (APP_ID, VERSION))
+    # The official packager when it is installed (proper packageinfo.json + control, the format the
+    # Homebrew Channel and the TV expect); the plain ar/tar layout otherwise. Neither signs the package:
+    # signing needs an LG developer certificate.
+    ares = os.environ.get("ARES_PACKAGE") or shutil.which("ares-package")
+    out = os.path.join(DIST, "salah-launcher-lg-v%s.ipk" % VERSION)
+    if ares:
+        tmp = os.path.join(stage, "out")
+        os.makedirs(tmp, exist_ok=True)
+        subprocess.check_call([ares, "-o", tmp, data])
+        built = [os.path.join(tmp, f) for f in os.listdir(tmp) if f.endswith(".ipk")]
+        if built:
+            if os.path.exists(out):
+                os.remove(out)
+            shutil.move(built[0], out)
+            print("ipk (ares-package, unsigned): %s (%.1f MB)" % (out, os.path.getsize(out) / 1048576.0))
+            print("sha256: %s" % hashlib.sha256(open(out, "rb").read()).hexdigest())
+            return
     if os.path.exists(out):
         os.remove(out)
     subprocess.check_call(["ar", "rc", out, os.path.join(stage, "debian-binary"),
