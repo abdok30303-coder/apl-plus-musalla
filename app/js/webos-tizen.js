@@ -112,6 +112,30 @@
                 if (!FAKE) { luna("com.webos.applicationManager/launch", { id: id || "com.webos.app.browser" }, function (d) { ok && ok(d); }, function (e) { err && err(e); }); return; }
                 later(ok, {});
             },
+            /* v8.9.197 (LG): the app grid asks for getAppsInfo. Without it apps.js's hasTizen() is false, the launcher
+               gives up on the screen's own apps and falls back to the built-in catalogue - on an LG TV that meant a
+               launcher that never listed what is installed on the TV. listApps is the webOS answer, mapped to the shape
+               the grid already reads (id, name, icon). The launcher itself and the TV's own home/panel apps are left
+               out, the same way a Samsung screen does not list its service apps. */
+            getAppsInfo: function (ok, err) {
+                if (!FAKE) {
+                    luna("com.webos.applicationManager/listApps", {}, function (d) {
+                        var list = (d && d.apps) || [], out = [], i, a;
+                        for (i = 0; i < list.length; i++) {
+                            a = list[i] || {};
+                            if (!a.id || a.visible === false) continue;
+                            if (a.id === "com.abdok.salahlauncher") continue;
+                            if (/^com\.webos\.(app\.)?(home|launcher|livetv|settings)$/.test(a.id)) continue;
+                            out.push({ id: a.id, name: a.title || a.id, iconPath: a.icon || "", icon: a.icon || "",
+                                       version: a.version || "", vendor: a.vendor || "" });
+                        }
+                        ok && ok(out);
+                    }, function (e) { err && err(e); });
+                    return;
+                }
+                later(ok, FAKE_APPS.filter(function (a) { return a.id !== "com.abdok.salahlauncher"; })
+                    .map(function (a) { return { id: a.id, name: a.title, iconPath: a.icon, icon: a.icon }; }));
+            },
             ApplicationControl: function (op, uri, mime, cat, data) { this.operation = op; this.uri = uri; this.data = data || []; },
             ApplicationControlData: function (k, v) { this.key = k; this.value = v; }
         },
