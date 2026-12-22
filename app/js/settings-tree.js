@@ -752,7 +752,8 @@
                     toggle(APL.t("Home Wallpapers"), "wallpapers",
                         APL.t("Six photographs, a new one every five minutes.")),
                     choice(APL.t("Choose a Background"), "wallpaperPick",
-                        [["", APL.t("Automatic (rotating)")]].concat(APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : []).concat([["custom", APL.t("My own picture (internet link)")]]),
+                        [["", APL.t("Automatic (rotating)")]].concat(APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : [])
+                        .concat([["custom", APL.t("My own picture (internet link)")]]),
                         APL.t("Pick one of the pictures inside the launcher to keep it on the Home Screen, or leave Automatic to rotate them.")),
                     action(APL.t("Set My Own Picture Link"), function () { askWallpaperUrl(); },
                         APL.t("Paste the web address (https://...) of a picture. It is used only after it loads, and Choose a Background must be set to My own picture."), "photo"),
@@ -1160,7 +1161,7 @@
 
             /* -------- Gaming -------- */
             menu(APL.t("Gaming"), "gamepad", [
-                { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change.") },
+                { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.") },
             ], APL.t("Game Mode.")),
 
             /* -------- Sound -------- */
@@ -1278,7 +1279,7 @@
                        "Not Responding" when its root helper was down. The wording follows Vetro's own dashboard:
                        "Root not connected", or "Root not supported on this firmware" when the firmware refuses root. */
                     if (!sys.vetroRootState) return sys.vetroAlive().then(function (ok) { return ok ? APL.t("Connected (Root Ready)") : APL.t("Not Responding"); });
-                    return sys.vetroRootState(4000).then(function (r) {
+                    return sys.vetroRootState(4000, true).then(function (r) {
                         if (r.state === "ready") return APL.t("Connected (Root Ready)");
                         if (r.state === "root-down") {
                             var sig = r.root || {};
@@ -1306,7 +1307,7 @@
                         var sec = Math.max(0, Math.round((Date.now() - t) / 1000));
                         return sec < 90 ? sec + " s ago" : Math.round(sec / 60) + " min ago";
                     }
-                    Promise.all([(sys.vetroStatus ? sys.vetroStatus(4000) : Promise.resolve(null)), ask("/bridge-info", 10000), ask("/__vetro-health", 12000), ask("/status", 10000)]).then(function (r) {
+                    Promise.all([(sys.vetroStatus ? sys.vetroStatus(4000, true) : Promise.resolve(null)), ask("/bridge-info", 10000), ask("/__vetro-health", 12000), ask("/status", 10000)]).then(function (r) {
                         var d = r[0], info = r[1], live = r[2], st = r[3], L = [], keysShown = false;
                         /* v8.9.183: the direct read first - the route that needs no bridge - with the address it used,
                            the time it took, and, when it failed, every address tried with its own reason and time. */

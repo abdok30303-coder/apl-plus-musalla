@@ -272,6 +272,10 @@
         if (gameState.busy) return;
         gameState.busy = true;
         var want = !gameState.on;
+        /* v8.9.190: read the open input first, then keep the choice for that input alone - the same rule as the
+           Gaming row in Settings. */
+        var gKeyP = null;
+        try { gKeyP = sys.game.inputKey ? sys.game.inputKey() : null; } catch (e) {}
         APL.toast(want ? APL.t("Turning on Game Mode…") : APL.t("Turning off Game Mode…"), true);
         sys.game.set(want).then(function (g) {
             gameState.busy = false;
@@ -279,6 +283,11 @@
             gameState.pending = !!g.pending;
             if (g.pending) APL.toast(APL.t("Game Mode requested: it will turn on as soon as you switch to HDMI or USB-C"), true);
             else APL.toast(g.on ? APL.t("Game Mode on") : APL.t("Game Mode off"), true);
+            /* v8.9.191: wait for the input read instead of reading a variable the command may have beaten */
+            try {
+                var saveC = function (k) { try { if (k && sys.game.rememberKey) sys.game.rememberKey(k, g.on); } catch (e) {} };
+                if (gKeyP && gKeyP.then) gKeyP.then(saveC, function () { saveC(null); }); else saveC(null);
+            } catch (e) {}
             if (isOpen) refresh();
             // Game Mode has its own brightness: the slider picks up the screen's
             nav.tiles.forEach(function (t) {

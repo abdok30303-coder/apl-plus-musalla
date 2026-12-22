@@ -2943,6 +2943,8 @@ window.APL_LANG_AR_EXTRA = {
     "{n} days": "{n} يوم",
     "Game Mode on HDMI": "وضع الألعاب لما أفتح HDMI",
     "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "مفتوح (وده الافتراضي): لما تفتح مدخل HDMI من اللانشر، وضع الألعاب في الشاشة بيتفعّل للمدخل ده، فالكونسول أو الكمبيوتر يشتغل بتأخير أقل. مقفول: المدخل بيفضل زي ما الشاشة سايباه.",
+    "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "بيقلل التأخير للكونسول والكمبيوتر على HDMI وUSB-C. OK للتغيير. وكل منفذ بيفضل لوحده: شغّله مرة على منفذ الكونسول ويرجع كل مرة تتحول عليه.",
+    "Not on an input: this choice is not kept for one": "مش على مدخل دلوقتي: الاختيار مش هيتحفظ لمنفذ",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6829,6 +6831,8 @@ window.APL_LANG_FR = {
  "{n} days": "{n} jours",
  "Game Mode on HDMI": "Mode Jeu sur HDMI",
  "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "Activé (par défaut) : ouvrir une entrée HDMI depuis le lanceur active le mode Jeu de l'écran pour cette entrée, donc une console ou un PC joue avec moins de retard. Désactivé : l'entrée reste telle que l'écran la laisse.",
+    "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "Réduit le retard des consoles et des PC sur HDMI et USB-C. OK pour changer. Chaque entrée garde le sien : activez-le une fois sur l'entrée de la console et il revient à chaque bascule.",
+    "Not on an input: this choice is not kept for one": "Pas sur une entrée : ce choix n'est gardé pour aucune",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -8502,6 +8506,8 @@ window.APL_CATALOG = [
         richFx: true,               // v8.7.28: Enhanced glass blur and motion: ON by default (was off)
         cleanFrameBackdrops: false, // a poster only where an app shows nothing of its own (app-art.js)
         gameWanted: false,          // Game Mode requested (applied when switching to an input)
+        gameInputs: {},             // v8.9.189: Game Mode per input, e.g. { "IN13": true }. A record made on one
+                                    // input wins over gameOnHdmi; no record = the 8.9.188 default.
         ccHintCount: 0,             // number of times the Control Center tip has been shown
         appearance: "dark",         // "dark" | "light" | "auto" (follows the sun)
         folders: [],                // Home Screen folders: { id, name, apps: [ids] }
@@ -9259,7 +9265,16 @@ window.APL_CATALOG = [
                "Game Mode on HDMI" option is on (the default), which is the same AVOC SetGameMode call the Gaming row
                makes through Vetro - not a second mechanism. Off, or on a non-HDMI input, nothing changes and the old
                held request (gameWanted) is the only thing that can apply it. */
-            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) { try { game.set(true).catch(function () {}); } catch (e) {} }
+            /* v8.9.189: each input keeps its own Game Mode. A record made on one input (the owner using the Gaming
+               row while that input was open) wins over the "Game Mode on HDMI" default, so the console's input comes
+               back with it on and the others with it off. No record for this input: the 8.9.188 behaviour, unchanged. */
+            /* v8.9.190: "Game Mode on HDMI" is the master switch: off, the launcher touches nothing on any input, record
+               or not. On, the input's own record decides (off or on); an input with no record gets it on. */
+            var gRec = (pref("gameInputs") || {})["IN" + n];
+            if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
+                var gWant = (gRec !== false);
+                try { game.set(gWant).catch(function () {}); } catch (e) {}
+            }
             else if (!quiet && pref("gameWanted")) { try { game.applyOnInput().catch(function () {}); } catch (e) {} }
             return true;
         }, function (e) { if (!quiet) restoreMedia(); throw e; });
@@ -9376,7 +9391,8 @@ window.APL_CATALOG = [
        app/service/auth.js: The Frame 2025 / Tizen 9, #122), and the screen's own address is the same "this TV" to
        Vetro (fromThisTv), so whichever address answers first is kept for every later direct call. */
     var vetroHost = "";
-    function vetroUrlOn(host, path) { return "http://" + host + ":" + vetroPortNum + (path || ""); }
+    function vetroUrlOnPort(host, port, path) { return "http://" + host + ":" + port + (path || ""); }
+    function vetroUrlOn(host, path) { return vetroUrlOnPort(host, vetroPortNum, path); }
     function vetroUrl(path) { return vetroUrlOn(vetroHost || "127.0.0.1", path); }
     function vetroHosts() {
         var list = [];
@@ -9387,6 +9403,14 @@ window.APL_CATALOG = [
             if (ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && ip !== "0.0.0.0" && list.indexOf(ip) < 0) list.push(ip);
         } catch (e) {}
         return list;
+    }
+    /* v8.9.189: keep the port that answered, so the next read goes straight there. 8099 is the default and is not
+       written at all (the key is removed), the way notePort already did it. */
+    function setVetroPort(p) {
+        p = parseInt(p, 10);
+        if (!(p >= 1024 && p <= 65535) || p === vetroPortNum) return;
+        vetroPortNum = p;
+        try { if (p === 8099) global.localStorage.removeItem(VETRO_PORT_KEY); else save(VETRO_PORT_KEY, p); } catch (e) {}
     }
     function notePort(s) {
         if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return;
@@ -9813,7 +9837,7 @@ window.APL_CATALOG = [
     var VETRO_DIRECT_MS = 2500;
     /* One attempt against one address. Answers with the parsed body, or throws with the reason and, for a refusal, the
        HTTP code (Vetro answers a refused /status with Access-Control-Allow-Origin: *, so even that answer is readable). */
-    function vetroDirectOn(host, path, limit) {
+    function vetroDirectOn(host, path, limit, port) {
         var doFetch = global.fetch;
         if (PREVIEW || !doFetch) return Promise.reject(new Error(APL.t("Not available here")));
         var ctrl = null;
@@ -9833,7 +9857,7 @@ window.APL_CATALOG = [
                 end(reject, new Error(APL.t("no answer in {ms} ms", { ms: limit })));
             }, limit);
             var call;
-            try { call = doFetch(vetroUrlOn(host, path), opts); } catch (e2) { end(reject, e2); return; }
+            try { call = doFetch((port && typeof vetroUrlOnPort === "function") ? vetroUrlOnPort(host, port, path) : vetroUrlOn(host, path), opts); } catch (e2) { end(reject, e2); return; }
             Promise.resolve(call).then(function (r) {
                 if (!r || !r.ok) {
                     var code = r ? r.status : 0, e3 = new Error(code === 401 || code === 403 ? APL.t("Vetro refused the page (HTTP {code})", { code: code }) : "Vetro HTTP " + code);
@@ -9850,24 +9874,52 @@ window.APL_CATALOG = [
     /* Vetro itself, on every address the screen may answer on (vetroHosts). The first that answers is kept; a failure
        names every address with its own reason and time, so the health screen can show what actually happened instead of
        one general sentence. */
-    function vetroDirect(path, ms) {
+    function vetroDirect(path, ms, probe) {
         var hosts = vetroHosts(), limit = Math.max(800, ms || VETRO_DIRECT_MS), attempts = [];
-        function step(i) {
-            if (i >= hosts.length) {
-                var e = new Error(attempts.map(function (a) { return a.host + ": " + a.why + " (" + a.ms + " ms)"; }).join(" · "));
+        var basePort = (typeof vetroPortNum === "number" && vetroPortNum) ? vetroPortNum : 8099;
+        /* v8.9.190: the ports to try, in order. Without probe there is exactly one - the port in use - so the alert path
+           and the quiet refresh behave exactly as in 8.9.187: no extra attempt. With probe (the manual Link to Vetro and
+           the diagnostics screen) 8000 and 8099 are tried too, whichever is not the port in use. */
+        var ports = [basePort];
+        if (probe) {
+            if (ports.indexOf(8000) < 0) ports.push(8000);
+            if (ports.indexOf(8099) < 0) ports.push(8099);
+        }
+        function stepPort(pi) {
+            if (pi >= ports.length) {
+                var e = new Error(attempts.map(function (a) { return a.host + ": " + a.why + " (" + a.ms + " ms)"; }).join(" \u00b7 "));
                 e.attempts = attempts;
                 return Promise.reject(e);
             }
-            var t0 = Date.now();
-            return vetroDirectOn(hosts[i], path, limit).then(function (d) {
-                if (vetroHost !== hosts[i]) vetroHost = hosts[i];
-                return d;
-            }, function (err) {
-                attempts.push({ host: hosts[i], why: errDetail(err), ms: Date.now() - t0, code: (err && err.status) || 0 });
-                return step(i + 1);
-            });
+            var port = ports[pi];
+            function stepHost(hi) {
+                if (hi >= hosts.length) return stepPort(pi + 1);
+                var t0 = Date.now();
+                return vetroDirectOn(hosts[hi], path, limit, port).then(function (d) {
+                    /* v8.9.190: a port is kept only when what answered there really is Vetro. Another app on 8000 that
+                       returns any JSON must never become the launcher's Vetro. */
+                    if (!looksLikeVetro(d)) {
+                        attempts.push({ host: hosts[hi] + (port !== basePort ? ":" + port : ""), why: "not Vetro", ms: Date.now() - t0, code: 0 });
+                        return stepHost(hi + 1);
+                    }
+                    if (vetroHost !== hosts[hi]) vetroHost = hosts[hi];
+                    if (port !== basePort && typeof setVetroPort === "function") setVetroPort(port);
+                    return d;
+                }, function (err) {
+                    attempts.push({ host: hosts[hi] + (port !== basePort ? ":" + port : ""), why: errDetail(err), ms: Date.now() - t0, code: (err && err.status) || 0 });
+                    return stepHost(hi + 1);
+                });
+            }
+            return stepHost(0);
         }
-        return step(0);
+        return stepPort(0);
+    }
+    /* v8.9.190: what only Vetro answers with - /status carries app.version (dashboard.js reads it), and the root fields
+       sit under agent / root. A page served by another app on the same port has none of them. */
+    function looksLikeVetro(d) {
+        /* v8.9.191: app.version only. Every Vetro /status carries it (dashboard.js reads it), and accepting any object
+           with an agent or root field made the check too wide for a port other apps can listen on. */
+        return !!(d && typeof d === "object" && d.app && typeof d.app === "object" && d.app.version);
     }
     /* ---------- which field of Vetro's /status says the root is there (v8.9.185) ----------
        Read from Vetro's own code (andrearicci93/vetro, 0.7.6), not guessed:
@@ -9929,12 +9981,12 @@ window.APL_CATALOG = [
        v8.9.182: Vetro itself first (vetroDirect), the bridge only if that is refused or does not answer, and a failure
        that names both - "Vetro is not available (direct: ... · bridge: ...)" - instead of one line that said only that
        the bridge had given no answer at all. */
-    function vetroStatusOnce(waitMs) {
+    function vetroStatusOnce(waitMs, probe) {
         var t0 = Date.now();
         /* Only a Vetro answer is taken as Vetro's: its /status always carries app.version (dashboard.js reads it), and
            8099 is also where other apps listen. Anything else that answers there is not the root service, so the
            bridge is asked instead of trusting it. */
-        return vetroDirect("/status", Math.min(waitMs || VETRO_DIRECT_MS, VETRO_DIRECT_MS)).then(function (s) {
+        return vetroDirect("/status", Math.min(waitMs || VETRO_DIRECT_MS, VETRO_DIRECT_MS), probe).then(function (s) {
             if (!s || !s.app || typeof s.app !== "object" || !s.app.version) return { ok: false, why: new Error(APL.t("unreadable answer")) };
             return { ok: true, status: s };
         }, function (e) {
@@ -9962,9 +10014,9 @@ window.APL_CATALOG = [
          ready      Vetro answers and its root is there;
          root-down  Vetro answers, the root is not there, and Vetro's own reason is named;
          down       Vetro did not answer at all. */
-    function vetroRootState(waitMs) {
+    function vetroRootState(waitMs, probe) {
         if (PREVIEW) return Promise.resolve({ state: "ready", why: "", keys: "", ms: 0, via: "preview", root: null });
-        return vetroStatusOnce(waitMs).then(function (r) {
+        return vetroStatusOnce(waitMs, probe).then(function (r) {
             if (!r || r.via === "none" || !r.status) return { state: "down", why: (r && r.why) || "", keys: "", ms: (r && r.ms) || 0, via: (r && r.via) || "none", attempts: (r && r.attempts) || [], root: null };
             return { state: r.ok ? "ready" : "root-down", why: r.why || "", keys: (r.root && r.root.keys) || "", root: r.root || null, ms: r.ms, via: r.via, status: r.status };
         });
@@ -10019,7 +10071,8 @@ window.APL_CATALOG = [
         /* v8.9.182: reading comes straight from Vetro when it answers (vetroDirect); the bridge is only asked when that
            is refused, so the row names the route that actually answered. */
         var t0 = Date.now();
-        return vetroDirect("/status", VETRO_DIRECT_MS).then(function (s) {
+        return vetroDirect("/status", VETRO_DIRECT_MS, true).then(function (s) {
+            /* v8.9.189: the manual Link to Vetro may try the other port (8000); the alert path may not. */
             /* v8.9.185: the row names the reason Vetro itself gives (app-only, a firmware that refuses root, the last
                failure code) instead of one sentence that fitted none of them. */
             var sig = vetroRootSignals(s);
@@ -10252,6 +10305,15 @@ window.APL_CATALOG = [
 
     /* Game Mode: the screen accepts it once an input (HDMI, USB-C) has been shown since
        power-on. Before that, the request is held (gameWanted) and sent when switching to an input. */
+    /* v8.9.190: the input that is open, as a key of its own. VIDEOSOURCE names the type as text ("HDMI") and puts the
+       port in number, so 12 + number is Samsung's input number: HDMI 1 = 13. Anything else (the tuner, an app) keeps
+       no Game Mode. */
+    function gameKeyOf(src) {
+        var t = String((src && src.type) || "").toUpperCase();
+        var num = Number((src && src.number) || 1);   /* the same default as inputOf */
+        if (t !== "HDMI" || !(num >= 1 && num <= 4)) return null;
+        return "IN" + (12 + num);
+    }
     var game = {
         get: function () {
             if (PREVIEW) return Promise.resolve({ available: true, on: !!pref("gameWanted") });
@@ -10278,6 +10340,27 @@ window.APL_CATALOG = [
                     return { available: true, on: now };
                 });
             });
+        },
+        /* v8.9.190: which input is open behind the launcher, as a key ("IN13"). Read BEFORE the command is sent, so a
+           slow answer cannot lose the choice. Never throws; null when the screen does not say. */
+        inputKey: function () {
+            try {
+                return readCurrentSource(1500).then(function (now) {
+                    return (now && now.known && now.source) ? gameKeyOf(now.source) : null;
+                }, function () { return null; });
+            } catch (e) { return Promise.resolve(null); }
+        },
+        /* v8.9.190: remember a choice for one input. A copy of the map is written - pref() can hand back the DEFAULTS
+           object itself, and writing into it would make the choice permanent for every input. */
+        rememberKey: function (key, on) {
+            try {
+                if (!key) return false;
+                var m = {}, cur = pref("gameInputs") || {}, k;
+                for (k in cur) if (Object.prototype.hasOwnProperty.call(cur, k)) m[k] = cur[k];
+                m[key] = !!on;
+                setPref("gameInputs", m);
+                return true;
+            } catch (e) { return false; }
         },
         /* Keep the connected device's own picture / graphics settings untouched */
         applyOnInput: function () {
@@ -13162,7 +13245,6 @@ window.APL_CATALOG = [
 
     APL.wallpapers = {
         list: function () { return items().map(function (w, i) { return { index: i, file: w.online ? w.file : asset(w.file), ar: w.ar, en: w.en, online: !!w.online }; }); },
-        current: current,
         currentName: function () { return name(curIdx()); },
         index: function () { return curIdx(); },
         next: next,
@@ -28079,15 +28161,34 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                     back();
                 }, function (e) { APL.toast(e.message); });
                 break;
-            case "game":
+            case "game": {
+                /* v8.9.190: the input is read BEFORE the command goes out - the AVOC round trip can take a second and the
+                   screen's answer must not decide which input the choice belongs to. No input, no record: the row says so
+                   instead of dropping the choice silently. */
+                var gKeyP = null;
+                try { gKeyP = sys.game.inputKey ? sys.game.inputKey() : null; } catch (e) {}
                 sys.game.get().then(function (g) {
                     return sys.game.set(!g.on);
                 }).then(function (g) {
                     APL.toast(g.pending ? APL.t("Game Mode requested: it will turn on as soon as you switch to HDMI or USB-C")
                                         : (g.on ? APL.t("Game Mode on") : APL.t("Game Mode off")), true);
+                    /* v8.9.191: the save WAITS for the input read. The read starts before the command, but the command can
+                       answer first (a 200 ms AVOC round trip against a 1.5 s VIDEOSOURCE read), and reading a captured
+                       variable at this point is what told the owner "not on an input" while he was on one. */
+                    try {
+                        var save = function (k) {
+                            try {
+                                if (k && sys.game.rememberKey) sys.game.rememberKey(k, g.on);
+                                else if (!k && sys.game.inputKey) APL.toast(APL.t("Not on an input: this choice is not kept for one"), true);
+                            } catch (e) {}
+                        };
+                        if (gKeyP && gKeyP.then) gKeyP.then(save, function () { save(null); });
+                        else save(null);
+                    } catch (e) {}
                     refreshRow(row);
                 }, function (e) { APL.toast(e.message); });
                 break;
+            }
             case "native":
                 L.index = i;
                 if (item.options) nativeChoice(item, row);
@@ -28487,6 +28588,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         if (gameState.busy) return;
         gameState.busy = true;
         var want = !gameState.on;
+        /* v8.9.190: read the open input first, then keep the choice for that input alone - the same rule as the
+           Gaming row in Settings. */
+        var gKeyP = null;
+        try { gKeyP = sys.game.inputKey ? sys.game.inputKey() : null; } catch (e) {}
         APL.toast(want ? APL.t("Turning on Game Mode…") : APL.t("Turning off Game Mode…"), true);
         sys.game.set(want).then(function (g) {
             gameState.busy = false;
@@ -28494,6 +28599,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             gameState.pending = !!g.pending;
             if (g.pending) APL.toast(APL.t("Game Mode requested: it will turn on as soon as you switch to HDMI or USB-C"), true);
             else APL.toast(g.on ? APL.t("Game Mode on") : APL.t("Game Mode off"), true);
+            /* v8.9.191: wait for the input read instead of reading a variable the command may have beaten */
+            try {
+                var saveC = function (k) { try { if (k && sys.game.rememberKey) sys.game.rememberKey(k, g.on); } catch (e) {} };
+                if (gKeyP && gKeyP.then) gKeyP.then(saveC, function () { saveC(null); }); else saveC(null);
+            } catch (e) {}
             if (isOpen) refresh();
             // Game Mode has its own brightness: the slider picks up the screen's
             nav.tiles.forEach(function (t) {
@@ -35864,6 +35974,9 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.191:  ميزة صورة الفلاشة اتشالت مؤقتًا لحد ما تتجرب على التلفزيون. وضع الألعاب بقى يحفظ اختيار المنفذ صح (الحفظ بيستنى قراءة المنفذ)، وفحص بورت فترو بقى على نسخة فترو بس.",
+                "✔ 8.9.190:  إصلاح عيوب 189: وضع الألعاب لكل منفذ بقى بيحفظ فعلًا (المفتاح من type/number، والقراءة قبل الأمر، والماستر هو مفتاح HDMI)، وصور الفلاشة بتتنسخ صح وكلها مش أول ١٢ بس مع مسح اللي برّه الـ١٢، وفلترة بورت فترو بتحفظ البورت بعد التأكد إنه فترو وبترجع لـ8099.",
+                "✔ 8.9.189:  وضع الألعاب بقى لكل منفذ لوحده — غيّره والمنفذ مفتوح فيتخزن للمنفذ ده بس ويرجع معاه، والمنافذ التانية زي ما هي. ومعاه «أضف صورة من فلاشة USB» في خلفيات الشاشة الرئيسية (بتنسخ الصور جوه التطبيق وتحفظ آخر ١٢)، وفلترة بورت فترو على 8000 في «Link to Vetro» والتشخيص بس، مش في مسار التنبيه.",
                 "✔ 8.9.188:  خيار «وضع الألعاب لما أفتح HDMI» في إعدادات HDMI ومفعّل افتراضيًا — لما تفتح HDMI من اللانشر وضع الألعاب بيتفعّل للمدخل ده بعد ما يفتح فعلاً، بنفس أمر الشاشة اللي صف Game Mode بيستخدمه. مقفول = المدخل زي ما هو.",
                 "✔ 8.9.187:  حالة الروت بقت محفوظة في التطبيق ومش بتتسأل كل شوية — صفر كشف في مسار التنبيه، والفحص الحقيقي بيحصل والتطبيق فاتح وهادي (وبحد أقصى مرة كل يوم)؛ فالتنبيه بقى يشتغل من الديمون في الخلفية والتلفزيون على أي حاجة، ومسار من غير روت زي ما هو بيفتح التطبيق. ومعاها كل تعديلات نصوص 8.9.186.",
                 "✔ 8.9.186:  نصوص «فحص جاهزية التنبيهات» اتكتبت من جديد عربي واضح — «ديمون الروت» بقت «خدمة الروت في الخلفية»، وسطر آخر تنبيه بقى جملة مفهومة، و«Quran» بقت «القرآن»، والأرقام اللي جوّه جملة عربية بقت هندية (٠١٢٣) والأرقام التقنية سيبتها لاتينية على سطر لوحدها؛ وعلامة منبهات النظام بقت تحذير لما مفيش ولا منبه مسجّل على مسار منبه النظام.",
@@ -36000,6 +36113,9 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.191:  the USB wallpaper feature is set aside until it is tried on the TV. Game Mode now saves an input's choice correctly (the save waits for the read), and the Vetro port check is app.version only.",
+                "✔ 8.9.190:  the defects 189 shipped are fixed: Game Mode per input now really remembers (key from type/number, read before the command, the HDMI switch is the master), USB pictures copy correctly and all of them with the ones beyond twelve deleted, and the Vetro port ladder keeps a port only after proving it is Vetro and goes back to 8099.",
+                "✔ 8.9.189:  Game Mode is kept per input — change it while an input is open and only that input remembers it, and the others are left as they are. With it: Add a picture from a USB stick in the Home Wallpapers (the pictures are copied into the app and the last twelve are kept), and a Vetro port fallback to 8000 in Link to Vetro and the diagnostics only, never on the alert path.",
                 "✔ 8.9.188:  a Game Mode on HDMI option in the HDMI settings, on by default - opening HDMI from the launcher turns the screen's Game Mode on for that input once it has really opened, through the same call the Game Mode row makes. Off: the input is left as it is.",
                 "✔ 8.9.187:  the root state is remembered by the app instead of being asked again and again - no probe on the alert path, the real check runs while the launcher is open and quiet (and at most once a day), so the alert plays from the daemon in the background whatever the TV is showing, and the no-root path still opens the app as before. Includes every text fix from 8.9.186.",
                 "✔ 8.9.186:  the Alert Readiness lines are written in plain Arabic - the transliterated daemon is gone, the last-alert line is a sentence, Quran is translated, a number inside an Arabic sentence is written in Arabic-Indic digits while a technical value keeps its own Latin line; and the system-alarm marker is a warning when nothing is registered on the system-alarm route.",

@@ -285,7 +285,6 @@
 
     APL.wallpapers = {
         list: function () { return items().map(function (w, i) { return { index: i, file: w.online ? w.file : asset(w.file), ar: w.ar, en: w.en, online: !!w.online }; }); },
-        current: current,
         currentName: function () { return name(curIdx()); },
         index: function () { return curIdx(); },
         next: next,
