@@ -112,6 +112,19 @@
                 if (!FAKE) { luna("com.webos.applicationManager/launch", { id: id || "com.webos.app.browser" }, function (d) { ok && ok(d); }, function (e) { err && err(e); }); return; }
                 later(ok, {});
             },
+            /* v8.9.198 (LG): the app asks for itself in four places - the alert path's app id (prayer-alert), the
+               kid-limit relaunch, the adhan screen's hide/exit and the launch parameters (launcher.js). Without
+               getCurrentApplication each of those threw and was caught, so on LG the app had no id of its own.
+               appInfo.id is the id in appinfo.json; hide/exit are best effort because webOS closes an app through
+               the system, and the launch parameters come back empty rather than throwing. */
+            getCurrentApplication: function () {
+                return {
+                    appInfo: { id: "com.abdok.salahlauncher", name: "Salah Launcher" },
+                    getRequestedAppControl: function () { return { appControl: { data: [] } }; },
+                    hide: function () { try { if (PS && PS.deactivate) PS.deactivate(); } catch (e) {} },
+                    exit: function () { try { if (PS && PS.deactivate) PS.deactivate(); } catch (e) {} }
+                };
+            },
             /* v8.9.197 (LG): the app grid asks for getAppsInfo. Without it apps.js's hasTizen() is false, the launcher
                gives up on the screen's own apps and falls back to the built-in catalogue - on an LG TV that meant a
                launcher that never listed what is installed on the TV. listApps is the webOS answer, mapped to the shape
@@ -160,7 +173,12 @@
 
         /* ---------- the rest: present so nothing throws ---------- */
         tvwindow: { getAvailableSources: function () { later(function () {}); } },
-        time: { getCurrentDateTime: function (ok) { var d = new Date(); later(ok, { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hours: d.getHours(), minutes: d.getMinutes(), seconds: d.getSeconds() }); } },
+        time: {
+            getCurrentDateTime: function (ok) { var d = new Date(); later(ok, { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hours: d.getHours(), minutes: d.getMinutes(), seconds: d.getSeconds() }); },
+            /* v8.9.198 (LG): the launcher watches for the screen's clock changing (js/time-watch.js). webOS has no such
+               listener here, and a throw would break the watcher, so the call is accepted and simply never fires. */
+            setDateTimeChangeListener: function () {}, unsetDateTimeChangeListener: function () {}
+        },
         filesystem: { resolve: function (p, ok, err) { err && err(new Error("no filesystem here")); } },
         messageport: {
             requestLocalMessagePort: function () { return { addMessagePortListener: noop, removeMessagePortListener: noop }; },
@@ -168,7 +186,11 @@
             requestRemoteMessagePort: function () { return { addMessagePortListener: noop, removeMessagePortListener: noop }; },
             requestTrustedRemoteMessagePort: function () { return { addMessagePortListener: noop, removeMessagePortListener: noop }; }
         },
-        system: { getPropertyValue: function () { return null; } },
+        system: {
+            getPropertyValue: function () { return null; },
+            /* v8.9.198 (LG): only read to label the power state; null means "not known", which the caller already handles */
+            power: { getPowerState: function (ok) { later(ok, null); }, turnScreenOn: function () {}, turnScreenOff: function () {} }
+        },
         btapp: {}, bluetooth: { getDefaultAdapter: function () { return null; } },
         _aplFake: FAKE,
         _aplFakeApps: FAKE ? FAKE_APPS : null
