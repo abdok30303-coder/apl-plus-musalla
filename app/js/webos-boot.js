@@ -61,8 +61,23 @@
             global.document.body.appendChild(b);
         } catch (e) {}
     }
+    /* ---------- a browser window is not 1920 x 1080 ----------
+       The launcher is drawn for the TV's page size, so in a browser it is laid out at 1920 x 1080 and
+       scaled to whatever the window is. Without this the Top Shelf art and the tiles come out at TV
+       size in a 1280 x 720 window and overflow. Preview only: on the TV the page already is 1920 x 1080. */
+    function fit() {
+        if (isWebOS || !global.document) return;
+        var d = global.document.documentElement;
+        var s = Math.min((global.innerWidth || 1920) / 1920, (global.innerHeight || 1080) / 1080);
+        d.style.width = "1920px";
+        d.style.height = "1080px";
+        d.style.transformOrigin = "top left";
+        d.style.transform = "scale(" + s + ")";
+        d.style.overflow = "hidden";
+    }
     if (global.document) {
-        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", badge);
-        else badge();
+        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); });
+        else { fit(); badge(); }
+        if (!isWebOS) global.addEventListener("resize", fit);
     }
 })(window);
