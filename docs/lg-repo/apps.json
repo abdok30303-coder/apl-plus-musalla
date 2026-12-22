@@ -15,18 +15,18 @@
    "manifestUrl": "https://abdok30303-coder.github.io/apl-plus-musalla/lg-repo/manifest.json",
    "manifest": {
     "id": "com.abdok.salahlauncher",
-    "version": "8.9.195",
+    "version": "8.9.196",
     "type": "web",
     "title": "Salah Launcher",
     "appDescription": "Prayer times and the full Quran on your TV, Arabic-first and right-to-left: a Hafs Mushaf with tashkeel that works offline, the adhan, adhkar, qibla, Hijri calendar and a launcher for your apps. Free and open source, no account, no ads, no tracking.",
     "iconUri": "https://abdok30303-coder.github.io/apl-plus-musalla/lg-repo/icons/com.abdok.salahlauncher.png",
     "sourceUrl": "https://github.com/abdok30303-coder/apl-plus-musalla",
     "rootRequired": false,
-    "ipkUrl": "https://github.com/abdok30303-coder/apl-plus-musalla/releases/download/lg-v8.9.195/salah-launcher-lg-v8.9.195.ipk",
+    "ipkUrl": "https://github.com/abdok30303-coder/apl-plus-musalla/releases/download/lg-v8.9.196/salah-launcher-lg-v8.9.196.ipk",
     "ipkHash": {
-     "sha256": "b6ba32d6b03a133aa7ed1bdeab53a990119cddd5a6528c80b5a9ab5f79201dae"
+     "sha256": "e3eb4906a56f0b481d9d9d9ffcabeab6e4cce338f30bade7d04a466acdef8b3a"
     },
-    "ipkSize": 27124508
+    "ipkSize": 27125644
    },
    "pool": "main",
    "category": "launcher",
