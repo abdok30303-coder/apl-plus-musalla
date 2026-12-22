@@ -108,8 +108,20 @@
                 if (!FAKE) { luna("com.webos.applicationManager/launch", { id: id }, function (d) { ok && ok(d); }, function (e) { err && err(e); }); return; }
                 later(ok, {});
             },
+            /* v8.9.199 (LG): the app sends an ApplicationControl with data (apps.js builds one for a URL and for a
+               YouTube video). webOS takes launch parameters as a flat object, so the control's data pairs are passed
+               through as params instead of being dropped. */
             launchAppControl: function (ctl, id, ok, err) {
-                if (!FAKE) { luna("com.webos.applicationManager/launch", { id: id || "com.webos.app.browser" }, function (d) { ok && ok(d); }, function (e) { err && err(e); }); return; }
+                var params = {}, data = (ctl && ctl.data) || [], i, d;
+                for (i = 0; i < data.length; i++) {
+                    d = data[i];
+                    if (d && d.key) params[d.key] = (d.value && d.value.length === 1) ? d.value[0] : d.value;
+                }
+                /* v8.9.199 (LG): openUrl sends the address as the control's uri, and webOS reads the browser's address
+                   from params.target. Passed through best effort - if the screen's browser ignores it, it opens its
+                   own start page, which is where it went before this change. Not verified on a real LG screen. */
+                if (!params.target && ctl && /^https?:\/\//i.test(String(ctl.uri || ""))) params.target = ctl.uri;
+                if (!FAKE) { luna("com.webos.applicationManager/launch", { id: id || "com.webos.app.browser", params: params }, function (x) { ok && ok(x); }, function (e) { err && err(e); }); return; }
                 later(ok, {});
             },
             /* v8.9.198 (LG): the app asks for itself in four places - the alert path's app id (prayer-alert), the
@@ -192,6 +204,11 @@
             power: { getPowerState: function (ok) { later(ok, null); }, turnScreenOn: function () {}, turnScreenOff: function () {} }
         },
         btapp: {}, bluetooth: { getDefaultAdapter: function () { return null; } },
+        /* v8.9.199 (LG): Tizen exposes these two at the top level (tizen.ApplicationControl), and that is how apps.js
+           builds one - `new T.ApplicationControl(...)`. With only the nested copies the constructor threw, the catch
+           sent every launch down its browser fallback, and openYouTube could never reach an app on an LG screen. */
+        ApplicationControl: function (op, uri, mime, cat, data) { this.operation = op; this.uri = uri; this.mime = mime; this.category = cat; this.data = data || []; },
+        ApplicationControlData: function (k, v) { this.key = k; this.value = v; },
         _aplFake: FAKE,
         _aplFakeApps: FAKE ? FAKE_APPS : null
     };
