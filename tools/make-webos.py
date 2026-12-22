@@ -33,6 +33,8 @@ DROP = ("config.xml", "TV-TEST.md", "apl-diag.sh", "background", "bridge", "nati
 # Inside a kept folder: the Quran audio is out, the short interface sounds stay (the launcher asks for
 # them on every key press, and a 404 there is a broken sound, not a saving), and the hekam sections go
 # but the index that lists them stays, so nothing asks for a file that is not there.
+STAMPS = {}   # files whose final content is only known after the build (js/build.js carries the bundle stamp)
+
 def stamp_bundle(dst):
     """boot.js loads BUILD.bundle by name, so the bundle needs its own stamp or a changed build never arrives."""
     b = os.path.join(dst, "js", "app.bundle.js")
@@ -68,6 +70,8 @@ def index_html():
         url = m.group(2)
         if url.startswith(("http", "//", "data:", "$")):
             return m.group(0)
+        if url.split("?")[0] == "js/build.js" and "js/build.js" in STAMPS:
+            return '%s="js/build.js?v=%s"' % (m.group(1), STAMPS["js/build.js"])
         f = os.path.join(APP, url.split("?")[0])
         if not os.path.isfile(f):
             return m.group(0)
@@ -88,6 +92,11 @@ def copy_app(dst, skip_dirs=()):
             shutil.copy2(s, d)
     prune(dst)
     stamp_bundle(dst)
+    # v8.9.203: index.html stamped js/build.js with the hash of the SOURCE file, but stamp_bundle has just written the
+    # bundle's stamp into the copy - so the hash never matched what was served and the browser kept the old build.js
+    # for its ten minutes, which kept the old bundle with it (a release that never reaches the page). Stamp the file
+    # that is really shipped.
+    STAMPS["js/build.js"] = hashlib.md5(open(os.path.join(dst, "js", "build.js"), "rb").read()).hexdigest()[:8]
     # the touch/pointer layer: LG only, so it is copied in here and never lives in app/js (the Tizen bundle)
     shutil.copy2(os.path.join(ROOT, "webos", "touch.js"), os.path.join(dst, "js", "webos-touch.js"))
     for name in DROP:                       # nested paths too (js/keys.local.js, data/tafsir, ...)
