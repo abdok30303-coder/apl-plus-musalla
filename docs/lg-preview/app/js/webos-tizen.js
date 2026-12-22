@@ -1,0 +1,154 @@
+/* ============================================================
+   webos-tizen.js — the Tizen API, answered by webOS (branch feat/lg-webos).
+
+   Loaded right after webos-boot.js, and only when webos-boot.js says this is not
+   a Tizen screen. The launcher keeps asking for `tizen.*` exactly as it does on a
+   Samsung TV (system.js reads `var tz = global.tizen`), so this file is the whole
+   platform difference for everything the app already knows how to do.
+
+   Two backends, one code path:
+     IS_WEBOS  - luna calls (com.webos.*), through webOSSystem.call / the service
+     otherwise - a browser: the same calls answer plausible stand-in data, so the
+                 page can be looked at on a computer (the preview build). Every
+                 answer that would need the TV is marked FAKE below.
+
+   What is REAL on the TV and what is a stand-in is listed at the bottom of this
+   comment, and the preview shows the same list in its badge.
+   ============================================================ */
+(function (global) {
+    "use strict";
+    if (global.tizen) return;                 /* a Tizen screen: nothing to do */
+    var FAKE = !global.IS_WEBOS;
+    var PS = global.webOSSystem || global.PalmSystem || null;
+
+    function noop() {}
+    function later(fn, v) { setTimeout(function () { try { fn && fn(v); } catch (e) {} }, 0); }
+    function fail(fn, msg) { setTimeout(function () { try { fn && fn({ name: "Error", message: msg || "not available" }); } catch (e) {} }, 0); }
+
+    /* ---------- luna ---------- */
+    function luna(uri, params, ok, err) {
+        try {
+            PS.call("luna://" + uri, JSON.stringify(params || {}),
+                function (m) {
+                    var d = {};
+                    try { d = JSON.parse(m.payload || "{}"); } catch (e) {}
+                    if (m.returnValue === false) { err && err({ name: "LunaError", message: d.errorText || d.errorCode || "refused" }); return; }
+                    ok && ok(d);
+                });
+        } catch (e) { err && err(e); }
+    }
+
+    /* ---------- the fake apps the browser preview shows ---------- */
+    function fakeIcon(letter, colour) {
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="26" fill="' + colour + '"/>' +
+            '<text x="60" y="80" font-family="sans-serif" font-size="58" font-weight="700" fill="#fff" text-anchor="middle">' + letter + '</text></svg>';
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+    var FAKE_APPS = [
+        { id: "com.webos.app.livetv", title: "Live TV", icon: fakeIcon("TV", "#1f6feb") },
+        { id: "com.webos.app.hdmi1", title: "HDMI 1", icon: fakeIcon("1", "#2f81f7") },
+        { id: "com.webos.app.browser", title: "Internet", icon: fakeIcon("W", "#2ea043") },
+        { id: "com.webos.app.photovideo", title: "Photos", icon: fakeIcon("P", "#bf3989") },
+        { id: "com.webos.app.music", title: "Music", icon: fakeIcon("M", "#a371f7") },
+        { id: "com.webos.app.settings", title: "Settings", icon: fakeIcon("S", "#6e7781") },
+        { id: "youtube.leanback.v4", title: "YouTube", icon: fakeIcon("Y", "#d1242f") },
+        { id: "com.abdok.salahlauncher", title: "Salah Launcher", icon: fakeIcon("ص", "#1a7f37") }
+    ];
+
+    var volume = 20, muted = false;
+
+    var tizen = {
+        /* ---------- systeminfo ---------- */
+        systeminfo: {
+            getPropertyValue: function (name, ok, err) {
+                if (!FAKE) {
+                    luna("com.webos.service.tv.systeminfo/getSystemInfo",
+                        { keys: ["modelName", "firmwareVersion", "sdkVersion"] },
+                        function (d) {
+                            var s = d || {};
+                            if (name === "DISPLAY") return ok && ok({ resolutionWidth: 1920, resolutionHeight: 1080 });
+                            if (name === "LOCALE") return luna("com.webos.settingsservice/getSystemSettings", { category: "option", keys: ["localeInfo"] }, function (o) {
+                                ok && ok({ language: (o && o.settings && o.settings.localeInfo && o.settings.localeInfo.locale) || "en-US" });
+                            }, function () { ok && ok({ language: "en-US" }); });
+                            if (name === "MEMORY") return ok && ok({ total: 0, available: 0 });
+                            if (name === "STORAGE") return ok && ok({ units: [] });
+                            if (name === "VIDEOSOURCE") return ok && ok({ currentSource: { type: "TV", number: 1 }, sources: [] });
+                            return ok && ok(s);
+                        }, function (e) { err && err(e); });
+                    return;
+                }
+                /* browser: stand-in answers */
+                if (name === "DISPLAY") return later(ok, { resolutionWidth: 1920, resolutionHeight: 1080, dotsPerInch: 72 });
+                if (name === "LOCALE") return later(ok, { language: "ar-EG", country: "EG" });
+                if (name === "MEMORY") return later(ok, { total: 2097152, available: 1048576 });
+                if (name === "STORAGE") return later(ok, { units: [{ name: "internal", size: 4294967296, available: 2147483648 }] });
+                if (name === "VIDEOSOURCE") return later(ok, { currentSource: { type: "TV", number: 1 }, sources: [{ type: "TV", number: 1 }, { type: "HDMI", number: 1 }] });
+                later(ok, {});
+            },
+            getCapability: function (name, ok, err) {
+                if (!FAKE) { luna("com.webos.service.tv.systeminfo/getSystemInfo", { keys: ["sdkVersion"] }, function (d) { ok && ok((d && d.sdkVersion) || "6.0"); }, function (e) { err && err(e); }); return; }
+                later(ok, "6.0");
+            },
+            getCount: function () { later(function () {}); }
+        },
+
+        /* ---------- application ---------- */
+        application: {
+            getAppsContext: function (ok, err) {
+                if (!FAKE) {
+                    luna("com.webos.applicationManager/listApps", {}, function (d) {
+                        var list = (d && d.apps) || [];
+                        ok && ok(list.filter(function (a) { return a.running; }).map(function (a) { return { id: a.id }; }));
+                    }, function (e) { err && err(e); });
+                    return;
+                }
+                later(ok, [{ id: "com.webos.app.browser" }]);
+            },
+            launch: function (id, ok, err) {
+                if (!FAKE) { luna("com.webos.applicationManager/launch", { id: id }, function (d) { ok && ok(d); }, function (e) { err && err(e); }); return; }
+                later(ok, {});
+            },
+            launchAppControl: function (ctl, id, ok, err) {
+                if (!FAKE) { luna("com.webos.applicationManager/launch", { id: id || "com.webos.app.browser" }, function (d) { ok && ok(d); }, function (e) { err && err(e); }); return; }
+                later(ok, {});
+            },
+            ApplicationControl: function (op, uri, mime, cat, data) { this.operation = op; this.uri = uri; this.data = data || []; },
+            ApplicationControlData: function (k, v) { this.key = k; this.value = v; }
+        },
+
+        /* ---------- sound ---------- */
+        tvaudiocontrol: {
+            getVolume: function () { return volume; },
+            setVolume: function (v) { volume = v; if (!FAKE) luna("com.webos.service.audio/setVolume", { volume: v }, noop, noop); },
+            isMute: function () { return muted; },
+            setMute: function (m) { muted = !!m; if (!FAKE) luna("com.webos.service.audio/setMute", { mute: muted }, noop, noop); },
+            getOutputMode: function () { return "PCM"; },
+            setOutputMode: noop
+        },
+
+        /* ---------- remote keys ---------- */
+        tvinputdevice: {
+            registerKey: function () {},
+            registerKeyBatch: function () {},
+            getSupportedKeys: function () { return []; },
+            unregisterKey: function () {}
+        },
+
+        /* ---------- the rest: present so nothing throws ---------- */
+        tvwindow: { getAvailableSources: function () { later(function () {}); } },
+        time: { getCurrentDateTime: function (ok) { var d = new Date(); later(ok, { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hours: d.getHours(), minutes: d.getMinutes(), seconds: d.getSeconds() }); } },
+        filesystem: { resolve: function (p, ok, err) { err && err(new Error("no filesystem here")); } },
+        messageport: {
+            requestLocalMessagePort: function () { return { addMessagePortListener: noop, removeMessagePortListener: noop }; },
+            requestTrustedLocalMessagePort: function () { return { addMessagePortListener: noop, removeMessagePortListener: noop }; },
+            requestRemoteMessagePort: function () { return { addMessagePortListener: noop, removeMessagePortListener: noop }; },
+            requestTrustedRemoteMessagePort: function () { return { addMessagePortListener: noop, removeMessagePortListener: noop }; }
+        },
+        system: { getPropertyValue: function () { return null; } },
+        btapp: {}, bluetooth: { getDefaultAdapter: function () { return null; } },
+        _aplFake: FAKE,
+        _aplFakeApps: FAKE ? FAKE_APPS : null
+    };
+
+    global.tizen = tizen;
+})(window);

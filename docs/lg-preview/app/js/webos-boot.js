@@ -1,0 +1,116 @@
+/* ============================================================
+   webos-boot.js — the LG webOS boot line (branch feat/lg-webos).
+
+   Loaded first, before every other script, and does nothing on a Tizen screen.
+   It answers two questions for the rest of the launcher:
+     IS_WEBOS     - is this an LG TV?  (PalmSystem / webOSSystem, and no tizen)
+     APL_PLATFORM - "webos" | "tizen" | "browser"
+   It also turns LG's own remote codes into the Samsung codes the launcher
+   already reads, so the navigation code is the same on both platforms, and
+   it marks a browser build as a preview so it can never be mistaken for a
+   real one.
+   ============================================================ */
+(function (global) {
+    "use strict";
+
+    var PS = global.PalmSystem || global.webOSSystem || null;
+    var isWebOS = !!PS && !global.tizen;
+    global.IS_WEBOS = isWebOS;
+    global.APL_PLATFORM = isWebOS ? "webos" : (global.tizen ? "tizen" : "browser");
+
+    /* ---------- LG remote codes -> the codes navigation.js already knows ----------
+       Back on LG is 461 (the launcher reads 10009 on Samsung); the colour keys and
+       the media keys are the same numbers on both. A synthesised event carries the
+       Samsung code so nothing downstream has to know which TV it is. */
+    var MAP = { 461: 10009, 10009: 10009 };
+    function synth(code, src) {
+        var e;
+        try {
+            e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Unidentified" });
+        } catch (err) { return false; }
+        try {
+            Object.defineProperty(e, "keyCode", { get: function () { return code; } });
+            Object.defineProperty(e, "which", { get: function () { return code; } });
+            Object.defineProperty(e, "timeStamp", { get: function () { return src.timeStamp; } });
+        } catch (err) {}
+        (global.document.body || global.document.documentElement).dispatchEvent(e);
+        return true;
+    }
+    if (isWebOS) {
+        global.addEventListener("keydown", function (e) {
+            var to = MAP[e.keyCode];
+            if (!to || to === e.keyCode) return;
+            e.preventDefault();
+            e.stopPropagation();
+            synth(to, e);
+        }, true);
+    }
+
+    /* ---------- the preview speaks Arabic first ----------
+       The page is for an Arabic reader: with no language chosen yet, the preview starts in Arabic and the
+       language row in Settings switches to English. On the TV nothing is seeded - the screen's own language
+       decides, as it always has. */
+    if (!isWebOS) {
+        try {
+            var raw = global.localStorage.getItem("apl.prefs");
+            var p = raw ? JSON.parse(raw) : null;
+            if (!p || typeof p !== "object") p = {};
+            if (!p.language) {
+                p.language = "ar";
+                global.localStorage.setItem("apl.prefs", JSON.stringify(p));
+            }
+        } catch (e) {}
+    }
+
+    /* ---------- a preview says so, on the screen ----------
+       One small bar, bottom-left, that never takes a key press: a browser build must
+       never be mistaken for the package on the TV. */
+    function badge() {
+        try {
+            if (global.IS_WEBOS || !global.document) return;
+            var b = global.document.createElement("div");
+            b.id = "apl-preview-badge";
+            b.textContent = "LG preview · شيم · مش نسخة التلفزيون";
+            b.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:2147483647;pointer-events:none;" +
+                "font:600 15px/1.6 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(180,30,30,.86);" +
+                "padding:3px 12px;border-radius:8px;letter-spacing:.2px";
+            global.document.body.appendChild(b);
+        } catch (e) {}
+    }
+    /* ---------- a browser window is not 1920 x 1080 ----------
+       The launcher is drawn for the TV's page size, so in a browser it is laid out at 1920 x 1080 and
+       scaled to whatever the window is. Without this the Top Shelf art and the tiles come out at TV
+       size in a 1280 x 720 window and overflow. Preview only: on the TV the page already is 1920 x 1080. */
+    /* The launcher sizes its own layers from window.innerWidth/innerHeight (the TV page is 1920 x 1080).
+       A browser window that reports 1280 x 720 makes those layers 1280 wide inside a 1920 page: the wallpaper
+       covered two thirds of the screen and the dock sat off the bottom. The window reports the TV page size
+       here, and the page is scaled to fit - the app then draws exactly what it draws on the TV. */
+    var realW = global.innerWidth || 1920, realH = global.innerHeight || 1080;
+    if (!isWebOS) {
+        try {
+            Object.defineProperty(global, "innerWidth", { configurable: true, get: function () { return 1920; } });
+            Object.defineProperty(global, "innerHeight", { configurable: true, get: function () { return 1080; } });
+        } catch (e) {}
+    }
+    function fit() {
+        if (isWebOS || !global.document) return;
+        var d = global.document.documentElement;
+        var vv = global.visualViewport;
+        var w = (vv && vv.width) || realW, h = (vv && vv.height) || realH;
+        var s = Math.min(w / 1920, h / 1080);
+        d.style.width = "1920px";
+        d.style.height = "1080px";
+        d.style.transformOrigin = "top left";
+        d.style.transform = "scale(" + s + ")";
+        d.style.overflow = "hidden";
+    }
+    if (global.document) {
+        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); });
+        else { fit(); badge(); }
+        if (!isWebOS) global.addEventListener("resize", function () {
+            var vv = global.visualViewport;
+            if (vv) { realW = vv.width; realH = vv.height; }
+            fit();
+        });
+    }
+})(window);
