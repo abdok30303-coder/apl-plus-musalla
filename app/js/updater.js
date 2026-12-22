@@ -123,6 +123,10 @@
             "sz() { wc -c < $T/u.wgt 2>/dev/null || echo 0; }",
             "big() { [ $(sz) -gt 1000000 ]; }",
             "rm -rf $T/x $T/u.wgt $L; mkdir -p $T/x || f prepare cannot-create-$T",
+            "NW=$W.aplnew; OW=$W.aplold; BAD=$W.aplbad",
+            /* v8.9.194: if an earlier run died between the two renames the live folder is gone and the old tree sits
+               beside it. Put it back before anything else can fail on a missing folder. */
+            "if [ ! -d $W ]; then [ -d $OW ] && mv $OW $W; [ -d $W ] || f swap recover-failed; fi",
             "echo DOWNLOAD > $S",
             "ok=0; INS=0; CE=none; WE=none; BE=none; KE=none",
             "if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 25 -m 900 -o $T/u.wgt $U >>$L 2>&1; CE=$?; [ $CE = 0 ] && big && ok=1; fi",
@@ -140,6 +144,7 @@
             "[ $X = 1 ] || { python3 -c \"import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])\" $T/u.wgt $T/x >>$L 2>&1 && X=1; }",
             "[ $X = 1 ] || f unpack all-unpackers-failed-or-file-damaged",
             "echo VERIFY > $S",
+            "[ -n $V ] || f verify no-version",
             "[ -s $T/x/index.html ] && [ -s $T/x/js/boot.js ] && [ -s $T/x/js/app.bundle.js ] || f verify files-missing-in-package",
             "grep -q $V $T/x/js/build.js || f verify wrong-version-in-package",
             /* v8.9.193: keep the package that unpacked and checked out, on the TV, so a repair never needs the network. */
@@ -152,21 +157,30 @@
                with renames. Nothing is ever copied file-by-file over the running folder, so an interrupted copy can
                no longer leave it without index.html. The old folder is kept until the new one is verified in place. */
             "echo SWAP > $S",
-            "rm -f $T/x/config.xml $T/x/author-signature.xml $T/x/signature1.xml",
-            "NW=$W.aplnew; OW=$W.aplold",
-            "rm -rf $NW $OW",
+            /* the app is running, so $W exists: a tree left in $OW is stale and is replaced, never nested into */
+            "rm -rf $NW $BAD $OW",
             "mkdir -p $NW || f swap cannot-create-staging",
             "cp -a $T/x/. $NW/ >>$L 2>&1 || { rm -rf $NW; f swap staging-copy-failed; }",
+            /* the package's own config.xml and signatures are Tizen's, not the launcher's: the installed ones are kept,
+               as the old copy-over did. Without config.xml the app does not load at all. */
+            "for f in config.xml author-signature.xml signature1.xml; do [ -f $W/$f ] && cp -p $W/$f $NW/$f; done",
             "chmod -R a+rX $NW 2>/dev/null",
+            /* Tizen labels files with SMACK, and a copied tree can carry the helper's label: take the old tree's label
+               when chsmack is there to do it. Best effort - a missing chsmack changes nothing. */
+            "if command -v chsmack >/dev/null 2>&1; then LB=$(chsmack $OW 2>/dev/null | sed -n s/.*access=//p); [ -n $LB ] && chsmack -a $LB -r $NW 2>/dev/null; fi",
             "sync",
-            "[ -s $NW/index.html ] && [ -s $NW/js/boot.js ] && [ -s $NW/js/app.bundle.js ] || { rm -rf $NW; f swap staged-incomplete; }",
-            "grep -q $V $NW/js/build.js || { rm -rf $NW; f swap staged-wrong-version; }",
+            "[ -s $NW/index.html ] && [ -s $NW/js/boot.js ] && [ -s $NW/js/app.bundle.js ] && [ -s $NW/config.xml ] || { rm -rf $NW; f swap staged-incomplete; }",
+            "grep -Fqw $V $NW/js/build.js || { rm -rf $NW; f swap staged-wrong-version; }",
+            /* the swap itself: a killed helper cannot be caught, but HUP/TERM/INT can, and the app's own start
+               removes $OW once it is running (updater.cleanOld), so a bad tree is still recoverable by hand. */
+            "trap \"\" HUP TERM INT",
             "mv $W $OW >>$L 2>&1 || { rm -rf $NW; f swap cannot-move-old-aside; }",
             "mv $NW $W >>$L 2>&1 || { mv $OW $W >>$L 2>&1; sync; f swap swap-failed-old-restored; }",
             "sync",
-            "[ -s $W/index.html ] && [ -s $W/js/boot.js ] && [ -s $W/js/app.bundle.js ] || { rm -rf $W; mv $OW $W >>$L 2>&1; sync; f swap verify-failed-old-restored; }",
-            "grep -q $V $W/js/build.js || { rm -rf $W; mv $OW $W >>$L 2>&1; sync; f swap version-mismatch-old-restored; }",
-            "rm -rf $OW",
+            /* verify in place; on failure the new tree is moved aside first, so a partial rm can never bury $OW inside $W */
+            "[ -s $W/index.html ] && [ -s $W/js/boot.js ] && [ -s $W/js/app.bundle.js ] && [ -s $W/config.xml ] || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap verify-failed-old-restored; }",
+            "grep -Fqw $V $W/js/build.js || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap version-mismatch-old-restored; }",
+            "rm -rf $BAD",
             "echo OK > $S",
             "rm -rf $T/x $T/u.wgt"
         ];
@@ -278,9 +292,10 @@
             if (o.WRITABLE === "0") { fail("writable", tr("مجلد اللانشر مقفول للكتابة", "the launcher folder is read-only"), det, v); return; }
             /* v8.9.193: room for the download + the unpacked tree (owner home) and for the staged tree beside the launcher
                folder. Checked before anything is downloaded, so a full TV refuses instead of half-copying. */
-            var freeD = parseInt(o.FREE_KB, 10) || 0, freeW = parseInt(o.FREE_W_KB, 10) || 0;
-            if (freeD && freeD < NEED_D_KB) { fail("space", tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), det + " need=" + NEED_D_KB + "KB", v); return; }
-            if (freeW && freeW < NEED_W_KB) { fail("space", tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), det + " need=" + NEED_W_KB + "KB", v); return; }
+            var freeD = parseInt(o.FREE_KB, 10), freeW = parseInt(o.FREE_W_KB, 10);
+            /* v8.9.194: an unreadable or zero figure is a refusal, not a pass (the old test skipped the check on 0). */
+            if (!(freeD > 0) || freeD < NEED_D_KB) { fail("space", tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), det + " need=" + NEED_D_KB + "KB", v); return; }
+            if (!(freeW > 0) || freeW < NEED_W_KB) { fail("space", tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), det + " need=" + NEED_W_KB + "KB", v); return; }
             var cmd = "mkdir -p " + o.DIR + "; rm -f " + o.DIR + "/status; N=; command -v nohup >/dev/null 2>&1 && N=nohup; " +
                       "$N sh -c '" + script(v, o, hash) + "' </dev/null >" + o.DIR + "/log2 2>&1 & sleep 1; echo STARTED";
             return sys.exec(cmd).then(function () {
@@ -336,6 +351,18 @@
        "Automatic updates" is on). The last check's time is kept in localStorage, so a TV that restarts
        often still gets one check a day, not one per start. It only tells you; it never installs by itself. */
     var CHECK_KEY = "apl.upd.lastAuto";
+    /* v8.9.194: the install keeps the previous tree as <folder>.aplold until the new one is verified in place.
+       Reaching this on a start is the first proof the new tree really boots, so the copy is dropped here.
+       If the app never starts, the copy is still there for a hand repair (mv <folder>.aplold <folder>). */
+    function cleanOld() {
+        try {
+            if (!APL.sys || typeof APL.sys.exec !== "function") return;
+            var p = www();
+            if (!p) return;
+            APL.sys.exec("rm -rf " + p + ".aplold " + p + ".aplbad 2>/dev/null; true");
+        } catch (e) {}
+    }
+
     function auto() {
         try { if (APL.sys && APL.sys.pref("autoUpdate") === false) return; } catch (e) {}
         var now = Date.now(), last = 0;
@@ -350,6 +377,7 @@
             if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", TX("New launcher version ") + r.version + TX(". Settings > Support > Launcher Update.")), true);
         });
     }
+    global.setTimeout(cleanOld, 4000);
     global.setTimeout(function () { lastPeek = Date.now(); check(false); }, 8000);   /* v8.7.40: fills the saved "latest" copy early, no toast */
     global.setTimeout(auto, 60000);
     global.setInterval(auto, 3600000);   /* an hourly look; the 24-hour stamp above decides */
