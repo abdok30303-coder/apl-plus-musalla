@@ -247,6 +247,9 @@
         });
     }
 
+    /* v8.9.201: is there an AVPlay engine at all? Tizen has one, webOS does not. */
+    function hasAvPlay() { try { return !!(global.webapis && global.webapis.avplay); } catch (e) { return false; } }
+
     /* ---- try every address once, starting with the preferred one ---- */
     function connectChain(token) {
         var list = urls(), k = 0, lastWhy = "", errs = [];
@@ -254,7 +257,10 @@
             (function next() {
                 if (token !== session) { reject(new Error("AVPlay stopped")); return; }
                 if (k >= 2 * list.length) { reject(new Error(errs.length ? errs.join(" | ") : (lastWhy || "no stream address worked"))); return; }
-                var useH5 = k >= list.length;
+                /* v8.9.201 (LG): a screen without AVPlay (webOS has no webapis.avplay) used to spend the whole first
+                   half of the chain on an engine that cannot exist there, one timeout per address, before the audio
+                   element was tried at all. Without AVPlay the HTML5 engine is the only one, so it starts first. */
+                var useH5 = !hasAvPlay() || k >= list.length;
                 curUrl = list[k % list.length]; k++;
                 var step = k % list.length || list.length;
                 why = (useH5 ? "HTML5 audio preparing… (" : "AVPlay preparing… (") + step + "/" + list.length + ")";
