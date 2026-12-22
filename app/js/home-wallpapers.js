@@ -285,6 +285,10 @@
 
     APL.wallpapers = {
         list: function () { return items().map(function (w, i) { return { index: i, file: w.online ? w.file : asset(w.file), ar: w.ar, en: w.en, online: !!w.online }; }); },
+        /* v8.9.192: launcher.js:80 asks APL.wallpapers.current() for the picture behind the Home Screen and the export
+           list never had it, so wallpaperFor() was always null and the wallpaper was never drawn - the Home Screen fell
+           back to the app's own art or to a colour glow. One line, both platforms. */
+        current: current,
         currentName: function () { return name(curIdx()); },
         index: function () { return curIdx(); },
         next: next,
