@@ -122,6 +122,30 @@ html[lang=ar] [data-l=ar].blk,html[lang=en] [data-l=en].blk{display:block}
 <p><a href="https://github.com/abdok30303-coder/apl-plus-musalla/blob/main/docs/INSTALL.md"><span data-l="ar">الدليل الكامل وحل المشاكل</span><span data-l="en">Full guide and troubleshooting</span></a></p>
 </section>
 
+<section id="install-lg">
+<h2 data-l="ar">تلفزيونات LG (webOS)</h2><h2 data-l="en">LG TVs (webOS)</h2>
+<p data-l="ar">نسخة LG هي <b>حزمة منفصلة</b> (<code>.ipk</code>) لنفس اللانشر، لتلفزيونات LG بنظام <b>webOS 6</b> (2021 فأحدث). الحزمة <b>غير موقّعة</b> وليست في متجر LG، فالتثبيت بيتم من كمبيوتر على نفس الشبكة بعد تفعيل <b>Developer Mode</b> على التلفزيون.</p>
+<p data-l="en">The LG build is a <b>separate package</b> (<code>.ipk</code>) of the same launcher, for LG TVs on <b>webOS 6</b> (2021 or newer). The package is <b>unsigned</b> and not in the LG store, so it is installed from a computer on the same network after <b>Developer Mode</b> is turned on the TV.</p>
+<ol data-l="ar">
+<li>على التلفزيون: من <b>LG Content Store</b> ثبّت تطبيق <b>Developer Mode</b>، سجّل الدخول بحساب LG، فعّل <b>Dev Mode Status</b> (التلفزيون هيعيد التشغيل)، وبعدها افتح التطبيق تاني وشغّل <b>Key Server</b>. سجّل <b>IP التلفزيون</b> والـ<b>passphrase</b> (٦ حروف) اللي بيظهروا.</li>
+<li>على الكمبيوتر (فيه Node.js): <code>npm install -g @webos-tools/cli</code></li>
+<li><code>ares-setup-device --add tv --info "{'host':'TV_IP','port':'9922','username':'prisoner'}"</code></li>
+<li><code>ares-novacom --device tv --getkey</code> واكتب الـpassphrase.</li>
+<li>نزّل <code>salah-launcher-lg-v8.9.193.ipk</code> من <a href="https://github.com/abdok30303-coder/apl-plus-musalla/releases?q=lg-&amp;expanded=true">إصدارات LG</a>، وبعدها: <code>ares-install --device tv salah-launcher-lg-v8.9.193.ipk</code></li>
+<li><code>ares-launch --device tv com.abdok.salahlauncher</code></li>
+</ol>
+<ol data-l="en">
+<li>On the TV: install <b>Developer Mode</b> from the <b>LG Content Store</b>, sign in with your LG account, turn <b>Dev Mode Status</b> on (the TV restarts), then open it again and turn <b>Key Server</b> on. Note the <b>TV IP</b> and the six-character <b>passphrase</b> it shows.</li>
+<li>On a computer with Node.js: <code>npm install -g @webos-tools/cli</code></li>
+<li><code>ares-setup-device --add tv --info "{'host':'TV_IP','port':'9922','username':'prisoner'}"</code></li>
+<li><code>ares-novacom --device tv --getkey</code> and type the passphrase.</li>
+<li>Download <code>salah-launcher-lg-v8.9.193.ipk</code> from the <a href="https://github.com/abdok30303-coder/apl-plus-musalla/releases?q=lg-&amp;expanded=true">LG releases</a>, then: <code>ares-install --device tv salah-launcher-lg-v8.9.193.ipk</code></li>
+<li><code>ares-launch --device tv com.abdok.salahlauncher</code></li>
+</ol>
+<p data-l="ar"><b>حدود صريحة:</b> نسخة LG لسه <b>ما اتجربتش على تلفزيون LG حقيقي</b>؛ اللي اتأكد هو إن التطبيق بيتبني وبيتعرض في المتصفح. Developer Mode بيدوم ١٠٠٠ ساعة والتطبيقات بتتشال لما الجلسة تخلص (تمدّدها من نفس التطبيق).</p>
+<p data-l="en"><b>Honest limits:</b> the LG build has <b>not been run on a real LG TV yet</b>; what is verified is that it builds and renders in a browser. Developer Mode lasts 1000 hours and the apps are removed when the session ends (renew it in the app).</p>
+</section>
+
 <section>
 <h2 data-l="ar">أسئلة شائعة</h2><h2 data-l="en">FAQ</h2>
 <div class="grid">
