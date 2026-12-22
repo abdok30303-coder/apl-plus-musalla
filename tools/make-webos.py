@@ -8,8 +8,9 @@ files stay out, and nothing in the shared code is edited here - the LG differenc
 and webos-tizen.js, loaded before everything else.
 
 The preview is built from the same app/ tree, so there is never a second copy of the launcher to
-keep in step. What it leaves out is the weight a phone does not need to download: the Quran audio,
-the adhan sounds and the Tizen service folder.
+keep in step. What it leaves out is only what is Tizen-only (config.xml, background/, bridge/,
+native/, the $WEBAPIS script): every file the pages read travels with it, so the preview shows the
+same text the TV shows.
 """
 import json, os, re, shutil, subprocess, sys, hashlib
 
@@ -22,10 +23,12 @@ APP_ID = "com.abdok.salahlauncher"
 VERSION = json.load(open(os.path.join(ROOT, "app", "version.json"), encoding="utf-8"))["version"]
 
 # Tizen only: never in an LG package or preview
+# v8.9.195: nothing the app reads is dropped any more. The Hadith page (data/riyad), the tafsir inside the
+# Quran reader (data/tafsir, data/tafsir-muyassar) and the wisdom library (data/hekam/sec_*.json) were being
+# cut for weight, and the pages that read them opened empty on the TV. A page that cannot load its own text
+# is not a saving: the LG build now carries the same content as the Samsung one.
 DROP = ("config.xml", "TV-TEST.md", "apl-diag.sh", "background", "bridge", "native",
-        "js/keys.local.js", "CHANGELOG.md", "docs",
-        # weight a phone does not need to look at the screens: the long text collections
-        "data/tafsir", "data/tafsir-muyassar", "data/riyad")
+        "js/keys.local.js", "CHANGELOG.md", "docs")
 
 # Inside a kept folder: the Quran audio is out, the short interface sounds stay (the launcher asks for
 # them on every key press, and a 404 there is a broken sound, not a saving), and the hekam sections go
@@ -41,17 +44,10 @@ def stamp_bundle(dst):
     open(f, "w", encoding="utf-8").write(s2)
 
 def prune(dst):
-    snd = os.path.join(dst, "sounds")
-    if os.path.isdir(snd):
-        for f in os.listdir(snd):
-            p = os.path.join(snd, f)
-            if os.path.isfile(p) and os.path.getsize(p) > 200000:
-                os.remove(p)
-    hek = os.path.join(dst, "data", "hekam")
-    if os.path.isdir(hek):
-        for f in os.listdir(hek):
-            if f.startswith("sec_") and f.endswith(".json"):
-                os.remove(os.path.join(hek, f))
+    """v8.9.195: no pruning. This used to delete every sound over 200 KB (the adhan and the Ramadan
+    cannon) and every data/hekam/sec_*.json, so the adhan was silent and the wisdom page had no text on
+    LG while the Samsung build had both. The package now matches the Samsung content exactly."""
+    return
 
 # The webOS page: the Tizen page without the $WEBAPIS script, with the two LG files first
 def index_html():
