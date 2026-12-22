@@ -36,6 +36,7 @@ window.APL_BUILD = {
     "js/adhan-screen.js",
     "js/islamic.js",
     "js/auto-location.js",
+    "js/places.js",
     "js/first-run.js",
     "js/time-watch.js",
     "js/adhkar.js",

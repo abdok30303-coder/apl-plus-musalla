@@ -11,6 +11,18 @@
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
+    "Your country?": "Votre pays ?",
+    "Your governorate?": "Votre gouvernorat ?",
+    "So the prayer times and the weather are right. Pick your country, then your governorate.": "Pour que les horaires de prière et la météo soient justes. Choisissez votre pays, puis votre gouvernorat.",
+    "Pick the governorate or province you are in.": "Choisissez le gouvernorat ou la province où vous vous trouvez.",
+    "Search": "Rechercher",
+    "Search: {q}": "Recherche : {q}",
+    "Type a place name": "Tapez le nom d'un lieu",
+    "Nothing found. Try other letters.": "Aucun résultat. Essayez d'autres lettres.",
+    "Now: {place}": "Actuel : {place}",
+    "Cairo (default)": "Le Caire (par défaut)",
+    "Place set. You can change it in Settings.": "Lieu défini. Vous pouvez le changer dans les Réglages.",
+
  "Icon reset": "Icône réinitialisée",
  "Choose from Launcher Icons": "Choisir parmi les icônes du lanceur",
  "Choose from USB / Storage": "Choisir depuis USB / stockage",
@@ -2986,7 +2998,6 @@ window.APL_LANG_FR = {
  "This month is not announced yet: the date is an estimate until the crescent is announced.": "Ce mois n'est pas encore annoncé: la date est une estimation jusqu'à l'annonce du croissant.",
  "◀▶ day · ▲▼ week · CH month · OK today · Back": "◀▶ jour · ▲▼ semaine · CH mois · OK aujourd'hui · Retour",
  "On": "Activé",
- "City set. You can change it in Settings.": "Ville enregistrée. Vous pouvez la changer dans les Réglages.",
  "Your country / city?": "Votre pays / ville ?",
  "So the prayer times and the weather are right. OK to choose, Back to skip.": "Pour que les horaires de prière et la météo soient justes. OK pour choisir, Retour pour passer.",
  "Mostly clear": "Plutôt dégagé",

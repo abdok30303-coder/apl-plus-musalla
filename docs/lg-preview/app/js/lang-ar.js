@@ -4,6 +4,18 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
+    "Your country?": "بلدك؟",
+    "Your governorate?": "محافظتك؟",
+    "So the prayer times and the weather are right. Pick your country, then your governorate.": "علشان مواقيت الصلاة والطقس تطلع صح. اختار بلدك، وبعدها محافظتك.",
+    "Pick the governorate or province you are in.": "اختار المحافظة أو الولاية اللي انت فيها.",
+    "Search": "ابحث",
+    "Search: {q}": "بحث: {q}",
+    "Type a place name": "اكتب اسم المكان",
+    "Nothing found. Try other letters.": "مفيش نتيجة. جرّب حروف تانية.",
+    "Now: {place}": "الحالي: {place}",
+    "Cairo (default)": "القاهرة (افتراضي)",
+    "Place set. You can change it in Settings.": "تم اختيار المكان. تقدر تغيّره من الإعدادات.",
+
     "Elderly Mode": "وضع كبير السن",
     "Elderly Mode: large text, high contrast, less motion": "وضع كبير السن: نص كبير، تباين عالي، وحركة أقل",
     "Turns on Large Text, High Contrast and Reduce Motion together.": "يشغّل معاً: نص كبير، تباين عالي، وتقليل الحركة.",

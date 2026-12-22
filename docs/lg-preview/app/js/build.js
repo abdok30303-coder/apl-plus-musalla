@@ -36,6 +36,7 @@ window.APL_BUILD = {
     "js/adhan-screen.js",
     "js/islamic.js",
     "js/auto-location.js",
+    "js/places.js",
     "js/first-run.js",
     "js/time-watch.js",
     "js/adhkar.js",
@@ -257,5 +258,5 @@ window.APL_BUILD = {
     "images/wallpapers/wp22-masjid-aqsa.webp",
     "images/wallpapers/wp23-masjid-nabawi.webp"
   ],
-  "bundle": "js/app.bundle.js?v=ce908bb7"
+  "bundle": "js/app.bundle.js?v=e1de6f3c"
 };
