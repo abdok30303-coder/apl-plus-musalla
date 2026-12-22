@@ -46,6 +46,22 @@
         }, true);
     }
 
+    /* ---------- the preview speaks Arabic first ----------
+       The page is for an Arabic reader: with no language chosen yet, the preview starts in Arabic and the
+       language row in Settings switches to English. On the TV nothing is seeded - the screen's own language
+       decides, as it always has. */
+    if (!isWebOS) {
+        try {
+            var raw = global.localStorage.getItem("apl.prefs");
+            var p = raw ? JSON.parse(raw) : null;
+            if (!p || typeof p !== "object") p = {};
+            if (!p.language) {
+                p.language = "ar";
+                global.localStorage.setItem("apl.prefs", JSON.stringify(p));
+            }
+        } catch (e) {}
+    }
+
     /* ---------- a preview says so, on the screen ----------
        One small bar, bottom-left, that never takes a key press: a browser build must
        never be mistaken for the package on the TV. */
