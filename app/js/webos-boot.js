@@ -81,6 +81,16 @@
        The launcher is drawn for the TV's page size, so in a browser it is laid out at 1920 x 1080 and
        scaled to whatever the window is. Without this the Top Shelf art and the tiles come out at TV
        size in a 1280 x 720 window and overflow. Preview only: on the TV the page already is 1920 x 1080. */
+    /* The launcher sizes its own layers from window.innerWidth/innerHeight (the TV page is 1920 x 1080).
+       A browser window that reports 1280 x 720 makes those layers 1280 wide inside a 1920 page: the wallpaper
+       covered two thirds of the screen and the dock sat off the bottom. The window reports the TV page size
+       here, and the page is scaled to fit - the app then draws exactly what it draws on the TV. */
+    if (!isWebOS) {
+        try {
+            Object.defineProperty(global, "innerWidth", { configurable: true, get: function () { return 1920; } });
+            Object.defineProperty(global, "innerHeight", { configurable: true, get: function () { return 1080; } });
+        } catch (e) {}
+    }
     function fit() {
         if (isWebOS || !global.document) return;
         var d = global.document.documentElement;
