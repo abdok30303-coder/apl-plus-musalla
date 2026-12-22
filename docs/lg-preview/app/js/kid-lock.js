@@ -11,6 +11,10 @@
     if (!APL || !APL.sys || !APL.sys.profiles) return;
     var P = APL.sys.profiles, HOLD_MS = 3000, GAP_MS = 350, MUTE = 449;
     var registered = false, holdTimer = 0, releaseTimer = 0, active = false;
+    /* v8.9.204 (LG): webOS does not hand the Mute key to an app and its registerKey is a no-op, so on an LG screen the
+       only way out of a child profile would be gone - a lock-out with no exit but a reinstall. Back is a key every
+       webOS app receives, so a three-second hold on Back does the same job there. Samsung keeps the Mute key alone. */
+    var BACK = 461, backTimer = 0;
 
     function tz() { return global.tizen && global.tizen.tvinputdevice ? global.tizen.tvinputdevice : null; }
     function isMuteKey(e) { return e.keyCode === MUTE || e.key === "VolumeMute" || e.key === "AudioVolumeMute"; }
@@ -19,13 +23,23 @@
         if (want === registered) return;
         try { var t = tz(); if (t) { if (want) t.registerKey("VolumeMute"); else t.unregisterKey("VolumeMute"); } } catch (e) { return; }   /* v8.9.97: a failed (un)register must be retried on the next sync */
         registered = want;
-        if (!want) { clearTimeout(holdTimer); clearTimeout(releaseTimer); holdTimer = releaseTimer = 0; active = false; }
+        if (!want) { clearTimeout(holdTimer); clearTimeout(releaseTimer); clearTimeout(backTimer); holdTimer = releaseTimer = backTimer = 0; active = false; }
     }
     function toggleMute() {
         try { if (APL.sys.audio) APL.sys.audio.setMute(!APL.sys.audio.isMute()); } catch (e) {}
     }
+    function isBackKey(e) { return e.keyCode === BACK || e.key === "Back" || e.key === "GoBack" || e.key === "BrowserBack"; }
     function onDown(e) {
-        if (!isMuteKey(e) || !(P.isKid && P.isKid())) return;
+        if (!(P.isKid && P.isKid())) return;
+        if (global.IS_WEBOS && isBackKey(e)) {
+            /* no preventDefault: a short Back press must still navigate. Only a full hold exits. */
+            if (!backTimer) backTimer = setTimeout(function () {
+                backTimer = 0;
+                if (P.exitKid && P.exitKid()) { try { APL.toast(APL.t("Left child mode"), true); } catch (er) {} }
+            }, HOLD_MS);
+            return;
+        }
+        if (!isMuteKey(e)) return;
         e.preventDefault(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = 0; }     // a held key can report a key-up / key-down pair
         if (active) return;
@@ -36,6 +50,7 @@
         }, HOLD_MS);
     }
     function onUp(e) {
+        if (global.IS_WEBOS && isBackKey(e) && backTimer) { clearTimeout(backTimer); backTimer = 0; return; }
         if (!isMuteKey(e) || !active) return;
         e.preventDefault(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         if (releaseTimer) clearTimeout(releaseTimer);
