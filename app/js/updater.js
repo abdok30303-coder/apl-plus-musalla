@@ -81,6 +81,9 @@
        Rules for the commands we send through Vetro: no backslashes (Vetro doubles them), no single quotes
        inside the background script, and one single line (no heredoc). */
     var STORE = "apl.upd.report";
+    /* v8.9.193: free space the install needs before it starts. The package is ~28 MB: the owner-home side keeps the
+       download plus the unpacked tree (~2x), the launcher side keeps one staged tree (~1x) with a margin. */
+    var NEED_D_KB = 70000, NEED_W_KB = 40000;
     var CANDIDATES = ["/opt/usr/apps/APLMusalla/res/wgt"];
     var info = null;   /* what the TV told us before the install */
 
@@ -104,6 +107,8 @@
         c.push("if [ -n \"$W\" ]; then touch $W/.apl-w 2>/dev/null && echo WRITABLE=1 || echo WRITABLE=0; rm -f $W/.apl-w 2>/dev/null; fi");
         c.push("D=/opt/usr/home/owner/APL/upd; mkdir -p $D 2>/dev/null; touch $D/.t 2>/dev/null && echo DIR=$D || echo DIR=/tmp/apl-upd; rm -f $D/.t 2>/dev/null");
         c.push("echo FREE_KB=$(df -k /opt/usr/home/owner 2>/dev/null | tail -n 1 | tr -s ' ' | cut -d ' ' -f4)");
+        /* v8.9.193: the swap needs room on the launcher folder's own partition (the staged tree lives beside it). */
+        c.push("if [ -n \"$W\" ]; then echo FREE_W_KB=$(df -k $W 2>/dev/null | tail -n 1 | tr -s ' ' | cut -d ' ' -f4); fi");
         c.push("echo CURLV=$(curl -V 2>/dev/null | head -n 1)");
         c.push("command -v curl >/dev/null 2>&1 && { N=$(curl -s -m 15 -o /dev/null -w %{http_code} https://raw.githubusercontent.com/ 2>&1); echo NETCURL=$N/$?; }");
         c.push("true");
@@ -134,25 +139,36 @@
             "[ $X = 1 ] || { bsdtar -xf $T/u.wgt -C $T/x >>$L 2>&1 && X=1; }",
             "[ $X = 1 ] || { python3 -c \"import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])\" $T/u.wgt $T/x >>$L 2>&1 && X=1; }",
             "[ $X = 1 ] || f unpack all-unpackers-failed-or-file-damaged",
-            "rm -f $T/u.wgt",
             "echo VERIFY > $S",
             "[ -s $T/x/index.html ] && [ -s $T/x/js/boot.js ] && [ -s $T/x/js/app.bundle.js ] || f verify files-missing-in-package",
             "grep -q $V $T/x/js/build.js || f verify wrong-version-in-package",
+            /* v8.9.193: keep the package that unpacked and checked out, on the TV, so a repair never needs the network. */
+            "cp -f $T/u.wgt $T/last-good.wgt 2>>$L",
             "echo WRITE > $S",
             "touch $W/.apl-w 2>>$L || mount -o remount,rw $W >>$L 2>&1",
             "touch $W/.apl-w 2>>$L || f writable uid-$(id -u)",
             "rm -f $W/.apl-w",
-            "echo COPY > $S",
+            /* v8.9.193: the new tree is built BESIDE the launcher folder, checked there, and only then swapped in
+               with renames. Nothing is ever copied file-by-file over the running folder, so an interrupted copy can
+               no longer leave it without index.html. The old folder is kept until the new one is verified in place. */
+            "echo SWAP > $S",
             "rm -f $T/x/config.xml $T/x/author-signature.xml $T/x/signature1.xml",
-            "rm -rf $T/prev; PV=0; mkdir -p $T/prev && cp -a $W/. $T/prev/ >>$L 2>&1 && [ -s $T/prev/js/app.bundle.js ] && [ -s $T/prev/index.html ] && PV=1",
-            "rb() { [ $PV = 1 ] && cp -a $T/prev/. $W/ >>$L 2>&1; sync; }",
-            "cp -a $T/x/. $W/ >>$L 2>&1 || { rb; f copy rolled-back-$PV-$(df -k $W | tail -n 1); }",
-            "chmod -R a+rX $W 2>/dev/null",
+            "NW=$W.aplnew; OW=$W.aplold",
+            "rm -rf $NW $OW",
+            "mkdir -p $NW || f swap cannot-create-staging",
+            "cp -a $T/x/. $NW/ >>$L 2>&1 || { rm -rf $NW; f swap staging-copy-failed; }",
+            "chmod -R a+rX $NW 2>/dev/null",
             "sync",
-            "grep -q $V $W/js/build.js || { rb; f copy installed-files-do-not-show-new-version-rolled-back-$PV; }",
-            "[ -s $W/index.html ] && [ -s $W/js/boot.js ] && [ -s $W/js/app.bundle.js ] || { rb; f copy installed-files-incomplete-rolled-back-$PV; }",
+            "[ -s $NW/index.html ] && [ -s $NW/js/boot.js ] && [ -s $NW/js/app.bundle.js ] || { rm -rf $NW; f swap staged-incomplete; }",
+            "grep -q $V $NW/js/build.js || { rm -rf $NW; f swap staged-wrong-version; }",
+            "mv $W $OW >>$L 2>&1 || { rm -rf $NW; f swap cannot-move-old-aside; }",
+            "mv $NW $W >>$L 2>&1 || { mv $OW $W >>$L 2>&1; sync; f swap swap-failed-old-restored; }",
+            "sync",
+            "[ -s $W/index.html ] && [ -s $W/js/boot.js ] && [ -s $W/js/app.bundle.js ] || { rm -rf $W; mv $OW $W >>$L 2>&1; sync; f swap verify-failed-old-restored; }",
+            "grep -q $V $W/js/build.js || { rm -rf $W; mv $OW $W >>$L 2>&1; sync; f swap version-mismatch-old-restored; }",
+            "rm -rf $OW",
             "echo OK > $S",
-            "rm -rf $T/x $T/prev"
+            "rm -rf $T/x $T/u.wgt"
         ];
         return s.join("; ");
     }
@@ -182,7 +198,9 @@
         verify: [5, "فحص الملف", "checking the file"],
         unpack: [6, "فك الضغط", "unpacking"],
         writable: [7, "الكتابة في مجلد اللانشر", "writing to the launcher folder"],
-        copy: [7, "نسخ الملفات", "copying the files"]
+        copy: [7, "نسخ الملفات", "copying the files"],
+        space: [4, "مساحة التلفزيون", "free space on the TV"],
+        swap: [7, "تبديل الملفات", "swapping the files"]
     };
     function fail(step, reason, extra, v) {
         busy = false;
@@ -212,6 +230,8 @@
         if (code === "unpack") return { r: tr("فك الضغط فشل (مفيش unzip شغال أو الملف تالف)", "unpacking failed (no working unzip, or the file is damaged)"), x: d };
         if (code === "writable") return { r: tr("مجلد اللانشر مقفول للكتابة", "the launcher folder is read-only"), x: d };
         if (code === "copy") return { r: tr("نسخ الملفات فشل (مساحة أو صلاحيات). لو اللانشر ماشتغلش، النسخة الاحتياطية بترجّعه.", "copying failed (space or permissions). If the launcher does not start, the safety copy restores it."), x: d };
+        if (code === "space") return { r: tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), x: d };
+        if (code === "swap") return { r: tr("تبديل ملفات اللانشر ماتمّش، والنسخة القديمة زي ما هي", "the file swap did not finish; the old version is left as it was"), x: d };
         if (code === "prepare") return { r: tr("ماقدرتش أجهز مكان التحميل", "could not create the download folder"), x: d };
         return { r: tr("سبب غير معروف", "unknown reason"), x: d };
     }
@@ -250,12 +270,17 @@
             var o = kv(r && r.output), why;
             info = o;
             var det = "uid=" + (o.UID || "?") + " dir=" + (o.W || "-") + " curl=" + (has(o, "curl") ? "y" : "n") + " wget=" + ((has(o, "wget") || has(o, "busybox")) ? "y" : "n") +
-                      " unzip=" + ((has(o, "unzip") || has(o, "busybox") || has(o, "bsdtar") || has(o, "python3")) ? "y" : "n") + " net=" + (o.NETCURL || "-") + " free=" + (o.FREE_KB || "?") + "KB";
+                      " unzip=" + ((has(o, "unzip") || has(o, "busybox") || has(o, "bsdtar") || has(o, "python3")) ? "y" : "n") + " net=" + (o.NETCURL || "-") + " free=" + (o.FREE_KB || "?") + "KB wfree=" + (o.FREE_W_KB || "?") + "KB";
             if (!o.UID) { fail("vetro", tr("Vetro رد بس مش بيشغّل الأوامر", "Vetro answered but did not run the command"), String((r && r.output) || "").slice(0, 80), v); return; }
             if (!o.W) { fail("folder", tr("ماقدرتش ألاقي مجلد اللانشر على التلفزيون", "could not find the launcher folder on the TV"), "page=" + ((global.location && global.location.pathname) || "?"), v); return; }
             if (!has(o, "curl") && !has(o, "wget") && !has(o, "busybox")) { fail("tools", tr("مفيش curl ولا wget على التلفزيون", "the TV has no curl or wget"), det, v); return; }
             if (!has(o, "unzip") && !has(o, "busybox") && !has(o, "bsdtar") && !has(o, "python3")) { fail("tools", tr("مفيش أداة فك ضغط (unzip) على التلفزيون", "the TV has no unzip tool"), det, v); return; }
             if (o.WRITABLE === "0") { fail("writable", tr("مجلد اللانشر مقفول للكتابة", "the launcher folder is read-only"), det, v); return; }
+            /* v8.9.193: room for the download + the unpacked tree (owner home) and for the staged tree beside the launcher
+               folder. Checked before anything is downloaded, so a full TV refuses instead of half-copying. */
+            var freeD = parseInt(o.FREE_KB, 10) || 0, freeW = parseInt(o.FREE_W_KB, 10) || 0;
+            if (freeD && freeD < NEED_D_KB) { fail("space", tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), det + " need=" + NEED_D_KB + "KB", v); return; }
+            if (freeW && freeW < NEED_W_KB) { fail("space", tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), det + " need=" + NEED_W_KB + "KB", v); return; }
             var cmd = "mkdir -p " + o.DIR + "; rm -f " + o.DIR + "/status; N=; command -v nohup >/dev/null 2>&1 && N=nohup; " +
                       "$N sh -c '" + script(v, o, hash) + "' </dev/null >" + o.DIR + "/log2 2>&1 & sleep 1; echo STARTED";
             return sys.exec(cmd).then(function () {
