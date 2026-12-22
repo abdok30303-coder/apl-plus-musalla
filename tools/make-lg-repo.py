@@ -63,7 +63,9 @@ def main():
     a = ap.parse_args()
 
     info = json.load(open(APPINFO, encoding="utf-8"))
-    version = a.version or info["version"]
+    # v8.9.194: one number for both platforms - app/version.json is what the launcher and the updater read
+    app_version = json.load(open(os.path.join(ROOT, "app", "version.json"), encoding="utf-8"))["version"]
+    version = a.version or app_version
     os.makedirs(a.out, exist_ok=True)
     icon(a.out)
 
