@@ -96,7 +96,7 @@ def main():
             "manifestUrl": "%s/manifest.json" % REPO_URL,
             "manifest": manifest,
             "pool": "main",
-            "category": "lifestyle",
+            "category": "launcher",
             "requirements": {"webosRelease": ">=6.0"},
             "shortDescription": "Prayer times, adhan and the full Quran on your TV - Arabic first, offline.",
             "fullDescriptionUrl": "%s/description.html" % REPO_URL,
