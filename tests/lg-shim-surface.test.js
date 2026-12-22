@@ -65,3 +65,25 @@ assert.deepStrictEqual(missingFake, [], "the preview answers the same calls: " +
 assert.strictEqual(F.application.getCurrentApplication().appInfo.id, "com.abdok.salahlauncher", "the preview reports the same app id");
 
 console.log("lg-shim-surface: ok (" + Object.keys(calls).length + " call sites checked)");
+
+/* ---- volume and mute ask the service the screen actually has (8.9.200) ---- */
+var VOL = shim({ webos: true });
+var vols = [];
+(function () {
+    var g = { IS_WEBOS: true, setTimeout: function (fn) { fn && fn(); }, console: console };
+    g.webOSSystem = { call: function (uri, params, cb) {
+        vols.push(uri);
+        /* the first address is refused, so the fallback runs too */
+        if (/com\.webos\.audio\//.test(uri)) { cb({ returnValue: false, payload: "{\"errorText\":\"no such method\"}" }); return; }
+        cb({ returnValue: true, payload: "{}" });
+    } };
+    g.window = g;
+    vm.createContext(g);
+    vm.runInContext(SRC, g);
+    g.tizen.tvaudiocontrol.setVolume(12);
+    g.tizen.tvaudiocontrol.setMute(true);
+})();
+assert.ok(vols.some(function (u) { return /luna:\/\/com\.webos\.audio\/setVolume$/.test(u); }), "volume is set on com.webos.audio first");
+assert.ok(vols.some(function (u) { return /luna:\/\/com\.webos\.audio\/setMuted$/.test(u); }), "mute uses setMuted on com.webos.audio");
+assert.ok(vols.some(function (u) { return /com\.webos\.service\.audio\/setVolume$/.test(u); }), "the old volume address is the fallback");
+assert.ok(vols.some(function (u) { return /com\.webos\.service\.audio\/setMute$/.test(u); }), "the old mute address is the fallback");
