@@ -21,9 +21,25 @@ VERSION = "0.1.0"
 
 # Tizen only: never in an LG package or preview
 DROP = ("config.xml", "TV-TEST.md", "apl-diag.sh", "background", "bridge", "native",
-        "sounds", "js/keys.local.js", "CHANGELOG.md", "docs",
+        "js/keys.local.js", "CHANGELOG.md", "docs",
         # weight a phone does not need to look at the screens: the long text collections
-        "data/hekam", "data/tafsir", "data/tafsir-muyassar", "data/riyad")
+        "data/tafsir", "data/tafsir-muyassar", "data/riyad")
+
+# Inside a kept folder: the Quran audio is out, the short interface sounds stay (the launcher asks for
+# them on every key press, and a 404 there is a broken sound, not a saving), and the hekam sections go
+# but the index that lists them stays, so nothing asks for a file that is not there.
+def prune(dst):
+    snd = os.path.join(dst, "sounds")
+    if os.path.isdir(snd):
+        for f in os.listdir(snd):
+            p = os.path.join(snd, f)
+            if os.path.isfile(p) and os.path.getsize(p) > 200000:
+                os.remove(p)
+    hek = os.path.join(dst, "data", "hekam")
+    if os.path.isdir(hek):
+        for f in os.listdir(hek):
+            if f.startswith("sec_") and f.endswith(".json"):
+                os.remove(os.path.join(hek, f))
 
 # The webOS page: the Tizen page without the $WEBAPIS script, with the two LG files first
 def index_html():
@@ -48,6 +64,7 @@ def copy_app(dst, skip_dirs=()):
             shutil.copytree(s, d, dirs_exist_ok=True)
         else:
             shutil.copy2(s, d)
+    prune(dst)
     for name in DROP:                       # nested paths too (data/hekam, ...)
         if "/" in name:
             shutil.rmtree(os.path.join(dst, name), ignore_errors=True)
