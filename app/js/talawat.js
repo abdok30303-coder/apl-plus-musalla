@@ -1119,7 +1119,12 @@
         quranRecs(function () {
             surahVerses(surah, function (verses) {
                 if (!box) return;
-                if (!verses || !verses.length) { if (APL.toast) APL.toast(T("تعذّر قراءة نص السورة", "Couldn't read the surah text"), true); return; }
+                if (!verses || !verses.length) {          /* the text did not arrive: the sound still plays, and the bar says why */
+                    playUrl(url, a.title || "", who ? who.name : "");
+                    histPush(a, who || null);
+                    if (APL.toast) APL.toast(T("تعذّر قراءة نص السورة — شغّلنا التلاوة في الشريط", "Couldn't read the surah text - the recitation plays in the bar"), true);
+                    return;
+                }
                 var rec = reelRec(who && who.name);
                 REEL = {
                     mode: rec ? "exact" : "est", rec: rec, surah: surah, name: QURAN.meta.surahs[surah - 1][0],
