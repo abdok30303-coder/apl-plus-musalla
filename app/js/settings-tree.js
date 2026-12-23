@@ -167,6 +167,9 @@
     function action(label, run, desc, icon) { return { type: "action", label: label, run: run, desc: desc, icon: icon }; }
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
+    /* v8.9.210 (LG): a row that needs root on Samsung but has an honest, working answer on webOS (the alert check, the
+       in-app adhan test) must stay pressable on LG, where it explains the platform instead of being greyed out. */
+    function vetroUnlessLG(item) { if (!global.IS_WEBOS) item.vetro = true; return item; }
     /* v8.9.123: the HDMI recording used to live only inside its START row, so the SHOW screen could only tell the user to
        "press START" with no way to do it from there. The command is one function now, called from both places. */
     function startHdmiRec() {
@@ -1595,7 +1598,7 @@
                     }, function (e) { APL.toast(e.message); });
                 }, APL.t("Syncs Azan prayer and task audio files to persistent root storage (/opt/usr/home/owner/APL/bg/sounds/)."), "speaker")),
 
-                vetro(action(APL.t("Play a Test Alert"), function () {
+                vetroUnlessLG(action(APL.t("Play a Test Alert"), function () {
                     APL.alert({
                         title: APL.t("Play a Test Alert"),
                         message: APL.t("Choose how you want to test the alert sound:"),
@@ -1609,7 +1612,8 @@
                                     APL.bgAudio.playAlert("dhuhr").catch(function (e) { APL.toast(e.message); });
                                 }
                             } },
-                            { label: APL.t("Play in 8s (Background Test)"), run: function () {
+                            /* v8.9.210 (LG): nothing waits in the background on webOS, so the eight-second test is not offered there */
+                            ...(global.IS_WEBOS ? [] : [{ label: APL.t("Play in 8s (Background Test)"), run: function () {
                                 /* v8.7.35: the TV's root daemon waits and plays, so it works while another app is in front */
                                 if (!APL.prayerAlert || !APL.prayerAlert.testLater) { APL.toast(APL.t("Daemon could not play alert")); return; }
                                 APL.prayerAlert.testLater("dhuhr", 8).then(function (ok) {
@@ -1617,12 +1621,24 @@
                                 }, function (e) {
                                     if (APL.toast) APL.toast((e && e.message) || APL.t("Alert failed"));
                                 });
-                            } }
+                            } }])
                         ]
                     });
-                }, APL.t("Plays the short alert sound through the root supervisor daemon even outside the launcher."), "speaker")),
+                }, global.IS_WEBOS
+                    ? APL.t("Plays the adhan sound now, inside the launcher (the only place it can play on this screen).")
+                    : APL.t("Plays the short alert sound through the root supervisor daemon even outside the launcher."), "speaker")),
 
-                vetro(action(APL.t("Alert Readiness Check"), function () {
+                vetroUnlessLG(action(APL.t("Alert Readiness Check"), function () {
+                    /* v8.9.210 (LG): there is no daemon, socket or system alarm here, so the Samsung report would be three
+                       lines about things the platform cannot have. On LG the check says what is true and stops. */
+                    if (global.IS_WEBOS) {
+                        var alLG = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
+                        var lgMsg = (alLG && alLG.off ? APL.t("• Alerts are switched off in settings.")
+                                                      : APL.t("• Alerts are switched on for the prayer times in Settings.")) + "\n" +
+                            APL.t("• On this screen (LG) the adhan plays while the launcher is open. webOS gives an app no alarm and no background service, so nothing can open the launcher at a prayer time or play behind another app.");
+                        APL.alert({ title: APL.t("Alert Readiness Check"), message: lgMsg, buttons: [{ label: APL.t("OK") }] });
+                        return;
+                    }
                     APL.toast(APL.t("Checking Vetro, daemon and Pulse…"), true);
                     if (APL.bgAudio && APL.bgAudio.health) {
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
@@ -1653,17 +1669,6 @@
                                 al.route === "daemon" ? APL.t("• System alarms: not needed — the root service plays the alert") :
                                 al.scheduled > 0 ? APL.t("✓ System alarms: ready ({n} registered)", { n: arN(al.scheduled) }) :
                                 APL.t("⚠ System alarms: available, but none is registered — no alert while another app is on the screen");
-                            /* v8.9.210 (LG): this screen was written for a Samsung TV, where root keeps a daemon alive. An
-                               LG screen has no daemon, no Pulse socket and no system alarm, and the report said "Stopped",
-                               "Missing" and "Active 24/7" - three lines that describe things the platform cannot have.
-                               On LG it says what really happens: the adhan plays while the launcher is open. */
-                            if (global.IS_WEBOS) {
-                                var lgMsg = (soundsGood ? APL.t("✓ Alert Sound Files: Verified & Synced") : APL.t("✗ Alert Sound Files: Not on the TV yet")) + "\n" +
-                                    (al && al.off ? APL.t("• Alerts are switched off in settings.") : APL.t("• Alerts are switched on for the prayer times in Settings.")) + "\n" +
-                                    APL.t("• On this screen (LG) the adhan plays while the launcher is open. webOS gives an app no alarm and no background service, so nothing can open the launcher at a prayer time or play behind another app.");
-                                APL.alert({ title: APL.t("Alert Readiness Check"), message: lgMsg, buttons: [{ label: APL.t("OK") }] });
-                                return;
-                            }
                             var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") +
                                       (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
@@ -1943,8 +1948,8 @@
                 menu(APL.t("Samsung Services"), "shield", [
                     vetro(action(APL.t("Block All"), function () { APL.services.cutAll(); },
                         APL.t("Stops the Samsung services below from starting. They go away at the screen's next full restart. Nothing is uninstalled."), "shield")),
-                    action(APL.t("Restore All"), function () { APL.services.restoreAll(); },
-                        APL.t("Brings back what was blocked here, at the screen's next start-up."), "shield")
+                    vetro(action(APL.t("Restore All"), function () { APL.services.restoreAll(); },
+                        APL.t("Brings back what was blocked here, at the screen's next start-up."), "shield"))
                 ].concat(APL.services.groups.map(function (g) {
                     return { type: "service", label: g.label, group: g, desc: g.desc };
                 })), APL.t("Stops what the launcher no longer needs from starting.")),
