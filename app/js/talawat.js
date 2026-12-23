@@ -798,7 +798,7 @@
         murattal: ["المصحف المرتل", "Murattal mushaf"],
         mahafil: ["محافل خارجية وحفلات", "Assemblies and concerts"],
         radio: ["التلاوات الإذاعية المتفرقة", "Scattered radio recitations"],
-        ibtihal: ["ابتهالات", "Supplications"],
+        ibtihal: ["ابتهالات الاستوديو", "Studio supplications"],
         mutafarriqa: ["تسجيلات متنوعة", "Mixed recordings"]
     };
     function buildSections(list) {
