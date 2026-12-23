@@ -1540,7 +1540,7 @@
         /* a recording of the Majlis al-Qurra source carries no ayah timing: its segments sit behind a signed-in,
            Turnstile-checked session, so nothing here knows when an ayah starts. It gets the record and the name,
            never a verse: a verse a second out of place is worse than no verse at all. */
-        if (a.majlis) {
+        if (a.majlis || /^majlis-/.test(String(a.id || ""))) {
             REEL.mode = "vinyl";
             REEL.name = a.title || "";
             reelVinyl(a, who);

@@ -578,9 +578,9 @@ assert.ok(/body\.screensaver-active \.tlw-reel/.test(cssCustom) && /body\.mihrab
 /* ---------- a Majlis track has no timing, so it never shows a verse ---------- */
 var srcM2 = read("talawat.js");
 var runBody = srcM2.slice(srcM2.indexOf("function reelRun(a, who)"), srcM2.indexOf("function reelPaintWork"));
-assert.ok(/if \(a\.majlis\) \{[\s\S]{0,320}?REEL\.mode = "vinyl"/.test(runBody), "a Majlis recording goes to the record screen, never to a verse");
-assert.ok(/if \(a\.majlis\) \{[\s\S]{0,320}?reelVinyl\(a, who\)[\s\S]{0,120}?return;/.test(runBody), "and it returns before the text path can run");
-assert.ok(runBody.indexOf("if (a.majlis)") < runBody.indexOf("reelPaint(T("), "the guard comes before the first verse is painted");
+assert.ok(/if \(a\.majlis[\s\S]{0,60}?REEL\.mode = "vinyl"/.test(runBody), "a Majlis recording goes to the record screen, never to a verse");
+assert.ok(/if \(a\.majlis[\s\S]{0,600}?reelVinyl\(a, who\)[\s\S]{0,120}?return;/.test(runBody), "and it returns before the text path can run");
+assert.ok(runBody.indexOf("if (a.majlis") < runBody.indexOf("reelPaint(T("), "the guard comes before the first verse is painted");
 var MJ2 = MJ.reciters;
 var noTiming = 0, withTiming = 0;
 MJ2.forEach(function (r) { (r.tracks || []).forEach(function (t) {
@@ -588,3 +588,12 @@ MJ2.forEach(function (r) { (r.tracks || []).forEach(function (t) {
 }); });
 assert.strictEqual(withTiming, 0, "no track in the package carries ayah timings, so none may show a verse");
 assert.ok(noTiming > 14000, "every one of the " + noTiming + " Majlis recordings is in the record mode");
+
+/* ---------- the Majlis guard sits on the one road every reel takes ---------- */
+var srcPaths = read("talawat.js");
+var callers = (srcPaths.match(/openReelFor\(/g) || []).length;
+assert.ok(callers <= 4 && callers >= 2, "every reel is opened through openReelFor, from the list row and the long press (" + callers + ")");
+assert.strictEqual((srcPaths.match(/reelRun\(/g) || []).length, 2, "reelRun is reached from openReelFor only");
+assert.ok(/if \(a\.majlis \|\| \/\^majlis-\//.test(srcPaths), "the guard also recognises a Majlis recording by its id, so a copy that lost the flag still never shows a verse");
+assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(srcPaths), "the list row, the search result and the author list all go through the same opener");
+assert.ok(!/reelExact\(1\);[\s\S]{0,40}?function reelRun/.test(srcPaths), "no path reaches a verse before the guard");
