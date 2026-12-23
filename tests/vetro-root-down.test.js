@@ -12,6 +12,7 @@ var code = sys.slice(a, b) + "\n" + sys.slice(c, d) +
 
 var calls = 0, now = 1000000;
 var ctx = {
+    global: {},                       /* v8.9.267: system.js reads global.IS_WEBOS; without it the sandbox threw before any check ran */
     APL: { t: function (x) { return x; } },
     Date: { now: function () { return now; } },
     vetroPost: function () { calls++; return Promise.resolve({ output: "ok" }); }

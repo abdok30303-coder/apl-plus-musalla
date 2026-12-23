@@ -14,15 +14,27 @@ function urls(text) {
     return (text.match(/https?:\/\/[^"\\\s]+/g) || []);
 }
 
-var MAJLIS = read("majlis-data.js");
 var IBTIHALAT = read("ibtihalat-data.js");
 var TALAWAT = read("talawat.js");
 
+/* v8.9.267 (LG): the Majlis catalogue ships split - an index plus one file per reciter - so this reads all of it
+   the same way the page does, and the checks below still cover every link in the package. */
+function loadMajlis() {
+    var dir = path.join(__dirname, "..", "app", "data", "majlis");
+    var idx = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8"));
+    idx.reciters.forEach(function (r) {
+        r.tracks = JSON.parse(fs.readFileSync(path.join(dir, r.slug + ".json"), "utf8")).tracks || [];
+    });
+    return idx;
+}
+var MAJLIS_OBJ = loadMajlis();
+var MAJLIS = JSON.stringify(MAJLIS_OBJ);
+
 /* ---- 1. both data files are there and carry the counts the launcher promises ---- */
-assert.ok(/window\.APL_MAJLIS/.test(MAJLIS), "majlis-data.js defines APL_MAJLIS");
+assert.ok(/window\.APL_MAJLIS/.test(TALAWAT) && /data\/majlis\/index\.json/.test(TALAWAT), "the page reads the Majlis index from the package");
 assert.ok(/window\.APL_IBTIHALAT/.test(IBTIHALAT), "ibtihalat-data.js defines APL_IBTIHALAT");
 
-var majlis = JSON.parse(MAJLIS.slice(MAJLIS.indexOf("window.APL_MAJLIS = ") + "window.APL_MAJLIS = ".length).replace(/;\s*$/, ""));
+var majlis = MAJLIS_OBJ;
 var ibt = JSON.parse(IBTIHALAT.slice(IBTIHALAT.indexOf("window.APL_IBTIHALAT = ") + "window.APL_IBTIHALAT = ".length).replace(/;\s*$/, ""));
 
 assert.strictEqual(majlis.reciters.length, 44, "44 reciters in the Majlis source");
@@ -43,7 +55,7 @@ var notMp3 = media.filter(function (u) { return !/\.mp3(\?|$)/i.test(u); });
 assert.deepStrictEqual(notMp3.slice(0, 5), [], "every recording link ends in .mp3");
 
 /* ---- 3. no HLS anywhere in the shipped data ---- */
-assert.strictEqual((MAJLIS.match(/m3u8/gi) || []).length, 0, "no .m3u8 in majlis-data.js");
+assert.strictEqual((MAJLIS.match(/m3u8/gi) || []).length, 0, "no .m3u8 anywhere in the Majlis data");
 assert.strictEqual((IBTIHALAT.match(/m3u8/gi) || []).length, 0, "no .m3u8 in ibtihalat-data.js");
 
 /* ---- 4. the HLS branch in talawat.js is still there, untouched, for the day a source needs it ---- */

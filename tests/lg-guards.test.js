@@ -19,18 +19,20 @@ var GUARDS = {
         "Not on this screen (LG)",                    // root features name the limit (8.9.207)
         "function closeApps",                         // closing apps through the manager (8.9.208)
         "com.webos.app.settings",                     // the screen's own settings (8.9.213)
-        "var noVetro = !!global.IS_WEBOS"             // no root is known up front (8.9.209)
+        "var noVetro = !!global.IS_WEBOS",            // no root is known up front (8.9.209)
+        "APL.dim.black(true)"                         // sleep blacks the picture out itself (8.9.267)
     ],
     "app/js/sources.js": ['global.IS_WEBOS && c.type === "HDMI"'],
     "app/js/switcher.js": ["sys.closeApps"],
     "app/js/search.js": ["canClose"],
     "app/js/settings.js": ["vetroMissingText"],
-    "app/js/settings-tree.js": ["vetroUnlessLG"],
+    "app/js/settings-tree.js": ["vetroUnlessLG", "lgPrune", "LG_GONE", "lgAlertNote"],        // 8.9.267: the rows that cannot work on webOS are not built
     "app/js/kid-limits.js": ["العدّاد بيمشي والتطبيق مفتوح بس"],
-    "app/js/controlcenter.js": ["The screen's own settings are open."],
+    "app/js/controlcenter.js": ["The screen's own settings are open.", "var DIM_MAX = 70", "function dimBlack"],   // 8.9.267: brightness is a real dim layer on LG
     "app/js/backup.js": ["function isLG()"],
     "app/js/updater.js": ["isLG()", "lg-repo", "staged-no-manifest"],
-    "app/js/launcher.js": ["v8.9.208 (LG)"]
+    "app/js/launcher.js": ["v8.9.208 (LG)"],
+    "app/js/talawat.js": ["function majlisTracks(rec, done)"]            // 8.9.267: the majlis catalogue ships split, one file per reciter
 };
 
 var missing = [];

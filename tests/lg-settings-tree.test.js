@@ -1,6 +1,7 @@
-/* node tests/lg-settings-tree.test.js - the Samsung-only menu is not offered on an LG screen.
-   The whole "Vetro Root Controls" menu is about root on a Samsung TV through Vetro: an LG screen has neither, so every row in
-   it could only say "not on this screen". On LG the menu is left out of the tree entirely; Samsung keeps it untouched.
+/* node tests/lg-settings-tree.test.js - the Samsung-only rows are not offered on an LG screen.
+   Everything in "Vetro Root Controls" that needs root on a Samsung TV through Vetro is left out of the LG tree; what is left
+   in that menu (the alert check and the in-app adhan test, which do work on webOS) stays, under a name that does not promise
+   root. v8.9.267 also took the Game Mode, Kid Mode Limits and Volume/Mute rows out on LG. Samsung keeps its tree untouched.
    This builds the real settings tree on both platforms. */
 "use strict";
 var fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
@@ -43,7 +44,26 @@ var sam = buildTree(false);
 var lg = buildTree(true);
 
 assert.ok(sam.indexOf("Vetro Root Controls") >= 0, "a Samsung screen still offers the Vetro Root Controls menu");
-assert.ok(lg.indexOf("Vetro Root Controls") >= 0, "the LG tree keeps the menu, because the alert check and the adhan test live in it");
+/* v8.9.267: the menu is not dropped (the alert check and the adhan test live in it) and not left under a name that
+   promises root it cannot deliver - it is renamed on LG, and every root-only row inside it is gone. */
+assert.strictEqual(lg.indexOf("Vetro Root Controls"), -1, "an LG screen is not offered Vetro Root Controls");
+assert.ok(lg.indexOf("فحص التنبيه والأذان") >= 0, "the LG menu is named for what is left in it");
+function labels(json) {
+    var out = [];
+    (function walk(n) {
+        if (Array.isArray(n)) return n.forEach(walk);
+        if (!n || typeof n !== "object") return;
+        if (n.label) out.push(n.label);
+        if (n.children) walk(n.children);
+    })(JSON.parse(json));
+    return out;
+}
+var lgL = labels(lg), samL = labels(sam);
+["Volume", "Mute", "Game Mode", "قيود وضع الطفل"].forEach(function (k) {
+    assert.strictEqual(lgL.indexOf(k), -1, k + " is not built on LG");
+    assert.ok(samL.indexOf(k) >= 0, k + " is still there on Samsung");
+});
+assert.ok(lgL.indexOf("Auto Volume") >= 0, "the rows that do work are untouched (Auto Volume)");
 assert.strictEqual(sam.indexOf("About Vetro") >= 0, true, "a Samsung screen still explains what Vetro is");
 assert.strictEqual(lg.indexOf("About Vetro"), -1, "an LG screen is not told about a Samsung-only root tool");
 /* the rest of the tree is still there: the LG tree is large and keeps the ordinary pages */
