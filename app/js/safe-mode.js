@@ -107,8 +107,6 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.275: (LG) مزامنة مع سامسونج 8.9.274 — كارت الحكمة ٧٦٠×٣٠٠ والخط ٣٦px ثابتين، والـfitter مابقاش يكتب font-size ولا عرض خالص، فالحكمة بتتبدل بدل ما تتصغّر.",
-                "✔ 8.9.274:  كارت الحكمة ثابت تمامًا: ٧٦٠×٣٠٠ والخط ٣٦px مهما كانت الحكمة — اتشال الـfitter اللي كان بيغيّر المقاس والخط.",
                 "✔ 8.9.274: (LG) مزامنة مع سامسونج 8.9.273 — كارت الحكمة: الخط ٣٦px والأرضية ٣٤px (كان بينزل لـ١٥ فكان بيبقى صغير)، سطر المصدر رجع، والحكمة الطويلة بتتبدل بدل ما تتصغّر.",
                 "✔ 8.9.273:  خط الحكمة رجع كبير (٣٦px وأرضية ٣٤px — مش بينزل تحتها)، والحكمة الطويلة بتتبدل بأقصر بدل ما الخط يصغر، وسطر المصدر رجع يبان.",
                 "✔ 8.9.273: (LG) مزامنة مع سامسونج 8.9.272 — كارت الحكمة بقى ٧٦٠×٣٠٠ بأربع سطور من غير قص، ١٢ خلفية اتعاد ضغطها فالحزمة نزلت حوالي ١.٣ ميجا، والفرنساوي بقى كامل (٣٤ مفتاح اتضافوا، وأي نص جديد من غير ترجمة بيفشّل البناء).",
@@ -306,7 +304,6 @@
         "\u2714 \u0627\u0644\u0637\u0642\u0633 \u0645\u0628\u0642\u0627\u0634 \u064a\u0639\u0631\u0636 \u0642\u0631\u0627\u0621\u0629 \u0645\u062f\u064a\u0646\u0629 \u062a\u0627\u0646\u064a\u0629 \u0628\u0639\u062f \u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u0645\u062f\u064a\u0646\u0629 \u0623\u0648 \u0627\u0644\u0648\u062d\u062f\u0629",
         "\u2714 \u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u0648\u0627\u0644\u0637\u0642\u0633 \u0644\u0644\u0639\u0627\u0644\u0645 \u0643\u0644\u0647 (\u0645\u062f\u0646 \u0648\u062f\u0648\u0644 \u0628\u0637\u0631\u064a\u0642\u0629 \u062d\u0633\u0627\u0628 \u0643\u0644 \u0628\u0644\u062f)",
         "\u2714 \u0645\u062f\u0641\u0639 \u0631\u0645\u0636\u0627\u0646 \u0627\u062a\u0635\u0644\u062d \u0641\u064a \u062c\u062f\u0648\u0644 \u0627\u0644\u062e\u062f\u0645\u0629 \u0627\u0644\u062e\u0644\u0641\u064a\u0629\u060c \u0648\u0632\u0631\u0651 \u0645\u0633\u062a\u0642\u0644 \u0644\u062a\u062c\u0631\u0628\u0629 \u0627\u0644\u0645\u062f\u0641\u0639 \u0644\u0648\u062d\u062f\u0647",
-                "✔ 8.9.274:  the wisdom card is fully fixed: 760x300 and 36px type whatever the wisdom - the fitter that changed the size and the font is gone.",
         "\u2714 \u0633\u0648\u0631\u0629 \u0627\u0644\u0643\u0647\u0641 \u0648\u062a\u0643\u0628\u064a\u0631\u0627\u062a \u0627\u0644\u0639\u064a\u062f: \u0645\u0646 \u0645\u0644\u0641 APL-Audio \u0623\u0648\u0644\u0627\u064b\u060c \u0648\u0644\u0648 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f \u062a\u0634\u063a\u0644 \u0623\u0648\u0646\u0644\u0627\u064a\u0646",
                 "✔ 8.9.273:  the wisdom type is big again (36px, with a hard 34px floor it may never go under); a long wisdom is swapped for a shorter one instead of shrinking the font, and the source line is back.",
         "\u2714 \u0643\u0644\u0627\u0645 \u0627\u0644\u0645\u0635\u062d\u0641 \u0648\u0627\u0644\u062a\u0641\u0633\u064a\u0631 \u0645\u0634 \u0628\u064a\u062a\u0642\u0637\u0639 \u0645\u0646 \u0627\u0644\u062c\u0646\u0628",
@@ -317,7 +314,6 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.275: (LG) synced with Samsung 8.9.274 - the wisdom card is a fixed 760x300 with a fixed 36px font, and the fitter no longer writes font-size or width at all, so a long wisdom is replaced instead of shrunk.",
                 "✔ 8.9.274: (LG) synced with Samsung 8.9.273 - the wisdom card keeps a 36px font with a 34px floor instead of shrinking to 15, its source line is back, and a long wisdom is replaced rather than squeezed.",
                 "✔ 8.9.273: (LG) synced with Samsung 8.9.272 - the wisdom card is 760x300 with four lines and no clipping, twelve wallpapers were recompressed so the package dropped by about 1.3 MB, and French is complete (34 keys added, and any new string without a translation now fails the build).",
                 "✔ 8.9.271: (LG) synced with Samsung 8.9.270 - a wallpaper from a USB stick, copied onto the TV first so the stick can be pulled out without breaking the picture. On LG the row is not built: webOS gives an app no way to enumerate or read a USB stick without root.",

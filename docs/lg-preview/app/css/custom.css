@@ -2049,11 +2049,22 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     padding: calc(16px * var(--hekam-scale, 1)) calc(34px * var(--hekam-scale, 1));
     transition: opacity 240ms ease, transform 240ms ease;
     box-sizing: border-box;
-    width: auto;
-    max-width: 1100px;
-    min-width: 440px;
+    /* v8.9.273: one fixed card on a 1080p screen - 760 x 300, four lines of wisdom and one reserved source line -
+       so the Home Screen never shifts while the wisdom changes. A wisdom that does not fit is not shown (see
+       hkForCard): nothing is cut with an ellipsis.
+       The type is BIG on purpose (read from 3 m): --hekam-min is the floor, and the fitter in home-status.js may
+       never go under it. A wisdom that would need a smaller font is not shown - the font never shrinks to fit. */
+    width: 760px;
+    max-width: 760px;
+    min-width: 0;
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     text-align: center;
 }
+.hekam-widget .sx-ayah__t { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 4; overflow: hidden; }
+.hekam-widget .sx-ayah__s { min-height: 1.5em; }
 .theme-light .hekam-widget {
     background: rgba(255, 255, 255, 0.68);
     border: 1px solid rgba(0, 0, 0, 0.12);
@@ -2087,8 +2098,9 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 
 .hekam-w__inner { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .hekam-w__text {
-    font-size: calc(24px * var(--hekam-scale, 1));
-    line-height: 1.65;
+    --hekam-min: 34px;   /* v8.9.273: the readable floor on a 1080p screen (scaled by screen height in the fitter) */
+    font-size: calc(36px * var(--hekam-scale, 1));
+    line-height: 1.5;
     font-weight: 700;
     color: var(--hekam-color, #ffffff);
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 16px var(--hekam-glow, rgba(255, 255, 255, 0.2));
@@ -2099,6 +2111,18 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     color: var(--hekam-color, #1d1d1f);
     text-shadow: none;
 }
+/* v8.9.273: the source line under the wisdom - always there, with its own reserved line so the card never jumps */
+.hekam-w__ref {
+    font-size: calc(21px * var(--hekam-scale, 1));
+    line-height: 1.4;
+    min-height: 1.4em;
+    margin-top: 10px;
+    opacity: .82;
+    color: var(--hekam-color, #ffffff);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+.theme-light .hekam-w__ref { color: var(--hekam-color, #1d1d1f); text-shadow: none; }
+body.mihrab-active .hekam-w__ref { color: var(--hekam-color, #ffe9b8) !important; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8) !important; }
 
 /* Colors */
 .hekam-widget--color-gold   { --hekam-color: #ffd700; --hekam-glow: rgba(255, 215, 0, 0.45); }

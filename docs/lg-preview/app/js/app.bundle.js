@@ -2446,6 +2446,13 @@ window.APL_LANG_AR_EXTRA = {
     "This input isn't available on this screen": "المدخل ده مش متاح على الشاشة دي",
     "The screen refused to open its settings": "الشاشة رفضت تفتح إعداداتها",
     "The screen refused to turn off": "الشاشة رفضت تقفل",
+    "Use a Picture from a USB Stick": "استخدم صورة من فلاشة USB",
+    "USB wallpapers are not available in this build": "خلفيات USB مش متاحة في النسخة دي",
+    "No USB stick is connected": "مفيش فلاشة USB متوصّلة",
+    "No JPG or PNG pictures on the stick (8 MB at most)": "مفيش صور JPG أو PNG على الفلاشة (٨ ميجا بحد أقصى)",
+    "The first picture on the stick is copied onto the TV, and the wallpaper becomes that copy - the stick can then be removed. Pictures: {n}.": "أول صورة على الفلاشة بتتنسخ على التلفزيون، والخلفية بتبقى النسخة دي — وبعدها تقدر تشيل الفلاشة. عدد الصور: {n}.",
+    "Use the first one": "استخدم أول واحدة",
+    "JPG or PNG, up to 8 MB. The picture is copied to the TV, so pulling the stick out later changes nothing.": "JPG أو PNG بحد أقصى ٨ ميجا. الصورة بتتنسخ على التلفزيون، فشيل الفلاشة بعدها مش بيغيّر حاجة.",
     "App dimming": "تعتيم التطبيق",
     "Brightness unavailable right now": "السطوع غير متوفر حالياً",
     "Can't launch the app": "تعذر تشغيل التطبيق",
@@ -3268,6 +3275,21 @@ window.APL_LANG_FR = {
  "Works only while kid mode is on.\n": "Fonctionne seulement quand le mode enfant est activé.\n",
  "Note: the Samsung buttons (Home / Source) are not locked.\n": "Remarque : les touches Samsung (Accueil / Source) ne sont pas verrouillées.\n",
  "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.\n": "Remarque : le compteur tourne seulement quand le lanceur est ouvert (cet écran ne donne pas de service d'arrière-plan à une application), et les touches du téléviseur (Accueil) ne sont pas verrouillées.\n",
+ "The screen's own settings are open.": "Les réglages du téléviseur sont ouverts.",
+ "The screen refused to close the app": "Le téléviseur a refusé de fermer l'application",
+ "Plays the adhan sound now, inside the launcher (the only place it can play on this screen).": "Joue le son de l'adhan maintenant, dans le lanceur (le seul endroit où il peut jouer sur cet écran).",
+ "• Alerts are switched off in settings.": "• Les alertes sont désactivées dans les réglages.",
+ "• Alerts are switched on for the prayer times in Settings.": "• Les alertes sont activées pour les heures de prière dans les Réglages.",
+ "• On this screen (LG) the adhan plays while the launcher is open. webOS gives an app no alarm and no background service, so nothing can open the launcher at a prayer time or play behind another app.": "• Sur cet écran (LG), l'adhan se joue quand le lanceur est ouvert. webOS ne donne pas d'alarme ni de service d'arrière-plan à une application : rien ne peut ouvrir le lanceur à l'heure de la prière ni jouer derrière une autre application.",
+ "Shows whether the alert sound files are on this screen and how the adhan plays on an LG TV.": "Indique si les fichiers sonores d'alerte sont sur cet écran et comment l'adhan se joue sur un téléviseur LG.",
+ "Not on this screen (LG): webOS gives an app no system alarm.": "Pas sur cet écran (LG) : webOS ne donne pas d'alarme système à une application.",
+ "Not on this screen (LG): it needs root, and webOS gives an app no root.": "Pas sur cet écran (LG) : il faut root, et webOS ne donne pas root à une application.",
+ "Not on this screen (LG): this needs root, and webOS gives an app no root.": "Pas sur cet écran (LG) : cela demande root, et webOS ne donne pas root à une application.",
+ "This input isn't available on this screen": "Cette entrée n'est pas disponible sur cet écran",
+ "The screen refused to open its settings": "Le téléviseur a refusé d'ouvrir ses réglages",
+ "The screen refused to turn off": "Le téléviseur a refusé de s'éteindre",
+ "App dimming": "Atténuation de l'application",
+ "On LG TVs the adhan does not play while the app is closed. Do not rely on the app alone for prayer times.": "Sur les téléviseurs LG, l'adhan ne se joue pas quand l'application est fermée. Ne comptez pas uniquement sur l'application pour les heures de prière.",
  "Brightness": "Luminosité",
  "Quran Radio": "Radio du Coran",
  "Recitations": "Récitations",
@@ -6870,6 +6892,40 @@ window.APL_LANG_FR = {
  "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "Activé (par défaut) : ouvrir une entrée HDMI depuis le lanceur active le mode Jeu de l'écran pour cette entrée, donc une console ou un PC joue avec moins de retard. Désactivé : l'entrée reste telle que l'écran la laisse.",
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "Réduit le retard des consoles et des PC sur HDMI et USB-C. OK pour changer. Chaque entrée garde le sien : activez-le une fois sur l'entrée de la console et il revient à chaque bascule.",
     "Not on an input: this choice is not kept for one": "Pas sur une entrée : ce choix n'est gardé pour aucune",
+ "The screen did not answer the app list after {n} tries ({s} s)": "L'écran n'a pas répondu à la liste des applis après {n} tentatives ({s} s)",
+ "showing the last list the screen gave": "affichage de la dernière liste fournie par l'écran",
+ "no saved list: the screen gave no apps": "aucune liste enregistrée : l'écran n'a donné aucune appli",
+ "Memory could not be read": "Impossible de lire la mémoire",
+ "{n} apps closed": "{n} applis fermées",
+ "{n} app closed": "{n} appli fermée",
+ "{mb} MB freed": "{mb} Mo libérés",
+ "no measurable change in available memory": "aucun changement mesurable de la mémoire disponible",
+ "Recitation": "Récitation",
+ "The screen has not answered the app list yet": "L'écran n'a pas encore répondu à la liste des applis",
+ "Chess (two players)": "Échecs (deux joueurs)",
+ "Red{n}": "Red{n}",
+ "Use a Picture from a USB Stick": "Utiliser une image d'une clé USB",
+ "USB wallpapers are not available in this build": "Les fonds d'écran USB ne sont pas disponibles dans cette version",
+ "No USB stick is connected": "Aucune clé USB connectée",
+ "No JPG or PNG pictures on the stick (8 MB at most)": "Aucune image JPG ou PNG sur la clé (8 Mo maximum)",
+ "The first picture on the stick is copied onto the TV, and the wallpaper becomes that copy - the stick can then be removed. Pictures: {n}.": "La première image de la clé est copiée sur le téléviseur, et le fond d'écran devient cette copie : la clé peut ensuite être retirée. Images : {n}.",
+ "Use the first one": "Utiliser la première",
+ "JPG or PNG, up to 8 MB. The picture is copied to the TV, so pulling the stick out later changes nothing.": "JPG ou PNG, jusqu'à 8 Mo. L'image est copiée sur le téléviseur : retirer la clé ensuite ne change rien.",
+ "Adhan Return Log": "Journal des retours de l'adhan",
+ "No adhan has tried to go back to a source since this version was installed.": "Aucun adhan n'a tenté de revenir à une source depuis l'installation de cette version.",
+ "The last five times the adhan card tried to go back to what was on screen: PASS when the screen took it, FAIL when it gave up after twenty seconds.": "Les cinq dernières fois où la carte de l'adhan a tenté de revenir à ce qui était à l'écran : PASS quand l'écran l'a repris, FAIL quand elle a abandonné après vingt secondes.",
+ "Vetro did not start a pairing": "Vetro n'a pas lancé d'appairage",
+ "Vetro showed no pairing code": "Vetro n'a affiché aucun code d'appairage",
+ "Vetro refused the pairing": "Vetro a refusé l'appairage",
+ "Vetro needs pairing": "Vetro doit être appairé",
+ "pairing from the launcher failed": "l'appairage depuis le lanceur a échoué",
+ "no reason given": "aucune raison donnée",
+ "unreadable answer": "réponse illisible",
+ "{n} tries in {ms} ms": "{n} tentatives en {ms} ms",
+ "Vetro did not answer after the restart": "Vetro n'a pas répondu après le redémarrage",
+ "Vetro's root did not accept the restart": "Le root de Vetro n'a pas accepté le redémarrage",
+ "The screen did not accept the service start": "L'écran n'a pas accepté le démarrage du service",
+ "Vetro's root: {why}": "Root de Vetro : {why}",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -12069,6 +12125,11 @@ window.APL_CATALOG = [
     var hkIndex = null, hkIndexLoading = false, hkTotal = 0;
     var hkSecCache = {}, hkSecOrder = [], hkSecLoading = {};
     var HK_MAXLEN = 500;
+    /* v8.9.271 / v8.9.273: the Home-screen card is a fixed 760x300 with four lines at a big font (36px, floor 34px).
+       A wisdom that cannot fit there is not shown shortened and is never cut with "...": the card asks for one that
+       fits, and only when none does it says nothing. The font never shrinks to make a long wisdom fit - a shorter
+       wisdom is picked instead (132 characters is the most that fits in four lines at 36px on a 1080p screen). */
+    var HK_CARD_MAXLEN = 132;
     function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function pickFromSection(sec, d) {
         var items = d && d.items;
@@ -12197,7 +12258,7 @@ window.APL_CATALOG = [
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
         /* v8.9.9: no category caption under the wisdom — only the source citation, and only where there is one */
-        var cite = cur.ref ? '<div class="sx-ayah__s">' + esc(cur.ref) + '</div>' : "";
+        var cite = (cur.ref || cur.sec) ? '<div class="sx-ayah__s">' + esc(cur.ref || cur.sec) + '</div>' : "";
         return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div>' + cite + '</div>';
     }
     /* v8.6.4: the launcher is back on the Home Screen (from an app, HDMI or a page): a new random wisdom. Calls that arrive in a burst
@@ -12360,6 +12421,28 @@ window.APL_CATALOG = [
         }
     }
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
+    /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
+    function hkFitsCard(t) { return String(t || "").length <= HK_CARD_MAXLEN; }
+    /* v8.9.273: the source line is part of the card, so a wisdom that carries one is preferred - and when none of the
+       fitting ones has a citation, the section name stands in for it (the card is never left without its source). */
+    function hkForCard() {
+        var cur = hekamCur || hekamPick();
+        if (cur && hkFitsCard(cur.text) && cur.ref) return cur;
+        var ids = hkSecOrder.slice(), pass, i, j, d, items;
+        for (pass = 0; pass < 2; pass++) {   /* pass 0: with a citation, pass 1: any that fits */
+            for (i = 0; i < ids.length; i++) {
+                d = hkSecCache[ids[i]];
+                items = (d && d.items) || [];
+                for (j = 0; j < items.length; j++) {
+                    if (!items[j] || !items[j].text || !hkFitsCard(items[j].text)) continue;
+                    if (pass === 0 && !items[j].ref) continue;
+                    hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
+                    return hekamCur;
+                }
+            }
+        }
+        return cur && hkFitsCard(cur.text) ? cur : null;
+    }
     function updateHekamWidget() {
         /* leaving "both": the wisdom goes back to its own place (placeHadithUnderWisdom had lifted it) */
         if (widgetMode() !== "both" && hekamBox) { hekamBox.style.bottom = ""; hekamBox.style.top = ""; hadithBaseBottom = null; }
@@ -12381,7 +12464,7 @@ window.APL_CATALOG = [
             return;
         }
         if (!hkIndex && !hekamCache) { loadHekam(); return; }
-        var it = hekamCur || hekamPick();
+        var it = hkForCard();
         if (!it) return;
         /* v8.9.8: in the full-screen widget the wisdom is a layer of the unified frame: no standalone card, no inline row, whatever the placement */
         if (!ssActive && frameWide()) {
@@ -12424,8 +12507,12 @@ window.APL_CATALOG = [
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
+        /* v8.9.273: the source line is back under the wisdom - the citation when the wisdom has one, the section name
+           otherwise, so the card always says where the words come from. */
+        var cite = String(it.ref || it.sec || "");
         hb.innerHTML = '<div class="hekam-w__inner">' +
             '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__ref"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(cite) + '</div>' +
         '</div>';
         fitHekam(hb, scale, pos, ssActive);
     }
@@ -12483,8 +12570,16 @@ window.APL_CATALOG = [
             var sbx = stageBox(), vw = sbx.w, vh = sbx.h;
             var mihrab = !!(document.body && document.body.classList.contains("mihrab-active"));
             var centered = ssActive || pos === "above-dock" || pos === "top-center" || pos === "bottom-center";
-            var fs = mihrab ? 28 : ssActive ? 23 : Math.round(24 * (scale / 100));
-            var min = Math.max(15, Math.round(vh / 72));
+            /* v8.9.273: the type starts big and NEVER goes under the readable floor (--hekam-min in custom.css, 34px on a
+               1080p screen, scaled by the screen height). The font does not shrink to make a long wisdom fit - the card
+               asks for a shorter one instead (hkForCard). The floor used to be vh/72, which is 15px on a 1080p TV. */
+            var floorCss = 34;
+            try {
+                var minv = window.getComputedStyle(txt).getPropertyValue("--hekam-min");
+                if (minv && parseFloat(minv) > 0) floorCss = parseFloat(minv);
+            } catch (eMin) {}
+            var min = Math.max(20, Math.round(floorCss * vh / 1080));
+            var fs = Math.max(min, mihrab ? 28 : ssActive ? 26 : Math.round(36 * (scale / 100)));
             var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
             var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
             var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
@@ -37062,6 +37157,11 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.274: (LG) مزامنة مع سامسونج 8.9.273 — كارت الحكمة: الخط ٣٦px والأرضية ٣٤px (كان بينزل لـ١٥ فكان بيبقى صغير)، سطر المصدر رجع، والحكمة الطويلة بتتبدل بدل ما تتصغّر.",
+                "✔ 8.9.273:  خط الحكمة رجع كبير (٣٦px وأرضية ٣٤px — مش بينزل تحتها)، والحكمة الطويلة بتتبدل بأقصر بدل ما الخط يصغر، وسطر المصدر رجع يبان.",
+                "✔ 8.9.273: (LG) مزامنة مع سامسونج 8.9.272 — كارت الحكمة بقى ٧٦٠×٣٠٠ بأربع سطور من غير قص، ١٢ خلفية اتعاد ضغطها فالحزمة نزلت حوالي ١.٣ ميجا، والفرنساوي بقى كامل (٣٤ مفتاح اتضافوا، وأي نص جديد من غير ترجمة بيفشّل البناء).",
+                "✔ 8.9.272:  الفرنساوي كامل: ١٤٠٤ مفتاح من ١٤٠٤، والاختبار بقى صارم — أي نص جديد من غير ترجمة يفشل البناء.",
+                "✔ 8.9.271:  كارت الحكمة مقاس ثابت ٧٦٠×٣٠٠ (٤ سطور + سطر مصدر محجوز)، ومفيش حكمة مقصوصة: اللي مش بتدخل مش بتتعرض. والخلفيات ٤٠ من ٤٣ بقت ٣٥٠ كيلو أو أقل.",
                 "✔ 8.9.271: (LG) مزامنة مع سامسونج 8.9.270 — خلفية من فلاشة USB (بتتنسخ على التلفزيون الأول فالفلاشة تتشال من غير ما الصورة تتكسر). على LG الصف مش مبني: webOS مش بيدي للتطبيق يعدّد أو يقرا الفلاشة من غير روت، وده مذكور بصراحة.",
                 "✔ 8.9.270:  خلفية من فلاشة USB: الصورة بتتنسخ على التلفزيون (ملف مؤقت ثم rename) والبيت بيقرا النسخة، فشيل الفلاشة مش بيأثر. JPG/PNG بحد ٨ ميجا، وغيرها مرفوض قبل القراءة.",
                 "✔ 8.9.270: (LG) مزامنة مع سامسونج 8.9.269 (محراب الإقامة: شاشة جوّه اللانشر بعدّاد على ساعة الجهاز وقفل ناعم) و8.9.268 (سجل رجوع الأذان + زرار استئناف بعدّاد ١٥ ثانية بدل الرجوع التلقائي)، ومعاهم شغل LG كله من 8.9.267.",
@@ -37255,12 +37355,17 @@ window.APL_DEVICES = [
         "\u2714 \u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u0648\u0627\u0644\u0637\u0642\u0633 \u0644\u0644\u0639\u0627\u0644\u0645 \u0643\u0644\u0647 (\u0645\u062f\u0646 \u0648\u062f\u0648\u0644 \u0628\u0637\u0631\u064a\u0642\u0629 \u062d\u0633\u0627\u0628 \u0643\u0644 \u0628\u0644\u062f)",
         "\u2714 \u0645\u062f\u0641\u0639 \u0631\u0645\u0636\u0627\u0646 \u0627\u062a\u0635\u0644\u062d \u0641\u064a \u062c\u062f\u0648\u0644 \u0627\u0644\u062e\u062f\u0645\u0629 \u0627\u0644\u062e\u0644\u0641\u064a\u0629\u060c \u0648\u0632\u0631\u0651 \u0645\u0633\u062a\u0642\u0644 \u0644\u062a\u062c\u0631\u0628\u0629 \u0627\u0644\u0645\u062f\u0641\u0639 \u0644\u0648\u062d\u062f\u0647",
         "\u2714 \u0633\u0648\u0631\u0629 \u0627\u0644\u0643\u0647\u0641 \u0648\u062a\u0643\u0628\u064a\u0631\u0627\u062a \u0627\u0644\u0639\u064a\u062f: \u0645\u0646 \u0645\u0644\u0641 APL-Audio \u0623\u0648\u0644\u0627\u064b\u060c \u0648\u0644\u0648 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f \u062a\u0634\u063a\u0644 \u0623\u0648\u0646\u0644\u0627\u064a\u0646",
+                "✔ 8.9.273:  the wisdom type is big again (36px, with a hard 34px floor it may never go under); a long wisdom is swapped for a shorter one instead of shrinking the font, and the source line is back.",
         "\u2714 \u0643\u0644\u0627\u0645 \u0627\u0644\u0645\u0635\u062d\u0641 \u0648\u0627\u0644\u062a\u0641\u0633\u064a\u0631 \u0645\u0634 \u0628\u064a\u062a\u0642\u0637\u0639 \u0645\u0646 \u0627\u0644\u062c\u0646\u0628",
+                "✔ 8.9.272:  French is complete: 1404 of 1404 keys, and the test is now strict - any new string without a translation fails the build.",
+                "✔ 8.9.271:  the wisdom card is a fixed 760x300 (four lines and a reserved source line) and nothing is cut: a wisdom that does not fit is not shown. Forty of the 43 wallpapers are now 350 KB or less.",
         "\u2714 \u0643\u0644 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0634\u0627\u0634\u0627\u062a \u0644\u0647\u0627 \u0646\u0635 \u0625\u0646\u062c\u0644\u064a\u0632\u064a \u0643\u0627\u0645\u0644 \u0644\u0645\u0627 \u062a\u0627\u062e\u062f \u0627\u0644\u0644\u063a\u0629 English",
                 "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.274: (LG) synced with Samsung 8.9.273 - the wisdom card keeps a 36px font with a 34px floor instead of shrinking to 15, its source line is back, and a long wisdom is replaced rather than squeezed.",
+                "✔ 8.9.273: (LG) synced with Samsung 8.9.272 - the wisdom card is 760x300 with four lines and no clipping, twelve wallpapers were recompressed so the package dropped by about 1.3 MB, and French is complete (34 keys added, and any new string without a translation now fails the build).",
                 "✔ 8.9.271: (LG) synced with Samsung 8.9.270 - a wallpaper from a USB stick, copied onto the TV first so the stick can be pulled out without breaking the picture. On LG the row is not built: webOS gives an app no way to enumerate or read a USB stick without root.",
                 "✔ 8.9.270: (LG) synced with Samsung 8.9.269 (the iqama mihrab as a screen of the launcher, a wall-clock countdown and a soft lock) and 8.9.268 (the adhan return log, and a resume button with a fifteen-second countdown instead of an automatic resume), plus the 8.9.267 LG work.",
                 "✔ 8.9.269: (LG) synced with Samsung 8.9.268 - the adhan return log: every way back is recorded with the kind of source (HDMI, antenna, other), PASS or FAIL, the time and the reason, the last five, shown in Settings under Adhan Return Log. And a prayer alert no longer brings the sound back by itself: a resume button with a fifteen-second countdown, and any key dismisses it.",

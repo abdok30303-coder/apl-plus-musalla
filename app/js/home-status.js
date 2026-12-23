@@ -523,15 +523,15 @@
             if (hekamBox && hekamBox.parentNode) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; }
             /* v8.7.33: the whole wisdom shows here too - a longer wisdom takes a smaller font and a wider
                row instead of the old two-line cut with "..." */
-            /* v8.9.274: the inline row keeps one font and one width whatever the wisdom - the length no longer picks a
-               smaller size or a wider row (the card caps a wisdom at 132 characters, so the row always holds it) */
-            var html = '<div class="statusx__card hc__row hc__row--hekam" style="--hekam-s:' + (scale / 100) + '">' +
+            var tlen = hkTxt(it).length;
+            var sizeCls = tlen > 220 ? " hk-long" : tlen > 150 ? " hk-mid" : "";
+            var html = '<div class="statusx__card hc__row hc__row--hekam' + (sizeCls ? " hk-wide" : "") + '" style="--hekam-s:' + (scale / 100) + '">' +
                 '<div class="hc__cell">' +
                     '<span class="hc__time"><span class="hc__t"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:.85em;height:.85em;vertical-align:-.08em"><path d="M7 3h10l4 6-9 12L3 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 9h18M12 21L8.5 9l2-6M12 21L15.5 9l-2-6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span></span>' +
                     '<span class="hc__label hc__label--hekam">' + APL.enx("حكمة اليوم") + '</span>' +
                 '</div>' +
                 '<div class="hc__date hc__date--hekam">' +
-                    '<span class="hc__greg hc__greg--hekam hc__text--green"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
+                    '<span class="hc__greg hc__greg--hekam hc__text--green' + sizeCls + '"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</span>' +
                 '</div>' +
             '</div>';
             rows.hekam = { html: html, order: 25 };
@@ -605,44 +605,79 @@
         });
         return segs;
     }
-    /* v8.9.274: the card and its type are FIXED. This function no longer measures the text to size anything: the width
-       (760), the height (300) and the type (36px, and the user's own scale setting) come from custom.css. The only thing
-       that changes from one wisdom to the next is the words themselves - a wisdom that would not fit is not shown at all
-       (hkForCard). Before this, the fitter widened the card and shrank the type to make a long wisdom fit, so the card
-       and the font changed with every wisdom.
-       What is left here is placement: the card keeps its size and only moves sideways into the free gap, so it never sits
-       on the clock or the prayer widget. */
     function fitHekam(hb, scale, pos, ssActive) {
         lastFit = [hb, scale, pos, ssActive];
         try {
             var txt = hb.querySelector(".hekam-w__text");
             if (!txt) return;
-            var sbx = stageBox(), vw = sbx.w;
+            var sbx = stageBox(), vw = sbx.w, vh = sbx.h;
             var mihrab = !!(document.body && document.body.classList.contains("mihrab-active"));
             var centered = ssActive || pos === "above-dock" || pos === "top-center" || pos === "bottom-center";
-            /* every size the old fitter wrote inline is cleared: the card goes back to its own CSS box */
-            txt.style.fontSize = ""; txt.style.lineHeight = "";
-            txt.style.display = ""; txt.style.webkitLineClamp = ""; txt.style.overflow = "";
-            hb.style.maxWidth = ""; hb.style.minWidth = ""; hb.style.width = ""; hb.style.height = "";
-            hb.style.maxHeight = ""; hb.style.left = ""; hb.style.right = ""; hb.style.transform = "";
+            /* v8.9.273: the type starts big and NEVER goes under the readable floor (--hekam-min in custom.css, 34px on a
+               1080p screen, scaled by the screen height). The font does not shrink to make a long wisdom fit - the card
+               asks for a shorter one instead (hkForCard). The floor used to be vh/72, which is 15px on a 1080p TV. */
+            var floorCss = 34;
+            try {
+                var minv = window.getComputedStyle(txt).getPropertyValue("--hekam-min");
+                if (minv && parseFloat(minv) > 0) floorCss = parseFloat(minv);
+            } catch (eMin) {}
+            var min = Math.max(20, Math.round(floorCss * vh / 1080));
+            var fs = Math.max(min, mihrab ? 28 : ssActive ? 26 : Math.round(36 * (scale / 100)));
+            var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
+            var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
+            var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
             var free = !ssActive && !mihrab;
-            if (!free) return;   /* the screen saver and the mihrab keep the CSS place of their own card */
-            var margin = Math.round(vw * 0.034), gap = Math.round(vw * 0.0125);
-            var cardW = hb.offsetWidth || 760, cardH = hb.offsetHeight || 300;
-            var rect = stageRect(hb, sbx);
-            var segs = gapsFor(hekamObstacles(), rect.t - 6, rect.b + 6, margin, vw - margin, gap);
-            var anchor = centered ? vw / 2 : (/left/.test(pos) ? margin : vw - margin), pick = null, k;
-            for (k = 0; k < segs.length; k++) if (segs[k][0] <= anchor + 1 && segs[k][1] >= anchor - 1 && segs[k][1] - segs[k][0] >= cardW) pick = segs[k];
-            if (!pick) for (k = 0; k < segs.length; k++) if (segs[k][1] - segs[k][0] >= cardW && (!pick || segs[k][1] - segs[k][0] > pick[1] - pick[0])) pick = segs[k];
-            if (!pick) return;   /* no gap holds the card at its size: it stays where its own CSS puts it */
-            if (centered) {
-                var mid = Math.round((pick[0] + pick[1]) / 2);
-                hb.style.left = Math.round(Math.min(Math.max(mid, pick[0] + cardW / 2), pick[1] - cardW / 2) - cardW / 2) + "px";
-                hb.style.transform = "none";
-            } else if (/left/.test(pos)) { hb.style.left = Math.round(pick[0]) + "px"; hb.style.right = "auto"; }
-            else { hb.style.right = Math.round(vw - pick[1]) + "px"; hb.style.left = "auto"; }
-            void cardH;
-            if (lastFitH && hadithBox && hadithBox.parentNode) placeHadithUnderWisdom();
+            var margin = Math.round(vw * 0.034), gap = Math.round(vw * 0.0125), minW = Math.round(vw * 0.22);
+            hb.style.left = ""; hb.style.right = ""; hb.style.transform = ""; hb.style.maxHeight = "";
+            var cap = wNorm, wide = false, rect, i, segs, anchor, pick, k, len;
+            txt.style.fontSize = fs + "px";
+            for (i = 0; i < 5; i++) {
+                hb.style.maxWidth = cap + "px";
+                if (free) {
+                    rect = stageRect(hb, sbx);
+                    segs = gapsFor(hekamObstacles(), rect.t - 6, rect.b + 6, margin, vw - margin, gap);   /* claude-9a H1: stageRect names are l/t/r/b - .top/.bottom were undefined, so every obstacle carved a gap and the box was squeezed */
+                    anchor = centered ? vw / 2 : (/left/.test(pos) ? margin : vw - margin);
+                    pick = null;
+                    for (k = 0; k < segs.length; k++) if (segs[k][0] <= anchor + 1 && segs[k][1] >= anchor - 1 && segs[k][1] - segs[k][0] >= minW) pick = segs[k];
+                    if (!pick) for (k = 0; k < segs.length; k++) if (!pick || segs[k][1] - segs[k][0] > pick[1] - pick[0]) pick = segs[k];
+                    if (pick) {
+                        len = Math.floor(pick[1] - pick[0]);
+                        var want = Math.min(len, wide ? wWide : wNorm);
+                        hb.style.maxWidth = want + "px";
+                        hb.style.minWidth = Math.min(want, 440) + "px";
+                        if (centered) { hb.style.left = Math.round((pick[0] + pick[1]) / 2) + "px"; }
+                        else if (/left/.test(pos)) { hb.style.left = Math.round(pick[0]) + "px"; hb.style.right = "auto"; }
+                        else { hb.style.right = Math.round(vw - pick[1]) + "px"; hb.style.left = "auto"; }
+                    }
+                }
+                /* 1) widen the window (inside the free gap) before touching the font */
+                if (!wide && hb.offsetHeight > maxH) { wide = true; cap = wWide; if (!free) { hb.style.maxWidth = cap + "px"; } continue; }
+                /* 2) shrink the font, never below the readable minimum */
+                while (fs > min && hb.offsetHeight > maxH) {
+                    fs -= 1;
+                    txt.style.fontSize = fs + "px";
+                }
+                if (!free) break;
+                /* 3) the height may have changed, so the free gap may have changed too: look again (a few rounds) */
+                var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.t - 6, r2.b + 6, margin, vw - margin, gap), ok = false;
+                for (k = 0; k < s2.length; k++) if (r2.l >= s2[k][0] - 2 && r2.r <= s2[k][1] + 2) ok = true;   /* claude-9a H1: undefined .left/.right kept ok false, so all 5 rounds always ran */
+                if (ok) break;
+            }
+            /* v8.7.82: still tall at the minimum font: the box never covers the screen. It keeps a 24px gap above the Ramadan tip and the text is clamped to the lines that fit (the ellipsis shows it continues; the next wisdom is a few minutes away) */
+            try {
+                var rwEl = document.querySelector(".rw.is-on"), lim = maxH;
+                if (free && rwEl && document.body.classList.contains("rw-on")) {
+                    var hr = hb.getBoundingClientRect(), rr2 = rwEl.getBoundingClientRect();
+                    if (rr2.top > hr.top) lim = Math.min(lim, Math.round((rr2.top - 24 - hr.top) / (hr.height / (hb.offsetHeight || 1) || 1)));
+                }
+                txt.style.display = ""; txt.style.webkitLineClamp = ""; txt.style.overflow = "";
+                if (hb.offsetHeight > lim) {
+                    var lh = parseFloat(window.getComputedStyle(txt).lineHeight) || fs * 1.6, pad = hb.offsetHeight - txt.offsetHeight, lines = Math.max(2, Math.floor((lim - pad) / lh));
+                    txt.style.display = "-webkit-box"; txt.style.webkitBoxOrient = "vertical"; txt.style.webkitLineClamp = String(lines); txt.style.overflow = "hidden";
+                }
+            } catch (e2) {}
+            /* still tall at the minimum font: the window stays tall inside its column; nothing is ever cut */
+            if (lastFitH && hadithBox && hadithBox.parentNode) placeHadithUnderWisdom();   /* the hadith follows the wisdom after every fit */
         } catch (e) {}
     }
     /* the widgets next to it can change size (prayer card, tasks): look again every few seconds, only when they moved */
