@@ -168,8 +168,10 @@ assert.ok(/get\("\/rewayat\/" \+ v\.r\.id \+ "\/mushafs"/.test(src), "each reway
 assert.ok(/T\("مصحفاً كاملاً", "complete mushafs"\)/.test(src), "the rewaya shows how many mushafs it has");
 
 /* ---------- favourites and history live on the TV, no account ---------- */
-assert.ok(/var FAV_KEY = "apl\.talawat\.v1\.fav"/.test(src) && /HIST_KEY = "apl\.talawat\.v1\.hist"/.test(src), "favourites and history are kept in the launcher's own storage");
-assert.ok(/c === 403/.test(src) && /favToggle\(it0\.__audio/.test(src), "the red key adds or removes a favourite on the focused recording");
+assert.ok(/var RF_KEY = "apl\.talawat\.v1\.rfav"/.test(src) && /HIST_KEY = "apl\.talawat\.v1\.hist"/.test(src), "favourite reciters and the history are kept in the launcher's own storage");
+assert.ok(/st\.pend = \{ el: itr, t: setTimeout/.test(src) && /function onKeyUp/.test(src), "a long press on a reciter's name adds him, a short press opens him");
+assert.ok(/function buildFavStrip/.test(src) && /box\.appendChild\(favStripEl\)/.test(src), "the favourites sit in a strip of their own, above the letters");
+assert.ok(!/c === 403/.test(src), "the recording star and the red key are gone: the radio's way is the reciter");
 assert.ok(/function drawFav\(\)/.test(src) && /T\("آخر ما سمعت", "Recently played"\)/.test(src), "the my-list tab shows the favourites and what was played");
 
 /* ---------- its own tile on the Home Screen, like the other virtual apps ---------- */

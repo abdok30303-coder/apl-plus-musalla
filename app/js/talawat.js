@@ -60,7 +60,7 @@
     }
 
     /* ---------- the state ---------- */
-    var box, headT, headS, tabsEl, bodyEl, footEl, nowEl, nowBar, nowTxt, nowSub, nowTime, nowFill, listEl, letterEl, handler;
+    var box, headT, headS, tabsEl, bodyEl, footEl, nowEl, nowBar, nowTxt, nowSub, nowTime, nowFill, listEl, letterEl, favStripEl, handler;
     var st = null;
     var D = { authors: null, surahs: null, stations: null, live: null };   /* the catalogs, once loaded */
     var AUTH_META = null;
@@ -133,14 +133,17 @@
         ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
         ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-favs{flex:none;display:flex;gap:10px;flex-wrap:nowrap;overflow:hidden;margin:14px 0 0}" +
+        ".tlw-favp{padding:7px 20px;border-radius:18px;font-size:22px;font-weight:700;color:#ffd36b;white-space:nowrap;" +
+        "background:rgba(255,211,107,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,211,107,.28)}" +
+        ".tlw-favp.is-focused,.tlw-favp:focus{background:#fff;color:#1d1d1f}" +
+        ".tlw-row.is-fav .tlw-name{color:#ffd36b}" +
         ".tlw-kb{display:flex;flex-direction:column;gap:10px;margin:6px 0 16px;align-items:center}" +
         ".tlw-kb__row{display:flex;gap:10px;justify-content:center}" +
         ".tlw-kb__k{min-width:74px;text-align:center;padding:10px 6px;border-radius:18px;font-size:26px;color:rgba(255,255,255,.92);" +
         "background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.04)}" +
         ".tlw-kb__k--w{min-width:150px;font-size:22px}" +
         ".tlw-kb__k.is-focused{background:#fff;color:#1d1d1f}" +
-        ".tlw-fav{flex:none;width:26px;text-align:center;font-size:22px;color:#ffd36b}" +
-        ".tlw-row.is-focused .tlw-fav{color:#c9a227}" +
         ".tlw-badge{flex:none;font-size:19px;font-weight:800;padding:3px 12px;border-radius:12px;background:rgba(255,80,80,.22);color:#ff9d9d}" +
         ".tlw-filter{display:flex;gap:10px;flex-wrap:nowrap;overflow:hidden;margin:0 0 14px;padding:0 4px}" +
         ".tlw-fpill{font-size:20px;padding:6px 18px;border-radius:16px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);white-space:nowrap;" +
@@ -179,22 +182,7 @@
     function ensureCss() { if (document.getElementById("tlw-css")) return; var s = el("style"); s.id = "tlw-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
 
     /* ---------- favourites and history, on the TV only ---------- */
-    var FAV_KEY = "apl.talawat.v1.fav", HIST_KEY = "apl.talawat.v1.hist", HIST_MAX = 60;
-    function favList() { try { var v = JSON.parse(global.localStorage.getItem(FAV_KEY) || "[]"); return v && v.length ? v : []; } catch (e) { return []; } }
-    function favSave(l) { try { global.localStorage.setItem(FAV_KEY, JSON.stringify(l.slice(0, 300))); } catch (e) {} }
-    function isFav(a) { var l = favList(), i; for (i = 0; i < l.length; i++) if (l[i].id === a.id) return true; return false; }
-    function brief(a, who) {
-        return { id: a.id, title: a.title || "", url: a.url || a.original_url || "", duration: a.duration || 0,
-                 author: (who && who.name) || (a.author && a.author.name) || "" };
-    }
-    function favToggle(a, who) {
-        var l = favList(), i, had = false;
-        for (i = 0; i < l.length; i++) if (l[i].id === a.id) { l.splice(i, 1); had = true; break; }
-        if (!had) l.unshift(brief(a, who));
-        favSave(l);
-        if (APL.toast) APL.toast(had ? T("اتشالت من مفضلتي", "Removed from your list") : T("اتضافت لمفضلتي", "Added to your list"), true);
-        return !had;
-    }
+    var HIST_KEY = "apl.talawat.v1.hist", HIST_MAX = 60;
     function histPush(a, who) {
         try {
             var l = JSON.parse(global.localStorage.getItem(HIST_KEY) || "[]");
@@ -491,6 +479,8 @@
     /* ---------- the reciters list ---------- */
     function drawReciters() {
         var all = D.authors || [];
+        st.items = [];
+        buildFavStrip();
         var letter = st.letter || "";
         if (letter && (st.letters || []).indexOf(letter) < 0) { letter = st.letter = ""; }
         var list = letter ? all.filter(function (a) { return letterOf(a.name) === letter; }) : all;
@@ -512,6 +502,8 @@
         var run = function () { openAuthor(a); };
         row.addEventListener("click", run);
         row.__run = run;
+        row.__reciter = a;
+        if (rfavHas(a.slug)) row.classList.add("is-fav");
         listEl.appendChild(row);
         st.items.push(row);
     }
@@ -669,7 +661,6 @@
         var row = el("div", "aplx-row tlw-row",
             '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || a.slug) + "</span>" +
             '<span class="tlw-sub">' + esc(parts.join(" · ")) + "</span></span>" +
-            '<span class="tlw-fav">' + (isFav(a) ? "\u2605" : "") + "</span>" +
             '<span class="tlw-side">' + (url ? "\u25B6" : "") + "</span>");
         row.__url = url; row.__audio = a; row.__who = who || null;
         var run = function () { playUrl(url, a.title || "", who ? who.name : ""); histPush(a, who); markPlaying(); };
@@ -763,6 +754,37 @@
         });
     }
 
+    /* ---------- favourite reciters: a long press on the name, as the radio does ---------- */
+    var RF_KEY = "apl.talawat.v1.rfav";
+    function rfavList() { try { var v = JSON.parse(global.localStorage.getItem(RF_KEY) || "[]"); return v && v.length ? v : []; } catch (e) { return []; } }
+    function rfavHas(slug) { var l = rfavList(), i; for (i = 0; i < l.length; i++) if (l[i].slug === slug) return true; return false; }
+    function rfavToggle(a) {
+        var l = rfavList(), i, had = false;
+        for (i = 0; i < l.length; i++) if (l[i].slug === a.slug) { l.splice(i, 1); had = true; break; }
+        if (!had) l.unshift({ slug: a.slug, name: a.name });
+        try { global.localStorage.setItem(RF_KEY, JSON.stringify(l.slice(0, 40))); } catch (e) {}
+        if (APL.toast) APL.toast(had ? T("اتشال من المفضلين", "Removed from favourites") : T("اتضاف للمفضلين", "Added to favourites"), true);
+        if (st && st.tabId === "reciters" && !VIEW) { buildLetters(); drawReciters(); focusItem(0); }
+        return !had;
+    }
+    /* the favourites strip sits above the letters, as the radio's does */
+    function buildFavStrip() {
+        if (!favStripEl) return;
+        favStripEl.innerHTML = "";
+        var l = rfavList();
+        if (!l.length) { favStripEl.style.display = "none"; return; }
+        favStripEl.style.display = "";
+        l.forEach(function (a) {
+            var pill = el("div", "tlw-favp", esc(a.name));
+            var run = function () { openAuthor(a); };
+            pill.addEventListener("click", run);
+            pill.__run = run;
+            pill.__reciter = a;
+            favStripEl.appendChild(pill);
+            st.items.push(pill);
+        });
+    }
+
     /* ---------- typing: a small Arabic keyboard and the site's own search ---------- */
     var KB_ROWS = ["ابتثجحخد", "ذرزسشصضط", "ظعغفقكلم", "نهوي"];
     function openSearch() {
@@ -828,7 +850,6 @@
                 var ar2 = el("div", "aplx-row tlw-row",
                     '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || "") + "</span>" +
                     '<span class="tlw-sub">' + esc([r.name, a.surah_name || ""].filter(Boolean).join(" · ")) + "</span></span>" +
-                    '<span class="tlw-fav">' + (isFav(a) ? "\u2605" : "") + "</span>" +
                     '<span class="tlw-side">' + (a.url ? "\u25B6" : "") + "</span>");
                 ar2.__url = a.url || ""; ar2.__audio = a; ar2.__who = r;
                 var run2 = function () { playUrl(a.url || "", a.title || "", r.name); histPush(a, r); markPlaying(); };
@@ -901,24 +922,34 @@
     /* ---------- my list: favourites, then what was listened to ---------- */
     function drawFav() {
         clearList(); st.items = [];
-        var f = favList(), h = histList();
-        if (f.length) {
-            listEl.appendChild(sectionLabel(T("مفضلتي", "My favourites")));
-            f.forEach(function (a) { addSavedRow(a); });
+        var rf = rfavList(), h = histList(), f = [];
+        if (rf.length) {
+            listEl.appendChild(sectionLabel(T("القراء المفضلون", "Favourite reciters")));
+            rf.forEach(function (a) {
+                var row = el("div", "aplx-row tlw-row",
+                    '<span class="tlw-mono">' + esc(normName(a.name).charAt(0) || "?") + "</span>" +
+                    '<span class="tlw-main"><span class="tlw-name">' + esc(a.name) + "</span></span>" +
+                    '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+                var run = function () { openAuthor(a); };
+                row.addEventListener("click", run);
+                row.__run = run;
+                row.__reciter = a;
+                listEl.appendChild(row);
+                st.items.push(row);
+            });
         }
         if (h.length) {
             listEl.appendChild(sectionLabel(T("آخر ما سمعت", "Recently played")));
             h.forEach(function (a) { addSavedRow(a); });
         }
-        if (!f.length && !h.length) { note(T("لسه مفيش حاجة في مفضلتك — اختار تلاوة وزر أحمر الريموت يضيفها", "Nothing saved yet - pick a recording and press the remote's red key to add it")); return; }
-        st.footNote = dg(f.length) + " " + T("مفضلة", "favourites") + " · " + dg(h.length) + " " + T("في السجل", "in history") + " · " + T("الزر الأحمر يشيل", "the red key removes");
+        if (!rf.length && !h.length) { note(T("لسه مفيش حاجة — دوسة طويلة على اسم القارئ تضيفه للمفضلين", "Nothing saved yet - a long press on a reciter's name adds him")); return; }
+        st.footNote = dg(rf.length) + " " + T("قارئ مفضل", "favourite reciters") + " · " + dg(h.length) + " " + T("في السجل", "history") + " · " + T("دوسة طويلة تشيل", "a long press removes");
         paintFoot();
     }
     function addSavedRow(a) {
         var row = el("div", "aplx-row tlw-row",
             '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || "") + "</span>" +
             '<span class="tlw-sub">' + esc([a.author, a.duration ? mmss(a.duration) : ""].filter(Boolean).join(" · ")) + "</span></span>" +
-            '<span class="tlw-fav">' + (isFav(a) ? "\u2605" : "") + "</span>" +
             '<span class="tlw-side">' + (a.url ? "\u25B6" : "") + "</span>");
         row.__url = a.url; row.__audio = a; row.__saved = true;
         var run = function () { playUrl(a.url, a.title || "", a.author || ""); histPush(a, null); markPlaying(); };
@@ -1123,16 +1154,6 @@
 
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
         if (c === 404) { if (!VIEW) { st.zone = 2; openSearch(); focusItem(0); } return; }   /* green: the search */
-        if (c === 403) {                                             /* red: a favourite, on the focused recording */
-            var it0 = items()[st.f];
-            if (it0 && it0.__audio && it0.__audio.id) {
-                var on = favToggle(it0.__audio, it0.__who || null);
-                var star = it0.querySelector ? it0.querySelector(".tlw-fav") : null;
-                if (star) star.textContent = on ? "\u2605" : "";
-                if (st.tabId === "fav") drawFav();
-            }
-            return;
-        }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
             if (VIEW && VIEW.kind === "search") { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
@@ -1179,6 +1200,13 @@
             return;
         }
         if (c === K.ENTER) {
+            /* a reciter's name: a long press adds him to the favourites, a short press opens him */
+            var itr = inList ? items()[st.f] : null;
+            if (itr && itr.__reciter) {
+                if (st.pend) return;
+                st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2) rfavToggle(p2.el.__reciter); }, 600) };
+                return;
+            }
             if (inTabs) { openTab(TABS[st.tab].id, st.tab); st.zone = st.tabId === "reciters" ? 1 : 2; if (st.zone === 2) focusItem(0); return; }
             if (inLetters) { st.letter = st.lf === 0 ? "" : (st.letters || [])[st.lf - 1] || ""; st.zone = 2; drawReciters(); focusItem(0); paintFoot(); return; }
             if (inList) {
@@ -1188,6 +1216,14 @@
                 return;
             }
         }
+    }
+
+    function onKeyUp(e) {
+        var K = APL.KEY || {};
+        if (!st || !st.pend) return;
+        if (e.keyCode !== K.ENTER) return;
+        var p2 = st.pend; st.pend = null; clearTimeout(p2.t);
+        if (p2.el && p2.el.__run) p2.el.__run();
     }
 
     /* ---------- the page ---------- */
@@ -1201,6 +1237,7 @@
         headS = el("p", "aplpage__sub", esc(T("شبكة تلاوة · القراء والتسجيلات والسور والإذاعات", "Tilawah · reciters, recordings, surahs and stations")));
         tw.appendChild(headT); tw.appendChild(headS); head.appendChild(tw);
         tabsEl = el("div", "tlw-tabs");
+        favStripEl = el("div", "tlw-favs");
         letterEl = el("div", "tlw-letters");
         bodyEl = el("div", "aplpage__body tlw-list"); listEl = bodyEl;
         /* the playing bar, built node by node (no HTML string: nothing here is parsed) */
@@ -1217,13 +1254,14 @@
         nowEl.appendChild(nowIco); nowEl.appendChild(nowTxtWrap); nowEl.appendChild(nowTime); nowEl.appendChild(nowBar);
         nowEl.__ico = nowIco;
         footEl = el("div", "aplpage__hint tlw-foot");
-        box.appendChild(head); box.appendChild(tabsEl); box.appendChild(letterEl);
+        box.appendChild(head); box.appendChild(tabsEl); box.appendChild(favStripEl); box.appendChild(letterEl);
         box.appendChild(bodyEl); box.appendChild(nowEl); box.appendChild(footEl);
         box.setAttribute("dir", ar() ? "rtl" : "ltr");
         box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
         document.body.appendChild(box);
         handler = onKey;
         document.addEventListener("keydown", handler, true);
+        document.addEventListener("keyup", onKeyUp, true);
         box.addEventListener("click", function (ev) {
             var t = ev.target;
             while (t && t !== box && !t.__run && !t.classList.contains("tlw-tab") && !t.classList.contains("tlw-let")) t = t.parentNode;
@@ -1238,6 +1276,7 @@
     function close() {
         stopAudio();
         if (handler) document.removeEventListener("keydown", handler, true);
+        document.removeEventListener("keyup", onKeyUp, true);
         handler = null;
         if (box && box.parentNode) box.parentNode.removeChild(box);
         box = null; st = null; VIEW = null;
