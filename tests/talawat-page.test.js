@@ -84,7 +84,9 @@ assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; })
 /* the page opens on the app's feed; the reciters tab brings the letter strip */
 doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
-assert.ok(letters && letters.children.length === 29, "the letter strip: 28 letters and All");
+/* the strip is built from the data: with no reciters loaded yet it holds only "All" */
+assert.ok(letters, "the letter strip exists");
+assert.strictEqual(letters.children.length, 1, "no empty letters: only All until the reciters are known");
 assert.strictEqual(doc._on.keydown.length, 1, "one key handler while the page is open");
 assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows are the launcher's .aplx-row cards");
 assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
@@ -152,7 +154,8 @@ assert.ok(/grid-template-columns:1fr 1fr/.test(src), "two section cards a row, a
 assert.ok(/VIEW && VIEW.kind === "author"\).*focusItem\(st\.f \+ 2\)/s.test(src), "down moves a row of two cards, sideways one card");
 assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a section returns to the reciter");
 
-/* the letter strip keys off the same name the list is sorted by */
+/* the letter strip keys off the same name the list is sorted by, and holds only the letters that have a reciter */
+assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
 
 /* ---------- French: the two new labels are translated ---------- */

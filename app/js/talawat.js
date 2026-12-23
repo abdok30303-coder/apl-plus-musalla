@@ -454,6 +454,7 @@
     function drawReciters() {
         var all = D.authors || [];
         var letter = st.letter || "";
+        if (letter && (st.letters || []).indexOf(letter) < 0) { letter = st.letter = ""; }
         var list = letter ? all.filter(function (a) { return letterOf(a.name) === letter; }) : all;
         clearList();
         st.items = [];
@@ -865,18 +866,28 @@
         st.f = 0;
         paintFoot();
     }
+    /* The strip is built from the data, not from the alphabet: a letter is there only when at least
+       one reciter sorts under it, in the Arabic order. No letter leads to an empty list. */
+    function lettersPresent() {
+        var has = {}, out = [];
+        (D.authors || []).forEach(function (a) { var L = letterOf(a.name); if (L) has[L] = 1; });
+        LETTERS.forEach(function (L) { if (has[L]) out.push(L); });
+        return out;
+    }
     function buildLetters() {
         letterEl.innerHTML = "";
+        st.letters = lettersPresent();
         var all = el("div", "tlw-let", esc(T("الكل", "All")));
         all.addEventListener("click", function () { st.letter = ""; st.zone = 1; drawReciters(); focusItem(0); });
         letterEl.appendChild(all);
-        LETTERS.forEach(function (L) {
+        st.letters.forEach(function (L) {
             var b = el("div", "tlw-let", L);
             b.addEventListener("click", function () { st.letter = L; st.zone = 1; drawReciters(); focusItem(0); });
             letterEl.appendChild(b);
         });
-        var idx = st.letter ? LETTERS.indexOf(st.letter) + 1 : 0;
-        st.lf = idx < 0 ? 0 : idx;
+        var idx = st.letter ? st.letters.indexOf(st.letter) + 1 : 0;
+        if (idx < 0) idx = 0;
+        st.lf = Math.min(idx, letterEl.children.length - 1);
         for (var i = 0; i < letterEl.children.length; i++) letterEl.children[i].classList.toggle("is-focused", i === st.lf);
     }
 
@@ -945,7 +956,7 @@
         }
         if (c === K.ENTER) {
             if (inTabs) { openTab(TABS[st.tab].id, st.tab); st.zone = st.tabId === "reciters" ? 1 : 2; if (st.zone === 2) focusItem(0); return; }
-            if (inLetters) { st.letter = st.lf === 0 ? "" : LETTERS[st.lf - 1]; st.zone = 2; drawReciters(); focusItem(0); paintFoot(); return; }
+            if (inLetters) { st.letter = st.lf === 0 ? "" : (st.letters || [])[st.lf - 1] || ""; st.zone = 2; drawReciters(); focusItem(0); paintFoot(); return; }
             if (inList) {
                 if (st.retry) { var r = st.retry; st.retry = null; r(); return; }
                 var it = items()[st.f];
