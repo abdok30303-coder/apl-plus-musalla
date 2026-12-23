@@ -158,6 +158,11 @@ assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a secti
 assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
 
+/* ---------- typing: the Arabic keyboard and the site's search ---------- */
+assert.ok(/var KB_ROWS = \["ابتثجحخد"/.test(src), "an Arabic keyboard, four rows");
+assert.ok(/get\("\/search\?q=" \+ encodeURIComponent\(q\)/.test(src), "the search is the site's own");
+assert.ok(/c === 404/.test(src), "the green key opens the search from anywhere in the page");
+
 /* ---------- the mushafs tab: the site's own catalogue, by rewaya ---------- */
 assert.ok(/get\("\/rewayat\/" \+ v\.r\.id \+ "\/mushafs"/.test(src), "each rewaya's mushafs come from the site's own list");
 assert.ok(/T\("مصحفاً كاملاً", "complete mushafs"\)/.test(src), "the rewaya shows how many mushafs it has");

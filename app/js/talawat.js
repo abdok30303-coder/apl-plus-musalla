@@ -133,6 +133,12 @@
         ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
         ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-kb{display:flex;flex-direction:column;gap:10px;margin:6px 0 16px;align-items:center}" +
+        ".tlw-kb__row{display:flex;gap:10px;justify-content:center}" +
+        ".tlw-kb__k{min-width:74px;text-align:center;padding:10px 6px;border-radius:18px;font-size:26px;color:rgba(255,255,255,.92);" +
+        "background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.04)}" +
+        ".tlw-kb__k--w{min-width:150px;font-size:22px}" +
+        ".tlw-kb__k.is-focused{background:#fff;color:#1d1d1f}" +
         ".tlw-fav{flex:none;width:26px;text-align:center;font-size:22px;color:#ffd36b}" +
         ".tlw-row.is-focused .tlw-fav{color:#c9a227}" +
         ".tlw-badge{flex:none;font-size:19px;font-weight:800;padding:3px 12px;border-radius:12px;background:rgba(255,80,80,.22);color:#ff9d9d}" +
@@ -757,6 +763,83 @@
         });
     }
 
+    /* ---------- typing: a small Arabic keyboard and the site's own search ---------- */
+    var KB_ROWS = ["ابتثجحخد", "ذرزسشصضط", "ظعغفقكلم", "نهوي"];
+    function openSearch() {
+        VIEW = { kind: "search", q: "", results: null, busy: false };
+        drawSearch();
+    }
+    function drawSearch() {
+        var v = VIEW;
+        clearList(); st.items = []; st.zone = 2; st.f = 0;
+        st.head = headRow(T("بحث", "Search"), T("ابحث عن قارئ أو تلاوة", "Find a reciter or a recording"), v.q || T("اكتب بالريموت تحت", "Type with the remote below"));
+        listEl.appendChild(st.head);
+        var pad = el("div", "tlw-kb");
+        KB_ROWS.forEach(function (row) {
+            var line = el("div", "tlw-kb__row");
+            row.split("").forEach(function (ch) { line.appendChild(kbKey(ch, function () { v.q += ch; drawSearch(); })); });
+            pad.appendChild(line);
+        });
+        var acts = el("div", "tlw-kb__row");
+        acts.appendChild(kbKey(T("مسافة", "Space"), function () { v.q += " "; drawSearch(); }, true));
+        acts.appendChild(kbKey(T("مسح", "Delete"), function () { v.q = v.q.slice(0, -1); drawSearch(); }, true));
+        acts.appendChild(kbKey(T("بحث", "Search"), function () { runSearch(v); }, true));
+        pad.appendChild(acts);
+        listEl.appendChild(pad);
+        if (v.results) paintResults(v);
+        st.footNote = T("اختر حرفاً · الزر الأخضر يفتح البحث", "pick a letter · the green key opens the search");
+        paintFoot();
+    }
+    function kbKey(label, run, wide) {
+        var b = el("div", "tlw-kb__k" + (wide ? " tlw-kb__k--w" : ""), esc(label));
+        b.addEventListener("click", run);
+        b.__run = run;
+        st.items.push(b);
+        return b;
+    }
+    function runSearch(v) {
+        var q = String(v.q || "").trim();
+        if (!q || v.busy) return;
+        v.busy = true;
+        get("/search?q=" + encodeURIComponent(q), function (ok, d) {
+            v.busy = false;
+            if (!box || VIEW !== v) return;
+            if (!ok || !d) { APL.toast && APL.toast(T("تعذّر البحث", "The search failed"), true); return; }
+            v.results = d.results || [];
+            drawSearch();
+            focusItem(0);
+        });
+    }
+    function paintResults(v) {
+        var res = v.results || [];
+        listEl.appendChild(sectionLabel(dg(res.length) + " " + T("نتيجة", "results")));
+        res.forEach(function (r) {
+            var row = el("div", "aplx-row tlw-row",
+                '<span class="tlw-mono">' + esc(normName(r.name).charAt(0) || "?") + "</span>" +
+                '<span class="tlw-main"><span class="tlw-name">' + esc(r.name) + "</span>" +
+                '<span class="tlw-sub">' + esc(((r.audios || []).length) + " " + T("تلاوة في النتيجة", "recordings in the result")) + "</span></span>" +
+                '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+            var run = function () { openAuthor({ slug: r.slug, name: r.name }); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+            (r.audios || []).slice(0, 3).forEach(function (a) {
+                var ar2 = el("div", "aplx-row tlw-row",
+                    '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || "") + "</span>" +
+                    '<span class="tlw-sub">' + esc([r.name, a.surah_name || ""].filter(Boolean).join(" · ")) + "</span></span>" +
+                    '<span class="tlw-fav">' + (isFav(a) ? "\u2605" : "") + "</span>" +
+                    '<span class="tlw-side">' + (a.url ? "\u25B6" : "") + "</span>");
+                ar2.__url = a.url || ""; ar2.__audio = a; ar2.__who = r;
+                var run2 = function () { playUrl(a.url || "", a.title || "", r.name); histPush(a, r); markPlaying(); };
+                ar2.addEventListener("click", run2);
+                ar2.__run = run2;
+                listEl.appendChild(ar2);
+                st.items.push(ar2);
+            });
+        });
+    }
+
     /* ---------- the mushafs: the site's own catalogue, by rewaya ---------- */
     function drawMushafTab() {
         clearList(); st.items = [];
@@ -1039,6 +1122,7 @@
         st._lk = c; st._lt = now;
 
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
+        if (c === 404) { if (!VIEW) { st.zone = 2; openSearch(); focusItem(0); } return; }   /* green: the search */
         if (c === 403) {                                             /* red: a favourite, on the focused recording */
             var it0 = items()[st.f];
             if (it0 && it0.__audio && it0.__audio.id) {
@@ -1051,6 +1135,7 @@
         }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
+            if (VIEW && VIEW.kind === "search") { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             if (VIEW && VIEW.kind === "rewaya") { VIEW = null; st.zone = 2; openTab("mushafs"); focusItem(0); return; }
             if (VIEW && VIEW.kind === "section" && VIEW.back) { var back = VIEW.back; VIEW = null; openAuthor(back.a); return; }
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
