@@ -1155,6 +1155,8 @@
         try { if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) r = APL.t("Quran recitation"); } catch (e) {}
         try { if (!r && APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) r = APL.t("Radio"); } catch (e2) {}
         try { if (!r && APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) r = APL.t("Sound playing"); } catch (e3) {}
+        /* v8.9.218: a recitation from تلاوات مختارة that was left playing says so here too, by name */
+        try { if (!r && APL.talawat && APL.talawat.isPlaying && APL.talawat.isPlaying()) r = APL.talawat.nowTitle ? APL.talawat.nowTitle() : APL.t("Recitation"); } catch (e4) {}
         return r;
     }
     APL.audioNow = audioNow;      /* v8.9.108 (audit B38): the screen saver reads the same answer, never starts anything */
@@ -1367,6 +1369,15 @@
               tileHtml: '<div class="vtile vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(112) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               shelfHtml: '<div class="brandcard__glyph vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(190) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
+            /* v8.9.216: تلاوات مختارة — Tilawah's reciters, recordings, surahs and stations, its own tile on the
+               Home Screen. Visible like any app, and hidden like any app (hold OK > Hide App). */
+            { id: "apl.talawat", name: APL.lang === "ar" ? "تلاوات مختارة" : (APL.tx ? APL.tx("Selected recitations") : "Selected recitations"), virtual: true, accent: "#c6a972", eyebrow: APL.t("SYSTEM"),
+              tileHtml: '<div class="vtile vtile--talawat">' + APL.icon("mushaf", 92, 1.6) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--talawat">' + APL.icon("mushaf", 180, 1.3) + '</div>',
+              run: function () {
+                  if (APL.talawat) { APL.talawat.open(); return; }
+                  if (APL.lazyLoad) APL.lazyLoad("js/talawat.js", function (ok) { if (ok && APL.talawat) APL.talawat.open(); });
+              } },
             /* v8.9.133: the kids section - the kids websites as frosted gold tiles, opened by the remote */
             { id: "apl.kids", name: APL.lang === "ar" ? "أطفال" : "Kids", virtual: true, accent: "#e8b64c", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--kids">' + kidsStar(112) + '</div>',

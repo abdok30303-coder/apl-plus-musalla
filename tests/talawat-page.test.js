@@ -1,0 +1,223 @@
+/* node tests/talawat-page.test.js - "تلاوات مختارة" (js/talawat.js): the page opens on a stub document, its five tabs
+   are built, the remote's keys do not throw, and closing takes the page and its key handler away. Then the source
+   checks: it reads only Tilawah's own API, it keeps the reciter snapshot whole (346, no duplicates), the prayer page
+   opens it lazily, the media keys work, and the audio is stopped when the page closes. */
+"use strict";
+var fs = require("fs"), path = require("path"), assert = require("assert");
+var app = path.join(__dirname, "..", "app");
+function read(f) { return fs.readFileSync(path.join(app, "js", f), "utf8"); }
+function readData(f) { return fs.readFileSync(path.join(app, "data", f), "utf8"); }
+
+/* ---------- a small document: enough for the page, nothing more ---------- */
+function mkEl(tag) {
+    var e = {
+        tagName: String(tag || "div").toUpperCase(), className: "", _html: "", textContent: "", style: {}, children: [], parentNode: null,
+        _on: {}, __run: null
+    };
+    e.classList = {
+        add: function (c) { if (!e.classList.contains(c)) e.className = (e.className ? e.className + " " : "") + c; },
+        remove: function (c) { e.className = e.className.split(/\s+/).filter(function (x) { return x && x !== c; }).join(" "); },
+        contains: function (c) { return e.className.split(/\s+/).indexOf(c) >= 0; },
+        toggle: function (c, on) { if (on === undefined) on = !e.classList.contains(c); if (on) e.classList.add(c); else e.classList.remove(c); }
+    };
+    Object.defineProperty(e, "innerHTML", {
+        get: function () { return e._html; },
+        set: function (v) { e._html = String(v); e.textContent = String(v); e.children = []; }
+    });
+    e.appendChild = function (c) { c.parentNode = e; e.children.push(c); return c; };
+    e.removeChild = function (c) { e.children = e.children.filter(function (x) { return x !== c; }); c.parentNode = null; return c; };
+    e.addEventListener = function (k, fn) { (e._on[k] = e._on[k] || []).push(fn); };
+    e.removeEventListener = function (k, fn) { e._on[k] = (e._on[k] || []).filter(function (x) { return x !== fn; }); };
+    e.setAttribute = function () {};
+    e.getAttribute = function () { return null; };
+    e.getBoundingClientRect = function () { return { left: 0, right: 10, top: 0, bottom: 10, width: 10, height: 10 }; };
+    e.querySelector = function () { return null; };
+    e.closest = function () { return null; };
+    return e;
+}
+var doc = {
+    head: mkEl("head"), body: mkEl("body"), _on: {}, _byId: {},
+    createElement: function (t) { return mkEl(t); },
+    createTextNode: function (t) { var e = mkEl("#text"); e.textContent = String(t); return e; },
+    getElementById: function (id) { return doc._byId[id] || null; },
+    addEventListener: function (k, fn) { (doc._on[k] = doc._on[k] || []).push(fn); },
+    removeEventListener: function (k, fn) { doc._on[k] = (doc._on[k] || []).filter(function (x) { return x !== fn; }); }
+};
+/* the style node the page injects is found by id next time */
+doc.head.appendChild = function (c) { c.parentNode = doc.head; doc.head.children.push(c); if (c.id) doc._byId[c.id] = c; return c; };
+
+function XHR() { this.open = function () {}; this.send = function () {}; this.setRequestHeader = function () {}; }
+var win = {
+    document: doc, localStorage: { _d: {}, getItem: function (k) { return this._d[k] === undefined ? null : this._d[k]; },
+        setItem: function (k, v) { this._d[k] = String(v); }, removeItem: function (k) { delete this._d[k]; } },
+    XMLHttpRequest: XHR, setTimeout: setTimeout, clearTimeout: clearTimeout, setInterval: function () { return 0; }, clearInterval: function () {},
+    addEventListener: function () {}, getComputedStyle: function () { return {}; }
+};
+win.window = win;
+win.APL = {
+    lang: "ar",
+    KEY: { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, RETURN: 10009, ESC: 27, BACKSPACE: 8 },
+    digits: function (s) { return String(s); }, toast: function () {}, t: function (s) { return s; }, tx: function (s) { return s; },
+    qr: { canvas: function () { return null; } }
+};
+new Function("window", "document", "XMLHttpRequest", "localStorage", "setTimeout", "clearTimeout", "setInterval", "clearInterval",
+    read("talawat.js"))(win, doc, XHR, win.localStorage, setTimeout, clearTimeout, win.setTimeout, win.clearInterval);
+
+var P = win.APL.talawat;
+assert.ok(P, "APL.talawat exists");
+assert.strictEqual(typeof P.open, "function", "open()");
+assert.strictEqual(typeof P.close, "function", "close()");
+
+/* ---------- it opens: five tabs, a loading line, and a key handler on the document ---------- */
+P.open();
+assert.ok(P.isOpen(), "the page is open");
+assert.strictEqual(doc.body.children.length, 1, "one page node on the body");
+var box = doc.body.children[0];
+assert.ok(box.className.split(/\s+/).indexOf("tlw-box") >= 0, "the page node is the box");
+assert.ok(box.className.split(/\s+/).indexOf("aplpage--glass") >= 0, "the pane is the launcher's own glass page (custom.css)");
+assert.ok(box.className.split(/\s+/).indexOf("is-open") >= 0, "and it is open, so the pane shows");
+assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
+var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
+assert.ok(tabs, "a tab strip");
+assert.strictEqual(tabs.children.length, 8, "eight tabs: the feed, reciters, surahs, stations, live, mushafs, my list, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first, and no reels tab - the reels are a way of playing a recitation");
+/* the page opens on the app's feed; the reciters tab brings the letter strip */
+doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
+var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
+/* the strip is built from the data: with no reciters loaded yet it holds only "All" */
+assert.ok(letters, "the letter strip exists");
+assert.strictEqual(letters.children.length, 1, "no empty letters: only All until the reciters are known");
+assert.strictEqual(doc._on.keydown.length, 1, "one key handler while the page is open");
+assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows are the launcher's .aplx-row cards");
+assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
+/* every list has an order of its own, never the API's answer order */
+assert.ok(/function surahNo/.test(read("talawat.js")) && /function sortAudios/.test(read("talawat.js")), "recordings are ordered by the mushaf");
+assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 7, "the feed, a reciter and a surah all sort before they draw, and the feed's reels follow the same order");
+assert.ok(/\.sort\(function \(a, b\) \{ return \(a\.id \|\| 0\) - \(b\.id \|\| 0\); \}\)/.test(read("talawat.js")), "surahs and stations by their own numbers");
+assert.ok(/sortKey\(a\.name\)/.test(read("talawat.js")), "reciters alphabetically");
+
+/* ---------- the remote: every key the page uses, none of them throws ---------- */
+var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 54, 55, 56, 57, 49, 40, 38, 10252, 415];
+keys.forEach(function (c) {
+    doc._on.keydown[0]({ keyCode: c, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
+});
+assert.ok(P.isOpen(), "still open after the keys");
+
+/* ---------- closing takes the page and the handler away ---------- */
+P.close();
+assert.strictEqual(P.isOpen(), false, "closed");
+assert.strictEqual(doc.body.children.length, 0, "the node is gone");
+assert.strictEqual(doc._on.keydown.length, 0, "the key handler is removed");
+P.open(); P.close();
+assert.strictEqual(doc.body.children.length, 0, "a second open/close is clean too");
+
+/* ---------- the source: one content source, the site's own API ---------- */
+var s = read("talawat.js");
+assert.ok(s.indexOf('https://tilawah.net/api/v1') >= 0, "reads the public API");
+var hosts = (s.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(function (h) { return h.replace(/^https?:\/\//, "").toLowerCase(); });
+var allowed = { "tilawah.net": 1, "play.google.com": 1, "everyayah.com": 1 };   /* the API, the two store pages on About, and the ayah files of the reels */
+hosts.forEach(function (h) { assert.ok(allowed[h], "no other host than the site and the store: " + h); });
+assert.ok(/\.m3u8/.test(s), "an HLS playlist is recognised");
+assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}leaveAudio\(\)/.test(s), "closing hands the sound over: stopped when it was not playing, kept when it was");
+assert.ok(s.indexOf("10252") >= 0 && s.indexOf("415") >= 0, "the remote's play/pause keys are handled");
+assert.ok(/setAttribute\("dir", ar\(\) \? "rtl"/.test(s), "right to left for Arabic");
+assert.ok(/CK \+ k/.test(s) && /TTL/.test(s), "the catalogs are cached with a lifetime");
+assert.ok(/addEventListener\("keydown", handler, true\)/.test(s) && /removeEventListener\("keydown", handler, true\)/.test(s), "one capture handler, added and removed");
+
+/* ---------- the reciter snapshot: all of them, once each ---------- */
+var snap = JSON.parse(readData("talawat-authors.json"));
+assert.strictEqual(snap.authors.length, 346, "346 reciters in the snapshot");
+var seen = {}, dupes = 0;
+snap.authors.forEach(function (a) {
+    assert.ok(a.s && /^[a-z0-9-]+$/.test(a.s), "a slug: " + a.s);
+    assert.ok(a.n && a.n.length > 1, "a name for " + a.s);
+    if (seen[a.s]) dupes++;
+    seen[a.s] = 1;
+});
+assert.strictEqual(dupes, 0, "no slug twice");
+assert.ok(snap.authors.filter(function (a) { return a.c === 114; }).length >= 40, "the complete-mushaf reciters are in it");
+
+/* ---------- the prayer page opens it lazily, from its own button ---------- */
+var pp = read("prayer-page.js");
+assert.ok(/function openTalawat\(\) \{ openLazyWin\("talawat", "js\/talawat\.js"\); \}/.test(pp), "openLazyWin('talawat', 'js/talawat.js')");
+assert.ok(/actBtn\("talawat",/.test(pp), "a button in the Listen row");
+assert.ok(/talawat: ic\(/.test(pp), "its own icon");
+assert.ok(!/scripts\.push\("js\/talawat\.js"\)/.test(pp), "not added to the eager bundle");
+
+/* ---------- the reciter's page: a header, then the sections, and nothing outside them ---------- */
+var src = read("talawat.js");
+assert.ok(/sectionLabel\(T\("الأقسام", "Sections"\)\)/.test(src), "the sections have their own heading");
+assert.ok(/T\("كل تسجيلاته", "All his recordings"\), n: v\.total/.test(src), "a last section carries every recording, so the counts add up to his total");
+assert.ok(/type=muratal&rewaya=/.test(src) && /type=mujawad&rewaya=/.test(src), "the sections are the type and the rewaya the API returned");
+assert.ok(/d2\.audios_meta\.total/.test(src), "each section's count comes from the API's own total, not a guess");
+assert.ok(/grid-template-columns:1fr 1fr/.test(src), "two section cards a row, as the app shows them");
+assert.ok(/VIEW && VIEW.kind === "author"\).*focusItem\(st\.f \+ 2\)/s.test(src), "down moves a row of two cards, sideways one card");
+assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a section returns to the reciter");
+
+/* the letter strip keys off the same name the list is sorted by, and holds only the letters that have a reciter */
+assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
+assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
+
+/* ---------- the reels: on the feed, exact where everyayah has it, timed where it does not ---------- */
+assert.ok(/function ayahUrl\(rec, surah, ayah\) \{ return "https:\/\/everyayah\.com\/data\/"/.test(src), "one file per ayah from everyayah");
+assert.ok(/getLocal\("data\/quran\/juz\/"/.test(src) && /function surahVerses\(surah, done\)/.test(src), "the ayah text comes from the Uthmani text in the package, a whole surah at a time");
+assert.ok(/function reelExact\(n\)/.test(src) && /reelAudio\(ayahUrl\(r\.rec, r\.surah, n\)/.test(src), "the exact way plays the ayah's own file");
+assert.ok(/function reelEst\(\)/.test(src) && /addEventListener\("loadedmetadata"/.test(src), "the other way plays the recording itself, timed once its length is known");
+/* the timing: letters, the audio's own clock, and a new plan at every ayah */
+assert.ok(/function lettersOf\(s\)/.test(src) && /verses\.map\(lettersOf\)/.test(src), "each ayah weighs its letters, not its words");
+assert.ok(/var t = audio\.currentTime \|\| 0, total = r\.dur/.test(src), "the time comes from the audio element, never a timer of its own");
+assert.ok(/function estPlan\(from\)/.test(src) && /estPlan\(cur\)/.test(src) && /estPlan\(n - 1\)/.test(src), "the plan is remade at every ayah, so a wrong guess does not carry forward");
+assert.ok(/function reelTick\(\)/.test(src) && /setInterval\(reelTick, REEL_TICK\)/.test(src), "a small tick reads the clock");
+/* the screen: words that light as they are said, an ayah marker, and no label about the sync */
+assert.ok(/function paintWords\(t, t0, t1\)/.test(src) && /className = i <= idx \? "w on" : "w"/.test(src), "the words light one by one");
+assert.ok(/tlw-reel__m/.test(src) && src.indexOf("FD3F") >= 0 && src.indexOf("FD3E") >= 0, "the ayah's own marker closes the line");
+assert.ok(!/تقديري/.test(src) && !/estimated/i.test(src), "no label on the screen about how the ayah was timed");
+/* the way in: the feed's plate, and a long press on any recitation */
+assert.ok(/T\("شغّل المختارة ريلز"/.test(src) && /function openReelsFromFeed\(\)/.test(src), "the feed opens with the reels' own plate");
+assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "a long press on a recitation plays it as reels");
+assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
+assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
+assert.ok(/reelAudio\(ayahUrl\(r\.rec, r\.surah, n\), function \(\) \{ if \(REEL\) reelExact\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
+assert.ok(!/backdrop-filter/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
+/* the licences the sources ask for, on the About page */
+assert.ok(/Tanzil Quran Text/.test(src) && /CC BY 3\.0/.test(src) && /everyayah\.com،/.test(src), "Tanzil's attribution and everyayah's terms are on the page");
+
+/* ---------- the background: the recitation outlives the page, and stops when the screen does ---------- */
+assert.ok(/function leaveAudio\(\)/.test(src) && /function close\(\) \{\n        closeReel\(\);\n        leaveAudio\(\);/.test(src), "closing the page leaves the sound running, the way the listening page does");
+assert.ok(/if \(!leftPlaying && audio && !audio.paused\) stopAudio\(\)/.test(src) || /if \(!\(leftPlaying && audio && !audio\.paused\)\) stopAudio\(\)/.test(src), "reopening takes the sound back instead of starting it again");
+assert.ok(/document\.addEventListener\("visibilitychange"/.test(src) && /if \(!document\.hidden\) return;/.test(src), "the screen locks or the app goes away: it stops");
+assert.ok(/Date\.now\(\) - lastMove > 15000/.test(src), "a stream that stops moving is stopped, not left looking as if it plays");
+assert.ok(/isPlaying: isPlaying/.test(src) && /pauseForAlert: function/.test(src) && /nowTitle: nowTitle/.test(src), "the rest of the launcher can ask what plays and stop it");
+var ln = fs.readFileSync(path.join(app, "js", "launcher.js"), "utf8");
+assert.ok(/APL\.talawat\.isPlaying/.test(ln), "the Home Screen's own line names the recitation that was left playing");
+var pa = fs.readFileSync(path.join(app, "js", "prayer-alert.js"), "utf8");
+assert.ok(/pauseTalawat/.test(pa) && /out\.push\("talawat"\)/.test(pa), "the adhan pauses it, like the Quran page");
+
+/* ---------- typing: the Arabic keyboard and the site's search ---------- */
+assert.ok(/var KB_ROWS = \["ابتثجحخد"/.test(src), "an Arabic keyboard, four rows");
+assert.ok(/get\("\/search\?q=" \+ encodeURIComponent\(q\)/.test(src), "the search is the site's own");
+assert.ok(/c === 404/.test(src), "the green key opens the search from anywhere in the page");
+
+/* ---------- the mushafs tab: the site's own catalogue, by rewaya ---------- */
+assert.ok(/get\("\/rewayat\/" \+ v\.r\.id \+ "\/mushafs"/.test(src), "each rewaya's mushafs come from the site's own list");
+assert.ok(/T\("مصحفاً كاملاً", "complete mushafs"\)/.test(src), "the rewaya shows how many mushafs it has");
+
+/* ---------- favourites and history live on the TV, no account ---------- */
+assert.ok(/var RF_KEY = "apl\.talawat\.v1\.rfav"/.test(src) && /HIST_KEY = "apl\.talawat\.v1\.hist"/.test(src), "favourite reciters and the history are kept in the launcher's own storage");
+assert.ok(/st\.pend = \{ el: itr, t: setTimeout/.test(src) && /function onKeyUp/.test(src), "a long press on a reciter's name adds him, a short press opens him");
+assert.ok(/function buildFavStrip/.test(src) && /box\.appendChild\(favStripEl\)/.test(src), "the favourites sit in a strip of their own, above the letters");
+assert.ok(!/c === 403/.test(src), "the recording star and the red key are gone: the radio's way is the reciter");
+assert.ok(/function drawFav\(\)/.test(src) && /T\("آخر ما سمعت", "Recently played"\)/.test(src), "the my-list tab shows the favourites and what was played");
+
+/* ---------- its own tile on the Home Screen, like the other virtual apps ---------- */
+var launcher = read("launcher.js");
+assert.ok(/\{ id: "apl\.talawat", name: APL\.lang === "ar" \? "تلاوات مختارة"/.test(launcher), "a tile of its own, named in Arabic and English");
+assert.ok(/id: "apl\.talawat"[\s\S]{0,600}APL\.icon\("mushaf", 92, 1\.6\)/.test(launcher), "the launcher's own gold icon, the same tile size as the others");
+assert.ok(/id: "apl\.talawat"[\s\S]{0,900}APL\.lazyLoad\("js\/talawat\.js"/.test(launcher), "the tile loads the page lazily, like the other lazy windows");
+
+/* ---------- French: the two new labels are translated ---------- */
+var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
+assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
+assert.ok(fr.indexOf("OK: the reciters, recordings, surahs and stations of Tilawah") >= 0, "French for its hint");
+
+console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; lazy-loaded");
