@@ -167,10 +167,16 @@
         ".tlw-reel__pbar2{height:8px;border-radius:5px;background:rgba(255,255,255,.20);overflow:hidden}" +
         ".tlw-reel__pfill2{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b)}" +
         ".tlw-reel__prow{display:flex;justify-content:center;gap:26px;align-items:center}" +
-        ".tlw-reel__pbtn{display:inline-flex;align-items:center;gap:2px;padding:6px 14px;font-size:40px;line-height:1;color:#ffd36b;" +
-        "background:transparent;box-shadow:none;direction:ltr;font-weight:300}" +
-        ".tlw-reel__p10{font-size:17px;opacity:.85;margin:0 1px}" +
-        ".tlw-reel__pstate{min-width:56px;justify-content:center;font-size:36px}" +
+        /* v8.9.259: the controls are thin gold circles on the dark picture: a soft glass disc, one hairline ring,
+           and a shape drawn with paths - no box, no digit, no shadow. They read from three metres and then leave. */
+        ".tlw-reel__pbtn{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;border-radius:50%;" +
+        "background:radial-gradient(circle at 50% 34%,rgba(255,211,107,.12),rgba(20,16,10,.34));" +
+        "border:2px solid rgba(255,211,107,.40);box-shadow:none;color:#ffd36b;direction:ltr;padding:0}" +
+        ".tlw-reel__pbtn svg{display:block;width:46px;height:46px}" +
+        ".tlw-reel__pstate{width:122px;height:122px;border-color:rgba(255,211,107,.60);" +
+        "background:radial-gradient(circle at 50% 34%,rgba(255,211,107,.18),rgba(20,16,10,.40))}" +
+        ".tlw-reel__pstate svg{width:56px;height:56px}" +
+        ".tlw-reel__player{transition:opacity .35s ease}" +
         ".tlw-reel__vinyl{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px}" +
         ".tlw-reel__pbar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}" +
         ".tlw-reel__pfill{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b);border-radius:6px}" +
@@ -1583,6 +1589,8 @@
             });
         });
     }
+    var SVG_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.6 18.4 12 9 18.4Z" fill="#ffd36b"/></svg>';
+    var SVG_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7.2" y="5.2" width="3.4" height="13.6" rx="1.7" fill="#ffd36b"/><rect x="13.4" y="5.2" width="3.4" height="13.6" rx="1.7" fill="#ffd36b"/></svg>';
     function buildReel() {
         if (!REEL.box) {
             var b = el("div", "tlw-reel");
@@ -1640,9 +1648,11 @@
             var pbar = el("div", "tlw-reel__pbar2"), pfill = el("div", "tlw-reel__pfill2");
             pbar.appendChild(pfill);
             var prow = el("div", "tlw-reel__prow");
-            var back = el("span", "tlw-reel__pbtn", "\u21BA<span class=\"tlw-reel__p10\">10</span>");
-            var state = el("span", "tlw-reel__pbtn tlw-reel__pstate", "\u25B6");
-            var fwd = el("span", "tlw-reel__pbtn", "<span class=\"tlw-reel__p10\">10</span>\u21BB");
+            var SVG_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12a6 6 0 1 1 2.1 4.6" fill="none" stroke="#ffd36b" stroke-width="2.1" stroke-linecap="round"/><path d="M4.2 8.2 6.1 12l3.9-1.2" fill="none" stroke="#ffd36b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            var SVG_FWD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12a6 6 0 1 0-2.1 4.6" fill="none" stroke="#ffd36b" stroke-width="2.1" stroke-linecap="round"/><path d="M19.8 8.2 17.9 12l-3.9-1.2" fill="none" stroke="#ffd36b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            var back = el("span", "tlw-reel__pbtn", SVG_BACK);
+            var state = el("span", "tlw-reel__pbtn tlw-reel__pstate", SVG_PLAY);
+            var fwd = el("span", "tlw-reel__pbtn", SVG_FWD);
             prow.appendChild(back); prow.appendChild(state); prow.appendChild(fwd);
             player.appendChild(pbar); player.appendChild(prow);
             b.appendChild(player);
@@ -1658,7 +1668,7 @@
                 for (var oi = 0; oi < old.length; oi++) if (old[oi] !== b && old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
             } catch (eOld) {}
             b.addEventListener("keydown", reelKey, true);
-            b.addEventListener("click", function () { try { b.focus(); } catch (eF0) {} });
+            b.addEventListener("click", function () { try { b.focus(); } catch (eF0) {} reelCtlShow(); });
             /* the screen goes inside the page, never on the body: whatever closes the page takes the reels with it,
                and no reel layer is ever left standing over the mihrab or the Home Screen */
             (box || document.body).appendChild(b);
@@ -1668,6 +1678,7 @@
         }
         var r = REEL;
         r.box.classList.remove("is-off");
+        reelCtlShow();                       /* three seconds of visible controls, then a clean picture */
         if (box) box.classList.add("tlw-noblur");
         try { r.bgEl.style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
         r.whoEl.textContent = (r.who ? r.who + " · " : "") + (r.name || "");
@@ -1698,6 +1709,7 @@
         var K = APL.KEY || {}, c = e && e.keyCode;
         if (!REEL || !c) return;
         var used = true;
+        reelCtlShow();
         if (c === K.LEFT) reelNudge(-10);
         else if (c === K.RIGHT) reelNudge(10);
         else if (c === K.ENTER || c === 10252 || c === 415) reelToggle();
@@ -1714,12 +1726,30 @@
     function reelPaintState() {
         var r = REEL;
         if (!r || !r.pstate) return;
-        r.pstate.textContent = (audio && !audio.paused) ? "\u23F8" : "\u25B6";
-        r.pstate.style.background = "rgba(255,211,107,.18)";
+        /* two bars while it plays, one triangle while it is stopped: the shape says it, no word does */
+        r.pstate.innerHTML = (audio && !audio.paused) ? SVG_PAUSE : SVG_PLAY;
+        reelCtlShow();
+    }
+    /* the controls are for the hand, not for the eye: three seconds after the last press they leave the picture */
+    var ctlTimer = 0;
+    function reelCtlShow() {
+        var r = REEL;
+        if (!r || !r.playerEl) return;
+        r.playerEl.style.opacity = "1";
+        r.playerEl.style.pointerEvents = "auto";
+        if (ctlTimer) { clearTimeout(ctlTimer); ctlTimer = 0; }
+        ctlTimer = setTimeout(function () {
+            ctlTimer = 0;
+            var q = REEL;
+            if (!q || !q.playerEl) return;
+            q.playerEl.style.opacity = "0";
+            q.playerEl.style.pointerEvents = "none";
+        }, 3000);
     }
     function reelNudge(sec) {
         var r = REEL;
         if (!r || !audio) return;
+        reelCtlShow();
         var d = audio.duration || 0, t = (audio.currentTime || 0) + sec;
         if (t < 0) {
             if (r.mode === "exact" && r.ayah > 1) { reelSeek(r.ayah - 1); return; }   /* before the start: the ayah before */

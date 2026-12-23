@@ -597,3 +597,13 @@ assert.strictEqual((srcPaths.match(/reelRun\(/g) || []).length, 2, "reelRun is r
 assert.ok(/if \(a\.majlis \|\| \/\^majlis-\//.test(srcPaths), "the guard also recognises a Majlis recording by its id, so a copy that lost the flag still never shows a verse");
 assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(srcPaths), "the list row, the search result and the author list all go through the same opener");
 assert.ok(!/reelExact\(1\);[\s\S]{0,40}?function reelRun/.test(srcPaths), "no path reaches a verse before the guard");
+
+/* ---------- the controls: thin circles, a drawn shape, and they leave ---------- */
+var srcCtl = read("talawat.js");
+assert.ok(/border-radius:50%/.test(srcCtl) && /border:2px solid rgba\(255,211,107,\.40\)/.test(srcCtl), "the buttons are thin gold circles, not boxes");
+assert.ok(/<svg viewBox="0 0 24 24"/.test(srcCtl) && /<rect x="7\.2"/.test(srcCtl) && /M9 5\.6 18\.4 12 9 18\.4Z/.test(srcCtl), "the state is drawn: two bars while it plays, one triangle while it is stopped");
+assert.ok(!/tlw-reel__p10/.test(srcCtl) && !/u21BA|u21BB/.test(srcCtl), "no digit and no arrow character on the buttons any more");
+assert.ok(/r\.pstate\.innerHTML = \(audio && !audio\.paused\) \? SVG_PAUSE : SVG_PLAY/.test(srcCtl), "the shape follows the sound itself");
+assert.ok(/\}, 3000\);/.test(srcCtl) && /q\.playerEl\.style\.opacity = "0"/.test(srcCtl), "the controls leave the picture three seconds after the last press");
+assert.ok(/function reelCtlShow\(\)/.test(srcCtl) && /reelCtlShow\(\);\s*\n\s*if \(c === K\.LEFT\)/.test(srcCtl), "any key brings them back");
+assert.ok(/transition:opacity \.35s ease/.test(srcCtl), "they fade rather than blink");
