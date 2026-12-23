@@ -134,6 +134,33 @@ var r6 = run(buildScript("8.9.193", { DIR: upd, W: app }, "-"), wgt);
 assert.strictEqual(status(upd), "OK", "a rerun recovers the old folder and installs (" + status(upd) + ")");
 assert.strictEqual(versionOf(app), "8.9.193", "and ends on the new version");
 
+/* 7. the installed tree has no config.xml at all: the package's own manifest is used, and the app still opens */
+mkTree(app, "8.9.192", false);
+fs.unlinkSync(path.join(app, "config.xml"));
+var r7 = run(buildScript("8.9.193", { DIR: upd, W: app }, "-"), wgt);
+assert.strictEqual(status(upd), "OK", "an installed tree without config.xml still updates (" + status(upd) + ") " + r7.out.slice(0, 160));
+assert.ok(/<widget/.test(fs.readFileSync(path.join(app, "config.xml"), "utf8")), "the package's own manifest is in place");
+assert.ok(has(path.join(app, "index.html")) && has(path.join(app, "js", "boot.js")), "the app still opens");
+
+/* 8. the installed config.xml is there but is not a manifest: same answer, the package's own wins */
+mkTree(app, "8.9.192", false);
+fs.writeFileSync(path.join(app, "config.xml"), "not a manifest\n");
+var r8 = run(buildScript("8.9.193", { DIR: upd, W: app }, "-"), wgt);
+assert.strictEqual(status(upd), "OK", "a broken installed config.xml no longer blocks the update (" + status(upd) + ")");
+assert.ok(/<widget/.test(fs.readFileSync(path.join(app, "config.xml"), "utf8")), "and the manifest in place is a real one");
+
+/* 9. neither side has a manifest: the update is refused and the working tree is left alone */
+mkTree(app, "8.9.192", false);
+fs.writeFileSync(path.join(app, "config.xml"), "still not a manifest\n");
+var noCfg = path.join(root, "nocfg"), noCfgWgt = path.join(root, "nocfg.wgt");
+mkTree(noCfg, "8.9.193", true);
+fs.unlinkSync(path.join(noCfg, "config.xml"));
+pack(noCfg, noCfgWgt);
+var r9 = run(buildScript("8.9.193", { DIR: upd, W: app }, "-"), noCfgWgt);
+assert.ok(/^FAIL:swap:staged-incomplete|^FAIL:swap:staged-no-manifest/.test(status(upd)), "no manifest anywhere is refused (" + status(upd) + ")");
+assert.strictEqual(versionOf(app), "8.9.192", "the working version is left as it was");
+assert.ok(has(path.join(app, "index.html")) && has(path.join(app, "js", "app.bundle.js")), "and it still has everything it needs to open");
+
 /* 6. the report names every step */
 ["DOWNLOAD", "CHECK", "UNPACK", "VERIFY", "WRITE", "SWAP", "OK"].forEach(function (s) {
     assert.ok(src.indexOf("echo " + s + " > $S") >= 0, "the status reports " + s);

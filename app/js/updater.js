@@ -163,13 +163,20 @@
             "cp -a $T/x/. $NW/ >>$L 2>&1 || { rm -rf $NW; f swap staging-copy-failed; }",
             /* the package's own config.xml and signatures are Tizen's, not the launcher's: the installed ones are kept,
                as the old copy-over did. Without config.xml the app does not load at all. */
-            "for f in config.xml author-signature.xml signature1.xml; do [ -f $W/$f ] && cp -p $W/$f $NW/$f; done",
+            /* v8.9.215: the installed config.xml and signatures are kept ONLY when the installed config.xml really holds a
+               widget manifest. An update used to carry a defective config.xml forward for ever, and an installed tree without
+               one produced a tree that never starts (file:///index.html). When the installed copy is missing or is not a
+               manifest, the package's own config.xml and signatures stay in the staged tree - they belong together. */
+            "if grep -q widget $W/config.xml 2>/dev/null; then for f in config.xml author-signature.xml signature1.xml; do [ -f $W/$f ] && cp -p $W/$f $NW/$f; done; fi",
             "chmod -R a+rX $NW 2>/dev/null",
             /* Tizen labels files with SMACK, and a copied tree can carry the helper's label: take the old tree's label
                when chsmack is there to do it. Best effort - a missing chsmack changes nothing. */
             "if command -v chsmack >/dev/null 2>&1; then LB=$(chsmack $OW 2>/dev/null | sed -n s/.*access=//p); [ -n $LB ] && chsmack -a $LB -r $NW 2>/dev/null; fi",
             "sync",
             "[ -s $NW/index.html ] && [ -s $NW/js/boot.js ] && [ -s $NW/js/app.bundle.js ] && [ -s $NW/config.xml ] || { rm -rf $NW; f swap staged-incomplete; }",
+            /* v8.9.215: a config.xml that is there but empty of a manifest never starts either: refuse here, with the working
+               tree still in place, instead of swapping in something the TV cannot open. */
+            "grep -q widget $NW/config.xml 2>/dev/null || { rm -rf $NW; f swap staged-no-manifest; }",
             "grep -Fqw $V $NW/js/build.js || { rm -rf $NW; f swap staged-wrong-version; }",
             /* the swap itself: a killed helper cannot be caught, but HUP/TERM/INT can, and the app's own start
                removes $OW once it is running (updater.cleanOld), so a bad tree is still recoverable by hand. */
