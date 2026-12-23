@@ -317,6 +317,12 @@ assert.strictEqual(P.__workName({ title: "تسجيل عادي", duration: 900 })
 assert.ok(/function reelPaintWork\(name\)/.test(read("talawat.js")) && /reelPaintWork\(REEL\.work\)/.test(read("talawat.js")), "the work's name is painted on its own, with no ayah marker");
 assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no verse and no seeking over a work");
 
+/* ---------- an unsynced recitation is a record and a bar, never a guessed verse ---------- */
+assert.ok(/function reelVinyl\(a, who\)/.test(read("talawat.js")) && /REEL\.mode = "vinyl"/.test(read("talawat.js")), "a reciter without a file per ayah gets the record screen");
+assert.ok(/tlw-reel__pfill/.test(read("talawat.js")) && /tlw-reel__disc/.test(read("talawat.js")) && /tlwSpin/.test(read("talawat.js")), "a progress bar and a turning record, both cheap CSS");
+assert.ok(/r\.barFill\.style\.width/.test(read("talawat.js")), "the bar follows the sound's own clock");
+assert.ok(/REEL\.rec = workName\(a\) \? null : reelRec\(who && who\.name\)/.test(read("talawat.js")), "the record shows only when the reciter has no file per ayah");
+
 /* ---------- the estimate can be put back on the clock by hand ---------- */
 assert.ok(/estPlan\(REEL\.ayah - 1\)/.test(read("talawat.js")) && /Timing re-synced/.test(read("talawat.js")), "the media key re-syncs the estimate to the audio clock");
 assert.ok(/if \(r\.mode === "exact"\) \{ reelExact\(n\); return; \}/.test(read("talawat.js")), "a reciter with a file per ayah plays that file: nothing to drift");

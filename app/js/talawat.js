@@ -159,6 +159,16 @@
         "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
         ".tlw-reel__top{position:absolute;top:52px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
+        ".tlw-reel__vinyl{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px}" +
+        ".tlw-reel__pbar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}" +
+        ".tlw-reel__pfill{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b);border-radius:6px}" +
+        ".tlw-reel__disc{width:210px;height:210px;border-radius:50%;position:relative;" +
+        "background:radial-gradient(circle at 50% 50%,#2a2622 0 18%,#14110f 19% 52%,#1d1916 53% 56%,#100e0c 57% 100%);" +
+        "box-shadow:0 12px 34px rgba(0,0,0,.6),inset 0 0 0 2px rgba(198,169,114,.35);animation:tlwSpin 7s linear infinite}" +
+        ".tlw-reel__disc::after{content:'';position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle,#ffd36b 0 26%,#8a6a12 27% 100%)}" +
+        "@keyframes tlwSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}" +
+        ".tlw-reel__vname{color:#fbf1dc;font-size:46px;text-align:center}" +
+        ".tlw-reel__vwho{color:#ffd36b;font-size:30px;text-align:center;margin-top:-12px}" +
         ".tlw-reel__ayah--work{font-size:84px;line-height:1.5}" +
         ".tlw-reel__work{color:#fbf1dc;font-family:inherit}" +
         ".tlw-reel__ayah{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);text-align:center;color:#fbf1dc;" +
@@ -1340,11 +1350,19 @@
         };
         try { document.body.classList.add("reels-active"); } catch (eR) {}
         REEL.work = workName(a);
+        REEL.rec = workName(a) ? null : reelRec(who && who.name);
         buildReel();
         if (REEL.work) {
             /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
             REEL.name = REEL.work;
             reelPaintWork(REEL.work);
+            reelEst();
+            return;
+        }
+        if (!REEL.rec) {
+            /* no file per ayah for this reciter: the record, the progress and the name - no guessed verse */
+            REEL.mode = "vinyl";
+            reelVinyl(a, who);
             reelEst();
             return;
         }
@@ -1462,6 +1480,24 @@
         r.diagEl.style.borderRadius = "10px";
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
+    /* an unsynced recording: a bar that follows the sound, a record turning, the name and the reciter */
+    function reelVinyl(a, who) {
+        var r = REEL;
+        if (!r || !r.ayahEl) return;
+        r.ayahEl.innerHTML = "";
+        r.ayahEl.classList.add("tlw-reel__ayah--work");
+        var wrap = el("div", "tlw-reel__vinyl");
+        var bar = el("div", "tlw-reel__pbar"), fill = el("div", "tlw-reel__pfill");
+        bar.appendChild(fill);
+        var disc = el("div", "tlw-reel__disc");
+        wrap.appendChild(bar);
+        wrap.appendChild(disc);
+        wrap.appendChild(el("div", "tlw-reel__vname", esc(a.title || "")));
+        wrap.appendChild(el("div", "tlw-reel__vwho", esc((who && who.name) || "")));
+        r.ayahEl.appendChild(wrap);
+        r.barFill = fill;
+        if (r.nEl) r.nEl.textContent = "";
+    }
     function reelPaintWork(name) {
         var r = REEL;
         if (!r || !r.ayahEl) return;
@@ -1545,7 +1581,12 @@
         for (i = 0; i < times.length; i++) r.plan[from + i] = times[i];
     }
     function reelSeek(n) {
-        if (REEL && REEL.work) return;          /* nothing to seek in a work that is not Quran */
+        if (REEL && REEL.work) return;
+        if (REEL && REEL.mode === "vinyl") {            /* a record: sideways is fifteen seconds either way */
+            if (audio) { try { audio.currentTime = Math.max(0, (audio.currentTime || 0) + (n > (REEL.lastSeek || 1) ? 15 : -15)); } catch (e) {} }
+            REEL.lastSeek = n;
+            return;
+        }          /* nothing to seek in a work that is not Quran */
         var r = REEL;
         if (!r) return;
         if (n < 1) n = 1;
@@ -1570,6 +1611,11 @@
         var r = REEL;
         if (!r || !audio || !r.count) return;
         var t = audio.currentTime || 0, i, d;
+        if (r.mode === "vinyl") {
+            var dur = r.dur || audio.duration || 0;
+            if (r.barFill && dur > 0) r.barFill.style.width = Math.max(0, Math.min(100, (t / dur) * 100)).toFixed(1) + "%";
+            return;
+        }
         if (r.mode === "exact") {
             d = audio.duration;
             paintWords(t, 0, d && isFinite(d) ? d : (r.dur || 0));
