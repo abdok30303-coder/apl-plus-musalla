@@ -882,6 +882,32 @@
         });
     }
 
+    /* v8.9.208 (LG): closing an app. Samsung goes through Vetro's root (`app_launcher -k`); webOS closes it in its
+       own application manager, which needs no root at all. */
+    function closeApp(id) {
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
+            return new Promise(function (resolve, reject) {
+                global.APL_WEBOS.closeApp(id, function (d) { resolve(d || {}); }, function (e) {
+                    reject(new Error((e && e.message) || APL.t("The screen refused to close the app")));
+                });
+            });
+        }
+        return tvExec("app_launcher -k " + id + " >/dev/null 2>&1; true");
+    }
+
+    /* v8.9.208 (LG): the same for a list. Answers how many were asked for, so a caller can report a count. */
+    function closeApps(ids) {
+        ids = (ids || []).filter(function (id) { return typeof id === "string" && /^[A-Za-z0-9._-]+$/.test(id); });
+        if (!ids.length) return Promise.resolve(0);
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
+            return Promise.all(ids.map(function (id) {
+                return closeApp(id).then(function () { return 1; }, function () { return 0; });
+            })).then(function (r) { return r.filter(Boolean).length; });
+        }
+        return tvExec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
+            .then(function () { return ids.length; });
+    }
+
     /* ---------- remote keys ---------- */
     function registerKeys() {
         if (!tz || !tz.tvinputdevice) return;
@@ -2987,7 +3013,7 @@
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
-        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
+        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, closeApp: closeApp, closeApps: closeApps, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
         rebootTV: rebootTV, restartSystemUI: restartSystemUI, clearSystemCache: clearSystemCache,
         restartAlertDaemon: restartAlertDaemon, syncAlertSounds: syncAlertSounds, restoreHomeSmartHub: restoreHomeSmartHub,

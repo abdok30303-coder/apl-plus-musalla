@@ -173,7 +173,7 @@
             closed = list.length;
             closedList = list;
             if (!closed) return null;
-            return sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
+            return (sys.closeApps ? sys.closeApps(list) : sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true"))
                 .then(function () { return new Promise(function (r) { setTimeout(r, 1800); }); });
         }).then(function () {
             if (!closed) { done(APL.t("No background apps to close")); return; }
