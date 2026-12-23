@@ -92,10 +92,10 @@
     }
     /* the letter strip follows the same key the list is sorted by: the name a reciter is looked up
        by, which is the last part of his name (الحصري, المنشاوي, الأخضر), not his first name. */
+    /* the letter is the first letter of the name as shown: أحمد under ا, محمود under م, عبد الجليل under ع.
+       sortName already folds أ إ آ to ا, so the hamzas land together. */
     function letterOf(name) {
-        var n = sortName(name), parts = n.split(" ").filter(Boolean);
-        var known = parts.length > 1 ? parts[parts.length - 1] : n;
-        var c = known.replace(/^ال/, "").charAt(0);
+        var n = sortName(name), c = n.charAt(0);
         return LETTERS.indexOf(c) >= 0 ? c : "";
     }
 
@@ -208,6 +208,7 @@
         ".tlw-about p{font-size:24px;line-height:1.6;margin:8px 0;color:rgba(255,255,255,.88)}" +
         ".tlw-about b{color:#ffd36b}" +
         /* Visual Effects off: the solid pane the other pages fall back to, and no blur anywhere */
+        ".tlw-noblur{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}" +
         ".perf .tlw-tab,.perf .tlw-let,.perf .tlw-now{background:rgba(255,255,255,.16)}" +
         ".perf .tlw-tab.is-focused,.perf .tlw-let.is-focused{background:#fff;color:#1d1d1f}";
 
@@ -442,12 +443,9 @@
     /* a reciter is looked up by the name he is known by, which in these names is the last part
        (الحصري, المنشاوي, الأخضر), not the first (إبراهيم, محمود). That part sorts first; the rest of
        the name breaks the tie, so the list reads like a phone book, not like the API's answer. */
-    function sortKey(name) {
-        var n = sortName(name), parts = n.split(" ").filter(Boolean), last, rest;
-        if (parts.length > 1) { last = parts[parts.length - 1]; rest = parts.slice(0, -1).join(" "); }
-        else { last = n; rest = ""; }
-        return rankKey(last) + "|" + rankKey(rest) + "|" + n;
-    }
+    /* the list is alphabetical by the name as it is shown, and the strip uses the same key:
+       the first letter of the name */
+    function sortKey(name) { return rankKey(sortName(name)) + "|" + sortName(name); }
     function mergeAuthors() {
         var by = {}, k, out = [];
         (AUTH_SRC.bundled || []).forEach(function (a) { by[a.s] = { slug: a.s, name: a.n, audios_count: a.c || 0 }; });
@@ -992,7 +990,7 @@
        played. Any other reciter is one recording for the whole surah, so his ayahs are timed by
        their own length in letters over the recording's length, against the audio element's own
        clock and re-planned at every ayah. */
-    var REEL = null, REEL_TICK = 200, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
+    var REEL = null, REEL_TICK = 260, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
     function quranMeta(done) {
         if (QURAN.meta) { done(true); return; }
         getLocal("data/quran/meta.json", function (ok, d) {
@@ -1118,7 +1116,12 @@
         quranRecs(function () {
             surahVerses(surah, function (verses) {
                 if (!box) return;
-                if (!verses || !verses.length) { if (APL.toast) APL.toast(T("تعذّر قراءة نص السورة", "Couldn't read the surah text"), true); return; }
+                if (!verses || !verses.length) {          /* the text did not arrive: the sound still plays, and the bar says why */
+                    playUrl(url, a.title || "", who ? who.name : "");
+                    histPush(a, who || null);
+                    if (APL.toast) APL.toast(T("تعذّر قراءة نص السورة — شغّلنا التلاوة في الشريط", "Couldn't read the surah text - the recitation plays in the bar"), true);
+                    return;
+                }
                 var rec = reelRec(who && who.name);
                 REEL = {
                     mode: rec ? "exact" : "est", rec: rec, surah: surah, name: QURAN.meta.surahs[surah - 1][0],
@@ -1166,6 +1169,7 @@
         }
         var r = REEL;
         r.box.classList.remove("is-off");
+        if (box) box.classList.add("tlw-noblur");      /* no blur of the page under the reels: that recompute is what froze the screen */
         try { r.box.children[0].style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
         r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
@@ -1293,6 +1297,7 @@
         r.wIdx = idx;
     }
     function closeReel() {
+        if (box) box.classList.remove("tlw-noblur");
         if (REEL && REEL.tick) { clearInterval(REEL.tick); REEL.tick = 0; }
         stopAudio();
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
@@ -1722,6 +1727,13 @@
             while (t && t !== box && !t.__run && !t.classList.contains("tlw-tab") && !t.classList.contains("tlw-let")) t = t.parentNode;
             if (t && t.__run) t.__run();
         });
+        /* the Quran text is read once while the page is quiet, so the first recitation does not parse it on the spot */
+        setTimeout(function () {
+            quranMeta(function () {
+                if (!QURAN.meta) return;
+                getLocal("data/quran/juz/01.json", function (ok, d) { if (ok && d) QURAN.juz[1] = d; });
+            });
+        }, 1200);
         st = { tab: 0, tabId: "home", zone: 2, f: 0, lf: 0, letter: "", items: [], footNote: "" };
         buildTabs();
         openTab("home", 0);
