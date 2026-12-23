@@ -14,8 +14,8 @@
 
 <p align="center">
   <b>معاينة مباشرة في المتصفح · Live preview in your browser</b><br>
-  <a href="https://abdok30303-coder.github.io/apl-plus-musalla/lg-preview/">▶ جرّب صلاة لانشر · Try Salah Launcher</a><br>
-  <sub>نسخة تجريبية ببيانات تجريبية · A demo build with sample data</sub>
+  <a href="https://abdok30303-coder.github.io/apl-plus-musalla/lg-preview/play.html">▶ جرّب المعاينة في المتصفح · Try the preview in your browser</a><br>
+  <sub>معاينة على الكمبيوتر — مش نسخة التلفزيون · A preview on your computer, not the TV build</sub>
 </p>
 
 <p align="center">
