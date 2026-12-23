@@ -36082,7 +36082,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.257:  تسجيلات مجلس القرّاء بتتفتح بالأسطوانة والاسم والتقدم بس — مفيش نص آية، لأن تايمنج الآيات مش متاح من المصدر، والآية في مكان غلط أسوأ من مفيش آية.  " +
+                "✔ 8.9.258:  تسجيلات مجلس القرّاء بتتفتح بالأسطوانة والاسم والتقدم بس — مفيش نص آية، لأن تايمنج الآيات مش متاح من المصدر، والآية في مكان غلط أسوأ من مفيش آية.  " +
                 "✔ 8.9.257:  المحراب ما بقاش يفتح على ريلز التلاوة: شاشة الريلز بقت جوّه صفحة التلاوات بس، وأي سكرين سيفر بيقفلها أول ما يبدأ، والمحراب بقى فوق أي صفحة.  " +
                 "✔ 8.9.257:  مصدر مجلس القرّاء كامل — ٤٤ قارئ و١٣٠ قسم و١٤٧٠٨ تسجيل، من غير قسم مكرر ومن غير تسجيل متكرر: الزيادة بتنزل جوه القسم الموجود، والجديد بس بيقى قسم لوحده.",
                 "✔ 8.9.255:  مصدر تاني جوه الصفحة: أقسام تطبيق مجلس القرّاء الحقيقية (المصحف المجوّد، الحلقات، التلاوات الإذاعية، المحافل والحفلات، ابتهالات الاستوديو) لـ١٢ قارئ كبير — زي طه الفشني (ابتهالات الاستوديو ٧٢) والمنشاوي والحصري وعبدالباسط ومصطفى إسماعيل والشحات والبنا والطبلاوي ومحمد رفعت والسيد متولي وشعيشع والبهتيمي. الكتالوج بيتحط في الحزمة وقت البناء، ومفيش أي طلب للشبكة وقت التشغيل، والمصدر مذكور بلينكه في «عن الصفحة»، وشبكة تلاوة فضلت المصدر الأساسي.",
@@ -36264,6 +36264,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.258:  no verse on any path for a Majlis recording - the network list, search, the reciter page, favourites and the next track take the same road, and the guard runs before the first line of text.  " +
                 "✔ 8.9.257:  Majlis al-Qurra recordings open on the record screen with the name and a progress bar only - no verse text, because the source does not give ayah timing, and a verse in the wrong place is worse than none.  " +
                 "✔ 8.9.257:  the mihrab no longer opens onto the recitation reels: the reels screen now lives inside the recitations page only, any screen saver closes it the moment it starts, and the mihrab stands over every page.  " +
                 "✔ 8.9.257:  the whole Majlis al-Qurra source - 44 reciters, 130 sections, 14,708 recordings, with no duplicated section and no repeated recording: extra recordings land in the section he already has, and only the new kinds get a section of their own.",
