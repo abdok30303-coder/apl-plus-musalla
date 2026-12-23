@@ -118,7 +118,7 @@ var hosts = (s.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(function (h) { retur
 var allowed = { "tilawah.net": 1, "play.google.com": 1, "everyayah.com": 1 };   /* the API, the two store pages on About, and the ayah files of the reels */
 hosts.forEach(function (h) { assert.ok(allowed[h], "no other host than the site and the store: " + h); });
 assert.ok(/\.m3u8/.test(s), "an HLS playlist is recognised");
-assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}stopAudio\(\)/.test(s), "closing stops the audio");
+assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}leaveAudio\(\)/.test(s), "closing hands the sound over: stopped when it was not playing, kept when it was");
 assert.ok(s.indexOf("10252") >= 0 && s.indexOf("415") >= 0, "the remote's play/pause keys are handled");
 assert.ok(/setAttribute\("dir", ar\(\) \? "rtl"/.test(s), "right to left for Arabic");
 assert.ok(/CK \+ k/.test(s) && /TTL/.test(s), "the catalogs are cached with a lifetime");
@@ -182,6 +182,17 @@ assert.ok(!/backdrop-filter/.test(src) && /repeating-linear-gradient/.test(src),
 /* the licences the sources ask for, on the About page */
 assert.ok(/Tanzil Quran Text/.test(src) && /CC BY 3\.0/.test(src) && /everyayah\.com،/.test(src), "Tanzil's attribution and everyayah's terms are on the page");
 
+/* ---------- the background: the recitation outlives the page, and stops when the screen does ---------- */
+assert.ok(/function leaveAudio\(\)/.test(src) && /function close\(\) \{\n        closeReel\(\);\n        leaveAudio\(\);/.test(src), "closing the page leaves the sound running, the way the listening page does");
+assert.ok(/if \(!leftPlaying && audio && !audio.paused\) stopAudio\(\)/.test(src) || /if \(!\(leftPlaying && audio && !audio\.paused\)\) stopAudio\(\)/.test(src), "reopening takes the sound back instead of starting it again");
+assert.ok(/document\.addEventListener\("visibilitychange"/.test(src) && /if \(!document\.hidden\) return;/.test(src), "the screen locks or the app goes away: it stops");
+assert.ok(/Date\.now\(\) - lastMove > 15000/.test(src), "a stream that stops moving is stopped, not left looking as if it plays");
+assert.ok(/isPlaying: isPlaying/.test(src) && /pauseForAlert: function/.test(src) && /nowTitle: nowTitle/.test(src), "the rest of the launcher can ask what plays and stop it");
+var ln = fs.readFileSync(path.join(app, "js", "launcher.js"), "utf8");
+assert.ok(/APL\.talawat\.isPlaying/.test(ln), "the Home Screen's own line names the recitation that was left playing");
+var pa = fs.readFileSync(path.join(app, "js", "prayer-alert.js"), "utf8");
+assert.ok(/pauseTalawat/.test(pa) && /out\.push\("talawat"\)/.test(pa), "the adhan pauses it, like the Quran page");
+
 /* ---------- typing: the Arabic keyboard and the site's search ---------- */
 assert.ok(/var KB_ROWS = \["ابتثجحخد"/.test(src), "an Arabic keyboard, four rows");
 assert.ok(/get\("\/search\?q=" \+ encodeURIComponent\(q\)/.test(src), "the search is the site's own");
@@ -209,4 +220,4 @@ var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
 assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
 assert.ok(fr.indexOf("OK: the reciters, recordings, surahs and stations of Tilawah") >= 0, "French for its hint");
 
-console.log("ok   talawat page: opens, eight tabs, keys, closes; 346 reciters; lazy-loaded");
+console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; lazy-loaded");

@@ -66,6 +66,9 @@
     var AUTH_META = null;
     var VIEW = null;                        /* the reciter / surah page open on top of the tab */
     var audio = null, audioKind = "", audioUrl = "", tick = 0, playing = false;
+    /* the recitation keeps playing when the page closes, the way the listening page does: the sound is
+       left running, the bar and the timer go with the page, and the page takes it back when it reopens */
+    var leftPlaying = false, bgTick = 0, lastTitle = "", lastSub = "", lastPos = -1, lastMove = 0;
 
     /* The order is the app's own (tilawah.net's home feed and its tabs): what it opens on, then the
        reciters, the surahs, the stations and the live channels. */
@@ -289,6 +292,7 @@
     /* ---------- playing ---------- */
     function stopAudio() {
         if (tick) { clearInterval(tick); tick = 0; }
+        if (bgTick) { clearInterval(bgTick); bgTick = 0; }
         if (audio) {
             try { audio.pause(); } catch (e) {}
             try { audio.removeAttribute("src"); audio.load(); } catch (e) {}
@@ -319,8 +323,10 @@
         audio.addEventListener("error", function () { failed(); });
         audio.addEventListener("ended", function () { playing = false; paintNow(); });
         audio.addEventListener("timeupdate", function () { paintTime(); });
-        nowTxt.textContent = title || "";
-        nowSub.textContent = sub || "";
+        lastTitle = title || ""; lastSub = sub || "";
+        lastPos = -1; lastMove = 0;
+        nowTxt.textContent = lastTitle;
+        nowSub.textContent = lastSub;
         nowEl.classList.remove("is-off");
         nowEl.classList.toggle("is-hls", hls);
         paintNow();
@@ -332,6 +338,8 @@
     function failed() {
         if (!audio) return;
         playing = false;
+        leftPlaying = false;
+        if (bgTick) { clearInterval(bgTick); bgTick = 0; }
         nowTxt.textContent = T("تعذّر تشغيل ده على التلفزيون", "This one cannot play on the TV");
         nowSub.textContent = audioKind === "hls" ? T("البث بصيغة HLS، والتلفزيون مش بيفتحها من الصفحة", "It streams as HLS, which this screen does not open here") : T("جرّب تسجيلاً آخر", "Try another recording");
         nowTime.textContent = "";
@@ -349,6 +357,11 @@
     function paintTime() {
         if (!audio) return;
         var d = audio.duration, c = audio.currentTime || 0;
+        /* a stream that stops moving is stopped, not left looking as if it plays */
+        if (!audio.paused) {
+            if (c !== lastPos) { lastPos = c; lastMove = Date.now(); }
+            else if (lastMove && Date.now() - lastMove > 15000) { stopAudio(); leftPlaying = false; if (APL.toast) APL.toast(T("التلاوة وقفت: الصوت مابقاش يمشي", "The recitation stopped: the sound stopped moving"), true); return; }
+        } else { lastPos = -1; lastMove = 0; }
         if (isFinite(d) && d > 0) {
             nowTime.textContent = mmss(c) + " / " + mmss(d);
             if (nowFill) nowFill.style.width = Math.min(100, Math.round(c * 100 / d)) + "%";
@@ -1561,7 +1574,7 @@
     function open() {
         if (box) { return; }
         ensureCss();
-        stopAudio();
+        if (!(leftPlaying && audio && !audio.paused)) stopAudio();   /* a recitation left playing is taken back, not restarted */
         box = el("div", "aplpage aplpage--glass is-open tlw-box");
         var head = el("div", "tlw-head"), tw = el("div", "tlw-titlewrap");
         headT = el("h1", "aplpage__title", esc(T("تلاوات مختارة", "Selected recitations")));
@@ -1603,10 +1616,32 @@
         openTab("home", 0);
         st.zone = 2;
         focusItem(0);
+        /* the bar says again what is still playing, from the moment the page comes back */
+        if (leftPlaying && audio) {
+            leftPlaying = false;
+            if (bgTick) { clearInterval(bgTick); bgTick = 0; }
+            playing = !audio.paused;
+            lastPos = -1; lastMove = 0;
+            nowTxt.textContent = lastTitle; nowSub.textContent = lastSub;
+            nowEl.classList.remove("is-off");
+            paintNow(); paintTime();
+            if (tick) clearInterval(tick);
+            tick = setInterval(paintTime, 1000);
+            markPlaying();
+        }
+    }
+    /* the page goes, the recitation stays: the bar and the timer belong to the page, the sound does not.
+       The reels are a screen of their own, so they stop with it. */
+    function leaveAudio() {
+        if (REEL || !audio || audio.paused || audio.ended) { stopAudio(); return; }
+        leftPlaying = true;
+        if (tick) { clearInterval(tick); tick = 0; }
+        if (nowEl) nowEl.classList.add("is-off");
+        if (!bgTick) bgTick = setInterval(paintTime, 5000);
     }
     function close() {
         closeReel();
-        stopAudio();
+        leaveAudio();
         if (handler) document.removeEventListener("keydown", handler, true);
         document.removeEventListener("keyup", onKeyUp, true);
         handler = null;
@@ -1615,10 +1650,36 @@
         listEl = null; nowEl = null; footEl = null; tabsEl = null; letterEl = null; bodyEl = null;
     }
 
+    /* another player takes the sound (a sound pack, an app, the adhan): the recitation gives way */
+    function pause() {
+        if (!audio || audio.paused) return false;
+        try { audio.pause(); } catch (e) {}
+        playing = false; leftPlaying = false; paintNow();
+        return true;
+    }
+    function stop() { stopAudio(); leftPlaying = false; playing = false; }
+    /* the Home Screen's own line ("what is playing") and the screensaver read this, and start nothing */
+    function isPlaying() { return !!(audio && !audio.paused && !audio.ended); }
+    function nowTitle() { return (lastTitle || T("تلاوة", "Recitation")) + (lastSub ? " · " + lastSub : ""); }
+
+    /* the screen locks, the app goes away: the recitation stops instead of hanging on to a screen that is off */
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) return;
+        if (!audio || audio.paused) return;
+        stopAudio();
+        leftPlaying = false;
+    });
+
     APL.talawat = {
         open: open,
         close: close,
         /* the prayer page's own key handler yields while this page is open */
-        isOpen: function () { return !!box; }
+        isOpen: function () { return !!box; },
+        /* the recitation, for the rest of the launcher: is it playing, what is it, and the ways to stop it */
+        isPlaying: isPlaying,
+        nowTitle: nowTitle,
+        pause: pause,
+        pauseForAlert: function () { return Promise.resolve(pause()); },
+        stop: stop
     };
 })(window);

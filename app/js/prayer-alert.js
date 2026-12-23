@@ -37,6 +37,7 @@
         try { if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) out.push("radio"); } catch (e1) {}
         try { if (APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) out.push("recording"); } catch (e2) {}
         try { if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) out.push("quran"); } catch (e3) {}
+        try { if (APL.talawat && APL.talawat.isPlaying && APL.talawat.isPlaying()) out.push("talawat"); } catch (e4) {}
         return out;
     }
 
@@ -117,6 +118,15 @@
             try { if (APL.adhanScreen && APL.adhanScreen.done) APL.adhanScreen.done("audio-end"); } catch (e5) {}
         }
     }
+    /* v8.9.218: a recitation from تلاوات مختارة gives way to the adhan like the Quran page does */
+    function pauseTalawat(prev) {
+        if (!APL.talawat || !APL.talawat.isPlaying || !APL.talawat.isPlaying()) return prev;
+        try {
+            if (APL.talawat.pauseForAlert) APL.talawat.pauseForAlert();
+            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف التلاوة مؤقتاً" : TX("Recitation paused"), true);
+        } catch (eT) {}
+        return true;
+    }
     function pauseAudioPack() {
         var pPack = (!APL.audioPack || !APL.audioPack.isPlaying || !APL.audioPack.isPlaying())
             ? Promise.resolve(false)
@@ -125,10 +135,10 @@
             if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) {
                 return APL.quranAudio.pauseForAlert().then(function (qaPaused) {
                     if (qaPaused && APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف تلاوة القرآن مؤقتاً" : TX("Quran audio paused"), true);
-                    return apPaused || qaPaused;
-                }, function () { return apPaused; });
+                    return pauseTalawat(apPaused || qaPaused);
+                }, function () { return pauseTalawat(apPaused); });
             }
-            return apPaused;
+            return pauseTalawat(apPaused);
         });
     }
 
