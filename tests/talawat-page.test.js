@@ -100,7 +100,7 @@ assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows ar
 assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
 /* every list has an order of its own, never the API's answer order */
 assert.ok(/function surahNo/.test(read("talawat.js")) && /function sortAudios/.test(read("talawat.js")), "recordings are ordered by the mushaf");
-assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 7, "the feed, a reciter and a surah all sort before they draw, and the feed's reels follow the same order");
+assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 5, "the feed, a reciter and a surah all sort before they draw, and the feed's reels follow the same order");
 assert.ok(/\.sort\(function \(a, b\) \{ return \(a\.id \|\| 0\) - \(b\.id \|\| 0\); \}\)/.test(read("talawat.js")), "surahs and stations by their own numbers");
 assert.ok(/sortKey\(a\.name\)/.test(read("talawat.js")), "reciters alphabetically");
 
@@ -181,7 +181,8 @@ assert.ok(/function paintWords\(t, t0, t1\)/.test(src) && /className = i <= idx 
 assert.ok(/tlw-reel__m/.test(src) && src.indexOf("FD3F") >= 0 && src.indexOf("FD3E") >= 0, "the ayah's own marker closes the line");
 assert.ok(!/تقديري/.test(src) && !/estimated/i.test(src), "no label on the screen about how the ayah was timed");
 /* the way in: the feed's plate, and a long press on any recitation */
-assert.ok(/T\("شغّل المختارة ريلز"/.test(src) && /function openReelsFromFeed\(\)/.test(src), "the feed opens with the reels' own plate");
+assert.ok(!/شغّل المختارة ريلز/.test(src) && !/function openReelsFromFeed\(\)/.test(src), "no plate and no extra word: the feed's own recitations are the reels");
+assert.ok(/var reels = st && st\.tabId === "home" && !VIEW/.test(src) && /\? function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "OK on a featured recitation opens it on the whole screen by itself");
 assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "a long press on a recitation plays it as reels");
 assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
 assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
@@ -253,6 +254,14 @@ assert.ok(got.length > 20, "the strip holds the letters the 346 reciters really 
 assert.strictEqual(got[0], "الكل", "the first chip is All");
 got.slice(1).forEach(function (L) { assert.ok(have[L] > 0, "no empty letter in the strip: " + L); });
 assert.ok(got.length - 1 >= expected.length - 2, "every letter that has a reciter is in the strip (" + (got.length - 1) + " of " + expected.length + ")");
+/* the window: the DOM holds a screenful, not the 346, and it stays that size while the focus moves */
+var listEl2 = box2.children.filter(function (c) { return (c.className || "").indexOf("tlw-list") >= 0; })[0];
+var rowsNow = listEl2.children.length;
+assert.ok(rowsNow > 5 && rowsNow <= 40, "a screenful of reciters, not 346: " + rowsNow + " rows for " + snapList.length + " reciters");
+for (var mv = 0; mv < 40; mv++) doc._on.keydown[0]({ keyCode: 40, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
+var rowsAfter = listEl2.children.length;
+assert.ok(rowsAfter <= 40, "still a screenful after 40 moves down: " + rowsAfter + " rows");
+assert.ok(/function paintReciterWindow\(f\)/.test(src) && /var WIN = 19/.test(src), "the list is a window around the focus");
 P.close();
 
 console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; letters from the real names; lazy-loaded");

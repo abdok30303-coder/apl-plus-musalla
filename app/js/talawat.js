@@ -271,13 +271,18 @@
         else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 8;
         else if (host === listEl && er.top - hr.top < 0) host.scrollTop += er.top - hr.top;
     }
+    /* the reciters are 346 and only a window of them is on the screen, so the focus index is the
+       index in the list, not in the rows: the window moves with it */
+    function windowed() { return !!(st && st.rlist && st.tabId === "reciters" && !VIEW); }
     function focusItem(i) {
-        var l = items();
-        if (!l.length) return;
-        st.f = Math.max(0, Math.min(l.length - 1, i));
-        for (var j = 0; j < l.length; j++) l[j].classList.toggle("is-focused", j === st.f);
-        keepInView(l[st.f], listEl);
-        if (st.f >= l.length - 2) moreIfNeeded();
+        var l = items(), total = windowed() ? st.rlist.length : l.length;
+        if (!total) return;
+        st.f = Math.max(0, Math.min(total - 1, i));
+        if (windowed()) { paintReciterWindow(st.f); l = items(); }
+        var at = windowed() ? st.f - st.vfrom : st.f;
+        for (var j = 0; j < l.length; j++) l[j].classList.toggle("is-focused", j === at);
+        keepInView(l[at], listEl);
+        if (!windowed() && st.f >= l.length - 2) moreIfNeeded();
         paintFoot();
     }
     /* the end of a page asks for the next one: one page at a time, never the whole list */
@@ -506,16 +511,6 @@
         clearList(); st.items = [];
         if (!D.home) { note(T("جارٍ تحميل المختارات…", "Loading the featured recordings…")); return; }
         var f = D.home.featured_audios || [], l = D.home.latest_audios || [], n = 0;
-        var plate = el("div", "aplx-row tlw-row",
-            '<span class="tlw-mono">' + esc(T("ريلز", "R")) + "</span>" +
-            '<span class="tlw-main"><span class="tlw-name">' + esc(T("شغّل المختارة ريلز", "Play the featured as reels")) + "</span>" +
-            '<span class="tlw-sub">' + esc(T("آية بآية على الشاشة كلها، بالصوت", "an ayah at a time, on the whole screen")) + "</span></span>" +
-            '<span class="tlw-side">\u25B6</span>');
-        var runPlate = function () { openReelsFromFeed(); };
-        plate.addEventListener("click", runPlate);
-        plate.__run = runPlate;
-        listEl.appendChild(plate);
-        st.items.push(plate);
         if (f.length) {
             listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
             sortAudios(f).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
@@ -540,11 +535,28 @@
         clearList();
         st.items = [];
         st.more = null;
+        st.rlist = list;
+        st.vfrom = -1;
         if (!all.length) { note(T("جارٍ تحميل القراء…", "Loading the reciters…")); return; }
         if (!list.length) { note(T("مفيش قارئ بالحرف ده", "No reciter with this letter")); return; }
-        list.forEach(function (a) { addReciterRow(a); });
+        paintReciterWindow(st.f || 0);
         st.footNote = dg(list.length) + " " + T("قارئ", "reciters") + (letter ? " · " + letter : "");
         paintFoot();
+    }
+    /* the window: the rows around the focus, never the 346. The DOM stays the same size while the
+       focus moves inside it, and it is only rebuilt when the focus leaves the window. */
+    var WIN = 19;
+    function paintReciterWindow(f) {
+        var list = st.rlist || [], n = list.length;
+        if (!n) return;
+        f = Math.max(0, Math.min(n - 1, f));
+        var size = Math.min(WIN, n);
+        var from = Math.max(0, Math.min(n - size, f - Math.floor(size / 2)));
+        if (from === st.vfrom && st.items.length) return;
+        st.vfrom = from;
+        clearList();
+        st.items = [];
+        for (var i = from; i < from + size; i++) addReciterRow(list[i]);
     }
     function addReciterRow(a) {
         var row = el("div", "aplx-row tlw-row",
@@ -716,7 +728,12 @@
             '<span class="tlw-sub">' + esc(parts.join(" · ")) + "</span></span>" +
             '<span class="tlw-side">' + (url ? "\u25B6" : "") + "</span>");
         row.__url = url; row.__audio = a; row.__who = who || null;
-        var run = function () { playUrl(url, a.title || "", who ? who.name : ""); histPush(a, who); markPlaying(); };
+        /* the feed's own way in: a recitation there opens on the whole screen, an ayah at a time,
+           with no button and no word about it. Every other list plays the recording as it always did. */
+        var reels = st && st.tabId === "home" && !VIEW && surahNo(a) >= 1 && surahNo(a) <= 114 && !!url;
+        var run = reels
+            ? function () { openReelFor(a, who || null); }
+            : function () { playUrl(url, a.title || "", who ? who.name : ""); histPush(a, who); markPlaying(); };
         row.addEventListener("click", run);
         row.__run = run;
         /* a long press plays it as reels: the same recording, an ayah at a time */
@@ -1044,16 +1061,6 @@
                 if (rec) reelExact(1); else reelEst();
             });
         });
-    }
-    /* the feed's own reels: the first featured recording that names its surah */
-    function openReelsFromFeed() {
-        var f = (D.home && D.home.featured_audios) || [], l = (D.home && D.home.latest_audios) || [];
-        var all = sortAudios(f).concat(sortAudios(l)), i, n;
-        for (i = 0; i < all.length; i++) {
-            n = surahNo(all[i]);
-            if (n >= 1 && n <= 114 && (all[i].url || all[i].original_url)) { openReelFor(all[i], all[i].author || null); return; }
-        }
-        if (APL.toast) APL.toast(T("مفيش تلاوة بسورة معروفة في المختارة الآن", "No featured recitation names its surah right now"), true);
     }
     function buildReel() {
         if (!REEL.box) {
