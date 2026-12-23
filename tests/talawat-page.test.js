@@ -167,6 +167,7 @@ assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a secti
 
 /* the letter strip keys off the same name the list is sorted by, and holds only the letters that have a reciter */
 assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
+assert.ok(/function sortKey\(name\) \{ return rankKey\(sortName\(name\)\)/.test(src), "the order keys on the name as shown, the same key as the letter");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
 
 /* ---------- the reels: on the feed, exact where everyayah has it, timed where it does not ---------- */
@@ -238,11 +239,7 @@ function norm(s) {
         .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
         .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647").trim();
 }
-function letterOfTest(name) {
-    var parts = norm(name).split(" ").filter(Boolean);
-    var known = parts.length > 1 ? parts[parts.length - 1] : norm(name);
-    return known.replace(/^ال/, "").charAt(0);
-}
+function letterOfTest(name) { return norm(name).charAt(0); }
 var snapList = JSON.parse(SNAP).authors.map(function (a) { return a.n; });
 var have = {};
 snapList.forEach(function (n) { var L = letterOfTest(n); if (L) have[L] = (have[L] || 0) + 1; });

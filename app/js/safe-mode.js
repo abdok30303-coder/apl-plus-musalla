@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.231:  الحروف والترتيب على أول حرف من اسم القارئ زي ما هو معروض (والهمزات تحت «ا»).",
                 "✔ 8.9.230:  تعليق الصفحة وقت التشغيل اتصلح — الـblur بيتشال طول ما الريلز مفتوحة، ونص المصحف بيتقرا مرة واحدة والصفحة هادية.",
                 "✔ 8.9.229:  خلفية الريلز بقت من صور اللانشر (الحرمين والأقصى والكعبة وقبة الصخرة وصفحة مصحف)، صورة ثابتة لكل تلاوة وبالجودة الكاملة.",
                 "✔ 8.9.228:  أي تلاوة في أي تاب تفتح ريلز تلقائيًا، والسورة بتتقرا من اسم التسجيل لو البيانات مش حاملة رقمها.",
@@ -261,6 +262,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.231:  the letters and the order key on the first letter of the reciter name as shown (hamzas under «ا»).",
                 "✔ 8.9.230:  the freeze while playing is fixed - the pane blur is switched off while the reels are open and the Quran text is read once while the page is quiet.",
                 "✔ 8.9.229:  the reels background now comes from the launcher own pictures (the holy mosques, al-Aqsa, the Kaaba, the Dome of the Rock, a mushaf page), one per recitation at full quality.",
                 "✔ 8.9.228:  every recitation in every tab opens as reels by itself; the surah is read from the recording title when the data does not carry it.",

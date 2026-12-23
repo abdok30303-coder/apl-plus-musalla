@@ -92,10 +92,10 @@
     }
     /* the letter strip follows the same key the list is sorted by: the name a reciter is looked up
        by, which is the last part of his name (الحصري, المنشاوي, الأخضر), not his first name. */
+    /* the letter is the first letter of the name as shown: أحمد under ا, محمود under م, عبد الجليل under ع.
+       sortName already folds أ إ آ to ا, so the hamzas land together. */
     function letterOf(name) {
-        var n = sortName(name), parts = n.split(" ").filter(Boolean);
-        var known = parts.length > 1 ? parts[parts.length - 1] : n;
-        var c = known.replace(/^ال/, "").charAt(0);
+        var n = sortName(name), c = n.charAt(0);
         return LETTERS.indexOf(c) >= 0 ? c : "";
     }
 
@@ -443,12 +443,9 @@
     /* a reciter is looked up by the name he is known by, which in these names is the last part
        (الحصري, المنشاوي, الأخضر), not the first (إبراهيم, محمود). That part sorts first; the rest of
        the name breaks the tie, so the list reads like a phone book, not like the API's answer. */
-    function sortKey(name) {
-        var n = sortName(name), parts = n.split(" ").filter(Boolean), last, rest;
-        if (parts.length > 1) { last = parts[parts.length - 1]; rest = parts.slice(0, -1).join(" "); }
-        else { last = n; rest = ""; }
-        return rankKey(last) + "|" + rankKey(rest) + "|" + n;
-    }
+    /* the list is alphabetical by the name as it is shown, and the strip uses the same key:
+       the first letter of the name */
+    function sortKey(name) { return rankKey(sortName(name)) + "|" + sortName(name); }
     function mergeAuthors() {
         var by = {}, k, out = [];
         (AUTH_SRC.bundled || []).forEach(function (a) { by[a.s] = { slug: a.s, name: a.n, audios_count: a.c || 0 }; });
