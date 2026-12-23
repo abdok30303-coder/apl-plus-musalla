@@ -158,6 +158,12 @@ assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a secti
 assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
 
+/* ---------- its own tile on the Home Screen, like the other virtual apps ---------- */
+var launcher = read("launcher.js");
+assert.ok(/\{ id: "apl\.talawat", name: APL\.lang === "ar" \? "تلاوات مختارة"/.test(launcher), "a tile of its own, named in Arabic and English");
+assert.ok(/id: "apl\.talawat"[\s\S]{0,600}APL\.icon\("mushaf", 92, 1\.6\)/.test(launcher), "the launcher's own gold icon, the same tile size as the others");
+assert.ok(/id: "apl\.talawat"[\s\S]{0,900}APL\.lazyLoad\("js\/talawat\.js"/.test(launcher), "the tile loads the page lazily, like the other lazy windows");
+
 /* ---------- French: the two new labels are translated ---------- */
 var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
 assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
