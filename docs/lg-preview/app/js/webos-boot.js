@@ -33,7 +33,15 @@
             Object.defineProperty(e, "which", { get: function () { return code; } });
             Object.defineProperty(e, "timeStamp", { get: function () { return src.timeStamp; } });
         } catch (err) {}
-        (global.document.body || global.document.documentElement).dispatchEvent(e);
+        /* v8.9.262 (LG): the event goes to the element that holds the keys, not to body. A capture listener bound to an
+           element inside the page (the recitation screen binds its own, js/talawat.js) never sees an event dispatched
+           at body: the path is window -> document -> html -> body, and that element is not on it. The focused element is
+           where the key would have gone, so it is where the Samsung code is delivered. */
+        var target = null;
+        try { target = global.document.activeElement; } catch (eA) { target = null; }
+        if (!target || target === global.document.body) target = null;
+        if (!target) target = global.document.body || global.document.documentElement;
+        target.dispatchEvent(e);
         return true;
     }
     if (isWebOS) {
