@@ -9317,6 +9317,32 @@ window.APL_CATALOG = [
         });
     }
 
+    /* v8.9.208 (LG): closing an app. Samsung goes through Vetro's root (`app_launcher -k`); webOS closes it in its
+       own application manager, which needs no root at all. */
+    function closeApp(id) {
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
+            return new Promise(function (resolve, reject) {
+                global.APL_WEBOS.closeApp(id, function (d) { resolve(d || {}); }, function (e) {
+                    reject(new Error((e && e.message) || APL.t("The screen refused to close the app")));
+                });
+            });
+        }
+        return tvExec("app_launcher -k " + id + " >/dev/null 2>&1; true");
+    }
+
+    /* v8.9.208 (LG): the same for a list. Answers how many were asked for, so a caller can report a count. */
+    function closeApps(ids) {
+        ids = (ids || []).filter(function (id) { return typeof id === "string" && /^[A-Za-z0-9._-]+$/.test(id); });
+        if (!ids.length) return Promise.resolve(0);
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
+            return Promise.all(ids.map(function (id) {
+                return closeApp(id).then(function () { return 1; }, function () { return 0; });
+            })).then(function (r) { return r.filter(Boolean).length; });
+        }
+        return tvExec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
+            .then(function () { return ids.length; });
+    }
+
     /* ---------- remote keys ---------- */
     function registerKeys() {
         if (!tz || !tz.tvinputdevice) return;
@@ -11422,7 +11448,7 @@ window.APL_CATALOG = [
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
-        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
+        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, closeApp: closeApp, closeApps: closeApps, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
         rebootTV: rebootTV, restartSystemUI: restartSystemUI, clearSystemCache: clearSystemCache,
         restartAlertDaemon: restartAlertDaemon, syncAlertSounds: syncAlertSounds, restoreHomeSmartHub: restoreHomeSmartHub,
@@ -30518,7 +30544,7 @@ window.APL_DEVICES = [
             closed = list.length;
             closedList = list;
             if (!closed) return null;
-            return sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
+            return (sys.closeApps ? sys.closeApps(list) : sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true"))
                 .then(function () { return new Promise(function (r) { setTimeout(r, 1800); }); });
         }).then(function () {
             if (!closed) { done(APL.t("No background apps to close")); return; }
@@ -31406,7 +31432,7 @@ window.APL_DEVICES = [
             return safeId(id) && id.indexOf("APLMusalla") === -1 && id.indexOf("APLauncher") === -1;
         });
         if (ids.length) {
-            sys.exec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true").catch(function () {});
+            (sys.closeApps ? sys.closeApps(ids) : sys.exec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")).catch(function () {});
         }
         close();
         APL.toast(APL.t("All apps closed"), true);
@@ -31418,7 +31444,7 @@ window.APL_DEVICES = [
     function closeApp(t) {
         var a = t._app, i = nav.tiles.indexOf(t);
         if (!a || !safeId(a.id)) { close(); return; }
-        sys.exec("app_launcher -k " + a.id + " >/dev/null 2>&1; true").catch(function () {});
+        (sys.closeApp ? sys.closeApp(a.id) : sys.exec("app_launcher -k " + a.id + " >/dev/null 2>&1; true")).catch(function () {});
         rowEl.removeChild(t);
         var rest = nav.tiles.filter(function (x) { return x !== t; });
         if (!rest.length) { close(); return; }
@@ -33212,6 +33238,13 @@ window.APL_DEVICES = [
             var known = allApps.filter(function (a) { return !a.virtual; }).map(function (a) { return a.id; }).concat(VIDEO_APPS);   // not Samsung's YouTube: it comes back by itself within 25 s
             var open = ids.filter(function (id) { return known.indexOf(id) !== -1 && !KEEP_OPEN.test(id); });
             if (!open.length) { toast(APL.t("No apps to close"), true); return; }
+            /* v8.9.208 (LG): the memory figure is read from /proc through root, which an LG screen does not give an app,
+               and the apps are closed by webOS's own manager. On LG the count is reported, without a made-up figure. */
+            if (global.IS_WEBOS && APL.sys.closeApps) {
+                return APL.sys.closeApps(open).then(function (n) {
+                    toast(n > 1 ? APL.t("{n} apps closed", { n: n }) : APL.t("{n} app closed", { n: n }), true);
+                }, function (e) { toast((e && e.message) || APL.t("The screen refused to close the app"), true); });
+            }
             return memAvailableKb().then(function (before) {
                 var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 3";
                 return APL.sys.exec(cmd).then(memAvailableKb).then(function (after) {
@@ -33251,6 +33284,7 @@ window.APL_DEVICES = [
     var bootCleaned = false;
     function bootCleanup(tries) {
         if (bootCleaned || document.hidden || APL.sys.PREVIEW || !APL.sys.pref("bootCleanup")) return;
+        if (global.IS_WEBOS) return;   /* v8.9.208 (LG): a Samsung start-up clean-up (root); webOS starts no services to cut */
         if (APL.sys.rootDown && APL.sys.rootDown()) return;      /* v8.9.121: Vetro's root is not connected: nothing to clean, no retries */
         bootCleaned = true;
         var frame = /LS03/i.test(APL.sys.product().model || "");      // The Frame: Art Mode needs art-app

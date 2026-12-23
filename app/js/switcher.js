@@ -79,7 +79,7 @@
             return safeId(id) && id.indexOf("APLMusalla") === -1 && id.indexOf("APLauncher") === -1;
         });
         if (ids.length) {
-            sys.exec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true").catch(function () {});
+            (sys.closeApps ? sys.closeApps(ids) : sys.exec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")).catch(function () {});
         }
         close();
         APL.toast(APL.t("All apps closed"), true);
@@ -91,7 +91,7 @@
     function closeApp(t) {
         var a = t._app, i = nav.tiles.indexOf(t);
         if (!a || !safeId(a.id)) { close(); return; }
-        sys.exec("app_launcher -k " + a.id + " >/dev/null 2>&1; true").catch(function () {});
+        (sys.closeApp ? sys.closeApp(a.id) : sys.exec("app_launcher -k " + a.id + " >/dev/null 2>&1; true")).catch(function () {});
         rowEl.removeChild(t);
         var rest = nav.tiles.filter(function (x) { return x !== t; });
         if (!rest.length) { close(); return; }
