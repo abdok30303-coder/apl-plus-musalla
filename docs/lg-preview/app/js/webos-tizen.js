@@ -245,6 +245,15 @@
     global.APL_WEBOS = FAKE ? null : {
         call: luna,
         closeApp: function (id, ok, err) { luna("com.webos.applicationManager/close", { id: id }, ok, err); },
-        listRunning: function (ok, err) { luna("com.webos.applicationManager/listRunningApps", {}, ok, err); }
+        listRunning: function (ok, err) { luna("com.webos.applicationManager/listRunningApps", {}, ok, err); },
+        /* v8.9.212 (LG): the screen off. Samsung turns the panel off with a remote key sent through root; webOS has no
+           key injection, but its power service turns the screen off. The URI differs between webOS versions, so two
+           documented forms are tried in order, and the caller hears the refusal if neither answers. */
+        screenOff: function (ok, err) {
+            luna("com.webos.service.tvpower/power/turnOffScreen", { reason: "remoteKey" }, function (d) { ok && ok(d); }, function (e1) {
+                luna("com.webos.service.tvpower/power/turnOffDisplay", { reason: "remoteKey" }, function (d2) { ok && ok(d2); }, function (e2) { err && err(e2 || e1); });
+            });
+        },
+        screenOn: function (ok, err) { luna("com.webos.service.tvpower/power/turnOnScreen", { reason: "remoteKey" }, ok, err); }
     };
 })(window);

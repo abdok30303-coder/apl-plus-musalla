@@ -8949,7 +8949,17 @@ window.APL_CATALOG = [
     function openSamsungSettings(path) {
         return tvExec("app_launcher -s org.tizen.menu >/dev/null 2>&1; true").then(function () { return path; });
     }
-    function sleepNow() { return remoteKey("KEY_POWER"); }
+    /* v8.9.212 (LG): on a Samsung screen the panel goes off by sending its power key through root. webOS has no key
+       injection, but its power service turns the screen off, so on LG that call is used instead. */
+    function sleepNow() {
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.screenOff) {
+            return new Promise(function (resolve, reject) {
+                global.APL_WEBOS.screenOff(function (d) { resolve(d || {}); },
+                    function (e) { reject(new Error((e && e.message) || APL.t("The screen refused to turn off"))); });
+            });
+        }
+        return remoteKey("KEY_POWER");
+    }
 
     /* Switch to an input, like Samsung's Source tile (and Vetro's launcher):
        tv-viewer is asked to show input number `type` (TV 0, HDMI 1 to 4 = 13 to 16;
@@ -9416,11 +9426,19 @@ window.APL_CATALOG = [
             setPref("sleepAt", 0);
             setPref("sleepTimer", 0);
             if (PREVIEW) return;
+            /* v8.9.212 (LG): there is no shell file to wait for and no key to send on webOS, so the launcher turns the
+               screen off itself through the power service - at once, not 25 seconds later. */
+            if (global.IS_WEBOS) {
+                sleepNow().catch(function (e) {
+                    if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
+                });
+                return;
+            }
             tvExec("if [ -f " + SLEEP_FILE + " ]; then rm -f " + SLEEP_FILE + "; echo \"launcher fallback $(date)\" >> " + SLEEP_LOG +
                    "; /usr/bin/input_keyevent XF86PowerOff; fi").catch(function (e) {
                 if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
             });
-        }, 25000);
+        }, global.IS_WEBOS ? 500 : 25000);
     }
     setInterval(sleepWatchTick, 5000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) sleepWatchTick(); });
