@@ -142,9 +142,21 @@
         "-webkit-filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85);filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85)}" +
         ".tlw-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.20) 26%,rgba(0,0,0,.34) 60%,rgba(0,0,0,.80) 100%)}" +
         ".tlw-reel__vig{position:absolute;inset:0;background:radial-gradient(115% 85% at 50% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.8) 100%)}" +
-        ".tlw-reel__grain{position:absolute;inset:0;opacity:.22;pointer-events:none;" +
+        ".tlw-reel__warm{position:absolute;inset:0;background:rgba(122,80,36,.11);pointer-events:none}" +
+        ".tlw-reel__flick{position:absolute;inset:0;background:#000;opacity:.05;pointer-events:none;animation:tlwFlick 7.5s ease-in-out infinite}" +
+        ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:2px;pointer-events:none;opacity:.2;" +
+        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.22) 42%,rgba(255,255,255,0))}" +
+        ".tlw-reel__scr--a{left:23%;animation:tlwScrA 24s linear infinite}" +
+        ".tlw-reel__scr--b{left:72%;width:1px;animation:tlwScrB 33s linear infinite}" +
+        ".tlw-reel__bar{position:absolute;left:0;right:0;height:34px;background:#07060a;pointer-events:none}" +
+        ".tlw-reel__bar--t{top:0}" +
+        ".tlw-reel__bar--b{bottom:0}" +
+        "@keyframes tlwFlick{0%,100%{opacity:.04}12%{opacity:.085}24%{opacity:.05}37%{opacity:.10}51%{opacity:.045}66%{opacity:.09}80%{opacity:.055}92%{opacity:.08}}" +
+        "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.10}9%{opacity:.42}17%{opacity:.08}100%{transform:translateX(150px);opacity:.14}}" +
+        "@keyframes tlwScrB{0%{transform:translateX(0);opacity:.07}38%{opacity:.30}57%{opacity:.05}100%{transform:translateX(-95px);opacity:.10}}" +
+        ".tlw-reel__grain{position:absolute;inset:0;opacity:.30;pointer-events:none;" +
         "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
-        ".tlw-reel__top{position:absolute;top:48px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
+        ".tlw-reel__top{position:absolute;top:52px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
         ".tlw-reel__ayah{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);text-align:center;color:#fbf1dc;" +
         "font-family:\"APL Hafs\",\"AmiriQuran\",serif;font-size:66px;line-height:1.85;text-shadow:0 6px 30px rgba(0,0,0,.75)}" +
@@ -1044,16 +1056,19 @@
     function buildReel() {
         if (!REEL.box) {
             var b = el("div", "tlw-reel");
-            b.innerHTML = '<div class="tlw-reel__bg"></div><div class="tlw-reel__scrim"></div><div class="tlw-reel__vig"></div><div class="tlw-reel__grain"></div>' +
+            b.innerHTML = '<div class="tlw-reel__bg"></div><div class="tlw-reel__warm"></div><div class="tlw-reel__scrim"></div>' +
+                '<div class="tlw-reel__vig"></div><div class="tlw-reel__grain"></div><div class="tlw-reel__flick"></div>' +
+                '<div class="tlw-reel__scr tlw-reel__scr--a"></div><div class="tlw-reel__scr tlw-reel__scr--b"></div>' +
+                '<div class="tlw-reel__bar tlw-reel__bar--t"></div><div class="tlw-reel__bar tlw-reel__bar--b"></div>' +
                 '<div class="tlw-reel__top"><span class="tlw-reel__who"></span><span class="tlw-reel__n"></span></div>' +
                 '<div class="tlw-reel__ayah"></div>' +
                 '<div class="tlw-reel__foot"></div>';
             document.body.appendChild(b);
             REEL.box = b;
-            REEL.whoEl = b.children[4].children[0];
-            REEL.nEl = b.children[4].children[1];
-            REEL.ayahEl = b.children[5];
-            REEL.footEl = b.children[6];
+            REEL.whoEl = b.children[10].children[0];
+            REEL.nEl = b.children[10].children[1];
+            REEL.ayahEl = b.children[11];
+            REEL.footEl = b.children[12];
         }
         var r = REEL;
         r.box.classList.remove("is-off");
