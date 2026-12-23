@@ -167,6 +167,9 @@
     function action(label, run, desc, icon) { return { type: "action", label: label, run: run, desc: desc, icon: icon }; }
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
+    /* v8.9.210 (LG): a row that needs root on Samsung but has an honest, working answer on webOS (the alert check, the
+       in-app adhan test) must stay pressable on LG, where it explains the platform instead of being greyed out. */
+    function vetroUnlessLG(item) { if (!global.IS_WEBOS) item.vetro = true; return item; }
     /* v8.9.267: the HDMI picture recording is gone with its two rows (see the note where they were). What is left
        here is the switch log, which reads the launcher's own record of what it asked the screen for. */
     /* Real setting of the screen (sys.native): slider without "options", otherwise a list of values. */
