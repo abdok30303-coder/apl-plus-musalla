@@ -338,7 +338,11 @@
         audio.volume = 1;
         audio.addEventListener("playing", function () { playing = true; paintNow(); });
         audio.addEventListener("pause", function () { playing = false; paintNow(); });
-        audio.addEventListener("error", function () { failed(); });
+        audio.addEventListener("error", function () { failed("error"); });
+        /* the reason a stream stops is written on the bar, so one look at the screen tells which event it was */
+        audio.addEventListener("stalled", function () { why("stalled"); });
+        audio.addEventListener("waiting", function () { why("waiting"); });
+        audio.addEventListener("abort", function () { why("abort"); });
         audio.addEventListener("ended", function () { playing = false; paintNow(); });
         audio.addEventListener("timeupdate", function () { paintTime(); });
         lastTitle = title || ""; lastSub = sub || "";
@@ -353,8 +357,17 @@
         tick = setInterval(paintTime, 1000);
         markPlaying();
     }
-    function failed() {
+    /* what stopped, when, and what the element thought it was doing: the bar shows it in plain words */
+    function why(tag) {
+        if (!audio || !nowSub) return;
+        try {
+            nowSub.textContent = T("تشخيص: ", "Diagnosis: ") + tag + " · t=" + Math.round(audio.currentTime || 0) + "s · rs=" +
+                (audio.readyState) + " · ns=" + (audio.networkState);
+        } catch (e) {}
+    }
+    function failed(tag) {
         if (!audio) return;
+        why(tag || "error");
         playing = false;
         leftPlaying = false;
         if (bgTick) { clearInterval(bgTick); bgTick = 0; }
@@ -378,7 +391,12 @@
         /* a stream that stops moving is stopped, not left looking as if it plays */
         if (!audio.paused) {
             if (c !== lastPos) { lastPos = c; lastMove = Date.now(); }
-            else if (lastMove && Date.now() - lastMove > 15000) { stopAudio(); leftPlaying = false; if (APL.toast) APL.toast(T("التلاوة وقفت: الصوت مابقاش يمشي", "The recitation stopped: the sound stopped moving"), true); return; }
+            else if (lastMove && Date.now() - lastMove > 20000 && audio.readyState >= 3) {
+                why("stall");
+                stopAudio(); leftPlaying = false;
+                if (APL.toast) APL.toast(T("التلاوة وقفت: الصوت مابقاش يمشي", "The recitation stopped: the sound stopped moving"), true);
+                return;
+            }
         } else { lastPos = -1; lastMove = 0; }
         if (isFinite(d) && d > 0) {
             nowTime.textContent = mmss(c) + " / " + mmss(d);
@@ -618,6 +636,13 @@
             (v.mujawad || []).forEach(function (r) { secs.push({ label: T("المصحف المجوّد", "Mujawwad mushaf") + " · " + r.name, n: null, q: "?type=mujawad&rewaya=" + r.code }); });
             secs.push({ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "" });
             v.sections = secs;
+            /* a reciter with one kind of recording gets no sections screen: his recordings, straight away */
+            var types = secs.length - 1;
+            if (types <= 1) {
+                openSection(v, types === 1 ? secs[0] : secs[secs.length - 1]);
+                if (VIEW) VIEW.back = null;      /* no sections screen behind it: Back returns to the list */
+                return;
+            }
             paintAuthor();
             secs.forEach(function (sec, i) {
                 if (!sec.q) return;
@@ -1687,11 +1712,18 @@
     function nowTitle() { return (lastTitle || T("تلاوة", "Recitation")) + (lastSub ? " · " + lastSub : ""); }
 
     /* the screen locks, the app goes away: the recitation stops instead of hanging on to a screen that is off */
+    var hiddenTimer = 0;
     document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) return;
+        if (!document.hidden) { if (hiddenTimer) { clearTimeout(hiddenTimer); hiddenTimer = 0; } return; }
         if (!audio || audio.paused) return;
-        stopAudio();
-        leftPlaying = false;
+        /* a moment of no focus is not the screen locking: three seconds away is */
+        if (hiddenTimer) clearTimeout(hiddenTimer);
+        hiddenTimer = setTimeout(function () {
+            hiddenTimer = 0;
+            if (!document.hidden || !audio || audio.paused) return;
+            stopAudio();
+            leftPlaying = false;
+        }, 3000);
     });
 
     APL.talawat = {

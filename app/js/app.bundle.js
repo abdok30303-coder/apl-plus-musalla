@@ -36079,6 +36079,8 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.223:  التشغيل بقى مايتوقفش لوحده من غير سبب حقيقي (إيقاف الشاشة بيستنى ٣ ثواني، والwatchdog ٢٠ ثانية وبس وقت الbuffering)، ولو وقف الشريط بيكتب السبب والزمن على الشاشة.",
+                "✔ 8.9.222:  القارئ اللي عنده نوع واحد من التسجيلات بيفتح تسجيلاته على طول بترتيب السور — من غير شاشة أقسام؛ الأقسام بتظهر بس لما يبقى عنده أكتر من نوع أو رواية.",
                 "✔ 8.9.221:  تاب «مختارة» بيفتح على القايمة عادي، وأي تلاوة تشغّلها منه بتفتح على طول بالوضع الكامل (ريلز) — صف «شغّل المختارة ريلز» اتشال. وقايمة القراء بقت نافذة ١٩ صف حوالين التركيز بدل ٣٤٦ صف مرة واحدة، فالتحكم بقى سلس من غير إعادة بناء على كل ضغطة.",
                 "✔ 8.9.220:  شريط الحروف في تاب «القراء» بقى يظهر: كان بيتّبني قبل ما القايمة توصل فكان بيفضل «الكل» بس — دلوقتي بيتبني تاني أول ما الـ٣٤٦ قارئ يوصلوا، ومعاه اختبار على البيانات الحقيقية. وخلفية الصفحة بقت أغمق شوية.",
                 "✔ 8.9.219:  مؤثرات الشاشة القديمة في ريلز «تلاوات مختارة» بقت أوضح: حبيبات فيلم، ووميض خفيف بطيء، وخدوش رأسية رفيعة بتتحرك ببطء، وتعريق وفينييت، وميل سيبيا دافي — كله CSS وحركات بسيطة، مفيش شيدر ولا blur متحرك.",
@@ -36224,6 +36226,8 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.223:  playback no longer stops on its own without a real reason (the screen-lock stop waits 3 s, the watchdog 20 s and only while buffering), and if it stops the bar writes the reason and the time on screen.",
+                "✔ 8.9.222:  a reciter with one kind of recording opens straight on his recordings in mushaf order, with no sections screen; sections appear only when he really has more than one type or riwaya.",
                 "✔ 8.9.221:  the Featured tab opens on the list and any recitation you play there opens straight away as reels - the plate row is gone. The reciters list is now a 19-row window around the focus instead of all 346 at once, so the remote stays smooth with nothing rebuilt on a key press.",
                 "✔ 8.9.220:  the letter strip on the Reciters tab now appears: it was built before the list arrived, so it stayed as All only. It is rebuilt the moment the 346 names land, with a test on the real snapshot, and the page pane is a little darker.",
                 "✔ 8.9.219:  the old-film look of the reels in Selected recitations is stronger: film grain, a slow low flicker, thin slow vertical scratches, letterbox and vignette, and a warm sepia wash - all CSS with simple motion, no shader and no moving blur.",

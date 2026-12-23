@@ -194,8 +194,8 @@ assert.ok(/Tanzil Quran Text/.test(src) && /CC BY 3\.0/.test(src) && /everyayah\
 /* ---------- the background: the recitation outlives the page, and stops when the screen does ---------- */
 assert.ok(/function leaveAudio\(\)/.test(src) && /function close\(\) \{\n        closeReel\(\);\n        leaveAudio\(\);/.test(src), "closing the page leaves the sound running, the way the listening page does");
 assert.ok(/if \(!leftPlaying && audio && !audio.paused\) stopAudio\(\)/.test(src) || /if \(!\(leftPlaying && audio && !audio\.paused\)\) stopAudio\(\)/.test(src), "reopening takes the sound back instead of starting it again");
-assert.ok(/document\.addEventListener\("visibilitychange"/.test(src) && /if \(!document\.hidden\) return;/.test(src), "the screen locks or the app goes away: it stops");
-assert.ok(/Date\.now\(\) - lastMove > 15000/.test(src), "a stream that stops moving is stopped, not left looking as if it plays");
+assert.ok(/document\.addEventListener\("visibilitychange"/.test(src) && /hiddenTimer = setTimeout\(function \(\)/.test(src), "the screen locks or the app goes away: it stops after three real seconds hidden");
+assert.ok(/Date\.now\(\) - lastMove > 20000 && audio\.readyState >= 3/.test(src), "a stream that stops moving is stopped only when it is not buffering");
 assert.ok(/isPlaying: isPlaying/.test(src) && /pauseForAlert: function/.test(src) && /nowTitle: nowTitle/.test(src), "the rest of the launcher can ask what plays and stop it");
 var ln = fs.readFileSync(path.join(app, "js", "launcher.js"), "utf8");
 assert.ok(/APL\.talawat\.isPlaying/.test(ln), "the Home Screen's own line names the recitation that was left playing");
