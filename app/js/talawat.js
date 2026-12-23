@@ -152,7 +152,7 @@
         ".tlw-reel__bar{position:absolute;left:0;right:0;height:34px;background:#07060a;pointer-events:none}" +
         ".tlw-reel__bar--t{top:0}" +
         ".tlw-reel__bar--b{bottom:0}" +
-        "@keyframes tlwFlick{0%,100%{opacity:.04}12%{opacity:.085}24%{opacity:.05}37%{opacity:.10}51%{opacity:.045}66%{opacity:.09}80%{opacity:.055}92%{opacity:.08}}" +
+        "@keyframes tlwFlick{0%,100%{opacity:.05}12%{opacity:.13}24%{opacity:.06}37%{opacity:.15}51%{opacity:.055}66%{opacity:.13}80%{opacity:.065}92%{opacity:.12}}" +
         "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.10}9%{opacity:.42}17%{opacity:.08}100%{transform:translateX(150px);opacity:.14}}" +
         "@keyframes tlwScrB{0%{transform:translateX(0);opacity:.07}38%{opacity:.30}57%{opacity:.05}100%{transform:translateX(-95px);opacity:.10}}" +
         ".tlw-reel__grain{position:absolute;top:0;right:0;bottom:0;left:0;opacity:.30;pointer-events:none;" +
@@ -583,7 +583,7 @@
     function drawHome() {
         clearList(); st.items = [];
         if (!D.home) { note(T("جارٍ تحميل المختارات…", "Loading the featured recordings…")); return; }
-        var f = D.home.featured_audios || [], l = D.home.latest_audios || [], n = 0;
+        var f = uniqAudios(D.home.featured_audios || []), l = uniqAudios(D.home.latest_audios || []), n = 0;
         /* the order the owner settled on: the network's own picks first, then the curated ones, then the hundred */
         if (f.length) {
             listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
@@ -787,6 +787,13 @@
         });
         return out;
     }
+    /* one recording once, by its own id, and by its link when the id is missing */
+    function audKey(a) { return String((a && (a.id || a.slug || a.url || a.original_url)) || ""); }
+    function uniqAudios(list) {
+        var seen = {}, out = [];
+        (list || []).forEach(function (a) { var k = audKey(a); if (!k || seen[k]) return; seen[k] = 1; out.push(a); });
+        return out;
+    }
     /* his whole list, a few pages at a time, so the sections can be counted from it exactly */
     function scanAuthor(v) {
         var pages = Math.max(1, Math.min(80, v.last || 1)), got = [], next = 1, live = 0, finished = 0, tries = {};
@@ -803,8 +810,9 @@
         }
         function finish() {
             if (!box || VIEW !== v) return;
-            v.scan = got;
-            v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: got.length, key: "all", list: got }].concat(buildSections(got));
+            v.scan = uniqAudios(got);
+            var uniq = uniqAudios(got);
+            v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: uniq.length, key: "all", list: uniq }].concat(buildSections(uniq));
             paintAuthor(); focusItem(0);
         }
         pump();
@@ -1224,6 +1232,7 @@
         var t = String(s || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "")
             .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
             .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647")
+            .replace(/\u0639\u0628\u062F(?=\S)/g, "\u0639\u0628\u062F ")   /* عبدالباسط is عبد الباسط */
             .replace(/[^\u0621-\u064A\s]/g, " ").replace(/\s+/g, " ").trim();
         return t.split(" ").filter(function (w) { return w.length > 1 && TITLES.indexOf(w) < 0; });
     }
@@ -1232,16 +1241,17 @@
         var mine = nameTokens(name), key = mine.join(" ");
         if (QURAN.byName.hasOwnProperty(key)) return QURAN.byName[key];
         var best = null, bestScore = 0;
+        var SKIP = ["مجود", "مرتل", "معلم", "المصحف", "تلاوات"];
         QURAN.recs.forEach(function (r) {
-            var theirs = nameTokens(r.name_ar);
+            var theirs = nameTokens(r.name_ar).filter(function (t) { return SKIP.indexOf(t) < 0; });
             if (!theirs.length) return;
-            if (mine.indexOf(theirs[theirs.length - 1]) < 0) return;   /* the family name has to be there: أيوب is not جبريل */
             var hit = 0;
             theirs.forEach(function (t) { if (mine.indexOf(t) >= 0) hit++; });
             var score = hit / theirs.length;
             if (score > bestScore) { bestScore = score; best = r; }
         });
         var out = bestScore >= 0.6 ? best : null;
+        if (out && bestScore < 1 && mine.length < 2) out = null;   /* one shared word is not the same man */
         QURAN.byName[key] = out;
         return out;
     }
@@ -1396,21 +1406,32 @@
             base.style.background = "#0a0a0c";
             base.style.zIndex = "0";
             b.appendChild(base);
-            function layer(cls) { var d = el("div", cls); b.appendChild(d); return d; }
-            var bg = layer("tlw-reel__bg");
+            /* the order the owner asked for: base 0, picture 1, grain and flicker 2, vignette and bars 3, text 4, controls 5 */
+            function layer(cls, z) { var d = el("div", cls); d.style.zIndex = String(z); b.appendChild(d); return d; }
+            var bg = layer("tlw-reel__bg", 1);
             bg.style.background = "#0a0a0c url('images/wallpapers/wp33-quran-page.webp') center/cover no-repeat";
             bg.style.opacity = "1";
             bg.style.mixBlendMode = "normal";
-            layer("tlw-reel__warm"); layer("tlw-reel__scrim"); layer("tlw-reel__vig");
-            layer("tlw-reel__grain"); layer("tlw-reel__flick");
-            layer("tlw-reel__scr tlw-reel__scr--a"); layer("tlw-reel__scr tlw-reel__scr--b");
-            layer("tlw-reel__bar tlw-reel__bar--t"); layer("tlw-reel__bar tlw-reel__bar--b");
+            layer("tlw-reel__warm", 2);
+            var grain = layer("tlw-reel__grain", 2);
+            grain.style.opacity = ".34";
+            grain.style.animationPlayState = "running";
+            var flick = layer("tlw-reel__flick", 2);
+            flick.style.animationPlayState = "running";
+            flick.style.opacity = "";
+            layer("tlw-reel__scr tlw-reel__scr--a", 2).style.animationPlayState = "running";
+            layer("tlw-reel__scr tlw-reel__scr--b", 2).style.animationPlayState = "running";
+            layer("tlw-reel__scrim", 3);
+            layer("tlw-reel__vig", 3);
+            layer("tlw-reel__bar tlw-reel__bar--t", 3);
+            layer("tlw-reel__bar tlw-reel__bar--b", 3);
             var top = el("div", "tlw-reel__top");
+            top.style.zIndex = "4";
             var whoEl = el("span", "tlw-reel__who"), nEl = el("span", "tlw-reel__n");
             top.appendChild(whoEl); top.appendChild(nEl); b.appendChild(top);
-            var ayahEl = el("div", "tlw-reel__ayah"); b.appendChild(ayahEl);
-            var footEl = el("div", "tlw-reel__foot"); b.appendChild(footEl);
-            var diag = el("div", "tlw-reel__diag"); b.appendChild(diag);
+            var ayahEl = el("div", "tlw-reel__ayah"); ayahEl.style.zIndex = "4"; b.appendChild(ayahEl);
+            var footEl = el("div", "tlw-reel__foot"); footEl.style.zIndex = "5"; b.appendChild(footEl);
+            var diag = el("div", "tlw-reel__diag"); diag.style.zIndex = "9"; b.appendChild(diag);
             document.body.appendChild(b);
             try { b.focus(); } catch (eF) {}       /* the keys are the reels' from the first moment */
             REEL.box = b; REEL.bgEl = bg; REEL.whoEl = whoEl; REEL.nEl = nEl;
@@ -1509,14 +1530,20 @@
     }
     /* the ayahs left, spread over the time left, by their own length in letters. Called again at
        every ayah, so the clock corrects the plan instead of the plan drifting away from the clock. */
+    /* the end time of every ayah from `from` on, spread over the time left by each ayah's own length */
+    function planTimes(weights, total, from, t) {
+        var i, w = 0, acc = t || 0, out = [];
+        if (!(total > acc)) return out;
+        for (i = from; i < weights.length; i++) w += weights[i] || 1;
+        if (!w) return out;
+        for (i = from; i < weights.length; i++) { acc += (total - acc) * (weights[i] || 1) / w; w -= (weights[i] || 1); out.push(acc); }
+        return out;
+    }
     function estPlan(from) {
         var r = REEL;
         if (!r || !audio) return;
-        var t = audio.currentTime || 0, total = r.dur || 0, i, w = 0, acc = t;
-        if (!(total > t)) return;
-        for (i = from; i < r.count; i++) w += r.weights[i] || 1;
-        if (!w) return;
-        for (i = from; i < r.count; i++) { acc += (total - t) * (r.weights[i] || 1) / w; r.plan[i] = acc; }
+        var times = planTimes(r.weights, r.dur || 0, from, audio.currentTime || 0), i;
+        for (i = 0; i < times.length; i++) r.plan[from + i] = times[i];
     }
     function reelSeek(n) {
         if (REEL && REEL.work) return;          /* nothing to seek in a work that is not Quran */
@@ -1926,13 +1953,22 @@
         }
         if (c === K.LEFT || c === K.RIGHT) {
             var dir = (c === K.RIGHT) !== ar() ? 1 : -1;      /* in RTL the right arrow goes to the previous item */
-            if (inTabs) { openTab(TABS[(st.tab + dir + TABS.length) % TABS.length].id, (st.tab + dir + TABS.length) % TABS.length); return; }
+            if (inTabs) {
+                /* sideways walks the tabs and stays on the strip, so the next press walks again */
+                var ni = (st.tab + dir + TABS.length) % TABS.length;
+                openTab(TABS[ni].id, ni);
+                st.zone = 0;
+                focusTab(ni);
+                return;
+            }
             if (inLetters) { focusLetter(st.lf + dir); return; }
             if (inList) {
                 if (VIEW && VIEW.kind === "author") { focusItem(st.f + dir); return; }   /* the sections are a grid: sideways is one card */
+                if (VIEW && VIEW.kind === "section") return;                              /* one column: sideways is not a scroll */
+                return;                                                                   /* a single-column list never moves up or down on a sideways key */
                 /* on a reciter: sideways is the letter next to his, and it lands on its first reciter */
                 if (st.tabId === "reciters" && !VIEW && windowed()) { jumpLetter(dir); return; }
-                focusItem(st.f + dir * 8);
+                return;
                 return;
             }
             return;
@@ -2088,6 +2124,9 @@
         isReelsOpen: reelsOpen,
         /* the section rules, so a test can hold them to the whole list */
         __workName: workName,
+        __uniq: uniqAudios,
+        __reelRec: function (n, list) { var o = QURAN.recs; if (list) { QURAN.recs = list; QURAN.byName = {}; } var r = reelRec(n); if (list) { QURAN.recs = o; QURAN.byName = {}; } return r; },
+        __planTimes: planTimes,
         /* the test hands it the real meta so the matching is checked offline */
         __surahFromTitle: function (t, m) { var old = QURAN.meta; if (m) QURAN.meta = m; var n = surahFromTitle(t); QURAN.meta = old; return n; },
         __secOf: secOf,

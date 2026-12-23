@@ -177,7 +177,7 @@ assert.ok(!/scripts\.push\("js\/talawat\.js"\)/.test(pp), "not added to the eage
 /* ---------- the reciter's page: a header, then the sections, and nothing outside them ---------- */
 var src = read("talawat.js");
 assert.ok(/sectionLabel\(T\("الأقسام", "Sections"\)\)/.test(src), "the sections have their own heading");
-assert.ok(/label: T\("كل تسجيلاته", "All his recordings"\), n: got\.length, key: "all", list: got/.test(src), "a section carries every recording, so the counts add up to his total");
+assert.ok(/n: uniq\.length, key: "all", list: uniq/.test(src), "a section carries every unique recording, so the counts add up to his total");
 assert.ok(/function secOf\(a\)/.test(src) && /function buildSections\(list\)/.test(src), "the sections are read from his own list: what each recording is, not a filter the API ignores");
 assert.ok(/function scanAuthor\(v\)/.test(src) && /got = got\.concat\(d\.audios\)/.test(src), "his pages are read a few at a time so the counts are exact");
 /* zero loss: the parts add up to the whole, and every recording lands in exactly one */
@@ -222,7 +222,21 @@ assert.ok(/function reelExact\(n\)/.test(src) && /reelAudio\(ayahUrl\(r\.rec, r\
 assert.ok(/function reelEst\(\)/.test(src) && /addEventListener\("loadedmetadata"/.test(src), "the other way plays the recording itself, timed once its length is known");
 /* the timing: letters, the audio's own clock, and a new plan at every ayah */
 assert.ok(/function lettersOf\(s\)/.test(src) && /verses\.map\(lettersOf\)/.test(src), "each ayah weighs its letters, not its words");
-assert.ok(/var t = audio\.currentTime \|\| 0, total = r\.dur/.test(src), "the time comes from the audio element, never a timer of its own");
+assert.ok(/planTimes\(r\.weights, r\.dur \|\| 0, from, audio\.currentTime \|\| 0\)/.test(src), "the time comes from the audio element, never a timer of its own");
+/* the timeline itself: ends in order, nothing before the start, and it moves with the clock */
+var w = [10, 20, 30], tl = P.__planTimes(w, 60, 0, 0);
+assert.strictEqual(tl.length, 3, "one end time per ayah");
+assert.ok(tl[0] > 0 && tl[1] > tl[0] && tl[2] > tl[1], "the ayah ends come in order: " + JSON.stringify(tl));
+assert.ok(Math.abs(tl[2] - 60) < 0.001, "the last ayah ends with the recording, got " + tl[2]);
+assert.strictEqual(P.__planTimes(w, 60, 0, 60).length, 0, "nothing is planned past the end of the recording");
+var half = P.__planTimes(w, 60, 0, 30);
+assert.ok(half[2] > 30 && Math.abs(half[2] - 60) < 0.001, "from the middle the rest is spread over the time left");
+/* the reciter is matched to everyayah by name, so the exact path is used wherever it exists */
+var RECS = JSON.parse(fs.readFileSync(path.join(app, "data", "quran", "reciters.json"), "utf8"));
+var named = ["محمد صديق المنشاوي", "محمود خليل الحصري", "عبدالباسط عبدالصمد", "محمود علي البنا", "محمد محمود الطبلاوي", "أحمد بن علي العجمي"];
+var matched = named.filter(function (n) { return !!P.__reelRec(n, RECS); });
+assert.ok(matched.length >= 5, "the well-known reciters are found in everyayah (" + matched.length + " of " + named.length + ")");
+assert.ok(!P.__reelRec("محمد رفعت", RECS), "a reciter everyayah does not carry is not forced onto someone else");
 assert.ok(/function estPlan\(from\)/.test(src) && /estPlan\(cur\)/.test(src) && /estPlan\(n - 1\)/.test(src), "the plan is remade at every ayah, so a wrong guess does not carry forward");
 assert.ok(/function reelTick\(\)/.test(src) && /setInterval\(reelTick, REEL_TICK\)/.test(src), "a small tick reads the clock");
 /* the screen: words that light as they are said, an ayah marker, and no label about the sync */
@@ -260,6 +274,21 @@ assert.ok(/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "a green diag
 assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(srcT), "OK opens the reels on the keydown itself, with no keyup to wait for");
 assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out");
 
+/* ---------- one recording once, and the sections add up to the unique count ---------- */
+var dupes = [
+    { id: 1, title: "018- الكهف", duration: 900, surahs: [{ label: "الكهف" }] },
+    { id: 1, title: "018- الكهف", duration: 900, surahs: [{ label: "الكهف" }] },
+    { id: 2, title: "حفلة ليلة القدر", duration: 3000 },
+    { id: 2, title: "حفلة ليلة القدر", duration: 3000 },
+    { url: "https://x/9.mp3", title: "ابتهال", duration: 200 },
+    { url: "https://x/9.mp3", title: "ابتهال", duration: 200 }
+];
+var uniq = P.__uniq(dupes);
+assert.strictEqual(uniq.length, 3, "three recordings from six rows: duplicates by id and by url are dropped, got " + uniq.length);
+var secsD = P.__sections(uniq);
+assert.strictEqual(secsD.reduce(function (t, x) { return t + x.n; }, 0), uniq.length, "the sections add up to the unique recordings, with none counted twice");
+assert.ok(/function uniqAudios\(list\)/.test(read("talawat.js")) && /v\.scan = uniqAudios\(got\)/.test(read("talawat.js")), "the reciter's own pages are de-duplicated before anything is counted");
+
 /* ---------- the surah a recording names: checked on the real mushaf order ---------- */
 var QMETA = JSON.parse(fs.readFileSync(path.join(app, "data", "quran", "meta.json"), "utf8"));
 var surahsNamed = [
@@ -294,6 +323,25 @@ assert.ok(/tlw-reel__base/.test(srcR) && /base\.style\.background = "#0a0a0c"/.t
 assert.ok(/b\.setAttribute\("tabindex", "-1"\)/.test(srcR) && /b\.focus\(\)/.test(srcR), "the overlay takes the focus the moment it is up");
 assert.ok(/if \(box\) box\.focus\(\)/.test(srcR), "one Back closes it and the page takes the keys back");
 assert.ok(/bg\.style\.opacity = "1"/.test(srcR) && /mixBlendMode = "normal"/.test(srcR), "the picture is opaque and carries no blend mode");
+
+/* ---------- the remote's sideways keys: tabs change, a list never scrolls ---------- */
+function key(code) { doc._on.keydown[0]({ keyCode: code, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} }); }
+P.close(); P.open();
+var tabsEl = doc.body.children[0].children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
+function focusedTab() { for (var i = 0; i < tabsEl.children.length; i++) if ((tabsEl.children[i].className || "").indexOf("is-focused") >= 0) return i; return -1; }
+key(38); key(38);                       /* up from the list, up again: the tab strip */
+var before = focusedTab();
+assert.ok(before >= 0, "the tab strip holds the focus");
+key(39);                                /* right */
+var after = focusedTab();
+assert.notStrictEqual(after, before, "the right arrow moves to another tab (" + before + " -> " + after + ")");
+var mid = focusedTab();
+key(37);                                /* left */
+assert.notStrictEqual(focusedTab(), mid, "and the left arrow moves it again (" + mid + " -> " + focusedTab() + ")");
+key(40);                                /* down */
+assert.ok(/st\.zone = 2/.test(read("talawat.js")), "down from the tabs goes to the list");
+assert.ok(!/focusItem\(st\.f \+ dir \* 8\)/.test(read("talawat.js")), "a sideways key never jumps rows: the eight-row leap is gone");
+assert.ok(/a single-column list never moves up or down on a sideways key/.test(read("talawat.js")), "in a one-column list a sideways key does nothing");
 
 /* ---------- the feed: the source's picks, a curated few, then the hundred most listened ---------- */
 var rowsF = box.children.filter(function (c) { return (c.className || "").indexOf("tlw-list") >= 0; })[0]
