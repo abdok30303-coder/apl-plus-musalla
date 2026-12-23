@@ -170,32 +170,8 @@
     /* v8.9.210 (LG): a row that needs root on Samsung but has an honest, working answer on webOS (the alert check, the
        in-app adhan test) must stay pressable on LG, where it explains the platform instead of being greyed out. */
     function vetroUnlessLG(item) { if (!global.IS_WEBOS) item.vetro = true; return item; }
-    /* v8.9.123: the HDMI recording used to live only inside its START row, so the SHOW screen could only tell the user to
-       "press START" with no way to do it from there. The command is one function now, called from both places. */
-    function startHdmiRec() {
-        var AV = "busctl --system call org.tizen.tv.avoc /org/tizen/tv/avoc org.tizen.tv.avoc.AvOutputControl ";
-        var G = [["pm", "GetPictureMode i 0"], ["bl", "GetBacklight i 0"], ["ct", "GetContrast i 0"], ["sh", "GetSharpness i 0"],
-                 ["col", "GetColorStrength i 0"], ["bri", "GetBrightness i 0"], ["gam", "GetGamma i 0"], ["cspace", "GetColorSpace i 0"],
-                 ["hdmiblack", "GetHdmiBlackLevel i 0"], ["game", "GetGameMode i 0"], ["dyn", "GetDynamicContrast i 0"],
-                 ["tone", "GetColorToneMode i 0"], ["eco", "GetEnergySaving i 0"], ["eye", "GetEyeSaverMode i 0"]];
-        var body = G.map(function (g) { return 'printf "' + g[0] + '=%s | " "$(' + AV + g[1] + ' 2>/dev/null)"; '; }).join("");
-        var snap = 'i=0; while [ $i -lt 30 ]; do { printf "== %s fg=%s " "$(date +%T)" "$(vconftool get memory/appfw/current_appid 2>/dev/null)"; ' +
-                   body + 'echo; } >> /tmp/apl-hdmi-cap.snap 2>&1; i=$((i+1)); sleep 6; done';
-        var cmd = "rm -f /tmp/apl-hdmi-cap.snap /tmp/apl-hdmi-cap.dlog; S=$(command -v setsid); " +
-                  "$S sh -c '" + snap + "' >/dev/null 2>&1 & " +
-                  "$S sh -c 'dlogutil -v time 2>/dev/null | head -c 3000000 > /tmp/apl-hdmi-cap.dlog' >/dev/null 2>&1 & " +
-                  "$S sh -c 'sleep 185; pkill -f \"dlogutil -v time\"' >/dev/null 2>&1 & echo started";
-        return sys.exec(cmd);
-    }
-    function hdmiRecStarted() {
-        APL.alert({ title: APL.t("HDMI Picture Recording"),
-            message: APL.t("Recording for 3 minutes. Now: 1) open HDMI from the launcher and wait 10 seconds; 2) come back; 3) open the same HDMI from Samsung's own home and wait 10 seconds; 4) come back and press HDMI Picture Recording: SHOW."),
-            buttons: [{ label: APL.t("OK") }] });
-    }
-    function hdmiRecRun() {
-        APL.toast(APL.t("Starting the HDMI picture recording…"), true);
-        startHdmiRec().then(hdmiRecStarted, function (e) { APL.toast((e && e.message) || APL.t("Could not start the recording")); });
-    }
+    /* v8.9.267: the HDMI picture recording is gone with its two rows (see the note where they were). What is left
+       here is the switch log, which reads the launcher's own record of what it asked the screen for. */
     /* Real setting of the screen (sys.native): slider without "options", otherwise a list of values. */
     function n(id, label, desc, options, format) { return { type: "native", id: id, label: label, desc: desc, options: options, format: format }; }
     var ON_OFF = [[0, APL.t("Off")], [1, APL.t("On")]];
@@ -2079,49 +2055,10 @@
                         });
                         APL.alert({ title: APL.t("HDMI Switch Record"), message: L.join("\n"), buttons: [{ label: APL.t("OK") }] });
                     }, APL.t("What the launcher asked the screen for, which route opened the input, and what the screen said it was showing. Read-only; the last twelve steps of the last switch."), "info"),
-                    vetro(action(APL.t("HDMI Picture Recording: START"), hdmiRecRun,
-                        APL.t("Records the picture settings every 6 seconds and the system's source requests, for 3 minutes. It changes nothing on the screen."), "info")),
-                    vetro(action(APL.t("HDMI Picture Recording: SHOW"), function () {
-                        var cmd = "echo SNAP; cat /tmp/apl-hdmi-cap.snap 2>/dev/null; echo DLOG; " +
-                                  "grep -i -E 'change_source|sourceType|sourceName|sourceIcon|mbrIndex|REQUESTOR' /tmp/apl-hdmi-cap.dlog 2>/dev/null | tail -n 30; " +
-                                  "echo HANDOFF; cat /tmp/apl-native-source-handoff.shell /tmp/apl-native-source-handoff.status 2>/dev/null; true";
-                        APL.toast(APL.t("Reading the recording…"), true);
-                        sys.exec(cmd).then(function (r) {
-                            var out = String((r && r.output) || ""), part = "SNAP", snap = [], dlog = [], hand = [];
-                            out.split("\n").forEach(function (ln) {
-                                if (ln === "SNAP" || ln === "DLOG" || ln === "HANDOFF") { part = ln; return; }
-                                if (!ln.trim()) return;
-                                (part === "SNAP" ? snap : part === "DLOG" ? dlog : hand).push(ln);
-                            });
-                            var L = [], prev = null;
-                            snap.forEach(function (ln) {
-                                var head = (ln.match(/^== (\S+) fg=(.*?) pm=/) || [])[0] || ln.slice(0, 40);
-                                var toks = ln.slice(head.length - 3).split(" | ").filter(Boolean);
-                                var t = (ln.match(/^== (\S+)/) || [])[1] || "";
-                                var fg = ((ln.match(/fg=(.*?) pm=/) || [])[1] || "").replace(/\s+/g, " ").trim();
-                                fg = fg.split(" ").pop();
-                                if (!prev) { L.push(t + " " + fg + " | " + toks.join(" ")); }
-                                else {
-                                    var ch = toks.filter(function (x, i) { return x !== prev.toks[i]; });
-                                    if (ch.length || fg !== prev.fg) L.push(t + " " + fg + " | " + (ch.length ? "CHANGED " + ch.join(" ") : "same picture"));
-                                }
-                                prev = { toks: toks, fg: fg };
-                            });
-                            var empty = !L.length;
-                            if (empty) L.push(APL.t("No snapshots saved: the recording has not run yet, or its file is gone. Start it with the button below, then open this screen again after three minutes."));
-                            L.push("-- system source requests --");
-                            if (!dlog.length) L.push("(none captured)");
-                            dlog.slice(-10).forEach(function (x) { L.push(x.slice(0, 170)); });
-                            L.push("-- APL hand-off --");
-                            hand.slice(0, 6).forEach(function (x) { L.push(x.slice(0, 120)); });
-                            var node = document.createElement("pre");
-                            node.style.cssText = "width:1100px;max-height:560px;margin:-8px auto 26px;padding:18px;box-sizing:border-box;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.09);color:#d7f5e7;text-align:left;font:14px/1.3 monospace;white-space:pre-wrap;word-break:break-all;";
-                            node.textContent = L.join("\n").slice(0, 3800);
-                            var btns = [{ label: APL.t("OK") }];
-                            if (empty) btns.unshift({ label: APL.t("Start the recording now"), run: hdmiRecRun });
-                            APL.alert({ title: APL.t("HDMI Picture Recording"), message: APL.t("Read-only. Take a photo of this screen."), node: node, buttons: btns });
-                        }, function (e) { APL.toast((e && e.message) || APL.t("Could not read the recording")); });
-                    }, APL.t("Shows what the recording captured: picture-setting changes and the source requests."), "info")),
+                    /* v8.9.267: the HDMI picture recording is gone. Tizen's TVWindow API has no capture and no
+                       recording call (getAvailableWindows/setSource/getSource/show/hide/getRect only), captureScreen
+                       is a partner/B2B still image, and HDCP blocks any programmatic grab. A button that cannot work
+                       is worse than no button: the two rows and their screen are removed, not hidden. */
                     info("Salah Launcher", function () { return APL.t("Version {v}", { v: sys.version }); }, APL.t("Based on APL Launcher by Knikt (Gero Corp.)")), 
                     info(APL.t("Sources"), function () { return "TMDB, YouTube, App Store, Apple Music"; },
                         APL.t("Movies and shows: This product uses the TMDB API but is not endorsed or certified by TMDB."))
