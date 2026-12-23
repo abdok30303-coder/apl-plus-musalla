@@ -75,7 +75,6 @@
         { id: "surahs", ar: "السور", en: "Surahs" },
         { id: "stations", ar: "الإذاعات", en: "Stations" },
         { id: "live", ar: "البث المباشر", en: "Live" },
-        { id: "reels", ar: "ريلز", en: "Reels" },
         { id: "mushafs", ar: "المصاحف", en: "Mushafs" },
         { id: "fav", ar: "مفضلتي", en: "My list" },
         { id: "about", ar: "عن الصفحة", en: "About" }
@@ -138,6 +137,7 @@
         ".tlw-reel.is-off{display:none}" +
         ".tlw-reel__bg{position:absolute;inset:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
         "-webkit-filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85);filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85)}" +
+        ".tlw-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.20) 26%,rgba(0,0,0,.34) 60%,rgba(0,0,0,.80) 100%)}" +
         ".tlw-reel__vig{position:absolute;inset:0;background:radial-gradient(115% 85% at 50% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.8) 100%)}" +
         ".tlw-reel__grain{position:absolute;inset:0;opacity:.22;pointer-events:none;" +
         "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
@@ -145,6 +145,9 @@
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
         ".tlw-reel__ayah{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);text-align:center;color:#fbf1dc;" +
         "font-family:\"APL Hafs\",\"AmiriQuran\",serif;font-size:66px;line-height:1.85;text-shadow:0 6px 30px rgba(0,0,0,.75)}" +
+        ".tlw-reel__ayah .w{opacity:.42;transition:opacity .14s linear}" +
+        ".tlw-reel__ayah .w.on{opacity:1}" +
+        ".tlw-reel__m{color:#ffd36b;font-size:.66em;opacity:.92;margin:0 .16em;white-space:nowrap}" +
         ".tlw-reel__foot{position:absolute;bottom:40px;left:80px;right:80px;text-align:center;color:rgba(240,223,190,.72);font-size:21px}" +
         ".tlw-favs{flex:none;display:flex;gap:10px;flex-wrap:nowrap;overflow:hidden;margin:14px 0 0}" +
         ".tlw-favp{padding:7px 20px;border-radius:18px;font-size:22px;font-weight:700;color:#ffd36b;white-space:nowrap;" +
@@ -476,6 +479,16 @@
         clearList(); st.items = [];
         if (!D.home) { note(T("جارٍ تحميل المختارات…", "Loading the featured recordings…")); return; }
         var f = D.home.featured_audios || [], l = D.home.latest_audios || [], n = 0;
+        var plate = el("div", "aplx-row tlw-row",
+            '<span class="tlw-mono">' + esc(T("ريلز", "R")) + "</span>" +
+            '<span class="tlw-main"><span class="tlw-name">' + esc(T("شغّل المختارة ريلز", "Play the featured as reels")) + "</span>" +
+            '<span class="tlw-sub">' + esc(T("آية بآية على الشاشة كلها، بالصوت", "an ayah at a time, on the whole screen")) + "</span></span>" +
+            '<span class="tlw-side">\u25B6</span>');
+        var runPlate = function () { openReelsFromFeed(); };
+        plate.addEventListener("click", runPlate);
+        plate.__run = runPlate;
+        listEl.appendChild(plate);
+        st.items.push(plate);
         if (f.length) {
             listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
             sortAudios(f).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
@@ -679,6 +692,9 @@
         var run = function () { playUrl(url, a.title || "", who ? who.name : ""); histPush(a, who); markPlaying(); };
         row.addEventListener("click", run);
         row.__run = run;
+        /* a long press plays it as reels: the same recording, an ayah at a time */
+        var sn = surahNo(a);
+        if (sn >= 1 && sn <= 114 && url) row.__reel = function () { openReelFor(a, who || null); };
         listEl.appendChild(row);
         st.items.push(row);
     }
@@ -875,9 +891,12 @@
     }
 
     /* ---------- the reels: one ayah at a time, on the whole screen ----------
-       Exact, not estimated: everyayah gives one file per ayah, and the launcher already carries the
-       Uthmani text (data/quran, Tanzil). The ayah on screen IS the ayah being played. */
-    var REEL = null, QURAN = { meta: null, juz: {}, recs: null };
+       The exact way first: everyayah carries one file per ayah for 42 reciters, and the launcher
+       already holds the Uthmani text (data/quran, Tanzil) - the ayah on screen IS the ayah being
+       played. Any other reciter is one recording for the whole surah, so his ayahs are timed by
+       their own length in letters over the recording's length, against the audio element's own
+       clock and re-planned at every ayah. */
+    var REEL = null, REEL_TICK = 200, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
     function quranMeta(done) {
         if (QURAN.meta) { done(true); return; }
         getLocal("data/quran/meta.json", function (ok, d) {
@@ -906,107 +925,254 @@
         for (i = 0; i < b.length - 1; i++) if (global >= b[i] && global < b[i + 1]) return i + 1;
         return 30;
     }
-    function ayahText(surah, ayah, done) {
-        if (!QURAN.meta) { done(""); return; }
-        var sm = QURAN.meta.surahs[surah - 1];
-        if (!sm) { done(""); return; }
-        var global = sm[1] + (ayah - 1), j = juzOf(global);
-        function fromFile(d) {
-            if (!d || !d.verses) { done(""); return; }
-            var idx = global - d.start;
-            done(d.verses[idx] || "");
-        }
-        if (QURAN.juz[j]) { fromFile(QURAN.juz[j]); return; }
-        getLocal("data/quran/juz/" + (j < 10 ? "0" : "") + j + ".json", function (ok, d) { if (ok) QURAN.juz[j] = d; fromFile(d); });
-    }
     function pad3(n) { n = String(n); return ("00" + n).slice(-3); }
     function ayahUrl(rec, surah, ayah) { return "https://everyayah.com/data/" + rec.key + "/" + pad3(surah) + pad3(ayah) + ".mp3"; }
 
-    function drawReelsTab() {
-        clearList(); st.items = [];
-        if (!QURAN.recs) { note(T("جارٍ تحميل القراء…", "Loading the reciters…")); return; }
-        QURAN.recs.forEach(function (r) {
-            var row = el("div", "aplx-row tlw-row",
-                '<span class="tlw-mono">' + esc(T("آية", "A")) + "</span>" +
-                '<span class="tlw-main"><span class="tlw-name">' + esc(ar() ? (r.name_ar || r.name_en) : r.name_en) + "</span>" +
-                '<span class="tlw-sub">' + esc(T("آية بآية · مزامنة دقيقة", "ayah by ayah · exact sync")) + "</span></span>" +
-                '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
-            var run = function () { openReelSurahs(r); };
-            row.addEventListener("click", run);
-            row.__run = run;
-            listEl.appendChild(row);
-            st.items.push(row);
-        });
-        st.footNote = dg(QURAN.recs.length) + " " + T("قارئ · مزامنة دقيقة", "reciters · exact sync");
-        paintFoot();
+    /* the words of an ayah, and how much of the recitation each one takes: letters, not words */
+    function lettersOf(s) {
+        var t = String(s || "").replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, "");
+        var m = t.match(/[\u0621-\u064A]/g);
+        return m ? m.length : 1;
     }
-    function openReelSurahs(r) {
-        VIEW = { kind: "reelsurahs", r: r };
-        clearList(); st.items = []; st.zone = 2; st.f = 0;
-        listEl.appendChild(headRow(T("آية", "A"), ar() ? (r.name_ar || r.name_en) : r.name_en, T("اختر السورة", "Choose a surah")));
+    function stripBasmala(t) {
+        var w = String(t || "").split(/\s+/).filter(Boolean);
+        if (w.length > 4 && w[0].replace(/[\u064B-\u0652\u0670\u0640]/g, "") === "\u0628\u0633\u0645") return w.slice(4).join(" ");
+        return t;
+    }
+    /* every ayah of a surah, from the Uthmani text in the package (one file per juz, read once) */
+    function surahVerses(surah, done) {
         quranMeta(function (ok) {
-            if (!ok || !box || !VIEW) return;
-            QURAN.meta.surahs.forEach(function (sm, i) {
-                var row = el("div", "aplx-row tlw-row",
-                    '<span class="tlw-mono">' + dg(i + 1) + "</span>" +
-                    '<span class="tlw-main"><span class="tlw-name">' + esc(sm[0]) + "</span>" +
-                    '<span class="tlw-sub">' + esc(dg(sm[2]) + " " + T("آية", "verses")) + "</span></span>" +
-                    '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
-                var run = function () { openReel(r, i + 1, sm[2]); };
-                row.addEventListener("click", run);
-                row.__run = run;
-                listEl.appendChild(row);
-                st.items.push(row);
+            var sm = ok && QURAN.meta ? QURAN.meta.surahs[surah - 1] : null;
+            if (!sm) { done(null); return; }
+            var first = sm[1], last = sm[1] + sm[2] - 1, i, need = [];
+            for (i = juzOf(first); i <= juzOf(last); i++) if (!QURAN.juz[i]) need.push(i);
+            var left = need.length;
+            function fin() {
+                var out = [], g, d;
+                for (g = first; g <= last; g++) {
+                    d = QURAN.juz[juzOf(g)];
+                    out.push(d && d.verses ? (d.verses[g - d.start] || "") : "");
+                }
+                /* the text carries the basmala at the head of a surah's first ayah; the recitation does not */
+                if (surah !== 1 && surah !== 9 && out.length) out[0] = stripBasmala(out[0]);
+                done(out);
+            }
+            if (!left) { fin(); return; }
+            need.forEach(function (n) {
+                getLocal("data/quran/juz/" + (n < 10 ? "0" : "") + n + ".json", function (ok2, d) {
+                    if (ok2 && d) QURAN.juz[n] = d;
+                    if (--left <= 0) fin();
+                });
             });
-            st.footNote = T("114 سورة · OK يبدأ العرض", "114 surahs · OK starts");
-            paintFoot();
         });
     }
-    function openReel(r, surah, count) {
-        REEL = { rec: r, surah: surah, ayah: 1, count: count, name: (QURAN.meta && QURAN.meta.surahs[surah - 1] ? QURAN.meta.surahs[surah - 1][0] : ""), playing: false };
-        buildReel();
-        playAyah(1);
+    /* is this reciter one of everyayah's 42? the names are the same names, written a little differently */
+    var TITLES = ["الشيخ", "القارئ", "الدكتور", "المهندس"];
+    function nameTokens(s) {
+        var t = String(s || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+            .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
+            .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647")
+            .replace(/[^\u0621-\u064A\s]/g, " ").replace(/\s+/g, " ").trim();
+        return t.split(" ").filter(function (w) { return w.length > 1 && TITLES.indexOf(w) < 0; });
+    }
+    function reelRec(name) {
+        if (!QURAN.recs) return null;
+        var mine = nameTokens(name), key = mine.join(" ");
+        if (QURAN.byName.hasOwnProperty(key)) return QURAN.byName[key];
+        var best = null, bestScore = 0;
+        QURAN.recs.forEach(function (r) {
+            var theirs = nameTokens(r.name_ar);
+            if (!theirs.length) return;
+            if (mine.indexOf(theirs[theirs.length - 1]) < 0) return;   /* the family name has to be there: أيوب is not جبريل */
+            var hit = 0;
+            theirs.forEach(function (t) { if (mine.indexOf(t) >= 0) hit++; });
+            var score = hit / theirs.length;
+            if (score > bestScore) { bestScore = score; best = r; }
+        });
+        var out = bestScore >= 0.6 ? best : null;
+        QURAN.byName[key] = out;
+        return out;
+    }
+
+    /* one recitation, on the whole screen: exact when everyayah carries it ayah by ayah,
+       timed from the recording itself when it does not */
+    function openReelFor(a, who) {
+        if (!a) return;
+        var surah = surahNo(a), url = a.url || a.original_url || "";
+        if (!(surah >= 1 && surah <= 114)) { if (APL.toast) APL.toast(T("التسجيل ده مش مسمّى بسورة", "This recording does not name a surah"), true); return; }
+        if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
+        quranRecs(function () {
+            surahVerses(surah, function (verses) {
+                if (!box) return;
+                if (!verses || !verses.length) { if (APL.toast) APL.toast(T("تعذّر قراءة نص السورة", "Couldn't read the surah text"), true); return; }
+                var rec = reelRec(who && who.name);
+                REEL = {
+                    mode: rec ? "exact" : "est", rec: rec, surah: surah, name: QURAN.meta.surahs[surah - 1][0],
+                    who: (who && who.name) || "", count: verses.length, ayah: 0,
+                    verses: verses, weights: verses.map(lettersOf), plan: [],
+                    url: url, dur: a.duration || 0, wEls: [], wW: [], wIdx: -1, tick: 0
+                };
+                histPush(a, who || null);
+                buildReel();
+                if (rec) reelExact(1); else reelEst();
+            });
+        });
+    }
+    /* the feed's own reels: the first featured recording that names its surah */
+    function openReelsFromFeed() {
+        var f = (D.home && D.home.featured_audios) || [], l = (D.home && D.home.latest_audios) || [];
+        var all = sortAudios(f).concat(sortAudios(l)), i, n;
+        for (i = 0; i < all.length; i++) {
+            n = surahNo(all[i]);
+            if (n >= 1 && n <= 114 && (all[i].url || all[i].original_url)) { openReelFor(all[i], all[i].author || null); return; }
+        }
+        if (APL.toast) APL.toast(T("مفيش تلاوة بسورة معروفة في المختارة الآن", "No featured recitation names its surah right now"), true);
     }
     function buildReel() {
         if (!REEL.box) {
             var b = el("div", "tlw-reel");
-            b.innerHTML = '<div class="tlw-reel__bg"></div><div class="tlw-reel__vig"></div><div class="tlw-reel__grain"></div>' +
+            b.innerHTML = '<div class="tlw-reel__bg"></div><div class="tlw-reel__scrim"></div><div class="tlw-reel__vig"></div><div class="tlw-reel__grain"></div>' +
                 '<div class="tlw-reel__top"><span class="tlw-reel__who"></span><span class="tlw-reel__n"></span></div>' +
                 '<div class="tlw-reel__ayah"></div>' +
                 '<div class="tlw-reel__foot"></div>';
             document.body.appendChild(b);
             REEL.box = b;
-            REEL.ayahEl = b.children[3];
-            REEL.whoEl = b.children[2].children[0];
-            REEL.nEl = b.children[2].children[1];
-            REEL.footEl = b.children[4];
+            REEL.whoEl = b.children[4].children[0];
+            REEL.nEl = b.children[4].children[1];
+            REEL.ayahEl = b.children[5];
+            REEL.footEl = b.children[6];
         }
         var r = REEL;
         r.box.classList.remove("is-off");
-        r.whoEl.textContent = (ar() ? (r.rec.name_ar || r.rec.name_en) : r.rec.name_en) + " · " + r.name;
+        r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
     }
-    function playAyah(n) {
+    /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
+    function reelPaint(txt, n) {
+        var r = REEL;
+        if (!r || !r.ayahEl) return;
+        r.ayahEl.innerHTML = "";
+        r.wEls = []; r.wW = []; r.wIdx = -1;
+        String(txt || "").split(/\s+/).filter(Boolean).forEach(function (w) {
+            var s = el("span", "w", esc(w));
+            r.ayahEl.appendChild(s);
+            r.ayahEl.appendChild(document.createTextNode(" "));
+            r.wEls.push(s); r.wW.push(lettersOf(w));
+        });
+        r.ayahEl.appendChild(el("span", "tlw-reel__m", "\uFD3F" + dg(n) + "\uFD3E"));
+    }
+    function reelAudio(url, onEnd) {
+        stopAudio();
+        audioUrl = url;
+        audio = document.createElement("audio");
+        audio.setAttribute("playsinline", "");
+        audio.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
+        document.body.appendChild(audio);
+        audio.preload = "auto";
+        audio.src = url;
+        audio.addEventListener("ended", function () { if (REEL && onEnd) onEnd(); });
+        audio.addEventListener("error", function () { if (REEL && APL.toast) APL.toast(T("تعذّر تشغيل التلاوة", "This recitation cannot play"), true); });
+        try { var p = audio.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        return audio;
+    }
+    /* the exact way: one file per ayah, so the ayah on screen is the ayah being said */
+    function reelExact(n) {
         var r = REEL;
         if (!r) return;
         if (n < 1) n = 1;
         if (n > r.count) { closeReel(); return; }
         r.ayah = n;
         r.nEl.textContent = dg(n) + " / " + dg(r.count);
-        ayahText(r.surah, n, function (txt) { if (REEL === r) r.ayahEl.textContent = txt || ""; });
-        stopAudio();
-        audioUrl = ayahUrl(r.rec, r.surah, n);
-        audio = document.createElement("audio");
-        audio.setAttribute("playsinline", "");
-        audio.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
-        document.body.appendChild(audio);
-        audio.src = audioUrl;
-        audio.addEventListener("ended", function () { if (REEL) playAyah(REEL.ayah + 1); });
-        audio.addEventListener("error", function () { if (APL.toast) APL.toast(T("تعذّر تشغيل الآية", "This ayah cannot play"), true); });
-        try { var p = audio.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-        r.playing = true;
+        reelPaint(r.verses[n - 1] || "", n);
+        reelAudio(ayahUrl(r.rec, r.surah, n), function () { if (REEL) reelExact(REEL.ayah + 1); });
+        startReelTick();
+    }
+    /* the other way: one recording for the whole surah, timed by the ayahs' own length in letters */
+    function reelEst() {
+        var r = REEL;
+        if (!r) return;
+        r.ayah = 1;
+        r.nEl.textContent = dg(1) + " / " + dg(r.count);
+        reelPaint(r.verses[0] || "", 1);
+        var el2 = reelAudio(r.url, function () { closeReel(); });
+        if (el2) {
+            el2.addEventListener("loadedmetadata", function () {
+                if (REEL !== r || !el2.duration || !isFinite(el2.duration)) return;
+                r.dur = el2.duration;
+                estPlan(0);
+            });
+            if (el2.duration && isFinite(el2.duration)) { r.dur = el2.duration; estPlan(0); }
+        }
+        startReelTick();
+    }
+    /* the ayahs left, spread over the time left, by their own length in letters. Called again at
+       every ayah, so the clock corrects the plan instead of the plan drifting away from the clock. */
+    function estPlan(from) {
+        var r = REEL;
+        if (!r || !audio) return;
+        var t = audio.currentTime || 0, total = r.dur || 0, i, w = 0, acc = t;
+        if (!(total > t)) return;
+        for (i = from; i < r.count; i++) w += r.weights[i] || 1;
+        if (!w) return;
+        for (i = from; i < r.count; i++) { acc += (total - t) * (r.weights[i] || 1) / w; r.plan[i] = acc; }
+    }
+    function reelSeek(n) {
+        var r = REEL;
+        if (!r) return;
+        if (n < 1) n = 1;
+        if (n > r.count) { closeReel(); return; }
+        if (r.mode === "exact") { reelExact(n); return; }
+        if (!audio) return;
+        var start = n > 1 ? (r.plan[n - 2] || 0) : 0;
+        try { audio.currentTime = start; } catch (e) {}
+        r.ayah = n;
+        r.nEl.textContent = dg(n) + " / " + dg(r.count);
+        reelPaint(r.verses[n - 1] || "", n);
+        estPlan(n - 1);
+    }
+    function startReelTick() {
+        if (!REEL) return;
+        if (REEL.tick) clearInterval(REEL.tick);
+        REEL.tick = setInterval(reelTick, REEL_TICK);
+    }
+    /* the clock is the audio element's own currentTime, never a timer of its own */
+    function reelTick() {
+        var r = REEL;
+        if (!r || !audio) return;
+        var t = audio.currentTime || 0, i, d;
+        if (r.mode === "exact") {
+            d = audio.duration;
+            paintWords(t, 0, d && isFinite(d) ? d : (r.dur || 0));
+            return;
+        }
+        var cur = 0;
+        for (i = 0; i < r.count - 1; i++) if (t >= (r.plan[i] || 0)) cur = i + 1;
+        if (cur !== r.ayah - 1) {
+            r.ayah = cur + 1;
+            r.nEl.textContent = dg(r.ayah) + " / " + dg(r.count);
+            reelPaint(r.verses[cur] || "", r.ayah);
+            estPlan(cur);
+        }
+        paintWords(t, r.plan[cur - 1] || 0, r.plan[cur] || 0);
+    }
+    function paintWords(t, t0, t1) {
+        var r = REEL;
+        if (!r || !r.wEls.length) return;
+        var span = (t1 || 0) - (t0 || 0), i, idx = 0, tot = 0, acc = t0 || 0;
+        if (span > 0) {
+            for (i = 0; i < r.wW.length; i++) tot += r.wW[i];
+            idx = r.wEls.length - 1;
+            for (i = 0; i < r.wEls.length; i++) {
+                acc += span * (r.wW[i] || 1) / tot;
+                if (t < acc) { idx = i; break; }
+            }
+        }
+        if (idx === r.wIdx) return;
+        for (i = 0; i < r.wEls.length; i++) r.wEls[i].className = i <= idx ? "w on" : "w";
+        r.wIdx = idx;
     }
     function closeReel() {
+        if (REEL && REEL.tick) { clearInterval(REEL.tick); REEL.tick = 0; }
         stopAudio();
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
         REEL = null;
@@ -1187,6 +1353,7 @@
             "<p>" + esc(T("المحتوى كله من شبكة تلاوة (tilawah.net): نفس القراء والتسجيلات والسور والإذاعات اللي في تطبيقها.", "All the content is Tilawah's (tilawah.net): the same reciters, recordings, surahs and stations as in its app.")) + "</p>" +
             "<p>" + esc(T("الصفحة بتحمّل القوائم مرة وتخزنها على التلفزيون، وبعد كده بتفتح بسرعة. الصوت بيتشغّل من الشبكة مباشرة، ومفيش أي حاجة بتتنزّل على الشاشة.", "The page loads the lists once and keeps them on the TV, so the next open is quick. The audio streams from the network; nothing is downloaded to the screen.")) + "</p>" +
             "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>" +
+            "<p style=\"font-size:22px;opacity:.9\">" + esc(T("نص المصحف: Tanzil Quran Text (عثماني ١٫١)، برخصة CC BY 3.0 — tanzil.net. التلاوات آية بآية: everyayah.com، ملف لكل آية. التسجيلات والقوائم والإذاعات: شبكة تلاوة tilawah.net.", "Quran text: Tanzil Quran Text (Uthmani 1.1), Creative Commons Attribution 3.0 — tanzil.net. Ayah-by-ayah recitations: everyayah.com, one file per ayah. Recordings, lists and stations: Tilawah, tilawah.net.")) + "</p>" +
             /* what this page cannot do, said plainly: the apps have them, the site's API does not */
             "<p style=\"opacity:.72;font-size:22px\">" + esc(T("مش موجود هنا، وبصراحة: المساعد الذكي · جدول البث اليومي (اللي اتذاع واللي جاي) · المصحف النصي بتقليب الصفحات · توثيق المكان والتاريخ لكل تلاوة.", "Not here, plainly: the AI assistant · the daily broadcast schedule · the text mushaf with page turning · the place and date note on each recording.")) + "</p>";
         var qrs = el("div", "tlw-qr");
@@ -1247,9 +1414,6 @@
         } else if (id === "live") {
             drawLive();
             if (!D.live) loadSimple("live", "/live-streams", function (ok) { if (box && st.tabId === "live" && !VIEW) { if (ok) { drawLive(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل البث", "Couldn't load the live channels")); } } });
-        } else if (id === "reels") {
-            drawReelsTab();
-            if (!QURAN.recs) quranRecs(function (ok) { if (box && st.tabId === "reels" && !VIEW) { if (ok) { drawReelsTab(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل قائمة القراء", "Couldn't load the reciter list")); } } });
         } else if (id === "mushafs") {
             drawMushafTab();
             if (!D.rewayat) loadSimple("rewayat", "/rewayat", function (ok) { if (box && st.tabId === "mushafs" && !VIEW) { if (ok) { drawMushafTab(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل الروايات", "Couldn't load the rewayat")); } } });
@@ -1308,23 +1472,22 @@
 
         if (REEL) {
             if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { closeReel(); return; }
-            if (c === K.ENTER || c === 10252 || c === 415) { if (audio) { if (audio.paused) audio.play(); else audio.pause(); } return; }
+            if (c === K.ENTER || c === 10252 || c === 415) { if (audio) { try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {} } return; }
             var step = (c === K.RIGHT) !== ar() ? 1 : -1;
-            if (c === K.LEFT || c === K.RIGHT) { playAyah(REEL.ayah + step); return; }
+            if (c === K.LEFT || c === K.RIGHT) { reelSeek(REEL.ayah + step); return; }
             return;
         }
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
         if (c === 404) { if (!VIEW) { st.zone = 2; openSearch(); focusItem(0); } return; }   /* green: the search */
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
-            if (VIEW && VIEW.kind === "reelsurahs") { VIEW = null; st.zone = 2; openTab("reels"); focusItem(0); return; }
             if (VIEW && VIEW.kind === "search") { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             if (VIEW && VIEW.kind === "rewaya") { VIEW = null; st.zone = 2; openTab("mushafs"); focusItem(0); return; }
             if (VIEW && VIEW.kind === "section" && VIEW.back) { var back = VIEW.back; VIEW = null; openAuthor(back.a); return; }
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             close(); return;
         }
-        if (c >= 49 && c <= 57 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
+        if (c >= 49 && c <= 57 && !VIEW) { var ti = c - 49; if (ti < TABS.length) { openTab(TABS[ti].id, ti); st.zone = 0; focusTab(ti); } return; }
 
         var inTabs = st.zone === 0, inLetters = st.zone === 1, inList = st.zone === 2;
         if (c === K.UP) {
@@ -1367,6 +1530,12 @@
             if (itr && itr.__reciter) {
                 if (st.pend) return;
                 st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2) rfavToggle(p2.el.__reciter); }, 600) };
+                return;
+            }
+            /* a recitation: a long press plays it as reels, a short press plays the recording */
+            if (itr && itr.__reel) {
+                if (st.pend) return;
+                st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2 && p2.el.__reel) p2.el.__reel(); }, 600) };
                 return;
             }
             if (inTabs) { openTab(TABS[st.tab].id, st.tab); st.zone = st.tabId === "reciters" ? 1 : 2; if (st.zone === 2) focusItem(0); return; }

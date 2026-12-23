@@ -79,8 +79,8 @@ assert.ok(box.className.split(/\s+/).indexOf("is-open") >= 0, "and it is open, s
 assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
 var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
 assert.ok(tabs, "a tab strip");
-assert.strictEqual(tabs.children.length, 9, "nine tabs: the feed, reciters, surahs, stations, live, reels, mushafs, my list, about");
-assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "ريلز", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first");
+assert.strictEqual(tabs.children.length, 8, "eight tabs: the feed, reciters, surahs, stations, live, mushafs, my list, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first, and no reels tab - the reels are a way of playing a recitation");
 /* the page opens on the app's feed; the reciters tab brings the letter strip */
 doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
@@ -92,7 +92,7 @@ assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows ar
 assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
 /* every list has an order of its own, never the API's answer order */
 assert.ok(/function surahNo/.test(read("talawat.js")) && /function sortAudios/.test(read("talawat.js")), "recordings are ordered by the mushaf");
-assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 5, "the feed, a reciter and a surah all sort before they draw");
+assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 7, "the feed, a reciter and a surah all sort before they draw, and the feed's reels follow the same order");
 assert.ok(/\.sort\(function \(a, b\) \{ return \(a\.id \|\| 0\) - \(b\.id \|\| 0\); \}\)/.test(read("talawat.js")), "surahs and stations by their own numbers");
 assert.ok(/sortKey\(a\.name\)/.test(read("talawat.js")), "reciters alphabetically");
 
@@ -158,11 +158,29 @@ assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a secti
 assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
 
-/* ---------- the reels: one ayah, its own file, the local text ---------- */
+/* ---------- the reels: on the feed, exact where everyayah has it, timed where it does not ---------- */
 assert.ok(/function ayahUrl\(rec, surah, ayah\) \{ return "https:\/\/everyayah\.com\/data\/"/.test(src), "one file per ayah from everyayah");
-assert.ok(/getLocal\("data\/quran\/juz\/"/.test(src), "the ayah's text comes from the Uthmani text in the package, not the network");
-assert.ok(/audio\.addEventListener\("ended", function \(\) \{ if \(REEL\) playAyah\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
+assert.ok(/getLocal\("data\/quran\/juz\/"/.test(src) && /function surahVerses\(surah, done\)/.test(src), "the ayah text comes from the Uthmani text in the package, a whole surah at a time");
+assert.ok(/function reelExact\(n\)/.test(src) && /reelAudio\(ayahUrl\(r\.rec, r\.surah, n\)/.test(src), "the exact way plays the ayah's own file");
+assert.ok(/function reelEst\(\)/.test(src) && /addEventListener\("loadedmetadata"/.test(src), "the other way plays the recording itself, timed once its length is known");
+/* the timing: letters, the audio's own clock, and a new plan at every ayah */
+assert.ok(/function lettersOf\(s\)/.test(src) && /verses\.map\(lettersOf\)/.test(src), "each ayah weighs its letters, not its words");
+assert.ok(/var t = audio\.currentTime \|\| 0, total = r\.dur/.test(src), "the time comes from the audio element, never a timer of its own");
+assert.ok(/function estPlan\(from\)/.test(src) && /estPlan\(cur\)/.test(src) && /estPlan\(n - 1\)/.test(src), "the plan is remade at every ayah, so a wrong guess does not carry forward");
+assert.ok(/function reelTick\(\)/.test(src) && /setInterval\(reelTick, REEL_TICK\)/.test(src), "a small tick reads the clock");
+/* the screen: words that light as they are said, an ayah marker, and no label about the sync */
+assert.ok(/function paintWords\(t, t0, t1\)/.test(src) && /className = i <= idx \? "w on" : "w"/.test(src), "the words light one by one");
+assert.ok(/tlw-reel__m/.test(src) && src.indexOf("FD3F") >= 0 && src.indexOf("FD3E") >= 0, "the ayah's own marker closes the line");
+assert.ok(!/تقديري/.test(src) && !/estimated/i.test(src), "no label on the screen about how the ayah was timed");
+/* the way in: the feed's plate, and a long press on any recitation */
+assert.ok(/T\("شغّل المختارة ريلز"/.test(src) && /function openReelsFromFeed\(\)/.test(src), "the feed opens with the reels' own plate");
+assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "a long press on a recitation plays it as reels");
+assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
+assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
+assert.ok(/reelAudio\(ayahUrl\(r\.rec, r\.surah, n\), function \(\) \{ if \(REEL\) reelExact\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
 assert.ok(!/backdrop-filter/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
+/* the licences the sources ask for, on the About page */
+assert.ok(/Tanzil Quran Text/.test(src) && /CC BY 3\.0/.test(src) && /everyayah\.com،/.test(src), "Tanzil's attribution and everyayah's terms are on the page");
 
 /* ---------- typing: the Arabic keyboard and the site's search ---------- */
 assert.ok(/var KB_ROWS = \["ابتثجحخد"/.test(src), "an Arabic keyboard, four rows");
@@ -191,4 +209,4 @@ var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
 assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
 assert.ok(fr.indexOf("OK: the reciters, recordings, surahs and stations of Tilawah") >= 0, "French for its hint");
 
-console.log("ok   talawat page: opens, five tabs, keys, closes; 346 reciters; lazy-loaded");
+console.log("ok   talawat page: opens, eight tabs, keys, closes; 346 reciters; lazy-loaded");
