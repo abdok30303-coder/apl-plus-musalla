@@ -1002,6 +1002,10 @@
             /* v8.9.212 (LG): there is no shell file to wait for and no key to send on webOS, so the launcher turns the
                screen off itself through the power service - at once, not 25 seconds later. */
             if (global.IS_WEBOS) {
+                /* v8.9.267 (LG): sleep is mute + a black picture. Everything the launcher plays is already stopped above
+                   (stopAllAudio); the black layer goes on before the power call, so the room goes dark even if the
+                   screen refuses the call, and any key brings the picture back at the user's own dim level. */
+                try { if (APL.dim && APL.dim.black) APL.dim.black(true); } catch (e0) {}
                 sleepNow().catch(function (e) {
                     if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
                 });
