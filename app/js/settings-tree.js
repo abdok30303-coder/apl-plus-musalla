@@ -167,6 +167,9 @@
     function action(label, run, desc, icon) { return { type: "action", label: label, run: run, desc: desc, icon: icon }; }
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
+    /* v8.9.210 (LG): a row that needs root on Samsung but has an honest, working answer on webOS (the alert check, the
+       in-app adhan test) must stay pressable on LG, where it explains the platform instead of being greyed out. */
+    function vetroUnlessLG(item) { if (!global.IS_WEBOS) item.vetro = true; return item; }
     /* v8.9.267: the HDMI picture recording is gone with its two rows (see the note where they were). What is left
        here is the switch log, which reads the launcher's own record of what it asked the screen for. */
     /* Real setting of the screen (sys.native): slider without "options", otherwise a list of values. */
@@ -636,7 +639,55 @@
         };
     }
 
-    function build() { return enTree(build0()); }
+    /* v8.9.267 (LG): five rows on this screen promise something webOS cannot do, so on LG they are not built at all -
+       not hidden behind a "not available" line. The child time counter stops the moment the child leaves the launcher,
+       the remote-button remap, the per-input game mode and everything under Vetro Root Controls (root daemon, safe
+       restore, /tmp clean-up, background alerts) all need root or a background service that webOS does not give an app.
+       Samsung keeps every one of them. */
+    /* the Vetro menu itself stays - the alert check and the in-app adhan test inside it do work on LG - but its name
+       promises root it cannot deliver, so on LG it is renamed to what is left in it. */
+    var LG_VETRO = ["Vetro Root Controls", "\u062e\u064a\u0627\u0631\u0627\u062a \u0631\u0648\u062a \u0627\u0644\u0634\u0627\u0634\u0629 (Vetro)"];
+    var LG_VETRO_NAME = { ar: "\u0641\u062d\u0635 \u0627\u0644\u062a\u0646\u0628\u064a\u0647 \u0648\u0627\u0644\u0623\u0630\u0627\u0646",
+                         en: "Alert & Adhan check" };
+    var LG_GONE = [
+        "Game Mode", "\u0648\u0636\u0639 \u0627\u0644\u0644\u0639\u0628",
+        "Game Mode on HDMI", "\u0648\u0636\u0639 \u0627\u0644\u0644\u0639\u0628 \u0639\u0644\u0649 HDMI",
+        "Kid Mode Limits", "\u0642\u064a\u0648\u062f \u0648\u0636\u0639 \u0627\u0644\u0637\u0641\u0644"
+    ];
+    function lgPrune(node) {
+        if (Array.isArray(node)) {
+            var out = [];
+            for (var i = 0; i < node.length; i++) {
+                var n = lgPrune(node[i]);
+                if (!n) continue;
+                if (n.label && LG_GONE.indexOf(String(n.label)) >= 0) continue;
+                /* Volume and Mute write through Samsung's tvaudiocontrol. webOS has no such call for an app: the rows
+                   moved the number on screen and the sound never changed. */
+                if (n.type === "volume" || n.type === "mute") continue;
+                /* v8.9.267 (LG): a row marked by vetro() needs root on the screen. On LG the command behind it answers
+                   "Not on this screen (LG)" - so the row is not built. vetroUnlessLG rows stay: they work here. */
+                if (n.vetro === true) continue;
+                /* a submenu whose every row was one of those (Gaming, after Game Mode goes) is not left standing empty */
+                if (n.children && n.children.length === 0) continue;
+                out.push(n);
+            }
+            return out;
+        }
+        if (!node || !node.children) return node;
+        var c = {}, k;                       /* a copy: the tree build0 made stays untouched for the Samsung path */
+        for (k in node) if (Object.prototype.hasOwnProperty.call(node, k)) c[k] = node[k];
+        c.children = lgPrune(node.children);
+        if (c.label && LG_VETRO.indexOf(String(c.label)) >= 0) c.label = APL.lang === "ar" ? LG_VETRO_NAME.ar : LG_VETRO_NAME.en;
+        return c;
+    }
+    /* v8.9.267 (LG): the one line about the adhan that has to be read before it is relied on. */
+    function lgAlertNote() {
+        return info(APL.lang === "ar"
+            ? "\u0639\u0644\u0649 \u062a\u0644\u0641\u0632\u064a\u0648\u0646\u0627\u062a LG\u060c \u0627\u0644\u0623\u0630\u0627\u0646 \u0645\u0634 \u0647\u064a\u0634\u062a\u063a\u0644 \u0648\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0645\u0642\u0641\u0648\u0644. \u0645\u0627 \u062a\u0639\u062a\u0645\u062f\u0634 \u0639\u0644\u0649 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0644\u0648\u062d\u062f\u0647 \u0641\u064a \u0645\u0648\u0627\u0639\u064a\u062f \u0627\u0644\u0635\u0644\u0627\u0629."
+            : "On LG TVs the adhan does not play while the app is closed. Do not rely on the app alone for prayer times.",
+            function () { return ""; });
+    }
+    function build() { var t = enTree(build0()); return global.IS_WEBOS ? lgPrune(t) : t; }
     function build0() {
         var apps = ((APL.allApps && APL.allApps()) || []).filter(function (a) { return !a.virtual; });
         /* The language is fixed when the launcher starts (i18n.js): changing it reloads the launcher. */
@@ -646,6 +697,9 @@
 
             action(APL.t("Control Center"), function () { APL.settings.close(); APL.controlCenter.open(); },
                 APL.t("Also opens with the play/pause button on the remote, or by holding Home."), "sliders"),
+
+            /* v8.9.267 (LG): top of Settings, so nobody counts on an adhan the screen cannot deliver. */
+            global.IS_WEBOS ? lgAlertNote() : null,
 
             /* -------- Appearance -------- */
             menu(APL.t("Appearance"), "sun", [
@@ -1571,7 +1625,7 @@
                     }, function (e) { APL.toast(e.message); });
                 }, APL.t("Syncs Azan prayer and task audio files to persistent root storage (/opt/usr/home/owner/APL/bg/sounds/)."), "speaker")),
 
-                vetro(action(APL.t("Play a Test Alert"), function () {
+                vetroUnlessLG(action(APL.t("Play a Test Alert"), function () {
                     APL.alert({
                         title: APL.t("Play a Test Alert"),
                         message: APL.t("Choose how you want to test the alert sound:"),
@@ -1585,7 +1639,8 @@
                                     APL.bgAudio.playAlert("dhuhr").catch(function (e) { APL.toast(e.message); });
                                 }
                             } },
-                            { label: APL.t("Play in 8s (Background Test)"), run: function () {
+                            /* v8.9.210 (LG): nothing waits in the background on webOS, so the eight-second test is not offered there */
+                            ...(global.IS_WEBOS ? [] : [{ label: APL.t("Play in 8s (Background Test)"), run: function () {
                                 /* v8.7.35: the TV's root daemon waits and plays, so it works while another app is in front */
                                 if (!APL.prayerAlert || !APL.prayerAlert.testLater) { APL.toast(APL.t("Daemon could not play alert")); return; }
                                 APL.prayerAlert.testLater("dhuhr", 8).then(function (ok) {
@@ -1593,12 +1648,24 @@
                                 }, function (e) {
                                     if (APL.toast) APL.toast((e && e.message) || APL.t("Alert failed"));
                                 });
-                            } }
+                            } }])
                         ]
                     });
-                }, APL.t("Plays the short alert sound through the root supervisor daemon even outside the launcher."), "speaker")),
+                }, global.IS_WEBOS
+                    ? APL.t("Plays the adhan sound now, inside the launcher (the only place it can play on this screen).")
+                    : APL.t("Plays the short alert sound through the root supervisor daemon even outside the launcher."), "speaker")),
 
-                vetro(action(APL.t("Alert Readiness Check"), function () {
+                vetroUnlessLG(action(APL.t("Alert Readiness Check"), function () {
+                    /* v8.9.210 (LG): there is no daemon, socket or system alarm here, so the Samsung report would be three
+                       lines about things the platform cannot have. On LG the check says what is true and stops. */
+                    if (global.IS_WEBOS) {
+                        var alLG = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
+                        var lgMsg = (alLG && alLG.off ? APL.t("• Alerts are switched off in settings.")
+                                                      : APL.t("• Alerts are switched on for the prayer times in Settings.")) + "\n" +
+                            APL.t("• On this screen (LG) the adhan plays while the launcher is open. webOS gives an app no alarm and no background service, so nothing can open the launcher at a prayer time or play behind another app.");
+                        APL.alert({ title: APL.t("Alert Readiness Check"), message: lgMsg, buttons: [{ label: APL.t("OK") }] });
+                        return;
+                    }
                     APL.toast(APL.t("Checking Vetro, daemon and Pulse…"), true);
                     if (APL.bgAudio && APL.bgAudio.health) {
                         /* v8.9.101: a stopped keeper is started again here, then the result is shown */
@@ -1652,11 +1719,16 @@
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast(e.message); });
                     }
-                }, APL.t("Shows if Vetro (8099), the daemon, the Pulse socket and pactl are ready for prayer and task alerts."), "info")),
+                }, global.IS_WEBOS
+                    ? APL.t("Shows whether the alert sound files are on this screen and how the adhan plays on an LG TV.")
+                    : APL.t("Shows if Vetro (8099), the daemon, the Pulse socket and pactl are ready for prayer and task alerts."), "info")),
 
                 /* v8.9.122: the alarm path does not need root, so this row is not a vetro() row: one real system alarm
                    a minute from now is the only honest proof that the TV fires it at all. */
                 action(APL.t("Test the Background Alarm in 60s"), function () {
+                    /* v8.9.210 (LG): there is no system alarm on webOS, so the test cannot run there - say so instead of
+                       scheduling nothing and reporting a failure the viewer cannot act on. */
+                    if (global.IS_WEBOS) { APL.toast(APL.t("Not on this screen (LG): webOS gives an app no system alarm.")); return; }
                     if (!APL.prayerAlert || !APL.prayerAlert.alarmTest) { APL.toast(APL.t("The alarm path is not loaded")); return; }
                     APL.toast(APL.t("Scheduling a real alarm a minute from now…"), true);
                     APL.prayerAlert.alarmTest(60).then(function (r) {
@@ -1722,9 +1794,11 @@
                     });
                 }, APL.t("Full reboot of the screen via root."), "power")),
 
-                /* v8.7.59: the last row of this page. An info screen about Vetro itself. */
-                action(APL.t("About Vetro"), function () { openVetroInfo(); },
-                    APL.t("What Vetro is, what it adds to this launcher, how to make Salah Launcher the default screen, how to install it, and what to be careful about."), "info")
+                /* v8.7.59: the last row of this page. An info screen about Vetro itself.
+                   v8.9.217 (LG): Vetro is a Samsung TV tool, so on an LG screen this row is left out - the rest of the page
+                   (the alert check, the in-app adhan test, the diagnostics) stays, because those work there. */
+                ...(global.IS_WEBOS ? [] : [action(APL.t("About Vetro"), function () { openVetroInfo(); },
+                    APL.t("What Vetro is, what it adds to this launcher, how to make Salah Launcher the default screen, how to install it, and what to be careful about."), "info")])
             ], APL.t("Vetro root agent, TV reboot, system cache, memory optimization, background daemon, remote button mapping.")),
 
             /* -------- General & Privacy -------- */
@@ -1903,8 +1977,8 @@
                 menu(APL.t("Samsung Services"), "shield", [
                     vetro(action(APL.t("Block All"), function () { APL.services.cutAll(); },
                         APL.t("Stops the Samsung services below from starting. They go away at the screen's next full restart. Nothing is uninstalled."), "shield")),
-                    action(APL.t("Restore All"), function () { APL.services.restoreAll(); },
-                        APL.t("Brings back what was blocked here, at the screen's next start-up."), "shield")
+                    vetro(action(APL.t("Restore All"), function () { APL.services.restoreAll(); },
+                        APL.t("Brings back what was blocked here, at the screen's next start-up."), "shield"))
                 ].concat(APL.services.groups.map(function (g) {
                     return { type: "service", label: g.label, group: g, desc: g.desc };
                 })), APL.t("Stops what the launcher no longer needs from starting.")),

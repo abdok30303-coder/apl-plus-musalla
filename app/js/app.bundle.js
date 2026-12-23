@@ -2432,6 +2432,21 @@ window.APL_LANG_AR_EXTRA = {
     "Bridge: Vetro refused": "الجسر: تم رفض الطلب من Vetro",
     "Bridge: {error}": "الجسر: {error}",
     "Brightness": "السطوع",
+    /* v8.9.267 (LG): the slider the app can really move */
+    "The screen's own settings are open.": "إعدادات الشاشة نفسها مفتوحة.",
+    "The screen refused to close the app": "الشاشة رفضت تقفل التطبيق",
+    "Plays the adhan sound now, inside the launcher (the only place it can play on this screen).": "بيشغّل صوت الأذان دلوقتي، جوه اللانشر (المكان الوحيد اللي بيشتغل فيه على الشاشة دي).",
+    "• Alerts are switched off in settings.": "• التنبيهات متقفلة من الإعدادات.",
+    "• Alerts are switched on for the prayer times in Settings.": "• التنبيهات شغالة على مواعيد الصلاة من الإعدادات.",
+    "• On this screen (LG) the adhan plays while the launcher is open. webOS gives an app no alarm and no background service, so nothing can open the launcher at a prayer time or play behind another app.": "• على الشاشة دي (LG) الأذان بيشتغل واللانشر مفتوح. webOS مش بيدي للتطبيق منبّه ولا خدمة في الخلفية، فمفيش حاجة تفتح اللانشر في وقت الصلاة أو تشتغل ورا تطبيق تاني.",
+    "Shows whether the alert sound files are on this screen and how the adhan plays on an LG TV.": "بيوضّح إذا كانت ملفات صوت التنبيه موجودة على الشاشة دي وإزاي الأذان بيشتغل على تلفزيون LG.",
+    "Not on this screen (LG): webOS gives an app no system alarm.": "مش على الشاشة دي (LG): webOS مش بيدي للتطبيق منبّه في النظام.",
+    "Not on this screen (LG): it needs root, and webOS gives an app no root.": "مش على الشاشة دي (LG): محتاج روت، وwebOS مش بيدي للتطبيق روت.",
+    "Not on this screen (LG): this needs root, and webOS gives an app no root.": "مش على الشاشة دي (LG): ده محتاج روت، وwebOS مش بيدي للتطبيق روت.",
+    "This input isn't available on this screen": "المدخل ده مش متاح على الشاشة دي",
+    "The screen refused to open its settings": "الشاشة رفضت تفتح إعداداتها",
+    "The screen refused to turn off": "الشاشة رفضت تقفل",
+    "App dimming": "تعتيم التطبيق",
     "Brightness unavailable right now": "السطوع غير متوفر حالياً",
     "Can't launch the app": "تعذر تشغيل التطبيق",
     "Can't open Internet": "تعذر فتح المتصفح",
@@ -3241,6 +3256,18 @@ window.APL_LANG_FR = {
  "Accessibility": "Accessibilité",
  "General & Privacy": "Général et confidentialité",
  "AirPlay and iPhone": "AirPlay et iPhone",
+ "Works only while kid mode is on.": "Fonctionne seulement quand le mode enfant est activé.",
+ "Note: the Samsung buttons (Home / Source) are not locked.": "Remarque : les touches Samsung (Accueil / Source) ne sont pas verrouillées.",
+ "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.": "Remarque : le compteur tourne seulement quand le lanceur est ouvert (cet écran ne donne pas de service d'arrière-plan à une application), et les touches du téléviseur (Accueil) ne sont pas verrouillées.",
+ "Used today: ": "Utilisé aujourd'hui : ",
+ "On LG TVs the adhan does not play while the app is closed. Do not rely on the app alone for prayer times.": "Sur les téléviseurs LG, l'adhan ne se joue pas quand l'application est fermée. Ne comptez pas uniquement sur l'application pour les heures de prière.",
+ "Could not reach the LG channel index: check the Internet": "Impossible de joindre l'index du canal LG : vérifiez la connexion Internet",
+ "The LG build installs from a computer on the same network: download the .ipk and run ares-install, or add the LG channel in the Homebrew Channel.": "La version LG s'installe depuis un ordinateur sur le même réseau : téléchargez le .ipk et lancez ares-install, ou ajoutez le canal LG dans le Homebrew Channel.",
+ "Update the LG build": "Mettre à jour la version LG",
+ "App dimming": "Atténuation de l'application",
+ "Works only while kid mode is on.\n": "Fonctionne seulement quand le mode enfant est activé.\n",
+ "Note: the Samsung buttons (Home / Source) are not locked.\n": "Remarque : les touches Samsung (Accueil / Source) ne sont pas verrouillées.\n",
+ "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.\n": "Remarque : le compteur tourne seulement quand le lanceur est ouvert (cet écran ne donne pas de service d'arrière-plan à une application), et les touches du téléviseur (Accueil) ne sont pas verrouillées.\n",
  "Brightness": "Luminosité",
  "Quran Radio": "Radio du Coran",
  "Recitations": "Récitations",
@@ -5943,7 +5970,7 @@ window.APL_LANG_FR = {
  "This month is not announced yet: the date is an estimate until the crescent is announced.": "Ce mois n'est pas encore annoncé: la date est une estimation jusqu'à l'annonce du croissant.",
  "◀▶ day · ▲▼ week · CH month · OK today · Back": "◀▶ jour · ▲▼ semaine · CH mois · OK aujourd'hui · Retour",
  "On": "Activé",
- "City set. You can change it in Settings.": "Ville enregistrée. Vous pouvez la changer dans les Réglages.",
+ "City set: {name}": "Ville enregistrée : {name}",
  "Your country / city?": "Votre pays / ville ?",
  "So the prayer times and the weather are right. OK to choose, Back to skip.": "Pour que les horaires de prière et la météo soient justes. OK pour choisir, Retour pour passer.",
  "Mostly clear": "Plutôt dégagé",
@@ -8690,7 +8717,10 @@ window.APL_CATALOG = [
        Vetro, then replaced Samsung's home as soon as Home showed it, with no way back to Samsung's menus. Without
        Vetro it is off unless chosen, and the settings that need Vetro say so (settings.js). Asked again at every
        start; any doubt (the list can't be read) counts as Vetro there, so nothing changes. */
-    var noVetro = false;
+    /* v8.9.209 (LG): webOS has no Vetro and no root, so on an LG screen this is true from the first second. Without
+       it every row that needs root waited out its own timeout before saying "Unavailable", and the bridge was tried
+       again and again for something the platform cannot have. */
+    var noVetro = !!global.IS_WEBOS;
     function markNoVetro() {
         if (noVetro) return;
         noVetro = true;
@@ -8713,6 +8743,8 @@ window.APL_CATALOG = [
             if (global.location && /[?&]novetro\b/.test(global.location.search)) markNoVetro();
             return;
         }
+        /* v8.9.209 (LG): webOS has no Vetro and no root, so there is nothing to look for and nothing to wait on. */
+        if (global.IS_WEBOS) { markNoVetro(); return; }
         /* Keep all Vetro permissions unlocked on Tizen 6.5+: Vetro may run as a background root
            daemon or custom package ID not listed in getAppsInfo. */
         noVetro = false;
@@ -8925,9 +8957,27 @@ window.APL_CATALOG = [
 
     /* Opens Samsung's Settings menu, for the settings the launcher does not handle itself. */
     function openSamsungSettings(path) {
+        /* v8.9.213 (LG): the screen's own settings. Samsung has org.tizen.menu, started through root; webOS has its
+           settings app, so on LG that is opened instead of failing with a root error. */
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.launch) {
+            return new Promise(function (resolve, reject) {
+                global.APL_WEBOS.launch("com.webos.app.settings", function () { resolve(path); },
+                    function (e) { reject(new Error((e && e.message) || APL.t("The screen refused to open its settings"))); });
+            });
+        }
         return tvExec("app_launcher -s org.tizen.menu >/dev/null 2>&1; true").then(function () { return path; });
     }
-    function sleepNow() { return remoteKey("KEY_POWER"); }
+    /* v8.9.212 (LG): on a Samsung screen the panel goes off by sending its power key through root. webOS has no key
+       injection, but its power service turns the screen off, so on LG that call is used instead. */
+    function sleepNow() {
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.screenOff) {
+            return new Promise(function (resolve, reject) {
+                global.APL_WEBOS.screenOff(function (d) { resolve(d || {}); },
+                    function (e) { reject(new Error((e && e.message) || APL.t("The screen refused to turn off"))); });
+            });
+        }
+        return remoteKey("KEY_POWER");
+    }
 
     /* Switch to an input, like Samsung's Source tile (and Vetro's launcher):
        tv-viewer is asked to show input number `type` (TV 0, HDMI 1 to 4 = 13 to 16;
@@ -9343,6 +9393,32 @@ window.APL_CATALOG = [
         });
     }
 
+    /* v8.9.208 (LG): closing an app. Samsung goes through Vetro's root (`app_launcher -k`); webOS closes it in its
+       own application manager, which needs no root at all. */
+    function closeApp(id) {
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
+            return new Promise(function (resolve, reject) {
+                global.APL_WEBOS.closeApp(id, function (d) { resolve(d || {}); }, function (e) {
+                    reject(new Error((e && e.message) || APL.t("The screen refused to close the app")));
+                });
+            });
+        }
+        return tvExec("app_launcher -k " + id + " >/dev/null 2>&1; true");
+    }
+
+    /* v8.9.208 (LG): the same for a list. Answers how many were asked for, so a caller can report a count. */
+    function closeApps(ids) {
+        ids = (ids || []).filter(function (id) { return typeof id === "string" && /^[A-Za-z0-9._-]+$/.test(id); });
+        if (!ids.length) return Promise.resolve(0);
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
+            return Promise.all(ids.map(function (id) {
+                return closeApp(id).then(function () { return 1; }, function () { return 0; });
+            })).then(function (r) { return r.filter(Boolean).length; });
+        }
+        return tvExec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
+            .then(function () { return ids.length; });
+    }
+
     /* ---------- remote keys ---------- */
     function registerKeys() {
         if (!tz || !tz.tvinputdevice) return;
@@ -9411,11 +9487,23 @@ window.APL_CATALOG = [
             setPref("sleepAt", 0);
             setPref("sleepTimer", 0);
             if (PREVIEW) return;
+            /* v8.9.212 (LG): there is no shell file to wait for and no key to send on webOS, so the launcher turns the
+               screen off itself through the power service - at once, not 25 seconds later. */
+            if (global.IS_WEBOS) {
+                /* v8.9.267 (LG): sleep is mute + a black picture. Everything the launcher plays is already stopped above
+                   (stopAllAudio); the black layer goes on before the power call, so the room goes dark even if the
+                   screen refuses the call, and any key brings the picture back at the user's own dim level. */
+                try { if (APL.dim && APL.dim.black) APL.dim.black(true); } catch (e0) {}
+                sleepNow().catch(function (e) {
+                    if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
+                });
+                return;
+            }
             tvExec("if [ -f " + SLEEP_FILE + " ]; then rm -f " + SLEEP_FILE + "; echo \"launcher fallback $(date)\" >> " + SLEEP_LOG +
                    "; /usr/bin/input_keyevent XF86PowerOff; fi").catch(function (e) {
                 if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
             });
-        }, 25000);
+        }, global.IS_WEBOS ? 500 : 25000);
     }
     setInterval(sleepWatchTick, 5000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) sleepWatchTick(); });
@@ -10165,6 +10253,10 @@ window.APL_CATALOG = [
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
+        /* v8.9.207 (LG): every root command goes through Vetro, and webOS gives an app no root at all. Saying so here
+           means each feature that needs root (background daemon, game mode per input, safe restore, the tmp clean-up)
+           tells the owner the real reason instead of "Vetro is not responding". */
+        if (global.IS_WEBOS) return Promise.reject(new Error(APL.t("Not on this screen (LG): this needs root, and webOS gives an app no root.")));
         if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
@@ -11444,7 +11536,7 @@ window.APL_CATALOG = [
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
-        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
+        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, closeApp: closeApp, closeApps: closeApps, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
         rebootTV: rebootTV, restartSystemUI: restartSystemUI, clearSystemCache: clearSystemCache,
         restartAlertDaemon: restartAlertDaemon, syncAlertSounds: syncAlertSounds, restoreHomeSmartHub: restoreHomeSmartHub,
@@ -14663,6 +14755,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         });
     }
 
+    /* v8.9.201: is there an AVPlay engine at all? Tizen has one, webOS does not. */
+    function hasAvPlay() { try { return !!(global.webapis && global.webapis.avplay); } catch (e) { return false; } }
+
     /* ---- try every address once, starting with the preferred one ---- */
     function connectChain(token) {
         var list = urls(), k = 0, lastWhy = "", errs = [];
@@ -14670,7 +14765,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             (function next() {
                 if (token !== session) { reject(new Error("AVPlay stopped")); return; }
                 if (k >= 2 * list.length) { reject(new Error(errs.length ? errs.join(" | ") : (lastWhy || "no stream address worked"))); return; }
-                var useH5 = k >= list.length;
+                /* v8.9.201 (LG): a screen without AVPlay (webOS has no webapis.avplay) used to spend the whole first
+                   half of the chain on an engine that cannot exist there, one timeout per address, before the audio
+                   element was tried at all. Without AVPlay the HTML5 engine is the only one, so it starts first. */
+                var useH5 = !hasAvPlay() || k >= list.length;
                 curUrl = list[k % list.length]; k++;
                 var step = k % list.length || list.length;
                 why = (useH5 ? "HTML5 audio preparing… (" : "AVPlay preparing… (") + step + "/" + list.length + ")";
@@ -18000,6 +18098,169 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/adhan-screen.js"]=1;
+/* === js/iqama.js === */
+/* ============================================================
+   iqama.js — the iqama mihrab: a screen of the launcher's own, shown between the adhan and the iqama.
+
+   What it is: a full-screen mihrab drawn with one inline SVG (the same gold-on-navy language as the adhan card),
+   the prayer's name, and a countdown to the iqama that is read from Date.now() at every tick - never from a count
+   of ticks, because a launcher that is sent to the background stops its intervals and would come back with a
+   countdown that is minutes behind the clock.
+
+   What it is NOT: an overlay over another app. Tizen Web has no public API for drawing over a running application,
+   and pretending otherwise would be a lie in a settings row. This screen lives inside the launcher, and it is shown
+   when the launcher is the thing on the TV.
+
+   The lock is soft, and it says so: the keys are captured (tvinputdevice.registerKey plus a capture-phase keydown)
+   so a press does not start a tile behind the screen, but the TV's own keys - Home, Power, Source - are not ours to
+   stop. The way out is deliberate: hold Back for three seconds. A single Back does nothing, so a child leaning on
+   the remote does not dismiss the screen by accident.
+   ============================================================ */
+(function (global) {
+    "use strict";
+    var APL = global.APL;
+    if (!APL) return;
+
+    var NAMES = { fajr: ["الفجر", "Fajr"], dhuhr: ["الظهر", "Dhuhr"], asr: ["العصر", "Asr"],
+                  maghrib: ["المغرب", "Maghrib"], maghrib_ramadan: ["المغرب", "Maghrib"], cannon: ["المغرب", "Maghrib"],
+                  isha: ["العشاء", "Isha"] };
+    var EXIT_HOLD_MS = 3000;
+
+    var root = null, nameEl = null, leftEl = null, until = 0, tick = 0, exitTimer = 0, keyHandler = null,
+        styled = false, screenSaverWas = null;
+
+    function ar() { return String(APL.lang || "en").indexOf("ar") === 0; }
+    function T(a, e) { return ar() ? a : (APL.tx ? APL.tx(e) : e); }
+    function el(tag, cls, txt) { var e = global.document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function dg(s) { return APL.digits ? APL.digits(String(s)) : String(s); }
+    function nameOf(key) { var n = NAMES[String(key || "").toLowerCase()]; return n ? T(n[0], n[1]) : T("الصلاة", "Prayer"); }
+
+    /* the countdown, always from the wall clock */
+    function leftMs() { return Math.max(0, until - Date.now()); }
+    function mmss(ms) {
+        var s = Math.max(0, Math.ceil(ms / 1000));
+        var m = Math.floor(s / 60), r = s % 60;
+        if (m >= 60) { var h = Math.floor(m / 60); return dg(h) + ":" + dg(pad(m % 60)) + ":" + dg(pad(r)); }
+        return dg(pad(m)) + ":" + dg(pad(r));
+    }
+
+    var CSS = ".iqm{position:fixed;top:0;right:0;bottom:0;left:0;z-index:12000;display:flex;flex-direction:column;" +
+        "align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 8%,#12305e 0%,#0a1a38 52%,#050a17 100%);" +
+        "color:#F6E7C2;overflow:hidden;direction:rtl}" +
+        ".iqm__scene{position:absolute;top:0;left:0;width:100%;height:100%;opacity:.95}" +
+        ".iqm__in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 80px;text-align:center}" +
+        ".iqm__name{font-size:76px;font-weight:700;color:#E8C86A;letter-spacing:1px;text-shadow:0 6px 26px rgba(0,0,0,.55)}" +
+        ".iqm__label{font-size:30px;font-weight:600;color:rgba(246,231,194,.82)}" +
+        ".iqm__left{font-size:132px;font-weight:700;color:#F6E7C2;font-variant-numeric:tabular-nums;line-height:1.05;text-shadow:0 8px 30px rgba(0,0,0,.55)}" +
+        ".iqm__hint{margin-top:18px;font-size:24px;font-weight:600;color:rgba(246,231,194,.62)}";
+
+    function ensureCss() {
+        if (styled) return;
+        styled = true;
+        var s = global.document.createElement("style");
+        s.id = "apl-iqama-css";
+        s.textContent = CSS;
+        global.document.head.appendChild(s);
+    }
+
+    /* one arch, one inner line, one ornament line: the same mihrab the adhan card draws, sized for the screen */
+    var SCENE = '<svg class="iqm__scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+        '<path d="M480 1080V520a480 480 0 0 1 960 0v560" fill="none" stroke="#C6A972" stroke-width="10" opacity=".85"/>' +
+        '<path d="M540 1080V524a420 420 0 0 1 840 0v556" fill="none" stroke="#E8C86A" stroke-width="4" opacity=".55"/>' +
+        '<path d="M510 1080V522a450 450 0 0 1 900 0v558" fill="none" stroke="#E8C86A" stroke-width="3" stroke-dasharray="3 14" opacity=".45"/>' +
+        '<path d="M420 1080h1080" stroke="#C6A972" stroke-width="8" opacity=".5"/>' +
+        '</svg>';
+
+    function paint() {
+        if (!root) return;
+        var ms = leftMs();
+        if (leftEl) leftEl.textContent = mmss(ms);
+        if (ms <= 0) stop("iqama");
+    }
+
+    function blockKeys(e) {
+        var c = e && e.keyCode;
+        try { e.preventDefault(); e.stopPropagation(); } catch (e1) {}
+        /* the emergency exit: Back held for three seconds. A single press does nothing at all. */
+        if (c === 10009 || c === 8 || c === 27) {
+            if (!exitTimer) exitTimer = global.setTimeout(function () { exitTimer = 0; stop("held-back"); }, EXIT_HOLD_MS);
+        }
+        return false;
+    }
+    function unblockKeys() { if (exitTimer) { global.clearTimeout(exitTimer); exitTimer = 0; } }
+
+    function registerKeys() {
+        try {
+            var tz = global.tizen && global.tizen.tvinputdevice;
+            if (tz && tz.registerKey) ["MediaPlayPause", "MediaPlay", "MediaPause", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "Info", "Exit"].forEach(function (k) {
+                try { tz.registerKey(k); } catch (e) {}
+            });
+        } catch (e2) {}
+    }
+    function screenSaver(off) {
+        try {
+            var w = global.webapis && global.webapis.appcommon;
+            if (!w || !w.setScreenSaver) return;
+            if (off) { if (screenSaverWas === null) screenSaverWas = true; w.setScreenSaver(false); }
+            else if (screenSaverWas !== null) { w.setScreenSaver(true); screenSaverWas = null; }
+        } catch (e) {}
+    }
+
+    function start(o) {
+        o = o || {};
+        stop("");
+        ensureCss();
+        until = Number(o.until) || (Date.now() + 20 * 60000);
+        root = el("div", "iqm");
+        root.setAttribute("data-iqama", "1");
+        root.innerHTML = SCENE;
+        var wrap = el("div", "iqm__in");
+        nameEl = el("div", "iqm__name", nameOf(o.key || (o.name || "")));
+        var label = el("div", "iqm__label", T("الإقامة بعد", "The iqama in"));
+        leftEl = el("div", "iqm__left", "");
+        var hint = el("div", "iqm__hint", T("اضغط رجوع ٣ ثواني للخروج", "Hold Back for three seconds to leave"));
+        wrap.appendChild(nameEl); wrap.appendChild(label); wrap.appendChild(leftEl); wrap.appendChild(hint);
+        root.appendChild(wrap);
+        global.document.body.appendChild(root);
+        keyHandler = blockKeys;
+        global.document.addEventListener("keydown", keyHandler, true);
+        global.document.addEventListener("keyup", unblockKeys, true);
+        registerKeys();
+        screenSaver(true);
+        paint();
+        tick = global.setInterval(paint, 1000);
+        return true;
+    }
+
+    function stop(why) {
+        if (tick) { global.clearInterval(tick); tick = 0; }
+        unblockKeys();
+        if (keyHandler) {
+            try { global.document.removeEventListener("keydown", keyHandler, true); } catch (e) {}
+            try { global.document.removeEventListener("keyup", unblockKeys, true); } catch (e2) {}
+            keyHandler = null;
+        }
+        if (root && root.parentNode) { try { root.parentNode.removeChild(root); } catch (e3) {} }
+        root = null; nameEl = null; leftEl = null;
+        screenSaver(false);
+        if (why && APL.prayerFlow && APL.prayerFlow.iqamaEnded) { try { APL.prayerFlow.iqamaEnded(why); } catch (e4) {} }
+        return true;
+    }
+
+    APL.iqama = {
+        start: start,
+        stop: stop,
+        isActive: function () { return !!root; },
+        leftMs: leftMs,
+        /* the test reads the clock arithmetic without a screen */
+        _mmss: mmss,
+        _nameOf: nameOf,
+        exitHoldMs: EXIT_HOLD_MS
+    };
+})(window);
+
+;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/iqama.js"]=1;
 /* === js/islamic.js === */
 /* ============================================================
    islamic.js — the Hijri date and the Islamic occasions (v1.2.51).
@@ -19047,18 +19308,22 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/auto-location.js"]=1;
 /* === js/first-run.js === */
-/* first-run.js (v8.9.108, audit item 1) - ONE question the first time the app opens: "your country / city".
-   Until now the city was silently Cairo (prayer.js cityKey() falls back to "cairo"), so a viewer anywhere else got
-   Cairo's prayer times and Cairo's weather without being told. Now one remote-driven screen asks once.
+/* first-run.js (v8.9.108, audit item 1; v8.9.193 the country/governorate picker)
+   ONE question the first time the app opens: where you are. Two steps, the country and then its
+   governorate, from the offline list in data/places.json (js/places.js).
 
    Rules:
      - Shown ONCE: the flag apl.firstrun.city is written the moment the screen closes, whatever the answer
-       (a city, Skip, or Back). It never comes back by itself; the city stays changeable in Settings > Prayer.
+       (a place, Skip, or Back). It never comes back by itself; the place stays changeable in Settings.
      - Never shown to a viewer who already has a city (prayerCity or customPlace saved), nor after the automatic
        location chose one (apl.autoloc record).
-     - One question, one screen, Arabic or English by APL.lang. Remote only: Up / Down, OK = choose, Back = Skip.
-     - A choice goes through the same call as a choice by hand (APL.prayer.setCity), so the times, the weather and
-       the Hijri calendar follow it. Skip keeps the default (Cairo) and is remembered as answered.
+     - Remote: Up / Down move one row, OK chooses, Back goes from the governorate back to the country and from
+       the country out of the screen (Skip). Touch: the same rows are clickable.
+     - Search: the first row opens a text field (the screen's own keyboard); the list narrows as you type.
+     - Egypt opens on Cairo; every other country has no default place - the viewer picks one.
+     - A choice goes through the same call as a choice by hand (customPlace + prayerCity "custom"), so the times,
+       the weather and the Hijri calendar follow it. Skip keeps the default (Cairo) and is remembered as answered.
+     - If data/places.json cannot be read, the old flat city list is shown instead, so the question is still asked.
    Nothing here touches the alert, daemon or updater paths. */
 (function (global) {
     "use strict";
@@ -19066,10 +19331,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     if (!APL || !sys) return;
 
     var FLAG = "apl.firstrun.city";
-    var box = null, items = [], f = 0, handler = null, listEl = null;
+    var box = null, card = null, listEl = null, rowsEl = null, chipEl = null;
+    var titleEl = null, subEl = null, curEl = null;
+    var items = [], f = 0, handler = null;
+    var step = 1, cc = "", rows = [], q = "", input = null;
+
     function ar() { return APL.lang === "ar"; }
-    function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
+    function T(s, v) { return APL.t ? APL.t(s, v) : s; }
     function ls() { try { return global.localStorage; } catch (e) { return null; } }
+    function P() { return APL.places; }
 
     /* Is this the first run, with no city chosen yet? Pure reads. */
     function shouldShow() {
@@ -19082,68 +19352,313 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             var a = JSON.parse(s.getItem("apl.autoloc") || "null");
             if (a && typeof a === "object" && Object.keys(a).length) return false; /* the automatic mode already found a place */
         } catch (e) { return false; }
-        return !!(global.APL_CITIES && global.APL_CITIES.length && APL.prayer && APL.prayer.setCity);
+        return !!(P() || (global.APL_CITIES && global.APL_CITIES.length)) && !!(APL.prayer && APL.prayer.setCity);
     }
     function markDone() { try { ls().setItem(FLAG, "1"); } catch (e) {} }
 
-    function cityList() {
-        var out = [], L = global.APL_CITIES || [], i;
-        for (i = 0; i < L.length; i++) if (L[i] && L[i].key && L[i].key !== "custom") out.push(L[i]);
+    /* ---------- the place in use now, for the line at the top ---------- */
+    function currentLine() {
+        var cp = null;
+        try { cp = sys.pref("customPlace"); } catch (e) { cp = null; }
+        if (cp && typeof cp === "object" && cp.name) {
+            var cn = P() ? P().countryName(String(cp.cc || "").toUpperCase(), ar()) : "";
+            return T("Now: {place}", { place: (cn ? cn + " \u00b7 " : "") + cp.name });
+        }
+        var key = ""; try { key = sys.pref("prayerCity") || ""; } catch (e2) { key = ""; }
+        var c = global.APL_CITY ? global.APL_CITY(key) : null;
+        if (c && c.key !== "custom") {
+            var cc2 = String(c.cc || "").toUpperCase();
+            var cn2 = P() ? P().countryName(cc2, ar()) : (global.APL_COUNTRY_NAME ? global.APL_COUNTRY_NAME(cc2) : "");
+            return T("Now: {place}", { place: (cn2 ? cn2 + " \u00b7 " : "") + (ar() ? c.ar : c.en) });
+        }
+        return T("Now: {place}", { place: T("Cairo (default)") });
+    }
+
+    /* ---------- rows ---------- */
+    function buildRows() {
+        var all, out = [], i, it;
+        if (!P()) return rows.slice();                       /* legacy list: rows are already built */
+        if (step === 1) {
+            all = P().countries(ar());
+            for (i = 0; i < all.length; i++) if (P().match(all[i].name, q)) out.push(all[i]);
+            return out;
+        }
+        all = P().divisions(cc, ar());
+        for (i = 0; i < all.length; i++) {
+            it = all[i];
+            if (P().match(it.name, q) || P().match(it.en, q)) out.push(it);
+        }
         return out;
     }
 
     function paint() {
-        var i;
+        var i, el, on;
         for (i = 0; i < items.length; i++) {
-            var on = i === f;
-            items[i].style.background = on ? "rgba(255,255,255,.22)" : "transparent";
-            items[i].style.outline = on ? "3px solid #fff" : "none";
+            el = items[i]; on = i === f;
+            if (el === chipEl) {
+                el.style.background = on ? "rgba(224,180,87,.22)" : "rgba(255,255,255,.06)";
+                el.style.borderColor = on ? "#e0b457" : "#2a3550";
+            } else {
+                el.style.background = on ? "rgba(224,180,87,.20)" : "transparent";
+                el.style.outline = on ? "3px solid #e0b457" : "none";
+                el.style.color = on ? "#ffffff" : "#dbe4f6";
+            }
         }
-        if (items[f] && items[f].scrollIntoView) { try { items[f].scrollIntoView({ block: "nearest" }); } catch (e) {} }
+        var target = items[f];
+        if (target && target.scrollIntoView) { try { target.scrollIntoView({ block: "nearest" }); } catch (e) {} }
     }
+
     function close() {
         markDone();
         if (handler) { global.document.removeEventListener("keydown", handler, true); handler = null; }
         if (box && box.parentNode) box.parentNode.removeChild(box);
-        box = null; items = []; listEl = null;
+        box = null; card = null; listEl = null; rowsEl = null; chipEl = null; input = null;
+        items = []; rows = []; q = ""; step = 1; cc = "";
     }
-    function choose(key) {
-        close();                                          /* the flag is written first: a failure below can never bring the question back */
-        try { APL.prayer.setCity(key); } catch (e) {}
-        try { if (APL.toast) APL.toast(ar() ? "تم اختيار المدينة. تقدر تغيّرها من الإعدادات." : TX("City set. You can change it in Settings.")); } catch (e2) {}
+
+    /* A place is chosen: written exactly as a manual choice in Settings writes it. */
+    function choose(it) {
+        var country = cc;                                      /* close() clears the picker's state */
+        close();
+        try {
+            if (it.key) { APL.prayer.setCity(it.key); }        /* the legacy list: a city key from cities.js */
+            else {
+                var name = ar() ? (it.ar || it.en) : (it.en || it.ar);
+                sys.setPref("customPlace", { name: name, lat: it.lat, lon: it.lon, cc: country, tz: it.tz });
+                sys.setPref("weatherPlace", "same");
+                sys.setPref("prayerCity", "custom");
+                APL.prayer.setCity("custom");
+                if (APL.weather && APL.weather.refresh) APL.weather.refresh();
+            }
+        } catch (e) {}
+        try { if (APL.toast) APL.toast(T("Place set. You can change it in Settings.")); } catch (e2) {}
     }
+
+    function pickRow(it) {
+        if (!it) return;
+        if (it.key) { choose(it); return; }                    /* legacy city row */
+        if (step === 1) {
+            cc = it.cc;
+            step = 2;
+            q = "";
+            render();
+            f = 1;
+            /* Egypt opens on Cairo; any other country opens on its first row */
+            if (cc === "EG") {
+                var i;
+                for (i = 0; i < rows.length; i++) {
+                    if (P().norm(rows[i].ar).indexOf("\u0627\u0644\u0642\u0627\u0647\u0631\u0629") === 0 ||
+                        P().norm(rows[i].en).indexOf("cairo") === 0) { f = i + 1; break; }
+                }
+            }
+            paint();
+            return;
+        }
+        choose(it);
+    }
+
+    /* ---------- the screen ---------- */
+    function title() {
+        if (!P()) return T("Your country / city?");
+        if (step === 1) return T("Your country?");
+        return (P().countryName(cc, ar()) || cc) + " \u00b7 " + T("Your governorate?");
+    }
+    function subtitle() {
+        if (!P()) return T("So the prayer times and the weather are right. OK to choose, Back to skip.");
+        if (step === 1) return T("So the prayer times and the weather are right. Pick your country, then your governorate.");
+        return T("Pick the governorate or province you are in.");
+    }
+
+    function rowEl(text, idx) {
+        var d = global.document, el = d.createElement("div");
+        el.textContent = text;
+        el.style.cssText = "font-size:32px;line-height:1.35;padding:13px 22px;border-radius:12px;margin:4px 0;cursor:pointer";
+        el.setAttribute("data-i", String(idx));
+        if (el.addEventListener) el.addEventListener("click", function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            var k = +this.getAttribute("data-i");
+            if (rows[k]) pickRow(rows[k]);
+        });
+        return el;
+    }
+
+    function render() {
+        var i, el;
+        if (P()) rows = buildRows();
+        items = [];
+        while (rowsEl.children.length) rowsEl.removeChild(rowsEl.children[0]);
+        if (chipEl) {
+            chipEl.textContent = q ? T("Search: {q}", { q: q }) : ("\uD83D\uDD0D  " + T("Search"));
+            items.push(chipEl);
+        }
+        for (i = 0; i < rows.length; i++) {
+            el = rowEl(rows[i].name || rows[i].ar || rows[i].en || "", i);
+            rowsEl.appendChild(el);
+            items.push(el);
+        }
+        if (!rows.length) {
+            el = global.document.createElement("div");
+            el.textContent = T("Nothing found. Try other letters.");
+            el.style.cssText = "font-size:28px;opacity:.7;padding:16px 22px";
+            rowsEl.appendChild(el);
+        }
+        if (titleEl) titleEl.textContent = title();
+        if (subEl) subEl.textContent = subtitle();
+        if (curEl) curEl.textContent = currentLine();
+        if (f >= items.length) f = items.length - 1;
+        if (f < 0) f = 0;
+        paint();
+    }
+
+    /* ---------- the text field for the search ---------- */
+    function openSearch() {
+        if (input || !listEl) return;
+        var d = global.document;
+        var wrap = d.createElement("div");
+        wrap.style.cssText = "display:flex;align-items:center;gap:12px;margin:0 0 10px";
+        input = d.createElement("input");
+        input.type = "text";
+        input.maxLength = 40;
+        input.value = q;
+        if (input.setAttribute) input.setAttribute("placeholder", T("Type a place name"));
+        input.style.cssText = "flex:1;font:inherit;font-size:30px;padding:14px 18px;border-radius:14px;" +
+            "border:2px solid #e0b457;background:#131c31;color:#fff;outline:none;direction:" + (ar() ? "rtl" : "ltr");
+        wrap.appendChild(input);
+        listEl.insertBefore(wrap, chipEl);
+        var field = input, done = false;
+        function finish(ok) {
+            if (done) return;
+            done = true;
+            q = ok ? String(field.value || "").trim() : q;
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+            input = null;
+            f = 1;
+            render();
+        }
+        if (field.addEventListener) {
+            field.addEventListener("input", function () { q = field.value; rows = buildRows(); render(); });
+            field.addEventListener("keydown", function (e) {
+                if (e.keyCode === 13) { e.preventDefault(); e.stopPropagation(); finish(true); }
+                else if (e.keyCode === 27 || e.keyCode === 10009) { e.preventDefault(); e.stopPropagation(); finish(false); }
+            });
+        }
+        global.setTimeout(function () { try { field.focus(); } catch (e) {} }, 50);
+    }
+
+    /* ---------- keys ---------- */
     function onKey(e) {
+        if (input) return;                                    /* typing: the field has the keys */
         var c = e.keyCode, K = APL.KEY || {};
-        if (c === 447 || c === 448 || c === 449) return;                           /* volume keys stay with the TV */
+        if (c === 447 || c === 448 || c === 449) return;       /* volume keys stay with the TV */
         e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         if (c === K.DOWN || c === 40) { f = Math.min(items.length - 1, f + 1); paint(); }
         else if (c === K.UP || c === 38) { f = Math.max(0, f - 1); paint(); }
-        else if (c === K.ENTER || c === 13) { if (!e.repeat && items[f]) choose(items[f].getAttribute("data-k")); }
-        else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE || c === 10009 || c === 27) { if (!e.repeat) close(); }
+        else if (c === K.ENTER || c === 13) {
+            if (e.repeat) return;
+            if (chipEl && f === 0) openSearch();
+            else {
+                var idx = chipEl ? f - 1 : f;              /* the search row sits above the places */
+                if (rows[idx]) pickRow(rows[idx]);
+            }
+        } else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE || c === 10009 || c === 27) {
+            if (e.repeat) return;
+            if (step === 2) { step = 1; cc = ""; q = ""; f = 1; render(); }   /* back to the country, screen stays */
+            else close();                                                      /* Skip */
+        }
     }
-    function open() {
-        if (box) return false;
-        var d = global.document, L = cityList(), i;
-        if (!L.length) return false;
+
+    function build() {
+        var d = global.document;
         box = d.createElement("div");
         box.setAttribute("role", "dialog");
-        box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(8,12,24,.94);color:#fff;display:flex;flex-direction:column;align-items:center;padding:48px 0;font-family:inherit;direction:" + (ar() ? "rtl" : "ltr");
-        var h = d.createElement("h1"); h.style.cssText = "font-size:44px;margin:0 0 8px"; h.textContent = ar() ? "بلدك / مدينتك؟" : TX("Your country / city?");
-        var p = d.createElement("p"); p.style.cssText = "font-size:26px;margin:0 0 20px;opacity:.8";
-        p.textContent = ar() ? "علشان مواقيت الصلاة والطقس تطلع صح. اضغط OK للاختيار، أو رجوع للتخطي." : TX("So the prayer times and the weather are right. OK to choose, Back to skip.");
-        listEl = d.createElement("div"); listEl.style.cssText = "width:820px;max-width:90%;flex:1;overflow:hidden auto";
-        for (i = 0; i < L.length; i++) {
-            var r = d.createElement("div"); r.setAttribute("data-k", L[i].key);
-            r.style.cssText = "font-size:30px;padding:12px 20px;border-radius:12px;margin:4px 0";
-            r.textContent = ar() ? (L[i].ar || L[i].en) : (L[i].en || L[i].ar);
-            listEl.appendChild(r); items.push(r);
-        }
-        box.appendChild(h); box.appendChild(p); box.appendChild(listEl);
+        box.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;z-index:99999;background:rgba(3,6,14,.90);" +
+            "display:flex;align-items:center;justify-content:center;direction:" + (ar() ? "rtl" : "ltr") + ";" +
+            "font-family:inherit;color:#eef3ff";
+        card = d.createElement("div");
+        card.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);" +
+            "width:1180px;max-width:92%;max-height:88%;display:flex;flex-direction:column;" +
+            "background:#0d1424;border:2px solid #26324e;border-radius:28px;padding:34px 40px 26px;" +
+            "box-shadow:0 30px 80px rgba(0,0,0,.65)";
+        titleEl = d.createElement("h1");
+        titleEl.style.cssText = "font-size:46px;font-weight:700;margin:0 0 10px;color:#fff";
+        subEl = d.createElement("p");
+        subEl.style.cssText = "font-size:26px;margin:0 0 12px;color:#a9b8d6";
+        curEl = d.createElement("p");
+        curEl.style.cssText = "font-size:24px;margin:0 0 16px;color:#e0b457";
+        chipEl = d.createElement("div");
+        chipEl.style.cssText = "font-size:28px;padding:12px 20px;border-radius:14px;border:1px solid #2a3550;" +
+            "background:rgba(255,255,255,.06);margin:0 0 8px;cursor:pointer";
+        if (chipEl.addEventListener) chipEl.addEventListener("click", function (ev) {
+            if (ev && ev.preventDefault) ev.preventDefault();
+            openSearch();
+        });
+        listEl = d.createElement("div");
+        listEl.style.cssText = "flex:1;overflow:hidden auto;margin:0 -8px;padding:0 8px";
+        rowsEl = d.createElement("div");
+        listEl.appendChild(chipEl);
+        listEl.appendChild(rowsEl);
+        card.appendChild(titleEl); card.appendChild(subEl); card.appendChild(curEl); card.appendChild(listEl);
+        box.appendChild(card);
         d.body.appendChild(box);
+        render();
+        f = 1;                                                /* the first place row, not the search row */
+        paint();
+        handler = onKey; d.addEventListener("keydown", handler, true);
+    }
+
+    /* The old flat city list: used when data/places.json cannot be read. */
+    function legacy() {
+        var d = global.document, all = global.APL_CITIES || [], i, r;
+        rows = [];
+        for (i = 0; i < all.length; i++) if (all[i] && all[i].key && all[i].key !== "custom") rows.push(all[i]);
+        if (!rows.length) { close(); return; }
+        box = d.createElement("div");
+        box.setAttribute("role", "dialog");
+        box.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;z-index:99999;background:rgba(3,6,14,.90);" +
+            "display:flex;align-items:center;justify-content:center;direction:" + (ar() ? "rtl" : "ltr") + ";" +
+            "font-family:inherit;color:#eef3ff";
+        card = d.createElement("div");
+        card.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);" +
+            "width:1000px;max-width:92%;max-height:88%;display:flex;flex-direction:column;" +
+            "background:#0d1424;border:2px solid #26324e;border-radius:28px;padding:34px 40px 26px";
+        titleEl = d.createElement("h1");
+        titleEl.style.cssText = "font-size:44px;margin:0 0 10px;color:#fff";
+        titleEl.textContent = T("Your country / city?");
+        subEl = d.createElement("p");
+        subEl.style.cssText = "font-size:26px;margin:0 0 16px;color:#a9b8d6";
+        subEl.textContent = T("So the prayer times and the weather are right. OK to choose, Back to skip.");
+        curEl = null; chipEl = null;
+        listEl = d.createElement("div");
+        listEl.style.cssText = "flex:1;overflow:hidden auto;margin:0 -8px;padding:0 8px";
+        rowsEl = listEl;
+        for (i = 0; i < rows.length; i++) {
+            r = rowEl(ar() ? (rows[i].ar || rows[i].en) : (rows[i].en || rows[i].ar), i);
+            listEl.appendChild(r);
+        }
+        card.appendChild(titleEl); card.appendChild(subEl); card.appendChild(listEl);
+        box.appendChild(card);
+        d.body.appendChild(box);
+        items = [];
+        for (i = 0; i < listEl.children.length; i++) items.push(listEl.children[i]);
         f = 0; paint();
         handler = onKey; d.addEventListener("keydown", handler, true);
+    }
+
+    function open() {
+        if (box) return false;
+        if (P()) {
+            P().load(function (err) {
+                if (box) return;
+                if (err) { legacy(); return; }
+                build();
+            });
+            return true;
+        }
+        legacy();
         return true;
     }
+
     /* Called once the Home Screen is up; never throws. */
     function maybeAsk() { try { if (shouldShow()) open(); } catch (e) {} }
 
@@ -27052,6 +27567,12 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     var MAX = 10;
     var running = false;
 
+    /* v8.9.206 (LG): the file export and the file import both go through Vetro's root, which a webOS screen does not
+       have. The snapshots kept on the screen itself work on both platforms, so on LG the two file cards say what they
+       are instead of failing with a Vetro error. */
+    function isLG() { return !!global.IS_WEBOS && !sys.PREVIEW; }
+    function dirLabel() { return isLG() ? TX("Not available on this screen (LG): the files need Vetro, and webOS has no root. The snapshots below work.") : DIR; }
+
     /* ---------- what a backup holds ---------- */
     /* v8.9.97: caches and the backups' own copies are not part of a backup (they are rebuilt, and they filled the storage), and a restore leaves them alone */
     var SKIP = /^apl\.(backups|appsCache|onlineIcons|onlineIconsMiss|appArt|errlog|gen)/;
@@ -27257,6 +27778,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function exportToFile(pack) {
         pack = pack || make("manual");
         add(pack);
+        if (isLG()) return Promise.reject(new Error(TX("A file export needs Vetro, and an LG screen has no root. The backup was saved on this screen - it is in the list below.")));
         if (sys.PREVIEW) {
             download(pack);
             return Promise.resolve({ preview: true, path: APL.t("your computer") });
@@ -27285,6 +27807,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     function filesOnScreen() {
+        if (isLG()) return Promise.resolve([]);
         if (sys.PREVIEW) return Promise.resolve([]);
         return sys.exec("ls -1 " + DIR + "/*.json 2>/dev/null | tail -20").then(function (r) {
             return String((r && r.output) || "").trim().split("\n").filter(Boolean);
@@ -27292,6 +27815,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     function importFromFile(path) {
+        if (isLG()) return Promise.reject(new Error(TX("A file import needs Vetro, and an LG screen has no root. Restore a snapshot from the list below instead.")));
         if (sys.PREVIEW) return Promise.reject(new Error(APL.t("This needs Vetro and the bridge: without them the backups stay on this screen.")));
         if (!/^[A-Za-z0-9_.\/ -]+$/.test(String(path))) return Promise.reject(new Error(APL.t("Vetro is not responding")));
         if (String(path).indexOf("..") >= 0 || String(path).indexOf(DIR + "/") !== 0) return Promise.reject(new Error(APL.t("Vetro is not responding")));   /* v8.9.97: only files inside the backup folder */
@@ -27307,6 +27831,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     /* The newest file in the folder, without choosing one with the remote. */
     function importLatest() {
+        if (isLG()) return Promise.reject(new Error(TX("A file import needs Vetro, and an LG screen has no root. Restore a snapshot from the list below instead.")));
         return filesOnScreen().then(function (list) {
             if (!list.length) throw new Error(APL.t("No backup file found in {path}", { path: DIR }));
             return importFromFile(list[list.length - 1]);
@@ -27355,7 +27880,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 if (APL.toast) APL.toast(made.saved === false ? APL.t("Not enough storage to save the backup") : APL.t("Backup created"), true);
                 render();
             }));
-        row1.appendChild(card(APL.t("Export to the Screen's Storage"), "↗", DIR,
+        row1.appendChild(card(APL.t("Export to the Screen's Storage"), "↗", dirLabel(),
             function () {
                 exportToFile(make("manual")).then(function (r) {
                     if (APL.toast) APL.toast(APL.t("Backup exported to {path}", { path: r.path }), true);
@@ -27370,7 +27895,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         bodyEl.appendChild(row1);
 
         var row2 = el("div", "aplx-cards");
-        row2.appendChild(card(APL.t("Import from the Screen's Storage"), "↘", DIR + "/*.json",
+        row2.appendChild(card(APL.t("Import from the Screen's Storage"), "↘", dirLabel(),
             function () {
                 /* cgn: an import replaces every setting on this profile, so the first press only arms it */
                 var now = Date.now();
@@ -27960,6 +28485,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     /* Without Vetro on the screen (sys.noVetro), the screen's own settings and what closes apps can't work:
        their rows say so instead of "Unavailable" a minute later, or a switch that does nothing. */
     var VETRO_TYPES = { tv: true, tvmode: true, game: true, native: true, service: true };
+    /* v8.9.209 (LG): on an LG screen the answer is not "Vetro is missing" - webOS has no root at all, so the row says
+       what the platform is. Samsung keeps its own wording. */
+    function vetroMissingText() { return global.IS_WEBOS ? APL.t("Not on this screen (LG): it needs root, and webOS gives an app no root.") : APL.t("Needs Vetro"); }
     function needsVetro(item) {
         /* v8.9.121: Vetro there but its root not connected is the same answer for the viewer: this row cannot work now.
            Saying so at once beats a row that waits 25 s and then says Unavailable. */
@@ -28095,7 +28623,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     function fillValue(row) {
         var item = row._item;
-        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = APL.t("Needs Vetro"); afterValue(row); return; }
+        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = vetroMissingText(); afterValue(row); return; }
         if (item.type === "tv") {
             var slot0 = row.querySelector(".srow__value");
             slot0.textContent = "…";
@@ -28244,7 +28772,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     function onSelect(i, row) {
         var item = row._item, L = cur();
-        if (needsVetro(item)) { APL.toast(APL.t("This needs Vetro, which isn't on this screen.")); return; }
+        if (needsVetro(item)) { APL.toast(global.IS_WEBOS ? vetroMissingText() : APL.t("This needs Vetro, which isn't on this screen.")); return; }
         switch (item.type) {
             case "menu":
                 L.index = i;
@@ -28502,7 +29030,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         return function () {
             sys.openSamsungSettings(path).then(function () {
                 close();
-                APL.toast(hint || APL.t("Samsung settings opened — {path}", { path: path }), true);
+                /* v8.9.218 (LG): on an LG screen this opens the TV's own settings app, so the toast must not say "Samsung". */
+                /* v8.9.218 (LG): the Samsung menu path means nothing on webOS, where this opens the TV's own settings app,
+                   so the LG toast names no path at all. */
+                APL.toast(hint || (global.IS_WEBOS ? APL.t("The screen's own settings are open.")
+                                                   : APL.t("Samsung settings opened — {path}", { path: path })), true);
             }, function (e) { APL.toast(e.message); });
         };
     }
@@ -28827,6 +29359,67 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             });
     }
 
+    /* v8.9.267 (LG): a webOS app cannot touch the screen's backlight. The slider that used to sit here asked Samsung's
+       tvaudiocontrol for a value webOS never answers, so it looked live and did nothing.
+       On LG the slider now moves something the app really owns: a black layer over the wallpaper and the backdrop,
+       at z-index 1 - above #bgA/#bgB/#bgBlur/#skyA/#skyB/.scrim, below every piece of content (the lowest is z-index 5).
+       Text is not covered, so no text pair loses contrast; a darker backdrop can only raise it. The earlier plan (a layer
+       over the whole frame) was measured and dropped: at 30 % the dimmest real pair fell from 4.68:1 to 3.24:1, and even
+       10 % took it under 4.5:1. The cap is 70 %: past that the wallpaper is a flat black and the slider stops meaning
+       anything. Sleep uses the same layer raised above everything (dimBlack). */
+    var DIM_MAX = 70, DIM_Z = 1, DIM_TOP = 2147483000, dimEl = null;
+    function dimValue() {
+        var v = Number(sys.pref("dim"));
+        if (!isFinite(v) || v < 0) v = 0;
+        return Math.min(DIM_MAX, Math.round(v));
+    }
+    function dimEl_() {
+        if (dimEl && dimEl.parentNode) return dimEl;
+        dimEl = document.createElement("div");
+        dimEl.id = "apl-dim";
+        dimEl.setAttribute("aria-hidden", "true");
+        dimEl.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;background:#000;" +
+            "pointer-events:none;z-index:" + DIM_Z + ";opacity:0;transition:opacity .18s linear";
+        document.body.appendChild(dimEl);
+        return dimEl;
+    }
+    function dimApply() {
+        if (!global.IS_WEBOS) return;
+        var e = dimEl_();
+        if (e.style.zIndex === String(DIM_TOP)) return;         /* asleep: black stays black until a key */
+        e.style.opacity = String(dimValue() / 100);
+    }
+    /* Sleep on LG: the screen-off call can fail, so the launcher blacks itself out first. Any key brings the picture
+       back (the dim the user chose, not black) without waiting for the power state. */
+    function dimBlack(on) {
+        if (!global.IS_WEBOS) return;
+        var e = dimEl_();
+        if (on) {
+            e.style.transition = "none";
+            e.style.zIndex = String(DIM_TOP);
+            e.style.opacity = "1";
+            if (!dimBlack.bound) {
+                dimBlack.bound = true;
+                document.addEventListener("keydown", function () {
+                    var d = dimEl;
+                    if (!d) return;
+                    d.style.zIndex = String(DIM_Z);
+                    d.style.transition = "opacity .18s linear";
+                    d.style.opacity = String(dimValue() / 100);
+                }, true);
+            }
+        } else {
+            e.style.zIndex = String(DIM_Z);
+            e.style.transition = "opacity .18s linear";
+            e.style.opacity = String(dimValue() / 100);
+        }
+    }
+    function dimSet(v) {
+        v = Math.max(0, Math.min(DIM_MAX, Math.round(v)));
+        sys.setPref("dim", v);
+        dimApply();
+    }
+
     function mainItems() {
         apRefresh();                      /* the screen's own value, read once when the panel opens */
         return [
@@ -28847,13 +29440,18 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                   sys.armSleepTimer(next);
                   APL.toast(next ? APL.t("Going to sleep in {n} min", { n: next }) : APL.t("Sleep Timer off"), true);
               } },
-            { cls: "round", icon: "gamepad", title: APL.t("Game Mode"), tint: "#30d158",
+            /* v8.9.267 (LG): no game mode on webOS (no per-input picture control, nothing to switch), so the tile is not
+               built at all rather than shown dead. */
+            global.IS_WEBOS ? null : { cls: "round", icon: "gamepad", title: APL.t("Game Mode"), tint: "#30d158",
               sub: function () { return gameState.pending ? APL.t("When you switch to HDMI or USB-C") : gameState.on ? APL.t("On") : APL.t("Off"); },
               on: function () { return gameState.on; }, select: gameToggle },
             { cls: "round", icon: "access", title: APL.t("Accessibility"), select: openSettings(APL.t("General & Privacy")) },
             { cls: "round", icon: "airplay", title: APL.t("AirPlay and iPhone"), select: function () { show("airplay"); } },
             { cls: "round", icon: "source", title: "Sources", select: function () { close(); APL.openSources(); } },
-            { cls: "slider", type: "backlight", icon: "sun", title: APL.t("Brightness") },
+            /* v8.9.267 (LG): the real backlight slider only exists where the screen answers for it. */
+            global.IS_WEBOS
+                ? { cls: "slider", type: "dim", icon: "sun", title: APL.t("App dimming") }
+                : { cls: "slider", type: "backlight", icon: "sun", title: APL.t("Brightness") },
             { cls: "pill", icon: "airplayAudio", title: APL.t("Quran Radio"), tint: "#0f8a5f",
               sub: function () { return APL.radio && APL.radio.isPlaying() ? APL.t("Playing") : APL.t("Stopped"); },
               on: function () { return !!(APL.radio && APL.radio.isPlaying()); },
@@ -28994,7 +29592,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         t.classList.toggle("is-on", !!on);
         if (it.on) t.setAttribute("aria-pressed", on ? "true" : "false");   /* v8.9.108 (Voice Guide): the state in words for a screen reader */
         if (it.tint) t.style.setProperty("--tint", it.tint);
-        if (it.cls === "slider") { drawBacklight(t, null, null); return; }
+        if (it.cls === "slider") { if (it.type === "dim") drawDim(t, null); else drawBacklight(t, null, null); return; }
         /* v8.9.108 (audit A12): a circle that has an on/off state says it in words too; before this the
            Game Mode tile carried its "On"/"Off" in it.sub and draw() dropped it, so the state was colour only. */
         if (it.cls === "round") {
@@ -29009,6 +29607,15 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         fill(t, '<span class="cc__ico">' + APL.icon(it.icon, it.cls === "row" ? 32 : 38, 2) + '</span>' +
             '<span class="cc__txt"><span class="cc__title">' + esc(it.title) + '</span>' +
             (it.sub ? '<span class="cc__sub">' + esc(it.sub()) + '</span>' : '') + '</span>' + check);
+    }
+
+    function drawDim(t, v) {
+        var val = (v === null || v === undefined) ? dimValue() : v;
+        t.setAttribute("aria-valuemin", "0"); t.setAttribute("aria-valuemax", String(DIM_MAX));
+        t.setAttribute("aria-valuenow", String(val)); t.setAttribute("aria-valuetext", String(val) + "%");
+        fill(t, '<span class="cc__ico">' + APL.icon("sun", 38, 2) + '</span>' +
+            '<span class="cc__bar"><i style="width:' + Math.round(100 * val / DIM_MAX) + '%"></i></span>' +
+            '<span class="cc__val">' + val + '%</span>');
     }
 
     function drawBacklight(t, v, meta) {
@@ -29157,6 +29764,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             },
             onSelect: function (i, t) {
                 var it = t._item;
+                if (it.type === "dim") { dimSet(dimValue() ? 0 : 30); drawDim(t, dimValue()); return; }
                 if (it.type === "backlight") {
                     sys.tvItem("backlight").then(function (m) { if (!m || !m.writable) APL.toast(APL.t("Brightness unavailable right now")); },
                                                  function (e) { APL.toast(e.message); });
@@ -29174,6 +29782,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             },
             onKey: function (code) {
                 var t = nav.current(), it = t && t._item;
+                if (it && it.type === "dim" && (code === K.LEFT || code === K.RIGHT)) {
+                    dimSet(dimValue() + (code === K.RIGHT ? 5 : -5));
+                    drawDim(t, dimValue());
+                    return true;
+                }
                 if (it && it.type === "backlight" && (code === K.LEFT || code === K.RIGHT)) {
                     sys.tvAdjust("backlight", code === K.RIGHT ? 2 : -2, function (v, meta) { drawBacklight(t, v, meta); })
                         .catch(function (e) { APL.toast(e.message); });
@@ -29195,6 +29808,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         root.classList.add("is-open");
         document.body.classList.add("has-cc");
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (e) {}      // v8.6.6: the tiles' glass in the same frame as the panel, not 40-90 ms later
+        /* v8.9.267 (LG): while the panel is open the wallpaper is behind the panel's own dark backdrop, so the dim
+           layer is moved inside the panel root, above that backdrop and below the panel: the slider's effect is
+           visible while it moves. On close it goes back to the page. */
+        if (global.IS_WEBOS && dimEl && root && panel) { dimEl.style.zIndex = "0"; root.insertBefore(dimEl, panel); }
         APL.pushNav(nav);
         isOpen = true;
         btRefresh(false).then(function () { if (isOpen && view === "main") refresh(); });
@@ -29205,6 +29822,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function close() {
         if (!isOpen) return;
         scanStop();
+        if (global.IS_WEBOS && dimEl) { dimEl.style.zIndex = String(DIM_Z); document.body.appendChild(dimEl); }
         root.classList.remove("is-open");
         document.body.classList.remove("has-cc");
         APL.popNav(nav);
@@ -29212,6 +29830,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     APL.timers.every("cc-refresh", 15000, function () { if (isOpen) refresh(); });   // v1.2.100: shared timer
+
+    APL.dim = { apply: dimApply, set: dimSet, value: dimValue, black: dimBlack, max: DIM_MAX };
+    dimApply();                     /* the saved dim is on from the first frame, before the panel is ever opened */
 
     APL.controlCenter = {
         open: open, close: close, isOpen: function () { return isOpen; },
@@ -29870,6 +30491,19 @@ window.APL_DEVICES = [
     /* Switches to the input, straight from the app or through Vetro. */
     function switchTo(c) {
         if (sys.PREVIEW) { APL.toast(APL.t("Preview: on your TV, the screen would switch to {name}", { name: c.name })); return; }
+        /* v8.9.205 (LG): on webOS an input is an app (com.webos.app.hdmi1 ...), and switching to it means launching that
+           app. There is no Vetro root on an LG screen, so the Samsung route below cannot work there. Guarded by
+           IS_WEBOS; a Samsung screen keeps its own route untouched. */
+        if (global.IS_WEBOS && c.type === "HDMI") {
+            var hd = "com.webos.app.hdmi" + (c.number || 1);
+            APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
+            try {
+                global.tizen.application.launch(hd, function () {}, function () {
+                    APL.toast(APL.t("This input isn't available on this screen"), false);
+                });
+            } catch (e) { APL.toast(APL.t("This input isn't available on this screen"), false); }
+            return;
+        }
         if (c.sourceType < 0) { APL.toast(APL.t("This input isn't supported on this screen")); return; }
         APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
         sys.switchSource(c.sourceType, c.type === "TV" ? "TV" : c.port).catch(function (e) { APL.toast(e.message); });
@@ -30200,7 +30834,10 @@ window.APL_DEVICES = [
         toolEl.classList.add("is-busy");
         var sys = APL.sys, before = null, closed = 0, closedList = [];
         function done(msg) { cleaning = false; toolEl.classList.remove("is-busy"); if (msg) APL.toast(msg, true); }
-        if (!sys || !sys.runningApps || !sys.exec || (sys.noVetro && sys.noVetro())) { done(APL.t("This needs Vetro and the bridge: they are not available here.")); return; }
+        /* v8.9.209 (LG): closing apps does not need Vetro on webOS - the screen's own application manager does it, so
+           the "no root" flag must not block this. Samsung still needs both Vetro and the bridge. */
+        var canClose = !!(sys && (sys.closeApps || sys.exec));
+        if (!sys || !sys.runningApps || !canClose || (!global.IS_WEBOS && sys.noVetro && sys.noVetro())) { done(APL.t("This needs Vetro and the bridge: they are not available here.")); return; }
         (APL.memInfo ? APL.memInfo() : Promise.resolve(null)).then(function (m) {
             before = m;
             return sys.runningApps();
@@ -30213,7 +30850,7 @@ window.APL_DEVICES = [
             closed = list.length;
             closedList = list;
             if (!closed) return null;
-            return sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
+            return (sys.closeApps ? sys.closeApps(list) : sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true"))
                 .then(function () { return new Promise(function (r) { setTimeout(r, 1800); }); });
         }).then(function () {
             if (!closed) { done(APL.t("No background apps to close")); return; }
@@ -31104,7 +31741,7 @@ window.APL_DEVICES = [
             return safeId(id) && id.indexOf("APLMusalla") === -1 && id.indexOf("APLauncher") === -1;
         });
         if (ids.length) {
-            sys.exec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true").catch(function () {});
+            (sys.closeApps ? sys.closeApps(ids) : sys.exec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")).catch(function () {});
         }
         close();
         APL.toast(APL.t("All apps closed"), true);
@@ -31116,7 +31753,7 @@ window.APL_DEVICES = [
     function closeApp(t) {
         var a = t._app, i = nav.tiles.indexOf(t);
         if (!a || !safeId(a.id)) { close(); return; }
-        sys.exec("app_launcher -k " + a.id + " >/dev/null 2>&1; true").catch(function () {});
+        (sys.closeApp ? sys.closeApp(a.id) : sys.exec("app_launcher -k " + a.id + " >/dev/null 2>&1; true")).catch(function () {});
         rowEl.removeChild(t);
         var rest = nav.tiles.filter(function (x) { return x !== t; });
         if (!rest.length) { close(); return; }
@@ -31453,6 +32090,30 @@ window.APL_DEVICES = [
     var REPO = "abdok30303-coder/apl-plus-musalla";
     var RAW = "https://raw.githubusercontent.com/" + REPO + "/main/";
     var DIR = "/tmp/apl-upd";
+    /* v8.9.196 (LG): on an LG TV the Samsung .wgt is not this app's package. webOS installs an .ipk, and the swap
+       in doInstall needs Vetro root, which does not exist on an LG screen - so the check reads the LG channel index
+       (the same apps.json the Homebrew Channel reads) and install() never runs the .wgt script there. Guarded by
+       IS_WEBOS (set by webos-boot.js before the bundle); the Samsung path is untouched. */
+    var LG_REPO = "https://abdok30303-coder.github.io/apl-plus-musalla/lg-repo/apps.json";
+    function isLG() { return !!global.IS_WEBOS; }
+    function lgCheck(loud) {
+        lastCheck = Date.now();
+        return getJson(LG_REPO).then(function (j) {
+            var pkgs = (j && j.packages) || [], m = (pkgs.length && pkgs[0].manifest) || {};
+            var v = String(m.version || "");
+            if (!/^\d+(\.\d+){1,3}$/.test(v)) throw new Error("version");
+            latest = { version: v, notes: "" };
+            try { global.localStorage.setItem(LATEST_KEY, v); } catch (eL) {}
+            var newer = cmp(v, U.running) > 0;
+            if (loud) toast(newer ? tr("فيه نسخة LG جديدة: " + v + " (الحالية " + U.running + ")", "New LG version: " + v + " (running " + U.running + ")")
+                                  : tr("اللانشر محدّث (" + U.running + ")", "Up to date (" + U.running + ")"), !newer);
+            return { ok: true, newer: newer, version: v, running: U.running, lg: true,
+                     ipk: String(m.ipkUrl || ""), size: m.ipkSize || 0, sha256: String((m.ipkHash && m.ipkHash.sha256) || "") };
+        }, function (e) {
+            if (loud) toast(tr("ماقدرتش أوصل لصفحة نسخة LG: اتأكد من النت", "Could not reach the LG channel index: check the Internet"), false);
+            return { ok: false, newer: false, version: U.running, message: String((e && e.message) || e) };
+        });
+    }
     var latest = null, busy = false, lastCheck = 0, lastPeek = 0;
     var LATEST_KEY = "apl.upd.latest";   /* v8.7.40: the last version GitHub reported, shown at once on the update page */
 
@@ -31489,6 +32150,7 @@ window.APL_DEVICES = [
 
     /* Reads the newest version from GitHub. Resolves { ok, newer, version, running, message }. */
     function check(loud) {
+        if (isLG()) return lgCheck(loud);
         lastCheck = Date.now();
         return getJson(RAW + "app/version.json").then(function (j) {
             var v = String((j && j.version) || "");
@@ -31603,12 +32265,10 @@ window.APL_DEVICES = [
             "rm -rf $NW $BAD $OW",
             "mkdir -p $NW || f swap cannot-create-staging",
             "cp -a $T/x/. $NW/ >>$L 2>&1 || { rm -rf $NW; f swap staging-copy-failed; }",
-            /* the package's own config.xml and signatures are Tizen's, not the launcher's: the installed ones are kept,
-               as the old copy-over did. Without config.xml the app does not load at all. */
-            /* v8.9.215: the installed config.xml and signatures are kept ONLY when the installed config.xml really holds a
-               widget manifest. An update used to carry a defective config.xml forward for ever, and an installed tree without
-               one produced a tree that never starts (file:///index.html). When the installed copy is missing or is not a
-               manifest, the package's own config.xml and signatures stay in the staged tree - they belong together. */
+            /* v8.9.214: the installed config.xml and signatures are kept ONLY when the installed config.xml is a real
+               widget manifest. An update used to carry a defective config.xml forward for ever, and a tree without one
+               never starts (file:///index.html). When the installed copy is missing or not a manifest, the package's own
+               config.xml and signatures stay in the staged tree - they belong together. */
             "if grep -q widget $W/config.xml 2>/dev/null; then for f in config.xml author-signature.xml signature1.xml; do [ -f $W/$f ] && cp -p $W/$f $NW/$f; done; fi",
             "chmod -R a+rX $NW 2>/dev/null",
             /* Tizen labels files with SMACK, and a copied tree can carry the helper's label: take the old tree's label
@@ -31616,7 +32276,7 @@ window.APL_DEVICES = [
             "if command -v chsmack >/dev/null 2>&1; then LB=$(chsmack $OW 2>/dev/null | sed -n s/.*access=//p); [ -n $LB ] && chsmack -a $LB -r $NW 2>/dev/null; fi",
             "sync",
             "[ -s $NW/index.html ] && [ -s $NW/js/boot.js ] && [ -s $NW/js/app.bundle.js ] && [ -s $NW/config.xml ] || { rm -rf $NW; f swap staged-incomplete; }",
-            /* v8.9.215: a config.xml that is there but empty of a manifest never starts either: refuse here, with the working
+            /* v8.9.214: a config.xml that is present but empty of a manifest never starts either: refuse here, with the old
                tree still in place, instead of swapping in something the TV cannot open. */
             "grep -q widget $NW/config.xml 2>/dev/null || { rm -rf $NW; f swap staged-no-manifest; }",
             "grep -Fqw $V $NW/js/build.js || { rm -rf $NW; f swap staged-wrong-version; }",
@@ -31784,6 +32444,21 @@ window.APL_DEVICES = [
 
     /* Settings > Launcher Update > Install Update: checks, asks, installs. */
     function install() {
+        /* v8.9.196 (LG): an LG screen cannot install a .wgt and has no Vetro to run the swap. Say where the LG package
+           comes from instead of starting an install that cannot work. */
+        if (isLG()) {
+            return check(false).then(function (r) {
+                var url = (r && r.ipk) || "https://github.com/abdok30303-coder/apl-plus-musalla/releases?q=lg-";
+                var line = (r && r.newer)
+                    ? tr("النسخة الحالية " + U.running + "، وفيه " + r.version + " على قناة LG.", "Running " + U.running + ", and " + r.version + " is on the LG channel.")
+                    : tr("النسخة الحالية " + U.running + " وهي أحدث نسخة LG.", "Running " + U.running + ", the newest LG version.");
+                var how = tr("نسخة LG بتتثبت من كمبيوتر على نفس الشبكة: نزّل ملف .ipk وشغّل ares-install، أو ضيف قناة LG في Homebrew Channel.",
+                             "The LG build installs from a computer on the same network: download the .ipk and run ares-install, or add the LG channel in the Homebrew Channel.");
+                try { APL.alert({ title: tr("تحديث نسخة LG", "Update the LG build"), message: line + "\n" + how + "\n" + url, buttons: [{ label: tr("تمام", "OK") }] }); }
+                catch (e) { toast(line, true); }
+                return false;
+            });
+        }
         if (busy) { toast(tr("التحديث شغال بالفعل", "An update is already running"), false); return Promise.resolve(false); }
         return check(false).then(function (r) {
             if (!r.ok) { toast(tr("ماقدرتش أوصل لـ GitHub: اتأكد من النت", "Could not reach GitHub: check the Internet"), false); return false; }
@@ -32911,6 +33586,13 @@ window.APL_DEVICES = [
             var known = allApps.filter(function (a) { return !a.virtual; }).map(function (a) { return a.id; }).concat(VIDEO_APPS);   // not Samsung's YouTube: it comes back by itself within 25 s
             var open = ids.filter(function (id) { return known.indexOf(id) !== -1 && !KEEP_OPEN.test(id); });
             if (!open.length) { toast(APL.t("No apps to close"), true); return; }
+            /* v8.9.208 (LG): the memory figure is read from /proc through root, which an LG screen does not give an app,
+               and the apps are closed by webOS's own manager. On LG the count is reported, without a made-up figure. */
+            if (global.IS_WEBOS && APL.sys.closeApps) {
+                return APL.sys.closeApps(open).then(function (n) {
+                    toast(n > 1 ? APL.t("{n} apps closed", { n: n }) : APL.t("{n} app closed", { n: n }), true);
+                }, function (e) { toast((e && e.message) || APL.t("The screen refused to close the app"), true); });
+            }
             return memAvailableKb().then(function (before) {
                 var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 3";
                 return APL.sys.exec(cmd).then(memAvailableKb).then(function (after) {
@@ -32950,6 +33632,7 @@ window.APL_DEVICES = [
     var bootCleaned = false;
     function bootCleanup(tries) {
         if (bootCleaned || document.hidden || APL.sys.PREVIEW || !APL.sys.pref("bootCleanup")) return;
+        if (global.IS_WEBOS) return;   /* v8.9.208 (LG): a Samsung start-up clean-up (root); webOS starts no services to cut */
         if (APL.sys.rootDown && APL.sys.rootDown()) return;      /* v8.9.121: Vetro's root is not connected: nothing to clean, no retries */
         bootCleaned = true;
         var frame = /LS03/i.test(APL.sys.product().model || "");      // The Frame: Art Mode needs art-app
@@ -35812,6 +36495,10 @@ window.APL_DEVICES = [
     if (!APL || !APL.sys || !APL.sys.profiles) return;
     var P = APL.sys.profiles, HOLD_MS = 3000, GAP_MS = 350, MUTE = 449;
     var registered = false, holdTimer = 0, releaseTimer = 0, active = false;
+    /* v8.9.204 (LG): webOS does not hand the Mute key to an app and its registerKey is a no-op, so on an LG screen the
+       only way out of a child profile would be gone - a lock-out with no exit but a reinstall. Back is a key every
+       webOS app receives, so a three-second hold on Back does the same job there. Samsung keeps the Mute key alone. */
+    var BACK = 461, backTimer = 0;
 
     function tz() { return global.tizen && global.tizen.tvinputdevice ? global.tizen.tvinputdevice : null; }
     function isMuteKey(e) { return e.keyCode === MUTE || e.key === "VolumeMute" || e.key === "AudioVolumeMute"; }
@@ -35820,13 +36507,23 @@ window.APL_DEVICES = [
         if (want === registered) return;
         try { var t = tz(); if (t) { if (want) t.registerKey("VolumeMute"); else t.unregisterKey("VolumeMute"); } } catch (e) { return; }   /* v8.9.97: a failed (un)register must be retried on the next sync */
         registered = want;
-        if (!want) { clearTimeout(holdTimer); clearTimeout(releaseTimer); holdTimer = releaseTimer = 0; active = false; }
+        if (!want) { clearTimeout(holdTimer); clearTimeout(releaseTimer); clearTimeout(backTimer); holdTimer = releaseTimer = backTimer = 0; active = false; }
     }
     function toggleMute() {
         try { if (APL.sys.audio) APL.sys.audio.setMute(!APL.sys.audio.isMute()); } catch (e) {}
     }
+    function isBackKey(e) { return e.keyCode === BACK || e.key === "Back" || e.key === "GoBack" || e.key === "BrowserBack"; }
     function onDown(e) {
-        if (!isMuteKey(e) || !(P.isKid && P.isKid())) return;
+        if (!(P.isKid && P.isKid())) return;
+        if (global.IS_WEBOS && isBackKey(e)) {
+            /* no preventDefault: a short Back press must still navigate. Only a full hold exits. */
+            if (!backTimer) backTimer = setTimeout(function () {
+                backTimer = 0;
+                if (P.exitKid && P.exitKid()) { try { APL.toast(APL.t("Left child mode"), true); } catch (er) {} }
+            }, HOLD_MS);
+            return;
+        }
+        if (!isMuteKey(e)) return;
         e.preventDefault(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         if (releaseTimer) { clearTimeout(releaseTimer); releaseTimer = 0; }     // a held key can report a key-up / key-down pair
         if (active) return;
@@ -35837,6 +36534,7 @@ window.APL_DEVICES = [
         }, HOLD_MS);
     }
     function onUp(e) {
+        if (global.IS_WEBOS && isBackKey(e) && backTimer) { clearTimeout(backTimer); backTimer = 0; return; }
         if (!isMuteKey(e) || !active) return;
         e.preventDefault(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
         if (releaseTimer) clearTimeout(releaseTimer);
@@ -36230,7 +36928,11 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.268:  رجوع الأذان بقى له سجل PASS/FAIL لكل نوع مصدر في الإعدادات (والمهلة ٢٠ ثانية بتسجّل FAIL). وبعد التنبيه مفيش استئناف تلقائي: زرار استئناف وعدّاد ١٥ ثانية بيتلغي بأي ضغطة أو لو الأذان بدأ.",
+                "✔ 8.9.270: (LG) مزامنة مع سامسونج 8.9.269 (محراب الإقامة: شاشة جوّه اللانشر بعدّاد على ساعة الجهاز وقفل ناعم) و8.9.268 (سجل رجوع الأذان + زرار استئناف بعدّاد ١٥ ثانية بدل الرجوع التلقائي)، ومعاهم شغل LG كله من 8.9.267.",
+                "✔ 8.9.269:  محراب الإقامة: شاشة جوه اللانشر بقوس محراب واسم الصلاة وعدّاد من ساعة التلفزيون. قفل ناعم (المفاتيح بتتمسك، ومفاتيح التلفزيون نفسها مش بتتمنع) وخروج بضغط رجوع ٣ ثواني.",
+                "✔ 8.9.269:  محراب الإقامة بقى شاشة جوّه اللانشر: المحراب، اسم الصلاة، وعدّاد بيتقرأ من ساعة التلفزيون. قفل ناعم (الأزرار بتتمسك، وأزرار التلفزيون Home/Power/Source مش بتاعتنا) وخروج بـBack ٣ ثواني.",
+                "✔ 8.9.269: (LG) مزامنة مع سامسونج 8.9.268 — سجل رجوع الأذان: كل محاولة رجوع بتتسجل بنوع المصدر (HDMI/هوائي/غيرها) وPASS أو FAIL والزمن والسبب، آخر ٥ محاولات، وتشوفها من الإعدادات ← «سجل رجوع الأذان». والتنبيه بعد الأذان مابقاش بيرجّع الصوت لوحده: زرار استئناف وعدّاد ١٥ ثانية وأي زرار بيلغي.",
+                "✔ 8.9.268: (LG) مزامنة مع سامسونج 8.9.267 و8.9.266 — قفل التحديث ومراقب الرجوع، شيل تسجيل صورة HDMI، سطر مصدر رياض الصالحين، وإصلاحات صفحة المهام. ومعاهم شغل 8.9.267 بتاع LG: الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة، والسطوع بقى تعتيم تطبيق حقيقي، والصوت والكتم اتشالوا، والسكون كتم + شاشة سودة، وسطر بيقول الحقيقة عن الأذان، وكتالوج المجلس اتقسّم فأول فتح لشيخ ~٠.٩ ثانية بدل ٧.٥.",
                 "✔ 8.9.267:  التحديث بقى آمن: قفل للتحديث الواحد، ورفض أي حزمة غيّرت config.xml، وعلامة إقلاع ناجح بيرجّع النسخة القديمة لوحدها لو الجديدة ما قلعتش. وتسجيل صورة HDMI اتشال (مستحيل على Tizen). ورياض الصالحين بقى مكتوب فيه مصدره: sunnah.com.",
                 "✔ 8.9.266:  صفحة المهام: الساعة بالدقايق (٩:٣٠ م مش ٩ م)، والوقت على ساعة التلفزيون مش توقيت مدينة الصلاة، و«فات» بتتحسب من اللحظة الحقيقية والمهمة المخلّصة ما بتلبسهاش. والترتيب: المتأخر الأول ثم الأقرب ثم المخلّص.",
                 "✔ 8.9.265:  كتالوج مجلس القرّاء اتقسم: فهرس ١١ كيلو + ملف لكل قارئ (~٤٠ كيلو)، ففتح شيخ بقى بيقرا ٤٠ كيلو بدل ٣.٣ ميجا. الفهرس مرة واحدة، وملف القارئ عند فتحه.",
@@ -36422,7 +37124,9 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.268:  the adhan's way back keeps a PASS/FAIL log per source kind in Settings (the 20-second guard marks its own FAIL), and nothing resumes by itself after a prayer alert: a Resume button with a 15-second countdown that any key or the adhan itself takes away.",
+                "✔ 8.9.270: (LG) synced with Samsung 8.9.269 (the iqama mihrab as a screen of the launcher, a wall-clock countdown and a soft lock) and 8.9.268 (the adhan return log, and a resume button with a fifteen-second countdown instead of an automatic resume), plus the 8.9.267 LG work.",
+                "✔ 8.9.269: (LG) synced with Samsung 8.9.268 - the adhan return log: every way back is recorded with the kind of source (HDMI, antenna, other), PASS or FAIL, the time and the reason, the last five, shown in Settings under Adhan Return Log. And a prayer alert no longer brings the sound back by itself: a resume button with a fifteen-second countdown, and any key dismisses it.",
+                "✔ 8.9.268: (LG) synced with Samsung 8.9.267 and 8.9.266 - the updater lock and rollback watcher, HDMI picture recording removed, the Riyad source line, and the task-page fixes - plus the 8.9.267 LG work: the rows webOS cannot do are gone from the screen, brightness is a real app dimming layer, volume and mute are gone, sleep is mute plus a black picture, one line states the adhan limit, and the Majlis catalogue ships split so a reciter opens in about a second instead of 7.5.",
                 "✔ 8.9.267:  updates are safe now: one update at a time, a package that changed config.xml is refused, and a new build that does not say it booted within ten seconds is rolled back by a watchdog. The HDMI picture recording is gone (Tizen cannot capture), and Riyad al-Salihin names its source: sunnah.com.",
                 "✔ 8.9.266:  the Tasks page: the time now shows its minutes (9:30 PM, not 9 PM), a time you type follows the TV's own clock rather than the prayer city's, «Missed» is decided by the real instant and a finished task never wears it, and the list leads with what was missed, then the nearest ahead, then what is done.",
                 "✔ 8.9.265:  the Majlis catalogue is split: an 11 KB index plus one file per reciter (~40 KB), so opening a reciter reads 40 KB instead of 3.3 MB. The index once, his file when he is opened.",
@@ -36670,7 +37374,7 @@ window.APL_DEVICES = [
     "use strict";
     var APL = global.APL;
     if (!APL || !APL.sys || !APL.sys.profiles) return;
-    var EN = {"مقفول": "Off","8 م → 6 ص": "8 PM → 6 AM","9 م → 6 ص": "9 PM → 6 AM","10 م → 6 ص": "10 PM → 6 AM","10 م → 7 ص": "10 PM → 7 AM","خلص وقت النهاردة": "Today's time is up","وقت النوم": "Bedtime","وقت صلاة ": "Prayer time: ","استنى لحد ما الوقت يخلص أو كلّم ماما وبابا": "Wait until the time is over, or talk to mom and dad","باقي 5 دقايق على وقت النهاردة": "5 minutes left for today","التطبيق ده مش مسموح في وضع الطفل": "This app is not allowed in kid mode","مش مسموح": "Not allowed","للكبار بس": "Grown-ups only"," دقيقة": " min"," ساعة": " h","كل التطبيقات": "All apps"," تطبيق": " apps","قيود وضع الطفل": "Kid mode limits","التطبيقات المسموحة: ": "Allowed apps: ","حد الوقت اليومي: ": "Daily time limit: ","قفل وقت الصلاة: ": "Prayer-time lock: "," دقيقة بعد الأذان": " min after the adhan","قفل النوم: ": "Bedtime lock: ","صفّر عداد النهاردة": "Reset today's counter","خلاص": "Done","مفيش قايمة تطبيقات": "No app list available","الصفحة الجاية (": "Next page (","اسمح بكل التطبيقات": "Allow all apps","تطبيقات الطفل": "Kid apps","اضغط OK على التطبيق للسماح أو المنع": "Press OK on an app to allow or block it","بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ": "Works only while kid mode is on.\nNote: the Samsung buttons (Home / Source) are not locked.\nUsed today: "};
+    var EN = {"مقفول": "Off","8 م → 6 ص": "8 PM → 6 AM","9 م → 6 ص": "9 PM → 6 AM","10 م → 6 ص": "10 PM → 6 AM","10 م → 7 ص": "10 PM → 7 AM","خلص وقت النهاردة": "Today's time is up","وقت النوم": "Bedtime","وقت صلاة ": "Prayer time: ","استنى لحد ما الوقت يخلص أو كلّم ماما وبابا": "Wait until the time is over, or talk to mom and dad","باقي 5 دقايق على وقت النهاردة": "5 minutes left for today","التطبيق ده مش مسموح في وضع الطفل": "This app is not allowed in kid mode","مش مسموح": "Not allowed","للكبار بس": "Grown-ups only"," دقيقة": " min"," ساعة": " h","كل التطبيقات": "All apps"," تطبيق": " apps","قيود وضع الطفل": "Kid mode limits","التطبيقات المسموحة: ": "Allowed apps: ","حد الوقت اليومي: ": "Daily time limit: ","قفل وقت الصلاة: ": "Prayer-time lock: "," دقيقة بعد الأذان": " min after the adhan","قفل النوم: ": "Bedtime lock: ","صفّر عداد النهاردة": "Reset today's counter","خلاص": "Done","مفيش قايمة تطبيقات": "No app list available","الصفحة الجاية (": "Next page (","اسمح بكل التطبيقات": "Allow all apps","تطبيقات الطفل": "Kid apps","اضغط OK على التطبيق للسماح أو المنع": "Press OK on an app to allow or block it","بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ": "Works only while kid mode is on.\nNote: the Samsung buttons (Home / Source) are not locked.\nUsed today: ","بتشتغل بس و وضع الطفل شغال.\n": "Works only while kid mode is on.\n","تنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\n": "Note: the Samsung buttons (Home / Source) are not locked.\n","تنبيه: العدّاد بيمشي والتطبيق مفتوح بس (الشاشة دي مش بتدي التطبيق خدمة في الخلفية)، وأزرار التلفزيون (Home) مش متقفلة.\n": "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.\n","استخدم النهاردة: ": "Used today: "};
     function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     function T(a) { return APL.lang === "ar" ? a : TX(EN[a] || a); }
     var P = APL.sys.profiles, KEY = "apl.kidlim", TICK_MS = 15000, MUTE = 449;
@@ -36811,7 +37515,13 @@ window.APL_DEVICES = [
         var apps = S.apps === null ? T("كل التطبيقات") : S.apps.length + T(" تطبيق");
         APL.alert({
             title: T("قيود وضع الطفل"),
-            message: T("بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ") + Math.round(S.used / 60) + T(" دقيقة"),
+            /* v8.9.216 (LG): the warning line was Samsung's (Home / Source buttons), and it said nothing about the clock
+               only running while the launcher is open - which is the honest limit on webOS, where an app gets no
+               background service. Each screen now reads its own line. */
+            message: T("بتشتغل بس و وضع الطفل شغال.\n") +
+                (global.IS_WEBOS ? T("تنبيه: العدّاد بيمشي والتطبيق مفتوح بس (الشاشة دي مش بتدي التطبيق خدمة في الخلفية)، وأزرار التلفزيون (Home) مش متقفلة.\n")
+                                 : T("تنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\n")) +
+                T("استخدم النهاردة: ") + Math.round(S.used / 60) + T(" دقيقة"),
             focus: focus || 0,
             buttons: [
                 { label: T("التطبيقات المسموحة: ") + apps, run: function () { pickApps(0); } },
@@ -38425,11 +39135,18 @@ window.APL_DEVICES = [
     }
     function hide() { if (box) box.className = "pflow"; shown = ""; global.clearInterval(sec); sec = 0; }
 
-    function unlock() { if (locked) { locked = false; try { if (APL.screensaver && APL.screensaver.isActive()) APL.screensaver.stop(); } catch (e) {} } }
+    /* v8.9.269: the iqama screen is closed through its own stop(); the screen saver stays the fallback */
+    function iqamaOpen() { try { return !!(APL.iqama && APL.iqama.isActive && APL.iqama.isActive()); } catch (e) { return false; } }
+    function unlock() {
+        if (!locked) return;
+        locked = false;
+        try { if (iqamaOpen() && APL.iqama.stop) APL.iqama.stop("unlocked"); } catch (e) {}
+        try { if (APL.screensaver && APL.screensaver.isActive()) APL.screensaver.stop(); } catch (e2) {}
+    }
     function check() {
         if (!S.on || global.document.hidden) { if (shown) hide(); unlock(); return; }
         /* the lock screen was left (any key, or an app took the screen): this prayer's lock is over, it must not start again */
-        if (locked && !(APL.screensaver && APL.screensaver.isActive())) { locked = false; if (pending) skip = sk(pending.key); return; }
+        if (locked && !iqamaOpen() && !(APL.screensaver && APL.screensaver.isActive())) { locked = false; if (pending) skip = sk(pending.key); return; }
         var q = null, now = Date.now();
         try { q = APL.prayer.iqama(); } catch (e) { q = null; }
         if (q && sk(q.key) !== skip) {
@@ -38444,10 +39161,18 @@ window.APL_DEVICES = [
         }
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
             var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active") || body.contains("reels-active") || !!(APL.talawat && APL.talawat.isReelsOpen && APL.talawat.isReelsOpen());
-            if (!locked && !blocked && APL.screensaver && APL.screensaver.start) {
+            /* v8.9.269: the iqama window is the launcher's own screen now (js/iqama.js): the mihrab, the prayer's
+               name and a countdown read from the wall clock, with a soft lock and a three-second Back to leave. The
+               screen saver is kept as the fallback for a build that has no iqama module. */
+            if (!locked && !blocked && ((APL.iqama && APL.iqama.start) || (APL.screensaver && APL.screensaver.start))) {
                 if (shown) hide();                                   /* the countdown screen gives way to the Mihrab */
-                APL.screensaver.start({ style: "mihrab", lock: true });
-                locked = !!APL.screensaver.isActive();
+                if (APL.iqama && APL.iqama.start) {
+                    APL.iqama.start({ key: pending.key, until: pending.end + S.min * 60000 });
+                    locked = !!APL.iqama.isActive();
+                } else {
+                    APL.screensaver.start({ style: "mihrab", lock: true });
+                    locked = !!APL.screensaver.isActive();
+                }
                 if (sec) global.clearInterval(sec);
                 sec = locked ? global.setInterval(check, 15000) : 0;
             } else if (!locked && shown) hide();                     /* the Mushaf or the recitation page is open: no lock, and no stale countdown */

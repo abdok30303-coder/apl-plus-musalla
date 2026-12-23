@@ -57,6 +57,9 @@
     /* Without Vetro on the screen (sys.noVetro), the screen's own settings and what closes apps can't work:
        their rows say so instead of "Unavailable" a minute later, or a switch that does nothing. */
     var VETRO_TYPES = { tv: true, tvmode: true, game: true, native: true, service: true };
+    /* v8.9.209 (LG): on an LG screen the answer is not "Vetro is missing" - webOS has no root at all, so the row says
+       what the platform is. Samsung keeps its own wording. */
+    function vetroMissingText() { return global.IS_WEBOS ? APL.t("Not on this screen (LG): it needs root, and webOS gives an app no root.") : APL.t("Needs Vetro"); }
     function needsVetro(item) {
         /* v8.9.121: Vetro there but its root not connected is the same answer for the viewer: this row cannot work now.
            Saying so at once beats a row that waits 25 s and then says Unavailable. */
@@ -192,7 +195,7 @@
 
     function fillValue(row) {
         var item = row._item;
-        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = APL.t("Needs Vetro"); afterValue(row); return; }
+        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = vetroMissingText(); afterValue(row); return; }
         if (item.type === "tv") {
             var slot0 = row.querySelector(".srow__value");
             slot0.textContent = "…";
@@ -341,7 +344,7 @@
 
     function onSelect(i, row) {
         var item = row._item, L = cur();
-        if (needsVetro(item)) { APL.toast(APL.t("This needs Vetro, which isn't on this screen.")); return; }
+        if (needsVetro(item)) { APL.toast(global.IS_WEBOS ? vetroMissingText() : APL.t("This needs Vetro, which isn't on this screen.")); return; }
         switch (item.type) {
             case "menu":
                 L.index = i;

@@ -1033,6 +1033,13 @@
             var known = allApps.filter(function (a) { return !a.virtual; }).map(function (a) { return a.id; }).concat(VIDEO_APPS);   // not Samsung's YouTube: it comes back by itself within 25 s
             var open = ids.filter(function (id) { return known.indexOf(id) !== -1 && !KEEP_OPEN.test(id); });
             if (!open.length) { toast(APL.t("No apps to close"), true); return; }
+            /* v8.9.208 (LG): the memory figure is read from /proc through root, which an LG screen does not give an app,
+               and the apps are closed by webOS's own manager. On LG the count is reported, without a made-up figure. */
+            if (global.IS_WEBOS && APL.sys.closeApps) {
+                return APL.sys.closeApps(open).then(function (n) {
+                    toast(n > 1 ? APL.t("{n} apps closed", { n: n }) : APL.t("{n} app closed", { n: n }), true);
+                }, function (e) { toast((e && e.message) || APL.t("The screen refused to close the app"), true); });
+            }
             return memAvailableKb().then(function (before) {
                 var cmd = open.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; sleep 3";
                 return APL.sys.exec(cmd).then(memAvailableKb).then(function (after) {
@@ -1072,6 +1079,7 @@
     var bootCleaned = false;
     function bootCleanup(tries) {
         if (bootCleaned || document.hidden || APL.sys.PREVIEW || !APL.sys.pref("bootCleanup")) return;
+        if (global.IS_WEBOS) return;   /* v8.9.208 (LG): a Samsung start-up clean-up (root); webOS starts no services to cut */
         if (APL.sys.rootDown && APL.sys.rootDown()) return;      /* v8.9.121: Vetro's root is not connected: nothing to clean, no retries */
         bootCleaned = true;
         var frame = /LS03/i.test(APL.sys.product().model || "");      // The Frame: Art Mode needs art-app
