@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.244:  ◀▶ من أي مكان جوه التاب — من الشريط أو من صف — بينقلك للتاب اللي جنبه. والصف المركّز بقى بيتزحلق لوسط الشاشة تلقائيًا (scroll-into-view) بهامش صف فوق وصف تحت، فمفيش اسم بيختفي تحت.",
                 "✔ 8.9.243:  التلاوة اللي مفيهاش ملف آية بآية مابتخمّنش آيات خلاص: مكان النص بقى شريط تقدّم بيتحرك مع الصوت + أسطوانة قديمة بتلف + اسم التلاوة واسم القارئ. والتلاوات المتزامنة (٤٢ قارئ) زي ما هي بنص الآية.",
                 "✔ 8.9.242:  في الريلز، زرار التشغيل/الإيقاف (⏯) بيعيد ضبط المزامنة التقديرية على الوقت الحالي — لو القارئ أعاد آية والتقدير سبق، ضغطة واحدة ترجّعه مكانه. والقراء اللي ليهم ملف لكل آية (٤٢) بيتشغّلوا آية بآية، فمفيش تقدير ولا انزياح عندهم أصلاً.",
                 "✔ 8.9.241:  سطر التشخيص «REELS ok» اتشال من شاشة الريلز — مفيش أي كلام تشخيص في الحالة العادية، و«REELS error: …» بس هو اللي بيظهر لو حصل خطأ فعلي.",
@@ -274,6 +275,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.244:  ◀▶ anywhere inside a tab - on the strip or on a row - moves to the tab beside it. The focused row is scrolled fully into view with a row of air above and below, so no name disappears under the edge.",
                 "✔ 8.9.243:  a recitation without a file per ayah no longer guesses verses: the verse area is now a progress bar that follows the sound, a turning old record, and the name of the recording with its reciter. Synced recitations (42 reciters) keep their verse text.",
                 "✔ 8.9.242:  in the reels, the play/pause key (⏯) puts the estimated timing back on the clock - if the reciter repeats a verse and the estimate ran ahead, one press brings it back. Reciters with a file per ayah (42) play ayah by ayah, so they have no estimate and no drift at all.",
                 "✔ 8.9.241:  the REELS ok diagnostic line is gone from the reels screen - nothing diagnostic shows in the ordinary case, and only REELS error: … appears if something really fails.",

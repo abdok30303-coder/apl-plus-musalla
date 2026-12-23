@@ -351,7 +351,8 @@ assert.notStrictEqual(focusedTab(), mid, "and the left arrow moves it again (" +
 key(40);                                /* down */
 assert.ok(/st\.zone = 2/.test(read("talawat.js")), "down from the tabs goes to the list");
 assert.ok(!/focusItem\(st\.f \+ dir \* 8\)/.test(read("talawat.js")), "a sideways key never jumps rows: the eight-row leap is gone");
-assert.ok(/a single-column list never moves up or down on a sideways key/.test(read("talawat.js")), "in a one-column list a sideways key does nothing");
+assert.ok(/inside a tab, sideways moves to the tab beside it, from a row as well as from the strip/.test(read("talawat.js")), "a sideways key on a row moves to the tab beside it, never down the list");
+assert.ok(/keepInView\(l\[at\], listEl, 84\)/.test(read("talawat.js")), "the focused row is scrolled fully into view, with a row of air above and below");
 
 /* ---------- the feed: the source's picks, a curated few, then the hundred most listened ---------- */
 var rowsF = box.children.filter(function (c) { return (c.className || "").indexOf("tlw-list") >= 0; })[0]

@@ -277,11 +277,12 @@
         for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle("is-focused", j === st.tab);
         keepInView(tabs[st.tab], tabsEl);
     }
-    function keepInView(e, host) {
+    function keepInView(e, host, pad) {
         if (!e || !host) return;
         var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect();
-        if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 8;
-        else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 8;
+        var air = pad || 8;
+        if (er.top - air < hr.top) host.scrollTop -= (hr.top - er.top) + air;
+        else if (er.bottom + air > hr.bottom) host.scrollTop += (er.bottom - hr.bottom) + air;
         else if (host === listEl && er.top - hr.top < 0) host.scrollTop += er.top - hr.top;
     }
     /* the reciters are 346 and only a window of them is on the screen, so the focus index is the
@@ -294,7 +295,7 @@
         if (windowed()) { paintReciterWindow(st.f); l = items(); }
         var at = windowed() ? st.f - st.vfrom : st.f;
         for (var j = 0; j < l.length; j++) l[j].classList.toggle("is-focused", j === at);
-        keepInView(l[at], listEl);
+        keepInView(l[at], listEl, 84);        /* the focused row shows whole, with a row of air above and below */
         if (!windowed() && st.f >= l.length - 2) moreIfNeeded();
         paintFoot();
     }
@@ -2015,7 +2016,12 @@
             if (inList) {
                 if (VIEW && VIEW.kind === "author") { focusItem(st.f + dir); return; }   /* the sections are a grid: sideways is one card */
                 if (VIEW && VIEW.kind === "section") return;                              /* one column: sideways is not a scroll */
-                return;                                                                   /* a single-column list never moves up or down on a sideways key */
+                /* inside a tab, sideways moves to the tab beside it, from a row as well as from the strip */
+                var nt = (st.tab + dir + TABS.length) % TABS.length;
+                openTab(TABS[nt].id, nt);
+                st.zone = 0;
+                focusTab(nt);
+                return;
                 /* on a reciter: sideways is the letter next to his, and it lands on its first reciter */
                 if (st.tabId === "reciters" && !VIEW && windowed()) { jumpLetter(dir); return; }
                 return;
