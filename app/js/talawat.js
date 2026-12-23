@@ -1133,6 +1133,20 @@
         });
         });
     }
+    /* the picture behind the ayahs comes from the launcher's own wallpapers - the two holy mosques, the
+       Kaaba, the Dome of the Rock, a mushaf page - one per recitation and surah, the same one every time */
+    var REEL_BG = ["images/wallpapers/wp21-masjid-haram.webp", "images/wallpapers/wp22-masjid-aqsa.webp",
+        "images/wallpapers/wp23-masjid-nabawi.webp", "images/wallpapers/wp24-madinah-umbrellas.webp",
+        "images/wallpapers/wp25-dome-calligraphy.webp", "images/wallpapers/wp27-mosque-hall.webp",
+        "images/wallpapers/wp28-makkah-aerial.webp", "images/wallpapers/wp29-madinah-courtyard.webp",
+        "images/wallpapers/wp30-dome-of-the-rock.webp", "images/wallpapers/wp31-kaaba.webp",
+        "images/wallpapers/wp32-madinah-dusk.webp", "images/wallpapers/wp33-quran-page.webp",
+        "images/quran-bg.webp"];
+    function reelBgFor(r) {
+        var k = String((r.who || "") + "|" + (r.surah || "") + "|" + (r.name || "")), h = 7, i;
+        for (i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) & 0x7fffffff;
+        return REEL_BG[h % REEL_BG.length];
+    }
     function buildReel() {
         if (!REEL.box) {
             var b = el("div", "tlw-reel");
@@ -1152,6 +1166,7 @@
         }
         var r = REEL;
         r.box.classList.remove("is-off");
+        try { r.box.children[0].style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
         r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
     }
