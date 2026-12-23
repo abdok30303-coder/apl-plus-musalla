@@ -85,7 +85,14 @@
         t = t.charAt(0).replace(/[أإآٱ]/, "ا").replace(/[ىئ]/, "ي").replace(/ؤ/, "و").replace(/ة/, "ه");
         return t;
     }
-    function letterOf(name) { var c = normName(name); return LETTERS.indexOf(c) >= 0 ? c : ""; }
+    /* the letter strip follows the same key the list is sorted by: the name a reciter is looked up
+       by, which is the last part of his name (الحصري, المنشاوي, الأخضر), not his first name. */
+    function letterOf(name) {
+        var n = sortName(name), parts = n.split(" ").filter(Boolean);
+        var known = parts.length > 1 ? parts[parts.length - 1] : n;
+        var c = known.replace(/^ال/, "").charAt(0);
+        return LETTERS.indexOf(c) >= 0 ? c : "";
+    }
 
     /* ---------- the CSS (injected once) ---------- */
     /* The look is the launcher's own: the pane, the cards and the focused plate come from custom.css

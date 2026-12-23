@@ -152,6 +152,9 @@ assert.ok(/grid-template-columns:1fr 1fr/.test(src), "two section cards a row, a
 assert.ok(/VIEW && VIEW.kind === "author"\).*focusItem\(st\.f \+ 2\)/s.test(src), "down moves a row of two cards, sideways one card");
 assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a section returns to the reciter");
 
+/* the letter strip keys off the same name the list is sorted by */
+assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
+
 /* ---------- French: the two new labels are translated ---------- */
 var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
 assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
