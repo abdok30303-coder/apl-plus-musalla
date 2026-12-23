@@ -30148,6 +30148,19 @@ window.APL_DEVICES = [
     /* Switches to the input, straight from the app or through Vetro. */
     function switchTo(c) {
         if (sys.PREVIEW) { APL.toast(APL.t("Preview: on your TV, the screen would switch to {name}", { name: c.name })); return; }
+        /* v8.9.205 (LG): on webOS an input is an app (com.webos.app.hdmi1 ...), and switching to it means launching that
+           app. There is no Vetro root on an LG screen, so the Samsung route below cannot work there. Guarded by
+           IS_WEBOS; a Samsung screen keeps its own route untouched. */
+        if (global.IS_WEBOS && c.type === "HDMI") {
+            var hd = "com.webos.app.hdmi" + (c.number || 1);
+            APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
+            try {
+                global.tizen.application.launch(hd, function () {}, function () {
+                    APL.toast(APL.t("This input isn't available on this screen"), false);
+                });
+            } catch (e) { APL.toast(APL.t("This input isn't available on this screen"), false); }
+            return;
+        }
         if (c.sourceType < 0) { APL.toast(APL.t("This input isn't supported on this screen")); return; }
         APL.toast(APL.t("Switching to {name}…", { name: c.name }), true);
         sys.switchSource(c.sourceType, c.type === "TV" ? "TV" : c.port).catch(function (e) { APL.toast(e.message); });

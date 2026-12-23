@@ -199,7 +199,10 @@
         },
 
         /* ---------- the rest: present so nothing throws ---------- */
-        tvwindow: { getAvailableSources: function () { later(function () {}); } },
+        /* v8.9.205 (LG): sources.js asks this synchronously and calls .filter on the answer, so a call that answers
+           nothing made it throw and fall back through its catch. An empty list is the honest answer here: webOS lists
+           its inputs as apps (com.webos.app.hdmiN), not through this API. */
+        tvwindow: { getAvailableSources: function () { return []; } },
         time: {
             getCurrentDateTime: function (ok) { var d = new Date(); later(ok, { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hours: d.getHours(), minutes: d.getMinutes(), seconds: d.getSeconds() }); },
             /* v8.9.198 (LG): the launcher watches for the screen's clock changing (js/time-watch.js). webOS has no such
