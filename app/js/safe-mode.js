@@ -107,7 +107,8 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.256:  مصدر مجلس القرّاء كامل — ٤٤ قارئ، كل قسم وكل تسجيل، ومن غير قسم مكرر: التسجيلات الزيادة بتنزل جوه القسم اللي موجود، والجديد بس بيقى قسم لوحده.",
+                "✔ 8.9.256:  المحراب ما بقاش يفتح على ريلز التلاوة: شاشة الريلز بقت جوّه صفحة التلاوات بس، وأي سكرين سيفر بيقفلها أول ما يبدأ، والمحراب بقى فوق أي صفحة.  " +
+                "✔ 8.9.256:  مصدر مجلس القرّاء كامل — ٤٤ قارئ و١٣٠ قسم و١٤٧٠٨ تسجيل، من غير قسم مكرر ومن غير تسجيل متكرر: الزيادة بتنزل جوه القسم الموجود، والجديد بس بيقى قسم لوحده.",
                 "✔ 8.9.255:  مصدر تاني جوه الصفحة: أقسام تطبيق مجلس القرّاء الحقيقية (المصحف المجوّد، الحلقات، التلاوات الإذاعية، المحافل والحفلات، ابتهالات الاستوديو) لـ١٢ قارئ كبير — زي طه الفشني (ابتهالات الاستوديو ٧٢) والمنشاوي والحصري وعبدالباسط ومصطفى إسماعيل والشحات والبنا والطبلاوي ومحمد رفعت والسيد متولي وشعيشع والبهتيمي. الكتالوج بيتحط في الحزمة وقت البناء، ومفيش أي طلب للشبكة وقت التشغيل، والمصدر مذكور بلينكه في «عن الصفحة»، وشبكة تلاوة فضلت المصدر الأساسي.",
                 "✔ 8.9.254:  الخروج من شاشة الريلز مابقاش بيوقف التلاوة — الصوت بيفضل شغال في الخلفية، وشريط التشغيل بيقول إيه اللي شغال، وبيقف بس لما توقفه بنفسك أو تقفل الشاشة أو الأذان يدخل.",
                 "✔ 8.9.253:  أزرار الريلز بقت تشتغل: الشاشة بقى ليها معالج مفاتيح بتاعها (مش معتمدة على معالج الصفحة اللي تحتها) — ◀ ▶ عشر ثواني حقيقية على ساعة الصوت، وOK بيوقف ويشغّل فعلاً، والرجوع بيقفل. وحالة التشغيل على الشاشة بتتبع الصوت نفسه.",
@@ -287,7 +288,8 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.256:  the whole Majlis al-Qurra source - 44 reciters, every section and every recording, with no duplicated section: extra recordings land in the section he already has, and only the new kinds get a section of their own.",
+                "✔ 8.9.256:  the mihrab no longer opens onto the recitation reels: the reels screen now lives inside the recitations page only, any screen saver closes it the moment it starts, and the mihrab stands over every page.  " +
+                "✔ 8.9.256:  the whole Majlis al-Qurra source - 44 reciters, 130 sections, 14,708 recordings, with no duplicated section and no repeated recording: extra recordings land in the section he already has, and only the new kinds get a section of their own.",
                 "✔ 8.9.255:  a second source inside the page: the real sections of the Majlis al-Qurra app (mujawwad mushaf, halaqat, radio recitations, assemblies and concerts, studio supplications) for 12 well-known reciters - Taha al-Fashni (72 studio supplications), El-Minshawi, El-Husary, Abdul Basit, Mostafa Ismail, El-Shahhat, El-Banna, El-Tablawi, Mohamed Rifaat, El-Sayyed Metwally, Shaishaa and El-Bahtimy. The catalogue is built into the package at build time, nothing is requested at run time, the source is credited with its link on the About page, and Tilawah stays the main source.",
                 "✔ 8.9.254:  leaving the reels screen no longer stops the recitation - the sound keeps playing in the background and the bar says what is playing. It stops only when you stop it, the screen locks, or the adhan comes.",
                 "✔ 8.9.253:  the reels controls work: the screen now has its own key handler instead of depending on the page under it - left and right move ten real seconds on the audio clock, OK really pauses and plays, and Back closes. The play state on screen follows the sound itself.",

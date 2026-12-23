@@ -60,6 +60,21 @@ def main():
                            "t": (t.get("title") or "").strip(),
                            "u": u,
                            "d": t.get("duration") or 0})
+        # the source repeats itself: the same file listed twice, or the same recording under the same name
+        # inside one section. One link once, and one recording once inside its own section - never twice.
+        seen_u, keep, seen_t = set(), [], {}
+        for t in tracks:
+            if t["u"] in seen_u:
+                continue
+            k = (t["s"], t["t"], t["n"])
+            if t["t"] and k in seen_t.get(t["s"], set()):
+                continue
+            seen_u.add(t["u"])
+            seen_t.setdefault(t["s"], set()).add(k)
+            keep.append(t)
+        if len(keep) != len(tracks):
+            print("  %-34s dropped %d repeated track(s)" % (slug, len(tracks) - len(keep)))
+        tracks = keep
         # the counts are counted here, never taken from sections[].count (it goes stale)
         ids = set(s["id"] for s in sections)
         orphans = [t for t in tracks if t["s"] not in ids]
