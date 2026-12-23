@@ -31951,7 +31951,12 @@ window.APL_DEVICES = [
             "f() { echo FAIL:$1:$2 > $S; exit 0; }",
             "sz() { wc -c < $T/u.wgt 2>/dev/null || echo 0; }",
             "big() { [ $(sz) -gt 1000000 ]; }",
-            "rm -rf $T/x $T/u.wgt $L; mkdir -p $T/x || f prepare cannot-create-$T",
+            /* v8.9.267: one update at a time. mkdir is atomic, so two helpers can never both win; a lock left by a
+               helper that died is dropped after half an hour instead of blocking updates for ever. */
+            "mkdir -p $T 2>/dev/null; if ! mkdir $T/lock 2>/dev/null; then if [ -n \"$(find $T/lock -maxdepth 0 -mmin +30 2>/dev/null)\" ]; then rm -rf $T/lock; mkdir $T/lock 2>/dev/null || f prepare lock-busy; else f prepare lock-busy; fi; fi",
+            /* the lock is dropped however this script ends, so a refusal never blocks the next attempt */
+            "trap \"rm -rf $T/lock\" EXIT",
+            "rm -rf $T/x $T/u.wgt $L; mkdir -p $T/x || { rmdir $T/lock 2>/dev/null; f prepare cannot-create-$T; }",
             "NW=$W.aplnew; OW=$W.aplold; BAD=$W.aplbad",
             /* v8.9.194: if an earlier run died between the two renames the live folder is gone and the old tree sits
                beside it. Put it back before anything else can fail on a missing folder. */
@@ -31978,6 +31983,13 @@ window.APL_DEVICES = [
             "grep -q $V $T/x/js/build.js || f verify wrong-version-in-package",
             /* v8.9.193: keep the package that unpacked and checked out, on the TV, so a repair never needs the network. */
             "cp -f $T/u.wgt $T/last-good.wgt 2>>$L",
+            /* v8.9.267: a package that changed config.xml is refused here, with the working tree untouched.
+               config.xml carries the widget manifest and the privileges; a changed one is a different install,
+               not an update, and carrying the installed copy over it (below) is what once left ERR_FILE_NOT_FOUND.
+               The version attribute is the one line an update is allowed to change. */
+            /* the version number is the only thing an update may change in config.xml: with the digits taken out of both
+               copies, any other difference - a privilege, a manifest line, a permission - is a different install. */
+            "if grep -q widget $W/config.xml 2>/dev/null && [ -s $T/x/config.xml ]; then tr -d 0-9 < $W/config.xml > $T/c1 2>/dev/null; tr -d 0-9 < $T/x/config.xml > $T/c2 2>/dev/null; if ! cmp -s $T/c1 $T/c2; then rm -rf $T/lock; f swap config-changed-install-by-hand; fi; rm -f $T/c1 $T/c2; fi",
             "echo WRITE > $S",
             "touch $W/.apl-w 2>>$L || mount -o remount,rw $W >>$L 2>&1",
             "touch $W/.apl-w 2>>$L || f writable uid-$(id -u)",
@@ -32015,8 +32027,14 @@ window.APL_DEVICES = [
             "[ -s $W/index.html ] && [ -s $W/js/boot.js ] && [ -s $W/js/app.bundle.js ] && [ -s $W/config.xml ] || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap verify-failed-old-restored; }",
             "grep -Fqw $V $W/js/build.js || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap version-mismatch-old-restored; }",
             "rm -rf $BAD",
+            "rm -f $W/.apl-boot-ok 2>/dev/null",
             "echo OK > $S",
-            "rm -rf $T/x $T/u.wgt"
+            "rm -rf $T/x $T/u.wgt",
+            "rmdir $T/lock 2>/dev/null",
+            /* v8.9.267: the new tree has to say it booted. It writes $W/.apl-boot-ok ten seconds after its first
+               frame; if the file is not there 25 seconds after the swap, this watchdog puts the old tree back by
+               itself - the app cannot do it, because an app that does not start runs no code. */
+            "nohup sh -c \"sleep 25; if [ ! -f $W/.apl-boot-ok ]; then mv $W $W.aplbad2 2>/dev/null; mv $W.aplold $W 2>/dev/null; sync; fi\" >/dev/null 2>&1 &"
         ];
         return s.join("; ");
     }
@@ -32203,12 +32221,23 @@ window.APL_DEVICES = [
     /* v8.9.194: the install keeps the previous tree as <folder>.aplold until the new one is verified in place.
        Reaching this on a start is the first proof the new tree really boots, so the copy is dropped here.
        If the app never starts, the copy is still there for a hand repair (mv <folder>.aplold <folder>). */
+    /* v8.9.267: the old tree stays beside the live one until this build has really booted (the flag the helper's
+       watchdog waits for). Then, and only then, it is deleted. */
+    function markBootOk() {
+        try {
+            if (!APL.sys || typeof APL.sys.exec !== "function") return;
+            var p = www();
+            if (!p) return;
+            APL.sys.exec("touch " + p + ".apl-boot-ok 2>/dev/null; rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
+        } catch (e) {}
+    }
     function cleanOld() {
         try {
             if (!APL.sys || typeof APL.sys.exec !== "function") return;
             var p = www();
             if (!p) return;
-            APL.sys.exec("rm -rf " + p + ".aplold " + p + ".aplbad 2>/dev/null; true");
+            /* a tree with no boot-ok yet is not proved: leave .aplold where it is, the watchdog may need it */
+            APL.sys.exec("if [ -f " + p + ".apl-boot-ok ]; then rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2; fi 2>/dev/null; true");
         } catch (e) {}
     }
 
@@ -32226,6 +32255,9 @@ window.APL_DEVICES = [
             if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", TX("New launcher version ") + r.version + TX(". Settings > Support > Launcher Update.")), true);
         });
     }
+    /* v8.9.267: ten seconds after the first frame this build says it booted: the old tree can go, and the helper's
+       watchdog stops waiting for it. */
+    global.setTimeout(markBootOk, 10000);
     global.setTimeout(cleanOld, 4000);
     global.setTimeout(function () { lastPeek = Date.now(); check(false); }, 8000);   /* v8.7.40: fills the saved "latest" copy early, no toast */
     global.setTimeout(auto, 60000);
@@ -32248,6 +32280,8 @@ window.APL_DEVICES = [
         fromBundle: function () { return false; },
         repo: REPO,
         report: lastReport,
+        markBootOk: markBootOk,
+        _script: script,   /* the helper's shell, so a test can hold it to sh -n */
         custom: true
     };
 })(window);
@@ -36631,8 +36665,10 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.268: (LG) مزامنة مع سامسونج 8.9.266 — دقايق في وقت المهمة، ساعة الجهاز، وشارة «فايتة» حقيقية. ومعاها شغل 8.9.267: الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة (روت الشاشة وأوامره، ريموت ريمابر، جيم مود لكل مدخل، قيود وضع الطفل، عدّاد الطفل في الخلفية)، والسطوع بقى «تعتيم التطبيق» حقيقي فوق الخلفية بس فالتضاد ما بينقصش، والصوت والكتم اتشالوا، والسكون بقى كتم + شاشة سودة، وسطر فوق الإعدادات بيقول الحقيقة عن الأذان، وكتالوج المجلس اتقسّم فأول فتح لشيخ بقى ~٠.٩ ثانية بدل ٧.٥.",
-                "✔ 8.9.267: (LG) الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة نفسها: روت الشاشة وأوامره، ريموت ريمابر، جيم مود لكل مدخل، قيود وضع الطفل، وعدّاد الطفل في الخلفية. وسطوع الشاشة بقى «تعتيم التطبيق» حقيقي — طبقة سودة فوق الخلفية بس والنص مش مغطّى فالتضاد ما بينقصش. الصوت والكتم اتشالوا (webOS مش بيدي للتطبيق يظبطهم)، والسكون بقى كتم + شاشة سودة وأي زرار بيرجّع الصورة. وسطر واحد فوق الإعدادات بيقول الحقيقة: الأذان مش هيشتغل والتطبيق مقفول. وكتالوج مجلس القرّاء اتقسّم: فهرس ١١ كيلو بدل ملف ٣.٣ ميجا، فأول فتح لشيخ بقى بدل ٧.٥ ثانية.",
+                "✔ 8.9.268: (LG) مزامنة مع سامسونج 8.9.267 و8.9.266 — قفل التحديث ومراقب الرجوع، شيل تسجيل صورة HDMI، سطر مصدر رياض الصالحين، وإصلاحات صفحة المهام. ومعاهم شغل 8.9.267 بتاع LG: الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة، والسطوع بقى تعتيم تطبيق حقيقي، والصوت والكتم اتشالوا، والسكون كتم + شاشة سودة، وسطر بيقول الحقيقة عن الأذان، وكتالوج المجلس اتقسّم فأول فتح لشيخ ~٠.٩ ثانية بدل ٧.٥.",
+                "✔ 8.9.267:  التحديث بقى آمن: قفل للتحديث الواحد، ورفض أي حزمة غيّرت config.xml، وعلامة إقلاع ناجح بيرجّع النسخة القديمة لوحدها لو الجديدة ما قلعتش. وتسجيل صورة HDMI اتشال (مستحيل على Tizen). ورياض الصالحين بقى مكتوب فيه مصدره: sunnah.com.",
+                "✔ 8.9.266:  صفحة المهام: الساعة بالدقايق (٩:٣٠ م مش ٩ م)، والوقت على ساعة التلفزيون مش توقيت مدينة الصلاة، و«فات» بتتحسب من اللحظة الحقيقية والمهمة المخلّصة ما بتلبسهاش. والترتيب: المتأخر الأول ثم الأقرب ثم المخلّص.",
+                "✔ 8.9.265:  كتالوج مجلس القرّاء اتقسم: فهرس ١١ كيلو + ملف لكل قارئ (~٤٠ كيلو)، ففتح شيخ بقى بيقرا ٤٠ كيلو بدل ٣.٣ ميجا. الفهرس مرة واحدة، وملف القارئ عند فتحه.",
                 "✔ 8.9.264:  ±١٠ ثانية اتصلحوا من الجذر: كان في مستمعين كيبورد بيتنافسوا على نفس الضغطة (واحد يزوّد وواحد ينقص)، فضل واحد بس. ولو المدة لسه مش معروفة الضغطة بتتنفّذ أول ما الصوت يجهز.",
                 "✔ 8.9.263:  زرار ±١٠ ثانية اتصلحوا: الشمال دايمًا ١٠ لورا واليمين ١٠ لقدام في العربي والإنجليزي، والأزرار مرتّبة من الشمال لليمين (اللي على الشمال هو اللي بيرجّع).",
                 "✔ 8.9.262:  قسم «المصادر» في صفحة عن الصفحة: تلاوة · مجلس القرّاء · أرشيف الإنترنت، كل واحد باسمه ورابطه، وOK بيفتحه من الريموت.",
@@ -36821,8 +36857,10 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.268: (LG) synced with Samsung 8.9.266 - minutes in the task time, the device clock and a real missed badge - plus everything from 8.9.267: the rows webOS cannot do are gone from the screen itself, brightness is a real app dimming layer over the wallpaper only, volume and mute are gone, sleep is mute plus a black picture, one line at the top of Settings states the adhan limit, and the Majlis catalogue ships split so a reciter opens in about a second instead of 7.5.",
-                "✔ 8.9.267: (LG) the rows webOS cannot do are gone from the screen itself - the root controls and their commands, the remote remapper, the per-input game mode, the child-time limits and the background child counter. Brightness is now a real app dimming layer over the wallpaper only, so no text pair loses contrast. Volume and mute are gone (webOS gives an app no control over them), sleep is mute plus a black picture and any key brings the picture back. One line at the top of Settings says the truth: the adhan does not play while the app is closed. The Majlis catalogue ships split - an 11 KB index instead of a 3.3 MB file - so a reciter opens in about a second instead of 7.5.",
+                "✔ 8.9.268: (LG) synced with Samsung 8.9.267 and 8.9.266 - the updater lock and rollback watcher, HDMI picture recording removed, the Riyad source line, and the task-page fixes - plus the 8.9.267 LG work: the rows webOS cannot do are gone from the screen, brightness is a real app dimming layer, volume and mute are gone, sleep is mute plus a black picture, one line states the adhan limit, and the Majlis catalogue ships split so a reciter opens in about a second instead of 7.5.",
+                "✔ 8.9.267:  updates are safe now: one update at a time, a package that changed config.xml is refused, and a new build that does not say it booted within ten seconds is rolled back by a watchdog. The HDMI picture recording is gone (Tizen cannot capture), and Riyad al-Salihin names its source: sunnah.com.",
+                "✔ 8.9.266:  the Tasks page: the time now shows its minutes (9:30 PM, not 9 PM), a time you type follows the TV's own clock rather than the prayer city's, «Missed» is decided by the real instant and a finished task never wears it, and the list leads with what was missed, then the nearest ahead, then what is done.",
+                "✔ 8.9.265:  the Majlis catalogue is split: an 11 KB index plus one file per reciter (~40 KB), so opening a reciter reads 40 KB instead of 3.3 MB. The index once, his file when he is opened.",
                 "✔ 8.9.264:  the ±10 second buttons fixed at the root: two keyboard listeners were answering the same press (one adding, one taking away); now there is one. And a press made before the duration is known is kept and applied when the sound is ready.",
                 "✔ 8.9.263:  the ±10 second buttons are fixed: left is always ten seconds back and right ten forward, in Arabic and English alike, and the three buttons are laid out left to right so the one on the left is the one that goes back.",
                 "✔ 8.9.262:  a «Sources» block on the About page: Tilawah, Majlis al-Qurra, the Internet Archive - name and link each, and OK opens it from the remote.",
