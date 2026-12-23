@@ -159,6 +159,8 @@
         "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
         ".tlw-reel__top{position:absolute;top:52px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
+        ".tlw-reel__ayah--work{font-size:84px;line-height:1.5}" +
+        ".tlw-reel__work{color:#fbf1dc;font-family:inherit}" +
         ".tlw-reel__ayah{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);text-align:center;color:#fbf1dc;" +
         "font-family:\"APL Hafs\",\"AmiriQuran\",serif;font-size:66px;line-height:1.85;text-shadow:0 6px 30px rgba(0,0,0,.75)}" +
         ".tlw-reel__ayah .w{opacity:.42;transition:opacity .14s linear}" +
@@ -1276,6 +1278,13 @@
             try { document.body.classList.add("reels-active"); } catch (e2) {}
         }
     }
+    /* a supplication, an anthem, a prayer: not Quran, so the screen carries its name and no verse at all */
+    function workName(a) {
+        var t = String((a && a.title) || "");
+        if (!/ابتهال|ابتهالات|نشيد|أناشيد|دعاء|أدعية|مناجاة/.test(t)) return "";
+        if ((a.surahs && a.surahs.length) || /^[0-9]{1,3}\s*-/.test(t)) return "";   /* a numbered surah is Quran, whatever else the name says */
+        return t;
+    }
     function reelRun(a, who) {
         if (!a) return;
         if (!box) return;                       /* only this page opens the reels: never the mihrab, the prayer screen or the adhan */
@@ -1289,7 +1298,16 @@
             url: url, dur: a.duration || 0, wEls: [], wW: [], wIdx: -1, tick: 0, ready: false
         };
         try { document.body.classList.add("reels-active"); } catch (eR) {}
+        REEL.work = workName(a);
         buildReel();
+        if (REEL.work) {
+            /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
+            REEL.name = REEL.work;
+            reelPaintWork(REEL.work);
+            reelDiag("REELS ok · work");
+            reelEst();
+            return;
+        }
         reelPaint(T("جارٍ تحضير النص…", "Preparing the text…"), 0);
         reelEst();                                  /* the sound starts now, not after the text */
         var r = REEL;
@@ -1393,10 +1411,20 @@
         r.diagEl.style.borderRadius = "10px";
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
+    function reelPaintWork(name) {
+        var r = REEL;
+        if (!r || !r.ayahEl) return;
+        r.ayahEl.innerHTML = "";
+        r.wEls = []; r.wW = []; r.wIdx = -1;
+        r.ayahEl.classList.add("tlw-reel__ayah--work");
+        r.ayahEl.appendChild(el("span", "tlw-reel__work", esc(name)));
+        if (r.nEl) r.nEl.textContent = "";
+    }
     function reelPaint(txt, n) {
         var r = REEL;
         if (!r || !r.ayahEl) return;
         r.ayahEl.innerHTML = "";
+        r.ayahEl.classList.remove("tlw-reel__ayah--work");
         r.wEls = []; r.wW = []; r.wIdx = -1;
         String(txt || "").split(/\s+/).filter(Boolean).forEach(function (w) {
             var s = el("span", "w", esc(w));
@@ -1460,6 +1488,7 @@
         for (i = from; i < r.count; i++) { acc += (total - t) * (r.weights[i] || 1) / w; r.plan[i] = acc; }
     }
     function reelSeek(n) {
+        if (REEL && REEL.work) return;          /* nothing to seek in a work that is not Quran */
         var r = REEL;
         if (!r) return;
         if (n < 1) n = 1;
@@ -1480,6 +1509,7 @@
     }
     /* the clock is the audio element's own currentTime, never a timer of its own */
     function reelTick() {
+        if (REEL && REEL.work) return;          /* a supplication keeps its name: no verse is painted over it */
         var r = REEL;
         if (!r || !audio || !r.count) return;
         var t = audio.currentTime || 0, i, d;
@@ -2026,6 +2056,7 @@
         /* the screen saver and the iqama lock stay away while the reels are on screen */
         isReelsOpen: reelsOpen,
         /* the section rules, so a test can hold them to the whole list */
+        __workName: workName,
         __secOf: secOf,
         __sections: buildSections,
         /* the prayer page's own key handler yields while this page is open */

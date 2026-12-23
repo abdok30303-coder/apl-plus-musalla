@@ -260,6 +260,16 @@ assert.ok(/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "a green diag
 assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(srcT), "OK opens the reels on the keydown itself, with no keyup to wait for");
 assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out");
 
+/* ---------- a supplication is a name on the screen, never a verse ---------- */
+assert.strictEqual(P.__workName({ title: "ابتهال يا رب", duration: 300 }), "ابتهال يا رب", "a supplication shows its own name");
+assert.strictEqual(P.__workName({ title: "نشيد الفجر", duration: 200 }), "نشيد الفجر", "so does an anthem");
+assert.strictEqual(P.__workName({ title: "دعاء ختم القرآن", duration: 400 }), "دعاء ختم القرآن", "and a prayer");
+assert.strictEqual(P.__workName({ title: "018- الكهف", duration: 900 }), "", "a numbered surah is Quran, whatever else the name says");
+assert.strictEqual(P.__workName({ title: "سورة الرحمن", duration: 900 }), "", "and a named surah too");
+assert.strictEqual(P.__workName({ title: "تسجيل عادي", duration: 900 }), "", "an ordinary recording is Quran");
+assert.ok(/function reelPaintWork\(name\)/.test(read("talawat.js")) && /reelPaintWork\(REEL\.work\)/.test(read("talawat.js")), "the work's name is painted on its own, with no ayah marker");
+assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no verse and no seeking over a work");
+
 /* ---------- the reels are opaque, focused, and one Back leaves them ---------- */
 var srcR = read("talawat.js");
 assert.ok(/tlw-reel__base/.test(srcR) && /base\.style\.background = "#0a0a0c"/.test(srcR), "a solid base layer first: the page never shows through the reels");
