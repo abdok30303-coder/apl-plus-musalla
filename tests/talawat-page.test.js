@@ -106,8 +106,8 @@ assert.ok(box.className.split(/\s+/).indexOf("is-open") >= 0, "and it is open, s
 assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
 var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
 assert.ok(tabs, "a tab strip");
-assert.strictEqual(tabs.children.length, 8, "eight tabs: the feed, reciters, surahs, stations, live, mushafs, my list, about");
-assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first, and no reels tab - the reels are a way of playing a recitation");
+assert.strictEqual(tabs.children.length, 9, "nine tabs: the feed, reciters, the supplications, surahs, stations, live, mushafs, my list, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "ابتهالات وتواشح", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first, and no reels tab - the reels are a way of playing a recitation");
 /* the page opens on the app's feed; the reciters tab brings the letter strip */
 doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
@@ -143,7 +143,7 @@ assert.strictEqual(doc.body.children.length, 0, "a second open/close is clean to
 var s = read("talawat.js");
 assert.ok(s.indexOf('https://tilawah.net/api/v1') >= 0, "reads the public API");
 var hosts = (s.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(function (h) { return h.replace(/^https?:\/\//, "").toLowerCase(); });
-var allowed = { "tilawah.net": 1, "play.google.com": 1, "everyayah.com": 1 };   /* the API, the two store pages on About, and the ayah files of the reels */
+var allowed = { "tilawah.net": 1, "play.google.com": 1, "everyayah.com": 1, "minshawihighcouncil.com": 1, "archive.org": 1 };   /* the API, the store pages, the ayah files, and the two sources named on About */
 hosts.forEach(function (h) { assert.ok(allowed[h], "no other host than the site and the store: " + h); });
 assert.ok(/\.m3u8/.test(s), "an HLS playlist is recognised");
 assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}leaveAudio\(\)/.test(s), "closing hands the sound over: stopped when it was not playing, kept when it was");
@@ -557,7 +557,7 @@ assert.ok(rowsAfter <= 40, "still a screenful after 40 moves down: " + rowsAfter
 assert.ok(/function paintReciterWindow\(f\)/.test(src) && /var WIN = 19/.test(src), "the list is a window around the focus");
 P.close();
 
-console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; letters from the real names; lazy-loaded");
+console.log("ok   talawat page: opens, nine tabs, keys, closes, keeps playing; 346 reciters; letters from the real names; lazy-loaded");
 
 /* ---------- the mihrab: no recitation screen ever stands over it ---------- */
 var srcMih = read("talawat.js");
@@ -597,3 +597,57 @@ assert.strictEqual((srcPaths.match(/reelRun\(/g) || []).length, 2, "reelRun is r
 assert.ok(/if \(a\.majlis \|\| \/\^majlis-\//.test(srcPaths), "the guard also recognises a Majlis recording by its id, so a copy that lost the flag still never shows a verse");
 assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(srcPaths), "the list row, the search result and the author list all go through the same opener");
 assert.ok(!/reelExact\(1\);[\s\S]{0,40}?function reelRun/.test(srcPaths), "no path reaches a verse before the guard");
+
+/* ---------- the controls: thin circles, a drawn shape, and they leave ---------- */
+var srcCtl = read("talawat.js");
+assert.ok(/border-radius:50%/.test(srcCtl) && /border:2px solid rgba\(255,211,107,\.40\)/.test(srcCtl), "the buttons are thin gold circles, not boxes");
+assert.ok(/<svg viewBox="0 0 24 24"/.test(srcCtl) && /<rect x="7\.2"/.test(srcCtl) && /M9 5\.6 18\.4 12 9 18\.4Z/.test(srcCtl), "the state is drawn: two bars while it plays, one triangle while it is stopped");
+assert.ok(!/tlw-reel__p10/.test(srcCtl) && !/u21BA|u21BB/.test(srcCtl), "no digit and no arrow character on the buttons any more");
+assert.ok(/r\.pstate\.innerHTML = \(audio && !audio\.paused\) \? SVG_PAUSE : SVG_PLAY/.test(srcCtl), "the shape follows the sound itself");
+assert.ok(/\}, 3000\);/.test(srcCtl) && /q\.playerEl\.style\.opacity = "0"/.test(srcCtl), "the controls leave the picture three seconds after the last press");
+assert.ok(/function reelCtlShow\(\)/.test(srcCtl) && /reelCtlShow\(\);\s*\n\s*if \(c === K\.LEFT\)/.test(srcCtl), "any key brings them back");
+assert.ok(/transition:opacity \.35s ease/.test(srcCtl), "they fade rather than blink");
+
+/* ---------- ابتهالات وتواشح: a section of its own, with no verse on any of it ---------- */
+var IBT = JSON.parse(fs.readFileSync(path.join(app, "js", "ibtihalat-data.js"), "utf8").replace(/^[\s\S]*?window\.APL_IBTIHALAT = /, "").replace(/;\s*$/, ""));
+var ibtTracks = 0, badUrl = 0;
+IBT.reciters.forEach(function (r) {
+    ibtTracks += r.tracks.length;
+    r.tracks.forEach(function (t) { if (!/^https:\/\/archive\.org\/download\//.test(t.u)) badUrl++; });
+});
+assert.strictEqual(badUrl, 0, "every supplication link streams from archive.org");
+assert.strictEqual(IBT.reciters.length, 28, "the munshids are all there (" + IBT.reciters.length + ")");
+assert.strictEqual(ibtTracks, 210, "the recordings left after the exclusions (" + ibtTracks + ")");
+var names = IBT.reciters.map(function (r) { return r.name; });
+assert.deepStrictEqual(names.slice().sort(function (a, b) { return a.localeCompare(b, "ar"); }), names, "the munshids are in alphabetical order");
+IBT.reciters.forEach(function (r) {
+    var ds = r.tracks.map(function (t) { return t.d; });
+    assert.deepStrictEqual(ds.slice().sort(function (a, b) { return b - a; }), ds, r.name + ": his recordings are ordered longest first, always the same way");
+    r.tracks.forEach(function (t) {
+        assert.ok(t.t && t.t === t.t.replace(/\s+/g, " ").trim(), r.name + ": no doubled spaces and no stray ends in a title");
+        assert.ok(!/\.mp3$/i.test(t.t), r.name + ": no file extension left in a title");
+        assert.ok(t.t.trim().slice(-r.name.length) !== r.name, r.name + ": his own name is not repeated at the end of a title");
+    });
+});
+var srcIbt = read("talawat.js");
+assert.ok(/\{ id: "munshids", ar: "ابتهالات وتواشح"/.test(srcIbt), "the section has its own tab, so its kind is clear at a glance");
+assert.ok(/function openMunshid\(r\) \{[\s\S]{0,400}?majlis: 1/.test(srcIbt), "every supplication opens with the Majlis flag, so it can never take the verse path");
+assert.ok(!/drawReciters[\s\S]{0,200}ibtList/.test(srcIbt), "the munshids are not mixed into the reciters' grid");
+assert.ok(/archive\.org/.test(srcIbt) && /minshawihighcouncil\.com/.test(srcIbt) && /tilawah\.net/.test(srcIbt), "one source line names all three sources");
+
+/* a munshid who already has a supplication section keeps one list, not two */
+var srcMerge = read("talawat.js");
+assert.ok(/function ibtWithMajlis\(name, list\)/.test(srcMerge) && /majlisKind\(sec\.name\) !== "ibtihal"/.test(srcMerge), "his Majlis supplications join his archive.org recordings in one list");
+assert.ok(/if \(\(k && seen\[k\]\) \|\| \(kt && seenT\[kt\]\)\) return;/.test(srcMerge), "and the same recording is not listed twice");
+assert.ok(!/sections\.push/.test(srcMerge.slice(srcMerge.indexOf("function ibtWithMajlis"), srcMerge.indexOf("function openMunshid"))), "no new section is made for a munshid who already has one");
+
+/* the sources are named in About, one row each, and OK opens them */
+var srcAbout = read("talawat.js");
+var aboutBody = srcAbout.slice(srcAbout.indexOf("function drawAbout()"), srcAbout.indexOf("function qrCell("));
+["https://tilawah.net", "https://minshawihighcouncil.com", "https://archive.org"].forEach(function (u) {
+    assert.ok(aboutBody.indexOf(u) >= 0, "About names " + u);
+});
+assert.ok(/srcBox\.appendChild\(el\("div", "tlw-src__h"/.test(aboutBody), "the three sit under one heading, المصادر");
+assert.ok(/APL\.openUrl\(x\[1\]\)/.test(aboutBody) && /row\.__run = run/.test(aboutBody), "each row opens its link from the remote");
+assert.strictEqual((aboutBody.match(/المصادر:/g) || []).length, 1, "one source line covers all three, never two");
+assert.ok((aboutBody.match(/tlw-src__h/g) || []).length === 1, "one sources block, not two");
