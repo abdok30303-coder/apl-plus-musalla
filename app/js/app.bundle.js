@@ -20092,7 +20092,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return dateToIso(d);
     }
 
-    function at(dayIso, hhmm) {
+    function at(dayIso, hhmm, plain) {
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
@@ -20100,7 +20100,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
            city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
            time zone is not the chosen city's. */
         try {
-            if (APL.prayer && APL.prayer.atTime) {
+            if (!plain && APL.prayer && APL.prayer.atTime) {
                 var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
                 if (w && !isNaN(w.getTime())) return w;
             }
@@ -20255,14 +20255,26 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var targetAt = null;
         var targetDay = t.date || tk;
 
-        if (occ) {
+        if (isDone) {
+            /* v8.9.266: a finished task never wears "فات". A one-off that was ticked is done; a daily or weekly
+               one moves on to its next occurrence, which is what the row then counts down to. */
+            if (recurs(t) && occ && occ.at.getTime() > now.getTime()) {
+                status = "upcoming";
+                targetAt = occ.at;
+                targetDay = occ.dayIso;
+                ms = occ.at.getTime() - now.getTime();
+            } else {
+                status = "done";
+                targetAt = at(t.date || tk, t.time, true);
+            }
+        } else if (occ) {
             status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
             targetAt = occ.at;
             targetDay = occ.dayIso;
             ms = occ.at.getTime() - now.getTime();
         } else if (isDone) {
             status = "done";
-            targetAt = at(t.date || tk, t.time);
+            targetAt = at(t.date || tk, t.time, true);
         } else {
             status = "overdue";
             targetAt = at(t.date || tk, t.time);
@@ -20294,13 +20306,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function list() {
         var decorated = tasks.map(decorateTask);
-        var rank = { upcoming: 0, overdue: 1, done: 2 };
+        /* v8.9.266: the owner's order - what was missed first (it needs a decision), then the nearest ahead,
+           then what is finished. Times are compared as instants, never as text. */
+        var rank = { overdue: 0, upcoming: 1, done: 2 };
         decorated.sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
             var ta = a.at ? a.at.getTime() : 0;
             var tb = b.at ? b.at.getTime() : 0;
-            if (a.status === "upcoming") return ta - tb;
-            return tb - ta;
+            return ta - tb;                      /* earliest first inside each group */
         });
         return decorated;
     }
@@ -26659,9 +26672,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     function draftHourLabel() {
-        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":00";
+        /* the minutes are part of the time: "9:30 م", never "9 م" */
+        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":" + pad(draft.minute);
         var ampm = draft.hour < 12 ? (APL.lang === "ar" ? "ص" : "AM") : (APL.lang === "ar" ? "م" : "PM");
-        return ((draft.hour % 12) || 12) + " " + ampm;
+        return ((draft.hour % 12) || 12) + ":" + pad(draft.minute) + " " + ampm;
     }
 
     function card(label, value, note, onClick, badge) {
@@ -36617,6 +36631,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.268: (LG) مزامنة مع سامسونج 8.9.266 — دقايق في وقت المهمة، ساعة الجهاز، وشارة «فايتة» حقيقية. ومعاها شغل 8.9.267: الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة (روت الشاشة وأوامره، ريموت ريمابر، جيم مود لكل مدخل، قيود وضع الطفل، عدّاد الطفل في الخلفية)، والسطوع بقى «تعتيم التطبيق» حقيقي فوق الخلفية بس فالتضاد ما بينقصش، والصوت والكتم اتشالوا، والسكون بقى كتم + شاشة سودة، وسطر فوق الإعدادات بيقول الحقيقة عن الأذان، وكتالوج المجلس اتقسّم فأول فتح لشيخ بقى ~٠.٩ ثانية بدل ٧.٥.",
                 "✔ 8.9.267: (LG) الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة نفسها: روت الشاشة وأوامره، ريموت ريمابر، جيم مود لكل مدخل، قيود وضع الطفل، وعدّاد الطفل في الخلفية. وسطوع الشاشة بقى «تعتيم التطبيق» حقيقي — طبقة سودة فوق الخلفية بس والنص مش مغطّى فالتضاد ما بينقصش. الصوت والكتم اتشالوا (webOS مش بيدي للتطبيق يظبطهم)، والسكون بقى كتم + شاشة سودة وأي زرار بيرجّع الصورة. وسطر واحد فوق الإعدادات بيقول الحقيقة: الأذان مش هيشتغل والتطبيق مقفول. وكتالوج مجلس القرّاء اتقسّم: فهرس ١١ كيلو بدل ملف ٣.٣ ميجا، فأول فتح لشيخ بقى بدل ٧.٥ ثانية.",
                 "✔ 8.9.264:  ±١٠ ثانية اتصلحوا من الجذر: كان في مستمعين كيبورد بيتنافسوا على نفس الضغطة (واحد يزوّد وواحد ينقص)، فضل واحد بس. ولو المدة لسه مش معروفة الضغطة بتتنفّذ أول ما الصوت يجهز.",
                 "✔ 8.9.263:  زرار ±١٠ ثانية اتصلحوا: الشمال دايمًا ١٠ لورا واليمين ١٠ لقدام في العربي والإنجليزي، والأزرار مرتّبة من الشمال لليمين (اللي على الشمال هو اللي بيرجّع).",
@@ -36806,6 +36821,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.268: (LG) synced with Samsung 8.9.266 - minutes in the task time, the device clock and a real missed badge - plus everything from 8.9.267: the rows webOS cannot do are gone from the screen itself, brightness is a real app dimming layer over the wallpaper only, volume and mute are gone, sleep is mute plus a black picture, one line at the top of Settings states the adhan limit, and the Majlis catalogue ships split so a reciter opens in about a second instead of 7.5.",
                 "✔ 8.9.267: (LG) the rows webOS cannot do are gone from the screen itself - the root controls and their commands, the remote remapper, the per-input game mode, the child-time limits and the background child counter. Brightness is now a real app dimming layer over the wallpaper only, so no text pair loses contrast. Volume and mute are gone (webOS gives an app no control over them), sleep is mute plus a black picture and any key brings the picture back. One line at the top of Settings says the truth: the adhan does not play while the app is closed. The Majlis catalogue ships split - an 11 KB index instead of a 3.3 MB file - so a reciter opens in about a second instead of 7.5.",
                 "✔ 8.9.264:  the ±10 second buttons fixed at the root: two keyboard listeners were answering the same press (one adding, one taking away); now there is one. And a press made before the duration is known is kept and applied when the sound is ready.",
                 "✔ 8.9.263:  the ±10 second buttons are fixed: left is always ten seconds back and right ten forward, in Arabic and English alike, and the three buttons are laid out left to right so the one on the left is the one that goes back.",

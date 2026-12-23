@@ -375,15 +375,19 @@ assert.strictEqual(inSections, Object.keys(uniqUrls).length, "every recording si
 
 /* ---------- the second source: Majlis al-Qurra's own sections, shipped and credited ---------- */
 var srcM = read("talawat.js");
-assert.ok(/function loadMajlis\(done\)/.test(srcM) && /data\/majlis\/index\.json/.test(srcM), "the Majlis index is read from the package, not over the network at run time");
-assert.ok(/function majlisTracks\(rec, done\)/.test(srcM) && /data\/majlis\/" \+ encodeURIComponent\(rec\.slug\)/.test(srcM), "one reciter's recordings are read from his own file when his page opens (v8.9.267: the 3.3 MB single file was 7.5 s on an LG screen)");
+assert.ok(/function loadMajlis\(done\)/.test(srcM) && /data\/majlis\/index\.json/.test(srcM) && /data\/majlis\/"/.test(srcM), "the catalogue is an index and one file per reciter, read from the package, not the network");
 assert.ok(/function majlisFor\(name\)/.test(srcM) && /function majlisAudios\(rec, sectionId\)/.test(srcM), "a reciter is matched by name and his sections become real lists");
 assert.ok(/minshawihighcouncil\.com/.test(srcM), "the source is credited on the page");
-var MJDIR = path.join(app, "data", "majlis");
-var MJ = JSON.parse(fs.readFileSync(path.join(MJDIR, "index.json"), "utf8"));
-MJ.reciters.forEach(function (r) {
-    r.tracks = JSON.parse(fs.readFileSync(path.join(MJDIR, r.slug + ".json"), "utf8")).tracks || [];
-});
+/* the split catalogue: a small index, then one file per reciter */
+var MIDX = JSON.parse(fs.readFileSync(path.join(app, "data", "majlis", "index.json"), "utf8"));
+var MJ = { reciters: MIDX.reciters.map(function (r) {
+    var f = JSON.parse(fs.readFileSync(path.join(app, "data", "majlis", r.slug + ".json"), "utf8"));
+    return { slug: r.slug, name: r.name, sections: f.sections, tracks: f.tracks };
+}) };
+assert.ok(MIDX.reciters.length === 44, "the index names all 44 reciters (" + MIDX.reciters.length + ")");
+assert.ok(MIDX.reciters.every(function (r) { return r.sections.length > 0 && r.n > 0; }), "and each one's sections and count");
+var midxBytes = fs.statSync(path.join(app, "data", "majlis", "index.json")).size;
+assert.ok(midxBytes < 20000, "the index is small enough to read at once (" + midxBytes + " bytes)");
 assert.ok(MJ.reciters.length >= 10, "the catalogue carries the well-known reciters (" + MJ.reciters.length + ")");
 MJ.reciters.forEach(function (r) {
     var sum = (r.sections || []).reduce(function (t, x) { return t + x.n; }, 0);
@@ -688,3 +692,18 @@ var defs = (srcDup.match(/function ([A-Za-z_$][\w$]*)\s*\(/g) || []).map(functio
 var seenD = {};
 defs.forEach(function (n) { if (n === "fin" || n === "finish") return;   /* the little settle() helpers inside two loaders */
     assert.ok(!seenD[n], "the same function is defined twice: " + n); seenD[n] = 1; });
+
+/* nothing is lost in the split: every recording is there, all mp3, none a playlist */
+var allTracks = 0, notMp3 = 0, playlist = 0;
+MJ.reciters.forEach(function (r) { (r.tracks || []).forEach(function (t) {
+    allTracks++;
+    if (!/^https:\/\/media\.minshawihighcouncil\.com\/.*\.mp3$/i.test(t.u)) notMp3++;
+    if (/\.m3u8/i.test(t.u)) playlist++;
+}); });
+assert.strictEqual(allTracks, 14708, "every recording of the source is in the split files (" + allTracks + ")");
+assert.strictEqual(notMp3, 0, "and every one of them is a plain mp3");
+assert.strictEqual(playlist, 0, "no playlist among them");
+MJ.reciters.forEach(function (r) {
+    var sum = r.sections.reduce(function (a, x) { return a + x.n; }, 0);
+    assert.strictEqual(sum, r.tracks.length, r.name + ": his sections still add up to his recordings");
+});

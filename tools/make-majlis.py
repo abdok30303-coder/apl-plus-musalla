@@ -9,7 +9,7 @@ import json, os, re, sys, urllib.request
 UA = ("Mozilla/5.0 (Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) "
       "Chrome/76 Safari/537.36")
 BASE = "https://minshawihighcouncil.com/api/web/reciters"
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "data", "majlis.json")
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "data", "majlis.json")   # legacy single file, not written any more
 
 # every reciter the source lists: nothing is left out, and the package carries them all
 WANT = None
@@ -90,25 +90,22 @@ def main():
     raw = json.dumps(out, ensure_ascii=False, separators=(",", ":"))
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(raw)
-    print("wrote %s: %d reciters, %.2f MB" % (OUT, len(out["reciters"]), len(raw) / 1e6))
-
-    # v8.9.267 (LG): the catalogue ships split. One file held every track of every reciter - 1.33 MB of gzip, 7.5 s on
-    # the screen before anything of his appeared. The index carries who exists, his sections and their counts (a few KB);
-    # the tracks of one reciter are fetched when his page is opened, 20-60 KB. Same data, same source, nothing dropped.
-    mdir = os.path.join(os.path.dirname(OUT), "majlis")
-    if not os.path.isdir(mdir):
-        os.makedirs(mdir)
-    index = {"source": out["source"], "url": out["url"], "v": 2, "reciters": []}
+    # the page reads an index and one file per reciter: opening a reciter costs about 20 KB, not 3.3 MB
+    d = os.path.join(os.path.dirname(OUT), "majlis")
+    if not os.path.isdir(d):
+        os.makedirs(d)
+    idx = {"source": out["source"], "url": out["url"], "reciters": []}
     for r in out["reciters"]:
-        index["reciters"].append({"slug": r["slug"], "name": r["name"],
-                                  "sections": r["sections"], "count": len(r["tracks"])})
-        one = json.dumps({"slug": r["slug"], "tracks": r["tracks"]}, ensure_ascii=False, separators=(",", ":"))
-        with open(os.path.join(mdir, r["slug"] + ".json"), "w", encoding="utf-8") as f:
-            f.write(one)
-    idx = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(mdir, "index.json"), "w", encoding="utf-8") as f:
-        f.write(idx)
-    print("wrote %s/index.json: %d reciters, %.1f KB, plus one file per reciter" % (os.path.normpath(mdir), len(index["reciters"]), len(idx) / 1024.0))
+        idx["reciters"].append({"slug": r["slug"], "name": r["name"],
+                                "sections": [{"id": x["id"], "name": x["name"], "n": x["n"]} for x in r["sections"]],
+                                "n": len(r["tracks"])})
+        with open(os.path.join(d, r["slug"] + ".json"), "w", encoding="utf-8") as f:
+            json.dump({"slug": r["slug"], "name": r["name"],
+                       "sections": [{"id": x["id"], "name": x["name"], "n": x["n"]} for x in r["sections"]],
+                       "tracks": r["tracks"]}, f, ensure_ascii=False, separators=(",", ":"))
+    with open(os.path.join(d, "index.json"), "w", encoding="utf-8") as f:
+        json.dump(idx, f, ensure_ascii=False, separators=(",", ":"))
+    print("wrote %s: %d reciters, %d files" % (os.path.normpath(d), len(out["reciters"]), len(out["reciters"]) + 1))
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ var GUARDS = {
     "app/js/backup.js": ["function isLG()"],
     "app/js/updater.js": ["isLG()", "lg-repo", "staged-no-manifest"],
     "app/js/launcher.js": ["v8.9.208 (LG)"],
-    "app/js/talawat.js": ["function majlisTracks(rec, done)"]            // 8.9.267: the majlis catalogue ships split, one file per reciter
+    "app/js/talawat.js": ["function majlisFull(rec, cb)"]            // 8.9.267: the majlis catalogue ships split, one file per reciter
 };
 
 var missing = [];

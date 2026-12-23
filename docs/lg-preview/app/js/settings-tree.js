@@ -663,7 +663,55 @@
         };
     }
 
-    function build() { return enTree(build0()); }
+    /* v8.9.267 (LG): five rows on this screen promise something webOS cannot do, so on LG they are not built at all -
+       not hidden behind a "not available" line. The child time counter stops the moment the child leaves the launcher,
+       the remote-button remap, the per-input game mode and everything under Vetro Root Controls (root daemon, safe
+       restore, /tmp clean-up, background alerts) all need root or a background service that webOS does not give an app.
+       Samsung keeps every one of them. */
+    /* the Vetro menu itself stays - the alert check and the in-app adhan test inside it do work on LG - but its name
+       promises root it cannot deliver, so on LG it is renamed to what is left in it. */
+    var LG_VETRO = ["Vetro Root Controls", "\u062e\u064a\u0627\u0631\u0627\u062a \u0631\u0648\u062a \u0627\u0644\u0634\u0627\u0634\u0629 (Vetro)"];
+    var LG_VETRO_NAME = { ar: "\u0641\u062d\u0635 \u0627\u0644\u062a\u0646\u0628\u064a\u0647 \u0648\u0627\u0644\u0623\u0630\u0627\u0646",
+                         en: "Alert & Adhan check" };
+    var LG_GONE = [
+        "Game Mode", "\u0648\u0636\u0639 \u0627\u0644\u0644\u0639\u0628",
+        "Game Mode on HDMI", "\u0648\u0636\u0639 \u0627\u0644\u0644\u0639\u0628 \u0639\u0644\u0649 HDMI",
+        "Kid Mode Limits", "\u0642\u064a\u0648\u062f \u0648\u0636\u0639 \u0627\u0644\u0637\u0641\u0644"
+    ];
+    function lgPrune(node) {
+        if (Array.isArray(node)) {
+            var out = [];
+            for (var i = 0; i < node.length; i++) {
+                var n = lgPrune(node[i]);
+                if (!n) continue;
+                if (n.label && LG_GONE.indexOf(String(n.label)) >= 0) continue;
+                /* Volume and Mute write through Samsung's tvaudiocontrol. webOS has no such call for an app: the rows
+                   moved the number on screen and the sound never changed. */
+                if (n.type === "volume" || n.type === "mute") continue;
+                /* v8.9.267 (LG): a row marked by vetro() needs root on the screen. On LG the command behind it answers
+                   "Not on this screen (LG)" - so the row is not built. vetroUnlessLG rows stay: they work here. */
+                if (n.vetro === true) continue;
+                /* a submenu whose every row was one of those (Gaming, after Game Mode goes) is not left standing empty */
+                if (n.children && n.children.length === 0) continue;
+                out.push(n);
+            }
+            return out;
+        }
+        if (!node || !node.children) return node;
+        var c = {}, k;                       /* a copy: the tree build0 made stays untouched for the Samsung path */
+        for (k in node) if (Object.prototype.hasOwnProperty.call(node, k)) c[k] = node[k];
+        c.children = lgPrune(node.children);
+        if (c.label && LG_VETRO.indexOf(String(c.label)) >= 0) c.label = APL.lang === "ar" ? LG_VETRO_NAME.ar : LG_VETRO_NAME.en;
+        return c;
+    }
+    /* v8.9.267 (LG): the one line about the adhan that has to be read before it is relied on. */
+    function lgAlertNote() {
+        return info(APL.lang === "ar"
+            ? "\u0639\u0644\u0649 \u062a\u0644\u0641\u0632\u064a\u0648\u0646\u0627\u062a LG\u060c \u0627\u0644\u0623\u0630\u0627\u0646 \u0645\u0634 \u0647\u064a\u0634\u062a\u063a\u0644 \u0648\u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0645\u0642\u0641\u0648\u0644. \u0645\u0627 \u062a\u0639\u062a\u0645\u062f\u0634 \u0639\u0644\u0649 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0644\u0648\u062d\u062f\u0647 \u0641\u064a \u0645\u0648\u0627\u0639\u064a\u062f \u0627\u0644\u0635\u0644\u0627\u0629."
+            : "On LG TVs the adhan does not play while the app is closed. Do not rely on the app alone for prayer times.",
+            function () { return ""; });
+    }
+    function build() { var t = enTree(build0()); return global.IS_WEBOS ? lgPrune(t) : t; }
     function build0() {
         var apps = ((APL.allApps && APL.allApps()) || []).filter(function (a) { return !a.virtual; });
         /* The language is fixed when the launcher starts (i18n.js): changing it reloads the launcher. */
@@ -673,6 +721,9 @@
 
             action(APL.t("Control Center"), function () { APL.settings.close(); APL.controlCenter.open(); },
                 APL.t("Also opens with the play/pause button on the remote, or by holding Home."), "sliders"),
+
+            /* v8.9.267 (LG): top of Settings, so nobody counts on an adhan the screen cannot deliver. */
+            global.IS_WEBOS ? lgAlertNote() : null,
 
             /* -------- Appearance -------- */
             menu(APL.t("Appearance"), "sun", [
