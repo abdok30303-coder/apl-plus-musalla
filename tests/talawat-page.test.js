@@ -269,7 +269,7 @@ assert.ok(/pauseTalawat/.test(pa) && /out\.push\("talawat"\)/.test(pa), "the adh
 var srcT = read("talawat.js");
 assert.ok(!/inset\s*:/.test(srcT.replace(/box-shadow[^"]*/g, "")), "no `inset` shorthand anywhere: Tizen's Chromium ignores it and the overlay would be zero-sized");
 assert.ok(/b\.style\.position = "fixed"/.test(srcT) && /b\.style\.zIndex = "2147483000"/.test(srcT), "the overlay carries its own geometry and its own z-index inline");
-assert.ok(/document\.body\.appendChild\(b\)/.test(srcT), "the overlay is a child of the body, not of the page");
+assert.ok(/\(box \|\| document\.body\)\.appendChild\(b\)/.test(srcT) && !/document\.body\.appendChild\(b\)/.test(srcT), "the overlay is a child of the page, so it can never outlive it");
 assert.ok(!/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "no diagnostic line on a healthy screen");
 assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(srcT), "OK opens the reels on the keydown itself, with no keyup to wait for");
 assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out, and the error line is the only diagnostic shown");
@@ -326,12 +326,115 @@ assert.ok(/reelNudge\(step \* 10\)/.test(read("talawat.js")), "the remote's side
 assert.ok(!/tlw-reel__scr--c/.test(read("talawat.js")) && !/tlw-reel__scr--d/.test(read("talawat.js")), "no four fixed columns: only two faint scratches");
 assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
 
+/* ---------- a section is never added twice ---------- */
+assert.strictEqual(P.__majlisKind("المصحف المجوّد"), "mujawad", "the mujawwad section is recognised");
+assert.strictEqual(P.__majlisKind("المصحف المرتل نسخة البكر الأصلية"), "", "the first recordings have no Tilawah twin: their own section");
+assert.strictEqual(P.__majlisKind("المرتل الثاني للإذاعة السعودية"), "", "the Saudi radio murattal keeps its own section too");
+assert.strictEqual(P.__majlisKind("محافل خارجية وحفلات"), "mahafil", "assemblies are recognised");
+assert.strictEqual(P.__majlisKind("التلاوات الإذاعية المتفرقة"), "radio", "radio recitations are recognised");
+assert.strictEqual(P.__majlisKind("ابتهالات الاستوديو"), "ibtihal", "studio supplications are recognised");
+assert.strictEqual(P.__majlisKind("تلاوات المصحف المجوّد الرياعي"), "", "the four-part recitation has no Tilawah twin, so it stays a section of its own");
+assert.ok(/function addMajlisSections\(v, m\)/.test(read("talawat.js")) && /host\.list = \(host\.list \|\| \[\]\)\.concat\(list\)/.test(read("talawat.js")), "the extra recordings go into the section he already has, and nothing is counted twice");
+assert.strictEqual(P.__majlisSecs("28:57"), 1737, "the second source's mm:ss length becomes seconds");
+assert.strictEqual(P.__majlisSecs("01:02:03"), 3723, "and hh:mm:ss too");
+
+/* the merge itself, on a made-up reciter: two sections in, still two sections out */
+var fv = { sections: [
+    { key: "mujawad", label: "المصحف المجوّد", n: 2, list: [{ id: "t1", title: "سورة الفاتحة", surahs: [{ id: 1 }] }, { id: "t2", title: "سورة البقرة", surahs: [{ id: 2 }] }] },
+    { key: "radio", label: "التلاوات الإذاعية المتفرقة", n: 1, list: [{ id: "t3", title: "برنامج نور", surahs: [] }] }
+] };
+var fm = { name: "قارئ تجريبي", sections: [
+    { id: "mujawwad", name: "المصحف المجوّد", n: 3 },
+    { id: "bakr", name: "المصحف المرتل نسخة البكر الأصلية", n: 1 },
+    { id: "radio", name: "التلاوات الإذاعية المتفرقة", n: 2 }
+], tracks: [
+    { s: "mujawwad", n: 1, t: "سورة الفاتحة", u: "https://media.example/a.mp3", d: "00:30" },
+    { s: "mujawwad", n: 3, t: "سورة آل عمران", u: "https://media.example/b.mp3", d: "28:57" },
+    { s: "bakr", n: 1, t: "الفاتحة - نسخة البكر", u: "https://media.example/c.mp3", d: "01:02:03" },
+    { s: "radio", n: 0, t: "برنامج نور", u: "https://media.example/d.mp3", d: "10:00" },
+    { s: "radio", n: 0, t: "حديث الإذاعة", u: "https://media.example/e.mp3", d: "05:00" }
+] };
+P.__addMajlisSections(fv, fm);
+assert.strictEqual(fv.sections.length, 3, "the two sources' two matching sections stay one each, and only the first recordings is new (" + fv.sections.length + ")");
+assert.strictEqual(fv.sections[0].key, "mujawad", "the mujawwad recordings land in the section Tilawah already made");
+assert.strictEqual(fv.sections[0].n, 3, "his two plus the one that is really new - the repeated surah 1 is not counted again (" + fv.sections[0].n + ")");
+assert.strictEqual(fv.sections[1].n, 2, "the radio section keeps its own and takes only the new one, not the programme it already had (" + fv.sections[1].n + ")");
+assert.strictEqual(fv.sections[2].label, "المصحف المرتل نسخة البكر الأصلية", "the first recordings gets its own section");
+assert.strictEqual(fv.sections[2].list[0].duration, 3723, "and its length is in seconds like every other recording");
+var inSections = fv.sections.reduce(function (n, s) { return n + s.list.length; }, 0);
+var uniqUrls = {}, uniqTitles = {};
+fv.sections.forEach(function (s) { s.list.forEach(function (a) {
+    var lk = a.original_url || a.id;
+    assert.ok(!uniqUrls[lk], "a link appears once: " + lk);
+    uniqUrls[lk] = 1;
+    var k = a.title + "|" + ((a.surahs[0] || {}).id || "");
+    assert.ok(!uniqTitles[k], "a recording appears once by name and surah: " + k);
+    uniqTitles[k] = 1;
+}); });
+assert.strictEqual(inSections, Object.keys(uniqUrls).length, "every recording sits in exactly one section, and the sections are the whole");
+
+/* ---------- the second source: Majlis al-Qurra's own sections, shipped and credited ---------- */
+var srcM = read("talawat.js");
+assert.ok(/function loadMajlis\(done\)/.test(srcM) && /js\/majlis-data\.js/.test(srcM), "the Majlis catalogue is loaded from the package as a script, not read over the network at run time");
+assert.ok(/function majlisFor\(name\)/.test(srcM) && /function majlisAudios\(rec, sectionId\)/.test(srcM), "a reciter is matched by name and his sections become real lists");
+assert.ok(/minshawihighcouncil\.com/.test(srcM), "the source is credited on the page");
+var MJ = JSON.parse(fs.readFileSync(path.join(app, "js", "majlis-data.js"), "utf8").replace(/^[\s\S]*?window\.APL_MAJLIS = /, "").replace(/;\s*$/, ""));
+assert.ok(MJ.reciters.length >= 10, "the catalogue carries the well-known reciters (" + MJ.reciters.length + ")");
+MJ.reciters.forEach(function (r) {
+    var sum = (r.sections || []).reduce(function (t, x) { return t + x.n; }, 0);
+    assert.ok(r.sections.length > 0 && sum > 0, r.name + " has sections with counts");
+    assert.ok((r.tracks || []).every(function (t) { return /^https:\/\/media\./.test(t.u); }), r.name + " every track has a media link");
+    assert.strictEqual(sum, (r.tracks || []).length, r.name + ": the section counts add up to his tracks (" + sum + " of " + (r.tracks || []).length + ")");
+});
+var taha = MJ.reciters.filter(function (r) { return /الفشني/.test(r.name); })[0];
+assert.ok(taha && taha.sections.some(function (s) { return /ابتهال/.test(s.name); }), "Taha al-Fashni finally has a supplication section, from the second source");
+
+/* the real catalogue carries the whole source, and nothing repeats inside a reciter */
+assert.strictEqual(MJ.reciters.length, 44, "all 44 reciters of the second source are in the package (" + MJ.reciters.length + ")");
+var dupUrls = 0, dupTitles = 0, trackTotal = 0, secTotal = 0;
+MJ.reciters.forEach(function (r) {
+    var u = {};
+    trackTotal += (r.tracks || []).length;
+    secTotal += (r.sections || []).length;
+    (r.tracks || []).forEach(function (t) {
+        if (u[t.u]) dupUrls++;
+        u[t.u] = 1;
+    });
+    (r.sections || []).forEach(function (sec) {
+        var tt = {};
+        (r.tracks || []).forEach(function (t) {
+            if (t.s !== sec.id) return;
+            var k = t.t + "|" + t.n;
+            if (tt[k]) dupTitles++;
+            tt[k] = 1;
+        });
+    });
+});
+assert.strictEqual(dupUrls, 0, "no reciter carries the same link twice");
+assert.strictEqual(dupTitles, 0, "no section carries the same recording twice by name and surah");
+assert.strictEqual(secTotal, 130, "his sections are all there (" + secTotal + ")");
+assert.ok(trackTotal > 14000, "the whole catalogue is there (" + trackTotal + " recordings)");
+
+
 /* ---------- no function is defined twice: the last definition silently wins ---------- */
 var names = (read("talawat.js").match(/function [A-Za-z_][A-Za-z0-9_]*/g) || []).map(function (x) { return x.slice(9); });
 var counts = {};
 names.forEach(function (n) { counts[n] = (counts[n] || 0) + 1; });
 var twice = Object.keys(counts).filter(function (n) { return counts[n] > 1 && n !== "fin" && n !== "finish"; });
 assert.deepStrictEqual(twice, [], "no top-level function is defined twice, got " + twice.join(", "));
+
+/* ---------- leaving the reels leaves the sound playing ---------- */
+var srcClose = read("talawat.js");
+var closeBody = srcClose.slice(srcClose.indexOf("function closeReel()"), srcClose.indexOf("function closeReel()") + 700);
+assert.ok(closeBody.indexOf("stopAudio()") < 0, "closing the reels does not stop the sound");
+assert.ok(/leftPlaying = !!\(audio && !audio\.paused\)/.test(closeBody), "the page remembers that the recitation was left playing");
+
+/* ---------- the reels take their own keys, and ten seconds means ten seconds ---------- */
+assert.ok(/b\.addEventListener\("keydown", reelKey, true\)/.test(read("talawat.js")), "the screen listens for its own keys, not only the page under it");
+assert.ok(/function reelKey\(e\)/.test(read("talawat.js")) && /reelNudge\(-10\)/.test(read("talawat.js")) && /reelNudge\(10\)/.test(read("talawat.js")), "left and right move ten seconds on the screen's own handler");
+assert.ok(/reelToggle\(\)/.test(read("talawat.js")) && /audio\.paused/.test(read("talawat.js")), "OK really toggles play and pause");
+assert.ok(/audio\.currentTime = t/.test(read("talawat.js")), "the nudge writes the audio element's own clock");
+assert.ok(/el2\.addEventListener\("play", reelPaintState\)/.test(read("talawat.js")), "the play state follows the sound's own events");
 
 /* ---------- one container, one renderer ---------- */
 var srcOne = read("talawat.js");
@@ -455,3 +558,33 @@ assert.ok(/function paintReciterWindow\(f\)/.test(src) && /var WIN = 19/.test(sr
 P.close();
 
 console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; letters from the real names; lazy-loaded");
+
+/* ---------- the mihrab: no recitation screen ever stands over it ---------- */
+var srcMih = read("talawat.js");
+assert.ok(!/document\.body\.appendChild\(b\)/.test(srcMih) && /\(box \|\| document\.body\)\.appendChild\(b\)/.test(srcMih), "the reels go inside the page, never on the body: closing the page takes them with it");
+assert.ok(/\(box \|\| document\.body\)\.appendChild\(d\)/.test(srcMih), "the error screen goes inside the page too");
+assert.ok(/function closeReels\(\)/.test(srcMih) && /closeReels: closeReels/.test(srcMih), "the screen saver can close the reels from outside");
+assert.ok(/function reelsOpen\(\) \{[\s\S]{0,420}?document\.documentElement\.contains\(REEL\.box\)/.test(srcMih), "a reel screen that is no longer in the document is not \"open\": the screen saver is never blocked by a stale flag");
+var srcSav = read("screensaver.js");
+var startBody = srcSav.slice(srcSav.indexOf("function start(opts)"), srcSav.indexOf("function stop()"));
+assert.ok(/APL\.talawat\.closeReels/.test(startBody), "any screen saver, the mihrab included, closes the reels the moment it starts");
+var cssSaver = read("../css/launcher.css");
+var zSaver = parseInt((cssSaver.match(/\.saver \{[\s\S]{0,600}?z-index:\s*(\d+)/) || [])[1], 10);
+assert.ok(zSaver > 9000, "the screen saver stands over every page (z-index " + zSaver + ", a page is 9000)");
+assert.ok(zSaver < 2147483000, "and under the adhan screen, which must still show over it");
+var cssCustom = read("../css/custom.css");
+assert.ok(/body\.screensaver-active \.tlw-reel/.test(cssCustom) && /body\.mihrab-active \.tlw-reel/.test(cssCustom) && /display: none !important/.test(cssCustom), "a reel layer left anywhere is hidden while the screen saver or the mihrab is up");
+
+/* ---------- a Majlis track has no timing, so it never shows a verse ---------- */
+var srcM2 = read("talawat.js");
+var runBody = srcM2.slice(srcM2.indexOf("function reelRun(a, who)"), srcM2.indexOf("function reelPaintWork"));
+assert.ok(/if \(a\.majlis\) \{[\s\S]{0,320}?REEL\.mode = "vinyl"/.test(runBody), "a Majlis recording goes to the record screen, never to a verse");
+assert.ok(/if \(a\.majlis\) \{[\s\S]{0,320}?reelVinyl\(a, who\)[\s\S]{0,120}?return;/.test(runBody), "and it returns before the text path can run");
+assert.ok(runBody.indexOf("if (a.majlis)") < runBody.indexOf("reelPaint(T("), "the guard comes before the first verse is painted");
+var MJ2 = MJ.reciters;
+var noTiming = 0, withTiming = 0;
+MJ2.forEach(function (r) { (r.tracks || []).forEach(function (t) {
+    if (t.timings || t.segments || t.ayahTimes || t.times) withTiming++; else noTiming++;
+}); });
+assert.strictEqual(withTiming, 0, "no track in the package carries ayah timings, so none may show a verse");
+assert.ok(noTiming > 14000, "every one of the " + noTiming + " Majlis recordings is in the record mode");
