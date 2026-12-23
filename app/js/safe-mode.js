@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.242:  في الريلز، زرار التشغيل/الإيقاف (⏯) بيعيد ضبط المزامنة التقديرية على الوقت الحالي — لو القارئ أعاد آية والتقدير سبق، ضغطة واحدة ترجّعه مكانه. والقراء اللي ليهم ملف لكل آية (٤٢) بيتشغّلوا آية بآية، فمفيش تقدير ولا انزياح عندهم أصلاً.",
                 "✔ 8.9.241:  سطر التشخيص «REELS ok» اتشال من شاشة الريلز — مفيش أي كلام تشخيص في الحالة العادية، و«REELS error: …» بس هو اللي بيظهر لو حصل خطأ فعلي.",
                 "✔ 8.9.240:  ◀▶ على شريط التابات بيتنقّل بين التابات ويفضل على الشريط (فالضغطة اللي بعدها بتنقل تاني)، و◀▶ جوه أي قايمة عمود واحدة مابيعملش سكرول رأسي خالص — القفزة ٨ صفوف اتشالت. ومعاها اختبار إجباري بيحاكي الأسهم على الشريط والقايمة.",
                 "✔ 8.9.239:  مؤثرات الشاشة القديمة رجعت تبان: الطبقات بقت بترتيب واضح (خلفية معتمة ٠، صورة المصحف ١، الحبيبات والوميض والخدوش ٢، الفينييت والتعريق ٣، النص ٤، الشريط ٥)، والحبيبات والوميض بقوا أقوى شوية والحركة مضمونة الشغل. ومطابقة القراء مع everyayah اتظبطت (المنشاوي والحصري وعبدالباسط والبنا والطبلاوي والعجمي…)، فاللي عنده ملف آية بآية بيتشغّل بيه — مزامنة مضبوطة ١٠٠٪.",
@@ -272,6 +273,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.242:  in the reels, the play/pause key (⏯) puts the estimated timing back on the clock - if the reciter repeats a verse and the estimate ran ahead, one press brings it back. Reciters with a file per ayah (42) play ayah by ayah, so they have no estimate and no drift at all.",
                 "✔ 8.9.241:  the REELS ok diagnostic line is gone from the reels screen - nothing diagnostic shows in the ordinary case, and only REELS error: … appears if something really fails.",
                 "✔ 8.9.240:  ◀▶ on the tab strip walks the tabs and stays on the strip, so the next press walks again, and ◀▶ inside any one-column list no longer scrolls vertically at all - the eight-row leap is gone. A mandatory test simulates the arrows on the strip and in the list.",
                 "✔ 8.9.239:  the old-film effects are back on screen: the layers now carry a clear order (solid base 0, mushaf picture 1, grain, flicker and scratches 2, vignette and bars 3, text 4, controls 5), the grain and flicker are a little stronger and their animation is pinned on. And the reciter match against everyayah is fixed (El-Minshawi, El-Husary, Abdul Basit, El-Banna, El-Tablawi, El-Ajmy…), so anyone with a file per ayah plays that way - exact timing.",

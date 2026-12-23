@@ -1908,7 +1908,12 @@
 
         if (REEL) {
             if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { closeReel(); return; }
-            if (c === K.ENTER || c === 10252 || c === 415) { if (audio) { try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {} } return; }
+            if (c === K.ENTER || c === 10252 || c === 415) {
+                if (audio) { try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {} }
+                /* the media key also re-syncs the estimate to the clock, for when the reciter repeats a verse */
+                if (REEL && REEL.mode !== "exact") { estPlan(REEL.ayah - 1); if (APL.toast) APL.toast(T("تم ضبط المزامنة على الوقت الحالي", "Timing re-synced to the current time"), true); }
+                return;
+            }
             var step = (c === K.RIGHT) !== ar() ? 1 : -1;
             if (c === K.LEFT || c === K.RIGHT) { reelSeek(REEL.ayah + step); return; }
             return;

@@ -317,6 +317,10 @@ assert.strictEqual(P.__workName({ title: "تسجيل عادي", duration: 900 })
 assert.ok(/function reelPaintWork\(name\)/.test(read("talawat.js")) && /reelPaintWork\(REEL\.work\)/.test(read("talawat.js")), "the work's name is painted on its own, with no ayah marker");
 assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no verse and no seeking over a work");
 
+/* ---------- the estimate can be put back on the clock by hand ---------- */
+assert.ok(/estPlan\(REEL\.ayah - 1\)/.test(read("talawat.js")) && /Timing re-synced/.test(read("talawat.js")), "the media key re-syncs the estimate to the audio clock");
+assert.ok(/if \(r\.mode === "exact"\) \{ reelExact\(n\); return; \}/.test(read("talawat.js")), "a reciter with a file per ayah plays that file: nothing to drift");
+
 /* ---------- the reels are opaque, focused, and one Back leaves them ---------- */
 var srcR = read("talawat.js");
 assert.ok(/tlw-reel__base/.test(srcR) && /base\.style\.background = "#0a0a0c"/.test(srcR), "a solid base layer first: the page never shows through the reels");
