@@ -652,7 +652,11 @@
     var LG_GONE = [
         "Game Mode", "\u0648\u0636\u0639 \u0627\u0644\u0644\u0639\u0628",
         "Game Mode on HDMI", "\u0648\u0636\u0639 \u0627\u0644\u0644\u0639\u0628 \u0639\u0644\u0649 HDMI",
-        "Kid Mode Limits", "\u0642\u064a\u0648\u062f \u0648\u0636\u0639 \u0627\u0644\u0637\u0641\u0644"
+        "Kid Mode Limits", "\u0642\u064a\u0648\u062f \u0648\u0636\u0639 \u0627\u0644\u0637\u0641\u0644",
+        /* v8.9.271 (LG): the USB wallpaper row reads the stick through tizen.filesystem (listStorages + resolve +
+           copy). webOS gives an app no way to enumerate or read removable storage without root - the shim answers
+           "no filesystem here" - so on LG the row is not built rather than offered and refused. */
+        "Use a Picture from a USB Stick", "\u0627\u0633\u062a\u062e\u062f\u0645 \u0635\u0648\u0631\u0629 \u0645\u0646 \u0641\u0644\u0627\u0634\u0629 USB"
     ];
     function lgPrune(node) {
         if (Array.isArray(node)) {
@@ -785,6 +789,23 @@
                         [["", APL.t("Automatic (rotating)")]].concat(APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : [])
                         .concat([["custom", APL.t("My own picture (internet link)")]]),
                         APL.t("Pick one of the pictures inside the launcher to keep it on the Home Screen, or leave Automatic to rotate them.")),
+                    /* v8.9.270: a picture off a USB stick is copied onto the TV first, then used as the wallpaper */
+                    action(APL.t("Use a Picture from a USB Stick"), function () {
+                        if (!APL.usbWall) { APL.toast(APL.t("USB wallpapers are not available in this build")); return; }
+                        if (!APL.usbWall.storages().length) { APL.toast(APL.t("No USB stick is connected"), true); return; }
+                        APL.usbWall.scan(APL.usbWall.storages()[0], function (files) {
+                            if (!files.length) { APL.toast(APL.t("No JPG or PNG pictures on the stick (8 MB at most)"), true); return; }
+                            var names = files.slice(0, 6).map(function (e, i) { return (i + 1) + ") " + e.name; }).join("\n");
+                            APL.alert({
+                                title: APL.t("Use a Picture from a USB Stick"),
+                                message: APL.t("The first picture on the stick is copied onto the TV, and the wallpaper becomes that copy - the stick can then be removed. Pictures: {n}.", { n: files.length }) + "\n\n" + names,
+                                buttons: [
+                                    { label: APL.t("Use the first one"), run: function () { APL.usbWall.choose(0, function () {}); } },
+                                    { label: APL.t("Cancel") }
+                                ]
+                            });
+                        });
+                    }, APL.t("JPG or PNG, up to 8 MB. The picture is copied to the TV, so pulling the stick out later changes nothing."), "photo"),
                     action(APL.t("Set My Own Picture Link"), function () { askWallpaperUrl(); },
                         APL.t("Paste the web address (https://...) of a picture. It is used only after it loads, and Choose a Background must be set to My own picture."), "photo"),
                     choice(APL.t("Change Every"), "wallpaperEvery", [[5, "5"], [10, "10"], [15, "15"], [30, "30"]],
