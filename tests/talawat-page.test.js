@@ -634,3 +634,9 @@ assert.ok(/\{ id: "munshids", ar: "ابتهالات وتواشح"/.test(srcIbt),
 assert.ok(/function openMunshid\(r\) \{[\s\S]{0,400}?majlis: 1/.test(srcIbt), "every supplication opens with the Majlis flag, so it can never take the verse path");
 assert.ok(!/drawReciters[\s\S]{0,200}ibtList/.test(srcIbt), "the munshids are not mixed into the reciters' grid");
 assert.ok(/archive\.org/.test(srcIbt) && /minshawihighcouncil\.com/.test(srcIbt) && /tilawah\.net/.test(srcIbt), "one source line names all three sources");
+
+/* a munshid who already has a supplication section keeps one list, not two */
+var srcMerge = read("talawat.js");
+assert.ok(/function ibtWithMajlis\(name, list\)/.test(srcMerge) && /majlisKind\(sec\.name\) !== "ibtihal"/.test(srcMerge), "his Majlis supplications join his archive.org recordings in one list");
+assert.ok(/if \(\(k && seen\[k\]\) \|\| \(kt && seenT\[kt\]\)\) return;/.test(srcMerge), "and the same recording is not listed twice");
+assert.ok(!/sections\.push/.test(srcMerge.slice(srcMerge.indexOf("function ibtWithMajlis"), srcMerge.indexOf("function openMunshid"))), "no new section is made for a munshid who already has one");

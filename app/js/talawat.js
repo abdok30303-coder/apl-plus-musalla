@@ -2209,7 +2209,7 @@
         l.forEach(function (r) {
             var row = el("div", "aplx-row tlw-row",
                 '<span class="tlw-main"><span class="tlw-name">' + esc(r.name) + "</span>" +
-                '<span class="tlw-sub">' + dg(r.tracks.length) + " " + T("ابتهال وتوشيح", "supplications") + "</span></span>" +
+                '<span class="tlw-sub">' + dg(ibtWithMajlis(r.name, r.tracks).length) + " " + T("ابتهال وتوشيح", "supplications") + "</span></span>" +
                 '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
             var run = function () { openMunshid(r); };
             row.addEventListener("click", run);
@@ -2219,10 +2219,37 @@
         });
         paintFoot();
     }
+    /* a munshid who already has a supplication section in the second source keeps ONE list here:
+       the archive.org recordings join his own, and the same recording never appears twice */
+    function ibtWithMajlis(name, list) {
+        var m = majlisFor(name), extra = [];
+        if (m) {
+            (m.sections || []).forEach(function (sec) {
+                if (majlisKind(sec.name) !== "ibtihal") return;
+                extra = extra.concat(majlisAudios(m, sec.id));
+            });
+        }
+        var seen = {}, seenT = {};
+        var out = [];
+        (list || []).forEach(function (t) {
+            var k = t.u, kt = normAr(t.t || "") + "|" + (t.k || "");
+            if (k) seen[k] = 1;
+            if (kt) seenT[kt] = 1;
+            out.push(t);
+        });
+        extra.forEach(function (a) {
+            var k = audKey(a), kt = normAr(a.title || "") + "|";
+            if ((k && seen[k]) || (kt && seenT[kt])) return;
+            if (k) seen[k] = 1;
+            if (kt) seenT[kt] = 1;
+            out.push({ t: a.title, u: a.original_url, d: a.duration || 0, k: "ابتهال" });
+        });
+        return out;
+    }
     function openMunshid(r) {
         VIEW = { kind: "munshid", r: r };
         clearList(); st.items = [];
-        r.tracks.forEach(function (t) {
+        ibtWithMajlis(r.name, r.tracks).forEach(function (t) {
             addAudioRow({ id: "ibt-" + (t.u || "").slice(-24), title: t.t, duration: t.d || 0,
                           original_url: t.u, majlis: 1, kind: t.k || "" }, { name: r.name });
         });

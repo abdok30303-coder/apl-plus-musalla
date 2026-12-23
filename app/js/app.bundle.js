@@ -36082,6 +36082,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.261:  المبتهل اللي عنده قسم ابتهالات من مجلس القرّاء بقى له قسم واحد: تسجيلات أرشيف الإنترنت بتنضم جواه، من غير تكرار.",
                 "✔ 8.9.260:  قسم «ابتهالات وتواشح»: ٢٨ مبتهل و٢١٠ تسجيل من archive.org، قسم لوحده مش مخلوط بالقراء، أسطوانة بدون أي نص آية، والصوت stream مش محمّل في الحزمة.",
                 "✔ 8.9.259:  أزرار شاشة الريلز بقت دواير رفيعة ذهبية: زوج خطوط = شغال، مثلث = موقوف، من غير مربع ولا رقم. والتحكم بيختفي لوحده بعد ٣ ثواني ويرجع بأي زرار.",
                 "✔ 8.9.258:  تسجيلات مجلس القرّاء بتتفتح بالأسطوانة والاسم والتقدم بس — مفيش نص آية، لأن تايمنج الآيات مش متاح من المصدر، والآية في مكان غلط أسوأ من مفيش آية.  " +
@@ -36266,6 +36267,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.261:  a munshid who already has a supplication section from the Majlis source keeps one section: the archive.org recordings join it, with no repeat.",
                 "✔ 8.9.260:  a new «Supplications» section: 28 munshids and 210 recordings from archive.org, a section of its own (never mixed with the reciters), the record screen with no verse at all, and the sound streams - nothing is packed.",
                 "✔ 8.9.259:  the reels controls are thin gold circles now - two bars while it plays, a triangle while it is stopped, no box and no digit - and they fade away three seconds after the last press, back on any key.",
                 "✔ 8.9.258:  no verse on any path for a Majlis recording - the network list, search, the reciter page, favourites and the next track take the same road, and the guard runs before the first line of text.  " +
