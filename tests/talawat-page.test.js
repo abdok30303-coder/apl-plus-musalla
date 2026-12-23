@@ -329,10 +329,10 @@ assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows th
 assert.ok(/if \(REEL\) \{ closeReel\(\); \}/.test(read("talawat.js")), "a second press closes the first screen instead of stacking a new one over it");
 
 /* ---------- an unsynced recitation is a record and a bar, never a guessed verse ---------- */
-assert.ok(/function reelVinyl\(a, who\)/.test(read("talawat.js")) && /REEL\.mode = "vinyl"/.test(read("talawat.js")), "a reciter without a file per ayah gets the record screen");
+assert.ok(/function reelVinyl\(a, who\)/.test(read("talawat.js")) && /if \(!verses \|\| !verses\.length \|\| !rec\) \{ reelVinyl\(a, who\); return; \}/.test(read("talawat.js")), "a reciter without a file per ayah gets the record screen, and no verse is ever estimated");
 assert.ok(/tlw-reel__pfill/.test(read("talawat.js")) && /tlw-reel__disc/.test(read("talawat.js")) && /tlwSpin/.test(read("talawat.js")), "a progress bar and a turning record, both cheap CSS");
 assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound's own clock");
-assert.ok(/REEL\.rec = workName\(a\) \? null : reelRec\(who && who\.name\)/.test(read("talawat.js")), "the record shows only when the reciter has no file per ayah");
+assert.ok(!/r\.mode = "est"/.test(read("talawat.js")), "no estimated verses at all: the verse needs the file itself");
 
 /* ---------- the estimate can be put back on the clock by hand ---------- */
 assert.ok(/estPlan\(REEL\.ayah - 1\)/.test(read("talawat.js")) && /Timing re-synced/.test(read("talawat.js")), "the media key re-syncs the estimate to the audio clock");

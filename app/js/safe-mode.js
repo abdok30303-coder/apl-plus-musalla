@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.250:  شاشتين منفصلتين تمامًا في الريلز: التلاوة المتزامنة = نص آية + المشغّل بس (مفيش أي عنصر أسطوانة في الصفحة)، وغير المتزامنة = أسطوانة + اسم التلاوة والقارئ + المشغّل بس (مفيش أي نص آية). ومفيش آيات مقدّرة خلاص — النص بيتعرض بس لما يكون فيه ملف لكل آية.",
                 "✔ 8.9.249:  مؤثرات قدم طبيعية بدل الأعمدة: شيلنا الخدوش الأربعة، فضل خطين رفيعين شفافين بيلمعوا ويختفوا + حبيبات ناعمة + وميض + فينييت + سيبيا + اهتزاز بكسل واحد للصورة + شريط أفقي بطيء. و◀▶ في الريلز بقوا ±١٠ ثواني فعليًا، وأيقونات المشغّل بقت أسهم دائرية ذهبية رفيعة من غير مربعات. وحالة واحدة بس على الشاشة: الأسطوانة أو النص، مفيش تراكب.",
                 "✔ 8.9.248:  اسم قسم الابتهالات بقى «ابتهالات الاستوديو» زي تطبيق مجلس القراء.",
                 "✔ 8.9.247:  شاشة الريلز بقى فيها مشغّل واحد تحت في كل الحالات: ⏪ ١٠ ثواني · تشغيل/إيقاف · ١٠ ثواني ⏩ · وشريط تقدّم بيتحرك مع الصوت. والتلاوة غير المتزامنة بتعرض الأسطوانة واسم التلاوة والقارئ بس — مفيش نص آية ولا تراكب: حالة واحدة على الشاشة في المرة.",
@@ -280,6 +281,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.250:  two fully separate reels screens: a synced recitation is the verse and the player only (no record element in the page at all), an unsynced one is the record, the recording name and the reciter with the player only (no verse at all). Estimated verses are gone: text shows only where there is a file per ayah.",
                 "✔ 8.9.249:  natural old-film effects instead of columns: the four scratches are gone, leaving two faint thin ones that glint and fade, with soft grain, flicker, a vignette, sepia, a one-pixel drift and a slow horizontal bar. ◀▶ in the reels now move ten real seconds, and the player icons are thin gold circular arrows with no boxes. One state only on screen: the record or the verse, never both.",
                 "✔ 8.9.248:  the supplication section is named Studio supplications, as in the reference app.",
                 "✔ 8.9.247:  the reels screen now has one player underneath in both cases: ten seconds back, play/pause, ten seconds forward, and a seek bar that follows the sound. An unsynced recitation shows the record, the recording name and the reciter only - no verse text and no overlap: one state on screen at a time.",

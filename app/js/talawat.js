@@ -1375,19 +1375,11 @@
         };
         try { document.body.classList.add("reels-active"); } catch (eR) {}
         REEL.work = workName(a);
-        REEL.rec = workName(a) ? null : reelRec(who && who.name);
         buildReel();
         if (REEL.work) {
             /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
             REEL.name = REEL.work;
             reelPaintWork(REEL.work);
-            reelEst();
-            return;
-        }
-        if (!REEL.rec) {
-            /* no file per ayah for this reciter: the record, the progress and the name - no guessed verse */
-            REEL.mode = "vinyl";
-            reelVinyl(a, who);
             reelEst();
             return;
         }
@@ -1405,22 +1397,17 @@
             r.name = QURAN.meta.surahs[surah - 1][0];
             surahVerses(surah, function (verses) {
                 if (REEL !== r) return;
-                if (!verses || !verses.length) { r.mode = "vinyl"; reelVinyl(a, who); return; }   /* no text: the record, not an apology */
+                var rec = reelRec(r.who);
+                /* one screen only: the verse needs the surah, its text AND a file per ayah; anything less is the record */
+                if (!verses || !verses.length || !rec) { reelVinyl(a, who); return; }
                 r.verses = verses;
                 r.weights = verses.map(lettersOf);
                 r.count = verses.length;
                 r.ready = true;
                 if (r.whoEl) r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
-                var rec = reelRec(r.who);
-                if (rec) { r.rec = rec; r.mode = "exact"; reelExact(1); return; }
-                r.mode = "est";
-                if (audio) {
-                    if (!(r.dur > 0) && isFinite(audio.duration)) r.dur = audio.duration;
-                    estPlan(0);
-                    r.ayah = 1;
-                    if (r.nEl) r.nEl.textContent = dg(1) + " / " + dg(r.count);
-                    reelPaint(r.verses[0] || "", 1);
-                }
+                r.rec = rec;
+                r.mode = "exact";
+                reelExact(1);            /* the file itself says which ayah is being recited */
             });
         });
     }
@@ -1550,11 +1537,11 @@
         if (!r || !r.ayahEl) return;
         r.mode = "vinyl";
         r.stage = "vinyl";
-        if (r.ayahEl) { r.ayahEl.style.display = "none"; }      /* the verse layer is out of the way */
         if (r.vinylEl && r.vinylEl.parentNode) r.vinylEl.parentNode.removeChild(r.vinylEl);
         r.vinylEl = el("div", "tlw-reel__ayah");
         r.vinylEl.style.zIndex = "4";
         r.box.appendChild(r.vinylEl);
+        if (r.ayahEl) { r.ayahEl.innerHTML = ""; r.ayahEl.style.display = "none"; }   /* no verse element left behind */
         r.ayahEl = r.vinylEl;
         r.ayahEl.innerHTML = "";
         r.ayahEl.classList.add("tlw-reel__ayah--work");
