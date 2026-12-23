@@ -13,7 +13,7 @@
     "use strict";
     var APL = global.APL;
     if (!APL || !APL.sys || !APL.sys.profiles) return;
-    var EN = {"مقفول": "Off","8 م → 6 ص": "8 PM → 6 AM","9 م → 6 ص": "9 PM → 6 AM","10 م → 6 ص": "10 PM → 6 AM","10 م → 7 ص": "10 PM → 7 AM","خلص وقت النهاردة": "Today's time is up","وقت النوم": "Bedtime","وقت صلاة ": "Prayer time: ","استنى لحد ما الوقت يخلص أو كلّم ماما وبابا": "Wait until the time is over, or talk to mom and dad","باقي 5 دقايق على وقت النهاردة": "5 minutes left for today","التطبيق ده مش مسموح في وضع الطفل": "This app is not allowed in kid mode","مش مسموح": "Not allowed","للكبار بس": "Grown-ups only"," دقيقة": " min"," ساعة": " h","كل التطبيقات": "All apps"," تطبيق": " apps","قيود وضع الطفل": "Kid mode limits","التطبيقات المسموحة: ": "Allowed apps: ","حد الوقت اليومي: ": "Daily time limit: ","قفل وقت الصلاة: ": "Prayer-time lock: "," دقيقة بعد الأذان": " min after the adhan","قفل النوم: ": "Bedtime lock: ","صفّر عداد النهاردة": "Reset today's counter","خلاص": "Done","مفيش قايمة تطبيقات": "No app list available","الصفحة الجاية (": "Next page (","اسمح بكل التطبيقات": "Allow all apps","تطبيقات الطفل": "Kid apps","اضغط OK على التطبيق للسماح أو المنع": "Press OK on an app to allow or block it","بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ": "Works only while kid mode is on.\nNote: the Samsung buttons (Home / Source) are not locked.\nUsed today: "};
+    var EN = {"مقفول": "Off","8 م → 6 ص": "8 PM → 6 AM","9 م → 6 ص": "9 PM → 6 AM","10 م → 6 ص": "10 PM → 6 AM","10 م → 7 ص": "10 PM → 7 AM","خلص وقت النهاردة": "Today's time is up","وقت النوم": "Bedtime","وقت صلاة ": "Prayer time: ","استنى لحد ما الوقت يخلص أو كلّم ماما وبابا": "Wait until the time is over, or talk to mom and dad","باقي 5 دقايق على وقت النهاردة": "5 minutes left for today","التطبيق ده مش مسموح في وضع الطفل": "This app is not allowed in kid mode","مش مسموح": "Not allowed","للكبار بس": "Grown-ups only"," دقيقة": " min"," ساعة": " h","كل التطبيقات": "All apps"," تطبيق": " apps","قيود وضع الطفل": "Kid mode limits","التطبيقات المسموحة: ": "Allowed apps: ","حد الوقت اليومي: ": "Daily time limit: ","قفل وقت الصلاة: ": "Prayer-time lock: "," دقيقة بعد الأذان": " min after the adhan","قفل النوم: ": "Bedtime lock: ","صفّر عداد النهاردة": "Reset today's counter","خلاص": "Done","مفيش قايمة تطبيقات": "No app list available","الصفحة الجاية (": "Next page (","اسمح بكل التطبيقات": "Allow all apps","تطبيقات الطفل": "Kid apps","اضغط OK على التطبيق للسماح أو المنع": "Press OK on an app to allow or block it","بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ": "Works only while kid mode is on.\nNote: the Samsung buttons (Home / Source) are not locked.\nUsed today: ","بتشتغل بس و وضع الطفل شغال.\n": "Works only while kid mode is on.\n","تنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\n": "Note: the Samsung buttons (Home / Source) are not locked.\n","تنبيه: العدّاد بيمشي والتطبيق مفتوح بس (الشاشة دي مش بتدي التطبيق خدمة في الخلفية)، وأزرار التلفزيون (Home) مش متقفلة.\n": "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.\n","استخدم النهاردة: ": "Used today: "};
     function TX(s) { return APL.tx ? APL.tx(s) : s; }   /* French: the English text is the key into lang-fr.js; missing = English */
     function T(a) { return APL.lang === "ar" ? a : TX(EN[a] || a); }
     var P = APL.sys.profiles, KEY = "apl.kidlim", TICK_MS = 15000, MUTE = 449;
@@ -154,7 +154,13 @@
         var apps = S.apps === null ? T("كل التطبيقات") : S.apps.length + T(" تطبيق");
         APL.alert({
             title: T("قيود وضع الطفل"),
-            message: T("بتشتغل بس و وضع الطفل شغال.\nتنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\nاستخدم النهاردة: ") + Math.round(S.used / 60) + T(" دقيقة"),
+            /* v8.9.216 (LG): the warning line was Samsung's (Home / Source buttons), and it said nothing about the clock
+               only running while the launcher is open - which is the honest limit on webOS, where an app gets no
+               background service. Each screen now reads its own line. */
+            message: T("بتشتغل بس و وضع الطفل شغال.\n") +
+                (global.IS_WEBOS ? T("تنبيه: العدّاد بيمشي والتطبيق مفتوح بس (الشاشة دي مش بتدي التطبيق خدمة في الخلفية)، وأزرار التلفزيون (Home) مش متقفلة.\n")
+                                 : T("تنبيه: أزرار سامسونج (Home / Source) مش متقفلة.\n")) +
+                T("استخدم النهاردة: ") + Math.round(S.used / 60) + T(" دقيقة"),
             focus: focus || 0,
             buttons: [
                 { label: T("التطبيقات المسموحة: ") + apps, run: function () { pickApps(0); } },
