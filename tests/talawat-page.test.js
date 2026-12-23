@@ -79,8 +79,8 @@ assert.ok(box.className.split(/\s+/).indexOf("is-open") >= 0, "and it is open, s
 assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
 var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
 assert.ok(tabs, "a tab strip");
-assert.strictEqual(tabs.children.length, 8, "eight tabs: the feed, reciters, surahs, stations, live, mushafs, my list, about");
-assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first");
+assert.strictEqual(tabs.children.length, 9, "nine tabs: the feed, reciters, surahs, stations, live, reels, mushafs, my list, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "ريلز", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first");
 /* the page opens on the app's feed; the reciters tab brings the letter strip */
 doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
@@ -97,7 +97,7 @@ assert.ok(/\.sort\(function \(a, b\) \{ return \(a\.id \|\| 0\) - \(b\.id \|\| 0
 assert.ok(/sortKey\(a\.name\)/.test(read("talawat.js")), "reciters alphabetically");
 
 /* ---------- the remote: every key the page uses, none of them throws ---------- */
-var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 54, 55, 56, 49, 40, 38, 403, 10252, 415];
+var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 54, 55, 56, 57, 49, 40, 38, 10252, 415];
 keys.forEach(function (c) {
     doc._on.keydown[0]({ keyCode: c, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 });
@@ -115,7 +115,7 @@ assert.strictEqual(doc.body.children.length, 0, "a second open/close is clean to
 var s = read("talawat.js");
 assert.ok(s.indexOf('https://tilawah.net/api/v1') >= 0, "reads the public API");
 var hosts = (s.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(function (h) { return h.replace(/^https?:\/\//, "").toLowerCase(); });
-var allowed = { "tilawah.net": 1, "play.google.com": 1 };   /* the API, and the two apps' store pages on the About tab */
+var allowed = { "tilawah.net": 1, "play.google.com": 1, "everyayah.com": 1 };   /* the API, the two store pages on About, and the ayah files of the reels */
 hosts.forEach(function (h) { assert.ok(allowed[h], "no other host than the site and the store: " + h); });
 assert.ok(/\.m3u8/.test(s), "an HLS playlist is recognised");
 assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}stopAudio\(\)/.test(s), "closing stops the audio");
@@ -157,6 +157,12 @@ assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a secti
 /* the letter strip keys off the same name the list is sorted by, and holds only the letters that have a reciter */
 assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
+
+/* ---------- the reels: one ayah, its own file, the local text ---------- */
+assert.ok(/function ayahUrl\(rec, surah, ayah\) \{ return "https:\/\/everyayah\.com\/data\/"/.test(src), "one file per ayah from everyayah");
+assert.ok(/getLocal\("data\/quran\/juz\/"/.test(src), "the ayah's text comes from the Uthmani text in the package, not the network");
+assert.ok(/audio\.addEventListener\("ended", function \(\) \{ if \(REEL\) playAyah\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
+assert.ok(!/backdrop-filter/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
 
 /* ---------- typing: the Arabic keyboard and the site's search ---------- */
 assert.ok(/var KB_ROWS = \["ابتثجحخد"/.test(src), "an Arabic keyboard, four rows");

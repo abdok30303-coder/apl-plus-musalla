@@ -75,6 +75,7 @@
         { id: "surahs", ar: "السور", en: "Surahs" },
         { id: "stations", ar: "الإذاعات", en: "Stations" },
         { id: "live", ar: "البث المباشر", en: "Live" },
+        { id: "reels", ar: "ريلز", en: "Reels" },
         { id: "mushafs", ar: "المصاحف", en: "Mushafs" },
         { id: "fav", ar: "مفضلتي", en: "My list" },
         { id: "about", ar: "عن الصفحة", en: "About" }
@@ -133,6 +134,18 @@
         ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
         ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-reel{position:fixed;inset:0;z-index:9600;overflow:hidden;background:#0b0906}" +
+        ".tlw-reel.is-off{display:none}" +
+        ".tlw-reel__bg{position:absolute;inset:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
+        "-webkit-filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85);filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85)}" +
+        ".tlw-reel__vig{position:absolute;inset:0;background:radial-gradient(115% 85% at 50% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.8) 100%)}" +
+        ".tlw-reel__grain{position:absolute;inset:0;opacity:.22;pointer-events:none;" +
+        "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
+        ".tlw-reel__top{position:absolute;top:48px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
+        ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
+        ".tlw-reel__ayah{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);text-align:center;color:#fbf1dc;" +
+        "font-family:\"APL Hafs\",\"AmiriQuran\",serif;font-size:66px;line-height:1.85;text-shadow:0 6px 30px rgba(0,0,0,.75)}" +
+        ".tlw-reel__foot{position:absolute;bottom:40px;left:80px;right:80px;text-align:center;color:rgba(240,223,190,.72);font-size:21px}" +
         ".tlw-favs{flex:none;display:flex;gap:10px;flex-wrap:nowrap;overflow:hidden;margin:14px 0 0}" +
         ".tlw-favp{padding:7px 20px;border-radius:18px;font-size:22px;font-weight:700;color:#ffd36b;white-space:nowrap;" +
         "background:rgba(255,211,107,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,211,107,.28)}" +
@@ -861,6 +874,144 @@
         });
     }
 
+    /* ---------- the reels: one ayah at a time, on the whole screen ----------
+       Exact, not estimated: everyayah gives one file per ayah, and the launcher already carries the
+       Uthmani text (data/quran, Tanzil). The ayah on screen IS the ayah being played. */
+    var REEL = null, QURAN = { meta: null, juz: {}, recs: null };
+    function quranMeta(done) {
+        if (QURAN.meta) { done(true); return; }
+        getLocal("data/quran/meta.json", function (ok, d) {
+            if (ok && d && d.surahs) { QURAN.meta = d; done(true); } else done(false);
+        });
+    }
+    function quranRecs(done) {
+        if (QURAN.recs) { done(true); return; }
+        getLocal("data/quran/reciters.json", function (ok, d) { if (ok && d) { QURAN.recs = d; } done(!!QURAN.recs); });
+    }
+    /* a file from the package, not from the network */
+    function getLocal(path, cb) {
+        var x = new XMLHttpRequest(), done = false;
+        function fin(ok, d) { if (done) return; done = true; cb(!!ok, d || null); }
+        try {
+            x.open("GET", path, true);
+            x.timeout = 12000;
+            x.onload = function () { if (x.status === 200 || x.status === 0) { try { fin(true, JSON.parse(x.responseText)); } catch (e) { fin(false); } } else fin(false); };
+            x.onerror = function () { fin(false); };
+            x.ontimeout = function () { fin(false); };
+            x.send();
+        } catch (e) { fin(false); }
+    }
+    function juzOf(global) {
+        var b = QURAN.meta.juz, i;
+        for (i = 0; i < b.length - 1; i++) if (global >= b[i] && global < b[i + 1]) return i + 1;
+        return 30;
+    }
+    function ayahText(surah, ayah, done) {
+        if (!QURAN.meta) { done(""); return; }
+        var sm = QURAN.meta.surahs[surah - 1];
+        if (!sm) { done(""); return; }
+        var global = sm[1] + (ayah - 1), j = juzOf(global);
+        function fromFile(d) {
+            if (!d || !d.verses) { done(""); return; }
+            var idx = global - d.start;
+            done(d.verses[idx] || "");
+        }
+        if (QURAN.juz[j]) { fromFile(QURAN.juz[j]); return; }
+        getLocal("data/quran/juz/" + (j < 10 ? "0" : "") + j + ".json", function (ok, d) { if (ok) QURAN.juz[j] = d; fromFile(d); });
+    }
+    function pad3(n) { n = String(n); return ("00" + n).slice(-3); }
+    function ayahUrl(rec, surah, ayah) { return "https://everyayah.com/data/" + rec.key + "/" + pad3(surah) + pad3(ayah) + ".mp3"; }
+
+    function drawReelsTab() {
+        clearList(); st.items = [];
+        if (!QURAN.recs) { note(T("جارٍ تحميل القراء…", "Loading the reciters…")); return; }
+        QURAN.recs.forEach(function (r) {
+            var row = el("div", "aplx-row tlw-row",
+                '<span class="tlw-mono">' + esc(T("آية", "A")) + "</span>" +
+                '<span class="tlw-main"><span class="tlw-name">' + esc(ar() ? (r.name_ar || r.name_en) : r.name_en) + "</span>" +
+                '<span class="tlw-sub">' + esc(T("آية بآية · مزامنة دقيقة", "ayah by ayah · exact sync")) + "</span></span>" +
+                '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+            var run = function () { openReelSurahs(r); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+        });
+        st.footNote = dg(QURAN.recs.length) + " " + T("قارئ · مزامنة دقيقة", "reciters · exact sync");
+        paintFoot();
+    }
+    function openReelSurahs(r) {
+        VIEW = { kind: "reelsurahs", r: r };
+        clearList(); st.items = []; st.zone = 2; st.f = 0;
+        listEl.appendChild(headRow(T("آية", "A"), ar() ? (r.name_ar || r.name_en) : r.name_en, T("اختر السورة", "Choose a surah")));
+        quranMeta(function (ok) {
+            if (!ok || !box || !VIEW) return;
+            QURAN.meta.surahs.forEach(function (sm, i) {
+                var row = el("div", "aplx-row tlw-row",
+                    '<span class="tlw-mono">' + dg(i + 1) + "</span>" +
+                    '<span class="tlw-main"><span class="tlw-name">' + esc(sm[0]) + "</span>" +
+                    '<span class="tlw-sub">' + esc(dg(sm[2]) + " " + T("آية", "verses")) + "</span></span>" +
+                    '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+                var run = function () { openReel(r, i + 1, sm[2]); };
+                row.addEventListener("click", run);
+                row.__run = run;
+                listEl.appendChild(row);
+                st.items.push(row);
+            });
+            st.footNote = T("114 سورة · OK يبدأ العرض", "114 surahs · OK starts");
+            paintFoot();
+        });
+    }
+    function openReel(r, surah, count) {
+        REEL = { rec: r, surah: surah, ayah: 1, count: count, name: (QURAN.meta && QURAN.meta.surahs[surah - 1] ? QURAN.meta.surahs[surah - 1][0] : ""), playing: false };
+        buildReel();
+        playAyah(1);
+    }
+    function buildReel() {
+        if (!REEL.box) {
+            var b = el("div", "tlw-reel");
+            b.innerHTML = '<div class="tlw-reel__bg"></div><div class="tlw-reel__vig"></div><div class="tlw-reel__grain"></div>' +
+                '<div class="tlw-reel__top"><span class="tlw-reel__who"></span><span class="tlw-reel__n"></span></div>' +
+                '<div class="tlw-reel__ayah"></div>' +
+                '<div class="tlw-reel__foot"></div>';
+            document.body.appendChild(b);
+            REEL.box = b;
+            REEL.ayahEl = b.children[3];
+            REEL.whoEl = b.children[2].children[0];
+            REEL.nEl = b.children[2].children[1];
+            REEL.footEl = b.children[4];
+        }
+        var r = REEL;
+        r.box.classList.remove("is-off");
+        r.whoEl.textContent = (ar() ? (r.rec.name_ar || r.rec.name_en) : r.rec.name_en) + " · " + r.name;
+        r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
+    }
+    function playAyah(n) {
+        var r = REEL;
+        if (!r) return;
+        if (n < 1) n = 1;
+        if (n > r.count) { closeReel(); return; }
+        r.ayah = n;
+        r.nEl.textContent = dg(n) + " / " + dg(r.count);
+        ayahText(r.surah, n, function (txt) { if (REEL === r) r.ayahEl.textContent = txt || ""; });
+        stopAudio();
+        audioUrl = ayahUrl(r.rec, r.surah, n);
+        audio = document.createElement("audio");
+        audio.setAttribute("playsinline", "");
+        audio.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
+        document.body.appendChild(audio);
+        audio.src = audioUrl;
+        audio.addEventListener("ended", function () { if (REEL) playAyah(REEL.ayah + 1); });
+        audio.addEventListener("error", function () { if (APL.toast) APL.toast(T("تعذّر تشغيل الآية", "This ayah cannot play"), true); });
+        try { var p = audio.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        r.playing = true;
+    }
+    function closeReel() {
+        stopAudio();
+        if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
+        REEL = null;
+    }
+
     /* ---------- the mushafs: the site's own catalogue, by rewaya ---------- */
     function drawMushafTab() {
         clearList(); st.items = [];
@@ -1096,6 +1247,9 @@
         } else if (id === "live") {
             drawLive();
             if (!D.live) loadSimple("live", "/live-streams", function (ok) { if (box && st.tabId === "live" && !VIEW) { if (ok) { drawLive(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل البث", "Couldn't load the live channels")); } } });
+        } else if (id === "reels") {
+            drawReelsTab();
+            if (!QURAN.recs) quranRecs(function (ok) { if (box && st.tabId === "reels" && !VIEW) { if (ok) { drawReelsTab(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل قائمة القراء", "Couldn't load the reciter list")); } } });
         } else if (id === "mushafs") {
             drawMushafTab();
             if (!D.rewayat) loadSimple("rewayat", "/rewayat", function (ok) { if (box && st.tabId === "mushafs" && !VIEW) { if (ok) { drawMushafTab(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل الروايات", "Couldn't load the rewayat")); } } });
@@ -1152,17 +1306,25 @@
         if (e.repeat && st._lk === c && (!(c >= 37 && c <= 40) || now - st._lt < 170)) return;
         st._lk = c; st._lt = now;
 
+        if (REEL) {
+            if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { closeReel(); return; }
+            if (c === K.ENTER || c === 10252 || c === 415) { if (audio) { if (audio.paused) audio.play(); else audio.pause(); } return; }
+            var step = (c === K.RIGHT) !== ar() ? 1 : -1;
+            if (c === K.LEFT || c === K.RIGHT) { playAyah(REEL.ayah + step); return; }
+            return;
+        }
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
         if (c === 404) { if (!VIEW) { st.zone = 2; openSearch(); focusItem(0); } return; }   /* green: the search */
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
+            if (VIEW && VIEW.kind === "reelsurahs") { VIEW = null; st.zone = 2; openTab("reels"); focusItem(0); return; }
             if (VIEW && VIEW.kind === "search") { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             if (VIEW && VIEW.kind === "rewaya") { VIEW = null; st.zone = 2; openTab("mushafs"); focusItem(0); return; }
             if (VIEW && VIEW.kind === "section" && VIEW.back) { var back = VIEW.back; VIEW = null; openAuthor(back.a); return; }
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             close(); return;
         }
-        if (c >= 49 && c <= 56 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
+        if (c >= 49 && c <= 57 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
 
         var inTabs = st.zone === 0, inLetters = st.zone === 1, inList = st.zone === 2;
         if (c === K.UP) {
@@ -1274,6 +1436,7 @@
         focusItem(0);
     }
     function close() {
+        closeReel();
         stopAudio();
         if (handler) document.removeEventListener("keydown", handler, true);
         document.removeEventListener("keyup", onKeyUp, true);
