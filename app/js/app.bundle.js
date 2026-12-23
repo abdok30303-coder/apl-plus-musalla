@@ -12020,10 +12020,11 @@ window.APL_CATALOG = [
     var hkIndex = null, hkIndexLoading = false, hkTotal = 0;
     var hkSecCache = {}, hkSecOrder = [], hkSecLoading = {};
     var HK_MAXLEN = 500;
-    /* v8.9.271: the Home-screen card is a fixed 760x300 with four lines. A wisdom that cannot fit there is not shown
-       shortened and is never cut with "...": the card asks for one that fits, and only when none does it says nothing.
-       (The full reader still shows every wisdom of the library.) */
-    var HK_CARD_MAXLEN = 140;
+    /* v8.9.271 / v8.9.273: the Home-screen card is a fixed 760x300 with four lines at a big font (36px, floor 34px).
+       A wisdom that cannot fit there is not shown shortened and is never cut with "...": the card asks for one that
+       fits, and only when none does it says nothing. The font never shrinks to make a long wisdom fit - a shorter
+       wisdom is picked instead (132 characters is the most that fits in four lines at 36px on a 1080p screen). */
+    var HK_CARD_MAXLEN = 132;
     function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function pickFromSection(sec, d) {
         var items = d && d.items;
@@ -12152,7 +12153,7 @@ window.APL_CATALOG = [
         var cur = hekamCur || hekamPick();
         if (!cur) return "";
         /* v8.9.9: no category caption under the wisdom — only the source citation, and only where there is one */
-        var cite = cur.ref ? '<div class="sx-ayah__s">' + esc(cur.ref) + '</div>' : "";
+        var cite = (cur.ref || cur.sec) ? '<div class="sx-ayah__s">' + esc(cur.ref || cur.sec) + '</div>' : "";
         return '<div class="sx-ev sx-ayah"><div class="sx-ayah__t">' + esc(cur.text) + '</div>' + cite + '</div>';
     }
     /* v8.6.4: the launcher is back on the Home Screen (from an app, HDMI or a page): a new random wisdom. Calls that arrive in a burst
@@ -12317,16 +12318,19 @@ window.APL_CATALOG = [
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
     /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
     function hkFitsCard(t) { return String(t || "").length <= HK_CARD_MAXLEN; }
+    /* v8.9.273: the source line is part of the card, so a wisdom that carries one is preferred - and when none of the
+       fitting ones has a citation, the section name stands in for it (the card is never left without its source). */
     function hkForCard() {
         var cur = hekamCur || hekamPick();
-        if (cur && hkFitsCard(cur.text)) return cur;
-        /* the section that is in memory may hold one that fits: take it rather than show a cut sentence */
-        var ids = hkSecOrder.slice();
-        for (var i = 0; i < ids.length; i++) {
-            var d = hkSecCache[ids[i]];
-            var items = (d && d.items) || [];
-            for (var j = 0; j < items.length; j++) {
-                if (items[j] && items[j].text && hkFitsCard(items[j].text)) {
+        if (cur && hkFitsCard(cur.text) && cur.ref) return cur;
+        var ids = hkSecOrder.slice(), pass, i, j, d, items;
+        for (pass = 0; pass < 2; pass++) {   /* pass 0: with a citation, pass 1: any that fits */
+            for (i = 0; i < ids.length; i++) {
+                d = hkSecCache[ids[i]];
+                items = (d && d.items) || [];
+                for (j = 0; j < items.length; j++) {
+                    if (!items[j] || !items[j].text || !hkFitsCard(items[j].text)) continue;
+                    if (pass === 0 && !items[j].ref) continue;
                     hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
                     return hekamCur;
                 }
@@ -12398,8 +12402,12 @@ window.APL_CATALOG = [
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
+        /* v8.9.273: the source line is back under the wisdom - the citation when the wisdom has one, the section name
+           otherwise, so the card always says where the words come from. */
+        var cite = String(it.ref || it.sec || "");
         hb.innerHTML = '<div class="hekam-w__inner">' +
             '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__ref"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(cite) + '</div>' +
         '</div>';
         fitHekam(hb, scale, pos, ssActive);
     }
@@ -12457,8 +12465,16 @@ window.APL_CATALOG = [
             var sbx = stageBox(), vw = sbx.w, vh = sbx.h;
             var mihrab = !!(document.body && document.body.classList.contains("mihrab-active"));
             var centered = ssActive || pos === "above-dock" || pos === "top-center" || pos === "bottom-center";
-            var fs = mihrab ? 28 : ssActive ? 23 : Math.round(24 * (scale / 100));
-            var min = Math.max(15, Math.round(vh / 72));
+            /* v8.9.273: the type starts big and NEVER goes under the readable floor (--hekam-min in custom.css, 34px on a
+               1080p screen, scaled by the screen height). The font does not shrink to make a long wisdom fit - the card
+               asks for a shorter one instead (hkForCard). The floor used to be vh/72, which is 15px on a 1080p TV. */
+            var floorCss = 34;
+            try {
+                var minv = window.getComputedStyle(txt).getPropertyValue("--hekam-min");
+                if (minv && parseFloat(minv) > 0) floorCss = parseFloat(minv);
+            } catch (eMin) {}
+            var min = Math.max(20, Math.round(floorCss * vh / 1080));
+            var fs = Math.max(min, mihrab ? 28 : ssActive ? 26 : Math.round(36 * (scale / 100)));
             var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
             var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
             var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
@@ -36593,6 +36609,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.273:  خط الحكمة رجع كبير (٣٦px وأرضية ٣٤px — مش بينزل تحتها)، والحكمة الطويلة بتتبدل بأقصر بدل ما الخط يصغر، وسطر المصدر رجع يبان.",
                 "✔ 8.9.272:  الفرنساوي كامل: ١٤٠٤ مفتاح من ١٤٠٤، والاختبار بقى صارم — أي نص جديد من غير ترجمة يفشل البناء.",
                 "✔ 8.9.271:  كارت الحكمة مقاس ثابت ٧٦٠×٣٠٠ (٤ سطور + سطر مصدر محجوز)، ومفيش حكمة مقصوصة: اللي مش بتدخل مش بتتعرض. والخلفيات ٤٠ من ٤٣ بقت ٣٥٠ كيلو أو أقل.",
                 "✔ 8.9.270:  خلفية من فلاشة USB: الصورة بتتنسخ على التلفزيون (ملف مؤقت ثم rename) والبيت بيقرا النسخة، فشيل الفلاشة مش بيأثر. JPG/PNG بحد ٨ ميجا، وغيرها مرفوض قبل القراءة.",
@@ -36789,6 +36806,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.273:  the wisdom type is big again (36px, with a hard 34px floor it may never go under); a long wisdom is swapped for a shorter one instead of shrinking the font, and the source line is back.",
                 "✔ 8.9.272:  French is complete: 1404 of 1404 keys, and the test is now strict - any new string without a translation fails the build.",
                 "✔ 8.9.271:  the wisdom card is a fixed 760x300 (four lines and a reserved source line) and nothing is cut: a wisdom that does not fit is not shown. Forty of the 43 wallpapers are now 350 KB or less.",
                 "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
