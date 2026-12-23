@@ -798,10 +798,16 @@
     function drawAuthor() {
         var v = VIEW;
         if (v && v.a && v.a.majlisOnly) {
+            clearList(); st.items = [];
+            st.head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, T("جارٍ تحميل أقسامه…", "Loading his sections…"));
+            listEl.appendChild(st.head);
             loadMajlis(function (ok) {
                 if (!ok || VIEW !== v) return;
-                v.majlis = majlisFor(v.a.name);
-                if (v.majlis) drawMajlisAuthor(v);
+                majlisFull(majlisFor(v.a.name), function (full) {
+                    if (!full || VIEW !== v) { clearList(); note(T("تعذّر التحميل · OK للمحاولة تاني", "Couldn't load · OK to retry")); st.retry = function () { drawAuthor(); }; return; }
+                    v.majlis = full;
+                    drawMajlisAuthor(v);
+                });
             });
             return;
         }
@@ -831,9 +837,13 @@
                     if (!box || VIEW !== v) return;
                     var m = ok2 ? majlisFor(v.a && v.a.name) : null;
                     if (!m) { openSection(v, v.sections[0]); if (VIEW) VIEW.back = null; return; }
-                    v.majlis = m;
-                    addMajlisSections(v, m);
-                    paintAuthor(); focusItem(0);
+                    if (st.head) st.head.__sub.textContent = T("جارٍ تحميل أقسامه…", "Loading his sections…");
+                    majlisFull(m, function (full) {
+                        if (!full || !box || VIEW !== v) { if (!full) { openSection(v, v.sections[0]); if (VIEW) VIEW.back = null; } return; }
+                        v.majlis = full;
+                        addMajlisSections(v, full);
+                        paintAuthor(); focusItem(0);
+                    });
                 });
                 return;
             }
@@ -905,18 +915,35 @@
     /* ---------- the second source: the Majlis al-Qurra app's own sections ----------
        Read at build time (tools/make-majlis.py) because the site sends no CORS headers, and
        credited on the About page. Tilawah stays the default and the fallback. */
+    /* The catalogue is split the way the LG build splits it: a small index with every reciter and the
+       names and counts of his sections, then one file per reciter, read only when he is opened.
+       Opening a reciter costs about 20 KB instead of the whole 3.3 MB, and the file is parsed as JSON,
+       not evaluated as a script. */
+    var MAJLIS_IDX = null, MAJLIS_TRIED = false, MAJLIS_FILES = {};
     function loadMajlis(done) {
-        if (window.APL_MAJLIS) { done(true); return; }
+        if (MAJLIS_IDX) { done(true); return; }
         if (MAJLIS_TRIED) { done(false); return; }
         MAJLIS_TRIED = true;
-        var sc = document.createElement("script");
-        sc.src = "js/majlis-data.js";
-        var settled = false;
-        function fin(ok) { if (settled) return; settled = true; done(ok); }
-        sc.onload = function () { fin(!!window.APL_MAJLIS); };
-        sc.onerror = function () { fin(false); };
-        try { document.head.appendChild(sc); } catch (e) { fin(false); }
-        setTimeout(function () { fin(!!window.APL_MAJLIS); }, 8000);   /* a missing file never blocks the page */
+        getLocal("data/majlis/index.json", function (ok, d) {
+            if (!ok || !d || !d.reciters) { done(false); return; }
+            MAJLIS_IDX = d;
+            window.APL_MAJLIS = d;                       /* the index, for the list and the matching */
+            done(true);
+        });
+    }
+    /* one reciter's own file, once: a second open reads it from memory */
+    function majlisFull(rec, cb) {
+        if (!rec) { cb(null); return; }
+        if (rec.tracks) { cb(rec); return; }
+        var have = MAJLIS_FILES[rec.slug];
+        if (have) { cb(have); return; }
+        if (have === null) { cb(null); return; }
+        MAJLIS_FILES[rec.slug] = null;
+        getLocal("data/majlis/" + encodeURIComponent(rec.slug) + ".json", function (ok, d) {
+            if (!ok || !d) { delete MAJLIS_FILES[rec.slug]; cb(null); return; }
+            MAJLIS_FILES[rec.slug] = d;
+            cb(d);
+        });
     }
     function majlisFor(name) {
         var all = (window.APL_MAJLIS && window.APL_MAJLIS.reciters) || [], n = normAr(name);
@@ -1011,9 +1038,12 @@
                 if (!ok || !box || VIEW !== v) return;
                 var m = majlisFor(v.a && v.a.name);
                 if (!m) return;
-                v.majlis = m;
-                addMajlisSections(v, m);
-                paintAuthor(); focusItem(0);
+                majlisFull(m, function (full) {
+                    if (!full || !box || VIEW !== v) return;
+                    v.majlis = full;
+                    addMajlisSections(v, full);
+                    paintAuthor(); focusItem(0);
+                });
             });
         }
         pump();
