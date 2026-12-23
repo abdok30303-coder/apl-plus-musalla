@@ -319,11 +319,19 @@ assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no vers
 
 /* ---------- one player under the stage, in both modes, and one state on the stage ---------- */
 assert.ok(/tlw-reel__player/.test(read("talawat.js")) && /function reelNudge\(sec\)/.test(read("talawat.js")) && /function reelToggle\(\)/.test(read("talawat.js")), "a player with ten seconds either way, play/pause and a seek bar");
-assert.ok(/if \(r\.mode === "vinyl" \|\| r\.stage === "vinyl"\) return;/.test(read("talawat.js")), "a verse is never drawn over the record: one state only");
+assert.ok(/if \(r\.mode === "vinyl"\) return;/.test(read("talawat.js")) && /function renderReelContent/.test(read("talawat.js")), "a verse is never drawn over the record: one renderer, one state");
+assert.ok(read("talawat.js").indexOf("function reelPaint(txt, n) {") === read("talawat.js").lastIndexOf("function reelPaint(txt, n) {"), "only one painter exists: a second definition would silently win");
 assert.ok(read("talawat.js").indexOf('querySelectorAll("[data-reel]")') >= 0, "a stale reels screen is removed before a new one is added");
 assert.ok(/reelNudge\(step \* 10\)/.test(read("talawat.js")), "the remote's sideways keys move ten seconds in the reels");
 assert.ok(!/tlw-reel__scr--c/.test(read("talawat.js")) && !/tlw-reel__scr--d/.test(read("talawat.js")), "no four fixed columns: only two faint scratches");
 assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
+
+/* ---------- one container, one renderer ---------- */
+var srcOne = read("talawat.js");
+assert.ok(/function renderReelContent\(mode, data\)/.test(srcOne) && /box\.innerHTML = ""/.test(srcOne), "one renderer wipes the one container and builds the mode it is given");
+assert.ok(/data-reel-layer/.test(srcOne), "the content container is marked, so a test can count it");
+assert.ok(/if \(REEL && REEL\.opening\) return;/.test(srcOne), "a second open in the same moment is refused");
+assert.ok(/function reelPaint\(txt, n\) \{[\s\S]{0,400}?renderReelContent\("ayah"/.test(srcOne), "reelPaint is a thin wrapper over the renderer, not a second painter");
 
 /* ---------- one reels screen at a time ---------- */
 assert.ok(/if \(REEL\) \{ closeReel\(\); \}/.test(read("talawat.js")), "a second press closes the first screen instead of stacking a new one over it");

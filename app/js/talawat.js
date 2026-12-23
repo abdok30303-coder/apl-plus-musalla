@@ -1363,6 +1363,7 @@
     function reelRun(a, who) {
         if (!a) return;
         if (!box) return;
+        if (REEL && REEL.opening) return;        /* a second call in the same moment is not a second screen */
         if (REEL) { closeReel(); }              /* one screen at a time: a second press never leaves the old one under the new one */                       /* only this page opens the reels: never the mihrab, the prayer screen or the adhan */
         var url = a.url || a.original_url || "";
         if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
@@ -1375,6 +1376,8 @@
         };
         try { document.body.classList.add("reels-active"); } catch (eR) {}
         REEL.work = workName(a);
+        REEL.opening = 1;
+        REEL.calls = (REEL.calls || 0) + 1;
         buildReel();
         if (REEL.work) {
             /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
@@ -1385,6 +1388,7 @@
         }
         reelPaint(T("جارٍ تحضير النص…", "Preparing the text…"), 0);
         reelEst();                                  /* the sound starts now, not after the text */
+        REEL.opening = 0;                           /* the screen is up: the next press is a new screen */
         var r = REEL;
         quranMeta(function () {
             var surah = r.surah;
@@ -1460,7 +1464,8 @@
             top.style.zIndex = "4";
             var whoEl = el("span", "tlw-reel__who"), nEl = el("span", "tlw-reel__n");
             top.appendChild(whoEl); top.appendChild(nEl); b.appendChild(top);
-            var ayahEl = el("div", "tlw-reel__ayah"); ayahEl.style.zIndex = "4"; b.appendChild(ayahEl);
+            var ayahEl = el("div", "tlw-reel__ayah"); ayahEl.style.zIndex = "4"; ayahEl.setAttribute("data-reel-layer", "1");
+            b.appendChild(ayahEl);
             /* the player: ten seconds either way, play/pause, and a bar that follows the sound - in both modes */
             var player = el("div", "tlw-reel__player");
             player.style.zIndex = "5";
@@ -1534,26 +1539,40 @@
     }
     function reelVinyl(a, who) {
         var r = REEL;
-        if (!r || !r.ayahEl) return;
+        if (!r) return;
         r.mode = "vinyl";
+        r.wEls = []; r.wW = []; r.wIdx = -1;
+        renderReelContent("vinyl", { a: a, who: who });
+        if (r.nEl) r.nEl.textContent = "";
+    }
+    /* one container, one renderer: whatever the mode, the content is wiped and built once, here and nowhere else */
+    function renderReelContent(mode, data) {
+        var r = REEL;
+        if (!r || !r.ayahEl) return;
+        var box = r.ayahEl;
+        box.innerHTML = "";
+        box.classList.remove("tlw-reel__ayah--work");
+        if (mode === "ayah") {
+            r.stage = "ayah";
+            box.classList.remove("tlw-reel__ayah--vinyl");
+            String((data && data.txt) || "").split(/\s+/).filter(Boolean).forEach(function (w) {
+                var sp = el("span", "w", esc(w));
+                box.appendChild(sp);
+                box.appendChild(document.createTextNode(" "));
+                r.wEls.push(sp); r.wW.push(lettersOf(w));
+            });
+            if (data && data.n) box.appendChild(el("span", "tlw-reel__m", "\uFD3F" + dg(data.n) + "\uFD3E"));
+            return;
+        }
         r.stage = "vinyl";
-        if (r.vinylEl && r.vinylEl.parentNode) r.vinylEl.parentNode.removeChild(r.vinylEl);
-        r.vinylEl = el("div", "tlw-reel__ayah");
-        r.vinylEl.style.zIndex = "4";
-        r.box.appendChild(r.vinylEl);
-        if (r.ayahEl) { r.ayahEl.innerHTML = ""; r.ayahEl.style.display = "none"; }   /* no verse element left behind */
-        r.ayahEl = r.vinylEl;
-        r.ayahEl.innerHTML = "";
-        r.ayahEl.classList.add("tlw-reel__ayah--work");
+        box.classList.add("tlw-reel__ayah--work");
         var wrap = el("div", "tlw-reel__vinyl");
         var disc = el("div", "tlw-reel__disc");
         disc.appendChild(el("i", "", ""));
         wrap.appendChild(disc);
-        wrap.appendChild(el("div", "tlw-reel__vname", esc(a.title || "")));
-        wrap.appendChild(el("div", "tlw-reel__vwho", esc((who && who.name) || "")));
-        r.ayahEl.appendChild(wrap);
-        r.ayahEl.classList.add("tlw-reel__ayah--vinyl");
-        if (r.nEl) r.nEl.textContent = "";
+        wrap.appendChild(el("div", "tlw-reel__vname", esc((data && data.a && data.a.title) || "")));
+        wrap.appendChild(el("div", "tlw-reel__vwho", esc((data && data.who && data.who.name) || "")));
+        box.appendChild(wrap);
     }
     function reelPaintWork(name) {
         var r = REEL;
@@ -1566,20 +1585,19 @@
     }
     function reelPaint(txt, n) {
         var r = REEL;
-        if (!r || !r.ayahEl) return;
-        if (r.mode === "vinyl" || r.stage === "vinyl") return;   /* one state only: no verse is ever drawn over the record */
-        r.stage = "verse";
-        if (r.vinylEl) r.vinylEl.style.display = "none";         /* and the record is out of the way of the verse */
-        r.ayahEl.innerHTML = "";
-        r.ayahEl.classList.remove("tlw-reel__ayah--work");
+        if (!r) return;
+        if (r.mode === "vinyl") return;          /* the record owns the container; a verse never shares it */
         r.wEls = []; r.wW = []; r.wIdx = -1;
-        String(txt || "").split(/\s+/).filter(Boolean).forEach(function (w) {
-            var s = el("span", "w", esc(w));
-            r.ayahEl.appendChild(s);
-            r.ayahEl.appendChild(document.createTextNode(" "));
-            r.wEls.push(s); r.wW.push(lettersOf(w));
-        });
-        r.ayahEl.appendChild(el("span", "tlw-reel__m", "\uFD3F" + dg(n) + "\uFD3E"));
+        renderReelContent("ayah", { txt: txt, n: n });
+    }
+    function reelPaintWork(name) {
+        var r = REEL;
+        if (!r || !r.ayahEl) return;
+        r.ayahEl.innerHTML = "";
+        r.wEls = []; r.wW = []; r.wIdx = -1;
+        r.ayahEl.classList.add("tlw-reel__ayah--work");
+        r.ayahEl.appendChild(el("span", "tlw-reel__work", esc(name)));
+        if (r.nEl) r.nEl.textContent = "";
     }
     function reelAudio(url, onEnd) {
         stopAudio();
