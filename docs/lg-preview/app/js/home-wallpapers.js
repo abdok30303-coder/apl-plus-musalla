@@ -219,6 +219,12 @@
     function pinned() {
         var k = pick();
         if (!k) return null;
+        if (k === "usb") {
+            /* v8.9.270: a picture copied off a USB stick lives in the launcher's own storage; the Home Screen reads
+               the copy, never the stick, so pulling the stick out cannot leave a broken image behind. */
+            var up = (APL.usbWall && APL.usbWall.saved()) || "";
+            return up || null;
+        }
         if (k === "custom") {
             var u = String(sys.pref("wallpaperUrl") || "");
             if (!/^https?:\/\/[^\s"'()]+$/i.test(u)) return null;
