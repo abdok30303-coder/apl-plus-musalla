@@ -167,7 +167,7 @@
         ".tlw-reel__player{position:absolute;left:120px;right:120px;bottom:96px;display:flex;flex-direction:column;gap:14px}" +
         ".tlw-reel__pbar2{height:8px;border-radius:5px;background:rgba(255,255,255,.20);overflow:hidden}" +
         ".tlw-reel__pfill2{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b)}" +
-        ".tlw-reel__prow{display:flex;justify-content:center;gap:26px;align-items:center}" +
+        ".tlw-reel__prow{display:flex;justify-content:center;gap:26px;align-items:center;direction:ltr}" +   /* back on the left, forward on the right, in both languages */
         /* v8.9.259: the controls are thin gold circles on the dark picture: a soft glass disc, one hairline ring,
            and a shape drawn with paths - no box, no digit, no shadow. They read from three metres and then leave. */
         ".tlw-reel__pbtn{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;border-radius:50%;" +
@@ -1671,7 +1671,6 @@
                 var old = document.querySelectorAll("[data-reel]");
                 for (var oi = 0; oi < old.length; oi++) if (old[oi] !== b && old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
             } catch (eOld) {}
-            b.addEventListener("keydown", reelKey, true);
             b.addEventListener("click", function () { try { b.focus(); } catch (eF0) {} reelCtlShow(); });
             /* the screen goes inside the page, never on the body: whatever closes the page takes the reels with it,
                and no reel layer is ever left standing over the mihrab or the Home Screen */
@@ -1708,20 +1707,8 @@
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
     /* an unsynced recording: a bar that follows the sound, a record turning, the name and the reciter */
-    /* the reels' own keys, on the screen itself: left/right ten seconds, OK play or pause, back to leave */
-    function reelKey(e) {
-        var K = APL.KEY || {}, c = e && e.keyCode;
-        if (!REEL || !c) return;
-        var used = true;
-        reelCtlShow();
-        if (c === K.LEFT) reelNudge(-10);
-        else if (c === K.RIGHT) reelNudge(10);
-        else if (c === K.ENTER || c === 10252 || c === 415) reelToggle();
-        else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) closeReel();
-        else used = false;
-        if (used) { try { e.preventDefault(); e.stopPropagation(); } catch (eK) {} }
-        return false;
-    }
+    /* the reels take their keys from the page's own handler (onKey): one press, one step.
+       A second listener here answered the same press and cancelled it out - never again. */
     function reelToggle() {
         if (!audio) return;
         try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {}
@@ -1754,14 +1741,30 @@
         var r = REEL;
         if (!r || !audio) return;
         reelCtlShow();
-        var d = audio.duration || 0, t = (audio.currentTime || 0) + sec;
+        var t = (audio.currentTime || 0) + sec;
         if (t < 0) {
             if (r.mode === "exact" && r.ayah > 1) { reelSeek(r.ayah - 1); return; }   /* before the start: the ayah before */
             t = 0;
         }
-        if (d && isFinite(d) && t > d - 0.3) {
+        /* a duration the element does not know yet is not a duration: never clamp against a null, and never
+           write currentTime into an element with no metadata (the browser drops that write silently) */
+        var d = audio.duration;
+        if (d && isFinite(d) && d > 0 && t > d - 0.3) {
             if (r.mode === "exact" && r.ayah < r.count) { reelSeek(r.ayah + 1); return; }   /* past the end: the ayah after */
             t = Math.max(0, d - 0.3);
+        }
+        if (audio.readyState === 0) {
+            r.pendingSeek = t;
+            try {
+                audio.addEventListener("loadedmetadata", function () {
+                    if (REEL !== r || r.pendingSeek == null) return;
+                    var want = r.pendingSeek;
+                    r.pendingSeek = null;
+                    try { audio.currentTime = want; } catch (e) {}
+                });
+            } catch (e2) {}
+            if (APL.toast) APL.toast(T("جارٍ تحضير الصوت…", "Preparing the sound…"), true);
+            return;
         }
         try { audio.currentTime = t; } catch (e) {}
         reelPaintState();
@@ -2369,8 +2372,11 @@
                 if (REEL && REEL.mode !== "exact") { estPlan(REEL.ayah - 1); if (APL.toast) APL.toast(T("تم ضبط المزامنة على الوقت الحالي", "Timing re-synced to the current time"), true); }
                 return;
             }
-            var step = (c === K.RIGHT) !== ar() ? 1 : -1;
-            if (c === K.LEFT || c === K.RIGHT) { reelNudge(step * 10); return; }   /* ten seconds either way, in both modes */
+            /* time has no RTL: left is always ten seconds back, right always ten forward, in Arabic and English alike.
+               (The list below does flip, because a list has a reading direction; a clock does not.) */
+            reelCtlShow();
+            if (c === K.LEFT) { reelNudge(-10); return; }
+            if (c === K.RIGHT) { reelNudge(10); return; }
             return;
         }
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
@@ -2599,6 +2605,13 @@
         __majlisSecs: majlisSecs,
         __surahFromTitle: function (t, m) { var old = QURAN.meta; if (m) QURAN.meta = m; var n = surahFromTitle(t); QURAN.meta = old; return n; },
         __secOf: secOf,
+        /* the real nudge, on a known clock: the test puts a time in and reads what the function did to it */
+        __nudge: function (sec, t, dur, mode) {
+            var oR = REEL, oA = audio;
+            REEL = { mode: mode || "vinyl", ayah: 1, count: 5, box: null, playerEl: null, pstate: null };
+            audio = { currentTime: t, duration: dur, paused: false, play: function () {}, pause: function () {} };
+            try { reelNudge(sec); return audio.currentTime; } finally { REEL = oR; audio = oA; }
+        },
         __sections: buildSections,
         /* the prayer page's own key handler yields while this page is open */
         isOpen: function () { return !!box; },

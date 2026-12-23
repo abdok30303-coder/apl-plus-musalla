@@ -36497,6 +36497,8 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.264:  ±١٠ ثانية اتصلحوا من الجذر: كان في مستمعين كيبورد بيتنافسوا على نفس الضغطة (واحد يزوّد وواحد ينقص)، فضل واحد بس. ولو المدة لسه مش معروفة الضغطة بتتنفّذ أول ما الصوت يجهز.",
+                "✔ 8.9.263:  زرار ±١٠ ثانية اتصلحوا: الشمال دايمًا ١٠ لورا واليمين ١٠ لقدام في العربي والإنجليزي، والأزرار مرتّبة من الشمال لليمين (اللي على الشمال هو اللي بيرجّع).",
                 "✔ 8.9.262:  قسم «المصادر» في صفحة عن الصفحة: تلاوة · مجلس القرّاء · أرشيف الإنترنت، كل واحد باسمه ورابطه، وOK بيفتحه من الريموت.",
                 "✔ 8.9.261:  المبتهل اللي عنده قسم ابتهالات من مجلس القرّاء بقى له قسم واحد: تسجيلات أرشيف الإنترنت بتنضم جواه، من غير تكرار.",
                 "✔ 8.9.260:  قسم «ابتهالات وتواشح»: ٢٨ مبتهل و٢١٠ تسجيل من archive.org، قسم لوحده مش مخلوط بالقراء، أسطوانة بدون أي نص آية، والصوت stream مش محمّل في الحزمة.",
@@ -36683,6 +36685,8 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.264:  the ±10 second buttons fixed at the root: two keyboard listeners were answering the same press (one adding, one taking away); now there is one. And a press made before the duration is known is kept and applied when the sound is ready.",
+                "✔ 8.9.263:  the ±10 second buttons are fixed: left is always ten seconds back and right ten forward, in Arabic and English alike, and the three buttons are laid out left to right so the one on the left is the one that goes back.",
                 "✔ 8.9.262:  a «Sources» block on the About page: Tilawah, Majlis al-Qurra, the Internet Archive - name and link each, and OK opens it from the remote.",
                 "✔ 8.9.261:  a munshid who already has a supplication section from the Majlis source keeps one section: the archive.org recordings join it, with no repeat.",
                 "✔ 8.9.260:  a new «Supplications» section: 28 munshids and 210 recordings from archive.org, a section of its own (never mixed with the reciters), the record screen with no verse at all, and the sound streams - nothing is packed.",
