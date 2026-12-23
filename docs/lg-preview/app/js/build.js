@@ -1,6 +1,6 @@
 /* Build manifest for Salah Launcher v8.9.132 */
 window.APL_BUILD = {
-  "version": "8.9.268",
+  "version": "8.9.270",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -34,6 +34,7 @@ window.APL_BUILD = {
     "js/prayer.js",
     "js/prayer-alert.js",
     "js/adhan-screen.js",
+    "js/iqama.js",
     "js/islamic.js",
     "js/auto-location.js",
     "js/first-run.js",
@@ -257,5 +258,5 @@ window.APL_BUILD = {
     "images/wallpapers/wp22-masjid-aqsa.webp",
     "images/wallpapers/wp23-masjid-nabawi.webp"
   ],
-  "bundle": "js/app.bundle.js?v=9da7e526"
+  "bundle": "js/app.bundle.js?v=378c8f07"
 };

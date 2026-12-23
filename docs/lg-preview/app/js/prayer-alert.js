@@ -106,6 +106,10 @@
                 });
             }
         }
+        /* v8.9.268: a prayer alert that paused something ends with an offer, never with an automatic resume */
+        if (!force && isPrayerAlert(ended) && (wasPlaying || []).length) {
+            try { offerResume(); } catch (eO) {}
+        }
         /* v8.9.143: the adhan ended, so the mute lifted for it can go back now - unless the user took the sound. */
         releaseMute("alert-end", ended);
         /* the line Settings > Alert Readiness Check shows: which alert, what it paused, what came back after it */
@@ -118,6 +122,56 @@
             try { if (APL.adhanScreen && APL.adhanScreen.done) APL.adhanScreen.done("audio-end"); } catch (e5) {}
         }
     }
+    /* v8.9.268: after a prayer alert the sound is NOT started again by itself. The radio begins the adhan in the same
+       minute, and a resume that lands late is takbeer over the adhan. So: one card, one button, fifteen seconds, and
+       any key - or the adhan starting - takes it away. */
+    var offerEl = null, offerTimer = null, offerLeft = 0, offerKey = null;
+    function closeOffer(resume) {
+        if (offerTimer) { clearInterval(offerTimer); offerTimer = null; }
+        if (offerKey) { try { document.removeEventListener("keydown", offerKey, true); } catch (e) {} offerKey = null; }
+        if (offerEl && offerEl.parentNode) { try { offerEl.parentNode.removeChild(offerEl); } catch (e2) {} }
+        offerEl = null;
+        if (resume) resumePaused();
+    }
+    function resumePaused() {
+        if (APL.radio && APL.radio.resumeAfterAlert) APL.radio.resumeAfterAlert().then(function (r) { if (r && APL.toast) APL.toast(APL.t("Radio resumed"), true); });
+        if (APL.audioPack && APL.audioPack.resumeAfterAlert) APL.audioPack.resumeAfterAlert().then(function (r) { if (r && APL.toast) APL.toast(APL.t("Recording resumed"), true); });
+        if (APL.quranAudio && APL.quranAudio.resumeAfterAlert) APL.quranAudio.resumeAfterAlert().then(function (r) { if (r && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true); });
+        if (APL.talawat && APL.talawat.resumeAfterAlert) { try { APL.talawat.resumeAfterAlert(); } catch (eT) {} }
+    }
+    function offerResume() {
+        closeOffer(false);
+        var card = document.createElement("div");
+        card.setAttribute("data-resume-offer", "1");
+        card.style.cssText = "position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:60;" +
+            "min-width:640px;max-width:1100px;box-sizing:border-box;padding:22px 30px;border-radius:22px;" +
+            "background:linear-gradient(160deg,rgba(28,24,18,.96),rgba(14,12,10,.98));border:2px solid rgba(232,200,106,.55);" +
+            "box-shadow:0 24px 60px rgba(0,0,0,.6);color:#F7F1E3;text-align:center;direction:rtl;font-size:26px;font-weight:600";
+        var t = document.createElement("div");
+        t.textContent = APL.lang === "ar" ? "تم إيقاف الصوت للأذان" : TX("The sound was paused for the adhan");
+        var b = document.createElement("div");
+        b.style.cssText = "margin-top:10px;color:#E8C86A;font-weight:700";
+        b.textContent = (APL.lang === "ar" ? "OK للاستئناف · أي زرار للإلغاء · " : TX("OK to resume · any key to dismiss · ")) + "15";
+        card.appendChild(t); card.appendChild(b);
+        document.body.appendChild(card);
+        offerEl = card;
+        offerLeft = 15;
+        offerTimer = setInterval(function () {
+            offerLeft--;
+            if (offerLeft <= 0) { closeOffer(false); return; }
+            b.textContent = (APL.lang === "ar" ? "OK للاستئناف · أي زرار للإلغاء · " : TX("OK to resume · any key to dismiss · ")) + offerLeft;
+            /* the adhan itself started on the radio: nothing to offer any more */
+            try { if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) closeOffer(false); } catch (eR) {}
+        }, 1000);
+        offerKey = function (e) {
+            var c = e && e.keyCode;
+            try { e.preventDefault(); e.stopPropagation(); } catch (eP) {}
+            if (c === 13 || c === 415 || c === 10252) { closeOffer(true); return; }
+            closeOffer(false);
+        };
+        try { document.addEventListener("keydown", offerKey, true); } catch (eK) {}
+    }
+
     /* v8.9.218: a recitation from تلاوات مختارة gives way to the adhan like the Quran page does */
     function pauseTalawat(prev) {
         if (!APL.talawat || !APL.talawat.isPlaying || !APL.talawat.isPlaying()) return prev;

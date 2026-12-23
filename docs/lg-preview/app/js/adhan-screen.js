@@ -170,7 +170,7 @@
                 how = "source";
                 /* v8.9.139 (review): 12 s was shorter than a read-back that timed out on every question, so the
                    card could close while the way back was still working. 20 s leaves room for the whole switch. */
-                guard = setTimeout(function () { guard = 0; out("failed"); }, 20000);
+                guard = setTimeout(function () { guard = 0; try { if (S.backMarkFail) S.backMarkFail("timeout-20s"); } catch (eM) {} out("failed"); }, 20000);
                 S.backToScreen().then(function (route) {
                     if (guard) { clearTimeout(guard); guard = 0; }
                     if (route) { left = true; return; }

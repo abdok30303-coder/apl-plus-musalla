@@ -42,11 +42,18 @@
     }
     function hide() { if (box) box.className = "pflow"; shown = ""; global.clearInterval(sec); sec = 0; }
 
-    function unlock() { if (locked) { locked = false; try { if (APL.screensaver && APL.screensaver.isActive()) APL.screensaver.stop(); } catch (e) {} } }
+    /* v8.9.269: the iqama screen is closed through its own stop(); the screen saver stays the fallback */
+    function iqamaOpen() { try { return !!(APL.iqama && APL.iqama.isActive && APL.iqama.isActive()); } catch (e) { return false; } }
+    function unlock() {
+        if (!locked) return;
+        locked = false;
+        try { if (iqamaOpen() && APL.iqama.stop) APL.iqama.stop("unlocked"); } catch (e) {}
+        try { if (APL.screensaver && APL.screensaver.isActive()) APL.screensaver.stop(); } catch (e2) {}
+    }
     function check() {
         if (!S.on || global.document.hidden) { if (shown) hide(); unlock(); return; }
         /* the lock screen was left (any key, or an app took the screen): this prayer's lock is over, it must not start again */
-        if (locked && !(APL.screensaver && APL.screensaver.isActive())) { locked = false; if (pending) skip = sk(pending.key); return; }
+        if (locked && !iqamaOpen() && !(APL.screensaver && APL.screensaver.isActive())) { locked = false; if (pending) skip = sk(pending.key); return; }
         var q = null, now = Date.now();
         try { q = APL.prayer.iqama(); } catch (e) { q = null; }
         if (q && sk(q.key) !== skip) {
@@ -61,10 +68,18 @@
         }
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
             var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active") || body.contains("reels-active") || !!(APL.talawat && APL.talawat.isReelsOpen && APL.talawat.isReelsOpen());
-            if (!locked && !blocked && APL.screensaver && APL.screensaver.start) {
+            /* v8.9.269: the iqama window is the launcher's own screen now (js/iqama.js): the mihrab, the prayer's
+               name and a countdown read from the wall clock, with a soft lock and a three-second Back to leave. The
+               screen saver is kept as the fallback for a build that has no iqama module. */
+            if (!locked && !blocked && ((APL.iqama && APL.iqama.start) || (APL.screensaver && APL.screensaver.start))) {
                 if (shown) hide();                                   /* the countdown screen gives way to the Mihrab */
-                APL.screensaver.start({ style: "mihrab", lock: true });
-                locked = !!APL.screensaver.isActive();
+                if (APL.iqama && APL.iqama.start) {
+                    APL.iqama.start({ key: pending.key, until: pending.end + S.min * 60000 });
+                    locked = !!APL.iqama.isActive();
+                } else {
+                    APL.screensaver.start({ style: "mihrab", lock: true });
+                    locked = !!APL.screensaver.isActive();
+                }
                 if (sec) global.clearInterval(sec);
                 sec = locked ? global.setInterval(check, 15000) : 0;
             } else if (!locked && shown) hide();                     /* the Mushaf or the recitation page is open: no lock, and no stale countdown */
