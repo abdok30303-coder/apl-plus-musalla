@@ -6852,6 +6852,40 @@ window.APL_LANG_FR = {
  "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "Activé (par défaut) : ouvrir une entrée HDMI depuis le lanceur active le mode Jeu de l'écran pour cette entrée, donc une console ou un PC joue avec moins de retard. Désactivé : l'entrée reste telle que l'écran la laisse.",
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "Réduit le retard des consoles et des PC sur HDMI et USB-C. OK pour changer. Chaque entrée garde le sien : activez-le une fois sur l'entrée de la console et il revient à chaque bascule.",
     "Not on an input: this choice is not kept for one": "Pas sur une entrée : ce choix n'est gardé pour aucune",
+ "The screen did not answer the app list after {n} tries ({s} s)": "L'écran n'a pas répondu à la liste des applis après {n} tentatives ({s} s)",
+ "showing the last list the screen gave": "affichage de la dernière liste fournie par l'écran",
+ "no saved list: the screen gave no apps": "aucune liste enregistrée : l'écran n'a donné aucune appli",
+ "Memory could not be read": "Impossible de lire la mémoire",
+ "{n} apps closed": "{n} applis fermées",
+ "{n} app closed": "{n} appli fermée",
+ "{mb} MB freed": "{mb} Mo libérés",
+ "no measurable change in available memory": "aucun changement mesurable de la mémoire disponible",
+ "Recitation": "Récitation",
+ "The screen has not answered the app list yet": "L'écran n'a pas encore répondu à la liste des applis",
+ "Chess (two players)": "Échecs (deux joueurs)",
+ "Red{n}": "Red{n}",
+ "Use a Picture from a USB Stick": "Utiliser une image d'une clé USB",
+ "USB wallpapers are not available in this build": "Les fonds d'écran USB ne sont pas disponibles dans cette version",
+ "No USB stick is connected": "Aucune clé USB connectée",
+ "No JPG or PNG pictures on the stick (8 MB at most)": "Aucune image JPG ou PNG sur la clé (8 Mo maximum)",
+ "The first picture on the stick is copied onto the TV, and the wallpaper becomes that copy - the stick can then be removed. Pictures: {n}.": "La première image de la clé est copiée sur le téléviseur, et le fond d'écran devient cette copie : la clé peut ensuite être retirée. Images : {n}.",
+ "Use the first one": "Utiliser la première",
+ "JPG or PNG, up to 8 MB. The picture is copied to the TV, so pulling the stick out later changes nothing.": "JPG ou PNG, jusqu'à 8 Mo. L'image est copiée sur le téléviseur : retirer la clé ensuite ne change rien.",
+ "Adhan Return Log": "Journal des retours de l'adhan",
+ "No adhan has tried to go back to a source since this version was installed.": "Aucun adhan n'a tenté de revenir à une source depuis l'installation de cette version.",
+ "The last five times the adhan card tried to go back to what was on screen: PASS when the screen took it, FAIL when it gave up after twenty seconds.": "Les cinq dernières fois où la carte de l'adhan a tenté de revenir à ce qui était à l'écran : PASS quand l'écran l'a repris, FAIL quand elle a abandonné après vingt secondes.",
+ "Vetro did not start a pairing": "Vetro n'a pas lancé d'appairage",
+ "Vetro showed no pairing code": "Vetro n'a affiché aucun code d'appairage",
+ "Vetro refused the pairing": "Vetro a refusé l'appairage",
+ "Vetro needs pairing": "Vetro doit être appairé",
+ "pairing from the launcher failed": "l'appairage depuis le lanceur a échoué",
+ "no reason given": "aucune raison donnée",
+ "unreadable answer": "réponse illisible",
+ "{n} tries in {ms} ms": "{n} tentatives en {ms} ms",
+ "Vetro did not answer after the restart": "Vetro n'a pas répondu après le redémarrage",
+ "Vetro's root did not accept the restart": "Le root de Vetro n'a pas accepté le redémarrage",
+ "The screen did not accept the service start": "L'écran n'a pas accepté le démarrage du service",
+ "Vetro's root: {why}": "Root de Vetro : {why}",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -36559,6 +36593,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.272:  الفرنساوي كامل: ١٤٠٤ مفتاح من ١٤٠٤، والاختبار بقى صارم — أي نص جديد من غير ترجمة يفشل البناء.",
                 "✔ 8.9.271:  كارت الحكمة مقاس ثابت ٧٦٠×٣٠٠ (٤ سطور + سطر مصدر محجوز)، ومفيش حكمة مقصوصة: اللي مش بتدخل مش بتتعرض. والخلفيات ٤٠ من ٤٣ بقت ٣٥٠ كيلو أو أقل.",
                 "✔ 8.9.270:  خلفية من فلاشة USB: الصورة بتتنسخ على التلفزيون (ملف مؤقت ثم rename) والبيت بيقرا النسخة، فشيل الفلاشة مش بيأثر. JPG/PNG بحد ٨ ميجا، وغيرها مرفوض قبل القراءة.",
                 "✔ 8.9.269:  محراب الإقامة: شاشة جوه اللانشر بقوس محراب واسم الصلاة وعدّاد من ساعة التلفزيون. قفل ناعم (المفاتيح بتتمسك، ومفاتيح التلفزيون نفسها مش بتتمنع) وخروج بضغط رجوع ٣ ثواني.",
@@ -36754,6 +36789,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.272:  French is complete: 1404 of 1404 keys, and the test is now strict - any new string without a translation fails the build.",
                 "✔ 8.9.271:  the wisdom card is a fixed 760x300 (four lines and a reserved source line) and nothing is cut: a wisdom that does not fit is not shown. Forty of the 43 wallpapers are now 350 KB or less.",
                 "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
                 "✔ 8.9.269:  the iqama mihrab is a screen of the launcher now: the arch, the prayer's name, and a countdown read from the TV's clock. A soft lock (the keys are captured; the TV's own Home/Power/Source are not ours to stop) and a three-second Back to leave.",
