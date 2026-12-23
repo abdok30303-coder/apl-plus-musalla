@@ -562,6 +562,31 @@
         st.footNote = dg(list.length) + " " + T("قارئ", "reciters") + (letter ? " · " + letter : "");
         paintFoot();
     }
+    /* sideways on a reciter: the letter next to his, and the first reciter under it */
+    function jumpLetter(dir) {
+        var list = st.rlist || [], letters = st.letters || [];
+        if (!list.length || !letters.length) return;
+        var cur = list[Math.max(0, Math.min(list.length - 1, st.f))];
+        var here = cur ? letterOf(cur.name) : "";
+        var at = letters.indexOf(here);
+        if (at < 0) at = dir > 0 ? -1 : letters.length;
+        var next = at + dir;
+        if (next < 0 || next >= letters.length) {           /* past the ends: the first and the last reciter */
+            st.letter = "";
+            drawReciters(); focusItem(dir > 0 ? list.length - 1 : 0);
+            st.lf = 0; focusLetter(0);
+            return;
+        }
+        var L = letters[next];
+        st.letter = L;
+        drawReciters();
+        var first = 0;
+        for (var i = 0; i < (st.rlist || []).length; i++) { if (letterOf(st.rlist[i].name) === L) { first = i; break; } }
+        focusItem(first);
+        st.zone = 2;
+        st.lf = next + 1;
+        focusLetter(st.lf);
+    }
     /* the window: the rows around the focus, never the 346. The DOM stays the same size while the
        focus moves inside it, and it is only rebuilt when the focus leaves the window. */
     var WIN = 19;
@@ -1555,6 +1580,7 @@
         if (c === K.UP) {
             if (inList) {
                 if (VIEW && VIEW.kind === "author") { if (st.f >= 2) { focusItem(st.f - 2); return; } st.zone = 0; focusTab(st.tab); return; }
+                if (st.f > 0) { focusItem(st.f - 1); return; }        /* one row up, not a leap */
                 if (st.tabId === "reciters" && !VIEW) { st.zone = 1; focusLetter(st.lf); }
                 else { st.zone = 0; focusTab(st.tab); }
                 return;
@@ -1581,7 +1607,9 @@
             if (inLetters) { focusLetter(st.lf + dir); return; }
             if (inList) {
                 if (VIEW && VIEW.kind === "author") { focusItem(st.f + dir); return; }   /* the sections are a grid: sideways is one card */
-                focusItem(st.f + dir * 8);   /* a fast scroll through 346 names */
+                /* on a reciter: sideways is the letter next to his, and it lands on its first reciter */
+                if (st.tabId === "reciters" && !VIEW && windowed()) { jumpLetter(dir); return; }
+                focusItem(st.f + dir * 8);
                 return;
             }
             return;
@@ -1591,7 +1619,7 @@
             var itr = inList ? items()[st.f] : null;
             if (itr && itr.__reciter) {
                 if (st.pend) return;
-                st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2) rfavToggle(p2.el.__reciter); }, 600) };
+                st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2 && p2.el && p2.el.__reciter) rfavToggle(p2.el.__reciter); }, 600) };
                 return;
             }
             /* a recitation: a long press plays it as reels, a short press plays the recording */
