@@ -226,6 +226,8 @@
         if (!root) buildDom();
         if (APL.lazyLoad) APL.lazyLoad("js/hadith-saver.js");
         active = true;
+        /* v8.9.256: a recitation screen of the page never stands over the mihrab: it goes the moment any screen saver starts */
+        try { if (APL.talawat && APL.talawat.closeReels) APL.talawat.closeReels(); } catch (eCR) {}
         document.body.classList.add("screensaver-active");
         var style = (opts && opts.style) || sys.pref("screensaverStyle");
         // An "aerial" preference stored by an older version: local wallpapers, never a video.

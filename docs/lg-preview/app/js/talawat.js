@@ -543,7 +543,27 @@
             if (AUTH_SRC.bundled) D.authors = mergeAuthors();
             done(!!(D.authors && D.authors.length));
             refreshAuthors();
+            /* the second source's reciters join when its file lands, without holding the list back */
+            loadMajlis(function (okM) { if (okM) { mergeMajlisAuthors(); refreshAuthors(); } });
         });
+    }
+    /* a reciter the second source has and the first does not still appears, with his own sections */
+    function mergeMajlisAuthors() {
+        var all = (window.APL_MAJLIS && window.APL_MAJLIS.reciters) || [];
+        if (!all.length || !D.authors) return;
+        var have = {}, i;
+        for (i = 0; i < D.authors.length; i++) have[normAr(D.authors[i].name)] = 1;
+        var added = 0;
+        all.forEach(function (m) {
+            var k = normAr(m.name);
+            if (!k || have[k] || majlisFor(m.name)) return;
+            have[k] = 1;
+            D.authors.push({ slug: "majlis:" + m.slug, name: m.name, audios_count: (m.tracks || []).length, majlisOnly: 1 });
+            added++;
+        });
+        if (!added) return;
+        D.authors.sort(function (a, b) { var ka = sortKey(a.name), kb = sortKey(b.name); return ka < kb ? -1 : (ka > kb ? 1 : 0); });
+        AUTH_SRC.bundled = D.authors.slice();
     }
     function loadSimple(name, path, done) {
         if (D[name]) { done(true); return; }
@@ -736,8 +756,45 @@
     /* the reciter's page is the app's: a header with his picture, his name and his whole count, then
        "الأقسام" - the groups the API really gives for him (the type and the rewaya of a mushaf), each
        with its own count, and last "كل تسجيلاته" so no recording is left outside a section. */
+    /* a reciter who only exists in the second source: his own sections, straight from the package */
+    function drawMajlisAuthor(v) {
+        clearList(); st.items = []; st.zone = 2; st.f = 0;
+        st.head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, dg((v.majlis.tracks || []).length) + " " + T("تسجيلاً", "recordings"));
+        listEl.appendChild(st.head);
+        listEl.appendChild(sectionLabel(T("الأقسام", "Sections")));
+        var grid = el("div", "tlw-secs");
+        var allList = (v.majlis.tracks || []).map(function (t) {
+            return { id: "majlis-" + (t.u || "").slice(-18), title: t.t || "", duration: majlisSecs(t.d),
+                     original_url: t.u || "", surahs: t.n ? [{ id: t.n }] : [], majlis: 1 };
+        });
+        [{ label: T("كل تسجيلاته", "All his recordings"), n: allList.length, key: "all", list: allList }]
+            .concat((v.majlis.sections || []).map(function (sec) {
+                return { label: sec.name, n: sec.n, key: "majlis:" + sec.id, list: majlisAudios(v.majlis, sec.id) };
+            })).forEach(function (sec) {
+                var c = el("div", "aplx-card tlw-sec",
+                    '<span class="tlw-sec__name">' + esc(sec.label) + "</span>" +
+                    '<span class="tlw-sec__n">' + dg(sec.n) + " " + T("تلاوة", "recordings") + "</span>" +
+                    '<span class="tlw-sec__go">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+                var run = function () { openSection(v, sec); };
+                c.addEventListener("click", run);
+                c.__run = run;
+                grid.appendChild(c);
+                st.items.push(c);
+            });
+        listEl.appendChild(grid);
+        st.footNote = dg(st.items.length) + " " + T("أقسام · OK للدخول", "sections · OK to open");
+        paintFoot();
+    }
     function drawAuthor() {
         var v = VIEW;
+        if (v && v.a && v.a.majlisOnly) {
+            loadMajlis(function (ok) {
+                if (!ok || VIEW !== v) return;
+                v.majlis = majlisFor(v.a.name);
+                if (v.majlis) drawMajlisAuthor(v);
+            });
+            return;
+        }
         clearList();
         st.items = [];
         st.zone = 2; st.f = 0;
@@ -759,8 +816,15 @@
             var types = (v.muratal || []).length + (v.mujawad || []).length;
             v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "", key: "all" }];
             if (types <= 1) {
-                openSection(v, v.sections[0]);
-                if (VIEW) VIEW.back = null;      /* no sections screen behind it: Back returns to the list */
+                /* one kind of recording: his list straight away - unless the second source has sections for him */
+                loadMajlis(function (ok2) {
+                    if (!box || VIEW !== v) return;
+                    var m = ok2 ? majlisFor(v.a && v.a.name) : null;
+                    if (!m) { openSection(v, v.sections[0]); if (VIEW) VIEW.back = null; return; }
+                    v.majlis = m;
+                    addMajlisSections(v, m);
+                    paintAuthor(); focusItem(0);
+                });
                 return;
             }
             paintAuthor();
@@ -828,6 +892,91 @@
         (list || []).forEach(function (a) { var k = audKey(a); if (!k || seen[k]) return; seen[k] = 1; out.push(a); });
         return out;
     }
+    /* ---------- the second source: the Majlis al-Qurra app's own sections ----------
+       Read at build time (tools/make-majlis.py) because the site sends no CORS headers, and
+       credited on the About page. Tilawah stays the default and the fallback. */
+    function loadMajlis(done) {
+        if (window.APL_MAJLIS) { done(true); return; }
+        if (MAJLIS_TRIED) { done(false); return; }
+        MAJLIS_TRIED = true;
+        var sc = document.createElement("script");
+        sc.src = "js/majlis-data.js";
+        var settled = false;
+        function fin(ok) { if (settled) return; settled = true; done(ok); }
+        sc.onload = function () { fin(!!window.APL_MAJLIS); };
+        sc.onerror = function () { fin(false); };
+        try { document.head.appendChild(sc); } catch (e) { fin(false); }
+        setTimeout(function () { fin(!!window.APL_MAJLIS); }, 8000);   /* a missing file never blocks the page */
+    }
+    function majlisFor(name) {
+        var all = (window.APL_MAJLIS && window.APL_MAJLIS.reciters) || [], n = normAr(name);
+        if (!n) return null;
+        for (var i = 0; i < all.length; i++) {
+            var m = normAr(all[i].name);
+            if (m === n || m.indexOf(n) >= 0 || n.indexOf(m) >= 0) return all[i];
+        }
+        return null;
+    }
+    /* the second source writes its length as "28:57", the page counts in seconds */
+    function majlisSecs(d) {
+        if (typeof d === "number") return d;
+        var p = String(d || "").split(":"), n = 0, i;
+        for (i = 0; i < p.length; i++) n = n * 60 + (parseInt(p[i], 10) || 0);
+        return n;
+    }
+    function majlisAudios(rec, sectionId) {
+        return (rec.tracks || []).filter(function (t) { return t.s === sectionId; }).map(function (t) {
+            return { id: "majlis-" + (t.u || "").slice(-18), title: t.t || "", duration: majlisSecs(t.d),
+                     original_url: t.u || "", surahs: t.n ? [{ id: t.n }] : [], majlis: 1 };
+        });
+    }
+    /* a section the reciter already has from Tilawah keeps its name and takes the extra recordings;
+       only what Tilawah has nothing like (the four-part, the first recordings, the Saudi radio, the studio
+       supplications) becomes a section of its own. Nothing is counted twice. */
+    function majlisKind(name) {
+        var n = normAr(name);
+        /* these four have no twin on Tilawah: they keep a section of their own */
+        if (/رياعي|رباعي|بكر|السعوديه|السعودية/.test(n)) return "";
+        if (/مجوّد|مجود/.test(n)) return "mujawad";
+        if (/مرتل/.test(n)) return "murattal";
+        if (/محفل|حفل|مجلس/.test(n)) return "mahafil";
+        if (/اذاع|إذاع/.test(n)) return "radio";
+        if (/ابتهال/.test(n)) return "ibtihal";
+        return "";
+    }
+    /* the same recording can come from both sources under a different link: his name for it, and its surah */
+    function audTitleKey(a) {
+        var t = normAr((a && a.title) || ""), s = ((a && a.surahs) || [])[0], sid = "";
+        if (s) sid = String(typeof s === "object" ? (s.id != null ? s.id : (s.name || "")) : s);
+        return t ? t + "|" + sid : "";
+    }
+    function addMajlisSections(v, m) {
+        var seenUrl = {};
+        (v.sections || []).forEach(function (sec) {
+            (sec.list || []).forEach(function (a) { var k = audKey(a); if (k) seenUrl[k] = 1; });
+        });
+        (m.sections || []).forEach(function (sec) {
+            var kind = majlisKind(sec.name);
+            var host = kind ? (v.sections || []).filter(function (x) { return x.key === kind; })[0] : null;
+            var target = host || { label: sec.name, n: 0, key: "majlis:" + sec.id, list: [] };
+            /* the same recording once inside the section it goes to: the same surah in the murattal and in the
+               mujawwad are two recordings, not a repeat */
+            var seenT = {};
+            (target.list || []).forEach(function (a) { var kt = audTitleKey(a); if (kt) seenT[kt] = 1; });
+            var list = majlisAudios(m, sec.id).filter(function (a) {
+                var k = audKey(a), kt = audTitleKey(a);
+                if ((k && seenUrl[k]) || (kt && seenT[kt])) return false;
+                if (k) seenUrl[k] = 1;
+                if (kt) seenT[kt] = 1;
+                return true;
+            });
+            if (!list.length) return;
+            if (host) { host.list = (host.list || []).concat(list); host.n = host.list.length; return; }
+            target.list = list;
+            target.n = list.length;
+            v.sections.push(target);
+        });
+    }
     /* his whole list, a few pages at a time, so the sections can be counted from it exactly */
     function scanAuthor(v) {
         var pages = Math.max(1, Math.min(80, v.last || 1)), got = [], next = 1, live = 0, finished = 0, tries = {};
@@ -848,6 +997,14 @@
             var uniq = uniqAudios(got);
             v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: uniq.length, key: "all", list: uniq }].concat(buildSections(uniq));
             paintAuthor(); focusItem(0);
+            loadMajlis(function (ok) {
+                if (!ok || !box || VIEW !== v) return;
+                var m = majlisFor(v.a && v.a.name);
+                if (!m) return;
+                v.majlis = m;
+                addMajlisSections(v, m);
+                paintAuthor(); focusItem(0);
+            });
         }
         pump();
     }
@@ -1153,6 +1310,7 @@
        played. Any other reciter is one recording for the whole surah, so his ayahs are timed by
        their own length in letters over the recording's length, against the audio element's own
        clock and re-planned at every ayah. */
+    var MAJLIS_TRIED = false;
     var REEL = null, REEL_TICK = 260, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
     /* the Quran text ships in the package (js/quran-text.js): a script tag works where a file:// XHR does not */
     var QT = { state: 0, waiting: [] };      /* 0 not asked, 1 loading, 2 ready, 3 failed */
@@ -1349,7 +1507,7 @@
             d.innerHTML = '<div>' + esc((a && a.title) || "") + "</div>" +
                 '<div style="font-size:22px;color:#8fe3a4;margin-top:26px;direction:ltr">' + esc(msg) + "</div>" +
                 '<div style="font-size:24px;margin-top:30px;color:#ffd36b">' + esc(T("رجوع للخروج", "Back to leave")) + "</div>";
-            document.body.appendChild(d);
+            (box || document.body).appendChild(d);
             try { document.body.classList.add("reels-active"); } catch (e2) {}
         }
     }
@@ -1379,6 +1537,16 @@
         REEL.opening = 1;
         REEL.calls = (REEL.calls || 0) + 1;
         buildReel();
+        /* a recording of the Majlis al-Qurra source carries no ayah timing: its segments sit behind a signed-in,
+           Turnstile-checked session, so nothing here knows when an ayah starts. It gets the record and the name,
+           never a verse: a verse a second out of place is worse than no verse at all. */
+        if (a.majlis) {
+            REEL.mode = "vinyl";
+            REEL.name = a.title || "";
+            reelVinyl(a, who);
+            reelEst();                       /* the sound starts at once, under the record */
+            return;
+        }
         if (REEL.work) {
             /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
             REEL.name = REEL.work;
@@ -1489,7 +1657,11 @@
                 var old = document.querySelectorAll("[data-reel]");
                 for (var oi = 0; oi < old.length; oi++) if (old[oi] !== b && old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
             } catch (eOld) {}
-            document.body.appendChild(b);
+            b.addEventListener("keydown", reelKey, true);
+            b.addEventListener("click", function () { try { b.focus(); } catch (eF0) {} });
+            /* the screen goes inside the page, never on the body: whatever closes the page takes the reels with it,
+               and no reel layer is ever left standing over the mihrab or the Home Screen */
+            (box || document.body).appendChild(b);
             try { b.focus(); } catch (eF) {}       /* the keys are the reels' from the first moment */
             REEL.box = b; REEL.bgEl = bg; REEL.whoEl = whoEl; REEL.nEl = nEl;
             REEL.ayahEl = ayahEl; REEL.footEl = footEl; REEL.diagEl = diag;
@@ -1521,6 +1693,19 @@
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
     /* an unsynced recording: a bar that follows the sound, a record turning, the name and the reciter */
+    /* the reels' own keys, on the screen itself: left/right ten seconds, OK play or pause, back to leave */
+    function reelKey(e) {
+        var K = APL.KEY || {}, c = e && e.keyCode;
+        if (!REEL || !c) return;
+        var used = true;
+        if (c === K.LEFT) reelNudge(-10);
+        else if (c === K.RIGHT) reelNudge(10);
+        else if (c === K.ENTER || c === 10252 || c === 415) reelToggle();
+        else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) closeReel();
+        else used = false;
+        if (used) { try { e.preventDefault(); e.stopPropagation(); } catch (eK) {} }
+        return false;
+    }
     function reelToggle() {
         if (!audio) return;
         try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {}
@@ -1530,12 +1715,22 @@
         var r = REEL;
         if (!r || !r.pstate) return;
         r.pstate.textContent = (audio && !audio.paused) ? "\u23F8" : "\u25B6";
+        r.pstate.style.background = "rgba(255,211,107,.18)";
     }
     function reelNudge(sec) {
         var r = REEL;
         if (!r || !audio) return;
-        if (r.mode === "exact") { reelSeek(r.ayah + (sec > 0 ? 1 : -1)); return; }   /* a file per ayah steps the ayah */
-        try { audio.currentTime = Math.max(0, (audio.currentTime || 0) + sec); } catch (e) {}
+        var d = audio.duration || 0, t = (audio.currentTime || 0) + sec;
+        if (t < 0) {
+            if (r.mode === "exact" && r.ayah > 1) { reelSeek(r.ayah - 1); return; }   /* before the start: the ayah before */
+            t = 0;
+        }
+        if (d && isFinite(d) && t > d - 0.3) {
+            if (r.mode === "exact" && r.ayah < r.count) { reelSeek(r.ayah + 1); return; }   /* past the end: the ayah after */
+            t = Math.max(0, d - 0.3);
+        }
+        try { audio.currentTime = t; } catch (e) {}
+        reelPaintState();
     }
     function reelVinyl(a, who) {
         var r = REEL;
@@ -1622,6 +1817,10 @@
         r.nEl.textContent = r.count ? (dg(1) + " / " + dg(r.count)) : "";
         if (r.count) reelPaint(r.verses[0] || "", 1);
         var el2 = reelAudio(r.url, function () { closeReel(); });
+        if (el2) {
+            el2.addEventListener("play", reelPaintState);
+            el2.addEventListener("pause", reelPaintState);
+        }
         if (el2) {
             el2.addEventListener("loadedmetadata", function () {
                 if (REEL !== r || !el2.duration || !isFinite(el2.duration)) return;
@@ -1714,11 +1913,25 @@
         for (i = 0; i < r.wEls.length; i++) r.wEls[i].className = i <= idx ? "w on" : "w";
         r.wIdx = idx;
     }
-    function reelsOpen() { return !!REEL; }
+    /* "open" means the screen is really in the document: a page removed from under it never leaves the flag stuck,
+       which would otherwise hold the screen saver and the mihrab away for good */
+    function reelsOpen() {
+        if (REEL && !(REEL.box && REEL.box.parentNode && document.documentElement.contains(REEL.box))) {
+            REEL = null;
+            try { document.body.classList.remove("reels-active"); } catch (eRO) {}
+        }
+        return !!REEL;
+    }
+    /* called by the screen saver and the mihrab: a screen of the page never stands over another screen */
+    function closeReels() { if (REEL) closeReel(); try { document.body.classList.remove("reels-active"); } catch (eCR) {} return true; }
     function closeReel() {
         if (box) box.classList.remove("tlw-noblur");
         if (REEL && REEL.tick) { clearInterval(REEL.tick); REEL.tick = 0; }
-        stopAudio();
+        /* the recitation is not stopped here: leaving the screen leaves the sound playing, as the page always did */
+        leftPlaying = !!(audio && !audio.paused);
+        playing = leftPlaying;                                  /* the bar keeps saying what is playing */
+        if (REEL && REEL.url) audioUrl = REEL.url;
+        if (REEL && REEL.name) lastTitle = (REEL.who ? REEL.who + " · " : "") + REEL.name;
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
         REEL = null;
         try { document.body.classList.remove("reels-active"); } catch (eR2) {}
@@ -1900,6 +2113,7 @@
             "<p>" + esc(T("المحتوى كله من شبكة تلاوة (tilawah.net): نفس القراء والتسجيلات والسور والإذاعات اللي في تطبيقها.", "All the content is Tilawah's (tilawah.net): the same reciters, recordings, surahs and stations as in its app.")) + "</p>" +
             "<p>" + esc(T("الصفحة بتحمّل القوائم مرة وتخزنها على التلفزيون، وبعد كده بتفتح بسرعة. الصوت بيتشغّل من الشبكة مباشرة، ومفيش أي حاجة بتتنزّل على الشاشة.", "The page loads the lists once and keeps them on the TV, so the next open is quick. The audio streams from the network; nothing is downloaded to the screen.")) + "</p>" +
             "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>" +
+            "<p style=\"font-size:22px;opacity:.9\">" + esc(T("أقسام بعض القراء (المجوّد، الحلقات، الإذاعية، المحافل، ابتهالات الاستوديو) من تطبيق مجلس القرّاء — minshawihighcouncil.com، وبتفضل شبكة تلاوة هي المصدر الأساسي.", "The sections of some reciters (mujawwad, halaqat, radio, assemblies, studio supplications) come from the Majlis al-Qurra app - minshawihighcouncil.com. Tilawah remains the main source.")) + "</p>" +
             "<p style=\"font-size:22px;opacity:.9\">" + esc(T("نص المصحف: Tanzil Quran Text (عثماني ١٫١)، برخصة CC BY 3.0 — tanzil.net. التلاوات آية بآية: everyayah.com، ملف لكل آية. التسجيلات والقوائم والإذاعات: شبكة تلاوة tilawah.net.", "Quran text: Tanzil Quran Text (Uthmani 1.1), Creative Commons Attribution 3.0 — tanzil.net. Ayah-by-ayah recitations: everyayah.com, one file per ayah. Recordings, lists and stations: Tilawah, tilawah.net.")) + "</p>" +
             /* what this page cannot do, said plainly: the apps have them, the site's API does not */
             "<p style=\"opacity:.72;font-size:22px\">" + esc(T("مش موجود هنا، وبصراحة: المساعد الذكي · جدول البث اليومي (اللي اتذاع واللي جاي) · المصحف النصي بتقليب الصفحات · توثيق المكان والتاريخ لكل تلاوة.", "Not here, plainly: the AI assistant · the daily broadcast schedule · the text mushaf with page turning · the place and date note on each recording.")) + "</p>";
@@ -2244,12 +2458,16 @@
         close: close,
         /* the screen saver and the iqama lock stay away while the reels are on screen */
         isReelsOpen: reelsOpen,
+        closeReels: closeReels,
         /* the section rules, so a test can hold them to the whole list */
         __workName: workName,
         __uniq: uniqAudios,
         __reelRec: function (n, list) { var o = QURAN.recs; if (list) { QURAN.recs = list; QURAN.byName = {}; } var r = reelRec(n); if (list) { QURAN.recs = o; QURAN.byName = {}; } return r; },
         __planTimes: planTimes,
         /* the test hands it the real meta so the matching is checked offline */
+        __majlisKind: majlisKind,
+        __addMajlisSections: addMajlisSections,
+        __majlisSecs: majlisSecs,
         __surahFromTitle: function (t, m) { var old = QURAN.meta; if (m) QURAN.meta = m; var n = surahFromTitle(t); QURAN.meta = old; return n; },
         __secOf: secOf,
         __sections: buildSections,
