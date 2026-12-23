@@ -11986,6 +11986,10 @@ window.APL_CATALOG = [
     var hkIndex = null, hkIndexLoading = false, hkTotal = 0;
     var hkSecCache = {}, hkSecOrder = [], hkSecLoading = {};
     var HK_MAXLEN = 500;
+    /* v8.9.271: the Home-screen card is a fixed 760x300 with four lines. A wisdom that cannot fit there is not shown
+       shortened and is never cut with "...": the card asks for one that fits, and only when none does it says nothing.
+       (The full reader still shows every wisdom of the library.) */
+    var HK_CARD_MAXLEN = 140;
     function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function pickFromSection(sec, d) {
         var items = d && d.items;
@@ -12277,6 +12281,25 @@ window.APL_CATALOG = [
         }
     }
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
+    /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
+    function hkFitsCard(t) { return String(t || "").length <= HK_CARD_MAXLEN; }
+    function hkForCard() {
+        var cur = hekamCur || hekamPick();
+        if (cur && hkFitsCard(cur.text)) return cur;
+        /* the section that is in memory may hold one that fits: take it rather than show a cut sentence */
+        var ids = hkSecOrder.slice();
+        for (var i = 0; i < ids.length; i++) {
+            var d = hkSecCache[ids[i]];
+            var items = (d && d.items) || [];
+            for (var j = 0; j < items.length; j++) {
+                if (items[j] && items[j].text && hkFitsCard(items[j].text)) {
+                    hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
+                    return hekamCur;
+                }
+            }
+        }
+        return cur && hkFitsCard(cur.text) ? cur : null;
+    }
     function updateHekamWidget() {
         /* leaving "both": the wisdom goes back to its own place (placeHadithUnderWisdom had lifted it) */
         if (widgetMode() !== "both" && hekamBox) { hekamBox.style.bottom = ""; hekamBox.style.top = ""; hadithBaseBottom = null; }
@@ -12298,7 +12321,7 @@ window.APL_CATALOG = [
             return;
         }
         if (!hkIndex && !hekamCache) { loadHekam(); return; }
-        var it = hekamCur || hekamPick();
+        var it = hkForCard();
         if (!it) return;
         /* v8.9.8: in the full-screen widget the wisdom is a layer of the unified frame: no standalone card, no inline row, whatever the placement */
         if (!ssActive && frameWide()) {
@@ -36536,6 +36559,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.271:  كارت الحكمة مقاس ثابت ٧٦٠×٣٠٠ (٤ سطور + سطر مصدر محجوز)، ومفيش حكمة مقصوصة: اللي مش بتدخل مش بتتعرض. والخلفيات ٤٠ من ٤٣ بقت ٣٥٠ كيلو أو أقل.",
                 "✔ 8.9.270:  خلفية من فلاشة USB: الصورة بتتنسخ على التلفزيون (ملف مؤقت ثم rename) والبيت بيقرا النسخة، فشيل الفلاشة مش بيأثر. JPG/PNG بحد ٨ ميجا، وغيرها مرفوض قبل القراءة.",
                 "✔ 8.9.269:  محراب الإقامة: شاشة جوه اللانشر بقوس محراب واسم الصلاة وعدّاد من ساعة التلفزيون. قفل ناعم (المفاتيح بتتمسك، ومفاتيح التلفزيون نفسها مش بتتمنع) وخروج بضغط رجوع ٣ ثواني.",
                 "✔ 8.9.268:  رجوع الأذان بقى له سجل PASS/FAIL لكل نوع مصدر في الإعدادات (والمهلة ٢٠ ثانية بتسجّل FAIL). وبعد التنبيه مفيش استئناف تلقائي: زرار استئناف وعدّاد ١٥ ثانية بيتلغي بأي ضغطة أو لو الأذان بدأ.",
@@ -36730,6 +36754,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.271:  the wisdom card is a fixed 760x300 (four lines and a reserved source line) and nothing is cut: a wisdom that does not fit is not shown. Forty of the 43 wallpapers are now 350 KB or less.",
                 "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
                 "✔ 8.9.269:  the iqama mihrab is a screen of the launcher now: the arch, the prayer's name, and a countdown read from the TV's clock. A soft lock (the keys are captured; the TV's own Home/Power/Source are not ours to stop) and a three-second Back to leave.",
                 "✔ 8.9.268:  the adhan's way back keeps a PASS/FAIL log per source kind in Settings (the 20-second guard marks its own FAIL), and nothing resumes by itself after a prayer alert: a Resume button with a 15-second countdown that any key or the adhan itself takes away.",
