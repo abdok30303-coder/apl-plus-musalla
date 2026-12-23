@@ -779,7 +779,7 @@
        its name first, then its length. Every recording lands in exactly one, so the parts are the whole. */
     function secOf(a) {
         var t = String((a && a.title) || ""), d = (a && a.duration) || 0;
-        if (/ابتهال|ابتهالات|دعاء|أدعية|مناجاة/.test(t)) return "ibtihal";
+        if (/ابتهال|ابتهالات|دعاء|أدعية|مناجاة|يا ?رب|إلهي|الهي|صلوا|مدح|نشيد|أناشيد|اناشيد|أنشودة|ذكر|تسبيح|استغفار|تكبير|مولد/.test(t)) return "ibtihal";
         if (/محفل|محافل|حفلة|حفل|مجلس|ليلة|مقام|خارج/.test(t) || d >= 2700) return "mahafil";
         if (/إذاع|برنامج|الإذاعة/.test(t)) return "radio";
         if (/مجوّد|مجود/.test(t)) return "mujawad";
@@ -792,7 +792,7 @@
         mahafil: ["محافل خارجية وحفلات", "Assemblies and concerts"],
         radio: ["التلاوات الإذاعية المتفرقة", "Scattered radio recitations"],
         ibtihal: ["ابتهالات", "Supplications"],
-        mutafarriqa: ["تلاوات متفرقة", "Other recitations"]
+        mutafarriqa: ["تسجيلات متنوعة", "Mixed recordings"]
     };
     function buildSections(list) {
         var order = ["mujawad", "murattal", "mahafil", "radio", "ibtihal", "mutafarriqa"], out = [], by = {}, i;
