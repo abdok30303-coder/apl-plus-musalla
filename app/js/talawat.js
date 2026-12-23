@@ -164,6 +164,13 @@
         "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.10) 0 2px,rgba(0,0,0,0) 2px 5px),repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,rgba(0,0,0,0) 2px 6px),radial-gradient(circle at 30% 20%,rgba(255,255,255,.08),rgba(0,0,0,0) 60%)}" +
         ".tlw-reel__top{position:absolute;top:52px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
+        ".tlw-reel__player{position:absolute;left:120px;right:120px;bottom:96px;display:flex;flex-direction:column;gap:14px}" +
+        ".tlw-reel__pbar2{height:8px;border-radius:5px;background:rgba(255,255,255,.20);overflow:hidden}" +
+        ".tlw-reel__pfill2{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b)}" +
+        ".tlw-reel__prow{display:flex;justify-content:center;gap:26px;align-items:center}" +
+        ".tlw-reel__pbtn{padding:8px 22px;border-radius:16px;font-size:24px;color:#ffd36b;background:rgba(255,211,107,.12);" +
+        "box-shadow:inset 0 0 0 1px rgba(255,211,107,.28);direction:ltr}" +
+        ".tlw-reel__pstate{min-width:64px;text-align:center}" +
         ".tlw-reel__vinyl{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px}" +
         ".tlw-reel__pbar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}" +
         ".tlw-reel__pfill{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b);border-radius:6px}" +
@@ -1457,6 +1464,22 @@
             var whoEl = el("span", "tlw-reel__who"), nEl = el("span", "tlw-reel__n");
             top.appendChild(whoEl); top.appendChild(nEl); b.appendChild(top);
             var ayahEl = el("div", "tlw-reel__ayah"); ayahEl.style.zIndex = "4"; b.appendChild(ayahEl);
+            /* the player: ten seconds either way, play/pause, and a bar that follows the sound - in both modes */
+            var player = el("div", "tlw-reel__player");
+            player.style.zIndex = "5";
+            var pbar = el("div", "tlw-reel__pbar2"), pfill = el("div", "tlw-reel__pfill2");
+            pbar.appendChild(pfill);
+            var prow = el("div", "tlw-reel__prow");
+            var back = el("span", "tlw-reel__pbtn", "\u23EA 10");
+            var state = el("span", "tlw-reel__pbtn tlw-reel__pstate", "\u25B6");
+            var fwd = el("span", "tlw-reel__pbtn", "10 \u23E9");
+            prow.appendChild(back); prow.appendChild(state); prow.appendChild(fwd);
+            player.appendChild(pbar); player.appendChild(prow);
+            b.appendChild(player);
+            REEL.playerEl = player; REEL.pfill = pfill; REEL.pstate = state;
+            back.addEventListener("click", function () { reelNudge(-10); });
+            fwd.addEventListener("click", function () { reelNudge(10); });
+            state.addEventListener("click", function () { reelToggle(); });
             var footEl = el("div", "tlw-reel__foot"); footEl.style.zIndex = "5"; b.appendChild(footEl);
             var diag = el("div", "tlw-reel__diag"); diag.style.zIndex = "9"; b.appendChild(diag);
             document.body.appendChild(b);
@@ -1491,21 +1514,35 @@
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
     /* an unsynced recording: a bar that follows the sound, a record turning, the name and the reciter */
+    function reelToggle() {
+        if (!audio) return;
+        try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {}
+        reelPaintState();
+    }
+    function reelPaintState() {
+        var r = REEL;
+        if (!r || !r.pstate) return;
+        r.pstate.textContent = (audio && !audio.paused) ? "\u23F8" : "\u25B6";
+    }
+    function reelNudge(sec) {
+        var r = REEL;
+        if (!r || !audio) return;
+        if (r.mode === "exact") { reelSeek(r.ayah + (sec > 0 ? 1 : -1)); return; }   /* a file per ayah steps the ayah */
+        try { audio.currentTime = Math.max(0, (audio.currentTime || 0) + sec); } catch (e) {}
+    }
     function reelVinyl(a, who) {
         var r = REEL;
         if (!r || !r.ayahEl) return;
+        r.mode = "vinyl";
         r.ayahEl.innerHTML = "";
         r.ayahEl.classList.add("tlw-reel__ayah--work");
         var wrap = el("div", "tlw-reel__vinyl");
-        var bar = el("div", "tlw-reel__pbar"), fill = el("div", "tlw-reel__pfill");
-        bar.appendChild(fill);
         var disc = el("div", "tlw-reel__disc");
-        wrap.appendChild(bar);
         wrap.appendChild(disc);
         wrap.appendChild(el("div", "tlw-reel__vname", esc(a.title || "")));
         wrap.appendChild(el("div", "tlw-reel__vwho", esc((who && who.name) || "")));
         r.ayahEl.appendChild(wrap);
-        r.barFill = fill;
+        r.ayahEl.classList.add("tlw-reel__ayah--vinyl");
         if (r.nEl) r.nEl.textContent = "";
     }
     function reelPaintWork(name) {
@@ -1520,6 +1557,7 @@
     function reelPaint(txt, n) {
         var r = REEL;
         if (!r || !r.ayahEl) return;
+        if (r.mode === "vinyl") return;         /* one state only: no verse is ever drawn over the record */
         r.ayahEl.innerHTML = "";
         r.ayahEl.classList.remove("tlw-reel__ayah--work");
         r.wEls = []; r.wW = []; r.wIdx = -1;
@@ -1621,11 +1659,9 @@
         var r = REEL;
         if (!r || !audio || !r.count) return;
         var t = audio.currentTime || 0, i, d;
-        if (r.mode === "vinyl") {
-            var dur = r.dur || audio.duration || 0;
-            if (r.barFill && dur > 0) r.barFill.style.width = Math.max(0, Math.min(100, (t / dur) * 100)).toFixed(1) + "%";
-            return;
-        }
+        var full = r.dur || audio.duration || 0;
+        if (r.pfill && full > 0) r.pfill.style.width = Math.max(0, Math.min(100, (t / full) * 100)).toFixed(1) + "%";
+        if (r.mode === "vinyl") { reelPaintState(); return; }
         if (r.mode === "exact") {
             d = audio.duration;
             paintWords(t, 0, d && isFinite(d) ? d : (r.dur || 0));

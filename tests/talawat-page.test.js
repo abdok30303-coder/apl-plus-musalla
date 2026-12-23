@@ -317,13 +317,18 @@ assert.strictEqual(P.__workName({ title: "تسجيل عادي", duration: 900 })
 assert.ok(/function reelPaintWork\(name\)/.test(read("talawat.js")) && /reelPaintWork\(REEL\.work\)/.test(read("talawat.js")), "the work's name is painted on its own, with no ayah marker");
 assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no verse and no seeking over a work");
 
+/* ---------- one player under the stage, in both modes, and one state on the stage ---------- */
+assert.ok(/tlw-reel__player/.test(read("talawat.js")) && /function reelNudge\(sec\)/.test(read("talawat.js")) && /function reelToggle\(\)/.test(read("talawat.js")), "a player with ten seconds either way, play/pause and a seek bar");
+assert.ok(/if \(r\.mode === "vinyl"\) return;/.test(read("talawat.js")), "a verse is never drawn over the record: one state only");
+assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
+
 /* ---------- one reels screen at a time ---------- */
 assert.ok(/if \(REEL\) \{ closeReel\(\); \}/.test(read("talawat.js")), "a second press closes the first screen instead of stacking a new one over it");
 
 /* ---------- an unsynced recitation is a record and a bar, never a guessed verse ---------- */
 assert.ok(/function reelVinyl\(a, who\)/.test(read("talawat.js")) && /REEL\.mode = "vinyl"/.test(read("talawat.js")), "a reciter without a file per ayah gets the record screen");
 assert.ok(/tlw-reel__pfill/.test(read("talawat.js")) && /tlw-reel__disc/.test(read("talawat.js")) && /tlwSpin/.test(read("talawat.js")), "a progress bar and a turning record, both cheap CSS");
-assert.ok(/r\.barFill\.style\.width/.test(read("talawat.js")), "the bar follows the sound's own clock");
+assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound's own clock");
 assert.ok(/REEL\.rec = workName\(a\) \? null : reelRec\(who && who\.name\)/.test(read("talawat.js")), "the record shows only when the reciter has no file per ayah");
 
 /* ---------- the estimate can be put back on the clock by hand ---------- */

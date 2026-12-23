@@ -36080,6 +36080,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.247:  شاشة الريلز بقى فيها مشغّل واحد تحت في كل الحالات: ⏪ ١٠ ثواني · تشغيل/إيقاف · ١٠ ثواني ⏩ · وشريط تقدّم بيتحرك مع الصوت. والتلاوة غير المتزامنة بتعرض الأسطوانة واسم التلاوة والقارئ بس — مفيش نص آية ولا تراكب: حالة واحدة على الشاشة في المرة.",
                 "✔ 8.9.246:  تصنيف الابتهالات بقى أوسع: ابتهال، دعاء، أدعية، مناجاة، يا رب، إلهي، صلوا، مدح، نشيد/أناشيد/أنشودة، ذكر، تسبيح، استغفار، تكبير، مولد. والقسم الأخير اللي بيلم الباقي اسمه بقى «تسجيلات متنوعة» بدل «تلاوات متفرقة» عشان مايتلخبطش مع تلاوة قرآن.",
                 "✔ 8.9.245:  مؤثرات الشاشة القديمة بقت واضحة: حبيبات opacity ٠٫٥ وحجمها أكبر، وميض ٠٫١–٠٫٢٥ في دورة ٣٫٦ ثانية، ٤ خدوش رأسية بعرض ٢–٣ بكسل، شريط CRT أفقي بيتحرك ببطء، فينييت أقوى وتعريق أسمك وسيبيا أغمق. وكله CSS وطبقات ثابتة — مفيش شيدر ولا blur متحرك. والقارئ اللي مش متزامن بيدخل على تصميم الأسطوانة على طول، ومفيش أي رسالة نصية مكان الآية.",
                 "✔ 8.9.244:  ◀▶ من أي مكان جوه التاب — من الشريط أو من صف — بينقلك للتاب اللي جنبه. والصف المركّز بقى بيتزحلق لوسط الشاشة تلقائيًا (scroll-into-view) بهامش صف فوق وصف تحت، فمفيش اسم بيختفي تحت.",
@@ -36250,6 +36251,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.247:  the reels screen now has one player underneath in both cases: ten seconds back, play/pause, ten seconds forward, and a seek bar that follows the sound. An unsynced recitation shows the record, the recording name and the reciter only - no verse text and no overlap: one state on screen at a time.",
                 "✔ 8.9.246:  the supplication match is wider: ابتهال, دعاء, أدعية, مناجاة, يا رب, إلهي, صلوا, مدح, نشيد/أناشيد/أنشودة, ذكر, تسبيح, استغفار, تكبير, مولد. The catch-all section is now called Mixed recordings instead of Other recitations, so it is not mistaken for Quran.",
                 "✔ 8.9.245:  the old-film effects are plainly visible now: grain at 0.5 and larger, flicker 0.1-0.25 on a 3.6 s cycle, four vertical scratches 2-3 px wide, a slow CRT rolling bar, a stronger vignette, thicker letterbox and deeper sepia. All CSS and still layers - no shader, no moving blur. A reciter without per-ayah timing goes straight to the record design, with no sentence in place of the verse.",
                 "✔ 8.9.244:  ◀▶ anywhere inside a tab - on the strip or on a row - moves to the tab beside it. The focused row is scrolled fully into view with a row of air above and below, so no name disappears under the edge.",
