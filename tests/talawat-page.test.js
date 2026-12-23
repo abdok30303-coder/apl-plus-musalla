@@ -319,7 +319,10 @@ assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no vers
 
 /* ---------- one player under the stage, in both modes, and one state on the stage ---------- */
 assert.ok(/tlw-reel__player/.test(read("talawat.js")) && /function reelNudge\(sec\)/.test(read("talawat.js")) && /function reelToggle\(\)/.test(read("talawat.js")), "a player with ten seconds either way, play/pause and a seek bar");
-assert.ok(/if \(r\.mode === "vinyl"\) return;/.test(read("talawat.js")), "a verse is never drawn over the record: one state only");
+assert.ok(/if \(r\.mode === "vinyl" \|\| r\.stage === "vinyl"\) return;/.test(read("talawat.js")), "a verse is never drawn over the record: one state only");
+assert.ok(read("talawat.js").indexOf('querySelectorAll("[data-reel]")') >= 0, "a stale reels screen is removed before a new one is added");
+assert.ok(/reelNudge\(step \* 10\)/.test(read("talawat.js")), "the remote's sideways keys move ten seconds in the reels");
+assert.ok(!/tlw-reel__scr--c/.test(read("talawat.js")) && !/tlw-reel__scr--d/.test(read("talawat.js")), "no four fixed columns: only two faint scratches");
 assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
 
 /* ---------- one reels screen at a time ---------- */

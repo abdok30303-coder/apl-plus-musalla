@@ -148,17 +148,16 @@
         "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));animation:tlwRoll 9s linear infinite}" +
         "@keyframes tlwRoll{0%{transform:translateY(-140px)}100%{transform:translateY(1200px)}}" +
         ".tlw-reel__flick{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:.12;pointer-events:none;animation:tlwFlick 3.6s ease-in-out infinite}" +
-        ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:3px;pointer-events:none;opacity:.34;" +
-        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.55) 42%,rgba(255,255,255,0))}" +
+        ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:1px;pointer-events:none;opacity:.10;" +
+        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.30) 42%,rgba(255,255,255,0))}" +
         ".tlw-reel__scr--a{left:23%;animation:tlwScrA 24s linear infinite}" +
-        ".tlw-reel__scr--b{left:72%;width:2px;animation:tlwScrB 33s linear infinite}" +
-        ".tlw-reel__scr--c{left:41%;width:2px;animation:tlwScrA 17s linear infinite}" +
-        ".tlw-reel__scr--d{left:88%;width:3px;animation:tlwScrB 21s linear infinite}" +
+        ".tlw-reel__scr--b{left:72%;width:1px;animation:tlwScrB 33s linear infinite}" +
         ".tlw-reel__bar{position:absolute;left:0;right:0;height:46px;background:#050407;pointer-events:none}" +
         ".tlw-reel__bar--t{top:0}" +
         ".tlw-reel__bar--b{bottom:0}" +
         "@keyframes tlwFlick{0%,100%{opacity:.10}14%{opacity:.22}28%{opacity:.12}41%{opacity:.25}55%{opacity:.11}68%{opacity:.21}82%{opacity:.13}94%{opacity:.23}}" +
-        "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.10}9%{opacity:.42}17%{opacity:.08}100%{transform:translateX(150px);opacity:.14}}" +
+        "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.04}9%{opacity:.26}17%{opacity:.05}100%{transform:translateX(150px);opacity:.08}}" +
+        "@keyframes tlwShake{0%,100%{transform:translate(0,0)}50%{transform:translate(1px,-1px)}}" +
         "@keyframes tlwScrB{0%{transform:translateX(0);opacity:.07}38%{opacity:.30}57%{opacity:.05}100%{transform:translateX(-95px);opacity:.10}}" +
         ".tlw-reel__grain{position:absolute;top:0;right:0;bottom:0;left:0;opacity:.50;pointer-events:none;" +
         "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.10) 0 2px,rgba(0,0,0,0) 2px 5px),repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,rgba(0,0,0,0) 2px 6px),radial-gradient(circle at 30% 20%,rgba(255,255,255,.08),rgba(0,0,0,0) 60%)}" +
@@ -168,17 +167,29 @@
         ".tlw-reel__pbar2{height:8px;border-radius:5px;background:rgba(255,255,255,.20);overflow:hidden}" +
         ".tlw-reel__pfill2{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b)}" +
         ".tlw-reel__prow{display:flex;justify-content:center;gap:26px;align-items:center}" +
-        ".tlw-reel__pbtn{padding:8px 22px;border-radius:16px;font-size:24px;color:#ffd36b;background:rgba(255,211,107,.12);" +
-        "box-shadow:inset 0 0 0 1px rgba(255,211,107,.28);direction:ltr}" +
-        ".tlw-reel__pstate{min-width:64px;text-align:center}" +
+        ".tlw-reel__pbtn{display:inline-flex;align-items:center;gap:2px;padding:6px 14px;font-size:40px;line-height:1;color:#ffd36b;" +
+        "background:transparent;box-shadow:none;direction:ltr;font-weight:300}" +
+        ".tlw-reel__p10{font-size:17px;opacity:.85;margin:0 1px}" +
+        ".tlw-reel__pstate{min-width:56px;justify-content:center;font-size:36px}" +
         ".tlw-reel__vinyl{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px}" +
         ".tlw-reel__pbar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}" +
         ".tlw-reel__pfill{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b);border-radius:6px}" +
-        ".tlw-reel__disc{width:210px;height:210px;border-radius:50%;position:relative;" +
-        "background:radial-gradient(circle at 50% 50%,#2a2622 0 18%,#14110f 19% 52%,#1d1916 53% 56%,#100e0c 57% 100%);" +
-        "box-shadow:0 12px 34px rgba(0,0,0,.6),inset 0 0 0 2px rgba(198,169,114,.35);animation:tlwSpin 7s linear infinite}" +
-        ".tlw-reel__disc::after{content:'';position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:radial-gradient(circle,#ffd36b 0 26%,#8a6a12 27% 100%)}" +
-        "@keyframes tlwSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}" +
+        ".tlw-reel__disc{width:236px;height:236px;border-radius:50%;position:relative;animation:tlwSpin 4s linear infinite;" +
+        "animation-play-state:running;will-change:transform;" +
+        "background:" +
+        "radial-gradient(circle at 50% 50%,#0a0908 0 12%,#151210 12.5% 13.5%,#0b0a09 14% 100%)," +
+        "repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.045) 0 1px,rgba(0,0,0,0) 1px 4px)," +
+        "repeating-radial-gradient(circle at 50% 50%,rgba(0,0,0,.55) 0 2px,rgba(255,255,255,.03) 2px 5px)," +
+        "radial-gradient(circle at 50% 50%,#2a2522 0 18%,#141110 19% 52%,#1d1916 53% 56%,#100e0c 57% 100%);" +
+        "box-shadow:0 16px 40px rgba(0,0,0,.65),inset 0 0 0 2px rgba(198,169,114,.30)}" +
+        ".tlw-reel__disc::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;" +
+        "background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.16) 40deg,rgba(255,255,255,0) 95deg," +
+        "rgba(255,255,255,0) 200deg,rgba(255,255,255,.10) 240deg,rgba(255,255,255,0) 300deg)}" +
+        ".tlw-reel__disc::after{content:'';position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;" +
+        "background:radial-gradient(circle,#e8d8b0 0 34%,#c6a972 35% 62%,#8a6a12 63% 100%);" +
+        "box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.5)}" +
+        ".tlw-reel__disc i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;" +
+        "background:radial-gradient(circle,#f4f2ee 0 45%,#9a9a96 46% 100%);z-index:2}" +
         ".tlw-reel__vname{color:#fbf1dc;font-size:46px;text-align:center}" +
         ".tlw-reel__vwho{color:#ffd36b;font-size:30px;text-align:center;margin-top:-12px}" +
         ".tlw-reel__ayah--work{font-size:84px;line-height:1.5}" +
@@ -1443,6 +1454,7 @@
             bg.style.background = "#0a0a0c url('images/wallpapers/wp33-quran-page.webp') center/cover no-repeat";
             bg.style.opacity = "1";
             bg.style.mixBlendMode = "normal";
+            bg.style.animation = "tlwShake 6s ease-in-out infinite";   /* a one-pixel drift, the way an old projector moves */
             layer("tlw-reel__warm", 2);
             var grain = layer("tlw-reel__grain", 2);
             grain.style.opacity = ".50";
@@ -1452,8 +1464,6 @@
             flick.style.opacity = "";
             layer("tlw-reel__scr tlw-reel__scr--a", 2).style.animationPlayState = "running";
             layer("tlw-reel__scr tlw-reel__scr--b", 2).style.animationPlayState = "running";
-            layer("tlw-reel__scr tlw-reel__scr--c", 2).style.animationPlayState = "running";
-            layer("tlw-reel__scr tlw-reel__scr--d", 2).style.animationPlayState = "running";
             layer("tlw-reel__roll", 2).style.animationPlayState = "running";
             layer("tlw-reel__scrim", 3);
             layer("tlw-reel__vig", 3);
@@ -1470,9 +1480,9 @@
             var pbar = el("div", "tlw-reel__pbar2"), pfill = el("div", "tlw-reel__pfill2");
             pbar.appendChild(pfill);
             var prow = el("div", "tlw-reel__prow");
-            var back = el("span", "tlw-reel__pbtn", "\u23EA 10");
+            var back = el("span", "tlw-reel__pbtn", "\u21BA<span class=\"tlw-reel__p10\">10</span>");
             var state = el("span", "tlw-reel__pbtn tlw-reel__pstate", "\u25B6");
-            var fwd = el("span", "tlw-reel__pbtn", "10 \u23E9");
+            var fwd = el("span", "tlw-reel__pbtn", "<span class=\"tlw-reel__p10\">10</span>\u21BB");
             prow.appendChild(back); prow.appendChild(state); prow.appendChild(fwd);
             player.appendChild(pbar); player.appendChild(prow);
             b.appendChild(player);
@@ -1482,6 +1492,11 @@
             state.addEventListener("click", function () { reelToggle(); });
             var footEl = el("div", "tlw-reel__foot"); footEl.style.zIndex = "5"; b.appendChild(footEl);
             var diag = el("div", "tlw-reel__diag"); diag.style.zIndex = "9"; b.appendChild(diag);
+            /* a stale screen from an earlier press never stays under the new one */
+            try {
+                var old = document.querySelectorAll("[data-reel]");
+                for (var oi = 0; oi < old.length; oi++) if (old[oi] !== b && old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
+            } catch (eOld) {}
             document.body.appendChild(b);
             try { b.focus(); } catch (eF) {}       /* the keys are the reels' from the first moment */
             REEL.box = b; REEL.bgEl = bg; REEL.whoEl = whoEl; REEL.nEl = nEl;
@@ -1534,10 +1549,18 @@
         var r = REEL;
         if (!r || !r.ayahEl) return;
         r.mode = "vinyl";
+        r.stage = "vinyl";
+        if (r.ayahEl) { r.ayahEl.style.display = "none"; }      /* the verse layer is out of the way */
+        if (r.vinylEl && r.vinylEl.parentNode) r.vinylEl.parentNode.removeChild(r.vinylEl);
+        r.vinylEl = el("div", "tlw-reel__ayah");
+        r.vinylEl.style.zIndex = "4";
+        r.box.appendChild(r.vinylEl);
+        r.ayahEl = r.vinylEl;
         r.ayahEl.innerHTML = "";
         r.ayahEl.classList.add("tlw-reel__ayah--work");
         var wrap = el("div", "tlw-reel__vinyl");
         var disc = el("div", "tlw-reel__disc");
+        disc.appendChild(el("i", "", ""));
         wrap.appendChild(disc);
         wrap.appendChild(el("div", "tlw-reel__vname", esc(a.title || "")));
         wrap.appendChild(el("div", "tlw-reel__vwho", esc((who && who.name) || "")));
@@ -1557,7 +1580,9 @@
     function reelPaint(txt, n) {
         var r = REEL;
         if (!r || !r.ayahEl) return;
-        if (r.mode === "vinyl") return;         /* one state only: no verse is ever drawn over the record */
+        if (r.mode === "vinyl" || r.stage === "vinyl") return;   /* one state only: no verse is ever drawn over the record */
+        r.stage = "verse";
+        if (r.vinylEl) r.vinylEl.style.display = "none";         /* and the record is out of the way of the verse */
         r.ayahEl.innerHTML = "";
         r.ayahEl.classList.remove("tlw-reel__ayah--work");
         r.wEls = []; r.wW = []; r.wIdx = -1;
@@ -2007,7 +2032,7 @@
                 return;
             }
             var step = (c === K.RIGHT) !== ar() ? 1 : -1;
-            if (c === K.LEFT || c === K.RIGHT) { reelSeek(REEL.ayah + step); return; }
+            if (c === K.LEFT || c === K.RIGHT) { reelNudge(step * 10); return; }   /* ten seconds either way, in both modes */
             return;
         }
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */

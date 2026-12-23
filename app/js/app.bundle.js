@@ -36080,6 +36080,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.249:  مؤثرات قدم طبيعية بدل الأعمدة: شيلنا الخدوش الأربعة، فضل خطين رفيعين شفافين بيلمعوا ويختفوا + حبيبات ناعمة + وميض + فينييت + سيبيا + اهتزاز بكسل واحد للصورة + شريط أفقي بطيء. و◀▶ في الريلز بقوا ±١٠ ثواني فعليًا، وأيقونات المشغّل بقت أسهم دائرية ذهبية رفيعة من غير مربعات. وحالة واحدة بس على الشاشة: الأسطوانة أو النص، مفيش تراكب.",
                 "✔ 8.9.248:  اسم قسم الابتهالات بقى «ابتهالات الاستوديو» زي تطبيق مجلس القراء.",
                 "✔ 8.9.247:  شاشة الريلز بقى فيها مشغّل واحد تحت في كل الحالات: ⏪ ١٠ ثواني · تشغيل/إيقاف · ١٠ ثواني ⏩ · وشريط تقدّم بيتحرك مع الصوت. والتلاوة غير المتزامنة بتعرض الأسطوانة واسم التلاوة والقارئ بس — مفيش نص آية ولا تراكب: حالة واحدة على الشاشة في المرة.",
                 "✔ 8.9.246:  تصنيف الابتهالات بقى أوسع: ابتهال، دعاء، أدعية، مناجاة، يا رب، إلهي، صلوا، مدح، نشيد/أناشيد/أنشودة، ذكر، تسبيح، استغفار، تكبير، مولد. والقسم الأخير اللي بيلم الباقي اسمه بقى «تسجيلات متنوعة» بدل «تلاوات متفرقة» عشان مايتلخبطش مع تلاوة قرآن.",
@@ -36252,6 +36253,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.249:  natural old-film effects instead of columns: the four scratches are gone, leaving two faint thin ones that glint and fade, with soft grain, flicker, a vignette, sepia, a one-pixel drift and a slow horizontal bar. ◀▶ in the reels now move ten real seconds, and the player icons are thin gold circular arrows with no boxes. One state only on screen: the record or the verse, never both.",
                 "✔ 8.9.248:  the supplication section is named Studio supplications, as in the reference app.",
                 "✔ 8.9.247:  the reels screen now has one player underneath in both cases: ten seconds back, play/pause, ten seconds forward, and a seek bar that follows the sound. An unsynced recitation shows the record, the recording name and the reciter only - no verse text and no overlap: one state on screen at a time.",
                 "✔ 8.9.246:  the supplication match is wider: ابتهال, دعاء, أدعية, مناجاة, يا رب, إلهي, صلوا, مدح, نشيد/أناشيد/أنشودة, ذكر, تسبيح, استغفار, تكبير, مولد. The catch-all section is now called Mixed recordings instead of Other recitations, so it is not mistaken for Quran.",
