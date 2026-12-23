@@ -1,6 +1,6 @@
 /* Build manifest for Salah Launcher v8.9.132 */
 window.APL_BUILD = {
-  "version": "8.9.263",
+  "version": "8.9.264",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -257,5 +257,5 @@ window.APL_BUILD = {
     "images/wallpapers/wp22-masjid-aqsa.webp",
     "images/wallpapers/wp23-masjid-nabawi.webp"
   ],
-  "bundle": "js/app.bundle.js?v=a640280c"
+  "bundle": "js/app.bundle.js?v=3aea5984"
 };
