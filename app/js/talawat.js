@@ -75,6 +75,7 @@
     var TABS = [
         { id: "home", ar: "مختارة", en: "Featured" },
         { id: "reciters", ar: "القراء", en: "Reciters" },
+        { id: "munshids", ar: "ابتهالات وتواشح", en: "Supplications" },
         { id: "surahs", ar: "السور", en: "Surahs" },
         { id: "stations", ar: "الإذاعات", en: "Stations" },
         { id: "live", ar: "البث المباشر", en: "Live" },
@@ -2143,7 +2144,8 @@
             "<p>" + esc(T("المحتوى كله من شبكة تلاوة (tilawah.net): نفس القراء والتسجيلات والسور والإذاعات اللي في تطبيقها.", "All the content is Tilawah's (tilawah.net): the same reciters, recordings, surahs and stations as in its app.")) + "</p>" +
             "<p>" + esc(T("الصفحة بتحمّل القوائم مرة وتخزنها على التلفزيون، وبعد كده بتفتح بسرعة. الصوت بيتشغّل من الشبكة مباشرة، ومفيش أي حاجة بتتنزّل على الشاشة.", "The page loads the lists once and keeps them on the TV, so the next open is quick. The audio streams from the network; nothing is downloaded to the screen.")) + "</p>" +
             "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>" +
-            "<p style=\"font-size:22px;opacity:.9\">" + esc(T("أقسام بعض القراء (المجوّد، الحلقات، الإذاعية، المحافل، ابتهالات الاستوديو) من تطبيق مجلس القرّاء — minshawihighcouncil.com، وبتفضل شبكة تلاوة هي المصدر الأساسي.", "The sections of some reciters (mujawwad, halaqat, radio, assemblies, studio supplications) come from the Majlis al-Qurra app - minshawihighcouncil.com. Tilawah remains the main source.")) + "</p>" +
+            "<p style=\"font-size:22px;opacity:.9\">" + esc(T("المصادر: شبكة تلاوة (tilawah.net) هي الأساس، وأقسام بعض القراء من تطبيق مجلس القرّاء (minshawihighcouncil.com)، وابتهالات وتواشيح المبتهلين من تسجيلات مرفوعة على أرشيف الإنترنت (archive.org) — كل مصدر باسمه، والحقوق لأصحابها.", "Sources: Tilawah (tilawah.net) is the base, the sections of some reciters come from the Majlis al-Qurra app (minshawihighcouncil.com), and the munshids' supplications from recordings uploaded to the Internet Archive (archive.org) - each named, rights with their owners.")) + "</p>" +
+        "<p style=\"font-size:22px;opacity:.9\">" + esc(T("أقسام بعض القراء (المجوّد، الحلقات، الإذاعية، المحافل، ابتهالات الاستوديو) من تطبيق مجلس القرّاء — minshawihighcouncil.com، وبتفضل شبكة تلاوة هي المصدر الأساسي.", "The sections of some reciters (mujawwad, halaqat, radio, assemblies, studio supplications) come from the Majlis al-Qurra app - minshawihighcouncil.com. Tilawah remains the main source.")) + "</p>" +
             "<p style=\"font-size:22px;opacity:.9\">" + esc(T("نص المصحف: Tanzil Quran Text (عثماني ١٫١)، برخصة CC BY 3.0 — tanzil.net. التلاوات آية بآية: everyayah.com، ملف لكل آية. التسجيلات والقوائم والإذاعات: شبكة تلاوة tilawah.net.", "Quran text: Tanzil Quran Text (Uthmani 1.1), Creative Commons Attribution 3.0 — tanzil.net. Ayah-by-ayah recitations: everyayah.com, one file per ayah. Recordings, lists and stations: Tilawah, tilawah.net.")) + "</p>" +
             /* what this page cannot do, said plainly: the apps have them, the site's API does not */
             "<p style=\"opacity:.72;font-size:22px\">" + esc(T("مش موجود هنا، وبصراحة: المساعد الذكي · جدول البث اليومي (اللي اتذاع واللي جاي) · المصحف النصي بتقليب الصفحات · توثيق المكان والتاريخ لكل تلاوة.", "Not here, plainly: the AI assistant · the daily broadcast schedule · the text mushaf with page turning · the place and date note on each recording.")) + "</p>";
@@ -2182,6 +2184,53 @@
     }
 
     /* ---------- opening a tab ---------- */
+    /* ---------- ابتهالات وتواشح: the munshids of the Egyptian radio, from archive.org ----------
+       A section of its own, never mixed into the reciters' grid: a supplication is not a recitation,
+       and its recordings carry no ayah timing, so they open on the record and never on a verse. */
+    var IBT_TRIED = false;
+    function ibtList() { return (window.APL_IBTIHALAT && window.APL_IBTIHALAT.reciters) || []; }
+    function loadIbt(done) {
+        if (window.APL_IBTIHALAT) { done(true); return; }
+        if (IBT_TRIED) { done(false); return; }
+        IBT_TRIED = true;
+        var sc = document.createElement("script");
+        sc.src = "js/ibtihalat-data.js";
+        var settled = false;
+        function fin(ok) { if (settled) return; settled = true; done(ok); }
+        sc.onload = function () { fin(!!window.APL_IBTIHALAT); };
+        sc.onerror = function () { fin(false); };
+        try { document.head.appendChild(sc); } catch (e) { fin(false); }
+        setTimeout(function () { fin(!!window.APL_IBTIHALAT); }, 8000);
+    }
+    function drawMunshids() {
+        clearList(); st.items = [];
+        var l = ibtList();
+        if (!l.length) { note(T("جارٍ تحميل الابتهالات…", "Loading the supplications…")); return; }
+        l.forEach(function (r) {
+            var row = el("div", "aplx-row tlw-row",
+                '<span class="tlw-main"><span class="tlw-name">' + esc(r.name) + "</span>" +
+                '<span class="tlw-sub">' + dg(r.tracks.length) + " " + T("ابتهال وتوشيح", "supplications") + "</span></span>" +
+                '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+            var run = function () { openMunshid(r); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+        });
+        paintFoot();
+    }
+    function openMunshid(r) {
+        VIEW = { kind: "munshid", r: r };
+        clearList(); st.items = [];
+        r.tracks.forEach(function (t) {
+            addAudioRow({ id: "ibt-" + (t.u || "").slice(-24), title: t.t, duration: t.d || 0,
+                          original_url: t.u, majlis: 1, kind: t.k || "" }, { name: r.name });
+        });
+        st.f = 0;
+        focusItem(0);
+        paintFoot();
+    }
+
     function openTab(id, idx) {
         VIEW = null;
         if (st) st.aboutMode = false;
@@ -2194,6 +2243,9 @@
             if (!D.home) loadSimple("home", "/home", function (ok) { if (box && st.tabId === "home" && !VIEW) { if (ok) { drawHome(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل المختارات", "Couldn't load the featured recordings")); } } });
             /* the curated list arrives a moment after the featured rows */
             if (!curatedReady()) loadCurated(function (ok) { if (ok && box && st.tabId === "home" && !VIEW) { drawHome(); focusItem(st.f || 0); } });
+        } else if (id === "munshids") {
+            drawMunshids();
+            if (!ibtList().length) loadIbt(function (ok) { if (ok && box && st.tabId === "munshids" && !VIEW) { drawMunshids(); focusItem(0); } });
         } else if (id === "reciters") {
             buildLetters();
             drawReciters();
@@ -2281,6 +2333,7 @@
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
             if (VIEW && VIEW.kind === "search") { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             if (VIEW && VIEW.kind === "rewaya") { VIEW = null; st.zone = 2; openTab("mushafs"); focusItem(0); return; }
+            if (VIEW && VIEW.kind === "munshid") { VIEW = null; st.zone = 2; openTab("munshids"); focusItem(st.f || 0); return; }
             if (VIEW && VIEW.kind === "section" && VIEW.back) { var back = VIEW.back; VIEW = null; openAuthor(back.a); return; }
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             close(); return;

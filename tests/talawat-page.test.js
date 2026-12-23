@@ -106,8 +106,8 @@ assert.ok(box.className.split(/\s+/).indexOf("is-open") >= 0, "and it is open, s
 assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
 var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
 assert.ok(tabs, "a tab strip");
-assert.strictEqual(tabs.children.length, 8, "eight tabs: the feed, reciters, surahs, stations, live, mushafs, my list, about");
-assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first, and no reels tab - the reels are a way of playing a recitation");
+assert.strictEqual(tabs.children.length, 9, "nine tabs: the feed, reciters, the supplications, surahs, stations, live, mushafs, my list, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "ابتهالات وتواشح", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first, and no reels tab - the reels are a way of playing a recitation");
 /* the page opens on the app's feed; the reciters tab brings the letter strip */
 doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
@@ -557,7 +557,7 @@ assert.ok(rowsAfter <= 40, "still a screenful after 40 moves down: " + rowsAfter
 assert.ok(/function paintReciterWindow\(f\)/.test(src) && /var WIN = 19/.test(src), "the list is a window around the focus");
 P.close();
 
-console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; letters from the real names; lazy-loaded");
+console.log("ok   talawat page: opens, nine tabs, keys, closes, keeps playing; 346 reciters; letters from the real names; lazy-loaded");
 
 /* ---------- the mihrab: no recitation screen ever stands over it ---------- */
 var srcMih = read("talawat.js");
@@ -607,3 +607,30 @@ assert.ok(/r\.pstate\.innerHTML = \(audio && !audio\.paused\) \? SVG_PAUSE : SVG
 assert.ok(/\}, 3000\);/.test(srcCtl) && /q\.playerEl\.style\.opacity = "0"/.test(srcCtl), "the controls leave the picture three seconds after the last press");
 assert.ok(/function reelCtlShow\(\)/.test(srcCtl) && /reelCtlShow\(\);\s*\n\s*if \(c === K\.LEFT\)/.test(srcCtl), "any key brings them back");
 assert.ok(/transition:opacity \.35s ease/.test(srcCtl), "they fade rather than blink");
+
+/* ---------- ابتهالات وتواشح: a section of its own, with no verse on any of it ---------- */
+var IBT = JSON.parse(fs.readFileSync(path.join(app, "js", "ibtihalat-data.js"), "utf8").replace(/^[\s\S]*?window\.APL_IBTIHALAT = /, "").replace(/;\s*$/, ""));
+var ibtTracks = 0, badUrl = 0;
+IBT.reciters.forEach(function (r) {
+    ibtTracks += r.tracks.length;
+    r.tracks.forEach(function (t) { if (!/^https:\/\/archive\.org\/download\//.test(t.u)) badUrl++; });
+});
+assert.strictEqual(badUrl, 0, "every supplication link streams from archive.org");
+assert.strictEqual(IBT.reciters.length, 28, "the munshids are all there (" + IBT.reciters.length + ")");
+assert.strictEqual(ibtTracks, 210, "the recordings left after the exclusions (" + ibtTracks + ")");
+var names = IBT.reciters.map(function (r) { return r.name; });
+assert.deepStrictEqual(names.slice().sort(function (a, b) { return a.localeCompare(b, "ar"); }), names, "the munshids are in alphabetical order");
+IBT.reciters.forEach(function (r) {
+    var ds = r.tracks.map(function (t) { return t.d; });
+    assert.deepStrictEqual(ds.slice().sort(function (a, b) { return b - a; }), ds, r.name + ": his recordings are ordered longest first, always the same way");
+    r.tracks.forEach(function (t) {
+        assert.ok(t.t && t.t === t.t.replace(/\s+/g, " ").trim(), r.name + ": no doubled spaces and no stray ends in a title");
+        assert.ok(!/\.mp3$/i.test(t.t), r.name + ": no file extension left in a title");
+        assert.ok(t.t.trim().slice(-r.name.length) !== r.name, r.name + ": his own name is not repeated at the end of a title");
+    });
+});
+var srcIbt = read("talawat.js");
+assert.ok(/\{ id: "munshids", ar: "ابتهالات وتواشح"/.test(srcIbt), "the section has its own tab, so its kind is clear at a glance");
+assert.ok(/function openMunshid\(r\) \{[\s\S]{0,400}?majlis: 1/.test(srcIbt), "every supplication opens with the Majlis flag, so it can never take the verse path");
+assert.ok(!/drawReciters[\s\S]{0,200}ibtList/.test(srcIbt), "the munshids are not mixed into the reciters' grid");
+assert.ok(/archive\.org/.test(srcIbt) && /minshawihighcouncil\.com/.test(srcIbt) && /tilawah\.net/.test(srcIbt), "one source line names all three sources");
