@@ -272,7 +272,10 @@
        Vetro, then replaced Samsung's home as soon as Home showed it, with no way back to Samsung's menus. Without
        Vetro it is off unless chosen, and the settings that need Vetro say so (settings.js). Asked again at every
        start; any doubt (the list can't be read) counts as Vetro there, so nothing changes. */
-    var noVetro = false;
+    /* v8.9.209 (LG): webOS has no Vetro and no root, so on an LG screen this is true from the first second. Without
+       it every row that needs root waited out its own timeout before saying "Unavailable", and the bridge was tried
+       again and again for something the platform cannot have. */
+    var noVetro = !!global.IS_WEBOS;
     function markNoVetro() {
         if (noVetro) return;
         noVetro = true;
@@ -295,6 +298,8 @@
             if (global.location && /[?&]novetro\b/.test(global.location.search)) markNoVetro();
             return;
         }
+        /* v8.9.209 (LG): webOS has no Vetro and no root, so there is nothing to look for and nothing to wait on. */
+        if (global.IS_WEBOS) { markNoVetro(); return; }
         /* Keep all Vetro permissions unlocked on Tizen 6.5+: Vetro may run as a background root
            daemon or custom package ID not listed in getAppsInfo. */
         noVetro = false;

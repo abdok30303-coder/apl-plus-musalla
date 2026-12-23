@@ -8707,7 +8707,10 @@ window.APL_CATALOG = [
        Vetro, then replaced Samsung's home as soon as Home showed it, with no way back to Samsung's menus. Without
        Vetro it is off unless chosen, and the settings that need Vetro say so (settings.js). Asked again at every
        start; any doubt (the list can't be read) counts as Vetro there, so nothing changes. */
-    var noVetro = false;
+    /* v8.9.209 (LG): webOS has no Vetro and no root, so on an LG screen this is true from the first second. Without
+       it every row that needs root waited out its own timeout before saying "Unavailable", and the bridge was tried
+       again and again for something the platform cannot have. */
+    var noVetro = !!global.IS_WEBOS;
     function markNoVetro() {
         if (noVetro) return;
         noVetro = true;
@@ -8730,6 +8733,8 @@ window.APL_CATALOG = [
             if (global.location && /[?&]novetro\b/.test(global.location.search)) markNoVetro();
             return;
         }
+        /* v8.9.209 (LG): webOS has no Vetro and no root, so there is nothing to look for and nothing to wait on. */
+        if (global.IS_WEBOS) { markNoVetro(); return; }
         /* Keep all Vetro permissions unlocked on Tizen 6.5+: Vetro may run as a background root
            daemon or custom package ID not listed in getAppsInfo. */
         noVetro = false;
@@ -28278,6 +28283,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     /* Without Vetro on the screen (sys.noVetro), the screen's own settings and what closes apps can't work:
        their rows say so instead of "Unavailable" a minute later, or a switch that does nothing. */
     var VETRO_TYPES = { tv: true, tvmode: true, game: true, native: true, service: true };
+    /* v8.9.209 (LG): on an LG screen the answer is not "Vetro is missing" - webOS has no root at all, so the row says
+       what the platform is. Samsung keeps its own wording. */
+    function vetroMissingText() { return global.IS_WEBOS ? APL.t("Not on this screen (LG): it needs root, and webOS gives an app no root.") : APL.t("Needs Vetro"); }
     function needsVetro(item) {
         /* v8.9.121: Vetro there but its root not connected is the same answer for the viewer: this row cannot work now.
            Saying so at once beats a row that waits 25 s and then says Unavailable. */
@@ -28413,7 +28421,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     function fillValue(row) {
         var item = row._item;
-        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = APL.t("Needs Vetro"); afterValue(row); return; }
+        if (needsVetro(item)) { row.querySelector(".srow__value").textContent = vetroMissingText(); afterValue(row); return; }
         if (item.type === "tv") {
             var slot0 = row.querySelector(".srow__value");
             slot0.textContent = "…";
@@ -28562,7 +28570,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
 
     function onSelect(i, row) {
         var item = row._item, L = cur();
-        if (needsVetro(item)) { APL.toast(APL.t("This needs Vetro, which isn't on this screen.")); return; }
+        if (needsVetro(item)) { APL.toast(global.IS_WEBOS ? vetroMissingText() : APL.t("This needs Vetro, which isn't on this screen.")); return; }
         switch (item.type) {
             case "menu":
                 L.index = i;
@@ -30531,7 +30539,10 @@ window.APL_DEVICES = [
         toolEl.classList.add("is-busy");
         var sys = APL.sys, before = null, closed = 0, closedList = [];
         function done(msg) { cleaning = false; toolEl.classList.remove("is-busy"); if (msg) APL.toast(msg, true); }
-        if (!sys || !sys.runningApps || !sys.exec || (sys.noVetro && sys.noVetro())) { done(APL.t("This needs Vetro and the bridge: they are not available here.")); return; }
+        /* v8.9.209 (LG): closing apps does not need Vetro on webOS - the screen's own application manager does it, so
+           the "no root" flag must not block this. Samsung still needs both Vetro and the bridge. */
+        var canClose = !!(sys && (sys.closeApps || sys.exec));
+        if (!sys || !sys.runningApps || !canClose || (!global.IS_WEBOS && sys.noVetro && sys.noVetro())) { done(APL.t("This needs Vetro and the bridge: they are not available here.")); return; }
         (APL.memInfo ? APL.memInfo() : Promise.resolve(null)).then(function (m) {
             before = m;
             return sys.runningApps();

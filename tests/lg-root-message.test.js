@@ -45,6 +45,8 @@ lg.g.APL.sys.exec("ls -1 /tmp").then(function () {
     assert.ok(/LG/.test(e.message), "the message says which screen it is: " + e.message);
     assert.ok(/root/i.test(e.message), "and that root is what is missing: " + e.message);
     assert.ok(!/Vetro/i.test(e.message), "Vetro is not blamed on a screen that has no bridge: " + e.message);
+    /* v8.9.209: and the app knows from the first second that there is no root, so nothing waits out a timeout first */
+    assert.strictEqual(lg.g.APL.sys.noVetro(), true, "an LG screen reports no root from the start");
 
     /* ---- 2. a Samsung screen: the Vetro wording is untouched ---- */
     var sam = load({ webos: false });
@@ -52,6 +54,7 @@ lg.g.APL.sys.exec("ls -1 /tmp").then(function () {
         assert.fail("without a bridge the command must not succeed");
     }, function (e2) {
         assert.ok(!/LG/.test(e2.message), "Samsung never gets the LG wording: " + e2.message);
+        assert.strictEqual(sam.g.APL.sys.noVetro(), false, "a Samsung screen still looks for Vetro");
         assert.ok(e2.message !== "Not on this screen (LG): this needs root, and webOS gives an app no root.", "Samsung keeps its own path: " + e2.message);
         console.log("lg-root-message: ok");
     });
