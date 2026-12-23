@@ -75,6 +75,7 @@
         { id: "surahs", ar: "السور", en: "Surahs" },
         { id: "stations", ar: "الإذاعات", en: "Stations" },
         { id: "live", ar: "البث المباشر", en: "Live" },
+        { id: "fav", ar: "مفضلتي", en: "My list" },
         { id: "about", ar: "عن الصفحة", en: "About" }
     ];
     var LETTERS = ["ا", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س", "ش", "ص", "ض", "ط", "ظ", "ع", "غ", "ف", "ق", "ك", "ل", "م", "ن", "ه", "و", "ي"];
@@ -131,6 +132,8 @@
         ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
         ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-fav{flex:none;width:26px;text-align:center;font-size:22px;color:#ffd36b}" +
+        ".tlw-row.is-focused .tlw-fav{color:#c9a227}" +
         ".tlw-badge{flex:none;font-size:19px;font-weight:800;padding:3px 12px;border-radius:12px;background:rgba(255,80,80,.22);color:#ff9d9d}" +
         ".tlw-filter{display:flex;gap:10px;flex-wrap:nowrap;overflow:hidden;margin:0 0 14px;padding:0 4px}" +
         ".tlw-fpill{font-size:20px;padding:6px 18px;border-radius:16px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);white-space:nowrap;" +
@@ -167,6 +170,34 @@
         ".perf .tlw-tab.is-focused,.perf .tlw-let.is-focused{background:#fff;color:#1d1d1f}";
 
     function ensureCss() { if (document.getElementById("tlw-css")) return; var s = el("style"); s.id = "tlw-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
+
+    /* ---------- favourites and history, on the TV only ---------- */
+    var FAV_KEY = "apl.talawat.v1.fav", HIST_KEY = "apl.talawat.v1.hist", HIST_MAX = 60;
+    function favList() { try { var v = JSON.parse(global.localStorage.getItem(FAV_KEY) || "[]"); return v && v.length ? v : []; } catch (e) { return []; } }
+    function favSave(l) { try { global.localStorage.setItem(FAV_KEY, JSON.stringify(l.slice(0, 300))); } catch (e) {} }
+    function isFav(a) { var l = favList(), i; for (i = 0; i < l.length; i++) if (l[i].id === a.id) return true; return false; }
+    function brief(a, who) {
+        return { id: a.id, title: a.title || "", url: a.url || a.original_url || "", duration: a.duration || 0,
+                 author: (who && who.name) || (a.author && a.author.name) || "" };
+    }
+    function favToggle(a, who) {
+        var l = favList(), i, had = false;
+        for (i = 0; i < l.length; i++) if (l[i].id === a.id) { l.splice(i, 1); had = true; break; }
+        if (!had) l.unshift(brief(a, who));
+        favSave(l);
+        if (APL.toast) APL.toast(had ? T("اتشالت من مفضلتي", "Removed from your list") : T("اتضافت لمفضلتي", "Added to your list"), true);
+        return !had;
+    }
+    function histPush(a, who) {
+        try {
+            var l = JSON.parse(global.localStorage.getItem(HIST_KEY) || "[]");
+            if (!l || !l.length) l = [];
+            l = l.filter(function (x) { return x.id !== a.id; });
+            l.unshift(brief(a, who));
+            global.localStorage.setItem(HIST_KEY, JSON.stringify(l.slice(0, HIST_MAX)));
+        } catch (e) {}
+    }
+    function histList() { try { var v = JSON.parse(global.localStorage.getItem(HIST_KEY) || "[]"); return v && v.length ? v : []; } catch (e) { return []; } }
 
     /* ---------- a list has an order, never the API's answer order ---------- */
     /* the surah a recording belongs to: the API's own list, or the "066- ..." prefix of a mushaf file */
@@ -631,9 +662,10 @@
         var row = el("div", "aplx-row tlw-row",
             '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || a.slug) + "</span>" +
             '<span class="tlw-sub">' + esc(parts.join(" · ")) + "</span></span>" +
+            '<span class="tlw-fav">' + (isFav(a) ? "\u2605" : "") + "</span>" +
             '<span class="tlw-side">' + (url ? "\u25B6" : "") + "</span>");
-        row.__url = url;
-        var run = function () { playUrl(url, a.title || "", who ? who.name : ""); markPlaying(); };
+        row.__url = url; row.__audio = a; row.__who = who || null;
+        var run = function () { playUrl(url, a.title || "", who ? who.name : ""); histPush(a, who); markPlaying(); };
         row.addEventListener("click", run);
         row.__run = run;
         listEl.appendChild(row);
@@ -722,6 +754,36 @@
             paintSurah(); markPlaying(); focusItem(st.f);
             return;
         });
+    }
+
+    /* ---------- my list: favourites, then what was listened to ---------- */
+    function drawFav() {
+        clearList(); st.items = [];
+        var f = favList(), h = histList();
+        if (f.length) {
+            listEl.appendChild(sectionLabel(T("مفضلتي", "My favourites")));
+            f.forEach(function (a) { addSavedRow(a); });
+        }
+        if (h.length) {
+            listEl.appendChild(sectionLabel(T("آخر ما سمعت", "Recently played")));
+            h.forEach(function (a) { addSavedRow(a); });
+        }
+        if (!f.length && !h.length) { note(T("لسه مفيش حاجة في مفضلتك — اختار تلاوة وزر أحمر الريموت يضيفها", "Nothing saved yet - pick a recording and press the remote's red key to add it")); return; }
+        st.footNote = dg(f.length) + " " + T("مفضلة", "favourites") + " · " + dg(h.length) + " " + T("في السجل", "in history") + " · " + T("الزر الأحمر يشيل", "the red key removes");
+        paintFoot();
+    }
+    function addSavedRow(a) {
+        var row = el("div", "aplx-row tlw-row",
+            '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || "") + "</span>" +
+            '<span class="tlw-sub">' + esc([a.author, a.duration ? mmss(a.duration) : ""].filter(Boolean).join(" · ")) + "</span></span>" +
+            '<span class="tlw-fav">' + (isFav(a) ? "\u2605" : "") + "</span>" +
+            '<span class="tlw-side">' + (a.url ? "\u25B6" : "") + "</span>");
+        row.__url = a.url; row.__audio = a; row.__saved = true;
+        var run = function () { playUrl(a.url, a.title || "", a.author || ""); histPush(a, null); markPlaying(); };
+        row.addEventListener("click", run);
+        row.__run = run;
+        listEl.appendChild(row);
+        st.items.push(row);
     }
 
     /* ---------- the surahs tab ---------- */
@@ -861,6 +923,8 @@
         } else if (id === "live") {
             drawLive();
             if (!D.live) loadSimple("live", "/live-streams", function (ok) { if (box && st.tabId === "live" && !VIEW) { if (ok) { drawLive(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل البث", "Couldn't load the live channels")); } } });
+        } else if (id === "fav") {
+            drawFav();
         } else {
             drawAbout();
             if (!D.home) loadSimple("home", "/home", function (ok) { if (ok && box && st.tabId === "about" && !VIEW) { drawAbout(); } });
@@ -913,13 +977,23 @@
         st._lk = c; st._lt = now;
 
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
+        if (c === 403) {                                             /* red: a favourite, on the focused recording */
+            var it0 = items()[st.f];
+            if (it0 && it0.__audio && it0.__audio.id) {
+                var on = favToggle(it0.__audio, it0.__who || null);
+                var star = it0.querySelector ? it0.querySelector(".tlw-fav") : null;
+                if (star) star.textContent = on ? "\u2605" : "";
+                if (st.tabId === "fav") drawFav();
+            }
+            return;
+        }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
             if (VIEW && VIEW.kind === "section" && VIEW.back) { var back = VIEW.back; VIEW = null; openAuthor(back.a); return; }
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             close(); return;
         }
-        if (c >= 49 && c <= 54 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
+        if (c >= 49 && c <= 55 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
 
         var inTabs = st.zone === 0, inLetters = st.zone === 1, inList = st.zone === 2;
         if (c === K.UP) {
