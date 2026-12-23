@@ -19740,7 +19740,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return dateToIso(d);
     }
 
-    function at(dayIso, hhmm) {
+    function at(dayIso, hhmm, plain) {
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
@@ -19748,7 +19748,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
            city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
            time zone is not the chosen city's. */
         try {
-            if (APL.prayer && APL.prayer.atTime) {
+            if (!plain && APL.prayer && APL.prayer.atTime) {
                 var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
                 if (w && !isNaN(w.getTime())) return w;
             }
@@ -19903,14 +19903,26 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var targetAt = null;
         var targetDay = t.date || tk;
 
-        if (occ) {
+        if (isDone) {
+            /* v8.9.266: a finished task never wears "فات". A one-off that was ticked is done; a daily or weekly
+               one moves on to its next occurrence, which is what the row then counts down to. */
+            if (recurs(t) && occ && occ.at.getTime() > now.getTime()) {
+                status = "upcoming";
+                targetAt = occ.at;
+                targetDay = occ.dayIso;
+                ms = occ.at.getTime() - now.getTime();
+            } else {
+                status = "done";
+                targetAt = at(t.date || tk, t.time, true);
+            }
+        } else if (occ) {
             status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
             targetAt = occ.at;
             targetDay = occ.dayIso;
             ms = occ.at.getTime() - now.getTime();
         } else if (isDone) {
             status = "done";
-            targetAt = at(t.date || tk, t.time);
+            targetAt = at(t.date || tk, t.time, true);
         } else {
             status = "overdue";
             targetAt = at(t.date || tk, t.time);
@@ -19942,13 +19954,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function list() {
         var decorated = tasks.map(decorateTask);
-        var rank = { upcoming: 0, overdue: 1, done: 2 };
+        /* v8.9.266: the owner's order - what was missed first (it needs a decision), then the nearest ahead,
+           then what is finished. Times are compared as instants, never as text. */
+        var rank = { overdue: 0, upcoming: 1, done: 2 };
         decorated.sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
             var ta = a.at ? a.at.getTime() : 0;
             var tb = b.at ? b.at.getTime() : 0;
-            if (a.status === "upcoming") return ta - tb;
-            return tb - ta;
+            return ta - tb;                      /* earliest first inside each group */
         });
         return decorated;
     }
@@ -26307,9 +26320,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     function draftHourLabel() {
-        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":00";
+        /* the minutes are part of the time: "9:30 م", never "9 م" */
+        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":" + pad(draft.minute);
         var ampm = draft.hour < 12 ? (APL.lang === "ar" ? "ص" : "AM") : (APL.lang === "ar" ? "م" : "PM");
-        return ((draft.hour % 12) || 12) + " " + ampm;
+        return ((draft.hour % 12) || 12) + ":" + pad(draft.minute) + " " + ampm;
     }
 
     function card(label, value, note, onClick, badge) {
@@ -36082,6 +36096,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.266:  صفحة المهام: الساعة بالدقايق (٩:٣٠ م مش ٩ م)، والوقت على ساعة التلفزيون مش توقيت مدينة الصلاة، و«فات» بتتحسب من اللحظة الحقيقية والمهمة المخلّصة ما بتلبسهاش. والترتيب: المتأخر الأول ثم الأقرب ثم المخلّص.",
                 "✔ 8.9.265:  كتالوج مجلس القرّاء اتقسم: فهرس ١١ كيلو + ملف لكل قارئ (~٤٠ كيلو)، ففتح شيخ بقى بيقرا ٤٠ كيلو بدل ٣.٣ ميجا. الفهرس مرة واحدة، وملف القارئ عند فتحه.",
                 "✔ 8.9.264:  ±١٠ ثانية اتصلحوا من الجذر: كان في مستمعين كيبورد بيتنافسوا على نفس الضغطة (واحد يزوّد وواحد ينقص)، فضل واحد بس. ولو المدة لسه مش معروفة الضغطة بتتنفّذ أول ما الصوت يجهز.",
                 "✔ 8.9.263:  زرار ±١٠ ثانية اتصلحوا: الشمال دايمًا ١٠ لورا واليمين ١٠ لقدام في العربي والإنجليزي، والأزرار مرتّبة من الشمال لليمين (اللي على الشمال هو اللي بيرجّع).",
@@ -36271,6 +36286,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.266:  the Tasks page: the time now shows its minutes (9:30 PM, not 9 PM), a time you type follows the TV's own clock rather than the prayer city's, «Missed» is decided by the real instant and a finished task never wears it, and the list leads with what was missed, then the nearest ahead, then what is done.",
                 "✔ 8.9.265:  the Majlis catalogue is split: an 11 KB index plus one file per reciter (~40 KB), so opening a reciter reads 40 KB instead of 3.3 MB. The index once, his file when he is opened.",
                 "✔ 8.9.264:  the ±10 second buttons fixed at the root: two keyboard listeners were answering the same press (one adding, one taking away); now there is one. And a press made before the duration is known is kept and applied when the sound is ready.",
                 "✔ 8.9.263:  the ±10 second buttons are fixed: left is always ten seconds back and right ten forward, in Arabic and English alike, and the three buttons are laid out left to right so the one on the left is the one that goes back.",

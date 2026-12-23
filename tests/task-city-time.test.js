@@ -4,7 +4,7 @@
 var fs = require("fs"), assert = require("assert");
 var src = fs.readFileSync(__dirname + "/../app/js/tasks.js", "utf8");
 function grab(re, n) { var m = re.exec(src); assert.ok(m, n + " found"); return m[0]; }
-var atSrc = grab(/    function at\(dayIso, hhmm\) \{[\s\S]*?\n    \}\n/, "at");
+var atSrc = grab(/    function at\(dayIso, hhmm, plain\) \{[\s\S]*?\n    \}\n/, "at");
 var ttSrc = grab(/    function taskTime\(t, dayIso\) \{[\s\S]*?\n    \}\n/, "taskTime");
 function pad(n) { return (n < 10 ? "0" : "") + n; }
 var calls = [];
@@ -16,6 +16,7 @@ var w = f.at("2026-07-01", "16:55");
 assert.strictEqual(w.toISOString(), "2026-07-01T13:55:00.000Z", "at() returns what the city function gives");
 assert.deepStrictEqual(calls[0], ["2026-07-01", "16:55"], "and asked it for the same day and time");
 console.log("ok   a task time is built by the city's atTime");
+assert.ok(f.at("2026-07-01", "21:00", true).getTime() !== Date.UTC(2026, 6, 1, 13, 55), "a clock time the owner typed is the device's own clock, not the prayer city's");
 assert.strictEqual(f.taskTime({ rel: "dhuhr", relMin: 30, time: "12:00" }, "2026-07-01"), "12:32", "Dhuhr task = the city's Dhuhr minus 30");
 console.log("ok   a Dhuhr task takes the city's Dhuhr");
 /* without prayer times: the device wall time (fallback) */
