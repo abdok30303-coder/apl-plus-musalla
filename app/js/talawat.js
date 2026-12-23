@@ -781,8 +781,8 @@
         row.__url = url; row.__audio = a; row.__who = who || null;
         /* the feed's own way in: a recitation there opens on the whole screen, an ayah at a time,
            with no button and no word about it. Every other list plays the recording as it always did. */
-        /* every recitation that names its surah opens on the whole screen, from any tab, by itself */
-        var reels = surahNo(a) >= 1 && surahNo(a) <= 114 && !!url;
+        /* every recitation opens on the whole screen, from any tab, by itself */
+        var reels = !!url;
         var run = reels
             ? function () { openReelFor(a, who || null); }
             : function () { playUrl(url, a.title || "", who ? who.name : ""); histPush(a, who); markPlaying(); };
@@ -1092,11 +1092,29 @@
 
     /* one recitation, on the whole screen: exact when everyayah carries it ayah by ayah,
        timed from the recording itself when it does not */
+    /* a recording whose data carries no surah usually names it in its title */
+    function surahFromTitle(t) {
+        if (!QURAN.meta) return 0;
+        var n = String(t || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A");
+        if (!n) return 0;
+        for (var i = 0; i < QURAN.meta.surahs.length; i++) {
+            var nm = String(QURAN.meta.surahs[i][0]).replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A");
+            if (nm && n.indexOf(nm) >= 0) return i + 1;
+        }
+        return 0;
+    }
     function openReelFor(a, who) {
         if (!a) return;
-        var surah = surahNo(a), url = a.url || a.original_url || "";
-        if (!(surah >= 1 && surah <= 114)) { if (APL.toast) APL.toast(T("التسجيل ده مش مسمّى بسورة", "This recording does not name a surah"), true); return; }
+        var url = a.url || a.original_url || "";
         if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
+        quranMeta(function () {
+        var surah = surahNo(a);
+        if (!(surah >= 1 && surah <= 114)) surah = surahFromTitle(a.title);
+        if (!(surah >= 1 && surah <= 114)) {          /* nothing names a surah: the recording plays in the bar */
+            playUrl(url, a.title || "", who ? who.name : "");
+            histPush(a, who || null);
+            return;
+        }
         quranRecs(function () {
             surahVerses(surah, function (verses) {
                 if (!box) return;
@@ -1112,6 +1130,7 @@
                 buildReel();
                 if (rec) reelExact(1); else reelEst();
             });
+        });
         });
     }
     function buildReel() {
@@ -1619,7 +1638,7 @@
             var itr = inList ? items()[st.f] : null;
             if (itr && itr.__reciter) {
                 if (st.pend) return;
-                st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2 && p2.el && p2.el.__reciter) rfavToggle(p2.el.__reciter); }, 600) };
+                st.pend = { el: itr, t: setTimeout(function () { if (!st || !st.pend) return; var p2 = st.pend; st.pend = null; if (p2.el && p2.el.__reciter) rfavToggle(p2.el.__reciter); }, 600) };
                 return;
             }
             /* a recitation: a long press plays it as reels, a short press plays the recording */

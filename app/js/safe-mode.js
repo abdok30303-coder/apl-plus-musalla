@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.228:  أي تلاوة في أي تاب تفتح ريلز تلقائيًا، والسورة بتتقرا من اسم التسجيل لو البيانات مش حاملة رقمها.",
                 "✔ 8.9.227:  في تاب القراء ◀/▶ بينقلك لأول قارئ في الحرف اللي بعده/قبله، و▲/▼ صف واحد. على شريط الحروف بين الحروف، وعلى التابات بين التابات.",
                 "✔ 8.9.226:  الصوت بقى يشتغل: مسار التشغيل كان بينشئ العنصر ويشغّله من غير ما يحط src (ns=0) — دلوقتي src وload قبل play.",
                 "✔ 8.9.225:  إصلاح الصوت: التشغيل بقى بنفس طريقة صفحة استماع القرآن (new Audio مش متحطوط في الصفحة) بدل عنصر مخفي في الـDOM — وسبب رفض play() بيتكتب على الشريط.",
@@ -258,6 +259,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.228:  every recitation in every tab opens as reels by itself; the surah is read from the recording title when the data does not carry it.",
                 "✔ 8.9.227:  in the Reciters tab left/right jumps to the first reciter of the next/previous letter, and up/down moves one row. On the letter strip it moves between letters, on the tabs between tabs.",
                 "✔ 8.9.226:  sound works: the play path created the element and called play() without ever setting src (ns=0) - now src and load before play.",
                 "✔ 8.9.225:  sound fix: playback uses the Quran page own way (a detached new Audio) instead of a hidden element in the DOM, and a rejected play() writes its reason on the bar.",
