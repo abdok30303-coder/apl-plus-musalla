@@ -564,6 +564,7 @@ var srcMih = read("talawat.js");
 assert.ok(!/document\.body\.appendChild\(b\)/.test(srcMih) && /\(box \|\| document\.body\)\.appendChild\(b\)/.test(srcMih), "the reels go inside the page, never on the body: closing the page takes them with it");
 assert.ok(/\(box \|\| document\.body\)\.appendChild\(d\)/.test(srcMih), "the error screen goes inside the page too");
 assert.ok(/function closeReels\(\)/.test(srcMih) && /closeReels: closeReels/.test(srcMih), "the screen saver can close the reels from outside");
+assert.ok(/function reelsOpen\(\) \{[\s\S]{0,420}?document\.documentElement\.contains\(REEL\.box\)/.test(srcMih), "a reel screen that is no longer in the document is not \"open\": the screen saver is never blocked by a stale flag");
 var srcSav = read("screensaver.js");
 var startBody = srcSav.slice(srcSav.indexOf("function start(opts)"), srcSav.indexOf("function stop()"));
 assert.ok(/APL\.talawat\.closeReels/.test(startBody), "any screen saver, the mihrab included, closes the reels the moment it starts");
@@ -573,3 +574,17 @@ assert.ok(zSaver > 9000, "the screen saver stands over every page (z-index " + z
 assert.ok(zSaver < 2147483000, "and under the adhan screen, which must still show over it");
 var cssCustom = read("../css/custom.css");
 assert.ok(/body\.screensaver-active \.tlw-reel/.test(cssCustom) && /body\.mihrab-active \.tlw-reel/.test(cssCustom) && /display: none !important/.test(cssCustom), "a reel layer left anywhere is hidden while the screen saver or the mihrab is up");
+
+/* ---------- a Majlis track has no timing, so it never shows a verse ---------- */
+var srcM2 = read("talawat.js");
+var runBody = srcM2.slice(srcM2.indexOf("function reelRun(a, who)"), srcM2.indexOf("function reelPaintWork"));
+assert.ok(/if \(a\.majlis\) \{[\s\S]{0,320}?REEL\.mode = "vinyl"/.test(runBody), "a Majlis recording goes to the record screen, never to a verse");
+assert.ok(/if \(a\.majlis\) \{[\s\S]{0,320}?reelVinyl\(a, who\)[\s\S]{0,120}?return;/.test(runBody), "and it returns before the text path can run");
+assert.ok(runBody.indexOf("if (a.majlis)") < runBody.indexOf("reelPaint(T("), "the guard comes before the first verse is painted");
+var MJ2 = MJ.reciters;
+var noTiming = 0, withTiming = 0;
+MJ2.forEach(function (r) { (r.tracks || []).forEach(function (t) {
+    if (t.timings || t.segments || t.ayahTimes || t.times) withTiming++; else noTiming++;
+}); });
+assert.strictEqual(withTiming, 0, "no track in the package carries ayah timings, so none may show a verse");
+assert.ok(noTiming > 14000, "every one of the " + noTiming + " Majlis recordings is in the record mode");

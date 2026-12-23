@@ -1537,6 +1537,16 @@
         REEL.opening = 1;
         REEL.calls = (REEL.calls || 0) + 1;
         buildReel();
+        /* a recording of the Majlis al-Qurra source carries no ayah timing: its segments sit behind a signed-in,
+           Turnstile-checked session, so nothing here knows when an ayah starts. It gets the record and the name,
+           never a verse: a verse a second out of place is worse than no verse at all. */
+        if (a.majlis) {
+            REEL.mode = "vinyl";
+            REEL.name = a.title || "";
+            reelVinyl(a, who);
+            reelEst();                       /* the sound starts at once, under the record */
+            return;
+        }
         if (REEL.work) {
             /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
             REEL.name = REEL.work;
@@ -1903,7 +1913,15 @@
         for (i = 0; i < r.wEls.length; i++) r.wEls[i].className = i <= idx ? "w on" : "w";
         r.wIdx = idx;
     }
-    function reelsOpen() { return !!REEL; }
+    /* "open" means the screen is really in the document: a page removed from under it never leaves the flag stuck,
+       which would otherwise hold the screen saver and the mihrab away for good */
+    function reelsOpen() {
+        if (REEL && !(REEL.box && REEL.box.parentNode && document.documentElement.contains(REEL.box))) {
+            REEL = null;
+            try { document.body.classList.remove("reels-active"); } catch (eRO) {}
+        }
+        return !!REEL;
+    }
     /* called by the screen saver and the mihrab: a screen of the page never stands over another screen */
     function closeReels() { if (REEL) closeReel(); try { document.body.classList.remove("reels-active"); } catch (eCR) {} return true; }
     function closeReel() {
