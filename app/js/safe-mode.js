@@ -107,6 +107,9 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.273: (LG) مزامنة مع سامسونج 8.9.272 — كارت الحكمة بقى ٧٦٠×٣٠٠ بأربع سطور من غير قص، ١٢ خلفية اتعاد ضغطها فالحزمة نزلت حوالي ١.٣ ميجا، والفرنساوي بقى كامل (٣٤ مفتاح اتضافوا، وأي نص جديد من غير ترجمة بيفشّل البناء).",
+                "✔ 8.9.272:  الفرنساوي كامل: ١٤٠٤ مفتاح من ١٤٠٤، والاختبار بقى صارم — أي نص جديد من غير ترجمة يفشل البناء.",
+                "✔ 8.9.271:  كارت الحكمة مقاس ثابت ٧٦٠×٣٠٠ (٤ سطور + سطر مصدر محجوز)، ومفيش حكمة مقصوصة: اللي مش بتدخل مش بتتعرض. والخلفيات ٤٠ من ٤٣ بقت ٣٥٠ كيلو أو أقل.",
                 "✔ 8.9.271: (LG) مزامنة مع سامسونج 8.9.270 — خلفية من فلاشة USB (بتتنسخ على التلفزيون الأول فالفلاشة تتشال من غير ما الصورة تتكسر). على LG الصف مش مبني: webOS مش بيدي للتطبيق يعدّد أو يقرا الفلاشة من غير روت، وده مذكور بصراحة.",
                 "✔ 8.9.270:  خلفية من فلاشة USB: الصورة بتتنسخ على التلفزيون (ملف مؤقت ثم rename) والبيت بيقرا النسخة، فشيل الفلاشة مش بيأثر. JPG/PNG بحد ٨ ميجا، وغيرها مرفوض قبل القراءة.",
                 "✔ 8.9.270: (LG) مزامنة مع سامسونج 8.9.269 (محراب الإقامة: شاشة جوّه اللانشر بعدّاد على ساعة الجهاز وقفل ناعم) و8.9.268 (سجل رجوع الأذان + زرار استئناف بعدّاد ١٥ ثانية بدل الرجوع التلقائي)، ومعاهم شغل LG كله من 8.9.267.",
@@ -301,11 +304,14 @@
         "\u2714 \u0645\u062f\u0641\u0639 \u0631\u0645\u0636\u0627\u0646 \u0627\u062a\u0635\u0644\u062d \u0641\u064a \u062c\u062f\u0648\u0644 \u0627\u0644\u062e\u062f\u0645\u0629 \u0627\u0644\u062e\u0644\u0641\u064a\u0629\u060c \u0648\u0632\u0631\u0651 \u0645\u0633\u062a\u0642\u0644 \u0644\u062a\u062c\u0631\u0628\u0629 \u0627\u0644\u0645\u062f\u0641\u0639 \u0644\u0648\u062d\u062f\u0647",
         "\u2714 \u0633\u0648\u0631\u0629 \u0627\u0644\u0643\u0647\u0641 \u0648\u062a\u0643\u0628\u064a\u0631\u0627\u062a \u0627\u0644\u0639\u064a\u062f: \u0645\u0646 \u0645\u0644\u0641 APL-Audio \u0623\u0648\u0644\u0627\u064b\u060c \u0648\u0644\u0648 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f \u062a\u0634\u063a\u0644 \u0623\u0648\u0646\u0644\u0627\u064a\u0646",
         "\u2714 \u0643\u0644\u0627\u0645 \u0627\u0644\u0645\u0635\u062d\u0641 \u0648\u0627\u0644\u062a\u0641\u0633\u064a\u0631 \u0645\u0634 \u0628\u064a\u062a\u0642\u0637\u0639 \u0645\u0646 \u0627\u0644\u062c\u0646\u0628",
+                "✔ 8.9.272:  French is complete: 1404 of 1404 keys, and the test is now strict - any new string without a translation fails the build.",
+                "✔ 8.9.271:  the wisdom card is a fixed 760x300 (four lines and a reserved source line) and nothing is cut: a wisdom that does not fit is not shown. Forty of the 43 wallpapers are now 350 KB or less.",
         "\u2714 \u0643\u0644 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0634\u0627\u0634\u0627\u062a \u0644\u0647\u0627 \u0646\u0635 \u0625\u0646\u062c\u0644\u064a\u0632\u064a \u0643\u0627\u0645\u0644 \u0644\u0645\u0627 \u062a\u0627\u062e\u062f \u0627\u0644\u0644\u063a\u0629 English",
                 "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.273: (LG) synced with Samsung 8.9.272 - the wisdom card is 760x300 with four lines and no clipping, twelve wallpapers were recompressed so the package dropped by about 1.3 MB, and French is complete (34 keys added, and any new string without a translation now fails the build).",
                 "✔ 8.9.271: (LG) synced with Samsung 8.9.270 - a wallpaper from a USB stick, copied onto the TV first so the stick can be pulled out without breaking the picture. On LG the row is not built: webOS gives an app no way to enumerate or read a USB stick without root.",
                 "✔ 8.9.270: (LG) synced with Samsung 8.9.269 (the iqama mihrab as a screen of the launcher, a wall-clock countdown and a soft lock) and 8.9.268 (the adhan return log, and a resume button with a fifteen-second countdown instead of an automatic resume), plus the 8.9.267 LG work.",
                 "✔ 8.9.269: (LG) synced with Samsung 8.9.268 - the adhan return log: every way back is recorded with the kind of source (HDMI, antenna, other), PASS or FAIL, the time and the reason, the last five, shown in Settings under Adhan Return Log. And a prayer alert no longer brings the sound back by itself: a resume button with a fifteen-second countdown, and any key dismisses it.",
