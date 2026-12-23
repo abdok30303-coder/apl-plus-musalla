@@ -1960,6 +1960,15 @@
                         APL.t("How the launcher talks to Vetro. Through the bridge it reads the screen's settings; without it, orders still go out but the settings show Unavailable.")),
                     /* v8.9.137: the last input switch in the screen's own words: what was asked for, which route opened
                        it, and what the TV said it was showing. Read-only; it is how a screen that does not switch says why. */
+                    /* v8.9.268: PASS or FAIL for the adhan card's way back, per kind of source, kept on the TV */
+                    action(APL.t("Adhan Return Log"), function () {
+                        var L = (sys.backLog ? sys.backLog() : []);
+                        APL.alert({
+                            title: APL.t("Adhan Return Log"),
+                            message: L.length ? L.join("\n") : APL.t("No adhan has tried to go back to a source since this version was installed."),
+                            buttons: [{ label: APL.t("OK") }]
+                        });
+                    }, APL.t("The last five times the adhan card tried to go back to what was on screen: PASS when the screen took it, FAIL when it gave up after twenty seconds."), "info"),
                     action(APL.t("HDMI Switch Record"), function () {
                         var rec = (sys.hdmiRecord ? sys.hdmiRecord() : null);
                         if (!rec) {

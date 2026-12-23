@@ -2870,6 +2870,9 @@ window.APL_LANG_AR_EXTRA = {
     "PC preview: input change not sent": "معاينة الكمبيوتر: لم يتم إرسال تغيير المدخل",
     "The screen refused the input change": "رفضت الشاشة تغيير المدخل",
     "HDMI Switch Record": "سجل تبديل HDMI",
+    "Adhan Return Log": "سجل رجوع الأذان",
+    "No adhan has tried to go back to a source since this version was installed.": "مفيش أذان حاول يرجع لمصدر من ساعة ما النسخة دي اتنزلت.",
+    "The last five times the adhan card tried to go back to what was on screen: PASS when the screen took it, FAIL when it gave up after twenty seconds.": "آخر خمس مرات حاول كارت الأذان يرجع للي كان على الشاشة: PASS لو الشاشة قبلت التحويل، وFAIL لو استسلم بعد عشرين ثانية.",
     "No input switch has been tried since this version was installed.": "مفيش أي تبديل مدخل اتجرب من ساعة ما النسخة دي اتركبت.",
     "Input asked for: {n}": "المدخل المطلوب: {n}",
     "Last step: {s}": "آخر خطوة: {s}",
@@ -9111,18 +9114,61 @@ window.APL_CATALOG = [
         try { global.localStorage.setItem(ADHAN_BACK_KEY, JSON.stringify(rec)); } catch (e2) {}
         return rec;
     }
+    /* v8.9.268: one PASS or FAIL for every way back, per kind of source, kept on the TV. The adhan card closes by
+       itself either way, so without this record there is no way to tell "the screen took the switch" from "the card
+       gave up after twenty seconds" on a TV nobody can attach a debugger to. */
+    var BACKLOG_KEY = "apl.adhanBack.log";
+    function backLog() {
+        try { var l = JSON.parse(global.localStorage.getItem(BACKLOG_KEY) || "[]"); return l && l.length ? l : []; } catch (e) { return []; }
+    }
+    function backLogAdd(e) {
+        try {
+            var l = backLog();
+            l.unshift(e);
+            global.localStorage.setItem(BACKLOG_KEY, JSON.stringify(l.slice(0, 5)));
+        } catch (e2) {}
+        return e;
+    }
+    function backKind(rec) {
+        if (!rec) return "none";
+        var t = String(rec.type || "").toUpperCase();
+        if (t === "HDMI") return "hdmi";
+        if (t === "TV") return "antenna";
+        return t ? t.toLowerCase() : "other";
+    }
     /* Back to that input. Resolves with the route that opened it, or "" when there is nothing to go back to or the
        screen did not take it - the caller then leaves the app the old way (hide, else exit). */
     function backToScreen() {
-        var rec = backTarget();
-        if (!rec) { backNote("back-none"); return Promise.resolve(""); }
+        var rec = backTarget(), t0 = Date.now();
+        if (!rec) {
+            backNote("back-none");
+            backLogAdd({ at: t0, kind: "none", ok: false, why: "no-target", ms: 0 });
+            return Promise.resolve("");
+        }
         backNote("back-start", { input: rec.input, how: rec.how });
         return switchSource(rec.input, rec.name, { quiet: true }).then(function () {
             backNote("back-opened", { input: rec.input, route: "app-control" });
+            backLogAdd({ at: t0, kind: backKind(rec), name: String(rec.name || ""), ok: true, route: "app-control", ms: Date.now() - t0 });
             return "app-control";
         }, function (err) {
             backNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
+            backLogAdd({ at: t0, kind: backKind(rec), name: String(rec.name || ""), ok: false, why: "switch-refused", ms: Date.now() - t0 });
             return "";
+        });
+    }
+    /* the card's own twenty-second guard: the switch never answered, so this is a FAIL whatever the screen says later */
+    function backMarkFail(why) {
+        var t = backTarget();
+        backLogAdd({ at: Date.now(), kind: backKind(t), name: String((t && t.name) || ""), ok: false, why: String(why || "timeout"), ms: 20000 });
+    }
+    function backLogLines() {
+        var l = backLog();
+        if (!l.length) return [];
+        return l.map(function (e) {
+            var when = new Date(e.at);
+            return (e.ok ? "PASS" : "FAIL") + "  " + e.kind + (e.name ? " (" + e.name + ")" : "") + "  " +
+                   when.toTimeString().slice(0, 8) + (e.ms ? "  " + Math.round(e.ms / 100) / 10 + "s" : "") +
+                   (e.ok ? "" : "  " + (e.why || ""));
         });
     }
     /* The launcher's own sound is let go BEFORE the request. With a media session still open the screen can keep the
@@ -11390,7 +11436,7 @@ window.APL_CATALOG = [
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
-        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
+        backToScreen: backToScreen, backTarget: backTarget, backMarkFail: backMarkFail, backLog: backLogLines, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink, vetroStatus: vetroStatusOnce, vetroRootState: vetroRootState,
         vetroRootSignals: vetroRootSignals, vetroHost: function () { return vetroHost || "127.0.0.1"; },
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
@@ -16776,6 +16822,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 });
             }
         }
+        /* v8.9.268: a prayer alert that paused something ends with an offer, never with an automatic resume */
+        if (!force && isPrayerAlert(ended) && (wasPlaying || []).length) {
+            try { offerResume(); } catch (eO) {}
+        }
         /* v8.9.143: the adhan ended, so the mute lifted for it can go back now - unless the user took the sound. */
         releaseMute("alert-end", ended);
         /* the line Settings > Alert Readiness Check shows: which alert, what it paused, what came back after it */
@@ -16788,6 +16838,56 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             try { if (APL.adhanScreen && APL.adhanScreen.done) APL.adhanScreen.done("audio-end"); } catch (e5) {}
         }
     }
+    /* v8.9.268: after a prayer alert the sound is NOT started again by itself. The radio begins the adhan in the same
+       minute, and a resume that lands late is takbeer over the adhan. So: one card, one button, fifteen seconds, and
+       any key - or the adhan starting - takes it away. */
+    var offerEl = null, offerTimer = null, offerLeft = 0, offerKey = null;
+    function closeOffer(resume) {
+        if (offerTimer) { clearInterval(offerTimer); offerTimer = null; }
+        if (offerKey) { try { document.removeEventListener("keydown", offerKey, true); } catch (e) {} offerKey = null; }
+        if (offerEl && offerEl.parentNode) { try { offerEl.parentNode.removeChild(offerEl); } catch (e2) {} }
+        offerEl = null;
+        if (resume) resumePaused();
+    }
+    function resumePaused() {
+        if (APL.radio && APL.radio.resumeAfterAlert) APL.radio.resumeAfterAlert().then(function (r) { if (r && APL.toast) APL.toast(APL.t("Radio resumed"), true); });
+        if (APL.audioPack && APL.audioPack.resumeAfterAlert) APL.audioPack.resumeAfterAlert().then(function (r) { if (r && APL.toast) APL.toast(APL.t("Recording resumed"), true); });
+        if (APL.quranAudio && APL.quranAudio.resumeAfterAlert) APL.quranAudio.resumeAfterAlert().then(function (r) { if (r && APL.toast) APL.toast(APL.lang === "ar" ? "تم استئناف تلاوة القرآن" : TX("Quran audio resumed"), true); });
+        if (APL.talawat && APL.talawat.resumeAfterAlert) { try { APL.talawat.resumeAfterAlert(); } catch (eT) {} }
+    }
+    function offerResume() {
+        closeOffer(false);
+        var card = document.createElement("div");
+        card.setAttribute("data-resume-offer", "1");
+        card.style.cssText = "position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:60;" +
+            "min-width:640px;max-width:1100px;box-sizing:border-box;padding:22px 30px;border-radius:22px;" +
+            "background:linear-gradient(160deg,rgba(28,24,18,.96),rgba(14,12,10,.98));border:2px solid rgba(232,200,106,.55);" +
+            "box-shadow:0 24px 60px rgba(0,0,0,.6);color:#F7F1E3;text-align:center;direction:rtl;font-size:26px;font-weight:600";
+        var t = document.createElement("div");
+        t.textContent = APL.lang === "ar" ? "تم إيقاف الصوت للأذان" : TX("The sound was paused for the adhan");
+        var b = document.createElement("div");
+        b.style.cssText = "margin-top:10px;color:#E8C86A;font-weight:700";
+        b.textContent = (APL.lang === "ar" ? "OK للاستئناف · أي زرار للإلغاء · " : TX("OK to resume · any key to dismiss · ")) + "15";
+        card.appendChild(t); card.appendChild(b);
+        document.body.appendChild(card);
+        offerEl = card;
+        offerLeft = 15;
+        offerTimer = setInterval(function () {
+            offerLeft--;
+            if (offerLeft <= 0) { closeOffer(false); return; }
+            b.textContent = (APL.lang === "ar" ? "OK للاستئناف · أي زرار للإلغاء · " : TX("OK to resume · any key to dismiss · ")) + offerLeft;
+            /* the adhan itself started on the radio: nothing to offer any more */
+            try { if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) closeOffer(false); } catch (eR) {}
+        }, 1000);
+        offerKey = function (e) {
+            var c = e && e.keyCode;
+            try { e.preventDefault(); e.stopPropagation(); } catch (eP) {}
+            if (c === 13 || c === 415 || c === 10252) { closeOffer(true); return; }
+            closeOffer(false);
+        };
+        try { document.addEventListener("keydown", offerKey, true); } catch (eK) {}
+    }
+
     /* v8.9.218: a recitation from تلاوات مختارة gives way to the adhan like the Quran page does */
     function pauseTalawat(prev) {
         if (!APL.talawat || !APL.talawat.isPlaying || !APL.talawat.isPlaying()) return prev;
@@ -17780,7 +17880,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 how = "source";
                 /* v8.9.139 (review): 12 s was shorter than a read-back that timed out on every question, so the
                    card could close while the way back was still working. 20 s leaves room for the whole switch. */
-                guard = setTimeout(function () { guard = 0; out("failed"); }, 20000);
+                guard = setTimeout(function () { guard = 0; try { if (S.backMarkFail) S.backMarkFail("timeout-20s"); } catch (eM) {} out("failed"); }, 20000);
                 S.backToScreen().then(function (route) {
                     if (guard) { clearTimeout(guard); guard = 0; }
                     if (route) { left = true; return; }
@@ -36130,6 +36230,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.268:  رجوع الأذان بقى له سجل PASS/FAIL لكل نوع مصدر في الإعدادات (والمهلة ٢٠ ثانية بتسجّل FAIL). وبعد التنبيه مفيش استئناف تلقائي: زرار استئناف وعدّاد ١٥ ثانية بيتلغي بأي ضغطة أو لو الأذان بدأ.",
                 "✔ 8.9.267:  التحديث بقى آمن: قفل للتحديث الواحد، ورفض أي حزمة غيّرت config.xml، وعلامة إقلاع ناجح بيرجّع النسخة القديمة لوحدها لو الجديدة ما قلعتش. وتسجيل صورة HDMI اتشال (مستحيل على Tizen). ورياض الصالحين بقى مكتوب فيه مصدره: sunnah.com.",
                 "✔ 8.9.266:  صفحة المهام: الساعة بالدقايق (٩:٣٠ م مش ٩ م)، والوقت على ساعة التلفزيون مش توقيت مدينة الصلاة، و«فات» بتتحسب من اللحظة الحقيقية والمهمة المخلّصة ما بتلبسهاش. والترتيب: المتأخر الأول ثم الأقرب ثم المخلّص.",
                 "✔ 8.9.265:  كتالوج مجلس القرّاء اتقسم: فهرس ١١ كيلو + ملف لكل قارئ (~٤٠ كيلو)، ففتح شيخ بقى بيقرا ٤٠ كيلو بدل ٣.٣ ميجا. الفهرس مرة واحدة، وملف القارئ عند فتحه.",
@@ -36321,6 +36422,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.268:  the adhan's way back keeps a PASS/FAIL log per source kind in Settings (the 20-second guard marks its own FAIL), and nothing resumes by itself after a prayer alert: a Resume button with a 15-second countdown that any key or the adhan itself takes away.",
                 "✔ 8.9.267:  updates are safe now: one update at a time, a package that changed config.xml is refused, and a new build that does not say it booted within ten seconds is rolled back by a watchdog. The HDMI picture recording is gone (Tizen cannot capture), and Riyad al-Salihin names its source: sunnah.com.",
                 "✔ 8.9.266:  the Tasks page: the time now shows its minutes (9:30 PM, not 9 PM), a time you type follows the TV's own clock rather than the prayer city's, «Missed» is decided by the real instant and a finished task never wears it, and the list leads with what was missed, then the nearest ahead, then what is done.",
                 "✔ 8.9.265:  the Majlis catalogue is split: an 11 KB index plus one file per reciter (~40 KB), so opening a reciter reads 40 KB instead of 3.3 MB. The index once, his file when he is opened.",
