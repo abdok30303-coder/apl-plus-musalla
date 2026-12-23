@@ -2049,11 +2049,20 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     padding: calc(16px * var(--hekam-scale, 1)) calc(34px * var(--hekam-scale, 1));
     transition: opacity 240ms ease, transform 240ms ease;
     box-sizing: border-box;
-    width: auto;
-    max-width: 1100px;
-    min-width: 440px;
+    /* v8.9.271: one fixed card on a 1080p screen - 760 x 300, four lines of wisdom and one reserved source line -
+       so the Home Screen never shifts while the wisdom changes. A wisdom that does not fit is not shown (see
+       hkForCard): nothing is cut with an ellipsis. */
+    width: 760px;
+    max-width: 760px;
+    min-width: 0;
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     text-align: center;
 }
+.hekam-widget .sx-ayah__t { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 4; overflow: hidden; }
+.hekam-widget .sx-ayah__s { min-height: 1.5em; }
 .theme-light .hekam-widget {
     background: rgba(255, 255, 255, 0.68);
     border: 1px solid rgba(0, 0, 0, 0.12);

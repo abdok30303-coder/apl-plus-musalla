@@ -168,6 +168,10 @@
     var hkIndex = null, hkIndexLoading = false, hkTotal = 0;
     var hkSecCache = {}, hkSecOrder = [], hkSecLoading = {};
     var HK_MAXLEN = 500;
+    /* v8.9.271: the Home-screen card is a fixed 760x300 with four lines. A wisdom that cannot fit there is not shown
+       shortened and is never cut with "...": the card asks for one that fits, and only when none does it says nothing.
+       (The full reader still shows every wisdom of the library.) */
+    var HK_CARD_MAXLEN = 140;
     function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function pickFromSection(sec, d) {
         var items = d && d.items;
@@ -459,6 +463,25 @@
         }
     }
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
+    /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
+    function hkFitsCard(t) { return String(t || "").length <= HK_CARD_MAXLEN; }
+    function hkForCard() {
+        var cur = hekamCur || hekamPick();
+        if (cur && hkFitsCard(cur.text)) return cur;
+        /* the section that is in memory may hold one that fits: take it rather than show a cut sentence */
+        var ids = hkSecOrder.slice();
+        for (var i = 0; i < ids.length; i++) {
+            var d = hkSecCache[ids[i]];
+            var items = (d && d.items) || [];
+            for (var j = 0; j < items.length; j++) {
+                if (items[j] && items[j].text && hkFitsCard(items[j].text)) {
+                    hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
+                    return hekamCur;
+                }
+            }
+        }
+        return cur && hkFitsCard(cur.text) ? cur : null;
+    }
     function updateHekamWidget() {
         /* leaving "both": the wisdom goes back to its own place (placeHadithUnderWisdom had lifted it) */
         if (widgetMode() !== "both" && hekamBox) { hekamBox.style.bottom = ""; hekamBox.style.top = ""; hadithBaseBottom = null; }
@@ -480,7 +503,7 @@
             return;
         }
         if (!hkIndex && !hekamCache) { loadHekam(); return; }
-        var it = hekamCur || hekamPick();
+        var it = hkForCard();
         if (!it) return;
         /* v8.9.8: in the full-screen widget the wisdom is a layer of the unified frame: no standalone card, no inline row, whatever the placement */
         if (!ssActive && frameWide()) {
