@@ -11,11 +11,8 @@ UA = ("Mozilla/5.0 (Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) "
 BASE = "https://minshawihighcouncil.com/api/web/reciters"
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "data", "majlis.json")
 
-# the reciters this page already shows; the catalogue is kept to them so the package stays small
-WANT = ["mohamed-seddiq-al-minshawi", "mahmoud-khalil-al-hussary", "abdelbasit-abdelsamad",
-        "mostafa-ismail", "el-shehat-anwar", "mahmoud-ali-al-banna", "mohamed-mahmoud-al-tablawy",
-        "mohamed-rifaat", "el-sayyed-metwally", "abu-al-einen-shaishaa", "taha-al-fashni",
-        "kamel-yousef-al-bahtimy"]
+# every reciter the source lists: nothing is left out, and the package carries them all
+WANT = None
 
 
 def get(url):
@@ -37,8 +34,9 @@ def main():
     except Exception as e:
         sys.exit("make-majlis: cannot read the reciter list: %s" % e)
     by_slug = {r["slug"]: r for r in listed}
+    slugs = WANT or [r["slug"] for r in listed]
     out = {"source": "مجلس القرّاء", "url": "https://minshawihighcouncil.com", "reciters": []}
-    for slug in WANT:
+    for slug in slugs:
         if slug not in by_slug:
             print("  skip (not listed):", slug)
             continue

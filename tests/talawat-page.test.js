@@ -326,6 +326,16 @@ assert.ok(/reelNudge\(step \* 10\)/.test(read("talawat.js")), "the remote's side
 assert.ok(!/tlw-reel__scr--c/.test(read("talawat.js")) && !/tlw-reel__scr--d/.test(read("talawat.js")), "no four fixed columns: only two faint scratches");
 assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
 
+/* ---------- a section is never added twice ---------- */
+assert.strictEqual(P.__majlisKind("المصحف المجوّد"), "mujawad", "the mujawwad section is recognised");
+assert.strictEqual(P.__majlisKind("المصحف المرتل نسخة البكر الأصلية"), "", "the first recordings have no Tilawah twin: their own section");
+assert.strictEqual(P.__majlisKind("المرتل الثاني للإذاعة السعودية"), "", "the Saudi radio murattal keeps its own section too");
+assert.strictEqual(P.__majlisKind("محافل خارجية وحفلات"), "mahafil", "assemblies are recognised");
+assert.strictEqual(P.__majlisKind("التلاوات الإذاعية المتفرقة"), "radio", "radio recitations are recognised");
+assert.strictEqual(P.__majlisKind("ابتهالات الاستوديو"), "ibtihal", "studio supplications are recognised");
+assert.strictEqual(P.__majlisKind("تلاوات المصحف المجوّد الرياعي"), "", "the four-part recitation has no Tilawah twin, so it stays a section of its own");
+assert.ok(/function addMajlisSections\(v, m\)/.test(read("talawat.js")) && /host\.list = \(host\.list \|\| \[\]\)\.concat\(list\)/.test(read("talawat.js")), "the extra recordings go into the section he already has, and nothing is counted twice");
+
 /* ---------- the second source: Majlis al-Qurra's own sections, shipped and credited ---------- */
 var srcM = read("talawat.js");
 assert.ok(/function loadMajlis\(done\)/.test(srcM) && /js\/majlis-data\.js/.test(srcM), "the Majlis catalogue is loaded from the package as a script, not read over the network at run time");
