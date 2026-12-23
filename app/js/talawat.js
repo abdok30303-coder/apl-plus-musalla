@@ -991,10 +991,37 @@
        their own length in letters over the recording's length, against the audio element's own
        clock and re-planned at every ayah. */
     var REEL = null, REEL_TICK = 260, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
+    /* the Quran text ships in the package (js/quran-text.js): a script tag works where a file:// XHR does not */
+    var QT = { state: 0, waiting: [] };      /* 0 not asked, 1 loading, 2 ready, 3 failed */
+    function quranText(done) {
+        var T = global.APL_QURAN_TEXT;
+        if (T && T.meta) { QURAN.meta = T.meta; QURAN.all = T.juz || {}; done(true); return; }
+        if (QT.state === 2) { done(!!QURAN.meta); return; }
+        if (QT.state === 1) { QT.waiting.push(done); return; }
+        QT.state = 1; QT.waiting.push(done);
+        var sc = document.createElement("script");
+        sc.src = "js/quran-text.js";
+        sc.onload = function () {
+            var t = global.APL_QURAN_TEXT;
+            if (t && t.meta) { QURAN.meta = t.meta; QURAN.all = t.juz || {}; QT.state = 2; }
+            else QT.state = 3;
+            var w = QT.waiting; QT.waiting = [];
+            w.forEach(function (f) { try { f(QT.state === 2); } catch (e) {} });
+        };
+        sc.onerror = function () {
+            QT.state = 3;
+            var w = QT.waiting; QT.waiting = [];
+            w.forEach(function (f) { try { f(false); } catch (e) {} });
+        };
+        document.head.appendChild(sc);
+    }
     function quranMeta(done) {
         if (QURAN.meta) { done(true); return; }
-        getLocal("data/quran/meta.json", function (ok, d) {
-            if (ok && d && d.surahs) { QURAN.meta = d; done(true); } else done(false);
+        quranText(function (ok) {
+            if (ok) { done(true); return; }
+            getLocal("data/quran/meta.json", function (ok2, d) {          /* last resort */
+                if (ok2 && d && d.surahs) { QURAN.meta = d; done(true); } else done(false);
+            });
         });
     }
     function quranRecs(done) {
@@ -1038,6 +1065,16 @@
         quranMeta(function (ok) {
             var sm = ok && QURAN.meta ? QURAN.meta.surahs[surah - 1] : null;
             if (!sm) { done(null); return; }
+            if (QURAN.all) {                       /* the packaged text: nothing to fetch at all */
+                var out0 = [], g0, d0;
+                for (g0 = sm[1]; g0 <= sm[1] + sm[2] - 1; g0++) {
+                    d0 = QURAN.all[juzOf(g0)];
+                    out0.push(d0 && d0.verses ? (d0.verses[g0 - d0.start] || "") : "");
+                }
+                if (surah !== 1 && surah !== 9 && out0.length) out0[0] = stripBasmala(out0[0]);
+                done(out0);
+                return;
+            }
             var first = sm[1], last = sm[1] + sm[2] - 1, i, need = [];
             for (i = juzOf(first); i <= juzOf(last); i++) if (!QURAN.juz[i]) need.push(i);
             var left = need.length;
@@ -1101,54 +1138,52 @@
         }
         return 0;
     }
+    /* the screen opens first, always: the picture, the layers, the name and the controls are on the TV
+       before a single ayah is known. The text follows when it arrives, and the sound starts at once. */
     function openReelFor(a, who) {
         if (!a) return;
         var url = a.url || a.original_url || "";
         if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
+        histPush(a, who || null);
+        REEL = {
+            mode: "est", rec: null, surah: surahNo(a), name: "",
+            who: (who && who.name) || "", count: 0, ayah: 0,
+            verses: [], weights: [], plan: [],
+            url: url, dur: a.duration || 0, wEls: [], wW: [], wIdx: -1, tick: 0, ready: false
+        };
+        buildReel();
+        reelPaint(T("جارٍ تحضير النص…", "Preparing the text…"), 0);
+        reelEst();                                  /* the sound starts now, not after the text */
+        var r = REEL;
         quranMeta(function () {
-        var surah = surahNo(a);
-        if (!(surah >= 1 && surah <= 114)) surah = surahFromTitle(a.title);
-        if (!(surah >= 1 && surah <= 114)) {          /* nothing names a surah: the recording plays in the bar */
-            playUrl(url, a.title || "", who ? who.name : "");
-            histPush(a, who || null);
-            return;
-        }
-        quranRecs(function () {
+            var surah = r.surah;
+            if (!(surah >= 1 && surah <= 114)) surah = surahFromTitle(a.title);
+            if (!(surah >= 1 && surah <= 114) || !QURAN.meta) {
+                if (REEL === r) reelPaint(T("مش مسمّى بسورة — الصوت شغال", "No surah named - the sound plays"), 0);
+                return;
+            }
+            r.surah = surah;
+            r.name = QURAN.meta.surahs[surah - 1][0];
             surahVerses(surah, function (verses) {
-                if (!box) return;
-                if (!verses || !verses.length) {          /* the text did not arrive: the sound still plays, and the bar says why */
-                    playUrl(url, a.title || "", who ? who.name : "");
-                    histPush(a, who || null);
-                    if (APL.toast) APL.toast(T("تعذّر قراءة نص السورة — شغّلنا التلاوة في الشريط", "Couldn't read the surah text - the recitation plays in the bar"), true);
-                    return;
+                if (REEL !== r) return;
+                if (!verses || !verses.length) { reelPaint(T("تعذّر قراءة نص السورة — الصوت شغال", "Couldn't read the surah text - the sound plays"), 0); return; }
+                r.verses = verses;
+                r.weights = verses.map(lettersOf);
+                r.count = verses.length;
+                r.ready = true;
+                if (r.whoEl) r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
+                var rec = reelRec(r.who);
+                if (rec) { r.rec = rec; r.mode = "exact"; reelExact(1); return; }
+                r.mode = "est";
+                if (audio) {
+                    if (!(r.dur > 0) && isFinite(audio.duration)) r.dur = audio.duration;
+                    estPlan(0);
+                    r.ayah = 1;
+                    if (r.nEl) r.nEl.textContent = dg(1) + " / " + dg(r.count);
+                    reelPaint(r.verses[0] || "", 1);
                 }
-                var rec = reelRec(who && who.name);
-                REEL = {
-                    mode: rec ? "exact" : "est", rec: rec, surah: surah, name: QURAN.meta.surahs[surah - 1][0],
-                    who: (who && who.name) || "", count: verses.length, ayah: 0,
-                    verses: verses, weights: verses.map(lettersOf), plan: [],
-                    url: url, dur: a.duration || 0, wEls: [], wW: [], wIdx: -1, tick: 0
-                };
-                histPush(a, who || null);
-                buildReel();
-                if (rec) reelExact(1); else reelEst();
             });
         });
-        });
-    }
-    /* the picture behind the ayahs comes from the launcher's own wallpapers - the two holy mosques, the
-       Kaaba, the Dome of the Rock, a mushaf page - one per recitation and surah, the same one every time */
-    var REEL_BG = ["images/wallpapers/wp21-masjid-haram.webp", "images/wallpapers/wp22-masjid-aqsa.webp",
-        "images/wallpapers/wp23-masjid-nabawi.webp", "images/wallpapers/wp24-madinah-umbrellas.webp",
-        "images/wallpapers/wp25-dome-calligraphy.webp", "images/wallpapers/wp27-mosque-hall.webp",
-        "images/wallpapers/wp28-makkah-aerial.webp", "images/wallpapers/wp29-madinah-courtyard.webp",
-        "images/wallpapers/wp30-dome-of-the-rock.webp", "images/wallpapers/wp31-kaaba.webp",
-        "images/wallpapers/wp32-madinah-dusk.webp", "images/wallpapers/wp33-quran-page.webp",
-        "images/quran-bg.webp"];
-    function reelBgFor(r) {
-        var k = String((r.who || "") + "|" + (r.surah || "") + "|" + (r.name || "")), h = 7, i;
-        for (i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) & 0x7fffffff;
-        return REEL_BG[h % REEL_BG.length];
     }
     function buildReel() {
         if (!REEL.box) {
@@ -1171,7 +1206,7 @@
         r.box.classList.remove("is-off");
         if (box) box.classList.add("tlw-noblur");      /* no blur of the page under the reels: that recompute is what froze the screen */
         try { r.box.children[0].style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
-        r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
+        r.whoEl.textContent = (r.who ? r.who + " · " : "") + (r.name || "");
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
@@ -1217,8 +1252,8 @@
         var r = REEL;
         if (!r) return;
         r.ayah = 1;
-        r.nEl.textContent = dg(1) + " / " + dg(r.count);
-        reelPaint(r.verses[0] || "", 1);
+        r.nEl.textContent = r.count ? (dg(1) + " / " + dg(r.count)) : "";
+        if (r.count) reelPaint(r.verses[0] || "", 1);
         var el2 = reelAudio(r.url, function () { closeReel(); });
         if (el2) {
             el2.addEventListener("loadedmetadata", function () {
@@ -1263,7 +1298,7 @@
     /* the clock is the audio element's own currentTime, never a timer of its own */
     function reelTick() {
         var r = REEL;
-        if (!r || !audio) return;
+        if (!r || !audio || !r.count) return;
         var t = audio.currentTime || 0, i, d;
         if (r.mode === "exact") {
             d = audio.duration;

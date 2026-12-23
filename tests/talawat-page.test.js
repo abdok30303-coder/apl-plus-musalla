@@ -206,6 +206,11 @@ assert.ok(/APL\.talawat\.isPlaying/.test(ln), "the Home Screen's own line names 
 var pa = fs.readFileSync(path.join(app, "js", "prayer-alert.js"), "utf8");
 assert.ok(/pauseTalawat/.test(pa) && /out\.push\("talawat"\)/.test(pa), "the adhan pauses it, like the Quran page");
 
+/* ---------- the screen opens even when the text never arrives ---------- */
+assert.ok(/REEL = \{[\s\S]{0,600}buildReel\(\);/.test(src), "the reel screen is built before the text is asked for");
+assert.ok(/reelEst\(\);\s*\/\* the sound starts now, not after the text \*\//.test(src), "the sound starts at once, not after the text");
+assert.ok(/function quranText\(done\)/.test(src) && /js\/quran-text\.js/.test(src), "the Quran text comes from the package as a script, not from an XHR");
+
 /* ---------- typing: the Arabic keyboard and the site's search ---------- */
 assert.ok(/var KB_ROWS = \["ابتثجحخد"/.test(src), "an Arabic keyboard, four rows");
 assert.ok(/get\("\/search\?q=" \+ encodeURIComponent\(q\)/.test(src), "the search is the site's own");
