@@ -258,5 +258,5 @@ window.APL_BUILD = {
     "images/wallpapers/wp22-masjid-aqsa.webp",
     "images/wallpapers/wp23-masjid-nabawi.webp"
   ],
-  "bundle": "js/app.bundle.js?v=ee0ed81f"
+  "bundle": "js/app.bundle.js?v=3f2da254"
 };

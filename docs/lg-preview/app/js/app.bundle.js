@@ -10139,6 +10139,10 @@ window.APL_CATALOG = [
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
+        /* v8.9.207 (LG): every root command goes through Vetro, and webOS gives an app no root at all. Saying so here
+           means each feature that needs root (background daemon, game mode per input, safe restore, the tmp clean-up)
+           tells the owner the real reason instead of "Vetro is not responding". */
+        if (global.IS_WEBOS) return Promise.reject(new Error(APL.t("Not on this screen (LG): this needs root, and webOS gives an app no root.")));
         if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
