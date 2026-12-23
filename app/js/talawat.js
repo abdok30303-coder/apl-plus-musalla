@@ -579,7 +579,11 @@
         clearList(); st.items = [];
         if (!D.home) { note(T("جارٍ تحميل المختارات…", "Loading the featured recordings…")); return; }
         var f = D.home.featured_audios || [], l = D.home.latest_audios || [], n = 0;
-        /* the taste first: a well-known reciter, a whole recording, one he can play at once */
+        /* the order the owner settled on: the network's own picks first, then the curated ones, then the hundred */
+        if (f.length) {
+            listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
+            sortAudios(f).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
+        }
         if (curatedReady()) {
             listEl.appendChild(sectionLabel(T("مختارة بأذن", "Picked by ear")));
             D.curated.forEach(function (x) { addAudioRow(x.audio, x.who || null); n++; });
@@ -587,11 +591,6 @@
         if (D.top100 && D.top100.length) {
             listEl.appendChild(sectionLabel(T("الأكثر استماعًا على الموقع", "Most listened on the site")));
             D.top100.forEach(function (x) { addAudioRow(x.audio, x.who || null); n++; });
-        }
-        /* then the network's own picks, whole; and of the newest only what is a real recording, not a clip */
-        if (f.length) {
-            listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
-            sortAudios(f).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
         }
         var lw = l.filter(function (a) { return (a.duration || 0) >= 180; });
         if (lw.length) {
