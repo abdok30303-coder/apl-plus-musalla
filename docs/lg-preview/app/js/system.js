@@ -719,18 +719,61 @@
         try { global.localStorage.setItem(ADHAN_BACK_KEY, JSON.stringify(rec)); } catch (e2) {}
         return rec;
     }
+    /* v8.9.268: one PASS or FAIL for every way back, per kind of source, kept on the TV. The adhan card closes by
+       itself either way, so without this record there is no way to tell "the screen took the switch" from "the card
+       gave up after twenty seconds" on a TV nobody can attach a debugger to. */
+    var BACKLOG_KEY = "apl.adhanBack.log";
+    function backLog() {
+        try { var l = JSON.parse(global.localStorage.getItem(BACKLOG_KEY) || "[]"); return l && l.length ? l : []; } catch (e) { return []; }
+    }
+    function backLogAdd(e) {
+        try {
+            var l = backLog();
+            l.unshift(e);
+            global.localStorage.setItem(BACKLOG_KEY, JSON.stringify(l.slice(0, 5)));
+        } catch (e2) {}
+        return e;
+    }
+    function backKind(rec) {
+        if (!rec) return "none";
+        var t = String(rec.type || "").toUpperCase();
+        if (t === "HDMI") return "hdmi";
+        if (t === "TV") return "antenna";
+        return t ? t.toLowerCase() : "other";
+    }
     /* Back to that input. Resolves with the route that opened it, or "" when there is nothing to go back to or the
        screen did not take it - the caller then leaves the app the old way (hide, else exit). */
     function backToScreen() {
-        var rec = backTarget();
-        if (!rec) { backNote("back-none"); return Promise.resolve(""); }
+        var rec = backTarget(), t0 = Date.now();
+        if (!rec) {
+            backNote("back-none");
+            backLogAdd({ at: t0, kind: "none", ok: false, why: "no-target", ms: 0 });
+            return Promise.resolve("");
+        }
         backNote("back-start", { input: rec.input, how: rec.how });
         return switchSource(rec.input, rec.name, { quiet: true }).then(function () {
             backNote("back-opened", { input: rec.input, route: "app-control" });
+            backLogAdd({ at: t0, kind: backKind(rec), name: String(rec.name || ""), ok: true, route: "app-control", ms: Date.now() - t0 });
             return "app-control";
         }, function (err) {
             backNote("back-failed", { input: rec.input, error: String((err && err.message) || err) });
+            backLogAdd({ at: t0, kind: backKind(rec), name: String(rec.name || ""), ok: false, why: "switch-refused", ms: Date.now() - t0 });
             return "";
+        });
+    }
+    /* the card's own twenty-second guard: the switch never answered, so this is a FAIL whatever the screen says later */
+    function backMarkFail(why) {
+        var t = backTarget();
+        backLogAdd({ at: Date.now(), kind: backKind(t), name: String((t && t.name) || ""), ok: false, why: String(why || "timeout"), ms: 20000 });
+    }
+    function backLogLines() {
+        var l = backLog();
+        if (!l.length) return [];
+        return l.map(function (e) {
+            var when = new Date(e.at);
+            return (e.ok ? "PASS" : "FAIL") + "  " + e.kind + (e.name ? " (" + e.name + ")" : "") + "  " +
+                   when.toTimeString().slice(0, 8) + (e.ms ? "  " + Math.round(e.ms / 100) / 10 + "s" : "") +
+                   (e.ok ? "" : "  " + (e.why || ""));
         });
     }
     /* The launcher's own sound is let go BEFORE the request. With a media session still open the screen can keep the
@@ -3040,7 +3083,7 @@
         audio: audio, network: network, product: product, display: display, storage: storage, hdr: hdr,
         remoteKey: remoteKey, openSamsungSettings: openSamsungSettings, sleepNow: sleepNow,
         switchSource: switchSource, hdmiRecord: hdmiRecord,
-        backToScreen: backToScreen, backTarget: backTarget, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
+        backToScreen: backToScreen, backTarget: backTarget, backMarkFail: backMarkFail, backLog: backLogLines, screenBack: screenBack, sourceNow: sourceNow, watchScreenBack: watchScreenBack, refreshScreenBack: refreshScreenBack, captureBackSource: captureBackSource, adhanBack: adhanBack,
         vetroAlive: vetroAlive, vetroLink: vetroLink, vetroStatus: vetroStatusOnce, vetroRootState: vetroRootState,
         vetroRootSignals: vetroRootSignals, vetroHost: function () { return vetroHost || "127.0.0.1"; },
         vetroUrl: vetroUrl, vetroPort: function () { return vetroPortNum; },
