@@ -73,6 +73,21 @@
     /* ---------- a preview says so, on the screen ----------
        One small bar, bottom-left, that never takes a key press: a browser build must
        never be mistaken for the package on the TV. */
+    /* v8.9.265 (LG preview): the launcher hides the mouse pointer because a TV has none - body{cursor:none} in
+       launcher.css. In the browser preview that leaves a person on a PC with no pointer at all, so the preview puts
+       it back. Preview only: the style is added from this file, which returns at once on webOS. */
+    function previewCursor() {
+        if (global.IS_WEBOS || !global.document) return;
+        try {
+            if (global.document.getElementById("apl-preview-cursor")) return;
+            var st = global.document.createElement("style");
+            st.id = "apl-preview-cursor";
+            st.textContent = "html,body{cursor:default !important} body *{cursor:auto} " +
+                "a,button,[role=button],[onclick],.tile,.dock *,.aplx-row,.aplpage *,.cc *,.settings *{cursor:pointer} " +
+                "input,textarea,[contenteditable]{cursor:text}";
+            (global.document.head || global.document.documentElement).appendChild(st);
+        } catch (e) {}
+    }
     function badge() {
         try {
             if (global.IS_WEBOS || !global.document) return;
@@ -147,8 +162,8 @@
         } catch (eB) {}
     }
     if (global.document) {
-        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); });
-        else { fit(); badge(); }
+        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); previewCursor(); });
+        else { fit(); badge(); previewCursor(); }
         if (!isWebOS) global.addEventListener("resize", function () {
             var vv = global.visualViewport;
             if (vv) { realW = vv.width; realH = vv.height; }
