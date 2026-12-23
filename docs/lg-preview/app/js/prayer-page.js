@@ -1250,6 +1250,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         APL.lazyLoad(file || "js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); else loadFail(); });
     }
     function openQada() { openLazyWin("qada"); }
+    /* تلاوات مختارة: the Tilawah page, lazy-loaded like the calculator windows (js/talawat.js) */
+    function openTalawat() { openLazyWin("talawat", "js/talawat.js"); }
     function openTracker() { openLazyWin("tracker"); }
     /* Financial health score: the 5th service card, lazy-loaded
        from its own file like the qada window. */
@@ -1437,6 +1439,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         net:     ic('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'),
         refresh: ic('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
         kahf:    ic('<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M9 7.5h6M9 11h6"/>'),
+        talawat: ic('<path d="M12 6.5C9.8 5 7.2 4.4 4.5 4.8v12.6c2.7-.4 5.3.2 7.5 1.7 2.2-1.5 4.8-2.1 7.5-1.7V4.8c-2.7-.4-5.3.2-7.5 1.7z"/><path d="M12 6.5v12.6"/>'),
         resume:  ic('<path d="M8 5.5v13l10-6.5z"/>'),
         restart: ic('<path d="M4 12a8 8 0 1 1 2.4 5.7M4 19v-5.5h5.5"/>'),
         takbeer: ic('<path d="M4 10v4h3.5L13 18V6L7.5 10z"/><path d="M16 9.2a4 4 0 0 1 0 5.6M18.8 6.8a7.5 7.5 0 0 1 0 10.4"/>'),
@@ -1793,6 +1796,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var h = APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : TX("OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it");
             return rs.failed ? (rs.note + " · " + h) : h;   /* v8.9.x: a stream that cannot play says why, on the hint line */
         }));
+        /* v8.9.216: تلاوات مختارة — the reciters, the recordings, the surahs and the stations of شبكة تلاوة
+           (tilawah.net) inside the launcher, in its own page (js/talawat.js, lazy-loaded). */
+        icons.appendChild(actBtn("talawat", L("\u062A\u0644\u0627\u0648\u0627\u062A", "Recitations"), false, openTalawat, null,
+            L("OK: \u0627\u0644\u0642\u0631\u0627\u0621 \u0648\u0627\u0644\u062A\u0644\u0627\u0648\u0627\u062A \u0648\u0627\u0644\u0633\u0648\u0631 \u0648\u0627\u0644\u0625\u0630\u0627\u0639\u0627\u062A \u0645\u0646 \u0634\u0628\u0643\u0629 \u062A\u0644\u0627\u0648\u0629",
+              "OK: the reciters, recordings, surahs and stations of Tilawah")));
         /* v1.2.116: Surat Al-Kahf and the Eid takbeer, played from the APL-Audio folder on the TV (not inside the package) */
         /* v8.7.68: the Black Screen button comes before Al-Kahf */
         icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));

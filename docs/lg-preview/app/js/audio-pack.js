@@ -281,6 +281,10 @@
         if (global.APL && global.APL.quranAudio && global.APL.quranAudio.pause) {
             try { global.APL.quranAudio.pause(); } catch (e) {}
         }
+        /* v8.9.218: and a recitation from تلاوات مختارة, which can be playing on its own */
+        if (global.APL && global.APL.talawat && global.APL.talawat.pause) {
+            try { global.APL.talawat.pause(); } catch (eT) {}
+        }
         startFrom = opts && typeof opts.from === "number" ? opts.from : null;
         var token = ++session;
         closeAv();
