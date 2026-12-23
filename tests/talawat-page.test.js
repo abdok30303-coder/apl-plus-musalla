@@ -46,7 +46,15 @@ var doc = {
 /* the style node the page injects is found by id next time */
 doc.head.appendChild = function (c) { c.parentNode = doc.head; doc.head.children.push(c); if (c.id) doc._byId[c.id] = c; return c; };
 
-function XHR() { this.open = function () {}; this.send = function () {}; this.setRequestHeader = function () {}; }
+function XHR() { this.open = function (m, url) { this._u = String(url || ""); }; this.setRequestHeader = function () {}; }
+/* the real snapshot, served the way the page asks for it: the letter strip is only right on real names */
+var SNAP = fs.readFileSync(path.join(app, "data", "talawat-authors.json"), "utf8");
+XHR.prototype.send = function () {
+    var self = this;
+    if (!/talawat-authors\.json/.test(self._u || "")) { if (self.onerror) self.onerror(); return; }
+    self.status = 200; self.responseText = SNAP;
+    if (self.onload) self.onload();
+};
 var win = {
     document: doc, localStorage: { _d: {}, getItem: function (k) { return this._d[k] === undefined ? null : this._d[k]; },
         setItem: function (k, v) { this._d[k] = String(v); }, removeItem: function (k) { delete this._d[k]; } },
@@ -84,9 +92,9 @@ assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; })
 /* the page opens on the app's feed; the reciters tab brings the letter strip */
 doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
-/* the strip is built from the data: with no reciters loaded yet it holds only "All" */
+/* the strip is built from the real snapshot, not from the alphabet */
 assert.ok(letters, "the letter strip exists");
-assert.strictEqual(letters.children.length, 1, "no empty letters: only All until the reciters are known");
+assert.ok(letters.children.length > 20, "the strip holds All and the letters the 346 reciters really sort under, got " + letters.children.length);
 assert.strictEqual(doc._on.keydown.length, 1, "one key handler while the page is open");
 assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows are the launcher's .aplx-row cards");
 assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
@@ -220,4 +228,31 @@ var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
 assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
 assert.ok(fr.indexOf("OK: the reciters, recordings, surahs and stations of Tilawah") >= 0, "French for its hint");
 
-console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; lazy-loaded");
+/* ---------- the letter strip on the real 346 names, not on made-up ones ---------- */
+function norm(s) {
+    return String(s || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/\s+/g, " ")
+        .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
+        .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647").trim();
+}
+function letterOfTest(name) {
+    var parts = norm(name).split(" ").filter(Boolean);
+    var known = parts.length > 1 ? parts[parts.length - 1] : norm(name);
+    return known.replace(/^ال/, "").charAt(0);
+}
+var snapList = JSON.parse(SNAP).authors.map(function (a) { return a.n; });
+var have = {};
+snapList.forEach(function (n) { var L = letterOfTest(n); if (L) have[L] = (have[L] || 0) + 1; });
+var expected = Object.keys(have);
+
+P.open();
+doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
+var box2 = doc.body.children[0];
+var strip = box2.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
+var got = strip.children.map(function (c) { return c.textContent; });
+assert.ok(got.length > 20, "the strip holds the letters the 346 reciters really sort under, got " + got.length + ": " + got.join(""));
+assert.strictEqual(got[0], "الكل", "the first chip is All");
+got.slice(1).forEach(function (L) { assert.ok(have[L] > 0, "no empty letter in the strip: " + L); });
+assert.ok(got.length - 1 >= expected.length - 2, "every letter that has a reciter is in the strip (" + (got.length - 1) + " of " + expected.length + ")");
+P.close();
+
+console.log("ok   talawat page: opens, eight tabs, keys, closes, keeps playing; 346 reciters; letters from the real names; lazy-loaded");

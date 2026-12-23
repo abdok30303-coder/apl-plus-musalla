@@ -36079,6 +36079,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.220:  شريط الحروف في تاب «القراء» بقى يظهر: كان بيتّبني قبل ما القايمة توصل فكان بيفضل «الكل» بس — دلوقتي بيتبني تاني أول ما الـ٣٤٦ قارئ يوصلوا، ومعاه اختبار على البيانات الحقيقية. وخلفية الصفحة بقت أغمق شوية.",
                 "✔ 8.9.219:  مؤثرات الشاشة القديمة في ريلز «تلاوات مختارة» بقت أوضح: حبيبات فيلم، ووميض خفيف بطيء، وخدوش رأسية رفيعة بتتحرك ببطء، وتعريق وفينييت، وميل سيبيا دافي — كله CSS وحركات بسيطة، مفيش شيدر ولا blur متحرك.",
                 "✔ 8.9.218:  صفحة جديدة «تلاوات مختارة»: ٣٤٦ قارئ وتسجيلاتهم والسور والإذاعات والبث والمصاحف الكاملة من شبكة تلاوة، بترتيب التطبيق، مع بحث بالكتابة ومفضلة للقراء وسجل استماع، ووضع ريلز آية بآية على الشاشة كلها. التلاوة بتكمل في الخلفية بعد ما تقفل الصفحة زي صفحة استماع القرآن، وبتقف لوحدها لو الشاشة قفلت أو الصوت اتقطع أو الأذان دخل.",
                 "✔ 8.9.215:  التحديث من جوه اللانشر بقى مايورّثش عيب config.xml — الملف المتركّب بيتنقل بس لو فيه مانيفست حقيقي، ولو الشجرة الجديدة ناقصة مانيفست التحديث بيترفض والنسخة الشغالة تفضل زي ما هي. ومعاه إصلاح 8.9.194: التحديث بيبني الشجرة الجديدة جانب القديمة ويفحصها قبل التبديل، فلو التبديل اتقطع القديمة تفضل شغالة.",
@@ -36222,6 +36223,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.220:  the letter strip on the Reciters tab now appears: it was built before the list arrived, so it stayed as All only. It is rebuilt the moment the 346 names land, with a test on the real snapshot, and the page pane is a little darker.",
                 "✔ 8.9.219:  the old-film look of the reels in Selected recitations is stronger: film grain, a slow low flicker, thin slow vertical scratches, letterbox and vignette, and a warm sepia wash - all CSS with simple motion, no shader and no moving blur.",
                 "✔ 8.9.218:  a new page, Selected recitations: 346 reciters with their recordings, the surahs, the stations, the live channels and the complete mushafs, all from Tilawah, in the app's own order, with typing search, favourite reciters, a listening history and a reels mode that plays a recitation an ayah at a time on the whole screen. The recitation keeps playing in the background after the page closes, like the listening page, and stops by itself when the screen locks, the sound breaks or the adhan comes.",
                 "✔ 8.9.215:  the in-launcher update no longer inherits a broken config.xml - the installed file is carried over only when it really holds a manifest, and a new tree without one is refused while the working version stays exactly as it is. With 8.9.194: the update builds the new tree beside the old one and checks it before the swap, so an interrupted swap leaves the old version running.",

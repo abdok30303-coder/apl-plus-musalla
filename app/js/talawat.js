@@ -104,7 +104,8 @@
        (.aplpage--glass and .aplx-row), the same rules the Prayer and Quran page and the radio list use.
        Nothing here draws a second glass: one blur on the page pane (and .perf's solid gradient), plain
        translucent cards, and a white plate on the focused row - the shape and the cost of the other pages. */
-    var CSS = ".tlw-box{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9000;display:flex;flex-direction:column;padding:56px 90px 48px}" +
+    var CSS = ".tlw-box{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9000;display:flex;flex-direction:column;padding:56px 90px 48px;" +
+        "background:linear-gradient(160deg,rgba(22,42,88,.88),rgba(6,13,32,.95))}" +
         ".tlw-box *{box-sizing:border-box}" +
         ".tlw-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:40px}" +
         ".tlw-titlewrap{display:flex;flex-direction:column;gap:10px}" +
@@ -471,6 +472,7 @@
     function repaintReciters() {
         if (!box || !st || VIEW || st.tabId !== "reciters") return;
         if (st.f > 0) return;
+        buildLetters();
         drawReciters();
         focusItem(0);
     }
@@ -1432,7 +1434,7 @@
         } else if (id === "reciters") {
             buildLetters();
             drawReciters();
-            if (!D.authors) loadAuthors(function () { if (box && st.tabId === "reciters" && !VIEW) { drawReciters(); focusItem(0); } });
+            if (!D.authors) loadAuthors(function () { if (box && st.tabId === "reciters" && !VIEW) { buildLetters(); drawReciters(); focusItem(0); } });
         } else if (id === "surahs") {
             drawSurahs();
             if (!D.surahs) loadSimple("surahs", "/surahs", function (ok) { if (box && st.tabId === "surahs" && !VIEW) { if (ok) { drawSurahs(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل السور", "Couldn't load the surahs")); } } });
