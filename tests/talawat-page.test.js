@@ -97,7 +97,8 @@ assert.ok(letters, "the letter strip exists");
 assert.ok(letters.children.length > 20, "the strip holds All and the letters the 346 reciters really sort under, got " + letters.children.length);
 assert.strictEqual(doc._on.keydown.length, 1, "one key handler while the page is open");
 assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows are the launcher's .aplx-row cards");
-assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
+assert.ok(!/backdrop-filter:\s*blur/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
+assert.ok(/\.tlw-noblur\{-webkit-backdrop-filter:none/.test(read("talawat.js")), "and it is switched off while the reels are open");
 /* every list has an order of its own, never the API's answer order */
 assert.ok(/function surahNo/.test(read("talawat.js")) && /function sortAudios/.test(read("talawat.js")), "recordings are ordered by the mushaf");
 assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 5, "the feed, a reciter and a surah all sort before they draw, and the feed's reels follow the same order");
@@ -166,6 +167,7 @@ assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a secti
 
 /* the letter strip keys off the same name the list is sorted by, and holds only the letters that have a reciter */
 assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
+assert.ok(/function sortKey\(name\) \{ return rankKey\(sortName\(name\)\)/.test(src), "the order keys on the name as shown, the same key as the letter");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
 
 /* ---------- the reels: on the feed, exact where everyayah has it, timed where it does not ---------- */
@@ -189,7 +191,7 @@ assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.t
 assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
 assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
 assert.ok(/reelAudio\(ayahUrl\(r\.rec, r\.surah, n\), function \(\) \{ if \(REEL\) reelExact\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
-assert.ok(!/backdrop-filter/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
+assert.ok(!/backdrop-filter:\s*blur/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
 /* the licences the sources ask for, on the About page */
 assert.ok(/Tanzil Quran Text/.test(src) && /CC BY 3\.0/.test(src) && /everyayah\.com،/.test(src), "Tanzil's attribution and everyayah's terms are on the page");
 
@@ -237,11 +239,7 @@ function norm(s) {
         .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
         .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647").trim();
 }
-function letterOfTest(name) {
-    var parts = norm(name).split(" ").filter(Boolean);
-    var known = parts.length > 1 ? parts[parts.length - 1] : norm(name);
-    return known.replace(/^ال/, "").charAt(0);
-}
+function letterOfTest(name) { return norm(name).charAt(0); }
 var snapList = JSON.parse(SNAP).authors.map(function (a) { return a.n; });
 var have = {};
 snapList.forEach(function (n) { var L = letterOfTest(n); if (L) have[L] = (have[L] || 0) + 1; });
