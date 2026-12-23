@@ -1671,7 +1671,6 @@
                 var old = document.querySelectorAll("[data-reel]");
                 for (var oi = 0; oi < old.length; oi++) if (old[oi] !== b && old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
             } catch (eOld) {}
-            b.addEventListener("keydown", reelKey, true);
             b.addEventListener("click", function () { try { b.focus(); } catch (eF0) {} reelCtlShow(); });
             /* the screen goes inside the page, never on the body: whatever closes the page takes the reels with it,
                and no reel layer is ever left standing over the mihrab or the Home Screen */
@@ -1708,20 +1707,8 @@
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
     /* an unsynced recording: a bar that follows the sound, a record turning, the name and the reciter */
-    /* the reels' own keys, on the screen itself: left/right ten seconds, OK play or pause, back to leave */
-    function reelKey(e) {
-        var K = APL.KEY || {}, c = e && e.keyCode;
-        if (!REEL || !c) return;
-        var used = true;
-        reelCtlShow();
-        if (c === K.LEFT) reelNudge(-10);
-        else if (c === K.RIGHT) reelNudge(10);
-        else if (c === K.ENTER || c === 10252 || c === 415) reelToggle();
-        else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) closeReel();
-        else used = false;
-        if (used) { try { e.preventDefault(); e.stopPropagation(); } catch (eK) {} }
-        return false;
-    }
+    /* the reels take their keys from the page's own handler (onKey): one press, one step.
+       A second listener here answered the same press and cancelled it out - never again. */
     function reelToggle() {
         if (!audio) return;
         try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {}
@@ -1754,14 +1741,30 @@
         var r = REEL;
         if (!r || !audio) return;
         reelCtlShow();
-        var d = audio.duration || 0, t = (audio.currentTime || 0) + sec;
+        var t = (audio.currentTime || 0) + sec;
         if (t < 0) {
             if (r.mode === "exact" && r.ayah > 1) { reelSeek(r.ayah - 1); return; }   /* before the start: the ayah before */
             t = 0;
         }
-        if (d && isFinite(d) && t > d - 0.3) {
+        /* a duration the element does not know yet is not a duration: never clamp against a null, and never
+           write currentTime into an element with no metadata (the browser drops that write silently) */
+        var d = audio.duration;
+        if (d && isFinite(d) && d > 0 && t > d - 0.3) {
             if (r.mode === "exact" && r.ayah < r.count) { reelSeek(r.ayah + 1); return; }   /* past the end: the ayah after */
             t = Math.max(0, d - 0.3);
+        }
+        if (audio.readyState === 0) {
+            r.pendingSeek = t;
+            try {
+                audio.addEventListener("loadedmetadata", function () {
+                    if (REEL !== r || r.pendingSeek == null) return;
+                    var want = r.pendingSeek;
+                    r.pendingSeek = null;
+                    try { audio.currentTime = want; } catch (e) {}
+                });
+            } catch (e2) {}
+            if (APL.toast) APL.toast(T("جارٍ تحضير الصوت…", "Preparing the sound…"), true);
+            return;
         }
         try { audio.currentTime = t; } catch (e) {}
         reelPaintState();
@@ -2371,6 +2374,7 @@
             }
             /* time has no RTL: left is always ten seconds back, right always ten forward, in Arabic and English alike.
                (The list below does flip, because a list has a reading direction; a clock does not.) */
+            reelCtlShow();
             if (c === K.LEFT) { reelNudge(-10); return; }
             if (c === K.RIGHT) { reelNudge(10); return; }
             return;

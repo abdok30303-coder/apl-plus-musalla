@@ -430,8 +430,9 @@ assert.ok(closeBody.indexOf("stopAudio()") < 0, "closing the reels does not stop
 assert.ok(/leftPlaying = !!\(audio && !audio\.paused\)/.test(closeBody), "the page remembers that the recitation was left playing");
 
 /* ---------- the reels take their own keys, and ten seconds means ten seconds ---------- */
-assert.ok(/b\.addEventListener\("keydown", reelKey, true\)/.test(read("talawat.js")), "the screen listens for its own keys, not only the page under it");
-assert.ok(/function reelKey\(e\)/.test(read("talawat.js")) && /reelNudge\(-10\)/.test(read("talawat.js")) && /reelNudge\(10\)/.test(read("talawat.js")), "left and right move ten seconds on the screen's own handler");
+assert.ok(!/reelKey/.test(read("talawat.js")) && !/b\.addEventListener\("keydown"/.test(read("talawat.js")), "one keyboard handler only: the page's own, so a press is one step and not two");
+assert.strictEqual((read("talawat.js").match(/addEventListener\("keydown"/g) || []).length, 1, "exactly one keydown listener is registered in the whole page");
+assert.ok(/reelNudge\(-10\)/.test(read("talawat.js")) && /reelNudge\(10\)/.test(read("talawat.js")), "left and right move ten seconds on the page's handler");
 assert.ok(/reelToggle\(\)/.test(read("talawat.js")) && /audio\.paused/.test(read("talawat.js")), "OK really toggles play and pause");
 assert.ok(/audio\.currentTime = t/.test(read("talawat.js")), "the nudge writes the audio element's own clock");
 assert.ok(/el2\.addEventListener\("play", reelPaintState\)/.test(read("talawat.js")), "the play state follows the sound's own events");
@@ -665,3 +666,20 @@ assert.ok(/if \(c === K\.LEFT\) \{ reelNudge\(-10\); return; \}/.test(pageKey) &
 assert.ok(!/reelNudge\(step \* 10\)/.test(srcKey), "the flipped step is gone from the reel path");
 assert.ok(/tlw-reel__prow\{[^}]*direction:ltr/.test(srcKey), "the three buttons are laid out left to right in both languages: back on the left, forward on the right");
 assert.ok(/<span class="tlw-reel__pbtn">'.replace/.test("") || /var back = el\("span", "tlw-reel__pbtn", SVG_BACK\)/.test(srcKey), "the left button is the one that goes back");
+
+/* ---------- one of each: no duplicated function, and no duplicated listener ---------- */
+var srcDup = read("talawat.js");
+/* a global listener is the dangerous kind: the same handler on the document twice answers one press twice */
+var listeners = (srcDup.match(/document\.addEventListener\("([a-z]+)",\s*([A-Za-z_$][\w$]*)/g) || []);
+var seenL = {};
+listeners.forEach(function (l) {
+    var key = l.replace(/\s+/g, "");
+    assert.ok(!seenL[key], "the same listener is registered on the document twice: " + key);
+    seenL[key] = 1;
+});
+var keydowns = (srcDup.match(/document\.addEventListener\("keydown"/g) || []).length;
+assert.strictEqual(keydowns, 1, "one keydown listener on the document, not two (" + keydowns + ")");
+var defs = (srcDup.match(/function ([A-Za-z_$][\w$]*)\s*\(/g) || []).map(function (x) { return x.slice(9).replace(/\s*\($/, ""); });
+var seenD = {};
+defs.forEach(function (n) { if (n === "fin" || n === "finish") return;   /* the little settle() helpers inside two loaders */
+    assert.ok(!seenD[n], "the same function is defined twice: " + n); seenD[n] = 1; });
