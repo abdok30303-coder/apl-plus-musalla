@@ -1653,6 +1653,17 @@
                                 al.route === "daemon" ? APL.t("• System alarms: not needed — the root service plays the alert") :
                                 al.scheduled > 0 ? APL.t("✓ System alarms: ready ({n} registered)", { n: arN(al.scheduled) }) :
                                 APL.t("⚠ System alarms: available, but none is registered — no alert while another app is on the screen");
+                            /* v8.9.210 (LG): this screen was written for a Samsung TV, where root keeps a daemon alive. An
+                               LG screen has no daemon, no Pulse socket and no system alarm, and the report said "Stopped",
+                               "Missing" and "Active 24/7" - three lines that describe things the platform cannot have.
+                               On LG it says what really happens: the adhan plays while the launcher is open. */
+                            if (global.IS_WEBOS) {
+                                var lgMsg = (soundsGood ? APL.t("✓ Alert Sound Files: Verified & Synced") : APL.t("✗ Alert Sound Files: Not on the TV yet")) + "\n" +
+                                    (al && al.off ? APL.t("• Alerts are switched off in settings.") : APL.t("• Alerts are switched on for the prayer times in Settings.")) + "\n" +
+                                    APL.t("• On this screen (LG) the adhan plays while the launcher is open. webOS gives an app no alarm and no background service, so nothing can open the launcher at a prayer time or play behind another app.");
+                                APL.alert({ title: APL.t("Alert Readiness Check"), message: lgMsg, buttons: [{ label: APL.t("OK") }] });
+                                return;
+                            }
                             var msg = (st.repaired ? APL.t("Repaired: the alert keeper was restarted") + "\n" : "") +
                                       (st.keeper ? APL.t("✓ Root Alert Keeper: Running & Ready") : APL.t("✗ Root Alert Keeper: Stopped")) + "\n" +
                                       (st.supervisor ? APL.t("✓ Audio Supervisor: Connected") : APL.t("✗ Audio Supervisor: Disconnected")) + "\n" +
@@ -1676,11 +1687,16 @@
                             APL.alert({ title: APL.t("Alert Readiness Check"), message: msg, buttons: [{ label: APL.t("OK") }] });
                         }, function (e) { APL.toast(e.message); });
                     }
-                }, APL.t("Shows if Vetro (8099), the daemon, the Pulse socket and pactl are ready for prayer and task alerts."), "info")),
+                }, global.IS_WEBOS
+                    ? APL.t("Shows whether the alert sound files are on this screen and how the adhan plays on an LG TV.")
+                    : APL.t("Shows if Vetro (8099), the daemon, the Pulse socket and pactl are ready for prayer and task alerts."), "info")),
 
                 /* v8.9.122: the alarm path does not need root, so this row is not a vetro() row: one real system alarm
                    a minute from now is the only honest proof that the TV fires it at all. */
                 action(APL.t("Test the Background Alarm in 60s"), function () {
+                    /* v8.9.210 (LG): there is no system alarm on webOS, so the test cannot run there - say so instead of
+                       scheduling nothing and reporting a failure the viewer cannot act on. */
+                    if (global.IS_WEBOS) { APL.toast(APL.t("Not on this screen (LG): webOS gives an app no system alarm.")); return; }
                     if (!APL.prayerAlert || !APL.prayerAlert.alarmTest) { APL.toast(APL.t("The alarm path is not loaded")); return; }
                     APL.toast(APL.t("Scheduling a real alarm a minute from now…"), true);
                     APL.prayerAlert.alarmTest(60).then(function (r) {
