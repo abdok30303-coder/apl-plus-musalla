@@ -254,6 +254,9 @@
                 luna("com.webos.service.tvpower/power/turnOffDisplay", { reason: "remoteKey" }, function (d2) { ok && ok(d2); }, function (e2) { err && err(e2 || e1); });
             });
         },
-        screenOn: function (ok, err) { luna("com.webos.service.tvpower/power/turnOnScreen", { reason: "remoteKey" }, ok, err); }
+        screenOn: function (ok, err) { luna("com.webos.service.tvpower/power/turnOnScreen", { reason: "remoteKey" }, ok, err); },
+        /* v8.9.213 (LG): open another app by id - used to open the TV's own settings, which is where the picture, sound
+           and network menus live on webOS (there is no Samsung menu app to start). */
+        launch: function (id, ok, err) { luna("com.webos.applicationManager/launch", { id: id }, ok, err); }
     };
 })(window);
