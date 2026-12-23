@@ -1767,9 +1767,11 @@
                     });
                 }, APL.t("Full reboot of the screen via root."), "power")),
 
-                /* v8.7.59: the last row of this page. An info screen about Vetro itself. */
-                action(APL.t("About Vetro"), function () { openVetroInfo(); },
-                    APL.t("What Vetro is, what it adds to this launcher, how to make Salah Launcher the default screen, how to install it, and what to be careful about."), "info")
+                /* v8.7.59: the last row of this page. An info screen about Vetro itself.
+                   v8.9.217 (LG): Vetro is a Samsung TV tool, so on an LG screen this row is left out - the rest of the page
+                   (the alert check, the in-app adhan test, the diagnostics) stays, because those work there. */
+                ...(global.IS_WEBOS ? [] : [action(APL.t("About Vetro"), function () { openVetroInfo(); },
+                    APL.t("What Vetro is, what it adds to this launcher, how to make Salah Launcher the default screen, how to install it, and what to be careful about."), "info")])
             ], APL.t("Vetro root agent, TV reboot, system cache, memory optimization, background daemon, remote button mapping.")),
 
             /* -------- General & Privacy -------- */
