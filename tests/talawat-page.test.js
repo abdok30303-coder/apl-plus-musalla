@@ -49,9 +49,28 @@ doc.head.appendChild = function (c) { c.parentNode = doc.head; doc.head.children
 function XHR() { this.open = function (m, url) { this._u = String(url || ""); }; this.setRequestHeader = function () {}; }
 /* the real snapshot, served the way the page asks for it: the letter strip is only right on real names */
 var SNAP = fs.readFileSync(path.join(app, "data", "talawat-authors.json"), "utf8");
+/* the feed's own answer, and the reciter pages it reads for the curated list, so the tab can be counted */
+var HOME = { stats: { authors_count: 346, audios_count: 42826 },
+    featured_audios: [1, 2, 3].map(function (i) { return { id: i, title: "مختارة " + i, original_url: "https://x/f" + i + ".mp3", duration: 400, plays_count: 50, surahs: [], author: { name: "قارئ مختارة" } }; }),
+    latest_audios: [4, 5].map(function (i) { return { id: i, title: "حديثة " + i, original_url: "https://x/l" + i + ".mp3", duration: 400, plays_count: 10, surahs: [], author: { name: "قارئ حديث" } }; }) };
+var AUTHOR_HITS = 0;
+function authorPage(slug, i) {
+    var audios = [];
+    for (var k = 0; k < 30; k++) audios.push({ id: 1000 + i * 100 + k, title: "سورة " + k, original_url: "https://x/" + slug + "/" + k + ".mp3",
+        duration: 300, plays_count: 5000 - k, surahs: [], author: { name: "القارئ " + i } });
+    return JSON.stringify({ author: { name: "القارئ " + i, slug: slug }, audios: audios });
+}
 XHR.prototype.send = function () {
-    var self = this;
-    if (!/talawat-authors\.json/.test(self._u || "")) { if (self.onerror) self.onerror(); return; }
+    var self = this, u = self._u || "", m;
+    if (/\/home$/.test(u)) { self.status = 200; self.responseText = JSON.stringify(HOME); if (self.onload) self.onload(); return; }
+    if ((m = u.match(/\/authors\/([^\/?#]+)/))) {
+        AUTHOR_HITS++;
+        var slug = decodeURIComponent(m[1]), idx = ["mhmd-sdyk-almnshaoy", "mhmod-khlyl-alhsry", "aabdalbast-aabdalsmd", "mstf-asmaaayl", "alshhat-mhmd-anor", "mhmod-aaly-albna", "mhmd-mhmod-altblaoy", "abo-alaaynyn-shaayshaa", "mhmd-rfaat", "ahmd-bn-aaly-alaagmy", "alsyd-mtoly-aabdalaaal"].indexOf(slug);
+        self.status = 200; self.responseText = authorPage(slug, idx < 0 ? 99 : idx);
+        if (self.onload) self.onload();
+        return;
+    }
+    if (!/talawat-authors\.json/.test(u)) { if (self.onerror) self.onerror(); return; }
     self.status = 200; self.responseText = SNAP;
     if (self.onload) self.onload();
 };
@@ -158,9 +177,35 @@ assert.ok(!/scripts\.push\("js\/talawat\.js"\)/.test(pp), "not added to the eage
 /* ---------- the reciter's page: a header, then the sections, and nothing outside them ---------- */
 var src = read("talawat.js");
 assert.ok(/sectionLabel\(T\("الأقسام", "Sections"\)\)/.test(src), "the sections have their own heading");
-assert.ok(/T\("كل تسجيلاته", "All his recordings"\), n: v\.total/.test(src), "a last section carries every recording, so the counts add up to his total");
-assert.ok(/type=muratal&rewaya=/.test(src) && /type=mujawad&rewaya=/.test(src), "the sections are the type and the rewaya the API returned");
-assert.ok(/d2\.audios_meta\.total/.test(src), "each section's count comes from the API's own total, not a guess");
+assert.ok(/n: uniq\.length, key: "all", list: uniq/.test(src), "a section carries every unique recording, so the counts add up to his total");
+assert.ok(/function secOf\(a\)/.test(src) && /function buildSections\(list\)/.test(src), "the sections are read from his own list: what each recording is, not a filter the API ignores");
+assert.ok(/function scanAuthor\(v\)/.test(src) && /got = got\.concat\(d\.audios\)/.test(src), "his pages are read a few at a time so the counts are exact");
+/* zero loss: the parts add up to the whole, and every recording lands in exactly one */
+var sample = [
+    { title: "الفتح والحجرات", duration: 2622 },
+    { title: "003- آل عمران", duration: 900, surahs: [{ label: "آل عمران" }] },
+    { title: "محفل بمسجد الحسين", duration: 1800 },
+    { title: "حفلة ليلة القدر", duration: 5400 },
+    { title: "تسجيل إذاعي - الأنفال", duration: 1200 },
+    { title: "ابتهال يا رب", duration: 300 },
+    { title: "المصحف المجوّد - الكهف", duration: 1500 },
+    { title: "مقطع قصير", duration: 60 },
+    { title: "تسجيل بدون وصف", duration: 700 }
+];
+var secs = P.__sections(sample);
+var sum = secs.reduce(function (t, x) { return t + x.n; }, 0);
+assert.strictEqual(sum, sample.length, "the section counts add up to every recording (" + sum + " of " + sample.length + ")");
+assert.ok(secs.every(function (x) { return x.n > 0 && x.list && x.list.length === x.n; }), "no empty section, and each carries its own recordings");
+var labels = secs.map(function (x) { return x.key; });
+assert.ok(labels.indexOf("mujawad") >= 0 && labels.indexOf("murattal") >= 0 && labels.indexOf("mahafil") >= 0 &&
+    labels.indexOf("radio") >= 0 && labels.indexOf("ibtihal") >= 0 && labels.indexOf("mutafarriqa") >= 0,
+    "the app's own sections: mujawwad, murattal, assemblies, radio, supplications, scattered - got " + labels.join(","));
+assert.strictEqual(P.__secOf({ title: "حفلة ليلة القدر", duration: 100 }), "mahafil", "a concert by its name");
+assert.strictEqual(P.__secOf({ title: "سورة البقرة", duration: 3600 }), "mahafil", "and a very long recording even without the word");
+assert.strictEqual(P.__secOf({ title: "تسجيل إذاعي", duration: 600 }), "radio", "a radio recording");
+assert.strictEqual(P.__secOf({ title: "ابتهال", duration: 300 }), "ibtihal", "a supplication");
+assert.strictEqual(P.__secOf({ title: "018- الكهف", duration: 900 }), "murattal", "a whole surah");
+assert.strictEqual(P.__secOf({ title: "مقطع", duration: 60 }), "mutafarriqa", "anything else, so nothing is lost");
 assert.ok(/grid-template-columns:1fr 1fr/.test(src), "two section cards a row, as the app shows them");
 assert.ok(/VIEW && VIEW.kind === "author"\).*focusItem\(st\.f \+ 2\)/s.test(src), "down moves a row of two cards, sideways one card");
 assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a section returns to the reciter");
@@ -177,7 +222,21 @@ assert.ok(/function reelExact\(n\)/.test(src) && /reelAudio\(ayahUrl\(r\.rec, r\
 assert.ok(/function reelEst\(\)/.test(src) && /addEventListener\("loadedmetadata"/.test(src), "the other way plays the recording itself, timed once its length is known");
 /* the timing: letters, the audio's own clock, and a new plan at every ayah */
 assert.ok(/function lettersOf\(s\)/.test(src) && /verses\.map\(lettersOf\)/.test(src), "each ayah weighs its letters, not its words");
-assert.ok(/var t = audio\.currentTime \|\| 0, total = r\.dur/.test(src), "the time comes from the audio element, never a timer of its own");
+assert.ok(/planTimes\(r\.weights, r\.dur \|\| 0, from, audio\.currentTime \|\| 0\)/.test(src), "the time comes from the audio element, never a timer of its own");
+/* the timeline itself: ends in order, nothing before the start, and it moves with the clock */
+var w = [10, 20, 30], tl = P.__planTimes(w, 60, 0, 0);
+assert.strictEqual(tl.length, 3, "one end time per ayah");
+assert.ok(tl[0] > 0 && tl[1] > tl[0] && tl[2] > tl[1], "the ayah ends come in order: " + JSON.stringify(tl));
+assert.ok(Math.abs(tl[2] - 60) < 0.001, "the last ayah ends with the recording, got " + tl[2]);
+assert.strictEqual(P.__planTimes(w, 60, 0, 60).length, 0, "nothing is planned past the end of the recording");
+var half = P.__planTimes(w, 60, 0, 30);
+assert.ok(half[2] > 30 && Math.abs(half[2] - 60) < 0.001, "from the middle the rest is spread over the time left");
+/* the reciter is matched to everyayah by name, so the exact path is used wherever it exists */
+var RECS = JSON.parse(fs.readFileSync(path.join(app, "data", "quran", "reciters.json"), "utf8"));
+var named = ["محمد صديق المنشاوي", "محمود خليل الحصري", "عبدالباسط عبدالصمد", "محمود علي البنا", "محمد محمود الطبلاوي", "أحمد بن علي العجمي"];
+var matched = named.filter(function (n) { return !!P.__reelRec(n, RECS); });
+assert.ok(matched.length >= 5, "the well-known reciters are found in everyayah (" + matched.length + " of " + named.length + ")");
+assert.ok(!P.__reelRec("محمد رفعت", RECS), "a reciter everyayah does not carry is not forced onto someone else");
 assert.ok(/function estPlan\(from\)/.test(src) && /estPlan\(cur\)/.test(src) && /estPlan\(n - 1\)/.test(src), "the plan is remade at every ayah, so a wrong guess does not carry forward");
 assert.ok(/function reelTick\(\)/.test(src) && /setInterval\(reelTick, REEL_TICK\)/.test(src), "a small tick reads the clock");
 /* the screen: words that light as they are said, an ayah marker, and no label about the sync */
@@ -188,7 +247,7 @@ assert.ok(!/تقديري/.test(src) && !/estimated/i.test(src), "no label on the
 assert.ok(!/شغّل المختارة ريلز/.test(src) && !/function openReelsFromFeed\(\)/.test(src), "no plate and no extra word: the feed's own recitations are the reels");
 assert.ok(/var reels = !!url/.test(src) && /function surahFromTitle\(t\)/.test(src) && /\? function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "OK on a featured recitation opens it on the whole screen by itself");
 assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "a long press on a recitation plays it as reels");
-assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
+assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(src), "OK on a recitation opens the whole screen at once, with nothing to wait for");
 assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
 assert.ok(/reelAudio\(ayahUrl\(r\.rec, r\.surah, n\), function \(\) \{ if \(REEL\) reelExact\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
 assert.ok(!/backdrop-filter:\s*blur/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
@@ -205,6 +264,137 @@ var ln = fs.readFileSync(path.join(app, "js", "launcher.js"), "utf8");
 assert.ok(/APL\.talawat\.isPlaying/.test(ln), "the Home Screen's own line names the recitation that was left playing");
 var pa = fs.readFileSync(path.join(app, "js", "prayer-alert.js"), "utf8");
 assert.ok(/pauseTalawat/.test(pa) && /out\.push\("talawat"\)/.test(pa), "the adhan pauses it, like the Quran page");
+
+/* ---------- the reels screen: it must cover the TV on an older Chromium ---------- */
+var srcT = read("talawat.js");
+assert.ok(!/inset\s*:/.test(srcT.replace(/box-shadow[^"]*/g, "")), "no `inset` shorthand anywhere: Tizen's Chromium ignores it and the overlay would be zero-sized");
+assert.ok(/b\.style\.position = "fixed"/.test(srcT) && /b\.style\.zIndex = "2147483000"/.test(srcT), "the overlay carries its own geometry and its own z-index inline");
+assert.ok(/document\.body\.appendChild\(b\)/.test(srcT), "the overlay is a child of the body, not of the page");
+assert.ok(!/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "no diagnostic line on a healthy screen");
+assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(srcT), "OK opens the reels on the keydown itself, with no keyup to wait for");
+assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out, and the error line is the only diagnostic shown");
+
+/* ---------- one recording once, and the sections add up to the unique count ---------- */
+var dupes = [
+    { id: 1, title: "018- الكهف", duration: 900, surahs: [{ label: "الكهف" }] },
+    { id: 1, title: "018- الكهف", duration: 900, surahs: [{ label: "الكهف" }] },
+    { id: 2, title: "حفلة ليلة القدر", duration: 3000 },
+    { id: 2, title: "حفلة ليلة القدر", duration: 3000 },
+    { url: "https://x/9.mp3", title: "ابتهال", duration: 200 },
+    { url: "https://x/9.mp3", title: "ابتهال", duration: 200 }
+];
+var uniq = P.__uniq(dupes);
+assert.strictEqual(uniq.length, 3, "three recordings from six rows: duplicates by id and by url are dropped, got " + uniq.length);
+var secsD = P.__sections(uniq);
+assert.strictEqual(secsD.reduce(function (t, x) { return t + x.n; }, 0), uniq.length, "the sections add up to the unique recordings, with none counted twice");
+assert.ok(/function uniqAudios\(list\)/.test(read("talawat.js")) && /v\.scan = uniqAudios\(got\)/.test(read("talawat.js")), "the reciter's own pages are de-duplicated before anything is counted");
+
+/* ---------- the surah a recording names: checked on the real mushaf order ---------- */
+var QMETA = JSON.parse(fs.readFileSync(path.join(app, "data", "quran", "meta.json"), "utf8"));
+var surahsNamed = [
+    ["الفتح والحجرات", 49], ["الزخرف 68- للاخر", 43], [" سورة البقرة 275 وآل عمران 28 - الفقرة", 2],
+    ["آل عمران 169-185 ", 3], ["073- المزمل ", 73], ["018- الكهف", 18], ["سورة ق", 50], ["ص 1 - 44", 38],
+    ["الضحى والشرح والتين والعلق والقارعة والفاتحة", 1], ["يوسف 21-30", 12], ["019- مريم ", 19], ["الرحمن", 55],
+    ["الأحقاف والذاريات", 51], ["نون والقلم", 68], ["النمل 15-26", 27], ["هود 25-40", 11],
+    ["لقمان 12-19", 31], ["فاطر 1-8", 35], ["غافر 44-55", 40], ["الشورى 1-19", 42]
+];
+var seenN = {};
+surahsNamed.forEach(function (pair) {
+    var n = P.__surahFromTitle(pair[0], QMETA);
+    seenN[n] = (seenN[n] || 0) + 1;
+    assert.strictEqual(n, pair[1], "\"" + pair[0].trim() + "\" is surah " + pair[1] + ", got " + n + " (" + ((QMETA.surahs[n - 1] || [])[0] || "-") + ")");
+});
+assert.ok((seenN[50] || 0) <= 1, "surah 50 is not the answer to everything: it appeared " + (seenN[50] || 0) + " times in 20 recordings");
+assert.ok(Object.keys(seenN).length >= 18, "twenty recordings give twenty different surahs, got " + Object.keys(seenN).length);
+
+/* ---------- a supplication is a name on the screen, never a verse ---------- */
+assert.strictEqual(P.__workName({ title: "ابتهال يا رب", duration: 300 }), "ابتهال يا رب", "a supplication shows its own name");
+assert.strictEqual(P.__workName({ title: "نشيد الفجر", duration: 200 }), "نشيد الفجر", "so does an anthem");
+assert.strictEqual(P.__workName({ title: "دعاء ختم القرآن", duration: 400 }), "دعاء ختم القرآن", "and a prayer");
+assert.strictEqual(P.__workName({ title: "018- الكهف", duration: 900 }), "", "a numbered surah is Quran, whatever else the name says");
+assert.strictEqual(P.__workName({ title: "سورة الرحمن", duration: 900 }), "", "and a named surah too");
+assert.strictEqual(P.__workName({ title: "تسجيل عادي", duration: 900 }), "", "an ordinary recording is Quran");
+assert.ok(/function reelPaintWork\(name\)/.test(read("talawat.js")) && /reelPaintWork\(REEL\.work\)/.test(read("talawat.js")), "the work's name is painted on its own, with no ayah marker");
+assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no verse and no seeking over a work");
+
+/* ---------- one player under the stage, in both modes, and one state on the stage ---------- */
+assert.ok(/tlw-reel__player/.test(read("talawat.js")) && /function reelNudge\(sec\)/.test(read("talawat.js")) && /function reelToggle\(\)/.test(read("talawat.js")), "a player with ten seconds either way, play/pause and a seek bar");
+assert.ok(/if \(r\.mode === "vinyl"\) return;/.test(read("talawat.js")) && /function renderReelContent/.test(read("talawat.js")), "a verse is never drawn over the record: one renderer, one state");
+assert.ok(read("talawat.js").indexOf("function reelPaint(txt, n) {") === read("talawat.js").lastIndexOf("function reelPaint(txt, n) {"), "only one painter exists: a second definition would silently win");
+assert.ok(read("talawat.js").indexOf('querySelectorAll("[data-reel]")') >= 0, "a stale reels screen is removed before a new one is added");
+assert.ok(/reelNudge\(step \* 10\)/.test(read("talawat.js")), "the remote's sideways keys move ten seconds in the reels");
+assert.ok(!/tlw-reel__scr--c/.test(read("talawat.js")) && !/tlw-reel__scr--d/.test(read("talawat.js")), "no four fixed columns: only two faint scratches");
+assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
+
+/* ---------- no function is defined twice: the last definition silently wins ---------- */
+var names = (read("talawat.js").match(/function [A-Za-z_][A-Za-z0-9_]*/g) || []).map(function (x) { return x.slice(9); });
+var counts = {};
+names.forEach(function (n) { counts[n] = (counts[n] || 0) + 1; });
+var twice = Object.keys(counts).filter(function (n) { return counts[n] > 1 && n !== "fin" && n !== "finish"; });
+assert.deepStrictEqual(twice, [], "no top-level function is defined twice, got " + twice.join(", "));
+
+/* ---------- one container, one renderer ---------- */
+var srcOne = read("talawat.js");
+assert.ok(/function renderReelContent\(mode, data\)/.test(srcOne) && /box\.innerHTML = ""/.test(srcOne), "one renderer wipes the one container and builds the mode it is given");
+assert.ok(/data-reel-layer/.test(srcOne), "the content container is marked, so a test can count it");
+assert.ok(/if \(REEL && REEL\.opening\) return;/.test(srcOne), "a second open in the same moment is refused");
+assert.ok(/function reelPaint\(txt, n\) \{[\s\S]{0,400}?renderReelContent\("ayah"/.test(srcOne), "reelPaint is a thin wrapper over the renderer, not a second painter");
+
+/* ---------- one reels screen at a time ---------- */
+assert.ok(/if \(REEL\) \{ closeReel\(\); \}/.test(read("talawat.js")), "a second press closes the first screen instead of stacking a new one over it");
+
+/* ---------- an unsynced recitation is a record and a bar, never a guessed verse ---------- */
+assert.ok(/function reelVinyl\(a, who\)/.test(read("talawat.js")) && /if \(!verses \|\| !verses\.length \|\| !rec\) \{ reelVinyl\(a, who\); return; \}/.test(read("talawat.js")), "a reciter without a file per ayah gets the record screen, and no verse is ever estimated");
+assert.ok(/tlw-reel__pfill/.test(read("talawat.js")) && /tlw-reel__disc/.test(read("talawat.js")) && /tlwSpin/.test(read("talawat.js")), "a progress bar and a turning record, both cheap CSS");
+assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound's own clock");
+assert.ok(!/r\.mode = "est"/.test(read("talawat.js")), "no estimated verses at all: the verse needs the file itself");
+
+/* ---------- the estimate can be put back on the clock by hand ---------- */
+assert.ok(/estPlan\(REEL\.ayah - 1\)/.test(read("talawat.js")) && /Timing re-synced/.test(read("talawat.js")), "the media key re-syncs the estimate to the audio clock");
+assert.ok(/if \(r\.mode === "exact"\) \{ reelExact\(n\); return; \}/.test(read("talawat.js")), "a reciter with a file per ayah plays that file: nothing to drift");
+
+/* ---------- the reels are opaque, focused, and one Back leaves them ---------- */
+var srcR = read("talawat.js");
+assert.ok(/tlw-reel__base/.test(srcR) && /base\.style\.background = "#0a0a0c"/.test(srcR), "a solid base layer first: the page never shows through the reels");
+assert.ok(/b\.setAttribute\("tabindex", "-1"\)/.test(srcR) && /b\.focus\(\)/.test(srcR), "the overlay takes the focus the moment it is up");
+assert.ok(/if \(box\) box\.focus\(\)/.test(srcR), "one Back closes it and the page takes the keys back");
+assert.ok(/bg\.style\.opacity = "1"/.test(srcR) && /mixBlendMode = "normal"/.test(srcR), "the picture is opaque and carries no blend mode");
+
+/* ---------- the remote's sideways keys: tabs change, a list never scrolls ---------- */
+function key(code) { doc._on.keydown[0]({ keyCode: code, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} }); }
+P.close(); P.open();
+var tabsEl = doc.body.children[0].children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
+function focusedTab() { for (var i = 0; i < tabsEl.children.length; i++) if ((tabsEl.children[i].className || "").indexOf("is-focused") >= 0) return i; return -1; }
+key(38); key(38);                       /* up from the list, up again: the tab strip */
+var before = focusedTab();
+assert.ok(before >= 0, "the tab strip holds the focus");
+key(39);                                /* right */
+var after = focusedTab();
+assert.notStrictEqual(after, before, "the right arrow moves to another tab (" + before + " -> " + after + ")");
+var mid = focusedTab();
+key(37);                                /* left */
+assert.notStrictEqual(focusedTab(), mid, "and the left arrow moves it again (" + mid + " -> " + focusedTab() + ")");
+key(40);                                /* down */
+assert.ok(/st\.zone = 2/.test(read("talawat.js")), "down from the tabs goes to the list");
+assert.ok(!/focusItem\(st\.f \+ dir \* 8\)/.test(read("talawat.js")), "a sideways key never jumps rows: the eight-row leap is gone");
+assert.ok(/inside a tab, sideways moves to the tab beside it, from a row as well as from the strip/.test(read("talawat.js")), "a sideways key on a row moves to the tab beside it, never down the list");
+assert.ok(/keepInView\(l\[at\], listEl, 84\)/.test(read("talawat.js")), "the focused row is scrolled fully into view, with a row of air above and below");
+
+/* ---------- the feed: the source's picks, a curated few, then the hundred most listened ---------- */
+var rowsF = box.children.filter(function (c) { return (c.className || "").indexOf("tlw-list") >= 0; })[0]
+    .children.filter(function (c) { return (c.className || "").indexOf("aplx-row") >= 0; });
+assert.strictEqual(AUTHOR_HITS, 11, "the curated list reads the eleven well-known reciters, once each, got " + AUTHOR_HITS);
+assert.strictEqual(rowsF.length, 3 + 18 + 100 + 2,
+    "the feed is the featured 3, the curated 18, the hundred most listened and the latest 2, got " + rowsF.length);
+var idsF = rowsF.map(function (r) { return r.__audio && r.__audio.id; });
+assert.strictEqual(idsF.filter(function (v, i) { return idsF.indexOf(v) === i; }).length, idsF.length,
+    "no recording appears twice in the feed");
+assert.ok(/curated|top100/.test(read("talawat.js")) && /extra\.length < 100/.test(read("talawat.js")), "the hundred are counted to 100 and skip what is already listed");
+
+/* ---------- the screen opens even when the text never arrives ---------- */
+assert.ok(/REEL = \{[\s\S]{0,600}buildReel\(\);/.test(src), "the reel screen is built before the text is asked for");
+assert.ok(/reelEst\(\);\s*\/\* the sound starts now, not after the text \*\//.test(src), "the sound starts at once, not after the text");
+assert.ok(/function quranText\(done\)/.test(src) && /js\/quran-text\.js/.test(src), "the Quran text comes from the package as a script, not from an XHR");
 
 /* ---------- typing: the Arabic keyboard and the site's search ---------- */
 assert.ok(/var KB_ROWS = \["ابتثجحخد"/.test(src), "an Arabic keyboard, four rows");

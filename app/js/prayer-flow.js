@@ -60,7 +60,7 @@
             return;
         }
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
-            var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active");
+            var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active") || body.contains("reels-active") || !!(APL.talawat && APL.talawat.isReelsOpen && APL.talawat.isReelsOpen());
             if (!locked && !blocked && APL.screensaver && APL.screensaver.start) {
                 if (shown) hide();                                   /* the countdown screen gives way to the Mihrab */
                 APL.screensaver.start({ style: "mihrab", lock: true });

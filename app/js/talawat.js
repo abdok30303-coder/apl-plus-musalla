@@ -124,7 +124,7 @@
         ".tlw-row{display:flex;align-items:center;gap:20px;margin:0 0 12px;font-size:26px}" +
         ".tlw-row .tlw-name{color:#fff}" +
         ".tlw-row .tlw-sub{color:rgba(255,255,255,.7)}" +
-        ".tlw-row.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-row.is-focused .tlw-name{color:#8a6a12}" +
         ".tlw-row.is-focused .tlw-sub{color:#6e6e73}" +
         ".tlw-row.is-focused .tlw-mono{background:rgba(0,0,0,.06);color:#1d1d1f;box-shadow:none}" +
         ".tlw-row.is-focused .tlw-badge{background:rgba(0,0,0,.08);color:#1d1d1f}" +
@@ -136,29 +136,64 @@
         ".tlw-sub{display:block;font-size:20px;line-height:1.3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
         ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
-        ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
-        ".tlw-reel{position:fixed;inset:0;z-index:9600;overflow:hidden;background:#0b0906}" +
+        ".tlw-row.is-playing.is-focused .tlw-name{color:#8a6a12}" +
+        ".tlw-reel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;overflow:hidden;background:#0b0906}" +
         ".tlw-reel.is-off{display:none}" +
-        ".tlw-reel__bg{position:absolute;inset:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
-        "-webkit-filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85);filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85)}" +
-        ".tlw-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.20) 26%,rgba(0,0,0,.34) 60%,rgba(0,0,0,.80) 100%)}" +
-        ".tlw-reel__vig{position:absolute;inset:0;background:radial-gradient(115% 85% at 50% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.8) 100%)}" +
-        ".tlw-reel__warm{position:absolute;inset:0;background:rgba(122,80,36,.11);pointer-events:none}" +
-        ".tlw-reel__flick{position:absolute;inset:0;background:#000;opacity:.05;pointer-events:none;animation:tlwFlick 7.5s ease-in-out infinite}" +
-        ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:2px;pointer-events:none;opacity:.2;" +
-        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.22) 42%,rgba(255,255,255,0))}" +
+        ".tlw-reel__bg{position:absolute;top:0;right:0;bottom:0;left:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
+        "-webkit-filter:sepia(.70) contrast(1.12) brightness(.56) saturate(.80);filter:sepia(.70) contrast(1.12) brightness(.56) saturate(.80)}" +
+        ".tlw-reel__scrim{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.20) 26%,rgba(0,0,0,.34) 60%,rgba(0,0,0,.80) 100%)}" +
+        ".tlw-reel__vig{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(100% 72% at 50% 45%,rgba(0,0,0,0) 26%,rgba(0,0,0,.66) 72%,rgba(0,0,0,.94) 100%)}" +
+        ".tlw-reel__warm{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(150,96,40,.17);pointer-events:none}" +
+        ".tlw-reel__roll{position:absolute;left:0;right:0;height:120px;pointer-events:none;opacity:.10;" +
+        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));animation:tlwRoll 9s linear infinite}" +
+        "@keyframes tlwRoll{0%{transform:translateY(-140px)}100%{transform:translateY(1200px)}}" +
+        ".tlw-reel__flick{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:.12;pointer-events:none;animation:tlwFlick 3.6s ease-in-out infinite}" +
+        ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:1px;pointer-events:none;opacity:.10;" +
+        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.30) 42%,rgba(255,255,255,0))}" +
         ".tlw-reel__scr--a{left:23%;animation:tlwScrA 24s linear infinite}" +
         ".tlw-reel__scr--b{left:72%;width:1px;animation:tlwScrB 33s linear infinite}" +
-        ".tlw-reel__bar{position:absolute;left:0;right:0;height:34px;background:#07060a;pointer-events:none}" +
+        ".tlw-reel__bar{position:absolute;left:0;right:0;height:46px;background:#050407;pointer-events:none}" +
         ".tlw-reel__bar--t{top:0}" +
         ".tlw-reel__bar--b{bottom:0}" +
-        "@keyframes tlwFlick{0%,100%{opacity:.04}12%{opacity:.085}24%{opacity:.05}37%{opacity:.10}51%{opacity:.045}66%{opacity:.09}80%{opacity:.055}92%{opacity:.08}}" +
-        "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.10}9%{opacity:.42}17%{opacity:.08}100%{transform:translateX(150px);opacity:.14}}" +
+        "@keyframes tlwFlick{0%,100%{opacity:.10}14%{opacity:.22}28%{opacity:.12}41%{opacity:.25}55%{opacity:.11}68%{opacity:.21}82%{opacity:.13}94%{opacity:.23}}" +
+        "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.04}9%{opacity:.26}17%{opacity:.05}100%{transform:translateX(150px);opacity:.08}}" +
+        "@keyframes tlwShake{0%,100%{transform:translate(0,0)}50%{transform:translate(1px,-1px)}}" +
         "@keyframes tlwScrB{0%{transform:translateX(0);opacity:.07}38%{opacity:.30}57%{opacity:.05}100%{transform:translateX(-95px);opacity:.10}}" +
-        ".tlw-reel__grain{position:absolute;inset:0;opacity:.30;pointer-events:none;" +
-        "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
+        ".tlw-reel__grain{position:absolute;top:0;right:0;bottom:0;left:0;opacity:.50;pointer-events:none;" +
+        "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.10) 0 2px,rgba(0,0,0,0) 2px 5px),repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,rgba(0,0,0,0) 2px 6px),radial-gradient(circle at 30% 20%,rgba(255,255,255,.08),rgba(0,0,0,0) 60%)}" +
         ".tlw-reel__top{position:absolute;top:52px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
+        ".tlw-reel__player{position:absolute;left:120px;right:120px;bottom:96px;display:flex;flex-direction:column;gap:14px}" +
+        ".tlw-reel__pbar2{height:8px;border-radius:5px;background:rgba(255,255,255,.20);overflow:hidden}" +
+        ".tlw-reel__pfill2{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b)}" +
+        ".tlw-reel__prow{display:flex;justify-content:center;gap:26px;align-items:center}" +
+        ".tlw-reel__pbtn{display:inline-flex;align-items:center;gap:2px;padding:6px 14px;font-size:40px;line-height:1;color:#ffd36b;" +
+        "background:transparent;box-shadow:none;direction:ltr;font-weight:300}" +
+        ".tlw-reel__p10{font-size:17px;opacity:.85;margin:0 1px}" +
+        ".tlw-reel__pstate{min-width:56px;justify-content:center;font-size:36px}" +
+        ".tlw-reel__vinyl{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px}" +
+        ".tlw-reel__pbar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}" +
+        ".tlw-reel__pfill{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b);border-radius:6px}" +
+        ".tlw-reel__disc{width:236px;height:236px;border-radius:50%;position:relative;animation:tlwSpin 4s linear infinite;" +
+        "animation-play-state:running;will-change:transform;" +
+        "background:" +
+        "radial-gradient(circle at 50% 50%,#0a0908 0 12%,#151210 12.5% 13.5%,#0b0a09 14% 100%)," +
+        "repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.045) 0 1px,rgba(0,0,0,0) 1px 4px)," +
+        "repeating-radial-gradient(circle at 50% 50%,rgba(0,0,0,.55) 0 2px,rgba(255,255,255,.03) 2px 5px)," +
+        "radial-gradient(circle at 50% 50%,#2a2522 0 18%,#141110 19% 52%,#1d1916 53% 56%,#100e0c 57% 100%);" +
+        "box-shadow:0 16px 40px rgba(0,0,0,.65),inset 0 0 0 2px rgba(198,169,114,.30)}" +
+        ".tlw-reel__disc::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;" +
+        "background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,rgba(255,255,255,.16) 40deg,rgba(255,255,255,0) 95deg," +
+        "rgba(255,255,255,0) 200deg,rgba(255,255,255,.10) 240deg,rgba(255,255,255,0) 300deg)}" +
+        ".tlw-reel__disc::after{content:'';position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;" +
+        "background:radial-gradient(circle,#e8d8b0 0 34%,#c6a972 35% 62%,#8a6a12 63% 100%);" +
+        "box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.5)}" +
+        ".tlw-reel__disc i{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;" +
+        "background:radial-gradient(circle,#f4f2ee 0 45%,#9a9a96 46% 100%);z-index:2}" +
+        ".tlw-reel__vname{color:#fbf1dc;font-size:46px;text-align:center}" +
+        ".tlw-reel__vwho{color:#ffd36b;font-size:30px;text-align:center;margin-top:-12px}" +
+        ".tlw-reel__ayah--work{font-size:84px;line-height:1.5}" +
+        ".tlw-reel__work{color:#fbf1dc;font-family:inherit}" +
         ".tlw-reel__ayah{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);text-align:center;color:#fbf1dc;" +
         "font-family:\"APL Hafs\",\"AmiriQuran\",serif;font-size:66px;line-height:1.85;text-shadow:0 6px 30px rgba(0,0,0,.75)}" +
         ".tlw-reel__ayah .w{opacity:.42;transition:opacity .14s linear}" +
@@ -265,11 +300,12 @@
         for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle("is-focused", j === st.tab);
         keepInView(tabs[st.tab], tabsEl);
     }
-    function keepInView(e, host) {
+    function keepInView(e, host, pad) {
         if (!e || !host) return;
         var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect();
-        if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 8;
-        else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 8;
+        var air = pad || 8;
+        if (er.top - air < hr.top) host.scrollTop -= (hr.top - er.top) + air;
+        else if (er.bottom + air > hr.bottom) host.scrollTop += (er.bottom - hr.bottom) + air;
         else if (host === listEl && er.top - hr.top < 0) host.scrollTop += er.top - hr.top;
     }
     /* the reciters are 346 and only a window of them is on the screen, so the focus index is the
@@ -282,7 +318,7 @@
         if (windowed()) { paintReciterWindow(st.f); l = items(); }
         var at = windowed() ? st.f - st.vfrom : st.f;
         for (var j = 0; j < l.length; j++) l[j].classList.toggle("is-focused", j === at);
-        keepInView(l[at], listEl);
+        keepInView(l[at], listEl, 84);        /* the focused row shows whole, with a row of air above and below */
         if (!windowed() && st.f >= l.length - 2) moreIfNeeded();
         paintFoot();
     }
@@ -295,6 +331,9 @@
         var ls = letterEl.children;
         st.lf = Math.max(0, Math.min(ls.length - 1, i));
         for (var j = 0; j < ls.length; j++) ls[j].classList.toggle("is-focused", j === st.lf);
+        /* the list filters as the focus moves: no OK needed on a letter */
+        var L = st.lf === 0 ? "" : (st.letters || [])[st.lf - 1] || "";
+        if (L !== (st.letter || "")) { st.letter = L; drawReciters(); paintFoot(); }
     }
 
     /* ---------- the tabs ---------- */
@@ -518,6 +557,57 @@
         });
     }
 
+    /* ---------- the home tab: a list he can play from at once ----------
+       The featured recordings the source itself picks, then the most listened of the well-known reciters.
+       Nothing not worth hearing: under four minutes, barely played, or a name repeated more than twice. */
+    var FAMOUS = ["mhmd-sdyk-almnshaoy", "mhmod-khlyl-alhsry", "aabdalbast-aabdalsmd",
+        "mstf-asmaaayl", "alshhat-mhmd-anor", "mhmod-aaly-albna", "mhmd-mhmod-altblaoy",
+        "abo-alaaynyn-shaayshaa", "mhmd-rfaat", "ahmd-bn-aaly-alaagmy", "alsyd-mtoly-aabdalaaal"];
+    function curatedReady() { return !!(D.curated && D.curated.length); }
+    function loadCurated(done) {
+        if (curatedReady()) { done(true); return; }
+        var cached = cacheGet("curated");
+        if (cached && cached.length) { D.curated = cached; D.top100 = cacheGet("top100") || []; done(true); return; }
+        var pool = [], left = FAMOUS.length;
+        FAMOUS.forEach(function (slug) {
+            get("/authors/" + encodeURIComponent(slug), function (ok, d) {
+                if (ok && d && d.audios) {
+                    d.audios.forEach(function (a) {
+                        if (!(a.duration >= 180)) return;                      /* no short clips */
+                        if (/الفقرة|مقتطف|جزء من/.test(a.title || "")) return;  /* no excerpt pieces */
+                        pool.push({ a: a, who: d.author || { name: a.author && a.author.name } });
+                    });
+                }
+                if (--left <= 0) finish();
+            });
+        });
+        function finish() {
+            pool.sort(function (x, y) { return (y.a.plays_count || 0) - (x.a.plays_count || 0); });
+            var per = {}, out = [], i, who;
+            for (i = 0; i < pool.length && out.length < 18; i++) {
+                who = (pool[i].who && pool[i].who.name) || "";
+                if ((per[who] || 0) >= 2) continue;                            /* one reciter twice, not ten times */
+                per[who] = (per[who] || 0) + 1;
+                out.push({ audio: pool[i].a, who: pool[i].who });
+            }
+            D.curated = out;
+            /* then the hundred most listened of everything these reciters have, each recording once,
+               and never one already in the list above */
+            var seen = {}, extra = [], j;
+            ((D.home && D.home.featured_audios) || []).concat((D.home && D.home.latest_audios) || []).forEach(function (a) { seen[a.id] = 1; });
+            out.forEach(function (x) { seen[x.audio.id] = 1; });
+            for (j = 0; j < pool.length && extra.length < 100; j++) {
+                if (seen[pool[j].a.id]) continue;
+                seen[pool[j].a.id] = 1;
+                extra.push({ audio: pool[j].a, who: pool[j].who });
+            }
+            D.top100 = extra;
+            cacheSet("curated", out);
+            cacheSet("top100", extra);
+            done(!!out.length);
+        }
+    }
+
     /* ---------- the home tab: the feed the app opens on ---------- */
     function sectionLabel(txt) {
         var d = el("div", "tlw-note", esc(txt));
@@ -527,14 +617,24 @@
     function drawHome() {
         clearList(); st.items = [];
         if (!D.home) { note(T("جارٍ تحميل المختارات…", "Loading the featured recordings…")); return; }
-        var f = D.home.featured_audios || [], l = D.home.latest_audios || [], n = 0;
+        var f = uniqAudios(D.home.featured_audios || []), l = uniqAudios(D.home.latest_audios || []), n = 0;
+        /* the order the owner settled on: the network's own picks first, then the curated ones, then the hundred */
         if (f.length) {
             listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
             sortAudios(f).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
         }
-        if (l.length) {
+        if (curatedReady()) {
+            listEl.appendChild(sectionLabel(T("مختارة بأذن", "Picked by ear")));
+            D.curated.forEach(function (x) { addAudioRow(x.audio, x.who || null); n++; });
+        }
+        if (D.top100 && D.top100.length) {
+            listEl.appendChild(sectionLabel(T("الأكثر استماعًا على الموقع", "Most listened on the site")));
+            D.top100.forEach(function (x) { addAudioRow(x.audio, x.who || null); n++; });
+        }
+        var lw = l.filter(function (a) { return (a.duration || 0) >= 180; });
+        if (lw.length) {
             listEl.appendChild(sectionLabel(T("أحدث ما أضيف", "Latest added")));
-            sortAudios(l).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
+            sortAudios(lw).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
         }
         if (!n) { note(T("مفيش مختارات الآن", "Nothing featured right now")); return; }
         st.footNote = dg(n) + " " + T("تسجيل", "recordings");
@@ -655,27 +755,16 @@
             v.muratal = d.muratal_rewayat || [];
             v.mujawad = d.mujawad_rewayat || [];
             v.photo = (d.author && d.author.photo) || v.a.photo || "";
-            var secs = [];
-            (v.muratal || []).forEach(function (r) { secs.push({ label: T("المصحف المرتل", "Murattal mushaf") + " · " + r.name, n: null, q: "?type=muratal&rewaya=" + r.code }); });
-            (v.mujawad || []).forEach(function (r) { secs.push({ label: T("المصحف المجوّد", "Mujawwad mushaf") + " · " + r.name, n: null, q: "?type=mujawad&rewaya=" + r.code }); });
-            secs.push({ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "" });
-            v.sections = secs;
             /* a reciter with one kind of recording gets no sections screen: his recordings, straight away */
-            var types = secs.length - 1;
+            var types = (v.muratal || []).length + (v.mujawad || []).length;
+            v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "", key: "all" }];
             if (types <= 1) {
-                openSection(v, types === 1 ? secs[0] : secs[secs.length - 1]);
+                openSection(v, v.sections[0]);
                 if (VIEW) VIEW.back = null;      /* no sections screen behind it: Back returns to the list */
                 return;
             }
             paintAuthor();
-            secs.forEach(function (sec, i) {
-                if (!sec.q) return;
-                get("/authors/" + encodeURIComponent(v.a.slug) + sec.q, function (ok2, d2) {
-                    if (!box || VIEW !== v) return;
-                    sec.n = ok2 && d2 && d2.audios_meta ? (d2.audios_meta.total || 0) : 0;
-                    if (st.f <= 0) { paintAuthor(); focusItem(0); }
-                });
-            });
+            scanAuthor(v);                       /* the sections are counted from his own list, a moment later */
             loadMushafs(v);
         });
     }
@@ -704,8 +793,75 @@
         paintFoot();
     }
     /* one section: its recordings in the mushaf's order, a page at a time */
+    /* the sections the way مجلس القراء arranges them, read from the recording itself -
+       its name first, then its length. Every recording lands in exactly one, so the parts are the whole. */
+    function secOf(a) {
+        var t = String((a && a.title) || ""), d = (a && a.duration) || 0;
+        if (/ابتهال|ابتهالات|دعاء|أدعية|مناجاة|يا ?رب|إلهي|الهي|صلوا|مدح|نشيد|أناشيد|اناشيد|أنشودة|ذكر|تسبيح|استغفار|تكبير|مولد/.test(t)) return "ibtihal";
+        if (/محفل|محافل|حفلة|حفل|مجلس|ليلة|مقام|خارج/.test(t) || d >= 2700) return "mahafil";
+        if (/إذاع|برنامج|الإذاعة/.test(t)) return "radio";
+        if (/مجوّد|مجود/.test(t)) return "mujawad";
+        if (d >= 600 && (/سورة|^[0-9]{1,3}\s*-/.test(t) || (a.surahs && a.surahs.length))) return "murattal";
+        return "mutafarriqa";
+    }
+    var SEC_NAMES = {
+        mujawad: ["المصحف المجوّد", "Mujawwad mushaf"],
+        murattal: ["المصحف المرتل", "Murattal mushaf"],
+        mahafil: ["محافل خارجية وحفلات", "Assemblies and concerts"],
+        radio: ["التلاوات الإذاعية المتفرقة", "Scattered radio recitations"],
+        ibtihal: ["ابتهالات الاستوديو", "Studio supplications"],
+        mutafarriqa: ["تسجيلات متنوعة", "Mixed recordings"]
+    };
+    function buildSections(list) {
+        var order = ["mujawad", "murattal", "mahafil", "radio", "ibtihal", "mutafarriqa"], out = [], by = {}, i;
+        for (i = 0; i < list.length; i++) { var k = secOf(list[i]); (by[k] = by[k] || []).push(list[i]); }
+        order.forEach(function (k) {
+            if (!by[k] || !by[k].length) return;
+            out.push({ label: T(SEC_NAMES[k][0], SEC_NAMES[k][1]), n: by[k].length, key: k, list: by[k] });
+        });
+        return out;
+    }
+    /* one recording once, by its own id, and by its link when the id is missing */
+    function audKey(a) { return String((a && (a.id || a.slug || a.url || a.original_url)) || ""); }
+    function uniqAudios(list) {
+        var seen = {}, out = [];
+        (list || []).forEach(function (a) { var k = audKey(a); if (!k || seen[k]) return; seen[k] = 1; out.push(a); });
+        return out;
+    }
+    /* his whole list, a few pages at a time, so the sections can be counted from it exactly */
+    function scanAuthor(v) {
+        var pages = Math.max(1, Math.min(80, v.last || 1)), got = [], next = 1, live = 0, finished = 0, tries = {};
+        function pump() { while (live < 4 && next <= pages) { var p = next++; live++; fetch(p); } }
+        function fetch(p) {
+            get("/authors/" + encodeURIComponent(v.a.slug) + "?page=" + p, function (ok, d) {
+                if ((!ok || !d || !d.audios) && (tries[p] = (tries[p] || 0) + 1) <= 2) { fetch(p); return; }   /* a page that failed is asked again */
+                live--; finished++;
+                if (ok && d && d.audios) got = got.concat(d.audios);
+                if (box && VIEW === v && st.head && st.head.__sub && !v.scan) st.head.__sub.textContent = dg(got.length) + " / " + dg(v.total) + " · " + T("جارٍ ترتيب الأقسام…", "Arranging the sections…");
+                if (finished >= pages) { finish(); return; }
+                pump();
+            });
+        }
+        function finish() {
+            if (!box || VIEW !== v) return;
+            v.scan = uniqAudios(got);
+            var uniq = uniqAudios(got);
+            v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: uniq.length, key: "all", list: uniq }].concat(buildSections(uniq));
+            paintAuthor(); focusItem(0);
+        }
+        pump();
+    }
     function openSection(v, sec) {
-        VIEW = { kind: "section", a: v.a, sec: sec, audios: [], page: 0, last: 1, total: 0, back: v };
+        VIEW = { kind: "section", a: v.a, sec: sec, audios: [], page: 0, last: 1, total: sec.n || 0, back: v };
+        if (sec.list) {
+            VIEW.local = sec.list;
+            VIEW.page = 1;
+            VIEW.last = Math.max(1, Math.ceil(sec.list.length / 30));
+            VIEW.total = sec.list.length;
+            VIEW.audios = sec.list.slice(0, 30);
+            paintSection();
+            return;
+        }
         drawSection();
     }
     function drawSection() {
@@ -737,6 +893,13 @@
     }
     function loadSectionPage(v) {
         if (st.loading) return;
+        if (v.local) {
+            v.page++;
+            v.audios = v.local.slice(0, v.page * 30);
+            paintSection();
+            focusItem(st.f);
+            return;
+        }
         st.loading = true;
         get("/authors/" + encodeURIComponent(v.a.slug) + (v.sec.q || "") + (v.sec.q ? "&" : "?") + "page=" + (v.page + 1), function (ok, d) {
             st.loading = false;
@@ -991,10 +1154,37 @@
        their own length in letters over the recording's length, against the audio element's own
        clock and re-planned at every ayah. */
     var REEL = null, REEL_TICK = 260, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
+    /* the Quran text ships in the package (js/quran-text.js): a script tag works where a file:// XHR does not */
+    var QT = { state: 0, waiting: [] };      /* 0 not asked, 1 loading, 2 ready, 3 failed */
+    function quranText(done) {
+        var T = global.APL_QURAN_TEXT;
+        if (T && T.meta) { QURAN.meta = T.meta; QURAN.all = T.juz || {}; done(true); return; }
+        if (QT.state === 2) { done(!!QURAN.meta); return; }
+        if (QT.state === 1) { QT.waiting.push(done); return; }
+        QT.state = 1; QT.waiting.push(done);
+        var sc = document.createElement("script");
+        sc.src = "js/quran-text.js";
+        sc.onload = function () {
+            var t = global.APL_QURAN_TEXT;
+            if (t && t.meta) { QURAN.meta = t.meta; QURAN.all = t.juz || {}; QT.state = 2; }
+            else QT.state = 3;
+            var w = QT.waiting; QT.waiting = [];
+            w.forEach(function (f) { try { f(QT.state === 2); } catch (e) {} });
+        };
+        sc.onerror = function () {
+            QT.state = 3;
+            var w = QT.waiting; QT.waiting = [];
+            w.forEach(function (f) { try { f(false); } catch (e) {} });
+        };
+        document.head.appendChild(sc);
+    }
     function quranMeta(done) {
         if (QURAN.meta) { done(true); return; }
-        getLocal("data/quran/meta.json", function (ok, d) {
-            if (ok && d && d.surahs) { QURAN.meta = d; done(true); } else done(false);
+        quranText(function (ok) {
+            if (ok) { done(true); return; }
+            getLocal("data/quran/meta.json", function (ok2, d) {          /* last resort */
+                if (ok2 && d && d.surahs) { QURAN.meta = d; done(true); } else done(false);
+            });
         });
     }
     function quranRecs(done) {
@@ -1038,6 +1228,16 @@
         quranMeta(function (ok) {
             var sm = ok && QURAN.meta ? QURAN.meta.surahs[surah - 1] : null;
             if (!sm) { done(null); return; }
+            if (QURAN.all) {                       /* the packaged text: nothing to fetch at all */
+                var out0 = [], g0, d0;
+                for (g0 = sm[1]; g0 <= sm[1] + sm[2] - 1; g0++) {
+                    d0 = QURAN.all[juzOf(g0)];
+                    out0.push(d0 && d0.verses ? (d0.verses[g0 - d0.start] || "") : "");
+                }
+                if (surah !== 1 && surah !== 9 && out0.length) out0[0] = stripBasmala(out0[0]);
+                done(out0);
+                return;
+            }
             var first = sm[1], last = sm[1] + sm[2] - 1, i, need = [];
             for (i = juzOf(first); i <= juzOf(last); i++) if (!QURAN.juz[i]) need.push(i);
             var left = need.length;
@@ -1066,6 +1266,7 @@
         var t = String(s || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "")
             .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
             .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647")
+            .replace(/\u0639\u0628\u062F(?=\S)/g, "\u0639\u0628\u062F ")   /* عبدالباسط is عبد الباسط */
             .replace(/[^\u0621-\u064A\s]/g, " ").replace(/\s+/g, " ").trim();
         return t.split(" ").filter(function (w) { return w.length > 1 && TITLES.indexOf(w) < 0; });
     }
@@ -1074,16 +1275,17 @@
         var mine = nameTokens(name), key = mine.join(" ");
         if (QURAN.byName.hasOwnProperty(key)) return QURAN.byName[key];
         var best = null, bestScore = 0;
+        var SKIP = ["مجود", "مرتل", "معلم", "المصحف", "تلاوات"];
         QURAN.recs.forEach(function (r) {
-            var theirs = nameTokens(r.name_ar);
+            var theirs = nameTokens(r.name_ar).filter(function (t) { return SKIP.indexOf(t) < 0; });
             if (!theirs.length) return;
-            if (mine.indexOf(theirs[theirs.length - 1]) < 0) return;   /* the family name has to be there: أيوب is not جبريل */
             var hit = 0;
             theirs.forEach(function (t) { if (mine.indexOf(t) >= 0) hit++; });
             var score = hit / theirs.length;
             if (score > bestScore) { bestScore = score; best = r; }
         });
         var out = bestScore >= 0.6 ? best : null;
+        if (out && bestScore < 1 && mine.length < 2) out = null;   /* one shared word is not the same man */
         QURAN.byName[key] = out;
         return out;
     }
@@ -1091,102 +1293,302 @@
     /* one recitation, on the whole screen: exact when everyayah carries it ayah by ayah,
        timed from the recording itself when it does not */
     /* a recording whose data carries no surah usually names it in its title */
+    /* the surah a recording names: whole words only, the longest name wins.
+       A one-letter surah (ص، ق، ن) counts only when it stands alone - as a substring it is inside half the language. */
+    function normAr(x) {
+        return String(x || "")
+            .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+            .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+            .replace(/[\u0649\u0626]/g, "\u064A")
+            .replace(/\u0629/g, "\u0647")
+            .replace(/[^\u0621-\u064A0-9]+/g, " ")
+            .replace(/^\s+|\s+$/g, "");
+    }
     function surahFromTitle(t) {
         if (!QURAN.meta) return 0;
-        var n = String(t || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A");
+        var n = normAr(t);
         if (!n) return 0;
-        for (var i = 0; i < QURAN.meta.surahs.length; i++) {
-            var nm = String(QURAN.meta.surahs[i][0]).replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A");
-            if (nm && n.indexOf(nm) >= 0) return i + 1;
+        var toks = n.split(" "), best = 0, bestLen = 0, i, j;
+        for (i = 0; i < QURAN.meta.surahs.length; i++) {
+            var nm = normAr(QURAN.meta.surahs[i][0]);
+            if (!nm) continue;
+            var want = nm.split(" ");
+            /* a name's own «ال» is optional in a title, and a title's «ال» is optional in the name */
+            if (want[0].length > 2 && want[0].indexOf("ال") === 0) want[0] = want[0].slice(2);
+            if (want.length === 1 && want[0].length <= 2) {
+                /* ص، ق، ن: only when the title is that letter alone */
+                var alone = toks.filter(function (w) { return w !== "سوره" && !/^[0-9]+$/.test(w); });
+                if (alone.length === 1 && alone[0] === want[0] && bestLen < 3) { best = i + 1; bestLen = 3; }
+                continue;
+            }
+            for (j = 0; j + want.length <= toks.length; j++) {
+                var hit = true, k;
+                for (k = 0; k < want.length; k++) {
+                    var a = toks[j + k], b = want[k];
+                    if (a.indexOf("و") === 0 && a.length > 4) a = a.slice(1);   /* «والضحى» names الضحى */
+                    if (a.indexOf("ال") === 0 && a.length > 3) a = a.slice(2);
+                    if (a !== b) { hit = false; break; }
+                }
+                if (hit && nm.length > bestLen) { best = i + 1; bestLen = nm.length; break; }
+            }
         }
-        return 0;
+        return best;
     }
+    /* the screen opens first, always: the picture, the layers, the name and the controls are on the TV
+       before a single ayah is known. The text follows when it arrives, and the sound starts at once. */
+    /* whatever happens inside, the press answers with a screen: never a press with nothing on it */
     function openReelFor(a, who) {
+        try { reelRun(a, who); }
+        catch (e) {
+            var msg = "REELS error: " + ((e && e.message) || e);
+            if (REEL && REEL.box) { reelDiag(msg); return; }
+            var d = el("div", "tlw-reel");
+            d.style.position = "fixed"; d.style.top = "0"; d.style.left = "0"; d.style.right = "0"; d.style.bottom = "0";
+            d.style.zIndex = "2147483000"; d.style.background = "#0b0906"; d.style.color = "#fbf1dc";
+            d.style.fontSize = "40px"; d.style.padding = "120px 90px"; d.style.direction = "rtl";
+            d.innerHTML = '<div>' + esc((a && a.title) || "") + "</div>" +
+                '<div style="font-size:22px;color:#8fe3a4;margin-top:26px;direction:ltr">' + esc(msg) + "</div>" +
+                '<div style="font-size:24px;margin-top:30px;color:#ffd36b">' + esc(T("رجوع للخروج", "Back to leave")) + "</div>";
+            document.body.appendChild(d);
+            try { document.body.classList.add("reels-active"); } catch (e2) {}
+        }
+    }
+    /* a supplication, an anthem, a prayer: not Quran, so the screen carries its name and no verse at all */
+    function workName(a) {
+        var t = String((a && a.title) || "");
+        if (!/ابتهال|ابتهالات|نشيد|أناشيد|دعاء|أدعية|مناجاة/.test(t)) return "";
+        if ((a.surahs && a.surahs.length) || /^[0-9]{1,3}\s*-/.test(t)) return "";   /* a numbered surah is Quran, whatever else the name says */
+        return t;
+    }
+    function reelRun(a, who) {
         if (!a) return;
+        if (!box) return;
+        if (REEL && REEL.opening) return;        /* a second call in the same moment is not a second screen */
+        if (REEL) { closeReel(); }              /* one screen at a time: a second press never leaves the old one under the new one */                       /* only this page opens the reels: never the mihrab, the prayer screen or the adhan */
         var url = a.url || a.original_url || "";
         if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
-        quranMeta(function () {
-        var surah = surahNo(a);
-        if (!(surah >= 1 && surah <= 114)) surah = surahFromTitle(a.title);
-        if (!(surah >= 1 && surah <= 114)) {          /* nothing names a surah: the recording plays in the bar */
-            playUrl(url, a.title || "", who ? who.name : "");
-            histPush(a, who || null);
+        histPush(a, who || null);
+        REEL = {
+            mode: "est", rec: null, surah: surahNo(a), name: "",
+            who: (who && who.name) || "", count: 0, ayah: 0,
+            verses: [], weights: [], plan: [],
+            url: url, dur: a.duration || 0, wEls: [], wW: [], wIdx: -1, tick: 0, ready: false
+        };
+        try { document.body.classList.add("reels-active"); } catch (eR) {}
+        REEL.work = workName(a);
+        REEL.opening = 1;
+        REEL.calls = (REEL.calls || 0) + 1;
+        buildReel();
+        if (REEL.work) {
+            /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
+            REEL.name = REEL.work;
+            reelPaintWork(REEL.work);
+            reelEst();
             return;
         }
-        quranRecs(function () {
+        reelPaint(T("جارٍ تحضير النص…", "Preparing the text…"), 0);
+        reelEst();                                  /* the sound starts now, not after the text */
+        REEL.opening = 0;                           /* the screen is up: the next press is a new screen */
+        var r = REEL;
+        quranMeta(function () {
+            var surah = r.surah;
+            if (!(surah >= 1 && surah <= 114)) surah = surahFromTitle(a.title);
+            if (!(surah >= 1 && surah <= 114) || !QURAN.meta) {
+                if (REEL === r) { r.mode = "vinyl"; reelVinyl(a, who); }   /* no surah: the record, never a sentence */
+                return;
+            }
+            r.surah = surah;
+            r.name = QURAN.meta.surahs[surah - 1][0];
             surahVerses(surah, function (verses) {
-                if (!box) return;
-                if (!verses || !verses.length) {          /* the text did not arrive: the sound still plays, and the bar says why */
-                    playUrl(url, a.title || "", who ? who.name : "");
-                    histPush(a, who || null);
-                    if (APL.toast) APL.toast(T("تعذّر قراءة نص السورة — شغّلنا التلاوة في الشريط", "Couldn't read the surah text - the recitation plays in the bar"), true);
-                    return;
-                }
-                var rec = reelRec(who && who.name);
-                REEL = {
-                    mode: rec ? "exact" : "est", rec: rec, surah: surah, name: QURAN.meta.surahs[surah - 1][0],
-                    who: (who && who.name) || "", count: verses.length, ayah: 0,
-                    verses: verses, weights: verses.map(lettersOf), plan: [],
-                    url: url, dur: a.duration || 0, wEls: [], wW: [], wIdx: -1, tick: 0
-                };
-                histPush(a, who || null);
-                buildReel();
-                if (rec) reelExact(1); else reelEst();
+                if (REEL !== r) return;
+                var rec = reelRec(r.who);
+                /* one screen only: the verse needs the surah, its text AND a file per ayah; anything less is the record */
+                if (!verses || !verses.length || !rec) { reelVinyl(a, who); return; }
+                r.verses = verses;
+                r.weights = verses.map(lettersOf);
+                r.count = verses.length;
+                r.ready = true;
+                if (r.whoEl) r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
+                r.rec = rec;
+                r.mode = "exact";
+                reelExact(1);            /* the file itself says which ayah is being recited */
             });
         });
-        });
-    }
-    /* the picture behind the ayahs comes from the launcher's own wallpapers - the two holy mosques, the
-       Kaaba, the Dome of the Rock, a mushaf page - one per recitation and surah, the same one every time */
-    var REEL_BG = ["images/wallpapers/wp21-masjid-haram.webp", "images/wallpapers/wp22-masjid-aqsa.webp",
-        "images/wallpapers/wp23-masjid-nabawi.webp", "images/wallpapers/wp24-madinah-umbrellas.webp",
-        "images/wallpapers/wp25-dome-calligraphy.webp", "images/wallpapers/wp27-mosque-hall.webp",
-        "images/wallpapers/wp28-makkah-aerial.webp", "images/wallpapers/wp29-madinah-courtyard.webp",
-        "images/wallpapers/wp30-dome-of-the-rock.webp", "images/wallpapers/wp31-kaaba.webp",
-        "images/wallpapers/wp32-madinah-dusk.webp", "images/wallpapers/wp33-quran-page.webp",
-        "images/quran-bg.webp"];
-    function reelBgFor(r) {
-        var k = String((r.who || "") + "|" + (r.surah || "") + "|" + (r.name || "")), h = 7, i;
-        for (i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) & 0x7fffffff;
-        return REEL_BG[h % REEL_BG.length];
     }
     function buildReel() {
         if (!REEL.box) {
             var b = el("div", "tlw-reel");
-            b.innerHTML = '<div class="tlw-reel__bg"></div><div class="tlw-reel__warm"></div><div class="tlw-reel__scrim"></div>' +
-                '<div class="tlw-reel__vig"></div><div class="tlw-reel__grain"></div><div class="tlw-reel__flick"></div>' +
-                '<div class="tlw-reel__scr tlw-reel__scr--a"></div><div class="tlw-reel__scr tlw-reel__scr--b"></div>' +
-                '<div class="tlw-reel__bar tlw-reel__bar--t"></div><div class="tlw-reel__bar tlw-reel__bar--b"></div>' +
-                '<div class="tlw-reel__top"><span class="tlw-reel__who"></span><span class="tlw-reel__n"></span></div>' +
-                '<div class="tlw-reel__ayah"></div>' +
-                '<div class="tlw-reel__foot"></div>';
+            /* the geometry inline: the screen covers the TV whatever the stylesheet did or did not apply */
+            b.style.position = "fixed";
+            b.style.top = "0"; b.style.left = "0"; b.style.right = "0"; b.style.bottom = "0";
+            b.style.width = "100%"; b.style.height = "100%";
+            b.style.zIndex = "2147483000";
+            b.style.background = "#0b0906";
+            b.style.display = "block";
+            b.style.overflow = "hidden";
+            b.style.direction = "rtl";
+            b.style.opacity = "1";
+            b.style.filter = "none";
+            b.style.mixBlendMode = "normal";
+            b.setAttribute("data-reel", "1");
+            b.setAttribute("tabindex", "-1");
+            /* the solid base first: the TV must never show the page through the reels */
+            var base = el("div", "tlw-reel__base");
+            base.style.position = "absolute";
+            base.style.top = "0"; base.style.left = "0"; base.style.right = "0"; base.style.bottom = "0";
+            base.style.background = "#0a0a0c";
+            base.style.zIndex = "0";
+            b.appendChild(base);
+            /* the order the owner asked for: base 0, picture 1, grain and flicker 2, vignette and bars 3, text 4, controls 5 */
+            function layer(cls, z) { var d = el("div", cls); d.style.zIndex = String(z); b.appendChild(d); return d; }
+            var bg = layer("tlw-reel__bg", 1);
+            bg.style.background = "#0a0a0c url('images/wallpapers/wp33-quran-page.webp') center/cover no-repeat";
+            bg.style.opacity = "1";
+            bg.style.mixBlendMode = "normal";
+            bg.style.animation = "tlwShake 6s ease-in-out infinite";   /* a one-pixel drift, the way an old projector moves */
+            layer("tlw-reel__warm", 2);
+            var grain = layer("tlw-reel__grain", 2);
+            grain.style.opacity = ".50";
+            grain.style.animationPlayState = "running";
+            var flick = layer("tlw-reel__flick", 2);
+            flick.style.animationPlayState = "running";
+            flick.style.opacity = "";
+            layer("tlw-reel__scr tlw-reel__scr--a", 2).style.animationPlayState = "running";
+            layer("tlw-reel__scr tlw-reel__scr--b", 2).style.animationPlayState = "running";
+            layer("tlw-reel__roll", 2).style.animationPlayState = "running";
+            layer("tlw-reel__scrim", 3);
+            layer("tlw-reel__vig", 3);
+            layer("tlw-reel__bar tlw-reel__bar--t", 3);
+            layer("tlw-reel__bar tlw-reel__bar--b", 3);
+            var top = el("div", "tlw-reel__top");
+            top.style.zIndex = "4";
+            var whoEl = el("span", "tlw-reel__who"), nEl = el("span", "tlw-reel__n");
+            top.appendChild(whoEl); top.appendChild(nEl); b.appendChild(top);
+            var ayahEl = el("div", "tlw-reel__ayah"); ayahEl.style.zIndex = "4"; ayahEl.setAttribute("data-reel-layer", "1");
+            b.appendChild(ayahEl);
+            /* the player: ten seconds either way, play/pause, and a bar that follows the sound - in both modes */
+            var player = el("div", "tlw-reel__player");
+            player.style.zIndex = "5";
+            var pbar = el("div", "tlw-reel__pbar2"), pfill = el("div", "tlw-reel__pfill2");
+            pbar.appendChild(pfill);
+            var prow = el("div", "tlw-reel__prow");
+            var back = el("span", "tlw-reel__pbtn", "\u21BA<span class=\"tlw-reel__p10\">10</span>");
+            var state = el("span", "tlw-reel__pbtn tlw-reel__pstate", "\u25B6");
+            var fwd = el("span", "tlw-reel__pbtn", "<span class=\"tlw-reel__p10\">10</span>\u21BB");
+            prow.appendChild(back); prow.appendChild(state); prow.appendChild(fwd);
+            player.appendChild(pbar); player.appendChild(prow);
+            b.appendChild(player);
+            REEL.playerEl = player; REEL.pfill = pfill; REEL.pstate = state;
+            back.addEventListener("click", function () { reelNudge(-10); });
+            fwd.addEventListener("click", function () { reelNudge(10); });
+            state.addEventListener("click", function () { reelToggle(); });
+            var footEl = el("div", "tlw-reel__foot"); footEl.style.zIndex = "5"; b.appendChild(footEl);
+            var diag = el("div", "tlw-reel__diag"); diag.style.zIndex = "9"; b.appendChild(diag);
+            /* a stale screen from an earlier press never stays under the new one */
+            try {
+                var old = document.querySelectorAll("[data-reel]");
+                for (var oi = 0; oi < old.length; oi++) if (old[oi] !== b && old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
+            } catch (eOld) {}
             document.body.appendChild(b);
-            REEL.box = b;
-            REEL.whoEl = b.children[10].children[0];
-            REEL.nEl = b.children[10].children[1];
-            REEL.ayahEl = b.children[11];
-            REEL.footEl = b.children[12];
+            try { b.focus(); } catch (eF) {}       /* the keys are the reels' from the first moment */
+            REEL.box = b; REEL.bgEl = bg; REEL.whoEl = whoEl; REEL.nEl = nEl;
+            REEL.ayahEl = ayahEl; REEL.footEl = footEl; REEL.diagEl = diag;
         }
         var r = REEL;
         r.box.classList.remove("is-off");
-        if (box) box.classList.add("tlw-noblur");      /* no blur of the page under the reels: that recompute is what froze the screen */
-        try { r.box.children[0].style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
-        r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
+        if (box) box.classList.add("tlw-noblur");
+        try { r.bgEl.style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
+        r.whoEl.textContent = (r.who ? r.who + " · " : "") + (r.name || "");
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
+        reelDiag("");                      /* nothing on the screen unless something is wrong */
+    }
+    /* one small green line on the screen: if it shows, the reels are really up */
+    function reelDiag(txt) {
+        var r = REEL;
+        if (!r || !r.diagEl) return;
+        r.diagEl.textContent = String(txt || "");
+        r.diagEl.style.position = "absolute";
+        r.diagEl.style.left = "26px"; r.diagEl.style.bottom = "92px";
+        r.diagEl.style.zIndex = "9";
+        r.diagEl.style.color = "#8fe3a4";
+        r.diagEl.style.fontSize = "20px";
+        r.diagEl.style.fontFamily = "monospace";
+        r.diagEl.style.direction = "ltr";
+        r.diagEl.style.opacity = ".95";
+        r.diagEl.style.background = "rgba(0,0,0,.45)";
+        r.diagEl.style.padding = "4px 12px";
+        r.diagEl.style.borderRadius = "10px";
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
-    function reelPaint(txt, n) {
+    /* an unsynced recording: a bar that follows the sound, a record turning, the name and the reciter */
+    function reelToggle() {
+        if (!audio) return;
+        try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {}
+        reelPaintState();
+    }
+    function reelPaintState() {
+        var r = REEL;
+        if (!r || !r.pstate) return;
+        r.pstate.textContent = (audio && !audio.paused) ? "\u23F8" : "\u25B6";
+    }
+    function reelNudge(sec) {
+        var r = REEL;
+        if (!r || !audio) return;
+        if (r.mode === "exact") { reelSeek(r.ayah + (sec > 0 ? 1 : -1)); return; }   /* a file per ayah steps the ayah */
+        try { audio.currentTime = Math.max(0, (audio.currentTime || 0) + sec); } catch (e) {}
+    }
+    function reelVinyl(a, who) {
+        var r = REEL;
+        if (!r) return;
+        r.mode = "vinyl";
+        r.wEls = []; r.wW = []; r.wIdx = -1;
+        renderReelContent("vinyl", { a: a, who: who });
+        if (r.nEl) r.nEl.textContent = "";
+    }
+    /* one container, one renderer: whatever the mode, the content is wiped and built once, here and nowhere else */
+    function renderReelContent(mode, data) {
+        var r = REEL;
+        if (!r || !r.ayahEl) return;
+        var box = r.ayahEl;
+        box.innerHTML = "";
+        box.classList.remove("tlw-reel__ayah--work");
+        if (mode === "ayah") {
+            r.stage = "ayah";
+            box.classList.remove("tlw-reel__ayah--vinyl");
+            String((data && data.txt) || "").split(/\s+/).filter(Boolean).forEach(function (w) {
+                var sp = el("span", "w", esc(w));
+                box.appendChild(sp);
+                box.appendChild(document.createTextNode(" "));
+                r.wEls.push(sp); r.wW.push(lettersOf(w));
+            });
+            if (data && data.n) box.appendChild(el("span", "tlw-reel__m", "\uFD3F" + dg(data.n) + "\uFD3E"));
+            return;
+        }
+        r.stage = "vinyl";
+        box.classList.add("tlw-reel__ayah--work");
+        var wrap = el("div", "tlw-reel__vinyl");
+        var disc = el("div", "tlw-reel__disc");
+        disc.appendChild(el("i", "", ""));
+        wrap.appendChild(disc);
+        wrap.appendChild(el("div", "tlw-reel__vname", esc((data && data.a && data.a.title) || "")));
+        wrap.appendChild(el("div", "tlw-reel__vwho", esc((data && data.who && data.who.name) || "")));
+        box.appendChild(wrap);
+    }
+    function reelPaintWork(name) {
         var r = REEL;
         if (!r || !r.ayahEl) return;
         r.ayahEl.innerHTML = "";
         r.wEls = []; r.wW = []; r.wIdx = -1;
-        String(txt || "").split(/\s+/).filter(Boolean).forEach(function (w) {
-            var s = el("span", "w", esc(w));
-            r.ayahEl.appendChild(s);
-            r.ayahEl.appendChild(document.createTextNode(" "));
-            r.wEls.push(s); r.wW.push(lettersOf(w));
-        });
-        r.ayahEl.appendChild(el("span", "tlw-reel__m", "\uFD3F" + dg(n) + "\uFD3E"));
+        r.ayahEl.classList.add("tlw-reel__ayah--work");
+        r.ayahEl.appendChild(el("span", "tlw-reel__work", esc(name)));
+        if (r.nEl) r.nEl.textContent = "";
+    }
+    function reelPaint(txt, n) {
+        var r = REEL;
+        if (!r) return;
+        if (r.mode === "vinyl") return;          /* the record owns the container; a verse never shares it */
+        r.wEls = []; r.wW = []; r.wIdx = -1;
+        renderReelContent("ayah", { txt: txt, n: n });
     }
     function reelAudio(url, onEnd) {
         stopAudio();
@@ -1217,8 +1619,8 @@
         var r = REEL;
         if (!r) return;
         r.ayah = 1;
-        r.nEl.textContent = dg(1) + " / " + dg(r.count);
-        reelPaint(r.verses[0] || "", 1);
+        r.nEl.textContent = r.count ? (dg(1) + " / " + dg(r.count)) : "";
+        if (r.count) reelPaint(r.verses[0] || "", 1);
         var el2 = reelAudio(r.url, function () { closeReel(); });
         if (el2) {
             el2.addEventListener("loadedmetadata", function () {
@@ -1232,16 +1634,28 @@
     }
     /* the ayahs left, spread over the time left, by their own length in letters. Called again at
        every ayah, so the clock corrects the plan instead of the plan drifting away from the clock. */
+    /* the end time of every ayah from `from` on, spread over the time left by each ayah's own length */
+    function planTimes(weights, total, from, t) {
+        var i, w = 0, acc = t || 0, out = [];
+        if (!(total > acc)) return out;
+        for (i = from; i < weights.length; i++) w += weights[i] || 1;
+        if (!w) return out;
+        for (i = from; i < weights.length; i++) { acc += (total - acc) * (weights[i] || 1) / w; w -= (weights[i] || 1); out.push(acc); }
+        return out;
+    }
     function estPlan(from) {
         var r = REEL;
         if (!r || !audio) return;
-        var t = audio.currentTime || 0, total = r.dur || 0, i, w = 0, acc = t;
-        if (!(total > t)) return;
-        for (i = from; i < r.count; i++) w += r.weights[i] || 1;
-        if (!w) return;
-        for (i = from; i < r.count; i++) { acc += (total - t) * (r.weights[i] || 1) / w; r.plan[i] = acc; }
+        var times = planTimes(r.weights, r.dur || 0, from, audio.currentTime || 0), i;
+        for (i = 0; i < times.length; i++) r.plan[from + i] = times[i];
     }
     function reelSeek(n) {
+        if (REEL && REEL.work) return;
+        if (REEL && REEL.mode === "vinyl") {            /* a record: sideways is fifteen seconds either way */
+            if (audio) { try { audio.currentTime = Math.max(0, (audio.currentTime || 0) + (n > (REEL.lastSeek || 1) ? 15 : -15)); } catch (e) {} }
+            REEL.lastSeek = n;
+            return;
+        }          /* nothing to seek in a work that is not Quran */
         var r = REEL;
         if (!r) return;
         if (n < 1) n = 1;
@@ -1262,9 +1676,13 @@
     }
     /* the clock is the audio element's own currentTime, never a timer of its own */
     function reelTick() {
+        if (REEL && REEL.work) return;          /* a supplication keeps its name: no verse is painted over it */
         var r = REEL;
-        if (!r || !audio) return;
+        if (!r || !audio || !r.count) return;
         var t = audio.currentTime || 0, i, d;
+        var full = r.dur || audio.duration || 0;
+        if (r.pfill && full > 0) r.pfill.style.width = Math.max(0, Math.min(100, (t / full) * 100)).toFixed(1) + "%";
+        if (r.mode === "vinyl") { reelPaintState(); return; }
         if (r.mode === "exact") {
             d = audio.duration;
             paintWords(t, 0, d && isFinite(d) ? d : (r.dur || 0));
@@ -1296,12 +1714,15 @@
         for (i = 0; i < r.wEls.length; i++) r.wEls[i].className = i <= idx ? "w on" : "w";
         r.wIdx = idx;
     }
+    function reelsOpen() { return !!REEL; }
     function closeReel() {
         if (box) box.classList.remove("tlw-noblur");
         if (REEL && REEL.tick) { clearInterval(REEL.tick); REEL.tick = 0; }
         stopAudio();
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
         REEL = null;
+        try { document.body.classList.remove("reels-active"); } catch (eR2) {}
+        try { if (box) box.focus(); } catch (eF2) {}     /* the page takes the keys back */
     }
 
     /* ---------- the mushafs: the site's own catalogue, by rewaya ---------- */
@@ -1527,6 +1948,8 @@
         if (id === "home") {
             drawHome();
             if (!D.home) loadSimple("home", "/home", function (ok) { if (box && st.tabId === "home" && !VIEW) { if (ok) { drawHome(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل المختارات", "Couldn't load the featured recordings")); } } });
+            /* the curated list arrives a moment after the featured rows */
+            if (!curatedReady()) loadCurated(function (ok) { if (ok && box && st.tabId === "home" && !VIEW) { drawHome(); focusItem(st.f || 0); } });
         } else if (id === "reciters") {
             buildLetters();
             drawReciters();
@@ -1598,9 +2021,14 @@
 
         if (REEL) {
             if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) { closeReel(); return; }
-            if (c === K.ENTER || c === 10252 || c === 415) { if (audio) { try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {} } return; }
+            if (c === K.ENTER || c === 10252 || c === 415) {
+                if (audio) { try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {} }
+                /* the media key also re-syncs the estimate to the clock, for when the reciter repeats a verse */
+                if (REEL && REEL.mode !== "exact") { estPlan(REEL.ayah - 1); if (APL.toast) APL.toast(T("تم ضبط المزامنة على الوقت الحالي", "Timing re-synced to the current time"), true); }
+                return;
+            }
             var step = (c === K.RIGHT) !== ar() ? 1 : -1;
-            if (c === K.LEFT || c === K.RIGHT) { reelSeek(REEL.ayah + step); return; }
+            if (c === K.LEFT || c === K.RIGHT) { reelNudge(step * 10); return; }   /* ten seconds either way, in both modes */
             return;
         }
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
@@ -1642,13 +2070,27 @@
         }
         if (c === K.LEFT || c === K.RIGHT) {
             var dir = (c === K.RIGHT) !== ar() ? 1 : -1;      /* in RTL the right arrow goes to the previous item */
-            if (inTabs) { openTab(TABS[(st.tab + dir + TABS.length) % TABS.length].id, (st.tab + dir + TABS.length) % TABS.length); return; }
+            if (inTabs) {
+                /* sideways walks the tabs and stays on the strip, so the next press walks again */
+                var ni = (st.tab + dir + TABS.length) % TABS.length;
+                openTab(TABS[ni].id, ni);
+                st.zone = 0;
+                focusTab(ni);
+                return;
+            }
             if (inLetters) { focusLetter(st.lf + dir); return; }
             if (inList) {
                 if (VIEW && VIEW.kind === "author") { focusItem(st.f + dir); return; }   /* the sections are a grid: sideways is one card */
+                if (VIEW && VIEW.kind === "section") return;                              /* one column: sideways is not a scroll */
+                /* inside a tab, sideways moves to the tab beside it, from a row as well as from the strip */
+                var nt = (st.tab + dir + TABS.length) % TABS.length;
+                openTab(TABS[nt].id, nt);
+                st.zone = 0;
+                focusTab(nt);
+                return;
                 /* on a reciter: sideways is the letter next to his, and it lands on its first reciter */
                 if (st.tabId === "reciters" && !VIEW && windowed()) { jumpLetter(dir); return; }
-                focusItem(st.f + dir * 8);
+                return;
                 return;
             }
             return;
@@ -1662,11 +2104,8 @@
                 return;
             }
             /* a recitation: a long press plays it as reels, a short press plays the recording */
-            if (itr && itr.__reel) {
-                if (st.pend) return;
-                st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2 && p2.el.__reel) p2.el.__reel(); }, 600) };
-                return;
-            }
+            /* a recitation: OK opens the whole screen at once, on the keydown itself - no keyup to wait for */
+            if (itr && itr.__reel) { itr.__run(); return; }
             if (inTabs) { openTab(TABS[st.tab].id, st.tab); st.zone = st.tabId === "reciters" ? 1 : 2; if (st.zone === 2) focusItem(0); return; }
             if (inLetters) { st.letter = st.lf === 0 ? "" : (st.letters || [])[st.lf - 1] || ""; st.zone = 2; drawReciters(); focusItem(0); paintFoot(); return; }
             if (inList) {
@@ -1803,6 +2242,17 @@
     APL.talawat = {
         open: open,
         close: close,
+        /* the screen saver and the iqama lock stay away while the reels are on screen */
+        isReelsOpen: reelsOpen,
+        /* the section rules, so a test can hold them to the whole list */
+        __workName: workName,
+        __uniq: uniqAudios,
+        __reelRec: function (n, list) { var o = QURAN.recs; if (list) { QURAN.recs = list; QURAN.byName = {}; } var r = reelRec(n); if (list) { QURAN.recs = o; QURAN.byName = {}; } return r; },
+        __planTimes: planTimes,
+        /* the test hands it the real meta so the matching is checked offline */
+        __surahFromTitle: function (t, m) { var old = QURAN.meta; if (m) QURAN.meta = m; var n = surahFromTitle(t); QURAN.meta = old; return n; },
+        __secOf: secOf,
+        __sections: buildSections,
         /* the prayer page's own key handler yields while this page is open */
         isOpen: function () { return !!box; },
         /* the recitation, for the rest of the launcher: is it playing, what is it, and the ways to stop it */

@@ -81,11 +81,31 @@ if (H.indexOf("live") >= 0) { k(53); }
 if (H.indexOf("about") >= 0) { k(56); }
 if (H.indexOf("mushafs") >= 0) { k(54); }
 /* the reels: the feed, the first recitation, and a long press on the remote's OK (600 ms) */
+if (H.indexOf("diag") >= 0) {
+    setTimeout(function () {
+        var boxes = document.querySelectorAll("[data-reel]");
+        var out = ["boxes=" + boxes.length];
+        for (var i = 0; i < boxes.length; i++) {
+            var b = boxes[i], kids = b.children, vinyl = 0, verses = 0;
+            for (var j = 0; j < kids.length; j++) {
+                if ((kids[j].className || "").indexOf("tlw-reel__ayah") >= 0) {
+                    if (kids[j].querySelector && kids[j].querySelector(".tlw-reel__disc")) vinyl++;
+                    if (kids[j].querySelector && kids[j].querySelector(".w")) verses++;
+                }
+            }
+            out.push("box" + i + " display=" + b.style.display + " vinylLayers=" + vinyl + " verseLayers=" + verses + " kids=" + kids.length);
+        }
+        var pre = document.createElement("pre");
+        pre.textContent = out.join(" | ");
+        pre.style.cssText = "position:fixed;left:0;top:0;z-index:999999;color:#0f0;background:#000;font:16px monospace;padding:8px;direction:ltr;max-width:1900px;white-space:pre-wrap";
+        document.body.appendChild(pre);
+    }, 22000);
+}
 if (H.indexOf("reel") >= 0) {
     setTimeout(function () { k(49); }, 300);
     setTimeout(function () { k(40); }, 11000);
     setTimeout(function () { k(13); }, 11500);
-    setTimeout(function () { document.dispatchEvent(new KeyboardEvent("keyup", { keyCode: 13, bubbles: true })); }, 12300);
+    /* no keyup: the OK press opens on the keydown itself, and a second dispatch would be a second press */
 }
 if (H.indexOf("letters") >= 0) { k(38); k(39); k(39); }
 </script>
