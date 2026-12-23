@@ -1489,6 +1489,8 @@
                 var old = document.querySelectorAll("[data-reel]");
                 for (var oi = 0; oi < old.length; oi++) if (old[oi] !== b && old[oi].parentNode) old[oi].parentNode.removeChild(old[oi]);
             } catch (eOld) {}
+            b.addEventListener("keydown", reelKey, true);
+            b.addEventListener("click", function () { try { b.focus(); } catch (eF0) {} });
             document.body.appendChild(b);
             try { b.focus(); } catch (eF) {}       /* the keys are the reels' from the first moment */
             REEL.box = b; REEL.bgEl = bg; REEL.whoEl = whoEl; REEL.nEl = nEl;
@@ -1521,6 +1523,19 @@
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
     /* an unsynced recording: a bar that follows the sound, a record turning, the name and the reciter */
+    /* the reels' own keys, on the screen itself: left/right ten seconds, OK play or pause, back to leave */
+    function reelKey(e) {
+        var K = APL.KEY || {}, c = e && e.keyCode;
+        if (!REEL || !c) return;
+        var used = true;
+        if (c === K.LEFT) reelNudge(-10);
+        else if (c === K.RIGHT) reelNudge(10);
+        else if (c === K.ENTER || c === 10252 || c === 415) reelToggle();
+        else if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) closeReel();
+        else used = false;
+        if (used) { try { e.preventDefault(); e.stopPropagation(); } catch (eK) {} }
+        return false;
+    }
     function reelToggle() {
         if (!audio) return;
         try { if (audio.paused) audio.play(); else audio.pause(); } catch (e) {}
@@ -1530,12 +1545,22 @@
         var r = REEL;
         if (!r || !r.pstate) return;
         r.pstate.textContent = (audio && !audio.paused) ? "\u23F8" : "\u25B6";
+        r.pstate.style.background = "rgba(255,211,107,.18)";
     }
     function reelNudge(sec) {
         var r = REEL;
         if (!r || !audio) return;
-        if (r.mode === "exact") { reelSeek(r.ayah + (sec > 0 ? 1 : -1)); return; }   /* a file per ayah steps the ayah */
-        try { audio.currentTime = Math.max(0, (audio.currentTime || 0) + sec); } catch (e) {}
+        var d = audio.duration || 0, t = (audio.currentTime || 0) + sec;
+        if (t < 0) {
+            if (r.mode === "exact" && r.ayah > 1) { reelSeek(r.ayah - 1); return; }   /* before the start: the ayah before */
+            t = 0;
+        }
+        if (d && isFinite(d) && t > d - 0.3) {
+            if (r.mode === "exact" && r.ayah < r.count) { reelSeek(r.ayah + 1); return; }   /* past the end: the ayah after */
+            t = Math.max(0, d - 0.3);
+        }
+        try { audio.currentTime = t; } catch (e) {}
+        reelPaintState();
     }
     function reelVinyl(a, who) {
         var r = REEL;
@@ -1622,6 +1647,10 @@
         r.nEl.textContent = r.count ? (dg(1) + " / " + dg(r.count)) : "";
         if (r.count) reelPaint(r.verses[0] || "", 1);
         var el2 = reelAudio(r.url, function () { closeReel(); });
+        if (el2) {
+            el2.addEventListener("play", reelPaintState);
+            el2.addEventListener("pause", reelPaintState);
+        }
         if (el2) {
             el2.addEventListener("loadedmetadata", function () {
                 if (REEL !== r || !el2.duration || !isFinite(el2.duration)) return;

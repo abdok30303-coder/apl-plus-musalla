@@ -333,6 +333,13 @@ names.forEach(function (n) { counts[n] = (counts[n] || 0) + 1; });
 var twice = Object.keys(counts).filter(function (n) { return counts[n] > 1 && n !== "fin" && n !== "finish"; });
 assert.deepStrictEqual(twice, [], "no top-level function is defined twice, got " + twice.join(", "));
 
+/* ---------- the reels take their own keys, and ten seconds means ten seconds ---------- */
+assert.ok(/b\.addEventListener\("keydown", reelKey, true\)/.test(read("talawat.js")), "the screen listens for its own keys, not only the page under it");
+assert.ok(/function reelKey\(e\)/.test(read("talawat.js")) && /reelNudge\(-10\)/.test(read("talawat.js")) && /reelNudge\(10\)/.test(read("talawat.js")), "left and right move ten seconds on the screen's own handler");
+assert.ok(/reelToggle\(\)/.test(read("talawat.js")) && /audio\.paused/.test(read("talawat.js")), "OK really toggles play and pause");
+assert.ok(/audio\.currentTime = t/.test(read("talawat.js")), "the nudge writes the audio element's own clock");
+assert.ok(/el2\.addEventListener\("play", reelPaintState\)/.test(read("talawat.js")), "the play state follows the sound's own events");
+
 /* ---------- one container, one renderer ---------- */
 var srcOne = read("talawat.js");
 assert.ok(/function renderReelContent\(mode, data\)/.test(srcOne) && /box\.innerHTML = ""/.test(srcOne), "one renderer wipes the one container and builds the mode it is given");
