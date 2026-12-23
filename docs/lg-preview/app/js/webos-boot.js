@@ -33,7 +33,15 @@
             Object.defineProperty(e, "which", { get: function () { return code; } });
             Object.defineProperty(e, "timeStamp", { get: function () { return src.timeStamp; } });
         } catch (err) {}
-        (global.document.body || global.document.documentElement).dispatchEvent(e);
+        /* v8.9.262 (LG): the event goes to the element that holds the keys, not to body. A capture listener bound to an
+           element inside the page (the recitation screen binds its own, js/talawat.js) never sees an event dispatched
+           at body: the path is window -> document -> html -> body, and that element is not on it. The focused element is
+           where the key would have gone, so it is where the Samsung code is delivered. */
+        var target = null;
+        try { target = global.document.activeElement; } catch (eA) { target = null; }
+        if (!target || target === global.document.body) target = null;
+        if (!target) target = global.document.body || global.document.documentElement;
+        target.dispatchEvent(e);
         return true;
     }
     if (isWebOS) {
@@ -96,6 +104,18 @@
         if (isWebOS || !global.document) return;
         var d = global.document.documentElement;
         var vv = global.visualViewport;
+        /* v8.9.262: index.html carries <meta viewport width=1920,height=1080> for the TV. In a narrower browser window
+           the browser already scales that page itself, and scaling it a second time here left the 1920 stage shifted
+           half off the window (its box ran from -640 to 640 in a 1280 window, so a screenshot showed the right half
+           black and the reel layer cut at the left edge). In the preview the meta is replaced with the window's own
+           width first, so there is exactly one scale: this one. */
+        try {
+            var mv = global.document.querySelector("meta[name=viewport]");
+            if (mv && !mv.__aplFixed) {
+                mv.setAttribute("content", "width=device-width, initial-scale=1, user-scalable=no");
+                mv.__aplFixed = 1;
+            }
+        } catch (eM) {}
         var w = (vv && vv.width) || realW, h = (vv && vv.height) || realH;
         var s = Math.min(w / 1920, h / 1080);
         d.style.width = "1920px";
@@ -103,6 +123,28 @@
         d.style.transformOrigin = "top left";
         d.style.transform = "scale(" + s + ")";
         d.style.overflow = "hidden";
+        /* v8.9.263: the page is right-to-left, and in a right-to-left box that is wider than the window the overflow
+           hangs to the LEFT: a 1920 stage in a 1280 window sat at x = -640, so a screenshot showed the left half of
+           the picture missing and black on the right. A fixed stage anchored at left 0 cannot do that. */
+        d.style.position = "fixed";
+        d.style.left = "0";
+        d.style.top = "0";
+        d.style.right = "auto";
+        /* v8.9.262: and the stage cannot be panned by a focus() inside it - a fixed body is out of the scrolling
+           flow, so the picture stays at 0 even when a layer inside the page takes the keys. */
+        try {
+            var b = global.document.body;
+            if (b) {
+                b.style.position = "fixed";
+                b.style.left = "0";
+                b.style.top = "0";
+                b.style.width = "1920px";
+                b.style.height = "1080px";
+                b.style.margin = "0";
+                b.style.overflow = "hidden";
+            }
+            if (global.scrollTo) global.scrollTo(0, 0);
+        } catch (eB) {}
     }
     if (global.document) {
         if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); });
