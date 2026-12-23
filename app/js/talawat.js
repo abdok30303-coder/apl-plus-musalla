@@ -140,23 +140,28 @@
         ".tlw-reel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;overflow:hidden;background:#0b0906}" +
         ".tlw-reel.is-off{display:none}" +
         ".tlw-reel__bg{position:absolute;top:0;right:0;bottom:0;left:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
-        "-webkit-filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85);filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85)}" +
+        "-webkit-filter:sepia(.70) contrast(1.12) brightness(.56) saturate(.80);filter:sepia(.70) contrast(1.12) brightness(.56) saturate(.80)}" +
         ".tlw-reel__scrim{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.20) 26%,rgba(0,0,0,.34) 60%,rgba(0,0,0,.80) 100%)}" +
-        ".tlw-reel__vig{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(115% 85% at 50% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.8) 100%)}" +
-        ".tlw-reel__warm{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(122,80,36,.11);pointer-events:none}" +
-        ".tlw-reel__flick{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:.05;pointer-events:none;animation:tlwFlick 7.5s ease-in-out infinite}" +
-        ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:2px;pointer-events:none;opacity:.2;" +
-        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.22) 42%,rgba(255,255,255,0))}" +
+        ".tlw-reel__vig{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(100% 72% at 50% 45%,rgba(0,0,0,0) 26%,rgba(0,0,0,.66) 72%,rgba(0,0,0,.94) 100%)}" +
+        ".tlw-reel__warm{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(150,96,40,.17);pointer-events:none}" +
+        ".tlw-reel__roll{position:absolute;left:0;right:0;height:120px;pointer-events:none;opacity:.10;" +
+        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));animation:tlwRoll 9s linear infinite}" +
+        "@keyframes tlwRoll{0%{transform:translateY(-140px)}100%{transform:translateY(1200px)}}" +
+        ".tlw-reel__flick{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:.12;pointer-events:none;animation:tlwFlick 3.6s ease-in-out infinite}" +
+        ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:3px;pointer-events:none;opacity:.34;" +
+        "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.55) 42%,rgba(255,255,255,0))}" +
         ".tlw-reel__scr--a{left:23%;animation:tlwScrA 24s linear infinite}" +
-        ".tlw-reel__scr--b{left:72%;width:1px;animation:tlwScrB 33s linear infinite}" +
-        ".tlw-reel__bar{position:absolute;left:0;right:0;height:34px;background:#07060a;pointer-events:none}" +
+        ".tlw-reel__scr--b{left:72%;width:2px;animation:tlwScrB 33s linear infinite}" +
+        ".tlw-reel__scr--c{left:41%;width:2px;animation:tlwScrA 17s linear infinite}" +
+        ".tlw-reel__scr--d{left:88%;width:3px;animation:tlwScrB 21s linear infinite}" +
+        ".tlw-reel__bar{position:absolute;left:0;right:0;height:46px;background:#050407;pointer-events:none}" +
         ".tlw-reel__bar--t{top:0}" +
         ".tlw-reel__bar--b{bottom:0}" +
-        "@keyframes tlwFlick{0%,100%{opacity:.05}12%{opacity:.13}24%{opacity:.06}37%{opacity:.15}51%{opacity:.055}66%{opacity:.13}80%{opacity:.065}92%{opacity:.12}}" +
+        "@keyframes tlwFlick{0%,100%{opacity:.10}14%{opacity:.22}28%{opacity:.12}41%{opacity:.25}55%{opacity:.11}68%{opacity:.21}82%{opacity:.13}94%{opacity:.23}}" +
         "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.10}9%{opacity:.42}17%{opacity:.08}100%{transform:translateX(150px);opacity:.14}}" +
         "@keyframes tlwScrB{0%{transform:translateX(0);opacity:.07}38%{opacity:.30}57%{opacity:.05}100%{transform:translateX(-95px);opacity:.10}}" +
-        ".tlw-reel__grain{position:absolute;top:0;right:0;bottom:0;left:0;opacity:.30;pointer-events:none;" +
-        "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
+        ".tlw-reel__grain{position:absolute;top:0;right:0;bottom:0;left:0;opacity:.50;pointer-events:none;" +
+        "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.10) 0 2px,rgba(0,0,0,0) 2px 5px),repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 2px,rgba(0,0,0,0) 2px 6px),radial-gradient(circle at 30% 20%,rgba(255,255,255,.08),rgba(0,0,0,0) 60%)}" +
         ".tlw-reel__top{position:absolute;top:52px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
         ".tlw-reel__vinyl{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px}" +
@@ -1339,7 +1344,8 @@
     }
     function reelRun(a, who) {
         if (!a) return;
-        if (!box) return;                       /* only this page opens the reels: never the mihrab, the prayer screen or the adhan */
+        if (!box) return;
+        if (REEL) { closeReel(); }              /* one screen at a time: a second press never leaves the old one under the new one */                       /* only this page opens the reels: never the mihrab, the prayer screen or the adhan */
         var url = a.url || a.original_url || "";
         if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
         histPush(a, who || null);
@@ -1374,14 +1380,14 @@
             var surah = r.surah;
             if (!(surah >= 1 && surah <= 114)) surah = surahFromTitle(a.title);
             if (!(surah >= 1 && surah <= 114) || !QURAN.meta) {
-                if (REEL === r) reelPaint(T("مش مسمّى بسورة — الصوت شغال", "No surah named - the sound plays"), 0);
+                if (REEL === r) { r.mode = "vinyl"; reelVinyl(a, who); }   /* no surah: the record, never a sentence */
                 return;
             }
             r.surah = surah;
             r.name = QURAN.meta.surahs[surah - 1][0];
             surahVerses(surah, function (verses) {
                 if (REEL !== r) return;
-                if (!verses || !verses.length) { reelPaint(T("تعذّر قراءة نص السورة — الصوت شغال", "Couldn't read the surah text - the sound plays"), 0); return; }
+                if (!verses || !verses.length) { r.mode = "vinyl"; reelVinyl(a, who); return; }   /* no text: the record, not an apology */
                 r.verses = verses;
                 r.weights = verses.map(lettersOf);
                 r.count = verses.length;
@@ -1432,13 +1438,16 @@
             bg.style.mixBlendMode = "normal";
             layer("tlw-reel__warm", 2);
             var grain = layer("tlw-reel__grain", 2);
-            grain.style.opacity = ".34";
+            grain.style.opacity = ".50";
             grain.style.animationPlayState = "running";
             var flick = layer("tlw-reel__flick", 2);
             flick.style.animationPlayState = "running";
             flick.style.opacity = "";
             layer("tlw-reel__scr tlw-reel__scr--a", 2).style.animationPlayState = "running";
             layer("tlw-reel__scr tlw-reel__scr--b", 2).style.animationPlayState = "running";
+            layer("tlw-reel__scr tlw-reel__scr--c", 2).style.animationPlayState = "running";
+            layer("tlw-reel__scr tlw-reel__scr--d", 2).style.animationPlayState = "running";
+            layer("tlw-reel__roll", 2).style.animationPlayState = "running";
             layer("tlw-reel__scrim", 3);
             layer("tlw-reel__vig", 3);
             layer("tlw-reel__bar tlw-reel__bar--t", 3);

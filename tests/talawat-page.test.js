@@ -317,6 +317,9 @@ assert.strictEqual(P.__workName({ title: "تسجيل عادي", duration: 900 })
 assert.ok(/function reelPaintWork\(name\)/.test(read("talawat.js")) && /reelPaintWork\(REEL\.work\)/.test(read("talawat.js")), "the work's name is painted on its own, with no ayah marker");
 assert.ok(/if \(REEL && REEL\.work\) return;/.test(read("talawat.js")), "no verse and no seeking over a work");
 
+/* ---------- one reels screen at a time ---------- */
+assert.ok(/if \(REEL\) \{ closeReel\(\); \}/.test(read("talawat.js")), "a second press closes the first screen instead of stacking a new one over it");
+
 /* ---------- an unsynced recitation is a record and a bar, never a guessed verse ---------- */
 assert.ok(/function reelVinyl\(a, who\)/.test(read("talawat.js")) && /REEL\.mode = "vinyl"/.test(read("talawat.js")), "a reciter without a file per ayah gets the record screen");
 assert.ok(/tlw-reel__pfill/.test(read("talawat.js")) && /tlw-reel__disc/.test(read("talawat.js")) && /tlwSpin/.test(read("talawat.js")), "a progress bar and a turning record, both cheap CSS");
