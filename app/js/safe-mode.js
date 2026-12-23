@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.234:  شاشة الريلز بقت تظهر على التلفزيون فعلاً. السبب: طبقة الشاشة كانت متحددة بـinset اللي كروم التلفزيون مش بيفهمها، فكانت بتطلع بحجم صفر — الصفحة كانت بتفتح والريلز لأ. دلوقتي كل الطبقات بحدودها الصريحة، والشاشة بتتضاف على body مباشرة ومعاها جغرافيتها وz-index بتاعها inline، وزرار OK بيفتحها على طول من غير ما يستنى keyup، وفيها سطر تشخيص أخضر صغير مكتوب فيه REELS ok.",
                 "✔ 8.9.233:  تاب «مختارة» بقى أوسع: المختارة بتاعة الموقع زي ما هي، وبعدها ١٨ تلاوة مختارة من كبار القراء (المنشاوي، الحصري، عبدالباسط، مصطفى إسماعيل، الشحات، البنا، الطبلاوي، شعيشع، رفعت، العجمي، متولي) بترتيب الاستماع وبحد أقصى تلاوتين للقارئ، وبعدها ١٠٠ تلاوة تانية الأكتر استماعًا من غير أي تكرار. وسكرين سيفر المحراب مابيفتحش فوق شاشة الريلز، والريلز مابتتفتحش من المحراب ولا شاشة الصلاة ولا الأذان.",
                 "✔ 8.9.232:  شاشة الريلز بتفتح دايمًا أول ما تختار تلاوة (والصوت يبدأ فورًا)، ونص المصحف بقى جوه الحزمة كسكربت مش XHR.",
                 "✔ 8.9.231:  الحروف والترتيب على أول حرف من اسم القارئ زي ما هو معروض (والهمزات تحت «ا»).",
@@ -264,6 +265,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.234:  the reels screen now really appears on the TV. The cause: the overlay was sized with the inset shorthand, which the TV's Chromium does not understand, so it was zero-sized - the page opened and the reels did not. Every layer now carries explicit edges, the screen is appended straight to the body with its own geometry and z-index inline, OK opens it on the keydown without waiting for a keyup, and a small green diagnostic line on it says REELS ok.",
                 "✔ 8.9.233:  the Featured tab is much fuller: the site's own picks first, then 18 curated recordings from the well-known reciters (El-Minshawi, El-Husary, Abdul Basit, Mustafa Ismail, El-Shahhat, El-Banna, El-Tablawi, Sha'isha, Mohamed Rifaat, El-Ajmy, El-Metwally) by listens with at most two each, then a hundred more of the most listened with nothing repeated. The Mihrab screen saver never opens over the reels, and the reels never open from the Mihrab, the prayer screen or the adhan.",
                 "✔ 8.9.232:  the reels screen always opens when a recitation is chosen (sound starts at once), and the Quran text ships in the package as a script, not an XHR.",
                 "✔ 8.9.231:  the letters and the order key on the first letter of the reciter name as shown (hamzas under «ا»).",

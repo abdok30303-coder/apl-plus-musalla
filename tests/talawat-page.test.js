@@ -207,7 +207,7 @@ assert.ok(!/تقديري/.test(src) && !/estimated/i.test(src), "no label on the
 assert.ok(!/شغّل المختارة ريلز/.test(src) && !/function openReelsFromFeed\(\)/.test(src), "no plate and no extra word: the feed's own recitations are the reels");
 assert.ok(/var reels = !!url/.test(src) && /function surahFromTitle\(t\)/.test(src) && /\? function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "OK on a featured recitation opens it on the whole screen by itself");
 assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "a long press on a recitation plays it as reels");
-assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
+assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(src), "OK on a recitation opens the whole screen at once, with nothing to wait for");
 assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
 assert.ok(/reelAudio\(ayahUrl\(r\.rec, r\.surah, n\), function \(\) \{ if \(REEL\) reelExact\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
 assert.ok(!/backdrop-filter:\s*blur/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
@@ -224,6 +224,22 @@ var ln = fs.readFileSync(path.join(app, "js", "launcher.js"), "utf8");
 assert.ok(/APL\.talawat\.isPlaying/.test(ln), "the Home Screen's own line names the recitation that was left playing");
 var pa = fs.readFileSync(path.join(app, "js", "prayer-alert.js"), "utf8");
 assert.ok(/pauseTalawat/.test(pa) && /out\.push\("talawat"\)/.test(pa), "the adhan pauses it, like the Quran page");
+
+/* ---------- the reels screen: it must cover the TV on an older Chromium ---------- */
+var srcT = read("talawat.js");
+assert.ok(!/inset\s*:/.test(srcT.replace(/box-shadow[^"]*/g, "")), "no `inset` shorthand anywhere: Tizen's Chromium ignores it and the overlay would be zero-sized");
+assert.ok(/b\.style\.position = "fixed"/.test(srcT) && /b\.style\.zIndex = "2147483000"/.test(srcT), "the overlay carries its own geometry and its own z-index inline");
+assert.ok(/document\.body\.appendChild\(b\)/.test(srcT), "the overlay is a child of the body, not of the page");
+assert.ok(/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "a green diagnostic line says on screen that the reels are up");
+assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(srcT), "OK opens the reels on the keydown itself, with no keyup to wait for");
+assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out");
+
+/* ---------- the reels are opaque, focused, and one Back leaves them ---------- */
+var srcR = read("talawat.js");
+assert.ok(/tlw-reel__base/.test(srcR) && /base\.style\.background = "#0a0a0c"/.test(srcR), "a solid base layer first: the page never shows through the reels");
+assert.ok(/b\.setAttribute\("tabindex", "-1"\)/.test(srcR) && /b\.focus\(\)/.test(srcR), "the overlay takes the focus the moment it is up");
+assert.ok(/if \(box\) box\.focus\(\)/.test(srcR), "one Back closes it and the page takes the keys back");
+assert.ok(/bg\.style\.opacity = "1"/.test(srcR) && /mixBlendMode = "normal"/.test(srcR), "the picture is opaque and carries no blend mode");
 
 /* ---------- the feed: the source's picks, a curated few, then the hundred most listened ---------- */
 var rowsF = box.children.filter(function (c) { return (c.className || "").indexOf("tlw-list") >= 0; })[0]

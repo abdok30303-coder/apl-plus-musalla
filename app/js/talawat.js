@@ -137,14 +137,14 @@
         ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
         ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
-        ".tlw-reel{position:fixed;inset:0;z-index:9600;overflow:hidden;background:#0b0906}" +
+        ".tlw-reel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;overflow:hidden;background:#0b0906}" +
         ".tlw-reel.is-off{display:none}" +
-        ".tlw-reel__bg{position:absolute;inset:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
+        ".tlw-reel__bg{position:absolute;top:0;right:0;bottom:0;left:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
         "-webkit-filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85);filter:sepia(.45) contrast(1.06) brightness(.62) saturate(.85)}" +
-        ".tlw-reel__scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.20) 26%,rgba(0,0,0,.34) 60%,rgba(0,0,0,.80) 100%)}" +
-        ".tlw-reel__vig{position:absolute;inset:0;background:radial-gradient(115% 85% at 50% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.8) 100%)}" +
-        ".tlw-reel__warm{position:absolute;inset:0;background:rgba(122,80,36,.11);pointer-events:none}" +
-        ".tlw-reel__flick{position:absolute;inset:0;background:#000;opacity:.05;pointer-events:none;animation:tlwFlick 7.5s ease-in-out infinite}" +
+        ".tlw-reel__scrim{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(0,0,0,.66) 0%,rgba(0,0,0,.20) 26%,rgba(0,0,0,.34) 60%,rgba(0,0,0,.80) 100%)}" +
+        ".tlw-reel__vig{position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(115% 85% at 50% 45%,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 78%,rgba(0,0,0,.8) 100%)}" +
+        ".tlw-reel__warm{position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(122,80,36,.11);pointer-events:none}" +
+        ".tlw-reel__flick{position:absolute;top:0;right:0;bottom:0;left:0;background:#000;opacity:.05;pointer-events:none;animation:tlwFlick 7.5s ease-in-out infinite}" +
         ".tlw-reel__scr{position:absolute;top:0;bottom:0;width:2px;pointer-events:none;opacity:.2;" +
         "background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.22) 42%,rgba(255,255,255,0))}" +
         ".tlw-reel__scr--a{left:23%;animation:tlwScrA 24s linear infinite}" +
@@ -155,7 +155,7 @@
         "@keyframes tlwFlick{0%,100%{opacity:.04}12%{opacity:.085}24%{opacity:.05}37%{opacity:.10}51%{opacity:.045}66%{opacity:.09}80%{opacity:.055}92%{opacity:.08}}" +
         "@keyframes tlwScrA{0%{transform:translateX(0);opacity:.10}9%{opacity:.42}17%{opacity:.08}100%{transform:translateX(150px);opacity:.14}}" +
         "@keyframes tlwScrB{0%{transform:translateX(0);opacity:.07}38%{opacity:.30}57%{opacity:.05}100%{transform:translateX(-95px);opacity:.10}}" +
-        ".tlw-reel__grain{position:absolute;inset:0;opacity:.30;pointer-events:none;" +
+        ".tlw-reel__grain{position:absolute;top:0;right:0;bottom:0;left:0;opacity:.30;pointer-events:none;" +
         "background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,rgba(0,0,0,0) 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,rgba(0,0,0,0) 1px 4px)}" +
         ".tlw-reel__top{position:absolute;top:52px;left:80px;right:80px;display:flex;justify-content:space-between;align-items:baseline;color:#f0dfbe;font-size:26px;opacity:.9}" +
         ".tlw-reel__n{font-size:24px;color:#ffd36b;direction:ltr;unicode-bidi:isolate}" +
@@ -1202,7 +1202,24 @@
     }
     /* the screen opens first, always: the picture, the layers, the name and the controls are on the TV
        before a single ayah is known. The text follows when it arrives, and the sound starts at once. */
+    /* whatever happens inside, the press answers with a screen: never a press with nothing on it */
     function openReelFor(a, who) {
+        try { reelRun(a, who); }
+        catch (e) {
+            var msg = "REELS error: " + ((e && e.message) || e);
+            if (REEL && REEL.box) { reelDiag(msg); return; }
+            var d = el("div", "tlw-reel");
+            d.style.position = "fixed"; d.style.top = "0"; d.style.left = "0"; d.style.right = "0"; d.style.bottom = "0";
+            d.style.zIndex = "2147483000"; d.style.background = "#0b0906"; d.style.color = "#fbf1dc";
+            d.style.fontSize = "40px"; d.style.padding = "120px 90px"; d.style.direction = "rtl";
+            d.innerHTML = '<div>' + esc((a && a.title) || "") + "</div>" +
+                '<div style="font-size:22px;color:#8fe3a4;margin-top:26px;direction:ltr">' + esc(msg) + "</div>" +
+                '<div style="font-size:24px;margin-top:30px;color:#ffd36b">' + esc(T("رجوع للخروج", "Back to leave")) + "</div>";
+            document.body.appendChild(d);
+            try { document.body.classList.add("reels-active"); } catch (e2) {}
+        }
+    }
+    function reelRun(a, who) {
         if (!a) return;
         if (!box) return;                       /* only this page opens the reels: never the mihrab, the prayer screen or the adhan */
         var url = a.url || a.original_url || "";
@@ -1252,26 +1269,71 @@
     function buildReel() {
         if (!REEL.box) {
             var b = el("div", "tlw-reel");
-            b.innerHTML = '<div class="tlw-reel__bg"></div><div class="tlw-reel__warm"></div><div class="tlw-reel__scrim"></div>' +
-                '<div class="tlw-reel__vig"></div><div class="tlw-reel__grain"></div><div class="tlw-reel__flick"></div>' +
-                '<div class="tlw-reel__scr tlw-reel__scr--a"></div><div class="tlw-reel__scr tlw-reel__scr--b"></div>' +
-                '<div class="tlw-reel__bar tlw-reel__bar--t"></div><div class="tlw-reel__bar tlw-reel__bar--b"></div>' +
-                '<div class="tlw-reel__top"><span class="tlw-reel__who"></span><span class="tlw-reel__n"></span></div>' +
-                '<div class="tlw-reel__ayah"></div>' +
-                '<div class="tlw-reel__foot"></div>';
+            /* the geometry inline: the screen covers the TV whatever the stylesheet did or did not apply */
+            b.style.position = "fixed";
+            b.style.top = "0"; b.style.left = "0"; b.style.right = "0"; b.style.bottom = "0";
+            b.style.width = "100%"; b.style.height = "100%";
+            b.style.zIndex = "2147483000";
+            b.style.background = "#0b0906";
+            b.style.display = "block";
+            b.style.overflow = "hidden";
+            b.style.direction = "rtl";
+            b.style.opacity = "1";
+            b.style.filter = "none";
+            b.style.mixBlendMode = "normal";
+            b.setAttribute("data-reel", "1");
+            b.setAttribute("tabindex", "-1");
+            /* the solid base first: the TV must never show the page through the reels */
+            var base = el("div", "tlw-reel__base");
+            base.style.position = "absolute";
+            base.style.top = "0"; base.style.left = "0"; base.style.right = "0"; base.style.bottom = "0";
+            base.style.background = "#0a0a0c";
+            base.style.zIndex = "0";
+            b.appendChild(base);
+            function layer(cls) { var d = el("div", cls); b.appendChild(d); return d; }
+            var bg = layer("tlw-reel__bg");
+            bg.style.background = "#0a0a0c url('images/wallpapers/wp33-quran-page.webp') center/cover no-repeat";
+            bg.style.opacity = "1";
+            bg.style.mixBlendMode = "normal";
+            layer("tlw-reel__warm"); layer("tlw-reel__scrim"); layer("tlw-reel__vig");
+            layer("tlw-reel__grain"); layer("tlw-reel__flick");
+            layer("tlw-reel__scr tlw-reel__scr--a"); layer("tlw-reel__scr tlw-reel__scr--b");
+            layer("tlw-reel__bar tlw-reel__bar--t"); layer("tlw-reel__bar tlw-reel__bar--b");
+            var top = el("div", "tlw-reel__top");
+            var whoEl = el("span", "tlw-reel__who"), nEl = el("span", "tlw-reel__n");
+            top.appendChild(whoEl); top.appendChild(nEl); b.appendChild(top);
+            var ayahEl = el("div", "tlw-reel__ayah"); b.appendChild(ayahEl);
+            var footEl = el("div", "tlw-reel__foot"); b.appendChild(footEl);
+            var diag = el("div", "tlw-reel__diag"); b.appendChild(diag);
             document.body.appendChild(b);
-            REEL.box = b;
-            REEL.whoEl = b.children[10].children[0];
-            REEL.nEl = b.children[10].children[1];
-            REEL.ayahEl = b.children[11];
-            REEL.footEl = b.children[12];
+            try { b.focus(); } catch (eF) {}       /* the keys are the reels' from the first moment */
+            REEL.box = b; REEL.bgEl = bg; REEL.whoEl = whoEl; REEL.nEl = nEl;
+            REEL.ayahEl = ayahEl; REEL.footEl = footEl; REEL.diagEl = diag;
         }
         var r = REEL;
         r.box.classList.remove("is-off");
-        if (box) box.classList.add("tlw-noblur");      /* no blur of the page under the reels: that recompute is what froze the screen */
-        try { r.box.children[0].style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
+        if (box) box.classList.add("tlw-noblur");
+        try { r.bgEl.style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
         r.whoEl.textContent = (r.who ? r.who + " · " : "") + (r.name || "");
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
+        reelDiag("REELS ok");
+    }
+    /* one small green line on the screen: if it shows, the reels are really up */
+    function reelDiag(txt) {
+        var r = REEL;
+        if (!r || !r.diagEl) return;
+        r.diagEl.textContent = String(txt || "");
+        r.diagEl.style.position = "absolute";
+        r.diagEl.style.left = "26px"; r.diagEl.style.bottom = "92px";
+        r.diagEl.style.zIndex = "9";
+        r.diagEl.style.color = "#8fe3a4";
+        r.diagEl.style.fontSize = "20px";
+        r.diagEl.style.fontFamily = "monospace";
+        r.diagEl.style.direction = "ltr";
+        r.diagEl.style.opacity = ".95";
+        r.diagEl.style.background = "rgba(0,0,0,.45)";
+        r.diagEl.style.padding = "4px 12px";
+        r.diagEl.style.borderRadius = "10px";
     }
     /* the ayah as words: each one lights as it is said, and the ayah's own marker closes the line */
     function reelPaint(txt, n) {
@@ -1403,6 +1465,7 @@
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
         REEL = null;
         try { document.body.classList.remove("reels-active"); } catch (eR2) {}
+        try { if (box) box.focus(); } catch (eF2) {}     /* the page takes the keys back */
     }
 
     /* ---------- the mushafs: the site's own catalogue, by rewaya ---------- */
@@ -1765,11 +1828,8 @@
                 return;
             }
             /* a recitation: a long press plays it as reels, a short press plays the recording */
-            if (itr && itr.__reel) {
-                if (st.pend) return;
-                st.pend = { el: itr, t: setTimeout(function () { var p2 = st && st.pend; st.pend = null; if (p2 && p2.el.__reel) p2.el.__reel(); }, 600) };
-                return;
-            }
+            /* a recitation: OK opens the whole screen at once, on the keydown itself - no keyup to wait for */
+            if (itr && itr.__reel) { itr.__run(); return; }
             if (inTabs) { openTab(TABS[st.tab].id, st.tab); st.zone = st.tabId === "reciters" ? 1 : 2; if (st.zone === 2) focusItem(0); return; }
             if (inLetters) { st.letter = st.lf === 0 ? "" : (st.letters || [])[st.lf - 1] || ""; st.zone = 2; drawReciters(); focusItem(0); paintFoot(); return; }
             if (inList) {
