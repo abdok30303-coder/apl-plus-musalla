@@ -96,10 +96,17 @@
         application: {
             getAppsContext: function (ok, err) {
                 if (!FAKE) {
-                    luna("com.webos.applicationManager/listApps", {}, function (d) {
+                    /* v8.9.208 (LG): listRunningApps is the service that answers this question; listApps carries a
+                       `running` flag that some webOS builds leave out, and then the switcher showed no apps at all. */
+                    luna("com.webos.applicationManager/listRunningApps", {}, function (d) {
                         var list = (d && d.apps) || [];
-                        ok && ok(list.filter(function (a) { return a.running; }).map(function (a) { return { id: a.id }; }));
-                    }, function (e) { err && err(e); });
+                        ok && ok(list.map(function (a) { return { id: a.id }; }));
+                    }, function () {
+                        luna("com.webos.applicationManager/listApps", {}, function (d) {
+                            var list = (d && d.apps) || [];
+                            ok && ok(list.filter(function (a) { return a.running; }).map(function (a) { return { id: a.id }; }));
+                        }, function (e) { err && err(e); });
+                    });
                     return;
                 }
                 later(ok, [{ id: "com.webos.app.browser" }]);
@@ -232,4 +239,24 @@
     };
 
     global.tizen = tizen;
+
+    /* v8.9.208 (LG): on a Samsung screen the launcher closes an app with `app_launcher -k`, a root command. webOS
+       closes an app through its own application manager, so the layer hands system.js exactly that one call. */
+    global.APL_WEBOS = FAKE ? null : {
+        call: luna,
+        closeApp: function (id, ok, err) { luna("com.webos.applicationManager/close", { id: id }, ok, err); },
+        listRunning: function (ok, err) { luna("com.webos.applicationManager/listRunningApps", {}, ok, err); },
+        /* v8.9.212 (LG): the screen off. Samsung turns the panel off with a remote key sent through root; webOS has no
+           key injection, but its power service turns the screen off. The URI differs between webOS versions, so two
+           documented forms are tried in order, and the caller hears the refusal if neither answers. */
+        screenOff: function (ok, err) {
+            luna("com.webos.service.tvpower/power/turnOffScreen", { reason: "remoteKey" }, function (d) { ok && ok(d); }, function (e1) {
+                luna("com.webos.service.tvpower/power/turnOffDisplay", { reason: "remoteKey" }, function (d2) { ok && ok(d2); }, function (e2) { err && err(e2 || e1); });
+            });
+        },
+        screenOn: function (ok, err) { luna("com.webos.service.tvpower/power/turnOnScreen", { reason: "remoteKey" }, ok, err); },
+        /* v8.9.213 (LG): open another app by id - used to open the TV's own settings, which is where the picture, sound
+           and network menus live on webOS (there is no Samsung menu app to start). */
+        launch: function (id, ok, err) { luna("com.webos.applicationManager/launch", { id: id }, ok, err); }
+    };
 })(window);
