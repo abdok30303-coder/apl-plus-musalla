@@ -260,6 +260,24 @@ assert.ok(/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "a green diag
 assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(srcT), "OK opens the reels on the keydown itself, with no keyup to wait for");
 assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out");
 
+/* ---------- the surah a recording names: checked on the real mushaf order ---------- */
+var QMETA = JSON.parse(fs.readFileSync(path.join(app, "data", "quran", "meta.json"), "utf8"));
+var surahsNamed = [
+    ["الفتح والحجرات", 49], ["الزخرف 68- للاخر", 43], [" سورة البقرة 275 وآل عمران 28 - الفقرة", 2],
+    ["آل عمران 169-185 ", 3], ["073- المزمل ", 73], ["018- الكهف", 18], ["سورة ق", 50], ["ص 1 - 44", 38],
+    ["الضحى والشرح والتين والعلق والقارعة والفاتحة", 1], ["يوسف 21-30", 12], ["019- مريم ", 19], ["الرحمن", 55],
+    ["الأحقاف والذاريات", 51], ["نون والقلم", 68], ["النمل 15-26", 27], ["هود 25-40", 11],
+    ["لقمان 12-19", 31], ["فاطر 1-8", 35], ["غافر 44-55", 40], ["الشورى 1-19", 42]
+];
+var seenN = {};
+surahsNamed.forEach(function (pair) {
+    var n = P.__surahFromTitle(pair[0], QMETA);
+    seenN[n] = (seenN[n] || 0) + 1;
+    assert.strictEqual(n, pair[1], "\"" + pair[0].trim() + "\" is surah " + pair[1] + ", got " + n + " (" + ((QMETA.surahs[n - 1] || [])[0] || "-") + ")");
+});
+assert.ok((seenN[50] || 0) <= 1, "surah 50 is not the answer to everything: it appeared " + (seenN[50] || 0) + " times in 20 recordings");
+assert.ok(Object.keys(seenN).length >= 18, "twenty recordings give twenty different surahs, got " + Object.keys(seenN).length);
+
 /* ---------- a supplication is a name on the screen, never a verse ---------- */
 assert.strictEqual(P.__workName({ title: "ابتهال يا رب", duration: 300 }), "ابتهال يا رب", "a supplication shows its own name");
 assert.strictEqual(P.__workName({ title: "نشيد الفجر", duration: 200 }), "نشيد الفجر", "so does an anthem");

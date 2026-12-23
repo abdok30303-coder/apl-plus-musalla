@@ -1249,15 +1249,46 @@
     /* one recitation, on the whole screen: exact when everyayah carries it ayah by ayah,
        timed from the recording itself when it does not */
     /* a recording whose data carries no surah usually names it in its title */
+    /* the surah a recording names: whole words only, the longest name wins.
+       A one-letter surah (ص، ق، ن) counts only when it stands alone - as a substring it is inside half the language. */
+    function normAr(x) {
+        return String(x || "")
+            .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+            .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+            .replace(/[\u0649\u0626]/g, "\u064A")
+            .replace(/\u0629/g, "\u0647")
+            .replace(/[^\u0621-\u064A0-9]+/g, " ")
+            .replace(/^\s+|\s+$/g, "");
+    }
     function surahFromTitle(t) {
         if (!QURAN.meta) return 0;
-        var n = String(t || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A");
+        var n = normAr(t);
         if (!n) return 0;
-        for (var i = 0; i < QURAN.meta.surahs.length; i++) {
-            var nm = String(QURAN.meta.surahs[i][0]).replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A");
-            if (nm && n.indexOf(nm) >= 0) return i + 1;
+        var toks = n.split(" "), best = 0, bestLen = 0, i, j;
+        for (i = 0; i < QURAN.meta.surahs.length; i++) {
+            var nm = normAr(QURAN.meta.surahs[i][0]);
+            if (!nm) continue;
+            var want = nm.split(" ");
+            /* a name's own «ال» is optional in a title, and a title's «ال» is optional in the name */
+            if (want[0].length > 2 && want[0].indexOf("ال") === 0) want[0] = want[0].slice(2);
+            if (want.length === 1 && want[0].length <= 2) {
+                /* ص، ق، ن: only when the title is that letter alone */
+                var alone = toks.filter(function (w) { return w !== "سوره" && !/^[0-9]+$/.test(w); });
+                if (alone.length === 1 && alone[0] === want[0] && bestLen < 3) { best = i + 1; bestLen = 3; }
+                continue;
+            }
+            for (j = 0; j + want.length <= toks.length; j++) {
+                var hit = true, k;
+                for (k = 0; k < want.length; k++) {
+                    var a = toks[j + k], b = want[k];
+                    if (a.indexOf("و") === 0 && a.length > 4) a = a.slice(1);   /* «والضحى» names الضحى */
+                    if (a.indexOf("ال") === 0 && a.length > 3) a = a.slice(2);
+                    if (a !== b) { hit = false; break; }
+                }
+                if (hit && nm.length > bestLen) { best = i + 1; bestLen = nm.length; break; }
+            }
         }
-        return 0;
+        return best;
     }
     /* the screen opens first, always: the picture, the layers, the name and the controls are on the TV
        before a single ayah is known. The text follows when it arrives, and the sound starts at once. */
@@ -2057,6 +2088,8 @@
         isReelsOpen: reelsOpen,
         /* the section rules, so a test can hold them to the whole list */
         __workName: workName,
+        /* the test hands it the real meta so the matching is checked offline */
+        __surahFromTitle: function (t, m) { var old = QURAN.meta; if (m) QURAN.meta = m; var n = surahFromTitle(t); QURAN.meta = old; return n; },
         __secOf: secOf,
         __sections: buildSections,
         /* the prayer page's own key handler yields while this page is open */
