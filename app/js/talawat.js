@@ -329,11 +329,10 @@
         audioUrl = url;
         var hls = /\.m3u8(\?|$)/i.test(url);
         audioKind = hls ? "hls" : "audio";
-        audio = document.createElement(hls ? "video" : "audio");
-        audio.setAttribute("playsinline", "");
-        /* both kinds sit in the DOM, 2px in a corner: some screens only play a media element that is in the document */
-        audio.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
-        document.body.appendChild(audio);
+        /* the same element the Quran listening page uses on this screen: new Audio(), not attached to the page.
+           A media element in the document at 2 px and almost invisible is not played by every Tizen build. */
+        audio = hls ? document.createElement("video") : new Audio();
+        try { audio.setAttribute("playsinline", ""); } catch (e) {}
         audio.preload = "auto";
         audio.volume = 1;
         audio.addEventListener("playing", function () { playing = true; paintNow(); });
@@ -1127,10 +1126,8 @@
     function reelAudio(url, onEnd) {
         stopAudio();
         audioUrl = url;
-        audio = document.createElement("audio");
-        audio.setAttribute("playsinline", "");
-        audio.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
-        document.body.appendChild(audio);
+        audio = new Audio();
+        try { audio.setAttribute("playsinline", ""); } catch (e) {}
         audio.preload = "auto";
         audio.src = url;
         audio.addEventListener("ended", function () { if (REEL && onEnd) onEnd(); });

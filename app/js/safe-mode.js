@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.225:  إصلاح الصوت: التشغيل بقى بنفس طريقة صفحة استماع القرآن (new Audio مش متحطوط في الصفحة) بدل عنصر مخفي في الـDOM — وسبب رفض play() بيتكتب على الشريط.",
                 "✔ 8.9.224:  أي تلاوة تفتح على طول بالوضع الكامل (ريلز بمؤثرات الشاشة القديمة) من أي تاب، من غير أي زر.",
                 "✔ 8.9.223:  التشغيل بقى مايتوقفش لوحده من غير سبب حقيقي (إيقاف الشاشة بيستنى ٣ ثواني، والwatchdog ٢٠ ثانية وبس وقت الbuffering)، ولو وقف الشريط بيكتب السبب والزمن على الشاشة.",
                 "✔ 8.9.222:  القارئ اللي عنده نوع واحد من التسجيلات بيفتح تسجيلاته على طول بترتيب السور — من غير شاشة أقسام؛ الأقسام بتظهر بس لما يبقى عنده أكتر من نوع أو رواية.",
@@ -255,6 +256,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.225:  sound fix: playback uses the Quran page own way (a detached new Audio) instead of a hidden element in the DOM, and a rejected play() writes its reason on the bar.",
                 "✔ 8.9.224:  any recitation opens straight away in the full-screen reels mode, from any tab, with no button.",
                 "✔ 8.9.223:  playback no longer stops on its own without a real reason (the screen-lock stop waits 3 s, the watchdog 20 s and only while buffering), and if it stops the bar writes the reason and the time on screen.",
                 "✔ 8.9.222:  a reciter with one kind of recording opens straight on his recordings in mushaf order, with no sections screen; sections appear only when he really has more than one type or riwaya.",
