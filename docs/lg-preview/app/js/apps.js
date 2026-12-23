@@ -572,6 +572,7 @@
             if (song.yt && A.openYouTube) A.openYouTube(song.yt).catch(function () {});
         }
         try { if (A.quranAudio && A.quranAudio.pause) A.quranAudio.pause(); } catch (e) {}
+        try { if (A.talawat && A.talawat.pause) A.talawat.pause(); } catch (eT) {}
         try { if (A.radio && A.radio.isPlaying && A.radio.isPlaying()) A.radio.stop(); } catch (e) {}
         var box = doc.createElement("div");
         box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(6,10,20,.99);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit;text-align:center";

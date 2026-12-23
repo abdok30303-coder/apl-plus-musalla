@@ -1197,18 +1197,6 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
-    "Your country?": "بلدك؟",
-    "Your governorate?": "محافظتك؟",
-    "So the prayer times and the weather are right. Pick your country, then your governorate.": "علشان مواقيت الصلاة والطقس تطلع صح. اختار بلدك، وبعدها محافظتك.",
-    "Pick the governorate or province you are in.": "اختار المحافظة أو الولاية اللي انت فيها.",
-    "Search": "ابحث",
-    "Search: {q}": "بحث: {q}",
-    "Type a place name": "اكتب اسم المكان",
-    "Nothing found. Try other letters.": "مفيش نتيجة. جرّب حروف تانية.",
-    "Now: {place}": "الحالي: {place}",
-    "Cairo (default)": "القاهرة (افتراضي)",
-    "Place set. You can change it in Settings.": "تم اختيار المكان. تقدر تغيّره من الإعدادات.",
-
     "Elderly Mode": "وضع كبير السن",
     "Elderly Mode: large text, high contrast, less motion": "وضع كبير السن: نص كبير، تباين عالي، وحركة أقل",
     "Turns on Large Text, High Contrast and Reduce Motion together.": "يشغّل معاً: نص كبير، تباين عالي، وتقليل الحركة.",
@@ -2957,6 +2945,7 @@ window.APL_LANG_AR_EXTRA = {
     "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "مفتوح (وده الافتراضي): لما تفتح مدخل HDMI من اللانشر، وضع الألعاب في الشاشة بيتفعّل للمدخل ده، فالكونسول أو الكمبيوتر يشتغل بتأخير أقل. مقفول: المدخل بيفضل زي ما الشاشة سايباه.",
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "بيقلل التأخير للكونسول والكمبيوتر على HDMI وUSB-C. OK للتغيير. وكل منفذ بيفضل لوحده: شغّله مرة على منفذ الكونسول ويرجع كل مرة تتحول عليه.",
     "Not on an input: this choice is not kept for one": "مش على مدخل دلوقتي: الاختيار مش هيتحفظ لمنفذ",
+    "Recitation": "تلاوة",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -2974,18 +2963,6 @@ window.APL_LANG_AR_EXTRA = {
    « Red{n} » est volontairement laissé en anglais.
    ============================================================ */
 window.APL_LANG_FR = {
-    "Your country?": "Votre pays ?",
-    "Your governorate?": "Votre gouvernorat ?",
-    "So the prayer times and the weather are right. Pick your country, then your governorate.": "Pour que les horaires de prière et la météo soient justes. Choisissez votre pays, puis votre gouvernorat.",
-    "Pick the governorate or province you are in.": "Choisissez le gouvernorat ou la province où vous vous trouvez.",
-    "Search": "Rechercher",
-    "Search: {q}": "Recherche : {q}",
-    "Type a place name": "Tapez le nom d'un lieu",
-    "Nothing found. Try other letters.": "Aucun résultat. Essayez d'autres lettres.",
-    "Now: {place}": "Actuel : {place}",
-    "Cairo (default)": "Le Caire (par défaut)",
-    "Place set. You can change it in Settings.": "Lieu défini. Vous pouvez le changer dans les Réglages.",
-
  "Icon reset": "Icône réinitialisée",
  "Choose from Launcher Icons": "Choisir parmi les icônes du lanceur",
  "Choose from USB / Storage": "Choisir depuis USB / stockage",
@@ -3263,6 +3240,8 @@ window.APL_LANG_FR = {
  "AirPlay and iPhone": "AirPlay et iPhone",
  "Brightness": "Luminosité",
  "Quran Radio": "Radio du Coran",
+ "Recitations": "Récitations",
+ "OK: the reciters, recordings, surahs and stations of Tilawah": "OK : les récitateurs, les enregistrements, les sourates et les radios de Tilawah",
  "Playing": "Lecture en cours",
  "Stopped": "Arrêtée",
  "Next prayer": "Prochaine prière",
@@ -5961,6 +5940,7 @@ window.APL_LANG_FR = {
  "This month is not announced yet: the date is an estimate until the crescent is announced.": "Ce mois n'est pas encore annoncé: la date est une estimation jusqu'à l'annonce du croissant.",
  "◀▶ day · ▲▼ week · CH month · OK today · Back": "◀▶ jour · ▲▼ semaine · CH mois · OK aujourd'hui · Retour",
  "On": "Activé",
+ "City set. You can change it in Settings.": "Ville enregistrée. Vous pouvez la changer dans les Réglages.",
  "Your country / city?": "Votre pays / ville ?",
  "So the prayer times and the weather are right. OK to choose, Back to skip.": "Pour que les horaires de prière et la météo soient justes. OK pour choisir, Retour pour passer.",
  "Mostly clear": "Plutôt dégagé",
@@ -15351,6 +15331,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         if (global.APL && global.APL.quranAudio && global.APL.quranAudio.pause) {
             try { global.APL.quranAudio.pause(); } catch (e) {}
         }
+        /* v8.9.218: and a recitation from تلاوات مختارة, which can be playing on its own */
+        if (global.APL && global.APL.talawat && global.APL.talawat.pause) {
+            try { global.APL.talawat.pause(); } catch (eT) {}
+        }
         startFrom = opts && typeof opts.from === "number" ? opts.from : null;
         var token = ++session;
         closeAv();
@@ -16790,6 +16774,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         try { if (APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) out.push("radio"); } catch (e1) {}
         try { if (APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) out.push("recording"); } catch (e2) {}
         try { if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) out.push("quran"); } catch (e3) {}
+        try { if (APL.talawat && APL.talawat.isPlaying && APL.talawat.isPlaying()) out.push("talawat"); } catch (e4) {}
         return out;
     }
 
@@ -16870,6 +16855,15 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             try { if (APL.adhanScreen && APL.adhanScreen.done) APL.adhanScreen.done("audio-end"); } catch (e5) {}
         }
     }
+    /* v8.9.218: a recitation from تلاوات مختارة gives way to the adhan like the Quran page does */
+    function pauseTalawat(prev) {
+        if (!APL.talawat || !APL.talawat.isPlaying || !APL.talawat.isPlaying()) return prev;
+        try {
+            if (APL.talawat.pauseForAlert) APL.talawat.pauseForAlert();
+            if (APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف التلاوة مؤقتاً" : TX("Recitation paused"), true);
+        } catch (eT) {}
+        return true;
+    }
     function pauseAudioPack() {
         var pPack = (!APL.audioPack || !APL.audioPack.isPlaying || !APL.audioPack.isPlaying())
             ? Promise.resolve(false)
@@ -16878,10 +16872,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) {
                 return APL.quranAudio.pauseForAlert().then(function (qaPaused) {
                     if (qaPaused && APL.toast) APL.toast(APL.lang === "ar" ? "تم إيقاف تلاوة القرآن مؤقتاً" : TX("Quran audio paused"), true);
-                    return apPaused || qaPaused;
-                }, function () { return apPaused; });
+                    return pauseTalawat(apPaused || qaPaused);
+                }, function () { return pauseTalawat(apPaused); });
             }
-            return apPaused;
+            return pauseTalawat(apPaused);
         });
     }
 
@@ -19019,141 +19013,6 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/auto-location.js"]=1;
-/* === js/places.js === */
-/* ============================================================
-   places.js — the country / governorate list, offline.
-
-   The launcher used to offer one flat list of about 180 cities, so a viewer in a country with no
-   city in that list had no way to say where they are, and a viewer in Egypt could not pick their
-   governorate. This file carries the whole world instead: every country and its first-level
-   divisions (governorate, province, state, region), each with the name in Arabic and in English,
-   its coordinates and its time zone, so the prayer times, the weather, the countdown and the Hijri
-   calendar all follow the place that was picked.
-
-   The data is data/places.json, in the package: choosing a place never needs the internet.
-   Nothing here draws anything - js/first-run.js (the picker) and Settings use it.
-   ============================================================ */
-(function (global) {
-    "use strict";
-
-    var APL = global.APL;
-    if (!APL) return;
-
-    var DATA = null;        // { "EG": { ar, en, d: [[ar, en, lat, lon, tz, type], ...] }, ... }
-    var waiting = null;     // callbacks waiting for the first load
-    var bad = false;        // the file could not be read: the caller falls back to the city list
-
-    /* ---------- reading data/places.json once ----------
-       Local file, so this is a disk read, not a network call: still bounded (10 s) and it never
-       throws out to the caller. */
-    function load(cb) {
-        cb = cb || function () {};
-        if (DATA) { cb(null, DATA); return; }
-        if (waiting) { waiting.push(cb); return; }
-        waiting = [cb];
-        function finish(err, d) {
-            var list = waiting || [];
-            waiting = null;
-            if (!err && d && typeof d === "object" && d.EG) DATA = d;
-            else bad = true;
-            for (var i = 0; i < list.length; i++) { try { list[i](DATA ? null : new Error("places"), DATA); } catch (e) {} }
-        }
-        function xhr() {
-            try {
-                var r = new XMLHttpRequest();
-                r.open("GET", "data/places.json", true);
-                r.timeout = 10000;
-                r.onload = function () {
-                    var d = null, err = null;
-                    try { d = JSON.parse(r.responseText); } catch (e) { err = e; }
-                    finish(err, d);
-                };
-                r.onerror = function () { finish(new Error("xhr")); };
-                r.ontimeout = function () { finish(new Error("timeout")); };
-                r.send();
-            } catch (e) { finish(e); }
-        }
-        try {
-            if (APL.fetchJSON) APL.fetchJSON("data/places.json", 10000).then(function (d) { finish(null, d); }, xhr);
-            else xhr();
-        } catch (e) { xhr(); }
-    }
-
-    /* ---------- sorting and searching in Arabic ----------
-       "أحمد" and "احمد" are the same name to a reader, and the alef forms must sort together.
-       The Arabic block is in alphabetical order by code point once the forms are folded, so no
-       locale table is needed (and none is available on every TV). */
-    var FOLD = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
-    function norm(s) {
-        return String(s == null ? "" : s).replace(FOLD, "")
-            .replace(/[\u0622\u0623\u0625\u0671\u0627]/g, "\u0627")   /* آ أ إ ٱ -> ا */
-            .replace(/\u0649/g, "\u064a")                             /* ى -> ي */
-            .replace(/\u0626/g, "\u064a")                             /* ئ -> ي */
-            .replace(/\u0624/g, "\u0648")                             /* ؤ -> و */
-            .replace(/\u0629/g, "\u0647")                             /* ة -> ه */
-            .replace(/\s+/g, " ")
-            .toLowerCase();
-    }
-    function cmp(a, b) {
-        var x = norm(a), y = norm(b), i, n = Math.min(x.length, y.length);
-        for (i = 0; i < n; i++) {
-            if (x.charCodeAt(i) !== y.charCodeAt(i)) return x.charCodeAt(i) - y.charCodeAt(i);
-        }
-        return x.length - y.length;
-    }
-    function match(hay, needle) {
-        var n = norm(needle);
-        if (!n) return true;
-        return norm(hay).indexOf(n) !== -1;
-    }
-
-    /* ---------- what the picker asks for ---------- */
-    function name(o, ar) { return (ar && o.ar) ? o.ar : (o.en || o.ar || ""); }
-
-    function countries(ar) {
-        var out = [], cc;
-        if (!DATA) return out;
-        for (cc in DATA) {
-            if (!Object.prototype.hasOwnProperty.call(DATA, cc)) continue;
-            out.push({ cc: cc, ar: DATA[cc].ar || "", en: DATA[cc].en || cc, name: name(DATA[cc], ar) });
-        }
-        out.sort(function (a, b) { return cmp(a.name, b.name); });
-        return out;
-    }
-
-    /* One country's divisions, sorted by the reader's alphabet. A row is
-       { ar, en, name, lat, lon, tz, type }. */
-    function divisions(cc, ar) {
-        var c = DATA && DATA[cc], out = [], i, d;
-        if (!c || !c.d) return out;
-        for (i = 0; i < c.d.length; i++) {
-            d = c.d[i];
-            out.push({ ar: d[0] || "", en: d[1] || "", name: (ar && d[0]) ? d[0] : (d[1] || d[0] || ""),
-                       lat: +d[2], lon: +d[3], tz: d[4] || "", type: d[5] || "" });
-        }
-        out.sort(function (a, b) { return cmp(a.name, b.name); });
-        return out;
-    }
-
-    function countryName(cc, ar) {
-        var c = DATA && DATA[cc];
-        return c ? name(c, ar) : "";
-    }
-
-    global.APL.places = {
-        load: load,
-        countries: countries,
-        divisions: divisions,
-        countryName: countryName,
-        norm: norm,
-        cmp: cmp,
-        match: match,
-        ready: function () { return !!DATA; },
-        failed: function () { return bad; }
-    };
-})(window);
-
-;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/places.js"]=1;
 /* === js/first-run.js === */
 /* first-run.js (v8.9.108, audit item 1; v8.9.193 the country/governorate picker)
    ONE question the first time the app opens: where you are. Two steps, the country and then its
@@ -22059,6 +21918,7 @@ window.APL_KEYS = {
             if (song.yt && A.openYouTube) A.openYouTube(song.yt).catch(function () {});
         }
         try { if (A.quranAudio && A.quranAudio.pause) A.quranAudio.pause(); } catch (e) {}
+        try { if (A.talawat && A.talawat.pause) A.talawat.pause(); } catch (eT) {}
         try { if (A.radio && A.radio.isPlaying && A.radio.isPlaying()) A.radio.stop(); } catch (e) {}
         var box = doc.createElement("div");
         box.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(6,10,20,.99);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit;text-align:center";
@@ -24829,6 +24689,8 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         APL.lazyLoad(file || "js/qada.js", function (ok) { if (ok && APL[name]) APL[name].open(); else loadFail(); });
     }
     function openQada() { openLazyWin("qada"); }
+    /* تلاوات مختارة: the Tilawah page, lazy-loaded like the calculator windows (js/talawat.js) */
+    function openTalawat() { openLazyWin("talawat", "js/talawat.js"); }
     function openTracker() { openLazyWin("tracker"); }
     /* Financial health score: the 5th service card, lazy-loaded
        from its own file like the qada window. */
@@ -25016,6 +24878,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         net:     ic('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'),
         refresh: ic('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
         kahf:    ic('<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4M9 7.5h6M9 11h6"/>'),
+        talawat: ic('<path d="M12 6.5C9.8 5 7.2 4.4 4.5 4.8v12.6c2.7-.4 5.3.2 7.5 1.7 2.2-1.5 4.8-2.1 7.5-1.7V4.8c-2.7-.4-5.3.2-7.5 1.7z"/><path d="M12 6.5v12.6"/>'),
         resume:  ic('<path d="M8 5.5v13l10-6.5z"/>'),
         restart: ic('<path d="M4 12a8 8 0 1 1 2.4 5.7M4 19v-5.5h5.5"/>'),
         takbeer: ic('<path d="M4 10v4h3.5L13 18V6L7.5 10z"/><path d="M16 9.2a4 4 0 0 1 0 5.6M18.8 6.8a7.5 7.5 0 0 1 0 10.4"/>'),
@@ -25372,6 +25235,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             var h = APL.lang === "ar" ? "موافق: خيارات الإذاعة · موافق مطوّلاً: تشغيل الإذاعة · مطوّلاً مرة أخرى: إيقافها" : TX("OK: radio options \u00B7 Hold OK: play the radio \u00B7 Hold OK again: stop it");
             return rs.failed ? (rs.note + " · " + h) : h;   /* v8.9.x: a stream that cannot play says why, on the hint line */
         }));
+        /* v8.9.216: تلاوات مختارة — the reciters, the recordings, the surahs and the stations of شبكة تلاوة
+           (tilawah.net) inside the launcher, in its own page (js/talawat.js, lazy-loaded). */
+        icons.appendChild(actBtn("talawat", L("\u062A\u0644\u0627\u0648\u0627\u062A", "Recitations"), false, openTalawat, null,
+            L("OK: \u0627\u0644\u0642\u0631\u0627\u0621 \u0648\u0627\u0644\u062A\u0644\u0627\u0648\u0627\u062A \u0648\u0627\u0644\u0633\u0648\u0631 \u0648\u0627\u0644\u0625\u0630\u0627\u0639\u0627\u062A \u0645\u0646 \u0634\u0628\u0643\u0629 \u062A\u0644\u0627\u0648\u0629",
+              "OK: the reciters, recordings, surahs and stations of Tilawah")));
         /* v1.2.116: Surat Al-Kahf and the Eid takbeer, played from the APL-Audio folder on the TV (not inside the package) */
         /* v8.7.68: the Black Screen button comes before Al-Kahf */
         icons.appendChild(actBtn("power", APL.t("Black Screen"), false, function () { enterBlackout(); }));
@@ -33414,6 +33282,8 @@ window.APL_DEVICES = [
         try { if (APL.quranAudio && APL.quranAudio.isPlaying && APL.quranAudio.isPlaying()) r = APL.t("Quran recitation"); } catch (e) {}
         try { if (!r && APL.radio && APL.radio.isPlaying && APL.radio.isPlaying()) r = APL.t("Radio"); } catch (e2) {}
         try { if (!r && APL.audioPack && APL.audioPack.isPlaying && APL.audioPack.isPlaying()) r = APL.t("Sound playing"); } catch (e3) {}
+        /* v8.9.218: a recitation from تلاوات مختارة that was left playing says so here too, by name */
+        try { if (!r && APL.talawat && APL.talawat.isPlaying && APL.talawat.isPlaying()) r = APL.talawat.nowTitle ? APL.talawat.nowTitle() : APL.t("Recitation"); } catch (e4) {}
         return r;
     }
     APL.audioNow = audioNow;      /* v8.9.108 (audit B38): the screen saver reads the same answer, never starts anything */
@@ -33626,6 +33496,15 @@ window.APL_DEVICES = [
               tileHtml: '<div class="vtile vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(112) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               shelfHtml: '<div class="brandcard__glyph vtile--prayer">' + (APL.prayerArt ? APL.prayerArt(190) : '<span class="vtile__glyph">🕌</span>') + '</div>',
               run: function () { if (APL.prayerPage) APL.prayerPage.open(); } },
+            /* v8.9.216: تلاوات مختارة — Tilawah's reciters, recordings, surahs and stations, its own tile on the
+               Home Screen. Visible like any app, and hidden like any app (hold OK > Hide App). */
+            { id: "apl.talawat", name: APL.lang === "ar" ? "تلاوات مختارة" : (APL.tx ? APL.tx("Selected recitations") : "Selected recitations"), virtual: true, accent: "#c6a972", eyebrow: APL.t("SYSTEM"),
+              tileHtml: '<div class="vtile vtile--talawat">' + APL.icon("mushaf", 92, 1.6) + '</div>',
+              shelfHtml: '<div class="brandcard__glyph vtile--talawat">' + APL.icon("mushaf", 180, 1.3) + '</div>',
+              run: function () {
+                  if (APL.talawat) { APL.talawat.open(); return; }
+                  if (APL.lazyLoad) APL.lazyLoad("js/talawat.js", function (ok) { if (ok && APL.talawat) APL.talawat.open(); });
+              } },
             /* v8.9.133: the kids section - the kids websites as frosted gold tiles, opened by the remote */
             { id: "apl.kids", name: APL.lang === "ar" ? "أطفال" : "Kids", virtual: true, accent: "#e8b64c", eyebrow: APL.t("SYSTEM"),
               tileHtml: '<div class="vtile vtile--kids">' + kidsStar(112) + '</div>',
@@ -36615,6 +36494,19 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.229:  خلفية الريلز بقت من صور اللانشر (الحرمين والأقصى والكعبة وقبة الصخرة وصفحة مصحف)، صورة ثابتة لكل تلاوة وبالجودة الكاملة.",
+                "✔ 8.9.228:  أي تلاوة في أي تاب تفتح ريلز تلقائيًا، والسورة بتتقرا من اسم التسجيل لو البيانات مش حاملة رقمها.",
+                "✔ 8.9.227:  في تاب القراء ◀/▶ بينقلك لأول قارئ في الحرف اللي بعده/قبله، و▲/▼ صف واحد. على شريط الحروف بين الحروف، وعلى التابات بين التابات.",
+                "✔ 8.9.226:  الصوت بقى يشتغل: مسار التشغيل كان بينشئ العنصر ويشغّله من غير ما يحط src (ns=0) — دلوقتي src وload قبل play.",
+                "✔ 8.9.225:  إصلاح الصوت: التشغيل بقى بنفس طريقة صفحة استماع القرآن (new Audio مش متحطوط في الصفحة) بدل عنصر مخفي في الـDOM — وسبب رفض play() بيتكتب على الشريط.",
+                "✔ 8.9.224:  أي تلاوة تفتح على طول بالوضع الكامل (ريلز بمؤثرات الشاشة القديمة) من أي تاب، من غير أي زر.",
+                "✔ 8.9.223:  التشغيل بقى مايتوقفش لوحده من غير سبب حقيقي (إيقاف الشاشة بيستنى ٣ ثواني، والwatchdog ٢٠ ثانية وبس وقت الbuffering)، ولو وقف الشريط بيكتب السبب والزمن على الشاشة.",
+                "✔ 8.9.222:  القارئ اللي عنده نوع واحد من التسجيلات بيفتح تسجيلاته على طول بترتيب السور — من غير شاشة أقسام؛ الأقسام بتظهر بس لما يبقى عنده أكتر من نوع أو رواية.",
+                "✔ 8.9.221:  تاب «مختارة» بيفتح على القايمة عادي، وأي تلاوة تشغّلها منه بتفتح على طول بالوضع الكامل (ريلز) — صف «شغّل المختارة ريلز» اتشال. وقايمة القراء بقت نافذة ١٩ صف حوالين التركيز بدل ٣٤٦ صف مرة واحدة، فالتحكم بقى سلس من غير إعادة بناء على كل ضغطة.",
+                "✔ 8.9.220:  شريط الحروف في تاب «القراء» بقى يظهر: كان بيتّبني قبل ما القايمة توصل فكان بيفضل «الكل» بس — دلوقتي بيتبني تاني أول ما الـ٣٤٦ قارئ يوصلوا، ومعاه اختبار على البيانات الحقيقية. وخلفية الصفحة بقت أغمق شوية.",
+                "✔ 8.9.219:  مؤثرات الشاشة القديمة في ريلز «تلاوات مختارة» بقت أوضح: حبيبات فيلم، ووميض خفيف بطيء، وخدوش رأسية رفيعة بتتحرك ببطء، وتعريق وفينييت، وميل سيبيا دافي — كله CSS وحركات بسيطة، مفيش شيدر ولا blur متحرك.",
+                "✔ 8.9.218:  صفحة جديدة «تلاوات مختارة»: ٣٤٦ قارئ وتسجيلاتهم والسور والإذاعات والبث والمصاحف الكاملة من شبكة تلاوة، بترتيب التطبيق، مع بحث بالكتابة ومفضلة للقراء وسجل استماع، ووضع ريلز آية بآية على الشاشة كلها. التلاوة بتكمل في الخلفية بعد ما تقفل الصفحة زي صفحة استماع القرآن، وبتقف لوحدها لو الشاشة قفلت أو الصوت اتقطع أو الأذان دخل.",
+                "✔ 8.9.215:  التحديث من جوه اللانشر بقى مايورّثش عيب config.xml — الملف المتركّب بيتنقل بس لو فيه مانيفست حقيقي، ولو الشجرة الجديدة ناقصة مانيفست التحديث بيترفض والنسخة الشغالة تفضل زي ما هي. ومعاه إصلاح 8.9.194: التحديث بيبني الشجرة الجديدة جانب القديمة ويفحصها قبل التبديل، فلو التبديل اتقطع القديمة تفضل شغالة.",
                 "✔ 8.9.192:  خلفية الشاشة الرئيسية رجعت تظهر — الدالة اللي بتيجي بالصورة كانت مش متنشورة، فالشاشة كانت بتقع على فن التطبيق. سطر واحد + اختبار.",
                 "✔ 8.9.191:  ميزة صورة الفلاشة اتشالت مؤقتًا لحد ما تتجرب على التلفزيون. وضع الألعاب بقى يحفظ اختيار المنفذ صح (الحفظ بيستنى قراءة المنفذ)، وفحص بورت فترو بقى على نسخة فترو بس.",
                 "✔ 8.9.190:  إصلاح عيوب 189: وضع الألعاب لكل منفذ بقى بيحفظ فعلًا (المفتاح من type/number، والقراءة قبل الأمر، والماستر هو مفتاح HDMI)، وصور الفلاشة بتتنسخ صح وكلها مش أول ١٢ بس مع مسح اللي برّه الـ١٢، وفلترة بورت فترو بتحفظ البورت بعد التأكد إنه فترو وبترجع لـ8099.",
@@ -36755,6 +36647,19 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.229:  the reels background now comes from the launcher own pictures (the holy mosques, al-Aqsa, the Kaaba, the Dome of the Rock, a mushaf page), one per recitation at full quality.",
+                "✔ 8.9.228:  every recitation in every tab opens as reels by itself; the surah is read from the recording title when the data does not carry it.",
+                "✔ 8.9.227:  in the Reciters tab left/right jumps to the first reciter of the next/previous letter, and up/down moves one row. On the letter strip it moves between letters, on the tabs between tabs.",
+                "✔ 8.9.226:  sound works: the play path created the element and called play() without ever setting src (ns=0) - now src and load before play.",
+                "✔ 8.9.225:  sound fix: playback uses the Quran page own way (a detached new Audio) instead of a hidden element in the DOM, and a rejected play() writes its reason on the bar.",
+                "✔ 8.9.224:  any recitation opens straight away in the full-screen reels mode, from any tab, with no button.",
+                "✔ 8.9.223:  playback no longer stops on its own without a real reason (the screen-lock stop waits 3 s, the watchdog 20 s and only while buffering), and if it stops the bar writes the reason and the time on screen.",
+                "✔ 8.9.222:  a reciter with one kind of recording opens straight on his recordings in mushaf order, with no sections screen; sections appear only when he really has more than one type or riwaya.",
+                "✔ 8.9.221:  the Featured tab opens on the list and any recitation you play there opens straight away as reels - the plate row is gone. The reciters list is now a 19-row window around the focus instead of all 346 at once, so the remote stays smooth with nothing rebuilt on a key press.",
+                "✔ 8.9.220:  the letter strip on the Reciters tab now appears: it was built before the list arrived, so it stayed as All only. It is rebuilt the moment the 346 names land, with a test on the real snapshot, and the page pane is a little darker.",
+                "✔ 8.9.219:  the old-film look of the reels in Selected recitations is stronger: film grain, a slow low flicker, thin slow vertical scratches, letterbox and vignette, and a warm sepia wash - all CSS with simple motion, no shader and no moving blur.",
+                "✔ 8.9.218:  a new page, Selected recitations: 346 reciters with their recordings, the surahs, the stations, the live channels and the complete mushafs, all from Tilawah, in the app's own order, with typing search, favourite reciters, a listening history and a reels mode that plays a recitation an ayah at a time on the whole screen. The recitation keeps playing in the background after the page closes, like the listening page, and stops by itself when the screen locks, the sound breaks or the adhan comes.",
+                "✔ 8.9.215:  the in-launcher update no longer inherits a broken config.xml - the installed file is carried over only when it really holds a manifest, and a new tree without one is refused while the working version stays exactly as it is. With 8.9.194: the update builds the new tree beside the old one and checks it before the swap, so an interrupted swap leaves the old version running.",
                 "✔ 8.9.192:  the Home Screen wallpaper is back - the function that hands the picture over was never exported, so the screen fell back to the app art. One line, plus a test.",
                 "✔ 8.9.191:  the USB wallpaper feature is set aside until it is tried on the TV. Game Mode now saves an input's choice correctly (the save waits for the read), and the Vetro port check is app.version only.",
                 "✔ 8.9.190:  the defects 189 shipped are fixed: Game Mode per input now really remembers (key from type/number, read before the command, the HDMI switch is the master), USB pictures copy correctly and all of them with the ones beyond twelve deleted, and the Vetro port ladder keeps a port only after proving it is Vetro and goes back to 8099.",
