@@ -208,6 +208,7 @@
         ".tlw-about p{font-size:24px;line-height:1.6;margin:8px 0;color:rgba(255,255,255,.88)}" +
         ".tlw-about b{color:#ffd36b}" +
         /* Visual Effects off: the solid pane the other pages fall back to, and no blur anywhere */
+        ".tlw-noblur{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}" +
         ".perf .tlw-tab,.perf .tlw-let,.perf .tlw-now{background:rgba(255,255,255,.16)}" +
         ".perf .tlw-tab.is-focused,.perf .tlw-let.is-focused{background:#fff;color:#1d1d1f}";
 
@@ -992,7 +993,7 @@
        played. Any other reciter is one recording for the whole surah, so his ayahs are timed by
        their own length in letters over the recording's length, against the audio element's own
        clock and re-planned at every ayah. */
-    var REEL = null, REEL_TICK = 200, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
+    var REEL = null, REEL_TICK = 260, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
     function quranMeta(done) {
         if (QURAN.meta) { done(true); return; }
         getLocal("data/quran/meta.json", function (ok, d) {
@@ -1166,6 +1167,7 @@
         }
         var r = REEL;
         r.box.classList.remove("is-off");
+        if (box) box.classList.add("tlw-noblur");      /* no blur of the page under the reels: that recompute is what froze the screen */
         try { r.box.children[0].style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
         r.whoEl.textContent = (r.who ? r.who + " · " : "") + r.name;
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
@@ -1293,6 +1295,7 @@
         r.wIdx = idx;
     }
     function closeReel() {
+        if (box) box.classList.remove("tlw-noblur");
         if (REEL && REEL.tick) { clearInterval(REEL.tick); REEL.tick = 0; }
         stopAudio();
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
@@ -1722,6 +1725,13 @@
             while (t && t !== box && !t.__run && !t.classList.contains("tlw-tab") && !t.classList.contains("tlw-let")) t = t.parentNode;
             if (t && t.__run) t.__run();
         });
+        /* the Quran text is read once while the page is quiet, so the first recitation does not parse it on the spot */
+        setTimeout(function () {
+            quranMeta(function () {
+                if (!QURAN.meta) return;
+                getLocal("data/quran/juz/01.json", function (ok, d) { if (ok && d) QURAN.juz[1] = d; });
+            });
+        }, 1200);
         st = { tab: 0, tabId: "home", zone: 2, f: 0, lf: 0, letter: "", items: [], footNote: "" };
         buildTabs();
         openTab("home", 0);

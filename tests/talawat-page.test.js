@@ -97,7 +97,8 @@ assert.ok(letters, "the letter strip exists");
 assert.ok(letters.children.length > 20, "the strip holds All and the letters the 346 reciters really sort under, got " + letters.children.length);
 assert.strictEqual(doc._on.keydown.length, 1, "one key handler while the page is open");
 assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows are the launcher's .aplx-row cards");
-assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
+assert.ok(!/backdrop-filter:\s*blur/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
+assert.ok(/\.tlw-noblur\{-webkit-backdrop-filter:none/.test(read("talawat.js")), "and it is switched off while the reels are open");
 /* every list has an order of its own, never the API's answer order */
 assert.ok(/function surahNo/.test(read("talawat.js")) && /function sortAudios/.test(read("talawat.js")), "recordings are ordered by the mushaf");
 assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 5, "the feed, a reciter and a surah all sort before they draw, and the feed's reels follow the same order");
@@ -189,7 +190,7 @@ assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.t
 assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
 assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
 assert.ok(/reelAudio\(ayahUrl\(r\.rec, r\.surah, n\), function \(\) \{ if \(REEL\) reelExact\(REEL\.ayah \+ 1\); \}\)/.test(src), "the next ayah follows by itself");
-assert.ok(!/backdrop-filter/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
+assert.ok(!/backdrop-filter:\s*blur/.test(src) && /repeating-linear-gradient/.test(src), "the old-film look is a still picture, a vignette and a fixed grain - no shader, no moving blur");
 /* the licences the sources ask for, on the About page */
 assert.ok(/Tanzil Quran Text/.test(src) && /CC BY 3\.0/.test(src) && /everyayah\.com،/.test(src), "Tanzil's attribution and everyayah's terms are on the page");
 
