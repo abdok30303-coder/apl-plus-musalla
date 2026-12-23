@@ -88,6 +88,50 @@
             (global.document.head || global.document.documentElement).appendChild(st);
         } catch (e) {}
     }
+    /* v8.9.266 (LG preview): a TV remote has a Back key; a browser keyboard has nothing that reaches the launcher,
+       so a person previewing on a PC could not go back at all. Escape (and Backspace outside a text field) now sends
+       the same key the webOS Back key becomes - 10009 - to the element that holds the focus, and a small button in
+       the corner does the same with the mouse. Preview only: this whole block returns at once on webOS. */
+    function previewBack() {
+        if (global.IS_WEBOS || !global.document) return;
+        function send() {
+            var target = null;
+            try { target = global.document.activeElement; } catch (eA) { target = null; }
+            if (!target || target === global.document.body) target = global.document.body || global.document.documentElement;
+            var ev;
+            try { ev = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Unidentified" }); } catch (eK) { return; }
+            try {
+                Object.defineProperty(ev, "keyCode", { get: function () { return 10009; } });
+                Object.defineProperty(ev, "which", { get: function () { return 10009; } });
+            } catch (eD) {}
+            target.dispatchEvent(ev);
+        }
+        global.addEventListener("keydown", function (e) {
+            var k = e.key || "", c = e.keyCode;
+            var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || "") ||
+                         !!(e.target && e.target.isContentEditable);
+            var isEsc = k === "Escape" || k === "Esc" || c === 27;
+            var isBs = (k === "Backspace" || c === 8) && !typing;
+            if (!isEsc && !isBs) return;
+            e.preventDefault();
+            e.stopPropagation();
+            send();
+        }, true);
+        try {
+            if (global.document.getElementById("apl-preview-back")) return;
+            var b = global.document.createElement("button");
+            b.id = "apl-preview-back";
+            b.type = "button";
+            b.textContent = "\u21b2 \u0631\u062c\u0648\u0639";
+            b.title = "Back (Esc)";
+            b.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483647;font:600 14px/1 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;" +
+                "padding:11px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(18,18,22,.86);" +
+                "color:#ececf0;cursor:pointer;direction:rtl";
+            b.addEventListener("mousedown", function (eM) { eM.preventDefault(); });
+            b.addEventListener("click", function (eC) { eC.preventDefault(); send(); });
+            (global.document.body || global.document.documentElement).appendChild(b);
+        } catch (eB) {}
+    }
     function badge() {
         try {
             if (global.IS_WEBOS || !global.document) return;
@@ -162,8 +206,8 @@
         } catch (eB) {}
     }
     if (global.document) {
-        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); previewCursor(); });
-        else { fit(); badge(); previewCursor(); }
+        if (global.document.readyState === "loading") global.document.addEventListener("DOMContentLoaded", function () { fit(); badge(); previewCursor(); previewBack(); });
+        else { fit(); badge(); previewCursor(); previewBack(); }
         if (!isWebOS) global.addEventListener("resize", function () {
             var vv = global.visualViewport;
             if (vv) { realW = vv.width; realH = vv.height; }
