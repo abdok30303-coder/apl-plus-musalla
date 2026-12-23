@@ -1747,7 +1747,11 @@
     function closeReel() {
         if (box) box.classList.remove("tlw-noblur");
         if (REEL && REEL.tick) { clearInterval(REEL.tick); REEL.tick = 0; }
-        stopAudio();
+        /* the recitation is not stopped here: leaving the screen leaves the sound playing, as the page always did */
+        leftPlaying = !!(audio && !audio.paused);
+        playing = leftPlaying;                                  /* the bar keeps saying what is playing */
+        if (REEL && REEL.url) audioUrl = REEL.url;
+        if (REEL && REEL.name) lastTitle = (REEL.who ? REEL.who + " · " : "") + REEL.name;
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
         REEL = null;
         try { document.body.classList.remove("reels-active"); } catch (eR2) {}

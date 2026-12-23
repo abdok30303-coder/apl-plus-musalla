@@ -333,6 +333,12 @@ names.forEach(function (n) { counts[n] = (counts[n] || 0) + 1; });
 var twice = Object.keys(counts).filter(function (n) { return counts[n] > 1 && n !== "fin" && n !== "finish"; });
 assert.deepStrictEqual(twice, [], "no top-level function is defined twice, got " + twice.join(", "));
 
+/* ---------- leaving the reels leaves the sound playing ---------- */
+var srcClose = read("talawat.js");
+var closeBody = srcClose.slice(srcClose.indexOf("function closeReel()"), srcClose.indexOf("function closeReel()") + 700);
+assert.ok(closeBody.indexOf("stopAudio()") < 0, "closing the reels does not stop the sound");
+assert.ok(/leftPlaying = !!\(audio && !audio\.paused\)/.test(closeBody), "the page remembers that the recitation was left playing");
+
 /* ---------- the reels take their own keys, and ten seconds means ten seconds ---------- */
 assert.ok(/b\.addEventListener\("keydown", reelKey, true\)/.test(read("talawat.js")), "the screen listens for its own keys, not only the page under it");
 assert.ok(/function reelKey\(e\)/.test(read("talawat.js")) && /reelNudge\(-10\)/.test(read("talawat.js")) && /reelNudge\(10\)/.test(read("talawat.js")), "left and right move ten seconds on the screen's own handler");
