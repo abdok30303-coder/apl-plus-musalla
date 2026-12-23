@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.270:  خلفية من فلاشة USB: الصورة بتتنسخ على التلفزيون (ملف مؤقت ثم rename) والبيت بيقرا النسخة، فشيل الفلاشة مش بيأثر. JPG/PNG بحد ٨ ميجا، وغيرها مرفوض قبل القراءة.",
                 "✔ 8.9.269:  محراب الإقامة: شاشة جوه اللانشر بقوس محراب واسم الصلاة وعدّاد من ساعة التلفزيون. قفل ناعم (المفاتيح بتتمسك، ومفاتيح التلفزيون نفسها مش بتتمنع) وخروج بضغط رجوع ٣ ثواني.",
                 "✔ 8.9.268:  رجوع الأذان بقى له سجل PASS/FAIL لكل نوع مصدر في الإعدادات (والمهلة ٢٠ ثانية بتسجّل FAIL). وبعد التنبيه مفيش استئناف تلقائي: زرار استئناف وعدّاد ١٥ ثانية بيتلغي بأي ضغطة أو لو الأذان بدأ.",
                 "✔ 8.9.267:  التحديث بقى آمن: قفل للتحديث الواحد، ورفض أي حزمة غيّرت config.xml، وعلامة إقلاع ناجح بيرجّع النسخة القديمة لوحدها لو الجديدة ما قلعتش. وتسجيل صورة HDMI اتشال (مستحيل على Tizen). ورياض الصالحين بقى مكتوب فيه مصدره: sunnah.com.",
@@ -300,6 +301,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
                 "✔ 8.9.269:  the iqama mihrab is a screen of the launcher now: the arch, the prayer's name, and a countdown read from the TV's clock. A soft lock (the keys are captured; the TV's own Home/Power/Source are not ours to stop) and a three-second Back to leave.",
                 "✔ 8.9.268:  the adhan's way back keeps a PASS/FAIL log per source kind in Settings (the 20-second guard marks its own FAIL), and nothing resumes by itself after a prayer alert: a Resume button with a 15-second countdown that any key or the adhan itself takes away.",
                 "✔ 8.9.267:  updates are safe now: one update at a time, a package that changed config.xml is refused, and a new build that does not say it booted within ten seconds is rolled back by a watchdog. The HDMI picture recording is gone (Tizen cannot capture), and Riyad al-Salihin names its source: sunnah.com.",

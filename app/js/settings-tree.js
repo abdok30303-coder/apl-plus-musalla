@@ -731,6 +731,23 @@
                         [["", APL.t("Automatic (rotating)")]].concat(APL.wallpapers && APL.wallpapers.choices ? APL.wallpapers.choices() : [])
                         .concat([["custom", APL.t("My own picture (internet link)")]]),
                         APL.t("Pick one of the pictures inside the launcher to keep it on the Home Screen, or leave Automatic to rotate them.")),
+                    /* v8.9.270: a picture off a USB stick is copied onto the TV first, then used as the wallpaper */
+                    action(APL.t("Use a Picture from a USB Stick"), function () {
+                        if (!APL.usbWall) { APL.toast(APL.t("USB wallpapers are not available in this build")); return; }
+                        if (!APL.usbWall.storages().length) { APL.toast(APL.t("No USB stick is connected"), true); return; }
+                        APL.usbWall.scan(APL.usbWall.storages()[0], function (files) {
+                            if (!files.length) { APL.toast(APL.t("No JPG or PNG pictures on the stick (8 MB at most)"), true); return; }
+                            var names = files.slice(0, 6).map(function (e, i) { return (i + 1) + ") " + e.name; }).join("\n");
+                            APL.alert({
+                                title: APL.t("Use a Picture from a USB Stick"),
+                                message: APL.t("The first picture on the stick is copied onto the TV, and the wallpaper becomes that copy - the stick can then be removed. Pictures: {n}.", { n: files.length }) + "\n\n" + names,
+                                buttons: [
+                                    { label: APL.t("Use the first one"), run: function () { APL.usbWall.choose(0, function () {}); } },
+                                    { label: APL.t("Cancel") }
+                                ]
+                            });
+                        });
+                    }, APL.t("JPG or PNG, up to 8 MB. The picture is copied to the TV, so pulling the stick out later changes nothing."), "photo"),
                     action(APL.t("Set My Own Picture Link"), function () { askWallpaperUrl(); },
                         APL.t("Paste the web address (https://...) of a picture. It is used only after it loads, and Choose a Background must be set to My own picture."), "photo"),
                     choice(APL.t("Change Every"), "wallpaperEvery", [[5, "5"], [10, "10"], [15, "15"], [30, "30"]],
