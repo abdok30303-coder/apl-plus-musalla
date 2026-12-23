@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.215:  التحديث من جوه اللانشر بقى مايورّثش عيب config.xml — الملف المتركّب بيتنقل بس لو فيه مانيفست حقيقي، ولو الشجرة الجديدة ناقصة مانيفست التحديث بيترفض والنسخة الشغالة تفضل زي ما هي. ومعاه إصلاح 8.9.194: التحديث بيبني الشجرة الجديدة جانب القديمة ويفحصها قبل التبديل، فلو التبديل اتقطع القديمة تفضل شغالة.",
                 "✔ 8.9.192:  خلفية الشاشة الرئيسية رجعت تظهر — الدالة اللي بتيجي بالصورة كانت مش متنشورة، فالشاشة كانت بتقع على فن التطبيق. سطر واحد + اختبار.",
                 "✔ 8.9.191:  ميزة صورة الفلاشة اتشالت مؤقتًا لحد ما تتجرب على التلفزيون. وضع الألعاب بقى يحفظ اختيار المنفذ صح (الحفظ بيستنى قراءة المنفذ)، وفحص بورت فترو بقى على نسخة فترو بس.",
                 "✔ 8.9.190:  إصلاح عيوب 189: وضع الألعاب لكل منفذ بقى بيحفظ فعلًا (المفتاح من type/number، والقراءة قبل الأمر، والماستر هو مفتاح HDMI)، وصور الفلاشة بتتنسخ صح وكلها مش أول ١٢ بس مع مسح اللي برّه الـ١٢، وفلترة بورت فترو بتحفظ البورت بعد التأكد إنه فترو وبترجع لـ8099.",
@@ -247,6 +248,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.215:  the in-launcher update no longer inherits a broken config.xml - the installed file is carried over only when it really holds a manifest, and a new tree without one is refused while the working version stays exactly as it is. With 8.9.194: the update builds the new tree beside the old one and checks it before the swap, so an interrupted swap leaves the old version running.",
                 "✔ 8.9.192:  the Home Screen wallpaper is back - the function that hands the picture over was never exported, so the screen fell back to the app art. One line, plus a test.",
                 "✔ 8.9.191:  the USB wallpaper feature is set aside until it is tried on the TV. Game Mode now saves an input's choice correctly (the save waits for the read), and the Vetro port check is app.version only.",
                 "✔ 8.9.190:  the defects 189 shipped are fixed: Game Mode per input now really remembers (key from type/number, read before the command, the HDMI switch is the master), USB pictures copy correctly and all of them with the ones beyond twelve deleted, and the Vetro port ladder keeps a port only after proving it is Vetro and goes back to 8099.",
