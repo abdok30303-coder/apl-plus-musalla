@@ -288,6 +288,8 @@ window.APL_LANG_FR = {
  "AirPlay and iPhone": "AirPlay et iPhone",
  "Brightness": "Luminosité",
  "Quran Radio": "Radio du Coran",
+ "Recitations": "Récitations",
+ "OK: the reciters, recordings, surahs and stations of Tilawah": "OK : les récitateurs, les enregistrements, les sourates et les radios de Tilawah",
  "Playing": "Lecture en cours",
  "Stopped": "Arrêtée",
  "Next prayer": "Prochaine prière",

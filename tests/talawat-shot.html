@@ -1,0 +1,34 @@
+<!doctype html><html dir="rtl"><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#101010;height:1080px;font-family:"Noto Naskh Arabic","Segoe UI",sans-serif}</style>
+</head><body>
+<script>
+/* A harness for the تلاوات مختارة page: a stub APL, the real js/talawat.js, the real API. */
+var H = (location.hash || "#reciters").slice(1);
+window.APL = {
+    lang: H.indexOf("en") >= 0 ? "en" : "ar",
+    KEY: { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, RETURN: 10009, ESC: 27, BACKSPACE: 8, MEDIA_PLAY_PAUSE: 10252 },
+    digits: function (s) { return String(s); },
+    toast: function () {},
+    t: function (s) { return s; },
+    tx: function (s) { return s; },
+    qr: { canvas: function (text, px) {
+        var c = document.createElement("canvas"); c.width = px; c.height = px;
+        var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, px, px);
+        x.fillStyle = "#000"; x.font = "11px monospace";
+        for (var i = 0; i < text.length; i++) { var v = text.charCodeAt(i); for (var b = 0; b < 8; b++) { if ((v >> b) & 1) x.fillRect((i * 8 + b) % (px - 12) + 6, (i * 3) % (px - 12) + 6, 6, 6); } }
+        return c;
+    } }
+};
+</script>
+<script src="../app/js/talawat.js"></script>
+<script>
+function k(c) { document.dispatchEvent(new KeyboardEvent("keydown", { keyCode: c, bubbles: true, cancelable: true })); }
+APL.talawat.open();
+if (H.indexOf("author") >= 0) { setTimeout(function () { k(13); }, 4000); }        /* OK on the first reciter */
+if (H.indexOf("surahs") >= 0) { k(50); }                                          /* 2 = the surahs tab */
+if (H.indexOf("stations") >= 0) { k(51); }
+if (H.indexOf("live") >= 0) { k(52); }
+if (H.indexOf("about") >= 0) { k(53); }
+if (H.indexOf("letters") >= 0) { k(38); k(39); k(39); }
+</script>
+</body></html>

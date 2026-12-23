@@ -1,0 +1,139 @@
+/* node tests/talawat-page.test.js - "تلاوات مختارة" (js/talawat.js): the page opens on a stub document, its five tabs
+   are built, the remote's keys do not throw, and closing takes the page and its key handler away. Then the source
+   checks: it reads only Tilawah's own API, it keeps the reciter snapshot whole (346, no duplicates), the prayer page
+   opens it lazily, the media keys work, and the audio is stopped when the page closes. */
+"use strict";
+var fs = require("fs"), path = require("path"), assert = require("assert");
+var app = path.join(__dirname, "..", "app");
+function read(f) { return fs.readFileSync(path.join(app, "js", f), "utf8"); }
+function readData(f) { return fs.readFileSync(path.join(app, "data", f), "utf8"); }
+
+/* ---------- a small document: enough for the page, nothing more ---------- */
+function mkEl(tag) {
+    var e = {
+        tagName: String(tag || "div").toUpperCase(), className: "", _html: "", textContent: "", style: {}, children: [], parentNode: null,
+        _on: {}, __run: null
+    };
+    e.classList = {
+        add: function (c) { if (!e.classList.contains(c)) e.className = (e.className ? e.className + " " : "") + c; },
+        remove: function (c) { e.className = e.className.split(/\s+/).filter(function (x) { return x && x !== c; }).join(" "); },
+        contains: function (c) { return e.className.split(/\s+/).indexOf(c) >= 0; },
+        toggle: function (c, on) { if (on === undefined) on = !e.classList.contains(c); if (on) e.classList.add(c); else e.classList.remove(c); }
+    };
+    Object.defineProperty(e, "innerHTML", {
+        get: function () { return e._html; },
+        set: function (v) { e._html = String(v); e.textContent = String(v); e.children = []; }
+    });
+    e.appendChild = function (c) { c.parentNode = e; e.children.push(c); return c; };
+    e.removeChild = function (c) { e.children = e.children.filter(function (x) { return x !== c; }); c.parentNode = null; return c; };
+    e.addEventListener = function (k, fn) { (e._on[k] = e._on[k] || []).push(fn); };
+    e.removeEventListener = function (k, fn) { e._on[k] = (e._on[k] || []).filter(function (x) { return x !== fn; }); };
+    e.setAttribute = function () {};
+    e.getAttribute = function () { return null; };
+    e.getBoundingClientRect = function () { return { left: 0, right: 10, top: 0, bottom: 10, width: 10, height: 10 }; };
+    e.querySelector = function () { return null; };
+    e.closest = function () { return null; };
+    return e;
+}
+var doc = {
+    head: mkEl("head"), body: mkEl("body"), _on: {}, _byId: {},
+    createElement: function (t) { return mkEl(t); },
+    createTextNode: function (t) { var e = mkEl("#text"); e.textContent = String(t); return e; },
+    getElementById: function (id) { return doc._byId[id] || null; },
+    addEventListener: function (k, fn) { (doc._on[k] = doc._on[k] || []).push(fn); },
+    removeEventListener: function (k, fn) { doc._on[k] = (doc._on[k] || []).filter(function (x) { return x !== fn; }); }
+};
+/* the style node the page injects is found by id next time */
+doc.head.appendChild = function (c) { c.parentNode = doc.head; doc.head.children.push(c); if (c.id) doc._byId[c.id] = c; return c; };
+
+function XHR() { this.open = function () {}; this.send = function () {}; this.setRequestHeader = function () {}; }
+var win = {
+    document: doc, localStorage: { _d: {}, getItem: function (k) { return this._d[k] === undefined ? null : this._d[k]; },
+        setItem: function (k, v) { this._d[k] = String(v); }, removeItem: function (k) { delete this._d[k]; } },
+    XMLHttpRequest: XHR, setTimeout: setTimeout, clearTimeout: clearTimeout, setInterval: function () { return 0; }, clearInterval: function () {},
+    addEventListener: function () {}, getComputedStyle: function () { return {}; }
+};
+win.window = win;
+win.APL = {
+    lang: "ar",
+    KEY: { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, RETURN: 10009, ESC: 27, BACKSPACE: 8 },
+    digits: function (s) { return String(s); }, toast: function () {}, t: function (s) { return s; }, tx: function (s) { return s; },
+    qr: { canvas: function () { return null; } }
+};
+new Function("window", "document", "XMLHttpRequest", "localStorage", "setTimeout", "clearTimeout", "setInterval", "clearInterval",
+    read("talawat.js"))(win, doc, XHR, win.localStorage, setTimeout, clearTimeout, win.setTimeout, win.clearInterval);
+
+var P = win.APL.talawat;
+assert.ok(P, "APL.talawat exists");
+assert.strictEqual(typeof P.open, "function", "open()");
+assert.strictEqual(typeof P.close, "function", "close()");
+
+/* ---------- it opens: five tabs, a loading line, and a key handler on the document ---------- */
+P.open();
+assert.ok(P.isOpen(), "the page is open");
+assert.strictEqual(doc.body.children.length, 1, "one page node on the body");
+var box = doc.body.children[0];
+assert.strictEqual(box.className.indexOf("tlw-box"), 0, "the page node is the box");
+assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
+var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
+assert.ok(tabs, "a tab strip");
+assert.strictEqual(tabs.children.length, 5, "five tabs: reciters, surahs, stations, live, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["القراء", "السور", "الإذاعات", "البث المباشر", "عن الصفحة"]);
+var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
+assert.ok(letters && letters.children.length === 29, "the letter strip: 28 letters and All");
+assert.strictEqual(doc._on.keydown.length, 1, "one key handler while the page is open");
+
+/* ---------- the remote: every key the page uses, none of them throws ---------- */
+var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 40, 38, 10252, 415];
+keys.forEach(function (c) {
+    doc._on.keydown[0]({ keyCode: c, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
+});
+assert.ok(P.isOpen(), "still open after the keys");
+
+/* ---------- closing takes the page and the handler away ---------- */
+P.close();
+assert.strictEqual(P.isOpen(), false, "closed");
+assert.strictEqual(doc.body.children.length, 0, "the node is gone");
+assert.strictEqual(doc._on.keydown.length, 0, "the key handler is removed");
+P.open(); P.close();
+assert.strictEqual(doc.body.children.length, 0, "a second open/close is clean too");
+
+/* ---------- the source: one content source, the site's own API ---------- */
+var s = read("talawat.js");
+assert.ok(s.indexOf('https://tilawah.net/api/v1') >= 0, "reads the public API");
+var hosts = (s.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(function (h) { return h.replace(/^https?:\/\//, "").toLowerCase(); });
+var allowed = { "tilawah.net": 1, "play.google.com": 1 };   /* the API, and the two apps' store pages on the About tab */
+hosts.forEach(function (h) { assert.ok(allowed[h], "no other host than the site and the store: " + h); });
+assert.ok(/\.m3u8/.test(s), "an HLS playlist is recognised");
+assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}stopAudio\(\)/.test(s), "closing stops the audio");
+assert.ok(s.indexOf("10252") >= 0 && s.indexOf("415") >= 0, "the remote's play/pause keys are handled");
+assert.ok(/setAttribute\("dir", ar\(\) \? "rtl"/.test(s), "right to left for Arabic");
+assert.ok(/CK \+ k/.test(s) && /TTL/.test(s), "the catalogs are cached with a lifetime");
+assert.ok(/addEventListener\("keydown", handler, true\)/.test(s) && /removeEventListener\("keydown", handler, true\)/.test(s), "one capture handler, added and removed");
+
+/* ---------- the reciter snapshot: all of them, once each ---------- */
+var snap = JSON.parse(readData("talawat-authors.json"));
+assert.strictEqual(snap.authors.length, 346, "346 reciters in the snapshot");
+var seen = {}, dupes = 0;
+snap.authors.forEach(function (a) {
+    assert.ok(a.s && /^[a-z0-9-]+$/.test(a.s), "a slug: " + a.s);
+    assert.ok(a.n && a.n.length > 1, "a name for " + a.s);
+    if (seen[a.s]) dupes++;
+    seen[a.s] = 1;
+});
+assert.strictEqual(dupes, 0, "no slug twice");
+assert.ok(snap.authors.filter(function (a) { return a.c === 114; }).length >= 40, "the complete-mushaf reciters are in it");
+
+/* ---------- the prayer page opens it lazily, from its own button ---------- */
+var pp = read("prayer-page.js");
+assert.ok(/function openTalawat\(\) \{ openLazyWin\("talawat", "js\/talawat\.js"\); \}/.test(pp), "openLazyWin('talawat', 'js/talawat.js')");
+assert.ok(/actBtn\("talawat",/.test(pp), "a button in the Listen row");
+assert.ok(/talawat: ic\(/.test(pp), "its own icon");
+assert.ok(!/scripts\.push\("js\/talawat\.js"\)/.test(pp), "not added to the eager bundle");
+
+/* ---------- French: the two new labels are translated ---------- */
+var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
+assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
+assert.ok(fr.indexOf("OK: the reciters, recordings, surahs and stations of Tilawah") >= 0, "French for its hint");
+
+console.log("ok   talawat page: opens, five tabs, keys, closes; 346 reciters; lazy-loaded");

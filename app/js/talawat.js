@@ -1,0 +1,873 @@
+/* ============================================================
+   talawat.js — "تلاوات مختارة" (Selected recitations), a page of the Prayer and Quran page.
+
+   It plays the content of شبكة تلاوة (tilawah.net) inside the launcher: the same content its
+   Android app carries — the reciters (346), every recording of theirs, the 114 surahs with
+   their recordings, the radio stations, the live channels, and each reciter's complete
+   mushafs. Nothing is invented and nothing is copied: the page reads the site's own public
+   API (api/v1, CORS *), streams the audio from its storage, and keeps only the lists on the
+   TV so a second open is instant.
+
+   Light on purpose: lazy-loaded by prayer-page.js, one page of a list at a time, no images in
+   the rows, no library, no work per frame. The remote only: arrows, OK, Back, digits 1-5 for
+   the tabs, ⏯ for play/pause. Arabic / English follow APL.lang (French through APL.tx).
+   ============================================================ */
+(function (global) {
+    "use strict";
+    var APL = global.APL;
+    if (!APL) return;
+    var ar = function () { return APL.lang === "ar"; };
+    function TX(s) { return APL.tx ? APL.tx(s) : s; }          /* French: the English text is the key into lang-fr.js */
+    function T(a, e) { return ar() ? a : TX(e); }
+    function dg(x) { return APL.digits ? APL.digits(String(x)) : String(x); }
+    function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+    function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return c === "&" ? "&amp;" : (c === "<" ? "&lt;" : (c === ">" ? "&gt;" : "&quot;")); }); }
+
+    var API = "https://tilawah.net/api/v1";
+    var CK = "apl.talawat.v1.";             /* the catalogs kept on the TV */
+    var TTL = 7 * 24 * 3600 * 1000;         /* a week: the lists move slowly, and an old list is better than none */
+
+    /* ---------- the cache ---------- */
+    function cacheGet(k) {
+        try {
+            var raw = global.localStorage.getItem(CK + k);
+            if (!raw) return null;
+            var o = JSON.parse(raw);
+            if (!o || typeof o !== "object" || !o.t || !("d" in o)) return null;
+            if (Date.now() - o.t > TTL) return null;
+            return o.d;
+        } catch (e) { return null; }
+    }
+    function cacheSet(k, d) {
+        try { global.localStorage.setItem(CK + k, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+    }
+
+    /* ---------- the network: one GET, JSON, bounded ---------- */
+    function get(path, cb) {
+        var x = new XMLHttpRequest(), done = false;
+        function fin(ok, data) { if (done) return; done = true; cb(!!ok, data || null); }
+        try {
+            x.open("GET", API + path, true);
+            x.timeout = 15000;
+            x.onload = function () {
+                if (x.status >= 200 && x.status < 300) { try { fin(true, JSON.parse(x.responseText)); } catch (e) { fin(false); } }
+                else fin(false);
+            };
+            x.onerror = function () { fin(false); };
+            x.ontimeout = function () { fin(false); };
+            x.send();
+        } catch (e) { fin(false); }
+    }
+
+    /* ---------- the state ---------- */
+    var box, headT, headS, tabsEl, bodyEl, footEl, nowEl, nowBar, nowTxt, nowSub, nowTime, nowFill, listEl, letterEl, handler;
+    var st = null;
+    var D = { authors: null, surahs: null, stations: null, live: null };   /* the catalogs, once loaded */
+    var AUTH_META = null;
+    var VIEW = null;                        /* the reciter / surah page open on top of the tab */
+    var audio = null, audioKind = "", audioUrl = "", tick = 0, playing = false;
+
+    var TABS = [
+        { id: "reciters", ar: "القراء", en: "Reciters" },
+        { id: "surahs", ar: "السور", en: "Surahs" },
+        { id: "stations", ar: "الإذاعات", en: "Stations" },
+        { id: "live", ar: "البث المباشر", en: "Live" },
+        { id: "about", ar: "عن الصفحة", en: "About" }
+    ];
+    var LETTERS = ["ا", "ب", "ت", "ث", "ج", "ح", "خ", "د", "ذ", "ر", "ز", "س", "ش", "ص", "ض", "ط", "ظ", "ع", "غ", "ف", "ق", "ك", "ل", "م", "ن", "ه", "و", "ي"];
+
+    function normName(s) {
+        var t = String(s || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").replace(/\s+/g, " ").trim();
+        t = t.replace(/^ال/, "");
+        t = t.charAt(0).replace(/[أإآٱ]/, "ا").replace(/[ىئ]/, "ي").replace(/ؤ/, "و").replace(/ة/, "ه");
+        return t;
+    }
+    function letterOf(name) { var c = normName(name); return LETTERS.indexOf(c) >= 0 ? c : ""; }
+
+    /* ---------- the CSS (injected once) ---------- */
+    var CSS = ".tlw-box{position:fixed;left:90px;top:40px;right:90px;bottom:40px;z-index:9000;display:flex;flex-direction:column;box-sizing:border-box;" +
+        "padding:26px 44px 18px;border-radius:34px;border:2px solid rgba(255,211,107,.28);color:#fff;" +
+        "background:linear-gradient(180deg,#2a2320 0%,#1d1815 55%,#141110 100%);box-shadow:0 30px 80px rgba(0,0,0,.6)}" +
+        ".tlw-box *{box-sizing:border-box}" +
+        ".tlw-head{flex:none;display:flex;align-items:baseline;gap:22px}" +
+        ".tlw-head h1{margin:0;font-size:44px;font-weight:800;color:#ffd36b;letter-spacing:.5px}" +
+        ".tlw-head p{margin:0;font-size:24px;opacity:.68}" +
+        ".tlw-tabs{flex:none;display:flex;gap:12px;margin:16px 0 10px}" +
+        ".tlw-tab{padding:9px 26px;border-radius:20px;font-size:26px;font-weight:700;background:rgba(255,255,255,.07);border:3px solid transparent;white-space:nowrap}" +
+        ".tlw-tab.is-on{background:rgba(255,211,107,.16);border-color:rgba(255,211,107,.55);color:#ffd36b}" +
+        ".tlw-tab.is-focused{border-color:#ffd36b;color:#ffd36b}" +
+        ".tlw-let.is-focused{border-color:#ffd36b;color:#ffd36b}" +
+        ".tlw-letters{flex:none;display:flex;gap:7px;margin:0 0 10px;flex-wrap:nowrap;overflow:hidden}" +
+        ".tlw-let{min-width:40px;text-align:center;padding:4px 8px;border-radius:14px;font-size:23px;background:rgba(255,255,255,.05);border:3px solid transparent}" +
+        ".tlw-let.is-on{background:rgba(255,211,107,.18);border-color:rgba(255,211,107,.5);color:#ffd36b}" +
+        ".tlw-list{flex:1;overflow:hidden;position:relative}" +
+        ".tlw-row{display:flex;align-items:center;gap:16px;padding:7px 18px;margin:0 0 7px;border-radius:18px;background:rgba(255,255,255,.055);border:3px solid transparent;font-size:26px}" +
+        ".tlw-row.is-focused{background:rgba(255,211,107,.18);border-color:rgba(255,211,107,.7)}" +
+        ".tlw-mono{flex:none;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#ffd36b;background:rgba(255,211,107,.12);border:2px solid rgba(255,211,107,.3)}" +
+        ".tlw-main{flex:1;min-width:0}" +
+        ".tlw-name{display:block;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".tlw-sub{display:block;font-size:20px;line-height:1.3;margin-top:3px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}" +
+        ".tlw-side{flex:none;font-size:22px;opacity:.7;direction:ltr;unicode-bidi:isolate}" +
+        ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
+        ".tlw-badge{flex:none;font-size:19px;font-weight:800;padding:3px 12px;border-radius:12px;background:rgba(255,80,80,.22);color:#ff9d9d}" +
+        ".tlw-note{font-size:22px;opacity:.7;padding:14px 20px}" +
+        ".tlw-now{position:relative;flex:none;display:flex;align-items:center;gap:16px;margin-top:10px;padding:10px 20px;border-radius:18px;background:rgba(255,211,107,.08);border:2px solid rgba(255,211,107,.22);min-height:64px}" +
+        ".tlw-now.is-off{display:none}" +
+        ".tlw-now__ico{flex:none;font-size:24px;color:#ffd36b;width:26px;text-align:center}" +
+        ".tlw-now__txt{flex:1;min-width:0}" +
+        ".tlw-now__t{display:block;font-size:25px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".tlw-now__s{display:block;font-size:20px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".tlw-now__time{flex:none;font-size:21px;direction:ltr;unicode-bidi:isolate;opacity:.8}" +
+        ".tlw-bar{position:absolute;left:0;right:0;bottom:-1px;height:4px;border-radius:2px;background:rgba(255,255,255,.1)}" +
+        ".tlw-bar b{display:block;height:100%;width:0;border-radius:2px;background:#ffd36b}" +
+        ".tlw-foot{flex:none;margin-top:8px;font-size:21px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".tlw-qr{display:flex;gap:40px;margin-top:8px}" +
+        ".tlw-qr__c{text-align:center}" +
+        ".tlw-qr__c canvas{display:block;background:#fff;border-radius:14px;padding:8px}" +
+        ".tlw-qr__c span{display:block;margin-top:8px;font-size:21px;opacity:.8}" +
+        ".tlw-about p{font-size:24px;line-height:1.6;margin:6px 0;opacity:.85}" +
+        ".tlw-about b{color:#ffd36b}" +
+        "body.perf .tlw-box{background:#1b1715}";
+
+    function ensureCss() { if (document.getElementById("tlw-css")) return; var s = el("style"); s.id = "tlw-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
+
+    /* ---------- helpers on the list ---------- */
+    function clearList() { listEl.innerHTML = ""; }
+    function note(txt) { var d = el("div", "tlw-note", esc(txt)); listEl.appendChild(d); return d; }
+    function mmss(sec) {
+        sec = Math.max(0, Math.round(sec || 0));
+        var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        function p2(n) { return (n < 10 ? "0" : "") + n; }
+        return (h ? h + ":" + p2(m) : m) + ":" + p2(s);
+    }
+    function count(n) { return dg(n) + "\u00A0" + T("تسجيل", "recordings"); }
+
+    /* ---------- focus ---------- */
+    function items() { return st && st.items ? st.items : []; }
+    function focusTab(i) {
+        var tabs = tabsEl.children;
+        st.tab = Math.max(0, Math.min(tabs.length - 1, i));
+        for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle("is-focused", j === st.tab);
+        keepInView(tabs[st.tab], tabsEl);
+    }
+    function keepInView(e, host) {
+        if (!e || !host) return;
+        var er = e.getBoundingClientRect(), hr = host.getBoundingClientRect();
+        if (er.top < hr.top) host.scrollTop -= hr.top - er.top + 8;
+        else if (er.bottom > hr.bottom) host.scrollTop += er.bottom - hr.bottom + 8;
+        else if (host === listEl && er.top - hr.top < 0) host.scrollTop += er.top - hr.top;
+    }
+    function focusItem(i) {
+        var l = items();
+        if (!l.length) return;
+        st.f = Math.max(0, Math.min(l.length - 1, i));
+        for (var j = 0; j < l.length; j++) l[j].classList.toggle("is-focused", j === st.f);
+        keepInView(l[st.f], listEl);
+        if (st.f >= l.length - 2) moreIfNeeded();
+        paintFoot();
+    }
+    /* the end of a page asks for the next one: one page at a time, never the whole list */
+    function moreIfNeeded() {
+        if (!st || !st.more) return;
+        if (st.f >= items().length - 2) { var m = st.more; st.more = null; m(); }
+    }
+    function focusLetter(i) {
+        var ls = letterEl.children;
+        st.lf = Math.max(0, Math.min(ls.length - 1, i));
+        for (var j = 0; j < ls.length; j++) ls[j].classList.toggle("is-focused", j === st.lf);
+    }
+
+    /* ---------- the tabs ---------- */
+    function buildTabs() {
+        tabsEl.innerHTML = "";
+        TABS.forEach(function (t, i) {
+            var b = el("div", "tlw-tab", esc(T(t.ar, t.en)));
+            b.setAttribute("data-tab", t.id);
+            b.addEventListener("click", function () { st.zone = 0; openTab(t.id, i); });
+            tabsEl.appendChild(b);
+        });
+    }
+
+    /* ---------- playing ---------- */
+    function stopAudio() {
+        if (tick) { clearInterval(tick); tick = 0; }
+        if (audio) {
+            try { audio.pause(); } catch (e) {}
+            try { audio.removeAttribute("src"); audio.load(); } catch (e) {}
+            if (audio.parentNode) audio.parentNode.removeChild(audio);
+        }
+        audio = null; audioKind = ""; audioUrl = ""; playing = false;
+        if (nowEl) nowEl.classList.add("is-off");
+    }
+    /* An MP3 / icecast stream plays in an <audio>; an HLS playlist (.m3u8) goes in a <video>
+       element, the only place a Tizen screen may play it natively. If it cannot, the bar says
+       so in plain words instead of looking stuck. */
+    function playUrl(url, title, sub) {
+        if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
+        if (url === audioUrl && audio) { toggle(); return; }
+        stopAudio();
+        audioUrl = url;
+        var hls = /\.m3u8(\?|$)/i.test(url);
+        audioKind = hls ? "hls" : "audio";
+        audio = document.createElement(hls ? "video" : "audio");
+        audio.setAttribute("playsinline", "");
+        /* both kinds sit in the DOM, 2px in a corner: some screens only play a media element that is in the document */
+        audio.style.cssText = "position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none";
+        document.body.appendChild(audio);
+        audio.preload = "auto";
+        audio.volume = 1;
+        audio.addEventListener("playing", function () { playing = true; paintNow(); });
+        audio.addEventListener("pause", function () { playing = false; paintNow(); });
+        audio.addEventListener("error", function () { failed(); });
+        audio.addEventListener("ended", function () { playing = false; paintNow(); });
+        audio.addEventListener("timeupdate", function () { paintTime(); });
+        nowTxt.textContent = title || "";
+        nowSub.textContent = sub || "";
+        nowEl.classList.remove("is-off");
+        nowEl.classList.toggle("is-hls", hls);
+        paintNow();
+        try { var p = audio.play(); if (p && p.catch) p.catch(function () { failed(); }); } catch (e) { failed(); }
+        if (tick) clearInterval(tick);
+        tick = setInterval(paintTime, 1000);
+        markPlaying();
+    }
+    function failed() {
+        if (!audio) return;
+        playing = false;
+        nowTxt.textContent = T("تعذّر تشغيل ده على التلفزيون", "This one cannot play on the TV");
+        nowSub.textContent = audioKind === "hls" ? T("البث بصيغة HLS، والتلفزيون مش بيفتحها من الصفحة", "It streams as HLS, which this screen does not open here") : T("جرّب تسجيلاً آخر", "Try another recording");
+        nowTime.textContent = "";
+        if (nowFill) nowFill.style.width = "0%";
+        paintNow();
+    }
+    function toggle() {
+        if (!audio) return;
+        try { if (audio.paused) { audio.play(); } else { audio.pause(); } } catch (e) {}
+    }
+    function paintNow() {
+        if (!nowEl) return;
+        (nowEl.__ico || nowEl).textContent = playing ? "\u25B6" : "\u2016";
+    }
+    function paintTime() {
+        if (!audio) return;
+        var d = audio.duration, c = audio.currentTime || 0;
+        if (isFinite(d) && d > 0) {
+            nowTime.textContent = mmss(c) + " / " + mmss(d);
+            if (nowFill) nowFill.style.width = Math.min(100, Math.round(c * 100 / d)) + "%";
+        } else {
+            nowTime.textContent = mmss(c);
+            if (nowFill) nowFill.style.width = "0%";
+        }
+    }
+    function markPlaying() {
+        var l = items(), i;
+        for (i = 0; i < l.length; i++) {
+            var on = l[i].__url && l[i].__url === audioUrl;
+            l[i].classList.toggle("is-playing", !!on);
+        }
+    }
+
+    /* ---------- the catalogs ---------- */
+    /* The reciters: the app's own list pages 36 at a time and leaves 52 out (the ones that only
+       carry a complete mushaf), so the page keeps a snapshot of all 346 beside it
+       (data/talawat-authors.json, built from the site's sitemap) and merges the two by slug.
+       The snapshot draws at once, the live list corrects it in the background. */
+    var AUTH_SRC = { bundled: null, api: null };
+    var SORT_RANK = (function () {
+        var o = {}, L = LETTERS.join("");
+        for (var i = 0; i < L.length; i++) o[L.charAt(i)] = i + 1;
+        return o;
+    })();
+    function sortName(s) {
+        return String(s || "").replace(/[\u064B-\u0652\u0670\u0640\u0640]/g, "").replace(/\s+/g, " ")
+            .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
+            .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647").trim();
+    }
+    function sortKey(name) {
+        var n = sortName(name), k = "", i, r;
+        for (i = 0; i < n.length; i++) {
+            r = SORT_RANK[n.charAt(i)];
+            k += (r === undefined ? "\uFFFF" : ("000" + r).slice(-3));
+        }
+        return k + "|" + n;
+    }
+    function mergeAuthors() {
+        var by = {}, k, out = [];
+        (AUTH_SRC.bundled || []).forEach(function (a) { by[a.s] = { slug: a.s, name: a.n, audios_count: a.c || 0 }; });
+        (AUTH_SRC.api || []).forEach(function (a) { by[a.slug] = { slug: a.slug, name: a.name, audios_count: a.audios_count || 0, photo: a.photo }; });
+        for (k in by) if (Object.prototype.hasOwnProperty.call(by, k)) out.push(by[k]);
+        out.sort(function (a, b) { var ka = sortKey(a.name), kb = sortKey(b.name); return ka < kb ? -1 : (ka > kb ? 1 : 0); });
+        return out;
+    }
+    function loadBundled(done) {
+        if (AUTH_SRC.bundled) { done(true); return; }
+        var x = new XMLHttpRequest(), settled = false;
+        function fin(ok, d) {
+            if (settled) return; settled = true;
+            if (ok && d && d.authors && d.authors.length) AUTH_SRC.bundled = d.authors;
+            done(!!(AUTH_SRC.bundled));
+        }
+        try {
+            x.open("GET", "data/talawat-authors.json", true);
+            x.timeout = 10000;
+            x.onload = function () { if (x.status === 200 || x.status === 0) { try { fin(true, JSON.parse(x.responseText)); } catch (e) { fin(false); } } else fin(false); };
+            x.onerror = function () { fin(false); };
+            x.ontimeout = function () { fin(false); };
+            x.send();
+        } catch (e) { fin(false); }
+    }
+    function refreshAuthors() {
+        if (AUTH_SRC.api && AUTH_SRC.api.length) return;
+        var cached = cacheGet("authors");
+        if (cached && cached.length) { AUTH_SRC.api = cached; D.authors = mergeAuthors(); repaintReciters(); return; }
+        get("/authors?page=1", function (ok, d) {
+            if (!ok || !d || !d.data) return;
+            var list = d.data.slice(), last = (d.meta && d.meta.last_page) || 1, left = last - 1;
+            if (!left) { AUTH_SRC.api = list; D.authors = mergeAuthors(); cacheSet("authors", list); repaintReciters(); return; }
+            for (var p = 2; p <= last; p++) {
+                (function (page) {
+                    get("/authors?page=" + page, function (ok2, d2) {
+                        if (ok2 && d2 && d2.data) list = list.concat(d2.data);
+                        left--;
+                        if (left <= 0) { AUTH_SRC.api = list; D.authors = mergeAuthors(); cacheSet("authors", list); repaintReciters(); }
+                    });
+                })(p);
+            }
+        });
+    }
+    /* the list is redrawn only while the reader is still on the reciters tab, at the top */
+    function repaintReciters() {
+        if (!box || !st || VIEW || st.tabId !== "reciters") return;
+        if (st.f > 0) return;
+        drawReciters();
+        focusItem(0);
+    }
+    function loadAuthors(done) {
+        if (D.authors && D.authors.length) { done(true); return; }
+        loadBundled(function (ok) {
+            if (AUTH_SRC.bundled) D.authors = mergeAuthors();
+            done(!!(D.authors && D.authors.length));
+            refreshAuthors();
+        });
+    }
+    function loadSimple(name, path, done) {
+        if (D[name]) { done(true); return; }
+        var cached = cacheGet(name);
+        if (cached) { D[name] = cached; done(true); return; }
+        get(path, function (ok, d) {
+            if (!ok || !d) { done(false); return; }
+            D[name] = d;
+            cacheSet(name, d);
+            done(true);
+        });
+    }
+
+    /* ---------- the reciters list ---------- */
+    function drawReciters() {
+        var all = D.authors || [];
+        var letter = st.letter || "";
+        var list = letter ? all.filter(function (a) { return letterOf(a.name) === letter; }) : all;
+        clearList();
+        st.items = [];
+        st.more = null;
+        if (!all.length) { note(T("جارٍ تحميل القراء…", "Loading the reciters…")); return; }
+        if (!list.length) { note(T("مفيش قارئ بالحرف ده", "No reciter with this letter")); return; }
+        list.forEach(function (a) { addReciterRow(a); });
+        st.footNote = dg(list.length) + " " + T("قارئ", "reciters") + (letter ? " · " + letter : "");
+        paintFoot();
+    }
+    function addReciterRow(a) {
+        var row = el("div", "tlw-row",
+            '<span class="tlw-mono">' + esc(normName(a.name).charAt(0) || "?") + "</span>" +
+            '<span class="tlw-main"><span class="tlw-name">' + esc(a.name) + "</span>" +
+            '<span class="tlw-sub">' + (a.audios_count ? esc(count(a.audios_count)) : T("افتح قائمة تسجيلاته", "Open his recordings")) + "</span></span>" +
+            '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+        var run = function () { openAuthor(a); };
+        row.addEventListener("click", run);
+        row.__run = run;
+        listEl.appendChild(row);
+        st.items.push(row);
+    }
+
+    /* the small header row of a reciter or a surah page: a monogram, the name, and a line kept for the counts */
+    function headRow(mono, name, sub) {
+        var row = el("div", "tlw-row");
+        row.style.background = "rgba(255,211,107,.08)";
+        row.appendChild(el("span", "tlw-mono", esc(mono)));
+        var main = el("span", "tlw-main");
+        main.appendChild(el("span", "tlw-name", esc(name)));
+        var s2 = el("span", "tlw-sub", esc(sub || ""));
+        main.appendChild(s2);
+        row.appendChild(main);
+        row.__sub = s2;
+        return row;
+    }
+    /* ---------- one reciter ---------- */
+    function openAuthor(a) {
+        if (letterEl) letterEl.style.display = "none";
+        VIEW = { kind: "author", a: a, audios: [], page: 0, last: 1, total: 0, mushafs: [], done: false };
+        drawAuthor();
+    }
+    function drawAuthor() {
+        var v = VIEW;
+        clearList();
+        st.items = [];
+        st.zone = 2; st.f = 0;
+        var head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, T("تسجيلاته في شبكة تلاوة", "His recordings on Tilawah"));
+        listEl.appendChild(head);
+        st.head = head;
+        note(T("جارٍ تحميل التسجيلات…", "Loading the recordings…"));
+        st.loading = true;
+        get("/authors/" + encodeURIComponent(v.a.slug), function (ok, d) {
+            if (!box || !VIEW || VIEW !== v) return;
+            st.loading = false;
+            if (!ok || !d || !d.author) { clearList(); note(T("تعذّر التحميل · OK للمحاولة تاني", "Couldn't load · OK to retry")); st.retry = function () { drawAuthor(); }; st.items = []; return; }
+            v.total = (d.audios_meta && d.audios_meta.total) || (d.audios || []).length;
+            v.last = (d.audios_meta && d.audios_meta.last_page) || 1;
+            v.page = 1;
+            v.audios = d.audios || [];
+            v.muratal = d.muratal_rewayat || [];
+            v.mujawad = d.mujawad_rewayat || [];
+            paintAuthor();
+            loadMushafs(v);
+        });
+    }
+    function paintAuthor() {
+        var v = VIEW;
+        clearList();
+        st.items = [];
+        listEl.appendChild(st.head);
+        if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.total) + " " + T("تسجيل", "recordings") + (v.muratal && v.muratal.length ? " · " + T("مصاحف كاملة", "complete mushafs") : "");
+        /* the complete mushafs the site offers for this reciter (a rewaya and a type each) */
+        (v.mushafs || []).forEach(function (m) { addMushafRow(m); });
+        if (v.mushafs && v.mushafs.length) {
+            var sep = el("div", "tlw-note", esc(T("التسجيلات", "The recordings")));
+            listEl.appendChild(sep);
+        }
+        v.audios.forEach(function (a) { addAudioRow(a, null); });
+        if (v.page < v.last) { st.more = function () { loadAuthorPage(v); }; addMoreRow(); }
+        else st.more = null;
+        st.footNote = dg(v.total) + " " + T("تسجيل · OK للتشغيل", "recordings · OK to play");
+        paintFoot();
+    }
+    function loadAuthorPage(v) {
+        if (st.loading) return;
+        st.loading = true;
+        get("/authors/" + encodeURIComponent(v.a.slug) + "?page=" + (v.page + 1), function (ok, d) {
+            st.loading = false;
+            if (!box || VIEW !== v) return;
+            if (!ok || !d || !d.audios) { removeMoreRow(); st.more = null; return; }
+            v.page++;
+            var fresh = d.audios || [];
+            v.audios = v.audios.concat(fresh);
+            removeMoreRow();
+            fresh.forEach(function (a) { addAudioRow(a, null); });
+            if (v.page < v.last) { st.more = function () { loadAuthorPage(v); }; addMoreRow(); }
+            else st.more = null;
+            markPlaying();
+        });
+    }
+    function addMoreRow() {
+        removeMoreRow();
+        var r = el("div", "tlw-row", '<span class="tlw-main"><span class="tlw-name">' + esc(T("المزيد…", "More…")) + "</span></span>");
+        var run = function () { if (st.more) st.more(); };
+        r.addEventListener("click", run);
+        r.__run = run;
+        r.__more = true;
+        listEl.appendChild(r);
+        st.items.push(r);
+    }
+    function removeMoreRow() {
+        var l = st.items || [], keep = [];
+        for (var i = 0; i < l.length; i++) {
+            if (l[i].__more) { if (l[i].parentNode) l[i].parentNode.removeChild(l[i]); }
+            else keep.push(l[i]);
+        }
+        st.items = keep;
+    }
+    function addAudioRow(a, who) {
+        var url = a.url || a.original_url || "";
+        var parts = [];
+        if (who && who.name) parts.push(who.name);
+        if (a.surahs && a.surahs.length) parts.push(a.surahs.map(function (s) { return s.label || ""; }).filter(Boolean).join(" · "));
+        if (a.duration) parts.push(mmss(a.duration));
+        if (a.plays_count) parts.push(dg(a.plays_count) + " " + T("استماع", "plays"));
+        var row = el("div", "tlw-row",
+            '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || a.slug) + "</span>" +
+            '<span class="tlw-sub">' + esc(parts.join(" · ")) + "</span></span>" +
+            '<span class="tlw-side">' + (url ? "\u25B6" : "") + "</span>");
+        row.__url = url;
+        var run = function () { playUrl(url, a.title || "", who ? who.name : ""); markPlaying(); };
+        row.addEventListener("click", run);
+        row.__run = run;
+        listEl.appendChild(row);
+        st.items.push(row);
+    }
+    /* the complete mushafs of this reciter: the site's own list, per rewaya and type, each one a
+       downloadable archive. The TV cannot download a whole mushaf, so OK shows a QR to fetch it
+       on a phone. Nothing is streamed that the site does not stream. */
+    function loadMushafs(v) {
+        var jobs = [];
+        (v.muratal || []).forEach(function (r) { jobs.push({ rewaya: r.code, name: r.name, type: 0, label: T("مرتل", "Murattal") }); });
+        (v.mujawad || []).forEach(function (r) { jobs.push({ rewaya: r.code, name: r.name, type: 1, label: T("مجوّد", "Mujawwad") }); });
+        if (!jobs.length) return;
+        var left = jobs.length, got = [];
+        jobs.forEach(function (j) {
+            get("/mushafs?rewaya_id=" + j.rewaya + "&author=" + encodeURIComponent(v.a.slug) + "&type=" + j.type, function (ok, d) {
+                if (ok && d && d.data && d.data.length) {
+                    d.data.forEach(function (m) {
+                        got.push({ name: m.name, rewaya: j.name, label: j.label, link: m.download_link || "" });
+                    });
+                }
+                left--;
+                if (left === 0 && box && VIEW === v) {
+                    v.mushafs = got;
+                    if (st.f <= 0) { paintAuthor(); markPlaying(); }   /* only while the reader is still at the top */
+                }
+            });
+        });
+    }
+    function addMushafRow(m) {
+        var row = el("div", "tlw-row",
+            '<span class="tlw-main"><span class="tlw-name">' + esc(m.name) + "</span>" +
+            '<span class="tlw-sub">' + esc(T("مصحف كامل", "Complete mushaf") + " · " + m.rewaya + " · " + m.label) + "</span></span>" +
+            '<span class="tlw-badge" style="background:rgba(255,211,107,.18);color:#ffd36b">QR</span>');
+        row.style.background = "rgba(255,211,107,.06)";
+        var run = function () { openQr(m.name, T("امسح الكود تنزّل المصحف كامل على الموبايل", "Scan to download the whole mushaf on a phone"), m.link, VIEW && VIEW.a); };
+        row.addEventListener("click", run);
+        row.__run = run;
+        listEl.appendChild(row);
+        st.items.push(row);
+    }
+
+    /* ---------- one surah ---------- */
+    function openSurah(s) {
+        if (letterEl) letterEl.style.display = "none";
+        VIEW = { kind: "surah", s: s, audios: [], page: 0, last: 1, total: 0 };
+        drawSurah();
+    }
+    function drawSurah() {
+        var v = VIEW;
+        clearList(); st.items = []; st.zone = 2; st.f = 0;
+        var head = headRow(dg(v.s.id), v.s.name, dg(v.s.ayah) + " " + T("آية", "verses") + " · " + (v.s.revelation || ""));
+        listEl.appendChild(head);
+        st.head = head;
+        note(T("جارٍ تحميل التلاوات…", "Loading the recordings…"));
+        get("/surahs/" + v.s.id, function (ok, d) {
+            if (!box || VIEW !== v) return;
+            if (!ok || !d || !d.audios) { clearList(); note(T("تعذّر التحميل · OK للمحاولة تاني", "Couldn't load · OK to retry")); st.retry = function () { drawSurah(); }; st.items = []; return; }
+            v.total = (d.audios_meta && d.audios_meta.total) || (d.audios || []).length;
+            v.last = (d.audios_meta && d.audios_meta.last_page) || 1;
+            v.page = 1;
+            v.audios = d.audios || [];
+            paintSurah();
+        });
+    }
+    function paintSurah() {
+        var v = VIEW;
+        clearList(); st.items = [];
+        listEl.appendChild(st.head);
+        if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.total) + " " + T("تلاوة", "recordings") + " · " + (v.s.revelation || "");
+        v.audios.forEach(function (a) { addAudioRow(a, a.author || null); });
+        if (v.page < v.last) { st.more = function () { loadSurahPage(v); }; addMoreRow(); } else st.more = null;
+        st.footNote = dg(v.total) + " " + T("تلاوة · OK للتشغيل", "recordings · OK to play");
+        paintFoot();
+    }
+    function loadSurahPage(v) {
+        if (st.loading) return;
+        st.loading = true;
+        get("/surahs/" + v.s.id + "?page=" + (v.page + 1), function (ok, d) {
+            st.loading = false;
+            if (!box || VIEW !== v) return;
+            if (!ok || !d || !d.audios) { removeMoreRow(); st.more = null; return; }
+            v.page++;
+            var fresh = d.audios || [];
+            v.audios = v.audios.concat(fresh);
+            removeMoreRow();
+            fresh.forEach(function (a) { addAudioRow(a, a.author || null); });
+            if (v.page < v.last) { st.more = function () { loadSurahPage(v); }; addMoreRow(); } else st.more = null;
+            markPlaying();
+        });
+    }
+
+    /* ---------- the surahs tab ---------- */
+    function drawSurahs() {
+        clearList(); st.items = [];
+        if (!D.surahs) { note(T("جارٍ تحميل السور…", "Loading the surahs…")); return; }
+        var list = (D.surahs.data || D.surahs || []);
+        list.forEach(function (s) {
+            var row = el("div", "tlw-row",
+                '<span class="tlw-mono">' + dg(s.id) + "</span>" +
+                '<span class="tlw-main"><span class="tlw-name">' + esc(s.name) + "</span>" +
+                '<span class="tlw-sub">' + esc(dg(s.ayah) + " " + T("آية", "verses") + " · " + (s.revelation || "")) + "</span></span>" +
+                '<span class="tlw-side" style="text-align:center">' + dg(s.audios_count) + '<i style="display:block;font-style:normal;font-size:16px;opacity:.7">' + esc(T("تلاوة", "recordings")) + "</i></span>");
+            var run = function () { openSurah(s); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+        });
+        st.footNote = dg(list.length) + " " + T("سورة · OK لتلاواتها", "surahs · OK for its recordings");
+        paintFoot();
+    }
+
+    /* ---------- the stations and the live channels ---------- */
+    function drawStations() {
+        clearList(); st.items = [];
+        if (!D.stations) { note(T("جارٍ تحميل الإذاعات…", "Loading the stations…")); return; }
+        var list = (D.stations.data || D.stations || []);
+        list.forEach(function (s) {
+            var row = el("div", "tlw-row",
+                '<span class="tlw-mono">\u25CF</span>' +
+                '<span class="tlw-main"><span class="tlw-name">' + esc(s.name) + "</span>" +
+                '<span class="tlw-sub">' + esc(T("إذاعة مباشرة", "Live radio")) + "</span></span>" +
+                '<span class="tlw-badge">' + esc(T("مباشر", "LIVE")) + "</span>");
+            var run = function () { playUrl(s.link, s.name, T("إذاعة مباشرة", "Live radio")); markPlaying(); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+        });
+        st.footNote = dg(list.length) + " " + T("إذاعة · OK للتشغيل", "stations · OK to play");
+        paintFoot();
+    }
+    function drawLive() {
+        clearList(); st.items = [];
+        if (!D.live) { note(T("جارٍ تحميل البث…", "Loading the live channels…")); return; }
+        var list = (D.live.data || D.live || []);
+        list.forEach(function (s) {
+            var hls = /\.m3u8(\?|$)/i.test(s.stream_url || "");
+            var row = el("div", "tlw-row",
+                '<span class="tlw-mono">\u25CF</span>' +
+                '<span class="tlw-main"><span class="tlw-name">' + esc(s.name) + "</span>" +
+                '<span class="tlw-sub">' + esc(hls ? T("بث HLS", "HLS stream") : T("بث مباشر", "Live stream")) + "</span></span>" +
+                '<span class="tlw-badge">' + esc(T("مباشر", "LIVE")) + "</span>");
+            var run = function () { playUrl(s.stream_url, s.name, T("بث مباشر", "Live stream")); markPlaying(); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+        });
+        st.footNote = dg(list.length) + " " + T("قناة · OK للتشغيل", "channels · OK to play");
+        paintFoot();
+    }
+
+    /* ---------- about ---------- */
+    function drawAbout() {
+        clearList(); st.items = []; st.zone = 2; st.aboutMode = true;
+        var wrap = el("div", "tlw-about");
+        var stat = "";
+        if (D.home && D.home.stats) {
+            var s0 = D.home.stats;
+            stat = '<p style="font-size:30px;color:#ffd36b">' +
+                esc(dg(s0.authors_count) + " " + T("قارئ", "reciters") + " · " + dg(s0.audios_count) + " " + T("تسجيل", "recording") + " · " + dg(s0.stations_count) + " " + T("إذاعة", "stations")) +
+                "</p>";
+        }
+        wrap.innerHTML = stat +
+            "<p>" + esc(T("المحتوى كله من شبكة تلاوة (tilawah.net): نفس القراء والتسجيلات والسور والإذاعات اللي في تطبيقها.", "All the content is Tilawah's (tilawah.net): the same reciters, recordings, surahs and stations as in its app.")) + "</p>" +
+            "<p>" + esc(T("الصفحة بتحمّل القوائم مرة وتخزنها على التلفزيون، وبعد كده بتفتح بسرعة. الصوت بيتشغّل من الشبكة مباشرة، ومفيش أي حاجة بتتنزّل على الشاشة.", "The page loads the lists once and keeps them on the TV, so the next open is quick. The audio streams from the network; nothing is downloaded to the screen.")) + "</p>" +
+            "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>";
+        var qrs = el("div", "tlw-qr");
+        qrs.appendChild(qrCell("https://play.google.com/store/apps/details?id=net.tilawah.tilawah_mobile", T("تطبيق تلاوة", "Tilawah app")));
+        qrs.appendChild(qrCell("https://play.google.com/store/apps/details?id=com.minshawihighcouncil.minshawify", T("تطبيق المنشاوي", "Al-Minshawi app")));
+        qrs.appendChild(qrCell("https://tilawah.net", T("الموقع", "The site")));
+        wrap.appendChild(qrs);
+        listEl.appendChild(wrap);
+        paintFoot();
+    }
+    function qrCell(url, label) {
+        var c = el("div", "tlw-qr__c");
+        try {
+            if (APL.qr && APL.qr.canvas) { var cv = APL.qr.canvas(url, 190); if (cv) c.appendChild(cv); }
+        } catch (e) {}
+        c.appendChild(el("span", "", esc(label)));
+        return c;
+    }
+    function openQr(title, sub, url, back) {
+        if (letterEl) letterEl.style.display = "none";
+        VIEW = { kind: "qr", title: title, sub: sub, url: url, back: back || null };
+        clearList(); st.items = []; st.zone = 2;
+        var wrap = el("div", "tlw-about");
+        wrap.appendChild(el("p", "", "<b>" + esc(title) + "</b>"));
+        wrap.appendChild(el("p", "", esc(sub)));
+        var qrs = el("div", "tlw-qr");
+        var cell = el("div", "tlw-qr__c");
+        try { if (APL.qr && APL.qr.canvas && url) { var cv = APL.qr.canvas(url, 240); if (cv) cell.appendChild(cv); } } catch (e) {}
+        cell.appendChild(el("span", "", esc(T("امسح بالكاميرا", "Scan with the camera"))));
+        qrs.appendChild(cell);
+        wrap.appendChild(qrs);
+        wrap.appendChild(el("p", "", esc(url)));
+        listEl.appendChild(wrap);
+        st.footNote = T("رجوع", "Back");
+    }
+
+    /* ---------- opening a tab ---------- */
+    function openTab(id, idx) {
+        VIEW = null;
+        if (st) st.aboutMode = false;
+        st.tabId = id;
+        if (typeof idx === "number") focusTab(idx);
+        else { for (var i = 0; i < TABS.length; i++) if (TABS[i].id === id) focusTab(i); }
+        letterEl.style.display = id === "reciters" ? "" : "none";
+        if (id === "reciters") {
+            buildLetters();
+            drawReciters();
+            if (!D.authors) loadAuthors(function () { if (box && st.tabId === "reciters" && !VIEW) { drawReciters(); focusItem(0); } });
+        } else if (id === "surahs") {
+            drawSurahs();
+            if (!D.surahs) loadSimple("surahs", "/surahs", function (ok) { if (box && st.tabId === "surahs" && !VIEW) { if (ok) { drawSurahs(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل السور", "Couldn't load the surahs")); } } });
+        } else if (id === "stations") {
+            drawStations();
+            if (!D.stations) loadSimple("stations", "/stations", function (ok) { if (box && st.tabId === "stations" && !VIEW) { if (ok) { drawStations(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل الإذاعات", "Couldn't load the stations")); } } });
+        } else if (id === "live") {
+            drawLive();
+            if (!D.live) loadSimple("live", "/live-streams", function (ok) { if (box && st.tabId === "live" && !VIEW) { if (ok) { drawLive(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل البث", "Couldn't load the live channels")); } } });
+        } else {
+            drawAbout();
+            if (!D.home) loadSimple("home", "/home", function (ok) { if (ok && box && st.tabId === "about" && !VIEW) { drawAbout(); } });
+        }
+        st.f = 0;
+        paintFoot();
+    }
+    function buildLetters() {
+        letterEl.innerHTML = "";
+        var all = el("div", "tlw-let", esc(T("الكل", "All")));
+        all.addEventListener("click", function () { st.letter = ""; st.zone = 1; drawReciters(); focusItem(0); });
+        letterEl.appendChild(all);
+        LETTERS.forEach(function (L) {
+            var b = el("div", "tlw-let", L);
+            b.addEventListener("click", function () { st.letter = L; st.zone = 1; drawReciters(); focusItem(0); });
+            letterEl.appendChild(b);
+        });
+        var idx = st.letter ? LETTERS.indexOf(st.letter) + 1 : 0;
+        st.lf = idx < 0 ? 0 : idx;
+        for (var i = 0; i < letterEl.children.length; i++) letterEl.children[i].classList.toggle("is-focused", i === st.lf);
+    }
+
+    function paintFoot() {
+        if (!footEl || !st) return;
+        var v = VIEW;
+        if ((v && v.kind === "qr") || st.aboutMode) { footEl.textContent = T("رجوع للخروج", "Back to close"); return; }
+        var hint = T("OK اختيار · رجوع للخروج", "OK select · Back to close");
+        if (st.zone === 0) hint = T("OK يفتح التبويب · رجوع للخروج", "OK opens the tab · Back to close");
+        footEl.textContent = (st.footNote ? st.footNote + " · " : "") + hint;
+    }
+
+    /* ---------- the remote ---------- */
+    function onKey(e) {
+        var c = e.keyCode, K = APL.KEY || {};
+        if (!st) return;
+        if (c === 447 || c === 448 || c === 449) return;
+        e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        var now = Date.now();
+        if (e.repeat && st._lk === c && (!(c >= 37 && c <= 40) || now - st._lt < 170)) return;
+        st._lk = c; st._lt = now;
+
+        if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
+        if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
+            if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
+            if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
+            close(); return;
+        }
+        if (c >= 49 && c <= 53 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
+
+        var inTabs = st.zone === 0, inLetters = st.zone === 1, inList = st.zone === 2;
+        if (c === K.UP) {
+            if (inList) {
+                if (st.tabId === "reciters" && !VIEW) { st.zone = 1; focusLetter(st.lf); }
+                else { st.zone = 0; focusTab(st.tab); }
+                return;
+            }
+            if (inLetters) { st.zone = 0; focusTab(st.tab); return; }
+            return;
+        }
+        if (c === K.DOWN) {
+            if (inTabs) {
+                if (st.tabId === "reciters" && !VIEW && letterEl.style.display !== "none") { st.zone = 1; focusLetter(st.lf); }
+                else { st.zone = 2; focusItem(st.f); }
+                return;
+            }
+            if (inLetters) { st.zone = 2; focusItem(st.f); return; }
+            if (inList) { focusItem(st.f + 1); return; }
+            return;
+        }
+        if (c === K.LEFT || c === K.RIGHT) {
+            var dir = (c === K.RIGHT) !== ar() ? 1 : -1;      /* in RTL the right arrow goes to the previous item */
+            if (inTabs) { openTab(TABS[(st.tab + dir + TABS.length) % TABS.length].id, (st.tab + dir + TABS.length) % TABS.length); return; }
+            if (inLetters) { focusLetter(st.lf + dir); return; }
+            if (inList) { focusItem(st.f + dir * 8); return; }   /* a fast scroll through 346 names */
+            return;
+        }
+        if (c === K.ENTER) {
+            if (inTabs) { openTab(TABS[st.tab].id, st.tab); st.zone = st.tabId === "reciters" ? 1 : 2; if (st.zone === 2) focusItem(0); return; }
+            if (inLetters) { st.letter = st.lf === 0 ? "" : LETTERS[st.lf - 1]; st.zone = 2; drawReciters(); focusItem(0); paintFoot(); return; }
+            if (inList) {
+                if (st.retry) { var r = st.retry; st.retry = null; r(); return; }
+                var it = items()[st.f];
+                if (it && it.__run) it.__run();
+                return;
+            }
+        }
+    }
+
+    /* ---------- the page ---------- */
+    function open() {
+        if (box) { return; }
+        ensureCss();
+        stopAudio();
+        box = el("div", "tlw-box");
+        var head = el("div", "tlw-head");
+        headT = el("h1", "", esc(T("تلاوات مختارة", "Selected recitations")));
+        headS = el("p", "", esc(T("شبكة تلاوة · القراء والتسجيلات والسور والإذاعات", "Tilawah · reciters, recordings, surahs and stations")));
+        head.appendChild(headT); head.appendChild(headS);
+        tabsEl = el("div", "tlw-tabs");
+        letterEl = el("div", "tlw-letters");
+        bodyEl = el("div", "tlw-list"); listEl = bodyEl;
+        /* the playing bar, built node by node (no HTML string: nothing here is parsed) */
+        nowEl = el("div", "tlw-now is-off");
+        var nowIco = el("span", "tlw-now__ico", "\u25B6");
+        var nowTxtWrap = el("span", "tlw-now__txt");
+        nowTxt = el("span", "tlw-now__t");
+        nowSub = el("span", "tlw-now__s");
+        nowTxtWrap.appendChild(nowTxt); nowTxtWrap.appendChild(nowSub);
+        nowTime = el("span", "tlw-now__time");
+        nowBar = el("span", "tlw-bar");
+        nowFill = el("b");
+        nowBar.appendChild(nowFill);
+        nowEl.appendChild(nowIco); nowEl.appendChild(nowTxtWrap); nowEl.appendChild(nowTime); nowEl.appendChild(nowBar);
+        nowEl.__ico = nowIco;
+        footEl = el("div", "tlw-foot");
+        box.appendChild(head); box.appendChild(tabsEl); box.appendChild(letterEl);
+        box.appendChild(bodyEl); box.appendChild(nowEl); box.appendChild(footEl);
+        box.setAttribute("dir", ar() ? "rtl" : "ltr");
+        box.setAttribute("lang", ar() ? "ar" : (APL.lang === "fr" ? "fr" : "en"));
+        document.body.appendChild(box);
+        handler = onKey;
+        document.addEventListener("keydown", handler, true);
+        box.addEventListener("click", function (ev) {
+            var t = ev.target;
+            while (t && t !== box && !t.__run && !t.classList.contains("tlw-tab") && !t.classList.contains("tlw-let")) t = t.parentNode;
+            if (t && t.__run) t.__run();
+        });
+        st = { tab: 0, tabId: "reciters", zone: 2, f: 0, lf: 0, letter: "", items: [], footNote: "" };
+        buildTabs();
+        openTab("reciters", 0);
+        st.zone = 2;
+        focusItem(0);
+    }
+    function close() {
+        stopAudio();
+        if (handler) document.removeEventListener("keydown", handler, true);
+        handler = null;
+        if (box && box.parentNode) box.parentNode.removeChild(box);
+        box = null; st = null; VIEW = null;
+        listEl = null; nowEl = null; footEl = null; tabsEl = null; letterEl = null; bodyEl = null;
+    }
+
+    APL.talawat = {
+        open: open,
+        close: close,
+        /* the prayer page's own key handler yields while this page is open */
+        isOpen: function () { return !!box; }
+    };
+})(window);
