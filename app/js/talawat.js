@@ -124,7 +124,7 @@
         ".tlw-row{display:flex;align-items:center;gap:20px;margin:0 0 12px;font-size:26px}" +
         ".tlw-row .tlw-name{color:#fff}" +
         ".tlw-row .tlw-sub{color:rgba(255,255,255,.7)}" +
-        ".tlw-row.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-row.is-focused .tlw-name{color:#8a6a12}" +
         ".tlw-row.is-focused .tlw-sub{color:#6e6e73}" +
         ".tlw-row.is-focused .tlw-mono{background:rgba(0,0,0,.06);color:#1d1d1f;box-shadow:none}" +
         ".tlw-row.is-focused .tlw-badge{background:rgba(0,0,0,.08);color:#1d1d1f}" +
@@ -136,7 +136,7 @@
         ".tlw-sub{display:block;font-size:20px;line-height:1.3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
         ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
-        ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-row.is-playing.is-focused .tlw-name{color:#8a6a12}" +
         ".tlw-reel{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;overflow:hidden;background:#0b0906}" +
         ".tlw-reel.is-off{display:none}" +
         ".tlw-reel__bg{position:absolute;top:0;right:0;bottom:0;left:0;background:url(images/wallpapers/wp33-quran-page.webp) center/cover no-repeat;" +
@@ -295,6 +295,9 @@
         var ls = letterEl.children;
         st.lf = Math.max(0, Math.min(ls.length - 1, i));
         for (var j = 0; j < ls.length; j++) ls[j].classList.toggle("is-focused", j === st.lf);
+        /* the list filters as the focus moves: no OK needed on a letter */
+        var L = st.lf === 0 ? "" : (st.letters || [])[st.lf - 1] || "";
+        if (L !== (st.letter || "")) { st.letter = L; drawReciters(); paintFoot(); }
     }
 
     /* ---------- the tabs ---------- */
@@ -716,27 +719,16 @@
             v.muratal = d.muratal_rewayat || [];
             v.mujawad = d.mujawad_rewayat || [];
             v.photo = (d.author && d.author.photo) || v.a.photo || "";
-            var secs = [];
-            (v.muratal || []).forEach(function (r) { secs.push({ label: T("المصحف المرتل", "Murattal mushaf") + " · " + r.name, n: null, q: "?type=muratal&rewaya=" + r.code }); });
-            (v.mujawad || []).forEach(function (r) { secs.push({ label: T("المصحف المجوّد", "Mujawwad mushaf") + " · " + r.name, n: null, q: "?type=mujawad&rewaya=" + r.code }); });
-            secs.push({ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "" });
-            v.sections = secs;
             /* a reciter with one kind of recording gets no sections screen: his recordings, straight away */
-            var types = secs.length - 1;
+            var types = (v.muratal || []).length + (v.mujawad || []).length;
+            v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "", key: "all" }];
             if (types <= 1) {
-                openSection(v, types === 1 ? secs[0] : secs[secs.length - 1]);
+                openSection(v, v.sections[0]);
                 if (VIEW) VIEW.back = null;      /* no sections screen behind it: Back returns to the list */
                 return;
             }
             paintAuthor();
-            secs.forEach(function (sec, i) {
-                if (!sec.q) return;
-                get("/authors/" + encodeURIComponent(v.a.slug) + sec.q, function (ok2, d2) {
-                    if (!box || VIEW !== v) return;
-                    sec.n = ok2 && d2 && d2.audios_meta ? (d2.audios_meta.total || 0) : 0;
-                    if (st.f <= 0) { paintAuthor(); focusItem(0); }
-                });
-            });
+            scanAuthor(v);                       /* the sections are counted from his own list, a moment later */
             loadMushafs(v);
         });
     }
@@ -765,8 +757,67 @@
         paintFoot();
     }
     /* one section: its recordings in the mushaf's order, a page at a time */
+    /* the sections the way مجلس القراء arranges them, read from the recording itself -
+       its name first, then its length. Every recording lands in exactly one, so the parts are the whole. */
+    function secOf(a) {
+        var t = String((a && a.title) || ""), d = (a && a.duration) || 0;
+        if (/ابتهال|ابتهالات|دعاء|أدعية|مناجاة/.test(t)) return "ibtihal";
+        if (/محفل|محافل|حفلة|حفل|مجلس|ليلة|مقام|خارج/.test(t) || d >= 2700) return "mahafil";
+        if (/إذاع|برنامج|الإذاعة/.test(t)) return "radio";
+        if (/مجوّد|مجود/.test(t)) return "mujawad";
+        if (d >= 600 && (/سورة|^[0-9]{1,3}\s*-/.test(t) || (a.surahs && a.surahs.length))) return "murattal";
+        return "mutafarriqa";
+    }
+    var SEC_NAMES = {
+        mujawad: ["المصحف المجوّد", "Mujawwad mushaf"],
+        murattal: ["المصحف المرتل", "Murattal mushaf"],
+        mahafil: ["محافل خارجية وحفلات", "Assemblies and concerts"],
+        radio: ["التلاوات الإذاعية المتفرقة", "Scattered radio recitations"],
+        ibtihal: ["ابتهالات", "Supplications"],
+        mutafarriqa: ["تلاوات متفرقة", "Other recitations"]
+    };
+    function buildSections(list) {
+        var order = ["mujawad", "murattal", "mahafil", "radio", "ibtihal", "mutafarriqa"], out = [], by = {}, i;
+        for (i = 0; i < list.length; i++) { var k = secOf(list[i]); (by[k] = by[k] || []).push(list[i]); }
+        order.forEach(function (k) {
+            if (!by[k] || !by[k].length) return;
+            out.push({ label: T(SEC_NAMES[k][0], SEC_NAMES[k][1]), n: by[k].length, key: k, list: by[k] });
+        });
+        return out;
+    }
+    /* his whole list, a few pages at a time, so the sections can be counted from it exactly */
+    function scanAuthor(v) {
+        var pages = Math.max(1, Math.min(80, v.last || 1)), got = [], next = 1, live = 0, finished = 0, tries = {};
+        function pump() { while (live < 4 && next <= pages) { var p = next++; live++; fetch(p); } }
+        function fetch(p) {
+            get("/authors/" + encodeURIComponent(v.a.slug) + "?page=" + p, function (ok, d) {
+                if ((!ok || !d || !d.audios) && (tries[p] = (tries[p] || 0) + 1) <= 2) { fetch(p); return; }   /* a page that failed is asked again */
+                live--; finished++;
+                if (ok && d && d.audios) got = got.concat(d.audios);
+                if (box && VIEW === v && st.head && st.head.__sub && !v.scan) st.head.__sub.textContent = dg(got.length) + " / " + dg(v.total) + " · " + T("جارٍ ترتيب الأقسام…", "Arranging the sections…");
+                if (finished >= pages) { finish(); return; }
+                pump();
+            });
+        }
+        function finish() {
+            if (!box || VIEW !== v) return;
+            v.scan = got;
+            v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: got.length, key: "all", list: got }].concat(buildSections(got));
+            paintAuthor(); focusItem(0);
+        }
+        pump();
+    }
     function openSection(v, sec) {
-        VIEW = { kind: "section", a: v.a, sec: sec, audios: [], page: 0, last: 1, total: 0, back: v };
+        VIEW = { kind: "section", a: v.a, sec: sec, audios: [], page: 0, last: 1, total: sec.n || 0, back: v };
+        if (sec.list) {
+            VIEW.local = sec.list;
+            VIEW.page = 1;
+            VIEW.last = Math.max(1, Math.ceil(sec.list.length / 30));
+            VIEW.total = sec.list.length;
+            VIEW.audios = sec.list.slice(0, 30);
+            paintSection();
+            return;
+        }
         drawSection();
     }
     function drawSection() {
@@ -798,6 +849,13 @@
     }
     function loadSectionPage(v) {
         if (st.loading) return;
+        if (v.local) {
+            v.page++;
+            v.audios = v.local.slice(0, v.page * 30);
+            paintSection();
+            focusItem(st.f);
+            return;
+        }
         st.loading = true;
         get("/authors/" + encodeURIComponent(v.a.slug) + (v.sec.q || "") + (v.sec.q ? "&" : "?") + "page=" + (v.page + 1), function (ok, d) {
             st.loading = false;
@@ -1967,6 +2025,9 @@
         close: close,
         /* the screen saver and the iqama lock stay away while the reels are on screen */
         isReelsOpen: reelsOpen,
+        /* the section rules, so a test can hold them to the whole list */
+        __secOf: secOf,
+        __sections: buildSections,
         /* the prayer page's own key handler yields while this page is open */
         isOpen: function () { return !!box; },
         /* the recitation, for the rest of the launcher: is it playing, what is it, and the ways to stop it */

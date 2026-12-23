@@ -177,9 +177,35 @@ assert.ok(!/scripts\.push\("js\/talawat\.js"\)/.test(pp), "not added to the eage
 /* ---------- the reciter's page: a header, then the sections, and nothing outside them ---------- */
 var src = read("talawat.js");
 assert.ok(/sectionLabel\(T\("الأقسام", "Sections"\)\)/.test(src), "the sections have their own heading");
-assert.ok(/T\("كل تسجيلاته", "All his recordings"\), n: v\.total/.test(src), "a last section carries every recording, so the counts add up to his total");
-assert.ok(/type=muratal&rewaya=/.test(src) && /type=mujawad&rewaya=/.test(src), "the sections are the type and the rewaya the API returned");
-assert.ok(/d2\.audios_meta\.total/.test(src), "each section's count comes from the API's own total, not a guess");
+assert.ok(/label: T\("كل تسجيلاته", "All his recordings"\), n: got\.length, key: "all", list: got/.test(src), "a section carries every recording, so the counts add up to his total");
+assert.ok(/function secOf\(a\)/.test(src) && /function buildSections\(list\)/.test(src), "the sections are read from his own list: what each recording is, not a filter the API ignores");
+assert.ok(/function scanAuthor\(v\)/.test(src) && /got = got\.concat\(d\.audios\)/.test(src), "his pages are read a few at a time so the counts are exact");
+/* zero loss: the parts add up to the whole, and every recording lands in exactly one */
+var sample = [
+    { title: "الفتح والحجرات", duration: 2622 },
+    { title: "003- آل عمران", duration: 900, surahs: [{ label: "آل عمران" }] },
+    { title: "محفل بمسجد الحسين", duration: 1800 },
+    { title: "حفلة ليلة القدر", duration: 5400 },
+    { title: "تسجيل إذاعي - الأنفال", duration: 1200 },
+    { title: "ابتهال يا رب", duration: 300 },
+    { title: "المصحف المجوّد - الكهف", duration: 1500 },
+    { title: "مقطع قصير", duration: 60 },
+    { title: "تسجيل بدون وصف", duration: 700 }
+];
+var secs = P.__sections(sample);
+var sum = secs.reduce(function (t, x) { return t + x.n; }, 0);
+assert.strictEqual(sum, sample.length, "the section counts add up to every recording (" + sum + " of " + sample.length + ")");
+assert.ok(secs.every(function (x) { return x.n > 0 && x.list && x.list.length === x.n; }), "no empty section, and each carries its own recordings");
+var labels = secs.map(function (x) { return x.key; });
+assert.ok(labels.indexOf("mujawad") >= 0 && labels.indexOf("murattal") >= 0 && labels.indexOf("mahafil") >= 0 &&
+    labels.indexOf("radio") >= 0 && labels.indexOf("ibtihal") >= 0 && labels.indexOf("mutafarriqa") >= 0,
+    "the app's own sections: mujawwad, murattal, assemblies, radio, supplications, scattered - got " + labels.join(","));
+assert.strictEqual(P.__secOf({ title: "حفلة ليلة القدر", duration: 100 }), "mahafil", "a concert by its name");
+assert.strictEqual(P.__secOf({ title: "سورة البقرة", duration: 3600 }), "mahafil", "and a very long recording even without the word");
+assert.strictEqual(P.__secOf({ title: "تسجيل إذاعي", duration: 600 }), "radio", "a radio recording");
+assert.strictEqual(P.__secOf({ title: "ابتهال", duration: 300 }), "ibtihal", "a supplication");
+assert.strictEqual(P.__secOf({ title: "018- الكهف", duration: 900 }), "murattal", "a whole surah");
+assert.strictEqual(P.__secOf({ title: "مقطع", duration: 60 }), "mutafarriqa", "anything else, so nothing is lost");
 assert.ok(/grid-template-columns:1fr 1fr/.test(src), "two section cards a row, as the app shows them");
 assert.ok(/VIEW && VIEW.kind === "author"\).*focusItem\(st\.f \+ 2\)/s.test(src), "down moves a row of two cards, sideways one card");
 assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a section returns to the reciter");
