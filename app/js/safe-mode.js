@@ -107,6 +107,19 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.229:  خلفية الريلز بقت من صور اللانشر (الحرمين والأقصى والكعبة وقبة الصخرة وصفحة مصحف)، صورة ثابتة لكل تلاوة وبالجودة الكاملة.",
+                "✔ 8.9.228:  أي تلاوة في أي تاب تفتح ريلز تلقائيًا، والسورة بتتقرا من اسم التسجيل لو البيانات مش حاملة رقمها.",
+                "✔ 8.9.227:  في تاب القراء ◀/▶ بينقلك لأول قارئ في الحرف اللي بعده/قبله، و▲/▼ صف واحد. على شريط الحروف بين الحروف، وعلى التابات بين التابات.",
+                "✔ 8.9.226:  الصوت بقى يشتغل: مسار التشغيل كان بينشئ العنصر ويشغّله من غير ما يحط src (ns=0) — دلوقتي src وload قبل play.",
+                "✔ 8.9.225:  إصلاح الصوت: التشغيل بقى بنفس طريقة صفحة استماع القرآن (new Audio مش متحطوط في الصفحة) بدل عنصر مخفي في الـDOM — وسبب رفض play() بيتكتب على الشريط.",
+                "✔ 8.9.224:  أي تلاوة تفتح على طول بالوضع الكامل (ريلز بمؤثرات الشاشة القديمة) من أي تاب، من غير أي زر.",
+                "✔ 8.9.223:  التشغيل بقى مايتوقفش لوحده من غير سبب حقيقي (إيقاف الشاشة بيستنى ٣ ثواني، والwatchdog ٢٠ ثانية وبس وقت الbuffering)، ولو وقف الشريط بيكتب السبب والزمن على الشاشة.",
+                "✔ 8.9.222:  القارئ اللي عنده نوع واحد من التسجيلات بيفتح تسجيلاته على طول بترتيب السور — من غير شاشة أقسام؛ الأقسام بتظهر بس لما يبقى عنده أكتر من نوع أو رواية.",
+                "✔ 8.9.221:  تاب «مختارة» بيفتح على القايمة عادي، وأي تلاوة تشغّلها منه بتفتح على طول بالوضع الكامل (ريلز) — صف «شغّل المختارة ريلز» اتشال. وقايمة القراء بقت نافذة ١٩ صف حوالين التركيز بدل ٣٤٦ صف مرة واحدة، فالتحكم بقى سلس من غير إعادة بناء على كل ضغطة.",
+                "✔ 8.9.220:  شريط الحروف في تاب «القراء» بقى يظهر: كان بيتّبني قبل ما القايمة توصل فكان بيفضل «الكل» بس — دلوقتي بيتبني تاني أول ما الـ٣٤٦ قارئ يوصلوا، ومعاه اختبار على البيانات الحقيقية. وخلفية الصفحة بقت أغمق شوية.",
+                "✔ 8.9.219:  مؤثرات الشاشة القديمة في ريلز «تلاوات مختارة» بقت أوضح: حبيبات فيلم، ووميض خفيف بطيء، وخدوش رأسية رفيعة بتتحرك ببطء، وتعريق وفينييت، وميل سيبيا دافي — كله CSS وحركات بسيطة، مفيش شيدر ولا blur متحرك.",
+                "✔ 8.9.218:  صفحة جديدة «تلاوات مختارة»: ٣٤٦ قارئ وتسجيلاتهم والسور والإذاعات والبث والمصاحف الكاملة من شبكة تلاوة، بترتيب التطبيق، مع بحث بالكتابة ومفضلة للقراء وسجل استماع، ووضع ريلز آية بآية على الشاشة كلها. التلاوة بتكمل في الخلفية بعد ما تقفل الصفحة زي صفحة استماع القرآن، وبتقف لوحدها لو الشاشة قفلت أو الصوت اتقطع أو الأذان دخل.",
+                "✔ 8.9.215:  التحديث من جوه اللانشر بقى مايورّثش عيب config.xml — الملف المتركّب بيتنقل بس لو فيه مانيفست حقيقي، ولو الشجرة الجديدة ناقصة مانيفست التحديث بيترفض والنسخة الشغالة تفضل زي ما هي. ومعاه إصلاح 8.9.194: التحديث بيبني الشجرة الجديدة جانب القديمة ويفحصها قبل التبديل، فلو التبديل اتقطع القديمة تفضل شغالة.",
                 "✔ 8.9.192:  خلفية الشاشة الرئيسية رجعت تظهر — الدالة اللي بتيجي بالصورة كانت مش متنشورة، فالشاشة كانت بتقع على فن التطبيق. سطر واحد + اختبار.",
                 "✔ 8.9.191:  ميزة صورة الفلاشة اتشالت مؤقتًا لحد ما تتجرب على التلفزيون. وضع الألعاب بقى يحفظ اختيار المنفذ صح (الحفظ بيستنى قراءة المنفذ)، وفحص بورت فترو بقى على نسخة فترو بس.",
                 "✔ 8.9.190:  إصلاح عيوب 189: وضع الألعاب لكل منفذ بقى بيحفظ فعلًا (المفتاح من type/number، والقراءة قبل الأمر، والماستر هو مفتاح HDMI)، وصور الفلاشة بتتنسخ صح وكلها مش أول ١٢ بس مع مسح اللي برّه الـ١٢، وفلترة بورت فترو بتحفظ البورت بعد التأكد إنه فترو وبترجع لـ8099.",
@@ -247,6 +260,19 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.229:  the reels background now comes from the launcher own pictures (the holy mosques, al-Aqsa, the Kaaba, the Dome of the Rock, a mushaf page), one per recitation at full quality.",
+                "✔ 8.9.228:  every recitation in every tab opens as reels by itself; the surah is read from the recording title when the data does not carry it.",
+                "✔ 8.9.227:  in the Reciters tab left/right jumps to the first reciter of the next/previous letter, and up/down moves one row. On the letter strip it moves between letters, on the tabs between tabs.",
+                "✔ 8.9.226:  sound works: the play path created the element and called play() without ever setting src (ns=0) - now src and load before play.",
+                "✔ 8.9.225:  sound fix: playback uses the Quran page own way (a detached new Audio) instead of a hidden element in the DOM, and a rejected play() writes its reason on the bar.",
+                "✔ 8.9.224:  any recitation opens straight away in the full-screen reels mode, from any tab, with no button.",
+                "✔ 8.9.223:  playback no longer stops on its own without a real reason (the screen-lock stop waits 3 s, the watchdog 20 s and only while buffering), and if it stops the bar writes the reason and the time on screen.",
+                "✔ 8.9.222:  a reciter with one kind of recording opens straight on his recordings in mushaf order, with no sections screen; sections appear only when he really has more than one type or riwaya.",
+                "✔ 8.9.221:  the Featured tab opens on the list and any recitation you play there opens straight away as reels - the plate row is gone. The reciters list is now a 19-row window around the focus instead of all 346 at once, so the remote stays smooth with nothing rebuilt on a key press.",
+                "✔ 8.9.220:  the letter strip on the Reciters tab now appears: it was built before the list arrived, so it stayed as All only. It is rebuilt the moment the 346 names land, with a test on the real snapshot, and the page pane is a little darker.",
+                "✔ 8.9.219:  the old-film look of the reels in Selected recitations is stronger: film grain, a slow low flicker, thin slow vertical scratches, letterbox and vignette, and a warm sepia wash - all CSS with simple motion, no shader and no moving blur.",
+                "✔ 8.9.218:  a new page, Selected recitations: 346 reciters with their recordings, the surahs, the stations, the live channels and the complete mushafs, all from Tilawah, in the app's own order, with typing search, favourite reciters, a listening history and a reels mode that plays a recitation an ayah at a time on the whole screen. The recitation keeps playing in the background after the page closes, like the listening page, and stops by itself when the screen locks, the sound breaks or the adhan comes.",
+                "✔ 8.9.215:  the in-launcher update no longer inherits a broken config.xml - the installed file is carried over only when it really holds a manifest, and a new tree without one is refused while the working version stays exactly as it is. With 8.9.194: the update builds the new tree beside the old one and checks it before the swap, so an interrupted swap leaves the old version running.",
                 "✔ 8.9.192:  the Home Screen wallpaper is back - the function that hands the picture over was never exported, so the screen fell back to the app art. One line, plus a test.",
                 "✔ 8.9.191:  the USB wallpaper feature is set aside until it is tried on the TV. Game Mode now saves an input's choice correctly (the save waits for the read), and the Vetro port check is app.version only.",
                 "✔ 8.9.190:  the defects 189 shipped are fixed: Game Mode per input now really remembers (key from type/number, read before the command, the HDMI switch is the master), USB pictures copy correctly and all of them with the ones beyond twelve deleted, and the Vetro port ladder keeps a port only after proving it is Vetro and goes back to 8099.",

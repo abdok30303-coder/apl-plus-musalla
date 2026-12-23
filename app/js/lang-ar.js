@@ -4,18 +4,6 @@
    {name} placeholders stay as they are.
    ============================================================ */
 window.APL_LANG_AR = {
-    "Your country?": "بلدك؟",
-    "Your governorate?": "محافظتك؟",
-    "So the prayer times and the weather are right. Pick your country, then your governorate.": "علشان مواقيت الصلاة والطقس تطلع صح. اختار بلدك، وبعدها محافظتك.",
-    "Pick the governorate or province you are in.": "اختار المحافظة أو الولاية اللي انت فيها.",
-    "Search": "ابحث",
-    "Search: {q}": "بحث: {q}",
-    "Type a place name": "اكتب اسم المكان",
-    "Nothing found. Try other letters.": "مفيش نتيجة. جرّب حروف تانية.",
-    "Now: {place}": "الحالي: {place}",
-    "Cairo (default)": "القاهرة (افتراضي)",
-    "Place set. You can change it in Settings.": "تم اختيار المكان. تقدر تغيّره من الإعدادات.",
-
     "Elderly Mode": "وضع كبير السن",
     "Elderly Mode: large text, high contrast, less motion": "وضع كبير السن: نص كبير، تباين عالي، وحركة أقل",
     "Turns on Large Text, High Contrast and Reduce Motion together.": "يشغّل معاً: نص كبير، تباين عالي، وتقليل الحركة.",
@@ -1764,4 +1752,5 @@ window.APL_LANG_AR_EXTRA = {
     "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "مفتوح (وده الافتراضي): لما تفتح مدخل HDMI من اللانشر، وضع الألعاب في الشاشة بيتفعّل للمدخل ده، فالكونسول أو الكمبيوتر يشتغل بتأخير أقل. مقفول: المدخل بيفضل زي ما الشاشة سايباه.",
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "بيقلل التأخير للكونسول والكمبيوتر على HDMI وUSB-C. OK للتغيير. وكل منفذ بيفضل لوحده: شغّله مرة على منفذ الكونسول ويرجع كل مرة تتحول عليه.",
     "Not on an input: this choice is not kept for one": "مش على مدخل دلوقتي: الاختيار مش هيتحفظ لمنفذ",
+    "Recitation": "تلاوة",
 };

@@ -160,7 +160,10 @@
         toolEl.classList.add("is-busy");
         var sys = APL.sys, before = null, closed = 0, closedList = [];
         function done(msg) { cleaning = false; toolEl.classList.remove("is-busy"); if (msg) APL.toast(msg, true); }
-        if (!sys || !sys.runningApps || !sys.exec || (sys.noVetro && sys.noVetro())) { done(APL.t("This needs Vetro and the bridge: they are not available here.")); return; }
+        /* v8.9.209 (LG): closing apps does not need Vetro on webOS - the screen's own application manager does it, so
+           the "no root" flag must not block this. Samsung still needs both Vetro and the bridge. */
+        var canClose = !!(sys && (sys.closeApps || sys.exec));
+        if (!sys || !sys.runningApps || !canClose || (!global.IS_WEBOS && sys.noVetro && sys.noVetro())) { done(APL.t("This needs Vetro and the bridge: they are not available here.")); return; }
         (APL.memInfo ? APL.memInfo() : Promise.resolve(null)).then(function (m) {
             before = m;
             return sys.runningApps();
@@ -173,7 +176,7 @@
             closed = list.length;
             closedList = list;
             if (!closed) return null;
-            return sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
+            return (sys.closeApps ? sys.closeApps(list) : sys.exec(list.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true"))
                 .then(function () { return new Promise(function (r) { setTimeout(r, 1800); }); });
         }).then(function () {
             if (!closed) { done(APL.t("No background apps to close")); return; }
