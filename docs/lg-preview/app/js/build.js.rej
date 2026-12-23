@@ -1,0 +1,18 @@
+--- app/js/build.js
++++ app/js/build.js
+@@ -1,6 +1,6 @@
+ /* Build manifest for Salah Launcher v8.9.132 */
+ window.APL_BUILD = {
+-  "version": "8.9.269",
++  "version": "8.9.270",
+   "custom": true,
+   "scripts": [
+     "js/errlog.js",
+@@ -24,6 +24,7 @@ window.APL_BUILD = {
+     "js/home-status.js",
+     "js/weather.js",
+     "js/home-wallpapers.js",
++    "js/usb-wallpaper.js",
+     "js/bg-daemon.js",
+     "js/background-engine.js",
+     "js/radio-stations.js",
