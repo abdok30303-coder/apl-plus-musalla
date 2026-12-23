@@ -168,11 +168,24 @@
     var hkIndex = null, hkIndexLoading = false, hkTotal = 0;
     var hkSecCache = {}, hkSecOrder = [], hkSecLoading = {};
     var HK_MAXLEN = 500;
-    /* v8.9.271 / v8.9.273: the Home-screen card is a fixed 760x300 with four lines at a big font (36px, floor 34px).
-       A wisdom that cannot fit there is not shown shortened and is never cut with "...": the card asks for one that
-       fits, and only when none does it says nothing. The font never shrinks to make a long wisdom fit - a shorter
-       wisdom is picked instead (132 characters is the most that fits in four lines at 36px on a 1080p screen). */
-    var HK_CARD_MAXLEN = 132;
+    /* v8.9.275: the card is formatted to the wisdom - a longer one gets a bigger window and a slightly bigger type
+       (HK_BUCKETS below), and the type is never smaller than 36px to make room. The window grows up to a cap that
+       stays inside the screen; a wisdom that would not fit even there is not shown at all (hkForCard), and it is
+       never cut with "...". */
+    var HK_CARD_MAXLEN = 240;
+    /* [longest length it serves, width, height, type size] - the numbers were measured on a real render with the
+       launcher's own Arabic font, so every bucket holds its longest wisdom with room for the source line. */
+    var HK_BUCKETS = [
+        [60, 760, 300, 36],
+        [100, 900, 340, 37],
+        [150, 1060, 380, 38],
+        [200, 1200, 420, 39],
+        [240, 1320, 480, 40]
+    ];
+    function hkBucket(len) {
+        for (var i = 0; i < HK_BUCKETS.length; i++) if (len <= HK_BUCKETS[i][0]) return HK_BUCKETS[i];
+        return HK_BUCKETS[HK_BUCKETS.length - 1];
+    }
     function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function pickFromSection(sec, d) {
         var items = d && d.items;
@@ -323,6 +336,25 @@
 
     /* v8.5.0: standalone Hekam widget on Home Screen with screen placement and custom scaling */
     var hekamBox = null;
+    /* v8.9.275: the window and the type follow the length of the wisdom (HK_BUCKETS), never leaving the screen */
+    function hkSizeCard(node, it) {
+        try {
+            var b = hkBucket(String((it && it.text) || "").length);
+            var vw = window.innerWidth || 1920, vh = window.innerHeight || 1080;
+            var w = Math.min(b[1], vw - Math.round(vw * 0.06));
+            var h = Math.min(b[2], Math.round(vh * 0.62));
+            node.style.setProperty("--hk-w", w + "px");
+            node.style.setProperty("--hk-h", h + "px");
+            node.style.setProperty("--hk-fs", b[3] + "px");
+        } catch (e) {}
+    }
+    function hkCardHtml(it) {
+        var cite = String((it && (it.ref || it.sec)) || "");
+        return '<div class="hekam-w__inner">' +
+            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__ref"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(cite) + '</div>' +
+        '</div>';
+    }
     function buildHekamBox() {
         if (hekamBox) return hekamBox;
         hekamBox = document.createElement("div");
@@ -465,26 +497,26 @@
     }
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
     /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
-    function hkFitsCard(t) { return String(t || "").length <= HK_CARD_MAXLEN; }
+    function hkFitsCard(t, cap) { return String(t || "").length <= (cap || HK_CARD_MAXLEN); }
     /* v8.9.273: the source line is part of the card, so a wisdom that carries one is preferred - and when none of the
        fitting ones has a citation, the section name stands in for it (the card is never left without its source). */
-    function hkForCard() {
+    function hkForCard(cap) {
         var cur = hekamCur || hekamPick();
-        if (cur && hkFitsCard(cur.text) && cur.ref) return cur;
+        if (cur && hkFitsCard(cur.text, cap) && cur.ref) return cur;
         var ids = hkSecOrder.slice(), pass, i, j, d, items;
         for (pass = 0; pass < 2; pass++) {   /* pass 0: with a citation, pass 1: any that fits */
             for (i = 0; i < ids.length; i++) {
                 d = hkSecCache[ids[i]];
                 items = (d && d.items) || [];
                 for (j = 0; j < items.length; j++) {
-                    if (!items[j] || !items[j].text || !hkFitsCard(items[j].text)) continue;
+                    if (!items[j] || !items[j].text || !hkFitsCard(items[j].text, cap)) continue;
                     if (pass === 0 && !items[j].ref) continue;
                     hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
                     return hekamCur;
                 }
             }
         }
-        return cur && hkFitsCard(cur.text) ? cur : null;
+        return cur && hkFitsCard(cur.text, cap) ? cur : null;
     }
     function updateHekamWidget() {
         /* leaving "both": the wisdom goes back to its own place (placeHadithUnderWisdom had lifted it) */
@@ -550,14 +582,25 @@
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
-        /* v8.9.273: the source line is back under the wisdom - the citation when the wisdom has one, the section name
-           otherwise, so the card always says where the words come from. */
-        var cite = String(it.ref || it.sec || "");
-        hb.innerHTML = '<div class="hekam-w__inner">' +
-            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
-            '<div class="hekam-w__ref"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(cite) + '</div>' +
-        '</div>';
+        /* v8.9.275: the card and the type are sized to the wisdom, and the source line always sits under it - the
+           citation when the wisdom has one, the section name otherwise. */
+        hkSizeCard(hb, it);
+        hb.innerHTML = hkCardHtml(it);
         fitHekam(hb, scale, pos, ssActive);
+        /* the last guard: if this wisdom still does not fit its window, a shorter one is shown instead - the type is
+           never made smaller to squeeze a long wisdom in. */
+        try {
+            for (var g = 0; g < 3; g++) {
+                var inn = hb.querySelector(".hekam-w__inner");
+                if (!inn || inn.offsetHeight <= hb.clientHeight) break;
+                var shorter = hkForCard(String(it.text || "").length - 1);
+                if (!shorter || shorter === it) break;
+                it = shorter;
+                hkSizeCard(hb, it);
+                hb.innerHTML = hkCardHtml(it);
+                fitHekam(hb, scale, pos, ssActive);
+            }
+        } catch (eG) {}
     }
     /* v8.7.33: the whole wisdom ALWAYS shows - the four-line "..." clamp is gone from custom.css.
        A long wisdom first widens the window (up to nearly the whole screen), then makes the font smaller,

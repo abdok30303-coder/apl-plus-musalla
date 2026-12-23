@@ -2049,17 +2049,17 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     padding: calc(16px * var(--hekam-scale, 1)) calc(34px * var(--hekam-scale, 1));
     transition: opacity 240ms ease, transform 240ms ease;
     box-sizing: border-box;
-    /* v8.9.273: one fixed card on a 1080p screen - 760 x 300, four lines of wisdom and one reserved source line -
-       so the Home Screen never shifts while the wisdom changes. A wisdom that does not fit is not shown (see
-       hkForCard): nothing is cut with an ellipsis.
-       The type is BIG on purpose (read from 3 m): --hekam-min is the floor, and the fitter in home-status.js may
-       never go under it. A wisdom that would need a smaller font is not shown - the font never shrinks to fit. */
-    width: 760px;
-    max-width: 760px;
+    /* v8.9.275: the card and the type are FORMATTED TO THE WISDOM - a longer wisdom gets a bigger window and a
+       slightly bigger type, a short one gets the small card. home-status.js sets the three numbers from the length
+       (--hk-w / --hk-h / --hk-fs); these are the defaults for a short wisdom, and the floor for everything:
+       the type never goes under 36px to make a long wisdom fit, the window grows instead, and a wisdom that does
+       not fit even in the biggest window is not shown at all (hkForCard). */
+    width: var(--hk-w, 760px);
+    max-width: var(--hk-w, 760px);
     min-width: 0;
-    height: 300px;
-    min-height: 300px;
-    max-height: 300px;
+    height: var(--hk-h, 300px);
+    min-height: var(--hk-h, 300px);
+    max-height: var(--hk-h, 300px);
     flex: 0 0 auto;
     box-sizing: border-box;
     display: flex;
@@ -2102,8 +2102,8 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 
 .hekam-w__inner { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .hekam-w__text {
-    --hekam-min: 34px;   /* v8.9.273: the readable floor on a 1080p screen (scaled by screen height in the fitter) */
-    font-size: calc(36px * var(--hekam-scale, 1));
+    --hekam-min: 34px;   /* v8.9.275: the hard floor - the type is never smaller than this for any wisdom */
+    font-size: calc(var(--hk-fs, 36px) * var(--hekam-scale, 1));
     line-height: 1.5;
     font-weight: 700;
     color: var(--hekam-color, #ffffff);
