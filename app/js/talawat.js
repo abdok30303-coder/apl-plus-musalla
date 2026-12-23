@@ -755,7 +755,8 @@
         row.__url = url; row.__audio = a; row.__who = who || null;
         /* the feed's own way in: a recitation there opens on the whole screen, an ayah at a time,
            with no button and no word about it. Every other list plays the recording as it always did. */
-        var reels = st && st.tabId === "home" && !VIEW && surahNo(a) >= 1 && surahNo(a) <= 114 && !!url;
+        /* every recitation that names its surah opens on the whole screen, from any tab, by itself */
+        var reels = surahNo(a) >= 1 && surahNo(a) <= 114 && !!url;
         var run = reels
             ? function () { openReelFor(a, who || null); }
             : function () { playUrl(url, a.title || "", who ? who.name : ""); histPush(a, who); markPlaying(); };

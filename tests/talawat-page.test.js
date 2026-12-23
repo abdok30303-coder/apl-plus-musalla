@@ -182,7 +182,7 @@ assert.ok(/tlw-reel__m/.test(src) && src.indexOf("FD3F") >= 0 && src.indexOf("FD
 assert.ok(!/تقديري/.test(src) && !/estimated/i.test(src), "no label on the screen about how the ayah was timed");
 /* the way in: the feed's plate, and a long press on any recitation */
 assert.ok(!/شغّل المختارة ريلز/.test(src) && !/function openReelsFromFeed\(\)/.test(src), "no plate and no extra word: the feed's own recitations are the reels");
-assert.ok(/var reels = st && st\.tabId === "home" && !VIEW/.test(src) && /\? function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "OK on a featured recitation opens it on the whole screen by itself");
+assert.ok(/var reels = surahNo\(a\) >= 1 && surahNo\(a\) <= 114 && !!url/.test(src) && /\? function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "OK on a featured recitation opens it on the whole screen by itself");
 assert.ok(/row\.__reel = function \(\) \{ openReelFor\(a, who \|\| null\); \}/.test(src), "a long press on a recitation plays it as reels");
 assert.ok(/st\.pend = \{ el: itr, t: setTimeout\(function \(\) \{ var p2 = st && st\.pend; st\.pend = null; if \(p2 && p2\.el\.__reel\)/.test(src), "held down on the remote, not tapped");
 assert.ok(!/id: "reels"/.test(src), "no tab of its own: the reels belong to the feed");
