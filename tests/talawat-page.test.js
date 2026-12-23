@@ -128,6 +128,7 @@ hosts.forEach(function (h) { assert.ok(allowed[h], "no other host than the site 
 assert.ok(/\.m3u8/.test(s), "an HLS playlist is recognised");
 assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}leaveAudio\(\)/.test(s), "closing hands the sound over: stopped when it was not playing, kept when it was");
 assert.ok(/audio = hls \? document\.createElement\("video"\) : new Audio\(\)/.test(s), "the element is the Quran page own: new Audio(), not attached to the page");
+assert.ok(/audio\.src = url;/.test(s) && /audio\.load\(\)/.test(s), "the element is given the url and told to load it before play()");
 assert.ok(s.indexOf("10252") >= 0 && s.indexOf("415") >= 0, "the remote's play/pause keys are handled");
 assert.ok(/setAttribute\("dir", ar\(\) \? "rtl"/.test(s), "right to left for Arabic");
 assert.ok(/CK \+ k/.test(s) && /TTL/.test(s), "the catalogs are cached with a lifetime");

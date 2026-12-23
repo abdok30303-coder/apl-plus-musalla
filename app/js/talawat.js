@@ -335,6 +335,8 @@
         try { audio.setAttribute("playsinline", ""); } catch (e) {}
         audio.preload = "auto";
         audio.volume = 1;
+        audio.src = url;              /* the src the element never had: ns=0 meant nothing was ever loaded */
+        try { audio.load(); } catch (eL) {}
         audio.addEventListener("playing", function () { playing = true; paintNow(); });
         audio.addEventListener("pause", function () { playing = false; paintNow(); });
         audio.addEventListener("error", function () { failed("error"); });
