@@ -28854,7 +28854,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         return function () {
             sys.openSamsungSettings(path).then(function () {
                 close();
-                APL.toast(hint || APL.t("Samsung settings opened — {path}", { path: path }), true);
+                /* v8.9.218 (LG): on an LG screen this opens the TV's own settings app, so the toast must not say "Samsung". */
+                /* v8.9.218 (LG): the Samsung menu path means nothing on webOS, where this opens the TV's own settings app,
+                   so the LG toast names no path at all. */
+                APL.toast(hint || (global.IS_WEBOS ? APL.t("The screen's own settings are open.")
+                                                   : APL.t("Samsung settings opened — {path}", { path: path })), true);
             }, function (e) { APL.toast(e.message); });
         };
     }
