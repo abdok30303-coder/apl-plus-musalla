@@ -1590,15 +1590,6 @@
         r.wEls = []; r.wW = []; r.wIdx = -1;
         renderReelContent("ayah", { txt: txt, n: n });
     }
-    function reelPaintWork(name) {
-        var r = REEL;
-        if (!r || !r.ayahEl) return;
-        r.ayahEl.innerHTML = "";
-        r.wEls = []; r.wW = []; r.wIdx = -1;
-        r.ayahEl.classList.add("tlw-reel__ayah--work");
-        r.ayahEl.appendChild(el("span", "tlw-reel__work", esc(name)));
-        if (r.nEl) r.nEl.textContent = "";
-    }
     function reelAudio(url, onEnd) {
         stopAudio();
         audioUrl = url;

@@ -326,6 +326,13 @@ assert.ok(/reelNudge\(step \* 10\)/.test(read("talawat.js")), "the remote's side
 assert.ok(!/tlw-reel__scr--c/.test(read("talawat.js")) && !/tlw-reel__scr--d/.test(read("talawat.js")), "no four fixed columns: only two faint scratches");
 assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
 
+/* ---------- no function is defined twice: the last definition silently wins ---------- */
+var names = (read("talawat.js").match(/function [A-Za-z_][A-Za-z0-9_]*/g) || []).map(function (x) { return x.slice(9); });
+var counts = {};
+names.forEach(function (n) { counts[n] = (counts[n] || 0) + 1; });
+var twice = Object.keys(counts).filter(function (n) { return counts[n] > 1 && n !== "fin" && n !== "finish"; });
+assert.deepStrictEqual(twice, [], "no top-level function is defined twice, got " + twice.join(", "));
+
 /* ---------- one container, one renderer ---------- */
 var srcOne = read("talawat.js");
 assert.ok(/function renderReelContent\(mode, data\)/.test(srcOne) && /box\.innerHTML = ""/.test(srcOne), "one renderer wipes the one container and builds the mode it is given");
