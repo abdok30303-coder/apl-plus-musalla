@@ -512,6 +512,14 @@
 
     /* Opens Samsung's Settings menu, for the settings the launcher does not handle itself. */
     function openSamsungSettings(path) {
+        /* v8.9.213 (LG): the screen's own settings. Samsung has org.tizen.menu, started through root; webOS has its
+           settings app, so on LG that is opened instead of failing with a root error. */
+        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.launch) {
+            return new Promise(function (resolve, reject) {
+                global.APL_WEBOS.launch("com.webos.app.settings", function () { resolve(path); },
+                    function (e) { reject(new Error((e && e.message) || APL.t("The screen refused to open its settings"))); });
+            });
+        }
         return tvExec("app_launcher -s org.tizen.menu >/dev/null 2>&1; true").then(function () { return path; });
     }
     /* v8.9.212 (LG): on a Samsung screen the panel goes off by sending its power key through root. webOS has no key
