@@ -1752,4 +1752,5 @@ window.APL_LANG_AR_EXTRA = {
     "On (the default): opening an HDMI input from the launcher turns the screen's Game Mode on for that input, so a console or a PC plays with less delay. Off: the input is left exactly as the screen has it.": "مفتوح (وده الافتراضي): لما تفتح مدخل HDMI من اللانشر، وضع الألعاب في الشاشة بيتفعّل للمدخل ده، فالكونسول أو الكمبيوتر يشتغل بتأخير أقل. مقفول: المدخل بيفضل زي ما الشاشة سايباه.",
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "بيقلل التأخير للكونسول والكمبيوتر على HDMI وUSB-C. OK للتغيير. وكل منفذ بيفضل لوحده: شغّله مرة على منفذ الكونسول ويرجع كل مرة تتحول عليه.",
     "Not on an input: this choice is not kept for one": "مش على مدخل دلوقتي: الاختيار مش هيتحفظ لمنفذ",
+    "Recitation": "تلاوة",
 };
