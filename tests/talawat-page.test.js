@@ -143,7 +143,7 @@ assert.strictEqual(doc.body.children.length, 0, "a second open/close is clean to
 var s = read("talawat.js");
 assert.ok(s.indexOf('https://tilawah.net/api/v1') >= 0, "reads the public API");
 var hosts = (s.match(/https?:\/\/[a-z0-9.-]+/gi) || []).map(function (h) { return h.replace(/^https?:\/\//, "").toLowerCase(); });
-var allowed = { "tilawah.net": 1, "play.google.com": 1, "everyayah.com": 1 };   /* the API, the two store pages on About, and the ayah files of the reels */
+var allowed = { "tilawah.net": 1, "play.google.com": 1, "everyayah.com": 1, "minshawihighcouncil.com": 1, "archive.org": 1 };   /* the API, the store pages, the ayah files, and the two sources named on About */
 hosts.forEach(function (h) { assert.ok(allowed[h], "no other host than the site and the store: " + h); });
 assert.ok(/\.m3u8/.test(s), "an HLS playlist is recognised");
 assert.ok(s.indexOf("stopAudio()") >= 0 && /function close\(\)[\s\S]{0,200}leaveAudio\(\)/.test(s), "closing hands the sound over: stopped when it was not playing, kept when it was");
@@ -640,3 +640,14 @@ var srcMerge = read("talawat.js");
 assert.ok(/function ibtWithMajlis\(name, list\)/.test(srcMerge) && /majlisKind\(sec\.name\) !== "ibtihal"/.test(srcMerge), "his Majlis supplications join his archive.org recordings in one list");
 assert.ok(/if \(\(k && seen\[k\]\) \|\| \(kt && seenT\[kt\]\)\) return;/.test(srcMerge), "and the same recording is not listed twice");
 assert.ok(!/sections\.push/.test(srcMerge.slice(srcMerge.indexOf("function ibtWithMajlis"), srcMerge.indexOf("function openMunshid"))), "no new section is made for a munshid who already has one");
+
+/* the sources are named in About, one row each, and OK opens them */
+var srcAbout = read("talawat.js");
+var aboutBody = srcAbout.slice(srcAbout.indexOf("function drawAbout()"), srcAbout.indexOf("function qrCell("));
+["https://tilawah.net", "https://minshawihighcouncil.com", "https://archive.org"].forEach(function (u) {
+    assert.ok(aboutBody.indexOf(u) >= 0, "About names " + u);
+});
+assert.ok(/srcBox\.appendChild\(el\("div", "tlw-src__h"/.test(aboutBody), "the three sit under one heading, المصادر");
+assert.ok(/APL\.openUrl\(x\[1\]\)/.test(aboutBody) && /row\.__run = run/.test(aboutBody), "each row opens its link from the remote");
+assert.strictEqual((aboutBody.match(/المصادر:/g) || []).length, 1, "one source line covers all three, never two");
+assert.ok((aboutBody.match(/tlw-src__h/g) || []).length === 1, "one sources block, not two");

@@ -178,6 +178,9 @@
         "background:radial-gradient(circle at 50% 34%,rgba(255,211,107,.18),rgba(20,16,10,.40))}" +
         ".tlw-reel__pstate svg{width:56px;height:56px}" +
         ".tlw-reel__player{transition:opacity .35s ease}" +
+        ".tlw-src{margin:18px 0 6px;display:flex;flex-direction:column;gap:8px}" +
+        ".tlw-src__h{font-size:26px;color:#ffd36b;opacity:.95;margin-bottom:2px}" +
+        ".tlw-src__row{padding:10px 18px}" +
         ".tlw-reel__vinyl{position:absolute;left:140px;right:140px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:26px}" +
         ".tlw-reel__pbar{width:100%;height:10px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}" +
         ".tlw-reel__pfill{height:100%;width:0;background:linear-gradient(90deg,#c6a972,#ffd36b);border-radius:6px}" +
@@ -2145,10 +2148,26 @@
             "<p>" + esc(T("الصفحة بتحمّل القوائم مرة وتخزنها على التلفزيون، وبعد كده بتفتح بسرعة. الصوت بيتشغّل من الشبكة مباشرة، ومفيش أي حاجة بتتنزّل على الشاشة.", "The page loads the lists once and keeps them on the TV, so the next open is quick. The audio streams from the network; nothing is downloaded to the screen.")) + "</p>" +
             "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>" +
             "<p style=\"font-size:22px;opacity:.9\">" + esc(T("المصادر: شبكة تلاوة (tilawah.net) هي الأساس، وأقسام بعض القراء من تطبيق مجلس القرّاء (minshawihighcouncil.com)، وابتهالات وتواشيح المبتهلين من تسجيلات مرفوعة على أرشيف الإنترنت (archive.org) — كل مصدر باسمه، والحقوق لأصحابها.", "Sources: Tilawah (tilawah.net) is the base, the sections of some reciters come from the Majlis al-Qurra app (minshawihighcouncil.com), and the munshids' supplications from recordings uploaded to the Internet Archive (archive.org) - each named, rights with their owners.")) + "</p>" +
-        "<p style=\"font-size:22px;opacity:.9\">" + esc(T("أقسام بعض القراء (المجوّد، الحلقات، الإذاعية، المحافل، ابتهالات الاستوديو) من تطبيق مجلس القرّاء — minshawihighcouncil.com، وبتفضل شبكة تلاوة هي المصدر الأساسي.", "The sections of some reciters (mujawwad, halaqat, radio, assemblies, studio supplications) come from the Majlis al-Qurra app - minshawihighcouncil.com. Tilawah remains the main source.")) + "</p>" +
             "<p style=\"font-size:22px;opacity:.9\">" + esc(T("نص المصحف: Tanzil Quran Text (عثماني ١٫١)، برخصة CC BY 3.0 — tanzil.net. التلاوات آية بآية: everyayah.com، ملف لكل آية. التسجيلات والقوائم والإذاعات: شبكة تلاوة tilawah.net.", "Quran text: Tanzil Quran Text (Uthmani 1.1), Creative Commons Attribution 3.0 — tanzil.net. Ayah-by-ayah recitations: everyayah.com, one file per ayah. Recordings, lists and stations: Tilawah, tilawah.net.")) + "</p>" +
             /* what this page cannot do, said plainly: the apps have them, the site's API does not */
             "<p style=\"opacity:.72;font-size:22px\">" + esc(T("مش موجود هنا، وبصراحة: المساعد الذكي · جدول البث اليومي (اللي اتذاع واللي جاي) · المصحف النصي بتقليب الصفحات · توثيق المكان والتاريخ لكل تلاوة.", "Not here, plainly: the AI assistant · the daily broadcast schedule · the text mushaf with page turning · the place and date note on each recording.")) + "</p>";
+        /* a row per source, name and link, and OK opens it */
+        var srcBox = el("div", "tlw-src");
+        srcBox.appendChild(el("div", "tlw-src__h", esc(T("المصادر", "Sources"))));
+        [["شبكة تلاوة", "https://tilawah.net"],
+         ["مجلس القرّاء", "https://minshawihighcouncil.com"],
+         ["أرشيف الإنترنت", "https://archive.org"]].forEach(function (x) {
+            var row = el("div", "aplx-row tlw-row tlw-src__row",
+                '<span class="tlw-main"><span class="tlw-name">' + esc(x[0]) + "</span>" +
+                '<span class="tlw-sub">' + esc(x[1].replace("https://", "")) + "</span></span>" +
+                '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+            var run = function () { try { if (APL.openUrl) APL.openUrl(x[1]); } catch (e) {} };
+            row.addEventListener("click", run);
+            row.__run = run;
+            srcBox.appendChild(row);
+            st.items.push(row);
+        });
+        wrap.appendChild(srcBox);
         var qrs = el("div", "tlw-qr");
         qrs.appendChild(qrCell("https://play.google.com/store/apps/details?id=net.tilawah.tilawah_mobile", T("تطبيق تلاوة", "Tilawah app")));
         qrs.appendChild(qrCell("https://play.google.com/store/apps/details?id=com.minshawihighcouncil.minshawify", T("تطبيق المنشاوي", "Al-Minshawi app")));
