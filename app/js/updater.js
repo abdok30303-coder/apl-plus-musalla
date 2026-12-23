@@ -122,7 +122,12 @@
             "f() { echo FAIL:$1:$2 > $S; exit 0; }",
             "sz() { wc -c < $T/u.wgt 2>/dev/null || echo 0; }",
             "big() { [ $(sz) -gt 1000000 ]; }",
-            "rm -rf $T/x $T/u.wgt $L; mkdir -p $T/x || f prepare cannot-create-$T",
+            /* v8.9.267: one update at a time. mkdir is atomic, so two helpers can never both win; a lock left by a
+               helper that died is dropped after half an hour instead of blocking updates for ever. */
+            "mkdir -p $T 2>/dev/null; if ! mkdir $T/lock 2>/dev/null; then if [ -n \"$(find $T/lock -maxdepth 0 -mmin +30 2>/dev/null)\" ]; then rm -rf $T/lock; mkdir $T/lock 2>/dev/null || f prepare lock-busy; else f prepare lock-busy; fi; fi",
+            /* the lock is dropped however this script ends, so a refusal never blocks the next attempt */
+            "trap \"rm -rf $T/lock\" EXIT",
+            "rm -rf $T/x $T/u.wgt $L; mkdir -p $T/x || { rmdir $T/lock 2>/dev/null; f prepare cannot-create-$T; }",
             "NW=$W.aplnew; OW=$W.aplold; BAD=$W.aplbad",
             /* v8.9.194: if an earlier run died between the two renames the live folder is gone and the old tree sits
                beside it. Put it back before anything else can fail on a missing folder. */
@@ -149,6 +154,13 @@
             "grep -q $V $T/x/js/build.js || f verify wrong-version-in-package",
             /* v8.9.193: keep the package that unpacked and checked out, on the TV, so a repair never needs the network. */
             "cp -f $T/u.wgt $T/last-good.wgt 2>>$L",
+            /* v8.9.267: a package that changed config.xml is refused here, with the working tree untouched.
+               config.xml carries the widget manifest and the privileges; a changed one is a different install,
+               not an update, and carrying the installed copy over it (below) is what once left ERR_FILE_NOT_FOUND.
+               The version attribute is the one line an update is allowed to change. */
+            /* the version number is the only thing an update may change in config.xml: with the digits taken out of both
+               copies, any other difference - a privilege, a manifest line, a permission - is a different install. */
+            "if grep -q widget $W/config.xml 2>/dev/null && [ -s $T/x/config.xml ]; then tr -d 0-9 < $W/config.xml > $T/c1 2>/dev/null; tr -d 0-9 < $T/x/config.xml > $T/c2 2>/dev/null; if ! cmp -s $T/c1 $T/c2; then rm -rf $T/lock; f swap config-changed-install-by-hand; fi; rm -f $T/c1 $T/c2; fi",
             "echo WRITE > $S",
             "touch $W/.apl-w 2>>$L || mount -o remount,rw $W >>$L 2>&1",
             "touch $W/.apl-w 2>>$L || f writable uid-$(id -u)",
@@ -188,8 +200,14 @@
             "[ -s $W/index.html ] && [ -s $W/js/boot.js ] && [ -s $W/js/app.bundle.js ] && [ -s $W/config.xml ] || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap verify-failed-old-restored; }",
             "grep -Fqw $V $W/js/build.js || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap version-mismatch-old-restored; }",
             "rm -rf $BAD",
+            "rm -f $W/.apl-boot-ok 2>/dev/null",
             "echo OK > $S",
-            "rm -rf $T/x $T/u.wgt"
+            "rm -rf $T/x $T/u.wgt",
+            "rmdir $T/lock 2>/dev/null",
+            /* v8.9.267: the new tree has to say it booted. It writes $W/.apl-boot-ok ten seconds after its first
+               frame; if the file is not there 25 seconds after the swap, this watchdog puts the old tree back by
+               itself - the app cannot do it, because an app that does not start runs no code. */
+            "nohup sh -c \"sleep 25; if [ ! -f $W/.apl-boot-ok ]; then mv $W $W.aplbad2 2>/dev/null; mv $W.aplold $W 2>/dev/null; sync; fi\" >/dev/null 2>&1 &"
         ];
         return s.join("; ");
     }
@@ -361,12 +379,23 @@
     /* v8.9.194: the install keeps the previous tree as <folder>.aplold until the new one is verified in place.
        Reaching this on a start is the first proof the new tree really boots, so the copy is dropped here.
        If the app never starts, the copy is still there for a hand repair (mv <folder>.aplold <folder>). */
+    /* v8.9.267: the old tree stays beside the live one until this build has really booted (the flag the helper's
+       watchdog waits for). Then, and only then, it is deleted. */
+    function markBootOk() {
+        try {
+            if (!APL.sys || typeof APL.sys.exec !== "function") return;
+            var p = www();
+            if (!p) return;
+            APL.sys.exec("touch " + p + ".apl-boot-ok 2>/dev/null; rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
+        } catch (e) {}
+    }
     function cleanOld() {
         try {
             if (!APL.sys || typeof APL.sys.exec !== "function") return;
             var p = www();
             if (!p) return;
-            APL.sys.exec("rm -rf " + p + ".aplold " + p + ".aplbad 2>/dev/null; true");
+            /* a tree with no boot-ok yet is not proved: leave .aplold where it is, the watchdog may need it */
+            APL.sys.exec("if [ -f " + p + ".apl-boot-ok ]; then rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2; fi 2>/dev/null; true");
         } catch (e) {}
     }
 
@@ -384,6 +413,9 @@
             if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", TX("New launcher version ") + r.version + TX(". Settings > Support > Launcher Update.")), true);
         });
     }
+    /* v8.9.267: ten seconds after the first frame this build says it booted: the old tree can go, and the helper's
+       watchdog stops waiting for it. */
+    global.setTimeout(markBootOk, 10000);
     global.setTimeout(cleanOld, 4000);
     global.setTimeout(function () { lastPeek = Date.now(); check(false); }, 8000);   /* v8.7.40: fills the saved "latest" copy early, no toast */
     global.setTimeout(auto, 60000);
@@ -406,6 +438,8 @@
         fromBundle: function () { return false; },
         repo: REPO,
         report: lastReport,
+        markBootOk: markBootOk,
+        _script: script,   /* the helper's shell, so a test can hold it to sh -n */
         custom: true
     };
 })(window);
