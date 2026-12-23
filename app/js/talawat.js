@@ -759,8 +759,17 @@
             var types = (v.muratal || []).length + (v.mujawad || []).length;
             v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "", key: "all" }];
             if (types <= 1) {
-                openSection(v, v.sections[0]);
-                if (VIEW) VIEW.back = null;      /* no sections screen behind it: Back returns to the list */
+                /* one kind of recording: his list straight away - unless the second source has sections for him */
+                loadMajlis(function (ok2) {
+                    if (!box || VIEW !== v) return;
+                    var m = ok2 ? majlisFor(v.a && v.a.name) : null;
+                    if (!m) { openSection(v, v.sections[0]); if (VIEW) VIEW.back = null; return; }
+                    v.majlis = m;
+                    (m.sections || []).forEach(function (sec) {
+                        v.sections.push({ label: sec.name, n: sec.n, key: "majlis:" + sec.id, list: majlisAudios(m, sec.id), source: "majlis" });
+                    });
+                    paintAuthor(); focusItem(0);
+                });
                 return;
             }
             paintAuthor();
@@ -828,6 +837,34 @@
         (list || []).forEach(function (a) { var k = audKey(a); if (!k || seen[k]) return; seen[k] = 1; out.push(a); });
         return out;
     }
+    /* ---------- the second source: the Majlis al-Qurra app's own sections ----------
+       Read at build time (tools/make-majlis.py) because the site sends no CORS headers, and
+       credited on the About page. Tilawah stays the default and the fallback. */
+    function loadMajlis(done) {
+        if (window.APL_MAJLIS) { done(true); return; }
+        if (MAJLIS_TRIED) { done(false); return; }
+        MAJLIS_TRIED = true;
+        var sc = document.createElement("script");
+        sc.src = "js/majlis-data.js";
+        sc.onload = function () { done(!!window.APL_MAJLIS); };
+        sc.onerror = function () { done(false); };
+        document.head.appendChild(sc);
+    }
+    function majlisFor(name) {
+        var all = (window.APL_MAJLIS && window.APL_MAJLIS.reciters) || [], n = normAr(name);
+        if (!n) return null;
+        for (var i = 0; i < all.length; i++) {
+            var m = normAr(all[i].name);
+            if (m === n || m.indexOf(n) >= 0 || n.indexOf(m) >= 0) return all[i];
+        }
+        return null;
+    }
+    function majlisAudios(rec, sectionId) {
+        return (rec.tracks || []).filter(function (t) { return t.s === sectionId; }).map(function (t) {
+            return { id: "majlis-" + (t.u || "").slice(-18), title: t.t || "", duration: t.d || 0,
+                     original_url: t.u || "", surahs: t.n ? [{ id: t.n }] : [], majlis: 1 };
+        });
+    }
     /* his whole list, a few pages at a time, so the sections can be counted from it exactly */
     function scanAuthor(v) {
         var pages = Math.max(1, Math.min(80, v.last || 1)), got = [], next = 1, live = 0, finished = 0, tries = {};
@@ -848,6 +885,16 @@
             var uniq = uniqAudios(got);
             v.sections = [{ label: T("كل تسجيلاته", "All his recordings"), n: uniq.length, key: "all", list: uniq }].concat(buildSections(uniq));
             paintAuthor(); focusItem(0);
+            loadMajlis(function (ok) {
+                if (!ok || !box || VIEW !== v) return;
+                var m = majlisFor(v.a && v.a.name);
+                if (!m) return;
+                v.majlis = m;
+                (m.sections || []).forEach(function (sec) {
+                    v.sections.push({ label: sec.name, n: sec.n, key: "majlis:" + sec.id, list: majlisAudios(m, sec.id), source: "majlis" });
+                });
+                paintAuthor(); focusItem(0);
+            });
         }
         pump();
     }
@@ -1153,6 +1200,7 @@
        played. Any other reciter is one recording for the whole surah, so his ayahs are timed by
        their own length in letters over the recording's length, against the audio element's own
        clock and re-planned at every ayah. */
+    var MAJLIS_TRIED = false;
     var REEL = null, REEL_TICK = 260, QURAN = { meta: null, juz: {}, recs: null, byName: {} };
     /* the Quran text ships in the package (js/quran-text.js): a script tag works where a file:// XHR does not */
     var QT = { state: 0, waiting: [] };      /* 0 not asked, 1 loading, 2 ready, 3 failed */
@@ -1933,6 +1981,7 @@
             "<p>" + esc(T("المحتوى كله من شبكة تلاوة (tilawah.net): نفس القراء والتسجيلات والسور والإذاعات اللي في تطبيقها.", "All the content is Tilawah's (tilawah.net): the same reciters, recordings, surahs and stations as in its app.")) + "</p>" +
             "<p>" + esc(T("الصفحة بتحمّل القوائم مرة وتخزنها على التلفزيون، وبعد كده بتفتح بسرعة. الصوت بيتشغّل من الشبكة مباشرة، ومفيش أي حاجة بتتنزّل على الشاشة.", "The page loads the lists once and keeps them on the TV, so the next open is quick. The audio streams from the network; nothing is downloaded to the screen.")) + "</p>" +
             "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>" +
+            "<p style=\"font-size:22px;opacity:.9\">" + esc(T("أقسام بعض القراء (المجوّد، الحلقات، الإذاعية، المحافل، ابتهالات الاستوديو) من تطبيق مجلس القرّاء — minshawihighcouncil.com، وبتفضل شبكة تلاوة هي المصدر الأساسي.", "The sections of some reciters (mujawwad, halaqat, radio, assemblies, studio supplications) come from the Majlis al-Qurra app - minshawihighcouncil.com. Tilawah remains the main source.")) + "</p>" +
             "<p style=\"font-size:22px;opacity:.9\">" + esc(T("نص المصحف: Tanzil Quran Text (عثماني ١٫١)، برخصة CC BY 3.0 — tanzil.net. التلاوات آية بآية: everyayah.com، ملف لكل آية. التسجيلات والقوائم والإذاعات: شبكة تلاوة tilawah.net.", "Quran text: Tanzil Quran Text (Uthmani 1.1), Creative Commons Attribution 3.0 — tanzil.net. Ayah-by-ayah recitations: everyayah.com, one file per ayah. Recordings, lists and stations: Tilawah, tilawah.net.")) + "</p>" +
             /* what this page cannot do, said plainly: the apps have them, the site's API does not */
             "<p style=\"opacity:.72;font-size:22px\">" + esc(T("مش موجود هنا، وبصراحة: المساعد الذكي · جدول البث اليومي (اللي اتذاع واللي جاي) · المصحف النصي بتقليب الصفحات · توثيق المكان والتاريخ لكل تلاوة.", "Not here, plainly: the AI assistant · the daily broadcast schedule · the text mushaf with page turning · the place and date note on each recording.")) + "</p>";

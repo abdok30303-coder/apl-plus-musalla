@@ -326,6 +326,22 @@ assert.ok(/reelNudge\(step \* 10\)/.test(read("talawat.js")), "the remote's side
 assert.ok(!/tlw-reel__scr--c/.test(read("talawat.js")) && !/tlw-reel__scr--d/.test(read("talawat.js")), "no four fixed columns: only two faint scratches");
 assert.ok(/r\.pfill\.style\.width/.test(read("talawat.js")), "the bar follows the sound in both modes");
 
+/* ---------- the second source: Majlis al-Qurra's own sections, shipped and credited ---------- */
+var srcM = read("talawat.js");
+assert.ok(/function loadMajlis\(done\)/.test(srcM) && /js\/majlis-data\.js/.test(srcM), "the Majlis catalogue is loaded from the package as a script, not read over the network at run time");
+assert.ok(/function majlisFor\(name\)/.test(srcM) && /function majlisAudios\(rec, sectionId\)/.test(srcM), "a reciter is matched by name and his sections become real lists");
+assert.ok(/minshawihighcouncil\.com/.test(srcM), "the source is credited on the page");
+var MJ = JSON.parse(fs.readFileSync(path.join(app, "js", "majlis-data.js"), "utf8").replace(/^[\s\S]*?window\.APL_MAJLIS = /, "").replace(/;\s*$/, ""));
+assert.ok(MJ.reciters.length >= 10, "the catalogue carries the well-known reciters (" + MJ.reciters.length + ")");
+MJ.reciters.forEach(function (r) {
+    var sum = (r.sections || []).reduce(function (t, x) { return t + x.n; }, 0);
+    assert.ok(r.sections.length > 0 && sum > 0, r.name + " has sections with counts");
+    assert.ok((r.tracks || []).every(function (t) { return /^https:\/\/media\./.test(t.u); }), r.name + " every track has a media link");
+    assert.strictEqual(sum, (r.tracks || []).length, r.name + ": the section counts add up to his tracks (" + sum + " of " + (r.tracks || []).length + ")");
+});
+var taha = MJ.reciters.filter(function (r) { return /الفشني/.test(r.name); })[0];
+assert.ok(taha && taha.sections.some(function (s) { return /ابتهال/.test(s.name); }), "Taha al-Fashni finally has a supplication section, from the second source");
+
 /* ---------- no function is defined twice: the last definition silently wins ---------- */
 var names = (read("talawat.js").match(/function [A-Za-z_][A-Za-z0-9_]*/g) || []).map(function (x) { return x.slice(9); });
 var counts = {};
