@@ -73,18 +73,29 @@ P.open();
 assert.ok(P.isOpen(), "the page is open");
 assert.strictEqual(doc.body.children.length, 1, "one page node on the body");
 var box = doc.body.children[0];
-assert.strictEqual(box.className.indexOf("tlw-box"), 0, "the page node is the box");
+assert.ok(box.className.split(/\s+/).indexOf("tlw-box") >= 0, "the page node is the box");
+assert.ok(box.className.split(/\s+/).indexOf("aplpage--glass") >= 0, "the pane is the launcher's own glass page (custom.css)");
+assert.ok(box.className.split(/\s+/).indexOf("is-open") >= 0, "and it is open, so the pane shows");
 assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
 var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
 assert.ok(tabs, "a tab strip");
-assert.strictEqual(tabs.children.length, 5, "five tabs: reciters, surahs, stations, live, about");
-assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["القراء", "السور", "الإذاعات", "البث المباشر", "عن الصفحة"]);
+assert.strictEqual(tabs.children.length, 6, "six tabs: the feed, reciters, surahs, stations, live, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "عن الصفحة"], "the app's own order: its feed first");
+/* the page opens on the app's feed; the reciters tab brings the letter strip */
+doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
 assert.ok(letters && letters.children.length === 29, "the letter strip: 28 letters and All");
 assert.strictEqual(doc._on.keydown.length, 1, "one key handler while the page is open");
+assert.ok(/el\("div", "aplx-row tlw-row"/.test(read("talawat.js")), "the rows are the launcher's .aplx-row cards");
+assert.ok(!/backdrop-filter/.test(read("talawat.js")), "no blur of its own: the pane's one blur is custom.css's");
+/* every list has an order of its own, never the API's answer order */
+assert.ok(/function surahNo/.test(read("talawat.js")) && /function sortAudios/.test(read("talawat.js")), "recordings are ordered by the mushaf");
+assert.strictEqual((read("talawat.js").match(/sortAudios\(/g) || []).length, 5, "the feed, a reciter and a surah all sort before they draw");
+assert.ok(/\.sort\(function \(a, b\) \{ return \(a\.id \|\| 0\) - \(b\.id \|\| 0\); \}\)/.test(read("talawat.js")), "surahs and stations by their own numbers");
+assert.ok(/sortKey\(a\.name\)/.test(read("talawat.js")), "reciters alphabetically");
 
 /* ---------- the remote: every key the page uses, none of them throws ---------- */
-var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 40, 38, 10252, 415];
+var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 54, 49, 40, 38, 10252, 415];
 keys.forEach(function (c) {
     doc._on.keydown[0]({ keyCode: c, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 });

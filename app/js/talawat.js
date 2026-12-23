@@ -67,7 +67,10 @@
     var VIEW = null;                        /* the reciter / surah page open on top of the tab */
     var audio = null, audioKind = "", audioUrl = "", tick = 0, playing = false;
 
+    /* The order is the app's own (tilawah.net's home feed and its tabs): what it opens on, then the
+       reciters, the surahs, the stations and the live channels. */
     var TABS = [
+        { id: "home", ar: "مختارة", en: "Featured" },
         { id: "reciters", ar: "القراء", en: "Reciters" },
         { id: "surahs", ar: "السور", en: "Surahs" },
         { id: "stations", ar: "الإذاعات", en: "Stations" },
@@ -85,51 +88,89 @@
     function letterOf(name) { var c = normName(name); return LETTERS.indexOf(c) >= 0 ? c : ""; }
 
     /* ---------- the CSS (injected once) ---------- */
-    var CSS = ".tlw-box{position:fixed;left:90px;top:40px;right:90px;bottom:40px;z-index:9000;display:flex;flex-direction:column;box-sizing:border-box;" +
-        "padding:26px 44px 18px;border-radius:34px;border:2px solid rgba(255,211,107,.28);color:#fff;" +
-        "background:linear-gradient(180deg,#2a2320 0%,#1d1815 55%,#141110 100%);box-shadow:0 30px 80px rgba(0,0,0,.6)}" +
+    /* The look is the launcher's own: the pane, the cards and the focused plate come from custom.css
+       (.aplpage--glass and .aplx-row), the same rules the Prayer and Quran page and the radio list use.
+       Nothing here draws a second glass: one blur on the page pane (and .perf's solid gradient), plain
+       translucent cards, and a white plate on the focused row - the shape and the cost of the other pages. */
+    var CSS = ".tlw-box{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9000;display:flex;flex-direction:column;padding:56px 90px 48px}" +
         ".tlw-box *{box-sizing:border-box}" +
-        ".tlw-head{flex:none;display:flex;align-items:baseline;gap:22px}" +
-        ".tlw-head h1{margin:0;font-size:44px;font-weight:800;color:#ffd36b;letter-spacing:.5px}" +
-        ".tlw-head p{margin:0;font-size:24px;opacity:.68}" +
-        ".tlw-tabs{flex:none;display:flex;gap:12px;margin:16px 0 10px}" +
-        ".tlw-tab{padding:9px 26px;border-radius:20px;font-size:26px;font-weight:700;background:rgba(255,255,255,.07);border:3px solid transparent;white-space:nowrap}" +
-        ".tlw-tab.is-on{background:rgba(255,211,107,.16);border-color:rgba(255,211,107,.55);color:#ffd36b}" +
-        ".tlw-tab.is-focused{border-color:#ffd36b;color:#ffd36b}" +
-        ".tlw-let.is-focused{border-color:#ffd36b;color:#ffd36b}" +
-        ".tlw-letters{flex:none;display:flex;gap:7px;margin:0 0 10px;flex-wrap:nowrap;overflow:hidden}" +
-        ".tlw-let{min-width:40px;text-align:center;padding:4px 8px;border-radius:14px;font-size:23px;background:rgba(255,255,255,.05);border:3px solid transparent}" +
-        ".tlw-let.is-on{background:rgba(255,211,107,.18);border-color:rgba(255,211,107,.5);color:#ffd36b}" +
-        ".tlw-list{flex:1;overflow:hidden;position:relative}" +
-        ".tlw-row{display:flex;align-items:center;gap:16px;padding:7px 18px;margin:0 0 7px;border-radius:18px;background:rgba(255,255,255,.055);border:3px solid transparent;font-size:26px}" +
-        ".tlw-row.is-focused{background:rgba(255,211,107,.18);border-color:rgba(255,211,107,.7)}" +
-        ".tlw-mono{flex:none;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#ffd36b;background:rgba(255,211,107,.12);border:2px solid rgba(255,211,107,.3)}" +
+        ".tlw-head{flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:40px}" +
+        ".tlw-titlewrap{display:flex;flex-direction:column;gap:10px}" +
+        ".tlw-tabs{flex:none;display:flex;gap:12px;margin:26px 0 0}" +
+        ".tlw-tab{padding:10px 28px;border-radius:24px;font-size:25px;font-weight:700;color:rgba(255,255,255,.92);white-space:nowrap;" +
+        "background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.05)}" +
+        ".tlw-tab.is-on{color:#ffd36b}" +
+        ".tlw-tab.is-focused{background:#fff;color:#1d1d1f;box-shadow:0 16px 36px rgba(0,0,0,.28)}" +
+        ".tlw-letters{flex:none;display:flex;gap:8px;margin:16px 0 0;flex-wrap:nowrap;overflow:hidden}" +
+        ".tlw-let{min-width:44px;text-align:center;padding:5px 10px;border-radius:18px;font-size:23px;color:rgba(255,255,255,.92);" +
+        "background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.04)}" +
+        ".tlw-let.is-on{color:#ffd36b}" +
+        ".tlw-let.is-focused{background:#fff;color:#1d1d1f}" +
+        ".tlw-list{flex:1;overflow-y:auto;overflow-x:hidden;margin-top:26px;position:relative}" +
+        ".tlw-list::-webkit-scrollbar{display:none}" +
+        ".tlw-row{display:flex;align-items:center;gap:20px;margin:0 0 12px;font-size:26px}" +
+        ".tlw-row .tlw-name{color:#fff}" +
+        ".tlw-row .tlw-sub{color:rgba(255,255,255,.7)}" +
+        ".tlw-row.is-focused .tlw-name{color:#1d1d1f}" +
+        ".tlw-row.is-focused .tlw-sub{color:#6e6e73}" +
+        ".tlw-row.is-focused .tlw-mono{background:rgba(0,0,0,.06);color:#1d1d1f;box-shadow:none}" +
+        ".tlw-row.is-focused .tlw-badge{background:rgba(0,0,0,.08);color:#1d1d1f}" +
+        ".tlw-row.is-focused .tlw-side{color:#6e6e73}" +
+        ".tlw-mono{flex:none;width:52px;height:52px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;" +
+        "color:#ffd36b;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10)}" +
         ".tlw-main{flex:1;min-width:0}" +
         ".tlw-name{display:block;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-        ".tlw-sub{display:block;font-size:20px;line-height:1.3;margin-top:3px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}" +
-        ".tlw-side{flex:none;font-size:22px;opacity:.7;direction:ltr;unicode-bidi:isolate}" +
+        ".tlw-sub{display:block;font-size:20px;line-height:1.3;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".tlw-side{flex:none;font-size:22px;color:rgba(255,255,255,.72);direction:ltr;unicode-bidi:isolate}" +
         ".tlw-row.is-playing .tlw-name{color:#ffd36b}" +
+        ".tlw-row.is-playing.is-focused .tlw-name{color:#1d1d1f}" +
         ".tlw-badge{flex:none;font-size:19px;font-weight:800;padding:3px 12px;border-radius:12px;background:rgba(255,80,80,.22);color:#ff9d9d}" +
-        ".tlw-note{font-size:22px;opacity:.7;padding:14px 20px}" +
-        ".tlw-now{position:relative;flex:none;display:flex;align-items:center;gap:16px;margin-top:10px;padding:10px 20px;border-radius:18px;background:rgba(255,211,107,.08);border:2px solid rgba(255,211,107,.22);min-height:64px}" +
+        ".tlw-filter{display:flex;gap:10px;flex-wrap:nowrap;overflow:hidden;margin:0 0 14px;padding:0 4px}" +
+        ".tlw-fpill{font-size:20px;padding:6px 18px;border-radius:16px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);white-space:nowrap;" +
+        "box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.04)}" +
+        ".tlw-fpill.is-on{color:#ffd36b;background:rgba(255,255,255,.18)}" +
+        ".tlw-note{font-size:22px;color:rgba(255,255,255,.7);padding:10px 4px}" +
+        ".tlw-now{position:relative;flex:none;display:flex;align-items:center;gap:18px;margin-top:14px;padding:12px 26px;border-radius:28px;" +
+        "background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.05)}" +
         ".tlw-now.is-off{display:none}" +
         ".tlw-now__ico{flex:none;font-size:24px;color:#ffd36b;width:26px;text-align:center}" +
         ".tlw-now__txt{flex:1;min-width:0}" +
         ".tlw-now__t{display:block;font-size:25px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-        ".tlw-now__s{display:block;font-size:20px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-        ".tlw-now__time{flex:none;font-size:21px;direction:ltr;unicode-bidi:isolate;opacity:.8}" +
-        ".tlw-bar{position:absolute;left:0;right:0;bottom:-1px;height:4px;border-radius:2px;background:rgba(255,255,255,.1)}" +
+        ".tlw-now__s{display:block;font-size:20px;color:rgba(255,255,255,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".tlw-now__time{flex:none;font-size:21px;direction:ltr;unicode-bidi:isolate;color:rgba(255,255,255,.8)}" +
+        ".tlw-bar{position:absolute;left:26px;right:26px;bottom:6px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}" +
         ".tlw-bar b{display:block;height:100%;width:0;border-radius:2px;background:#ffd36b}" +
-        ".tlw-foot{flex:none;margin-top:8px;font-size:21px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-        ".tlw-qr{display:flex;gap:40px;margin-top:8px}" +
+        ".tlw-foot{flex:none;margin-top:18px;font-size:19px;color:rgba(255,255,255,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".tlw-qr{display:flex;gap:44px;margin-top:18px}" +
         ".tlw-qr__c{text-align:center}" +
-        ".tlw-qr__c canvas{display:block;background:#fff;border-radius:14px;padding:8px}" +
-        ".tlw-qr__c span{display:block;margin-top:8px;font-size:21px;opacity:.8}" +
-        ".tlw-about p{font-size:24px;line-height:1.6;margin:6px 0;opacity:.85}" +
+        ".tlw-qr__c canvas{display:block;background:#fff;border-radius:18px;padding:10px}" +
+        ".tlw-qr__c span{display:block;margin-top:10px;font-size:21px;color:rgba(255,255,255,.8)}" +
+        ".tlw-about p{font-size:24px;line-height:1.6;margin:8px 0;color:rgba(255,255,255,.88)}" +
         ".tlw-about b{color:#ffd36b}" +
-        "body.perf .tlw-box{background:#1b1715}";
+        /* Visual Effects off: the solid pane the other pages fall back to, and no blur anywhere */
+        ".perf .tlw-tab,.perf .tlw-let,.perf .tlw-now{background:rgba(255,255,255,.16)}" +
+        ".perf .tlw-tab.is-focused,.perf .tlw-let.is-focused{background:#fff;color:#1d1d1f}";
 
     function ensureCss() { if (document.getElementById("tlw-css")) return; var s = el("style"); s.id = "tlw-css"; s.appendChild(document.createTextNode(CSS)); document.head.appendChild(s); }
+
+    /* ---------- a list has an order, never the API's answer order ---------- */
+    /* the surah a recording belongs to: the API's own list, or the "066- ..." prefix of a mushaf file */
+    function surahNo(a) {
+        if (a && a.surahs && a.surahs.length && a.surahs[0].id) return +a.surahs[0].id;
+        var m = /^\s*0*(\d{1,3})\s*[-–.]/.exec(String(a && a.title || ""));
+        if (m) { var n = +m[1]; if (n >= 1 && n <= 114) return n; }
+        return 999;
+    }
+    /* the mushaf's order (1 al-Fatiha to 114 an-Nas); a recording that names no surah comes after them */
+    function sortAudios(list) {
+        return list.slice().sort(function (a, b) {
+            var na = surahNo(a), nb = surahNo(b);
+            if (na !== nb) return na - nb;
+            var da = a.duration || 0, db = b.duration || 0;
+            if (da !== db) return db - da;
+            return String(a.title || "").localeCompare(String(b.title || ""));
+        });
+    }
 
     /* ---------- helpers on the list ---------- */
     function clearList() { listEl.innerHTML = ""; }
@@ -283,13 +324,22 @@
             .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627").replace(/[\u0649\u0626]/g, "\u064A")
             .replace(/\u0624/g, "\u0648").replace(/\u0629/g, "\u0647").trim();
     }
-    function sortKey(name) {
-        var n = sortName(name), k = "", i, r;
-        for (i = 0; i < n.length; i++) {
-            r = SORT_RANK[n.charAt(i)];
+    function rankKey(t) {
+        var k = "", i, r;
+        for (i = 0; i < t.length; i++) {
+            r = SORT_RANK[t.charAt(i)];
             k += (r === undefined ? "\uFFFF" : ("000" + r).slice(-3));
         }
-        return k + "|" + n;
+        return k;
+    }
+    /* a reciter is looked up by the name he is known by, which in these names is the last part
+       (الحصري, المنشاوي, الأخضر), not the first (إبراهيم, محمود). That part sorts first; the rest of
+       the name breaks the tie, so the list reads like a phone book, not like the API's answer. */
+    function sortKey(name) {
+        var n = sortName(name), parts = n.split(" ").filter(Boolean), last, rest;
+        if (parts.length > 1) { last = parts[parts.length - 1]; rest = parts.slice(0, -1).join(" "); }
+        else { last = n; rest = ""; }
+        return rankKey(last) + "|" + rankKey(rest) + "|" + n;
     }
     function mergeAuthors() {
         var by = {}, k, out = [];
@@ -362,6 +412,29 @@
         });
     }
 
+    /* ---------- the home tab: the feed the app opens on ---------- */
+    function sectionLabel(txt) {
+        var d = el("div", "tlw-note", esc(txt));
+        d.style.fontSize = "24px"; d.style.color = "#ffd36b"; d.style.paddingTop = "4px";
+        return d;
+    }
+    function drawHome() {
+        clearList(); st.items = [];
+        if (!D.home) { note(T("جارٍ تحميل المختارات…", "Loading the featured recordings…")); return; }
+        var f = D.home.featured_audios || [], l = D.home.latest_audios || [], n = 0;
+        if (f.length) {
+            listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
+            sortAudios(f).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
+        }
+        if (l.length) {
+            listEl.appendChild(sectionLabel(T("أحدث ما أضيف", "Latest added")));
+            sortAudios(l).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
+        }
+        if (!n) { note(T("مفيش مختارات الآن", "Nothing featured right now")); return; }
+        st.footNote = dg(n) + " " + T("تسجيل", "recordings");
+        paintFoot();
+    }
+
     /* ---------- the reciters list ---------- */
     function drawReciters() {
         var all = D.authors || [];
@@ -377,7 +450,7 @@
         paintFoot();
     }
     function addReciterRow(a) {
-        var row = el("div", "tlw-row",
+        var row = el("div", "aplx-row tlw-row",
             '<span class="tlw-mono">' + esc(normName(a.name).charAt(0) || "?") + "</span>" +
             '<span class="tlw-main"><span class="tlw-name">' + esc(a.name) + "</span>" +
             '<span class="tlw-sub">' + (a.audios_count ? esc(count(a.audios_count)) : T("افتح قائمة تسجيلاته", "Open his recordings")) + "</span></span>" +
@@ -391,8 +464,7 @@
 
     /* the small header row of a reciter or a surah page: a monogram, the name, and a line kept for the counts */
     function headRow(mono, name, sub) {
-        var row = el("div", "tlw-row");
-        row.style.background = "rgba(255,211,107,.08)";
+        var row = el("div", "aplx-row tlw-row");
         row.appendChild(el("span", "tlw-mono", esc(mono)));
         var main = el("span", "tlw-main");
         main.appendChild(el("span", "tlw-name", esc(name)));
@@ -405,7 +477,7 @@
     /* ---------- one reciter ---------- */
     function openAuthor(a) {
         if (letterEl) letterEl.style.display = "none";
-        VIEW = { kind: "author", a: a, audios: [], page: 0, last: 1, total: 0, mushafs: [], done: false };
+        VIEW = { kind: "author", a: a, audios: [], page: 0, last: 1, total: 0, mushafs: [], filters: null, fi: 0, done: false };
         drawAuthor();
     }
     function drawAuthor() {
@@ -428,7 +500,15 @@
             v.audios = d.audios || [];
             v.muratal = d.muratal_rewayat || [];
             v.mujawad = d.mujawad_rewayat || [];
+            /* the types the site gives for him: a complete murattal mushaf first (the default), then the
+               mujawwad ones, and All; each one is a rewaya the API really returned */
+            var fs = [{ t: "", r: "", label: T("الكل", "All") }];
+            (v.muratal || []).forEach(function (r) { fs.push({ t: "muratal", r: r.code, label: T("مرتل", "Murattal") + " · " + r.name }); });
+            (v.mujawad || []).forEach(function (r) { fs.push({ t: "mujawad", r: r.code, label: T("مجوّد", "Mujawwad") + " · " + r.name }); });
+            v.filters = fs;
+            v.fi = fs.length > 1 ? 1 : 0;
             paintAuthor();
+            if (v.fi > 0) applyFilter(v, true);
             loadMushafs(v);
         });
     }
@@ -438,17 +518,42 @@
         st.items = [];
         listEl.appendChild(st.head);
         if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.total) + " " + T("تسجيل", "recordings") + (v.muratal && v.muratal.length ? " · " + T("مصاحف كاملة", "complete mushafs") : "");
+        if (v.filters && v.filters.length > 1) {
+            var strip = el("div", "tlw-filter");
+            v.filters.forEach(function (f, i) {
+                var pill = el("span", "tlw-fpill" + (i === v.fi ? " is-on" : ""), esc(f.label));
+                strip.appendChild(pill);
+            });
+            listEl.appendChild(strip);
+        }
         /* the complete mushafs the site offers for this reciter (a rewaya and a type each) */
         (v.mushafs || []).forEach(function (m) { addMushafRow(m); });
         if (v.mushafs && v.mushafs.length) {
             var sep = el("div", "tlw-note", esc(T("التسجيلات", "The recordings")));
             listEl.appendChild(sep);
         }
-        v.audios.forEach(function (a) { addAudioRow(a, null); });
+        sortAudios(v.audios).forEach(function (a) { addAudioRow(a, null); });
         if (v.page < v.last) { st.more = function () { loadAuthorPage(v); }; addMoreRow(); }
         else st.more = null;
-        st.footNote = dg(v.total) + " " + T("تسجيل · OK للتشغيل", "recordings · OK to play");
+        st.footNote = dg(v.total) + " " + T("تسجيل · OK للتشغيل", "recordings · OK to play") +
+            (v.filters && v.filters.length > 1 ? " · " + T("◀▶ على السطر الأول: النوع والرواية", "◀▶ on the first row: type and rewaya") : "");
         paintFoot();
+    }
+    function applyFilter(v, quiet) {
+        if (st.loading) return;
+        var f = (v.filters || [])[v.fi] || { t: "", r: "" };
+        st.loading = true;
+        var q = "/authors/" + encodeURIComponent(v.a.slug) + (f.t ? "?type=" + f.t + "&rewaya=" + f.r : "");
+        get(q, function (ok, d) {
+            st.loading = false;
+            if (!box || VIEW !== v) return;
+            if (!ok || !d || !d.audios) { if (!quiet && APL.toast) APL.toast(T("تعذّر تغيير النوع", "Couldn't change the type"), true); return; }
+            v.total = (d.audios_meta && d.audios_meta.total) || (d.audios || []).length;
+            v.last = (d.audios_meta && d.audios_meta.last_page) || 1;
+            v.page = 1;
+            v.audios = d.audios || [];
+            paintAuthor(); markPlaying(); focusItem(0);
+        });
     }
     function loadAuthorPage(v) {
         if (st.loading) return;
@@ -461,15 +566,13 @@
             var fresh = d.audios || [];
             v.audios = v.audios.concat(fresh);
             removeMoreRow();
-            fresh.forEach(function (a) { addAudioRow(a, null); });
-            if (v.page < v.last) { st.more = function () { loadAuthorPage(v); }; addMoreRow(); }
-            else st.more = null;
-            markPlaying();
+            paintAuthor(); markPlaying(); focusItem(st.f);
+            return;
         });
     }
     function addMoreRow() {
         removeMoreRow();
-        var r = el("div", "tlw-row", '<span class="tlw-main"><span class="tlw-name">' + esc(T("المزيد…", "More…")) + "</span></span>");
+        var r = el("div", "aplx-row tlw-row", '<span class="tlw-main"><span class="tlw-name">' + esc(T("المزيد…", "More…")) + "</span></span>");
         var run = function () { if (st.more) st.more(); };
         r.addEventListener("click", run);
         r.__run = run;
@@ -492,7 +595,7 @@
         if (a.surahs && a.surahs.length) parts.push(a.surahs.map(function (s) { return s.label || ""; }).filter(Boolean).join(" · "));
         if (a.duration) parts.push(mmss(a.duration));
         if (a.plays_count) parts.push(dg(a.plays_count) + " " + T("استماع", "plays"));
-        var row = el("div", "tlw-row",
+        var row = el("div", "aplx-row tlw-row",
             '<span class="tlw-main"><span class="tlw-name">' + esc(a.title || a.slug) + "</span>" +
             '<span class="tlw-sub">' + esc(parts.join(" · ")) + "</span></span>" +
             '<span class="tlw-side">' + (url ? "\u25B6" : "") + "</span>");
@@ -528,11 +631,10 @@
         });
     }
     function addMushafRow(m) {
-        var row = el("div", "tlw-row",
+        var row = el("div", "aplx-row tlw-row",
             '<span class="tlw-main"><span class="tlw-name">' + esc(m.name) + "</span>" +
             '<span class="tlw-sub">' + esc(T("مصحف كامل", "Complete mushaf") + " · " + m.rewaya + " · " + m.label) + "</span></span>" +
             '<span class="tlw-badge" style="background:rgba(255,211,107,.18);color:#ffd36b">QR</span>');
-        row.style.background = "rgba(255,211,107,.06)";
         var run = function () { openQr(m.name, T("امسح الكود تنزّل المصحف كامل على الموبايل", "Scan to download the whole mushaf on a phone"), m.link, VIEW && VIEW.a); };
         row.addEventListener("click", run);
         row.__run = run;
@@ -568,7 +670,7 @@
         clearList(); st.items = [];
         listEl.appendChild(st.head);
         if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.total) + " " + T("تلاوة", "recordings") + " · " + (v.s.revelation || "");
-        v.audios.forEach(function (a) { addAudioRow(a, a.author || null); });
+        sortAudios(v.audios).forEach(function (a) { addAudioRow(a, a.author || null); });
         if (v.page < v.last) { st.more = function () { loadSurahPage(v); }; addMoreRow(); } else st.more = null;
         st.footNote = dg(v.total) + " " + T("تلاوة · OK للتشغيل", "recordings · OK to play");
         paintFoot();
@@ -584,9 +686,8 @@
             var fresh = d.audios || [];
             v.audios = v.audios.concat(fresh);
             removeMoreRow();
-            fresh.forEach(function (a) { addAudioRow(a, a.author || null); });
-            if (v.page < v.last) { st.more = function () { loadSurahPage(v); }; addMoreRow(); } else st.more = null;
-            markPlaying();
+            paintSurah(); markPlaying(); focusItem(st.f);
+            return;
         });
     }
 
@@ -594,9 +695,9 @@
     function drawSurahs() {
         clearList(); st.items = [];
         if (!D.surahs) { note(T("جارٍ تحميل السور…", "Loading the surahs…")); return; }
-        var list = (D.surahs.data || D.surahs || []);
+        var list = (D.surahs.data || D.surahs || []).slice().sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
         list.forEach(function (s) {
-            var row = el("div", "tlw-row",
+            var row = el("div", "aplx-row tlw-row",
                 '<span class="tlw-mono">' + dg(s.id) + "</span>" +
                 '<span class="tlw-main"><span class="tlw-name">' + esc(s.name) + "</span>" +
                 '<span class="tlw-sub">' + esc(dg(s.ayah) + " " + T("آية", "verses") + " · " + (s.revelation || "")) + "</span></span>" +
@@ -615,9 +716,9 @@
     function drawStations() {
         clearList(); st.items = [];
         if (!D.stations) { note(T("جارٍ تحميل الإذاعات…", "Loading the stations…")); return; }
-        var list = (D.stations.data || D.stations || []);
+        var list = (D.stations.data || D.stations || []).slice().sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
         list.forEach(function (s) {
-            var row = el("div", "tlw-row",
+            var row = el("div", "aplx-row tlw-row",
                 '<span class="tlw-mono">\u25CF</span>' +
                 '<span class="tlw-main"><span class="tlw-name">' + esc(s.name) + "</span>" +
                 '<span class="tlw-sub">' + esc(T("إذاعة مباشرة", "Live radio")) + "</span></span>" +
@@ -634,10 +735,10 @@
     function drawLive() {
         clearList(); st.items = [];
         if (!D.live) { note(T("جارٍ تحميل البث…", "Loading the live channels…")); return; }
-        var list = (D.live.data || D.live || []);
+        var list = (D.live.data || D.live || []).slice().sort(function (a, b) { return ((a.sort_order || 99) - (b.sort_order || 99)) || ((a.id || 0) - (b.id || 0)); });
         list.forEach(function (s) {
             var hls = /\.m3u8(\?|$)/i.test(s.stream_url || "");
-            var row = el("div", "tlw-row",
+            var row = el("div", "aplx-row tlw-row",
                 '<span class="tlw-mono">\u25CF</span>' +
                 '<span class="tlw-main"><span class="tlw-name">' + esc(s.name) + "</span>" +
                 '<span class="tlw-sub">' + esc(hls ? T("بث HLS", "HLS stream") : T("بث مباشر", "Live stream")) + "</span></span>" +
@@ -709,7 +810,10 @@
         if (typeof idx === "number") focusTab(idx);
         else { for (var i = 0; i < TABS.length; i++) if (TABS[i].id === id) focusTab(i); }
         letterEl.style.display = id === "reciters" ? "" : "none";
-        if (id === "reciters") {
+        if (id === "home") {
+            drawHome();
+            if (!D.home) loadSimple("home", "/home", function (ok) { if (box && st.tabId === "home" && !VIEW) { if (ok) { drawHome(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل المختارات", "Couldn't load the featured recordings")); } } });
+        } else if (id === "reciters") {
             buildLetters();
             drawReciters();
             if (!D.authors) loadAuthors(function () { if (box && st.tabId === "reciters" && !VIEW) { drawReciters(); focusItem(0); } });
@@ -769,7 +873,7 @@
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             close(); return;
         }
-        if (c >= 49 && c <= 53 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
+        if (c >= 49 && c <= 54 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
 
         var inTabs = st.zone === 0, inLetters = st.zone === 1, inList = st.zone === 2;
         if (c === K.UP) {
@@ -795,7 +899,15 @@
             var dir = (c === K.RIGHT) !== ar() ? 1 : -1;      /* in RTL the right arrow goes to the previous item */
             if (inTabs) { openTab(TABS[(st.tab + dir + TABS.length) % TABS.length].id, (st.tab + dir + TABS.length) % TABS.length); return; }
             if (inLetters) { focusLetter(st.lf + dir); return; }
-            if (inList) { focusItem(st.f + dir * 8); return; }   /* a fast scroll through 346 names */
+            if (inList) {
+                if (VIEW && VIEW.kind === "author" && st.f === 0 && VIEW.filters && VIEW.filters.length > 1) {
+                    VIEW.fi = (VIEW.fi + dir + VIEW.filters.length) % VIEW.filters.length;
+                    applyFilter(VIEW);
+                    return;
+                }
+                focusItem(st.f + dir * 8);   /* a fast scroll through 346 names */
+                return;
+            }
             return;
         }
         if (c === K.ENTER) {
@@ -815,14 +927,14 @@
         if (box) { return; }
         ensureCss();
         stopAudio();
-        box = el("div", "tlw-box");
-        var head = el("div", "tlw-head");
-        headT = el("h1", "", esc(T("تلاوات مختارة", "Selected recitations")));
-        headS = el("p", "", esc(T("شبكة تلاوة · القراء والتسجيلات والسور والإذاعات", "Tilawah · reciters, recordings, surahs and stations")));
-        head.appendChild(headT); head.appendChild(headS);
+        box = el("div", "aplpage aplpage--glass is-open tlw-box");
+        var head = el("div", "tlw-head"), tw = el("div", "tlw-titlewrap");
+        headT = el("h1", "aplpage__title", esc(T("تلاوات مختارة", "Selected recitations")));
+        headS = el("p", "aplpage__sub", esc(T("شبكة تلاوة · القراء والتسجيلات والسور والإذاعات", "Tilawah · reciters, recordings, surahs and stations")));
+        tw.appendChild(headT); tw.appendChild(headS); head.appendChild(tw);
         tabsEl = el("div", "tlw-tabs");
         letterEl = el("div", "tlw-letters");
-        bodyEl = el("div", "tlw-list"); listEl = bodyEl;
+        bodyEl = el("div", "aplpage__body tlw-list"); listEl = bodyEl;
         /* the playing bar, built node by node (no HTML string: nothing here is parsed) */
         nowEl = el("div", "tlw-now is-off");
         var nowIco = el("span", "tlw-now__ico", "\u25B6");
@@ -836,7 +948,7 @@
         nowBar.appendChild(nowFill);
         nowEl.appendChild(nowIco); nowEl.appendChild(nowTxtWrap); nowEl.appendChild(nowTime); nowEl.appendChild(nowBar);
         nowEl.__ico = nowIco;
-        footEl = el("div", "tlw-foot");
+        footEl = el("div", "aplpage__hint tlw-foot");
         box.appendChild(head); box.appendChild(tabsEl); box.appendChild(letterEl);
         box.appendChild(bodyEl); box.appendChild(nowEl); box.appendChild(footEl);
         box.setAttribute("dir", ar() ? "rtl" : "ltr");
@@ -849,9 +961,9 @@
             while (t && t !== box && !t.__run && !t.classList.contains("tlw-tab") && !t.classList.contains("tlw-let")) t = t.parentNode;
             if (t && t.__run) t.__run();
         });
-        st = { tab: 0, tabId: "reciters", zone: 2, f: 0, lf: 0, letter: "", items: [], footNote: "" };
+        st = { tab: 0, tabId: "home", zone: 2, f: 0, lf: 0, letter: "", items: [], footNote: "" };
         buildTabs();
-        openTab("reciters", 0);
+        openTab("home", 0);
         st.zone = 2;
         focusItem(0);
     }

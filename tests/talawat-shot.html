@@ -1,8 +1,19 @@
 <!doctype html><html dir="rtl"><head><meta charset="utf-8">
-<style>html,body{margin:0;background:#101010;height:1080px;font-family:"Noto Naskh Arabic","Segoe UI",sans-serif}</style>
+<title>talawat harness</title>
+<link rel="stylesheet" href="css/launcher.css">
+<link rel="stylesheet" href="css/glass.css">
+<link rel="stylesheet" href="css/custom.css">
+<style>
+html,body{margin:0;height:1080px;background:#0b0b0d;font-family:"Noto Naskh Arabic","Segoe UI",sans-serif;overflow:hidden}
+/* a Home Screen picture behind the page, so the pane's frosted glass has something to blur */
+#bg{position:fixed;inset:0;background:url(images/wallpapers/wp31-kaaba.webp) center/cover no-repeat}
+#bgfade{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 0%,rgba(24,26,34,.35),rgba(6,7,10,.55) 70%)}
+</style>
 </head><body>
+<div id="bg"></div><div id="bgfade"></div>
 <script>
-/* A harness for the تلاوات مختارة page: a stub APL, the real js/talawat.js, the real API. */
+/* A harness for the تلاوات مختارة page: a stub APL, the real js/talawat.js, the launcher's own CSS, the real API.
+   #perf measures opening and moving between the tabs and prints the numbers into the page. */
 var H = (location.hash || "#reciters").slice(1);
 window.APL = {
     lang: H.indexOf("en") >= 0 ? "en" : "ar",
@@ -20,15 +31,38 @@ window.APL = {
     } }
 };
 </script>
-<script src="../app/js/talawat.js"></script>
+<script src="js/talawat.js"></script>
 <script>
 function k(c) { document.dispatchEvent(new KeyboardEvent("keydown", { keyCode: c, bubbles: true, cancelable: true })); }
 APL.talawat.open();
-if (H.indexOf("author") >= 0) { setTimeout(function () { k(13); }, 4000); }        /* OK on the first reciter */
-if (H.indexOf("surahs") >= 0) { k(50); }                                          /* 2 = the surahs tab */
-if (H.indexOf("stations") >= 0) { k(51); }
-if (H.indexOf("live") >= 0) { k(52); }
-if (H.indexOf("about") >= 0) { k(53); }
+if (H.indexOf("perf") >= 0) {
+    (function () {
+        var out = [];
+        function ms(a, b) { return Math.round((b - a) * 10) / 10; }
+        function measure(label, fn) { var a = performance.now(); fn(); var b = performance.now(); out.push(label + ": " + ms(a, b) + " ms"); return b - a; }
+        /* a second open (everything cached in the page's own memory) and a full close/open cycle */
+        APL.talawat.close();
+        measure("open (cached catalog)", function () { APL.talawat.open(); });
+        measure("tab: reciters", function () { k(50); });
+        measure("tab: surahs", function () { k(51); });
+        measure("tab: stations", function () { k(52); });
+        measure("tab: live", function () { k(53); });
+        measure("tab: about", function () { k(54); });
+        measure("tab: feed", function () { k(49); });
+        measure("10 rows down", function () { for (var i = 0; i < 10; i++) k(40); });
+        var pre = document.createElement("pre"); pre.id = "perf";
+        pre.textContent = out.join("\n");
+        pre.style.cssText = "position:fixed;left:20px;bottom:20px;z-index:99999;color:#0f0;font:16px monospace;background:#000c;padding:8px;margin:0";
+        document.body.appendChild(pre);
+    })();
+}
+/* the tabs, in the app's order: 1 the feed, 2 reciters, 3 surahs, 4 stations, 5 live, 6 about */
+if (H.indexOf("author") >= 0) { k(50); setTimeout(function () { k(40); k(13); }, 12000); }
+if (H.indexOf("reciters") >= 0) { k(50); }
+if (H.indexOf("surahs") >= 0) { k(51); }
+if (H.indexOf("stations") >= 0) { k(52); }
+if (H.indexOf("live") >= 0) { k(53); }
+if (H.indexOf("about") >= 0) { k(54); }
 if (H.indexOf("letters") >= 0) { k(38); k(39); k(39); }
 </script>
 </body></html>
