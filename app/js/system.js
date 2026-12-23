@@ -272,10 +272,7 @@
        Vetro, then replaced Samsung's home as soon as Home showed it, with no way back to Samsung's menus. Without
        Vetro it is off unless chosen, and the settings that need Vetro say so (settings.js). Asked again at every
        start; any doubt (the list can't be read) counts as Vetro there, so nothing changes. */
-    /* v8.9.209 (LG): webOS has no Vetro and no root, so on an LG screen this is true from the first second. Without
-       it every row that needs root waited out its own timeout before saying "Unavailable", and the bridge was tried
-       again and again for something the platform cannot have. */
-    var noVetro = !!global.IS_WEBOS;
+    var noVetro = false;
     function markNoVetro() {
         if (noVetro) return;
         noVetro = true;
@@ -298,8 +295,6 @@
             if (global.location && /[?&]novetro\b/.test(global.location.search)) markNoVetro();
             return;
         }
-        /* v8.9.209 (LG): webOS has no Vetro and no root, so there is nothing to look for and nothing to wait on. */
-        if (global.IS_WEBOS) { markNoVetro(); return; }
         /* Keep all Vetro permissions unlocked on Tizen 6.5+: Vetro may run as a background root
            daemon or custom package ID not listed in getAppsInfo. */
         noVetro = false;
@@ -512,27 +507,9 @@
 
     /* Opens Samsung's Settings menu, for the settings the launcher does not handle itself. */
     function openSamsungSettings(path) {
-        /* v8.9.213 (LG): the screen's own settings. Samsung has org.tizen.menu, started through root; webOS has its
-           settings app, so on LG that is opened instead of failing with a root error. */
-        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.launch) {
-            return new Promise(function (resolve, reject) {
-                global.APL_WEBOS.launch("com.webos.app.settings", function () { resolve(path); },
-                    function (e) { reject(new Error((e && e.message) || APL.t("The screen refused to open its settings"))); });
-            });
-        }
         return tvExec("app_launcher -s org.tizen.menu >/dev/null 2>&1; true").then(function () { return path; });
     }
-    /* v8.9.212 (LG): on a Samsung screen the panel goes off by sending its power key through root. webOS has no key
-       injection, but its power service turns the screen off, so on LG that call is used instead. */
-    function sleepNow() {
-        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.screenOff) {
-            return new Promise(function (resolve, reject) {
-                global.APL_WEBOS.screenOff(function (d) { resolve(d || {}); },
-                    function (e) { reject(new Error((e && e.message) || APL.t("The screen refused to turn off"))); });
-            });
-        }
-        return remoteKey("KEY_POWER");
-    }
+    function sleepNow() { return remoteKey("KEY_POWER"); }
 
     /* Switch to an input, like Samsung's Source tile (and Vetro's launcher):
        tv-viewer is asked to show input number `type` (TV 0, HDMI 1 to 4 = 13 to 16;
@@ -905,32 +882,6 @@
         });
     }
 
-    /* v8.9.208 (LG): closing an app. Samsung goes through Vetro's root (`app_launcher -k`); webOS closes it in its
-       own application manager, which needs no root at all. */
-    function closeApp(id) {
-        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
-            return new Promise(function (resolve, reject) {
-                global.APL_WEBOS.closeApp(id, function (d) { resolve(d || {}); }, function (e) {
-                    reject(new Error((e && e.message) || APL.t("The screen refused to close the app")));
-                });
-            });
-        }
-        return tvExec("app_launcher -k " + id + " >/dev/null 2>&1; true");
-    }
-
-    /* v8.9.208 (LG): the same for a list. Answers how many were asked for, so a caller can report a count. */
-    function closeApps(ids) {
-        ids = (ids || []).filter(function (id) { return typeof id === "string" && /^[A-Za-z0-9._-]+$/.test(id); });
-        if (!ids.length) return Promise.resolve(0);
-        if (global.IS_WEBOS && global.APL_WEBOS && global.APL_WEBOS.closeApp) {
-            return Promise.all(ids.map(function (id) {
-                return closeApp(id).then(function () { return 1; }, function () { return 0; });
-            })).then(function (r) { return r.filter(Boolean).length; });
-        }
-        return tvExec(ids.map(function (id) { return "app_launcher -k " + id + " >/dev/null 2>&1"; }).join("; ") + "; true")
-            .then(function () { return ids.length; });
-    }
-
     /* ---------- remote keys ---------- */
     function registerKeys() {
         if (!tz || !tz.tvinputdevice) return;
@@ -999,23 +950,11 @@
             setPref("sleepAt", 0);
             setPref("sleepTimer", 0);
             if (PREVIEW) return;
-            /* v8.9.212 (LG): there is no shell file to wait for and no key to send on webOS, so the launcher turns the
-               screen off itself through the power service - at once, not 25 seconds later. */
-            if (global.IS_WEBOS) {
-                /* v8.9.267 (LG): sleep is mute + a black picture. Everything the launcher plays is already stopped above
-                   (stopAllAudio); the black layer goes on before the power call, so the room goes dark even if the
-                   screen refuses the call, and any key brings the picture back at the user's own dim level. */
-                try { if (APL.dim && APL.dim.black) APL.dim.black(true); } catch (e0) {}
-                sleepNow().catch(function (e) {
-                    if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
-                });
-                return;
-            }
             tvExec("if [ -f " + SLEEP_FILE + " ]; then rm -f " + SLEEP_FILE + "; echo \"launcher fallback $(date)\" >> " + SLEEP_LOG +
                    "; /usr/bin/input_keyevent XF86PowerOff; fi").catch(function (e) {
                 if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
             });
-        }, global.IS_WEBOS ? 500 : 25000);
+        }, 25000);
     }
     setInterval(sleepWatchTick, 5000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) sleepWatchTick(); });
@@ -1765,10 +1704,6 @@
 
     /* Root command on the screen, through Vetro and the bridge. No backslashes in commands: Vetro doubles them. */
     function tvExec(cmd) {
-        /* v8.9.207 (LG): every root command goes through Vetro, and webOS gives an app no root at all. Saying so here
-           means each feature that needs root (background daemon, game mode per input, safe restore, the tmp clean-up)
-           tells the owner the real reason instead of "Vetro is not responding". */
-        if (global.IS_WEBOS) return Promise.reject(new Error(APL.t("Not on this screen (LG): this needs root, and webOS gives an app no root.")));
         if (rootDown()) return Promise.reject(new Error(APL.t("Vetro's root is not connected")));
         return vetroPost("/exec", { cmd: cmd }).then(function (r) {
             if (!r || r.sent) throw new Error(APL.t("Vetro is not responding (open Vetro once on the screen)"));
@@ -3048,7 +2983,7 @@
         handleRemapKey: handleRemapKey,
         registerKeys: registerKeys, armSleepTimer: armSleepTimer, readSleepTimer: readSleepTimer,
         vetroReconnect: vetroReconnect, restartVetroService: restartVetroService, vetroOverview: vetroOverview, rootTest: rootTest,
-        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, closeApp: closeApp, closeApps: closeApps, game: game, runningApps: runningApps,
+        vetroGet: vetroGet, vetroPost: vetroPost, exec: tvExec, game: game, runningApps: runningApps,
         vetroPair: vetroPair, vetroToken: vetroTokenValue, setVetroToken: setVetroToken,
         rebootTV: rebootTV, restartSystemUI: restartSystemUI, clearSystemCache: clearSystemCache,
         restartAlertDaemon: restartAlertDaemon, syncAlertSounds: syncAlertSounds, restoreHomeSmartHub: restoreHomeSmartHub,

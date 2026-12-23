@@ -38,11 +38,7 @@
         return function () {
             sys.openSamsungSettings(path).then(function () {
                 close();
-                /* v8.9.218 (LG): on an LG screen this opens the TV's own settings app, so the toast must not say "Samsung". */
-                /* v8.9.218 (LG): the Samsung menu path means nothing on webOS, where this opens the TV's own settings app,
-                   so the LG toast names no path at all. */
-                APL.toast(hint || (global.IS_WEBOS ? APL.t("The screen's own settings are open.")
-                                                   : APL.t("Samsung settings opened — {path}", { path: path })), true);
+                APL.toast(hint || APL.t("Samsung settings opened — {path}", { path: path }), true);
             }, function (e) { APL.toast(e.message); });
         };
     }
@@ -367,67 +363,6 @@
             });
     }
 
-    /* v8.9.267 (LG): a webOS app cannot touch the screen's backlight. The slider that used to sit here asked Samsung's
-       tvaudiocontrol for a value webOS never answers, so it looked live and did nothing.
-       On LG the slider now moves something the app really owns: a black layer over the wallpaper and the backdrop,
-       at z-index 1 - above #bgA/#bgB/#bgBlur/#skyA/#skyB/.scrim, below every piece of content (the lowest is z-index 5).
-       Text is not covered, so no text pair loses contrast; a darker backdrop can only raise it. The earlier plan (a layer
-       over the whole frame) was measured and dropped: at 30 % the dimmest real pair fell from 4.68:1 to 3.24:1, and even
-       10 % took it under 4.5:1. The cap is 70 %: past that the wallpaper is a flat black and the slider stops meaning
-       anything. Sleep uses the same layer raised above everything (dimBlack). */
-    var DIM_MAX = 70, DIM_Z = 1, DIM_TOP = 2147483000, dimEl = null;
-    function dimValue() {
-        var v = Number(sys.pref("dim"));
-        if (!isFinite(v) || v < 0) v = 0;
-        return Math.min(DIM_MAX, Math.round(v));
-    }
-    function dimEl_() {
-        if (dimEl && dimEl.parentNode) return dimEl;
-        dimEl = document.createElement("div");
-        dimEl.id = "apl-dim";
-        dimEl.setAttribute("aria-hidden", "true");
-        dimEl.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;background:#000;" +
-            "pointer-events:none;z-index:" + DIM_Z + ";opacity:0;transition:opacity .18s linear";
-        document.body.appendChild(dimEl);
-        return dimEl;
-    }
-    function dimApply() {
-        if (!global.IS_WEBOS) return;
-        var e = dimEl_();
-        if (e.style.zIndex === String(DIM_TOP)) return;         /* asleep: black stays black until a key */
-        e.style.opacity = String(dimValue() / 100);
-    }
-    /* Sleep on LG: the screen-off call can fail, so the launcher blacks itself out first. Any key brings the picture
-       back (the dim the user chose, not black) without waiting for the power state. */
-    function dimBlack(on) {
-        if (!global.IS_WEBOS) return;
-        var e = dimEl_();
-        if (on) {
-            e.style.transition = "none";
-            e.style.zIndex = String(DIM_TOP);
-            e.style.opacity = "1";
-            if (!dimBlack.bound) {
-                dimBlack.bound = true;
-                document.addEventListener("keydown", function () {
-                    var d = dimEl;
-                    if (!d) return;
-                    d.style.zIndex = String(DIM_Z);
-                    d.style.transition = "opacity .18s linear";
-                    d.style.opacity = String(dimValue() / 100);
-                }, true);
-            }
-        } else {
-            e.style.zIndex = String(DIM_Z);
-            e.style.transition = "opacity .18s linear";
-            e.style.opacity = String(dimValue() / 100);
-        }
-    }
-    function dimSet(v) {
-        v = Math.max(0, Math.min(DIM_MAX, Math.round(v)));
-        sys.setPref("dim", v);
-        dimApply();
-    }
-
     function mainItems() {
         apRefresh();                      /* the screen's own value, read once when the panel opens */
         return [
@@ -448,18 +383,13 @@
                   sys.armSleepTimer(next);
                   APL.toast(next ? APL.t("Going to sleep in {n} min", { n: next }) : APL.t("Sleep Timer off"), true);
               } },
-            /* v8.9.267 (LG): no game mode on webOS (no per-input picture control, nothing to switch), so the tile is not
-               built at all rather than shown dead. */
-            global.IS_WEBOS ? null : { cls: "round", icon: "gamepad", title: APL.t("Game Mode"), tint: "#30d158",
+            { cls: "round", icon: "gamepad", title: APL.t("Game Mode"), tint: "#30d158",
               sub: function () { return gameState.pending ? APL.t("When you switch to HDMI or USB-C") : gameState.on ? APL.t("On") : APL.t("Off"); },
               on: function () { return gameState.on; }, select: gameToggle },
             { cls: "round", icon: "access", title: APL.t("Accessibility"), select: openSettings(APL.t("General & Privacy")) },
             { cls: "round", icon: "airplay", title: APL.t("AirPlay and iPhone"), select: function () { show("airplay"); } },
             { cls: "round", icon: "source", title: "Sources", select: function () { close(); APL.openSources(); } },
-            /* v8.9.267 (LG): the real backlight slider only exists where the screen answers for it. */
-            global.IS_WEBOS
-                ? { cls: "slider", type: "dim", icon: "sun", title: APL.t("App dimming") }
-                : { cls: "slider", type: "backlight", icon: "sun", title: APL.t("Brightness") },
+            { cls: "slider", type: "backlight", icon: "sun", title: APL.t("Brightness") },
             { cls: "pill", icon: "airplayAudio", title: APL.t("Quran Radio"), tint: "#0f8a5f",
               sub: function () { return APL.radio && APL.radio.isPlaying() ? APL.t("Playing") : APL.t("Stopped"); },
               on: function () { return !!(APL.radio && APL.radio.isPlaying()); },
@@ -600,7 +530,7 @@
         t.classList.toggle("is-on", !!on);
         if (it.on) t.setAttribute("aria-pressed", on ? "true" : "false");   /* v8.9.108 (Voice Guide): the state in words for a screen reader */
         if (it.tint) t.style.setProperty("--tint", it.tint);
-        if (it.cls === "slider") { if (it.type === "dim") drawDim(t, null); else drawBacklight(t, null, null); return; }
+        if (it.cls === "slider") { drawBacklight(t, null, null); return; }
         /* v8.9.108 (audit A12): a circle that has an on/off state says it in words too; before this the
            Game Mode tile carried its "On"/"Off" in it.sub and draw() dropped it, so the state was colour only. */
         if (it.cls === "round") {
@@ -615,15 +545,6 @@
         fill(t, '<span class="cc__ico">' + APL.icon(it.icon, it.cls === "row" ? 32 : 38, 2) + '</span>' +
             '<span class="cc__txt"><span class="cc__title">' + esc(it.title) + '</span>' +
             (it.sub ? '<span class="cc__sub">' + esc(it.sub()) + '</span>' : '') + '</span>' + check);
-    }
-
-    function drawDim(t, v) {
-        var val = (v === null || v === undefined) ? dimValue() : v;
-        t.setAttribute("aria-valuemin", "0"); t.setAttribute("aria-valuemax", String(DIM_MAX));
-        t.setAttribute("aria-valuenow", String(val)); t.setAttribute("aria-valuetext", String(val) + "%");
-        fill(t, '<span class="cc__ico">' + APL.icon("sun", 38, 2) + '</span>' +
-            '<span class="cc__bar"><i style="width:' + Math.round(100 * val / DIM_MAX) + '%"></i></span>' +
-            '<span class="cc__val">' + val + '%</span>');
     }
 
     function drawBacklight(t, v, meta) {
@@ -772,7 +693,6 @@
             },
             onSelect: function (i, t) {
                 var it = t._item;
-                if (it.type === "dim") { dimSet(dimValue() ? 0 : 30); drawDim(t, dimValue()); return; }
                 if (it.type === "backlight") {
                     sys.tvItem("backlight").then(function (m) { if (!m || !m.writable) APL.toast(APL.t("Brightness unavailable right now")); },
                                                  function (e) { APL.toast(e.message); });
@@ -790,11 +710,6 @@
             },
             onKey: function (code) {
                 var t = nav.current(), it = t && t._item;
-                if (it && it.type === "dim" && (code === K.LEFT || code === K.RIGHT)) {
-                    dimSet(dimValue() + (code === K.RIGHT ? 5 : -5));
-                    drawDim(t, dimValue());
-                    return true;
-                }
                 if (it && it.type === "backlight" && (code === K.LEFT || code === K.RIGHT)) {
                     sys.tvAdjust("backlight", code === K.RIGHT ? 2 : -2, function (v, meta) { drawBacklight(t, v, meta); })
                         .catch(function (e) { APL.toast(e.message); });
@@ -816,10 +731,6 @@
         root.classList.add("is-open");
         document.body.classList.add("has-cc");
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (e) {}      // v8.6.6: the tiles' glass in the same frame as the panel, not 40-90 ms later
-        /* v8.9.267 (LG): while the panel is open the wallpaper is behind the panel's own dark backdrop, so the dim
-           layer is moved inside the panel root, above that backdrop and below the panel: the slider's effect is
-           visible while it moves. On close it goes back to the page. */
-        if (global.IS_WEBOS && dimEl && root && panel) { dimEl.style.zIndex = "0"; root.insertBefore(dimEl, panel); }
         APL.pushNav(nav);
         isOpen = true;
         btRefresh(false).then(function () { if (isOpen && view === "main") refresh(); });
@@ -830,7 +741,6 @@
     function close() {
         if (!isOpen) return;
         scanStop();
-        if (global.IS_WEBOS && dimEl) { dimEl.style.zIndex = String(DIM_Z); document.body.appendChild(dimEl); }
         root.classList.remove("is-open");
         document.body.classList.remove("has-cc");
         APL.popNav(nav);
@@ -838,9 +748,6 @@
     }
 
     APL.timers.every("cc-refresh", 15000, function () { if (isOpen) refresh(); });   // v1.2.100: shared timer
-
-    APL.dim = { apply: dimApply, set: dimSet, value: dimValue, black: dimBlack, max: DIM_MAX };
-    dimApply();                     /* the saved dim is on from the first frame, before the panel is ever opened */
 
     APL.controlCenter = {
         open: open, close: close, isOpen: function () { return isOpen; },

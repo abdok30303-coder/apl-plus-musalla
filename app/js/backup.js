@@ -29,12 +29,6 @@
     var MAX = 10;
     var running = false;
 
-    /* v8.9.206 (LG): the file export and the file import both go through Vetro's root, which a webOS screen does not
-       have. The snapshots kept on the screen itself work on both platforms, so on LG the two file cards say what they
-       are instead of failing with a Vetro error. */
-    function isLG() { return !!global.IS_WEBOS && !sys.PREVIEW; }
-    function dirLabel() { return isLG() ? TX("Not available on this screen (LG): the files need Vetro, and webOS has no root. The snapshots below work.") : DIR; }
-
     /* ---------- what a backup holds ---------- */
     /* v8.9.97: caches and the backups' own copies are not part of a backup (they are rebuilt, and they filled the storage), and a restore leaves them alone */
     var SKIP = /^apl\.(backups|appsCache|onlineIcons|onlineIconsMiss|appArt|errlog|gen)/;
@@ -240,7 +234,6 @@
     function exportToFile(pack) {
         pack = pack || make("manual");
         add(pack);
-        if (isLG()) return Promise.reject(new Error(TX("A file export needs Vetro, and an LG screen has no root. The backup was saved on this screen - it is in the list below.")));
         if (sys.PREVIEW) {
             download(pack);
             return Promise.resolve({ preview: true, path: APL.t("your computer") });
@@ -269,7 +262,6 @@
     }
 
     function filesOnScreen() {
-        if (isLG()) return Promise.resolve([]);
         if (sys.PREVIEW) return Promise.resolve([]);
         return sys.exec("ls -1 " + DIR + "/*.json 2>/dev/null | tail -20").then(function (r) {
             return String((r && r.output) || "").trim().split("\n").filter(Boolean);
@@ -277,7 +269,6 @@
     }
 
     function importFromFile(path) {
-        if (isLG()) return Promise.reject(new Error(TX("A file import needs Vetro, and an LG screen has no root. Restore a snapshot from the list below instead.")));
         if (sys.PREVIEW) return Promise.reject(new Error(APL.t("This needs Vetro and the bridge: without them the backups stay on this screen.")));
         if (!/^[A-Za-z0-9_.\/ -]+$/.test(String(path))) return Promise.reject(new Error(APL.t("Vetro is not responding")));
         if (String(path).indexOf("..") >= 0 || String(path).indexOf(DIR + "/") !== 0) return Promise.reject(new Error(APL.t("Vetro is not responding")));   /* v8.9.97: only files inside the backup folder */
@@ -293,7 +284,6 @@
 
     /* The newest file in the folder, without choosing one with the remote. */
     function importLatest() {
-        if (isLG()) return Promise.reject(new Error(TX("A file import needs Vetro, and an LG screen has no root. Restore a snapshot from the list below instead.")));
         return filesOnScreen().then(function (list) {
             if (!list.length) throw new Error(APL.t("No backup file found in {path}", { path: DIR }));
             return importFromFile(list[list.length - 1]);
@@ -342,7 +332,7 @@
                 if (APL.toast) APL.toast(made.saved === false ? APL.t("Not enough storage to save the backup") : APL.t("Backup created"), true);
                 render();
             }));
-        row1.appendChild(card(APL.t("Export to the Screen's Storage"), "↗", dirLabel(),
+        row1.appendChild(card(APL.t("Export to the Screen's Storage"), "↗", DIR,
             function () {
                 exportToFile(make("manual")).then(function (r) {
                     if (APL.toast) APL.toast(APL.t("Backup exported to {path}", { path: r.path }), true);
@@ -357,7 +347,7 @@
         bodyEl.appendChild(row1);
 
         var row2 = el("div", "aplx-cards");
-        row2.appendChild(card(APL.t("Import from the Screen's Storage"), "↘", dirLabel(),
+        row2.appendChild(card(APL.t("Import from the Screen's Storage"), "↘", DIR + "/*.json",
             function () {
                 /* cgn: an import replaces every setting on this profile, so the first press only arms it */
                 var now = Date.now();

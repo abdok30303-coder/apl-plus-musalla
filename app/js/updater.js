@@ -23,30 +23,6 @@
     var REPO = "abdok30303-coder/apl-plus-musalla";
     var RAW = "https://raw.githubusercontent.com/" + REPO + "/main/";
     var DIR = "/tmp/apl-upd";
-    /* v8.9.196 (LG): on an LG TV the Samsung .wgt is not this app's package. webOS installs an .ipk, and the swap
-       in doInstall needs Vetro root, which does not exist on an LG screen - so the check reads the LG channel index
-       (the same apps.json the Homebrew Channel reads) and install() never runs the .wgt script there. Guarded by
-       IS_WEBOS (set by webos-boot.js before the bundle); the Samsung path is untouched. */
-    var LG_REPO = "https://abdok30303-coder.github.io/apl-plus-musalla/lg-repo/apps.json";
-    function isLG() { return !!global.IS_WEBOS; }
-    function lgCheck(loud) {
-        lastCheck = Date.now();
-        return getJson(LG_REPO).then(function (j) {
-            var pkgs = (j && j.packages) || [], m = (pkgs.length && pkgs[0].manifest) || {};
-            var v = String(m.version || "");
-            if (!/^\d+(\.\d+){1,3}$/.test(v)) throw new Error("version");
-            latest = { version: v, notes: "" };
-            try { global.localStorage.setItem(LATEST_KEY, v); } catch (eL) {}
-            var newer = cmp(v, U.running) > 0;
-            if (loud) toast(newer ? tr("فيه نسخة LG جديدة: " + v + " (الحالية " + U.running + ")", "New LG version: " + v + " (running " + U.running + ")")
-                                  : tr("اللانشر محدّث (" + U.running + ")", "Up to date (" + U.running + ")"), !newer);
-            return { ok: true, newer: newer, version: v, running: U.running, lg: true,
-                     ipk: String(m.ipkUrl || ""), size: m.ipkSize || 0, sha256: String((m.ipkHash && m.ipkHash.sha256) || "") };
-        }, function (e) {
-            if (loud) toast(tr("ماقدرتش أوصل لصفحة نسخة LG: اتأكد من النت", "Could not reach the LG channel index: check the Internet"), false);
-            return { ok: false, newer: false, version: U.running, message: String((e && e.message) || e) };
-        });
-    }
     var latest = null, busy = false, lastCheck = 0, lastPeek = 0;
     var LATEST_KEY = "apl.upd.latest";   /* v8.7.40: the last version GitHub reported, shown at once on the update page */
 
@@ -83,7 +59,6 @@
 
     /* Reads the newest version from GitHub. Resolves { ok, newer, version, running, message }. */
     function check(loud) {
-        if (isLG()) return lgCheck(loud);
         lastCheck = Date.now();
         return getJson(RAW + "app/version.json").then(function (j) {
             var v = String((j && j.version) || "");
@@ -198,10 +173,12 @@
             "rm -rf $NW $BAD $OW",
             "mkdir -p $NW || f swap cannot-create-staging",
             "cp -a $T/x/. $NW/ >>$L 2>&1 || { rm -rf $NW; f swap staging-copy-failed; }",
-            /* v8.9.214: the installed config.xml and signatures are kept ONLY when the installed config.xml is a real
-               widget manifest. An update used to carry a defective config.xml forward for ever, and a tree without one
-               never starts (file:///index.html). When the installed copy is missing or not a manifest, the package's own
-               config.xml and signatures stay in the staged tree - they belong together. */
+            /* the package's own config.xml and signatures are Tizen's, not the launcher's: the installed ones are kept,
+               as the old copy-over did. Without config.xml the app does not load at all. */
+            /* v8.9.215: the installed config.xml and signatures are kept ONLY when the installed config.xml really holds a
+               widget manifest. An update used to carry a defective config.xml forward for ever, and an installed tree without
+               one produced a tree that never starts (file:///index.html). When the installed copy is missing or is not a
+               manifest, the package's own config.xml and signatures stay in the staged tree - they belong together. */
             "if grep -q widget $W/config.xml 2>/dev/null; then for f in config.xml author-signature.xml signature1.xml; do [ -f $W/$f ] && cp -p $W/$f $NW/$f; done; fi",
             "chmod -R a+rX $NW 2>/dev/null",
             /* Tizen labels files with SMACK, and a copied tree can carry the helper's label: take the old tree's label
@@ -209,7 +186,7 @@
             "if command -v chsmack >/dev/null 2>&1; then LB=$(chsmack $OW 2>/dev/null | sed -n s/.*access=//p); [ -n $LB ] && chsmack -a $LB -r $NW 2>/dev/null; fi",
             "sync",
             "[ -s $NW/index.html ] && [ -s $NW/js/boot.js ] && [ -s $NW/js/app.bundle.js ] && [ -s $NW/config.xml ] || { rm -rf $NW; f swap staged-incomplete; }",
-            /* v8.9.214: a config.xml that is present but empty of a manifest never starts either: refuse here, with the old
+            /* v8.9.215: a config.xml that is there but empty of a manifest never starts either: refuse here, with the working
                tree still in place, instead of swapping in something the TV cannot open. */
             "grep -q widget $NW/config.xml 2>/dev/null || { rm -rf $NW; f swap staged-no-manifest; }",
             "grep -Fqw $V $NW/js/build.js || { rm -rf $NW; f swap staged-wrong-version; }",
@@ -377,21 +354,6 @@
 
     /* Settings > Launcher Update > Install Update: checks, asks, installs. */
     function install() {
-        /* v8.9.196 (LG): an LG screen cannot install a .wgt and has no Vetro to run the swap. Say where the LG package
-           comes from instead of starting an install that cannot work. */
-        if (isLG()) {
-            return check(false).then(function (r) {
-                var url = (r && r.ipk) || "https://github.com/abdok30303-coder/apl-plus-musalla/releases?q=lg-";
-                var line = (r && r.newer)
-                    ? tr("النسخة الحالية " + U.running + "، وفيه " + r.version + " على قناة LG.", "Running " + U.running + ", and " + r.version + " is on the LG channel.")
-                    : tr("النسخة الحالية " + U.running + " وهي أحدث نسخة LG.", "Running " + U.running + ", the newest LG version.");
-                var how = tr("نسخة LG بتتثبت من كمبيوتر على نفس الشبكة: نزّل ملف .ipk وشغّل ares-install، أو ضيف قناة LG في Homebrew Channel.",
-                             "The LG build installs from a computer on the same network: download the .ipk and run ares-install, or add the LG channel in the Homebrew Channel.");
-                try { APL.alert({ title: tr("تحديث نسخة LG", "Update the LG build"), message: line + "\n" + how + "\n" + url, buttons: [{ label: tr("تمام", "OK") }] }); }
-                catch (e) { toast(line, true); }
-                return false;
-            });
-        }
         if (busy) { toast(tr("التحديث شغال بالفعل", "An update is already running"), false); return Promise.resolve(false); }
         return check(false).then(function (r) {
             if (!r.ok) { toast(tr("ماقدرتش أوصل لـ GitHub: اتأكد من النت", "Could not reach GitHub: check the Internet"), false); return false; }
