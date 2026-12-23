@@ -1345,7 +1345,6 @@
             /* the work's name, big and alone: no verse, no ayah number, the sound plays underneath */
             REEL.name = REEL.work;
             reelPaintWork(REEL.work);
-            reelDiag("REELS ok · work");
             reelEst();
             return;
         }
@@ -1443,7 +1442,7 @@
         try { r.bgEl.style.backgroundImage = "url('" + reelBgFor(r) + "')"; } catch (eBg) {}
         r.whoEl.textContent = (r.who ? r.who + " · " : "") + (r.name || "");
         r.footEl.textContent = T("OK تشغيل/إيقاف · ◀ ▶ آية قبل/بعد · رجوع للخروج", "OK play/pause · ◀ ▶ previous/next ayah · Back to leave");
-        reelDiag("REELS ok");
+        reelDiag("");                      /* nothing on the screen unless something is wrong */
     }
     /* one small green line on the screen: if it shows, the reels are really up */
     function reelDiag(txt) {

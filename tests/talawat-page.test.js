@@ -270,9 +270,9 @@ var srcT = read("talawat.js");
 assert.ok(!/inset\s*:/.test(srcT.replace(/box-shadow[^"]*/g, "")), "no `inset` shorthand anywhere: Tizen's Chromium ignores it and the overlay would be zero-sized");
 assert.ok(/b\.style\.position = "fixed"/.test(srcT) && /b\.style\.zIndex = "2147483000"/.test(srcT), "the overlay carries its own geometry and its own z-index inline");
 assert.ok(/document\.body\.appendChild\(b\)/.test(srcT), "the overlay is a child of the body, not of the page");
-assert.ok(/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "a green diagnostic line says on screen that the reels are up");
+assert.ok(!/REELS ok/.test(srcT) && /function reelDiag/.test(srcT), "no diagnostic line on a healthy screen");
 assert.ok(/if \(itr && itr\.__reel\) \{ itr\.__run\(\); return; \}/.test(srcT), "OK opens the reels on the keydown itself, with no keyup to wait for");
-assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out");
+assert.ok(/REELS error/.test(srcT) && /catch \(e\)/.test(srcT), "an error inside still leaves a screen with the title and a way out, and the error line is the only diagnostic shown");
 
 /* ---------- one recording once, and the sections add up to the unique count ---------- */
 var dupes = [
