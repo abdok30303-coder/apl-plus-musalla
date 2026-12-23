@@ -30711,7 +30711,8 @@ window.APL_DEVICES = [
         // screen saver would then greet the return to the Home Screen
         var front = document.visibilityState !== "hidden" && (!document.hasFocus || document.hasFocus());
         /* v8.7.80: the Mushaf reading page, the surah list and the Quran listening page block it; the Quran index, search and Prayer and Quran pages allow it. v8.7.72: the Mushaf is never covered by the screen saver (or the Living Mihrab and its wisdom box), also while a recitation plays with no key pressed */
-        if (document.body.classList.contains("has-mushaf-read") || document.body.classList.contains("quran-audio-active") || (APL.quranAudio && APL.quranAudio.isOpen && APL.quranAudio.isOpen())) { if (active) stop(); lastInput = Date.now(); return; }
+        if (document.body.classList.contains("has-mushaf-read") || document.body.classList.contains("quran-audio-active") || (APL.quranAudio && APL.quranAudio.isOpen && APL.quranAudio.isOpen())
+            || document.body.classList.contains("reels-active") || (APL.talawat && APL.talawat.isReelsOpen && APL.talawat.isReelsOpen())) { if (active) stop(); lastInput = Date.now(); return; }
         if (!active && delay && front && Date.now() - lastInput > delay * 60000) start();
         if (active) clock();
     }, { hidden: true });
@@ -36079,6 +36080,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.233:  تاب «مختارة» بقى أوسع: المختارة بتاعة الموقع زي ما هي، وبعدها ١٨ تلاوة مختارة من كبار القراء (المنشاوي، الحصري، عبدالباسط، مصطفى إسماعيل، الشحات، البنا، الطبلاوي، شعيشع، رفعت، العجمي، متولي) بترتيب الاستماع وبحد أقصى تلاوتين للقارئ، وبعدها ١٠٠ تلاوة تانية الأكتر استماعًا من غير أي تكرار. وسكرين سيفر المحراب مابيفتحش فوق شاشة الريلز، والريلز مابتتفتحش من المحراب ولا شاشة الصلاة ولا الأذان.",
                 "✔ 8.9.232:  شاشة الريلز بتفتح دايمًا أول ما تختار تلاوة (والصوت يبدأ فورًا)، ونص المصحف بقى جوه الحزمة كسكربت مش XHR.",
                 "✔ 8.9.231:  الحروف والترتيب على أول حرف من اسم القارئ زي ما هو معروض (والهمزات تحت «ا»).",
                 "✔ 8.9.230:  تعليق الصفحة وقت التشغيل اتصلح — الـblur بيتشال طول ما الريلز مفتوحة، ونص المصحف بيتقرا مرة واحدة والصفحة هادية.",
@@ -36235,6 +36237,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.233:  the Featured tab is much fuller: the site's own picks first, then 18 curated recordings from the well-known reciters (El-Minshawi, El-Husary, Abdul Basit, Mustafa Ismail, El-Shahhat, El-Banna, El-Tablawi, Sha'isha, Mohamed Rifaat, El-Ajmy, El-Metwally) by listens with at most two each, then a hundred more of the most listened with nothing repeated. The Mihrab screen saver never opens over the reels, and the reels never open from the Mihrab, the prayer screen or the adhan.",
                 "✔ 8.9.232:  the reels screen always opens when a recitation is chosen (sound starts at once), and the Quran text ships in the package as a script, not an XHR.",
                 "✔ 8.9.231:  the letters and the order key on the first letter of the reciter name as shown (hamzas under «ا»).",
                 "✔ 8.9.230:  the freeze while playing is fixed - the pane blur is switched off while the reels are open and the Quran text is read once while the page is quiet.",
@@ -38219,7 +38222,7 @@ window.APL_DEVICES = [
             return;
         }
         if (pending && now >= pending.end && now < pending.end + S.min * 60000 && sk(pending.key) !== skip) {
-            var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active");
+            var body = global.document.body.classList, blocked = body.contains("has-mushaf-read") || body.contains("quran-audio-active") || body.contains("reels-active") || !!(APL.talawat && APL.talawat.isReelsOpen && APL.talawat.isReelsOpen());
             if (!locked && !blocked && APL.screensaver && APL.screensaver.start) {
                 if (shown) hide();                                   /* the countdown screen gives way to the Mihrab */
                 APL.screensaver.start({ style: "mihrab", lock: true });

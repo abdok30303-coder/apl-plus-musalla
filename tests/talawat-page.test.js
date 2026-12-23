@@ -49,9 +49,28 @@ doc.head.appendChild = function (c) { c.parentNode = doc.head; doc.head.children
 function XHR() { this.open = function (m, url) { this._u = String(url || ""); }; this.setRequestHeader = function () {}; }
 /* the real snapshot, served the way the page asks for it: the letter strip is only right on real names */
 var SNAP = fs.readFileSync(path.join(app, "data", "talawat-authors.json"), "utf8");
+/* the feed's own answer, and the reciter pages it reads for the curated list, so the tab can be counted */
+var HOME = { stats: { authors_count: 346, audios_count: 42826 },
+    featured_audios: [1, 2, 3].map(function (i) { return { id: i, title: "مختارة " + i, original_url: "https://x/f" + i + ".mp3", duration: 400, plays_count: 50, surahs: [], author: { name: "قارئ مختارة" } }; }),
+    latest_audios: [4, 5].map(function (i) { return { id: i, title: "حديثة " + i, original_url: "https://x/l" + i + ".mp3", duration: 400, plays_count: 10, surahs: [], author: { name: "قارئ حديث" } }; }) };
+var AUTHOR_HITS = 0;
+function authorPage(slug, i) {
+    var audios = [];
+    for (var k = 0; k < 30; k++) audios.push({ id: 1000 + i * 100 + k, title: "سورة " + k, original_url: "https://x/" + slug + "/" + k + ".mp3",
+        duration: 300, plays_count: 5000 - k, surahs: [], author: { name: "القارئ " + i } });
+    return JSON.stringify({ author: { name: "القارئ " + i, slug: slug }, audios: audios });
+}
 XHR.prototype.send = function () {
-    var self = this;
-    if (!/talawat-authors\.json/.test(self._u || "")) { if (self.onerror) self.onerror(); return; }
+    var self = this, u = self._u || "", m;
+    if (/\/home$/.test(u)) { self.status = 200; self.responseText = JSON.stringify(HOME); if (self.onload) self.onload(); return; }
+    if ((m = u.match(/\/authors\/([^\/?#]+)/))) {
+        AUTHOR_HITS++;
+        var slug = decodeURIComponent(m[1]), idx = ["mhmd-sdyk-almnshaoy", "mhmod-khlyl-alhsry", "aabdalbast-aabdalsmd", "mstf-asmaaayl", "alshhat-mhmd-anor", "mhmod-aaly-albna", "mhmd-mhmod-altblaoy", "abo-alaaynyn-shaayshaa", "mhmd-rfaat", "ahmd-bn-aaly-alaagmy", "alsyd-mtoly-aabdalaaal"].indexOf(slug);
+        self.status = 200; self.responseText = authorPage(slug, idx < 0 ? 99 : idx);
+        if (self.onload) self.onload();
+        return;
+    }
+    if (!/talawat-authors\.json/.test(u)) { if (self.onerror) self.onerror(); return; }
     self.status = 200; self.responseText = SNAP;
     if (self.onload) self.onload();
 };
@@ -205,6 +224,17 @@ var ln = fs.readFileSync(path.join(app, "js", "launcher.js"), "utf8");
 assert.ok(/APL\.talawat\.isPlaying/.test(ln), "the Home Screen's own line names the recitation that was left playing");
 var pa = fs.readFileSync(path.join(app, "js", "prayer-alert.js"), "utf8");
 assert.ok(/pauseTalawat/.test(pa) && /out\.push\("talawat"\)/.test(pa), "the adhan pauses it, like the Quran page");
+
+/* ---------- the feed: the source's picks, a curated few, then the hundred most listened ---------- */
+var rowsF = box.children.filter(function (c) { return (c.className || "").indexOf("tlw-list") >= 0; })[0]
+    .children.filter(function (c) { return (c.className || "").indexOf("aplx-row") >= 0; });
+assert.strictEqual(AUTHOR_HITS, 11, "the curated list reads the eleven well-known reciters, once each, got " + AUTHOR_HITS);
+assert.strictEqual(rowsF.length, 3 + 18 + 100 + 2,
+    "the feed is the featured 3, the curated 18, the hundred most listened and the latest 2, got " + rowsF.length);
+var idsF = rowsF.map(function (r) { return r.__audio && r.__audio.id; });
+assert.strictEqual(idsF.filter(function (v, i) { return idsF.indexOf(v) === i; }).length, idsF.length,
+    "no recording appears twice in the feed");
+assert.ok(/curated|top100/.test(read("talawat.js")) && /extra\.length < 100/.test(read("talawat.js")), "the hundred are counted to 100 and skip what is already listed");
 
 /* ---------- the screen opens even when the text never arrives ---------- */
 assert.ok(/REEL = \{[\s\S]{0,600}buildReel\(\);/.test(src), "the reel screen is built before the text is asked for");

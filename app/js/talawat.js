@@ -518,6 +518,57 @@
         });
     }
 
+    /* ---------- the home tab: a list he can play from at once ----------
+       The featured recordings the source itself picks, then the most listened of the well-known reciters.
+       Nothing not worth hearing: under four minutes, barely played, or a name repeated more than twice. */
+    var FAMOUS = ["mhmd-sdyk-almnshaoy", "mhmod-khlyl-alhsry", "aabdalbast-aabdalsmd",
+        "mstf-asmaaayl", "alshhat-mhmd-anor", "mhmod-aaly-albna", "mhmd-mhmod-altblaoy",
+        "abo-alaaynyn-shaayshaa", "mhmd-rfaat", "ahmd-bn-aaly-alaagmy", "alsyd-mtoly-aabdalaaal"];
+    function curatedReady() { return !!(D.curated && D.curated.length); }
+    function loadCurated(done) {
+        if (curatedReady()) { done(true); return; }
+        var cached = cacheGet("curated");
+        if (cached && cached.length) { D.curated = cached; D.top100 = cacheGet("top100") || []; done(true); return; }
+        var pool = [], left = FAMOUS.length;
+        FAMOUS.forEach(function (slug) {
+            get("/authors/" + encodeURIComponent(slug), function (ok, d) {
+                if (ok && d && d.audios) {
+                    d.audios.forEach(function (a) {
+                        if (!(a.duration >= 180)) return;                      /* no short clips */
+                        if (/الفقرة|مقتطف|جزء من/.test(a.title || "")) return;  /* no excerpt pieces */
+                        pool.push({ a: a, who: d.author || { name: a.author && a.author.name } });
+                    });
+                }
+                if (--left <= 0) finish();
+            });
+        });
+        function finish() {
+            pool.sort(function (x, y) { return (y.a.plays_count || 0) - (x.a.plays_count || 0); });
+            var per = {}, out = [], i, who;
+            for (i = 0; i < pool.length && out.length < 18; i++) {
+                who = (pool[i].who && pool[i].who.name) || "";
+                if ((per[who] || 0) >= 2) continue;                            /* one reciter twice, not ten times */
+                per[who] = (per[who] || 0) + 1;
+                out.push({ audio: pool[i].a, who: pool[i].who });
+            }
+            D.curated = out;
+            /* then the hundred most listened of everything these reciters have, each recording once,
+               and never one already in the list above */
+            var seen = {}, extra = [], j;
+            ((D.home && D.home.featured_audios) || []).concat((D.home && D.home.latest_audios) || []).forEach(function (a) { seen[a.id] = 1; });
+            out.forEach(function (x) { seen[x.audio.id] = 1; });
+            for (j = 0; j < pool.length && extra.length < 100; j++) {
+                if (seen[pool[j].a.id]) continue;
+                seen[pool[j].a.id] = 1;
+                extra.push({ audio: pool[j].a, who: pool[j].who });
+            }
+            D.top100 = extra;
+            cacheSet("curated", out);
+            cacheSet("top100", extra);
+            done(!!out.length);
+        }
+    }
+
     /* ---------- the home tab: the feed the app opens on ---------- */
     function sectionLabel(txt) {
         var d = el("div", "tlw-note", esc(txt));
@@ -528,13 +579,24 @@
         clearList(); st.items = [];
         if (!D.home) { note(T("جارٍ تحميل المختارات…", "Loading the featured recordings…")); return; }
         var f = D.home.featured_audios || [], l = D.home.latest_audios || [], n = 0;
+        /* the taste first: a well-known reciter, a whole recording, one he can play at once */
+        if (curatedReady()) {
+            listEl.appendChild(sectionLabel(T("مختارة بأذن", "Picked by ear")));
+            D.curated.forEach(function (x) { addAudioRow(x.audio, x.who || null); n++; });
+        }
+        if (D.top100 && D.top100.length) {
+            listEl.appendChild(sectionLabel(T("الأكثر استماعًا على الموقع", "Most listened on the site")));
+            D.top100.forEach(function (x) { addAudioRow(x.audio, x.who || null); n++; });
+        }
+        /* then the network's own picks, whole; and of the newest only what is a real recording, not a clip */
         if (f.length) {
             listEl.appendChild(sectionLabel(T("مختارة من شبكة تلاوة", "Featured on Tilawah")));
             sortAudios(f).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
         }
-        if (l.length) {
+        var lw = l.filter(function (a) { return (a.duration || 0) >= 180; });
+        if (lw.length) {
             listEl.appendChild(sectionLabel(T("أحدث ما أضيف", "Latest added")));
-            sortAudios(l).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
+            sortAudios(lw).forEach(function (a) { addAudioRow(a, a.author || null); n++; });
         }
         if (!n) { note(T("مفيش مختارات الآن", "Nothing featured right now")); return; }
         st.footNote = dg(n) + " " + T("تسجيل", "recordings");
@@ -1142,6 +1204,7 @@
        before a single ayah is known. The text follows when it arrives, and the sound starts at once. */
     function openReelFor(a, who) {
         if (!a) return;
+        if (!box) return;                       /* only this page opens the reels: never the mihrab, the prayer screen or the adhan */
         var url = a.url || a.original_url || "";
         if (!url) { if (APL.toast) APL.toast(T("مفيش رابط صوت للتسجيل ده", "This recording has no audio link"), true); return; }
         histPush(a, who || null);
@@ -1151,6 +1214,7 @@
             verses: [], weights: [], plan: [],
             url: url, dur: a.duration || 0, wEls: [], wW: [], wIdx: -1, tick: 0, ready: false
         };
+        try { document.body.classList.add("reels-active"); } catch (eR) {}
         buildReel();
         reelPaint(T("جارٍ تحضير النص…", "Preparing the text…"), 0);
         reelEst();                                  /* the sound starts now, not after the text */
@@ -1331,12 +1395,14 @@
         for (i = 0; i < r.wEls.length; i++) r.wEls[i].className = i <= idx ? "w on" : "w";
         r.wIdx = idx;
     }
+    function reelsOpen() { return !!REEL; }
     function closeReel() {
         if (box) box.classList.remove("tlw-noblur");
         if (REEL && REEL.tick) { clearInterval(REEL.tick); REEL.tick = 0; }
         stopAudio();
         if (REEL && REEL.box && REEL.box.parentNode) REEL.box.parentNode.removeChild(REEL.box);
         REEL = null;
+        try { document.body.classList.remove("reels-active"); } catch (eR2) {}
     }
 
     /* ---------- the mushafs: the site's own catalogue, by rewaya ---------- */
@@ -1562,6 +1628,8 @@
         if (id === "home") {
             drawHome();
             if (!D.home) loadSimple("home", "/home", function (ok) { if (box && st.tabId === "home" && !VIEW) { if (ok) { drawHome(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل المختارات", "Couldn't load the featured recordings")); } } });
+            /* the curated list arrives a moment after the featured rows */
+            if (!curatedReady()) loadCurated(function (ok) { if (ok && box && st.tabId === "home" && !VIEW) { drawHome(); focusItem(st.f || 0); } });
         } else if (id === "reciters") {
             buildLetters();
             drawReciters();
@@ -1838,6 +1906,8 @@
     APL.talawat = {
         open: open,
         close: close,
+        /* the screen saver and the iqama lock stay away while the reels are on screen */
+        isReelsOpen: reelsOpen,
         /* the prayer page's own key handler yields while this page is open */
         isOpen: function () { return !!box; },
         /* the recitation, for the rest of the launcher: is it playing, what is it, and the ways to stop it */
