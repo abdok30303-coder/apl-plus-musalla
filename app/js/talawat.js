@@ -129,6 +129,14 @@
         ".tlw-fpill{font-size:20px;padding:6px 18px;border-radius:16px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);white-space:nowrap;" +
         "box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.04)}" +
         ".tlw-fpill.is-on{color:#ffd36b;background:rgba(255,255,255,.18)}" +
+        ".tlw-secs{display:grid;grid-template-columns:1fr 1fr;grid-gap:14px;gap:14px;margin:6px 0 18px}" +
+        ".tlw-sec{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:132px;padding:20px 26px!important;border-radius:30px!important;font-size:25px}" +
+        ".tlw-sec__name{font-weight:700;line-height:1.3}" +
+        ".tlw-sec__n{font-size:20px;color:rgba(255,255,255,.7)}" +
+        ".tlw-sec__go{position:absolute;bottom:14px;left:22px;font-size:24px;color:#ffd36b}" +
+        ".tlw-sec.is-focused .tlw-sec__name{color:#1d1d1f}" +
+        ".tlw-sec.is-focused .tlw-sec__n{color:#6e6e73}" +
+        ".tlw-sec.is-focused .tlw-sec__go{color:#1d1d1f}" +
         ".tlw-note{font-size:22px;color:rgba(255,255,255,.7);padding:10px 4px}" +
         ".tlw-now{position:relative;flex:none;display:flex;align-items:center;gap:18px;margin-top:14px;padding:12px 26px;border-radius:28px;" +
         "background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.05)}" +
@@ -477,18 +485,19 @@
     /* ---------- one reciter ---------- */
     function openAuthor(a) {
         if (letterEl) letterEl.style.display = "none";
-        VIEW = { kind: "author", a: a, audios: [], page: 0, last: 1, total: 0, mushafs: [], filters: null, fi: 0, done: false };
+        VIEW = { kind: "author", a: a, audios: [], page: 0, last: 1, total: 0, mushafs: [], sections: null };
         drawAuthor();
     }
+    /* the reciter's page is the app's: a header with his picture, his name and his whole count, then
+       "الأقسام" - the groups the API really gives for him (the type and the rewaya of a mushaf), each
+       with its own count, and last "كل تسجيلاته" so no recording is left outside a section. */
     function drawAuthor() {
         var v = VIEW;
         clearList();
         st.items = [];
         st.zone = 2; st.f = 0;
-        var head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, T("تسجيلاته في شبكة تلاوة", "His recordings on Tilawah"));
-        listEl.appendChild(head);
-        st.head = head;
-        note(T("جارٍ تحميل التسجيلات…", "Loading the recordings…"));
+        st.head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, T("جارٍ تحميل أقسامه…", "Loading his sections…"));
+        listEl.appendChild(st.head);
         st.loading = true;
         get("/authors/" + encodeURIComponent(v.a.slug), function (ok, d) {
             if (!box || !VIEW || VIEW !== v) return;
@@ -500,15 +509,21 @@
             v.audios = d.audios || [];
             v.muratal = d.muratal_rewayat || [];
             v.mujawad = d.mujawad_rewayat || [];
-            /* the types the site gives for him: a complete murattal mushaf first (the default), then the
-               mujawwad ones, and All; each one is a rewaya the API really returned */
-            var fs = [{ t: "", r: "", label: T("الكل", "All") }];
-            (v.muratal || []).forEach(function (r) { fs.push({ t: "muratal", r: r.code, label: T("مرتل", "Murattal") + " · " + r.name }); });
-            (v.mujawad || []).forEach(function (r) { fs.push({ t: "mujawad", r: r.code, label: T("مجوّد", "Mujawwad") + " · " + r.name }); });
-            v.filters = fs;
-            v.fi = fs.length > 1 ? 1 : 0;
+            v.photo = (d.author && d.author.photo) || v.a.photo || "";
+            var secs = [];
+            (v.muratal || []).forEach(function (r) { secs.push({ label: T("المصحف المرتل", "Murattal mushaf") + " · " + r.name, n: null, q: "?type=muratal&rewaya=" + r.code }); });
+            (v.mujawad || []).forEach(function (r) { secs.push({ label: T("المصحف المجوّد", "Mujawwad mushaf") + " · " + r.name, n: null, q: "?type=mujawad&rewaya=" + r.code }); });
+            secs.push({ label: T("كل تسجيلاته", "All his recordings"), n: v.total, q: "" });
+            v.sections = secs;
             paintAuthor();
-            if (v.fi > 0) applyFilter(v, true);
+            secs.forEach(function (sec, i) {
+                if (!sec.q) return;
+                get("/authors/" + encodeURIComponent(v.a.slug) + sec.q, function (ok2, d2) {
+                    if (!box || VIEW !== v) return;
+                    sec.n = ok2 && d2 && d2.audios_meta ? (d2.audios_meta.total || 0) : 0;
+                    if (st.f <= 0) { paintAuthor(); focusItem(0); }
+                });
+            });
             loadMushafs(v);
         });
     }
@@ -517,57 +532,67 @@
         clearList();
         st.items = [];
         listEl.appendChild(st.head);
-        if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.total) + " " + T("تسجيل", "recordings") + (v.muratal && v.muratal.length ? " · " + T("مصاحف كاملة", "complete mushafs") : "");
-        if (v.filters && v.filters.length > 1) {
-            var strip = el("div", "tlw-filter");
-            v.filters.forEach(function (f, i) {
-                var pill = el("span", "tlw-fpill" + (i === v.fi ? " is-on" : ""), esc(f.label));
-                strip.appendChild(pill);
-            });
-            listEl.appendChild(strip);
-        }
-        /* the complete mushafs the site offers for this reciter (a rewaya and a type each) */
+        if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.total) + " " + T("تسجيلاً", "recordings");
+        listEl.appendChild(sectionLabel(T("الأقسام", "Sections")));
+        var grid = el("div", "tlw-secs");
+        (v.sections || []).forEach(function (sec) {
+            var c = el("div", "aplx-card tlw-sec",
+                '<span class="tlw-sec__name">' + esc(sec.label) + "</span>" +
+                '<span class="tlw-sec__n">' + (sec.n === null ? "…" : dg(sec.n) + " " + T("تلاوة", "recordings")) + "</span>" +
+                '<span class="tlw-sec__go">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+            var run = function () { openSection(v, sec); };
+            c.addEventListener("click", run);
+            c.__run = run;
+            grid.appendChild(c);
+            st.items.push(c);
+        });
+        listEl.appendChild(grid);
         (v.mushafs || []).forEach(function (m) { addMushafRow(m); });
-        if (v.mushafs && v.mushafs.length) {
-            var sep = el("div", "tlw-note", esc(T("التسجيلات", "The recordings")));
-            listEl.appendChild(sep);
-        }
-        sortAudios(v.audios).forEach(function (a) { addAudioRow(a, null); });
-        if (v.page < v.last) { st.more = function () { loadAuthorPage(v); }; addMoreRow(); }
-        else st.more = null;
-        st.footNote = dg(v.total) + " " + T("تسجيل · OK للتشغيل", "recordings · OK to play") +
-            (v.filters && v.filters.length > 1 ? " · " + T("◀▶ على السطر الأول: النوع والرواية", "◀▶ on the first row: type and rewaya") : "");
+        st.footNote = dg((v.sections || []).length) + " " + T("قسم · OK يفتح القسم", "sections · OK opens one");
         paintFoot();
     }
-    function applyFilter(v, quiet) {
-        if (st.loading) return;
-        var f = (v.filters || [])[v.fi] || { t: "", r: "" };
+    /* one section: its recordings in the mushaf's order, a page at a time */
+    function openSection(v, sec) {
+        VIEW = { kind: "section", a: v.a, sec: sec, audios: [], page: 0, last: 1, total: 0, back: v };
+        drawSection();
+    }
+    function drawSection() {
+        var v = VIEW;
+        clearList(); st.items = []; st.zone = 2; st.f = 0;
+        st.head = headRow(normName(v.a.name).charAt(0) || "?", v.sec.label, T("جارٍ تحميل التلاوات…", "Loading the recordings…"));
+        listEl.appendChild(st.head);
         st.loading = true;
-        var q = "/authors/" + encodeURIComponent(v.a.slug) + (f.t ? "?type=" + f.t + "&rewaya=" + f.r : "");
-        get(q, function (ok, d) {
-            st.loading = false;
+        get("/authors/" + encodeURIComponent(v.a.slug) + (v.sec.q || ""), function (ok, d) {
             if (!box || VIEW !== v) return;
-            if (!ok || !d || !d.audios) { if (!quiet && APL.toast) APL.toast(T("تعذّر تغيير النوع", "Couldn't change the type"), true); return; }
+            st.loading = false;
+            if (!ok || !d || !d.audios) { clearList(); note(T("تعذّر التحميل · OK للمحاولة تاني", "Couldn't load · OK to retry")); st.retry = function () { drawSection(); }; st.items = []; return; }
             v.total = (d.audios_meta && d.audios_meta.total) || (d.audios || []).length;
             v.last = (d.audios_meta && d.audios_meta.last_page) || 1;
             v.page = 1;
             v.audios = d.audios || [];
-            paintAuthor(); markPlaying(); focusItem(0);
+            paintSection();
         });
     }
-    function loadAuthorPage(v) {
+    function paintSection() {
+        var v = VIEW;
+        clearList(); st.items = [];
+        listEl.appendChild(st.head);
+        if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.total) + " " + T("تلاوة", "recordings");
+        sortAudios(v.audios).forEach(function (a) { addAudioRow(a, null); });
+        if (v.page < v.last) { st.more = function () { loadSectionPage(v); }; addMoreRow(); } else st.more = null;
+        st.footNote = dg(v.total) + " " + T("تلاوة · OK للتشغيل", "recordings · OK to play");
+        paintFoot();
+    }
+    function loadSectionPage(v) {
         if (st.loading) return;
         st.loading = true;
-        get("/authors/" + encodeURIComponent(v.a.slug) + "?page=" + (v.page + 1), function (ok, d) {
+        get("/authors/" + encodeURIComponent(v.a.slug) + (v.sec.q || "") + (v.sec.q ? "&" : "?") + "page=" + (v.page + 1), function (ok, d) {
             st.loading = false;
             if (!box || VIEW !== v) return;
             if (!ok || !d || !d.audios) { removeMoreRow(); st.more = null; return; }
             v.page++;
-            var fresh = d.audios || [];
-            v.audios = v.audios.concat(fresh);
-            removeMoreRow();
-            paintAuthor(); markPlaying(); focusItem(st.f);
-            return;
+            v.audios = v.audios.concat(d.audios || []);
+            paintSection(); markPlaying(); focusItem(st.f);
         });
     }
     function addMoreRow() {
@@ -870,6 +895,7 @@
         if (c === 10252 || c === 415) { toggle(); return; }          /* ⏯ / ▶ on the remote */
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
+            if (VIEW && VIEW.kind === "section" && VIEW.back) { var back = VIEW.back; VIEW = null; openAuthor(back.a); return; }
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             close(); return;
         }
@@ -878,6 +904,7 @@
         var inTabs = st.zone === 0, inLetters = st.zone === 1, inList = st.zone === 2;
         if (c === K.UP) {
             if (inList) {
+                if (VIEW && VIEW.kind === "author") { if (st.f >= 2) { focusItem(st.f - 2); return; } st.zone = 0; focusTab(st.tab); return; }
                 if (st.tabId === "reciters" && !VIEW) { st.zone = 1; focusLetter(st.lf); }
                 else { st.zone = 0; focusTab(st.tab); }
                 return;
@@ -892,7 +919,10 @@
                 return;
             }
             if (inLetters) { st.zone = 2; focusItem(st.f); return; }
-            if (inList) { focusItem(st.f + 1); return; }
+            if (inList) {
+                if (VIEW && VIEW.kind === "author") { focusItem(st.f + 2); return; }   /* two cards a row */
+                focusItem(st.f + 1); return;
+            }
             return;
         }
         if (c === K.LEFT || c === K.RIGHT) {
@@ -900,11 +930,7 @@
             if (inTabs) { openTab(TABS[(st.tab + dir + TABS.length) % TABS.length].id, (st.tab + dir + TABS.length) % TABS.length); return; }
             if (inLetters) { focusLetter(st.lf + dir); return; }
             if (inList) {
-                if (VIEW && VIEW.kind === "author" && st.f === 0 && VIEW.filters && VIEW.filters.length > 1) {
-                    VIEW.fi = (VIEW.fi + dir + VIEW.filters.length) % VIEW.filters.length;
-                    applyFilter(VIEW);
-                    return;
-                }
+                if (VIEW && VIEW.kind === "author") { focusItem(st.f + dir); return; }   /* the sections are a grid: sideways is one card */
                 focusItem(st.f + dir * 8);   /* a fast scroll through 346 names */
                 return;
             }

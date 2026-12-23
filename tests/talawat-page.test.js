@@ -142,6 +142,16 @@ assert.ok(/actBtn\("talawat",/.test(pp), "a button in the Listen row");
 assert.ok(/talawat: ic\(/.test(pp), "its own icon");
 assert.ok(!/scripts\.push\("js\/talawat\.js"\)/.test(pp), "not added to the eager bundle");
 
+/* ---------- the reciter's page: a header, then the sections, and nothing outside them ---------- */
+var src = read("talawat.js");
+assert.ok(/sectionLabel\(T\("الأقسام", "Sections"\)\)/.test(src), "the sections have their own heading");
+assert.ok(/T\("كل تسجيلاته", "All his recordings"\), n: v\.total/.test(src), "a last section carries every recording, so the counts add up to his total");
+assert.ok(/type=muratal&rewaya=/.test(src) && /type=mujawad&rewaya=/.test(src), "the sections are the type and the rewaya the API returned");
+assert.ok(/d2\.audios_meta\.total/.test(src), "each section's count comes from the API's own total, not a guess");
+assert.ok(/grid-template-columns:1fr 1fr/.test(src), "two section cards a row, as the app shows them");
+assert.ok(/VIEW && VIEW.kind === "author"\).*focusItem\(st\.f \+ 2\)/s.test(src), "down moves a row of two cards, sideways one card");
+assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a section returns to the reciter");
+
 /* ---------- French: the two new labels are translated ---------- */
 var fr = fs.readFileSync(path.join(app, "js", "lang-fr.js"), "utf8");
 assert.ok(fr.indexOf('"Recitations":') >= 0, "French for the button");
