@@ -800,7 +800,9 @@
         wrap.innerHTML = stat +
             "<p>" + esc(T("المحتوى كله من شبكة تلاوة (tilawah.net): نفس القراء والتسجيلات والسور والإذاعات اللي في تطبيقها.", "All the content is Tilawah's (tilawah.net): the same reciters, recordings, surahs and stations as in its app.")) + "</p>" +
             "<p>" + esc(T("الصفحة بتحمّل القوائم مرة وتخزنها على التلفزيون، وبعد كده بتفتح بسرعة. الصوت بيتشغّل من الشبكة مباشرة، ومفيش أي حاجة بتتنزّل على الشاشة.", "The page loads the lists once and keeps them on the TV, so the next open is quick. The audio streams from the network; nothing is downloaded to the screen.")) + "</p>" +
-            "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>";
+            "<p>" + esc(T("المصاحف الكاملة بتنزل على الموبايل بكود QR من صفحة القارئ، والتلفزيون بيعرضها وبيشغّل التسجيلات.", "Complete mushafs download on a phone by the QR on a reciter's page; the TV lists them and plays the recordings.")) + "</p>" +
+            /* what this page cannot do, said plainly: the apps have them, the site's API does not */
+            "<p style=\"opacity:.72;font-size:22px\">" + esc(T("مش موجود هنا، وبصراحة: المساعد الذكي · جدول البث اليومي (اللي اتذاع واللي جاي) · المصحف النصي بتقليب الصفحات · توثيق المكان والتاريخ لكل تلاوة.", "Not here, plainly: the AI assistant · the daily broadcast schedule · the text mushaf with page turning · the place and date note on each recording.")) + "</p>";
         var qrs = el("div", "tlw-qr");
         qrs.appendChild(qrCell("https://play.google.com/store/apps/details?id=net.tilawah.tilawah_mobile", T("تطبيق تلاوة", "Tilawah app")));
         qrs.appendChild(qrCell("https://play.google.com/store/apps/details?id=com.minshawihighcouncil.minshawify", T("تطبيق المنشاوي", "Al-Minshawi app")));
