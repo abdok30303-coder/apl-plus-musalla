@@ -79,8 +79,8 @@ assert.ok(box.className.split(/\s+/).indexOf("is-open") >= 0, "and it is open, s
 assert.ok(doc._byId["tlw-css"], "its stylesheet is injected once");
 var tabs = box.children.filter(function (c) { return c.className === "tlw-tabs"; })[0];
 assert.ok(tabs, "a tab strip");
-assert.strictEqual(tabs.children.length, 7, "seven tabs: the feed, reciters, surahs, stations, live, my list, about");
-assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first");
+assert.strictEqual(tabs.children.length, 8, "eight tabs: the feed, reciters, surahs, stations, live, mushafs, my list, about");
+assert.deepStrictEqual(tabs.children.map(function (t) { return t.textContent; }), ["مختارة", "القراء", "السور", "الإذاعات", "البث المباشر", "المصاحف", "مفضلتي", "عن الصفحة"], "the app's own order: its feed first");
 /* the page opens on the app's feed; the reciters tab brings the letter strip */
 doc._on.keydown[0]({ keyCode: 50, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 var letters = box.children.filter(function (c) { return c.className === "tlw-letters"; })[0];
@@ -97,7 +97,7 @@ assert.ok(/\.sort\(function \(a, b\) \{ return \(a\.id \|\| 0\) - \(b\.id \|\| 0
 assert.ok(/sortKey\(a\.name\)/.test(read("talawat.js")), "reciters alphabetically");
 
 /* ---------- the remote: every key the page uses, none of them throws ---------- */
-var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 54, 55, 49, 40, 38, 403, 10252, 415];
+var keys = [40, 40, 38, 39, 37, 13, 40, 40, 40, 38, 38, 13, 50, 40, 38, 37, 51, 52, 53, 54, 55, 56, 49, 40, 38, 403, 10252, 415];
 keys.forEach(function (c) {
     doc._on.keydown[0]({ keyCode: c, repeat: false, preventDefault: function () {}, stopPropagation: function () {}, stopImmediatePropagation: function () {} });
 });
@@ -157,6 +157,10 @@ assert.ok(/VIEW\.kind === "section" && VIEW\.back/.test(src), "back from a secti
 /* the letter strip keys off the same name the list is sorted by, and holds only the letters that have a reciter */
 assert.ok(/function lettersPresent\(\)/.test(src) && /LETTERS\.forEach\(function \(L\) \{ if \(has\[L\]\) out\.push\(L\); \}\)/.test(src), "a letter with no reciter is not in the strip");
 assert.ok(/function letterOf\(name\) \{\s*var n = sortName\(name\)/.test(src), "the letter comes from the sort name, not the first name");
+
+/* ---------- the mushafs tab: the site's own catalogue, by rewaya ---------- */
+assert.ok(/get\("\/rewayat\/" \+ v\.r\.id \+ "\/mushafs"/.test(src), "each rewaya's mushafs come from the site's own list");
+assert.ok(/T\("مصحفاً كاملاً", "complete mushafs"\)/.test(src), "the rewaya shows how many mushafs it has");
 
 /* ---------- favourites and history live on the TV, no account ---------- */
 assert.ok(/var FAV_KEY = "apl\.talawat\.v1\.fav"/.test(src) && /HIST_KEY = "apl\.talawat\.v1\.hist"/.test(src), "favourites and history are kept in the launcher's own storage");

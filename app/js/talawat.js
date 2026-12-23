@@ -75,6 +75,7 @@
         { id: "surahs", ar: "السور", en: "Surahs" },
         { id: "stations", ar: "الإذاعات", en: "Stations" },
         { id: "live", ar: "البث المباشر", en: "Live" },
+        { id: "mushafs", ar: "المصاحف", en: "Mushafs" },
         { id: "fav", ar: "مفضلتي", en: "My list" },
         { id: "about", ar: "عن الصفحة", en: "About" }
     ];
@@ -756,6 +757,64 @@
         });
     }
 
+    /* ---------- the mushafs: the site's own catalogue, by rewaya ---------- */
+    function drawMushafTab() {
+        clearList(); st.items = [];
+        if (!D.rewayat) { note(T("جارٍ تحميل الروايات…", "Loading the rewayat…")); return; }
+        var list = (D.rewayat.data || D.rewayat || []);
+        list.forEach(function (r) {
+            var row = el("div", "aplx-row tlw-row",
+                '<span class="tlw-mono">' + esc(T("مصحف", "M")) + "</span>" +
+                '<span class="tlw-main"><span class="tlw-name">' + esc(r.name) + "</span>" +
+                '<span class="tlw-sub">' + esc(T("مصاحف كاملة بهذه الرواية", "the complete mushafs in this rewaya")) + "</span></span>" +
+                '<span class="tlw-side">' + (ar() ? "\u2039" : "\u203A") + "</span>");
+            var run = function () { openRewaya(r); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+        });
+        st.footNote = dg(list.length) + " " + T("رواية · OK لعرض مصاحفها", "rewayat · OK for its mushafs");
+        paintFoot();
+    }
+    function openRewaya(r) {
+        VIEW = { kind: "rewaya", r: r, list: null };
+        drawRewaya();
+    }
+    function drawRewaya() {
+        var v = VIEW;
+        clearList(); st.items = []; st.zone = 2; st.f = 0;
+        st.head = headRow(T("مصحف", "M"), v.r.name, T("جارٍ تحميل المصاحف…", "Loading the mushafs…"));
+        listEl.appendChild(st.head);
+        st.loading = true;
+        get("/rewayat/" + v.r.id + "/mushafs", function (ok, d) {
+            st.loading = false;
+            if (!box || VIEW !== v) return;
+            if (!ok || !d) { clearList(); note(T("تعذّر التحميل · OK للمحاولة تاني", "Couldn't load · OK to retry")); st.retry = function () { drawRewaya(); }; st.items = []; return; }
+            v.list = (d.data || d || []);
+            paintRewaya();
+        });
+    }
+    function paintRewaya() {
+        var v = VIEW;
+        clearList(); st.items = [];
+        listEl.appendChild(st.head);
+        if (st.head && st.head.__sub) st.head.__sub.textContent = dg(v.list.length) + " " + T("مصحفاً كاملاً", "complete mushafs");
+        v.list.forEach(function (m) {
+            var row = el("div", "aplx-row tlw-row",
+                '<span class="tlw-main"><span class="tlw-name">' + esc(m.name) + "</span>" +
+                '<span class="tlw-sub">' + esc((m.type_label || m.type_text || "") + (m.rewaya_id ? "" : "")) + "</span></span>" +
+                '<span class="tlw-badge" style="background:rgba(255,211,107,.18);color:#ffd36b">QR</span>');
+            var run = function () { openQr(m.name, T("امسح الكود تنزّل المصحف كامل على الموبايل", "Scan to download the whole mushaf on a phone"), m.download_link || ""); };
+            row.addEventListener("click", run);
+            row.__run = run;
+            listEl.appendChild(row);
+            st.items.push(row);
+        });
+        st.footNote = dg(v.list.length) + " " + T("مصحف · OK لعرض كود التنزيل", "mushafs · OK for the download code");
+        paintFoot();
+    }
+
     /* ---------- my list: favourites, then what was listened to ---------- */
     function drawFav() {
         clearList(); st.items = [];
@@ -923,6 +982,9 @@
         } else if (id === "live") {
             drawLive();
             if (!D.live) loadSimple("live", "/live-streams", function (ok) { if (box && st.tabId === "live" && !VIEW) { if (ok) { drawLive(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل البث", "Couldn't load the live channels")); } } });
+        } else if (id === "mushafs") {
+            drawMushafTab();
+            if (!D.rewayat) loadSimple("rewayat", "/rewayat", function (ok) { if (box && st.tabId === "mushafs" && !VIEW) { if (ok) { drawMushafTab(); focusItem(0); } else { clearList(); note(T("تعذّر تحميل الروايات", "Couldn't load the rewayat")); } } });
         } else if (id === "fav") {
             drawFav();
         } else {
@@ -989,11 +1051,12 @@
         }
         if (c === K.RETURN || c === K.ESC || c === K.BACKSPACE) {
             if (VIEW && VIEW.kind === "qr" && VIEW.back) { openAuthor(VIEW.back); return; }
+            if (VIEW && VIEW.kind === "rewaya") { VIEW = null; st.zone = 2; openTab("mushafs"); focusItem(0); return; }
             if (VIEW && VIEW.kind === "section" && VIEW.back) { var back = VIEW.back; VIEW = null; openAuthor(back.a); return; }
             if (VIEW) { VIEW = null; st.zone = 2; openTab(st.tabId); focusItem(0); return; }
             close(); return;
         }
-        if (c >= 49 && c <= 55 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
+        if (c >= 49 && c <= 56 && !VIEW) { openTab(TABS[c - 49].id, c - 49); st.zone = 0; focusTab(c - 49); return; }
 
         var inTabs = st.zone === 0, inLetters = st.zone === 1, inList = st.zone === 2;
         if (c === K.UP) {
