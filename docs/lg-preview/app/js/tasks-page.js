@@ -146,9 +146,10 @@
     }
 
     function draftHourLabel() {
-        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":00";
+        /* the minutes are part of the time: "9:30 م", never "9 م" */
+        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":" + pad(draft.minute);
         var ampm = draft.hour < 12 ? (APL.lang === "ar" ? "ص" : "AM") : (APL.lang === "ar" ? "م" : "PM");
-        return ((draft.hour % 12) || 12) + " " + ampm;
+        return ((draft.hour % 12) || 12) + ":" + pad(draft.minute) + " " + ampm;
     }
 
     function card(label, value, note, onClick, badge) {

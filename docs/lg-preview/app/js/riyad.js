@@ -146,6 +146,7 @@
             ".rd-src{margin-top:8px;font-size:30px;font-weight:700;color:#E8C86A;text-align:center;max-width:1180px;line-height:1.45}" +
             ".rd-srcnote{display:block;font-size:24px;font-weight:400;color:#cfc7b4}" +
             ".rd-foot{position:relative;z-index:2;padding:6px 52px 18px;font-size:28px;font-weight:700;color:#fff;text-align:center}" +
+            ".rd-srcline{position:relative;z-index:2;padding:2px 52px 0;font-size:22px;font-weight:600;color:rgba(232,200,106,.82);text-align:center;letter-spacing:.2px}" +
             ".rd-pat{position:absolute;inset:0;pointer-events:none;opacity:.9;background:radial-gradient(circle at 50% 50%,rgba(var(--rd),.13) 0 2px,transparent 3px) 0 0/46px 46px}" +
             ".rd-in{animation:rdin .55s cubic-bezier(.2,.7,.2,1)}" +
             "@keyframes rdin{from{opacity:.25;transform:translateY(14px)}to{opacity:1;transform:none}}" +
@@ -530,8 +531,12 @@
             head.appendChild(st.h1); head.appendChild(st.hs);
             var stage = el("div", "rd-stage"), niche = el("div", "rd-niche"), col = el("div", "rd-col rd-col--wide");
             stage.appendChild(niche); stage.appendChild(col);
+            /* v8.9.267: the source is named on the page itself, in both languages, on every screen of it:
+               the hadith text and the English translation come from sunnah.com. */
+            var srcLine = el("div", "rd-srcline",
+                T("المصدر: sunnah.com — النص والترجمة الإنجليزية", "Source: sunnah.com - the text and the English translation"));
             var foot = el("div", "rd-foot");
-            box.appendChild(head); box.appendChild(stage); box.appendChild(foot);
+            box.appendChild(head); box.appendChild(srcLine); box.appendChild(stage); box.appendChild(foot);
             st.col = col; st.foot = foot;
             document.body.appendChild(box); document.body.classList.add("rd-modal");
             handler = onKey; document.addEventListener("keydown", handler, true);

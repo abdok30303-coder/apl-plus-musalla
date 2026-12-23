@@ -2432,6 +2432,21 @@ window.APL_LANG_AR_EXTRA = {
     "Bridge: Vetro refused": "الجسر: تم رفض الطلب من Vetro",
     "Bridge: {error}": "الجسر: {error}",
     "Brightness": "السطوع",
+    /* v8.9.267 (LG): the slider the app can really move */
+    "The screen's own settings are open.": "إعدادات الشاشة نفسها مفتوحة.",
+    "The screen refused to close the app": "الشاشة رفضت تقفل التطبيق",
+    "Plays the adhan sound now, inside the launcher (the only place it can play on this screen).": "بيشغّل صوت الأذان دلوقتي، جوه اللانشر (المكان الوحيد اللي بيشتغل فيه على الشاشة دي).",
+    "• Alerts are switched off in settings.": "• التنبيهات متقفلة من الإعدادات.",
+    "• Alerts are switched on for the prayer times in Settings.": "• التنبيهات شغالة على مواعيد الصلاة من الإعدادات.",
+    "• On this screen (LG) the adhan plays while the launcher is open. webOS gives an app no alarm and no background service, so nothing can open the launcher at a prayer time or play behind another app.": "• على الشاشة دي (LG) الأذان بيشتغل واللانشر مفتوح. webOS مش بيدي للتطبيق منبّه ولا خدمة في الخلفية، فمفيش حاجة تفتح اللانشر في وقت الصلاة أو تشتغل ورا تطبيق تاني.",
+    "Shows whether the alert sound files are on this screen and how the adhan plays on an LG TV.": "بيوضّح إذا كانت ملفات صوت التنبيه موجودة على الشاشة دي وإزاي الأذان بيشتغل على تلفزيون LG.",
+    "Not on this screen (LG): webOS gives an app no system alarm.": "مش على الشاشة دي (LG): webOS مش بيدي للتطبيق منبّه في النظام.",
+    "Not on this screen (LG): it needs root, and webOS gives an app no root.": "مش على الشاشة دي (LG): محتاج روت، وwebOS مش بيدي للتطبيق روت.",
+    "Not on this screen (LG): this needs root, and webOS gives an app no root.": "مش على الشاشة دي (LG): ده محتاج روت، وwebOS مش بيدي للتطبيق روت.",
+    "This input isn't available on this screen": "المدخل ده مش متاح على الشاشة دي",
+    "The screen refused to open its settings": "الشاشة رفضت تفتح إعداداتها",
+    "The screen refused to turn off": "الشاشة رفضت تقفل",
+    "App dimming": "تعتيم التطبيق",
     "Brightness unavailable right now": "السطوع غير متوفر حالياً",
     "Can't launch the app": "تعذر تشغيل التطبيق",
     "Can't open Internet": "تعذر فتح المتصفح",
@@ -3238,6 +3253,18 @@ window.APL_LANG_FR = {
  "Accessibility": "Accessibilité",
  "General & Privacy": "Général et confidentialité",
  "AirPlay and iPhone": "AirPlay et iPhone",
+ "Works only while kid mode is on.": "Fonctionne seulement quand le mode enfant est activé.",
+ "Note: the Samsung buttons (Home / Source) are not locked.": "Remarque : les touches Samsung (Accueil / Source) ne sont pas verrouillées.",
+ "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.": "Remarque : le compteur tourne seulement quand le lanceur est ouvert (cet écran ne donne pas de service d'arrière-plan à une application), et les touches du téléviseur (Accueil) ne sont pas verrouillées.",
+ "Used today: ": "Utilisé aujourd'hui : ",
+ "On LG TVs the adhan does not play while the app is closed. Do not rely on the app alone for prayer times.": "Sur les téléviseurs LG, l'adhan ne se joue pas quand l'application est fermée. Ne comptez pas uniquement sur l'application pour les heures de prière.",
+ "Could not reach the LG channel index: check the Internet": "Impossible de joindre l'index du canal LG : vérifiez la connexion Internet",
+ "The LG build installs from a computer on the same network: download the .ipk and run ares-install, or add the LG channel in the Homebrew Channel.": "La version LG s'installe depuis un ordinateur sur le même réseau : téléchargez le .ipk et lancez ares-install, ou ajoutez le canal LG dans le Homebrew Channel.",
+ "Update the LG build": "Mettre à jour la version LG",
+ "App dimming": "Atténuation de l'application",
+ "Works only while kid mode is on.\n": "Fonctionne seulement quand le mode enfant est activé.\n",
+ "Note: the Samsung buttons (Home / Source) are not locked.\n": "Remarque : les touches Samsung (Accueil / Source) ne sont pas verrouillées.\n",
+ "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.\n": "Remarque : le compteur tourne seulement quand le lanceur est ouvert (cet écran ne donne pas de service d'arrière-plan à une application), et les touches du téléviseur (Accueil) ne sont pas verrouillées.\n",
  "Brightness": "Luminosité",
  "Quran Radio": "Radio du Coran",
  "Recitations": "Récitations",
@@ -5940,7 +5967,7 @@ window.APL_LANG_FR = {
  "This month is not announced yet: the date is an estimate until the crescent is announced.": "Ce mois n'est pas encore annoncé: la date est une estimation jusqu'à l'annonce du croissant.",
  "◀▶ day · ▲▼ week · CH month · OK today · Back": "◀▶ jour · ▲▼ semaine · CH mois · OK aujourd'hui · Retour",
  "On": "Activé",
- "City set. You can change it in Settings.": "Ville enregistrée. Vous pouvez la changer dans les Réglages.",
+ "City set: {name}": "Ville enregistrée : {name}",
  "Your country / city?": "Votre pays / ville ?",
  "So the prayer times and the weather are right. OK to choose, Back to skip.": "Pour que les horaires de prière et la météo soient justes. OK pour choisir, Retour pour passer.",
  "Mostly clear": "Plutôt dégagé",
@@ -9417,6 +9444,10 @@ window.APL_CATALOG = [
             /* v8.9.212 (LG): there is no shell file to wait for and no key to send on webOS, so the launcher turns the
                screen off itself through the power service - at once, not 25 seconds later. */
             if (global.IS_WEBOS) {
+                /* v8.9.267 (LG): sleep is mute + a black picture. Everything the launcher plays is already stopped above
+                   (stopAllAudio); the black layer goes on before the power call, so the room goes dark even if the
+                   screen refuses the call, and any key brings the picture back at the user's own dim level. */
+                try { if (APL.dim && APL.dim.black) APL.dim.black(true); } catch (e0) {}
                 sleepNow().catch(function (e) {
                     if (APL.toast) APL.toast(APL.t("Auto Off could not turn the screen off: {why}", { why: String((e && e.message) || e).slice(0, 80) }));
                 });
@@ -20061,7 +20092,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return dateToIso(d);
     }
 
-    function at(dayIso, hhmm) {
+    function at(dayIso, hhmm, plain) {
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
@@ -20069,7 +20100,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
            city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
            time zone is not the chosen city's. */
         try {
-            if (APL.prayer && APL.prayer.atTime) {
+            if (!plain && APL.prayer && APL.prayer.atTime) {
                 var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
                 if (w && !isNaN(w.getTime())) return w;
             }
@@ -20224,14 +20255,26 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var targetAt = null;
         var targetDay = t.date || tk;
 
-        if (occ) {
+        if (isDone) {
+            /* v8.9.266: a finished task never wears "فات". A one-off that was ticked is done; a daily or weekly
+               one moves on to its next occurrence, which is what the row then counts down to. */
+            if (recurs(t) && occ && occ.at.getTime() > now.getTime()) {
+                status = "upcoming";
+                targetAt = occ.at;
+                targetDay = occ.dayIso;
+                ms = occ.at.getTime() - now.getTime();
+            } else {
+                status = "done";
+                targetAt = at(t.date || tk, t.time, true);
+            }
+        } else if (occ) {
             status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
             targetAt = occ.at;
             targetDay = occ.dayIso;
             ms = occ.at.getTime() - now.getTime();
         } else if (isDone) {
             status = "done";
-            targetAt = at(t.date || tk, t.time);
+            targetAt = at(t.date || tk, t.time, true);
         } else {
             status = "overdue";
             targetAt = at(t.date || tk, t.time);
@@ -20263,13 +20306,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function list() {
         var decorated = tasks.map(decorateTask);
-        var rank = { upcoming: 0, overdue: 1, done: 2 };
+        /* v8.9.266: the owner's order - what was missed first (it needs a decision), then the nearest ahead,
+           then what is finished. Times are compared as instants, never as text. */
+        var rank = { overdue: 0, upcoming: 1, done: 2 };
         decorated.sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
             var ta = a.at ? a.at.getTime() : 0;
             var tb = b.at ? b.at.getTime() : 0;
-            if (a.status === "upcoming") return ta - tb;
-            return tb - ta;
+            return ta - tb;                      /* earliest first inside each group */
         });
         return decorated;
     }
@@ -26628,9 +26672,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     function draftHourLabel() {
-        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":00";
+        /* the minutes are part of the time: "9:30 م", never "9 م" */
+        if (sys.pref("clockFormat") === "24") return pad(draft.hour) + ":" + pad(draft.minute);
         var ampm = draft.hour < 12 ? (APL.lang === "ar" ? "ص" : "AM") : (APL.lang === "ar" ? "م" : "PM");
-        return ((draft.hour % 12) || 12) + " " + ampm;
+        return ((draft.hour % 12) || 12) + ":" + pad(draft.minute) + " " + ampm;
     }
 
     function card(label, value, note, onClick, badge) {
@@ -29051,6 +29096,67 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             });
     }
 
+    /* v8.9.267 (LG): a webOS app cannot touch the screen's backlight. The slider that used to sit here asked Samsung's
+       tvaudiocontrol for a value webOS never answers, so it looked live and did nothing.
+       On LG the slider now moves something the app really owns: a black layer over the wallpaper and the backdrop,
+       at z-index 1 - above #bgA/#bgB/#bgBlur/#skyA/#skyB/.scrim, below every piece of content (the lowest is z-index 5).
+       Text is not covered, so no text pair loses contrast; a darker backdrop can only raise it. The earlier plan (a layer
+       over the whole frame) was measured and dropped: at 30 % the dimmest real pair fell from 4.68:1 to 3.24:1, and even
+       10 % took it under 4.5:1. The cap is 70 %: past that the wallpaper is a flat black and the slider stops meaning
+       anything. Sleep uses the same layer raised above everything (dimBlack). */
+    var DIM_MAX = 70, DIM_Z = 1, DIM_TOP = 2147483000, dimEl = null;
+    function dimValue() {
+        var v = Number(sys.pref("dim"));
+        if (!isFinite(v) || v < 0) v = 0;
+        return Math.min(DIM_MAX, Math.round(v));
+    }
+    function dimEl_() {
+        if (dimEl && dimEl.parentNode) return dimEl;
+        dimEl = document.createElement("div");
+        dimEl.id = "apl-dim";
+        dimEl.setAttribute("aria-hidden", "true");
+        dimEl.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;background:#000;" +
+            "pointer-events:none;z-index:" + DIM_Z + ";opacity:0;transition:opacity .18s linear";
+        document.body.appendChild(dimEl);
+        return dimEl;
+    }
+    function dimApply() {
+        if (!global.IS_WEBOS) return;
+        var e = dimEl_();
+        if (e.style.zIndex === String(DIM_TOP)) return;         /* asleep: black stays black until a key */
+        e.style.opacity = String(dimValue() / 100);
+    }
+    /* Sleep on LG: the screen-off call can fail, so the launcher blacks itself out first. Any key brings the picture
+       back (the dim the user chose, not black) without waiting for the power state. */
+    function dimBlack(on) {
+        if (!global.IS_WEBOS) return;
+        var e = dimEl_();
+        if (on) {
+            e.style.transition = "none";
+            e.style.zIndex = String(DIM_TOP);
+            e.style.opacity = "1";
+            if (!dimBlack.bound) {
+                dimBlack.bound = true;
+                document.addEventListener("keydown", function () {
+                    var d = dimEl;
+                    if (!d) return;
+                    d.style.zIndex = String(DIM_Z);
+                    d.style.transition = "opacity .18s linear";
+                    d.style.opacity = String(dimValue() / 100);
+                }, true);
+            }
+        } else {
+            e.style.zIndex = String(DIM_Z);
+            e.style.transition = "opacity .18s linear";
+            e.style.opacity = String(dimValue() / 100);
+        }
+    }
+    function dimSet(v) {
+        v = Math.max(0, Math.min(DIM_MAX, Math.round(v)));
+        sys.setPref("dim", v);
+        dimApply();
+    }
+
     function mainItems() {
         apRefresh();                      /* the screen's own value, read once when the panel opens */
         return [
@@ -29071,13 +29177,18 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                   sys.armSleepTimer(next);
                   APL.toast(next ? APL.t("Going to sleep in {n} min", { n: next }) : APL.t("Sleep Timer off"), true);
               } },
-            { cls: "round", icon: "gamepad", title: APL.t("Game Mode"), tint: "#30d158",
+            /* v8.9.267 (LG): no game mode on webOS (no per-input picture control, nothing to switch), so the tile is not
+               built at all rather than shown dead. */
+            global.IS_WEBOS ? null : { cls: "round", icon: "gamepad", title: APL.t("Game Mode"), tint: "#30d158",
               sub: function () { return gameState.pending ? APL.t("When you switch to HDMI or USB-C") : gameState.on ? APL.t("On") : APL.t("Off"); },
               on: function () { return gameState.on; }, select: gameToggle },
             { cls: "round", icon: "access", title: APL.t("Accessibility"), select: openSettings(APL.t("General & Privacy")) },
             { cls: "round", icon: "airplay", title: APL.t("AirPlay and iPhone"), select: function () { show("airplay"); } },
             { cls: "round", icon: "source", title: "Sources", select: function () { close(); APL.openSources(); } },
-            { cls: "slider", type: "backlight", icon: "sun", title: APL.t("Brightness") },
+            /* v8.9.267 (LG): the real backlight slider only exists where the screen answers for it. */
+            global.IS_WEBOS
+                ? { cls: "slider", type: "dim", icon: "sun", title: APL.t("App dimming") }
+                : { cls: "slider", type: "backlight", icon: "sun", title: APL.t("Brightness") },
             { cls: "pill", icon: "airplayAudio", title: APL.t("Quran Radio"), tint: "#0f8a5f",
               sub: function () { return APL.radio && APL.radio.isPlaying() ? APL.t("Playing") : APL.t("Stopped"); },
               on: function () { return !!(APL.radio && APL.radio.isPlaying()); },
@@ -29218,7 +29329,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         t.classList.toggle("is-on", !!on);
         if (it.on) t.setAttribute("aria-pressed", on ? "true" : "false");   /* v8.9.108 (Voice Guide): the state in words for a screen reader */
         if (it.tint) t.style.setProperty("--tint", it.tint);
-        if (it.cls === "slider") { drawBacklight(t, null, null); return; }
+        if (it.cls === "slider") { if (it.type === "dim") drawDim(t, null); else drawBacklight(t, null, null); return; }
         /* v8.9.108 (audit A12): a circle that has an on/off state says it in words too; before this the
            Game Mode tile carried its "On"/"Off" in it.sub and draw() dropped it, so the state was colour only. */
         if (it.cls === "round") {
@@ -29233,6 +29344,15 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         fill(t, '<span class="cc__ico">' + APL.icon(it.icon, it.cls === "row" ? 32 : 38, 2) + '</span>' +
             '<span class="cc__txt"><span class="cc__title">' + esc(it.title) + '</span>' +
             (it.sub ? '<span class="cc__sub">' + esc(it.sub()) + '</span>' : '') + '</span>' + check);
+    }
+
+    function drawDim(t, v) {
+        var val = (v === null || v === undefined) ? dimValue() : v;
+        t.setAttribute("aria-valuemin", "0"); t.setAttribute("aria-valuemax", String(DIM_MAX));
+        t.setAttribute("aria-valuenow", String(val)); t.setAttribute("aria-valuetext", String(val) + "%");
+        fill(t, '<span class="cc__ico">' + APL.icon("sun", 38, 2) + '</span>' +
+            '<span class="cc__bar"><i style="width:' + Math.round(100 * val / DIM_MAX) + '%"></i></span>' +
+            '<span class="cc__val">' + val + '%</span>');
     }
 
     function drawBacklight(t, v, meta) {
@@ -29381,6 +29501,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             },
             onSelect: function (i, t) {
                 var it = t._item;
+                if (it.type === "dim") { dimSet(dimValue() ? 0 : 30); drawDim(t, dimValue()); return; }
                 if (it.type === "backlight") {
                     sys.tvItem("backlight").then(function (m) { if (!m || !m.writable) APL.toast(APL.t("Brightness unavailable right now")); },
                                                  function (e) { APL.toast(e.message); });
@@ -29398,6 +29519,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
             },
             onKey: function (code) {
                 var t = nav.current(), it = t && t._item;
+                if (it && it.type === "dim" && (code === K.LEFT || code === K.RIGHT)) {
+                    dimSet(dimValue() + (code === K.RIGHT ? 5 : -5));
+                    drawDim(t, dimValue());
+                    return true;
+                }
                 if (it && it.type === "backlight" && (code === K.LEFT || code === K.RIGHT)) {
                     sys.tvAdjust("backlight", code === K.RIGHT ? 2 : -2, function (v, meta) { drawBacklight(t, v, meta); })
                         .catch(function (e) { APL.toast(e.message); });
@@ -29419,6 +29545,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         root.classList.add("is-open");
         document.body.classList.add("has-cc");
         try { if (APL.glass && APL.glass.paint) APL.glass.paint(); } catch (e) {}      // v8.6.6: the tiles' glass in the same frame as the panel, not 40-90 ms later
+        /* v8.9.267 (LG): while the panel is open the wallpaper is behind the panel's own dark backdrop, so the dim
+           layer is moved inside the panel root, above that backdrop and below the panel: the slider's effect is
+           visible while it moves. On close it goes back to the page. */
+        if (global.IS_WEBOS && dimEl && root && panel) { dimEl.style.zIndex = "0"; root.insertBefore(dimEl, panel); }
         APL.pushNav(nav);
         isOpen = true;
         btRefresh(false).then(function () { if (isOpen && view === "main") refresh(); });
@@ -29429,6 +29559,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function close() {
         if (!isOpen) return;
         scanStop();
+        if (global.IS_WEBOS && dimEl) { dimEl.style.zIndex = String(DIM_Z); document.body.appendChild(dimEl); }
         root.classList.remove("is-open");
         document.body.classList.remove("has-cc");
         APL.popNav(nav);
@@ -29436,6 +29567,9 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     }
 
     APL.timers.every("cc-refresh", 15000, function () { if (isOpen) refresh(); });   // v1.2.100: shared timer
+
+    APL.dim = { apply: dimApply, set: dimSet, value: dimValue, black: dimBlack, max: DIM_MAX };
+    dimApply();                     /* the saved dim is on from the first frame, before the panel is ever opened */
 
     APL.controlCenter = {
         open: open, close: close, isOpen: function () { return isOpen; },
@@ -31817,7 +31951,12 @@ window.APL_DEVICES = [
             "f() { echo FAIL:$1:$2 > $S; exit 0; }",
             "sz() { wc -c < $T/u.wgt 2>/dev/null || echo 0; }",
             "big() { [ $(sz) -gt 1000000 ]; }",
-            "rm -rf $T/x $T/u.wgt $L; mkdir -p $T/x || f prepare cannot-create-$T",
+            /* v8.9.267: one update at a time. mkdir is atomic, so two helpers can never both win; a lock left by a
+               helper that died is dropped after half an hour instead of blocking updates for ever. */
+            "mkdir -p $T 2>/dev/null; if ! mkdir $T/lock 2>/dev/null; then if [ -n \"$(find $T/lock -maxdepth 0 -mmin +30 2>/dev/null)\" ]; then rm -rf $T/lock; mkdir $T/lock 2>/dev/null || f prepare lock-busy; else f prepare lock-busy; fi; fi",
+            /* the lock is dropped however this script ends, so a refusal never blocks the next attempt */
+            "trap \"rm -rf $T/lock\" EXIT",
+            "rm -rf $T/x $T/u.wgt $L; mkdir -p $T/x || { rmdir $T/lock 2>/dev/null; f prepare cannot-create-$T; }",
             "NW=$W.aplnew; OW=$W.aplold; BAD=$W.aplbad",
             /* v8.9.194: if an earlier run died between the two renames the live folder is gone and the old tree sits
                beside it. Put it back before anything else can fail on a missing folder. */
@@ -31844,6 +31983,13 @@ window.APL_DEVICES = [
             "grep -q $V $T/x/js/build.js || f verify wrong-version-in-package",
             /* v8.9.193: keep the package that unpacked and checked out, on the TV, so a repair never needs the network. */
             "cp -f $T/u.wgt $T/last-good.wgt 2>>$L",
+            /* v8.9.267: a package that changed config.xml is refused here, with the working tree untouched.
+               config.xml carries the widget manifest and the privileges; a changed one is a different install,
+               not an update, and carrying the installed copy over it (below) is what once left ERR_FILE_NOT_FOUND.
+               The version attribute is the one line an update is allowed to change. */
+            /* the version number is the only thing an update may change in config.xml: with the digits taken out of both
+               copies, any other difference - a privilege, a manifest line, a permission - is a different install. */
+            "if grep -q widget $W/config.xml 2>/dev/null && [ -s $T/x/config.xml ]; then tr -d 0-9 < $W/config.xml > $T/c1 2>/dev/null; tr -d 0-9 < $T/x/config.xml > $T/c2 2>/dev/null; if ! cmp -s $T/c1 $T/c2; then rm -rf $T/lock; f swap config-changed-install-by-hand; fi; rm -f $T/c1 $T/c2; fi",
             "echo WRITE > $S",
             "touch $W/.apl-w 2>>$L || mount -o remount,rw $W >>$L 2>&1",
             "touch $W/.apl-w 2>>$L || f writable uid-$(id -u)",
@@ -31881,8 +32027,14 @@ window.APL_DEVICES = [
             "[ -s $W/index.html ] && [ -s $W/js/boot.js ] && [ -s $W/js/app.bundle.js ] && [ -s $W/config.xml ] || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap verify-failed-old-restored; }",
             "grep -Fqw $V $W/js/build.js || { mv $W $BAD >>$L 2>&1; mv $OW $W >>$L 2>&1; sync; f swap version-mismatch-old-restored; }",
             "rm -rf $BAD",
+            "rm -f $W/.apl-boot-ok 2>/dev/null",
             "echo OK > $S",
-            "rm -rf $T/x $T/u.wgt"
+            "rm -rf $T/x $T/u.wgt",
+            "rmdir $T/lock 2>/dev/null",
+            /* v8.9.267: the new tree has to say it booted. It writes $W/.apl-boot-ok ten seconds after its first
+               frame; if the file is not there 25 seconds after the swap, this watchdog puts the old tree back by
+               itself - the app cannot do it, because an app that does not start runs no code. */
+            "nohup sh -c \"sleep 25; if [ ! -f $W/.apl-boot-ok ]; then mv $W $W.aplbad2 2>/dev/null; mv $W.aplold $W 2>/dev/null; sync; fi\" >/dev/null 2>&1 &"
         ];
         return s.join("; ");
     }
@@ -32069,12 +32221,23 @@ window.APL_DEVICES = [
     /* v8.9.194: the install keeps the previous tree as <folder>.aplold until the new one is verified in place.
        Reaching this on a start is the first proof the new tree really boots, so the copy is dropped here.
        If the app never starts, the copy is still there for a hand repair (mv <folder>.aplold <folder>). */
+    /* v8.9.267: the old tree stays beside the live one until this build has really booted (the flag the helper's
+       watchdog waits for). Then, and only then, it is deleted. */
+    function markBootOk() {
+        try {
+            if (!APL.sys || typeof APL.sys.exec !== "function") return;
+            var p = www();
+            if (!p) return;
+            APL.sys.exec("touch " + p + ".apl-boot-ok 2>/dev/null; rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
+        } catch (e) {}
+    }
     function cleanOld() {
         try {
             if (!APL.sys || typeof APL.sys.exec !== "function") return;
             var p = www();
             if (!p) return;
-            APL.sys.exec("rm -rf " + p + ".aplold " + p + ".aplbad 2>/dev/null; true");
+            /* a tree with no boot-ok yet is not proved: leave .aplold where it is, the watchdog may need it */
+            APL.sys.exec("if [ -f " + p + ".apl-boot-ok ]; then rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2; fi 2>/dev/null; true");
         } catch (e) {}
     }
 
@@ -32092,6 +32255,9 @@ window.APL_DEVICES = [
             if (r.ok && r.newer) toast(tr("فيه نسخة جديدة من اللانشر: " + r.version + ". الإعدادات ثم الدعم ثم تحديث اللانشر.", TX("New launcher version ") + r.version + TX(". Settings > Support > Launcher Update.")), true);
         });
     }
+    /* v8.9.267: ten seconds after the first frame this build says it booted: the old tree can go, and the helper's
+       watchdog stops waiting for it. */
+    global.setTimeout(markBootOk, 10000);
     global.setTimeout(cleanOld, 4000);
     global.setTimeout(function () { lastPeek = Date.now(); check(false); }, 8000);   /* v8.7.40: fills the saved "latest" copy early, no toast */
     global.setTimeout(auto, 60000);
@@ -32114,6 +32280,8 @@ window.APL_DEVICES = [
         fromBundle: function () { return false; },
         repo: REPO,
         report: lastReport,
+        markBootOk: markBootOk,
+        _script: script,   /* the helper's shell, so a test can hold it to sh -n */
         custom: true
     };
 })(window);
@@ -36497,6 +36665,10 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.268: (LG) مزامنة مع سامسونج 8.9.267 و8.9.266 — قفل التحديث ومراقب الرجوع، شيل تسجيل صورة HDMI، سطر مصدر رياض الصالحين، وإصلاحات صفحة المهام. ومعاهم شغل 8.9.267 بتاع LG: الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة، والسطوع بقى تعتيم تطبيق حقيقي، والصوت والكتم اتشالوا، والسكون كتم + شاشة سودة، وسطر بيقول الحقيقة عن الأذان، وكتالوج المجلس اتقسّم فأول فتح لشيخ ~٠.٩ ثانية بدل ٧.٥.",
+                "✔ 8.9.267:  التحديث بقى آمن: قفل للتحديث الواحد، ورفض أي حزمة غيّرت config.xml، وعلامة إقلاع ناجح بيرجّع النسخة القديمة لوحدها لو الجديدة ما قلعتش. وتسجيل صورة HDMI اتشال (مستحيل على Tizen). ورياض الصالحين بقى مكتوب فيه مصدره: sunnah.com.",
+                "✔ 8.9.266:  صفحة المهام: الساعة بالدقايق (٩:٣٠ م مش ٩ م)، والوقت على ساعة التلفزيون مش توقيت مدينة الصلاة، و«فات» بتتحسب من اللحظة الحقيقية والمهمة المخلّصة ما بتلبسهاش. والترتيب: المتأخر الأول ثم الأقرب ثم المخلّص.",
+                "✔ 8.9.265:  كتالوج مجلس القرّاء اتقسم: فهرس ١١ كيلو + ملف لكل قارئ (~٤٠ كيلو)، ففتح شيخ بقى بيقرا ٤٠ كيلو بدل ٣.٣ ميجا. الفهرس مرة واحدة، وملف القارئ عند فتحه.",
                 "✔ 8.9.264:  ±١٠ ثانية اتصلحوا من الجذر: كان في مستمعين كيبورد بيتنافسوا على نفس الضغطة (واحد يزوّد وواحد ينقص)، فضل واحد بس. ولو المدة لسه مش معروفة الضغطة بتتنفّذ أول ما الصوت يجهز.",
                 "✔ 8.9.263:  زرار ±١٠ ثانية اتصلحوا: الشمال دايمًا ١٠ لورا واليمين ١٠ لقدام في العربي والإنجليزي، والأزرار مرتّبة من الشمال لليمين (اللي على الشمال هو اللي بيرجّع).",
                 "✔ 8.9.262:  قسم «المصادر» في صفحة عن الصفحة: تلاوة · مجلس القرّاء · أرشيف الإنترنت، كل واحد باسمه ورابطه، وOK بيفتحه من الريموت.",
@@ -36685,6 +36857,10 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.268: (LG) synced with Samsung 8.9.267 and 8.9.266 - the updater lock and rollback watcher, HDMI picture recording removed, the Riyad source line, and the task-page fixes - plus the 8.9.267 LG work: the rows webOS cannot do are gone from the screen, brightness is a real app dimming layer, volume and mute are gone, sleep is mute plus a black picture, one line states the adhan limit, and the Majlis catalogue ships split so a reciter opens in about a second instead of 7.5.",
+                "✔ 8.9.267:  updates are safe now: one update at a time, a package that changed config.xml is refused, and a new build that does not say it booted within ten seconds is rolled back by a watchdog. The HDMI picture recording is gone (Tizen cannot capture), and Riyad al-Salihin names its source: sunnah.com.",
+                "✔ 8.9.266:  the Tasks page: the time now shows its minutes (9:30 PM, not 9 PM), a time you type follows the TV's own clock rather than the prayer city's, «Missed» is decided by the real instant and a finished task never wears it, and the list leads with what was missed, then the nearest ahead, then what is done.",
+                "✔ 8.9.265:  the Majlis catalogue is split: an 11 KB index plus one file per reciter (~40 KB), so opening a reciter reads 40 KB instead of 3.3 MB. The index once, his file when he is opened.",
                 "✔ 8.9.264:  the ±10 second buttons fixed at the root: two keyboard listeners were answering the same press (one adding, one taking away); now there is one. And a press made before the duration is known is kept and applied when the sound is ready.",
                 "✔ 8.9.263:  the ±10 second buttons are fixed: left is always ten seconds back and right ten forward, in Arabic and English alike, and the three buttons are laid out left to right so the one on the left is the one that goes back.",
                 "✔ 8.9.262:  a «Sources» block on the About page: Tilawah, Majlis al-Qurra, the Internet Archive - name and link each, and OK opens it from the remote.",

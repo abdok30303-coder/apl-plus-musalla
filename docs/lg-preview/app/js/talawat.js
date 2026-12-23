@@ -568,7 +568,7 @@
             var k = normAr(m.name);
             if (!k || have[k] || majlisFor(m.name)) return;
             have[k] = 1;
-            D.authors.push({ slug: "majlis:" + m.slug, name: m.name, audios_count: m.count || 0, majlisOnly: 1 });
+            D.authors.push({ slug: "majlis:" + m.slug, name: m.name, audios_count: (m.tracks || []).length, majlisOnly: 1 });
             added++;
         });
         if (!added) return;
@@ -768,18 +768,6 @@
        with its own count, and last "كل تسجيلاته" so no recording is left outside a section. */
     /* a reciter who only exists in the second source: his own sections, straight from the package */
     function drawMajlisAuthor(v) {
-        if (!v.majlis || !v.majlis.tracks) {
-            /* v8.9.267 (LG): his tracks are a file of their own now, read before the screen is built */
-            clearList(); st.items = []; st.zone = 2; st.f = 0;
-            st.head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, T("جارٍ تحميل تسجيلاته…", "Loading his recordings…"));
-            listEl.appendChild(st.head);
-            majlisTracks(v.majlis, function (ok) {
-                if (!box || VIEW !== v) return;
-                if (!ok) { note(T("تعذّر التحميل · OK للمحاولة تاني", "Couldn't load · OK to retry")); st.retry = function () { drawMajlisAuthor(v); }; return; }
-                drawMajlisAuthor(v);
-            });
-            return;
-        }
         clearList(); st.items = []; st.zone = 2; st.f = 0;
         st.head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, dg((v.majlis.tracks || []).length) + " " + T("تسجيلاً", "recordings"));
         listEl.appendChild(st.head);
@@ -810,10 +798,16 @@
     function drawAuthor() {
         var v = VIEW;
         if (v && v.a && v.a.majlisOnly) {
+            clearList(); st.items = [];
+            st.head = headRow(normName(v.a.name).charAt(0) || "?", v.a.name, T("جارٍ تحميل أقسامه…", "Loading his sections…"));
+            listEl.appendChild(st.head);
             loadMajlis(function (ok) {
                 if (!ok || VIEW !== v) return;
-                v.majlis = majlisFor(v.a.name);
-                if (v.majlis) drawMajlisAuthor(v);      /* loads his tracks itself */
+                majlisFull(majlisFor(v.a.name), function (full) {
+                    if (!full || VIEW !== v) { clearList(); note(T("تعذّر التحميل · OK للمحاولة تاني", "Couldn't load · OK to retry")); st.retry = function () { drawAuthor(); }; return; }
+                    v.majlis = full;
+                    drawMajlisAuthor(v);
+                });
             });
             return;
         }
@@ -843,10 +837,11 @@
                     if (!box || VIEW !== v) return;
                     var m = ok2 ? majlisFor(v.a && v.a.name) : null;
                     if (!m) { openSection(v, v.sections[0]); if (VIEW) VIEW.back = null; return; }
-                    v.majlis = m;
-                    majlisTracks(m, function (okT) {
-                        if (!box || VIEW !== v) return;
-                        if (okT) addMajlisSections(v, m);
+                    if (st.head) st.head.__sub.textContent = T("جارٍ تحميل أقسامه…", "Loading his sections…");
+                    majlisFull(m, function (full) {
+                        if (!full || !box || VIEW !== v) { if (!full) { openSection(v, v.sections[0]); if (VIEW) VIEW.back = null; } return; }
+                        v.majlis = full;
+                        addMajlisSections(v, full);
                         paintAuthor(); focusItem(0);
                     });
                 });
@@ -920,33 +915,34 @@
     /* ---------- the second source: the Majlis al-Qurra app's own sections ----------
        Read at build time (tools/make-majlis.py) because the site sends no CORS headers, and
        credited on the About page. Tilawah stays the default and the fallback. */
-    /* v8.9.267 (LG): the catalogue used to arrive as one 3.3 MB script holding every track of every reciter - 1.33 MB
-       of gzip, 7.5 s before a majlis reciter's page could draw. It is split now (tools/make-majlis.py): this index is
-       11 KB and says who exists, his sections and their counts; the tracks of the one reciter being opened are read
-       when his page opens (3-414 KB, 1-60 KB of gzip). Same data, same source. */
+    /* The catalogue is split the way the LG build splits it: a small index with every reciter and the
+       names and counts of his sections, then one file per reciter, read only when he is opened.
+       Opening a reciter costs about 20 KB instead of the whole 3.3 MB, and the file is parsed as JSON,
+       not evaluated as a script. */
+    var MAJLIS_IDX = null, MAJLIS_TRIED = false, MAJLIS_FILES = {};
     function loadMajlis(done) {
-        if (window.APL_MAJLIS) { done(true); return; }
+        if (MAJLIS_IDX) { done(true); return; }
         if (MAJLIS_TRIED) { done(false); return; }
         MAJLIS_TRIED = true;
         getLocal("data/majlis/index.json", function (ok, d) {
-            if (ok && d && d.reciters) { window.APL_MAJLIS = d; done(true); return; }
-            done(false);
+            if (!ok || !d || !d.reciters) { done(false); return; }
+            MAJLIS_IDX = d;
+            window.APL_MAJLIS = d;                       /* the index, for the list and the matching */
+            done(true);
         });
     }
-    /* his recordings, once per reciter, on demand. Two callers asking at the same moment share one read. */
-    function majlisTracks(rec, done) {
-        if (!rec) { done(false); return; }
-        if (rec.tracks) { done(true); return; }
-        if (rec._wait) { rec._wait.push(done); return; }
-        rec._wait = [done];
-        function fin(ok) {
-            var w = rec._wait || [];
-            rec._wait = null;
-            w.forEach(function (f) { try { f(ok); } catch (e) {} });
-        }
+    /* one reciter's own file, once: a second open reads it from memory */
+    function majlisFull(rec, cb) {
+        if (!rec) { cb(null); return; }
+        if (rec.tracks) { cb(rec); return; }
+        var have = MAJLIS_FILES[rec.slug];
+        if (have) { cb(have); return; }
+        if (have === null) { cb(null); return; }
+        MAJLIS_FILES[rec.slug] = null;
         getLocal("data/majlis/" + encodeURIComponent(rec.slug) + ".json", function (ok, d) {
-            if (ok && d && d.tracks) rec.tracks = d.tracks;
-            fin(!!(ok && rec.tracks));
+            if (!ok || !d) { delete MAJLIS_FILES[rec.slug]; cb(null); return; }
+            MAJLIS_FILES[rec.slug] = d;
+            cb(d);
         });
     }
     function majlisFor(name) {
@@ -1042,10 +1038,10 @@
                 if (!ok || !box || VIEW !== v) return;
                 var m = majlisFor(v.a && v.a.name);
                 if (!m) return;
-                v.majlis = m;
-                majlisTracks(m, function (okT) {
-                    if (!okT || !box || VIEW !== v) return;
-                    addMajlisSections(v, m);
+                majlisFull(m, function (full) {
+                    if (!full || !box || VIEW !== v) return;
+                    v.majlis = full;
+                    addMajlisSections(v, full);
                     paintAuthor(); focusItem(0);
                 });
             });
@@ -2262,17 +2258,6 @@
         clearList(); st.items = [];
         var l = ibtList();
         if (!l.length) { note(T("جارٍ تحميل الابتهالات…", "Loading the supplications…")); return; }
-        /* v8.9.267 (LG): a munshid's supplication section now lives in his own file. Read the files this page needs,
-           then draw once - the page is never shown with the wrong counts. */
-        var need = 0;
-        l.forEach(function (r) {
-            var m = majlisFor(r.name);
-            if (!m || m.tracks) return;
-            if (!(m.sections || []).some(function (sec) { return majlisKind(sec.name) === "ibtihal"; })) return;
-            need++;
-            majlisTracks(m, function (ok) { if (!ok) m.tracks = m.tracks || []; need--; if (!need) drawMunshids(); });
-        });
-        if (need) { note(T("جارٍ تحميل الابتهالات…", "Loading the supplications…")); return; }
         l.forEach(function (r) {
             var row = el("div", "aplx-row tlw-row",
                 '<span class="tlw-main"><span class="tlw-name">' + esc(r.name) + "</span>" +

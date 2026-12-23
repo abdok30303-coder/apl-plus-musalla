@@ -67,7 +67,7 @@
         return dateToIso(d);
     }
 
-    function at(dayIso, hhmm) {
+    function at(dayIso, hhmm, plain) {
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
@@ -75,7 +75,7 @@
            city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
            time zone is not the chosen city's. */
         try {
-            if (APL.prayer && APL.prayer.atTime) {
+            if (!plain && APL.prayer && APL.prayer.atTime) {
                 var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
                 if (w && !isNaN(w.getTime())) return w;
             }
@@ -230,14 +230,26 @@
         var targetAt = null;
         var targetDay = t.date || tk;
 
-        if (occ) {
+        if (isDone) {
+            /* v8.9.266: a finished task never wears "فات". A one-off that was ticked is done; a daily or weekly
+               one moves on to its next occurrence, which is what the row then counts down to. */
+            if (recurs(t) && occ && occ.at.getTime() > now.getTime()) {
+                status = "upcoming";
+                targetAt = occ.at;
+                targetDay = occ.dayIso;
+                ms = occ.at.getTime() - now.getTime();
+            } else {
+                status = "done";
+                targetAt = at(t.date || tk, t.time, true);
+            }
+        } else if (occ) {
             status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
             targetAt = occ.at;
             targetDay = occ.dayIso;
             ms = occ.at.getTime() - now.getTime();
         } else if (isDone) {
             status = "done";
-            targetAt = at(t.date || tk, t.time);
+            targetAt = at(t.date || tk, t.time, true);
         } else {
             status = "overdue";
             targetAt = at(t.date || tk, t.time);
@@ -269,13 +281,14 @@
 
     function list() {
         var decorated = tasks.map(decorateTask);
-        var rank = { upcoming: 0, overdue: 1, done: 2 };
+        /* v8.9.266: the owner's order - what was missed first (it needs a decision), then the nearest ahead,
+           then what is finished. Times are compared as instants, never as text. */
+        var rank = { overdue: 0, upcoming: 1, done: 2 };
         decorated.sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
             var ta = a.at ? a.at.getTime() : 0;
             var tb = b.at ? b.at.getTime() : 0;
-            if (a.status === "upcoming") return ta - tb;
-            return tb - ta;
+            return ta - tb;                      /* earliest first inside each group */
         });
         return decorated;
     }
