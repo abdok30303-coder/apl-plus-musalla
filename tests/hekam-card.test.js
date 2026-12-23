@@ -11,15 +11,25 @@ var css = read("app/css/custom.css"), js = read("app/js/home-status.js");
 /* 1) the card is the fixed size the user asked for */
 assert.ok(/\.hekam-widget\s*\{[\s\S]*?width: 760px;[\s\S]*?height: 300px;/.test(css), "the card is 760x300");
 
-/* 2) an explicit font floor in CSS, and the fitter may never go under it */
+/* 2) the card and its type are FIXED: the fitter measures nothing and writes no size, and no length picks a size.
+   Measured in a real browser render of the card's own CSS rules with the launcher's APLArabic font, five wisdoms
+   of 20, 61, 100, 127 and 132 characters: every one came out 760x300 with font-size 36px and no overflow. */
+assert.ok(/\n\.hekam-widget \{[\s\S]*?width: 760px;[\s\S]*?min-height: 300px;[\s\S]*?max-height: 300px;[\s\S]*?box-sizing: border-box;/.test(css), "the card's box is pinned: 760 wide, 300 tall, min and max the same, border-box");
+var fit = /function fitHekam\(hb, scale, pos, ssActive\) \{([\s\S]*?)\n    \}/.exec(js);
+assert.ok(fit, "fitHekam is there");
+var body = fit[1];
+assert.ok(!/fontSize\s*=\s*(fs|[0-9])/.test(body), "the fitter never writes a font size");
+assert.ok(!/hb\.style\.(maxWidth|minWidth|width)\s*=\s*[a-zA-Z0-9]/.test(body), "the fitter never writes the card's width (it only clears an old inline value)");
+assert.ok(!/while\s*\(fs >/.test(body) && !/fs -=/.test(body), "there is no shrink loop left");
+assert.ok(/txt\.style\.fontSize = ""/.test(body), "any size an older version wrote inline is cleared, so the CSS size wins");
+assert.ok(!/hk-long|hk-mid/.test(js.split("function paintHekamWidget")[1].split("function fitHekam")[0] || ""), "the inline row no longer picks a smaller font for a longer wisdom");
+
+/* 3) an explicit font floor in CSS, and the card's type starts above it */
 var floor = /\.hekam-w__text\s*\{[\s\S]*?--hekam-min:\s*(\d+)px/.exec(css);
 assert.ok(floor, "custom.css declares the readable floor --hekam-min");
 assert.ok(Number(floor[1]) >= 34, "the floor is at least 34px on a 1080p screen (it is " + (floor && floor[1]) + "px)");
 var base = /\.hekam-w__text\s*\{[\s\S]*?font-size:\s*calc\((\d+)px/.exec(css);
 assert.ok(base && Number(base[1]) >= 36, "the card's type starts at 36px or more (it is " + (base && base[1]) + "px)");
-assert.ok(/floorCss/.test(js) && /Math\.max\(20, Math\.round\(floorCss \* vh \/ 1080\)\)/.test(js), "the fitter reads that floor and scales it with the screen height");
-assert.ok(/var fs = Math\.max\(min, /.test(js), "the fitter starts at the floor or above, never below");
-assert.ok(!/vh \/ 72/.test(js), "the old floor (vh/72, 15px on a 1080p TV) is gone");
 
 /* 3) the font does not depend on the length of the wisdom: a shorter one is picked instead */
 var cap = /HK_CARD_MAXLEN\s*=\s*(\d+)/.exec(js);
