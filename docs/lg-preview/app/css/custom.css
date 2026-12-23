@@ -4235,6 +4235,9 @@ body.perf .cc__dim, body.auto-perf .cc__dim { background: rgba(4, 6, 12, 0.92); 
 .listen-badge--now { margin-inline-start: 22px; color: #F2C14E; }
 
 /* v8.7.71: the Black screen screen saver: black, nothing drawn (no clock, no label) */
+/* v8.9.256: no recitation screen over the screen saver or the mihrab, whatever is left in the page */
+body.screensaver-active .tlw-reel, body.mihrab-active .tlw-reel,
+body.screensaver-active [data-reel], body.mihrab-active [data-reel] { display: none !important; visibility: hidden !important; opacity: 0 !important; }
 .saver.is-black, .saver.is-black .saver__img, .saver.is-black .saver__shade { background: #000 !important; }
 .saver.is-black .saver__time, .saver.is-black .saver__label, .saver.is-black .saver__img { display: none !important; }
 

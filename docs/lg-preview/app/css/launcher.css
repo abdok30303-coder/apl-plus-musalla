@@ -836,7 +836,8 @@ body.is-editing .rows {
 .saver {
     position: fixed;
     top: 0; right: 0; bottom: 0; left: 0;
-    z-index: 60;
+    /* v8.9.256: the screen saver and the mihrab stand over every page (a page is 60-9000), and under the adhan screen */
+    z-index: 12000;
     background: #000;
     opacity: 0;
     pointer-events: none;
