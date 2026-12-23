@@ -36080,6 +36080,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.252:  تنظيف قسم الريلز: اتشالت نسخة قديمة مكررة من دالة رسم النص كانت هي اللي بتتنفذ (فكانت بترسم النص فوق الأسطوانة)، وكل دالة بقت معرّفة مرة واحدة، ومعاها اختبار بيفشل لو أي دالة اتعرّفت مرتين.",
                 "✔ 8.9.251:  شاشة الريلز بقت باني واحد: حاوية واحدة، وتفريغ كامل قبل كل رسم، وبعدها يُبنى وضع واحد بس (نص آية أو أسطوانة). ومفيش فتح مزدوج: أي نداء تاني في نفس اللحظة بيترفض.",
                 "✔ 8.9.250:  شاشتين منفصلتين تمامًا في الريلز: التلاوة المتزامنة = نص آية + المشغّل بس (مفيش أي عنصر أسطوانة في الصفحة)، وغير المتزامنة = أسطوانة + اسم التلاوة والقارئ + المشغّل بس (مفيش أي نص آية). ومفيش آيات مقدّرة خلاص — النص بيتعرض بس لما يكون فيه ملف لكل آية.",
                 "✔ 8.9.249:  مؤثرات قدم طبيعية بدل الأعمدة: شيلنا الخدوش الأربعة، فضل خطين رفيعين شفافين بيلمعوا ويختفوا + حبيبات ناعمة + وميض + فينييت + سيبيا + اهتزاز بكسل واحد للصورة + شريط أفقي بطيء. و◀▶ في الريلز بقوا ±١٠ ثواني فعليًا، وأيقونات المشغّل بقت أسهم دائرية ذهبية رفيعة من غير مربعات. وحالة واحدة بس على الشاشة: الأسطوانة أو النص، مفيش تراكب.",
@@ -36255,6 +36256,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.252:  the reels section is cleaned up: a stale duplicate of the verse painter was still the one running (so it drew the verse over the record), every function is now defined once, and a test fails if any function is ever defined twice.",
                 "✔ 8.9.251:  the reels screen now has one builder: a single container, wiped before every draw, then exactly one mode is built (verse or record). No double open: a second call in the same moment is refused.",
                 "✔ 8.9.250:  two fully separate reels screens: a synced recitation is the verse and the player only (no record element in the page at all), an unsynced one is the record, the recording name and the reciter with the player only (no verse at all). Estimated verses are gone: text shows only where there is a file per ayah.",
                 "✔ 8.9.249:  natural old-film effects instead of columns: the four scratches are gone, leaving two faint thin ones that glint and fade, with soft grain, flicker, a vignette, sepia, a one-pixel drift and a slow horizontal bar. ◀▶ in the reels now move ten real seconds, and the player icons are thin gold circular arrows with no boxes. One state only on screen: the record or the verse, never both.",
