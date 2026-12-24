@@ -2035,7 +2035,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .theme-light .hekam-featured__ref { color: #0a7a2f; }
 
 /* ===== v8.5.0: Standalone Detached Hekam Widget & Placement ===== */
-.hekam-widget {
+\.hekam-widget {
     position: fixed;
     z-index: 25;
     pointer-events: auto;
@@ -2049,24 +2049,16 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     padding: calc(16px * var(--hekam-scale, 1)) calc(34px * var(--hekam-scale, 1));
     transition: opacity 240ms ease, transform 240ms ease;
     box-sizing: border-box;
-    /* v8.9.275: the card and the type are FORMATTED TO THE WISDOM - a longer wisdom gets a bigger window and a
-       slightly bigger type, a short one gets the small card. home-status.js sets the three numbers from the length
-       (--hk-w / --hk-h / --hk-fs); these are the defaults for a short wisdom, and the floor for everything:
-       the type never goes under 36px to make a long wisdom fit, the window grows instead, and a wisdom that does
-       not fit even in the biggest window is not shown at all (hkForCard). */
-    width: var(--hk-w, 760px);
-    max-width: var(--hk-w, 760px);
-    min-width: 0;
-    height: var(--hk-h, 300px);
-    min-height: var(--hk-h, 300px);
-    max-height: var(--hk-h, 300px);
-    flex: 0 0 auto;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    /* v8.9.276: back to the ORIGINAL box from 8.9.270 (commit 32b6d51) - the size the owner approved:
+       width auto, max 1100px, min 440px, no fixed height. The only change against it is that the type is no
+       longer made smaller to fit: the window widens first, and a wisdom that still does not fit at the readable
+       floor is swapped for a shorter one (hkForCard). */
+    width: auto;
+    max-width: 1100px;
+    min-width: 440px;
     text-align: center;
 }
+
 .hekam-widget .sx-ayah__t { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 4; overflow: hidden; }
 .hekam-widget .sx-ayah__s { min-height: 1.5em; }
 .theme-light .hekam-widget {
@@ -2101,32 +2093,23 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .hekam-widget--bottom-left  { bottom: 340px; left: 66px; max-width: 760px; text-align: right; }
 
 .hekam-w__inner { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.hekam-w__text {
-    --hekam-min: 34px;   /* v8.9.275: the hard floor - the type is never smaller than this for any wisdom */
-    font-size: calc(var(--hk-fs, 36px) * var(--hekam-scale, 1));
-    line-height: 1.5;
+\.hekam-w__text {
+    /* v8.9.276: the original type size from 8.9.270 - 24px times the owner's own scale setting, and that is the
+       FLOOR too: the type is never made smaller for a long wisdom. */
+    --hekam-min: 24px;
+    font-size: calc(24px * var(--hekam-scale, 1));
+    line-height: 1.65;
     font-weight: 700;
     color: var(--hekam-color, #ffffff);
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 16px var(--hekam-glow, rgba(255, 255, 255, 0.2));
     word-break: break-word;
     white-space: normal;
 }
+
 .theme-light .hekam-w__text {
     color: var(--hekam-color, #1d1d1f);
     text-shadow: none;
 }
-/* v8.9.273: the source line under the wisdom - always there, with its own reserved line so the card never jumps */
-.hekam-w__ref {
-    font-size: calc(21px * var(--hekam-scale, 1));
-    line-height: 1.4;
-    min-height: 1.4em;
-    margin-top: 10px;
-    opacity: .82;
-    color: var(--hekam-color, #ffffff);
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
-}
-.theme-light .hekam-w__ref { color: var(--hekam-color, #1d1d1f); text-shadow: none; }
-body.mihrab-active .hekam-w__ref { color: var(--hekam-color, #ffe9b8) !important; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8) !important; }
 
 /* Colors */
 .hekam-widget--color-gold   { --hekam-color: #ffd700; --hekam-glow: rgba(255, 215, 0, 0.45); }

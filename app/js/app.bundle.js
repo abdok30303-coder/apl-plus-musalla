@@ -12020,24 +12020,9 @@ window.APL_CATALOG = [
     var hkIndex = null, hkIndexLoading = false, hkTotal = 0;
     var hkSecCache = {}, hkSecOrder = [], hkSecLoading = {};
     var HK_MAXLEN = 500;
-    /* v8.9.275: the card is formatted to the wisdom - a longer one gets a bigger window and a slightly bigger type
-       (HK_BUCKETS below), and the type is never smaller than 36px to make room. The window grows up to a cap that
-       stays inside the screen; a wisdom that would not fit even there is not shown at all (hkForCard), and it is
-       never cut with "...". */
+    /* v8.9.276: the card is the ORIGINAL one again - no fixed size, no size ladder, no bigger type. The type is the
+       original 24px and that is its floor; a wisdom too long for the window at that size is swapped for a shorter one. */
     var HK_CARD_MAXLEN = 240;
-    /* [longest length it serves, width, height, type size] - the numbers were measured on a real render with the
-       launcher's own Arabic font, so every bucket holds its longest wisdom with room for the source line. */
-    var HK_BUCKETS = [
-        [60, 760, 300, 36],
-        [100, 900, 340, 37],
-        [150, 1060, 380, 38],
-        [200, 1200, 420, 39],
-        [240, 1320, 480, 40]
-    ];
-    function hkBucket(len) {
-        for (var i = 0; i < HK_BUCKETS.length; i++) if (len <= HK_BUCKETS[i][0]) return HK_BUCKETS[i];
-        return HK_BUCKETS[HK_BUCKETS.length - 1];
-    }
     function esc(v) { return String(v === null || v === undefined ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function pickFromSection(sec, d) {
         var items = d && d.items;
@@ -12188,23 +12173,10 @@ window.APL_CATALOG = [
 
     /* v8.5.0: standalone Hekam widget on Home Screen with screen placement and custom scaling */
     var hekamBox = null;
-    /* v8.9.275: the window and the type follow the length of the wisdom (HK_BUCKETS), never leaving the screen */
-    function hkSizeCard(node, it) {
-        try {
-            var b = hkBucket(String((it && it.text) || "").length);
-            var vw = window.innerWidth || 1920, vh = window.innerHeight || 1080;
-            var w = Math.min(b[1], vw - Math.round(vw * 0.06));
-            var h = Math.min(b[2], Math.round(vh * 0.62));
-            node.style.setProperty("--hk-w", w + "px");
-            node.style.setProperty("--hk-h", h + "px");
-            node.style.setProperty("--hk-fs", b[3] + "px");
-        } catch (e) {}
-    }
     function hkCardHtml(it) {
-        var cite = String((it && (it.ref || it.sec)) || "");
+        /* v8.9.276: the card is the wisdom and nothing else - the owner took the source line out ("مش مهم") */
         return '<div class="hekam-w__inner">' +
             '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
-            '<div class="hekam-w__ref"' + (APL.lang !== "ar" ? ' dir="ltr"' : '') + '>' + esc(cite) + '</div>' +
         '</div>';
     }
     function buildHekamBox() {
@@ -12350,19 +12322,18 @@ window.APL_CATALOG = [
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
     /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
     function hkFitsCard(t, cap) { return String(t || "").length <= (cap || HK_CARD_MAXLEN); }
-    /* v8.9.273: the source line is part of the card, so a wisdom that carries one is preferred - and when none of the
-       fitting ones has a citation, the section name stands in for it (the card is never left without its source). */
+    /* v8.9.276: a wisdom that fits the card at the readable type, or a shorter one - nothing else matters now that the
+       card carries no source line. */
     function hkForCard(cap) {
         var cur = hekamCur || hekamPick();
-        if (cur && hkFitsCard(cur.text, cap) && cur.ref) return cur;
+        if (cur && hkFitsCard(cur.text, cap)) return cur;
         var ids = hkSecOrder.slice(), pass, i, j, d, items;
-        for (pass = 0; pass < 2; pass++) {   /* pass 0: with a citation, pass 1: any that fits */
+        for (pass = 0; pass < 2; pass++) {   /* one pass, kept as a loop so a second source can be added without a rewrite */
             for (i = 0; i < ids.length; i++) {
                 d = hkSecCache[ids[i]];
                 items = (d && d.items) || [];
                 for (j = 0; j < items.length; j++) {
                     if (!items[j] || !items[j].text || !hkFitsCard(items[j].text, cap)) continue;
-                    if (pass === 0 && !items[j].ref) continue;
                     hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
                     return hekamCur;
                 }
@@ -12436,19 +12407,16 @@ window.APL_CATALOG = [
         hb.style.setProperty("--hekam-scale", String(scale / 100));
         /* v8.9.275: the card and the type are sized to the wisdom, and the source line always sits under it - the
            citation when the wisdom has one, the section name otherwise. */
-        hkSizeCard(hb, it);
         hb.innerHTML = hkCardHtml(it);
         fitHekam(hb, scale, pos, ssActive);
         /* the last guard: if this wisdom still does not fit its window, a shorter one is shown instead - the type is
            never made smaller to squeeze a long wisdom in. */
         try {
             for (var g = 0; g < 3; g++) {
-                var inn = hb.querySelector(".hekam-w__inner");
-                if (!inn || inn.offsetHeight <= hb.clientHeight) break;
+                if (!hb.hasAttribute("data-hk-over")) break;
                 var shorter = hkForCard(String(it.text || "").length - 1);
                 if (!shorter || shorter === it) break;
                 it = shorter;
-                hkSizeCard(hb, it);
                 hb.innerHTML = hkCardHtml(it);
                 fitHekam(hb, scale, pos, ssActive);
             }
@@ -12500,44 +12468,68 @@ window.APL_CATALOG = [
         });
         return segs;
     }
-    /* v8.9.274: the card and its type are FIXED. This function no longer measures the text to size anything: the width
-       (760), the height (300) and the type (36px, and the user's own scale setting) come from custom.css. The only thing
-       that changes from one wisdom to the next is the words themselves - a wisdom that would not fit is not shown at all
-       (hkForCard). Before this, the fitter widened the card and shrank the type to make a long wisdom fit, so the card
-       and the font changed with every wisdom.
-       What is left here is placement: the card keeps its size and only moves sideways into the free gap, so it never sits
-       on the clock or the prayer widget. */
     function fitHekam(hb, scale, pos, ssActive) {
         lastFit = [hb, scale, pos, ssActive];
         try {
             var txt = hb.querySelector(".hekam-w__text");
             if (!txt) return;
-            var sbx = stageBox(), vw = sbx.w;
+            var sbx = stageBox(), vw = sbx.w, vh = sbx.h;
             var mihrab = !!(document.body && document.body.classList.contains("mihrab-active"));
             var centered = ssActive || pos === "above-dock" || pos === "top-center" || pos === "bottom-center";
-            /* every size the old fitter wrote inline is cleared: the card goes back to its own CSS box */
-            txt.style.fontSize = ""; txt.style.lineHeight = "";
-            txt.style.display = ""; txt.style.webkitLineClamp = ""; txt.style.overflow = "";
-            hb.style.maxWidth = ""; hb.style.minWidth = ""; hb.style.width = ""; hb.style.height = "";
-            hb.style.maxHeight = ""; hb.style.left = ""; hb.style.right = ""; hb.style.transform = "";
+            var fs = mihrab ? 28 : ssActive ? 23 : Math.round(24 * (scale / 100));
+            /* v8.9.276: the floor is the ORIGINAL size itself - the type a short wisdom always had (24px on the Home
+               Screen, 23px on the screen saver, 28px on the mihrab). It is never made smaller to fit: the window
+               widens first, and a wisdom that still does not fit is swapped for a shorter one by the caller. */
+            var min = fs;
+            var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
+            var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
+            var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
             var free = !ssActive && !mihrab;
-            if (!free) return;   /* the screen saver and the mihrab keep the CSS place of their own card */
-            var margin = Math.round(vw * 0.034), gap = Math.round(vw * 0.0125);
-            var cardW = hb.offsetWidth || 760, cardH = hb.offsetHeight || 300;
-            var rect = stageRect(hb, sbx);
-            var segs = gapsFor(hekamObstacles(), rect.t - 6, rect.b + 6, margin, vw - margin, gap);
-            var anchor = centered ? vw / 2 : (/left/.test(pos) ? margin : vw - margin), pick = null, k;
-            for (k = 0; k < segs.length; k++) if (segs[k][0] <= anchor + 1 && segs[k][1] >= anchor - 1 && segs[k][1] - segs[k][0] >= cardW) pick = segs[k];
-            if (!pick) for (k = 0; k < segs.length; k++) if (segs[k][1] - segs[k][0] >= cardW && (!pick || segs[k][1] - segs[k][0] > pick[1] - pick[0])) pick = segs[k];
-            if (!pick) return;   /* no gap holds the card at its size: it stays where its own CSS puts it */
-            if (centered) {
-                var mid = Math.round((pick[0] + pick[1]) / 2);
-                hb.style.left = Math.round(Math.min(Math.max(mid, pick[0] + cardW / 2), pick[1] - cardW / 2) - cardW / 2) + "px";
-                hb.style.transform = "none";
-            } else if (/left/.test(pos)) { hb.style.left = Math.round(pick[0]) + "px"; hb.style.right = "auto"; }
-            else { hb.style.right = Math.round(vw - pick[1]) + "px"; hb.style.left = "auto"; }
-            void cardH;
-            if (lastFitH && hadithBox && hadithBox.parentNode) placeHadithUnderWisdom();
+            var margin = Math.round(vw * 0.034), gap = Math.round(vw * 0.0125), minW = Math.round(vw * 0.22);
+            hb.style.left = ""; hb.style.right = ""; hb.style.transform = ""; hb.style.maxHeight = "";
+            var cap = wNorm, wide = false, rect, i, segs, anchor, pick, k, len;
+            txt.style.fontSize = fs + "px";
+            for (i = 0; i < 5; i++) {
+                hb.style.maxWidth = cap + "px";
+                if (free) {
+                    rect = stageRect(hb, sbx);
+                    segs = gapsFor(hekamObstacles(), rect.t - 6, rect.b + 6, margin, vw - margin, gap);   /* claude-9a H1: stageRect names are l/t/r/b - .top/.bottom were undefined, so every obstacle carved a gap and the box was squeezed */
+                    anchor = centered ? vw / 2 : (/left/.test(pos) ? margin : vw - margin);
+                    pick = null;
+                    for (k = 0; k < segs.length; k++) if (segs[k][0] <= anchor + 1 && segs[k][1] >= anchor - 1 && segs[k][1] - segs[k][0] >= minW) pick = segs[k];
+                    if (!pick) for (k = 0; k < segs.length; k++) if (!pick || segs[k][1] - segs[k][0] > pick[1] - pick[0]) pick = segs[k];
+                    if (pick) {
+                        len = Math.floor(pick[1] - pick[0]);
+                        var want = Math.min(len, wide ? wWide : wNorm);
+                        hb.style.maxWidth = want + "px";
+                        hb.style.minWidth = Math.min(want, 440) + "px";
+                        if (centered) { hb.style.left = Math.round((pick[0] + pick[1]) / 2) + "px"; }
+                        else if (/left/.test(pos)) { hb.style.left = Math.round(pick[0]) + "px"; hb.style.right = "auto"; }
+                        else { hb.style.right = Math.round(vw - pick[1]) + "px"; hb.style.left = "auto"; }
+                    }
+                }
+                /* 1) widen the window (inside the free gap) before touching the font */
+                if (!wide && hb.offsetHeight > maxH) { wide = true; cap = wWide; if (!free) { hb.style.maxWidth = cap + "px"; } continue; }
+                /* v8.9.276: there is no step 2 any more. The type stays at its original size (min === fs); a wisdom
+                   that is still too tall after the window widened is flagged below and swapped for a shorter one. */
+                if (!free) break;
+                /* 3) the height may have changed, so the free gap may have changed too: look again (a few rounds) */
+                var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.t - 6, r2.b + 6, margin, vw - margin, gap), ok = false;
+                for (k = 0; k < s2.length; k++) if (r2.l >= s2[k][0] - 2 && r2.r <= s2[k][1] + 2) ok = true;   /* claude-9a H1: undefined .left/.right kept ok false, so all 5 rounds always ran */
+                if (ok) break;
+            }
+            /* v8.9.276: still taller than the window's cap at the readable size: this wisdom is flagged, and the
+               caller shows a shorter one instead. It is never cut with an ellipsis and the type is never reduced. */
+            try {
+                var rwEl = document.querySelector(".rw.is-on"), lim = maxH;
+                if (free && rwEl && document.body.classList.contains("rw-on")) {
+                    var hr = hb.getBoundingClientRect(), rr2 = rwEl.getBoundingClientRect();
+                    if (rr2.top > hr.top) lim = Math.min(lim, Math.round((rr2.top - 24 - hr.top) / (hr.height / (hb.offsetHeight || 1) || 1)));
+                }
+                txt.style.display = ""; txt.style.webkitLineClamp = ""; txt.style.overflow = "";
+                if (hb.offsetHeight > lim) hb.setAttribute("data-hk-over", "1"); else hb.removeAttribute("data-hk-over");
+            } catch (e2) {}
+            if (lastFitH && hadithBox && hadithBox.parentNode) placeHadithUnderWisdom();   /* the hadith follows the wisdom after every fit */
         } catch (e) {}
     }
     /* the widgets next to it can change size (prayer card, tasks): look again every few seconds, only when they moved */
@@ -36617,6 +36609,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.276:  كارت الحكمة رجع للمقاس الأصلي بالحرف (خط ٢٤px، عرض ٤٤٠–١١٠٠، بدون ارتفاع ثابت)، والخط مابينزلش عن ٢٤px — الحكمة الطويلة بتتبدل بأقصر، وسطر المصدر اتشال.",
                 "✔ 8.9.275:  كارت الحكمة بيتنسّق حسب طولها (٧٦٠×٣٠٠/٣٦px للقصيرة لحد ١٣٢٠×٤٨٠/٤٠px للطويلة)، والخط مش بيصغر عشان المساحة — الوسع بيكبر، وسطر المصدر تحت الحكمة.",
                 "✔ 8.9.274:  كارت الحكمة ثابت تمامًا: ٧٦٠×٣٠٠ والخط ٣٦px مهما كانت الحكمة — اتشال الـfitter اللي كان بيغيّر المقاس والخط.",
                 "✔ 8.9.273:  خط الحكمة رجع كبير (٣٦px وأرضية ٣٤px — مش بينزل تحتها)، والحكمة الطويلة بتتبدل بأقصر بدل ما الخط يصغر، وسطر المصدر رجع يبان.",
@@ -36816,6 +36809,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.276:  the wisdom card is back to its original size exactly (24px type, 440-1100 width, no fixed height); the type never goes under 24px - a long wisdom is swapped for a shorter one - and the source line is gone.",
                 "✔ 8.9.275:  the wisdom card is formatted to the length of the wisdom (760x300/36px for a short one up to 1320x480/40px for a long one); the type never shrinks for space, the window grows, and the source line sits under the wisdom.",
                 "✔ 8.9.274:  the wisdom card is fully fixed: 760x300 and 36px type whatever the wisdom - the fitter that changed the size and the font is gone.",
                 "✔ 8.9.273:  the wisdom type is big again (36px, with a hard 34px floor it may never go under); a long wisdom is swapped for a shorter one instead of shrinking the font, and the source line is back.",
