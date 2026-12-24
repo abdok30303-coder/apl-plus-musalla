@@ -147,6 +147,12 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass   # nothing is written to the internet, and nothing is logged here
 
+    def local(self):
+        try:
+            return str(self.client_address[0]) in ("127.0.0.1", "::1")
+        except Exception:
+            return False
+
     def reply(self, code, obj):
         if getattr(self, "_replied", False):
             return          # one answer per request, always
@@ -158,6 +164,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("Connection", "close")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "X-EZ-Key, Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.end_headers()
             self.wfile.write(body)
         except Exception:
@@ -179,8 +188,28 @@ class Handler(BaseHTTPRequestHandler):
             return ""
         return raw.decode("utf-8", "replace")
 
+    def do_OPTIONS(self):
+        self.reply(204, {})
+
     def do_GET(self):
         path = str(self.path or "").split("?")[0]
+        if path == "/pair-ask":
+            # The launcher's own poll, over the loopback instead of a shell command.
+            if not self.local():
+                self.reply(403, {"ok": False})
+                return
+            stamp = ""
+            try:
+                with open(PAIR_REQ, "r", encoding="utf-8") as f:
+                    stamp = f.read().strip()
+                try:
+                    os.unlink(PAIR_REQ)
+                except Exception:
+                    pass
+            except Exception:
+                stamp = ""
+            self.reply(200, {"ok": True, "at": stamp if re.fullmatch(r"\d{10,}", stamp or "") else ""})
+            return
         if path == "/pair-code":
             cfg = read_cfg() or {}
             now = int(time.time() * 1000)
@@ -217,6 +246,46 @@ class Handler(BaseHTTPRequestHandler):
         if getattr(self, "_over", False):
             self.reply(413, {"ok": False, "why": "too large"})
             return
+        if path == "/cfg":
+            # The launcher writes its settings straight to this port: no shell, no waiting.
+            if not self.local():
+                self.reply(403, {"ok": False, "why": "local only"})
+                return
+            key = str(self.headers.get("X-EZ-Key", ""))
+            if not re.fullmatch(r"[a-f0-9]{16,64}", key):
+                self.reply(403, {"ok": False, "why": "key"})
+                return
+            if not STATE.get("localKey"):
+                STATE["localKey"] = key
+            elif key != STATE["localKey"]:
+                self.reply(403, {"ok": False, "why": "key"})
+                return
+            try:
+                want = json.loads(body or "{}")
+            except Exception:
+                self.reply(400, {"ok": False})
+                return
+            code_val = str(want.get("code") or "")
+            exp = int(want.get("codeExp") or 0)
+            nowms = int(time.time() * 1000)
+            cfg = {
+                "enabled": bool(want.get("enabled")),
+                "port": int(want.get("port") or PORT),
+                "hide": max(1, min(120, int(want.get("hide") or 10))),
+                "cooldown": max(0, min(3600, int(want.get("cooldown") or 0))),
+                "image": bool(want.get("image")),
+                "sound": bool(want.get("sound")),
+                "vib": bool(want.get("vib")),
+                "code": code_val if re.fullmatch(r"\d{6}", code_val) and exp > nowms else "",
+                "codeExp": exp,
+                "name": clean(want.get("name"), 60) or "Salah Launcher",
+            }
+            if not (1024 <= cfg["port"] <= 65535):
+                cfg["port"] = 8931
+            wrote = write_cfg(cfg)
+            self.reply(200, {"ok": True, "written": wrote, "mem": True})
+            return
+
         if path == "/pair-request":
             now = int(time.time() * 1000)
             if now - STATE["pairAsked"] < 10000:

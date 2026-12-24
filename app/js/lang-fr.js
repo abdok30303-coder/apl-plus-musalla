@@ -3950,6 +3950,7 @@ window.APL_LANG_FR = {
  "TV address": "Adresse du téléviseur",
  "see the TV's network settings": "voir les réglages réseau du téléviseur",
  "The code was not saved:": "Le code n'a pas été enregistré :",
+ "The code was not saved. Try again.": "Le code n'a pas été enregistré. Réessayez.",
  "Listening": "À l'écoute",
  "yes, port": "oui, port",
  "no": "non",

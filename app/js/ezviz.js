@@ -22,7 +22,10 @@
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var TIMEOUT_MS = 20000;
+    /* His 8.9.298 report: a command on this screen can take 12-30 s, and 20 s gave up on a
+       command that was still on its way. Sixty is the safety net; the settings no longer go
+       through a shell at all. */
+    var TIMEOUT_MS = 60000;
 
     function t(text, vars) { return APL.t ? APL.t(text, vars) : text; }
     function trace(msg) { try { if (global.APL_ERRLOG) global.APL_ERRLOG.push("ezviz", msg, "ezviz.js"); } catch (e) {} }
@@ -79,9 +82,36 @@
         var guard = new Promise(function (ok) {
             global.setTimeout(function () {
                 ok({ output: "EZ_WAIT=no answer within " + Math.round((timeoutMs || TIMEOUT_MS) / 1000) + " s" });
+                /* "No answer" hides the real reason (his 8.9.299 note: vetro answers in a second
+                   or two, so a silent call is a refused one). Ask once, plainly, and write what
+                   comes back - status and body - into the error log. */
+                try {
+                    if (typeof sys.vetroPost === "function") {
+                        var probe = sys.vetroPost("/exec", { cmd: "echo EZ_PROBE_OK" });
+                        if (probe && probe.then) {
+                            probe.then(function (r) {
+                                var st = (r && (r.status || r.code)) || "";
+                                var body = String((r && (r.body || r.output || r.error)) || "").slice(0, 200);
+                                trace("vetro probe: " + (st ? "status " + st + " " : "") + body);
+                            }, function (e2) {
+                                var st2 = (e2 && (e2.status || e2.statusCode)) || "";
+                                trace("vetro probe refused: " + (st2 ? st2 + " " : "") + String((e2 && e2.message) || e2 || ""));
+                            });
+                        }
+                    }
+                } catch (e3) { trace("vetro probe threw: " + String((e3 && e3.message) || e3)); }
             }, timeoutMs || TIMEOUT_MS);
         });
-        return Promise.race([sys.exec(cmd), guard]).then(function (r) {
+        return Promise.race([sys.exec(cmd), guard]).then(null, function (err) {
+            /* Vetro refused or threw: the real reason goes to the log, never "no answer". */
+            var msg = String((err && (err.message || err.statusText || err.code)) || err || "?");
+            var st = (err && (err.status || err.statusCode)) || "";
+            trace("vetro refused: " + (st ? "status " + st + " " : "") + msg);
+            try { if (global.APL_ERRLOG) global.APL_ERRLOG.push("ezviz", "vetro refused: " + (st ? st + " " : "") + msg, "ezviz.js"); } catch (eL) {}
+            /* The rejection keeps its meaning: the caller shows the short failure line, and the
+               reason itself is now in the log instead of "no answer". */
+            throw new Error((st ? st + " " : "") + msg);
+        }).then(function (r) {
             var out = String((r && r.output) || "");
             if (out.trim() === "") {
                 /* An empty answer is an answer: say so with the exit code and stderr, so a
@@ -370,6 +400,67 @@
         };
     }
 
+    /* The settings key for the receiver's loopback route: made once, kept on this screen. The
+       receiver accepts the first key it sees and refuses every other one. */
+    function localKey() {
+        var k = "";
+        try { k = String(global.localStorage.getItem("apl.ezvKey") || ""); } catch (e) { k = ""; }
+        if (/^[a-f0-9]{32}$/.test(k)) return k;
+        var hex = "";
+        try {
+            var b = new Uint8Array(16);
+            global.crypto.getRandomValues(b);
+            for (var i = 0; i < b.length; i++) hex += ("0" + b[i].toString(16)).slice(-2);
+        } catch (e2) {
+            for (var j = 0; j < 32; j++) hex += "0123456789abcdef".charAt(Math.floor(Math.random() * 16));
+        }
+        try { global.localStorage.setItem("apl.ezvKey", hex); } catch (e3) {}
+        return hex;
+    }
+
+    function localPort() { return prefNum("ezvizPort", 8931); }
+
+    /* POST the settings straight to the receiver on this screen. No shell, no Vetro, no waiting:
+       this is the route that failed with "EZ_WAIT=no answer within 20 s" (his 8.9.298 report). */
+    function cfgOverLocal(json) {
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("POST", "http://127.0.0.1:" + localPort() + "/cfg", true);
+                x.timeout = 6000;
+                x.setRequestHeader("Content-Type", "application/json");
+                x.setRequestHeader("X-EZ-Key", localKey());
+                x.onload = function () {
+                    var ok = false;
+                    try { ok = x.status === 200 && !!JSON.parse(x.responseText).ok; } catch (e) { ok = false; }
+                    done(ok);
+                };
+                x.onerror = function () { done(false); };
+                x.ontimeout = function () { done(false); };
+                x.send(json);
+            } catch (e) { done(false); }
+        });
+    }
+
+    /* Has the phone asked for the pairing window? Asked over the loopback, not through a shell. */
+    function pairAskOverLocal() {
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
+                x.timeout = 4000;
+                x.onload = function () {
+                    var at = "";
+                    try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
+                    done(/^\d{10,}$/.test(at) ? at : "");
+                };
+                x.onerror = function () { done(""); };
+                x.ontimeout = function () { done(""); };
+                x.send();
+            } catch (e) { done(""); }
+        });
+    }
+
     /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
     function apply(force) {
         var cfg = settings(), json = JSON.stringify(cfg);
@@ -377,6 +468,11 @@
         /* The bridge writes the file and starts the listener on the same call, so turning the
            switch on needs no shell and no restart. The shell route stays for a bridge that is
            not there yet. */
+        var viaLocal = cfgOverLocal(json).then(function (ok) {
+            if (!ok) throw new Error("the receiver did not take the settings");
+            lastCfgJson = json;
+            return true;
+        });
         var viaPort = (typeof sys.bridge === "function")
             ? sys.bridge("POST", "/ez-config", json, 8000).then(function (r) {
                     var body = (r && typeof r.body === "string") ? r.body : "";
@@ -387,7 +483,9 @@
                     return true;
                 })
             : Promise.reject(new Error("no bridge"));
-        return viaPort.catch(function () {
+        return viaLocal.catch(function () {
+            return viaPort;
+        }).catch(function () {
             var script = "d=" + DATA_DIR + "; o=" + DATA_DIR_OLD + "; " +
                          "mkdir -p $d 2>/dev/null; mkdir -p $o 2>/dev/null; " +
                          "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK; " +
@@ -482,7 +580,9 @@
                 watchPairing(wasPaired);
             });
         }, function (e) {
-            APL.alert({ title: t("Pairing code"), message: t("The code was not saved:") + "\n" + String(e && e.message || e), buttons: [{ label: t("OK") }] });
+            /* Short and in his language; the reason itself is in the error log. */
+            trace("the code was not saved: " + String((e && e.message) || e || ""));
+            APL.alert({ title: t("Pairing code"), message: t("The code was not saved. Try again."), buttons: [{ label: t("OK") }] });
         });
     }
 

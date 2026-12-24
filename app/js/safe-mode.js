@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.299:  إشعارات الكاميرا: الإعدادات والكود بقوا يتحفظوا على اللوب‑باك مباشرة (POST /cfg) بدل ما يعدّوا على فيترو، وطلب الاقتران بقى GET /pair-ask، ومهلة فيترو بقت ٦٠ ثانية، ولو الكود ماتحفظش بتظهر «الكود ماتحفظش. جرّب تاني.» مع رد فيترو في السجل.",
                 "✔ 8.9.298:  إشعارات الكاميرا: توست «ساعة التلفزيون متأخرة» اتشال — فرق الوقت بقى في سجل الأخطاء بس ومابقاش يمنع الإشعار، والـnonce بقى يتقبل مرتين في ٦٠ ثانية.",
                 "✔ 8.9.297:  إشعارات الكاميرا: إصلاح إغلاق الهاندل — الإشارة بقت تستنى المستقبِل يقفل نفسه بدل ما تخرج فورًا، وكل هاندل بقى عليه علم إغلاق، وmDNS بيتقفل مرة واحدة. وكود الاقتران بيتمسح بعد الاستخدام والنافذة بترجع للشاشة اللي قبلها.",
                 "✔ 8.9.296:  إشعارات الكاميرا: مستقبِل واحد بس بيشتغل — بيتقتل القديم بالـpid وبالاسم قبل كل تشغيل، واللي يلاقي البورت مشغول يخرج فورًا (كان فيه أكتر من ٣٠ نسخة بتتخانق على البورت وبتعمل abort). وإعداداته بقت على apps_rw مع رجوع للمسار القديم.",
@@ -323,6 +324,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.299:  camera notifications: the settings and the code are saved over loopback (POST /cfg) instead of going through Vetro, pairing is asked with GET /pair-ask, the Vetro limit is 60 seconds, and a code that is not saved now says so plainly with Vetro's answer in the log.",
                 "✔ 8.9.298:  camera notifications: the 'TV clock is behind' toast is gone - a time difference now only reaches the error log and no longer holds a notification back, and a nonce is accepted twice within 60 seconds.",
                 "✔ 8.9.297:  camera notifications: the handle-close crash is fixed - the signal now waits for the receiver to close itself instead of exiting at once, every handle carries a closed flag, and mDNS closes once. The pairing code is cleared after use and the window returns to the screen before it.",
                 "✔ 8.9.296:  camera notifications: only one receiver runs - the old one is killed by pid and by name before each start, and one that finds the port taken exits at once (more than thirty were fighting over the port and aborting). Its settings now live in apps_rw with a fallback to the old path.",

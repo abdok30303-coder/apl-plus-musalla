@@ -84,6 +84,32 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 300));
     check("the listener is up when the setting is on", api.ezStatus().running === true, JSON.stringify(api.ezStatus()));
 
+    /* His 8.9.298 report: saving the settings through vetro /exec waited 20 s for an answer that
+       came late or never. The launcher now writes them straight to this port. */
+    var KEY = "0123456789abcdef0123456789abcdef";
+    function postCfg(obj, key) {
+        return fetch("http://127.0.0.1:" + PORT + "/cfg", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-ez-key": key === undefined ? KEY : key },
+            body: JSON.stringify(obj)
+        }).then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    }
+    var cfgIn = { enabled: true, port: PORT, hide: 12, cooldown: 5, image: false, code: "654321", codeExp: Date.now() + 300000, name: "Salah Launcher test" };
+    var saved = await postCfg(cfgIn);
+    check("the launcher can write its settings over the loopback", saved.status === 200 && /"ok":true/.test(saved.body), saved.body);
+    var cfgDisk = {};
+    try { cfgDisk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgDisk = {}; }
+    check("and they are on disk with the fields it sent", cfgDisk.hide === 12 && cfgDisk.cooldown === 5 && cfgDisk.code === "654321", JSON.stringify(cfgDisk).slice(0, 160));
+    var wrongKey = await postCfg(cfgIn, "ffffffffffffffffffffffffffffffff");
+    check("another key is refused", wrongKey.status === 403, wrongKey.status);
+    var junk = await postCfg({ enabled: true, hide: 9999, cooldown: -5, port: 1, code: "abc" });
+    var cfgJunk = {};
+    try { cfgJunk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgJunk = {}; }
+    check("silly values are clamped, not written as they are", junk.status === 200 && cfgJunk.hide <= 120 && cfgJunk.cooldown === 0 && cfgJunk.port === 8931 && cfgJunk.code === "", JSON.stringify(cfgJunk).slice(0, 160));
+    api.ezSetMem(null);
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+
     /* ---- the phone asking for the numbers, and reading them ---- */
     function get(p) {
         return fetch("http://127.0.0.1:" + PORT + p, { method: "GET" })
@@ -152,6 +178,13 @@ function signed(token, body, ts, nonce) {
     check("the ask is written where the launcher reads it", /^\d{10,}$/.test(askedFile), askedFile);
     var asked2 = await post("/pair-request", "");
     check("a second ask inside 10 s is refused", asked2.status === 429, asked2.status);
+
+    /* The launcher asks for the pairing request over the loopback too, and the answer clears it. */
+        var askSeen = await fetch("http://127.0.0.1:" + PORT + "/pair-ask").then(function (r) { return r.text(); });
+    check("the pairing ask is read over the loopback", /"at":"\d{10,}"/.test(askSeen), askSeen);
+    var askAgain = await fetch("http://127.0.0.1:" + PORT + "/pair-ask").then(function (r) { return r.text(); });
+    check("and it is cleared once read", /"at":""/.test(askAgain), askAgain);
+
 
     writeCfg({
         enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() - 1000

@@ -85,6 +85,17 @@ setTimeout(async function () {
         var cfgAfter = {};
         try { cfgAfter = JSON.parse(fs.readFileSync(cfg, "utf8")); } catch (e) { cfgAfter = {}; }
         check("the code is cleared from the settings as soon as a phone pairs", cfgAfter.code === "" && cfgAfter.codeExp === 0, JSON.stringify(cfgAfter).slice(0, 120));
+        /* The launcher writes its settings straight to this port (his 8.9.298 report: the shell
+           route waited 20 s for an answer that never came). */
+        var KEY = "0123456789abcdef0123456789abcdef";
+        var savedCfg = await req("POST", "/cfg", JSON.stringify({ enabled: true, port: PORT, hide: 11, cooldown: 4, code: "111222", codeExp: Date.now() + 300000 }), { "X-EZ-Key": KEY });
+        check("the launcher can write its settings over the loopback", savedCfg.status === 200 && savedCfg.json.ok === true, savedCfg.body);
+        var cfgOnDisk = {};
+        try { cfgOnDisk = JSON.parse(fs.readFileSync(cfg, "utf8")); } catch (e) { cfgOnDisk = {}; }
+        check("and they are on disk", cfgOnDisk.hide === 11 && cfgOnDisk.code === "111222", JSON.stringify(cfgOnDisk).slice(0, 120));
+        var wrongKey = await req("POST", "/cfg", "{}", { "X-EZ-Key": "ffffffffffffffffffffffffffffffff" });
+        check("another key is refused", wrongKey.status === 403, wrongKey.status);
+
         var spent = await req("GET", "/pair-code", "");
         check("a spent code is never handed out again", spent.status === 404 && spent.json.paired === true, spent.body);
 

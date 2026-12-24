@@ -1792,6 +1792,7 @@ window.APL_LANG_AR_EXTRA = {
     "TV address": "عنوان التلفزيون",
     "see the TV's network settings": "انظر إعدادات الشبكة في التلفزيون",
     "The code was not saved:": "لم يُحفظ الكود:",
+    "The code was not saved. Try again.": "الكود ماتحفظش. جرّب تاني.",
     "Listening": "الاستماع",
     "yes, port": "نعم، المنفذ",
     "no": "لا",

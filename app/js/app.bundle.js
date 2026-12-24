@@ -2985,6 +2985,7 @@ window.APL_LANG_AR_EXTRA = {
     "TV address": "عنوان التلفزيون",
     "see the TV's network settings": "انظر إعدادات الشبكة في التلفزيون",
     "The code was not saved:": "لم يُحفظ الكود:",
+    "The code was not saved. Try again.": "الكود ماتحفظش. جرّب تاني.",
     "Listening": "الاستماع",
     "yes, port": "نعم، المنفذ",
     "no": "لا",
@@ -6951,6 +6952,7 @@ window.APL_LANG_FR = {
  "TV address": "Adresse du téléviseur",
  "see the TV's network settings": "voir les réglages réseau du téléviseur",
  "The code was not saved:": "Le code n'a pas été enregistré :",
+ "The code was not saved. Try again.": "Le code n'a pas été enregistré. Réessayez.",
  "Listening": "À l'écoute",
  "yes, port": "oui, port",
  "no": "non",
@@ -36818,6 +36820,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.299:  إشعارات الكاميرا: الإعدادات والكود بقوا يتحفظوا على اللوب‑باك مباشرة (POST /cfg) بدل ما يعدّوا على فيترو، وطلب الاقتران بقى GET /pair-ask، ومهلة فيترو بقت ٦٠ ثانية، ولو الكود ماتحفظش بتظهر «الكود ماتحفظش. جرّب تاني.» مع رد فيترو في السجل.",
                 "✔ 8.9.298:  إشعارات الكاميرا: توست «ساعة التلفزيون متأخرة» اتشال — فرق الوقت بقى في سجل الأخطاء بس ومابقاش يمنع الإشعار، والـnonce بقى يتقبل مرتين في ٦٠ ثانية.",
                 "✔ 8.9.297:  إشعارات الكاميرا: إصلاح إغلاق الهاندل — الإشارة بقت تستنى المستقبِل يقفل نفسه بدل ما تخرج فورًا، وكل هاندل بقى عليه علم إغلاق، وmDNS بيتقفل مرة واحدة. وكود الاقتران بيتمسح بعد الاستخدام والنافذة بترجع للشاشة اللي قبلها.",
                 "✔ 8.9.296:  إشعارات الكاميرا: مستقبِل واحد بس بيشتغل — بيتقتل القديم بالـpid وبالاسم قبل كل تشغيل، واللي يلاقي البورت مشغول يخرج فورًا (كان فيه أكتر من ٣٠ نسخة بتتخانق على البورت وبتعمل abort). وإعداداته بقت على apps_rw مع رجوع للمسار القديم.",
@@ -37034,6 +37037,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.299:  camera notifications: the settings and the code are saved over loopback (POST /cfg) instead of going through Vetro, pairing is asked with GET /pair-ask, the Vetro limit is 60 seconds, and a code that is not saved now says so plainly with Vetro's answer in the log.",
                 "✔ 8.9.298:  camera notifications: the 'TV clock is behind' toast is gone - a time difference now only reaches the error log and no longer holds a notification back, and a nonce is accepted twice within 60 seconds.",
                 "✔ 8.9.297:  camera notifications: the handle-close crash is fixed - the signal now waits for the receiver to close itself instead of exiting at once, every handle carries a closed flag, and mDNS closes once. The pairing code is cleared after use and the window returns to the screen before it.",
                 "✔ 8.9.296:  camera notifications: only one receiver runs - the old one is killed by pid and by name before each start, and one that finds the port taken exits at once (more than thirty were fighting over the port and aborting). Its settings now live in apps_rw with a fallback to the old path.",
@@ -44447,7 +44451,10 @@ window.APL_DEVICES = [
     var APL = global.APL, sys = APL && APL.sys;
     if (!APL || !sys) return;
 
-    var TIMEOUT_MS = 20000;
+    /* His 8.9.298 report: a command on this screen can take 12-30 s, and 20 s gave up on a
+       command that was still on its way. Sixty is the safety net; the settings no longer go
+       through a shell at all. */
+    var TIMEOUT_MS = 60000;
 
     function t(text, vars) { return APL.t ? APL.t(text, vars) : text; }
     function trace(msg) { try { if (global.APL_ERRLOG) global.APL_ERRLOG.push("ezviz", msg, "ezviz.js"); } catch (e) {} }
@@ -44504,9 +44511,36 @@ window.APL_DEVICES = [
         var guard = new Promise(function (ok) {
             global.setTimeout(function () {
                 ok({ output: "EZ_WAIT=no answer within " + Math.round((timeoutMs || TIMEOUT_MS) / 1000) + " s" });
+                /* "No answer" hides the real reason (his 8.9.299 note: vetro answers in a second
+                   or two, so a silent call is a refused one). Ask once, plainly, and write what
+                   comes back - status and body - into the error log. */
+                try {
+                    if (typeof sys.vetroPost === "function") {
+                        var probe = sys.vetroPost("/exec", { cmd: "echo EZ_PROBE_OK" });
+                        if (probe && probe.then) {
+                            probe.then(function (r) {
+                                var st = (r && (r.status || r.code)) || "";
+                                var body = String((r && (r.body || r.output || r.error)) || "").slice(0, 200);
+                                trace("vetro probe: " + (st ? "status " + st + " " : "") + body);
+                            }, function (e2) {
+                                var st2 = (e2 && (e2.status || e2.statusCode)) || "";
+                                trace("vetro probe refused: " + (st2 ? st2 + " " : "") + String((e2 && e2.message) || e2 || ""));
+                            });
+                        }
+                    }
+                } catch (e3) { trace("vetro probe threw: " + String((e3 && e3.message) || e3)); }
             }, timeoutMs || TIMEOUT_MS);
         });
-        return Promise.race([sys.exec(cmd), guard]).then(function (r) {
+        return Promise.race([sys.exec(cmd), guard]).then(null, function (err) {
+            /* Vetro refused or threw: the real reason goes to the log, never "no answer". */
+            var msg = String((err && (err.message || err.statusText || err.code)) || err || "?");
+            var st = (err && (err.status || err.statusCode)) || "";
+            trace("vetro refused: " + (st ? "status " + st + " " : "") + msg);
+            try { if (global.APL_ERRLOG) global.APL_ERRLOG.push("ezviz", "vetro refused: " + (st ? st + " " : "") + msg, "ezviz.js"); } catch (eL) {}
+            /* The rejection keeps its meaning: the caller shows the short failure line, and the
+               reason itself is now in the log instead of "no answer". */
+            throw new Error((st ? st + " " : "") + msg);
+        }).then(function (r) {
             var out = String((r && r.output) || "");
             if (out.trim() === "") {
                 /* An empty answer is an answer: say so with the exit code and stderr, so a
@@ -44795,6 +44829,67 @@ window.APL_DEVICES = [
         };
     }
 
+    /* The settings key for the receiver's loopback route: made once, kept on this screen. The
+       receiver accepts the first key it sees and refuses every other one. */
+    function localKey() {
+        var k = "";
+        try { k = String(global.localStorage.getItem("apl.ezvKey") || ""); } catch (e) { k = ""; }
+        if (/^[a-f0-9]{32}$/.test(k)) return k;
+        var hex = "";
+        try {
+            var b = new Uint8Array(16);
+            global.crypto.getRandomValues(b);
+            for (var i = 0; i < b.length; i++) hex += ("0" + b[i].toString(16)).slice(-2);
+        } catch (e2) {
+            for (var j = 0; j < 32; j++) hex += "0123456789abcdef".charAt(Math.floor(Math.random() * 16));
+        }
+        try { global.localStorage.setItem("apl.ezvKey", hex); } catch (e3) {}
+        return hex;
+    }
+
+    function localPort() { return prefNum("ezvizPort", 8931); }
+
+    /* POST the settings straight to the receiver on this screen. No shell, no Vetro, no waiting:
+       this is the route that failed with "EZ_WAIT=no answer within 20 s" (his 8.9.298 report). */
+    function cfgOverLocal(json) {
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("POST", "http://127.0.0.1:" + localPort() + "/cfg", true);
+                x.timeout = 6000;
+                x.setRequestHeader("Content-Type", "application/json");
+                x.setRequestHeader("X-EZ-Key", localKey());
+                x.onload = function () {
+                    var ok = false;
+                    try { ok = x.status === 200 && !!JSON.parse(x.responseText).ok; } catch (e) { ok = false; }
+                    done(ok);
+                };
+                x.onerror = function () { done(false); };
+                x.ontimeout = function () { done(false); };
+                x.send(json);
+            } catch (e) { done(false); }
+        });
+    }
+
+    /* Has the phone asked for the pairing window? Asked over the loopback, not through a shell. */
+    function pairAskOverLocal() {
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
+                x.timeout = 4000;
+                x.onload = function () {
+                    var at = "";
+                    try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
+                    done(/^\d{10,}$/.test(at) ? at : "");
+                };
+                x.onerror = function () { done(""); };
+                x.ontimeout = function () { done(""); };
+                x.send();
+            } catch (e) { done(""); }
+        });
+    }
+
     /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
     function apply(force) {
         var cfg = settings(), json = JSON.stringify(cfg);
@@ -44802,6 +44897,11 @@ window.APL_DEVICES = [
         /* The bridge writes the file and starts the listener on the same call, so turning the
            switch on needs no shell and no restart. The shell route stays for a bridge that is
            not there yet. */
+        var viaLocal = cfgOverLocal(json).then(function (ok) {
+            if (!ok) throw new Error("the receiver did not take the settings");
+            lastCfgJson = json;
+            return true;
+        });
         var viaPort = (typeof sys.bridge === "function")
             ? sys.bridge("POST", "/ez-config", json, 8000).then(function (r) {
                     var body = (r && typeof r.body === "string") ? r.body : "";
@@ -44812,7 +44912,9 @@ window.APL_DEVICES = [
                     return true;
                 })
             : Promise.reject(new Error("no bridge"));
-        return viaPort.catch(function () {
+        return viaLocal.catch(function () {
+            return viaPort;
+        }).catch(function () {
             var script = "d=" + DATA_DIR + "; o=" + DATA_DIR_OLD + "; " +
                          "mkdir -p $d 2>/dev/null; mkdir -p $o 2>/dev/null; " +
                          "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK; " +
@@ -44907,7 +45009,9 @@ window.APL_DEVICES = [
                 watchPairing(wasPaired);
             });
         }, function (e) {
-            APL.alert({ title: t("Pairing code"), message: t("The code was not saved:") + "\n" + String(e && e.message || e), buttons: [{ label: t("OK") }] });
+            /* Short and in his language; the reason itself is in the error log. */
+            trace("the code was not saved: " + String((e && e.message) || e || ""));
+            APL.alert({ title: t("Pairing code"), message: t("The code was not saved. Try again."), buttons: [{ label: t("OK") }] });
         });
     }
 

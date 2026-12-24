@@ -890,7 +890,7 @@ var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request";
 var EZ_PAIR_REQ_OLD = "/opt/usr/home/owner/APL/ezviz-pair-request";
 var EZ_MAX_BODY = 4194304;                // 4 MB: a phone photo, base64, must never be the reason a card fails
 var ezServer = null, ezCfg = null, ezPort = 0, ezTimer = null;
-var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false;
+var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false, ezLocalKey = "";
 /* Settings handed over by the launcher. The service runs as an ordinary user and cannot write
    /opt/usr/home/owner/APL (his 8.9.293 log: EACCES on ezviz.json), so what arrives over the
    message port is kept here and used as it is; the file is only a fallback. */
@@ -954,6 +954,14 @@ function ezWriteTokens(list) {
         fs.writeFileSync(EZ_TOKENS, JSON.stringify(list.slice(-5)));
     } catch (e) {}
 }
+/* Is this request from the TV itself? The settings route and the pairing ask are only for the
+   launcher's own page, which runs on this screen. */
+function ezLocal(req) {
+    var a = "";
+    try { a = String((req.socket && (req.socket.remoteAddress || "")) || ""); } catch (e) { a = ""; }
+    return a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1";
+}
+
 function ezReply(res, code, obj) {
     /* One answer per request. His 8.9.296 log ends in a libuv abort ("uv_close: Assertion
        !uv__is_closing(handle) failed") - a response closed twice takes the whole process down
@@ -961,7 +969,12 @@ function ezReply(res, code, obj) {
     try { if (res.__replied) { ezNote(false, "second answer refused (" + code + ")"); return; } res.__replied = true; } catch (e0) {}
     var body = JSON.stringify(obj || {});
     try {
-        res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.writeHead(code, {
+            "Content-Type": "application/json", "Cache-Control": "no-store",
+            /* The launcher's own page talks to this port from the TV itself (127.0.0.1). */
+            "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "X-EZ-Key, Content-Type",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+        });
         res.end(body);
     } catch (e) {}
 }
@@ -1018,6 +1031,20 @@ function ezHandleInner(req, res) {
        that window it answers 404 and nothing is exposed. */
     if (req.method === "GET") {
         var urlG = String(req.url || "").split("?")[0];
+        /* The launcher's own poll: has the phone asked for the pairing window? Answered here
+           instead of through a shell command, which took 12-30 s on this screen. */
+        if (urlG === "/pair-ask") {
+            if (!ezLocal(req)) { ezReply(res, 403, { ok: false }); return; }
+            var stamp = "";
+            try {
+                stamp = String(fs.readFileSync(EZ_PAIR_REQ, "utf8")).trim();
+                try { fs.unlinkSync(EZ_PAIR_REQ); } catch (e1) {}
+            } catch (e2) {
+                try { stamp = String(fs.readFileSync(EZ_PAIR_REQ_OLD, "utf8")).trim(); fs.unlinkSync(EZ_PAIR_REQ_OLD); } catch (e3) { stamp = ""; }
+            }
+            ezReply(res, 200, { ok: true, at: /^\d{10,}$/.test(stamp) ? stamp : "" });
+            return;
+        }
         if (urlG === "/pair-code") {
             var cfgG = ezReadCfg() || {}, nowG = Date.now();
             /* The code is spent the moment a phone pairs with it: it is cleared then, and it is
@@ -1050,6 +1077,7 @@ function ezHandleInner(req, res) {
         }
         return;
     }
+    if (req.method === "OPTIONS") { ezReply(res, 204, {}); return; }
     if (req.method !== "POST") { ezReply(res, 404, { ok: false }); return; }
     var chunks = [], size = 0, over = false;
     req.on("data", function (c) {
@@ -1063,6 +1091,37 @@ function ezHandleInner(req, res) {
         try {
         if (over) { if (!res.__replied) ezReply(res, 413, { ok: false, why: "too large" }); return; }
         var body = Buffer.concat(chunks).toString("utf8"), now = Date.now(), url = String(req.url || "").split("?")[0];
+
+        /* ---- the launcher's settings, written over the loopback instead of a shell command ----
+           His 8.9.298 report: saving the code went through vetro /exec and waited 20 s for an
+           answer that came late or never. This route answers in milliseconds. Loopback only, and
+           the first key the launcher sends is the one this screen accepts from then on. */
+        if (url === "/cfg") {
+            if (!ezLocal(req)) { ezReply(res, 403, { ok: false, why: "local only" }); return; }
+            var keyH = String(req.headers["x-ez-key"] || "");
+            if (!/^[a-f0-9]{16,64}$/.test(keyH)) { ezReply(res, 403, { ok: false, why: "key" }); return; }
+            if (!ezLocalKey) { ezLocalKey = keyH; ezNote(true, "the launcher's settings key is set"); }
+            else if (!ezSame(keyH, ezLocalKey)) { ezReply(res, 403, { ok: false, why: "key" }); return; }
+            var want;
+            try { want = JSON.parse(body); } catch (eC) { ezReply(res, 400, { ok: false }); return; }
+            var next = {
+                enabled: !!want.enabled,
+                port: parseInt(want.port, 10) || 8931,
+                hide: Math.min(120, Math.max(1, parseInt(want.hide, 10) || 10)),
+                cooldown: Math.min(3600, Math.max(0, parseInt(want.cooldown, 10) || 0)),
+                image: !!want.image, sound: !!want.sound, vib: !!want.vib,
+                code: /^\d{6}$/.test(String(want.code || "")) ? String(want.code) : "",
+                codeExp: parseInt(want.codeExp, 10) || 0,
+                name: ezClean(want.name, 60) || "Salah Launcher"
+            };
+            if (!(next.port >= 1024 && next.port <= 65535)) next.port = 8931;
+            if (!(next.codeExp > now)) next.code = "";
+            var wrote = ezWriteCfg(next);
+            ezMemCfg = next;            /* the tick follows these at once, written or not */
+            ezCfg = next;
+            ezReply(res, 200, { ok: true, written: wrote, mem: true });
+            return;
+        }
 
         /* ---- pairing: the 6-digit code from the TV screen, once ---- */
         if (url === "/pair") {
