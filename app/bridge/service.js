@@ -873,15 +873,15 @@ function openPorts() {
    never logged: only counts and the last result are kept, for the settings screen.
 
    The config file is written by the launcher as root
-   (/opt/usr/apps/APLMusalla/data/ezviz.json): enabled, port, hide, cooldown, image,
+   (/opt/usr/apps/APLMusalla/shared/ezviz.json): enabled, port, hide, cooldown, image,
    code, codeExp. It is re-read every 15 s, so switching the feature on or off in
    the launcher takes effect without restarting the service.
    ============================================================================ */
 var crypto = require("crypto");
-var EZ_CFG = "/opt/usr/apps/APLMusalla/data/ezviz.json";
-var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";
+var EZ_CFG = "/opt/usr/apps/APLMusalla/shared/ezviz.json";
+var EZ_TOKENS = "/opt/usr/apps/APLMusalla/shared/ezviz-tokens.json";
 var EZ_IMG = "/tmp/apl-ez-cam.jpg";
-var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";
+var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json";
 /* The settings used to live in the owner's home (/opt/usr/home/owner/APL). That directory is
    refused with EACCES even to root on this screen - SMACK decides on the label, not on the uid -
    so the settings now sit next to the tokens, inside the app's own data area. The old file is
@@ -915,7 +915,7 @@ function ezReadCfg() {
 function ezWriteCfg(cfg) {
     try {
         var dir = EZ_CFG.slice(0, EZ_CFG.lastIndexOf("/"));
-        try { fs.mkdirSync(dir); } catch (eMk) {}
+        try { fs.mkdirSync(dir, { recursive: true }); } catch (eMk) {}
         fs.writeFileSync(EZ_CFG, JSON.stringify(cfg));
         try { fs.chmodSync(EZ_CFG, 420); } catch (eCh) {}
         return true;
@@ -1004,6 +1004,7 @@ function ezHandle(req, res) {
         if (nowR - ezPairAsked < 10000) { ezReply(res, 429, { ok: false, why: "too soon" }); return; }
         ezPairAsked = nowR;
         try {
+            try { fs.mkdirSync(EZ_PAIR_REQ.slice(0, EZ_PAIR_REQ.lastIndexOf("/")), { recursive: true }); } catch (eMk2) {}
             fs.writeFileSync(EZ_PAIR_REQ, String(nowR));
             ezNote(true, "pairing asked from the phone");
             ezReply(res, 200, { ok: true });

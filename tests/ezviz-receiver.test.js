@@ -21,10 +21,10 @@ var block = SRC.slice(start, end);
 
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
 block = block
-    .replace('var EZ_CFG = "/opt/usr/apps/APLMusalla/data/ezviz.json";', 'var EZ_CFG = "' + dir + '/ezviz.json";')
-    .replace('var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";', 'var EZ_TOKENS = "' + dir + '/tokens.json";')
+    .replace('var EZ_CFG = "/opt/usr/apps/APLMusalla/shared/ezviz.json";', 'var EZ_CFG = "' + dir + '/ezviz.json";')
+    .replace('var EZ_TOKENS = "/opt/usr/apps/APLMusalla/shared/ezviz-tokens.json";', 'var EZ_TOKENS = "' + dir + '/tokens.json";')
     .replace('var EZ_IMG = "/tmp/apl-ez-cam.jpg";', 'var EZ_IMG = "' + dir + '/cam.jpg";')
-    .replace('var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
+    .replace('var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
 
 var posted = [];
 var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */

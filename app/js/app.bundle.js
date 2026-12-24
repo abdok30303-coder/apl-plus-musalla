@@ -44591,7 +44591,7 @@ window.APL_DEVICES = [
     function writeCfgDirect(json) {
         var enc = b64(String(json));
         if (!enc) return Promise.resolve("");
-        var js = "var fs=require('fs');var d='/opt/usr/apps/APLMusalla/data';try{fs.mkdirSync(d,{recursive:true});}catch(e){}" +
+        var js = "var fs=require('fs');var d='/opt/usr/apps/APLMusalla/shared';try{fs.mkdirSync(d,{recursive:true});}catch(e){}" +
                  "fs.writeFileSync(d+'/ezviz.json',Buffer.from('" + enc + "','base64'));" +
                  "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
@@ -44606,7 +44606,7 @@ window.APL_DEVICES = [
 
     /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
     function cfgState() {
-        var js = "var fs=require('fs');var p='/opt/usr/apps/APLMusalla/data/ezviz.json';" +
+        var js = "var fs=require('fs');var p='/opt/usr/apps/APLMusalla/shared/ezviz.json';" +
                  "try{var st=fs.statSync(p);var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);" +
                  "console.log('EZ_CFG=1 size='+st.size+' uid='+st.uid+' gid='+st.gid+' enabled='+(j.enabled?1:0)+' port='+(j.port||0)+' head='+t.slice(0,60).replace(/\\s+/g,' '));" +
                  "}catch(e){console.log('EZ_CFG=0 '+e.message);}";
@@ -44751,7 +44751,7 @@ window.APL_DEVICES = [
        raw error are only worth showing when the service refused the card. */
     var QUIET = { EZ_TITLE_LEN: 1, EZ_MSG_LEN: 1, EZ_ROUTE: 1, EZ_ERROR: 1, EZ_WAIT: 1, EZ_TRY: 1, EZ_SCRIPT: 1, EZ_BUNDLE_SMACK: 1, EZ_PKG: 1, EZ_APP: 1, EZ_HIDE: 1, EZ_SOUND: 1, EZ_VIB: 1 };
     /* ---- the feature's own settings: the launcher writes them for the bridge ---- */
-    var CFG_PATH = "/opt/usr/apps/APLMusalla/data/ezviz.json";
+    var CFG_PATH = "/opt/usr/apps/APLMusalla/shared/ezviz.json";
     var lastCfgJson = "";
 
     function prefBool(k) { return !!sys.pref(k); }
@@ -44796,7 +44796,7 @@ window.APL_DEVICES = [
                 })
             : Promise.reject(new Error("no bridge"));
         return viaPort.catch(function () {
-            var script = "d=/opt/usr/apps/APLMusalla/data; mkdir -p $d 2>/dev/null; " +
+            var script = "d=/opt/usr/apps/APLMusalla/shared; mkdir -p $d 2>/dev/null; " +
                          "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK";
             return run(script).then(function (out) {
                 if (out.indexOf("EZ_CFG_OK") < 0) throw new Error(out.slice(0, 200) || "config not written");
@@ -44808,7 +44808,7 @@ window.APL_DEVICES = [
     /* The phone can ask the screen to show its pairing numbers: the bridge writes one small
        file, this reads it, opens the pairing window and shows the code. The file is deleted as
        soon as it is used, so one ask shows one window. */
-    var PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";
+    var PAIR_REQ = "/opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json";
     var lastPairAsk = "";
     function checkPairAsk() {
         var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null";
@@ -45027,14 +45027,14 @@ window.APL_DEVICES = [
     function pageStart() {
         var port = prefNum("ezvizPort", 8931);
         var roots = ROOTS.join(",");
-        var cfgPath = "/opt/usr/apps/APLMusalla/data/ezviz.json";
+        var cfgPath = "/opt/usr/apps/APLMusalla/shared/ezviz.json";
         var script = "d=" + PAGE_DIR + "; mkdir -p $d 2>/dev/null; " +
             "P=$(command -v python3 || command -v python) ; " +
             "if [ -z \"$P\" ]; then echo EZ_PAGE_NO_PYTHON; exit 0; fi; " +
             "for r in " + ROOTS.join(" ") + "; do " +
             "  s=$r/background/ez-page-receiver.py; [ -r $s ] || continue; " +
             "  $P $s --port " + port + " --cfg " + cfgPath + " --tokens " + PAGE_DIR + "/tokens.json " +
-            "     --pair-request /opt/usr/apps/APLMusalla/data/ezviz-pair-request --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
+            "     --pair-request /opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
             "  echo EZ_PAGE_STARTED=$!; exit 0; done; echo EZ_PAGE_NO_SCRIPT";
         pageStartedAt = Date.now();
         return run(script, 9000).then(function (out) {
@@ -45058,8 +45058,8 @@ window.APL_DEVICES = [
             "N=$(command -v node); if [ -z \"$N\" ]; then echo EZ_NO_NODE; exit 0; fi; " +
             "for r in " + ROOTS.join(" ") + "; do " +
             "  s=$r/background/ez-receiver-node.js; [ -r $s ] || continue; " +
-            "  $N $s --service $r/bridge/service.js --cfg /opt/usr/apps/APLMusalla/data/ezviz.json " +
-            "     --tokens " + ROOT_DIR + "/tokens.json --pair-request /opt/usr/apps/APLMusalla/data/ezviz-pair-request " +
+            "  $N $s --service $r/bridge/service.js --cfg /opt/usr/apps/APLMusalla/shared/ezviz.json " +
+            "     --tokens " + ROOT_DIR + "/tokens.json --pair-request /opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json " +
             "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
             "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
         rootStartedAt = Date.now();
