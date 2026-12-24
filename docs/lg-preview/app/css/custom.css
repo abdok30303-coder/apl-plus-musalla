@@ -2035,7 +2035,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .theme-light .hekam-featured__ref { color: #0a7a2f; }
 
 /* ===== v8.5.0: Standalone Detached Hekam Widget & Placement ===== */
-\.hekam-widget {
+.hekam-widget {
     position: fixed;
     z-index: 25;
     pointer-events: auto;
@@ -2093,7 +2093,7 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .hekam-widget--bottom-left  { bottom: 340px; left: 66px; max-width: 760px; text-align: right; }
 
 .hekam-w__inner { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-\.hekam-w__text {
+.hekam-w__text {
     /* v8.9.276: the original type size from 8.9.270 - 24px times the owner's own scale setting, and that is the
        FLOOR too: the type is never made smaller for a long wisdom. */
     --hekam-min: 24px;
