@@ -59,7 +59,7 @@ function signed(token, ts, nonce, body) {
 
 setTimeout(async function () {
     try {
-        check("the receiver starts under node", /EZ_RECV_OK/.test(log), log.slice(0, 300));
+        check("the receiver starts under node", /EZ_RECV port=\d+ listening=1/.test(log), log.slice(0, 300));
 
         var code = await req("GET", "/pair-code");
         check("it hands out the code on the screen", code.status === 200 && code.json.code === CODE, code.body);

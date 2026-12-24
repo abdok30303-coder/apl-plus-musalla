@@ -21,10 +21,12 @@ var block = SRC.slice(start, end);
 
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
 block = block
-    .replace('var EZ_CFG = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz.json";', 'var EZ_CFG = "' + dir + '/ezviz.json";')
-    .replace('var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";', 'var EZ_TOKENS = "' + dir + '/tokens.json";')
-    .replace('var EZ_IMG = "/tmp/apl-ez-cam.jpg";', 'var EZ_IMG = "' + dir + '/cam.jpg";')
-    .replace('var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request.json";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
+    .replace(/var EZ_CFG = "[^"]+";/, 'var EZ_CFG = "' + dir + '/ezviz.json";')
+    .replace(/var EZ_CFG_APP = "[^"]+";/, 'var EZ_CFG_APP = "' + dir + '/app/ezviz.json";')
+    .replace(/var EZ_TOKENS = "[^"]+";/, 'var EZ_TOKENS = "' + dir + '/tokens.json";')
+    .replace(/var EZ_TOKENS_OLD = "[^"]+";/, 'var EZ_TOKENS_OLD = "' + dir + '/tokens-old.json";')
+    .replace(/var EZ_PAIR_REQ = "[^"]+";/, 'var EZ_PAIR_REQ = "' + dir + '/pair-request";')
+    .replace(/var EZ_IMG = "[^"]+";/, 'var EZ_IMG = "' + dir + '/cam.jpg";');
 
 var posted = [];
 var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */
@@ -42,14 +44,24 @@ var ctx = {
     }
 };
 ctx.global = ctx;
-vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezSetMem=function(c){ezMemCfg=c;};", ctx);
-var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};", ctx);
+var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
 
 var PORT = 18831 + Math.floor(Math.random() * 200);
 var code = "123456";
-fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+writeCfg({
     enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000
-}));
+});
+
+/* The receiver now reads the app's own data folder first and the old path second, so a test
+   that means "the settings say X" writes both files. The fallback checks write one at a time. */
+function writeCfg(obj, only) {
+    var t = JSON.stringify(obj);
+    var paths = only === "old" ? [path.join(dir, "ezviz.json")]
+        : only === "app" ? [path.join(dir, "app", "ezviz.json")]
+        : [path.join(dir, "app", "ezviz.json"), path.join(dir, "ezviz.json")];
+    paths.forEach(function (f) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); });
+}
 
 let pass = 0, fail = 0;
 function check(name, cond, detail) {
@@ -126,14 +138,14 @@ function signed(token, body, ts, nonce) {
     var asked2 = await post("/pair-request", "");
     check("a second ask inside 10 s is refused", asked2.status === 429, asked2.status);
 
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+    writeCfg({
         enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() - 1000
-    }));
+    });
     var codeClosed = await get("/pair-code");
     check("a closed window hands out no code", codeClosed.status === 404, codeClosed.status);
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+    writeCfg({
         enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000
-    }));
+    });
 
     /* ---- the address it advertises is one a phone can reach ---- */
     var localIp = String(api.ezLocalIp() || "");
@@ -155,9 +167,9 @@ function signed(token, body, ts, nonce) {
 
     // a picture: the cooldown is off here, so this card is about the picture and nothing else
     var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]);
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+    writeCfg({
         enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
-    }));
+    });
     posted.length = 0;
     var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
     var pic = await post("/notify", body6, signed(token, body6));
@@ -172,7 +184,7 @@ function signed(token, body, ts, nonce) {
     check("a payload that is not a JPEG is not used as an icon", (posted[0] || "").indexOf("EZ_I=") < 0, (posted[0] || "").slice(0, 160));
 
     // switching the feature off closes the listener
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: false, port: PORT }));
+    writeCfg({ enabled: false, port: PORT });
     api.ezTick();
     await new Promise(r => setTimeout(r, 200));
     check("the listener stops when the setting is off", api.ezStatus().running === false, JSON.stringify(api.ezStatus()));
@@ -187,14 +199,15 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 300));
     check("the listener starts on the same call, without waiting for a tick", api.ezStatus().running === true && api.ezStatus().port === PORT2, JSON.stringify(api.ezStatus()));
     var onDisk = "";
-    try { onDisk = fs.readFileSync(path.join(dir, "ezviz.json"), "utf8"); } catch (e) { onDisk = ""; }
+    try { onDisk = fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8"); }
+    catch (e) { try { onDisk = fs.readFileSync(path.join(dir, "ezviz.json"), "utf8"); } catch (e2) { onDisk = ""; } }
     check("the file on disk is the new setting", onDisk.indexOf(String(PORT2)) > 0, onDisk);
     check("the bridge answers that route", /basePath === "\/ez-config"/.test(SRC) && /ezWriteCfg\(parsed\)/.test(SRC), "no /ez-config handler in service.js");
 
     /* The service runs as an ordinary user and cannot write /opt/usr/home/owner/APL (his 8.9.293
        log: EACCES). The settings that arrive over the message port must start the listener anyway. */
     api.ezStop();
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: false, port: PORT }));
+    writeCfg({ enabled: false, port: PORT });
     api.ezTick();
     await new Promise(r => setTimeout(r, 150));
     check("the listener is off before the settings arrive", api.ezStatus().running === false, JSON.stringify(api.ezStatus()));
@@ -203,10 +216,10 @@ function signed(token, body, ts, nonce) {
     api.ezTick();
     await new Promise(r => setTimeout(r, 300));
     check("settings held in memory start the listener without the file", api.ezStatus().running === true && api.ezStatus().port === PORT3, JSON.stringify(api.ezStatus()));
-    check("and the file on disk still says off", JSON.parse(fs.readFileSync(path.join(dir, "ezviz.json"), "utf8")).enabled === false, "");
+    check("and the file on disk still says off", JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")).enabled === false, "");
 
     /* A card that takes twenty seconds must not hold the answer: the phone gives up. */
-    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 }));
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 });
     api.ezSetMem({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 });
     api.ezTick();
     await new Promise(r => setTimeout(r, 200));
@@ -221,6 +234,48 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 2300));
     check("the card is drawn afterwards", posted.length > before, before + " -> " + posted.length);
     slowMs = 0;
+
+    /* A request that is too large is answered, not dropped: a killed socket is what the phone
+       shows as "unexpected end of stream", which says nothing about the real reason. */
+    var big = JSON.stringify({ camera: "door", text: "x".repeat(5 * 1024 * 1024) });
+    var bigRes = await post("/notify", big, signed(token, big));
+    check("a request that is too large is answered, not dropped", bigRes.status === 413 && /ok/.test(bigRes.body), bigRes.status + " " + bigRes.body.slice(0, 60));
+
+    /* A settings file that cannot be read must not turn into a closed connection. */
+    api.ezSetMem(null);
+    writeCfg({}, "old"); fs.writeFileSync(path.join(dir, "ezviz.json"), "{ this is not json");
+    try { fs.chmodSync(path.join(dir, "ezviz.json"), 0o000); } catch (e) {}
+    var bodyU = JSON.stringify({ camera: "door", text: "unreadable settings" });
+    var unreadable = await post("/notify", bodyU, signed(token, bodyU));
+    check("an unreadable settings file still gets an answer", unreadable.status >= 200 && unreadable.status < 500 && /^\{/.test(unreadable.body), unreadable.status + " " + unreadable.body.slice(0, 60));
+    try { fs.chmodSync(path.join(dir, "ezviz.json"), 0o644); } catch (e) {}
+
+    /* The new settings file is the app's own data folder; the old path is still read when the
+       new one is not there (his 8.9.296: the service gets EACCES on the old one). */
+    api.ezStop();
+    fs.mkdirSync(path.join(dir, "app"), { recursive: true });
+    writeCfg({ enabled: true, port: PORT + 11, hide: 8, cooldown: 0, image: false }, "old");
+    api.ezSetMem(null);
+    fs.rmSync(path.join(dir, "app", "ezviz.json"), { force: true });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 250));
+    check("the old settings path is still read when the new one is missing", api.ezStatus().port === PORT + 11, JSON.stringify(api.ezStatus()));
+    writeCfg({ enabled: true, port: PORT + 12, hide: 8, cooldown: 0, image: false }, "app");
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 250));
+    check("the app's own settings file wins when both exist", api.ezStatus().port === PORT + 12, JSON.stringify(api.ezStatus()));
+
+    /* His 8.9.296 log: the process aborted inside a request ("uv_close: Assertion
+       !uv__is_closing(handle) failed"), and the phone saw the socket die. A response is written
+       once, and a stop is safe to ask for twice. */
+    var calls = { head: 0, end: 0 };
+    var fake = { writeHead: function () { calls.head++; }, end: function () { calls.end++; } };
+    api.ezReply(fake, 200, { ok: true });
+    api.ezReply(fake, 500, { ok: false });
+    check("a second answer on the same request is refused", calls.head === 1 && calls.end === 1, JSON.stringify(calls));
+    var stoppedTwice = true;
+    try { api.ezStop(); api.ezStop(); api.ezStop(); } catch (e) { stoppedTwice = false; }
+    check("stopping the listener twice is safe", stoppedTwice, "");
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");

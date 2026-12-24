@@ -173,11 +173,11 @@
     function writeCfgDirect(json) {
         var enc = b64(String(json));
         if (!enc) return Promise.resolve("");
-        var js = "var fs=require('fs');var D=" + JSON.stringify(CFG_DIRS) + ",d='';" +
-                 "for(var i=0;i<D.length;i++){try{fs.mkdirSync(D[i],{recursive:true});fs.writeFileSync(D[i]+'/.p','1');fs.unlinkSync(D[i]+'/.p');d=D[i];break;}catch(e){}}" +
-                 "if(!d)d='/tmp/apl-ez-root';" +
-                 "fs.writeFileSync(d+'/ezviz.json',Buffer.from('" + enc + "','base64'));" +
-                 "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json')+' dir='+d);";
+        var js = "var fs=require('fs');var b=Buffer.from('" + enc + "','base64');" +
+                 "var ds=['/opt/usr/home/owner/apps_rw/APLMusalla','/opt/usr/home/owner/APL'];var w='';" +
+                 "for(var i=0;i<ds.length;i++){try{fs.mkdirSync(ds[i],{recursive:true});}catch(e){}" +
+                 "try{fs.writeFileSync(ds[i]+'/ezviz.json',b);fs.chmodSync(ds[i]+'/ezviz.json',420);w=ds[i];break;}catch(e2){}}" +
+                 "console.log('EZ_CFG_WROTE='+(w?w+'/ezviz.json':'0'));";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
         return rawVetro(transportCmd(transport || "direct", script), 45000).then(function (r) {
             if (r.timedOut) return "EZ_TIMEOUT after 45 s";
@@ -190,12 +190,10 @@
 
     /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
     function cfgState() {
-        var js = "var fs=require('fs');var D=" + JSON.stringify(CFG_DIRS) + ",p='';" +
-                 "for(var i=0;i<D.length;i++){if(fs.existsSync(D[i]+'/ezviz.json')){p=D[i]+'/ezviz.json';break;}}" +
-                 "if(!p)p=D[0]+'/ezviz.json';" +
-                 "try{var st=fs.statSync(p);var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);" +
-                 "console.log('EZ_CFG=1 size='+st.size+' uid='+st.uid+' gid='+st.gid+' enabled='+(j.enabled?1:0)+' port='+(j.port||0)+' head='+t.slice(0,60).replace(/\\s+/g,' '));" +
-                 "}catch(e){console.log('EZ_CFG=0 '+e.message);}";
+        var js = "var fs=require('fs');var ps=['/opt/usr/apps/APLMusalla/data/ezviz.json','/opt/usr/home/owner/APL/ezviz.json'];" +
+                 "for(var i=0;i<ps.length;i++){var p=ps[i];try{var st=fs.statSync(p);var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);" +
+                 "console.log('EZ_CFG=1 path='+p+' size='+st.size+' uid='+st.uid+' gid='+st.gid+' enabled='+(j.enabled?1:0)+' port='+(j.port||0)+' head='+t.slice(0,60).replace(/\\s+/g,' '));break;" +
+                 "}catch(e){if(i===ps.length-1)console.log('EZ_CFG=0 '+e.message);}}";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
         return tryTransport(transport || "direct", script, 15000);
     }
@@ -337,8 +335,15 @@
        raw error are only worth showing when the service refused the card. */
     var QUIET = { EZ_TITLE_LEN: 1, EZ_MSG_LEN: 1, EZ_ROUTE: 1, EZ_ERROR: 1, EZ_WAIT: 1, EZ_TRY: 1, EZ_SCRIPT: 1, EZ_BUNDLE_SMACK: 1, EZ_PKG: 1, EZ_APP: 1, EZ_HIDE: 1, EZ_SOUND: 1, EZ_VIB: 1 };
     /* ---- the feature's own settings: the launcher writes them for the bridge ---- */
-    var CFG_DIRS = ["/opt/usr/home/owner/apps_rw/APLMusalla", "/opt/usr/apps/APLMusalla/shared", "/tmp/apl-ez-root"];
-    var CFG_PATH = CFG_DIRS[0] + "/ezviz.json";
+    /* The bridge service is not allowed to write under /opt/usr/home/owner/APL (it runs as an
+       ordinary user), so the settings live in the app's own data folder. The old path is still
+       written and still read, so a screen that already has one keeps working. */
+    var DATA_DIR = "/opt/usr/home/owner/apps_rw/APLMusalla";
+    var DATA_DIR_OLD = "/opt/usr/home/owner/APL";
+    var CFG_PATH = DATA_DIR + "/ezviz.json";
+    var CFG_PATH_OLD = DATA_DIR_OLD + "/ezviz.json";
+    var TOKENS_PATH = DATA_DIR + "/ezviz-tokens.json";
+    var PID_FILE = DATA_DIR + "/ez-receiver.pid";
     var lastCfgJson = "";
 
     function prefBool(k) { return !!sys.pref(k); }
@@ -383,8 +388,10 @@
                 })
             : Promise.reject(new Error("no bridge"));
         return viaPort.catch(function () {
-            var script = "for d in " + CFG_DIRS.join(" ") + "; do mkdir -p $d 2>/dev/null; " +
-                         "echo " + b64(json) + " | base64 -d > $d/ezviz.json 2>/dev/null && chmod 644 $d/ezviz.json && echo EZ_CFG_OK && break; done";
+            var script = "d=" + DATA_DIR + "; o=" + DATA_DIR_OLD + "; " +
+                         "mkdir -p $d 2>/dev/null; mkdir -p $o 2>/dev/null; " +
+                         "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK; " +
+                         "echo " + b64(json) + " | base64 -d > $o/ezviz.json 2>/dev/null; chmod 644 $o/ezviz.json 2>/dev/null";
             return run(script).then(function (out) {
                 if (out.indexOf("EZ_CFG_OK") < 0) throw new Error(out.slice(0, 200) || "config not written");
                 lastCfgJson = json;
@@ -395,10 +402,14 @@
     /* The phone can ask the screen to show its pairing numbers: the bridge writes one small
        file, this reads it, opens the pairing window and shows the code. The file is deleted as
        soon as it is used, so one ask shows one window. */
+    var PAIR_REQ = DATA_DIR + "/ezviz-pair-request";
+    var PAIR_REQ_OLD = DATA_DIR_OLD + "/ezviz-pair-request";
     var lastPairAsk = "";
     function checkPairAsk() {
-        var script = "for d in " + CFG_DIRS.join(" ") + "; do f=$d/ezviz-pair-request.json; " +
-            "[ -r $f ] && cat $f 2>/dev/null && rm -f $f 2>/dev/null && break; done";
+        /* The new file first; the old one still counts, so a receiver from an older build
+           can still ask for the pairing window. */
+        var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
+                     "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
         return run(script, 8000).then(function (out) {
             var stamp = String(out || "").trim();
             if (!/^\d{10,}$/.test(stamp) || stamp === lastPairAsk) return false;
@@ -611,34 +622,20 @@
         });
     }
 
-    /* One receiver at a time. On this screen the shell has no grep and pkill is not there, so
-       node does the work: the pid file first, then every process whose command line names a
-       receiver. Without this the launcher left a new node behind on every attempt - more than
-       thirty of them - and each one fought the others for the port. */
-    function killScript() {
-        var js = "var fs=require('fs');function k(p){try{process.kill(p,'SIGKILL');}catch(e){}}" +
-            "try{k(parseInt(fs.readFileSync('" + ROOT_DIR + "/ez-receiver.pid','utf8'),10));}catch(e0){}" +
-            "try{fs.readdirSync('/proc').forEach(function(x){if(!/^[0-9]+$/.test(x))return;var q=+x;if(q===process.pid)return;" +
-            "try{var c=fs.readFileSync('/proc/'+x+'/cmdline','utf8');" +
-            "if(c.indexOf('ez-receiver-node.js')>=0||c.indexOf('ez-page-receiver.py')>=0)k(q);}catch(e1){}});}catch(e2){}" +
-            "console.log('EZ_KILLED');";
-        return "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); " +
-            "if [ -n \"$N\" ]; then $N -e " + shellQuote(js) + " 2>&1; " +
-            "else pkill -f ez-receiver-node.js 2>/dev/null; pkill -f ez-page-receiver.py 2>/dev/null; fi; sleep 1";
-    }
-
     function pageStart() {
         var port = prefNum("ezvizPort", 8931);
         var roots = ROOTS.join(",");
+        var cfgPath = CFG_PATH;
         var script = "d=" + PAGE_DIR + "; mkdir -p $d 2>/dev/null; " +
             "P=$(command -v python3 || command -v python) ; " +
             "if [ -z \"$P\" ]; then echo EZ_PAGE_NO_PYTHON; exit 0; fi; " +
             "for r in " + ROOTS.join(" ") + "; do " +
             "  s=$r/background/ez-page-receiver.py; [ -r $s ] || continue; " +
-            "  $P $s --port " + port + " --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
+            "  $P $s --port " + port + " --cfg " + cfgPath + " --tokens " + PAGE_DIR + "/tokens.json " +
+            "     --pair-request " + PAIR_REQ + " --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
             "  echo EZ_PAGE_STARTED=$!; exit 0; done; echo EZ_PAGE_NO_SCRIPT";
         pageStartedAt = Date.now();
-        return run(killScript(), 20000).then(function () { return run(script, 9000); }).then(function (out) {
+        return run(script, 9000).then(function (out) {
             var m = /EZ_PAGE_STARTED=(\d+)/.exec(String(out || ""));
             pageWhy = m ? "" : String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer";
             return !!m;
@@ -653,30 +650,37 @@
        same logic (app/background/ez-receiver-node.js lifts the block out of bridge/service.js). */
     var ROOT_DIR = "/tmp/apl-ez-root", receiverMode = "", rootStartedAt = 0, lastWhy = "";
 
-    function startRoot() {
+    function startRoot(force) {
         var port = prefNum("ezvizPort", 8931);
+        /* His 8.9.296 report: dozens of receivers alive at once, one holding the port and the
+           rest half-dead, so the phone kept landing on a process that never answered. One
+           receiver, one pid file, and never a second start while the first is alive. */
+        if (!force && Date.now() - rootStartedAt < 60000) return Promise.resolve(false);
         var script = "d=" + ROOT_DIR + "; mkdir -p $d 2>/dev/null; " +
+            "D=" + DATA_DIR + "; mkdir -p $D 2>/dev/null; " +
+            "P=$(cat " + PID_FILE + " 2>/dev/null); " +
+            "if [ -n \"$P\" ] && [ -d /proc/$P ]; then echo EZ_ALREADY=$P; exit 0; fi; " +
             "N=$(command -v node); if [ -z \"$N\" ]; then echo EZ_NO_NODE; exit 0; fi; " +
             "for r in " + ROOTS.join(" ") + "; do " +
             "  s=$r/background/ez-receiver-node.js; [ -r $s ] || continue; " +
-            "  $N $s --service $r/bridge/service.js " +
+            "  $N $s --service $r/bridge/service.js --cfg " + CFG_PATH + " " +
+            "     --tokens " + TOKENS_PATH + " --pair-request " + PAIR_REQ + " --pid " + PID_FILE + " " +
             "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
             "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
         rootStartedAt = Date.now();
         /* The bridge said "no settings file": write it through node first, so the receiver this
-           process starts has something to read. Kill the old one first, always. */
-        return run(killScript(), 20000).then(function () {
-            return writeCfgDirect(JSON.stringify(settings()));
-        }).then(function () {
+           process starts has something to read. */
+        return writeCfgDirect(JSON.stringify(settings())).then(function () {
             var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
             return rawVetro(cmd, 45000).then(function (r) {
                 return r.timedOut ? "" : (r.out || "");
             });
         }).then(function (direct) {
+            if (/EZ_ALREADY=(\d+)/.test(String(direct || ""))) return direct;
             if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
             return run(script, 9000);
         }).then(function (out) {
-            var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || ""));
+            var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || "")) || /EZ_ALREADY=(\d+)/.exec(String(out || ""));
             lastWhy = m ? "" : (String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer");
             if (!m) return false;
             /* three seconds for node to bind, then ask the port itself */
@@ -688,7 +692,12 @@
 
     /* Stops the process this page started. The service is Tizen's business, not ours. */
     function stopStarted() {
-        return run(killScript(), 20000)
+        /* The pid file first: pkill is not on this screen, and a receiver that is not stopped
+           here is a receiver that keeps the port (his 8.9.296: dozens of them). */
+        var script = "P=$(cat " + PID_FILE + " 2>/dev/null); " +
+                     "if [ -n \"$P\" ]; then kill $P 2>/dev/null; rm -f " + PID_FILE + "; fi; " +
+                     "pkill -f ez-receiver-node.js 2>/dev/null; pkill -f ez-page-receiver.py 2>/dev/null; echo EZ_STOPPED";
+        return run(script, 6000)
             .then(function () { receiverMode = ""; return true; }, function () { return false; });
     }
 

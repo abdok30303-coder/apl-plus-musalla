@@ -90,7 +90,17 @@ setTimeout(async function () {
         var okHeaders = { "Authorization": "Bearer " + token, "X-EZ-TS": ts, "X-EZ-NONCE": nonce, "X-EZ-SIG": signed(token, ts, nonce, body) };
         var sent = await req("POST", "/notify", body, okHeaders);
         check("a signed request posts the card", sent.status === 200 && sent.json.ok === true, sent.body);
-        check("the card script returned an id", String(sent.json.id) === "42", sent.body);
+        /* The phone is answered before the card is drawn (drawing takes seconds and the phone
+           gave up waiting). The reply says "taken"; the result is on /page-status. */
+        check("the phone is answered before the card is drawn", sent.json.accepted === true, sent.body);
+        var status1 = { json: {}, body: "" };
+        for (var i = 0; i < 30; i++) {
+            status1 = await req("GET", "/page-status", "");
+            if (status1.json && status1.json.count >= 1) break;
+            await new Promise(r => setTimeout(r, 100));
+        }
+        check("the card is drawn after the answer, and the result is on /page-status",
+            status1.json && status1.json.count >= 1 && status1.json.last && status1.json.last.ok === true, status1.body);
 
         var replay = await req("POST", "/notify", body, okHeaders);
         check("the same nonce cannot be used twice", replay.status === 403 && replay.json.why === "replay", replay.body);
@@ -122,6 +132,20 @@ setTimeout(async function () {
         var n6 = crypto.randomBytes(8).toString("hex"), ts6 = String(Math.floor(Date.now() / 1000));
         var off = await req("POST", "/notify", b4, { "Authorization": "Bearer " + token, "X-EZ-TS": ts6, "X-EZ-NONCE": n6, "X-EZ-SIG": signed(token, ts6, n6, b4) });
         check("with the feature off nothing is posted", off.status === 403, off.body);
+
+        /* His 8.9.295 report: the phone showed "unexpected end of stream" - the server closed the
+           connection. Nothing here may ever do that: every path answers JSON. */
+        writeCfg({ enabled: true, cooldown: 0 });
+        var huge = JSON.stringify({ camera: "door", text: "x".repeat(5 * 1024 * 1024) });
+        var n7 = crypto.randomBytes(8).toString("hex"), ts7 = String(Math.floor(Date.now() / 1000));
+        var big = await req("POST", "/notify", huge, { "Authorization": "Bearer " + token, "X-EZ-TS": ts7, "X-EZ-NONCE": n7, "X-EZ-SIG": signed(token, ts7, n7, huge) });
+        check("a request that is too large is answered, not dropped", big.status === 413 && big.json && big.json.ok === false, big.status + " " + big.body.slice(0, 40));
+
+        fs.writeFileSync(cfg, "{ not json at all");
+        var b5 = JSON.stringify({ camera: "door", text: "unreadable settings" });
+        var n8 = crypto.randomBytes(8).toString("hex"), ts8 = String(Math.floor(Date.now() / 1000));
+        var unread = await req("POST", "/notify", b5, { "Authorization": "Bearer " + token, "X-EZ-TS": ts8, "X-EZ-NONCE": n8, "X-EZ-SIG": signed(token, ts8, n8, b5) });
+        check("an unreadable settings file still gets an answer", unread.status >= 200 && unread.status < 500 && unread.json && typeof unread.json.ok === "boolean", unread.status + " " + unread.body.slice(0, 40));
 
         var st = await req("GET", "/page-status");
         check("the launcher can read its own state", st.status === 200 && st.json.page === true, st.body);

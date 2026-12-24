@@ -24,13 +24,14 @@ import hmac
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-MAX_BODY = 262144
+MAX_BODY = 4194304   # a phone photo, base64: a picture must never be the reason a card fails
 SEEN = {}
 LOCK = threading.Lock()
 STATE = {"last": 0, "suppressed": 0, "count": 0, "pairAsked": 0, "result": {"at": 0, "ok": False, "note": ""}}
@@ -56,12 +57,17 @@ def note(ok, text):
     STATE["result"] = {"at": int(time.time() * 1000), "ok": bool(ok), "note": str(text)[:200]}
 
 
+CFG_FALLBACK = ("/opt/usr/apps/APLMusalla/data/ezviz.json", "/opt/usr/home/owner/APL/ezviz.json")
+
+
 def read_cfg():
-    try:
-        with open(CFG, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return None
+    for path in (CFG,) + CFG_FALLBACK:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            continue
+    return None
 
 
 def read_tokens():
@@ -130,6 +136,9 @@ class Handler(BaseHTTPRequestHandler):
         pass   # nothing is written to the internet, and nothing is logged here
 
     def reply(self, code, obj):
+        if getattr(self, "_replied", False):
+            return          # one answer per request, always
+        self._replied = True
         body = json.dumps(obj or {}).encode()
         try:
             self.send_response(code)
@@ -143,13 +152,20 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
     def body(self):
+        # Read the whole request before answering. A body left unread is a socket the phone is
+        # still writing into, and that shows up on the phone as "unexpected end of stream".
         try:
             length = int(self.headers.get("Content-Length") or 0)
         except Exception:
             length = 0
-        if length <= 0 or length > MAX_BODY:
+        if length <= 0:
             return ""
-        return self.rfile.read(length).decode("utf-8", "replace")
+        self._over = length > MAX_BODY
+        try:
+            raw = self.rfile.read(min(length, MAX_BODY))
+        except Exception:
+            return ""
+        return raw.decode("utf-8", "replace")
 
     def do_GET(self):
         path = str(self.path or "").split("?")[0]
@@ -170,8 +186,20 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, {"ok": False})
 
     def do_POST(self):
+        # Whatever happens in here, the phone gets an answer: an exception escaping this method
+        # closes the connection with no reply, which the phone reports as a broken stream.
+        try:
+            self._handle_post()
+        except Exception as e:
+            note(False, "handler error: %s" % e)
+            self.reply(500, {"ok": False, "why": "handler error"})
+
+    def _handle_post(self):
         path = str(self.path or "").split("?")[0]
         body = self.body()
+        if getattr(self, "_over", False):
+            self.reply(413, {"ok": False, "why": "too large"})
+            return
         if path == "/pair-request":
             now = int(time.time() * 1000)
             if now - STATE["pairAsked"] < 10000:
@@ -278,20 +306,56 @@ class Handler(BaseHTTPRequestHandler):
                             f.write(raw)
                 except Exception:
                     icon = ""
-            ok, detail = post_card(title, message or text, icon, cfg.get("hide") or 10)
+            # Answer the phone first: drawing the card takes seconds, and a request that waits
+            # for the screen is a request that times out. The result goes to /page-status.
+            self.reply(200, {"ok": True, "accepted": True, "merged": False})
+            try:
+                ok, detail = post_card(title, message or text, icon, cfg.get("hide") or 10)
+            except Exception as e:
+                ok, detail = False, str(e)
             if ok:
                 STATE["last"] = now
                 STATE["suppressed"] = 0
                 STATE["count"] += 1
-                self.reply(200, {"ok": True, "id": detail, "merged": False})
-            else:
-                self.reply(502, {"ok": False, "why": clean(detail, 120)})
             return
 
         self.reply(404, {"ok": False})
 
 
+def kill_siblings():
+    """One page receiver, never a pile of them: his TV had dozens of node receivers alive at
+    once, one holding the port and the rest half-dead, and the phone kept landing on a dead
+    one ("unexpected end of stream"). The same rule here."""
+    me, ppid, killed = os.getpid(), os.getppid(), []
+    try:
+        names = os.listdir("/proc")
+    except Exception:
+        return
+    for name in names:
+        if not name.isdigit():
+            continue
+        pid = int(name)
+        if pid == me or pid == ppid:
+            continue
+        try:
+            with open("/proc/%s/cmdline" % name, "rb") as f:
+                cmd = f.read().replace(b"\x00", b" ").decode("utf-8", "replace")
+        except Exception:
+            continue
+        if "ez-page-receiver.py" not in cmd:
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+            killed.append(pid)
+        except Exception:
+            pass
+    if killed:
+        print("EZ_PAGE_STOPPED_OLD %s" % killed, flush=True)
+        time.sleep(0.4)
+
+
 def main():
+    kill_siblings()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
     print("EZ_PAGE_OK port=%d" % PORT, flush=True)

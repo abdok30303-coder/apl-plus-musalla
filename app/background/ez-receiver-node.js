@@ -27,10 +27,11 @@ function arg(name, fallback) {
 }
 
 var SERVICE = arg("service", "");
-var CFG = arg("cfg", "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz.json");
+var CFG = arg("cfg", "/opt/usr/apps/APLMusalla/data/ezviz.json");
 var TOKENS = arg("tokens", "/tmp/apl-ez-root/tokens.json");
-var PAIR_REQ = arg("pair-request", "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request.json");
+var PAIR_REQ = arg("pair-request", "/opt/usr/apps/APLMusalla/data/ezviz-pair-request");
 var ROOTS = arg("roots", "").split(",").filter(function (r) { return r; });
+var PIDFILE = arg("pid", "");
 
 if (!SERVICE || !fs.existsSync(SERVICE)) {
     console.log("EZ_RECV_NO_SERVICE " + SERVICE);
@@ -46,9 +47,13 @@ if (start < 0 || end <= start) {
 }
 
 var block = SRC.slice(start, end)
-    .replace('var EZ_CFG = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz.json";', 'var EZ_CFG = "' + CFG + '";')
-    .replace('var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";', 'var EZ_TOKENS = "' + TOKENS + '";')
-    .replace('var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request.json";', 'var EZ_PAIR_REQ = "' + PAIR_REQ + '";');
+    /* Matched by variable name: these paths move, and a test that silently stops redirecting
+       them is a test that reads the real folder. */
+    .replace(/var EZ_CFG = "[^"]+";/, 'var EZ_CFG = "' + CFG + '";')
+    .replace(/var EZ_CFG_APP = "[^"]+";/, 'var EZ_CFG_APP = "' + CFG + '";')
+    .replace(/var EZ_TOKENS = "[^"]+";/, 'var EZ_TOKENS = "' + TOKENS + '";')
+    .replace(/var EZ_TOKENS_OLD = "[^"]+";/, 'var EZ_TOKENS_OLD = "' + TOKENS + '";')
+    .replace(/var EZ_PAIR_REQ = "[^"]+";/, 'var EZ_PAIR_REQ = "' + PAIR_REQ + '";');
 
 var ctx = {
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
@@ -70,41 +75,95 @@ var ctx = {
 ctx.global = ctx;
 vm.runInNewContext(block + "\n;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezStop=ezStop;this.ezWriteCfg=ezWriteCfg;this.ezReadCfg=ezReadCfg;", ctx);
 
+/* One receiver, never a pile of them. His TV had dozens of these alive at once (all children of
+   the launcher, 20:10 to 20:29): one held port 8931 and the rest sat there half-dead, so the
+   phone kept landing on a process that never answered - which it reports as "unexpected end of
+   stream". Every start stops the ones already running before it takes the port. */
+function killSiblings() {
+    var mine = process.pid, ppid = process.ppid, victims = [];
+    try {
+        fs.readdirSync("/proc").forEach(function (d) {
+            if (!/^[0-9]+$/.test(d)) return;
+            var pid = parseInt(d, 10);
+            if (pid === mine || pid === ppid) return;
+            var cmd = "";
+            try { cmd = fs.readFileSync("/proc/" + d + "/cmdline", "utf8").replace(/\u0000/g, " "); } catch (e) { return; }
+            if (cmd.indexOf("ez-receiver-node.js") < 0) return;
+            try { process.kill(pid, "SIGTERM"); victims.push(pid); } catch (e2) {}
+        });
+    } catch (e3) {}
+    if (victims.length) console.log("EZ_RECV_STOPPED_OLD " + victims.join(","));
+    return victims;
+}
+
+function writePid() {
+    if (!PIDFILE) return;
+    try {
+        fs.mkdirSync(PIDFILE.replace(/\/[^\/]+$/, ""), { recursive: true });
+        fs.writeFileSync(PIDFILE, String(process.pid));
+    } catch (e) {}
+}
+
 /* The settings file is the launcher's; if it is not there yet, wait for it rather than guessing. */
 function tick() {
     try { ctx.ezTick(); } catch (e) { }
 }
 
-/* One receiver only: the launcher kills the previous one before it starts this, and the pid
-   file is the second half of that contract - written here, read there, removed on the way out. */
-var PIDF = "/tmp/apl-ez-root/ez-receiver.pid";
-try { fs.mkdirSync("/tmp/apl-ez-root", { recursive: true }); } catch (eP) {}
-try { fs.writeFileSync(PIDF, String(process.pid)); } catch (eP2) {}
+killSiblings();
+writePid();
 
-tick();
+/* One line when the state changes, not a line every two seconds: his log had this same line
+   150+ times and a weak TV pays for every write. */
+var said = "";
+function report(st) {
+    var now = "port=" + (st.port || 0) + " listening=" + (st.listening ? 1 : 0) + (st.bindError ? " bind=" + st.bindError : "");
+    if (now !== said) { said = now; console.log("EZ_RECV " + now); }
+}
+function boot() {
+    tick();
+    var st = ctx.ezStatus();
+    report(st);
+    return st;
+}
+
+boot();
+/* A receiver that could not take the port is not a receiver: it must go, not sit there and
+   swallow the phone's requests. The bind settles a moment after listen(), so watch it rather
+   than reading the status once. The process it replaced may still be closing, so a busy port is
+   retried twice before giving up. */
+var busyTries = 0;
+(function settle(until) {
+    var st = ctx.ezStatus();
+    report(st);                                     // the bind settles a moment after listen()
+    if (st.listening) return;                       // this one is the receiver
+    if (st.bindError) {
+        if (/EADDRINUSE/.test(String(st.bindError)) && busyTries < 2) {
+            busyTries++;
+            setTimeout(function () { boot(); }, 900);
+        } else {
+            console.log("EZ_RECV_PORT_BUSY exit bind=" + st.bindError);
+            process.exit(0);
+        }
+    }
+    if (Date.now() > until) return;
+    setTimeout(function () { settle(until); }, 250);
+})(Date.now() + 6000);
+
 /* Two seconds, not fifteen: this process is ours, and switching the feature off must
    close the socket while the owner is still on that row. */
-var timer = setInterval(tick, 2000);
-var st = ctx.ezStatus();
-console.log("EZ_RECV_OK port=" + (st.port || 0) + " running=" + (st.running ? 1 : 0));
-
-/* The port is already held: another receiver is alive (or the old one has not let go yet).
-   This process has nothing to do - it exits instead of sitting there for hours. */
-setTimeout(function () {
-    var s2 = ctx.ezStatus();
-    var note = String((s2.last && s2.last.note) || "");
-    if (!s2.running && /EADDRINUSE|already in use|could not listen|listener error/i.test(note)) {
-        console.log("EZ_RECV_GONE " + (s2.why || "") + " " + note);
-        bye();
-    }
-}, 3000);
+var timer = setInterval(function () {
+    try { boot(); } catch (e) { console.log("EZ_RECV_TICK_ERR " + String(e && e.message || e)); }
+}, 2000);
 
 function bye() {
     try { clearInterval(timer); } catch (e) { }
-    try { if (String(fs.readFileSync(PIDF, "utf8")).trim() === String(process.pid)) fs.unlinkSync(PIDF); } catch (eP3) { }
     try { ctx.ezStop(); } catch (e) { }
+    try { if (PIDFILE && fs.readFileSync(PIDFILE, "utf8").trim() === String(process.pid)) fs.unlinkSync(PIDFILE); } catch (e2) { }
     process.exit(0);
 }
 process.on("SIGTERM", bye);
 process.on("SIGINT", bye);
-process.on("uncaughtException", function () { /* the tick is the loop; one bad read must not kill it */ });
+/* The tick is the loop: one bad read, one bad request, one rejected promise must be logged and
+   survived, never allowed to abort the process mid-request. */
+process.on("uncaughtException", function (e) { console.log("EZ_RECV_UNCAUGHT " + String(e && e.stack || e).slice(0, 400)); });
+process.on("unhandledRejection", function (e) { console.log("EZ_RECV_UNHANDLED " + String(e && e.stack || e).slice(0, 400)); });

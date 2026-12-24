@@ -20,7 +20,7 @@ if (!hasFeature) {
 }
 
 /* 1) the bind: 0.0.0.0, never loopback */
-assert.ok(/ezServer\.listen\(port, "0\.0\.0\.0"/.test(svc), "the receiver listens on 0.0.0.0 (every interface), not on loopback");
+assert.ok(/\w+\.listen\(port, "0\.0\.0\.0"/.test(svc), "the receiver listens on 0.0.0.0 (every interface), not on loopback");
 var listenLines = svc.split(/\r?\n/).filter(function (l) { return /\.listen\(/.test(l) && /ez|8931|port/.test(l); });
 listenLines.forEach(function (l) {
     assert.ok(!/["'](127\.0\.0\.1|localhost)["']/.test(l), "no EZVIZ listen on loopback: " + l.trim().slice(0, 90));
