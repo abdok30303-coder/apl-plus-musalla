@@ -535,7 +535,8 @@ function handleMessage(data, reply, preferPlain) {
             daemonState: daemonState,
             errors: lastErrors,
             denied: denied,
-            errorLog: errorLog
+            errorLog: errorLog,
+            ezviz: (typeof ezStatus === 'function' ? ezStatus() : null)
         }), reply, preferPlain);
         return;
     }
@@ -835,8 +836,363 @@ function openPorts() {
     }
 }
 
+
+/* ============================================================================
+   EZVIZ camera alerts — the local receiver.
+
+   A small HTTP server on the home network only: the phone posts one motion
+   notification, the TV draws it with its own notification service (the card that
+   appears over any app). Off unless the launcher's settings switch is on.
+
+   Security, in order of what a request must pass:
+     - a paired token (issued once, when the 6-digit code shown on the TV matches),
+     - a timestamp inside ±60 s,
+     - a nonce never seen before (kept 5 minutes),
+     - HMAC-SHA256 over "ts.nonce.body" with that token,
+     - a cooldown, so a burst cannot flood the screen.
+   Nothing is written to the internet, no cloud is used, and the notifications are
+   never logged: only counts and the last result are kept, for the settings screen.
+
+   The config file is written by the launcher as root
+   (/opt/usr/home/owner/APL/ezviz.json): enabled, port, hide, cooldown, image,
+   code, codeExp. It is re-read every 15 s, so switching the feature on or off in
+   the launcher takes effect without restarting the service.
+   ============================================================================ */
+var crypto = require("crypto");
+var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";
+var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";
+var EZ_IMG = "/tmp/apl-ez-cam.jpg";
+var EZ_PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";
+var EZ_MAX_BODY = 262144;                 // 256 KB: a 60 KB picture plus room for the text
+var ezServer = null, ezCfg = null, ezPort = 0, ezTimer = null;
+var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0;
+var ezLastResult = { at: 0, ok: false, note: "" };
+var ezCount = 0;
+
+function ezNote(ok, note) {
+    ezLastResult = { at: Date.now(), ok: !!ok, note: String(note || "").slice(0, 200) };
+    try {
+        var last = errorLog[errorLog.length - 1];
+        if (!(last && last.k === "ezviz" && last.m === ezLastResult.note)) noteBridgeError("ezviz", new Error(ezLastResult.note));
+    } catch (e) {}
+}
+function ezReadCfg() {
+    try { return JSON.parse(fs.readFileSync(EZ_CFG, "utf8")); } catch (e) { return null; }
+}
+function ezReadTokens() {
+    try {
+        var t = JSON.parse(fs.readFileSync(EZ_TOKENS, "utf8"));
+        return Array.isArray(t) ? t.filter(function (x) { return x && /^[a-f0-9]{48}$/.test(String(x.token)); }) : [];
+    } catch (e) { return []; }
+}
+function ezWriteTokens(list) {
+    try {
+        var dir = EZ_TOKENS.replace(/\/[^\/]+$/, "");
+        try { fs.mkdirSync(dir, { recursive: true }); } catch (e0) {}
+        fs.writeFileSync(EZ_TOKENS, JSON.stringify(list.slice(-5)));
+    } catch (e) {}
+}
+function ezReply(res, code, obj) {
+    var body = JSON.stringify(obj || {});
+    try {
+        res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+        res.end(body);
+    } catch (e) {}
+}
+function ezSig(token, ts, nonce, body) {
+    return crypto.createHmac("sha256", token).update(ts + "." + nonce + "." + body).digest("hex");
+}
+function ezSame(a, b) {
+    a = String(a); b = String(b);
+    if (a.length !== b.length) return false;
+    try { return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b)); } catch (e) { return false; }
+}
+function ezClean(s, max) {
+    return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/* Posts one card through the same awk script the test row uses, so there is one code path. */
+function ezPost(title, message, iconPath, hide, done) {
+    var roots = packageRoots();
+    var env = "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
+              " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
+              " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_DIR=$r " +
+              (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
+    var cmd = "for r in " + roots.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
+              env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
+    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 20000, function (err, status, text) {
+        var out = String(text || "");
+        var m = /EZ_ID=(\d+)/.exec(out);
+        if (err || status !== 200 || !m) {
+            ezNote(false, "post failed: " + (err ? String(err.message || err) : out.replace(/\s+/g, " ").slice(0, 160)));
+            done(false, out);
+            return;
+        }
+        ezNote(true, "posted " + m[1]);
+        done(true, m[1]);
+    });
+}
+
+function ezHandle(req, res) {
+    /* GET /pair-code is the one read the phone needs: while the launcher has a pairing window
+       open, it says the code and the port, so the phone pairs with no typing at all. Outside
+       that window it answers 404 and nothing is exposed. */
+    if (req.method === "GET") {
+        var urlG = String(req.url || "").split("?")[0];
+        if (urlG === "/pair-code") {
+            var cfgG = ezReadCfg() || {}, nowG = Date.now();
+            if (!cfgG.code || !(cfgG.codeExp > nowG)) { ezReply(res, 404, { ok: false }); return; }
+            ezReply(res, 200, {
+                ok: true, code: String(cfgG.code), port: parseInt(cfgG.port, 10) || 8931,
+                name: String(cfgG.name || "Salah Launcher"), expires: cfgG.codeExp
+            });
+            return;
+        }
+        ezReply(res, 404, { ok: false });
+        return;
+    }
+    if (req.method === "POST" && String(req.url || "").split("?")[0] === "/pair-request") {
+        /* The phone asks the screen to show its pairing numbers. Nothing is generated here:
+           the launcher reads this request and opens its own pairing window, so the code is
+           always the one the owner can read on the TV. Rate-limited: one request per 10 s. */
+        var nowR = Date.now();
+        if (nowR - ezPairAsked < 10000) { ezReply(res, 429, { ok: false, why: "too soon" }); return; }
+        ezPairAsked = nowR;
+        try {
+            fs.writeFileSync(EZ_PAIR_REQ, String(nowR));
+            ezNote(true, "pairing asked from the phone");
+            ezReply(res, 200, { ok: true });
+        } catch (e) {
+            ezNote(false, "pairing request not written: " + String(e && e.message || e));
+            ezReply(res, 500, { ok: false });
+        }
+        return;
+    }
+    if (req.method !== "POST") { ezReply(res, 404, { ok: false }); return; }
+    var chunks = [], size = 0, over = false;
+    req.on("data", function (c) {
+        size += c.length;
+        if (size > EZ_MAX_BODY) { over = true; try { req.destroy(); } catch (e) {} return; }
+        chunks.push(c);
+    });
+    req.on("end", function () {
+        if (over) return;
+        var body = Buffer.concat(chunks).toString("utf8"), now = Date.now(), url = String(req.url || "").split("?")[0];
+
+        /* ---- pairing: the 6-digit code from the TV screen, once ---- */
+        if (url === "/pair") {
+            var p;
+            try { p = JSON.parse(body); } catch (e) { ezReply(res, 400, { ok: false }); return; }
+            var cfg = ezReadCfg() || {};
+            var code = ezClean(p && p.code, 6);
+            if (!cfg.code || !(cfg.codeExp > now) || !ezSame(code, cfg.code)) {
+                ezNote(false, "pair refused: wrong or expired code");
+                ezReply(res, 403, { ok: false });
+                return;
+            }
+            var token = crypto.randomBytes(24).toString("hex");
+            var list = ezReadTokens();
+            list.push({ token: token, name: ezClean(p && p.name, 40) || "phone", at: now });
+            ezWriteTokens(list);
+            ezNote(true, "paired " + (ezClean(p && p.name, 40) || "phone"));
+            ezReply(res, 200, { ok: true, token: token });
+            return;
+        }
+
+        /* ---- one notification ---- */
+        if (url !== "/notify") { ezReply(res, 404, { ok: false }); return; }
+        var auth = String(req.headers["authorization"] || "");
+        var token = /^Bearer ([a-f0-9]{48})$/.exec(auth) ? auth.slice(7) : "";
+        var ts = String(req.headers["x-ez-ts"] || ""), nonce = String(req.headers["x-ez-nonce"] || ""), sig = String(req.headers["x-ez-sig"] || "");
+        var known = ezReadTokens().some(function (x) { return x.token === token; });
+        if (!token || !known || !/^\d{1,12}$/.test(ts) || !/^[A-Za-z0-9]{8,64}$/.test(nonce)) {
+            ezNote(false, "refused: no valid token");
+            ezReply(res, 403, { ok: false });
+            return;
+        }
+        if (Math.abs(now - parseInt(ts, 10) * 1000) > 60000) {
+            ezNote(false, "refused: timestamp outside 60 s");
+            ezReply(res, 403, { ok: false, why: "clock" });
+            return;
+        }
+        if (ezNonces[nonce]) { ezNote(false, "refused: replayed request"); ezReply(res, 403, { ok: false }); return; }
+        if (!ezSame(sig, ezSig(token, ts, nonce, body))) { ezNote(false, "refused: bad signature"); ezReply(res, 403, { ok: false }); return; }
+        ezNonces[nonce] = now;
+        if (++ezSeen % 50 === 0) {
+            Object.keys(ezNonces).forEach(function (k) { if (now - ezNonces[k] > 300000) delete ezNonces[k]; });
+        }
+
+        var msg;
+        try { msg = JSON.parse(body); } catch (e) { ezReply(res, 400, { ok: false }); return; }
+        var cfg2 = ezReadCfg() || {};
+        var cool = Math.max(0, parseInt(cfg2.cooldown, 10) || 0) * 1000;
+        if (cool && now - ezLast < cool) {
+            ezSuppressed++;
+            ezReply(res, 200, { ok: true, suppressed: true });
+            return;
+        }
+
+        var camera = ezClean(msg && msg.camera, 40) || "Camera";
+        var text = ezClean(msg && msg.text, 90) || "Motion detected";
+        var extra = ezSuppressed ? " (+" + ezSuppressed + ")" : "";
+        var icon = "";
+        if (cfg2.image && msg && typeof msg.image === "string" && msg.image.length > 100) {
+            try {
+                var buf = Buffer.from(msg.image, "base64");
+                if (buf.length > 120 && buf.length <= 90000 && buf[0] === 0xFF && buf[1] === 0xD8) {
+                    fs.writeFileSync(EZ_IMG, buf);
+                    try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
+                    icon = EZ_IMG;
+                }
+            } catch (e2) { icon = ""; }
+        }
+        ezLast = now;
+        ezCount++;
+        ezSuppressed = 0;
+        ezPost(camera, text + extra, icon, cfg2.hide, function (ok) {
+            ezReply(res, 200, { ok: ok });
+        });
+    });
+    req.on("error", function () {});
+}
+
+/* ---- mDNS: the TV tells the network where it is ----
+   The phone asks "who offers _salah._tcp?" and this answers with the port, the name and — while
+   the launcher has a pairing window open — the code. Nothing is sent anywhere else, and if the
+   runtime refuses the multicast socket the phone still finds the TV by scanning the port. */
+var EZ_SERVICE = "_salah._tcp.local";
+var EZ_INSTANCE = "SalahLauncher._salah._tcp.local";
+var ezMdns = null;
+
+function ezDnsName(nm) {
+    var parts = String(nm).split(".").filter(function (x) { return x.length; });
+    var bufs = parts.map(function (l) { return Buffer.concat([Buffer.from([l.length]), Buffer.from(l, "utf8")]); });
+    return Buffer.concat(bufs.concat([Buffer.from([0])]));
+}
+function ezDnsRR(nm, type, rdata) {
+    var h = Buffer.alloc(10);
+    h.writeUInt16BE(type, 0); h.writeUInt16BE(1, 2);
+    h.writeUInt32BE(120, 4); h.writeUInt16BE(rdata.length, 8);
+    return Buffer.concat([ezDnsName(nm), h, rdata]);
+}
+/* The address the phone can reach. Loopback is never it: a screen in developer mode reports
+   127.0.0.1, and advertising that would send every phone to itself. */
+function ezLocalIp() {
+    try {
+        var os = require("os"), all = os.networkInterfaces(), k, i, best = "";
+        var names = Object.keys(all || {});
+        /* the Wi-Fi and wired interfaces first, then anything else that is not loopback */
+        names.sort(function (a, b) {
+            function rank(n) { return /^wlan|^eth|^en/.test(n) ? 0 : 1; }
+            return rank(a) - rank(b);
+        });
+        for (k = 0; k < names.length; k++) {
+            var list = all[names[k]] || [];
+            for (i = 0; i < list.length; i++) {
+                var a = list[i];
+                if (!a || (a.family !== "IPv4" && a.family !== 4)) continue;
+                if (a.internal || /^127[.]/.test(a.address) || a.address === "0.0.0.0") continue;
+                if (!best) best = a.address;
+            }
+        }
+        if (best) return best;
+    } catch (e) {}
+    return "";
+}
+function ezMdnsAnswer(port) {
+    var cfg = ezReadCfg() || {};
+    var ip = ezLocalIp();
+    var srv = Buffer.alloc(6);
+    srv.writeUInt16BE(0, 0); srv.writeUInt16BE(0, 2); srv.writeUInt16BE(port, 4);
+    var txt = ["name=" + String(cfg.name || "Salah Launcher"), "port=" + port];
+    if (cfg.code && cfg.codeExp > Date.now()) txt.push("code=" + String(cfg.code));
+    var txtRr = Buffer.concat(txt.map(function (s) {
+        return Buffer.concat([Buffer.from([s.length]), Buffer.from(s, "utf8")]);
+    }));
+    var head = Buffer.alloc(12);
+    head.writeUInt16BE(0, 0); head.writeUInt16BE(0x8400, 2);
+    head.writeUInt16BE(0, 4); head.writeUInt16BE(4, 6);
+    var parts = ip.split(".").map(function (x) { return parseInt(x, 10) || 0; });
+    return Buffer.concat([
+        head,
+        ezDnsRR(EZ_SERVICE, 12, ezDnsName(EZ_INSTANCE)),
+        ezDnsRR(EZ_INSTANCE, 33, Buffer.concat([srv, ezDnsName("tv.local")])),
+        ezDnsRR(EZ_INSTANCE, 16, txtRr),
+        ezDnsRR("tv.local", 1, Buffer.from(parts))
+    ]);
+}
+function ezMdnsStart(mdnsPort) {
+    if (ezMdns) return;
+    if (!ezLocalIp()) return;      // no network address: nothing truthful to announce
+    try {
+        var dgram = require("dgram");
+        var p = mdnsPort || 5353;
+        ezMdns = dgram.createSocket({ type: "udp4", reuseAddr: true });
+        ezMdns.on("message", function (msg, rinfo) {
+            try {
+                if (msg.toString("latin1").indexOf("_salah") < 0) return;
+                var pkt = ezMdnsAnswer(ezPort || 8931);
+                ezMdns.send(pkt, rinfo.port, rinfo.address);
+            } catch (e) {}
+        });
+        ezMdns.on("error", function () { try { ezMdns.close(); } catch (e) {} ezMdns = null; });
+        ezMdns.bind(p, function () {
+            try { ezMdns.addMembership("224.0.0.251"); } catch (e) {}
+        });
+    } catch (e) {
+        ezMdns = null;
+    }
+}
+function ezMdnsStop() {
+    if (!ezMdns) return;
+    try { ezMdns.close(); } catch (e) {}
+    ezMdns = null;
+}
+
+function ezStart(port) {
+    if (ezServer) return;
+    try {
+        ezServer = http.createServer(ezHandle);
+        ezServer.on("error", function (e) { ezNote(false, "listener error: " + String(e && e.message || e)); ezStop(); });
+        ezServer.listen(port, "0.0.0.0", function () {
+            ezPort = port;
+            ezMdnsStart();                 // the TV says where it is, so the phone need not guess
+            ezNote(true, "listening on " + port);
+        });
+    } catch (e) {
+        ezServer = null;
+        ezNote(false, "could not listen: " + String(e && e.message || e));
+    }
+}
+function ezStop() {
+    ezMdnsStop();
+    if (!ezServer) return;
+    try { ezServer.close(); } catch (e) {}
+    ezServer = null;
+    ezPort = 0;
+}
+/* Read the launcher's settings and follow them. Cheap: one small file every 15 s. */
+function ezTick() {
+    var cfg = ezReadCfg();
+    ezCfg = cfg;
+    if (!cfg || !cfg.enabled) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
+    var port = parseInt(cfg.port, 10);
+    if (!(port >= 1024 && port <= 65535)) port = 8931;
+    if (ezServer && ezPort !== port) { ezStop(); }
+    if (!ezServer) ezStart(port);
+}
+function ezStatus() {
+    return {
+        running: !!ezServer, port: ezPort,
+        enabled: !!(ezCfg && ezCfg.enabled),
+        paired: ezReadTokens().length,
+        count: ezCount, last: ezLastResult
+    };
+}
+
 module.exports.onStart = function () {
     openPorts();
+    try { ezTick(); if (!ezTimer) ezTimer = setInterval(ezTick, 15000); } catch (eEz) { noteBridgeError("ezviz", eEz); }
     startPortWatch();
     startHeartbeat();
     probeVetroAtStart();
@@ -849,6 +1205,7 @@ module.exports.onRequest = function () {
 };
 
 module.exports.onExit = function () {
+    try { if (ezTimer) { clearInterval(ezTimer); ezTimer = null; } ezStop(); } catch (eEz2) {}
     if (heartbeatTimer) {
         clearInterval(heartbeatTimer);
         heartbeatTimer = null;

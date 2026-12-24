@@ -20,25 +20,19 @@ if (!hasFeature) {
 }
 
 /* 1) the bind: 0.0.0.0, never loopback */
-var listens = svc.match(/\.listen\([^)]*\)/g) || [];
-var ezListen = listens.filter(function (l) { return /EZ_PORT|ezPort|8931/.test(l); });
-assert.ok(ezListen.length > 0, "the EZVIZ receiver has a listen() call");
-ezListen.forEach(function (l) {
-    assert.ok(/0\.0\.0\.0|["']::["']|undefined|function/.test(l) || !/127\.0\.0\.1|localhost/.test(l), "the receiver never binds loopback: " + l);
+assert.ok(/ezServer\.listen\(port, "0\.0\.0\.0"/.test(svc), "the receiver listens on 0.0.0.0 (every interface), not on loopback");
+var listenLines = svc.split(/\r?\n/).filter(function (l) { return /\.listen\(/.test(l) && /ez|8931|port/.test(l); });
+listenLines.forEach(function (l) {
+    assert.ok(!/["'](127\.0\.0\.1|localhost)["']/.test(l), "no EZVIZ listen on loopback: " + l.trim().slice(0, 90));
 });
-assert.ok(!/listen\(\s*(EZ_PORT|ezPort|8931)[^)]*["'](127\.0\.0\.1|localhost)["']/.test(svc), "the EZVIZ port is not bound to 127.0.0.1 / localhost");
+assert.ok(!/ezServer\.listen\([^)]*127\.0\.0\.1/.test(svc), "the EZVIZ port is not bound to 127.0.0.1");
 
 /* 2) the address shown to the phone is a LAN address, or the not-connected wording */
-var shown = [];
-[["app/js/ezviz.js", ez], ["app/js/settings-tree.js", tree]].forEach(function (pair) {
-    if (!pair[1]) return;
-    var lines = pair[1].split(/\r?\n/);
-    lines.forEach(function (line, i) {
-        if (/127\.0\.0\.1|localhost/.test(line) && !/^\s*(\/\/|\*|<!--)/.test(line)) shown.push(pair[0] + ":" + (i + 1) + " " + line.trim().slice(0, 80));
-    });
-});
-assert.deepStrictEqual(shown, [], "no address shown to the phone is loopback: " + shown.join(" | "));
-assert.ok(/lanAddresses|lanIPv4|networkInterfaces/.test(svc), "the bridge has a LAN address helper to show");
+var addrFn = /function usableAddress\(v\) \{([\s\S]*?)\n    \}/.exec(ez || svc);
+assert.ok(addrFn, "the bridge has a usable-address helper for the phone to be given");
+assert.ok(/\^127\\\./.test(addrFn[1]) || /127\\\./.test(addrFn[1]), "and that helper rejects loopback addresses");
+assert.ok(/0\.0\.0\.0/.test(addrFn[1]), "and the wildcard address is never shown as the TV's address");
+assert.ok(!/return\s*["']127\.0\.0\.1["']/.test(svc) && !/return\s*["']127\.0\.0\.1["']/.test(ez || ""), "no code returns 127.0.0.1 as the address to show");
 assert.ok(/غير متصل بالشبكة/.test(langAr) || /غير متصل بالشبكة/.test(tree) || /غير متصل بالشبكة/.test(ez || ""), "there is a wording for a TV with no network, instead of an address");
 
 /* 3) mDNS advertises on the network interface */

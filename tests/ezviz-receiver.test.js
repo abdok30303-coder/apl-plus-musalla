@@ -1,0 +1,183 @@
+/* The camera receiver lives in bridge/service.js (a Tizen service, so it cannot be
+   started as it is here). This test lifts that block out, points its three paths at a
+   temp folder, stubs the two things it borrows from the bridge (Vetro and the package
+   roots) and drives it over real HTTP. What it proves:
+     - nothing gets through without a paired token, a fresh timestamp, an unseen nonce
+       and a correct HMAC over "ts.nonce.body",
+     - the pairing code from the TV screen is what issues the token, and a wrong or
+       expired code issues none,
+     - a burst inside the cooldown is merged, not drawn again,
+     - a picture is written only when the feature has pictures on and it is really a JPEG,
+     - a posted card carries the camera name and the text, base64-encoded. */
+"use strict";
+var assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path"), vm = require("vm"), crypto = require("crypto");
+var http = require("http");
+
+var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "bridge", "service.js"), "utf8");
+var start = SRC.indexOf("/* ============================================================================\n   EZVIZ camera alerts");
+var end = SRC.indexOf("module.exports.onStart = function () {");
+assert.ok(start > 0 && end > start, "the EZVIZ block is where the test expects it");
+var block = SRC.slice(start, end);
+
+var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
+block = block
+    .replace('var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";', 'var EZ_CFG = "' + dir + '/ezviz.json";')
+    .replace('var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";', 'var EZ_TOKENS = "' + dir + '/tokens.json";')
+    .replace('var EZ_IMG = "/tmp/apl-ez-cam.jpg";', 'var EZ_IMG = "' + dir + '/cam.jpg";')
+    .replace('var EZ_PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
+
+var posted = [];
+var ctx = {
+    require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
+    setInterval: setInterval, clearInterval: clearInterval, console: console,
+    errorLog: [],
+    noteBridgeError: function () {},
+    packageRoots: function () { return ["/opt/usr/apps/APLMusalla"]; },
+    forwardToVetro: function (method, p, body, timeout, cb) {
+        posted.push(JSON.parse(body).cmd);
+        cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\n");
+    }
+};
+ctx.global = ctx;
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;", ctx);
+var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp };
+
+var PORT = 18831 + Math.floor(Math.random() * 200);
+var code = "123456";
+fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+    enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000
+}));
+
+let pass = 0, fail = 0;
+function check(name, cond, detail) {
+    if (cond) { pass++; console.log("PASS  " + name); }
+    else { fail++; console.log("FAIL  " + name + (detail !== undefined ? "  ->  " + detail : "")); }
+}
+function post(p, body, headers) {
+    return fetch("http://127.0.0.1:" + PORT + p, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, headers || {}), body: body })
+        .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+}
+function signed(token, body, ts, nonce) {
+    ts = String(ts || Math.floor(Date.now() / 1000));
+    nonce = nonce || crypto.randomBytes(8).toString("hex");
+    var sig = crypto.createHmac("sha256", token).update(ts + "." + nonce + "." + body).digest("hex");
+    return { "x-ez-ts": ts, "x-ez-nonce": nonce, "x-ez-sig": sig, authorization: "Bearer " + token };
+}
+
+(async function () {
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 300));
+    check("the listener is up when the setting is on", api.ezStatus().running === true, JSON.stringify(api.ezStatus()));
+
+    // pairing
+    var bad = await post("/pair", JSON.stringify({ code: "000000", name: "phone" }));
+    check("a wrong pairing code is refused", bad.status === 403, bad.status);
+    var good = await post("/pair", JSON.stringify({ code: code, name: "Pixel" }));
+    check("the code from the screen issues a token", good.status === 200 && /"token":"[a-f0-9]{48}"/.test(good.body), good.body);
+    var token = JSON.parse(good.body).token;
+
+    // no token
+    var noTok = await post("/notify", JSON.stringify({ camera: "door" }));
+    check("no token is refused", noTok.status === 403, noTok.status);
+
+    // bad signature
+    var body1 = JSON.stringify({ camera: "Front door", text: "Motion" });
+    var h1 = signed(token, body1);
+    h1["x-ez-sig"] = "0".repeat(64);
+    var badSig = await post("/notify", body1, h1);
+    check("a wrong signature is refused", badSig.status === 403, badSig.status);
+
+    // stale timestamp
+    var body2 = JSON.stringify({ camera: "Front door", text: "Motion" });
+    var stale = signed(token, body2, Math.floor(Date.now() / 1000) - 300);
+    var staleRes = await post("/notify", body2, stale);
+    check("an old timestamp is refused", staleRes.status === 403 && /clock/.test(staleRes.body), staleRes.body);
+
+    // a real one
+    posted.length = 0;
+    var body3 = JSON.stringify({ camera: "الباب الأمامي", text: "حركة · 12:34" });
+    var okRes = await post("/notify", body3, signed(token, body3));
+    check("a signed notification is accepted", okRes.status === 200 && /"ok":true/.test(okRes.body), okRes.body);
+    check("the card was posted once", posted.length === 1, posted.length);
+    var cmd = posted[0] || "";
+    check("the camera name travels base64-encoded", cmd.indexOf("EZ_T=" + Buffer.from("الباب الأمامي", "utf8").toString("base64")) > 0, cmd.slice(0, 120));
+    check("the text travels base64-encoded", cmd.indexOf("EZ_M=" + Buffer.from("حركة · 12:34", "utf8").toString("base64")) > 0, cmd.slice(0, 200));
+    check("the hide time comes from the settings", cmd.indexOf("EZ_H=8") > 0, cmd.slice(0, 200));
+    check("no picture means no icon", cmd.indexOf("EZ_I=") < 0, cmd.slice(0, 200));
+
+    /* ---- the phone asking for the numbers, and reading them ---- */
+    function get(p) {
+        return fetch("http://127.0.0.1:" + PORT + p, { method: "GET" })
+            .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    }
+    var codeOpen = await get("/pair-code");
+    check("the code is handed out while the window is open", codeOpen.status === 200 && codeOpen.body.indexOf('"code":"' + code + '"') > 0, codeOpen.body);
+    check("the code answer carries the port and a name", /"port":\d+/.test(codeOpen.body) && /"name":"[^"]+"/.test(codeOpen.body), codeOpen.body);
+    check("the code answer never carries a token", codeOpen.body.indexOf("token") < 0, codeOpen.body);
+
+    var asked1 = await post("/pair-request", "");
+    check("the phone can ask the screen to show its numbers", asked1.status === 200, asked1.status);
+    var askedFile = "";
+    try { askedFile = fs.readFileSync(path.join(dir, "pair-request"), "utf8").trim(); } catch (e) {}
+    check("the ask is written where the launcher reads it", /^\d{10,}$/.test(askedFile), askedFile);
+    var asked2 = await post("/pair-request", "");
+    check("a second ask inside 10 s is refused", asked2.status === 429, asked2.status);
+
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+        enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() - 1000
+    }));
+    var codeClosed = await get("/pair-code");
+    check("a closed window hands out no code", codeClosed.status === 404, codeClosed.status);
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+        enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000
+    }));
+
+    /* ---- the address it advertises is one a phone can reach ---- */
+    var localIp = String(api.ezLocalIp() || "");
+    check("the advertised address is never loopback", localIp.indexOf("127.") !== 0, localIp);
+    check("the advertised address is a real IPv4 or empty", localIp === "" || /^\d{1,3}(\.\d{1,3}){3}$/.test(localIp), localIp);
+
+    // replay
+    var body4 = JSON.stringify({ camera: "door", text: "again" });
+    var h4 = signed(token, body4);
+    var first = await post("/notify", body4, h4);
+    var again = await post("/notify", body4, h4);
+    check("the first signed request passes", first.status === 200, first.body);
+    check("the same nonce is refused the second time", again.status === 403, again.status);
+
+    // cooldown
+    var body5 = JSON.stringify({ camera: "door", text: "third" });
+    var cool = await post("/notify", body5, signed(token, body5));
+    check("inside the cooldown the card is merged, not drawn", cool.status === 200 && /"suppressed":true/.test(cool.body), cool.body);
+
+    // a picture: the cooldown is off here, so this card is about the picture and nothing else
+    var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]);
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({
+        enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
+    }));
+    posted.length = 0;
+    var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
+    var pic = await post("/notify", body6, signed(token, body6));
+    check("a picture notification is accepted", pic.status === 200, pic.body);
+    check("the picture is written for the viewer", fs.existsSync(path.join(dir, "cam.jpg")), "");
+    check("the card points at that picture", (posted[0] || "").indexOf("EZ_I=" + Buffer.from(path.join(dir, "cam.jpg"), "utf8").toString("base64")) > 0, (posted[0] || "").slice(0, 200));
+
+    // a picture that is not a JPEG is ignored
+    posted.length = 0;
+    var body7 = JSON.stringify({ camera: "door", text: "not a jpeg", image: Buffer.alloc(400, 9).toString("base64") });
+    await post("/notify", body7, signed(token, body7));
+    check("a payload that is not a JPEG is not used as an icon", (posted[0] || "").indexOf("EZ_I=") < 0, (posted[0] || "").slice(0, 160));
+
+    // switching the feature off closes the listener
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: false, port: PORT }));
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    check("the listener stops when the setting is off", api.ezStatus().running === false, JSON.stringify(api.ezStatus()));
+
+    api.ezStop();
+    console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
+    process.exit(fail ? 1 : 0);
+})().catch(function (e) {
+    console.log("FAIL ezviz-receiver threw: " + (e && e.stack || e));
+    process.exit(1);
+});

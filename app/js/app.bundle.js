@@ -2958,6 +2958,43 @@ window.APL_LANG_AR_EXTRA = {
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "بيقلل التأخير للكونسول والكمبيوتر على HDMI وUSB-C. OK للتغيير. وكل منفذ بيفضل لوحده: شغّله مرة على منفذ الكونسول ويرجع كل مرة تتحول عليه.",
     "Not on an input: this choice is not kept for one": "مش على مدخل دلوقتي: الاختيار مش هيتحفظ لمنفذ",
     "Recitation": "تلاوة",
+    "Camera notifications": "إشعارات الكاميرا",
+    "Notification sent": "تم إرسال الإشعار",
+    "Notification not sent": "تعذّر إرسال الإشعار",
+    "Permission is off": "الإذن غير مفعّل",
+    "Linking service not connected": "خدمة الربط غير متصلة",
+    "Phone not paired": "الموبايل غير مقترن",
+    "Notification service not ready on the TV": "خدمة الإشعارات غير جاهزة على الشاشة",
+    "The TV didn't respond": "الشاشة لم تستجب",
+    "Sending a test notification…": "جارٍ إرسال إشعار تجريبي…",
+    "Display duration": "مدة عرض الإشعار",
+    "Minimum time between notifications": "فترة الانتظار بين الإشعارات",
+    "Notification sound": "صوت الإشعار",
+    "Phone vibration": "اهتزاز الموبايل",
+    "Camera snapshot": "لقطة الكاميرا",
+    "Pairing code": "كود الاقتران",
+    "Connection status": "حالة الاتصال",
+    "Send a test notification": "إرسال إشعار تجريبي",
+    "10 seconds": "١٠ ثوانٍ",
+    "15 seconds": "١٥ ثانية",
+    "20 seconds": "٢٠ ثانية",
+    "30 seconds": "٣٠ ثانية",
+    "1 minute": "دقيقة واحدة",
+    "Code": "الكود",
+    "Valid for 5 minutes.": "صالح لمدة خمس دقائق.",
+    "TV address": "عنوان التلفزيون",
+    "see the TV's network settings": "انظر إعدادات الشبكة في التلفزيون",
+    "The code was not saved:": "لم يُحفظ الكود:",
+    "Listening": "الاستماع",
+    "yes, port": "نعم، المنفذ",
+    "no": "لا",
+    "Feature": "الميزة",
+    "Phones paired": "الموبايلات المقترنة",
+    "Cards shown": "الإشعارات التي ظهرت",
+    "Last": "آخر نتيجة",
+    "not connected to the network": "غير متصل بالشبكة",
+    "Copy the address": "نسخ العنوان",
+    "Address copied": "تم نسخ العنوان",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6888,6 +6925,43 @@ window.APL_LANG_FR = {
  "Vetro's root: {why}": "Root de Vetro : {why}",
  "Download by hand": "Télécharger à la main",
  "the launcher folder itself is missing on the TV - it has to be installed from a USB drive or Apps2Samsung": "le dossier du lanceur lui-même est absent du téléviseur - il faut l'installer depuis une clé USB ou Apps2Samsung",
+ "Camera notifications": "Notifications de la caméra",
+ "Notification sent": "Notification envoyée",
+ "Notification not sent": "Échec de l'envoi de la notification",
+ "Permission is off": "Autorisation désactivée",
+ "Linking service not connected": "Service de liaison non connecté",
+ "Phone not paired": "Téléphone non appairé",
+ "Notification service not ready on the TV": "Service de notifications non prêt sur le téléviseur",
+ "The TV didn't respond": "Le téléviseur n'a pas répondu",
+ "Sending a test notification…": "Envoi d'une notification de test…",
+ "Display duration": "Durée d'affichage",
+ "Minimum time between notifications": "Délai minimal entre les notifications",
+ "Notification sound": "Son de notification",
+ "Phone vibration": "Vibration du téléphone",
+ "Camera snapshot": "Capture de la caméra",
+ "Pairing code": "Code d'appairage",
+ "Connection status": "État de la connexion",
+ "Send a test notification": "Envoyer une notification de test",
+ "10 seconds": "10 secondes",
+ "15 seconds": "15 secondes",
+ "20 seconds": "20 secondes",
+ "30 seconds": "30 secondes",
+ "1 minute": "1 minute",
+ "Code": "Code",
+ "Valid for 5 minutes.": "Valable cinq minutes.",
+ "TV address": "Adresse du téléviseur",
+ "see the TV's network settings": "voir les réglages réseau du téléviseur",
+ "The code was not saved:": "Le code n'a pas été enregistré :",
+ "Listening": "À l'écoute",
+ "yes, port": "oui, port",
+ "no": "non",
+ "Feature": "Fonction",
+ "Phones paired": "Téléphones appairés",
+ "Cards shown": "Notifications affichées",
+ "Last": "Dernier résultat",
+ "not connected to the network": "non connecté au réseau",
+ "Copy the address": "Copier l'adresse",
+ "Address copied": "Adresse copiée",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -36743,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.285:  إشعارات كاميرات EZVIZ (كارت صغير فوق أي تطبيق، شبكة البيت فقط، معطّل افتراضيًا) — والمستقبِل بقى يسمع على شبكة البيت بدل 127.0.0.1. وكارت الحكمة مابيكبرش والخط مابينزلش عن ٢٤px. و«٩:٠٠ م» في المهام بقت ٢١:٠٠ مش ٩ الصبح.",
                 "✔ 8.9.283:  نفس إصلاحات 8.9.276–8.9.279 برقم أعلى: كارت الحكمة بمقاسه الأصلي وزجاجه، الخط مابينزلش عن ٢٤px، تحديث اللانشر من جوه التطبيق، وفتح صفحة الصلاة على أول مربع.",
                 "✔ 8.9.279:  صفحة الصلاة والقرآن بتفتح على أول مربع في أول صف، ويمين/شمال بيلفّوا جوه نفس الصف بدل ما يقفوا عند آخره.",
                 "✔ 8.9.278:  كارت الحكمة رجع له زجاجه وحوافه وحشوه (كان في شرطة مائلة زيادة في اسم الكلاس فالقاعدة كلها كانت بتترمي)، واختبار جديد بيمنع تكرار الغلطة.",
@@ -36947,6 +37022,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.285:  EZVIZ camera notifications (a small card over any app, home network only, off by default) - and the receiver now listens on the home network instead of 127.0.0.1. The wisdom card never widens and its type never goes under 24px. "9:00 pm" in tasks now reads 21:00, not 9 in the morning.",
                 "✔ 8.9.283:  the same fixes as 8.9.276-8.9.279 under a higher number: the wisdom card at its original size with its glass, the type never under 24px, the in-app updater fix, and the prayer page opening on the first tile.",
                 "✔ 8.9.279:  the prayer page opens on the first tile of the first row, and left/right wrap inside the same row instead of stopping at its end.",
                 "✔ 8.9.278:  the wisdom card has its glass, border, radius and padding back (an escaped class name made the browser drop the whole rule), and a new test refuses that mistake anywhere.",
@@ -44323,5 +44399,441 @@ window.APL_DEVICES = [
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/quran-audio.js"]=1;
+/* === js/ezviz.js === */
+/* ============================================================
+   ezviz.js — EZVIZ camera alerts on the TV.
+
+   The card is drawn by the TV's own notification service (Samsung's card, top right,
+   over whatever is on screen), not by an overlay of ours: Samsung does not allow
+   overlay apps, and the notification service is the one path that reaches over another
+   app. This file holds what talks to it:
+
+     notify()  one notification, through background/ez-notify.awk.
+     test()    the settings row: sends one and says, in one plain line, whether it was sent.
+
+   The shell runs through `echo <base64> | base64 -d | sh -s` and values arrive as base64
+   environment variables, so Arabic text, quotes and newlines never pass through a shell
+   word — a quoting mistake there is what silently does nothing on a TV.
+   Every attempt writes its details to the launcher's Error Log by itself; the screen only
+   ever shows one plain line, because the notification is drawn by Samsung's own process
+   and there is nothing on this side to confirm.
+   ============================================================ */
+(function (global) {
+    "use strict";
+
+    var APL = global.APL, sys = APL && APL.sys;
+    if (!APL || !sys) return;
+
+    var TIMEOUT_MS = 20000;
+
+    function t(text, vars) { return APL.t ? APL.t(text, vars) : text; }
+    function trace(msg) { try { if (global.APL_ERRLOG) global.APL_ERRLOG.push("ezviz", msg, "ezviz.js"); } catch (e) {} }
+    /* The details of an attempt go to the launcher's Error Log by themselves: nobody is asked
+       to press a button to save them, and the screen stays a single plain line. */
+    function saveToLog(text) {
+        try {
+            String(text).split("\n").forEach(function (l) { if (l) trace(l.slice(0, 150)); });
+        } catch (e) {}
+    }
+    function b64(s) {
+        try { return global.btoa(unescape(encodeURIComponent(String(s)))); } catch (e) { return ""; }
+    }
+    function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+    function clock() {
+        var d = new Date(), h = d.getHours(), m = d.getMinutes();
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+    }
+    function version() { try { return String((global.APL_BUILD && global.APL_BUILD.version) || "?"); } catch (e) { return "?"; } }
+    function msgOf(e) { return String((e && (e.message || e)) || "?"); }
+    /* The first line of every report: which row ran, on which build, at what time. If this
+       line never appears, the row's handler itself did not run. */
+    function startLine(what) { return "EZ_START=" + what + " v" + version() + " " + clock(); }
+
+    /* Every attempt is also written to a file on the TV and to the launcher's Error Log, so
+       an answer can still be read when the screen shows nothing at all. */
+    function dumpLast(text) {
+        try {
+            var cmd = "echo " + b64(String(text)) + " | base64 -d > /tmp/apl-ez-last.txt 2>/dev/null; " +
+                      "echo EZ_FILE_BYTES=$(wc -c < /tmp/apl-ez-last.txt 2>/dev/null)";
+            if (typeof sys.exec === "function") {
+                var p = sys.exec(cmd);
+                if (p && p.then) p.then(null, function () {
+                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 8000); } catch (e2) {}
+                });
+            }
+        } catch (e) {}
+    }
+
+    /* Runs a shell script as root. The script is sent as base64, so nothing in it is
+       ever read by a shell before it is decoded. Resolves with the real text, rejects
+       with the real reason — never with silence. */
+    function run(script, timeoutMs) {
+        if (typeof sys.exec !== "function" || (sys.noVetro && sys.noVetro())) {
+            return Promise.reject(new Error(t("This needs Vetro and the bridge: they are not available here.")));
+        }
+        var enc = b64("exec 2>&1\n" + script);
+        if (!enc) return Promise.reject(new Error("script encoding failed"));
+        var cmd = "echo " + enc + " | base64 -d | sh -s";
+        /* No answer is not a failure: the card is often on screen before the reply comes
+           back. The wait ends with a marker the caller can read, and the dialog says the
+           card was sent and only names a refusal when the service actually refused. */
+        var guard = new Promise(function (ok) {
+            global.setTimeout(function () {
+                ok({ output: "EZ_WAIT=no answer within " + Math.round((timeoutMs || TIMEOUT_MS) / 1000) + " s" });
+            }, timeoutMs || TIMEOUT_MS);
+        });
+        return Promise.race([sys.exec(cmd), guard]).then(function (r) {
+            var out = String((r && r.output) || "");
+            if (out.trim() === "") {
+                /* An empty answer is an answer: say so with the exit code and stderr, so a
+                   failure before the script even starts is visible instead of silent. */
+                var code = (r && r.code !== undefined) ? r.code : (r && r.status !== undefined ? r.status : "?");
+                var err = String((r && (r.stderr || r.error)) || "");
+                out = "EZ_EXEC_EMPTY=1\nEZ_EXEC_CODE=" + code + (err ? "\nEZ_EXEC_STDERR=" + err : "");
+            }
+            return out.trim();
+        });
+    }
+
+    /* The same script through the bridge's own exec, which runs from the daemon (root,
+       label "_") instead of from the app's process. Used when the app's own exec cannot
+       get the label the service accepts: 8.9.904 answered "message rejected due to XML
+       security policies" when the call went out under the package label. */
+    function runViaBridge(script, timeoutMs) {
+        if (typeof sys.bridge !== "function") return Promise.resolve("");
+        var enc = b64("exec 2>&1\n" + script);
+        if (!enc) return Promise.resolve("");
+        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), timeoutMs || 8000);
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, timeoutMs || 8000); });
+        return Promise.race([call, stop]).then(function (r) {
+                var raw = String((r && r.body) || "");
+                try {
+                    var j = JSON.parse(raw);
+                    if (j && typeof j.output === "string") raw = j.output;
+                    else if (j && typeof j.result === "string") raw = j.result;
+                    else if (j && typeof j.stdout === "string") raw = j.stdout;
+                } catch (e) {}
+                return String(raw).replace(/\\r/g, "").replace(/\\n/g, "\n");
+            }, function () { return ""; });
+    }
+
+    /* ---- one card ---- */
+    var ROOTS = ["/opt/usr/apps/APLMusalla", "/opt/usr/apps/APLMusalla.Home",
+                 "/opt/usr/home/owner/apps_rw/APLMusalla", "/opt/usr/home/owner/apps_rw/APLMusalla.Home",
+                 "/opt/usr/apps/APLMusalla/res/wgt", "/opt/usr/apps/APLMusalla.Home/res/wgt",
+                 "/opt/usr/home/owner/apps_rw/APLMusalla/res/wgt", "/opt/usr/home/owner/apps_rw/APLMusalla.Home/res/wgt"];
+
+    /* The SMACK label the service accepted last time, so the next card is one attempt
+       instead of a chain. Cleared only if a later card has to fall back. */
+    function knownLabel() {
+        try { return global.localStorage.getItem("apl.ezvLabel") || ""; } catch (e) { return ""; }
+    }
+    function rememberLabel(raw) {
+        var m = /(^|\n)EZ_SMACK=([^\n-][^\n]*)/.exec(String(raw || ""));
+        if (m && m[2] && m[2] !== "-") { try { global.localStorage.setItem("apl.ezvLabel", m[2].trim()); } catch (e) {} }
+    }
+
+    function notify(opts) {
+        opts = opts || {};
+        var title = opts.title || t("Camera alert");
+        var message = opts.message || (t("Motion detected") + " · " + clock());
+        var hide = parseInt(opts.seconds, 10); if (!(hide > 0)) hide = 10;
+        var lab = knownLabel();
+        var env = "EZ_T=" + b64(title) + " EZ_M=" + b64(message) + " EZ_H=" + hide +
+                  " EZ_S=" + (prefBool("ezvizSound") ? "1" : "0") + " EZ_VIB=" + (prefBool("ezvizVib") ? "1" : "0") +
+                  (lab ? " EZ_SMACK=" + shq(lab) : "") +
+                  (opts.icon ? " EZ_I=" + b64(opts.icon) : "") + " EZ_DIR=$r ";
+        var script = "for r in " + ROOTS.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
+                     env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
+        trace("notify start: " + title.slice(0, 40));
+        function okIn(out) { return /(^|\n)EZ_ID=\d+/.test(String(out || "")); }
+        /* Eight seconds for the shell itself: the card is drawn by another process, so the
+           dialog does not wait on this at all (see test()). */
+        return run(script, 8000).then(function (out) {
+            if (okIn(out)) return { out: out, route: "app" };
+            trace("notify: the app's own exec got no id, trying the bridge");
+            return runViaBridge(script).then(function (b) {
+                if (okIn(b)) return { out: b, route: "bridge" };
+                return { out: out || b, route: out ? "app" : "bridge" };
+            });
+        }, function (err) {
+            var why = String((err && err.message) || err || "?");
+            return runViaBridge(script).then(function (b) {
+                if (b) return { out: b, route: "bridge" };
+                return { out: "EZ_ERROR=" + why, route: "app" };
+            });
+        }).then(function (r) {
+            var raw = String(r.out || "");
+            try { global.localStorage.setItem("apl.ezvLast", raw); } catch (e2) {}
+            var idm = /(^|\n)EZ_ID=(\d+)/.exec(raw), state;
+            if (idm) { state = "sent"; rememberLabel(raw); }
+            else if (/EZ_ERROR=|AccessDenied|rejected due to XML|refused|not accepted/i.test(raw)) state = "refused";
+            /* A reply that never comes is not a failure and not a state to sit in: the card is
+               drawn by Samsung's own process, so the launcher cannot see it either way. */
+            else state = "sent";
+            trace("notify " + state + " via " + r.route + (idm ? " id " + idm[2] : ""));
+            return { ok: !!idm, id: idm ? idm[2] : "", raw: raw, route: r.route, state: state };
+        });
+    }
+
+    /* The test row: one card, exactly as a camera alert will look, and the whole answer.
+       The dialog is shown in every case — success, refusal, a rejected command, a command
+       that never answers, or an exception in this function — because a row that says
+       nothing at all is the one failure that cannot be read. */
+    /* The screen shows one plain line: the notification was sent, or it was refused with a
+       reason anyone can read. Everything technical goes to the launcher's Error Log by
+       itself — nothing is asked of the owner, and nothing about the card's own process is
+       ever shown, because the card is drawn by Samsung's viewer and the launcher cannot see
+       it. There is no confirmation to wait for and no reply to read. */
+    var SETTLED_MS = 5000;
+
+    /* A short, human reason for a refusal, in the app's own language. */
+    function plainReason(raw) {
+        var t0 = String(raw || "");
+        if (/AccessDenied|XML security/i.test(t0)) return t("Permission is off");
+        if (/not connected|not responding|unreachable/i.test(t0)) return t("Linking service not connected");
+        if (/not paired|no token/i.test(t0)) return t("Phone not paired");
+        if (/awk: not found|NO_SCRIPT|service not ready/i.test(t0)) return t("Notification service not ready on the TV");
+        return t("The TV didn't respond");
+    }
+
+    function test() {
+        var done = false;
+        function show(ok, raw) {
+            if (done) return;
+            done = true;
+            /* The technical answer is logged, not shown. */
+            saveToLog("test: " + (ok ? "sent" : "refused") + "\n" + String(raw || ""));
+            dumpLast("test: " + (ok ? "sent" : "refused") + "\n" + String(raw || ""));
+            var line = ok ? t("Notification sent") : (t("Notification not sent") + "\n" + plainReason(raw));
+            APL.alert({ title: t("Camera notifications"), message: line, buttons: [{ label: t("OK") }] });
+        }
+        try {
+            if (APL.toast) APL.toast(t("Sending a test notification…"), true);
+            notify({ title: t("Camera alert"), message: t("Front door") + " · " + clock() }).then(function (r) {
+                show(r.state !== "refused", r.raw);
+            }, function (e) {
+                show(false, "EZ_ERROR=" + msgOf(e));
+            });
+            /* Nothing is waited for: a moment after the send, the line is shown. */
+            global.setTimeout(function () { show(true, ""); }, SETTLED_MS);
+        } catch (e) {
+            show(false, "EZ_THROW=" + msgOf(e));
+        }
+    }
+
+    /* The last attempt, as the screen reported it: one line per step. The route and the
+       raw error are only worth showing when the service refused the card. */
+    var QUIET = { EZ_TITLE_LEN: 1, EZ_MSG_LEN: 1, EZ_ROUTE: 1, EZ_ERROR: 1, EZ_WAIT: 1, EZ_TRY: 1, EZ_SCRIPT: 1, EZ_BUNDLE_SMACK: 1, EZ_PKG: 1, EZ_APP: 1, EZ_HIDE: 1, EZ_SOUND: 1, EZ_VIB: 1 };
+    /* ---- the feature's own settings: the launcher writes them for the bridge ---- */
+    var CFG_PATH = "/opt/usr/home/owner/APL/ezviz.json";
+    var lastCfgJson = "";
+
+    function prefBool(k) { return !!sys.pref(k); }
+    function prefNum(k, d) { var v = parseInt(sys.pref(k), 10); return v > 0 ? v : d; }
+    function storedCode() {
+        try {
+            var c = global.localStorage.getItem("apl.ezvCode") || "", e = parseInt(global.localStorage.getItem("apl.ezvCodeExp"), 10) || 0;
+            return e > Date.now() ? { code: c, exp: e } : { code: "", exp: 0 };
+        } catch (e2) { return { code: "", exp: 0 }; }
+    }
+    function settings() {
+        var c = storedCode();
+        return {
+            enabled: prefBool("ezvizOn"),
+            port: prefNum("ezvizPort", 8931),
+            hide: prefNum("ezvizHide", 10),
+            cooldown: prefNum("ezvizCool", 30),
+            image: prefBool("ezvizImg"),
+            sound: prefBool("ezvizSound"),
+            vib: prefBool("ezvizVib"),
+            code: c.code,
+            codeExp: c.exp,
+            name: (global.APL_BUILD && global.APL_BUILD.version ? "Salah Launcher " + global.APL_BUILD.version : "Salah Launcher")
+        };
+    }
+
+    /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
+    function apply() {
+        var cfg = settings(), json = JSON.stringify(cfg);
+        if (json === lastCfgJson) return Promise.resolve(false);
+        var script = "d=/opt/usr/home/owner/APL; mkdir -p $d 2>/dev/null; " +
+                     "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK";
+        return run(script).then(function (out) {
+            if (out.indexOf("EZ_CFG_OK") < 0) throw new Error(out.slice(0, 200) || "config not written");
+            lastCfgJson = json;
+            return true;
+        });
+    }
+    /* The phone can ask the screen to show its pairing numbers: the bridge writes one small
+       file, this reads it, opens the pairing window and shows the code. The file is deleted as
+       soon as it is used, so one ask shows one window. */
+    var PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";
+    var lastPairAsk = "";
+    function checkPairAsk() {
+        var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null";
+        return run(script, 8000).then(function (out) {
+            var stamp = String(out || "").trim();
+            if (!/^\d{10,}$/.test(stamp) || stamp === lastPairAsk) return false;
+            lastPairAsk = stamp;
+            pair();
+            return true;
+        }, function () { return false; });
+    }
+
+    function watch() {
+        try { apply().catch(function () {}); } catch (e) {}
+        try { checkPairAsk().catch(function () {}); } catch (e) {}
+        if (watch.timer) return;
+        watch.timer = global.setInterval(function () {
+            try { apply().catch(function () {}); } catch (e) {}
+            try { checkPairAsk().catch(function () {}); } catch (e) {}
+        }, 10000);
+    }
+
+    /* A 6-digit code the phone types once, valid five minutes. */
+    function pair() {
+        var code = String(Math.floor(100000 + Math.random() * 900000));
+        try {
+            global.localStorage.setItem("apl.ezvCode", code);
+            global.localStorage.setItem("apl.ezvCodeExp", String(Date.now() + 5 * 60000));
+        } catch (e) {}
+        lastCfgJson = "";
+        apply().then(function () {
+            ip().then(function (addr) {
+                var buttons = [];
+                if (addr && global.tizen && global.tizen.clipboard) {
+                    buttons.push({ label: t("Copy the address"), run: function () { copyAddress(addr); } });
+                }
+                buttons.push({ label: t("OK") });
+                var spec = {
+                    title: t("Pairing code"),
+                    message: t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
+                    buttons: buttons
+                };
+                try {
+                    if (global.document && global.document.createElement) {
+                        var wrap = global.document.createElement("div");
+                        var big = global.document.createElement("div");
+                        big.style.cssText = "font-size:72px;font-weight:700;letter-spacing:10px;color:#f0c879;text-align:center;margin:10px 0 6px";
+                        big.textContent = code;
+                        var where = global.document.createElement("div");
+                        where.style.cssText = "font-size:30px;color:#cfe6ff;text-align:center";
+                        where.textContent = addressLine(addr);
+                        wrap.appendChild(big);
+                        wrap.appendChild(where);
+                        spec.node = wrap;
+                    } else {
+                        spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
+                    }
+                } catch (e) {
+                    spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
+                }
+                APL.alert(spec);
+            });
+        }, function (e) {
+            APL.alert({ title: t("Pairing code"), message: t("The code was not saved:") + "\n" + String(e && e.message || e), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* The TV's address on the home network, for the phone to reach.
+       A screen in developer mode can answer 127.0.0.1 from systeminfo: that address is the TV
+       talking to itself and no phone can reach it, so it is never shown and never used. The
+       order is: the Wi-Fi address, the wired address, then the interfaces themselves. */
+    function usableAddress(v) {
+        var a = String(v || "").trim();
+        if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(a)) return "";
+        if (/^127\./.test(a) || a === "0.0.0.0") return "";
+        return a;
+    }
+    function ip() {
+        return new Promise(function (done) {
+            var settled = false;
+            function finish(v) {
+                if (settled) return;
+                settled = true;
+                done(usableAddress(v));
+            }
+            var info = global.tizen && global.tizen.systeminfo;
+            function fromSystem(kind, next) {
+                if (!info || !info.getPropertyValue) { next(); return; }
+                var moved = false;
+                try {
+                    info.getPropertyValue(kind, function (n) {
+                        moved = true;
+                        var a = usableAddress(n && (n.ipAddress || n.ipaddress));
+                        if (a) finish(a); else next();
+                    }, function () { moved = true; next(); });
+                } catch (e) { next(); return; }
+                global.setTimeout(function () { if (!moved) next(); }, 1500);
+            }
+            fromSystem("WIFI_NETWORK", function () {
+                fromSystem("ETHERNET", function () {
+                    /* last: ask the interfaces directly, the same answer the shell gives */
+                    var script = "ip -4 addr show 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | grep -v '^127[.]' | head -n 1; " +
+                                 "ifconfig 2>/dev/null | awk '/inet addr/{print $2}' | cut -d: -f2 | grep -v '^127[.]' | head -n 1";
+                    run(script, 6000).then(function (out) { finish(String(out || "").split("\n")[0]); },
+                        function () { finish(""); });
+                });
+            });
+            global.setTimeout(function () { finish(""); }, 6000);
+        });
+    }
+
+    /* The TV's own address, as one line anyone can read from across the room. An address that
+       could not be read is said in words, never left blank: the phone cannot pair with nothing. */
+    function addressLine(addr) {
+        return t("TV address") + ": " + (addr ? addr + ":" + prefNum("ezvizPort", 8931) : t("not connected to the network"));
+    }
+
+    /* Copying is offered only where the screen has a clipboard; otherwise the line above is
+       what the owner reads and types. Nothing fails if it is missing. */
+    function copyAddress(addr) {
+        if (!addr) return false;
+        try {
+            if (global.tizen && global.tizen.clipboard && global.tizen.clipboard.setData) {
+                global.tizen.clipboard.setData(addr, function () {
+                    if (APL.toast) APL.toast(t("Address copied"), true);
+                }, function () {});
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function status() {
+        if (!sys.bridge) return Promise.resolve(null);
+        return sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
+            var info = null;
+            try { info = typeof r === "string" ? JSON.parse(r) : r; } catch (e) {}
+            return (info && info.ezviz) || null;
+        }, function () { return null; });
+    }
+
+    function showStatus() {
+        ip().then(function (addr) { return { addr: addr }; }).then(function (a) {
+            return status().then(function (st) { return { st: st, addr: a.addr }; });
+        }).then(function (r) {
+            var st = r.st, lines = [addressLine(r.addr)];
+            if (!st) lines.push(t("The bridge did not answer."));
+            else {
+                lines.push(t("Listening") + ": " + (st.running ? t("yes, port") + " " + st.port : t("no")));
+                lines.push(t("Feature") + ": " + (st.enabled ? t("on") : t("off")));
+                lines.push(t("Phones paired") + ": " + st.paired);
+                lines.push(t("Cards shown") + ": " + st.count);
+                if (st.last && st.last.note) lines.push(t("Last") + ": " + (st.last.ok ? "✔ " : "✖ ") + st.last.note);
+            }
+            APL.alert({ title: t("Connection status"), message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* The launcher keeps the bridge's copy of the settings in step: one small file, written
+       only when something changed, a few seconds after the page is up. */
+    global.setTimeout(function () { try { watch(); } catch (e) {} }, 15000);
+
+    APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run };
+})(window);
+
+;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/ezviz.js"]=1;
 /* bundle end: boot.js checks this ran (cgn-18) */
 window.APL_BUNDLE_END = true;

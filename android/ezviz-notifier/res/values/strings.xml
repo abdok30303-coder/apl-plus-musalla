@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EZVIZ to TV</string>
+    <string name="status_title">Camera alerts</string>
+    <string name="status_text">Sending camera alerts to the TV</string>
+</resources>
