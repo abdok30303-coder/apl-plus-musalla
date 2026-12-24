@@ -890,7 +890,7 @@ var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request";
 var EZ_PAIR_REQ_OLD = "/opt/usr/home/owner/APL/ezviz-pair-request";
 var EZ_MAX_BODY = 4194304;                // 4 MB: a phone photo, base64, must never be the reason a card fails
 var ezServer = null, ezCfg = null, ezPort = 0, ezTimer = null;
-var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false, ezLocalKey = "";
+var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false, ezLocalKey = "", ezBadPort = { port: 0, at: 0 };
 /* Settings handed over by the launcher. The service runs as an ordinary user and cannot write
    /opt/usr/home/owner/APL (his 8.9.293 log: EACCES on ezviz.json), so what arrives over the
    message port is kept here and used as it is; the file is only a fallback. */
@@ -1335,8 +1335,20 @@ function ezMdnsStop() {
     ezCloseSocket(sock);
 }
 
+/* His 8.9.300 report: /proc/net/tcp showed a LISTEN on 8931 whose owner process was gone, so
+   every new receiver died on EADDRINUSE and the phone had nothing to talk to. A busy port is not
+   the end: the next free one is taken, and the settings say which so the launcher and the phone
+   follow. */
+function ezPorts(port) {
+    var out = [], p = parseInt(port, 10) || 8931;
+    for (var i = 0; i < 10 && p + i <= 65535; i++) out.push(p + i);
+    return out;
+}
+var ezPortQueue = [];
+
 function ezStart(port) {
     if (ezServer) return;
+    if (!ezPortQueue.length) ezPortQueue = ezPorts(port);
     try {
         var srv = http.createServer(ezHandle);
         ezServer = srv;
@@ -1355,17 +1367,36 @@ function ezStart(port) {
             /* The bind failed: this handle is finished. Do not call close() on it - closing a
                handle that is already closing is what aborts the process (his 8.9.296 log). */
             ezBindError = String((e && (e.code || e.message)) || e);
-            ezNote(false, "listener error: " + String(e && e.message || e));
+            ezNote(false, "listener error: " + String(e && e.message || e) + " on " + port);
             ezListening = false;
             if (ezServer === srv) { ezServer = null; ezPort = 0; }
             try { srv.removeAllListeners("connection"); } catch (e2) {}
+            /* Busy port, nothing to lose: the next one, once, from the error itself. The tick
+               would do it two seconds later, but this keeps the listener up without a gap. */
+            if (/EADDRINUSE|EACCES/.test(ezBindError)) {
+                ezBadPort = { port: port, at: Date.now() };
+                var nextPort = ezPortQueue.length > 1 ? ezPortQueue[1] : 0;
+                if (nextPort) {
+                    ezPortQueue = ezPortQueue.slice(1);
+                    global.setTimeout(function () { if (!ezServer) ezStart(nextPort); }, 150);
+                }
+            }
         });
         srv.listen(port, "0.0.0.0", function () {
             ezPort = port;
             ezListening = true;
             ezBindError = "";
+            ezPortQueue = ezPorts(port);          // this one works: it is the first to try again
             ezMdnsStart();                 // the TV says where it is, so the phone need not guess
             ezNote(true, "listening on " + port);
+            /* The settings must say where the receiver actually is, or the launcher would keep
+               asking for the port that is held by a dead process. */
+            try {
+                if (parseInt((ezCfg && ezCfg.port) || 0, 10) !== port) {
+                    var fixed = ezCfg ? JSON.parse(JSON.stringify(ezCfg)) : (ezMemCfg ? JSON.parse(JSON.stringify(ezMemCfg)) : null);
+                    if (fixed) { fixed.port = port; ezWriteCfg(fixed); ezCfg = fixed; if (ezMemCfg) ezMemCfg.port = port; ezNote(true, "port moved to " + port + " and saved"); }
+                }
+            } catch (eP) { ezNote(false, "could not save the new port: " + String((eP && eP.message) || eP)); }
         });
     } catch (e) {
         ezServer = null;
@@ -1374,6 +1405,7 @@ function ezStart(port) {
 }
 function ezStop() {
     ezMdnsStop();
+    ezPortQueue = [];
     var srv = ezServer;
     ezServer = null;
     ezPort = 0;
@@ -1398,6 +1430,9 @@ function ezTick() {
     if (!cfg || !cfg.enabled) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
     var port = parseInt(cfg.port, 10);
     if (!(port >= 1024 && port <= 65535)) port = 8931;
+    /* Do not fight a port that just refused us: the launcher may still be writing the old one
+       while the receiver has already moved. Thirty seconds of quiet, then try it again. */
+    if (!ezServer && ezBadPort.port === port && Date.now() - ezBadPort.at < 30000) return;
     if (ezServer && ezPort !== port) { ezStop(); }
     if (!ezServer) ezStart(port);
 }

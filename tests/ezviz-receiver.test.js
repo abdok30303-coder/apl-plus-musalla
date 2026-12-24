@@ -11,7 +11,7 @@
      - a posted card carries the camera name and the text, base64-encoded. */
 "use strict";
 var assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path"), vm = require("vm"), crypto = require("crypto");
-var http = require("http");
+var http = require("http"), net = require("net");
 
 var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "bridge", "service.js"), "utf8");
 var start = SRC.indexOf("/* ============================================================================\n   EZVIZ camera alerts");
@@ -326,6 +326,25 @@ function signed(token, body, ts, nonce) {
     var stoppedTwice = true;
     try { api.ezStop(); api.ezStop(); api.ezStop(); } catch (e) { stoppedTwice = false; }
     check("stopping the listener twice is safe", stoppedTwice, "");
+
+    /* His 8.9.300 report: a LISTEN on 8931 with no process behind it, so every start died on
+       EADDRINUSE. A busy port must not stop the receiver: it takes the next free one and says so
+       in the settings, so the launcher and the phone follow. */
+    api.ezStop();
+    var blocker = net.createServer(function (c) { c.on("error", function () {}); });
+    await new Promise(function (ok) { blocker.listen(PORT + 1, "0.0.0.0", ok); });
+    writeCfg({ enabled: true, port: PORT + 1, hide: 8, cooldown: 0, image: false });
+    api.ezSetMem({ enabled: true, port: PORT + 1, hide: 8, cooldown: 0, image: false });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 900));
+    var moved = api.ezStatus();
+    check("a port held by something else does not stop the receiver", moved.listening === true && moved.port === PORT + 2, JSON.stringify(moved));
+    var cfgMoved = {};
+    try { cfgMoved = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgMoved = {}; }
+    check("and the new port is written to the settings", cfgMoved.port === PORT + 2, JSON.stringify(cfgMoved).slice(0, 120));
+    var answersThere = await fetch("http://127.0.0.1:" + (PORT + 2) + "/pair-code").then(function (r) { return r.status; }, function () { return 0; });
+    check("and the receiver answers on it", answersThere === 200 || answersThere === 404, answersThere);
+    await new Promise(function (ok) { blocker.close(ok); });
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");

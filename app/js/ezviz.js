@@ -696,6 +696,19 @@
        empty until it was pressed, which reads as "blocked"; it now says this, or "press to check". */
     var lastStateText = "";
 
+    /* The receiver may have moved to the next free port (his 8.9.300 report: a dead process kept
+       8931). Whatever port it says, this screen keeps: the settings then never pull it back. */
+    function adoptPort(st) {
+        try {
+            var p = st && st.ezviz && parseInt(st.ezviz.port, 10);
+            if (p >= 1024 && p <= 65535 && p !== prefNum("ezvizPort", 8931)) {
+                try { sys.setPref("ezvizPort", String(p)); } catch (e) {}
+                lastCfgJson = "";
+            }
+        } catch (e2) {}
+        return st;
+    }
+
     function status() {
         if (!sys.bridge) return Promise.resolve({ answered: false, ezviz: null });
         return sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
@@ -886,6 +899,7 @@
             return Promise.resolve(false);
         }
         return status().then(function (st) {
+            adoptPort(st);
             if (st && st.answered && st.ezviz && st.ezviz.running) { receiverMode = "service"; return true; }
             if (st && st.answered) {
                 /* The bridge is there but not listening: hand it the settings again and give the
@@ -1036,6 +1050,23 @@
        can it be launched, can its message port be opened - then what the bridge itself answers. */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
 
+    /* What is on the port: an answer, nothing, or something that took the connection and stayed
+       silent (a dead process's socket). */
+    function portState() {
+        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931);
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("GET", "http://127.0.0.1:" + port + "/pair-code", true);
+                x.timeout = 2500;
+                x.onload = function () { done((ar ? "المستقبِل بيرد على " : "answered on ") + port); };
+                x.onerror = function () { done((ar ? "مفيش حاجة على المنفذ " : "nothing on port ") + port); };
+                x.ontimeout = function () { done((ar ? "المنفذ " : "port ") + port + (ar ? " ماسكه حاجة مش بترد" : " is held by something that does not answer")); };
+                x.send();
+            } catch (e) { done(ar ? "مقدرتش أفحص المنفذ" : "could not check the port"); }
+        });
+    }
+
     function diagnose() {
         var ar = APL.lang === "ar", tz = global.tizen, lines = [];
         function add(k, v) { lines.push(k + ": " + v); }
@@ -1115,6 +1146,11 @@
             } else txt = ar ? "مفيش رد" : "no answer";
             add(ar ? "الرد" : "Answer", txt);
             lastStateText = lastStateText || txt;
+            /* Is the port held by something that never answers? That is what his 8.9.300 report
+               found: a LISTEN line with no process behind it. */
+            return portState().then(function (line) {
+                add(ar ? "المنفذ" : "Port", line);
+            }).then(function () {
             /* Is the service process still there? A service that starts and dies looks exactly
                like one that never started from the outside. */
             return cfgState().then(function (cfgLine) {
@@ -1128,6 +1164,7 @@
                 add(ar ? "عمليات" : "Processes", lines.length ? lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")" : (ar ? "صفر" : "none"));
                 return lines.length;
             }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; });
+            });
         }).then(function (procs) {
             /* Nothing running and the feature is on: start it here and say so, instead of telling
                the owner there are zero processes and leaving him with a dead screen (8.9.299). */

@@ -36820,6 +36820,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.301:  إشعارات الكاميرا: لو المنفذ مشغول المستقبِل بيجرّب 8931…8940 وياخد أول واحد فاضي ويكتبه في الإعدادات، و«المستقبِل وقف» بقى بيقول السبب، والتشخيص فيه سطر «المنفذ» اللي بيقول لما يكون ماسكه حاجة مش بترد.",
                 "✔ 8.9.300:  إشعارات الكاميرا: اللانشر بقى يشغّل خدمة الجسر من مسار المنصة (launchAppControl) بدل فيترو، والترتيب: المنصة ثم فيترو ثم مستقبِل الصفحة، والتشخيص بيحاول ٣ مرات ويكتب سبب واضح.",
                 "✔ 8.9.299:  إشعارات الكاميرا: الإعدادات والكود بقوا يتحفظوا على اللوب‑باك مباشرة (POST /cfg) بدل ما يعدّوا على فيترو، وطلب الاقتران بقى GET /pair-ask، ومهلة فيترو بقت ٦٠ ثانية، ولو الكود ماتحفظش بتظهر «الكود ماتحفظش. جرّب تاني.» مع رد فيترو في السجل.",
                 "✔ 8.9.298:  إشعارات الكاميرا: توست «ساعة التلفزيون متأخرة» اتشال — فرق الوقت بقى في سجل الأخطاء بس ومابقاش يمنع الإشعار، والـnonce بقى يتقبل مرتين في ٦٠ ثانية.",
@@ -37038,6 +37039,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.301:  camera notifications: when the port is busy the receiver tries 8931 to 8940, takes the first free one and writes it to the settings, a stopped receiver says why, and the diagnosis has a port line that says when something holds it without answering.",
                 "✔ 8.9.300:  camera notifications: the launcher now starts the bridge service through the platform (launchAppControl) instead of Vetro, in the order platform, Vetro, page receiver, and the diagnosis retries three times with a clear reason.",
                 "✔ 8.9.299:  camera notifications: the settings and the code are saved over loopback (POST /cfg) instead of going through Vetro, pairing is asked with GET /pair-ask, the Vetro limit is 60 seconds, and a code that is not saved now says so plainly with Vetro's answer in the log.",
                 "✔ 8.9.298:  camera notifications: the 'TV clock is behind' toast is gone - a time difference now only reaches the error log and no longer holds a notification back, and a nonce is accepted twice within 60 seconds.",
@@ -45127,6 +45129,19 @@ window.APL_DEVICES = [
        empty until it was pressed, which reads as "blocked"; it now says this, or "press to check". */
     var lastStateText = "";
 
+    /* The receiver may have moved to the next free port (his 8.9.300 report: a dead process kept
+       8931). Whatever port it says, this screen keeps: the settings then never pull it back. */
+    function adoptPort(st) {
+        try {
+            var p = st && st.ezviz && parseInt(st.ezviz.port, 10);
+            if (p >= 1024 && p <= 65535 && p !== prefNum("ezvizPort", 8931)) {
+                try { sys.setPref("ezvizPort", String(p)); } catch (e) {}
+                lastCfgJson = "";
+            }
+        } catch (e2) {}
+        return st;
+    }
+
     function status() {
         if (!sys.bridge) return Promise.resolve({ answered: false, ezviz: null });
         return sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
@@ -45317,6 +45332,7 @@ window.APL_DEVICES = [
             return Promise.resolve(false);
         }
         return status().then(function (st) {
+            adoptPort(st);
             if (st && st.answered && st.ezviz && st.ezviz.running) { receiverMode = "service"; return true; }
             if (st && st.answered) {
                 /* The bridge is there but not listening: hand it the settings again and give the
@@ -45467,6 +45483,23 @@ window.APL_DEVICES = [
        can it be launched, can its message port be opened - then what the bridge itself answers. */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
 
+    /* What is on the port: an answer, nothing, or something that took the connection and stayed
+       silent (a dead process's socket). */
+    function portState() {
+        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931);
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("GET", "http://127.0.0.1:" + port + "/pair-code", true);
+                x.timeout = 2500;
+                x.onload = function () { done((ar ? "المستقبِل بيرد على " : "answered on ") + port); };
+                x.onerror = function () { done((ar ? "مفيش حاجة على المنفذ " : "nothing on port ") + port); };
+                x.ontimeout = function () { done((ar ? "المنفذ " : "port ") + port + (ar ? " ماسكه حاجة مش بترد" : " is held by something that does not answer")); };
+                x.send();
+            } catch (e) { done(ar ? "مقدرتش أفحص المنفذ" : "could not check the port"); }
+        });
+    }
+
     function diagnose() {
         var ar = APL.lang === "ar", tz = global.tizen, lines = [];
         function add(k, v) { lines.push(k + ": " + v); }
@@ -45546,6 +45579,11 @@ window.APL_DEVICES = [
             } else txt = ar ? "مفيش رد" : "no answer";
             add(ar ? "الرد" : "Answer", txt);
             lastStateText = lastStateText || txt;
+            /* Is the port held by something that never answers? That is what his 8.9.300 report
+               found: a LISTEN line with no process behind it. */
+            return portState().then(function (line) {
+                add(ar ? "المنفذ" : "Port", line);
+            }).then(function () {
             /* Is the service process still there? A service that starts and dies looks exactly
                like one that never started from the outside. */
             return cfgState().then(function (cfgLine) {
@@ -45559,6 +45597,7 @@ window.APL_DEVICES = [
                 add(ar ? "عمليات" : "Processes", lines.length ? lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")" : (ar ? "صفر" : "none"));
                 return lines.length;
             }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; });
+            });
         }).then(function (procs) {
             /* Nothing running and the feature is on: start it here and say so, instead of telling
                the owner there are zero processes and leaving him with a dead screen (8.9.299). */

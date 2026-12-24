@@ -81,16 +81,19 @@ function check(name, cond, detail) {
     check("three starts still leave exactly one receiver", aliveCount === 1, "alive=" + aliveCount);
     check("the port still answers after three starts", await answers(PORT), "");
 
-    /* A receiver that cannot take the port must go, not sit there swallowing requests. */
+    /* His 8.9.300 report: a dead process left a LISTEN on the port, so every start died on it. A
+       busy port must not stop the receiver - it takes the next free one and says so. */
     var blocker = net.createServer(function (s) { s.end(); });
     var port2 = PORT + 200;
     fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: port2, hide: 8, cooldown: 0, image: false }));
     await new Promise(r => blocker.listen(port2, "0.0.0.0", r));
-    /* the one receiver alive now is told to switch ports by its own tick; it will find it busy */
     var d = spawnReceiver();
-    var gone = await waitFor(function () { return d.exited; }, 8000);
-    check("a receiver that cannot take the port exits instead of lingering", gone, d.out.slice(-200));
-    check("and it says why", /EZ_RECV_PORT_BUSY|bind=EADDRINUSE/.test(String(d.out || "")), String(d.out || "").slice(-200));
+    var movedUp = await waitFor(function () { return answers(port2 + 1); }, 10000);
+    check("a busy port does not stop the receiver: it takes the next one", movedUp, String(d.out || "").slice(-200));
+    var cfgMoved = {};
+    try { cfgMoved = JSON.parse(fs.readFileSync(path.join(dir, "ezviz.json"), "utf8")); } catch (e) { cfgMoved = {}; }
+    check("and the settings now say the port it took", cfgMoved.port === port2 + 1, JSON.stringify(cfgMoved).slice(0, 120));
+    try { if (alive(d)) d.kill("SIGKILL"); } catch (e2) {}
     await new Promise(r => blocker.close(r));
 
     /* His 8.9.296 log: the abort ("uv_close: Assertion !uv__is_closing(handle) failed") came

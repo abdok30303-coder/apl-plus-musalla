@@ -131,23 +131,23 @@ boot();
    swallow the phone's requests. The bind settles a moment after listen(), so watch it rather
    than reading the status once. The process it replaced may still be closing, so a busy port is
    retried twice before giving up. */
-var busyTries = 0;
+var busyTries = 0, lastBind = "";
 (function settle(until) {
     var st = ctx.ezStatus();
     report(st);                                     // the bind settles a moment after listen()
     if (st.listening) return;                       // this one is the receiver
-    if (st.bindError) {
-        if (/EADDRINUSE/.test(String(st.bindError)) && busyTries < 2) {
-            busyTries++;
-            setTimeout(function () { boot(); }, 900);
-        } else {
-            console.log("EZ_RECV_PORT_BUSY exit bind=" + st.bindError);
-            process.exit(0);
-        }
+    if (st.bindError) lastBind = String(st.bindError);
+    /* A busy port is not the end: the block itself moves to the next free one. Give it time to
+       do that, and only give up when nothing has bound after several looks. */
+    if (!st.listening && st.bindError && /EADDRINUSE|EACCES/.test(String(st.bindError))) {
+        if (busyTries < 3) { busyTries++; setTimeout(function () { boot(); }, 1200); }
     }
-    if (Date.now() > until) return;
-    setTimeout(function () { settle(until); }, 250);
-})(Date.now() + 6000);
+    if (Date.now() > until && !st.listening) {
+        console.log("EZ_RECV_STOP reason=" + (lastBind || st.why || "not listening"));
+        process.exit(0);
+    }
+    setTimeout(function () { settle(until); }, 300);
+})(Date.now() + 12000);
 
 /* Two seconds, not fifteen: this process is ours, and switching the feature off must
    close the socket while the owner is still on that row. */
