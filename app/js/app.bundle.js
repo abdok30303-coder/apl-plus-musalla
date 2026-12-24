@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.288:  إشعارات الكاميرا: كل المسارات بقت على قناة الروت المباشرة بدل الجسر (فحص الأدوات وتشغيل المستقبِل)، وسطر تشخيص جديد «عملية الخدمة» بيوري هل العملية شغالة على الشاشة.",
                 "✔ 8.9.287:  إشعارات الكاميرا: فحص «الخدمة مثبتة» بقى صح، وفحص أدوات الشاشة بيروح على الجسر بمهلة ١٢ ثانية، والمستقبِل بياخد إعداداته من الجسر ويعيد الفحص — و«ردّ من غير مستقبِل» بقى يقول السبب.",
                 "✔ 8.9.286:  إشعارات كاميرات EZVIZ بقت بتشتغل: المستقبِل بيبدأ بالخدمة، ولو مش قادرة بـnode بالروت، ولو مش قادر جوه الصفحة. وضفنا صف «تشخيص الجسر» اللي بيقول الخدمة مثبتة ولا لأ والبورت والأدوات والرد.",
                 "✔ 8.9.285:  إشعارات كاميرات EZVIZ (كارت صغير فوق أي تطبيق، شبكة البيت فقط، معطّل افتراضيًا) — والمستقبِل بقى يسمع على شبكة البيت بدل 127.0.0.1. وكارت الحكمة مابيكبرش والخط مابينزلش عن ٢٤px. و«٩:٠٠ م» في المهام بقت ٢١:٠٠ مش ٩ الصبح.",
@@ -37024,6 +37025,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.288:  camera notifications: every path now goes through the direct root channel instead of the bridge (tools check and starting the receiver), and a new "service process" diagnostic line shows whether the process is running on the screen.",
                 "✔ 8.9.287:  camera notifications: the "service installed" check reads the app list correctly, the screen-tools check goes through the bridge with a 12-second limit, the receiver takes its settings from the bridge and re-checks, and a reply with no receiver now says why.",
                 "✔ 8.9.286:  EZVIZ camera notifications actually start now: the receiver comes up as the service, then as a root node process, then inside the page. A new "Bridge diagnosis" row says whether the service is installed, the port, the tools, and whether the bridge answers.",
                 "✔ 8.9.285:  EZVIZ camera notifications (a small card over any app, home network only, off by default) - and the receiver now listens on the home network instead of 127.0.0.1. The wisdom card never widens and its type never goes under 24px. "9:00 pm" in tasks now reads 21:00, not 9 in the morning.",
@@ -44522,6 +44524,24 @@ window.APL_DEVICES = [
             }, function () { return ""; });
     }
 
+    /* The launcher's own root channel (Vetro over HTTP, the one the self-update uses): the
+       bridge is not needed and does not have to be alive. Same base64 wrapping as run(), so
+       nothing in the script is read by a shell before it is decoded. */
+    function rootExec(script, timeoutMs) {
+        if (!sys.vetroPost) return Promise.resolve("");
+        var enc = b64("exec 2>&1\n" + script);
+        if (!enc) return Promise.resolve("");
+        var call = sys.vetroPost("/exec", { cmd: "echo " + enc + " | base64 -d | sh -s" });
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, timeoutMs || 12000); });
+        return Promise.race([call, stop]).then(function (r) {
+            if (r === null) return "";
+            var out = (r && (r.output || r.stdout || r.result));
+            if (typeof out === "string") return out;
+            if (typeof r === "string") return r;
+            return "";
+        }, function () { return ""; });
+    }
+
     /* ---- one card ---- */
     var ROOTS = ["/opt/usr/apps/APLMusalla", "/opt/usr/apps/APLMusalla.Home",
                  "/opt/usr/home/owner/apps_rw/APLMusalla", "/opt/usr/home/owner/apps_rw/APLMusalla.Home",
@@ -44943,7 +44963,10 @@ window.APL_DEVICES = [
             "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
             "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
         rootStartedAt = Date.now();
-        return run(script, 9000).then(function (out) {
+        return rootExec(script, 12000).then(function (direct) {
+            if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
+            return run(script, 9000);
+        }).then(function (out) {
             var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || ""));
             lastWhy = m ? "" : (String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer");
             return !!m;
@@ -45075,7 +45098,11 @@ window.APL_DEVICES = [
             /* Through the bridge's own exec first: on this TV the page's own exec does not answer
                inside six seconds, while the bridge answers. */
             var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
-            return runViaBridge(toolsCmd, 12000).then(function (tools) {
+            return rootExec(toolsCmd, 12000).then(function (direct) {
+                var t0 = String(direct || "").replace(/\s+/g, " ").trim();
+                if (t0) return t0;
+                return runViaBridge(toolsCmd, 12000);
+            }).then(function (tools) {
                 var t1 = String(tools || "").replace(/\s+/g, " ").trim();
                 if (t1) return t1;
                 return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
@@ -45096,13 +45123,20 @@ window.APL_DEVICES = [
             } else txt = ar ? "مفيش رد" : "no answer";
             add(ar ? "الرد" : "Answer", txt);
             lastStateText = lastStateText || txt;
+            /* Is the service process still there? A service that starts and dies looks exactly
+               like one that never started from the outside. */
+            return rootExec("ps -ef 2>/dev/null | grep '[b]ridge/service.js' | wc -l", 10000).then(function (n) {
+                var c = String(n || "").replace(/[^0-9]/g, "");
+                add(ar ? "عملية الخدمة" : "Service process", c === "" ? (ar ? "مفيش رد" : "no answer") : c);
+            }, function () { add(ar ? "عملية الخدمة" : "Service process", ar ? "مفيش رد" : "no answer"); });
+        }).then(function () {
             show();
         }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
     }
 
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
-                  receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText,
+                  receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   stateText: function () { return lastStateText; } };
 })(window);
 

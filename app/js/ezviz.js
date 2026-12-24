@@ -116,6 +116,24 @@
             }, function () { return ""; });
     }
 
+    /* The launcher's own root channel (Vetro over HTTP, the one the self-update uses): the
+       bridge is not needed and does not have to be alive. Same base64 wrapping as run(), so
+       nothing in the script is read by a shell before it is decoded. */
+    function rootExec(script, timeoutMs) {
+        if (!sys.vetroPost) return Promise.resolve("");
+        var enc = b64("exec 2>&1\n" + script);
+        if (!enc) return Promise.resolve("");
+        var call = sys.vetroPost("/exec", { cmd: "echo " + enc + " | base64 -d | sh -s" });
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, timeoutMs || 12000); });
+        return Promise.race([call, stop]).then(function (r) {
+            if (r === null) return "";
+            var out = (r && (r.output || r.stdout || r.result));
+            if (typeof out === "string") return out;
+            if (typeof r === "string") return r;
+            return "";
+        }, function () { return ""; });
+    }
+
     /* ---- one card ---- */
     var ROOTS = ["/opt/usr/apps/APLMusalla", "/opt/usr/apps/APLMusalla.Home",
                  "/opt/usr/home/owner/apps_rw/APLMusalla", "/opt/usr/home/owner/apps_rw/APLMusalla.Home",
@@ -537,7 +555,10 @@
             "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
             "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
         rootStartedAt = Date.now();
-        return run(script, 9000).then(function (out) {
+        return rootExec(script, 12000).then(function (direct) {
+            if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
+            return run(script, 9000);
+        }).then(function (out) {
             var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || ""));
             lastWhy = m ? "" : (String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer");
             return !!m;
@@ -669,7 +690,11 @@
             /* Through the bridge's own exec first: on this TV the page's own exec does not answer
                inside six seconds, while the bridge answers. */
             var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
-            return runViaBridge(toolsCmd, 12000).then(function (tools) {
+            return rootExec(toolsCmd, 12000).then(function (direct) {
+                var t0 = String(direct || "").replace(/\s+/g, " ").trim();
+                if (t0) return t0;
+                return runViaBridge(toolsCmd, 12000);
+            }).then(function (tools) {
                 var t1 = String(tools || "").replace(/\s+/g, " ").trim();
                 if (t1) return t1;
                 return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
@@ -690,12 +715,19 @@
             } else txt = ar ? "مفيش رد" : "no answer";
             add(ar ? "الرد" : "Answer", txt);
             lastStateText = lastStateText || txt;
+            /* Is the service process still there? A service that starts and dies looks exactly
+               like one that never started from the outside. */
+            return rootExec("ps -ef 2>/dev/null | grep '[b]ridge/service.js' | wc -l", 10000).then(function (n) {
+                var c = String(n || "").replace(/[^0-9]/g, "");
+                add(ar ? "عملية الخدمة" : "Service process", c === "" ? (ar ? "مفيش رد" : "no answer") : c);
+            }, function () { add(ar ? "عملية الخدمة" : "Service process", ar ? "مفيش رد" : "no answer"); });
+        }).then(function () {
             show();
         }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
     }
 
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
-                  receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText,
+                  receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   stateText: function () { return lastStateText; } };
 })(window);

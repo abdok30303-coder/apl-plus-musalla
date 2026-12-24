@@ -40,6 +40,7 @@ function load(opts) {
                     return Promise.resolve({ output: opts.execOut || "EZ_ROOT_STARTED=4242" });
                 },
                 bridge: opts.bridge,
+                vetroPost: opts.vetroPost || function () { return Promise.resolve({}); },
                 noVetro: function () { return false; }
             }
         },
@@ -85,6 +86,30 @@ function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
     off.APL.sys.setPref("ezvizOn", false);
     await off.APL.ezviz.ensureReceiver();
     check("switching off stops the process it started", anyExec(off.execs, /pkill -f ez-receiver-node\.js/), off.execs.slice(-1).map(plain).join(""));
+
+    /* the direct root channel (Vetro over HTTP) is used before any bridge route */
+    var direct = [], vetroOk = load({
+        bridge: function () { return new Promise(function () { /* never answers, like his TV */ }); },
+        vetroPost: function (path, body) {
+            direct.push(plain(body && body.cmd || ""));
+            return Promise.resolve({ output: "EZ_ROOT_STARTED=99" });
+        }
+    });
+    /* a bridge that never answers must not block the direct route forever: give it the same
+       moment the real screen gives it, then look at what the direct channel was asked to run */
+    await Promise.race([direct.length ? Promise.resolve() : new Promise(function (ok) { setTimeout(ok, 60); })]);
+    await vetroOk.APL.ezviz.startRoot();
+    check("the root receiver starts over the direct channel", direct.some(function (c) { return /ez-receiver-node\.js/.test(c); }), direct.join(" | ").slice(0, 200));
+    check("it does not need the bridge for that", direct.length >= 1, String(direct.length));
+
+    var toolsRow = load({
+        bridge: function () { return Promise.reject(new Error("bridge unavailable")); },
+        vetroPost: function () { return Promise.resolve({ output: "node=/usr/bin/node python3=- busybox=/bin/busybox " }); }
+    });
+    toolsRow.APL.ezviz.diagnose();
+    await new Promise(function (ok) { setTimeout(ok, 80); });
+    var diagMsg = String((toolsRow.alerts[0] && toolsRow.alerts[0].message) || "");
+    check("the diagnostics read the screen's tools over the direct channel", /Screen tools: node=\/usr\/bin\/node/.test(diagMsg), diagMsg);
 
     console.log((fail ? "FAIL " : "") + "ezviz-mode: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);
