@@ -12,7 +12,7 @@ function check(name, cond, detail) {
 }
 
 function load(opts) {
-    var alerts = [], store = {};
+    var alerts = [], store = {}, ids = [];
     var window = {
         APL_BUILD: { version: "test" },
         APL_ERRLOG: [],
@@ -32,7 +32,7 @@ function load(opts) {
             alert: function (o) { alerts.push(o); },
             toast: function () {},
             sys: {
-                pref: function () { return null; },
+                pref: function (k) { return (opts.prefs && opts.prefs[k]) || null; },
                 setPref: function () {},
                 exec: function () { return Promise.resolve({ output: "python3=/usr/bin/python3 httpd=- nc=/bin/nc busybox=/bin/busybox " }); },
                 bridge: opts.bridge,
@@ -44,7 +44,7 @@ function load(opts) {
             ApplicationControl: function (op) { this.operation = op; },
             application: {
                 getAppsInfo: function (ok) { if (ok) ok(opts.apps || []); return opts.apps; },
-                launchAppControl: function (ctl, id, ok, err) { opts.launch(ok, err); }
+                launchAppControl: function (ctl, id, ok, err) { ids.push(id); opts.launch(ok, err); }
             },
             messageport: {
                 requestTrustedRemoteMessagePort: function () { return opts.trusted(); },
@@ -54,7 +54,7 @@ function load(opts) {
     };
     window.window = window;
     vm.runInNewContext(SRC, window);
-    return { APL: window.APL, alerts: alerts };
+    return { APL: window.APL, alerts: alerts, ids: ids };
 }
 
 function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
@@ -120,6 +120,26 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
     bare.APL.ezviz.diagnose();
     await tick(); await tick(); await tick();
     check("the row still answers on a bare tizen", bare.alerts.length === 1, bare.alerts.length);
+
+    /* His 8.9.299 report: after the old receiver was stopped there were zero processes and
+       nothing started one. The diagnostics now starts it itself, over the platform API. */
+    var launches = 0;
+    var auto = load({
+        apps: [{ id: "APLMusalla.Bridge" }],
+        launch: function (ok) { launches++; ok(); },
+        trusted: function () { return {}; },
+        plain: function () { return {}; },
+        bridge: function () { return Promise.reject(new Error("bridge unavailable")); },
+        prefs: { ezvizOn: "1" }
+    });
+    auto.APL.ezviz.diagnose();
+    await tick(); await tick(); await tick(); await tick(); await tick();
+    var msg4 = String((auto.alerts[0] && auto.alerts[0].message) || "");
+    /* The platform is asked to start the bridge service again, by its own id, and the dialog
+       says it is starting instead of leaving him with "zero processes". */
+    check("with nothing running the diagnostics asks the platform to start the bridge",
+        auto.ids.length >= 2 && auto.ids[auto.ids.length - 1] === "APLMusalla.Bridge", JSON.stringify(auto.ids));
+    check("and it does not ask more than a handful of times", launches >= 2 && launches <= 5, launches);
 
     console.log((fail ? "FAIL " : "") + "ezviz-diagnose: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);

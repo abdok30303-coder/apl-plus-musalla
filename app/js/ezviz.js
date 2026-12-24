@@ -897,9 +897,18 @@
                     return status();
                 }).then(function (st2) {
                     if (st2 && st2.answered && st2.ezviz && st2.ezviz.running) { receiverMode = "service"; return true; }
-                    /* Still not listening: write the file ourselves and run the receiver as a
-                       process. The service may have no write access to that folder. */
-                    return writeCfgDirect(JSON.stringify(settings())).then(function () {
+                    /* Still not listening: ask the platform to start the service, then fall back
+                       to writing the file and running the receiver as a process. */
+                    return reviveBridge().then(function (okRevive) {
+                        if (!okRevive) return false;
+                        return new Promise(function (ok) { global.setTimeout(ok, 2000); });
+                    }).then(function () { return status(); }).then(function (st3) {
+                        if (st3 && st3.ezviz && st3.ezviz.running) { receiverMode = "service"; return true; }
+                        return false;
+                    }).then(function (okService) {
+                        if (okService) return true;
+                        return writeCfgDirect(JSON.stringify(settings()));
+                    }).then(function () {
                         return startRoot();
                     }).then(function (okRoot) {
                         if (okRoot) { receiverMode = "root"; return true; }
@@ -913,9 +922,23 @@
         function startAnother(mode) {
             if (mode) { receiverMode = mode; return true; }
             if (Date.now() - rootStartedAt < 60000 && Date.now() - pageStartedAt < 60000) return false;
-            return startRoot().then(function (okRoot) {
-                if (okRoot) { receiverMode = "root"; return true; }
-                return pageStart().then(function (okPage) { receiverMode = okPage ? "page" : ""; return okPage; });
+            /* The platform first: starting our own bridge service brings the receiver back and
+               needs neither vetro nor a shell (his 8.9.299 report: zero processes after a stop). */
+            return reviveBridge().then(function (started) {
+                if (!started) return false;
+                return new Promise(function (ok) { global.setTimeout(ok, 2500); });
+            }).then(function (started) {
+                if (!started) return false;
+                return status().then(function (st) {
+                    if (st && st.ezviz && st.ezviz.running) { receiverMode = "service"; return true; }
+                    return false;
+                }, function () { return false; });
+            }).then(function (okService) {
+                if (okService) return true;
+                return startRoot().then(function (okRoot) {
+                    if (okRoot) { receiverMode = "root"; return true; }
+                    return pageStart().then(function (okPage) { receiverMode = okPage ? "page" : ""; return okPage; });
+                });
             });
         }
     }
@@ -990,6 +1013,24 @@
         });
     }
 
+    /* His 8.9.299 report: after the old receiver was stopped, nothing started it again - the
+       launcher only knew the shell (vetro) and the Tizen service it never asked for. This is the
+       native path: the launcher asks the platform to start its own bridge service, which brings
+       the receiver back with it. No vetro, no shell. */
+    function reviveBridge() {
+        return new Promise(function (done) {
+            var tz = global.tizen;
+            try {
+                if (!tz || !tz.application || !tz.application.launchAppControl || !tz.ApplicationControl) { done(false); return; }
+                tz.application.launchAppControl(
+                    new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
+                    BRIDGE_ID,
+                    function () { trace("bridge service launched"); done(true); },
+                    function (e) { trace("bridge launch refused: " + String((e && (e.message || e.name)) || e || "")); done(false); });
+            } catch (e) { trace("bridge launch threw: " + String((e && e.message) || e || "")); done(false); }
+        });
+    }
+
     /* Bridge diagnostics (his 8.9.284 report: "the bridge did not answer", and no way to tell why).
        Three questions, each answered from the launcher's own APIs: is the service app installed,
        can it be launched, can its message port be opened - then what the bridge itself answers. */
@@ -1022,7 +1063,7 @@
                     var maybe = tz.application.getAppsInfo(look, function (e) { done(errText(e)); });
                     if (maybe && maybe.length !== undefined) look(maybe);   /* a platform that answers at once */
                 } catch (e) { done(errText(e)); return; }
-                global.setTimeout(function () { done(ar ? "لم أستطع القراءة" : "could not read"); }, 3000);
+                global.setTimeout(function () { done(ar ? "الواجهة مارَدّتش في ٣ ثواني" : "the API did not answer in 3 s"); }, 3000);
             });
         }
 
@@ -1081,11 +1122,36 @@
                 return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 30000);
             }).then(function (ps) {
                 var text = String(ps || "");
-                if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return; }
+                if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; }
                 /* grep may not be on the box, so the lines are counted here, not in a pipe. */
                 var lines = text.split("\n").filter(function (l) { return /service\.js|ez-receiver-node/.test(l); });
                 add(ar ? "عمليات" : "Processes", lines.length ? lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")" : (ar ? "صفر" : "none"));
-            }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); });
+                return lines.length;
+            }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; });
+        }).then(function (procs) {
+            /* Nothing running and the feature is on: start it here and say so, instead of telling
+               the owner there are zero processes and leaving him with a dead screen (8.9.299). */
+            if (procs !== 0 || !prefBool("ezvizOn")) return false;
+            var tries = 0;
+            function attempt() {
+                tries++;
+                add(ar ? "بشغّل" : "Starting", (ar ? "محاولة " : "attempt ") + tries);
+                return reviveBridge().then(function () {
+                    return new Promise(function (ok) { global.setTimeout(ok, 2500); });
+                }).then(function () {
+                    return status();
+                }).then(function (st) {
+                    if (st && st.ezviz && st.ezviz.running) { add(ar ? "النتيجة" : "Result", (ar ? "شغال على المنفذ " : "listening on ") + st.ezviz.port); return true; }
+                    if (tries < 3) return attempt();
+                    add(ar ? "النتيجة" : "Result", ar ? "مقدرتش أشغّله من الشاشة" : "could not be started from the screen");
+                    return false;
+                }, function () {
+                    if (tries < 3) return attempt();
+                    add(ar ? "النتيجة" : "Result", ar ? "مقدرتش أشغّله من الشاشة" : "could not be started from the screen");
+                    return false;
+                });
+            }
+            return attempt().then(function (ok2) { return ok2; }, function () { return false; });
         }).then(function () {
             show();
         }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
