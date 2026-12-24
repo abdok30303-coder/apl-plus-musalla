@@ -1916,6 +1916,9 @@
                                 try { s = (APL.ezviz && APL.ezviz.stateText) ? APL.ezviz.stateText() : ""; } catch (e) { s = ""; }
                                 return s || (APL.lang === "ar" ? "اضغط للفحص" : TX("Press to check"));
                             }),
+                        ezAction(APL.lang === "ar" ? "اختبار قناة الروت" : TX("Root channel test"), "channelTest",
+                            APL.lang === "ar" ? "أمر واحد بسيط (id) بمهلة ٣٠ ثانية على كل طريق: القناة المباشرة، والجسر، والصفحة. بيقول إذا كان أي طريق بيشغّل أمر على الشاشة." : TX("One simple command (id) with a 30-second limit on every route: the direct channel, the bridge, and the page. It says whether any route can run a command on this screen."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
                         ezAction(APL.lang === "ar" ? "تشخيص الجسر" : TX("Bridge diagnostics"), "diagnose",
                             APL.lang === "ar" ? "ثلاث حاجات: هل خدمة الجسر مثبتة، وهل تقوم، وهل بورت الاتصال يفتح — ومع كل واحدة سببها لو فشلت." : TX("Three things: whether the bridge service is installed, whether it starts, and whether its port opens - each with its reason when it fails."),
                             APL.lang === "ar" ? "اضغط" : TX("Press OK"))

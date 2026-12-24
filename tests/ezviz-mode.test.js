@@ -41,6 +41,8 @@ function load(opts) {
                 },
                 bridge: opts.bridge,
                 vetroPost: opts.vetroPost || function () { return Promise.resolve({}); },
+                vetroPair: opts.vetroPair || function () { return Promise.resolve(""); },
+                vetroToken: opts.vetroToken || function () { return ""; },
                 noVetro: function () { return false; }
             }
         },
@@ -110,6 +112,55 @@ function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
     await new Promise(function (ok) { setTimeout(ok, 80); });
     var diagMsg = String((toolsRow.alerts[0] && toolsRow.alerts[0].message) || "");
     check("the diagnostics read the screen's tools over the direct channel", /Screen tools: node=\/usr\/bin\/node/.test(diagMsg), diagMsg);
+
+    /* the root channel test shows the raw answer of each route */
+    var chan = load({
+        bridge: function () { return Promise.reject(new Error("no bridge")); },
+        vetroPost: function () { return Promise.resolve({ output: "uid=0(root) gid=0(root) EXIT=0" }); }
+    });
+    chan.APL.ezviz.channelTest();
+    await new Promise(function (ok) { setTimeout(ok, 100); });
+    var chanMsg = String((chan.alerts[0] && chan.alerts[0].message) || "");
+    check("the channel test shows what id answered", /No shell: uid=0\(root\)/.test(chanMsg), chanMsg);
+    check("it names the direct channel", /No shell:/.test(chanMsg) && /Raw answer:/.test(chanMsg), chanMsg);
+
+    /* a 401 "pair this device first" is a pairing question, not a dead channel */
+    var calls = 0, paired = 0;
+    var rep = load({
+        bridge: function () { return Promise.reject(new Error("no bridge")); },
+        vetroToken: function () { return ""; },
+        vetroPair: function () { paired++; return Promise.resolve("ok"); },
+        vetroPost: function () {
+            calls++;
+            if (calls === 1) {
+                var e = new Error("Vetro needs pairing: Pair this device first (HTTP 401)");
+                e.pairing = true; e.status = 401;
+                return Promise.reject(e);
+            }
+            return Promise.resolve({ output: "uid=0(root) EXIT=0 DONE" });
+        }
+    });
+    rep.APL.ezviz.channelTest();
+    await new Promise(function (ok) { setTimeout(ok, 120); });
+    var repMsg = String((rep.alerts[0] && rep.alerts[0].message) || "");
+    check("the raw HTTP answer is shown", /HTTP 401/.test(repMsg), repMsg);
+    check("it says no token is stored", /Pairing: no token stored/.test(repMsg), repMsg);
+    check("it pairs again on its own", paired === 1, String(paired));
+    check("and the command runs after pairing", /After pairing: uid=0/.test(repMsg), repMsg);
+
+    /* a screen with no plain base64: the ladder must find busybox and keep it */
+    var ladder = load({
+        bridge: function () { return Promise.reject(new Error("no bridge")); },
+        vetroPost: function (path, body) {
+            var cmd = String((body && body.cmd) || "");
+            if (/busybox base64 -d/.test(cmd)) return Promise.resolve({ output: "EZ_T=ok\nuid=0(root)" });
+            if (/base64 -d/.test(cmd)) return Promise.resolve({ output: "" });      /* exits 0, says nothing */
+            return Promise.resolve({ output: "" });
+        }
+    });
+    var found = await ladder.APL.ezviz.findTransport();
+    check("the ladder finds the decoder this screen has", found && found.kind === "busybox", JSON.stringify(found));
+    check("and keeps what it found", /uid=0/.test(String(found && found.out)), String(found && found.out));
 
     console.log((fail ? "FAIL " : "") + "ezviz-mode: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);

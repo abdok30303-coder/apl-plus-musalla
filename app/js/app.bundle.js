@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.291:  إشعارات الكاميرا: الشاشة مفيهاش base64، فبقى بيجرّب أربع طرق نقل للأمر ويحتفظ باللي تنجح — و«اختبار قناة الروت» بيعرض الرد الخام وحالة الاقتران. واتصلح كسر صياغة في ملف الإعدادات كان بيوقف تحميله.",
                 "✔ 8.9.288:  إشعارات الكاميرا: كل المسارات بقت على قناة الروت المباشرة بدل الجسر (فحص الأدوات وتشغيل المستقبِل)، وسطر تشخيص جديد «عملية الخدمة» بيوري هل العملية شغالة على الشاشة.",
                 "✔ 8.9.287:  إشعارات الكاميرا: فحص «الخدمة مثبتة» بقى صح، وفحص أدوات الشاشة بيروح على الجسر بمهلة ١٢ ثانية، والمستقبِل بياخد إعداداته من الجسر ويعيد الفحص — و«ردّ من غير مستقبِل» بقى يقول السبب.",
                 "✔ 8.9.286:  إشعارات كاميرات EZVIZ بقت بتشتغل: المستقبِل بيبدأ بالخدمة، ولو مش قادرة بـnode بالروت، ولو مش قادر جوه الصفحة. وضفنا صف «تشخيص الجسر» اللي بيقول الخدمة مثبتة ولا لأ والبورت والأدوات والرد.",
@@ -36951,7 +36952,7 @@ window.APL_DEVICES = [
         "✔ 8.7.86: إصلاح قص صف الويدجتس في صفحة الاستماع، نافذة القرّاء زجاج وأصغر، خيار زجاج الويدجتس (ضبابي أو شفاف تماما)، تدرّج أخضر فسفوري، ونصوص أوضح على الخلفيات المتوسطة.",
         "✔ 8.7.85: صف التطبيقات ثابت في مكانه ومبيطلعش فوق، ولون الحكمة بيتبع التلقائي إلا لو اخترت لونها بنفسك (القديم اتصفّر مرة واحدة).",
         "✔ 8.7.84: التلقائي بيغير التدرج في كل رجوع للرئيسية، اتصلح وميض الزجاج، الساعة بزجاج ضبابي زي الباقي، نص أوضح على الزجاج الغامق، لون المصحف الليلي موف من الأول، وسطر المصدر تحت نصيحة رمضان بيتبع لون الخط.",
-        "✔ 8.7.83: وضع \"تلقائي\" للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل 6 بكسل.",
+        "✔ 8.7.83: وضع \'تلقائي\' للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل 6 بكسل.",
         "✔ 8.7.82: زجاج الويدجت بقى بيمشي مع الخلفية (غامق للخلفية الغامقة وفاتح للفاتحة) من غير توهج، وحجم الحكمة محدود، ومسافة 24 بكسل موحّدة بين الويدجت وصف التطبيقات.",
         "✔ 8.7.81: 11 تدرّج ألوان للخط وكلها كمان في ألوان ويدجت الحكمة (مستقلة)، وزجاج ضبابي فاتح واحد لكارت الصلاة والحكمة وويدجت رمضان والعيد ويظهر على التلفزيون، والأخضر الفسفوري بيتحول للتدرّج، وموف المصحف الليلي أوضح، وحكمة المحراب بتاخد لونها، والمحراب مبيشتغلش في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.80: 5 تدرّجات ألوان جديدة للخط (أزرق محيطي، غروب، شفق، ذهبي وردي، وردي إلى سماوي)، الأخضر الفسفوري في كارت الصلاة بيتحول للتدرّج، وعدّاد الميحراب بقى بالتدرّج، وزجاج الحكمة أبيض ضبابي. الميحراب مبقاش يشتغل في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
@@ -36959,7 +36960,7 @@ window.APL_DEVICES = [
         "✔ 8.7.78: تدرّج الخط البنفسجي-وردي بقى يشمل عدّاد الصلاة وكلام كارت الصلاة وعدّاد الميحراب، واختيار الافتراضي بيشيل كل ألوان التدرّج فورًا، وويدجت الحكمة ليه لونه المنفصل، وزجاج التدرّج بقى شفاف وضبابي. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.77: كارت ويدجت رمضان بقى دايمًا فوق صف التطبيقات وتحت كارت الصلاة بدون تداخل، وخيار جديد في المظهر: لون نص اللانشر (تدرّج بنفسجي-وردي) بما فيه شاشة الميحراب، وزجاج أغمق للتدرّج. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.76: تحديث وضع رمضان والعيد: زينة حمراء وفوانيس ونجوم بتلمع، التهنئة جوّه كارت الساعة، ألعاب نارية أكتر واقعية، وخيارين جداد في الإعدادات لإيقاف الزينة وإيقاف الألعاب النارية، ولون حكمة بنفسجي-وردي. الوضع بيتبدّل عند المغرب. متجرّب على متصفح بس مش على الشاشة.",
-        "✔ 8.7.75: وضع رمضان والعيد: في رمضان زينة الخيامية فوق الشاشة الرئيسية و\"رمضان كريم\" تحت الساعة وهلال في الحكمة. في أيام العيد \"عيد مبارك\" وألعاب نارية بعد 2٫5 ثانية من فتح الشاشة الرئيسية. جرّبهما من الإعدادات > الصلاة والقرآن > تجربة وضع رمضان والعيد.",
+        "✔ 8.7.75: وضع رمضان والعيد: في رمضان زينة الخيامية فوق الشاشة الرئيسية و\'رمضان كريم\' تحت الساعة وهلال في الحكمة. في أيام العيد \'عيد مبارك\' وألعاب نارية بعد 2٫5 ثانية من فتح الشاشة الرئيسية. جرّبهما من الإعدادات > الصلاة والقرآن > تجربة وضع رمضان والعيد.",
         "✔ 8.7.74: إصلاح عدّاد ساعات السماع: صار يحسب صفحة القرآن والمصحف وسورة الكهف، وأي صوت يشتغل داخل اللانشر بما فيه تكبيرات العيد، بدون حد أدنى. الأذان والتنبيهات لا تُحسب.",
         "✔ 8.7.73: إصلاحات المصحف: اختفى المربع البني على الآية التي يفتح عليها، ولا تظهر شاشة التوقف أو المحراب أو صندوق الحكمة فوق المصحف، والتظليل الأخضر باقٍ.",
         "✔ 8.7.72: إصلاحات المصحف وفحص الإنترنت: الحكمة لا تظهر فوق المصحف، لا مربع بيج حول الآية، حُذفت حكمة واحدة، وسطر فحص كل تطبيق أقصر.",
@@ -37025,10 +37026,11 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.288:  camera notifications: every path now goes through the direct root channel instead of the bridge (tools check and starting the receiver), and a new "service process" diagnostic line shows whether the process is running on the screen.",
-                "✔ 8.9.287:  camera notifications: the "service installed" check reads the app list correctly, the screen-tools check goes through the bridge with a 12-second limit, the receiver takes its settings from the bridge and re-checks, and a reply with no receiver now says why.",
-                "✔ 8.9.286:  EZVIZ camera notifications actually start now: the receiver comes up as the service, then as a root node process, then inside the page. A new "Bridge diagnosis" row says whether the service is installed, the port, the tools, and whether the bridge answers.",
-                "✔ 8.9.285:  EZVIZ camera notifications (a small card over any app, home network only, off by default) - and the receiver now listens on the home network instead of 127.0.0.1. The wisdom card never widens and its type never goes under 24px. "9:00 pm" in tasks now reads 21:00, not 9 in the morning.",
+                "✔ 8.9.291:  camera notifications: the screen has no base64, so every command now tries four ways of carrying it and keeps the one that works - and the root-channel test shows each raw reply and the pairing state. A syntax break in the settings module that stopped it loading is fixed too.",
+                "✔ 8.9.288:  camera notifications: every path now goes through the direct root channel instead of the bridge (tools check and starting the receiver), and a new 'service process' diagnostic line shows whether the process is running on the screen.",
+                "✔ 8.9.287:  camera notifications: the 'service installed' check reads the app list correctly, the screen-tools check goes through the bridge with a 12-second limit, the receiver takes its settings from the bridge and re-checks, and a reply with no receiver now says why.",
+                "✔ 8.9.286:  EZVIZ camera notifications actually start now: the receiver comes up as the service, then as a root node process, then inside the page. A new 'Bridge diagnosis' row says whether the service is installed, the port, the tools, and whether the bridge answers.",
+                "✔ 8.9.285:  EZVIZ camera notifications (a small card over any app, home network only, off by default) - and the receiver now listens on the home network instead of 127.0.0.1. The wisdom card never widens and its type never goes under 24px. '9:00 pm' in tasks now reads 21:00, not 9 in the morning.",
                 "✔ 8.9.283:  the same fixes as 8.9.276-8.9.279 under a higher number: the wisdom card at its original size with its glass, the type never under 24px, the in-app updater fix, and the prayer page opening on the first tile.",
                 "✔ 8.9.279:  the prayer page opens on the first tile of the first row, and left/right wrap inside the same row instead of stopping at its end.",
                 "✔ 8.9.278:  the wisdom card has its glass, border, radius and padding back (an escaped class name made the browser drop the whole rule), and a new test refuses that mistake anywhere.",
@@ -37110,7 +37112,7 @@ window.APL_DEVICES = [
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",
                 "✔ 8.9.144: the Wisdom text is set for a television rather than a phone - larger type and wider line spacing; the mushaf's ayah highlight is a warm gold instead of the app's green; and the high waqf and madd marks have the room they need, so they no longer sit on the line above. No daemon or updater change.",
                 "✔ 8.9.143:  The adhan is recorded once under the prayer's own key, the launch waits until the sound really starts, and the mute goes back only after the alert and only if the viewer left the sound alone; a pending launch is released when a background start fails, and prayer identities are compared when the alert ends; the Wisdom reader survives data it cannot trust, and the Wisdom grid keeps its button and says when a load failed",
-                "✔ 8.9.142: switching the prayer alerts off now stops the launcher opening on the screen - there were two holes: nothing cleared the alarms already registered at the moment the switch went off (the only clear ran at boot, on returning to the launcher or every six hours, so a TV left on another app kept its whole week), and clearAlarms() could drop an alarm's id even when the system refused to remove it, so the alarm kept firing while the app no longer knew what to remove. The switch is now heard at that moment and the alarms are cleared at once, every alarm this app registered is swept too (removeAll, or the apl_alert payload through getAll), and an id is only forgotten when the system really let the alarm go. An alarm launch while the alerts are off leaves the screen the way the adhan card does instead of sitting on the Home Screen, and Alert Readiness says \"Alert route: off. No alert, and the launcher does not open at the prayer time\". No daemon or updater change.",
+                "✔ 8.9.142: switching the prayer alerts off now stops the launcher opening on the screen - there were two holes: nothing cleared the alarms already registered at the moment the switch went off (the only clear ran at boot, on returning to the launcher or every six hours, so a TV left on another app kept its whole week), and clearAlarms() could drop an alarm's id even when the system refused to remove it, so the alarm kept firing while the app no longer knew what to remove. The switch is now heard at that moment and the alarms are cleared at once, every alarm this app registered is swept too (removeAll, or the apl_alert payload through getAll), and an id is only forgotten when the system really let the alarm go. An alarm launch while the alerts are off leaves the screen the way the adhan card does instead of sitting on the Home Screen, and Alert Readiness says \'Alert route: off. No alert, and the launcher does not open at the prayer time\'. No daemon or updater change.",
                 "✔ 8.9.141: the first adhan after a long idle (Fajr, for instance) goes back to the input the TV was on - the back record used to expire after three hours, so the card closed with hide() and the TV stayed on the launcher. The card now reads the screen's input once before it covers it, a record stays good for 24 hours against its own timestamp, and an unexpected input number no longer turns into a silent jump to the TV tuner. No daemon or updater change.",
                 "✔ 8.9.140: the Home Screen next-task card now names the nearest appointment ahead - it used to take the first upcoming row, so a daily task whose own time had already gone by today (a miss row) was skipped and a task hours away was named (the manager's case: 9:00 Al-Kahf with 10 h 21 min left while a 00:50 task was two hours away). It now picks the nearest across every task, the countdown refreshes every 15 s, and a time after midnight reads as the morning half. No daemon or updater change.",
                 "✔ 8.9.139: a task whose time went by no longer disappears - it stays in the list with a short Missed badge below the upcoming ones, so you can still tick it, and the order is unchanged: nearest upcoming first, passed rows below. The Tasks page also says the list is empty only when nothing was actually shown. In the adhan: the way back keeps a record of its own, separate from the HDMI Switch Record, the screen's input read gets 3 s, and the 12 s guard is disarmed on every path so it cannot fire again after you are back. No daemon or updater change.",
@@ -37125,9 +37127,9 @@ window.APL_DEVICES = [
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
                 "✔ 8.9.126: the frosted glass is back on the tafsir window and the listening page (the page behind is really blurred, the card is a thin translucent pane), the ayah line is 40px, the tafsir window takes all the room under it with screen-relative measures, opening an HDMI input has a plain route without root when Vetro/root is not available (and the root path is unchanged for those who have it), and a closed adhan card no longer takes the first remote press. No daemon or updater change.",
-                "✔ 8.9.125: the adhan screen is now the mihrab design — a gold arch on deep navy standing on a gold base, an eight-pointed star, the prayer name in large gold that changes with every prayer, and the adhan line under it. All inline SVG and text with no image and no library, so the screen stays as light as it was. The \"press OK or Return to close\" line is gone: the screen closes itself when the adhan ends and the TV goes back to whatever was on before it (a channel or an app). The sound now starts before the screen is painted. No daemon or updater change.",
+                "✔ 8.9.125: the adhan screen is now the mihrab design — a gold arch on deep navy standing on a gold base, an eight-pointed star, the prayer name in large gold that changes with every prayer, and the adhan line under it. All inline SVG and text with no image and no library, so the screen stays as light as it was. The \'press OK or Return to close\' line is gone: the screen closes itself when the adhan ends and the TV goes back to whatever was on before it (a channel or an app). The sound now starts before the screen is painted. No daemon or updater change.",
                 "✔ 8.9.124: the prayer alert route now depends on the TV - with a root daemon that holds the prayer times the daemon plays the alert in the background and the launcher is never opened at all, and without root it stays on the system alarm that opens the launcher, as in 8.9.122. No double adhan either: if the daemon played the prayer, the app does not play it again when it comes back to the front. The alert readiness check now says which route is in use. No daemon or updater change.",
-                "✔ 8.9.123: the HDMI picture recording SHOW screen is fixed - it used to say \"press START first\" with no button to do it, and now when there are no saved snapshots it has a \"Start the recording now\" button inside the screen with a text that says what is missing; the recorder command lives in one place instead of being repeated. No daemon, alert or updater change.",
+                "✔ 8.9.123: the HDMI picture recording SHOW screen is fixed - it used to say \'press START first\' with no button to do it, and now when there are no saved snapshots it has a \'Start the recording now\' button inside the screen with a text that says what is missing; the recorder command lives in one place instead of being repeated. No daemon, alert or updater change.",
                 "✔ 8.9.122: the background adhan is fixed - it now respects the prayer alerts setting (before this it played the adhan even when that setting was off), it re-registers the system alarms until they actually take instead of leaving them empty without saying so, Settings has a real 60-second alarm test, the alert readiness check now says whether the system alarms are available, how many are registered and what the last error was, and a prayer that passed while the launcher was behind another app is caught up as soon as it is back in front. No daemon or updater change.",
                 "✔ 8.9.121: background adhan alerts without root - a system alarm wakes Salah Launcher at the prayer time and it plays the adhan itself even when the TV is on another app or an HDMI input, and it falls back to the old behaviour quietly if the system refuses the privilege. The Adaptive Picture tile in the Control Center reads the TV's real state, Picture Mode comes back by itself after a power cut, and the Control Center and Settings now let a Vetro command fail in a second instead of hanging. No daemon or updater change.",
                 "✔ 8.9.119: two new approved reading themes — Navy and gold, and Dark olive — in the hadith window and the Wisdom window (Settings > Appearance or the CH keys, one choice for both), settings for the hadith and wisdom type size and ink colour, Riyad as-Salihin explanations now on 787 hadiths (an-Nawawi, Ibn Uthaymeen, Dalil al-Falihin) with their source line, the difficult words of every hadith in the explanation panel, Bank el-Haz and chess, the «حديث» button on the Home Screen with its new order, and the Arabic comma «،» no longer drawn as an empty box. No change to the daemon, alerts or the updater.",
@@ -37152,8 +37154,8 @@ window.APL_DEVICES = [
         "✔ 8.7.94: Recitation speed now really works on the TV (a different audio path, and the voice gets higher as it speeds up), 0.75x to 2x. Memorise popup: verses 1 to 10, repeats include 15, pause 3, 5, 6, 7, 9 or 10 seconds, and easy first-verse buttons. The pause and link helpers are off every time the page opens. 14 new nature wallpapers built in. The listening page has a Background option in More options (Fixed, Same as Home, or any picture) with a live preview.",
         "✔ 8.7.93: Radio favourites now hold up to 5 stations. Memorise popup: clearer wording and a live summary line (for example: Verses 10 to 11: repeat 3 times, then continue). New Repeats button on the listening bar, beside Memorise, to set the number of repeats directly. Two new optional helpers, both off by default: a pause after each verse so you can repeat after the reciter, and linking each finished block with the one before it. All numbers in the popup and on the bar are now plain, large digits. Not yet tried on a real TV.",
         "✔ 8.7.92: Memorise button on the Quran listening page: pick a block of 2 to 7 verses, choose the first verse and how many times to repeat it. Favourite radio stations: hold OK on a station to add it (up to 3); favourites sit beside the original radio button, and holding OK on one removes it. Monthly prayer times: a new button on the Prayer page opens the whole month in a glass window. Background chooser: pick one of the bundled pictures for the Home screen, or paste your own picture link, with a live preview. 10 new mosque pictures added to the backgrounds and the Mihrab screen. New optional Blurred Background effect, off by default. Faster update checks and steadier listening-chain stops. Not yet tried on a real TV.",
-        "✔ 8.7.91: Adhkar rows: the focused row no longer lifts or changes colour. Instead the text turns into a glowing green-teal gradient and grows slightly, so it stays readable and the list is lighter on the TV. The \"All adhkar\" tab is renamed \"Azkar by occasion\" (Arabic: أذكار حسب الحال). Checked that all 679 adhkar in every list and category have an English translation. Not yet tried on a real TV.",
-        "✔ 8.7.90: The Adhkar button now holds a full adhkar library: 24 categories (waking up, wudu, mosque, adhan, prayer, travel, eating and more), about 530 adhkar, each with its English translation. Open it with the new \"All adhkar\" tab; the five quick lists stay and also gained the key extra adhkar (morning and evening without repeats). A virtue and a source are shown only where verified against hadith collections; otherwise the screen says none is recorded. Qur'an verses show surah:ayah and the Saheeh International translation. The listening-page widget row is now one frosted pane with four cells. Not yet tried on a real TV.",
+        "✔ 8.7.91: Adhkar rows: the focused row no longer lifts or changes colour. Instead the text turns into a glowing green-teal gradient and grows slightly, so it stays readable and the list is lighter on the TV. The \'All adhkar\' tab is renamed \'Azkar by occasion\' (Arabic: أذكار حسب الحال). Checked that all 679 adhkar in every list and category have an English translation. Not yet tried on a real TV.",
+        "✔ 8.7.90: The Adhkar button now holds a full adhkar library: 24 categories (waking up, wudu, mosque, adhan, prayer, travel, eating and more), about 530 adhkar, each with its English translation. Open it with the new \'All adhkar\' tab; the five quick lists stay and also gained the key extra adhkar (morning and evening without repeats). A virtue and a source are shown only where verified against hadith collections; otherwise the screen says none is recorded. Qur'an verses show surah:ayah and the Saheeh International translation. The listening-page widget row is now one frosted pane with four cells. Not yet tried on a real TV.",
         "✔ 8.7.89: Listening page row fixes, quiet audio retry, cleaner translation, steadier prayer widget. (1) The row under the listening card has four even cells and the tasks text no longer breaks into single letters. (2) If the network drops while a verse is playing, the same verse is retried quietly three times (after 3, 8 and 15 seconds) before an error appears. (3) The English translation no longer shows footnote reference numbers such as [2011]; the wording is otherwise unchanged and the QuranEnc credit stays in the options and NOTICE.md. (4) The Juz list no longer shows the screen saver or the Mihrab over it, like the surah list. (5) The prayer widget on the listening page is rebuilt only when its content changes (about once a minute instead of every 15 seconds) and its frosted pane goes back in the same frame, to stop the plain see-through look and the flicker. (6) The Sepia page look is now the default Mushaf look for anyone who has not saved a choice; saved choices are kept. Not yet tried on a real TV.",
         "✔ 8.7.88: a lighter see-through Mushaf highlight that keeps letter tails visible, English Ibn Kathir tafsir online in English mode, a next-Islamic-event countdown in the listening page row, a fixed Amiri ayah font, a soft text halo on transparent glass, and a package about 1.4 MB smaller with nothing removed.",
         "✔ 8.7.87: frosted pickers with no frame, a picture background on the Quran page, an English translation under the verse (English mode), Ramadan and Eid ornaments above the clock, a light non-overlapping Mushaf highlight, and the recitation keeps playing when you leave the Quran page.",
@@ -37168,7 +37170,7 @@ window.APL_DEVICES = [
         "✔ 8.7.78: The purple-to-pink text colour now covers the prayer countdown, the prayer card texts and the Mihrab countdown; Default removes every gradient at once; the wisdom widget keeps its own separate colour; the gradient wisdom glass is now transparent and frosted. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.77: The Ramadan widget card now stays clear of the apps row and the prayer card, a new Appearance setting Launcher Text Color (purple-to-pink gradient, also in Mihrab), and darker glass for the gradient. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.76: Ramadan and Eid mode update: blinking red bunting with lanterns and stars, the greeting inside the clock card, more realistic fireworks, two new settings to turn the decorations and the fireworks off, and a purple-to-pink wisdom colour. The mode switches at Maghrib. Checked in a desktop browser only, not on the TV.",
-        "✔ 8.7.75: Ramadan and Eid mode: bunting, \"Ramadan Kareem\" and a crescent in Ramadan; \"Eid Mubarak\" and fireworks in the Eid days. Try them in Settings > Prayer and Quran > Try Ramadan and Eid Mode.",
+        "✔ 8.7.75: Ramadan and Eid mode: bunting, \'Ramadan Kareem\' and a crescent in Ramadan; \'Eid Mubarak\' and fireworks in the Eid days. Try them in Settings > Prayer and Quran > Try Ramadan and Eid Mode.",
         "✔ 8.7.74: Listening time fix: it now counts the Quran page, the Mushaf and Al-Kahf, and any sound played inside the launcher, including Eid Takbeer, with no minimum. Adhan and alerts are not counted.",
         "✔ 8.7.73: Mushaf fixes: the brown box on the opening ayah is gone, no screen saver, Mihrab or wisdom box over the Mushaf, and the green highlight stays.",
         "✔ 8.7.72: Mushaf and Internet check fixes: no wisdom box over the Mushaf, no beige box around the ayah, one wisdom removed, and a shorter Check per app line.",
@@ -44477,9 +44479,10 @@ window.APL_DEVICES = [
         if (typeof sys.exec !== "function" || (sys.noVetro && sys.noVetro())) {
             return Promise.reject(new Error(t("This needs Vetro and the bridge: they are not available here.")));
         }
-        var enc = b64("exec 2>&1\n" + script);
-        if (!enc) return Promise.reject(new Error("script encoding failed"));
-        var cmd = "echo " + enc + " | base64 -d | sh -s";
+        /* The transport that worked last time (findTransport), so a screen without base64 is not
+           asked to decode a script it cannot read. */
+        var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+        if (!cmd) return Promise.reject(new Error("script encoding failed"));
         /* No answer is not a failure: the card is often on screen before the reply comes
            back. The wait ends with a marker the caller can read, and the dialog says the
            card was sent and only names a refusal when the service actually refused. */
@@ -44522,6 +44525,66 @@ window.APL_DEVICES = [
                 } catch (e) {}
                 return String(raw).replace(/\\r/g, "").replace(/\\n/g, "\n");
             }, function () { return ""; });
+    }
+
+    /* ---- how a script actually travels to this screen ----
+       His 8.9.288 log: "EZ_DLOG=(exit 0, no output)". A command that exits zero and says nothing is
+       what a missing decoder looks like: `echo <base64> | base64 -d | sh -s` with no base64 on the
+       box decodes to nothing, sh reads an empty script, and both exit 0. So every route is tried,
+       in order, with a marker, and the one that answers is kept. */
+    var transport = "";
+    try { transport = global.localStorage.getItem("apl.ezvTransport") || ""; } catch (e0) { transport = ""; }
+
+    function shellQuote(script) {
+        return "'" + String(script).replace(/'/g, "'\\''") + "'";
+    }
+
+    function transportCmd(kind, script) {
+        if (kind === "direct") return "sh -c " + shellQuote(script);
+        var enc = b64(script);
+        if (!enc) return "";
+        var dec = kind === "busybox" ? "busybox base64 -d" : (kind === "openssl" ? "openssl base64 -d" : "base64 -d");
+        return "echo " + enc + " | " + dec + " | sh -s";
+    }
+
+    function rawVetro(cmd, ms) {
+        if (!sys.vetroPost) return Promise.resolve({ out: "", raw: "", err: "no direct channel" });
+        var call = sys.vetroPost("/exec", { cmd: cmd });
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
+        return Promise.race([call, stop]).then(function (r) {
+            if (r === null) return { out: "", raw: "", err: "no answer" };
+            var raw = "";
+            try { raw = JSON.stringify(r).slice(0, 220); } catch (e) { raw = String(r).slice(0, 220); }
+            var out = (r && (r.output || r.stdout || r.result));
+            if (typeof out !== "string") out = (typeof r === "string" ? r : "");
+            return { out: out, raw: raw, err: "" };
+        }, function (e) { return { out: "", raw: "", err: String((e && e.message) || e || "") }; });
+    }
+
+    function tryTransport(kind, script, ms) {
+        var cmd = transportCmd(kind, script);
+        if (!cmd) return Promise.resolve("");
+        return rawVetro(cmd, ms).then(function (r) { return r.out; });
+    }
+
+    /* The one way this screen carries a script, or "" when none of them does. */
+    function findTransport() {
+        var probe = "echo EZ_T=ok; id";
+        var kinds = ["b64", "busybox", "openssl", "direct"];
+        var i = 0;
+        function next() {
+            if (i >= kinds.length) return Promise.resolve({ kind: "", out: "" });
+            var kind = kinds[i++];
+            return tryTransport(kind, probe, 12000).then(function (out) {
+                if (/EZ_T=ok/.test(String(out || ""))) {
+                    transport = kind;
+                    try { global.localStorage.setItem("apl.ezvTransport", kind); } catch (e) { }
+                    return { kind: kind, out: out };
+                }
+                return next();
+            });
+        }
+        return next();
     }
 
     /* The launcher's own root channel (Vetro over HTTP, the one the self-update uses): the
@@ -45039,6 +45102,76 @@ window.APL_DEVICES = [
         }
     }
 
+    /* One row that answers the only question left: how does a command actually travel to this
+       screen, and does anything come back. A command that exits zero and says nothing is what a
+       missing decoder looks like, so the raw answer and every transport are printed. */
+    function channelTest() {
+        var ar = APL.lang === "ar", lines = [];
+        function add(k, v) {
+            var text = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 200);
+            lines.push(k + ": " + (text || "-"));
+        }
+        function show() {
+            APL.lastChannelTest = lines.join(" · ");
+            APL.alert({ title: ar ? "اختبار قناة الروت" : "Root channel test", message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        }
+
+        var tok = "";
+        try { tok = (sys.vetroToken && sys.vetroToken()) || ""; } catch (e) { tok = ""; }
+        add(ar ? "الاقتران" : "Pairing", tok ? (ar ? "توكن محفوظ" : "a token is stored") : (ar ? "مفيش توكن محفوظ" : "no token stored"));
+
+        /* 1) no shell at all: the plainest command there is, and the whole answer object */
+        rawVetro("/bin/id; echo EXIT=$?", 20000).then(function (r) {
+            add(ar ? "من غير شل" : "No shell", r.err || r.out || (ar ? "رد فاضي" : "an empty answer"));
+            add(ar ? "الرد الخام" : "Raw answer", r.raw);
+            /* A 401 "pair this device first" is a pairing question, not a dead channel: pair
+               once and run the same command again. */
+            if (r.err && /\b401\b|pair/i.test(r.err) && sys.vetroPair) {
+                add(ar ? "إعادة الاقتران" : "Pairing again", ar ? "بيحاول…" : "trying…");
+                return sys.vetroPair().then(function () {
+                    lines[lines.length - 1] = (ar ? "إعادة الاقتران" : "Pairing again") + ": " + (ar ? "تم" : "ok");
+                    return rawVetro("/bin/id; echo EXIT=$?", 20000);
+                }, function (ePair) {
+                    lines[lines.length - 1] = (ar ? "إعادة الاقتران" : "Pairing again") + ": " + ((ePair && ePair.message) || "failed");
+                    return { err: "", out: "", raw: "" };
+                }).then(function (r2) {
+                    add(ar ? "بعد الاقتران" : "After pairing", r2.err || r2.out || (ar ? "لسه مفيش رد" : "still no answer"));
+                    return null;
+                });
+            }
+            return null;
+        }).then(function () {
+            /* 2) the same thing through a shell, over whichever decoder this screen has */
+            return findTransport();
+        }).then(function (found) {
+            add(ar ? "الشل" : "Shell", found.kind ? found.kind + " → " + String(found.out || "").replace(/\s+/g, " ").slice(0, 90)
+                                                  : (ar ? "مفيش طريقة بتنقل سكربت" : "no transport carries a script"));
+            if (!found.kind) {
+                /* every decoder missing: say what the box does have */
+                return rawVetro("command -v base64; command -v busybox; command -v openssl; command -v sh; echo EXIT=$?", 20000)
+                    .then(function (r2) { add(ar ? "أدوات فك التشفير" : "Decoders", r2.err || r2.out); });
+            }
+            return null;
+        }).then(function () {
+            return runViaBridge("echo EZ_B=ok; id", 15000).then(function (viaBridge) {
+                add(ar ? "عبر الجسر" : "Through the bridge", viaBridge || (ar ? "مفيش رد" : "no answer"));
+            }, function () { add(ar ? "عبر الجسر" : "Through the bridge", ar ? "مفيش رد" : "no answer"); });
+        }).then(function () {
+            return run("echo EZ_P=ok; id", 15000).then(function (own) {
+                add(ar ? "من الصفحة" : "From the page", own || (ar ? "مفيش رد" : "no answer"));
+            }, function (e) { add(ar ? "من الصفحة" : "From the page", (e && e.message) || "error"); });
+        }).then(function () {
+            var all = lines.join(" ");
+            lines.push("");
+            if (/uid=|EXIT=0/.test(all) && /EZ_T=ok|EZ_P=ok|EZ_B=ok/.test(all)) lines.push(ar ? "الخلاصة: القناة شغالة." : "In short: the channel works.");
+            else if (/uid=|EXIT=0/.test(all)) lines.push(ar ? "الخلاصة: القناة بتشتغل من غير شل، والسكربتات مابتعديش. ده اللي بيمنع الكارت." : "In short: the channel runs plain commands but no script gets through - that is what blocks the card.");
+            else if (/401|pair/i.test(all)) lines.push(ar ? "الخلاصة: الروت محتاج إعادة اقتران. لو متمش لوحده، افتح لوحة Vetro على الشاشة واكتب الكود اللي هيظهر." : "In short: the root channel needs pairing again. If it did not pair by itself, open the Vetro dashboard on the TV and type the code it shows.");
+            else lines.push(ar ? "الخلاصة: مفيش أمر بيشتغل على الشاشة دلوقتي." : "In short: no command runs on this screen right now.");
+            lastStateText = lines.join(" · ");
+            show();
+        });
+    }
+
     /* Bridge diagnostics (his 8.9.284 report: "the bridge did not answer", and no way to tell why).
        Three questions, each answered from the launcher's own APIs: is the service app installed,
        can it be launched, can its message port be opened - then what the bridge itself answers. */
@@ -45137,6 +45270,7 @@ window.APL_DEVICES = [
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
+                  channelTest: channelTest, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; } };
 })(window);
 

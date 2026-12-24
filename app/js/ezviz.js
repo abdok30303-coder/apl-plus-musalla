@@ -69,9 +69,10 @@
         if (typeof sys.exec !== "function" || (sys.noVetro && sys.noVetro())) {
             return Promise.reject(new Error(t("This needs Vetro and the bridge: they are not available here.")));
         }
-        var enc = b64("exec 2>&1\n" + script);
-        if (!enc) return Promise.reject(new Error("script encoding failed"));
-        var cmd = "echo " + enc + " | base64 -d | sh -s";
+        /* The transport that worked last time (findTransport), so a screen without base64 is not
+           asked to decode a script it cannot read. */
+        var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+        if (!cmd) return Promise.reject(new Error("script encoding failed"));
         /* No answer is not a failure: the card is often on screen before the reply comes
            back. The wait ends with a marker the caller can read, and the dialog says the
            card was sent and only names a refusal when the service actually refused. */
@@ -114,6 +115,66 @@
                 } catch (e) {}
                 return String(raw).replace(/\\r/g, "").replace(/\\n/g, "\n");
             }, function () { return ""; });
+    }
+
+    /* ---- how a script actually travels to this screen ----
+       His 8.9.288 log: "EZ_DLOG=(exit 0, no output)". A command that exits zero and says nothing is
+       what a missing decoder looks like: `echo <base64> | base64 -d | sh -s` with no base64 on the
+       box decodes to nothing, sh reads an empty script, and both exit 0. So every route is tried,
+       in order, with a marker, and the one that answers is kept. */
+    var transport = "";
+    try { transport = global.localStorage.getItem("apl.ezvTransport") || ""; } catch (e0) { transport = ""; }
+
+    function shellQuote(script) {
+        return "'" + String(script).replace(/'/g, "'\\''") + "'";
+    }
+
+    function transportCmd(kind, script) {
+        if (kind === "direct") return "sh -c " + shellQuote(script);
+        var enc = b64(script);
+        if (!enc) return "";
+        var dec = kind === "busybox" ? "busybox base64 -d" : (kind === "openssl" ? "openssl base64 -d" : "base64 -d");
+        return "echo " + enc + " | " + dec + " | sh -s";
+    }
+
+    function rawVetro(cmd, ms) {
+        if (!sys.vetroPost) return Promise.resolve({ out: "", raw: "", err: "no direct channel" });
+        var call = sys.vetroPost("/exec", { cmd: cmd });
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
+        return Promise.race([call, stop]).then(function (r) {
+            if (r === null) return { out: "", raw: "", err: "no answer" };
+            var raw = "";
+            try { raw = JSON.stringify(r).slice(0, 220); } catch (e) { raw = String(r).slice(0, 220); }
+            var out = (r && (r.output || r.stdout || r.result));
+            if (typeof out !== "string") out = (typeof r === "string" ? r : "");
+            return { out: out, raw: raw, err: "" };
+        }, function (e) { return { out: "", raw: "", err: String((e && e.message) || e || "") }; });
+    }
+
+    function tryTransport(kind, script, ms) {
+        var cmd = transportCmd(kind, script);
+        if (!cmd) return Promise.resolve("");
+        return rawVetro(cmd, ms).then(function (r) { return r.out; });
+    }
+
+    /* The one way this screen carries a script, or "" when none of them does. */
+    function findTransport() {
+        var probe = "echo EZ_T=ok; id";
+        var kinds = ["b64", "busybox", "openssl", "direct"];
+        var i = 0;
+        function next() {
+            if (i >= kinds.length) return Promise.resolve({ kind: "", out: "" });
+            var kind = kinds[i++];
+            return tryTransport(kind, probe, 12000).then(function (out) {
+                if (/EZ_T=ok/.test(String(out || ""))) {
+                    transport = kind;
+                    try { global.localStorage.setItem("apl.ezvTransport", kind); } catch (e) { }
+                    return { kind: kind, out: out };
+                }
+                return next();
+            });
+        }
+        return next();
     }
 
     /* The launcher's own root channel (Vetro over HTTP, the one the self-update uses): the
@@ -631,6 +692,76 @@
         }
     }
 
+    /* One row that answers the only question left: how does a command actually travel to this
+       screen, and does anything come back. A command that exits zero and says nothing is what a
+       missing decoder looks like, so the raw answer and every transport are printed. */
+    function channelTest() {
+        var ar = APL.lang === "ar", lines = [];
+        function add(k, v) {
+            var text = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 200);
+            lines.push(k + ": " + (text || "-"));
+        }
+        function show() {
+            APL.lastChannelTest = lines.join(" · ");
+            APL.alert({ title: ar ? "اختبار قناة الروت" : "Root channel test", message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        }
+
+        var tok = "";
+        try { tok = (sys.vetroToken && sys.vetroToken()) || ""; } catch (e) { tok = ""; }
+        add(ar ? "الاقتران" : "Pairing", tok ? (ar ? "توكن محفوظ" : "a token is stored") : (ar ? "مفيش توكن محفوظ" : "no token stored"));
+
+        /* 1) no shell at all: the plainest command there is, and the whole answer object */
+        rawVetro("/bin/id; echo EXIT=$?", 20000).then(function (r) {
+            add(ar ? "من غير شل" : "No shell", r.err || r.out || (ar ? "رد فاضي" : "an empty answer"));
+            add(ar ? "الرد الخام" : "Raw answer", r.raw);
+            /* A 401 "pair this device first" is a pairing question, not a dead channel: pair
+               once and run the same command again. */
+            if (r.err && /\b401\b|pair/i.test(r.err) && sys.vetroPair) {
+                add(ar ? "إعادة الاقتران" : "Pairing again", ar ? "بيحاول…" : "trying…");
+                return sys.vetroPair().then(function () {
+                    lines[lines.length - 1] = (ar ? "إعادة الاقتران" : "Pairing again") + ": " + (ar ? "تم" : "ok");
+                    return rawVetro("/bin/id; echo EXIT=$?", 20000);
+                }, function (ePair) {
+                    lines[lines.length - 1] = (ar ? "إعادة الاقتران" : "Pairing again") + ": " + ((ePair && ePair.message) || "failed");
+                    return { err: "", out: "", raw: "" };
+                }).then(function (r2) {
+                    add(ar ? "بعد الاقتران" : "After pairing", r2.err || r2.out || (ar ? "لسه مفيش رد" : "still no answer"));
+                    return null;
+                });
+            }
+            return null;
+        }).then(function () {
+            /* 2) the same thing through a shell, over whichever decoder this screen has */
+            return findTransport();
+        }).then(function (found) {
+            add(ar ? "الشل" : "Shell", found.kind ? found.kind + " → " + String(found.out || "").replace(/\s+/g, " ").slice(0, 90)
+                                                  : (ar ? "مفيش طريقة بتنقل سكربت" : "no transport carries a script"));
+            if (!found.kind) {
+                /* every decoder missing: say what the box does have */
+                return rawVetro("command -v base64; command -v busybox; command -v openssl; command -v sh; echo EXIT=$?", 20000)
+                    .then(function (r2) { add(ar ? "أدوات فك التشفير" : "Decoders", r2.err || r2.out); });
+            }
+            return null;
+        }).then(function () {
+            return runViaBridge("echo EZ_B=ok; id", 15000).then(function (viaBridge) {
+                add(ar ? "عبر الجسر" : "Through the bridge", viaBridge || (ar ? "مفيش رد" : "no answer"));
+            }, function () { add(ar ? "عبر الجسر" : "Through the bridge", ar ? "مفيش رد" : "no answer"); });
+        }).then(function () {
+            return run("echo EZ_P=ok; id", 15000).then(function (own) {
+                add(ar ? "من الصفحة" : "From the page", own || (ar ? "مفيش رد" : "no answer"));
+            }, function (e) { add(ar ? "من الصفحة" : "From the page", (e && e.message) || "error"); });
+        }).then(function () {
+            var all = lines.join(" ");
+            lines.push("");
+            if (/uid=|EXIT=0/.test(all) && /EZ_T=ok|EZ_P=ok|EZ_B=ok/.test(all)) lines.push(ar ? "الخلاصة: القناة شغالة." : "In short: the channel works.");
+            else if (/uid=|EXIT=0/.test(all)) lines.push(ar ? "الخلاصة: القناة بتشتغل من غير شل، والسكربتات مابتعديش. ده اللي بيمنع الكارت." : "In short: the channel runs plain commands but no script gets through - that is what blocks the card.");
+            else if (/401|pair/i.test(all)) lines.push(ar ? "الخلاصة: الروت محتاج إعادة اقتران. لو متمش لوحده، افتح لوحة Vetro على الشاشة واكتب الكود اللي هيظهر." : "In short: the root channel needs pairing again. If it did not pair by itself, open the Vetro dashboard on the TV and type the code it shows.");
+            else lines.push(ar ? "الخلاصة: مفيش أمر بيشتغل على الشاشة دلوقتي." : "In short: no command runs on this screen right now.");
+            lastStateText = lines.join(" · ");
+            show();
+        });
+    }
+
     /* Bridge diagnostics (his 8.9.284 report: "the bridge did not answer", and no way to tell why).
        Three questions, each answered from the launcher's own APIs: is the service app installed,
        can it be launched, can its message port be opened - then what the bridge itself answers. */
@@ -729,5 +860,6 @@
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
+                  channelTest: channelTest, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; } };
 })(window);
