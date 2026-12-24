@@ -1,0 +1,91 @@
+/* Who listens when the Tizen service never starts: the launcher must pick the service when it
+   answers, otherwise the same receiver code as a root process, otherwise the page, and must
+   stop what it started when the switch goes off. This loads the real js/ezviz.js with stubs. */
+"use strict";
+var fs = require("fs"), path = require("path"), vm = require("vm");
+
+var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "js", "ezviz.js"), "utf8");
+
+var pass = 0, fail = 0;
+function check(name, cond, detail) {
+    if (cond) { pass++; console.log("PASS  " + name); }
+    else { fail++; console.log("FAIL  " + name + (detail ? "  ->  " + detail : "")); }
+}
+
+function load(opts) {
+    var execs = [], alerts = [], store = { ezvizOn: "1" };
+    var window = {
+        APL_BUILD: { version: "test" },
+        APL_ERRLOG: [],
+        localStorage: {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+            setItem: function (k, v) { store[k] = String(v); }
+        },
+        btoa: function (s) { return Buffer.from(s, "binary").toString("base64"); },
+        unescape: global.unescape,
+        encodeURIComponent: encodeURIComponent,
+        setTimeout: function () { return 1; },
+        setInterval: function () { return 1; },
+        clearInterval: function () {},
+        APL: {
+            lang: "en",
+            t: function (s) { return s; },
+            alert: function (o) { alerts.push(o); },
+            toast: function () {},
+            sys: {
+                pref: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : (opts.prefs || {})[k]; },
+                setPref: function (k, v) { store[k] = v; },
+                exec: function (cmd) {
+                    execs.push(String(cmd));
+                    return Promise.resolve({ output: opts.execOut || "EZ_ROOT_STARTED=4242" });
+                },
+                bridge: opts.bridge,
+                noVetro: function () { return false; }
+            }
+        },
+        tizen: { systeminfo: { getPropertyValue: function (n, ok) { ok({ ipAddress: "192.168.8.5" }); } } }
+    };
+    window.window = window;
+    vm.runInNewContext(SRC, window);
+    return { APL: window.APL, execs: execs, alerts: alerts };
+}
+
+/* run() sends every script base64-encoded (values never touch a shell): read it back. */
+function plain(cmd) {
+    var m = /echo ([A-Za-z0-9+/=]+) \| base64 -d \| sh -s/.exec(String(cmd));
+    return m ? Buffer.from(m[1], "base64").toString("utf8") : String(cmd);
+}
+function anyExec(execs, re) { return execs.some(function (c) { return re.test(plain(c)); }); }
+
+function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
+
+(async function () {
+    /* the service answers: nothing is started */
+    var svc = load({ bridge: function () { return Promise.resolve({ status: 200, body: JSON.stringify({ ezviz: { running: true, port: 8931, enabled: true, paired: 0, count: 0 } }) }); } });
+    await svc.APL.ezviz.ensureReceiver();
+    check("the service wins when it answers", svc.execs.length === 0, svc.execs.map(plain).join(" | "));
+    check("and it is named as the service", svc.APL.ezviz.modeText() === "the service", svc.APL.ezviz.modeText());
+
+    /* the service is silent, no page receiver: the root process is started */
+    var root = load({ bridge: function () { return Promise.reject(new Error("bridge unavailable")); } });
+    var started = await root.APL.ezviz.ensureReceiver();
+    check("with a silent service the root process is started", started === true, String(started));
+    check("it runs the same receiver file", anyExec(root.execs, /ez-receiver-node\.js/), root.execs.map(plain).join(" | "));
+    check("it points that process at the real service.js", anyExec(root.execs, /--service \$r\/bridge\/service\.js/), root.execs.map(plain).join(" | "));
+    check("it is named as a process", root.APL.ezviz.modeText() === "the launcher, as a process", root.APL.ezviz.modeText());
+
+    /* node missing: the page receiver is tried next */
+    var noNode = load({ bridge: function () { return Promise.reject(new Error("bridge unavailable")); }, execOut: "EZ_NO_NODE" });
+    await noNode.APL.ezviz.ensureReceiver();
+    check("without node the page receiver is tried", anyExec(noNode.execs, /ez-page-receiver\.py/), noNode.execs.map(plain).join(" | "));
+
+    /* the switch off: what the page started is stopped */
+    var off = load({ bridge: function () { return Promise.reject(new Error("bridge unavailable")); } });
+    await off.APL.ezviz.ensureReceiver();
+    off.APL.sys.setPref("ezvizOn", false);
+    await off.APL.ezviz.ensureReceiver();
+    check("switching off stops the process it started", anyExec(off.execs, /pkill -f ez-receiver-node\.js/), off.execs.slice(-1).map(plain).join(""));
+
+    console.log((fail ? "FAIL " : "") + "ezviz-mode: " + pass + " passed, " + fail + " failed");
+    process.exit(fail ? 1 : 0);
+})();

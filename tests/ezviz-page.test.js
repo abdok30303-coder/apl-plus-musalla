@@ -1,0 +1,135 @@
+/* The receiver inside the launcher's page (app/background/ez-page-receiver.py): the fallback for
+   a screen where the bridge service never starts. This runs the real script and drives it the
+   way the phone app does - the same four endpoints, the same signature - against a stand-in for
+   the card script (an awk file that answers EZ_ID=42, as the real one does).
+   What it proves: no pairing without the code on screen, no notification without a paired token,
+   a timestamp window, no replay, the cooldown merge, and a picture written only when it is a JPEG. */
+"use strict";
+var assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path"), cp = require("child_process"), crypto = require("crypto"), http = require("http");
+
+var pass = 0, fail = 0;
+function check(name, cond, detail) {
+    if (cond) { pass++; console.log("PASS  " + name); }
+    else { fail++; console.log("FAIL  " + name + (detail ? "  ->  " + detail : "")); }
+}
+
+var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezpage-"));
+var root = path.join(dir, "pkg");
+fs.mkdirSync(path.join(root, "background"), { recursive: true });
+fs.writeFileSync(path.join(root, "background", "ez-notify.awk"), 'BEGIN { print "EZ_ID=42" }\n');
+
+var cfg = path.join(dir, "ezviz.json");
+var tokens = path.join(dir, "tokens.json");
+var pairReq = path.join(dir, "pair-request");
+var PORT = 18931 + Math.floor(Math.random() * 300);
+var CODE = "482913";
+
+function writeCfg(extra) {
+    var base = { enabled: true, port: PORT, hide: 10, cooldown: 0, image: true, code: CODE, codeExp: Date.now() + 300000, name: "Salah Launcher test" };
+    for (var k in (extra || {})) base[k] = extra[k];
+    fs.writeFileSync(cfg, JSON.stringify(base));
+}
+writeCfg({});
+
+var srv = cp.spawn("python3", [path.join(__dirname, "..", "app", "background", "ez-page-receiver.py"),
+    "--port", String(PORT), "--cfg", cfg, "--tokens", tokens, "--pair-request", pairReq, "--roots", root], { stdio: ["ignore", "pipe", "pipe"] });
+var log = "";
+srv.stdout.on("data", function (d) { log += d; });
+srv.stderr.on("data", function (d) { log += d; });
+
+function req(method, p, body, headers) {
+    var h = {};
+    for (var k in (headers || {})) h[k] = headers[k];
+    if (body) h["Content-Length"] = Buffer.byteLength(body);   /* what the phone sends */
+    return new Promise(function (ok) {
+        var r = http.request({ host: "127.0.0.1", port: PORT, method: method, path: p, headers: h }, function (res) {
+            var buf = "";
+            res.on("data", function (d) { buf += d; });
+            res.on("end", function () { ok({ status: res.statusCode, body: buf, json: (function () { try { return JSON.parse(buf); } catch (e) { return {}; } })() }); });
+        });
+        r.on("error", function (e) { ok({ status: 0, body: String(e), json: {} }); });
+        if (body) r.write(body);
+        r.end();
+    });
+}
+function signed(token, ts, nonce, body) {
+    return crypto.createHmac("sha256", token).update(ts + "." + nonce + "." + body).digest("hex");
+}
+
+setTimeout(async function () {
+    try {
+        check("the page receiver starts", /EZ_PAGE_OK/.test(log), log.slice(0, 200));
+
+        // the pairing window
+        writeCfg({ code: "", codeExp: 0 });
+        var closed = await req("GET", "/pair-code");
+        check("no code outside the window", closed.status === 404, closed.status);
+        writeCfg({});
+        var open = await req("GET", "/pair-code");
+        check("the code is handed out inside the window", open.status === 200 && open.json.code === CODE, open.body);
+        check("it says its port", open.json.port === PORT, open.body);
+
+        var asked = await req("POST", "/pair-request", "");
+        check("the phone can ask for the window", asked.status === 200, asked.body);
+        check("the ask is written for the launcher", fs.existsSync(pairReq), pairReq);
+        var again = await req("POST", "/pair-request", "");
+        check("a second ask inside 10 s is refused", again.status === 429, again.status);
+
+        var wrong = await req("POST", "/pair", JSON.stringify({ code: "000000" }));
+        check("a wrong code pairs nothing", wrong.status === 403 && !wrong.json.token, wrong.body);
+        var good = await req("POST", "/pair", JSON.stringify({ code: CODE }), { "X-EZ-Device": "host-test" });
+        check("the right code issues a token", good.status === 200 && /^[a-f0-9]{48}$/.test(good.json.token || ""), good.body);
+        var token = good.json.token;
+
+        // the notification
+        var body = JSON.stringify({ camera: "door", text: "motion" });
+        var unsigned = await req("POST", "/notify", body, { "Content-Type": "application/json" });
+        check("an unpaired request is refused", unsigned.status === 403, unsigned.body);
+
+        var ts = String(Math.floor(Date.now() / 1000)), nonce = crypto.randomBytes(8).toString("hex");
+        var okHeaders = { "Authorization": "Bearer " + token, "X-EZ-TS": ts, "X-EZ-NONCE": nonce, "X-EZ-SIG": signed(token, ts, nonce, body) };
+        var sent = await req("POST", "/notify", body, okHeaders);
+        check("a signed request posts the card", sent.status === 200 && sent.json.ok === true, sent.body);
+        check("the card script returned an id", String(sent.json.id) === "42", sent.body);
+
+        var replay = await req("POST", "/notify", body, okHeaders);
+        check("the same nonce cannot be used twice", replay.status === 403 && replay.json.why === "replay", replay.body);
+
+        var oldTs = String(Math.floor(Date.now() / 1000) - 120), n2 = crypto.randomBytes(8).toString("hex");
+        var stale = await req("POST", "/notify", body, { "Authorization": "Bearer " + token, "X-EZ-TS": oldTs, "X-EZ-NONCE": n2, "X-EZ-SIG": signed(token, oldTs, n2, body) });
+        check("an old timestamp is refused", stale.status === 403 && stale.json.why === "stale", stale.body);
+
+        var n3 = crypto.randomBytes(8).toString("hex"), ts3 = String(Math.floor(Date.now() / 1000));
+        var badSig = await req("POST", "/notify", body, { "Authorization": "Bearer " + token, "X-EZ-TS": ts3, "X-EZ-NONCE": n3, "X-EZ-SIG": "00" });
+        check("a wrong signature is refused", badSig.status === 403 && badSig.json.why === "signature", badSig.body);
+
+        // the picture, and the cooldown
+        var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]);
+        var body2 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
+        var n4 = crypto.randomBytes(8).toString("hex"), ts4 = String(Math.floor(Date.now() / 1000));
+        var pic = await req("POST", "/notify", body2, { "Authorization": "Bearer " + token, "X-EZ-TS": ts4, "X-EZ-NONCE": n4, "X-EZ-SIG": signed(token, ts4, n4, body2) });
+        check("a picture request is accepted", pic.status === 200, pic.body);
+        check("the picture is written for the card", fs.existsSync("/tmp/apl-ez-cam-page.jpg"), "");
+
+        writeCfg({ cooldown: 60 });
+        var b3 = JSON.stringify({ camera: "door", text: "again" });
+        var n5 = crypto.randomBytes(8).toString("hex"), ts5 = String(Math.floor(Date.now() / 1000));
+        var merged = await req("POST", "/notify", b3, { "Authorization": "Bearer " + token, "X-EZ-TS": ts5, "X-EZ-NONCE": n5, "X-EZ-SIG": signed(token, ts5, n5, b3) });
+        check("a burst inside the cooldown is merged", merged.status === 200 && merged.json.merged === true, merged.body);
+
+        writeCfg({ enabled: false });
+        var b4 = JSON.stringify({ camera: "door", text: "off" });
+        var n6 = crypto.randomBytes(8).toString("hex"), ts6 = String(Math.floor(Date.now() / 1000));
+        var off = await req("POST", "/notify", b4, { "Authorization": "Bearer " + token, "X-EZ-TS": ts6, "X-EZ-NONCE": n6, "X-EZ-SIG": signed(token, ts6, n6, b4) });
+        check("with the feature off nothing is posted", off.status === 403, off.body);
+
+        var st = await req("GET", "/page-status");
+        check("the launcher can read its own state", st.status === 200 && st.json.page === true, st.body);
+    } catch (e) {
+        fail++;
+        console.log("FAIL the test threw  ->  " + (e && e.stack || e));
+    }
+    try { srv.kill(); } catch (e) { }
+    console.log((fail ? "FAIL " : "") + "ezviz-page: " + pass + " passed, " + fail + " failed");
+    process.exit(fail ? 1 : 0);
+}, 700);

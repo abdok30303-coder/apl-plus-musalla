@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.286:  إشعارات كاميرات EZVIZ بقت بتشتغل: المستقبِل بيبدأ بالخدمة، ولو مش قادرة بـnode بالروت، ولو مش قادر جوه الصفحة. وضفنا صف «تشخيص الجسر» اللي بيقول الخدمة مثبتة ولا لأ والبورت والأدوات والرد.",
                 "✔ 8.9.285:  إشعارات كاميرات EZVIZ (كارت صغير فوق أي تطبيق، شبكة البيت فقط، معطّل افتراضيًا) — والمستقبِل بقى يسمع على شبكة البيت بدل 127.0.0.1. وكارت الحكمة مابيكبرش والخط مابينزلش عن ٢٤px. و«٩:٠٠ م» في المهام بقت ٢١:٠٠ مش ٩ الصبح.",
                 "✔ 8.9.283:  نفس إصلاحات 8.9.276–8.9.279 برقم أعلى: كارت الحكمة بمقاسه الأصلي وزجاجه، الخط مابينزلش عن ٢٤px، تحديث اللانشر من جوه التطبيق، وفتح صفحة الصلاة على أول مربع.",
                 "✔ 8.9.279:  صفحة الصلاة والقرآن بتفتح على أول مربع في أول صف، ويمين/شمال بيلفّوا جوه نفس الصف بدل ما يقفوا عند آخره.",
@@ -37022,6 +37023,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.286:  EZVIZ camera notifications actually start now: the receiver comes up as the service, then as a root node process, then inside the page. A new "Bridge diagnosis" row says whether the service is installed, the port, the tools, and whether the bridge answers.",
                 "✔ 8.9.285:  EZVIZ camera notifications (a small card over any app, home network only, off by default) - and the receiver now listens on the home network instead of 127.0.0.1. The wisdom card never widens and its type never goes under 24px. "9:00 pm" in tasks now reads 21:00, not 9 in the morning.",
                 "✔ 8.9.283:  the same fixes as 8.9.276-8.9.279 under a higher number: the wisdom card at its original size with its glass, the type never under 24px, the in-app updater fix, and the prayer page opening on the first tile.",
                 "✔ 8.9.279:  the prayer page opens on the first tile of the first row, and left/right wrap inside the same row instead of stopping at its end.",
@@ -44657,12 +44659,27 @@ window.APL_DEVICES = [
     function apply() {
         var cfg = settings(), json = JSON.stringify(cfg);
         if (json === lastCfgJson) return Promise.resolve(false);
-        var script = "d=/opt/usr/home/owner/APL; mkdir -p $d 2>/dev/null; " +
-                     "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK";
-        return run(script).then(function (out) {
-            if (out.indexOf("EZ_CFG_OK") < 0) throw new Error(out.slice(0, 200) || "config not written");
-            lastCfgJson = json;
-            return true;
+        /* The bridge writes the file and starts the listener on the same call, so turning the
+           switch on needs no shell and no restart. The shell route stays for a bridge that is
+           not there yet. */
+        var viaPort = (typeof sys.bridge === "function")
+            ? sys.bridge("POST", "/ez-config", json, 8000).then(function (r) {
+                    var body = (r && typeof r.body === "string") ? r.body : "";
+                    var ok = false;
+                    try { ok = !!JSON.parse(body).ok; } catch (eP) { ok = false; }
+                    if (!ok) throw new Error("the bridge did not take the settings");
+                    lastCfgJson = json;
+                    return true;
+                })
+            : Promise.reject(new Error("no bridge"));
+        return viaPort.catch(function () {
+            var script = "d=/opt/usr/home/owner/APL; mkdir -p $d 2>/dev/null; " +
+                         "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK";
+            return run(script).then(function (out) {
+                if (out.indexOf("EZ_CFG_OK") < 0) throw new Error(out.slice(0, 200) || "config not written");
+                lastCfgJson = json;
+                return true;
+            });
         });
     }
     /* The phone can ask the screen to show its pairing numbers: the bridge writes one small
@@ -44688,6 +44705,7 @@ window.APL_DEVICES = [
         watch.timer = global.setInterval(function () {
             try { apply().catch(function () {}); } catch (e) {}
             try { checkPairAsk().catch(function () {}); } catch (e) {}
+            try { ensureReceiver().catch(function () {}); } catch (e) {}
         }, 10000);
     }
 
@@ -44801,27 +44819,52 @@ window.APL_DEVICES = [
         return false;
     }
 
+    /* What the last status check found, as one short line for the settings row. The row used to be
+       empty until it was pressed, which reads as "blocked"; it now says this, or "press to check". */
+    var lastStateText = "";
+
     function status() {
-        if (!sys.bridge) return Promise.resolve(null);
+        if (!sys.bridge) return Promise.resolve({ answered: false, ezviz: null });
         return sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
+            /* The launcher's bridge answers {status, body}: the payload is in body, not in r.
+               8.9.284 read r itself, so the receiver's state never came through and the row said
+               "the bridge did not answer" even when the bridge was up and listening. */
             var info = null;
-            try { info = typeof r === "string" ? JSON.parse(r) : r; } catch (e) {}
-            return (info && info.ezviz) || null;
-        }, function () { return null; });
+            try {
+                var raw = (r && typeof r === "object" && typeof r.body === "string") ? r.body : r;
+                info = typeof raw === "string" ? JSON.parse(raw) : raw;
+            } catch (e) { info = null; }
+            return { answered: !!info, ezviz: (info && info.ezviz) || null };
+        }, function () { return { answered: false, ezviz: null }; });
+    }
+
+    function stateLine(st) {
+        return t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")) +
+               " · " + t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")) +
+               " · " + t("Phones paired") + ": " + (st ? st.paired : 0);
     }
 
     function showStatus() {
         ip().then(function (addr) { return { addr: addr }; }).then(function (a) {
             return status().then(function (st) { return { st: st, addr: a.addr }; });
         }).then(function (r) {
-            var st = r.st, lines = [addressLine(r.addr)];
-            if (!st) lines.push(t("The bridge did not answer."));
+            var st = (r.st && r.st.ezviz) || null, answered = !!(r.st && r.st.answered);
+            var lines = [addressLine(r.addr)];
+            if (!answered) lines.push(t("The bridge did not answer."));
             else {
-                lines.push(t("Listening") + ": " + (st.running ? t("yes, port") + " " + st.port : t("no")));
-                lines.push(t("Feature") + ": " + (st.enabled ? t("on") : t("off")));
-                lines.push(t("Phones paired") + ": " + st.paired);
-                lines.push(t("Cards shown") + ": " + st.count);
-                if (st.last && st.last.note) lines.push(t("Last") + ": " + (st.last.ok ? "✔ " : "✖ ") + st.last.note);
+                lines.push(t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")));
+                lines.push(t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")));
+                lines.push(t("Phones paired") + ": " + (st ? st.paired : 0));
+                lines.push(t("Cards shown") + ": " + (st ? st.count : 0));
+                if (st && st.last && st.last.note) lines.push(t("Last") + ": " + (st.last.ok ? "✔ " : "✖ ") + st.last.note);
+            }
+            lastStateText = answered ? stateLine(st) : t("The bridge did not answer.");
+            if (!answered || !(st && st.running)) {
+                receiverProbe().then(function (mode) {
+                    if (!mode) return;   /* nothing up: the line above already says the bridge is silent */
+                    receiverMode = mode;
+                    lastStateText = t("Listening") + ": " + modeText();
+                });
             }
             APL.alert({ title: t("Connection status"), message: lines.join("\n"), buttons: [{ label: t("OK") }] });
         });
@@ -44831,7 +44874,198 @@ window.APL_DEVICES = [
        only when something changed, a few seconds after the page is up. */
     global.setTimeout(function () { try { watch(); } catch (e) {} }, 15000);
 
-    APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run };
+    /* ---- the receiver inside this page ----
+       The receiver normally lives in the bridge service, so it can listen while another app is on
+       screen. On a screen where that service never starts (his 8.9.286 report: 8001 and 26101
+       answer, 8931 never does), the page starts its own: the same four endpoints and the same
+       signature check (app/background/ez-page-receiver.py), so the phone app is unchanged. It
+       lives only while the launcher is open, which is why the service always wins when it answers. */
+    var PAGE_DIR = "/tmp/apl-ez-page", pageStartedAt = 0, pageWhy = "";
+
+    function pageCheck() {
+        return new Promise(function (done) {
+            var port = prefNum("ezvizPort", 8931), xhr;
+            try {
+                xhr = new global.XMLHttpRequest();
+                xhr.open("GET", "http://127.0.0.1:" + port + "/page-status", true);
+                xhr.timeout = 2500;
+                xhr.onload = function () {
+                    var j = null;
+                    try { j = JSON.parse(xhr.responseText); } catch (e) { j = null; }
+                    done(!!(j && j.page));
+                };
+                xhr.onerror = function () { done(false); };
+                xhr.ontimeout = function () { done(false); };
+                xhr.send();
+            } catch (e) { done(false); }
+        });
+    }
+
+    function pageStart() {
+        var port = prefNum("ezvizPort", 8931);
+        var roots = ROOTS.join(",");
+        var cfgPath = "/opt/usr/home/owner/APL/ezviz.json";
+        var script = "d=" + PAGE_DIR + "; mkdir -p $d 2>/dev/null; " +
+            "P=$(command -v python3 || command -v python) ; " +
+            "if [ -z \"$P\" ]; then echo EZ_PAGE_NO_PYTHON; exit 0; fi; " +
+            "for r in " + ROOTS.join(" ") + "; do " +
+            "  s=$r/background/ez-page-receiver.py; [ -r $s ] || continue; " +
+            "  $P $s --port " + port + " --cfg " + cfgPath + " --tokens " + PAGE_DIR + "/tokens.json " +
+            "     --pair-request /opt/usr/home/owner/APL/ezviz-pair-request --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
+            "  echo EZ_PAGE_STARTED=$!; exit 0; done; echo EZ_PAGE_NO_SCRIPT";
+        pageStartedAt = Date.now();
+        return run(script, 9000).then(function (out) {
+            var m = /EZ_PAGE_STARTED=(\d+)/.exec(String(out || ""));
+            pageWhy = m ? "" : String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer";
+            return !!m;
+        }, function (e) {
+            pageWhy = String((e && e.message) || e || "").slice(0, 80);
+            return false;
+        });
+    }
+
+    /* The same receiver code as an ordinary process, run by the launcher's own root exec: the
+       cleanest fallback when the Tizen service never starts, because it is the same file and the
+       same logic (app/background/ez-receiver-node.js lifts the block out of bridge/service.js). */
+    var ROOT_DIR = "/tmp/apl-ez-root", receiverMode = "", rootStartedAt = 0, lastWhy = "";
+
+    function startRoot() {
+        var port = prefNum("ezvizPort", 8931);
+        var script = "d=" + ROOT_DIR + "; mkdir -p $d 2>/dev/null; " +
+            "N=$(command -v node); if [ -z \"$N\" ]; then echo EZ_NO_NODE; exit 0; fi; " +
+            "for r in " + ROOTS.join(" ") + "; do " +
+            "  s=$r/background/ez-receiver-node.js; [ -r $s ] || continue; " +
+            "  $N $s --service $r/bridge/service.js --cfg /opt/usr/home/owner/APL/ezviz.json " +
+            "     --tokens " + ROOT_DIR + "/tokens.json --pair-request /opt/usr/home/owner/APL/ezviz-pair-request " +
+            "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
+            "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
+        rootStartedAt = Date.now();
+        return run(script, 9000).then(function (out) {
+            var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || ""));
+            lastWhy = m ? "" : (String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer");
+            return !!m;
+        }, function (e) { lastWhy = String((e && e.message) || e || "").slice(0, 80); return false; });
+    }
+
+    /* Stops the process this page started. The service is Tizen's business, not ours. */
+    function stopStarted() {
+        return run("pkill -f ez-receiver-node.js 2>/dev/null; pkill -f ez-page-receiver.py 2>/dev/null; echo EZ_STOPPED", 6000)
+            .then(function () { receiverMode = ""; return true; }, function () { return false; });
+    }
+
+    /* Which receiver answers on the port right now: "page" (python), "root" (node), or "". */
+    function receiverProbe() {
+        var port = prefNum("ezvizPort", 8931);
+        return pageCheck().then(function (pageUp) {
+            if (pageUp) return "page";
+            return new Promise(function (done) {
+                try {
+                    var x = new global.XMLHttpRequest();
+                    x.open("GET", "http://127.0.0.1:" + port + "/pair-code", true);
+                    x.timeout = 2000;
+                    x.onload = function () { done(x.status === 200 || x.status === 404 ? "root" : ""); };
+                    x.onerror = function () { done(""); };
+                    x.ontimeout = function () { done(""); };
+                    x.send();
+                } catch (e) { done(""); }
+            });
+        });
+    }
+
+    function modeText() {
+        if (receiverMode === "service") return t("the service");
+        if (receiverMode === "root") return t("the launcher, as a process");
+        if (receiverMode === "page") return t("inside the launcher page");
+        return t("nothing is listening");
+    }
+
+    /* Called from watch(): the service first, then the same code as a root process, then the page. */
+    function ensureReceiver() {
+        if (!prefBool("ezvizOn")) {
+            if (receiverMode === "root" || receiverMode === "page") return stopStarted();
+            return Promise.resolve(false);
+        }
+        return status().then(function (st) {
+            if (st && st.answered && st.ezviz && st.ezviz.running) { receiverMode = "service"; return true; }
+            return receiverProbe().then(function (mode) {
+                if (mode) { receiverMode = mode; return true; }
+                if (Date.now() - rootStartedAt < 60000 && Date.now() - pageStartedAt < 60000) return false;
+                return startRoot().then(function (okRoot) {
+                    if (okRoot) { receiverMode = "root"; return true; }
+                    return pageStart().then(function (okPage) { receiverMode = okPage ? "page" : ""; return okPage; });
+                });
+            });
+        });
+    }
+
+    /* Bridge diagnostics (his 8.9.284 report: "the bridge did not answer", and no way to tell why).
+       Three questions, each answered from the launcher's own APIs: is the service app installed,
+       can it be launched, can its message port be opened - then what the bridge itself answers. */
+    var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
+
+    function diagnose() {
+        var ar = APL.lang === "ar", tz = global.tizen, lines = [];
+        function add(k, v) { lines.push(k + ": " + v); }
+        function errText(e) {
+            var s = String((e && (e.message || e.name)) || e || "").replace(/\s+/g, " ").slice(0, 140);
+            return s || (ar ? "خطأ بلا نص" : "error without a message");
+        }
+        function show() {
+            APL.alert({ title: ar ? "تشخيص الجسر" : "Bridge diagnostics", message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        }
+
+        try {
+            var apps = (tz && tz.application && tz.application.getAppsInfo) ? tz.application.getAppsInfo() : null;
+            if (apps && apps.length !== undefined) {
+                var found = false;
+                for (var i = 0; i < apps.length; i++) if (apps[i] && apps[i].id === BRIDGE_ID) found = true;
+                add(ar ? "الخدمة مثبتة" : "Service installed", found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"));
+            } else {
+                add(ar ? "الخدمة مثبتة" : "Service installed", ar ? "لم أستطع القراءة" : "could not read");
+            }
+        } catch (e) { add(ar ? "الخدمة مثبتة" : "Service installed", errText(e)); }
+
+        new Promise(function (ok) {
+            try {
+                if (!tz || !tz.application || !tz.application.launchAppControl) throw new Error("no application API");
+                tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
+                    BRIDGE_ID,
+                    function () { ok(ar ? "تم" : "ok"); },
+                    function (e) { ok(errText(e)); });
+            } catch (e) { ok(errText(e)); }
+        }).then(function (launch) {
+            add(ar ? "تشغيل الخدمة" : "Service launch", launch);
+            var ports = [];
+            try {
+                if (!tz || !tz.messageport) throw new Error("no messageport API");
+                try { tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT); ports.push(ar ? "الموثوق: تم" : "trusted: ok"); }
+                catch (e1) { ports.push((ar ? "الموثوق: " : "trusted: ") + errText(e1)); }
+                try { tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN); ports.push(ar ? "العادي: تم" : "plain: ok"); }
+                catch (e2) { ports.push((ar ? "العادي: " : "plain: ") + errText(e2)); }
+            } catch (e) { ports.push(errText(e)); }
+            add(ar ? "البورت" : "Port", ports.join(" · "));
+            /* What this screen can run: the page receiver needs one of these. */
+            return run("for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done", 6000)
+                .then(function (tools) { add(ar ? "أدوات الشاشة" : "Screen tools", String(tools || "").replace(/\s+/g, " ").trim() || "-"); },
+                      function () { add(ar ? "أدوات الشاشة" : "Screen tools", "-"); });
+        }).then(function () {
+            return status();
+        }).then(function (st) {
+            var txt;
+            if (st && st.answered) txt = (st.ezviz && st.ezviz.port)
+                ? (ar ? "المستقبِل على المنفذ " : "receiver on port ") + st.ezviz.port
+                : (ar ? "ردّ من غير مستقبِل" : "answered, no receiver");
+            else txt = ar ? "مفيش رد" : "no answer";
+            add(ar ? "الرد" : "Answer", txt);
+            lastStateText = lastStateText || txt;
+            show();
+        }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
+    }
+
+    APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
+                  diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
+                  receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText,
+                  stateText: function () { return lastStateText; } };
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/ezviz.js"]=1;

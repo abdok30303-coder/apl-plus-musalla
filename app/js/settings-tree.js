@@ -188,6 +188,18 @@
             }
         };
     }
+    /* An action row that says what it does instead of showing an empty, faded value: an empty value
+       reads from across the room as "blocked" (his report on 8.9.284: the pairing and status rows
+       looked forbidden). `value` is a string, or a function returning the current state. */
+    function ezAction(label, name, desc, value) {
+        var it = action(label, ezRow(name), desc, "info");
+        it.get = function () {
+            try { if (typeof value === "function") return value(); } catch (e) {}
+            return value || (APL.lang === "ar" ? "اضغط" : TX("Press OK"));
+        };
+        return it;
+    }
+
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
     /* v8.9.267: the HDMI picture recording is gone with its two rows (see the note where they were). What is left
@@ -1894,10 +1906,19 @@
                             APL.lang === "ar" ? "اهتزاز الموبايل عند وصول الإشعار، إذا كان يدعمه. معطّل افتراضيًا." : TX("The phone vibrates with the notification when it is supported. Off by default.")),
                         toggle(APL.lang === "ar" ? "لقطة الكاميرا" : TX("Camera snapshot"), "ezvizImg",
                             APL.lang === "ar" ? "تظهر لقطة الكاميرا داخل الإشعار كصورة صغيرة. معطّلة افتراضيًا، وتُحذف اللقطة بعد اختفاء الإشعار." : TX("The camera's snapshot appears inside the notification as a small picture. Off by default; the picture is deleted when the notification goes.")),
-                        action(APL.lang === "ar" ? "كود الاقتران" : TX("Pairing code"), ezRow("pair"),
-                            APL.lang === "ar" ? "يعرض كودًا من ستة أرقام صالحًا لخمس دقائق، وعنوان التلفزيون على الشبكة. يُدخل الكود في الموبايل مرة واحدة." : TX("Shows a 6-digit code valid for five minutes and the TV's address. The code is typed on the phone once."), "info"),
-                        action(APL.lang === "ar" ? "حالة الاتصال" : TX("Connection status"), ezRow("showStatus"),
-                            APL.lang === "ar" ? "هل مستقبِل الإشعارات يعمل وعلى أي منفذ، وعدد الموبايلات المقترنة، وعدد الإشعارات التي ظهرت، وآخر نتيجة." : TX("Whether the notification receiver is listening and on which port, how many phones are paired, how many notifications were shown, and the last result."), "info")
+                        ezAction(APL.lang === "ar" ? "كود الاقتران" : TX("Pairing code"), "pair",
+                            APL.lang === "ar" ? "يعرض كودًا من ستة أرقام صالحًا لخمس دقائق، وعنوان التلفزيون على الشبكة. يُدخل الكود في الموبايل مرة واحدة." : TX("Shows a 6-digit code valid for five minutes and the TV's address. The code is typed on the phone once."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
+                        ezAction(APL.lang === "ar" ? "حالة الاتصال" : TX("Connection status"), "showStatus",
+                            APL.lang === "ar" ? "هل مستقبِل الإشعارات يعمل وعلى أي منفذ، وعدد الموبايلات المقترنة، وعدد الإشعارات التي ظهرت، وآخر نتيجة." : TX("Whether the notification receiver is listening and on which port, how many phones are paired, how many notifications were shown, and the last result."),
+                            function () {
+                                var s = "";
+                                try { s = (APL.ezviz && APL.ezviz.stateText) ? APL.ezviz.stateText() : ""; } catch (e) { s = ""; }
+                                return s || (APL.lang === "ar" ? "اضغط للفحص" : TX("Press to check"));
+                            }),
+                        ezAction(APL.lang === "ar" ? "تشخيص الجسر" : TX("Bridge diagnostics"), "diagnose",
+                            APL.lang === "ar" ? "ثلاث حاجات: هل خدمة الجسر مثبتة، وهل تقوم، وهل بورت الاتصال يفتح — ومع كل واحدة سببها لو فشلت." : TX("Three things: whether the bridge service is installed, whether it starts, and whether its port opens - each with its reason when it fails."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK"))
                     ], APL.lang === "ar" ? "إشعار صغير فوق أي تطبيق عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل. الشبكة المحلية فقط، ومعطّل افتراضيًا." : TX("A small notification over any app when the EZVIZ app on the phone reports motion. Home network only, off by default.")),
                     action(APL.lang === "ar" ? "إرسال إشعار تجريبي" : TX("Send a test notification"), ezRow("test"),
                         APL.lang === "ar" ? "يرسل إشعارًا تجريبيًا واحدًا ويخبرك بنتيجة الإرسال. جرّبه واللانشر مفتوح، ثم جرّبه ويوتيوب يعمل." : TX("Sends one test notification and reports the result. Try it here, then again with YouTube playing."), "info"),

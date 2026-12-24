@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+# ez-page-receiver.py — the camera receiver inside the launcher's own page.
+#
+# The receiver normally lives in the Tizen service (bridge/service.js), so it can listen while
+# another app is on screen. On a screen where that service never starts, the page runs this
+# instead: the same four endpoints, the same pairing and the same signature check, so the phone
+# app is unchanged. It only lives while the launcher is open, which is why the service is always
+# preferred when it answers.
+#
+# Endpoints, exactly as the service has them:
+#   GET  /pair-code     the code the owner can read on the TV, while the window is open
+#   POST /pair-request  the phone asks the screen to open that window
+#   POST /pair          {"code": "123456"} -> {"ok": true, "token": "..."}
+#   POST /notify        signed with the token, posts one card
+#
+# A request must carry a paired token, a timestamp inside ±60 s, a nonce never seen before and
+# an HMAC-SHA256 over "ts.nonce.body". Nothing leaves the home network.
+#
+# Only the standard library is used: a Tizen screen has no pip.
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+MAX_BODY = 262144
+SEEN = {}
+LOCK = threading.Lock()
+STATE = {"last": 0, "suppressed": 0, "count": 0, "pairAsked": 0, "result": {"at": 0, "ok": False, "note": ""}}
+
+
+def opt(name, default):
+    if name in sys.argv:
+        try:
+            return sys.argv[sys.argv.index(name) + 1]
+        except Exception:
+            return default
+    return default
+
+
+CFG = opt("--cfg", "/tmp/apl-ez-page/ezviz.json")
+TOKENS = opt("--tokens", "/tmp/apl-ez-page/tokens.json")
+PAIR_REQ = opt("--pair-request", "/tmp/apl-ez-page/pair-request")
+PORT = int(opt("--port", "8931"))
+ROOTS = [r for r in opt("--roots", "").split(",") if r]
+
+
+def note(ok, text):
+    STATE["result"] = {"at": int(time.time() * 1000), "ok": bool(ok), "note": str(text)[:200]}
+
+
+def read_cfg():
+    try:
+        with open(CFG, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def read_tokens():
+    try:
+        with open(TOKENS, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return [t for t in data if isinstance(t, dict) and re.fullmatch(r"[a-f0-9]{48}", str(t.get("token", "")))]
+    except Exception:
+        return []
+
+
+def write_tokens(items):
+    try:
+        os.makedirs(os.path.dirname(TOKENS), exist_ok=True)
+        with open(TOKENS, "w", encoding="utf-8") as f:
+            json.dump(items[-5:], f)
+    except Exception:
+        pass
+
+
+def clean(value, limit):
+    return re.sub(r"[\u0000-\u001f\u007f]", " ", str(value or "")).strip()[:limit]
+
+
+def sign(token, ts, nonce, body):
+    return hmac.new(str(token).encode(), (str(ts) + "." + str(nonce) + "." + body).encode(), hashlib.sha256).hexdigest()
+
+
+def post_card(title, message, icon_path, hide):
+    """Posts one card through the launcher's own awk script: one code path, page or service."""
+    env_parts = {
+        "EZ_T": base64.b64encode(str(title).encode()).decode(),
+        "EZ_M": base64.b64encode(str(message).encode()).decode(),
+        "EZ_H": str(int(hide) if str(hide).isdigit() else 10),
+    }
+    if icon_path:
+        env_parts["EZ_I"] = base64.b64encode(str(icon_path).encode()).decode()
+    env = " ".join("%s=%s" % (k, v) for k, v in env_parts.items())
+    for root in ROOTS:
+        script = os.path.join(root, "background", "ez-notify.awk")
+        if not os.access(script, os.R_OK):
+            continue
+        cmd = "EZ_DIR=%s %s awk -f %s 2>&1" % (root, env, script)
+        try:
+            out = subprocess.run(cmd, shell=True, capture_output=True, timeout=25).stdout.decode("utf-8", "replace")
+        except Exception as e:
+            note(False, "post failed: %s" % e)
+            return False, str(e)
+        found = re.search(r"EZ_ID=(\d+)", out)
+        if not found:
+            note(False, "post failed: " + re.sub(r"\s+", " ", out)[:160])
+            return False, out
+        note(True, "posted " + found.group(1))
+        return True, found.group(1)
+    note(False, "the card script was not found")
+    return False, "EZ_NO_SCRIPT"
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "SalahLauncherPage/1.0"
+    # one request per connection: a phone sends one card and goes, and a kept-alive socket that
+    # outlives the page is one more thing to get wrong on a TV.
+    protocol_version = "HTTP/1.0"
+
+    def log_message(self, *a):
+        pass   # nothing is written to the internet, and nothing is logged here
+
+    def reply(self, code, obj):
+        body = json.dumps(obj or {}).encode()
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception:
+            pass
+
+    def body(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except Exception:
+            length = 0
+        if length <= 0 or length > MAX_BODY:
+            return ""
+        return self.rfile.read(length).decode("utf-8", "replace")
+
+    def do_GET(self):
+        path = str(self.path or "").split("?")[0]
+        if path == "/pair-code":
+            cfg = read_cfg() or {}
+            now = int(time.time() * 1000)
+            if not cfg.get("code") or not (cfg.get("codeExp") or 0) > now:
+                self.reply(404, {"ok": False})
+                return
+            self.reply(200, {"ok": True, "code": str(cfg.get("code")), "port": int(cfg.get("port") or PORT),
+                             "name": str(cfg.get("name") or "Salah Launcher"), "expires": cfg.get("codeExp")})
+            return
+        if path == "/page-status":
+            # The launcher's own check: is this receiver up, and what does it hold?
+            self.reply(200, {"ok": True, "page": True, "port": PORT, "enabled": bool((read_cfg() or {}).get("enabled")),
+                             "paired": len(read_tokens()), "count": STATE["count"], "last": STATE["result"]})
+            return
+        self.reply(404, {"ok": False})
+
+    def do_POST(self):
+        path = str(self.path or "").split("?")[0]
+        body = self.body()
+        if path == "/pair-request":
+            now = int(time.time() * 1000)
+            if now - STATE["pairAsked"] < 10000:
+                self.reply(429, {"ok": False, "why": "too soon"})
+                return
+            STATE["pairAsked"] = now
+            try:
+                os.makedirs(os.path.dirname(PAIR_REQ), exist_ok=True)
+                with open(PAIR_REQ, "w", encoding="utf-8") as f:
+                    f.write(str(now))
+                note(True, "pairing asked from the phone")
+                self.reply(200, {"ok": True})
+            except Exception as e:
+                note(False, "pairing request not written: %s" % e)
+                self.reply(500, {"ok": False})
+            return
+
+        if path == "/pair":
+            cfg = read_cfg() or {}
+            now = int(time.time() * 1000)
+            try:
+                asked = str((json.loads(body or "{}") or {}).get("code", ""))
+            except Exception:
+                asked = ""
+            if not cfg.get("code") or not (cfg.get("codeExp") or 0) > now or asked != str(cfg.get("code")):
+                note(False, "pairing refused")
+                self.reply(403, {"ok": False, "why": "wrong or expired code"})
+                return
+            token = os.urandom(24).hex()
+            items = read_tokens()
+            items.append({"token": token, "at": now, "device": clean(self.headers.get("X-EZ-Device", ""), 60)})
+            write_tokens(items)
+            note(True, "paired")
+            self.reply(200, {"ok": True, "token": token})
+            return
+
+        if path == "/notify":
+            cfg = read_cfg() or {}
+            now = int(time.time() * 1000)
+            ts = self.headers.get("X-EZ-TS", "")
+            nonce = self.headers.get("X-EZ-NONCE", "")
+            sig = self.headers.get("X-EZ-SIG", "")
+            auth = self.headers.get("Authorization", "")
+            token = auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+            known = [t["token"] for t in read_tokens()]
+            if not token or token not in known:
+                note(False, "refused: not paired")
+                self.reply(403, {"ok": False, "why": "not paired"})
+                return
+            try:
+                if abs(now - int(ts) * 1000) > 60000:
+                    note(False, "refused: stale")
+                    self.reply(403, {"ok": False, "why": "stale"})
+                    return
+            except Exception:
+                note(False, "refused: no timestamp")
+                self.reply(403, {"ok": False, "why": "stale"})
+                return
+            if not nonce or len(nonce) > 64:
+                note(False, "refused: no nonce")
+                self.reply(403, {"ok": False, "why": "nonce"})
+                return
+            with LOCK:
+                seen = SEEN.get(nonce)
+                if seen is not None:
+                    note(False, "refused: seen nonce")
+                    self.reply(403, {"ok": False, "why": "replay"})
+                    return
+                SEEN[nonce] = now
+                if len(SEEN) > 400:
+                    for k, v in list(SEEN.items()):
+                        if now - v > 300000:
+                            del SEEN[k]
+            if not hmac.compare_digest(sign(token, ts, nonce, body), sig):
+                note(False, "refused: signature")
+                self.reply(403, {"ok": False, "why": "signature"})
+                return
+            if not cfg.get("enabled"):
+                note(False, "refused: off")
+                self.reply(403, {"ok": False, "why": "off"})
+                return
+            cooldown = int(cfg.get("cooldown") or 0) * 1000
+            if cooldown and STATE["last"] and now - STATE["last"] < cooldown:
+                STATE["suppressed"] += 1
+                self.reply(200, {"ok": True, "merged": True, "suppressed": STATE["suppressed"]})
+                return
+            try:
+                data = json.loads(body or "{}")
+            except Exception:
+                data = {}
+            camera = clean(data.get("camera", ""), 40) or "Camera"
+            text = clean(data.get("text", ""), 80) or "Motion detected"
+            stamp = time.strftime("%H:%M", time.localtime())
+            title = cfg.get("title") or camera
+            message = "%s · %s" % (camera, stamp) if not cfg.get("hideText") else stamp
+            icon = ""
+            picture = data.get("image") or ""
+            if cfg.get("image") and picture:
+                try:
+                    raw = base64.b64decode(picture, validate=False)
+                    if raw[:3] == b"\xff\xd8\xff":
+                        icon = "/tmp/apl-ez-cam-page.jpg"
+                        with open(icon, "wb") as f:
+                            f.write(raw)
+                except Exception:
+                    icon = ""
+            ok, detail = post_card(title, message or text, icon, cfg.get("hide") or 10)
+            if ok:
+                STATE["last"] = now
+                STATE["suppressed"] = 0
+                STATE["count"] += 1
+                self.reply(200, {"ok": True, "id": detail, "merged": False})
+            else:
+                self.reply(502, {"ok": False, "why": clean(detail, 120)})
+            return
+
+        self.reply(404, {"ok": False})
+
+
+def main():
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    server.daemon_threads = True
+    print("EZ_PAGE_OK port=%d" % PORT, flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

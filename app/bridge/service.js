@@ -513,6 +513,21 @@ function handleMessage(data, reply, preferPlain) {
         return;
     }
 
+    if (basePath === "/ez-config" && method === "POST") {
+        var cfgOk = false, cfgWhy = "";
+        try {
+            var parsed = JSON.parse(body || "{}");
+            if (!parsed || typeof parsed !== "object" || typeof parsed.enabled === "undefined") throw new Error("no settings");
+            cfgOk = ezWriteCfg(parsed);
+            if (!cfgOk) cfgWhy = "the settings file could not be written";
+            try { ezTick(); } catch (eTick) { cfgWhy = String(eTick && eTick.message || eTick); }
+        } catch (eCfg) {
+            cfgWhy = String(eCfg && eCfg.message || eCfg);
+        }
+        answer(id, cfgOk ? 200 : 400, JSON.stringify({ ok: cfgOk, why: cfgWhy, ezviz: ezStatus() }), reply, preferPlain);
+        return;
+    }
+
     if (path === "/__ping" || path === "/bridge-info") {
         answer(id, 200, JSON.stringify({
             bridge: true,
@@ -878,6 +893,21 @@ function ezNote(ok, note) {
 }
 function ezReadCfg() {
     try { return JSON.parse(fs.readFileSync(EZ_CFG, "utf8")); } catch (e) { return null; }
+}
+/* The launcher hands its settings over the message port: written here, then the tick runs at
+   once. Before this, turning the switch on needed /exec to write the file, so a screen where
+   /exec is refused could never start the receiver at all. */
+function ezWriteCfg(cfg) {
+    try {
+        var dir = EZ_CFG.slice(0, EZ_CFG.lastIndexOf("/"));
+        try { fs.mkdirSync(dir); } catch (eMk) {}
+        fs.writeFileSync(EZ_CFG, JSON.stringify(cfg));
+        try { fs.chmodSync(EZ_CFG, 420); } catch (eCh) {}
+        return true;
+    } catch (e) {
+        noteBridgeError("ezviz", e);
+        return false;
+    }
 }
 function ezReadTokens() {
     try {

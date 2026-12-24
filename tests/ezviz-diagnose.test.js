@@ -1,0 +1,126 @@
+/* The bridge diagnostics row: when the EZVIZ page says "the bridge did not answer", the owner
+   (and we) need the reason, not a guess. This loads the real js/ezviz.js with a stubbed tizen
+   and checks the three answers it reports: installed, launched, port opened - then the reply. */
+var fs = require("fs"), path = require("path"), vm = require("vm");
+
+var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "js", "ezviz.js"), "utf8");
+
+var pass = 0, fail = 0;
+function check(name, cond, detail) {
+    if (cond) { pass++; console.log("PASS  " + name); }
+    else { fail++; console.log("FAIL  " + name + (detail ? "  ->  " + detail : "")); }
+}
+
+function load(opts) {
+    var alerts = [], store = {};
+    var window = {
+        APL_BUILD: { version: "test" },
+        APL_ERRLOG: [],
+        localStorage: {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+            setItem: function (k, v) { store[k] = String(v); }
+        },
+        btoa: function (s) { return Buffer.from(s, "binary").toString("base64"); },
+        unescape: global.unescape,
+        encodeURIComponent: encodeURIComponent,
+        setTimeout: function () { return 1; },
+        setInterval: function () { return 1; },
+        clearInterval: function () {},
+        APL: {
+            lang: "en",
+            t: function (s) { return s; },
+            alert: function (o) { alerts.push(o); },
+            toast: function () {},
+            sys: {
+                pref: function () { return null; },
+                setPref: function () {},
+                exec: function () { return Promise.resolve({ output: "python3=/usr/bin/python3 httpd=- nc=/bin/nc busybox=/bin/busybox " }); },
+                bridge: opts.bridge,
+                noVetro: function () { return false; }
+            }
+        },
+        tizen: {
+            systeminfo: { getPropertyValue: function (name, ok) { ok({ ipAddress: "192.168.1.20" }); } },
+            ApplicationControl: function (op) { this.operation = op; },
+            application: {
+                getAppsInfo: function () { return opts.apps; },
+                launchAppControl: function (ctl, id, ok, err) { opts.launch(ok, err); }
+            },
+            messageport: {
+                requestTrustedRemoteMessagePort: function () { return opts.trusted(); },
+                requestRemoteMessagePort: function () { return opts.plain(); }
+            }
+        }
+    };
+    window.window = window;
+    vm.runInNewContext(SRC, window);
+    return { APL: window.APL, alerts: alerts };
+}
+
+function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
+
+function body(info) { return function () { return Promise.resolve({ status: 200, body: JSON.stringify(info) }); }; }
+
+(async function () {
+    /* everything in place */
+    var good = load({
+        apps: [{ id: "APLMusalla.Home" }, { id: "APLMusalla.Bridge" }],
+        launch: function (ok) { ok(); },
+        trusted: function () { return {}; },
+        plain: function () { return {}; },
+        bridge: body({ ezviz: { running: true, port: 8931, enabled: true, paired: 0, count: 0 } })
+    });
+    good.APL.ezviz.diagnose();
+    await tick(); await tick(); await tick();
+    var msg = String((good.alerts[0] && good.alerts[0].message) || "");
+    check("the diagnostics dialog opens", good.alerts.length === 1, good.alerts.length);
+    check("it says the service is installed", /Service installed: yes/.test(msg), msg);
+    check("it says the launch worked", /Service launch: ok/.test(msg), msg);
+    check("it says both ports opened", /Port: trusted: ok · plain: ok/.test(msg), msg);
+    check("it says the receiver is on its port", /Answer: receiver on port 8931/.test(msg), msg);
+    check("it lists what the screen can run", /Screen tools: python3=\/usr\/bin\/python3/.test(msg), msg);
+
+    /* the service is not there at all */
+    var missing = load({
+        apps: [{ id: "APLMusalla.Home" }],
+        launch: function (ok, err) { err(new Error("AbortError: launch failed")); },
+        trusted: function () { throw new Error("NotFoundError: no such service"); },
+        plain: function () { throw new Error("NotFoundError: no such service"); },
+        bridge: function () { return Promise.reject(new Error("bridge unavailable")); }
+    });
+    missing.APL.ezviz.diagnose();
+    await tick(); await tick(); await tick();
+    var msg2 = String((missing.alerts[0] && missing.alerts[0].message) || "");
+    check("a missing service is reported", /Service installed: no/.test(msg2), msg2);
+    check("the launch error text is shown", /Service launch: AbortError: launch failed/.test(msg2), msg2);
+    check("the port error text is shown", /trusted: NotFoundError/.test(msg2) && /plain: NotFoundError/.test(msg2), msg2);
+    check("a silent bridge is reported", /Answer: no answer/.test(msg2), msg2);
+
+    /* the bridge answers but has no receiver block */
+    var old = load({
+        apps: [{ id: "APLMusalla.Bridge" }],
+        launch: function (ok) { ok(); },
+        trusted: function () { return {}; },
+        plain: function () { return {}; },
+        bridge: body({ bridge: true })
+    });
+    old.APL.ezviz.diagnose();
+    await tick(); await tick(); await tick();
+    var msg3 = String((old.alerts[0] && old.alerts[0].message) || "");
+    check("a bridge without a receiver is said plainly", /Answer: answered, no receiver/.test(msg3), msg3);
+
+    /* a tizen without the app APIs must not throw out of the row */
+    var bare = load({
+        apps: null,
+        launch: function () { throw new Error("no application API"); },
+        trusted: function () { throw new Error("no messageport API"); },
+        plain: function () { throw new Error("no messageport API"); },
+        bridge: function () { return Promise.reject(new Error("bridge unavailable")); }
+    });
+    bare.APL.ezviz.diagnose();
+    await tick(); await tick(); await tick();
+    check("the row still answers on a bare tizen", bare.alerts.length === 1, bare.alerts.length);
+
+    console.log((fail ? "FAIL " : "") + "ezviz-diagnose: " + pass + " passed, " + fail + " failed");
+    process.exit(fail ? 1 : 0);
+})();
