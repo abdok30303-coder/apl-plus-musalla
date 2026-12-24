@@ -37174,6 +37174,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.280: (LG) مزامنة مع سامسونج 8.9.278 — إصلاح قاعدة كارت الحكمة في CSS (كانت مكتوبة بشرطة مائلة قبل النقطة، فالمتصفح كان بيرمي القاعدة كلها: بلا زجاج وبلا حدود وبلا حواف وبلا مكان ثابت وبلا حشو)، ومعاه اختبار جديد يرفض أي سيلكتور فيه شرطة مائلة قبل النقطة في أي ملف CSS.",
                 "✔ 8.9.279: (LG) إصلاح كارت الحكمة على الرئيسية: قاعدة الكارت الأساسية في CSS (الزجاج والحدود والحواف والمكان الثابت والحشو والعرض التلقائي 440→1100) كانت مكتوبة بشرطة مائلة قبل النقطة، فالمتصفح كان بيتجاهلها — الكارت كان بيطلع نص سايب على الخلفية ملزوق في حرف الشاشة. اتصلحت، والكارت بقى زجاج مستدير في مكانه الصح: 40px من فوق و66px من اليمين، والخط 24px × مقاس المستخدم.",
                 "✔ 8.9.278: (LG) مزامنة مع سامسونج 8.9.277 — إصلاح التحديث الداخلي: مجلد اللانشر ما ينفعش يفضل ناقص (علامة الإقلاع القديمة بتتمسح، والمراقب لازم يلاقي شجرة قديمة كاملة، وزرار تحميل يدوي). وكارت الحكمة رجع للأصل: خط 24px، عرض 440→1100، مفيش ارتفاع ثابت، والخط ما ينزلش تحت ٢٤، وسطر المصدر اتشال.",
                 "✔ 8.9.276: (LG) مزامنة مع سامسونج 8.9.275 — كارت الحكمة بقى على مقاس الحكمة: ٧٦٠×٣٠٠/٣٦px للقصيرة ويكبر لحد ١٣٢٠×٤٨٠/٤٠px للطويلة، والخط ما يصغّرش عشان المساحة، والحكمة اللي مش بتدخل حتى في أكبر مقاس بتتبدل بواحدة أقصر.",
@@ -37386,6 +37387,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.280: (LG) synced with Samsung 8.9.278 - the wisdom card's CSS rule is written as a real selector again (it had a stray backslash before the dot, so the browser dropped the whole rule: no glass, no border, no corners, no fixed place, no padding), and a new test refuses any escaped selector in any stylesheet.",
                 "✔ 8.9.279: (LG) fixed the wisdom card on the Home Screen: its base CSS rule (the glass, the border, the corners, the fixed place, the padding and the auto width 440-1100) was written with a stray backslash before the dot, so the browser ignored it and the card came out as bare text stuck to the screen edge. With the backslash gone the card is a rounded glass box in its right place (40px from the top, 66px from the right), at 24px times the owner scale.",
                 "✔ 8.9.278: (LG) synced with Samsung 8.9.277 - the internal update can no longer leave the launcher folder missing (the stale boot flag is cleared, the watchdog needs a complete old tree, and there is a manual download button). The wisdom card is back to the original: 24px type, 440-1100 wide, no fixed height, the type never goes under 24, and the source line is gone.",
                 "✔ 8.9.276: (LG) synced with Samsung 8.9.275 - the wisdom card is sized to the wisdom: 760x300 at 36px for a short one, growing to 1320x480 at 40px for a long one, the type never shrinks to fit, and a wisdom that would not fit even in the largest card is replaced by a shorter one.",
