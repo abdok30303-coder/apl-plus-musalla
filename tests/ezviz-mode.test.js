@@ -24,7 +24,9 @@ function load(opts) {
         btoa: function (s) { return Buffer.from(s, "binary").toString("base64"); },
         unescape: global.unescape,
         encodeURIComponent: encodeURIComponent,
-        setTimeout: function () { return 1; },
+        /* short waits are real (a start waits three seconds before it checks the port); the
+           fifteen-second watch timer stays inert so it cannot fire in the middle of a test */
+        setTimeout: function (fn, ms) { return (Number(ms) || 0) < 10000 ? global.setTimeout(fn, 1) : 1; },
         setInterval: function () { return 1; },
         clearInterval: function () {},
         APL: {
@@ -184,6 +186,20 @@ function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
     var startedByMile = await mile.APL.ezviz.startRoot();
     check("and the receiver starts as a process", startedByMile === true, String(startedByMile));
     check("it runs ez-receiver-node.js", ran.some(function (c) { return /ez-receiver-node\.js/.test(c); }), ran.join(" | ").slice(0, 300));
+
+    /* one failure is not evidence: a read is tried once more before it is called a failure */
+    var tries = 0;
+    var retry = load({
+        bridge: function () { return Promise.reject(new Error("no bridge")); },
+        vetroPost: function () {
+            tries++;
+            if (tries === 1) return Promise.reject(new Error("no answer"));
+            return Promise.resolve({ output: "uid=0(root)" });
+        }
+    });
+    var again = await retry.APL.ezviz.rawVetro("id", 1000).then(function () { return retry.APL.ezviz.rawVetro("id", 1000); });
+    check("a second try is asked for", tries >= 2, String(tries));
+    check("and its answer is used", /uid=0/.test(String(again.out)), String(again.out));
 
     console.log((fail ? "FAIL " : "") + "ezviz-mode: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);

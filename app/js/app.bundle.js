@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.293:  إشعارات الكاميرا: مهل التنفيذ بقت ٣٠ و٤٥ ثانية (الشاشة بطيئة)، وإعادة محاولة للقراءات، وتمييز «مفيش رد في المهلة» عن «رد بفشل»، وفحص البورت 8931 محليًا كدليل أخير.",
                 "✔ 8.9.292:  إشعارات الكاميرا: الملف بيتكتب بـnode مباشرة والتشغيل بـ/usr/bin/node (الشاشة مفيهاش base64 ولا grep)، والتشخيص بقى يعرض حالة الملف وعدد العمليات صح.",
                 "✔ 8.9.291:  إشعارات الكاميرا: الشاشة مفيهاش base64، فبقى بيجرّب أربع طرق نقل للأمر ويحتفظ باللي تنجح — و«اختبار قناة الروت» بيعرض الرد الخام وحالة الاقتران. واتصلح كسر صياغة في ملف الإعدادات كان بيوقف تحميله.",
                 "✔ 8.9.288:  إشعارات الكاميرا: كل المسارات بقت على قناة الروت المباشرة بدل الجسر (فحص الأدوات وتشغيل المستقبِل)، وسطر تشخيص جديد «عملية الخدمة» بيوري هل العملية شغالة على الشاشة.",
@@ -37027,6 +37028,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.293:  camera notifications: run limits are now 30 and 45 seconds (the screen is slow), reads are retried, a timeout is told apart from a failed reply, and port 8931 is checked locally as the last proof.",
                 "✔ 8.9.292:  camera notifications: the file is written by node itself and started with /usr/bin/node (the screen has no base64 and no grep), and the diagnosis now shows the file state and the process count correctly.",
                 "✔ 8.9.291:  camera notifications: the screen has no base64, so every command now tries four ways of carrying it and keeps the one that works - and the root-channel test shows each raw reply and the pairing state. A syntax break in the settings module that stopped it loading is fixed too.",
                 "✔ 8.9.288:  camera notifications: every path now goes through the direct root channel instead of the bridge (tools check and starting the receiver), and a new 'service process' diagnostic line shows whether the process is running on the screen.",
@@ -44554,13 +44556,23 @@ window.APL_DEVICES = [
         var call = sys.vetroPost("/exec", { cmd: cmd });
         var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
         return Promise.race([call, stop]).then(function (r) {
-            if (r === null) return { out: "", raw: "", err: "no answer" };
+            if (r === null) return { out: "", raw: "", err: "", timedOut: true };
             var raw = "";
             try { raw = JSON.stringify(r).slice(0, 220); } catch (e) { raw = String(r).slice(0, 220); }
             var out = (r && (r.output || r.stdout || r.result));
             if (typeof out !== "string") out = (typeof r === "string" ? r : "");
             return { out: out, raw: raw, err: "" };
-        }, function (e) { return { out: "", raw: "", err: String((e && e.message) || e || "") }; });
+        }, function (e) { return { out: "", raw: "", err: String((e && e.message) || e || ""), timedOut: false }; });
+    }
+
+    /* Reads retry once: on this screen the same command answered in thirty seconds after twelve
+       seconds of silence, so one timeout is not evidence of anything. Writes and starts do not
+       retry - a second start would be a second process. */
+    function vetroRead(cmd, ms) {
+        return rawVetro(cmd, ms || 30000).then(function (r) {
+            if (!r.timedOut && !r.err) return r;
+            return rawVetro(cmd, ms || 30000);
+        });
     }
 
     function tryTransport(kind, script, ms) {
@@ -44579,7 +44591,9 @@ window.APL_DEVICES = [
                  "fs.writeFileSync(d+'/ezviz.json',Buffer.from('" + enc + "','base64'));" +
                  "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
-        return tryTransport(transport || "direct", script, 15000);
+        return rawVetro(transportCmd(transport || "direct", script), 45000).then(function (r) {
+            return r.timedOut ? "EZ_TIMEOUT after 45 s" : (r.out || r.err || "");
+        });
     }
 
     /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
@@ -44613,18 +44627,9 @@ window.APL_DEVICES = [
        bridge is not needed and does not have to be alive. Same base64 wrapping as run(), so
        nothing in the script is read by a shell before it is decoded. */
     function rootExec(script, timeoutMs) {
-        if (!sys.vetroPost) return Promise.resolve("");
-        var enc = b64("exec 2>&1\n" + script);
-        if (!enc) return Promise.resolve("");
-        var call = sys.vetroPost("/exec", { cmd: "echo " + enc + " | base64 -d | sh -s" });
-        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, timeoutMs || 12000); });
-        return Promise.race([call, stop]).then(function (r) {
-            if (r === null) return "";
-            var out = (r && (r.output || r.stdout || r.result));
-            if (typeof out === "string") return out;
-            if (typeof r === "string") return r;
-            return "";
-        }, function () { return ""; });
+        var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+        if (!cmd) return Promise.resolve("");
+        return vetroRead(cmd, timeoutMs || 30000).then(function (r) { return r.out || ""; });
     }
 
     /* ---- one card ---- */
@@ -45051,14 +45056,21 @@ window.APL_DEVICES = [
         /* The bridge said "no settings file": write it through node first, so the receiver this
            process starts has something to read. */
         return writeCfgDirect(JSON.stringify(settings())).then(function () {
-            return rootExec(script, 12000);
+            var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+            return rawVetro(cmd, 45000).then(function (r) {
+                return r.timedOut ? "" : (r.out || "");
+            });
         }).then(function (direct) {
             if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
             return run(script, 9000);
         }).then(function (out) {
             var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || ""));
             lastWhy = m ? "" : (String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer");
-            return !!m;
+            if (!m) return false;
+            /* three seconds for node to bind, then ask the port itself */
+            return new Promise(function (ok) { global.setTimeout(function () { ok(true); }, 3000); })
+                .then(function () { return receiverProbe(); })
+                .then(function (mode) { if (mode) receiverMode = mode; return true; });
         }, function (e) { lastWhy = String((e && e.message) || e || "").slice(0, 80); return false; });
     }
 
@@ -45264,7 +45276,7 @@ window.APL_DEVICES = [
             /* Through the bridge's own exec first: on this TV the page's own exec does not answer
                inside six seconds, while the bridge answers. */
             var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
-            return rootExec(toolsCmd, 12000).then(function (direct) {
+            return rootExec(toolsCmd, 30000).then(function (direct) {
                 var t0 = String(direct || "").replace(/\s+/g, " ").trim();
                 if (t0) return t0;
                 return runViaBridge(toolsCmd, 12000);
@@ -45293,7 +45305,7 @@ window.APL_DEVICES = [
                like one that never started from the outside. */
             return cfgState().then(function (cfgLine) {
                 add(ar ? "ملف الإعدادات" : "Settings file", cfgLine || (ar ? "مفيش رد" : "no answer"));
-                return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 12000);
+                return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 30000);
             }).then(function (ps) {
                 var text = String(ps || "");
                 if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return; }

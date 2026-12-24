@@ -142,13 +142,23 @@
         var call = sys.vetroPost("/exec", { cmd: cmd });
         var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
         return Promise.race([call, stop]).then(function (r) {
-            if (r === null) return { out: "", raw: "", err: "no answer" };
+            if (r === null) return { out: "", raw: "", err: "", timedOut: true };
             var raw = "";
             try { raw = JSON.stringify(r).slice(0, 220); } catch (e) { raw = String(r).slice(0, 220); }
             var out = (r && (r.output || r.stdout || r.result));
             if (typeof out !== "string") out = (typeof r === "string" ? r : "");
             return { out: out, raw: raw, err: "" };
-        }, function (e) { return { out: "", raw: "", err: String((e && e.message) || e || "") }; });
+        }, function (e) { return { out: "", raw: "", err: String((e && e.message) || e || ""), timedOut: false }; });
+    }
+
+    /* Reads retry once: on this screen the same command answered in thirty seconds after twelve
+       seconds of silence, so one timeout is not evidence of anything. Writes and starts do not
+       retry - a second start would be a second process. */
+    function vetroRead(cmd, ms) {
+        return rawVetro(cmd, ms || 30000).then(function (r) {
+            if (!r.timedOut && !r.err) return r;
+            return rawVetro(cmd, ms || 30000);
+        });
     }
 
     function tryTransport(kind, script, ms) {
@@ -167,7 +177,9 @@
                  "fs.writeFileSync(d+'/ezviz.json',Buffer.from('" + enc + "','base64'));" +
                  "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
-        return tryTransport(transport || "direct", script, 15000);
+        return rawVetro(transportCmd(transport || "direct", script), 45000).then(function (r) {
+            return r.timedOut ? "EZ_TIMEOUT after 45 s" : (r.out || r.err || "");
+        });
     }
 
     /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
@@ -201,18 +213,9 @@
        bridge is not needed and does not have to be alive. Same base64 wrapping as run(), so
        nothing in the script is read by a shell before it is decoded. */
     function rootExec(script, timeoutMs) {
-        if (!sys.vetroPost) return Promise.resolve("");
-        var enc = b64("exec 2>&1\n" + script);
-        if (!enc) return Promise.resolve("");
-        var call = sys.vetroPost("/exec", { cmd: "echo " + enc + " | base64 -d | sh -s" });
-        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, timeoutMs || 12000); });
-        return Promise.race([call, stop]).then(function (r) {
-            if (r === null) return "";
-            var out = (r && (r.output || r.stdout || r.result));
-            if (typeof out === "string") return out;
-            if (typeof r === "string") return r;
-            return "";
-        }, function () { return ""; });
+        var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+        if (!cmd) return Promise.resolve("");
+        return vetroRead(cmd, timeoutMs || 30000).then(function (r) { return r.out || ""; });
     }
 
     /* ---- one card ---- */
@@ -639,14 +642,21 @@
         /* The bridge said "no settings file": write it through node first, so the receiver this
            process starts has something to read. */
         return writeCfgDirect(JSON.stringify(settings())).then(function () {
-            return rootExec(script, 12000);
+            var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+            return rawVetro(cmd, 45000).then(function (r) {
+                return r.timedOut ? "" : (r.out || "");
+            });
         }).then(function (direct) {
             if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
             return run(script, 9000);
         }).then(function (out) {
             var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || ""));
             lastWhy = m ? "" : (String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer");
-            return !!m;
+            if (!m) return false;
+            /* three seconds for node to bind, then ask the port itself */
+            return new Promise(function (ok) { global.setTimeout(function () { ok(true); }, 3000); })
+                .then(function () { return receiverProbe(); })
+                .then(function (mode) { if (mode) receiverMode = mode; return true; });
         }, function (e) { lastWhy = String((e && e.message) || e || "").slice(0, 80); return false; });
     }
 
@@ -852,7 +862,7 @@
             /* Through the bridge's own exec first: on this TV the page's own exec does not answer
                inside six seconds, while the bridge answers. */
             var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
-            return rootExec(toolsCmd, 12000).then(function (direct) {
+            return rootExec(toolsCmd, 30000).then(function (direct) {
                 var t0 = String(direct || "").replace(/\s+/g, " ").trim();
                 if (t0) return t0;
                 return runViaBridge(toolsCmd, 12000);
@@ -881,7 +891,7 @@
                like one that never started from the outside. */
             return cfgState().then(function (cfgLine) {
                 add(ar ? "ملف الإعدادات" : "Settings file", cfgLine || (ar ? "مفيش رد" : "no answer"));
-                return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 12000);
+                return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 30000);
             }).then(function (ps) {
                 var text = String(ps || "");
                 if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return; }
