@@ -3922,4 +3922,6 @@ window.APL_LANG_FR = {
  "Vetro's root did not accept the restart": "Le root de Vetro n'a pas accepté le redémarrage",
  "The screen did not accept the service start": "L'écran n'a pas accepté le démarrage du service",
  "Vetro's root: {why}": "Root de Vetro : {why}",
+ "Download by hand": "Télécharger à la main",
+ "the launcher folder itself is missing on the TV - it has to be installed from a USB drive or Apps2Samsung": "le dossier du lanceur lui-même est absent du téléviseur - il faut l'installer depuis une clé USB ou Apps2Samsung",
 };
