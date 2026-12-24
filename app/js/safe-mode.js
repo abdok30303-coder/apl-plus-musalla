@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.278: (LG) مزامنة مع سامسونج 8.9.277 — إصلاح التحديث الداخلي: مجلد اللانشر ما ينفعش يفضل ناقص (علامة الإقلاع القديمة بتتمسح، والمراقب لازم يلاقي شجرة قديمة كاملة، وزرار تحميل يدوي). وكارت الحكمة رجع للأصل: خط 24px، عرض 440→1100، مفيش ارتفاع ثابت، والخط ما ينزلش تحت ٢٤، وسطر المصدر اتشال.",
                 "✔ 8.9.276: (LG) مزامنة مع سامسونج 8.9.275 — كارت الحكمة بقى على مقاس الحكمة: ٧٦٠×٣٠٠/٣٦px للقصيرة ويكبر لحد ١٣٢٠×٤٨٠/٤٠px للطويلة، والخط ما يصغّرش عشان المساحة، والحكمة اللي مش بتدخل حتى في أكبر مقاس بتتبدل بواحدة أقصر.",
                 "✔ 8.9.275:  كارت الحكمة بيتنسّق حسب طولها (٧٦٠×٣٠٠/٣٦px للقصيرة لحد ١٣٢٠×٤٨٠/٤٠px للطويلة)، والخط مش بيصغر عشان المساحة — الوسع بيكبر، وسطر المصدر تحت الحكمة.",
                 "✔ 8.9.274: (LG) مزامنة مع سامسونج 8.9.273 — كارت الحكمة: الخط ٣٦px والأرضية ٣٤px (كان بينزل لـ١٥ فكان بيبقى صغير)، سطر المصدر رجع، والحكمة الطويلة بتتبدل بدل ما تتصغّر.",
@@ -317,6 +318,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.278: (LG) synced with Samsung 8.9.277 - the internal update can no longer leave the launcher folder missing (the stale boot flag is cleared, the watchdog needs a complete old tree, and there is a manual download button). The wisdom card is back to the original: 24px type, 440-1100 wide, no fixed height, the type never goes under 24, and the source line is gone.",
                 "✔ 8.9.276: (LG) synced with Samsung 8.9.275 - the wisdom card is sized to the wisdom: 760x300 at 36px for a short one, growing to 1320x480 at 40px for a long one, the type never shrinks to fit, and a wisdom that would not fit even in the largest card is replaced by a shorter one.",
                 "✔ 8.9.274: (LG) synced with Samsung 8.9.273 - the wisdom card keeps a 36px font with a 34px floor instead of shrinking to 15, its source line is back, and a long wisdom is replaced rather than squeezed.",
                 "✔ 8.9.273: (LG) synced with Samsung 8.9.272 - the wisdom card is 760x300 with four lines and no clipping, twelve wallpapers were recompressed so the package dropped by about 1.3 MB, and French is complete (34 keys added, and any new string without a translation now fails the build).",

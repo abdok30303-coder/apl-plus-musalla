@@ -3268,9 +3268,6 @@ window.APL_LANG_FR = {
  "Note: the counter runs only while the launcher is open (this screen gives an app no background service), and the TV own buttons (Home) are not locked.": "Remarque : le compteur tourne seulement quand le lanceur est ouvert (cet écran ne donne pas de service d'arrière-plan à une application), et les touches du téléviseur (Accueil) ne sont pas verrouillées.",
  "Used today: ": "Utilisé aujourd'hui : ",
  "On LG TVs the adhan does not play while the app is closed. Do not rely on the app alone for prayer times.": "Sur les téléviseurs LG, l'adhan ne se joue pas quand l'application est fermée. Ne comptez pas uniquement sur l'application pour les heures de prière.",
- "Could not reach the LG channel index: check the Internet": "Impossible de joindre l'index du canal LG : vérifiez la connexion Internet",
- "The LG build installs from a computer on the same network: download the .ipk and run ares-install, or add the LG channel in the Homebrew Channel.": "La version LG s'installe depuis un ordinateur sur le même réseau : téléchargez le .ipk et lancez ares-install, ou ajoutez le canal LG dans le Homebrew Channel.",
- "Update the LG build": "Mettre à jour la version LG",
  "App dimming": "Atténuation de l'application",
  "Works only while kid mode is on.\n": "Fonctionne seulement quand le mode enfant est activé.\n",
  "Note: the Samsung buttons (Home / Source) are not locked.\n": "Remarque : les touches Samsung (Accueil / Source) ne sont pas verrouillées.\n",
@@ -3290,6 +3287,8 @@ window.APL_LANG_FR = {
  "The screen refused to turn off": "Le téléviseur a refusé de s'éteindre",
  "App dimming": "Atténuation de l'application",
  "On LG TVs the adhan does not play while the app is closed. Do not rely on the app alone for prayer times.": "Sur les téléviseurs LG, l'adhan ne se joue pas quand l'application est fermée. Ne comptez pas uniquement sur l'application pour les heures de prière.",
+ "Download by hand": "Télécharger à la main",
+ "the launcher folder itself is missing on the TV - it has to be installed from a USB drive or Apps2Samsung": "le dossier du lanceur lui-même est absent du téléviseur - il faut l'installer depuis une clé USB ou Apps2Samsung",
  "Brightness": "Luminosité",
  "Quran Radio": "Radio du Coran",
  "Recitations": "Récitations",
@@ -32453,6 +32452,11 @@ window.APL_DEVICES = [
             /* v8.9.194: if an earlier run died between the two renames the live folder is gone and the old tree sits
                beside it. Put it back before anything else can fail on a missing folder. */
             "if [ ! -d $W ]; then [ -d $OW ] && mv $OW $W; [ -d $W ] || f swap recover-failed; fi",
+            /* v8.9.277: the "I booted" flag from an EARLIER update must never be read as this one's. It sits beside the
+               folder and was never cleared, so cleanOld deleted the safety copy at 4 s and the watchdog then moved the
+               live folder away with nothing to put back - the widget folder was gone and the TV opened
+               file:///index.html (ERR_FILE_NOT_FOUND). Both flags are cleared here, before anything is swapped. */
+            "rm -f $W.apl-boot-ok $W.aplold.apl-boot-ok 2>/dev/null",
             "echo DOWNLOAD > $S",
             "ok=0; INS=0; CE=none; WE=none; BE=none; KE=none",
             "if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 25 -m 900 -o $T/u.wgt $U >>$L 2>&1; CE=$?; [ $CE = 0 ] && big && ok=1; fi",
@@ -32460,6 +32464,9 @@ window.APL_DEVICES = [
             "if [ $ok = 0 ] && command -v busybox >/dev/null 2>&1; then busybox wget -q -O $T/u.wgt $U >>$L 2>&1; BE=$?; [ $BE = 0 ] && big && ok=1; fi",
             "if [ $ok = 0 ] && [ $H != - ] && command -v curl >/dev/null 2>&1; then curl -fsSLk --connect-timeout 25 -m 900 -o $T/u.wgt $U >>$L 2>&1; KE=$?; [ $KE = 0 ] && big && ok=1 && INS=1; fi",
             "[ $ok = 1 ] || f download curl=$CE,wget=$WE,busybox=$BE,curl-k=$KE,bytes=$(sz)",
+            /* v8.9.277: the file must also be readable by the step that unpacks it - a download that lands somewhere the
+               installer cannot read used to fail later, at unpack, with a misleading reason. */
+            "[ -r $T/u.wgt ] || f download not-readable-$T",
             "echo CHECK > $S",
             "if [ $H != - ]; then if command -v sha256sum >/dev/null 2>&1; then A=$(sha256sum $T/u.wgt); A=${A%% *}; [ $A = $H ] || f hash got-$A; else [ $INS = 0 ] || f hash no-sha256sum; fi; fi",
             "echo UNPACK > $S",
@@ -32526,7 +32533,11 @@ window.APL_DEVICES = [
             /* v8.9.267: the new tree has to say it booted. It writes $W/.apl-boot-ok ten seconds after its first
                frame; if the file is not there 25 seconds after the swap, this watchdog puts the old tree back by
                itself - the app cannot do it, because an app that does not start runs no code. */
-            "nohup sh -c \"sleep 25; if [ ! -f $W/.apl-boot-ok ]; then mv $W $W.aplbad2 2>/dev/null; mv $W.aplold $W 2>/dev/null; sync; fi\" >/dev/null 2>&1 &"
+            /* v8.9.277: the watchdog only acts when it can actually undo the swap. It used to move the live folder
+               aside first and then look for $W.aplold - if that copy was already gone the launcher folder vanished and
+               the TV could not start the app at all. Now it needs a complete old tree in hand, moves the new tree aside
+               only if that move worked, and touches nothing otherwise. */
+            "nohup sh -c \"sleep 25; if [ ! -f $W/.apl-boot-ok ] && [ ! -f $W.apl-boot-ok ] && [ -s $W.aplold/index.html ] && [ -s $W.aplold/js/boot.js ]; then if mv $W $W.aplbad2 2>/dev/null; then mv $W.aplold $W 2>/dev/null || mv $W.aplbad2 $W 2>/dev/null; sync; fi; fi\" >/dev/null 2>&1 &"
         ];
         return s.join("; ");
     }
@@ -32571,7 +32582,8 @@ window.APL_DEVICES = [
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
                 message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
-                buttons: [{ label: tr("تمام", "OK") }]
+                /* v8.9.277: a second button that opens the release page, so a failed update is never a dead end */
+                buttons: [{ label: tr("حمّل يدوي", "Download by hand"), run: function () { try { global.open("https://github.com/" + REPO + "/releases/latest"); } catch (e) {} } }, { label: tr("تمام", "OK") }]
             });
         } catch (e) {}
     }
@@ -32589,6 +32601,7 @@ window.APL_DEVICES = [
         if (code === "writable") return { r: tr("مجلد اللانشر مقفول للكتابة", "the launcher folder is read-only"), x: d };
         if (code === "copy") return { r: tr("نسخ الملفات فشل (مساحة أو صلاحيات). لو اللانشر ماشتغلش، النسخة الاحتياطية بترجّعه.", "copying failed (space or permissions). If the launcher does not start, the safety copy restores it."), x: d };
         if (code === "space") return { r: tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), x: d };
+        if (code === "swap" && /recover-failed/.test(d)) return { r: tr("مجلد اللانشر نفسه مش موجود على التلفزيون — لازم تثبيت من فلاشة أو Apps2Samsung", "the launcher folder itself is missing on the TV - it has to be installed from a USB drive or Apps2Samsung"), x: d };
         if (code === "swap") return { r: tr("تبديل ملفات اللانشر ماتمّش، والنسخة القديمة زي ما هي", "the file swap did not finish; the old version is left as it was"), x: d };
         if (code === "prepare") return { r: tr("ماقدرتش أجهز مكان التحميل", "could not create the download folder"), x: d };
         return { r: tr("سبب غير معروف", "unknown reason"), x: d };
@@ -32720,7 +32733,9 @@ window.APL_DEVICES = [
             if (!APL.sys || typeof APL.sys.exec !== "function") return;
             var p = www();
             if (!p) return;
-            APL.sys.exec("touch " + p + ".apl-boot-ok 2>/dev/null; rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
+            /* v8.9.277: the flag is written in BOTH places - beside the folder (what the helper's watchdog reads) and
+               inside the tree - so a missing or root-owned path can never leave the watchdog guessing. */
+            APL.sys.exec("touch " + p + ".apl-boot-ok " + p + "/.apl-boot-ok 2>/dev/null; rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
         } catch (e) {}
     }
     function cleanOld() {
@@ -32728,8 +32743,10 @@ window.APL_DEVICES = [
             if (!APL.sys || typeof APL.sys.exec !== "function") return;
             var p = www();
             if (!p) return;
-            /* a tree with no boot-ok yet is not proved: leave .aplold where it is, the watchdog may need it */
-            APL.sys.exec("if [ -f " + p + ".apl-boot-ok ]; then rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2; fi 2>/dev/null; true");
+            /* v8.9.277: this only drops leftovers that are never needed for a rollback. The safety copy ($p.aplold) is
+               NOT touched here any more: a flag left by an earlier update made this delete it four seconds into the
+               start, before this build had proved anything, and the watchdog then had nothing to restore. */
+            APL.sys.exec("rm -rf " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
         } catch (e) {}
     }
 
@@ -37157,6 +37174,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.278: (LG) مزامنة مع سامسونج 8.9.277 — إصلاح التحديث الداخلي: مجلد اللانشر ما ينفعش يفضل ناقص (علامة الإقلاع القديمة بتتمسح، والمراقب لازم يلاقي شجرة قديمة كاملة، وزرار تحميل يدوي). وكارت الحكمة رجع للأصل: خط 24px، عرض 440→1100، مفيش ارتفاع ثابت، والخط ما ينزلش تحت ٢٤، وسطر المصدر اتشال.",
                 "✔ 8.9.276: (LG) مزامنة مع سامسونج 8.9.275 — كارت الحكمة بقى على مقاس الحكمة: ٧٦٠×٣٠٠/٣٦px للقصيرة ويكبر لحد ١٣٢٠×٤٨٠/٤٠px للطويلة، والخط ما يصغّرش عشان المساحة، والحكمة اللي مش بتدخل حتى في أكبر مقاس بتتبدل بواحدة أقصر.",
                 "✔ 8.9.275:  كارت الحكمة بيتنسّق حسب طولها (٧٦٠×٣٠٠/٣٦px للقصيرة لحد ١٣٢٠×٤٨٠/٤٠px للطويلة)، والخط مش بيصغر عشان المساحة — الوسع بيكبر، وسطر المصدر تحت الحكمة.",
                 "✔ 8.9.274: (LG) مزامنة مع سامسونج 8.9.273 — كارت الحكمة: الخط ٣٦px والأرضية ٣٤px (كان بينزل لـ١٥ فكان بيبقى صغير)، سطر المصدر رجع، والحكمة الطويلة بتتبدل بدل ما تتصغّر.",
@@ -37367,6 +37385,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.278: (LG) synced with Samsung 8.9.277 - the internal update can no longer leave the launcher folder missing (the stale boot flag is cleared, the watchdog needs a complete old tree, and there is a manual download button). The wisdom card is back to the original: 24px type, 440-1100 wide, no fixed height, the type never goes under 24, and the source line is gone.",
                 "✔ 8.9.276: (LG) synced with Samsung 8.9.275 - the wisdom card is sized to the wisdom: 760x300 at 36px for a short one, growing to 1320x480 at 40px for a long one, the type never shrinks to fit, and a wisdom that would not fit even in the largest card is replaced by a shorter one.",
                 "✔ 8.9.274: (LG) synced with Samsung 8.9.273 - the wisdom card keeps a 36px font with a 34px floor instead of shrinking to 15, its source line is back, and a long wisdom is replaced rather than squeezed.",
                 "✔ 8.9.273: (LG) synced with Samsung 8.9.272 - the wisdom card is 760x300 with four lines and no clipping, twelve wallpapers were recompressed so the package dropped by about 1.3 MB, and French is complete (34 keys added, and any new string without a translation now fails the build).",
