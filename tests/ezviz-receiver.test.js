@@ -39,8 +39,8 @@ var ctx = {
     }
 };
 ctx.global = ctx;
-vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;", ctx);
-var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg };
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezSetMem=function(c){ezMemCfg=c;};", ctx);
+var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
 
 var PORT = 18831 + Math.floor(Math.random() * 200);
 var code = "123456";
@@ -187,6 +187,20 @@ function signed(token, body, ts, nonce) {
     try { onDisk = fs.readFileSync(path.join(dir, "ezviz.json"), "utf8"); } catch (e) { onDisk = ""; }
     check("the file on disk is the new setting", onDisk.indexOf(String(PORT2)) > 0, onDisk);
     check("the bridge answers that route", /basePath === "\/ez-config"/.test(SRC) && /ezWriteCfg\(parsed\)/.test(SRC), "no /ez-config handler in service.js");
+
+    /* The service runs as an ordinary user and cannot write /opt/usr/home/owner/APL (his 8.9.293
+       log: EACCES). The settings that arrive over the message port must start the listener anyway. */
+    api.ezStop();
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: false, port: PORT }));
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    check("the listener is off before the settings arrive", api.ezStatus().running === false, JSON.stringify(api.ezStatus()));
+    var PORT3 = PORT + 80;
+    api.ezSetMem({ enabled: true, port: PORT3, hide: 8, cooldown: 20, image: false });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 300));
+    check("settings held in memory start the listener without the file", api.ezStatus().running === true && api.ezStatus().port === PORT3, JSON.stringify(api.ezStatus()));
+    check("and the file on disk still says off", JSON.parse(fs.readFileSync(path.join(dir, "ezviz.json"), "utf8")).enabled === false, "");
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");

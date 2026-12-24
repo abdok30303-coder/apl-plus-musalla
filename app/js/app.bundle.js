@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.294:  إشعارات الكاميرا: الخدمة بقت تحتفظ بالإعدادات في الذاكرة فبتبدأ الاستماع حتى لو الكتابة على القرص فشلت، والكتابة والقراءة بقوا على قناة الروت.",
                 "✔ 8.9.293:  إشعارات الكاميرا: مهل التنفيذ بقت ٣٠ و٤٥ ثانية (الشاشة بطيئة)، وإعادة محاولة للقراءات، وتمييز «مفيش رد في المهلة» عن «رد بفشل»، وفحص البورت 8931 محليًا كدليل أخير.",
                 "✔ 8.9.292:  إشعارات الكاميرا: الملف بيتكتب بـnode مباشرة والتشغيل بـ/usr/bin/node (الشاشة مفيهاش base64 ولا grep)، والتشخيص بقى يعرض حالة الملف وعدد العمليات صح.",
                 "✔ 8.9.291:  إشعارات الكاميرا: الشاشة مفيهاش base64، فبقى بيجرّب أربع طرق نقل للأمر ويحتفظ باللي تنجح — و«اختبار قناة الروت» بيعرض الرد الخام وحالة الاقتران. واتصلح كسر صياغة في ملف الإعدادات كان بيوقف تحميله.",
@@ -37028,6 +37029,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.294:  camera notifications: the service keeps its settings in memory and starts listening even when writing to the disk fails, and reading and writing go through the root channel.",
                 "✔ 8.9.293:  camera notifications: run limits are now 30 and 45 seconds (the screen is slow), reads are retried, a timeout is told apart from a failed reply, and port 8931 is checked locally as the last proof.",
                 "✔ 8.9.292:  camera notifications: the file is written by node itself and started with /usr/bin/node (the screen has no base64 and no grep), and the diagnosis now shows the file state and the process count correctly.",
                 "✔ 8.9.291:  camera notifications: the screen has no base64, so every command now tries four ways of carrying it and keeps the one that works - and the root-channel test shows each raw reply and the pairing state. A syntax break in the settings module that stopped it loading is fixed too.",
@@ -44592,14 +44594,20 @@ window.APL_DEVICES = [
                  "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
         return rawVetro(transportCmd(transport || "direct", script), 45000).then(function (r) {
-            return r.timedOut ? "EZ_TIMEOUT after 45 s" : (r.out || r.err || "");
+            if (r.timedOut) return "EZ_TIMEOUT after 45 s";
+            var said = r.out || r.err || "";
+            if (!/EZ_CFG_WROTE=true/.test(String(said))) return said;
+            /* Read it back over the same root channel: written and readable are two facts. */
+            return cfgState().then(function (state) { return said + " · " + state; });
         });
     }
 
     /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
     function cfgState() {
         var js = "var fs=require('fs');var p='/opt/usr/home/owner/APL/ezviz.json';" +
-                 "try{var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);console.log('EZ_CFG=1 enabled='+(j.enabled?1:0)+' port='+(j.port||0));}catch(e){console.log('EZ_CFG=0 '+e.message);}";
+                 "try{var st=fs.statSync(p);var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);" +
+                 "console.log('EZ_CFG=1 size='+st.size+' uid='+st.uid+' gid='+st.gid+' enabled='+(j.enabled?1:0)+' port='+(j.port||0)+' head='+t.slice(0,60).replace(/\\s+/g,' '));" +
+                 "}catch(e){console.log('EZ_CFG=0 '+e.message);}";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
         return tryTransport(transport || "direct", script, 15000);
     }

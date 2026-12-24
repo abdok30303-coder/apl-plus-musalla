@@ -178,14 +178,20 @@
                  "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
         return rawVetro(transportCmd(transport || "direct", script), 45000).then(function (r) {
-            return r.timedOut ? "EZ_TIMEOUT after 45 s" : (r.out || r.err || "");
+            if (r.timedOut) return "EZ_TIMEOUT after 45 s";
+            var said = r.out || r.err || "";
+            if (!/EZ_CFG_WROTE=true/.test(String(said))) return said;
+            /* Read it back over the same root channel: written and readable are two facts. */
+            return cfgState().then(function (state) { return said + " · " + state; });
         });
     }
 
     /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
     function cfgState() {
         var js = "var fs=require('fs');var p='/opt/usr/home/owner/APL/ezviz.json';" +
-                 "try{var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);console.log('EZ_CFG=1 enabled='+(j.enabled?1:0)+' port='+(j.port||0));}catch(e){console.log('EZ_CFG=0 '+e.message);}";
+                 "try{var st=fs.statSync(p);var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);" +
+                 "console.log('EZ_CFG=1 size='+st.size+' uid='+st.uid+' gid='+st.gid+' enabled='+(j.enabled?1:0)+' port='+(j.port||0)+' head='+t.slice(0,60).replace(/\\s+/g,' '));" +
+                 "}catch(e){console.log('EZ_CFG=0 '+e.message);}";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
         return tryTransport(transport || "direct", script, 15000);
     }

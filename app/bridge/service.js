@@ -518,8 +518,12 @@ function handleMessage(data, reply, preferPlain) {
         try {
             var parsed = JSON.parse(body || "{}");
             if (!parsed || typeof parsed !== "object" || typeof parsed.enabled === "undefined") throw new Error("no settings");
-            cfgOk = ezWriteCfg(parsed);
-            if (!cfgOk) cfgWhy = "the settings file could not be written";
+            /* In memory first: that is what makes the listener start even where the service may
+               not write the file. The write is a convenience for a restart, not the mechanism. */
+            ezMemCfg = parsed;
+            cfgOk = true;
+            var stored = ezWriteCfg(parsed);
+            if (!stored) cfgWhy = "kept in memory (the service may not write the file)";
             try { ezTick(); } catch (eTick) { cfgWhy = String(eTick && eTick.message || eTick); }
         } catch (eCfg) {
             cfgWhy = String(eCfg && eCfg.message || eCfg);
@@ -880,6 +884,10 @@ var EZ_IMG = "/tmp/apl-ez-cam.jpg";
 var EZ_PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";
 var EZ_MAX_BODY = 262144;                 // 256 KB: a 60 KB picture plus room for the text
 var ezServer = null, ezCfg = null, ezPort = 0, ezTimer = null;
+/* Settings handed over by the launcher. The service runs as an ordinary user and cannot write
+   /opt/usr/home/owner/APL (his 8.9.293 log: EACCES on ezviz.json), so what arrives over the
+   message port is kept here and used as it is; the file is only a fallback. */
+var ezMemCfg = null;
 var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0;
 var ezLastResult = { at: 0, ok: false, note: "" };
 var ezCount = 0;
@@ -1203,7 +1211,7 @@ function ezStop() {
 }
 /* Read the launcher's settings and follow them. Cheap: one small file every 15 s. */
 function ezTick() {
-    var cfg = ezReadCfg();
+    var cfg = ezMemCfg || ezReadCfg();
     ezCfg = cfg;
     if (!cfg || !cfg.enabled) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
     var port = parseInt(cfg.port, 10);
@@ -1214,7 +1222,7 @@ function ezTick() {
 function ezStatus() {
     /* `why` answers the one question the owner's screen asks when the receiver is silent:
        the feature is off, the settings file is not there, or the listener itself failed. */
-    var why = ezServer ? "" : (!ezCfg ? "no settings file" : (!ezCfg.enabled ? "the feature is off" : "the listener did not start"));
+    var why = ezServer ? "" : (!ezCfg ? "no settings" : (!ezCfg.enabled ? "the feature is off" : "the listener did not start"));
     return {
         running: !!ezServer, port: ezPort,
         enabled: !!(ezCfg && ezCfg.enabled),
