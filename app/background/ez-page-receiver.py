@@ -70,6 +70,18 @@ def read_cfg():
     return None
 
 
+def write_cfg(cfg):
+    for path in (CFG,) + CFG_FALLBACK:
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(cfg, f)
+            return True
+        except Exception:
+            continue
+    return False
+
+
 def read_tokens():
     try:
         with open(TOKENS, "r", encoding="utf-8") as f:
@@ -172,6 +184,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/pair-code":
             cfg = read_cfg() or {}
             now = int(time.time() * 1000)
+            # The code is spent once a phone pairs with it: a paired screen says so instead of
+            # handing out numbers that no longer work.
+            if read_tokens():
+                self.reply(404, {"ok": False, "paired": True})
+                return
             if not cfg.get("code") or not (cfg.get("codeExp") or 0) > now:
                 self.reply(404, {"ok": False})
                 return
@@ -232,8 +249,13 @@ class Handler(BaseHTTPRequestHandler):
             items = read_tokens()
             items.append({"token": token, "at": now, "device": clean(self.headers.get("X-EZ-Device", ""), 60)})
             write_tokens(items)
-            note(True, "paired")
-            self.reply(200, {"ok": True, "token": token})
+            # The code has done its job: off the settings now, so a second use is refused and the
+            # launcher can show "paired" instead of numbers.
+            cfg["code"] = ""
+            cfg["codeExp"] = 0
+            write_cfg(cfg)
+            note(True, "paired, code cleared")
+            self.reply(200, {"ok": True, "token": token, "paired": True})
             return
 
         if path == "/notify":

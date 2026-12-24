@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.297:  إشعارات الكاميرا: إصلاح إغلاق الهاندل — الإشارة بقت تستنى المستقبِل يقفل نفسه بدل ما تخرج فورًا، وكل هاندل بقى عليه علم إغلاق، وmDNS بيتقفل مرة واحدة. وكود الاقتران بيتمسح بعد الاستخدام والنافذة بترجع للشاشة اللي قبلها.",
                 "✔ 8.9.296:  إشعارات الكاميرا: مستقبِل واحد بس بيشتغل — بيتقتل القديم بالـpid وبالاسم قبل كل تشغيل، واللي يلاقي البورت مشغول يخرج فورًا (كان فيه أكتر من ٣٠ نسخة بتتخانق على البورت وبتعمل abort). وإعداداته بقت على apps_rw مع رجوع للمسار القديم.",
                 "✔ 8.9.295:  إشعارات الكاميرا: المستقبِل بيرد 200 فورًا على الهاتف وبعدين يرسم الكارت في الخلفية (الرسم بياخد ٢٠–٣٠ ثانية). ومستقبِل واحد بس بيشتغل: بيتقتل القديم قبل كل تشغيل واللي يلاقي البورت مشغول يخرج. والإعدادات بتجرّب apps_rw ثم shared ثم /tmp وتثبت على أول واحد بيقبل كتابة.",
                 "✔ 8.9.294:  إشعارات الكاميرا: الخدمة بقت تحتفظ بالإعدادات في الذاكرة فبتبدأ الاستماع حتى لو الكتابة على القرص فشلت، والكتابة والقراءة بقوا على قناة الروت.",
@@ -37031,6 +37032,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.297:  camera notifications: the handle-close crash is fixed - the signal now waits for the receiver to close itself instead of exiting at once, every handle carries a closed flag, and mDNS closes once. The pairing code is cleared after use and the window returns to the screen before it.",
                 "✔ 8.9.296:  camera notifications: only one receiver runs - the old one is killed by pid and by name before each start, and one that finds the port taken exits at once (more than thirty were fighting over the port and aborting). Its settings now live in apps_rw with a fallback to the old path.",
                 "✔ 8.9.295:  camera notifications: the receiver answers the phone 200 at once and draws the card in the background (drawing takes 20-30 s here). Only one receiver runs: the old one is killed before each start, and one that finds the port taken exits. The settings try apps_rw, then shared, then /tmp, and stay on the first that takes a write.",
                 "✔ 8.9.294:  camera notifications: the service keeps its settings in memory and starts listening even when writing to the disk fails, and reading and writing go through the root channel.",
@@ -44888,10 +44890,62 @@ window.APL_DEVICES = [
                 } catch (e) {
                     spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
                 }
+                /* While this window is up, watch for the phone pairing with this code. The moment
+                   it does, the numbers come off the screen: they are spent, and leaving them up
+                   reads as "this is still the way in" (his request, 24 Dec). */
+                var wasPaired = pairedCount;
+                buttons.forEach(function (b) {
+                    var runOld = b.run;
+                    b.run = function () { pairingOpen = false; if (runOld) runOld(); };
+                });
+                pairingOpen = true;
+                pairWatchUntil = Date.now() + 5 * 60000;
                 APL.alert(spec);
+                watchPairing(wasPaired);
             });
         }, function (e) {
             APL.alert({ title: t("Pairing code"), message: t("The code was not saved:") + "\n" + String(e && e.message || e), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* How many phones the receiver says are paired, as of the last look. */
+    var pairedCount = 0, pairingOpen = false, pairWatchUntil = 0;
+
+    /* The code is spent as soon as a phone pairs: clear it here and in the settings file, close
+       the window that shows it, and say so. */
+    function clearCode() {
+        try {
+            global.localStorage.removeItem("apl.ezvCode");
+            global.localStorage.removeItem("apl.ezvCodeExp");
+        } catch (e) {}
+        lastCfgJson = "";
+        try { apply(true).catch(function () {}); } catch (e2) {}
+    }
+
+    function watchPairing(wasPaired) {
+        if (!pairingOpen) return;
+        if (Date.now() > pairWatchUntil) { pairingOpen = false; return; }
+        status().then(function (st) {
+            var ez = (st && st.ezviz) || null;
+            if (ez && typeof ez.paired === "number") pairedCount = ez.paired;
+            if (!pairingOpen) return;
+            if (pairedCount > (wasPaired || 0)) {
+                pairingOpen = false;
+                /* Off the screen, all of it: the window with the numbers, then the EZVIZ page
+                   itself, back to the screen that was there before it - and the code cleared
+                   from the settings so it can never be used again (his request, 24 Dec). */
+                try { if (APL.alert && APL.alert.close) APL.alert.close(); } catch (e) {}
+                try {
+                    if (APL.settings && APL.settings.isOpen && APL.settings.isOpen() && APL.settings.close) APL.settings.close();
+                } catch (e1) {}
+                clearCode();
+                lastStateText = t("Paired") + ": " + pairedCount;
+                try { if (APL.toast) APL.toast(t("The phone is paired. The code is off the screen and no longer valid."), true); } catch (e2) {}
+                return;
+            }
+            global.setTimeout(function () { watchPairing(wasPaired); }, 2000);
+        }, function () {
+            if (pairingOpen) global.setTimeout(function () { watchPairing(wasPaired); }, 3000);
         });
     }
 
@@ -45363,7 +45417,14 @@ window.APL_DEVICES = [
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
-                  stateText: function () { return lastStateText; } };
+                  stateText: function () { return lastStateText; },
+                  pairedText: function () {
+                      var ar = APL.lang === "ar";
+                      return pairedCount > 0
+                          ? (ar ? "مقترن" : t("Paired")) + " (" + pairedCount + ")"
+                          : (ar ? "اضغط" : t("Press OK"));
+                  },
+                  pairedCount: function () { return pairedCount; } };
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/ezviz.js"]=1;

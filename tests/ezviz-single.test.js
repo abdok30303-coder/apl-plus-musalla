@@ -93,6 +93,23 @@ function check(name, cond, detail) {
     check("and it says why", /EZ_RECV_PORT_BUSY|bind=EADDRINUSE/.test(String(d.out || "")), String(d.out || "").slice(-200));
     await new Promise(r => blocker.close(r));
 
+    /* His 8.9.296 log: the abort ("uv_close: Assertion !uv__is_closing(handle) failed") came
+       right after the old receivers were stopped. A stop must close each handle once, and must
+       not exit() while they are still closing. */
+    await new Promise(r => blocker.close(r)).catch(function () {});
+    var port3 = PORT + 300;
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: port3, hide: 8, cooldown: 0, image: false }));
+    var e = spawnReceiver();
+    var up = await waitFor(function () { return answers(port3); }, 8000);
+    check("a receiver starts on the third port", up, e.out.slice(-200));
+    try { process.kill(e.pid, "SIGTERM"); } catch (err) {}
+    try { process.kill(e.pid, "SIGTERM"); } catch (err2) {}
+    var ended = await waitFor(function () { return e.exited; }, 8000);
+    var elog = "";
+    try { elog = fs.readFileSync(e.logPath, "utf8"); } catch (err3) {}
+    check("stopping it ends the process cleanly", ended && e.exitCode === 0, "exit=" + e.exitCode);
+    check("and the stop does not abort on a handle closed twice", !/Assertion|uv_close|abort/i.test(elog), elog.slice(-200));
+
     children.forEach(function (ch) { try { if (alive(ch)) ch.kill("SIGKILL"); } catch (e) {} });
     console.log((fail ? "FAIL " : "") + "ezviz-single: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);

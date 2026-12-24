@@ -84,12 +84,32 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 300));
     check("the listener is up when the setting is on", api.ezStatus().running === true, JSON.stringify(api.ezStatus()));
 
+    /* ---- the phone asking for the numbers, and reading them ---- */
+    function get(p) {
+        return fetch("http://127.0.0.1:" + PORT + p, { method: "GET" })
+            .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    }
+    var codeOpen = await get("/pair-code");
+    check("the code is handed out while the window is open", codeOpen.status === 200 && codeOpen.body.indexOf('"code":"' + code + '"') > 0, codeOpen.body);
+    check("the code answer carries the port and a name", /"port":\d+/.test(codeOpen.body) && /"name":"[^"]+"/.test(codeOpen.body), codeOpen.body);
+    check("the code answer never carries a token", codeOpen.body.indexOf("token") < 0, codeOpen.body);
+
     // pairing
     var bad = await post("/pair", JSON.stringify({ code: "000000", name: "phone" }));
     check("a wrong pairing code is refused", bad.status === 403, bad.status);
     var good = await post("/pair", JSON.stringify({ code: code, name: "Pixel" }));
     check("the code from the screen issues a token", good.status === 200 && /"token":"[a-f0-9]{48}"/.test(good.body), good.body);
     var token = JSON.parse(good.body).token;
+
+    /* The numbers come off the screen the moment a phone pairs: the code is spent, it is cleared
+       from the settings, and the screen never hands it out again (his request, 24 Dec). */
+    var cfgAfter = {};
+    try { cfgAfter = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgAfter = {}; }
+    check("the code is cleared from the settings as soon as a phone pairs", cfgAfter.code === "" && cfgAfter.codeExp === 0, JSON.stringify(cfgAfter).slice(0, 160));
+    var spent = await get("/pair-code");
+    check("a spent code is never handed out again", spent.status === 404 && /"paired":true/.test(spent.body), spent.status + " " + spent.body);
+    var reuse = await post("/pair", JSON.stringify({ code: code, name: "second phone" }));
+    check("and it cannot pair a second phone", reuse.status === 403, reuse.status);
 
     // no token
     var noTok = await post("/notify", JSON.stringify({ camera: "door" }));
@@ -110,25 +130,18 @@ function signed(token, body, ts, nonce) {
 
     // a real one
     posted.length = 0;
+    var countBefore = api.ezStatus().count;
     var body3 = JSON.stringify({ camera: "الباب الأمامي", text: "حركة · 12:34" });
     var okRes = await post("/notify", body3, signed(token, body3));
     check("a signed notification is accepted", okRes.status === 200 && /"ok":true/.test(okRes.body), okRes.body);
     check("the card was posted once", posted.length === 1, posted.length);
+    await new Promise(r => setTimeout(r, 200));
+    check("and the counter moved by exactly one", api.ezStatus().count === countBefore + 1, countBefore + " -> " + api.ezStatus().count);
     var cmd = posted[0] || "";
     check("the camera name travels base64-encoded", cmd.indexOf("EZ_T=" + Buffer.from("الباب الأمامي", "utf8").toString("base64")) > 0, cmd.slice(0, 120));
     check("the text travels base64-encoded", cmd.indexOf("EZ_M=" + Buffer.from("حركة · 12:34", "utf8").toString("base64")) > 0, cmd.slice(0, 200));
     check("the hide time comes from the settings", cmd.indexOf("EZ_H=8") > 0, cmd.slice(0, 200));
     check("no picture means no icon", cmd.indexOf("EZ_I=") < 0, cmd.slice(0, 200));
-
-    /* ---- the phone asking for the numbers, and reading them ---- */
-    function get(p) {
-        return fetch("http://127.0.0.1:" + PORT + p, { method: "GET" })
-            .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
-    }
-    var codeOpen = await get("/pair-code");
-    check("the code is handed out while the window is open", codeOpen.status === 200 && codeOpen.body.indexOf('"code":"' + code + '"') > 0, codeOpen.body);
-    check("the code answer carries the port and a name", /"port":\d+/.test(codeOpen.body) && /"name":"[^"]+"/.test(codeOpen.body), codeOpen.body);
-    check("the code answer never carries a token", codeOpen.body.indexOf("token") < 0, codeOpen.body);
 
     var asked1 = await post("/pair-request", "");
     check("the phone can ask the screen to show its numbers", asked1.status === 200, asked1.status);

@@ -155,11 +155,19 @@ var timer = setInterval(function () {
     try { boot(); } catch (e) { console.log("EZ_RECV_TICK_ERR " + String(e && e.message || e)); }
 }, 2000);
 
+/* His 8.9.296 log: the abort came right after the old receivers were stopped. Calling
+   process.exit() while the server and its sockets are still closing is exactly what trips
+   libuv's "handle closed twice" assertion, so the stop gives the handles a moment, then exits.
+   One signal is honoured; a second one is ignored instead of racing the first. */
+var stopping = false;
 function bye() {
+    if (stopping) return;
+    stopping = true;
     try { clearInterval(timer); } catch (e) { }
     try { ctx.ezStop(); } catch (e) { }
     try { if (PIDFILE && fs.readFileSync(PIDFILE, "utf8").trim() === String(process.pid)) fs.unlinkSync(PIDFILE); } catch (e2) { }
-    process.exit(0);
+    console.log("EZ_RECV_STOP");
+    setTimeout(function () { process.exit(0); }, 400);
 }
 process.on("SIGTERM", bye);
 process.on("SIGINT", bye);

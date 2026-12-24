@@ -81,6 +81,13 @@ setTimeout(async function () {
         check("the right code issues a token", good.status === 200 && /^[a-f0-9]{48}$/.test(good.json.token || ""), good.body);
         var token = good.json.token;
 
+        /* The numbers come off the screen the moment a phone pairs (his request, 24 Dec). */
+        var cfgAfter = {};
+        try { cfgAfter = JSON.parse(fs.readFileSync(cfg, "utf8")); } catch (e) { cfgAfter = {}; }
+        check("the code is cleared from the settings as soon as a phone pairs", cfgAfter.code === "" && cfgAfter.codeExp === 0, JSON.stringify(cfgAfter).slice(0, 120));
+        var spent = await req("GET", "/pair-code", "");
+        check("a spent code is never handed out again", spent.status === 404 && spent.json.paired === true, spent.body);
+
         // the notification
         var body = JSON.stringify({ camera: "door", text: "motion" });
         var unsigned = await req("POST", "/notify", body, { "Content-Type": "application/json" });

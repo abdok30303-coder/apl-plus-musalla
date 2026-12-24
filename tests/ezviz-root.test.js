@@ -91,7 +91,9 @@ setTimeout(async function () {
         writeCfg({});
         await new Promise(function (ok) { setTimeout(ok, 1000); });
         var back = await req("GET", "/pair-code");
-        check("and it comes back when the feature is on again", back.status === 200, back.status + " " + back.body);
+        /* A paired screen answers 404 with paired:true instead of handing the spent code out
+           again - either answer proves the socket is back. */
+        check("and it comes back when the feature is on again", back.status === 200 || (back.status === 404 && /paired/.test(back.body)), back.status + " " + back.body);
     } catch (e) {
         fail++;
         console.log("FAIL the test threw  ->  " + (e && e.stack || e));

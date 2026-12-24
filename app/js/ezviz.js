@@ -468,10 +468,62 @@
                 } catch (e) {
                     spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
                 }
+                /* While this window is up, watch for the phone pairing with this code. The moment
+                   it does, the numbers come off the screen: they are spent, and leaving them up
+                   reads as "this is still the way in" (his request, 24 Dec). */
+                var wasPaired = pairedCount;
+                buttons.forEach(function (b) {
+                    var runOld = b.run;
+                    b.run = function () { pairingOpen = false; if (runOld) runOld(); };
+                });
+                pairingOpen = true;
+                pairWatchUntil = Date.now() + 5 * 60000;
                 APL.alert(spec);
+                watchPairing(wasPaired);
             });
         }, function (e) {
             APL.alert({ title: t("Pairing code"), message: t("The code was not saved:") + "\n" + String(e && e.message || e), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* How many phones the receiver says are paired, as of the last look. */
+    var pairedCount = 0, pairingOpen = false, pairWatchUntil = 0;
+
+    /* The code is spent as soon as a phone pairs: clear it here and in the settings file, close
+       the window that shows it, and say so. */
+    function clearCode() {
+        try {
+            global.localStorage.removeItem("apl.ezvCode");
+            global.localStorage.removeItem("apl.ezvCodeExp");
+        } catch (e) {}
+        lastCfgJson = "";
+        try { apply(true).catch(function () {}); } catch (e2) {}
+    }
+
+    function watchPairing(wasPaired) {
+        if (!pairingOpen) return;
+        if (Date.now() > pairWatchUntil) { pairingOpen = false; return; }
+        status().then(function (st) {
+            var ez = (st && st.ezviz) || null;
+            if (ez && typeof ez.paired === "number") pairedCount = ez.paired;
+            if (!pairingOpen) return;
+            if (pairedCount > (wasPaired || 0)) {
+                pairingOpen = false;
+                /* Off the screen, all of it: the window with the numbers, then the EZVIZ page
+                   itself, back to the screen that was there before it - and the code cleared
+                   from the settings so it can never be used again (his request, 24 Dec). */
+                try { if (APL.alert && APL.alert.close) APL.alert.close(); } catch (e) {}
+                try {
+                    if (APL.settings && APL.settings.isOpen && APL.settings.isOpen() && APL.settings.close) APL.settings.close();
+                } catch (e1) {}
+                clearCode();
+                lastStateText = t("Paired") + ": " + pairedCount;
+                try { if (APL.toast) APL.toast(t("The phone is paired. The code is off the screen and no longer valid."), true); } catch (e2) {}
+                return;
+            }
+            global.setTimeout(function () { watchPairing(wasPaired); }, 2000);
+        }, function () {
+            if (pairingOpen) global.setTimeout(function () { watchPairing(wasPaired); }, 3000);
         });
     }
 
@@ -943,5 +995,12 @@
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
                   channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
-                  stateText: function () { return lastStateText; } };
+                  stateText: function () { return lastStateText; },
+                  pairedText: function () {
+                      var ar = APL.lang === "ar";
+                      return pairedCount > 0
+                          ? (ar ? "مقترن" : t("Paired")) + " (" + pairedCount + ")"
+                          : (ar ? "اضغط" : t("Press OK"));
+                  },
+                  pairedCount: function () { return pairedCount; } };
 })(window);

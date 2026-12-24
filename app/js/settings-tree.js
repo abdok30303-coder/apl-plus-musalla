@@ -1908,7 +1908,13 @@
                             APL.lang === "ar" ? "تظهر لقطة الكاميرا داخل الإشعار كصورة صغيرة. معطّلة افتراضيًا، وتُحذف اللقطة بعد اختفاء الإشعار." : TX("The camera's snapshot appears inside the notification as a small picture. Off by default; the picture is deleted when the notification goes.")),
                         ezAction(APL.lang === "ar" ? "كود الاقتران" : TX("Pairing code"), "pair",
                             APL.lang === "ar" ? "يعرض كودًا من ستة أرقام صالحًا لخمس دقائق، وعنوان التلفزيون على الشبكة. يُدخل الكود في الموبايل مرة واحدة." : TX("Shows a 6-digit code valid for five minutes and the TV's address. The code is typed on the phone once."),
-                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
+                            function () {
+                                /* Once a phone is paired the row says so instead of asking for a
+                                   press: the code is spent and off the screen (his request). */
+                                var s = "";
+                                try { s = (APL.ezviz && APL.ezviz.pairedText) ? APL.ezviz.pairedText() : ""; } catch (e) { s = ""; }
+                                return s || (APL.lang === "ar" ? "اضغط" : TX("Press OK"));
+                            }),
                         ezAction(APL.lang === "ar" ? "حالة الاتصال" : TX("Connection status"), "showStatus",
                             APL.lang === "ar" ? "هل مستقبِل الإشعارات يعمل وعلى أي منفذ، وعدد الموبايلات المقترنة، وعدد الإشعارات التي ظهرت، وآخر نتيجة." : TX("Whether the notification receiver is listening and on which port, how many phones are paired, how many notifications were shown, and the last result."),
                             function () {

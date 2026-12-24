@@ -1020,6 +1020,9 @@ function ezHandleInner(req, res) {
         var urlG = String(req.url || "").split("?")[0];
         if (urlG === "/pair-code") {
             var cfgG = ezReadCfg() || {}, nowG = Date.now();
+            /* The code is spent the moment a phone pairs with it: it is cleared then, and it is
+               never shown again. A paired screen says so instead of handing out a dead code. */
+            if (ezReadTokens().length) { ezReply(res, 404, { ok: false, paired: true }); return; }
             if (!cfgG.code || !(cfgG.codeExp > nowG)) { ezReply(res, 404, { ok: false }); return; }
             ezReply(res, 200, {
                 ok: true, code: String(cfgG.code), port: parseInt(cfgG.port, 10) || 8931,
@@ -1076,8 +1079,13 @@ function ezHandleInner(req, res) {
             var list = ezReadTokens();
             list.push({ token: token, name: ezClean(p && p.name, 40) || "phone", at: now });
             ezWriteTokens(list);
-            ezNote(true, "paired " + (ezClean(p && p.name, 40) || "phone"));
-            ezReply(res, 200, { ok: true, token: token });
+            /* The code has done its job: it goes off the screen and out of the settings now, so a
+               second use is refused and the launcher can show "paired" instead of numbers. */
+            cfg.code = ""; cfg.codeExp = 0;
+            if (ezMemCfg) { ezMemCfg.code = ""; ezMemCfg.codeExp = 0; }
+            ezWriteCfg(cfg);
+            ezNote(true, "paired " + (ezClean(p && p.name, 40) || "phone") + ", code cleared");
+            ezReply(res, 200, { ok: true, token: token, paired: true });
             return;
         }
 
@@ -1128,8 +1136,10 @@ function ezHandleInner(req, res) {
                 }
             } catch (e2) { icon = ""; }
         }
+        /* The cooldown starts now, when the request is taken: the card itself takes twenty to
+           thirty seconds to appear, and a second camera must merge into it, not queue behind it.
+           The counter is raised once, when the card really is posted (below). */
         ezLast = now;
-        ezCount++;
         ezSuppressed = 0;
         /* Answer first, draw after: on this screen the card takes twenty to thirty seconds (the
            D-Bus call goes through the root daemon), and a phone that waits for it gives up with
@@ -1227,7 +1237,13 @@ function ezMdnsStart(mdnsPort) {
                 ezMdns.send(pkt, rinfo.port, rinfo.address);
             } catch (e) {}
         });
-        ezMdns.on("error", function () { try { ezMdns.close(); } catch (e) {} ezMdns = null; });
+        var sock = ezMdns;
+        ezMdns.on("error", function () {
+            /* The socket failed: drop it once. Closing it again from a second error event is a
+               handle closed twice - which is the abort in his 8.9.296 log. */
+            if (ezMdns === sock) ezMdns = null;
+            ezCloseSocket(sock);
+        });
         ezMdns.bind(p, function () {
             try { ezMdns.addMembership("224.0.0.251"); } catch (e) {}
         });
@@ -1235,10 +1251,19 @@ function ezMdnsStart(mdnsPort) {
         ezMdns = null;
     }
 }
+/* One close per socket, ever: the flag lives on the socket itself, so no path can close the
+   same handle twice (his 8.9.296: "uv_close: Assertion !uv__is_closing(handle) failed"). */
+function ezCloseSocket(sock) {
+    if (!sock || sock.__ezClosed) return;
+    sock.__ezClosed = true;
+    try { sock.removeAllListeners("message"); } catch (e0) {}
+    try { sock.removeAllListeners("error"); } catch (e1) {}
+    try { sock.close(); } catch (e2) {}
+}
 function ezMdnsStop() {
-    if (!ezMdns) return;
-    try { ezMdns.close(); } catch (e) {}
+    var sock = ezMdns;
     ezMdns = null;
+    ezCloseSocket(sock);
 }
 
 function ezStart(port) {
@@ -1288,8 +1313,13 @@ function ezStop() {
     /* The open sockets first, then the listener, each exactly once. */
     var socks = ezSockets || [];
     ezSockets = [];
-    for (var i = 0; i < socks.length; i++) { try { socks[i].destroy(); } catch (e) {} }
-    if (srv.listening) { try { srv.close(); } catch (e2) {} }
+    for (var i = 0; i < socks.length; i++) {
+        var sk = socks[i];
+        if (!sk || sk.__ezClosed) continue;
+        sk.__ezClosed = true;
+        try { sk.destroy(); } catch (e) {}
+    }
+    if (srv.listening && !srv.__ezClosed) { srv.__ezClosed = true; try { srv.close(); } catch (e2) {} }
     try { srv.removeAllListeners("connection"); } catch (e3) {}
 }
 /* Read the launcher's settings and follow them. Cheap: one small file every 15 s. */
