@@ -2248,7 +2248,25 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                         if (!nx || Math.abs(t2.yy - me2.yy) < Math.abs(nx.yy - me2.yy) || (Math.abs(t2.yy - me2.yy) === Math.abs(nx.yy - me2.yy) && t2.ry < nx.ry)) nx = t2;   /* same height wins, then the upper tile */
                     }
                 }
-                if (nx) { nav.focus(nx.i); if (APL.sound) APL.sound.tick(); }
+                if (nx) { nav.focus(nx.i); if (APL.sound) APL.sound.tick(); return true; }
+                /* v8.9.281: at the row's end the arrow wraps to the far end of the SAME row (it used to stop dead
+                   there, so the last column of every row was a wall). Still one visible row: it never jumps to
+                   another row, and the far column's tile nearest in height wins, exactly like the step above. */
+                var farX = null;
+                for (h = 0; h < rows[cur].t.length; h++) {
+                    t2 = rows[cur].t[h];
+                    if (t2.i === nav.index) continue;
+                    if (farX === null || (dir < 0 ? t2.x > farX : t2.x < farX)) farX = t2.x;
+                }
+                var far = null;
+                if (farX !== null) {
+                    for (h = 0; h < rows[cur].t.length; h++) {
+                        t2 = rows[cur].t[h];
+                        if (t2.i === nav.index || Math.abs(t2.x - farX) > 6) continue;
+                        if (!far || Math.abs(t2.yy - me2.yy) < Math.abs(far.yy - me2.yy)) far = t2;
+                    }
+                }
+                if (far) { nav.focus(far.i); if (APL.sound) APL.sound.tick(); }
                 else if (APL.sound && APL.sound.edge) APL.sound.edge();
                 return true;
             }
@@ -2853,6 +2871,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function open() {
         if (!root) buildDom();
         mode = "main";
+        /* v8.9.281: opening the page always starts on the FIRST tile of the FIRST row. focusIndex is a module
+           variable that outlives a close, so before this the page reopened on whatever tile was focused last
+           (usually the occasions strip at the bottom) and the remote had nowhere to go from there. Callers that
+           want another place (openWeather / openHekam / openRiyad) set their mode right after this call. */
+        focusIndex = 0;
         openFlag = true;
         if (bodyEl) bodyEl.scrollTop = 0;
         render();
