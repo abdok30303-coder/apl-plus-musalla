@@ -878,10 +878,39 @@ function openPorts() {
    the launcher takes effect without restarting the service.
    ============================================================================ */
 var crypto = require("crypto");
-var EZ_CFG = "/opt/usr/apps/APLMusalla/shared/ezviz.json";
-var EZ_TOKENS = "/opt/usr/apps/APLMusalla/shared/ezviz-tokens.json";
+var EZ_CFG = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz.json";
+var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";
 var EZ_IMG = "/tmp/apl-ez-cam.jpg";
-var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json";
+var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request.json";
+/* One path is not enough on this screen, so there are three, tried in order: the app's own
+   rw folder (persistent across updates, and the only one that survives a reinstall), the
+   shared folder inside the package (wiped by an update), and /tmp (always writable). The
+   first folder that really takes a write is kept for the rest of the run. */
+var EZ_DIRS = ["/opt/usr/home/owner/apps_rw/APLMusalla",
+               "/opt/usr/apps/APLMusalla/shared",
+               "/tmp/apl-ez-root"];
+var EZ_DIR = "", ezDirPicked = false;
+function ezBase(p) { p = String(p); return p.slice(p.lastIndexOf("/") + 1); }
+function ezUseDir(d) {
+    EZ_DIR = d;
+    EZ_CFG = d + "/" + ezBase(EZ_CFG);
+    EZ_TOKENS = d + "/" + ezBase(EZ_TOKENS);
+    EZ_PAIR_REQ = d + "/" + ezBase(EZ_PAIR_REQ);
+}
+function ezPickDir() {
+    if (ezDirPicked) return EZ_DIR;
+    ezDirPicked = true;
+    var order = [EZ_CFG.slice(0, EZ_CFG.lastIndexOf("/"))].concat(EZ_DIRS), i, d, probe;
+    for (i = 0; i < order.length; i++) {
+        d = order[i];
+        if (!d) continue;
+        try { fs.mkdirSync(d, { recursive: true }); } catch (e) {}
+        probe = d + "/.ez-probe";
+        try { fs.writeFileSync(probe, "1"); fs.unlinkSync(probe); ezUseDir(d); return EZ_DIR; } catch (e2) {}
+    }
+    ezUseDir("/tmp/apl-ez-root");
+    return EZ_DIR;
+}
 /* The settings used to live in the owner's home (/opt/usr/home/owner/APL). That directory is
    refused with EACCES even to root on this screen - SMACK decides on the label, not on the uid -
    so the settings now sit next to the tokens, inside the app's own data area. The old file is
@@ -905,6 +934,7 @@ function ezNote(ok, note) {
     } catch (e) {}
 }
 function ezReadCfg() {
+    ezPickDir();
     try { return JSON.parse(fs.readFileSync(EZ_CFG, "utf8")); } catch (e) {}
     try { return JSON.parse(fs.readFileSync(EZ_CFG_OLD, "utf8")); } catch (e2) {}
     return null;
@@ -913,6 +943,7 @@ function ezReadCfg() {
    once. Before this, turning the switch on needed /exec to write the file, so a screen where
    /exec is refused could never start the receiver at all. */
 function ezWriteCfg(cfg) {
+    ezPickDir();
     try {
         var dir = EZ_CFG.slice(0, EZ_CFG.lastIndexOf("/"));
         try { fs.mkdirSync(dir, { recursive: true }); } catch (eMk) {}
@@ -925,12 +956,14 @@ function ezWriteCfg(cfg) {
     }
 }
 function ezReadTokens() {
+    ezPickDir();
     try {
         var t = JSON.parse(fs.readFileSync(EZ_TOKENS, "utf8"));
         return Array.isArray(t) ? t.filter(function (x) { return x && /^[a-f0-9]{48}$/.test(String(x.token)); }) : [];
     } catch (e) { return []; }
 }
 function ezWriteTokens(list) {
+    ezPickDir();
     try {
         var dir = EZ_TOKENS.replace(/\/[^\/]+$/, "");
         try { fs.mkdirSync(dir, { recursive: true }); } catch (e0) {}
@@ -1003,6 +1036,7 @@ function ezHandle(req, res) {
         var nowR = Date.now();
         if (nowR - ezPairAsked < 10000) { ezReply(res, 429, { ok: false, why: "too soon" }); return; }
         ezPairAsked = nowR;
+        ezPickDir();
         try {
             try { fs.mkdirSync(EZ_PAIR_REQ.slice(0, EZ_PAIR_REQ.lastIndexOf("/")), { recursive: true }); } catch (eMk2) {}
             fs.writeFileSync(EZ_PAIR_REQ, String(nowR));
@@ -1201,6 +1235,7 @@ function ezMdnsStop() {
 }
 
 function ezStart(port) {
+    ezPickDir();
     if (ezServer) return;
     try {
         ezServer = http.createServer(ezHandle);
@@ -1239,7 +1274,7 @@ function ezStatus() {
     return {
         running: !!ezServer, port: ezPort,
         enabled: !!(ezCfg && ezCfg.enabled),
-        cfgPresent: !!ezCfg, why: why,
+        cfgPresent: !!ezCfg, why: why, dir: EZ_DIR,
         paired: ezReadTokens().length,
         count: ezCount, last: ezLastResult
     };

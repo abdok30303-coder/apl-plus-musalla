@@ -27,9 +27,9 @@ function arg(name, fallback) {
 }
 
 var SERVICE = arg("service", "");
-var CFG = arg("cfg", "/opt/usr/apps/APLMusalla/shared/ezviz.json");
+var CFG = arg("cfg", "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz.json");
 var TOKENS = arg("tokens", "/tmp/apl-ez-root/tokens.json");
-var PAIR_REQ = arg("pair-request", "/opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json");
+var PAIR_REQ = arg("pair-request", "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request.json");
 var ROOTS = arg("roots", "").split(",").filter(function (r) { return r; });
 
 if (!SERVICE || !fs.existsSync(SERVICE)) {
@@ -46,9 +46,9 @@ if (start < 0 || end <= start) {
 }
 
 var block = SRC.slice(start, end)
-    .replace('var EZ_CFG = "/opt/usr/apps/APLMusalla/shared/ezviz.json";', 'var EZ_CFG = "' + CFG + '";')
-    .replace('var EZ_TOKENS = "/opt/usr/apps/APLMusalla/shared/ezviz-tokens.json";', 'var EZ_TOKENS = "' + TOKENS + '";')
-    .replace('var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/shared/ezviz-pair-request.json";', 'var EZ_PAIR_REQ = "' + PAIR_REQ + '";');
+    .replace('var EZ_CFG = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz.json";', 'var EZ_CFG = "' + CFG + '";')
+    .replace('var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";', 'var EZ_TOKENS = "' + TOKENS + '";')
+    .replace('var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request.json";', 'var EZ_PAIR_REQ = "' + PAIR_REQ + '";');
 
 var ctx = {
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
@@ -75,6 +75,12 @@ function tick() {
     try { ctx.ezTick(); } catch (e) { }
 }
 
+/* One receiver only: the launcher kills the previous one before it starts this, and the pid
+   file is the second half of that contract - written here, read there, removed on the way out. */
+var PIDF = "/tmp/apl-ez-root/ez-receiver.pid";
+try { fs.mkdirSync("/tmp/apl-ez-root", { recursive: true }); } catch (eP) {}
+try { fs.writeFileSync(PIDF, String(process.pid)); } catch (eP2) {}
+
 tick();
 /* Two seconds, not fifteen: this process is ours, and switching the feature off must
    close the socket while the owner is still on that row. */
@@ -82,8 +88,20 @@ var timer = setInterval(tick, 2000);
 var st = ctx.ezStatus();
 console.log("EZ_RECV_OK port=" + (st.port || 0) + " running=" + (st.running ? 1 : 0));
 
+/* The port is already held: another receiver is alive (or the old one has not let go yet).
+   This process has nothing to do - it exits instead of sitting there for hours. */
+setTimeout(function () {
+    var s2 = ctx.ezStatus();
+    var note = String((s2.last && s2.last.note) || "");
+    if (!s2.running && /EADDRINUSE|already in use|could not listen|listener error/i.test(note)) {
+        console.log("EZ_RECV_GONE " + (s2.why || "") + " " + note);
+        bye();
+    }
+}, 3000);
+
 function bye() {
     try { clearInterval(timer); } catch (e) { }
+    try { if (String(fs.readFileSync(PIDF, "utf8")).trim() === String(process.pid)) fs.unlinkSync(PIDF); } catch (eP3) { }
     try { ctx.ezStop(); } catch (e) { }
     process.exit(0);
 }
