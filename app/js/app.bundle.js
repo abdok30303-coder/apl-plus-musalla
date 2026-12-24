@@ -6568,7 +6568,6 @@ window.APL_LANG_FR = {
  "Last 30 days": "30 derniers jours",
  "It is time for the adhan": "C'est l'heure de l'adhan",
  "Adhan": "Adhan",
- "The TV clock is about ": "L'horloge de la TV est décalée d'environ ",
  "Add missed prayers to qada automatically: ": "Ajouter automatiquement les prières manquées au qadâ': ",
  "Each prayer you did not tick on a past day is added to your qada counter. OK to turn off.": "Chaque prière non cochée un jour passé est ajoutée à votre compteur de qadâ'. OK pour désactiver.",
  "Off by default. When on, prayers left unticked on later days are added, never earlier days. OK to turn on.": "Désactivé par défaut. Une fois activé, les prières non cochées les jours suivants sont ajoutées, jamais celles des jours précédents. OK pour activer.",
@@ -19691,16 +19690,18 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var mid = (t0 + t1) / 2;
         /* the header counts whole seconds (floor): the server's true time is up to 1 s later */
         drift = { ms: Math.round(s + 500 - mid), at: t1 };
-        if (Math.abs(drift.ms) > LIMIT_MS) warn(t1);
+        if (Math.abs(drift.ms) > LIMIT_MS) note(t1);
         return drift.ms;
     }
-    function warn(now) {
+    /* His 8.9.297 request: no clock message on screen, ever - no minutes, no numbers. The gap is
+       written to the error log (which he opens on purpose) and nowhere else. */
+    function note(now) {
         if (now - lastToast < TOAST_EVERY && lastToast) return;
         lastToast = now;
-        var min = Math.round(Math.abs(drift.ms) / 60000);
         try {
-            if (APL.toast) APL.toast(ar() ? "ساعة التلفزيون " + (drift.ms < 0 ? "متقدمة" : "متأخرة") + " حوالي " + min + " دقيقة عن الإنترنت. اضبط التاريخ والوقت من إعدادات التلفزيون." :
-                "The TV clock is about " + min + " min " + (drift.ms < 0 ? "ahead of" : "behind") + " the Internet. Set the date and time in the TV settings.");
+            if (APL.errorLog && APL.errorLog.add) {
+                APL.errorLog.add("time-watch: the TV clock is off the internet by " + Math.round(drift.ms / 1000) + " s");
+            }
         } catch (e) {}
     }
 
@@ -36568,11 +36569,11 @@ window.APL_DEVICES = [
             var tw = APL.timeWatch && APL.timeWatch.snapshot ? APL.timeWatch.snapshot() : null;
             if (!tw) L.push(line(WARN, "فحص الوقت", "مش محمّل"));
             else {
-                var sg = function (m) { return m === null || m === undefined ? "?" : (m >= 0 ? "+" : "") + m; };
-                var dr = tw.driftMs === null ? "فرق الإنترنت: مش معروف" : "فرق الإنترنت: " + Math.round(tw.driftMs / 1000) + " ث";
-                var st = APL.timeWatch.stats(), bad = tw.driftMs !== null && Math.abs(tw.driftMs) > APL.timeWatch._limit, nz = tw.cityOffsetMin === null || tw.deviceIntlOffsetMin === null;
-                var why = "الوقت " + tw.nowMs + " | الجهاز " + (tw.deviceZone || "?") + " " + sg(tw.deviceOffsetMin) + " د (Intl " + sg(tw.deviceIntlOffsetMin) + ") | المدينة " + (tw.cityZone || "?") + " " + sg(tw.cityOffsetMin) + " د | UTC " + tw.utc + " | " + dr + (st.listening ? " | مستمع التغيير شغال" : " | مفيش مستمع تغيير (مش على Tizen)");
-                L.push(line(bad || nz ? WARN : OK, "فحص الوقت", why));
+                /* His 8.9.297 request: no clock numbers in anything he reads - only a short
+                   verdict, and only when something really needs attention. */
+                var st = APL.timeWatch.stats(), nz = tw.cityOffsetMin === null || tw.deviceIntlOffsetMin === null;
+                var why = nz ? "المنطقة الزمنية مش معروفة على الجهاز" : "مظبوط";
+                L.push(line(nz ? WARN : OK, "فحص الوقت", why));
             }
         } catch (e) {}
         try {   /* storage used by the app's own settings and stores */
@@ -36817,6 +36818,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.298:  إشعارات الكاميرا: توست «ساعة التلفزيون متأخرة» اتشال — فرق الوقت بقى في سجل الأخطاء بس ومابقاش يمنع الإشعار، والـnonce بقى يتقبل مرتين في ٦٠ ثانية.",
                 "✔ 8.9.297:  إشعارات الكاميرا: إصلاح إغلاق الهاندل — الإشارة بقت تستنى المستقبِل يقفل نفسه بدل ما تخرج فورًا، وكل هاندل بقى عليه علم إغلاق، وmDNS بيتقفل مرة واحدة. وكود الاقتران بيتمسح بعد الاستخدام والنافذة بترجع للشاشة اللي قبلها.",
                 "✔ 8.9.296:  إشعارات الكاميرا: مستقبِل واحد بس بيشتغل — بيتقتل القديم بالـpid وبالاسم قبل كل تشغيل، واللي يلاقي البورت مشغول يخرج فورًا (كان فيه أكتر من ٣٠ نسخة بتتخانق على البورت وبتعمل abort). وإعداداته بقت على apps_rw مع رجوع للمسار القديم.",
                 "✔ 8.9.295:  إشعارات الكاميرا: المستقبِل بيرد 200 فورًا على الهاتف وبعدين يرسم الكارت في الخلفية (الرسم بياخد ٢٠–٣٠ ثانية). ومستقبِل واحد بس بيشتغل: بيتقتل القديم قبل كل تشغيل واللي يلاقي البورت مشغول يخرج. والإعدادات بتجرّب apps_rw ثم shared ثم /tmp وتثبت على أول واحد بيقبل كتابة.",
@@ -37032,6 +37034,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.298:  camera notifications: the 'TV clock is behind' toast is gone - a time difference now only reaches the error log and no longer holds a notification back, and a nonce is accepted twice within 60 seconds.",
                 "✔ 8.9.297:  camera notifications: the handle-close crash is fixed - the signal now waits for the receiver to close itself instead of exiting at once, every handle carries a closed flag, and mDNS closes once. The pairing code is cleared after use and the window returns to the screen before it.",
                 "✔ 8.9.296:  camera notifications: only one receiver runs - the old one is killed by pid and by name before each start, and one that finds the port taken exits at once (more than thirty were fighting over the port and aborting). Its settings now live in apps_rw with a fallback to the old path.",
                 "✔ 8.9.295:  camera notifications: the receiver answers the phone 200 at once and draws the card in the background (drawing takes 20-30 s here). Only one receiver runs: the old one is killed before each start, and one that finds the port taken exits. The settings try apps_rw, then shared, then /tmp, and stay on the first that takes a write.",

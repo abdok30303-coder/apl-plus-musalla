@@ -895,7 +895,7 @@ var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false;
    /opt/usr/home/owner/APL (his 8.9.293 log: EACCES on ezviz.json), so what arrives over the
    message port is kept here and used as it is; the file is only a fallback. */
 var ezMemCfg = null;
-var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0;
+var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0, ezLastSkewNote = 0;
 var ezLastResult = { at: 0, ok: false, note: "" };
 var ezCount = 0;
 
@@ -1100,16 +1100,26 @@ function ezHandleInner(req, res) {
             ezReply(res, 403, { ok: false });
             return;
         }
-        if (Math.abs(now - parseInt(ts, 10) * 1000) > 60000) {
-            ezNote(false, "refused: timestamp outside 60 s");
-            ezReply(res, 403, { ok: false, why: "clock" });
-            return;
+        /* The clock never refuses a card (his 8.9.297 request): the token, the signature and the
+           nonce are the security, and the phone's clock and this screen's clock are two different
+           clocks. A big gap is written to the log once, and the card still goes through. */
+        var skew = now - parseInt(ts, 10) * 1000;
+        if (Math.abs(skew) > 120000 && now - ezLastSkewNote > 3600000) {
+            ezLastSkewNote = now;
+            ezNote(true, "accepted with a clock gap of " + Math.round(skew / 1000) + " s (phone vs this screen)");
         }
-        if (ezNonces[nonce]) { ezNote(false, "refused: replayed request"); ezReply(res, 403, { ok: false }); return; }
+        /* A retry of the same request is not a replay: the phone may send it twice when the first
+           answer was lost. Twice inside a minute is allowed; a third time, or later, is not. */
+        var seen = ezNonces[nonce];
+        if (seen && (seen.count >= 2 || now - seen.at > 60000)) { ezNote(false, "refused: replayed request"); ezReply(res, 403, { ok: false }); return; }
         if (!ezSame(sig, ezSig(token, ts, nonce, body))) { ezNote(false, "refused: bad signature"); ezReply(res, 403, { ok: false }); return; }
-        ezNonces[nonce] = now;
+        ezNonces[nonce] = seen ? { at: seen.at, count: seen.count + 1 } : { at: now, count: 1 };
+        /* Kept a day, so a request captured now cannot be replayed tonight: the nonce is what
+           stands in for the clock check that used to live here. */
         if (++ezSeen % 50 === 0) {
-            Object.keys(ezNonces).forEach(function (k) { if (now - ezNonces[k] > 300000) delete ezNonces[k]; });
+            var keys = Object.keys(ezNonces);
+            keys.forEach(function (k) { if (now - ezNonces[k].at > 86400000) delete ezNonces[k]; });
+            if (keys.length > 20000) { keys.slice(0, keys.length - 20000).forEach(function (k) { delete ezNonces[k]; }); }
         }
 
         var msg;

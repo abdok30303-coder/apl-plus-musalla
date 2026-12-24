@@ -79,8 +79,12 @@ setTimeout(async function () {
         var sent = await req("POST", "/notify", body, headers);
         check("a signed request posts the card", sent.status === 200 && sent.json.ok === true, sent.body);
 
+        /* A retry of the same request is accepted once (the phone may resend when the answer was
+           lost); the third one is a replay and is refused. */
         var replay = await req("POST", "/notify", body, headers);
-        check("the same nonce cannot be used twice", replay.status === 403, replay.body);
+        check("a retry of the same request is accepted", replay.status === 200, replay.body);
+        var replay2 = await req("POST", "/notify", body, headers);
+        check("and the third one is refused", replay2.status === 403, replay2.body);
 
         /* switching the feature off must close the socket, not leave a listener behind */
         writeCfg({ enabled: false });

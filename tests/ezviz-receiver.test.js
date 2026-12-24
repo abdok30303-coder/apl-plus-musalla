@@ -122,13 +122,15 @@ function signed(token, body, ts, nonce) {
     var badSig = await post("/notify", body1, h1);
     check("a wrong signature is refused", badSig.status === 403, badSig.status);
 
-    // stale timestamp
+    /* His 8.9.297 request: the clock never refuses a card. The token, the signature and the nonce
+       are the security; a big gap is written to the log and the card goes through. */
     var body2 = JSON.stringify({ camera: "Front door", text: "Motion" });
-    var stale = signed(token, body2, Math.floor(Date.now() / 1000) - 300);
+    var stale = signed(token, body2, Math.floor(Date.now() / 1000) - 3600);
     var staleRes = await post("/notify", body2, stale);
-    check("an old timestamp is refused", staleRes.status === 403 && /clock/.test(staleRes.body), staleRes.body);
+    check("an old timestamp is accepted, not refused", staleRes.status === 200 && /"ok":true/.test(staleRes.body), staleRes.body);
 
     // a real one
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 });
     posted.length = 0;
     var countBefore = api.ezStatus().count;
     var body3 = JSON.stringify({ camera: "الباب الأمامي", text: "حركة · 12:34" });
@@ -170,8 +172,10 @@ function signed(token, body, ts, nonce) {
     var h4 = signed(token, body4);
     var first = await post("/notify", body4, h4);
     var again = await post("/notify", body4, h4);
+    var third = await post("/notify", body4, h4);
     check("the first signed request passes", first.status === 200, first.body);
-    check("the same nonce is refused the second time", again.status === 403, again.status);
+    check("a retry with the same nonce is accepted (the phone may resend)", again.status === 200, again.body);
+    check("but a third one is refused as a replay", third.status === 403, third.body);
 
     // cooldown
     var body5 = JSON.stringify({ camera: "door", text: "third" });

@@ -271,29 +271,32 @@ class Handler(BaseHTTPRequestHandler):
                 note(False, "refused: not paired")
                 self.reply(403, {"ok": False, "why": "not paired"})
                 return
+            # The clock never refuses a card (his 8.9.297 request): the token, the signature and
+            # the nonce are the security. A gap is written to the log, once an hour, and the card
+            # still goes through.
             try:
-                if abs(now - int(ts) * 1000) > 60000:
-                    note(False, "refused: stale")
-                    self.reply(403, {"ok": False, "why": "stale"})
-                    return
+                skew = now - int(ts) * 1000
+                if abs(skew) > 120000 and now - STATE.get("skewNoted", 0) > 3600000:
+                    STATE["skewNoted"] = now
+                    note(True, "accepted with a clock gap of %d s" % round(skew / 1000))
             except Exception:
-                note(False, "refused: no timestamp")
-                self.reply(403, {"ok": False, "why": "stale"})
-                return
+                pass
             if not nonce or len(nonce) > 64:
                 note(False, "refused: no nonce")
                 self.reply(403, {"ok": False, "why": "nonce"})
                 return
             with LOCK:
                 seen = SEEN.get(nonce)
-                if seen is not None:
+                # A retry of the same request is not a replay: twice inside a minute is allowed
+                # (the phone may resend when the first answer was lost); a third is not.
+                if seen is not None and (seen["count"] >= 2 or now - seen["at"] > 60000):
                     note(False, "refused: seen nonce")
                     self.reply(403, {"ok": False, "why": "replay"})
                     return
-                SEEN[nonce] = now
+                SEEN[nonce] = {"at": now, "count": (seen["count"] + 1) if seen else 1}
                 if len(SEEN) > 400:
                     for k, v in list(SEEN.items()):
-                        if now - v > 300000:
+                        if now - v["at"] > 86400000:
                             del SEEN[k]
             if not hmac.compare_digest(sign(token, ts, nonce, body), sig):
                 note(False, "refused: signature")

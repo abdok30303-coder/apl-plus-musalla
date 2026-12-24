@@ -110,11 +110,14 @@ setTimeout(async function () {
             status1.json && status1.json.count >= 1 && status1.json.last && status1.json.last.ok === true, status1.body);
 
         var replay = await req("POST", "/notify", body, okHeaders);
-        check("the same nonce cannot be used twice", replay.status === 403 && replay.json.why === "replay", replay.body);
+        var replay2 = await req("POST", "/notify", body, okHeaders);
+        check("a retry with the same nonce is accepted (the phone may resend)", replay.status === 200, replay.body);
+        check("but a third one is refused as a replay", replay2.status === 403 && replay2.json.why === "replay", replay2.body);
 
-        var oldTs = String(Math.floor(Date.now() / 1000) - 120), n2 = crypto.randomBytes(8).toString("hex");
+        /* His 8.9.297 request: the clock never refuses a card. */
+        var oldTs = String(Math.floor(Date.now() / 1000) - 3600), n2 = crypto.randomBytes(8).toString("hex");
         var stale = await req("POST", "/notify", body, { "Authorization": "Bearer " + token, "X-EZ-TS": oldTs, "X-EZ-NONCE": n2, "X-EZ-SIG": signed(token, oldTs, n2, body) });
-        check("an old timestamp is refused", stale.status === 403 && stale.json.why === "stale", stale.body);
+        check("an old timestamp is accepted, not refused", stale.status === 200, stale.body);
 
         var n3 = crypto.randomBytes(8).toString("hex"), ts3 = String(Math.floor(Date.now() / 1000));
         var badSig = await req("POST", "/notify", body, { "Authorization": "Bearer " + token, "X-EZ-TS": ts3, "X-EZ-NONCE": n3, "X-EZ-SIG": "00" });
