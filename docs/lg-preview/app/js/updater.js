@@ -157,6 +157,11 @@
             /* v8.9.194: if an earlier run died between the two renames the live folder is gone and the old tree sits
                beside it. Put it back before anything else can fail on a missing folder. */
             "if [ ! -d $W ]; then [ -d $OW ] && mv $OW $W; [ -d $W ] || f swap recover-failed; fi",
+            /* v8.9.277: the "I booted" flag from an EARLIER update must never be read as this one's. It sits beside the
+               folder and was never cleared, so cleanOld deleted the safety copy at 4 s and the watchdog then moved the
+               live folder away with nothing to put back - the widget folder was gone and the TV opened
+               file:///index.html (ERR_FILE_NOT_FOUND). Both flags are cleared here, before anything is swapped. */
+            "rm -f $W.apl-boot-ok $W.aplold.apl-boot-ok 2>/dev/null",
             "echo DOWNLOAD > $S",
             "ok=0; INS=0; CE=none; WE=none; BE=none; KE=none",
             "if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 25 -m 900 -o $T/u.wgt $U >>$L 2>&1; CE=$?; [ $CE = 0 ] && big && ok=1; fi",
@@ -164,6 +169,9 @@
             "if [ $ok = 0 ] && command -v busybox >/dev/null 2>&1; then busybox wget -q -O $T/u.wgt $U >>$L 2>&1; BE=$?; [ $BE = 0 ] && big && ok=1; fi",
             "if [ $ok = 0 ] && [ $H != - ] && command -v curl >/dev/null 2>&1; then curl -fsSLk --connect-timeout 25 -m 900 -o $T/u.wgt $U >>$L 2>&1; KE=$?; [ $KE = 0 ] && big && ok=1 && INS=1; fi",
             "[ $ok = 1 ] || f download curl=$CE,wget=$WE,busybox=$BE,curl-k=$KE,bytes=$(sz)",
+            /* v8.9.277: the file must also be readable by the step that unpacks it - a download that lands somewhere the
+               installer cannot read used to fail later, at unpack, with a misleading reason. */
+            "[ -r $T/u.wgt ] || f download not-readable-$T",
             "echo CHECK > $S",
             "if [ $H != - ]; then if command -v sha256sum >/dev/null 2>&1; then A=$(sha256sum $T/u.wgt); A=${A%% *}; [ $A = $H ] || f hash got-$A; else [ $INS = 0 ] || f hash no-sha256sum; fi; fi",
             "echo UNPACK > $S",
@@ -230,7 +238,11 @@
             /* v8.9.267: the new tree has to say it booted. It writes $W/.apl-boot-ok ten seconds after its first
                frame; if the file is not there 25 seconds after the swap, this watchdog puts the old tree back by
                itself - the app cannot do it, because an app that does not start runs no code. */
-            "nohup sh -c \"sleep 25; if [ ! -f $W/.apl-boot-ok ]; then mv $W $W.aplbad2 2>/dev/null; mv $W.aplold $W 2>/dev/null; sync; fi\" >/dev/null 2>&1 &"
+            /* v8.9.277: the watchdog only acts when it can actually undo the swap. It used to move the live folder
+               aside first and then look for $W.aplold - if that copy was already gone the launcher folder vanished and
+               the TV could not start the app at all. Now it needs a complete old tree in hand, moves the new tree aside
+               only if that move worked, and touches nothing otherwise. */
+            "nohup sh -c \"sleep 25; if [ ! -f $W/.apl-boot-ok ] && [ ! -f $W.apl-boot-ok ] && [ -s $W.aplold/index.html ] && [ -s $W.aplold/js/boot.js ]; then if mv $W $W.aplbad2 2>/dev/null; then mv $W.aplold $W 2>/dev/null || mv $W.aplbad2 $W 2>/dev/null; sync; fi; fi\" >/dev/null 2>&1 &"
         ];
         return s.join("; ");
     }
@@ -275,7 +287,8 @@
             APL.alert({
                 title: tr("التثبيت من اللانشر ماتمّش", "Install did not finish"),
                 message: msg + "\n\n" + tr("ثبّت الملف ده من فلاشة أو Apps2Samsung:\n", "Install this file from a USB drive or Apps2Samsung:\n") + wgtUrl(v),
-                buttons: [{ label: tr("تمام", "OK") }]
+                /* v8.9.277: a second button that opens the release page, so a failed update is never a dead end */
+                buttons: [{ label: tr("حمّل يدوي", "Download by hand"), run: function () { try { global.open("https://github.com/" + REPO + "/releases/latest"); } catch (e) {} } }, { label: tr("تمام", "OK") }]
             });
         } catch (e) {}
     }
@@ -293,6 +306,7 @@
         if (code === "writable") return { r: tr("مجلد اللانشر مقفول للكتابة", "the launcher folder is read-only"), x: d };
         if (code === "copy") return { r: tr("نسخ الملفات فشل (مساحة أو صلاحيات). لو اللانشر ماشتغلش، النسخة الاحتياطية بترجّعه.", "copying failed (space or permissions). If the launcher does not start, the safety copy restores it."), x: d };
         if (code === "space") return { r: tr("مساحة التلفزيون مش كفاية للتحديث", "the TV does not have enough free space for the update"), x: d };
+        if (code === "swap" && /recover-failed/.test(d)) return { r: tr("مجلد اللانشر نفسه مش موجود على التلفزيون — لازم تثبيت من فلاشة أو Apps2Samsung", "the launcher folder itself is missing on the TV - it has to be installed from a USB drive or Apps2Samsung"), x: d };
         if (code === "swap") return { r: tr("تبديل ملفات اللانشر ماتمّش، والنسخة القديمة زي ما هي", "the file swap did not finish; the old version is left as it was"), x: d };
         if (code === "prepare") return { r: tr("ماقدرتش أجهز مكان التحميل", "could not create the download folder"), x: d };
         return { r: tr("سبب غير معروف", "unknown reason"), x: d };
@@ -424,7 +438,9 @@
             if (!APL.sys || typeof APL.sys.exec !== "function") return;
             var p = www();
             if (!p) return;
-            APL.sys.exec("touch " + p + ".apl-boot-ok 2>/dev/null; rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
+            /* v8.9.277: the flag is written in BOTH places - beside the folder (what the helper's watchdog reads) and
+               inside the tree - so a missing or root-owned path can never leave the watchdog guessing. */
+            APL.sys.exec("touch " + p + ".apl-boot-ok " + p + "/.apl-boot-ok 2>/dev/null; rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
         } catch (e) {}
     }
     function cleanOld() {
@@ -432,8 +448,10 @@
             if (!APL.sys || typeof APL.sys.exec !== "function") return;
             var p = www();
             if (!p) return;
-            /* a tree with no boot-ok yet is not proved: leave .aplold where it is, the watchdog may need it */
-            APL.sys.exec("if [ -f " + p + ".apl-boot-ok ]; then rm -rf " + p + ".aplold " + p + ".aplbad " + p + ".aplbad2; fi 2>/dev/null; true");
+            /* v8.9.277: this only drops leftovers that are never needed for a rollback. The safety copy ($p.aplold) is
+               NOT touched here any more: a flag left by an earlier update made this delete it four seconds into the
+               start, before this build had proved anything, and the watchdog then had nothing to restore. */
+            APL.sys.exec("rm -rf " + p + ".aplbad " + p + ".aplbad2 2>/dev/null; true");
         } catch (e) {}
     }
 
