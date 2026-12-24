@@ -19,7 +19,8 @@ function world(opts) {
     var RD = Date; function FDate(a) { return a === undefined ? new RD(st.now) : new RD(a); } FDate.now = function () { return st.now; }; FDate.UTC = RD.UTC;
     var code = "var tasks = T.tasks, lastFired = '', syncedSig = '', syncingVetro = false, LAST_FIRED_KEY = 'k';\n" +
         "function recurs(t) { return !!t.repeat; } function occursOn() { return true; } function taskTime(t) { return t.time; }\n" +
-        "function at(day, tm) { return tm === '10:00' ? new Date(" + BASE + ") : null; } function todayKey() { return '2026-07-01'; }\n" +
+        "function at(day, tm) { return tm === '10:00' ? new Date(" + BASE + ") : null; }\n" +
+        "function taskAt(t, day) { return at(day, taskTime(t)); } function todayKey() { return '2026-07-01'; }\n" +
         "function dateToIso() { return '2026-07-01'; } function pad(n) { return (n < 10 ? '0' : '') + n; } function hhmmText(h) { return h; } function notify() { st.notifies++; }\n" +
         "function dayPlus(n, b) { return b; } var sys = { pref: function () { return true; } }; var Date = FDate;\n" + syncBlk + alertBlk +
         "\nreturn { check: checkDueTasks, sync: syncToVetro, failed: function () { return syncFailed; }, last: function () { return lastFired; } };";

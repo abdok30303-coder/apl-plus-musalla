@@ -20195,6 +20195,50 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function pad(n) { return (n < 10 ? "0" : "") + n; }
 
+    /* v8.9.284 (tasks review): one canonical time and one canonical date for every stored task. A task written by
+       an older build, or restored from a backup, can carry "9:00" (which reads as nine in the MORNING), "9:00 م",
+       "9:00 PM" or Arabic-Indic digits, and a date with a single-digit month. Normalised once, on load, so every
+       reader below (the list, the Home card, the alert, the daemon sync) works from the same "HH:MM" and day. */
+    var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+    function normDigits(str) {
+        var out = "", i, c, k;
+        str = String(str == null ? "" : str);
+        for (i = 0; i < str.length; i++) {
+            c = str.charAt(i);
+            k = AR_DIGITS.indexOf(c);
+            out += (k >= 0 ? String(k) : c);
+        }
+        return out;
+    }
+    function normHHMM(v) {
+        var m, h, mi, mark, pm;
+        var str = normDigits(v).replace(/\s+/g, " ").trim();
+        m = /^(\d{1,2})[:.](\d{1,2}) ?(am|pm|a|p|ص|م)?\.?$/i.exec(str);
+        if (!m) return null;
+        h = parseInt(m[1], 10);
+        mi = parseInt(m[2], 10);
+        if (!(h >= 0 && h <= 23) || !(mi >= 0 && mi <= 59)) return null;
+        mark = String(m[3] || "").toLowerCase();
+        if (mark) {
+            if (h < 1 || h > 12) return null;
+            pm = (mark === "pm" || mark === "p" || mark === "م");
+            h = (h % 12) + (pm ? 12 : 0);
+        }
+        return pad(h) + ":" + pad(mi);
+    }
+    function normDate(v) {
+        var str = normDigits(v).trim();
+        var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(str);
+        if (!m) return null;
+        var y = +m[1], mo = +m[2], d = +m[3];
+        var chk = new Date(y, mo - 1, d, 12, 0, 0);
+        if (chk.getFullYear() !== y || chk.getMonth() !== mo - 1 || chk.getDate() !== d) return null;
+        return y + "-" + pad(mo) + "-" + pad(d);
+    }
+    function hhmmOf(d) {
+        return (d && !isNaN(d.getTime())) ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : "";
+    }
+
     function dateToIso(d) {
         return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
@@ -20217,7 +20261,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var tk = todayKey(), ms = date.getTime(), n;
         try {
             for (n = -2; n <= 2; n++) {
-                var a = at(dayPlus(n, tk), "00:00"), b = at(dayPlus(n + 1, tk), "00:00");
+                /* the city's midnight, not the device's: this is the day boundary a snooze time is matched against, and
+                   with the third argument left empty at() now builds it on the device clock (v8.9.284 review) */
+                var a = at(dayPlus(n, tk), "00:00", true), b = at(dayPlus(n + 1, tk), "00:00", true);
                 if (a && b && ms >= a.getTime() && ms < b.getTime()) return dayPlus(n, tk);
             }
         } catch (e) {}
@@ -20236,15 +20282,17 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return dateToIso(d);
     }
 
-    function at(dayIso, hhmm, plain) {
+    function at(dayIso, hhmm, city) {
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
         /* v8.9.108 (review 2): a task timed from Dhuhr takes the CITY's dhuhr, so its instant has to be built in the
            city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
-           time zone is not the chosen city's. */
+           time zone is not the chosen city's.
+           v8.9.284: and the other way round for a time the owner typed: that is the clock the Home screen shows him,
+           so it is built on the device's own clock. The flag now asks for the city, and only a Dhuhr task passes it. */
         try {
-            if (!plain && APL.prayer && APL.prayer.atTime) {
+            if (city && APL.prayer && APL.prayer.atTime) {
                 var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
                 if (w && !isNaN(w.getTime())) return w;
             }
@@ -20282,6 +20330,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return t.time;                      // no saved prayer times for that day: the time stored with the task
     }
 
+    /* v8.9.284: the one instant a task is due on a day, built in the zone that governs it - the city's for a
+       prayer-linked task (its time came from the city's Dhuhr), the device's own clock for a time the owner typed
+       or snoozed. The list, the alert and the daemon all go through here, so they can never disagree. */
+    function taskAt(t, dayIso) {
+        return at(dayIso, taskTime(t, dayIso), t.rel === "dhuhr");
+    }
+
     function loadTasks() {
         try {
             var raw = JSON.parse(global.localStorage.getItem(STORAGE_KEY) || "[]");
@@ -20289,6 +20344,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         } catch (e) {
             tasks = [];
         }
+        /* v8.9.284: a stored time that is not "HH:MM" 24-hour is turned into one here, so it can never read as the
+           wrong half of the day, and the day a task falls on is always "YYYY-MM-DD". */
+        tasks.forEach(function (t) {
+            var hh = normHHMM(t.time), dd = normDate(t.date);
+            if (hh) t.time = hh;
+            if (dd) t.date = dd;
+        });
         try { lastFired = global.localStorage.getItem(LAST_FIRED_KEY) || ""; } catch (e2) {}
     }
 
@@ -20370,20 +20432,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 var di = dayPlus(off, tk);
                 if (!occursOn(t, di)) continue;
                 if (t.doneDate === di) continue;
-                var w = at(di, taskTime(t, di));
+                var w = taskAt(t, di);
                 if (w && w.getTime() > now.getTime()) { regular = { at: w, dayIso: di }; break; }
             }
             if (snz && (!regular || snz.at.getTime() < regular.at.getTime())) return snz;
             /* v8.9.108 (review 5/25): today's occurrence that has already passed and was not ticked is a
                missed one. Without this the task jumped straight to tomorrow and today's miss was invisible. */
             if (!futureOnly && occursOn(t, tk) && t.doneDate !== tk) {
-                var pw = at(tk, taskTime(t, tk));
+                var pw = taskAt(t, tk);
                 if (pw && pw.getTime() <= now.getTime()) return { at: pw, dayIso: tk };
             }
             return regular;
         }
         if (t.done) return null;
-        var onceAt = at(t.date || tk, t.time);
+        var onceAt = taskAt(t, t.date || tk);
         if (!onceAt) return null;
         if (onceAt.getTime() > now.getTime()) return { at: onceAt, dayIso: t.date || tk };
         return null;
@@ -20406,29 +20468,35 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 status = "upcoming";
                 targetAt = occ.at;
                 targetDay = occ.dayIso;
-                ms = occ.at.getTime() - now.getTime();
             } else {
                 status = "done";
-                targetAt = at(t.date || tk, t.time, true);
+                targetAt = taskAt(t, t.date || tk);
             }
-        } else if (occ) {
-            status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
-            targetAt = occ.at;
-            targetDay = occ.dayIso;
-            ms = occ.at.getTime() - now.getTime();
-        } else if (isDone) {
-            status = "done";
-            targetAt = at(t.date || tk, t.time, true);
         } else {
-            status = "overdue";
-            targetAt = at(t.date || tk, t.time);
-            ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
+            if (occ) {
+                targetAt = occ.at;
+                targetDay = occ.dayIso;
+            } else {
+                targetAt = taskAt(t, t.date || tk);       /* a one-off whose day has gone by */
+            }
+            /* v8.9.284 (tasks review): the badge follows the instant itself, not the branch that found it. "فات"
+               only ever sits on a row whose time really went by, and a row still ahead is never "فات". A row whose
+               instant cannot be built at all is not "فات" either - nobody knows that it passed - so it joins the
+               upcoming group, where the sort below puts it last. */
+            status = (targetAt && targetAt.getTime() <= now.getTime()) ? "overdue" : "upcoming";
         }
+        ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
 
         /* v8.9.140: the row may be the occurrence that already went by (a miss), while the Home card has to answer
            "what comes next" - so the next future occurrence is kept next to it, whatever the row says. */
         var futureOcc = nextOccurrence(t, null, true);
         var nextAt = futureOcc ? futureOcc.at : null;
+        /* v8.9.284 (tasks review): the time a row shows is the time of the row's OWN instant, on the clock that
+           governs it - the city's for a prayer-linked task, the device's for a time the owner typed or snoozed. A
+           snoozed task used to keep showing 9:00 while its badge counted down to 9:15, and the same for any row
+           whose instant was not the stored time. nextTime does the same for the occurrence the Home card names. */
+        var shownTime = (t.rel === "dhuhr") ? taskTime(t, targetDay) : (targetAt ? hhmmOf(targetAt) : t.time);
+        var nextTime = futureOcc ? ((t.rel === "dhuhr") ? taskTime(t, futureOcc.dayIso) : hhmmOf(futureOcc.at)) : null;
         return {
             id: t.id,
             nextAt: nextAt,
@@ -20436,7 +20504,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             title: t.title,
             date: t.date || tk,
             targetDay: targetDay,
-            time: recurs(t) || t.rel ? taskTime(t, targetDay) : t.time,
+            time: shownTime,
+            nextTime: nextTime,
             repeat: t.repeat || "once",
             done: isDone,
             status: status,
@@ -20453,11 +20522,19 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         /* v8.9.266: the owner's order - what was missed first (it needs a decision), then the nearest ahead,
            then what is finished. Times are compared as instants, never as text. */
         var rank = { overdue: 0, upcoming: 1, done: 2 };
+        /* v8.9.284 (tasks review): a row with no instant used to sort as 0, i.e. above every real row; it now goes
+           last inside its group. And two rows at the same minute keep the order they were saved in - the old sort
+           compared 0 with 0 and left the rest to the engine, whose sort is not stable on the TV's older engine. */
+        decorated.forEach(function (x, i) { x.order = i; });
         decorated.sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
-            var ta = a.at ? a.at.getTime() : 0;
-            var tb = b.at ? b.at.getTime() : 0;
-            return ta - tb;                      /* earliest first inside each group */
+            var ta = a.at ? a.at.getTime() : null;
+            var tb = b.at ? b.at.getTime() : null;
+            if (ta === null && tb === null) return a.order - b.order;
+            if (ta === null) return 1;
+            if (tb === null) return -1;
+            if (ta !== tb) return ta - tb;        /* earliest first inside each group */
+            return a.order - b.order;
         });
         return decorated;
     }
@@ -20479,7 +20556,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 title: x.title,
                 repeat: x.repeat,
                 targetDay: x.nextDay,
-                time: pad(d.getHours()) + ":" + pad(d.getMinutes()),
+                time: x.nextTime || hhmmOf(d),
                 at: d,
                 ms: ms,
                 today: x.nextDay === todayKey(),
@@ -20499,10 +20576,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function add(data) {
         if (!data || !String(data.title || "").trim()) return null;
         var tk = todayKey();
+        var day = normDate(data.date) || tk;
         var item = {
             id: "t_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
             title: String(data.title).trim().slice(0, 80),
-            date: (data.repeat === "daily" || data.repeat === "weekly") ? tk : (data.date || tk),
+            date: (data.repeat === "daily" || data.repeat === "weekly") ? tk : day,
             time: cleanHHMM(data.time || "18:00"),
             repeat: data.repeat === "daily" ? "daily" : data.repeat === "weekly" ? "weekly" : "once",
             done: false,
@@ -20521,11 +20599,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function cleanHHMM(s) {
-        var m = /^(\d{1,2}):(\d{1,2})$/.exec(String(s || "").trim());
-        if (!m) return "18:00";
-        var hh = Math.max(0, Math.min(23, parseInt(m[1], 10) || 0));
-        var mm = Math.max(0, Math.min(59, parseInt(m[2], 10) || 0));
-        return pad(hh) + ":" + pad(mm);
+        /* v8.9.284: "9:00 م" or "9:00 PM" is 21:00, and a single-digit hour is padded; anything unreadable keeps
+           the old 18:00 fallback rather than saving a time that would fire at the wrong half of the day. */
+        return normHHMM(s) || "18:00";
     }
 
     function update(id, patch) {
@@ -20714,7 +20790,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     var di = dayPlus(d, tk);
                     if (!occursOn(t, di)) continue;
                     if (t.doneDate === di) continue;
-                    var tt = taskTime(t, di), w = at(di, tt);
+                    var tt = taskTime(t, di), w = taskAt(t, di);
                     if (!w) continue;
                     var sec = Math.floor(w.getTime() / 1000);
                     if (sec >= nowSec) {
@@ -20726,7 +20802,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     if (szSec >= nowSec) entries.push({ epoch: szSec, id: t.id + "@" + dateToIso(sz) + "_" + pad(sz.getHours()) + ":" + pad(sz.getMinutes()) });
                 }
             } else if (!t.done) {
-                var wOnce = at(t.date || tk, t.time);
+                var wOnce = taskAt(t, t.date || tk);
                 if (wOnce) {
                     var secOnce = Math.floor(wOnce.getTime() / 1000);
                     if (secOnce >= nowSec) {
@@ -20808,7 +20884,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (isDaily && t.doneDate === tk) continue;
             if (!isDaily && t.done) continue;
             var tm = isDaily ? taskTime(t, dayIso) : t.time;
-            var w = at(dayIso, tm);
+            var w = taskAt(t, dayIso);
             if (!w) continue;
             var delta = now - w.getTime();
             var stamp = t.id + "@" + dayIso + "_" + tm;
