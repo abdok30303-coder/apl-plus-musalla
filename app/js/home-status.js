@@ -322,9 +322,9 @@
     /* v8.5.0: standalone Hekam widget on Home Screen with screen placement and custom scaling */
     var hekamBox = null;
     function hkCardHtml(it) {
-        /* v8.9.276: the card is the wisdom and nothing else - the owner took the source line out ("مش مهم") */
+        /* v8.9.276: the card is the wisdom and nothing else, in any language - no source line ("مش مهم") */
         return '<div class="hekam-w__inner">' +
-            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(it.text) + '</div>' +
         '</div>';
     }
     function buildHekamBox() {
@@ -470,24 +470,30 @@
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
     /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
     function hkFitsCard(t, cap) { return String(t || "").length <= (cap || HK_CARD_MAXLEN); }
-    /* v8.9.276: a wisdom that fits the card at the readable type, or a shorter one - nothing else matters now that the
-       card carries no source line. */
+    /* v8.9.276: a wisdom that fits the card at the readable type; if none fits the cap, the shortest one available,
+       so the caller can try it and hide the card only when even that is too tall. */
     function hkForCard(cap) {
         var cur = hekamCur || hekamPick();
         if (cur && hkFitsCard(cur.text, cap)) return cur;
-        var ids = hkSecOrder.slice(), pass, i, j, d, items;
-        for (pass = 0; pass < 2; pass++) {   /* one pass, kept as a loop so a second source can be added without a rewrite */
-            for (i = 0; i < ids.length; i++) {
-                d = hkSecCache[ids[i]];
-                items = (d && d.items) || [];
-                for (j = 0; j < items.length; j++) {
-                    if (!items[j] || !items[j].text || !hkFitsCard(items[j].text, cap)) continue;
-                    hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
-                    return hekamCur;
-                }
-            }
+        var fit = null, best = null;
+        function consider(item, secName) {
+            if (!item || !item.text) return;
+            var t = String(item.text);
+            if (cur && t === cur.text) return;
+            var cand = { id: item.id, text: t, ref: item.ref || "", sec: secName || item.sec || "" };
+            if (!best || t.length < best.text.length) best = cand;
+            if (!fit && hkFitsCard(t, cap)) fit = cand;
         }
-        return cur && hkFitsCard(cur.text, cap) ? cur : null;
+        var ids = hkSecOrder.slice(), i, j, d, items;
+        for (i = 0; i < ids.length; i++) {
+            d = hkSecCache[ids[i]];
+            items = (d && d.items) || [];
+            for (j = 0; j < items.length; j++) consider(items[j], d.name);
+        }
+        if (hekamCache && hekamCache.items) for (j = 0; j < hekamCache.items.length; j++) consider(hekamCache.items[j], "");
+        var pick = fit || best;
+        if (pick) hekamCur = pick;
+        return pick;
     }
     function updateHekamWidget() {
         /* leaving "both": the wisdom goes back to its own place (placeHadithUnderWisdom had lifted it) */
@@ -511,7 +517,7 @@
         }
         if (!hkIndex && !hekamCache) { loadHekam(); return; }
         var it = hkForCard();
-        if (!it) return;
+        if (!it) { if (hekamBox) hekamBox.style.display = "none"; return; }
         /* v8.9.8: in the full-screen widget the wisdom is a layer of the unified frame: no standalone card, no inline row, whatever the placement */
         if (!ssActive && frameWide()) {
             if (hekamBox && hekamBox.parentNode) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; }
@@ -553,20 +559,22 @@
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
-        /* v8.9.275: the card and the type are sized to the wisdom, and the source line always sits under it - the
-           citation when the wisdom has one, the section name otherwise. */
+        hb.style.display = "";
         hb.innerHTML = hkCardHtml(it);
-        fitHekam(hb, scale, pos, ssActive);
-        /* the last guard: if this wisdom still does not fit its window, a shorter one is shown instead - the type is
-           never made smaller to squeeze a long wisdom in. */
+        fitHekam(hb, scale, pos, ssActive, true);
+        /* the last guard: too tall for the original box -> a really shorter wisdom, the cap dropping by a third each
+           round; the card never widens and the type never shrinks. Even the shortest available still too tall ->
+           hide the card, never show it over the cap. */
         try {
-            for (var g = 0; g < 3; g++) {
+            for (var g = 0; g < 6; g++) {
                 if (!hb.hasAttribute("data-hk-over")) break;
-                var shorter = hkForCard(String(it.text || "").length - 1);
-                if (!shorter || shorter === it) break;
+                var capLen = Math.max(40, Math.floor(String(it.text || "").length * 0.66));
+                var shorter = hkForCard(capLen);
+                if (!shorter || String(shorter.text || "").length >= String(it.text || "").length) { hb.style.display = "none"; break; }
                 it = shorter;
                 hb.innerHTML = hkCardHtml(it);
-                fitHekam(hb, scale, pos, ssActive);
+                fitHekam(hb, scale, pos, ssActive, true);
+                if (g === 5 && hb.hasAttribute("data-hk-over")) hb.style.display = "none";
             }
         } catch (eG) {}
     }
@@ -616,7 +624,14 @@
         });
         return segs;
     }
-    function fitHekam(hb, scale, pos, ssActive) {
+    /* The WISDOM card keeps its original box and type size: it never widens, the font never shrinks, the text is
+       never clamped. A wisdom too tall for the box is flagged (data-hk-over) and the caller swaps in a shorter one,
+       hiding the card only when even the shortest available is too tall.
+       The HADITH card shares this fitter and still widens - it has no swap of its own, so widening is the only way it
+       stays inside its height cap. That is the fifth argument: noWide = true for the wisdom only.
+       v8.7.34: the window must never sit on the clock or the prayer widget - it is placed in the free gap between the
+       widgets on its own row, measured live, so it works for any widget layout, 720p or 1080p. */
+    function fitHekam(hb, scale, pos, ssActive, noWide) {
         lastFit = [hb, scale, pos, ssActive];
         try {
             var txt = hb.querySelector(".hekam-w__text");
@@ -631,7 +646,7 @@
             var min = fs;
             var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
             var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
-            var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
+            var wWide = noWide ? wNorm : Math.round(vw * (centered ? 0.92 : 0.8));   /* the wisdom never widens; the hadith still does */
             var free = !ssActive && !mihrab;
             var margin = Math.round(vw * 0.034), gap = Math.round(vw * 0.0125), minW = Math.round(vw * 0.22);
             hb.style.left = ""; hb.style.right = ""; hb.style.transform = ""; hb.style.maxHeight = "";
@@ -656,10 +671,10 @@
                         else { hb.style.right = Math.round(vw - pick[1]) + "px"; hb.style.left = "auto"; }
                     }
                 }
-                /* 1) widen the window (inside the free gap) before touching the font */
-                if (!wide && hb.offsetHeight > maxH) { wide = true; cap = wWide; if (!free) { hb.style.maxWidth = cap + "px"; } continue; }
-                /* v8.9.276: there is no step 2 any more. The type stays at its original size (min === fs); a wisdom
-                   that is still too tall after the window widened is flagged below and swapped for a shorter one. */
+                /* 1) the HADITH widens inside the free gap; the wisdom never does (noWide) */
+                if (!wide && !noWide && hb.offsetHeight > maxH) { wide = true; cap = wWide; if (!free) { hb.style.maxWidth = cap + "px"; } continue; }
+                /* v8.9.276: there is no shrink step any more. The type stays at its original size (min === fs); a
+                   wisdom that is still too tall is flagged below and swapped for a shorter one. */
                 if (!free) break;
                 /* 3) the height may have changed, so the free gap may have changed too: look again (a few rounds) */
                 var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.t - 6, r2.b + 6, margin, vw - margin, gap), ok = false;
