@@ -21,13 +21,15 @@ var block = SRC.slice(start, end);
 
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
 block = block
-    .replace('var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";', 'var EZ_CFG = "' + dir + '/ezviz.json";')
+    .replace('var EZ_CFG = "/opt/usr/apps/APLMusalla/data/ezviz.json";', 'var EZ_CFG = "' + dir + '/ezviz.json";')
     .replace('var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";', 'var EZ_TOKENS = "' + dir + '/tokens.json";')
     .replace('var EZ_IMG = "/tmp/apl-ez-cam.jpg";', 'var EZ_IMG = "' + dir + '/cam.jpg";')
-    .replace('var EZ_PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
+    .replace('var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + dir + '/pair-request";');
 
 var posted = [];
+var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */
 var ctx = {
+    setTimeout: setTimeout,
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
     setInterval: setInterval, clearInterval: clearInterval, console: console,
     errorLog: [],
@@ -35,7 +37,8 @@ var ctx = {
     packageRoots: function () { return ["/opt/usr/apps/APLMusalla"]; },
     forwardToVetro: function (method, p, body, timeout, cb) {
         posted.push(JSON.parse(body).cmd);
-        cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\n");
+        function answer() { cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\n"); }
+        if (slowMs) setTimeout(answer, slowMs); else answer();
     }
 };
 ctx.global = ctx;
@@ -201,6 +204,23 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 300));
     check("settings held in memory start the listener without the file", api.ezStatus().running === true && api.ezStatus().port === PORT3, JSON.stringify(api.ezStatus()));
     check("and the file on disk still says off", JSON.parse(fs.readFileSync(path.join(dir, "ezviz.json"), "utf8")).enabled === false, "");
+
+    /* A card that takes twenty seconds must not hold the answer: the phone gives up. */
+    fs.writeFileSync(path.join(dir, "ezviz.json"), JSON.stringify({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 }));
+    api.ezSetMem({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    slowMs = 2000;
+    var bodyFast = JSON.stringify({ camera: "door", text: "slow card" });
+    var before = posted.length;
+    var t0 = Date.now();
+    var fast = await post("/notify", bodyFast, signed(token, bodyFast));
+    var took = Date.now() - t0;
+    check("the answer does not wait for the card", took < 900, took + " ms");
+    check("and it says the request was taken", fast.status === 200 && /accepted/.test(fast.body), fast.body);
+    await new Promise(r => setTimeout(r, 2300));
+    check("the card is drawn afterwards", posted.length > before, before + " -> " + posted.length);
+    slowMs = 0;
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");

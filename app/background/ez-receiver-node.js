@@ -27,9 +27,9 @@ function arg(name, fallback) {
 }
 
 var SERVICE = arg("service", "");
-var CFG = arg("cfg", "/opt/usr/home/owner/APL/ezviz.json");
+var CFG = arg("cfg", "/opt/usr/apps/APLMusalla/data/ezviz.json");
 var TOKENS = arg("tokens", "/tmp/apl-ez-root/tokens.json");
-var PAIR_REQ = arg("pair-request", "/opt/usr/home/owner/APL/ezviz-pair-request");
+var PAIR_REQ = arg("pair-request", "/opt/usr/apps/APLMusalla/data/ezviz-pair-request");
 var ROOTS = arg("roots", "").split(",").filter(function (r) { return r; });
 
 if (!SERVICE || !fs.existsSync(SERVICE)) {
@@ -46,9 +46,9 @@ if (start < 0 || end <= start) {
 }
 
 var block = SRC.slice(start, end)
-    .replace('var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";', 'var EZ_CFG = "' + CFG + '";')
+    .replace('var EZ_CFG = "/opt/usr/apps/APLMusalla/data/ezviz.json";', 'var EZ_CFG = "' + CFG + '";')
     .replace('var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";', 'var EZ_TOKENS = "' + TOKENS + '";')
-    .replace('var EZ_PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + PAIR_REQ + '";');
+    .replace('var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";', 'var EZ_PAIR_REQ = "' + PAIR_REQ + '";');
 
 var ctx = {
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,

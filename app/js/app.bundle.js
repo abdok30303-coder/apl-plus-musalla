@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.295:  إشعارات الكاميرا: المستقبِل بيرد 200 فورًا على الهاتف وبعدين يرسم الكارت في الخلفية (الرسم على الشاشة بياخد ٢٠–٣٠ ثانية فالهاتف كان بيعتبره timeout). وإعدادات الكاميرا اتنقلت لمساحة بيانات التطبيق لأن بيت المالك مرفوض حتى للروت (Smack).",
                 "✔ 8.9.294:  إشعارات الكاميرا: الخدمة بقت تحتفظ بالإعدادات في الذاكرة فبتبدأ الاستماع حتى لو الكتابة على القرص فشلت، والكتابة والقراءة بقوا على قناة الروت.",
                 "✔ 8.9.293:  إشعارات الكاميرا: مهل التنفيذ بقت ٣٠ و٤٥ ثانية (الشاشة بطيئة)، وإعادة محاولة للقراءات، وتمييز «مفيش رد في المهلة» عن «رد بفشل»، وفحص البورت 8931 محليًا كدليل أخير.",
                 "✔ 8.9.292:  إشعارات الكاميرا: الملف بيتكتب بـnode مباشرة والتشغيل بـ/usr/bin/node (الشاشة مفيهاش base64 ولا grep)، والتشخيص بقى يعرض حالة الملف وعدد العمليات صح.",
@@ -37029,6 +37030,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.295:  camera notifications: the receiver answers the phone 200 at once and draws the card in the background (drawing takes 20-30 s here, so the phone used to report a timeout). The camera settings moved into the app's own data area, because the owner's home is refused even to root (Smack).",
                 "✔ 8.9.294:  camera notifications: the service keeps its settings in memory and starts listening even when writing to the disk fails, and reading and writing go through the root channel.",
                 "✔ 8.9.293:  camera notifications: run limits are now 30 and 45 seconds (the screen is slow), reads are retried, a timeout is told apart from a failed reply, and port 8931 is checked locally as the last proof.",
                 "✔ 8.9.292:  camera notifications: the file is written by node itself and started with /usr/bin/node (the screen has no base64 and no grep), and the diagnosis now shows the file state and the process count correctly.",
@@ -44589,7 +44591,7 @@ window.APL_DEVICES = [
     function writeCfgDirect(json) {
         var enc = b64(String(json));
         if (!enc) return Promise.resolve("");
-        var js = "var fs=require('fs');var d='/opt/usr/home/owner/APL';try{fs.mkdirSync(d,{recursive:true});}catch(e){}" +
+        var js = "var fs=require('fs');var d='/opt/usr/apps/APLMusalla/data';try{fs.mkdirSync(d,{recursive:true});}catch(e){}" +
                  "fs.writeFileSync(d+'/ezviz.json',Buffer.from('" + enc + "','base64'));" +
                  "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
         var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
@@ -44604,7 +44606,7 @@ window.APL_DEVICES = [
 
     /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
     function cfgState() {
-        var js = "var fs=require('fs');var p='/opt/usr/home/owner/APL/ezviz.json';" +
+        var js = "var fs=require('fs');var p='/opt/usr/apps/APLMusalla/data/ezviz.json';" +
                  "try{var st=fs.statSync(p);var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);" +
                  "console.log('EZ_CFG=1 size='+st.size+' uid='+st.uid+' gid='+st.gid+' enabled='+(j.enabled?1:0)+' port='+(j.port||0)+' head='+t.slice(0,60).replace(/\\s+/g,' '));" +
                  "}catch(e){console.log('EZ_CFG=0 '+e.message);}";
@@ -44749,7 +44751,7 @@ window.APL_DEVICES = [
        raw error are only worth showing when the service refused the card. */
     var QUIET = { EZ_TITLE_LEN: 1, EZ_MSG_LEN: 1, EZ_ROUTE: 1, EZ_ERROR: 1, EZ_WAIT: 1, EZ_TRY: 1, EZ_SCRIPT: 1, EZ_BUNDLE_SMACK: 1, EZ_PKG: 1, EZ_APP: 1, EZ_HIDE: 1, EZ_SOUND: 1, EZ_VIB: 1 };
     /* ---- the feature's own settings: the launcher writes them for the bridge ---- */
-    var CFG_PATH = "/opt/usr/home/owner/APL/ezviz.json";
+    var CFG_PATH = "/opt/usr/apps/APLMusalla/data/ezviz.json";
     var lastCfgJson = "";
 
     function prefBool(k) { return !!sys.pref(k); }
@@ -44794,7 +44796,7 @@ window.APL_DEVICES = [
                 })
             : Promise.reject(new Error("no bridge"));
         return viaPort.catch(function () {
-            var script = "d=/opt/usr/home/owner/APL; mkdir -p $d 2>/dev/null; " +
+            var script = "d=/opt/usr/apps/APLMusalla/data; mkdir -p $d 2>/dev/null; " +
                          "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK";
             return run(script).then(function (out) {
                 if (out.indexOf("EZ_CFG_OK") < 0) throw new Error(out.slice(0, 200) || "config not written");
@@ -44806,7 +44808,7 @@ window.APL_DEVICES = [
     /* The phone can ask the screen to show its pairing numbers: the bridge writes one small
        file, this reads it, opens the pairing window and shows the code. The file is deleted as
        soon as it is used, so one ask shows one window. */
-    var PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";
+    var PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";
     var lastPairAsk = "";
     function checkPairAsk() {
         var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null";
@@ -45025,14 +45027,14 @@ window.APL_DEVICES = [
     function pageStart() {
         var port = prefNum("ezvizPort", 8931);
         var roots = ROOTS.join(",");
-        var cfgPath = "/opt/usr/home/owner/APL/ezviz.json";
+        var cfgPath = "/opt/usr/apps/APLMusalla/data/ezviz.json";
         var script = "d=" + PAGE_DIR + "; mkdir -p $d 2>/dev/null; " +
             "P=$(command -v python3 || command -v python) ; " +
             "if [ -z \"$P\" ]; then echo EZ_PAGE_NO_PYTHON; exit 0; fi; " +
             "for r in " + ROOTS.join(" ") + "; do " +
             "  s=$r/background/ez-page-receiver.py; [ -r $s ] || continue; " +
             "  $P $s --port " + port + " --cfg " + cfgPath + " --tokens " + PAGE_DIR + "/tokens.json " +
-            "     --pair-request /opt/usr/home/owner/APL/ezviz-pair-request --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
+            "     --pair-request /opt/usr/apps/APLMusalla/data/ezviz-pair-request --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
             "  echo EZ_PAGE_STARTED=$!; exit 0; done; echo EZ_PAGE_NO_SCRIPT";
         pageStartedAt = Date.now();
         return run(script, 9000).then(function (out) {
@@ -45056,8 +45058,8 @@ window.APL_DEVICES = [
             "N=$(command -v node); if [ -z \"$N\" ]; then echo EZ_NO_NODE; exit 0; fi; " +
             "for r in " + ROOTS.join(" ") + "; do " +
             "  s=$r/background/ez-receiver-node.js; [ -r $s ] || continue; " +
-            "  $N $s --service $r/bridge/service.js --cfg /opt/usr/home/owner/APL/ezviz.json " +
-            "     --tokens " + ROOT_DIR + "/tokens.json --pair-request /opt/usr/home/owner/APL/ezviz-pair-request " +
+            "  $N $s --service $r/bridge/service.js --cfg /opt/usr/apps/APLMusalla/data/ezviz.json " +
+            "     --tokens " + ROOT_DIR + "/tokens.json --pair-request /opt/usr/apps/APLMusalla/data/ezviz-pair-request " +
             "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
             "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
         rootStartedAt = Date.now();

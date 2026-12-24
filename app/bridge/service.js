@@ -873,20 +873,25 @@ function openPorts() {
    never logged: only counts and the last result are kept, for the settings screen.
 
    The config file is written by the launcher as root
-   (/opt/usr/home/owner/APL/ezviz.json): enabled, port, hide, cooldown, image,
+   (/opt/usr/apps/APLMusalla/data/ezviz.json): enabled, port, hide, cooldown, image,
    code, codeExp. It is re-read every 15 s, so switching the feature on or off in
    the launcher takes effect without restarting the service.
    ============================================================================ */
 var crypto = require("crypto");
-var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";
+var EZ_CFG = "/opt/usr/apps/APLMusalla/data/ezviz.json";
 var EZ_TOKENS = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";
 var EZ_IMG = "/tmp/apl-ez-cam.jpg";
-var EZ_PAIR_REQ = "/opt/usr/home/owner/APL/ezviz-pair-request";
+var EZ_PAIR_REQ = "/opt/usr/apps/APLMusalla/data/ezviz-pair-request";
+/* The settings used to live in the owner's home (/opt/usr/home/owner/APL). That directory is
+   refused with EACCES even to root on this screen - SMACK decides on the label, not on the uid -
+   so the settings now sit next to the tokens, inside the app's own data area. The old file is
+   only read, once, for migration. */
+var EZ_CFG_OLD = "/opt/usr/home/owner/APL/ezviz.json";
 var EZ_MAX_BODY = 262144;                 // 256 KB: a 60 KB picture plus room for the text
 var ezServer = null, ezCfg = null, ezPort = 0, ezTimer = null;
-/* Settings handed over by the launcher. The service runs as an ordinary user and cannot write
-   /opt/usr/home/owner/APL (his 8.9.293 log: EACCES on ezviz.json), so what arrives over the
-   message port is kept here and used as it is; the file is only a fallback. */
+/* Settings handed over by the launcher. Even root is refused a write in the owner's home on this
+   screen (his 8.9.293 log: EACCES on ezviz.json), so what arrives over the message port is kept
+   here and used as it is; the file is only a fallback. */
 var ezMemCfg = null;
 var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0;
 var ezLastResult = { at: 0, ok: false, note: "" };
@@ -900,7 +905,9 @@ function ezNote(ok, note) {
     } catch (e) {}
 }
 function ezReadCfg() {
-    try { return JSON.parse(fs.readFileSync(EZ_CFG, "utf8")); } catch (e) { return null; }
+    try { return JSON.parse(fs.readFileSync(EZ_CFG, "utf8")); } catch (e) {}
+    try { return JSON.parse(fs.readFileSync(EZ_CFG_OLD, "utf8")); } catch (e2) {}
+    return null;
 }
 /* The launcher hands its settings over the message port: written here, then the tick runs at
    once. Before this, turning the switch on needed /exec to write the file, so a screen where
@@ -1087,8 +1094,13 @@ function ezHandle(req, res) {
         ezLast = now;
         ezCount++;
         ezSuppressed = 0;
+        /* Answer first, draw after: on this screen the card takes twenty to thirty seconds (the
+           D-Bus call goes through the root daemon), and a phone that waits for it gives up with
+           "timeout" although the card is on its way. The reply says the request was taken; the
+           result of the drawing is kept for the status screen and the error log. */
+        ezReply(res, 200, { ok: true, accepted: true });
         ezPost(camera, text + extra, icon, cfg2.hide, function (ok) {
-            ezReply(res, 200, { ok: ok });
+            if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
         });
     });
     req.on("error", function () {});
