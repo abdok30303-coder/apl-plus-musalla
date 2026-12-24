@@ -25860,7 +25860,25 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                         if (!nx || Math.abs(t2.yy - me2.yy) < Math.abs(nx.yy - me2.yy) || (Math.abs(t2.yy - me2.yy) === Math.abs(nx.yy - me2.yy) && t2.ry < nx.ry)) nx = t2;   /* same height wins, then the upper tile */
                     }
                 }
-                if (nx) { nav.focus(nx.i); if (APL.sound) APL.sound.tick(); }
+                if (nx) { nav.focus(nx.i); if (APL.sound) APL.sound.tick(); return true; }
+                /* v8.9.281: at the row's end the arrow wraps to the far end of the SAME row (it used to stop dead
+                   there, so the last column of every row was a wall). Still one visible row: it never jumps to
+                   another row, and the far column's tile nearest in height wins, exactly like the step above. */
+                var farX = null;
+                for (h = 0; h < rows[cur].t.length; h++) {
+                    t2 = rows[cur].t[h];
+                    if (t2.i === nav.index) continue;
+                    if (farX === null || (dir < 0 ? t2.x > farX : t2.x < farX)) farX = t2.x;
+                }
+                var far = null;
+                if (farX !== null) {
+                    for (h = 0; h < rows[cur].t.length; h++) {
+                        t2 = rows[cur].t[h];
+                        if (t2.i === nav.index || Math.abs(t2.x - farX) > 6) continue;
+                        if (!far || Math.abs(t2.yy - me2.yy) < Math.abs(far.yy - me2.yy)) far = t2;
+                    }
+                }
+                if (far) { nav.focus(far.i); if (APL.sound) APL.sound.tick(); }
                 else if (APL.sound && APL.sound.edge) APL.sound.edge();
                 return true;
             }
@@ -26465,6 +26483,11 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
     function open() {
         if (!root) buildDom();
         mode = "main";
+        /* v8.9.281: opening the page always starts on the FIRST tile of the FIRST row. focusIndex is a module
+           variable that outlives a close, so before this the page reopened on whatever tile was focused last
+           (usually the occasions strip at the bottom) and the remote had nowhere to go from there. Callers that
+           want another place (openWeather / openHekam / openRiyad) set their mode right after this call. */
+        focusIndex = 0;
         openFlag = true;
         if (bodyEl) bodyEl.scrollTop = 0;
         render();
@@ -36629,6 +36652,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.279:  صفحة الصلاة والقرآن بتفتح على أول مربع في أول صف، ويمين/شمال بيلفّوا جوه نفس الصف بدل ما يقفوا عند آخره.",
                 "✔ 8.9.278:  كارت الحكمة رجع له زجاجه وحوافه وحشوه (كان في شرطة مائلة زيادة في اسم الكلاس فالقاعدة كلها كانت بتترمي)، واختبار جديد بيمنع تكرار الغلطة.",
                 "✔ 8.9.277:  إصلاح تحديث اللانشر من جوه التطبيق (ERR_FILE_NOT_FOUND): العلامة القديمة بتتمسح قبل التبديل، والرجوع التلقائي مش بيلمس المجلد إلا لو معاه نسخة كاملة، وزرار «حمّل يدوي» في رسالة الفشل.",
                 "✔ 8.9.276:  كارت الحكمة رجع للمقاس الأصلي بالحرف (خط ٢٤px، عرض ٤٤٠–١١٠٠، بدون ارتفاع ثابت)، والخط مابينزلش عن ٢٤px — الحكمة الطويلة بتتبدل بأقصر، وسطر المصدر اتشال.",
@@ -36831,6 +36855,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.279:  the prayer page opens on the first tile of the first row, and left/right wrap inside the same row instead of stopping at its end.",
                 "✔ 8.9.278:  the wisdom card has its glass, border, radius and padding back (an escaped class name made the browser drop the whole rule), and a new test refuses that mistake anywhere.",
                 "✔ 8.9.277:  the in-app updater fix (ERR_FILE_NOT_FOUND): the old boot flag is cleared before a swap, the automatic rollback never touches the folder without a complete old tree in hand, and a failed install offers a manual download.",
                 "✔ 8.9.276:  the wisdom card is back to its original size exactly (24px type, 440-1100 width, no fixed height); the type never goes under 24px - a long wisdom is swapped for a shorter one - and the source line is gone.",

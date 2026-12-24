@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.279:  صفحة الصلاة والقرآن بتفتح على أول مربع في أول صف، ويمين/شمال بيلفّوا جوه نفس الصف بدل ما يقفوا عند آخره.",
                 "✔ 8.9.278:  كارت الحكمة رجع له زجاجه وحوافه وحشوه (كان في شرطة مائلة زيادة في اسم الكلاس فالقاعدة كلها كانت بتترمي)، واختبار جديد بيمنع تكرار الغلطة.",
                 "✔ 8.9.277:  إصلاح تحديث اللانشر من جوه التطبيق (ERR_FILE_NOT_FOUND): العلامة القديمة بتتمسح قبل التبديل، والرجوع التلقائي مش بيلمس المجلد إلا لو معاه نسخة كاملة، وزرار «حمّل يدوي» في رسالة الفشل.",
                 "✔ 8.9.276:  كارت الحكمة رجع للمقاس الأصلي بالحرف (خط ٢٤px، عرض ٤٤٠–١١٠٠، بدون ارتفاع ثابت)، والخط مابينزلش عن ٢٤px — الحكمة الطويلة بتتبدل بأقصر، وسطر المصدر اتشال.",
@@ -309,6 +310,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.279:  the prayer page opens on the first tile of the first row, and left/right wrap inside the same row instead of stopping at its end.",
                 "✔ 8.9.278:  the wisdom card has its glass, border, radius and padding back (an escaped class name made the browser drop the whole rule), and a new test refuses that mistake anywhere.",
                 "✔ 8.9.277:  the in-app updater fix (ERR_FILE_NOT_FOUND): the old boot flag is cleared before a swap, the automatic rollback never touches the folder without a complete old tree in hand, and a failed install offers a manual download.",
                 "✔ 8.9.276:  the wisdom card is back to its original size exactly (24px type, 440-1100 width, no fixed height); the type never goes under 24px - a long wisdom is swapped for a shorter one - and the source line is gone.",
