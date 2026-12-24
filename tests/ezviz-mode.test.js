@@ -162,6 +162,29 @@ function tick() { return new Promise(function (ok) { setTimeout(ok, 30); }); }
     check("the ladder finds the decoder this screen has", found && found.kind === "busybox", JSON.stringify(found));
     check("and keeps what it found", /uid=0/.test(String(found && found.out)), String(found && found.out));
 
+    /* the last mile: the bridge answers but has no settings file, so the launcher writes it
+       through node and runs the receiver as a process */
+    var ran = [];
+    var mile = load({
+        bridge: function (method, path) {
+            if (path === "/ez-config") return Promise.resolve({ status: 200, body: JSON.stringify({ ok: true }) });
+            return Promise.resolve({ status: 200, body: JSON.stringify({ ezviz: { running: false, port: 0, enabled: true, cfgPresent: false, why: "no settings file" } }) });
+        },
+        vetroPost: function (path, body) {
+            var cmd = String((body && body.cmd) || "");
+            ran.push(plain(cmd));
+            if (/ez-receiver-node\.js/.test(plain(cmd))) return Promise.resolve({ output: "EZ_ROOT_STARTED=555" });
+            return Promise.resolve({ output: "EZ_CFG_WROTE=true" });
+        }
+    });
+    /* the two pieces ensureReceiver uses in that case, called directly: the wait inside
+       ensureReceiver is a real timer, and this loader keeps timers inert */
+    var wroteCfg = await mile.APL.ezviz.writeCfgDirect(JSON.stringify({ enabled: true, port: 8931 }));
+    check("the settings file is written through node", /EZ_CFG_WROTE/.test(String(wroteCfg)) && ran.some(function (c) { return /writeFileSync/.test(c) && /ezviz\.json/.test(c); }), ran.join(" | ").slice(0, 300));
+    var startedByMile = await mile.APL.ezviz.startRoot();
+    check("and the receiver starts as a process", startedByMile === true, String(startedByMile));
+    check("it runs ez-receiver-node.js", ran.some(function (c) { return /ez-receiver-node\.js/.test(c); }), ran.join(" | ").slice(0, 300));
+
     console.log((fail ? "FAIL " : "") + "ezviz-mode: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);
 })();

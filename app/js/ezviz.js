@@ -158,6 +158,26 @@
     }
 
     /* The one way this screen carries a script, or "" when none of them does. */
+    /* Writes the settings file without any decoder on the box: node is there on this screen
+       (/usr/bin/node), and node can decode base64 and write a file by itself. */
+    function writeCfgDirect(json) {
+        var enc = b64(String(json));
+        if (!enc) return Promise.resolve("");
+        var js = "var fs=require('fs');var d='/opt/usr/home/owner/APL';try{fs.mkdirSync(d,{recursive:true});}catch(e){}" +
+                 "fs.writeFileSync(d+'/ezviz.json',Buffer.from('" + enc + "','base64'));" +
+                 "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
+        var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
+        return tryTransport(transport || "direct", script, 15000);
+    }
+
+    /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
+    function cfgState() {
+        var js = "var fs=require('fs');var p='/opt/usr/home/owner/APL/ezviz.json';" +
+                 "try{var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);console.log('EZ_CFG=1 enabled='+(j.enabled?1:0)+' port='+(j.port||0));}catch(e){console.log('EZ_CFG=0 '+e.message);}";
+        var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
+        return tryTransport(transport || "direct", script, 15000);
+    }
+
     function findTransport() {
         var probe = "echo EZ_T=ok; id";
         var kinds = ["b64", "busybox", "openssl", "direct"];
@@ -616,7 +636,11 @@
             "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
             "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
         rootStartedAt = Date.now();
-        return rootExec(script, 12000).then(function (direct) {
+        /* The bridge said "no settings file": write it through node first, so the receiver this
+           process starts has something to read. */
+        return writeCfgDirect(JSON.stringify(settings())).then(function () {
+            return rootExec(script, 12000);
+        }).then(function (direct) {
             if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
             return run(script, 9000);
         }).then(function (out) {
@@ -676,7 +700,14 @@
                     return status();
                 }).then(function (st2) {
                     if (st2 && st2.answered && st2.ezviz && st2.ezviz.running) { receiverMode = "service"; return true; }
-                    return receiverProbe().then(startAnother);
+                    /* Still not listening: write the file ourselves and run the receiver as a
+                       process. The service may have no write access to that folder. */
+                    return writeCfgDirect(JSON.stringify(settings())).then(function () {
+                        return startRoot();
+                    }).then(function (okRoot) {
+                        if (okRoot) { receiverMode = "root"; return true; }
+                        return receiverProbe().then(startAnother);
+                    });
                 });
             }
             return receiverProbe().then(startAnother);
@@ -848,10 +879,16 @@
             lastStateText = lastStateText || txt;
             /* Is the service process still there? A service that starts and dies looks exactly
                like one that never started from the outside. */
-            return rootExec("ps -ef 2>/dev/null | grep '[b]ridge/service.js' | wc -l", 10000).then(function (n) {
-                var c = String(n || "").replace(/[^0-9]/g, "");
-                add(ar ? "عملية الخدمة" : "Service process", c === "" ? (ar ? "مفيش رد" : "no answer") : c);
-            }, function () { add(ar ? "عملية الخدمة" : "Service process", ar ? "مفيش رد" : "no answer"); });
+            return cfgState().then(function (cfgLine) {
+                add(ar ? "ملف الإعدادات" : "Settings file", cfgLine || (ar ? "مفيش رد" : "no answer"));
+                return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 12000);
+            }).then(function (ps) {
+                var text = String(ps || "");
+                if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return; }
+                /* grep may not be on the box, so the lines are counted here, not in a pipe. */
+                var lines = text.split("\n").filter(function (l) { return /service\.js|ez-receiver-node/.test(l); });
+                add(ar ? "عمليات" : "Processes", lines.length ? lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")" : (ar ? "صفر" : "none"));
+            }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); });
         }).then(function () {
             show();
         }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
@@ -860,6 +897,6 @@
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
-                  channelTest: channelTest, findTransport: findTransport, rawVetro: rawVetro,
+                  channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; } };
 })(window);

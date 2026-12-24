@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.292:  إشعارات الكاميرا: الملف بيتكتب بـnode مباشرة والتشغيل بـ/usr/bin/node (الشاشة مفيهاش base64 ولا grep)، والتشخيص بقى يعرض حالة الملف وعدد العمليات صح.",
                 "✔ 8.9.291:  إشعارات الكاميرا: الشاشة مفيهاش base64، فبقى بيجرّب أربع طرق نقل للأمر ويحتفظ باللي تنجح — و«اختبار قناة الروت» بيعرض الرد الخام وحالة الاقتران. واتصلح كسر صياغة في ملف الإعدادات كان بيوقف تحميله.",
                 "✔ 8.9.288:  إشعارات الكاميرا: كل المسارات بقت على قناة الروت المباشرة بدل الجسر (فحص الأدوات وتشغيل المستقبِل)، وسطر تشخيص جديد «عملية الخدمة» بيوري هل العملية شغالة على الشاشة.",
                 "✔ 8.9.287:  إشعارات الكاميرا: فحص «الخدمة مثبتة» بقى صح، وفحص أدوات الشاشة بيروح على الجسر بمهلة ١٢ ثانية، والمستقبِل بياخد إعداداته من الجسر ويعيد الفحص — و«ردّ من غير مستقبِل» بقى يقول السبب.",
@@ -37026,6 +37027,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.292:  camera notifications: the file is written by node itself and started with /usr/bin/node (the screen has no base64 and no grep), and the diagnosis now shows the file state and the process count correctly.",
                 "✔ 8.9.291:  camera notifications: the screen has no base64, so every command now tries four ways of carrying it and keeps the one that works - and the root-channel test shows each raw reply and the pairing state. A syntax break in the settings module that stopped it loading is fixed too.",
                 "✔ 8.9.288:  camera notifications: every path now goes through the direct root channel instead of the bridge (tools check and starting the receiver), and a new 'service process' diagnostic line shows whether the process is running on the screen.",
                 "✔ 8.9.287:  camera notifications: the 'service installed' check reads the app list correctly, the screen-tools check goes through the bridge with a 12-second limit, the receiver takes its settings from the bridge and re-checks, and a reply with no receiver now says why.",
@@ -44568,6 +44570,26 @@ window.APL_DEVICES = [
     }
 
     /* The one way this screen carries a script, or "" when none of them does. */
+    /* Writes the settings file without any decoder on the box: node is there on this screen
+       (/usr/bin/node), and node can decode base64 and write a file by itself. */
+    function writeCfgDirect(json) {
+        var enc = b64(String(json));
+        if (!enc) return Promise.resolve("");
+        var js = "var fs=require('fs');var d='/opt/usr/home/owner/APL';try{fs.mkdirSync(d,{recursive:true});}catch(e){}" +
+                 "fs.writeFileSync(d+'/ezviz.json',Buffer.from('" + enc + "','base64'));" +
+                 "console.log('EZ_CFG_WROTE='+fs.existsSync(d+'/ezviz.json'));";
+        var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
+        return tryTransport(transport || "direct", script, 15000);
+    }
+
+    /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
+    function cfgState() {
+        var js = "var fs=require('fs');var p='/opt/usr/home/owner/APL/ezviz.json';" +
+                 "try{var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);console.log('EZ_CFG=1 enabled='+(j.enabled?1:0)+' port='+(j.port||0));}catch(e){console.log('EZ_CFG=0 '+e.message);}";
+        var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
+        return tryTransport(transport || "direct", script, 15000);
+    }
+
     function findTransport() {
         var probe = "echo EZ_T=ok; id";
         var kinds = ["b64", "busybox", "openssl", "direct"];
@@ -45026,7 +45048,11 @@ window.APL_DEVICES = [
             "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
             "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
         rootStartedAt = Date.now();
-        return rootExec(script, 12000).then(function (direct) {
+        /* The bridge said "no settings file": write it through node first, so the receiver this
+           process starts has something to read. */
+        return writeCfgDirect(JSON.stringify(settings())).then(function () {
+            return rootExec(script, 12000);
+        }).then(function (direct) {
             if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
             return run(script, 9000);
         }).then(function (out) {
@@ -45086,7 +45112,14 @@ window.APL_DEVICES = [
                     return status();
                 }).then(function (st2) {
                     if (st2 && st2.answered && st2.ezviz && st2.ezviz.running) { receiverMode = "service"; return true; }
-                    return receiverProbe().then(startAnother);
+                    /* Still not listening: write the file ourselves and run the receiver as a
+                       process. The service may have no write access to that folder. */
+                    return writeCfgDirect(JSON.stringify(settings())).then(function () {
+                        return startRoot();
+                    }).then(function (okRoot) {
+                        if (okRoot) { receiverMode = "root"; return true; }
+                        return receiverProbe().then(startAnother);
+                    });
                 });
             }
             return receiverProbe().then(startAnother);
@@ -45258,10 +45291,16 @@ window.APL_DEVICES = [
             lastStateText = lastStateText || txt;
             /* Is the service process still there? A service that starts and dies looks exactly
                like one that never started from the outside. */
-            return rootExec("ps -ef 2>/dev/null | grep '[b]ridge/service.js' | wc -l", 10000).then(function (n) {
-                var c = String(n || "").replace(/[^0-9]/g, "");
-                add(ar ? "عملية الخدمة" : "Service process", c === "" ? (ar ? "مفيش رد" : "no answer") : c);
-            }, function () { add(ar ? "عملية الخدمة" : "Service process", ar ? "مفيش رد" : "no answer"); });
+            return cfgState().then(function (cfgLine) {
+                add(ar ? "ملف الإعدادات" : "Settings file", cfgLine || (ar ? "مفيش رد" : "no answer"));
+                return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 12000);
+            }).then(function (ps) {
+                var text = String(ps || "");
+                if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return; }
+                /* grep may not be on the box, so the lines are counted here, not in a pipe. */
+                var lines = text.split("\n").filter(function (l) { return /service\.js|ez-receiver-node/.test(l); });
+                add(ar ? "عمليات" : "Processes", lines.length ? lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")" : (ar ? "صفر" : "none"));
+            }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); });
         }).then(function () {
             show();
         }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
@@ -45270,7 +45309,7 @@ window.APL_DEVICES = [
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
                   receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
-                  channelTest: channelTest, findTransport: findTransport, rawVetro: rawVetro,
+                  channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
                   stateText: function () { return lastStateText; } };
 })(window);
 
