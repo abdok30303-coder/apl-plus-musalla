@@ -37197,6 +37197,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.284: (LG) مزامنة مع سامسونج 8.9.283 — إصلاح فوكس صفحة «الصلاة والقرآن» بقى في سامسونج كمان: الصفحة بتفتح على أول عنصر في أول صف، واليمين/الشمال بيلفّوا على الصف بدل ما يقفوا عند آخره، والفوق/التحت بيغيّروا الصف.",
                 "✔ 8.9.281: (LG) فوكس صفحة «الصلاة والقرآن»: بتفتح على أول عنصر في أول صف (قبل كده كانت بتفتح على آخر مكان وقفت فيه — غالبًا كارت المناسبات تحت — فمفيش حاجة تحت منه)، واليمين/الشمال بقوا يلفّوا على الصف بدل ما يقفوا عند آخره، والفوق/التحت بيغيّروا الصف.",
                 "✔ 8.9.280: (LG) مزامنة مع سامسونج 8.9.278 — إصلاح قاعدة كارت الحكمة في CSS (كانت مكتوبة بشرطة مائلة قبل النقطة، فالمتصفح كان بيرمي القاعدة كلها: بلا زجاج وبلا حدود وبلا حواف وبلا مكان ثابت وبلا حشو)، ومعاه اختبار جديد يرفض أي سيلكتور فيه شرطة مائلة قبل النقطة في أي ملف CSS.",
                 "✔ 8.9.279: (LG) إصلاح كارت الحكمة على الرئيسية: قاعدة الكارت الأساسية في CSS (الزجاج والحدود والحواف والمكان الثابت والحشو والعرض التلقائي 440→1100) كانت مكتوبة بشرطة مائلة قبل النقطة، فالمتصفح كان بيتجاهلها — الكارت كان بيطلع نص سايب على الخلفية ملزوق في حرف الشاشة. اتصلحت، والكارت بقى زجاج مستدير في مكانه الصح: 40px من فوق و66px من اليمين، والخط 24px × مقاس المستخدم.",
@@ -37411,6 +37412,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.284: (LG) synced with Samsung 8.9.283 - the prayer page focus fix is on Samsung too now: the page opens on the first tile of the first row, left/right wrap around the row instead of stopping at its end, and up/down still change rows.",
                 "✔ 8.9.281: (LG) the prayer page focus: it opens on the first tile of the first row (before it reopened on whatever tile was focused last - usually the occasions strip at the bottom, with nothing below it), and left/right now wrap around the row instead of stopping at its end; up/down still change rows.",
                 "✔ 8.9.280: (LG) synced with Samsung 8.9.278 - the wisdom card's CSS rule is written as a real selector again (it had a stray backslash before the dot, so the browser dropped the whole rule: no glass, no border, no corners, no fixed place, no padding), and a new test refuses any escaped selector in any stylesheet.",
                 "✔ 8.9.279: (LG) fixed the wisdom card on the Home Screen: its base CSS rule (the glass, the border, the corners, the fixed place, the padding and the auto width 440-1100) was written with a stray backslash before the dot, so the browser ignored it and the card came out as bare text stuck to the screen edge. With the backslash gone the card is a rounded glass box in its right place (40px from the top, 66px from the right), at 24px times the owner scale.",
