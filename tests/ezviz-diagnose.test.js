@@ -43,7 +43,7 @@ function load(opts) {
             systeminfo: { getPropertyValue: function (name, ok) { ok({ ipAddress: "192.168.1.20" }); } },
             ApplicationControl: function (op) { this.operation = op; },
             application: {
-                getAppsInfo: function () { return opts.apps; },
+                getAppsInfo: function (ok) { if (ok) ok(opts.apps || []); return opts.apps; },
                 launchAppControl: function (ctl, id, ok, err) { opts.launch(ok, err); }
             },
             messageport: {
@@ -77,7 +77,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
     check("it says the service is installed", /Service installed: yes/.test(msg), msg);
     check("it says the launch worked", /Service launch: ok/.test(msg), msg);
     check("it says both ports opened", /Port: trusted: ok · plain: ok/.test(msg), msg);
-    check("it says the receiver is on its port", /Answer: receiver on port 8931/.test(msg), msg);
+    check("it says the receiver is on its port", /Answer: receiver listening on port 8931/.test(msg), msg);
     check("it lists what the screen can run", /Screen tools: python3=\/usr\/bin\/python3/.test(msg), msg);
 
     /* the service is not there at all */

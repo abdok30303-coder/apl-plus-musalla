@@ -1212,9 +1212,13 @@ function ezTick() {
     if (!ezServer) ezStart(port);
 }
 function ezStatus() {
+    /* `why` answers the one question the owner's screen asks when the receiver is silent:
+       the feature is off, the settings file is not there, or the listener itself failed. */
+    var why = ezServer ? "" : (!ezCfg ? "no settings file" : (!ezCfg.enabled ? "the feature is off" : "the listener did not start"));
     return {
         running: !!ezServer, port: ezPort,
         enabled: !!(ezCfg && ezCfg.enabled),
+        cfgPresent: !!ezCfg, why: why,
         paired: ezReadTokens().length,
         count: ezCount, last: ezLastResult
     };

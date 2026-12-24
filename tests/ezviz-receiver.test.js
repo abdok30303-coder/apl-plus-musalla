@@ -39,8 +39,8 @@ var ctx = {
     }
 };
 ctx.global = ctx;
-vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;", ctx);
-var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp };
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;", ctx);
+var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg };
 
 var PORT = 18831 + Math.floor(Math.random() * 200);
 var code = "123456";
@@ -173,6 +173,20 @@ function signed(token, body, ts, nonce) {
     api.ezTick();
     await new Promise(r => setTimeout(r, 200));
     check("the listener stops when the setting is off", api.ezStatus().running === false, JSON.stringify(api.ezStatus()));
+
+    /* The launcher's own route: the settings arrive over the bridge's message port, the bridge
+       writes the file and runs the tick on the same call. Where /exec is refused this is the
+       only way the receiver can ever start, so it is checked on its own. */
+    var PORT2 = PORT + 40;
+    var wrote = api.ezWriteCfg({ enabled: true, port: PORT2, hide: 8, cooldown: 20, image: false });
+    check("the bridge writes the settings file itself", wrote === true, String(wrote));
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 300));
+    check("the listener starts on the same call, without waiting for a tick", api.ezStatus().running === true && api.ezStatus().port === PORT2, JSON.stringify(api.ezStatus()));
+    var onDisk = "";
+    try { onDisk = fs.readFileSync(path.join(dir, "ezviz.json"), "utf8"); } catch (e) { onDisk = ""; }
+    check("the file on disk is the new setting", onDisk.indexOf(String(PORT2)) > 0, onDisk);
+    check("the bridge answers that route", /basePath === "\/ez-config"/.test(SRC) && /ezWriteCfg\(parsed\)/.test(SRC), "no /ez-config handler in service.js");
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");

@@ -36817,6 +36817,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.287:  إشعارات الكاميرا: فحص «الخدمة مثبتة» بقى صح، وفحص أدوات الشاشة بيروح على الجسر بمهلة ١٢ ثانية، والمستقبِل بياخد إعداداته من الجسر ويعيد الفحص — و«ردّ من غير مستقبِل» بقى يقول السبب.",
                 "✔ 8.9.286:  إشعارات كاميرات EZVIZ بقت بتشتغل: المستقبِل بيبدأ بالخدمة، ولو مش قادرة بـnode بالروت، ولو مش قادر جوه الصفحة. وضفنا صف «تشخيص الجسر» اللي بيقول الخدمة مثبتة ولا لأ والبورت والأدوات والرد.",
                 "✔ 8.9.285:  إشعارات كاميرات EZVIZ (كارت صغير فوق أي تطبيق، شبكة البيت فقط، معطّل افتراضيًا) — والمستقبِل بقى يسمع على شبكة البيت بدل 127.0.0.1. وكارت الحكمة مابيكبرش والخط مابينزلش عن ٢٤px. و«٩:٠٠ م» في المهام بقت ٢١:٠٠ مش ٩ الصبح.",
                 "✔ 8.9.283:  نفس إصلاحات 8.9.276–8.9.279 برقم أعلى: كارت الحكمة بمقاسه الأصلي وزجاجه، الخط مابينزلش عن ٢٤px، تحديث اللانشر من جوه التطبيق، وفتح صفحة الصلاة على أول مربع.",
@@ -37023,6 +37024,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.287:  camera notifications: the "service installed" check reads the app list correctly, the screen-tools check goes through the bridge with a 12-second limit, the receiver takes its settings from the bridge and re-checks, and a reply with no receiver now says why.",
                 "✔ 8.9.286:  EZVIZ camera notifications actually start now: the receiver comes up as the service, then as a root node process, then inside the page. A new "Bridge diagnosis" row says whether the service is installed, the port, the tools, and whether the bridge answers.",
                 "✔ 8.9.285:  EZVIZ camera notifications (a small card over any app, home network only, off by default) - and the receiver now listens on the home network instead of 127.0.0.1. The wisdom card never widens and its type never goes under 24px. "9:00 pm" in tasks now reads 21:00, not 9 in the morning.",
                 "✔ 8.9.283:  the same fixes as 8.9.276-8.9.279 under a higher number: the wisdom card at its original size with its glass, the type never under 24px, the in-app updater fix, and the prayer page opening on the first tile.",
@@ -44514,6 +44516,7 @@ window.APL_DEVICES = [
                     if (j && typeof j.output === "string") raw = j.output;
                     else if (j && typeof j.result === "string") raw = j.result;
                     else if (j && typeof j.stdout === "string") raw = j.stdout;
+                    else if (j && typeof j === "object") raw = "";   /* an answer that is not an exec result */
                 } catch (e) {}
                 return String(raw).replace(/\\r/g, "").replace(/\\n/g, "\n");
             }, function () { return ""; });
@@ -44656,9 +44659,9 @@ window.APL_DEVICES = [
     }
 
     /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
-    function apply() {
+    function apply(force) {
         var cfg = settings(), json = JSON.stringify(cfg);
-        if (json === lastCfgJson) return Promise.resolve(false);
+        if (!force && json === lastCfgJson) return Promise.resolve(false);
         /* The bridge writes the file and starts the listener on the same call, so turning the
            switch on needs no shell and no restart. The shell route stays for a bridge that is
            not there yet. */
@@ -44987,15 +44990,30 @@ window.APL_DEVICES = [
         }
         return status().then(function (st) {
             if (st && st.answered && st.ezviz && st.ezviz.running) { receiverMode = "service"; return true; }
-            return receiverProbe().then(function (mode) {
-                if (mode) { receiverMode = mode; return true; }
-                if (Date.now() - rootStartedAt < 60000 && Date.now() - pageStartedAt < 60000) return false;
-                return startRoot().then(function (okRoot) {
-                    if (okRoot) { receiverMode = "root"; return true; }
-                    return pageStart().then(function (okPage) { receiverMode = okPage ? "page" : ""; return okPage; });
+            if (st && st.answered) {
+                /* The bridge is there but not listening: hand it the settings again and give the
+                   tick a moment. This is the one case where the service can be started from the
+                   screen without any shell at all. */
+                return apply(true).then(function () {
+                    return new Promise(function (ok) { global.setTimeout(ok, 1200); });
+                }).then(function () {
+                    return status();
+                }).then(function (st2) {
+                    if (st2 && st2.answered && st2.ezviz && st2.ezviz.running) { receiverMode = "service"; return true; }
+                    return receiverProbe().then(startAnother);
                 });
-            });
+            }
+            return receiverProbe().then(startAnother);
         });
+
+        function startAnother(mode) {
+            if (mode) { receiverMode = mode; return true; }
+            if (Date.now() - rootStartedAt < 60000 && Date.now() - pageStartedAt < 60000) return false;
+            return startRoot().then(function (okRoot) {
+                if (okRoot) { receiverMode = "root"; return true; }
+                return pageStart().then(function (okPage) { receiverMode = okPage ? "page" : ""; return okPage; });
+            });
+        }
     }
 
     /* Bridge diagnostics (his 8.9.284 report: "the bridge did not answer", and no way to tell why).
@@ -45014,18 +45032,27 @@ window.APL_DEVICES = [
             APL.alert({ title: ar ? "تشخيص الجسر" : "Bridge diagnostics", message: lines.join("\n"), buttons: [{ label: t("OK") }] });
         }
 
-        try {
-            var apps = (tz && tz.application && tz.application.getAppsInfo) ? tz.application.getAppsInfo() : null;
-            if (apps && apps.length !== undefined) {
-                var found = false;
-                for (var i = 0; i < apps.length; i++) if (apps[i] && apps[i].id === BRIDGE_ID) found = true;
-                add(ar ? "الخدمة مثبتة" : "Service installed", found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"));
-            } else {
-                add(ar ? "الخدمة مثبتة" : "Service installed", ar ? "لم أستطع القراءة" : "could not read");
-            }
-        } catch (e) { add(ar ? "الخدمة مثبتة" : "Service installed", errText(e)); }
+        /* getAppsInfo is asynchronous on this platform: calling it without a callback is what
+           8.9.286 printed as "Cannot convert undefined to function". */
+        function installedLine() {
+            return new Promise(function (ok) {
+                var settled = false;
+                function done(text) { if (settled) return; settled = true; add(ar ? "الخدمة مثبتة" : "Service installed", text); ok(); }
+                try {
+                    if (!tz || !tz.application || !tz.application.getAppsInfo) throw new Error(ar ? "الواجهة غير متاحة" : "the API is not there");
+                    function look(list) {
+                        var found = false;
+                        for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].id === BRIDGE_ID) found = true;
+                        done(found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"));
+                    }
+                    var maybe = tz.application.getAppsInfo(look, function (e) { done(errText(e)); });
+                    if (maybe && maybe.length !== undefined) look(maybe);   /* a platform that answers at once */
+                } catch (e) { done(errText(e)); return; }
+                global.setTimeout(function () { done(ar ? "لم أستطع القراءة" : "could not read"); }, 3000);
+            });
+        }
 
-        new Promise(function (ok) {
+        installedLine().then(function () { return new Promise(function (ok) {
             try {
                 if (!tz || !tz.application || !tz.application.launchAppControl) throw new Error("no application API");
                 tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
@@ -45033,7 +45060,7 @@ window.APL_DEVICES = [
                     function () { ok(ar ? "تم" : "ok"); },
                     function (e) { ok(errText(e)); });
             } catch (e) { ok(errText(e)); }
-        }).then(function (launch) {
+        }); }).then(function (launch) {
             add(ar ? "تشغيل الخدمة" : "Service launch", launch);
             var ports = [];
             try {
@@ -45045,17 +45072,28 @@ window.APL_DEVICES = [
             } catch (e) { ports.push(errText(e)); }
             add(ar ? "البورت" : "Port", ports.join(" · "));
             /* What this screen can run: the page receiver needs one of these. */
-            return run("for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done", 6000)
-                .then(function (tools) { add(ar ? "أدوات الشاشة" : "Screen tools", String(tools || "").replace(/\s+/g, " ").trim() || "-"); },
-                      function () { add(ar ? "أدوات الشاشة" : "Screen tools", "-"); });
+            /* Through the bridge's own exec first: on this TV the page's own exec does not answer
+               inside six seconds, while the bridge answers. */
+            var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
+            return runViaBridge(toolsCmd, 12000).then(function (tools) {
+                var t1 = String(tools || "").replace(/\s+/g, " ").trim();
+                if (t1) return t1;
+                return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
+                                                   function () { return ""; });
+            }).then(function (tools) {
+                add(ar ? "أدوات الشاشة" : "Screen tools", tools || (ar ? "مفيش رد" : "no answer"));
+            }, function () { add(ar ? "أدوات الشاشة" : "Screen tools", ar ? "مفيش رد" : "no answer"); });
         }).then(function () {
             return status();
         }).then(function (st) {
             var txt;
-            if (st && st.answered) txt = (st.ezviz && st.ezviz.port)
-                ? (ar ? "المستقبِل على المنفذ " : "receiver on port ") + st.ezviz.port
-                : (ar ? "ردّ من غير مستقبِل" : "answered, no receiver");
-            else txt = ar ? "مفيش رد" : "no answer";
+            if (st && st.answered) {
+                if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                else {
+                    var why = (st.ezviz && st.ezviz.why) || (ar ? "السبب غير معروف" : "no reason given");
+                    txt = (ar ? "ردّ من غير مستقبِل: " : "answered, no receiver: ") + why;
+                }
+            } else txt = ar ? "مفيش رد" : "no answer";
             add(ar ? "الرد" : "Answer", txt);
             lastStateText = lastStateText || txt;
             show();
