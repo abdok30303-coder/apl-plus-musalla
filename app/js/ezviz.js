@@ -505,12 +505,17 @@
     var PAIR_REQ_OLD = DATA_DIR_OLD + "/ezviz-pair-request";
     var lastPairAsk = "";
     function checkPairAsk() {
-        /* The new file first; the old one still counts, so a receiver from an older build
-           can still ask for the pairing window. */
-        var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
-                     "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
-        return run(script, 8000).then(function (out) {
-            var stamp = String(out || "").trim();
+        /* The loopback first: it answers in milliseconds, and unlike the shell it cannot be
+           refused on this screen. The file stays as the fallback for a bridge that is not up
+           yet, so a receiver from an older build can still ask for the pairing window. */
+        return pairAskOverLocal().then(function (at) {
+            if (at) return at;
+            var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
+                         "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
+            return run(script, 8000).then(function (out) { return String(out || "").trim(); },
+                                          function () { return ""; });
+        }).then(function (stamp) {
+            stamp = String(stamp || "").trim();
             if (!/^\d{10,}$/.test(stamp) || stamp === lastPairAsk) return false;
             lastPairAsk = stamp;
             pair();
