@@ -657,46 +657,7 @@
     global.APL = global.APL || {};
     global.APL.loadApps = loadApps;
     global.APL.cachedApps = cachedApps;
-    /* v8.9.309: an app installed while the launcher is already open used to stay invisible until
-       the launcher started again. The list is read again when the screen comes back to the front,
-       at most once a minute, and a new answer is merged with what is on screen - a shorter answer
-       never removes a tile (his 25 Dec report: "new apps no longer appear by themselves"). */
-    var appsReadAt = 0, appsPaintedIds = {};
-    function noteAppsRead(n, ok) {
-        var d = new Date();
-        var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
-        try { global.APL_ERRLOG = global.APL_ERRLOG || []; } catch (e0) {}
-        try { if (global.APL.trace) global.APL.trace("apps: " + n + " read at " + hh + ":" + mm + " (" + (ok ? "ok" : "timeout") + ")"); } catch (e1) {}
-    }
-    function rememberApps(list) {
-        appsPaintedIds = {};
-        for (var i = 0; i < list.length; i++) if (list[i] && list[i].id) appsPaintedIds[list[i].id] = true;
-    }
-    function rereadApps() {
-        var now = Date.now();
-        if (now - appsReadAt < 60000) return;
-        appsReadAt = now;
-        appsInfo().then(function (list) {
-            noteAppsRead(list.length, true);
-            var fresh = [];
-            for (var i = 0; i < list.length; i++) {
-                var a = list[i];
-                if (a && a.id && !appsPaintedIds[a.id]) fresh.push(a);
-            }
-            rememberApps(list);
-            if (fresh.length && global.APL && typeof global.APL.onAppsChanged === "function") {
-                try { global.APL.onAppsChanged(fresh); } catch (e) {}
-            }
-        }, function () { noteAppsRead(0, false); });
-    }
-    try {
-        if (global.document && global.document.addEventListener) {
-            global.document.addEventListener("visibilitychange", function () {
-                if (!global.document.hidden) { try { rereadApps(); } catch (e) {} }
-            });
-        }
-    } catch (e2) {}
-    global.APL.rereadApps = rereadApps;
+
 
     global.APL.appsStatus = lastAppsStatus;      /* v8.9.147: the last outcome of the app list (Settings › Apps, Error Report) */
     global.APL.fromList = fromList;              /* v8.9.309: the filter, so a test can check it */
