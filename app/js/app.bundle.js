@@ -36820,6 +36820,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.305:  إشعارات الكاميرا: قراءة طلب الأرقام بقت تبدأ من أول ما اللانشر يفتح — قبل كده كانت بتشتغل بس والتلفزيون واقف على صفحة إعدادات الكاميرا، فالتلفزيون مكانش بيسمع الموبايل. وطلب الأرقام بقى مستقل عن التوكن.",
                 "✔ 8.9.304:  إشعارات الكاميرا: طلب الأرقام السريع بقى بيتقري من اللوب‑باك أول حاجة والملف بديل، بدل ما يعدّي على فيترو والشل — فالأرقام تظهر أسرع وأقل عرضة للفشل.",
                 "✔ 8.9.303:  إشعارات الكاميرا: طلب الأرقام من الموبايل بقى يتقرا من اللوب‑باك كل ثانيتين طول ما اللانشر على الشاشة (وأي فشل بيتسجل بسببه)، وأرقام شاشة الاقتران بقت ١٤٠ بكسل ذهبي، والنافذة بتقفل لوحدها بعد نجاح الاقتران.",
                 "✔ 8.9.302:  إشعارات الكاميرا: الاقتران اتصحح — الكود بيتقرا من الملف أو من الذاكرة، والرفض بقى يقول السبب، والرد بيجي بعد ما التوكن يتكتب، و«كود الاقتران» بيرجّع المنفذ الحقيقي اللي المستقبِل شغال عليه.",
@@ -37042,6 +37043,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.305:  camera notifications: the pairing-ask read now starts the moment the launcher opens - before this it only ran while the TV sat on the camera settings page, so the TV never heard the phone. The ask is also independent of the token now.",
                 "✔ 8.9.304:  camera notifications: the quick pairing-ask read now goes to loopback first with the file as the fallback, instead of going through Vetro and the shell, so the numbers appear faster and fail less.",
                 "✔ 8.9.303:  camera notifications: the phone's request for the numbers is read over loopback every two seconds while the launcher is on screen (any failure is logged with its reason), the pairing numbers are 140 px gold, and the window closes itself after a successful pairing.",
                 "✔ 8.9.302:  camera notifications: pairing is fixed - the code is read from the file or from memory, a refusal says why, the answer comes after the token is written, and the pairing-code call returns the port the receiver really holds.",
@@ -44962,20 +44964,24 @@ window.APL_DEVICES = [
         }, function () { return false; });
     }
 
+    /* The screen answers the phone from the moment the launcher starts, not only while the
+       camera settings page happens to be open: his 25 Dec report, twice - the phone asked and
+       nothing appeared. One light loopback read every two seconds, and it cannot stack. */
+    function startPairWatch() {
+        if (startPairWatch.started) return;
+        startPairWatch.started = true;
+        try { checkPairAsk().catch(function () {}); } catch (e) {}
+        global.setInterval(function () { try { checkPairAsk().catch(function () {}); } catch (e) {} }, 2000);
+    }
+
     function watch() {
         try { apply().catch(function () {}); } catch (e) {}
-        try { checkPairAsk().catch(function () {}); } catch (e) {}
+        try { startPairWatch(); } catch (e) {}
         if (watch.timer) return;
         /* His 25 Dec report: the phone asked and no numbers appeared. The ask was only read
            every ten seconds, and the shell fallback is refused on this screen - so the window
            took up to twenty seconds or never opened. Two seconds, over the loopback. */
-        if (watch.pairTimer) global.clearInterval(watch.pairTimer);
-        watch.pairTimer = global.setInterval(function () {
-            try {
-                if (global.document && global.document.hidden) return;   // nothing to show anyway
-                checkPairAsk().catch(function () {});
-            } catch (e) {}
-        }, 2000);
+        try { startPairWatch(); } catch (e) {}
         watch.timer = global.setInterval(function () {
             try { apply().catch(function () {}); } catch (e) {}
             try { checkPairAsk().catch(function () {}); } catch (e) {}
@@ -45653,6 +45659,8 @@ window.APL_DEVICES = [
             show();
         }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
     }
+
+    try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,

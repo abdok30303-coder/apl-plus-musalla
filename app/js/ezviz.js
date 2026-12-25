@@ -523,20 +523,24 @@
         }, function () { return false; });
     }
 
+    /* The screen answers the phone from the moment the launcher starts, not only while the
+       camera settings page happens to be open: his 25 Dec report, twice - the phone asked and
+       nothing appeared. One light loopback read every two seconds, and it cannot stack. */
+    function startPairWatch() {
+        if (startPairWatch.started) return;
+        startPairWatch.started = true;
+        try { checkPairAsk().catch(function () {}); } catch (e) {}
+        global.setInterval(function () { try { checkPairAsk().catch(function () {}); } catch (e) {} }, 2000);
+    }
+
     function watch() {
         try { apply().catch(function () {}); } catch (e) {}
-        try { checkPairAsk().catch(function () {}); } catch (e) {}
+        try { startPairWatch(); } catch (e) {}
         if (watch.timer) return;
         /* His 25 Dec report: the phone asked and no numbers appeared. The ask was only read
            every ten seconds, and the shell fallback is refused on this screen - so the window
            took up to twenty seconds or never opened. Two seconds, over the loopback. */
-        if (watch.pairTimer) global.clearInterval(watch.pairTimer);
-        watch.pairTimer = global.setInterval(function () {
-            try {
-                if (global.document && global.document.hidden) return;   // nothing to show anyway
-                checkPairAsk().catch(function () {});
-            } catch (e) {}
-        }, 2000);
+        try { startPairWatch(); } catch (e) {}
         watch.timer = global.setInterval(function () {
             try { apply().catch(function () {}); } catch (e) {}
             try { checkPairAsk().catch(function () {}); } catch (e) {}
@@ -1214,6 +1218,8 @@
             show();
         }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
     }
+
+    try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {}
 
     APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
                   diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,

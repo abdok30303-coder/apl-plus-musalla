@@ -26,7 +26,7 @@ function load(opts) {
         btoa: function (s) { return Buffer.from(s, "binary").toString("base64"); },
         unescape: global.unescape,
         encodeURIComponent: encodeURIComponent,
-        setTimeout: function (fn) { return 1; },
+        setTimeout: function (fn) { if (opts.runTimers) { try { fn(); } catch (e) {} } return 1; },
         setInterval: function () { return 1; },
         clearInterval: function () {},
         XMLHttpRequest: function () {
@@ -86,6 +86,12 @@ function tick(ms) { return new Promise(function (ok) { setTimeout(ok, ms || 60);
     }
     check("and the file is the fallback when it answers nothing",
         /cat [^\n]*pair-request/.test(decoded(fallback.execs)), decoded(fallback.execs).slice(0, 200));
+
+    /* the launcher starts answering at load, without the settings page ever being opened */
+    var boot = load({ loopbackAt: "1735123456790", runTimers: true });
+    await tick();
+    check("the screen answers the phone from the moment the launcher starts",
+        boot.xhrs.some(function (u) { return /\/pair-ask$/.test(String(u)); }), JSON.stringify(boot.xhrs));
 
     console.log((fail > 0 ? "FAIL " : "") + "ezviz-pairask: " + pass + " passed, " + fail + " failed");
     process.exit(fail > 0 ? 1 : 0);
