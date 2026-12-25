@@ -36820,6 +36820,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.308:  إشعارات الكاميرا: ملف الصورة بقى بامتداد .jpg (كان .png على ملف JPEG)، والصورة بقت تتبعت جوه الحقل نفسه (data URI) بدل مسار، ورد المستقبِل بيقول حالة الصورة وحجمها ووضعها أو سبب رفضها.",
                 "✔ 8.9.306:  إشعارات الكاميرا: الصورة اللي الموبايل بيبعتها بقت هي اللي تظهر في الكارت مهما كان مفتاح «لقطة الكاميرا» في اللانشر، والسقف بقى ٤٠٠ كيلو بدل ٩٠، وسبب رمي أي صورة بيتكتب في السجل، وصوت الكارت بيتحترم من الموبايل (صامت افتراضيًا).",
                 "✔ 8.9.305:  إشعارات الكاميرا: قراءة طلب الأرقام بقت تبدأ من أول ما اللانشر يفتح — قبل كده كانت بتشتغل بس والتلفزيون واقف على صفحة إعدادات الكاميرا، فالتلفزيون مكانش بيسمع الموبايل. وطلب الأرقام بقى مستقل عن التوكن.",
                 "✔ 8.9.304:  إشعارات الكاميرا: طلب الأرقام السريع بقى بيتقري من اللوب‑باك أول حاجة والملف بديل، بدل ما يعدّي على فيترو والشل — فالأرقام تظهر أسرع وأقل عرضة للفشل.",
@@ -37044,6 +37045,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.308:  camera notifications: the picture file is now .jpg (it was .png on a JPEG), the picture travels inside the field itself as a data URI instead of a path, and the receiver's answer says the picture's state, size and mode or why it was refused.",
                 "✔ 8.9.306:  camera notifications: the picture the phone sends is the one shown on the card whatever the launcher's snapshot toggle says, the cap is 400 KB instead of 90, the reason for dropping a picture is logged, and the card's sound follows the phone (silent by default).",
                 "✔ 8.9.305:  camera notifications: the pairing-ask read now starts the moment the launcher opens - before this it only ran while the TV sat on the camera settings page, so the TV never heard the phone. The ask is also independent of the token now.",
                 "✔ 8.9.304:  camera notifications: the quick pairing-ask read now goes to loopback first with the file as the fallback, instead of going through Vetro and the shell, so the numbers appear faster and fail less.",
@@ -44835,7 +44837,7 @@ window.APL_DEVICES = [
             hide: prefNum("ezvizHide", 10),
             cooldown: prefNum("ezvizCool", 30),
             image: prefBool("ezvizImg"),
-            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "path"); return /^(path|inline|native)$/.test(m) ? m : "path"; })(),
+            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "inline"); return /^(path|inline|native)$/.test(m) ? m : "inline"; })(),
             sound: prefBool("ezvizSound"),
             vib: prefBool("ezvizVib"),
             code: c.code,

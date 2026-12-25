@@ -392,7 +392,7 @@
             hide: prefNum("ezvizHide", 10),
             cooldown: prefNum("ezvizCool", 30),
             image: prefBool("ezvizImg"),
-            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "path"); return /^(path|inline|native)$/.test(m) ? m : "path"; })(),
+            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "inline"); return /^(path|inline|native)$/.test(m) ? m : "inline"; })(),
             sound: prefBool("ezvizSound"),
             vib: prefBool("ezvizVib"),
             code: c.code,

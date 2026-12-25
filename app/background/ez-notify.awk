@@ -58,7 +58,9 @@ BEGIN {
 
     # Sound and vibration of the card itself (not the TV's volume). Both off unless the
     # feature's settings ask for them, which is the default the owner asked for.
-    snd = (ENVIRON["EZ_S"] + 0) ? 1 : 0
+    sraw = ("" ENVIRON["EZ_S"])
+    isPath = (sraw ~ /\//)
+    snd = isPath ? sraw : ((sraw + 0) ? 1 : 0)
     vib = (ENVIRON["EZ_VIB"] + 0) ? 1 : 0
 
     now = ENVIRON["EZ_NOW"] + 0
@@ -82,7 +84,9 @@ BEGIN {
     if (icon != "") {
         # The viewer reads its pictures from a directory labelled "_", so the icon is
         # copied there and labelled; the package's own label is not readable by it.
-        tmp = "/tmp/apl-ez-icon.png"
+        # The copy keeps the picture's real kind: a JPEG called .png is refused by readers that
+        # decide by extension (his 25 Dec report: the card had no picture).
+        tmp = (tolower(icon) ~ /\.jpe?g$/) ? "/tmp/apl-ez-icon.jpg" : "/tmp/apl-ez-icon.png"
         system("cp -f " icon " " tmp " 2>/dev/null; chmod 644 " tmp " 2>/dev/null; command -v chsmack >/dev/null 2>&1 && chsmack -a _ " tmp " 2>/dev/null")
         icon = tmp
         if (imode == "inline") {
@@ -107,14 +111,14 @@ BEGIN {
            "30: <'%s'>, 34: <'%s'>, 36: <-1>, 39: <-1>, 42: <-1>, 46: <%d>, 47: <%d>, 49: <17>, " \
            "53: <'%s'>, 57: <%d>, 58: <%d>, 59: <0>, 60: <0>, 61: <0>, 62: <0>, " \
            "63: <%d>, 64: <600>, 65: <0>, 66: <0>, 67: <1>, 68: <0>, 69: <0>, 70: <0>, 71: <5001>}>", \
-           pkg, appid, text, img, now, now, label, snd, vib, hide > gv
+           pkg, appid, text, img, now, now, label, (isPath ? snd : (snd ? "1" : "0")), vib, hide > gv
     close(gv)
 
     print "EZ_PKG=" pkg
     print "EZ_APP=" appid
     print "EZ_HIDE=" hide
     print "EZ_IMGMODE=" imode
-    print "EZ_SOUND=" (snd ? "on" : "off")
+    print "EZ_SOUND=" (isPath ? ("file:" snd) : (snd ? "on" : "off"))
     print "EZ_VIB=" (vib ? "on" : "off")
     print "EZ_V=" v
     print "EZ_TITLE_LEN=" length(title)

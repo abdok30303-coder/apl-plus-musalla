@@ -886,6 +886,7 @@ var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";
 var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";
 var EZ_TOKENS_OLD = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";
 var EZ_IMG = "/tmp/apl-ez-cam.jpg";
+var EZ_SILENT = "/tmp/apl-ez-silent.wav";   // 44-byte WAV header and no samples: a sound file that is silence          // the phone's picture, always a JPEG
 var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request";
 var EZ_PAIR_REQ_OLD = "/opt/usr/home/owner/APL/ezviz-pair-request";
 var EZ_MAX_BODY = 4194304;                // 4 MB: a phone photo, base64, must never be the reason a card fails
@@ -991,14 +992,31 @@ function ezClean(s, max) {
 }
 
 /* Posts one card through the same awk script the test row uses, so there is one code path. */
+/* A silent WAV, written once. Some firmwares take a sound *file* where they take a flag, and a
+   file with no samples is the only way to be sure nothing rings. */
+function ezSilentWav() {
+    try {
+        var h = Buffer.alloc(44);
+        h.write("RIFF", 0); h.writeUInt32LE(36, 4); h.write("WAVE", 8);
+        h.write("fmt ", 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+        h.writeUInt32LE(8000, 24); h.writeUInt32LE(8000, 28); h.writeUInt16LE(1, 32); h.writeUInt16LE(8, 34);
+        h.write("data", 36); h.writeUInt32LE(0, 40);
+        fs.writeFileSync(EZ_SILENT, h);
+        try { fs.chmodSync(EZ_SILENT, 420); } catch (e) {}
+        return EZ_SILENT;
+    } catch (e) { return ""; }
+}
+
 function ezPost(title, message, iconPath, hide, done, sound) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
        reads it (his 8.9.302 report: the card had no picture). */
-    var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "path";
+    var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "inline";
     /* Silent unless the phone asked for a sound: the launcher's own toggle is not consulted for
        a card that came from the phone (his 25 Dec report: a tone he could not switch off). */
-    var snd = (sound === true) ? "1" : "0";
+    /* off unless the phone asked; "silent" hands the service a file with no samples */
+    var snd = "0";
+    if (sound === true) snd = (String(ezCfg && ezCfg.soundMode) === "silent") ? (ezSilentWav() || "0") : "1";
     var env = "EZ_S=" + snd + " EZ_VIB=0 " +
               "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
@@ -1117,7 +1135,7 @@ function ezHandleInner(req, res) {
                 hide: Math.min(120, Math.max(1, parseInt(want.hide, 10) || 10)),
                 cooldown: Math.min(3600, Math.max(0, parseInt(want.cooldown, 10) || 0)),
                 image: !!want.image, sound: !!want.sound, vib: !!want.vib,
-                imageMode: /^(path|inline|native)$/.test(String(want.imageMode || "")) ? String(want.imageMode) : "path",
+                imageMode: /^(path|inline|native)$/.test(String(want.imageMode || "")) ? String(want.imageMode) : "inline",
                 code: /^\d{6}$/.test(String(want.code || "")) ? String(want.code) : "",
                 codeExp: parseInt(want.codeExp, 10) || 0,
                 name: ezClean(want.name, 60) || "Salah Launcher"
@@ -1207,7 +1225,7 @@ function ezHandleInner(req, res) {
         var camera = ezClean(msg && msg.camera, 40) || "Camera";
         var text = ezClean(msg && msg.text, 90) || "Motion detected";
         var extra = ezSuppressed ? " (+" + ezSuppressed + ")" : "";
-        var icon = "";
+        var icon = "", imgBytes = 0, imgMode = "";
         /* The picture the phone sent is used because the phone sent it: the launcher's own
            snapshot toggle is a setting for the launcher's test card, not a veto on a camera
            picture (his 25 Dec report: a card that said "Motion detected" with no picture).
@@ -1220,6 +1238,8 @@ function ezHandleInner(req, res) {
                     fs.writeFileSync(EZ_IMG, buf);
                     try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
                     icon = EZ_IMG;
+                    imgBytes = buf.length;
+                    imgMode = (ezCfg && String(ezCfg.imageMode)) || "inline";
                 } else {
                     ezNote(false, "picture dropped: " + buf.length + " bytes, jpeg=" + (buf[0] === 0xFF && buf[1] === 0xD8));
                 }
@@ -1234,7 +1254,8 @@ function ezHandleInner(req, res) {
            D-Bus call goes through the root daemon), and a phone that waits for it gives up with
            "timeout" although the card is on its way. The reply says the request was taken; the
            result of the drawing is kept for the status screen and the error log. */
-        ezReply(res, 200, { ok: true, accepted: true, sound: (msg && msg.sound === true) });
+        ezReply(res, 200, { ok: true, accepted: true, sound: (msg && msg.sound === true) ? "on" : "off",
+                            image: (icon ? "ok, " + imgBytes + " bytes, mode=" + imgMode : "none") });
         ezPost(camera, text + extra, icon, cfg2.hide, function (ok) {
             if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
         }, msg && msg.sound === true);
