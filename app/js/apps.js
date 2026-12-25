@@ -63,15 +63,18 @@
     var STORE = { name: "App Store", accent: "#1c6ef2", eyebrow: "APPS" };
     // Samsung's own store ids only: a third-party app whose id ends in ".Store" (Apps2Samsung's
     // TV-Store, A2STVStore.Store) is an app of its own, not a second App Store tile to drop.
-    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|samsungapps|^org\.volt\.apps/i;
+    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|^com\.samsungapps\.|^org\.volt\.apps/i;
 
-    /* v8.9.312: the alternative `samsungapps` above is unanchored, so it matched any id with that
-       word anywhere - com.samsungapps.something, a service, was taken for the store and returned
-       true at the store rule, before SYSTEM_ID could drop it. The store rule stays as it is except
-       for a com.samsungapps. id with no "store" in it: that is a service, not a store. */
+    /* v8.9.313: one place decides what the store is, used by every rule below.
+       STORE_ID's second alternative is anchored to the com.samsungapps. prefix, so a third-party id
+       that merely contains the word (com.example.samsungapps) is an app of its own, not the store.
+       Inside that namespace only an id whose last part is store, tvstore, appstore or a store counts
+       as the store: com.samsungapps.something, .restore, .datastore, .storemanager and the like are
+       Samsung services, and they stay in Settings > Apps > System Components instead of becoming a
+       second App Store tile that opens something else. */
     function isStoreId(id) {
         if (!STORE_ID.test(id)) return false;
-        if (/^com\.samsungapps\./i.test(id) && !/store/i.test(id)) return false;
+        if (/^com\.samsungapps\./i.test(id) && !/(^|\.)(?:tv|app|a)?store$/i.test(id)) return false;
         return true;
     }
 

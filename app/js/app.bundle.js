@@ -21750,15 +21750,18 @@ window.APL_KEYS = {
     var STORE = { name: "App Store", accent: "#1c6ef2", eyebrow: "APPS" };
     // Samsung's own store ids only: a third-party app whose id ends in ".Store" (Apps2Samsung's
     // TV-Store, A2STVStore.Store) is an app of its own, not a second App Store tile to drop.
-    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|samsungapps|^org\.volt\.apps/i;
+    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|^com\.samsungapps\.|^org\.volt\.apps/i;
 
-    /* v8.9.312: the alternative `samsungapps` above is unanchored, so it matched any id with that
-       word anywhere - com.samsungapps.something, a service, was taken for the store and returned
-       true at the store rule, before SYSTEM_ID could drop it. The store rule stays as it is except
-       for a com.samsungapps. id with no "store" in it: that is a service, not a store. */
+    /* v8.9.313: one place decides what the store is, used by every rule below.
+       STORE_ID's second alternative is anchored to the com.samsungapps. prefix, so a third-party id
+       that merely contains the word (com.example.samsungapps) is an app of its own, not the store.
+       Inside that namespace only an id whose last part is store, tvstore, appstore or a store counts
+       as the store: com.samsungapps.something, .restore, .datastore, .storemanager and the like are
+       Samsung services, and they stay in Settings > Apps > System Components instead of becoming a
+       second App Store tile that opens something else. */
     function isStoreId(id) {
         if (!STORE_ID.test(id)) return false;
-        if (/^com\.samsungapps\./i.test(id) && !/store/i.test(id)) return false;
+        if (/^com\.samsungapps\./i.test(id) && !/(^|\.)(?:tv|app|a)?store$/i.test(id)) return false;
         return true;
     }
 
@@ -36844,6 +36847,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.313:  التطبيقات: قاعدة المتجر اتضيّقت — «samsungapps» في نص المعرّف مابقاش يخلي التطبيق متجر، والمتجر لازم ينتهي بـstore (أو tvstore/appstore/a.store). فـstoremanager وstoreinstall وrestore وdatastore بقت مكوّنات نظام مش مربع متجر.",
                 "✔ 8.9.312:  التطبيقات: قاعدة المتجر بقت دالة واحدة (isStoreId) مستخدمة في كل المواضع — خدمات com.samsungapps. مابقتش تظهر وبقت تتحفظ في «مكوّنات النظام»، وSamsung TV Plus (com.sec.tvplus) رجع يظهر، والمتجر com.samsungapps.tvstore بقى ياخد مكان المتجر.",
                 "✔ 8.9.310:  التطبيقات: خدمات سامسونج الداخلية (com.sec. وcom.samsungapps.) اتمنعت من الظهور حتى لو الشاشة قايلة إنها تظهر، والمتجر نفسه لسه بيظهر، والتطبيقات المثبتة من برّه المتجر لسه بتظهر.",
                 "✔ 8.9.309:  التطبيقات: المثبت من برّه المتجر (زي Herald وOverlay Clock) بقى يظهر في القائمة — كان بيتصنّف مكوّن نظام لأن معرّفه مش على شكل معرّفات المتجر. خدمات النظام والـplugin و«مش ظاهر» لسه بيتشالوا.",
@@ -37072,6 +37076,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.313:  Apps: the store rule is narrower - 'samsungapps' inside an id no longer makes it a store, and a store id must end in store (or tvstore/appstore/a.store), so storemanager, storeinstall, restore and datastore are system components, not the store tile.",
                 "✔ 8.9.312:  Apps: the store rule is one function (isStoreId) used everywhere - com.samsungapps. services no longer appear and are kept under System Components, Samsung TV Plus (com.sec.tvplus) shows again, and a com.samsungapps.tvstore entry takes the store tile.",
                 "✔ 8.9.310:  Apps: Samsung's own services (com.sec. and com.samsungapps.) no longer appear even when the screen marks them to, the store itself still does, and apps installed from outside the store still do.",
                 "✔ 8.9.309:  Apps: one installed from outside the store (Herald, Overlay Clock) now appears in the list - it used to be filed as a system component because its id is not store-shaped. Internal services, plugins and apps marked not shown are still left out.",
