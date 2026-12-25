@@ -21781,7 +21781,7 @@ window.APL_KEYS = {
     var PRELOADED = ["org.tizen.primevideo", "com.samsung.tv.aria-video", "org.tizen.netflix-app"];
     /* Not com.samsung.tv.tvPlusDeeplinker, Samsung TV Plus's entry on Tizen 6.5: launched alone it doesn't
        open TV Plus (#21). The Samsung TV Plus app from the store (HEPsqFNie0.tvplusstandalone) is listed. */
-    function isRealApp(id, name) {
+    function isRealApp(id, name, show) {
         if (FAVORITES.indexOf(id) !== -1 || isTizenTube(id, name) || isDummyYouTube(id, name)) return true;
         if (PRELOADED.indexOf(id) !== -1) return true;
         if (/^org\.tizen\.browser/.test(id)) return true;
@@ -21798,6 +21798,12 @@ window.APL_KEYS = {
         if (TECH_NAME.test(String(name || ""))) return false;
         if (CAT_BY_ID[id]) return true;
         if (/^[A-Za-z0-9]{10}\.[A-Za-z0-9._-]+$/.test(id)) return true;   // Store apps and installed apps (v8.9.97: ids with more dots too, the same shape launchDeepLink accepts)
+        /* v8.9.309: an app installed from a computer or a community catalogue (Apps2Samsung and the
+           like) has a perfectly valid Tizen id whose first part is not ten characters -
+           co.tbrkr.herald.tv, for one. The store-shaped rule above missed every one of them, so a
+           newly installed app was filed as a system component and never appeared (his 25 Dec
+           report). A valid id, already marked to appear in the menu, is a real app. */
+        if (show && /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9][A-Za-z0-9_-]*)+$/.test(id)) return true;
         if (/^\d{9,14}$/.test(id)) return true;                         // Samsung apps from the Store (Netflix…)
         return false;
     }
@@ -22023,7 +22029,7 @@ window.APL_KEYS = {
             // This is what strips the ~250 internal services.
             if (!a.show && !isDummyYouTube(a.id, a.name)) continue;
             if (BLOCKLIST[a.id]) continue;
-            if (!isRealApp(a.id, a.name)) {
+            if (!isRealApp(a.id, a.name, a.show)) {
                 // Kept aside, not dropped: Settings › Apps › System Components shows it again
                 if (looksLikeSystem(a.id, a.name)) {
                     var sy = decorate({ id: a.id, name: a.name, icon: a.iconPath });
@@ -22338,7 +22344,49 @@ window.APL_KEYS = {
     global.APL = global.APL || {};
     global.APL.loadApps = loadApps;
     global.APL.cachedApps = cachedApps;
+    /* v8.9.309: an app installed while the launcher is already open used to stay invisible until
+       the launcher started again. The list is read again when the screen comes back to the front,
+       at most once a minute, and a new answer is merged with what is on screen - a shorter answer
+       never removes a tile (his 25 Dec report: "new apps no longer appear by themselves"). */
+    var appsReadAt = 0, appsPaintedIds = {};
+    function noteAppsRead(n, ok) {
+        var d = new Date();
+        var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+        try { global.APL_ERRLOG = global.APL_ERRLOG || []; } catch (e0) {}
+        try { if (global.APL.trace) global.APL.trace("apps: " + n + " read at " + hh + ":" + mm + " (" + (ok ? "ok" : "timeout") + ")"); } catch (e1) {}
+    }
+    function rememberApps(list) {
+        appsPaintedIds = {};
+        for (var i = 0; i < list.length; i++) if (list[i] && list[i].id) appsPaintedIds[list[i].id] = true;
+    }
+    function rereadApps() {
+        var now = Date.now();
+        if (now - appsReadAt < 60000) return;
+        appsReadAt = now;
+        appsInfo().then(function (list) {
+            noteAppsRead(list.length, true);
+            var fresh = [];
+            for (var i = 0; i < list.length; i++) {
+                var a = list[i];
+                if (a && a.id && !appsPaintedIds[a.id]) fresh.push(a);
+            }
+            rememberApps(list);
+            if (fresh.length && global.APL && typeof global.APL.onAppsChanged === "function") {
+                try { global.APL.onAppsChanged(fresh); } catch (e) {}
+            }
+        }, function () { noteAppsRead(0, false); });
+    }
+    try {
+        if (global.document && global.document.addEventListener) {
+            global.document.addEventListener("visibilitychange", function () {
+                if (!global.document.hidden) { try { rereadApps(); } catch (e) {} }
+            });
+        }
+    } catch (e2) {}
+    global.APL.rereadApps = rereadApps;
+
     global.APL.appsStatus = lastAppsStatus;      /* v8.9.147: the last outcome of the app list (Settings › Apps, Error Report) */
+    global.APL.fromList = fromList;              /* v8.9.309: the filter, so a test can check it */
     global.APL.appsInfo = appsInfo;              /* v8.9.147: the retry itself (tests ask with shorter numbers) */
     /* The Samsung services and plugins kept aside (system:true), for Settings › Apps */
     global.APL.systemApps = function () { return systemApps.slice(); };
@@ -36820,6 +36868,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.309:  التطبيقات: المثبت من برّه المتجر (زي Herald وOverlay Clock) بقى يظهر في القائمة — كان بيتصنّف مكوّن نظام لأن معرّفه مش على شكل معرّفات المتجر. خدمات النظام والـplugin و«مش ظاهر» لسه بيتشالوا.",
                 "✔ 8.9.308:  إشعارات الكاميرا: ملف الصورة بقى بامتداد .jpg (كان .png على ملف JPEG)، والصورة بقت تتبعت جوه الحقل نفسه (data URI) بدل مسار، ورد المستقبِل بيقول حالة الصورة وحجمها ووضعها أو سبب رفضها.",
                 "✔ 8.9.306:  إشعارات الكاميرا: الصورة اللي الموبايل بيبعتها بقت هي اللي تظهر في الكارت مهما كان مفتاح «لقطة الكاميرا» في اللانشر، والسقف بقى ٤٠٠ كيلو بدل ٩٠، وسبب رمي أي صورة بيتكتب في السجل، وصوت الكارت بيتحترم من الموبايل (صامت افتراضيًا).",
                 "✔ 8.9.305:  إشعارات الكاميرا: قراءة طلب الأرقام بقت تبدأ من أول ما اللانشر يفتح — قبل كده كانت بتشتغل بس والتلفزيون واقف على صفحة إعدادات الكاميرا، فالتلفزيون مكانش بيسمع الموبايل. وطلب الأرقام بقى مستقل عن التوكن.",
@@ -37045,6 +37094,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.309:  Apps: one installed from outside the store (Herald, Overlay Clock) now appears in the list - it used to be filed as a system component because its id is not store-shaped. Internal services, plugins and apps marked not shown are still left out.",
                 "✔ 8.9.308:  camera notifications: the picture file is now .jpg (it was .png on a JPEG), the picture travels inside the field itself as a data URI instead of a path, and the receiver's answer says the picture's state, size and mode or why it was refused.",
                 "✔ 8.9.306:  camera notifications: the picture the phone sends is the one shown on the card whatever the launcher's snapshot toggle says, the cap is 400 KB instead of 90, the reason for dropping a picture is logged, and the card's sound follows the phone (silent by default).",
                 "✔ 8.9.305:  camera notifications: the pairing-ask read now starts the moment the launcher opens - before this it only ran while the TV sat on the camera settings page, so the TV never heard the phone. The ask is also independent of the token now.",

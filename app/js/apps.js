@@ -94,7 +94,7 @@
     var PRELOADED = ["org.tizen.primevideo", "com.samsung.tv.aria-video", "org.tizen.netflix-app"];
     /* Not com.samsung.tv.tvPlusDeeplinker, Samsung TV Plus's entry on Tizen 6.5: launched alone it doesn't
        open TV Plus (#21). The Samsung TV Plus app from the store (HEPsqFNie0.tvplusstandalone) is listed. */
-    function isRealApp(id, name) {
+    function isRealApp(id, name, show) {
         if (FAVORITES.indexOf(id) !== -1 || isTizenTube(id, name) || isDummyYouTube(id, name)) return true;
         if (PRELOADED.indexOf(id) !== -1) return true;
         if (/^org\.tizen\.browser/.test(id)) return true;
@@ -111,6 +111,12 @@
         if (TECH_NAME.test(String(name || ""))) return false;
         if (CAT_BY_ID[id]) return true;
         if (/^[A-Za-z0-9]{10}\.[A-Za-z0-9._-]+$/.test(id)) return true;   // Store apps and installed apps (v8.9.97: ids with more dots too, the same shape launchDeepLink accepts)
+        /* v8.9.309: an app installed from a computer or a community catalogue (Apps2Samsung and the
+           like) has a perfectly valid Tizen id whose first part is not ten characters -
+           co.tbrkr.herald.tv, for one. The store-shaped rule above missed every one of them, so a
+           newly installed app was filed as a system component and never appeared (his 25 Dec
+           report). A valid id, already marked to appear in the menu, is a real app. */
+        if (show && /^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9][A-Za-z0-9_-]*)+$/.test(id)) return true;
         if (/^\d{9,14}$/.test(id)) return true;                         // Samsung apps from the Store (Netflix…)
         return false;
     }
@@ -336,7 +342,7 @@
             // This is what strips the ~250 internal services.
             if (!a.show && !isDummyYouTube(a.id, a.name)) continue;
             if (BLOCKLIST[a.id]) continue;
-            if (!isRealApp(a.id, a.name)) {
+            if (!isRealApp(a.id, a.name, a.show)) {
                 // Kept aside, not dropped: Settings › Apps › System Components shows it again
                 if (looksLikeSystem(a.id, a.name)) {
                     var sy = decorate({ id: a.id, name: a.name, icon: a.iconPath });
@@ -651,7 +657,49 @@
     global.APL = global.APL || {};
     global.APL.loadApps = loadApps;
     global.APL.cachedApps = cachedApps;
+    /* v8.9.309: an app installed while the launcher is already open used to stay invisible until
+       the launcher started again. The list is read again when the screen comes back to the front,
+       at most once a minute, and a new answer is merged with what is on screen - a shorter answer
+       never removes a tile (his 25 Dec report: "new apps no longer appear by themselves"). */
+    var appsReadAt = 0, appsPaintedIds = {};
+    function noteAppsRead(n, ok) {
+        var d = new Date();
+        var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+        try { global.APL_ERRLOG = global.APL_ERRLOG || []; } catch (e0) {}
+        try { if (global.APL.trace) global.APL.trace("apps: " + n + " read at " + hh + ":" + mm + " (" + (ok ? "ok" : "timeout") + ")"); } catch (e1) {}
+    }
+    function rememberApps(list) {
+        appsPaintedIds = {};
+        for (var i = 0; i < list.length; i++) if (list[i] && list[i].id) appsPaintedIds[list[i].id] = true;
+    }
+    function rereadApps() {
+        var now = Date.now();
+        if (now - appsReadAt < 60000) return;
+        appsReadAt = now;
+        appsInfo().then(function (list) {
+            noteAppsRead(list.length, true);
+            var fresh = [];
+            for (var i = 0; i < list.length; i++) {
+                var a = list[i];
+                if (a && a.id && !appsPaintedIds[a.id]) fresh.push(a);
+            }
+            rememberApps(list);
+            if (fresh.length && global.APL && typeof global.APL.onAppsChanged === "function") {
+                try { global.APL.onAppsChanged(fresh); } catch (e) {}
+            }
+        }, function () { noteAppsRead(0, false); });
+    }
+    try {
+        if (global.document && global.document.addEventListener) {
+            global.document.addEventListener("visibilitychange", function () {
+                if (!global.document.hidden) { try { rereadApps(); } catch (e) {} }
+            });
+        }
+    } catch (e2) {}
+    global.APL.rereadApps = rereadApps;
+
     global.APL.appsStatus = lastAppsStatus;      /* v8.9.147: the last outcome of the app list (Settings › Apps, Error Report) */
+    global.APL.fromList = fromList;              /* v8.9.309: the filter, so a test can check it */
     global.APL.appsInfo = appsInfo;              /* v8.9.147: the retry itself (tests ask with shorter numbers) */
     /* The Samsung services and plugins kept aside (system:true), for Settings › Apps */
     global.APL.systemApps = function () { return systemApps.slice(); };
