@@ -29,11 +29,16 @@ while ((m = re.exec(code))) calls[m[1] + "." + m[2]] = 1;
 
 /* the constructors the alert path checks for by name; missing them is a supported state, not a defect */
 var CONSTRUCTORS = { AlarmAbsolute: 1, ApplicationControl: 1, ApplicationControlData: 1 };
+/* v8.9.307: the only clipboard call in the tree is the EZVIZ "copy the TV address" row, and it is written as a
+   capability check (`if (tizen.clipboard && tizen.clipboard.setData)`), so a shim without a clipboard makes the row
+   disappear instead of throwing - and the whole camera menu is not built on LG anyway (settings-tree LG_GONE). webOS
+   gives an app no clipboard, so the layer deliberately has none: that is the honest answer, not a gap. */
+var CAPABILITY_GUARDED = { "clipboard.setData": 1 };
 
 var T = shim({ webos: true });
 var missing = Object.keys(calls).filter(function (k) {
     var a = k.split(".")[0], b = k.split(".")[1];
-    if (CONSTRUCTORS[a]) return false;
+    if (CONSTRUCTORS[a] || CAPABILITY_GUARDED[k]) return false;
     return !(T[a] && typeof T[a][b] === "function");
 });
 assert.deepStrictEqual(missing, [], "every tizen call the app makes is answered by the layer: " + missing.join(", "));
@@ -58,7 +63,7 @@ assert.ok(T.system.power && typeof T.system.power.getPowerState === "function", 
 var F = shim({ webos: false });
 var missingFake = Object.keys(calls).filter(function (k) {
     var a = k.split(".")[0], b = k.split(".")[1];
-    if (CONSTRUCTORS[a]) return false;
+    if (CONSTRUCTORS[a] || CAPABILITY_GUARDED[k]) return false;
     return !(F[a] && typeof F[a][b] === "function");
 });
 assert.deepStrictEqual(missingFake, [], "the preview answers the same calls: " + missingFake.join(", "));
