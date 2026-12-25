@@ -63,7 +63,7 @@
     var STORE = { name: "App Store", accent: "#1c6ef2", eyebrow: "APPS" };
     // Samsung's own store ids only: a third-party app whose id ends in ".Store" (Apps2Samsung's
     // TV-Store, A2STVStore.Store) is an app of its own, not a second App Store tile to drop.
-    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|^com\.samsungapps\.|^org\.volt\.apps/i;
+    var STORE_ID = /^com\.samsung\.[\w.]*\.store$|^com\.samsungapps\.|^org\.volt\.apps$/i;
 
     /* v8.9.313: one place decides what the store is, used by every rule below.
        STORE_ID's second alternative is anchored to the com.samsungapps. prefix, so a third-party id

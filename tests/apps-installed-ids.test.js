@@ -122,6 +122,17 @@ function item(id, name, show) { return { id: id, name: name || ("App " + id), ic
         else check("19." + i + " " + id + " is not a store", !has(r.shown, id), r.shown.join(","));
     });
 
+    /* 4b. the org.volt alternative must be closed at the end: org.volt.apps is the store,
+       org.volt.appsync and org.volt.appstore are not (found on review, 25 Dec). */
+    var volt = ["org.volt.apps", "org.volt.appsync", "org.volt.appstore", "org.volt.apps.extra"];
+    volt.forEach(function (id, i) {
+        var api = load([item(id, "x")]);
+        var r = ids(api, [item(id, "x")]);
+        var isStore = id === "org.volt.apps";
+        if (isStore) check("4b." + i + " " + id + " is the store", has(r.shown, id), r.shown.join(","));
+        else check("4b." + i + " " + id + " is not the store", !has(r.shown, id), r.shown.join(","));
+    });
+
     /* 5. the wider rule is not a door */
     var odd = load([item("12345", "Short number"), item("com.example", "Two parts"), item("a1.b2", "Short but valid")]);
     var o = ids(odd, [item("12345", "Short number"), item("com.example", "Two parts"), item("a1.b2", "Short but valid")]);
