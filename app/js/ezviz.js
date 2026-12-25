@@ -1148,8 +1148,10 @@
             lastStateText = lastStateText || txt;
             /* Is the port held by something that never answers? That is what his 8.9.300 report
                found: a LISTEN line with no process behind it. */
+            var portAnswered = false;
             return portState().then(function (line) {
                 add(ar ? "المنفذ" : "Port", line);
+                portAnswered = /^(answered|المستقبِل بيرد)/.test(String(line || ""));
             }).then(function () {
             /* Is the service process still there? A service that starts and dies looks exactly
                like one that never started from the outside. */
@@ -1160,9 +1162,12 @@
                 var text = String(ps || "");
                 if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; }
                 /* grep may not be on the box, so the lines are counted here, not in a pipe. */
-                var lines = text.split("\n").filter(function (l) { return /service\.js|ez-receiver-node/.test(l); });
-                add(ar ? "عمليات" : "Processes", lines.length ? lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")" : (ar ? "صفر" : "none"));
-                return lines.length;
+                var lines = text.split("\n").filter(function (l) { return /bridge\/service\.js|service\.js|ez-receiver-node/.test(l) && !/^\s*$/.test(l); });
+                /* A count that contradicts the port is worse than no count: when the port
+                   answers, say so, and only call it zero when nothing answers either. */
+                if (lines.length) add(ar ? "عمليات" : "Processes", lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")");
+                else add(ar ? "عمليات" : "Processes", portAnswered ? (ar ? "مش ظاهرة في ps، بس المنفذ بيرد" : "not in ps, but the port answers") : (ar ? "صفر" : "none"));
+                return (lines.length || portAnswered) ? 1 : 0;
             }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; });
             });
         }).then(function (procs) {

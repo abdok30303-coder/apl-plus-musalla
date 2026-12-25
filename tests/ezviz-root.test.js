@@ -93,7 +93,11 @@ setTimeout(async function () {
         check("the socket closes when the feature is switched off", afterOff.status === 0, afterOff.status + " " + afterOff.body);
 
         writeCfg({});
-        await new Promise(function (ok) { setTimeout(ok, 1000); });
+        await new Promise(function (ok) { setTimeout(ok, 2500); });
+        /* 8.9.301: the receiver may move to the next free port when the old socket is still
+           closing, so the probe follows the port it reports, not the one we asked for. */
+        var pm = log.match(/port=(\d+) listening=1/g);
+        if (pm && pm.length) PORT = parseInt(/(\d+)/.exec(pm[pm.length - 1])[1], 10);
         var back = await req("GET", "/pair-code");
         /* A paired screen answers 404 with paired:true instead of handing the spent code out
            again - either answer proves the socket is back. */

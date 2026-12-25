@@ -1052,7 +1052,7 @@ function ezHandleInner(req, res) {
             if (ezReadTokens().length) { ezReply(res, 404, { ok: false, paired: true }); return; }
             if (!cfgG.code || !(cfgG.codeExp > nowG)) { ezReply(res, 404, { ok: false }); return; }
             ezReply(res, 200, {
-                ok: true, code: String(cfgG.code), port: parseInt(cfgG.port, 10) || 8931,
+                ok: true, code: String(cfgG.code), port: ezPort || parseInt(cfgG.port, 10) || 8931,
                 name: String(cfgG.name || "Salah Launcher"), expires: cfgG.codeExp
             });
             return;
@@ -1128,12 +1128,17 @@ function ezHandleInner(req, res) {
             var p;
             try { p = JSON.parse(body); } catch (e) { ezReply(res, 400, { ok: false }); return; }
             var cfg = ezReadCfg() || {};
+            var mem = ezMemCfg || {};
             var code = ezClean(p && p.code, 6);
-            if (!cfg.code || !(cfg.codeExp > now) || !ezSame(code, cfg.code)) {
-                ezNote(false, "pair refused: wrong or expired code");
-                ezReply(res, 403, { ok: false });
-                return;
-            }
+            /* The code may be in the file or only in the settings held in memory (the launcher
+               wrote it over the loopback and the file write was refused). Either is the same
+               code, and the reason a pairing is refused is written down: no code, expired, or a
+               different one. */
+            var have = String(cfg.code || mem.code || "");
+            var exp = parseInt(cfg.codeExp || mem.codeExp || 0, 10) || 0;
+            if (!have) { ezNote(false, "pair refused: no code on this screen"); ezReply(res, 403, { ok: false, why: "no code" }); return; }
+            if (!(exp > now)) { ezNote(false, "pair refused: the code expired"); ezReply(res, 403, { ok: false, why: "expired" }); return; }
+            if (!ezSame(code, have)) { ezNote(false, "pair refused: the code does not match"); ezReply(res, 403, { ok: false, why: "mismatch" }); return; }
             var token = crypto.randomBytes(24).toString("hex");
             var list = ezReadTokens();
             list.push({ token: token, name: ezClean(p && p.name, 40) || "phone", at: now });

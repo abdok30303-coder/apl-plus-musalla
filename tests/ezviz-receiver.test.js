@@ -44,8 +44,8 @@ var ctx = {
     }
 };
 ctx.global = ctx;
-vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};", ctx);
-var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};", ctx);
+var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
 
 var PORT = 18831 + Math.floor(Math.random() * 200);
 var code = "123456";
@@ -345,6 +345,32 @@ function signed(token, body, ts, nonce) {
     var answersThere = await fetch("http://127.0.0.1:" + (PORT + 2) + "/pair-code").then(function (r) { return r.status; }, function () { return 0; });
     check("and the receiver answers on it", answersThere === 200 || answersThere === 404, answersThere);
     await new Promise(function (ok) { blocker.close(ok); });
+
+    /* The whole chain his phone goes through, end to end (his 8.9.301 note): a new code, the
+       code read back with the port it is really on, the pairing, the token on disk, and a card
+       accepted with that token. */
+    api.ezStop();
+    var E2E = PORT + 20;
+    /* A fresh, unpaired screen - his case after the tokens file was deleted. */
+    api.ezClearTokens();
+    fs.writeFileSync(path.join(dir, "tokens.json"), "[]");
+    writeCfg({ enabled: true, port: E2E, hide: 8, cooldown: 0, image: false, code: "246810", codeExp: Date.now() + 300000 });
+    api.ezSetMem(null);
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 400));
+    var pc = await fetch("http://127.0.0.1:" + E2E + "/pair-code").then(function (r) { return r.text(); });
+    check("the code comes back with the port the receiver is on", /"code":"246810"/.test(pc) && new RegExp('"port":' + E2E).test(pc), pc);
+    var pr = await fetch("http://127.0.0.1:" + E2E + "/pair", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "246810", name: "end to end" }) })
+        .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    check("that code pairs", pr.status === 200 && /"token":"[a-f0-9]{48}"/.test(pr.body), pr.body);
+    var e2eTok = JSON.parse(pr.body).token;
+    var onDisk = [];
+    try { onDisk = JSON.parse(fs.readFileSync(path.join(dir, "tokens.json"), "utf8")); } catch (e) { onDisk = []; }
+    check("the token is on disk", onDisk.some(function (x) { return x.token === e2eTok; }), JSON.stringify(onDisk).slice(0, 120));
+    var e2eBody = JSON.stringify({ camera: "door", text: "after pairing" });
+    var e2eRes = await fetch("http://127.0.0.1:" + E2E + "/notify", { method: "POST", headers: signed(e2eTok, e2eBody), body: e2eBody })
+        .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    check("and a card right after pairing is accepted", e2eRes.status === 200 && /accepted/.test(e2eRes.body), e2eRes.body);
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
