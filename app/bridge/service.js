@@ -991,12 +991,16 @@ function ezClean(s, max) {
 }
 
 /* Posts one card through the same awk script the test row uses, so there is one code path. */
-function ezPost(title, message, iconPath, hide, done) {
+function ezPost(title, message, iconPath, hide, done, sound) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
        reads it (his 8.9.302 report: the card had no picture). */
     var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "path";
-    var env = "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
+    /* Silent unless the phone asked for a sound: the launcher's own toggle is not consulted for
+       a card that came from the phone (his 25 Dec report: a tone he could not switch off). */
+    var snd = (sound === true) ? "1" : "0";
+    var env = "EZ_S=" + snd + " EZ_VIB=0 " +
+              "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
               " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_DIR=$r " +
               (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
@@ -1204,13 +1208,20 @@ function ezHandleInner(req, res) {
         var text = ezClean(msg && msg.text, 90) || "Motion detected";
         var extra = ezSuppressed ? " (+" + ezSuppressed + ")" : "";
         var icon = "";
-        if (cfg2.image && msg && typeof msg.image === "string" && msg.image.length > 100) {
+        /* The picture the phone sent is used because the phone sent it: the launcher's own
+           snapshot toggle is a setting for the launcher's test card, not a veto on a camera
+           picture (his 25 Dec report: a card that said "Motion detected" with no picture).
+           The cap is 400 KB so a full 1280-wide frame is never thrown away, and a picture that
+           is too big or is not a JPEG leaves the card without one instead of losing the card. */
+        if (msg && typeof msg.image === "string" && msg.image.length > 100) {
             try {
                 var buf = Buffer.from(msg.image, "base64");
-                if (buf.length > 120 && buf.length <= 90000 && buf[0] === 0xFF && buf[1] === 0xD8) {
+                if (buf.length > 120 && buf.length <= 400000 && buf[0] === 0xFF && buf[1] === 0xD8) {
                     fs.writeFileSync(EZ_IMG, buf);
                     try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
                     icon = EZ_IMG;
+                } else {
+                    ezNote(false, "picture dropped: " + buf.length + " bytes, jpeg=" + (buf[0] === 0xFF && buf[1] === 0xD8));
                 }
             } catch (e2) { icon = ""; }
         }
@@ -1223,10 +1234,10 @@ function ezHandleInner(req, res) {
            D-Bus call goes through the root daemon), and a phone that waits for it gives up with
            "timeout" although the card is on its way. The reply says the request was taken; the
            result of the drawing is kept for the status screen and the error log. */
-        ezReply(res, 200, { ok: true, accepted: true });
+        ezReply(res, 200, { ok: true, accepted: true, sound: (msg && msg.sound === true) });
         ezPost(camera, text + extra, icon, cfg2.hide, function (ok) {
             if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
-        });
+        }, msg && msg.sound === true);
         } catch (eEnd) {
             /* Whatever went wrong, the phone gets an answer instead of a dropped connection. */
             ezNote(false, "notify: " + String(eEnd && eEnd.message || eEnd));
