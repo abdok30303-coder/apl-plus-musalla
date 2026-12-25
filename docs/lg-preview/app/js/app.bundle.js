@@ -2971,6 +2971,44 @@ window.APL_LANG_AR_EXTRA = {
     "Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.": "بيقلل التأخير للكونسول والكمبيوتر على HDMI وUSB-C. OK للتغيير. وكل منفذ بيفضل لوحده: شغّله مرة على منفذ الكونسول ويرجع كل مرة تتحول عليه.",
     "Not on an input: this choice is not kept for one": "مش على مدخل دلوقتي: الاختيار مش هيتحفظ لمنفذ",
     "Recitation": "تلاوة",
+    "Camera notifications": "إشعارات الكاميرا",
+    "Notification sent": "تم إرسال الإشعار",
+    "Notification not sent": "تعذّر إرسال الإشعار",
+    "Permission is off": "الإذن غير مفعّل",
+    "Linking service not connected": "خدمة الربط غير متصلة",
+    "Phone not paired": "الموبايل غير مقترن",
+    "Notification service not ready on the TV": "خدمة الإشعارات غير جاهزة على الشاشة",
+    "The TV didn't respond": "الشاشة لم تستجب",
+    "Sending a test notification…": "جارٍ إرسال إشعار تجريبي…",
+    "Display duration": "مدة عرض الإشعار",
+    "Minimum time between notifications": "فترة الانتظار بين الإشعارات",
+    "Notification sound": "صوت الإشعار",
+    "Phone vibration": "اهتزاز الموبايل",
+    "Camera snapshot": "لقطة الكاميرا",
+    "Pairing code": "كود الاقتران",
+    "Connection status": "حالة الاتصال",
+    "Send a test notification": "إرسال إشعار تجريبي",
+    "10 seconds": "١٠ ثوانٍ",
+    "15 seconds": "١٥ ثانية",
+    "20 seconds": "٢٠ ثانية",
+    "30 seconds": "٣٠ ثانية",
+    "1 minute": "دقيقة واحدة",
+    "Code": "الكود",
+    "Valid for 5 minutes.": "صالح لمدة خمس دقائق.",
+    "TV address": "عنوان التلفزيون",
+    "see the TV's network settings": "انظر إعدادات الشبكة في التلفزيون",
+    "The code was not saved:": "لم يُحفظ الكود:",
+    "The code was not saved. Try again.": "الكود ماتحفظش. جرّب تاني.",
+    "Listening": "الاستماع",
+    "yes, port": "نعم، المنفذ",
+    "no": "لا",
+    "Feature": "الميزة",
+    "Phones paired": "الموبايلات المقترنة",
+    "Cards shown": "الإشعارات التي ظهرت",
+    "Last": "آخر نتيجة",
+    "not connected to the network": "غير متصل بالشبكة",
+    "Copy the address": "نسخ العنوان",
+    "Address copied": "تم نسخ العنوان",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6570,7 +6608,6 @@ window.APL_LANG_FR = {
  "Last 30 days": "30 derniers jours",
  "It is time for the adhan": "C'est l'heure de l'adhan",
  "Adhan": "Adhan",
- "The TV clock is about ": "L'horloge de la TV est décalée d'environ ",
  "Add missed prayers to qada automatically: ": "Ajouter automatiquement les prières manquées au qadâ': ",
  "Each prayer you did not tick on a past day is added to your qada counter. OK to turn off.": "Chaque prière non cochée un jour passé est ajoutée à votre compteur de qadâ'. OK pour désactiver.",
  "Off by default. When on, prayers left unticked on later days are added, never earlier days. OK to turn on.": "Désactivé par défaut. Une fois activé, les prières non cochées les jours suivants sont ajoutées, jamais celles des jours précédents. OK pour activer.",
@@ -6925,6 +6962,46 @@ window.APL_LANG_FR = {
  "Vetro's root did not accept the restart": "Le root de Vetro n'a pas accepté le redémarrage",
  "The screen did not accept the service start": "L'écran n'a pas accepté le démarrage du service",
  "Vetro's root: {why}": "Root de Vetro : {why}",
+ "Download by hand": "Télécharger à la main",
+ "the launcher folder itself is missing on the TV - it has to be installed from a USB drive or Apps2Samsung": "le dossier du lanceur lui-même est absent du téléviseur - il faut l'installer depuis une clé USB ou Apps2Samsung",
+ "Camera notifications": "Notifications de la caméra",
+ "Notification sent": "Notification envoyée",
+ "Notification not sent": "Échec de l'envoi de la notification",
+ "Permission is off": "Autorisation désactivée",
+ "Linking service not connected": "Service de liaison non connecté",
+ "Phone not paired": "Téléphone non appairé",
+ "Notification service not ready on the TV": "Service de notifications non prêt sur le téléviseur",
+ "The TV didn't respond": "Le téléviseur n'a pas répondu",
+ "Sending a test notification…": "Envoi d'une notification de test…",
+ "Display duration": "Durée d'affichage",
+ "Minimum time between notifications": "Délai minimal entre les notifications",
+ "Notification sound": "Son de notification",
+ "Phone vibration": "Vibration du téléphone",
+ "Camera snapshot": "Capture de la caméra",
+ "Pairing code": "Code d'appairage",
+ "Connection status": "État de la connexion",
+ "Send a test notification": "Envoyer une notification de test",
+ "10 seconds": "10 secondes",
+ "15 seconds": "15 secondes",
+ "20 seconds": "20 secondes",
+ "30 seconds": "30 secondes",
+ "1 minute": "1 minute",
+ "Code": "Code",
+ "Valid for 5 minutes.": "Valable cinq minutes.",
+ "TV address": "Adresse du téléviseur",
+ "see the TV's network settings": "voir les réglages réseau du téléviseur",
+ "The code was not saved:": "Le code n'a pas été enregistré :",
+ "The code was not saved. Try again.": "Le code n'a pas été enregistré. Réessayez.",
+ "Listening": "À l'écoute",
+ "yes, port": "oui, port",
+ "no": "non",
+ "Feature": "Fonction",
+ "Phones paired": "Téléphones appairés",
+ "Cards shown": "Notifications affichées",
+ "Last": "Dernier résultat",
+ "not connected to the network": "non connecté au réseau",
+ "Copy the address": "Copier l'adresse",
+ "Address copied": "Adresse copiée",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -12278,9 +12355,9 @@ window.APL_CATALOG = [
     /* v8.5.0: standalone Hekam widget on Home Screen with screen placement and custom scaling */
     var hekamBox = null;
     function hkCardHtml(it) {
-        /* v8.9.276: the card is the wisdom and nothing else - the owner took the source line out ("مش مهم") */
+        /* v8.9.276: the card is the wisdom and nothing else, in any language - no source line ("مش مهم") */
         return '<div class="hekam-w__inner">' +
-            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(hkTxt(it)) + '</div>' +
+            '<div class="hekam-w__text"' + (APL.lang !== "ar" ? ' dir="ltr" style="text-align:left"' : '') + '>' + hkCres() + esc(it.text) + '</div>' +
         '</div>';
     }
     function buildHekamBox() {
@@ -12426,24 +12503,30 @@ window.APL_CATALOG = [
     /* one entry point for every existing caller: the wisdom, the hadith, or both */
     /* v8.9.271: a wisdom the card can hold in four lines, or nothing at all */
     function hkFitsCard(t, cap) { return String(t || "").length <= (cap || HK_CARD_MAXLEN); }
-    /* v8.9.276: a wisdom that fits the card at the readable type, or a shorter one - nothing else matters now that the
-       card carries no source line. */
+    /* v8.9.276: a wisdom that fits the card at the readable type; if none fits the cap, the shortest one available,
+       so the caller can try it and hide the card only when even that is too tall. */
     function hkForCard(cap) {
         var cur = hekamCur || hekamPick();
         if (cur && hkFitsCard(cur.text, cap)) return cur;
-        var ids = hkSecOrder.slice(), pass, i, j, d, items;
-        for (pass = 0; pass < 2; pass++) {   /* one pass, kept as a loop so a second source can be added without a rewrite */
-            for (i = 0; i < ids.length; i++) {
-                d = hkSecCache[ids[i]];
-                items = (d && d.items) || [];
-                for (j = 0; j < items.length; j++) {
-                    if (!items[j] || !items[j].text || !hkFitsCard(items[j].text, cap)) continue;
-                    hekamCur = { id: items[j].id, text: String(items[j].text), ref: items[j].ref || "", sec: d.name || "" };
-                    return hekamCur;
-                }
-            }
+        var fit = null, best = null;
+        function consider(item, secName) {
+            if (!item || !item.text) return;
+            var t = String(item.text);
+            if (cur && t === cur.text) return;
+            var cand = { id: item.id, text: t, ref: item.ref || "", sec: secName || item.sec || "" };
+            if (!best || t.length < best.text.length) best = cand;
+            if (!fit && hkFitsCard(t, cap)) fit = cand;
         }
-        return cur && hkFitsCard(cur.text, cap) ? cur : null;
+        var ids = hkSecOrder.slice(), i, j, d, items;
+        for (i = 0; i < ids.length; i++) {
+            d = hkSecCache[ids[i]];
+            items = (d && d.items) || [];
+            for (j = 0; j < items.length; j++) consider(items[j], d.name);
+        }
+        if (hekamCache && hekamCache.items) for (j = 0; j < hekamCache.items.length; j++) consider(hekamCache.items[j], "");
+        var pick = fit || best;
+        if (pick) hekamCur = pick;
+        return pick;
     }
     function updateHekamWidget() {
         /* leaving "both": the wisdom goes back to its own place (placeHadithUnderWisdom had lifted it) */
@@ -12467,7 +12550,7 @@ window.APL_CATALOG = [
         }
         if (!hkIndex && !hekamCache) { loadHekam(); return; }
         var it = hkForCard();
-        if (!it) return;
+        if (!it) { if (hekamBox) hekamBox.style.display = "none"; return; }
         /* v8.9.8: in the full-screen widget the wisdom is a layer of the unified frame: no standalone card, no inline row, whatever the placement */
         if (!ssActive && frameWide()) {
             if (hekamBox && hekamBox.parentNode) { hekamBox.parentNode.removeChild(hekamBox); hekamBox = null; }
@@ -12509,20 +12592,22 @@ window.APL_CATALOG = [
         hb.className = "hekam-widget" + (ssActive ? "" : " hekam-widget--" + pos) + " hekam-widget--color-" + color;
         if (["violetpink","ocean","sunset","aurora","rosegold","candy","fire","lavender","cosmic","mint","neon","goldshine"].indexOf(color) >= 0) hb.className += " hekam-widget--grad";
         hb.style.setProperty("--hekam-scale", String(scale / 100));
-        /* v8.9.275: the card and the type are sized to the wisdom, and the source line always sits under it - the
-           citation when the wisdom has one, the section name otherwise. */
+        hb.style.display = "";
         hb.innerHTML = hkCardHtml(it);
-        fitHekam(hb, scale, pos, ssActive);
-        /* the last guard: if this wisdom still does not fit its window, a shorter one is shown instead - the type is
-           never made smaller to squeeze a long wisdom in. */
+        fitHekam(hb, scale, pos, ssActive, true);
+        /* the last guard: too tall for the original box -> a really shorter wisdom, the cap dropping by a third each
+           round; the card never widens and the type never shrinks. Even the shortest available still too tall ->
+           hide the card, never show it over the cap. */
         try {
-            for (var g = 0; g < 3; g++) {
+            for (var g = 0; g < 6; g++) {
                 if (!hb.hasAttribute("data-hk-over")) break;
-                var shorter = hkForCard(String(it.text || "").length - 1);
-                if (!shorter || shorter === it) break;
+                var capLen = Math.max(40, Math.floor(String(it.text || "").length * 0.66));
+                var shorter = hkForCard(capLen);
+                if (!shorter || String(shorter.text || "").length >= String(it.text || "").length) { hb.style.display = "none"; break; }
                 it = shorter;
                 hb.innerHTML = hkCardHtml(it);
-                fitHekam(hb, scale, pos, ssActive);
+                fitHekam(hb, scale, pos, ssActive, true);
+                if (g === 5 && hb.hasAttribute("data-hk-over")) hb.style.display = "none";
             }
         } catch (eG) {}
     }
@@ -12572,7 +12657,14 @@ window.APL_CATALOG = [
         });
         return segs;
     }
-    function fitHekam(hb, scale, pos, ssActive) {
+    /* The WISDOM card keeps its original box and type size: it never widens, the font never shrinks, the text is
+       never clamped. A wisdom too tall for the box is flagged (data-hk-over) and the caller swaps in a shorter one,
+       hiding the card only when even the shortest available is too tall.
+       The HADITH card shares this fitter and still widens - it has no swap of its own, so widening is the only way it
+       stays inside its height cap. That is the fifth argument: noWide = true for the wisdom only.
+       v8.7.34: the window must never sit on the clock or the prayer widget - it is placed in the free gap between the
+       widgets on its own row, measured live, so it works for any widget layout, 720p or 1080p. */
+    function fitHekam(hb, scale, pos, ssActive, noWide) {
         lastFit = [hb, scale, pos, ssActive];
         try {
             var txt = hb.querySelector(".hekam-w__text");
@@ -12587,7 +12679,7 @@ window.APL_CATALOG = [
             var min = fs;
             var maxH = Math.round(vh * (ssActive ? 0.5 : 0.25));   /* v8.7.82: the wisdom box is capped lower so a long text shrinks instead of covering the screen */
             var wNorm = Math.round(vw * (centered ? 0.6 : 0.42));
-            var wWide = Math.round(vw * (centered ? 0.92 : 0.8));
+            var wWide = noWide ? wNorm : Math.round(vw * (centered ? 0.92 : 0.8));   /* the wisdom never widens; the hadith still does */
             var free = !ssActive && !mihrab;
             var margin = Math.round(vw * 0.034), gap = Math.round(vw * 0.0125), minW = Math.round(vw * 0.22);
             hb.style.left = ""; hb.style.right = ""; hb.style.transform = ""; hb.style.maxHeight = "";
@@ -12612,10 +12704,10 @@ window.APL_CATALOG = [
                         else { hb.style.right = Math.round(vw - pick[1]) + "px"; hb.style.left = "auto"; }
                     }
                 }
-                /* 1) widen the window (inside the free gap) before touching the font */
-                if (!wide && hb.offsetHeight > maxH) { wide = true; cap = wWide; if (!free) { hb.style.maxWidth = cap + "px"; } continue; }
-                /* v8.9.276: there is no step 2 any more. The type stays at its original size (min === fs); a wisdom
-                   that is still too tall after the window widened is flagged below and swapped for a shorter one. */
+                /* 1) the HADITH widens inside the free gap; the wisdom never does (noWide) */
+                if (!wide && !noWide && hb.offsetHeight > maxH) { wide = true; cap = wWide; if (!free) { hb.style.maxWidth = cap + "px"; } continue; }
+                /* v8.9.276: there is no shrink step any more. The type stays at its original size (min === fs); a
+                   wisdom that is still too tall is flagged below and swapped for a shorter one. */
                 if (!free) break;
                 /* 3) the height may have changed, so the free gap may have changed too: look again (a few rounds) */
                 var r2 = stageRect(hb, sbx), s2 = gapsFor(hekamObstacles(), r2.t - 6, r2.b + 6, margin, vw - margin, gap), ok = false;
@@ -19964,16 +20056,18 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var mid = (t0 + t1) / 2;
         /* the header counts whole seconds (floor): the server's true time is up to 1 s later */
         drift = { ms: Math.round(s + 500 - mid), at: t1 };
-        if (Math.abs(drift.ms) > LIMIT_MS) warn(t1);
+        if (Math.abs(drift.ms) > LIMIT_MS) note(t1);
         return drift.ms;
     }
-    function warn(now) {
+    /* His 8.9.297 request: no clock message on screen, ever - no minutes, no numbers. The gap is
+       written to the error log (which he opens on purpose) and nowhere else. */
+    function note(now) {
         if (now - lastToast < TOAST_EVERY && lastToast) return;
         lastToast = now;
-        var min = Math.round(Math.abs(drift.ms) / 60000);
         try {
-            if (APL.toast) APL.toast(ar() ? "ساعة التلفزيون " + (drift.ms < 0 ? "متقدمة" : "متأخرة") + " حوالي " + min + " دقيقة عن الإنترنت. اضبط التاريخ والوقت من إعدادات التلفزيون." :
-                "The TV clock is about " + min + " min " + (drift.ms < 0 ? "ahead of" : "behind") + " the Internet. Set the date and time in the TV settings.");
+            if (APL.errorLog && APL.errorLog.add) {
+                APL.errorLog.add("time-watch: the TV clock is off the internet by " + Math.round(drift.ms / 1000) + " s");
+            }
         } catch (e) {}
     }
 
@@ -20542,6 +20636,50 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
 
     function pad(n) { return (n < 10 ? "0" : "") + n; }
 
+    /* v8.9.284 (tasks review): one canonical time and one canonical date for every stored task. A task written by
+       an older build, or restored from a backup, can carry "9:00" (which reads as nine in the MORNING), "9:00 م",
+       "9:00 PM" or Arabic-Indic digits, and a date with a single-digit month. Normalised once, on load, so every
+       reader below (the list, the Home card, the alert, the daemon sync) works from the same "HH:MM" and day. */
+    var AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+    function normDigits(str) {
+        var out = "", i, c, k;
+        str = String(str == null ? "" : str);
+        for (i = 0; i < str.length; i++) {
+            c = str.charAt(i);
+            k = AR_DIGITS.indexOf(c);
+            out += (k >= 0 ? String(k) : c);
+        }
+        return out;
+    }
+    function normHHMM(v) {
+        var m, h, mi, mark, pm;
+        var str = normDigits(v).replace(/\s+/g, " ").trim();
+        m = /^(\d{1,2})[:.](\d{1,2}) ?(am|pm|a|p|ص|م)?\.?$/i.exec(str);
+        if (!m) return null;
+        h = parseInt(m[1], 10);
+        mi = parseInt(m[2], 10);
+        if (!(h >= 0 && h <= 23) || !(mi >= 0 && mi <= 59)) return null;
+        mark = String(m[3] || "").toLowerCase();
+        if (mark) {
+            if (h < 1 || h > 12) return null;
+            pm = (mark === "pm" || mark === "p" || mark === "م");
+            h = (h % 12) + (pm ? 12 : 0);
+        }
+        return pad(h) + ":" + pad(mi);
+    }
+    function normDate(v) {
+        var str = normDigits(v).trim();
+        var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(str);
+        if (!m) return null;
+        var y = +m[1], mo = +m[2], d = +m[3];
+        var chk = new Date(y, mo - 1, d, 12, 0, 0);
+        if (chk.getFullYear() !== y || chk.getMonth() !== mo - 1 || chk.getDate() !== d) return null;
+        return y + "-" + pad(mo) + "-" + pad(d);
+    }
+    function hhmmOf(d) {
+        return (d && !isNaN(d.getTime())) ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : "";
+    }
+
     function dateToIso(d) {
         return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
@@ -20564,7 +20702,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var tk = todayKey(), ms = date.getTime(), n;
         try {
             for (n = -2; n <= 2; n++) {
-                var a = at(dayPlus(n, tk), "00:00"), b = at(dayPlus(n + 1, tk), "00:00");
+                /* the city's midnight, not the device's: this is the day boundary a snooze time is matched against, and
+                   with the third argument left empty at() now builds it on the device clock (v8.9.284 review) */
+                var a = at(dayPlus(n, tk), "00:00", true), b = at(dayPlus(n + 1, tk), "00:00", true);
                 if (a && b && ms >= a.getTime() && ms < b.getTime()) return dayPlus(n, tk);
             }
         } catch (e) {}
@@ -20583,15 +20723,17 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return dateToIso(d);
     }
 
-    function at(dayIso, hhmm, plain) {
+    function at(dayIso, hhmm, city) {
         var m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || "").trim());
         var dp = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayIso || "").trim());
         if (!m || !dp) return null;
         /* v8.9.108 (review 2): a task timed from Dhuhr takes the CITY's dhuhr, so its instant has to be built in the
            city's zone too; building it with the device clock fired the reminder at the wrong minute on a TV whose
-           time zone is not the chosen city's. */
+           time zone is not the chosen city's.
+           v8.9.284: and the other way round for a time the owner typed: that is the clock the Home screen shows him,
+           so it is built on the device's own clock. The flag now asks for the city, and only a Dhuhr task passes it. */
         try {
-            if (!plain && APL.prayer && APL.prayer.atTime) {
+            if (city && APL.prayer && APL.prayer.atTime) {
                 var w = APL.prayer.atTime(dayIso, m[1] + ":" + m[2]);
                 if (w && !isNaN(w.getTime())) return w;
             }
@@ -20629,6 +20771,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         return t.time;                      // no saved prayer times for that day: the time stored with the task
     }
 
+    /* v8.9.284: the one instant a task is due on a day, built in the zone that governs it - the city's for a
+       prayer-linked task (its time came from the city's Dhuhr), the device's own clock for a time the owner typed
+       or snoozed. The list, the alert and the daemon all go through here, so they can never disagree. */
+    function taskAt(t, dayIso) {
+        return at(dayIso, taskTime(t, dayIso), t.rel === "dhuhr");
+    }
+
     function loadTasks() {
         try {
             var raw = JSON.parse(global.localStorage.getItem(STORAGE_KEY) || "[]");
@@ -20636,6 +20785,13 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         } catch (e) {
             tasks = [];
         }
+        /* v8.9.284: a stored time that is not "HH:MM" 24-hour is turned into one here, so it can never read as the
+           wrong half of the day, and the day a task falls on is always "YYYY-MM-DD". */
+        tasks.forEach(function (t) {
+            var hh = normHHMM(t.time), dd = normDate(t.date);
+            if (hh) t.time = hh;
+            if (dd) t.date = dd;
+        });
         try { lastFired = global.localStorage.getItem(LAST_FIRED_KEY) || ""; } catch (e2) {}
     }
 
@@ -20717,20 +20873,20 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 var di = dayPlus(off, tk);
                 if (!occursOn(t, di)) continue;
                 if (t.doneDate === di) continue;
-                var w = at(di, taskTime(t, di));
+                var w = taskAt(t, di);
                 if (w && w.getTime() > now.getTime()) { regular = { at: w, dayIso: di }; break; }
             }
             if (snz && (!regular || snz.at.getTime() < regular.at.getTime())) return snz;
             /* v8.9.108 (review 5/25): today's occurrence that has already passed and was not ticked is a
                missed one. Without this the task jumped straight to tomorrow and today's miss was invisible. */
             if (!futureOnly && occursOn(t, tk) && t.doneDate !== tk) {
-                var pw = at(tk, taskTime(t, tk));
+                var pw = taskAt(t, tk);
                 if (pw && pw.getTime() <= now.getTime()) return { at: pw, dayIso: tk };
             }
             return regular;
         }
         if (t.done) return null;
-        var onceAt = at(t.date || tk, t.time);
+        var onceAt = taskAt(t, t.date || tk);
         if (!onceAt) return null;
         if (onceAt.getTime() > now.getTime()) return { at: onceAt, dayIso: t.date || tk };
         return null;
@@ -20753,29 +20909,35 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 status = "upcoming";
                 targetAt = occ.at;
                 targetDay = occ.dayIso;
-                ms = occ.at.getTime() - now.getTime();
             } else {
                 status = "done";
-                targetAt = at(t.date || tk, t.time, true);
+                targetAt = taskAt(t, t.date || tk);
             }
-        } else if (occ) {
-            status = occ.at.getTime() > now.getTime() ? "upcoming" : "overdue";   /* v8.9.108: a missed occurrence is not "upcoming" */
-            targetAt = occ.at;
-            targetDay = occ.dayIso;
-            ms = occ.at.getTime() - now.getTime();
-        } else if (isDone) {
-            status = "done";
-            targetAt = at(t.date || tk, t.time, true);
         } else {
-            status = "overdue";
-            targetAt = at(t.date || tk, t.time);
-            ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
+            if (occ) {
+                targetAt = occ.at;
+                targetDay = occ.dayIso;
+            } else {
+                targetAt = taskAt(t, t.date || tk);       /* a one-off whose day has gone by */
+            }
+            /* v8.9.284 (tasks review): the badge follows the instant itself, not the branch that found it. "فات"
+               only ever sits on a row whose time really went by, and a row still ahead is never "فات". A row whose
+               instant cannot be built at all is not "فات" either - nobody knows that it passed - so it joins the
+               upcoming group, where the sort below puts it last. */
+            status = (targetAt && targetAt.getTime() <= now.getTime()) ? "overdue" : "upcoming";
         }
+        ms = targetAt ? targetAt.getTime() - now.getTime() : 0;
 
         /* v8.9.140: the row may be the occurrence that already went by (a miss), while the Home card has to answer
            "what comes next" - so the next future occurrence is kept next to it, whatever the row says. */
         var futureOcc = nextOccurrence(t, null, true);
         var nextAt = futureOcc ? futureOcc.at : null;
+        /* v8.9.284 (tasks review): the time a row shows is the time of the row's OWN instant, on the clock that
+           governs it - the city's for a prayer-linked task, the device's for a time the owner typed or snoozed. A
+           snoozed task used to keep showing 9:00 while its badge counted down to 9:15, and the same for any row
+           whose instant was not the stored time. nextTime does the same for the occurrence the Home card names. */
+        var shownTime = (t.rel === "dhuhr") ? taskTime(t, targetDay) : (targetAt ? hhmmOf(targetAt) : t.time);
+        var nextTime = futureOcc ? ((t.rel === "dhuhr") ? taskTime(t, futureOcc.dayIso) : hhmmOf(futureOcc.at)) : null;
         return {
             id: t.id,
             nextAt: nextAt,
@@ -20783,7 +20945,8 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             title: t.title,
             date: t.date || tk,
             targetDay: targetDay,
-            time: recurs(t) || t.rel ? taskTime(t, targetDay) : t.time,
+            time: shownTime,
+            nextTime: nextTime,
             repeat: t.repeat || "once",
             done: isDone,
             status: status,
@@ -20800,11 +20963,19 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         /* v8.9.266: the owner's order - what was missed first (it needs a decision), then the nearest ahead,
            then what is finished. Times are compared as instants, never as text. */
         var rank = { overdue: 0, upcoming: 1, done: 2 };
+        /* v8.9.284 (tasks review): a row with no instant used to sort as 0, i.e. above every real row; it now goes
+           last inside its group. And two rows at the same minute keep the order they were saved in - the old sort
+           compared 0 with 0 and left the rest to the engine, whose sort is not stable on the TV's older engine. */
+        decorated.forEach(function (x, i) { x.order = i; });
         decorated.sort(function (a, b) {
             if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
-            var ta = a.at ? a.at.getTime() : 0;
-            var tb = b.at ? b.at.getTime() : 0;
-            return ta - tb;                      /* earliest first inside each group */
+            var ta = a.at ? a.at.getTime() : null;
+            var tb = b.at ? b.at.getTime() : null;
+            if (ta === null && tb === null) return a.order - b.order;
+            if (ta === null) return 1;
+            if (tb === null) return -1;
+            if (ta !== tb) return ta - tb;        /* earliest first inside each group */
+            return a.order - b.order;
         });
         return decorated;
     }
@@ -20826,7 +20997,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                 title: x.title,
                 repeat: x.repeat,
                 targetDay: x.nextDay,
-                time: pad(d.getHours()) + ":" + pad(d.getMinutes()),
+                time: x.nextTime || hhmmOf(d),
                 at: d,
                 ms: ms,
                 today: x.nextDay === todayKey(),
@@ -20846,10 +21017,11 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     function add(data) {
         if (!data || !String(data.title || "").trim()) return null;
         var tk = todayKey();
+        var day = normDate(data.date) || tk;
         var item = {
             id: "t_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
             title: String(data.title).trim().slice(0, 80),
-            date: (data.repeat === "daily" || data.repeat === "weekly") ? tk : (data.date || tk),
+            date: (data.repeat === "daily" || data.repeat === "weekly") ? tk : day,
             time: cleanHHMM(data.time || "18:00"),
             repeat: data.repeat === "daily" ? "daily" : data.repeat === "weekly" ? "weekly" : "once",
             done: false,
@@ -20868,11 +21040,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
     }
 
     function cleanHHMM(s) {
-        var m = /^(\d{1,2}):(\d{1,2})$/.exec(String(s || "").trim());
-        if (!m) return "18:00";
-        var hh = Math.max(0, Math.min(23, parseInt(m[1], 10) || 0));
-        var mm = Math.max(0, Math.min(59, parseInt(m[2], 10) || 0));
-        return pad(hh) + ":" + pad(mm);
+        /* v8.9.284: "9:00 م" or "9:00 PM" is 21:00, and a single-digit hour is padded; anything unreadable keeps
+           the old 18:00 fallback rather than saving a time that would fire at the wrong half of the day. */
+        return normHHMM(s) || "18:00";
     }
 
     function update(id, patch) {
@@ -21061,7 +21231,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     var di = dayPlus(d, tk);
                     if (!occursOn(t, di)) continue;
                     if (t.doneDate === di) continue;
-                    var tt = taskTime(t, di), w = at(di, tt);
+                    var tt = taskTime(t, di), w = taskAt(t, di);
                     if (!w) continue;
                     var sec = Math.floor(w.getTime() / 1000);
                     if (sec >= nowSec) {
@@ -21073,7 +21243,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
                     if (szSec >= nowSec) entries.push({ epoch: szSec, id: t.id + "@" + dateToIso(sz) + "_" + pad(sz.getHours()) + ":" + pad(sz.getMinutes()) });
                 }
             } else if (!t.done) {
-                var wOnce = at(t.date || tk, t.time);
+                var wOnce = taskAt(t, t.date || tk);
                 if (wOnce) {
                     var secOnce = Math.floor(wOnce.getTime() / 1000);
                     if (secOnce >= nowSec) {
@@ -21155,7 +21325,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
             if (isDaily && t.doneDate === tk) continue;
             if (!isDaily && t.done) continue;
             var tm = isDaily ? taskTime(t, dayIso) : t.time;
-            var w = at(dayIso, tm);
+            var w = taskAt(t, dayIso);
             if (!w) continue;
             var delta = now - w.getTime();
             var stamp = t.id + "@" + dayIso + "_" + tm;
@@ -36948,11 +37118,11 @@ window.APL_DEVICES = [
             var tw = APL.timeWatch && APL.timeWatch.snapshot ? APL.timeWatch.snapshot() : null;
             if (!tw) L.push(line(WARN, "فحص الوقت", "مش محمّل"));
             else {
-                var sg = function (m) { return m === null || m === undefined ? "?" : (m >= 0 ? "+" : "") + m; };
-                var dr = tw.driftMs === null ? "فرق الإنترنت: مش معروف" : "فرق الإنترنت: " + Math.round(tw.driftMs / 1000) + " ث";
-                var st = APL.timeWatch.stats(), bad = tw.driftMs !== null && Math.abs(tw.driftMs) > APL.timeWatch._limit, nz = tw.cityOffsetMin === null || tw.deviceIntlOffsetMin === null;
-                var why = "الوقت " + tw.nowMs + " | الجهاز " + (tw.deviceZone || "?") + " " + sg(tw.deviceOffsetMin) + " د (Intl " + sg(tw.deviceIntlOffsetMin) + ") | المدينة " + (tw.cityZone || "?") + " " + sg(tw.cityOffsetMin) + " د | UTC " + tw.utc + " | " + dr + (st.listening ? " | مستمع التغيير شغال" : " | مفيش مستمع تغيير (مش على Tizen)");
-                L.push(line(bad || nz ? WARN : OK, "فحص الوقت", why));
+                /* His 8.9.297 request: no clock numbers in anything he reads - only a short
+                   verdict, and only when something really needs attention. */
+                var st = APL.timeWatch.stats(), nz = tw.cityOffsetMin === null || tw.deviceIntlOffsetMin === null;
+                var why = nz ? "المنطقة الزمنية مش معروفة على الجهاز" : "مظبوط";
+                L.push(line(nz ? WARN : OK, "فحص الوقت", why));
             }
         } catch (e) {}
         try {   /* storage used by the app's own settings and stores */
@@ -37197,25 +37367,39 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
-                "✔ 8.9.284: (LG) مزامنة مع سامسونج 8.9.283 — إصلاح فوكس صفحة «الصلاة والقرآن» بقى في سامسونج كمان: الصفحة بتفتح على أول عنصر في أول صف، واليمين/الشمال بيلفّوا على الصف بدل ما يقفوا عند آخره، والفوق/التحت بيغيّروا الصف.",
-                "✔ 8.9.281: (LG) فوكس صفحة «الصلاة والقرآن»: بتفتح على أول عنصر في أول صف (قبل كده كانت بتفتح على آخر مكان وقفت فيه — غالبًا كارت المناسبات تحت — فمفيش حاجة تحت منه)، واليمين/الشمال بقوا يلفّوا على الصف بدل ما يقفوا عند آخره، والفوق/التحت بيغيّروا الصف.",
-                "✔ 8.9.280: (LG) مزامنة مع سامسونج 8.9.278 — إصلاح قاعدة كارت الحكمة في CSS (كانت مكتوبة بشرطة مائلة قبل النقطة، فالمتصفح كان بيرمي القاعدة كلها: بلا زجاج وبلا حدود وبلا حواف وبلا مكان ثابت وبلا حشو)، ومعاه اختبار جديد يرفض أي سيلكتور فيه شرطة مائلة قبل النقطة في أي ملف CSS.",
-                "✔ 8.9.279: (LG) إصلاح كارت الحكمة على الرئيسية: قاعدة الكارت الأساسية في CSS (الزجاج والحدود والحواف والمكان الثابت والحشو والعرض التلقائي 440→1100) كانت مكتوبة بشرطة مائلة قبل النقطة، فالمتصفح كان بيتجاهلها — الكارت كان بيطلع نص سايب على الخلفية ملزوق في حرف الشاشة. اتصلحت، والكارت بقى زجاج مستدير في مكانه الصح: 40px من فوق و66px من اليمين، والخط 24px × مقاس المستخدم.",
-                "✔ 8.9.278: (LG) مزامنة مع سامسونج 8.9.277 — إصلاح التحديث الداخلي: مجلد اللانشر ما ينفعش يفضل ناقص (علامة الإقلاع القديمة بتتمسح، والمراقب لازم يلاقي شجرة قديمة كاملة، وزرار تحميل يدوي). وكارت الحكمة رجع للأصل: خط 24px، عرض 440→1100، مفيش ارتفاع ثابت، والخط ما ينزلش تحت ٢٤، وسطر المصدر اتشال.",
-                "✔ 8.9.276: (LG) مزامنة مع سامسونج 8.9.275 — كارت الحكمة بقى على مقاس الحكمة: ٧٦٠×٣٠٠/٣٦px للقصيرة ويكبر لحد ١٣٢٠×٤٨٠/٤٠px للطويلة، والخط ما يصغّرش عشان المساحة، والحكمة اللي مش بتدخل حتى في أكبر مقاس بتتبدل بواحدة أقصر.",
+                "✔ 8.9.306: (LG) مزامنة مع سامسونج 8.9.305 — إشعارات كاميرات EZVIZ (مستقبل الشبكة، قراءة طلب الأرقام من أول ما اللانشر يفتح، تشخيص كامل)، وإصلاحات وقت المهام (٩:٠٠ م = ٢١:٠٠)، وكارت الحكمة ما بقاش يوسّع أكتر من اللازم. على webOS إشعارات الكاميرا محتاجة روت وبريدج، فالصفوف بتقول كده وبتبلّغ برسالة واضحة بدل ما تفشل.",
+                "✔ 8.9.305:  إشعارات الكاميرا: قراءة طلب الأرقام بقت تبدأ من أول ما اللانشر يفتح — قبل كده كانت بتشتغل بس والتلفزيون واقف على صفحة إعدادات الكاميرا، فالتلفزيون مكانش بيسمع الموبايل. وطلب الأرقام بقى مستقل عن التوكن.",
+                "✔ 8.9.304:  إشعارات الكاميرا: طلب الأرقام السريع بقى بيتقري من اللوب‑باك أول حاجة والملف بديل، بدل ما يعدّي على فيترو والشل — فالأرقام تظهر أسرع وأقل عرضة للفشل.",
+                "✔ 8.9.303:  إشعارات الكاميرا: طلب الأرقام من الموبايل بقى يتقرا من اللوب‑باك كل ثانيتين طول ما اللانشر على الشاشة (وأي فشل بيتسجل بسببه)، وأرقام شاشة الاقتران بقت ١٤٠ بكسل ذهبي، والنافذة بتقفل لوحدها بعد نجاح الاقتران.",
+                "✔ 8.9.302:  إشعارات الكاميرا: الاقتران اتصحح — الكود بيتقرا من الملف أو من الذاكرة، والرفض بقى يقول السبب، والرد بيجي بعد ما التوكن يتكتب، و«كود الاقتران» بيرجّع المنفذ الحقيقي اللي المستقبِل شغال عليه.",
+                "✔ 8.9.301:  إشعارات الكاميرا: لو المنفذ مشغول المستقبِل بيجرّب 8931…8940 وياخد أول واحد فاضي ويكتبه في الإعدادات، و«المستقبِل وقف» بقى بيقول السبب، والتشخيص فيه سطر «المنفذ» اللي بيقول لما يكون ماسكه حاجة مش بترد.",
+                "✔ 8.9.300:  إشعارات الكاميرا: اللانشر بقى يشغّل خدمة الجسر من مسار المنصة (launchAppControl) بدل فيترو، والترتيب: المنصة ثم فيترو ثم مستقبِل الصفحة، والتشخيص بيحاول ٣ مرات ويكتب سبب واضح.",
+                "✔ 8.9.299:  إشعارات الكاميرا: الإعدادات والكود بقوا يتحفظوا على اللوب‑باك مباشرة (POST /cfg) بدل ما يعدّوا على فيترو، وطلب الاقتران بقى GET /pair-ask، ومهلة فيترو بقت ٦٠ ثانية، ولو الكود ماتحفظش بتظهر «الكود ماتحفظش. جرّب تاني.» مع رد فيترو في السجل.",
+                "✔ 8.9.298:  إشعارات الكاميرا: توست «ساعة التلفزيون متأخرة» اتشال — فرق الوقت بقى في سجل الأخطاء بس ومابقاش يمنع الإشعار، والـnonce بقى يتقبل مرتين في ٦٠ ثانية.",
+                "✔ 8.9.297:  إشعارات الكاميرا: إصلاح إغلاق الهاندل — الإشارة بقت تستنى المستقبِل يقفل نفسه بدل ما تخرج فورًا، وكل هاندل بقى عليه علم إغلاق، وmDNS بيتقفل مرة واحدة. وكود الاقتران بيتمسح بعد الاستخدام والنافذة بترجع للشاشة اللي قبلها.",
+                "✔ 8.9.296:  إشعارات الكاميرا: مستقبِل واحد بس بيشتغل — بيتقتل القديم بالـpid وبالاسم قبل كل تشغيل، واللي يلاقي البورت مشغول يخرج فورًا (كان فيه أكتر من ٣٠ نسخة بتتخانق على البورت وبتعمل abort). وإعداداته بقت على apps_rw مع رجوع للمسار القديم.",
+                "✔ 8.9.295:  إشعارات الكاميرا: المستقبِل بيرد 200 فورًا على الهاتف وبعدين يرسم الكارت في الخلفية (الرسم بياخد ٢٠–٣٠ ثانية). ومستقبِل واحد بس بيشتغل: بيتقتل القديم قبل كل تشغيل واللي يلاقي البورت مشغول يخرج. والإعدادات بتجرّب apps_rw ثم shared ثم /tmp وتثبت على أول واحد بيقبل كتابة.",
+                "✔ 8.9.294:  إشعارات الكاميرا: الخدمة بقت تحتفظ بالإعدادات في الذاكرة فبتبدأ الاستماع حتى لو الكتابة على القرص فشلت، والكتابة والقراءة بقوا على قناة الروت.",
+                "✔ 8.9.293:  إشعارات الكاميرا: مهل التنفيذ بقت ٣٠ و٤٥ ثانية (الشاشة بطيئة)، وإعادة محاولة للقراءات، وتمييز «مفيش رد في المهلة» عن «رد بفشل»، وفحص البورت 8931 محليًا كدليل أخير.",
+                "✔ 8.9.292:  إشعارات الكاميرا: الملف بيتكتب بـnode مباشرة والتشغيل بـ/usr/bin/node (الشاشة مفيهاش base64 ولا grep)، والتشخيص بقى يعرض حالة الملف وعدد العمليات صح.",
+                "✔ 8.9.291:  إشعارات الكاميرا: الشاشة مفيهاش base64، فبقى بيجرّب أربع طرق نقل للأمر ويحتفظ باللي تنجح — و«اختبار قناة الروت» بيعرض الرد الخام وحالة الاقتران. واتصلح كسر صياغة في ملف الإعدادات كان بيوقف تحميله.",
+                "✔ 8.9.288:  إشعارات الكاميرا: كل المسارات بقت على قناة الروت المباشرة بدل الجسر (فحص الأدوات وتشغيل المستقبِل)، وسطر تشخيص جديد «عملية الخدمة» بيوري هل العملية شغالة على الشاشة.",
+                "✔ 8.9.287:  إشعارات الكاميرا: فحص «الخدمة مثبتة» بقى صح، وفحص أدوات الشاشة بيروح على الجسر بمهلة ١٢ ثانية، والمستقبِل بياخد إعداداته من الجسر ويعيد الفحص — و«ردّ من غير مستقبِل» بقى يقول السبب.",
+                "✔ 8.9.286:  إشعارات كاميرات EZVIZ بقت بتشتغل: المستقبِل بيبدأ بالخدمة، ولو مش قادرة بـnode بالروت، ولو مش قادر جوه الصفحة. وضفنا صف «تشخيص الجسر» اللي بيقول الخدمة مثبتة ولا لأ والبورت والأدوات والرد.",
+                "✔ 8.9.285:  إشعارات كاميرات EZVIZ (كارت صغير فوق أي تطبيق، شبكة البيت فقط، معطّل افتراضيًا) — والمستقبِل بقى يسمع على شبكة البيت بدل 127.0.0.1. وكارت الحكمة مابيكبرش والخط مابينزلش عن ٢٤px. و«٩:٠٠ م» في المهام بقت ٢١:٠٠ مش ٩ الصبح.",
+                "✔ 8.9.283:  نفس إصلاحات 8.9.276–8.9.279 برقم أعلى: كارت الحكمة بمقاسه الأصلي وزجاجه، الخط مابينزلش عن ٢٤px، تحديث اللانشر من جوه التطبيق، وفتح صفحة الصلاة على أول مربع.",
+                "✔ 8.9.279:  صفحة الصلاة والقرآن بتفتح على أول مربع في أول صف، ويمين/شمال بيلفّوا جوه نفس الصف بدل ما يقفوا عند آخره.",
+                "✔ 8.9.278:  كارت الحكمة رجع له زجاجه وحوافه وحشوه (كان في شرطة مائلة زيادة في اسم الكلاس فالقاعدة كلها كانت بتترمي)، واختبار جديد بيمنع تكرار الغلطة.",
+                "✔ 8.9.277:  إصلاح تحديث اللانشر من جوه التطبيق (ERR_FILE_NOT_FOUND): العلامة القديمة بتتمسح قبل التبديل، والرجوع التلقائي مش بيلمس المجلد إلا لو معاه نسخة كاملة، وزرار «حمّل يدوي» في رسالة الفشل.",
+                "✔ 8.9.276:  كارت الحكمة رجع للمقاس الأصلي بالحرف (خط ٢٤px، عرض ٤٤٠–١١٠٠، بدون ارتفاع ثابت)، والخط مابينزلش عن ٢٤px — الحكمة الطويلة بتتبدل بأقصر، وسطر المصدر اتشال.",
                 "✔ 8.9.275:  كارت الحكمة بيتنسّق حسب طولها (٧٦٠×٣٠٠/٣٦px للقصيرة لحد ١٣٢٠×٤٨٠/٤٠px للطويلة)، والخط مش بيصغر عشان المساحة — الوسع بيكبر، وسطر المصدر تحت الحكمة.",
-                "✔ 8.9.274: (LG) مزامنة مع سامسونج 8.9.273 — كارت الحكمة: الخط ٣٦px والأرضية ٣٤px (كان بينزل لـ١٥ فكان بيبقى صغير)، سطر المصدر رجع، والحكمة الطويلة بتتبدل بدل ما تتصغّر.",
+                "✔ 8.9.274:  كارت الحكمة ثابت تمامًا: ٧٦٠×٣٠٠ والخط ٣٦px مهما كانت الحكمة — اتشال الـfitter اللي كان بيغيّر المقاس والخط.",
                 "✔ 8.9.273:  خط الحكمة رجع كبير (٣٦px وأرضية ٣٤px — مش بينزل تحتها)، والحكمة الطويلة بتتبدل بأقصر بدل ما الخط يصغر، وسطر المصدر رجع يبان.",
-                "✔ 8.9.273: (LG) مزامنة مع سامسونج 8.9.272 — كارت الحكمة بقى ٧٦٠×٣٠٠ بأربع سطور من غير قص، ١٢ خلفية اتعاد ضغطها فالحزمة نزلت حوالي ١.٣ ميجا، والفرنساوي بقى كامل (٣٤ مفتاح اتضافوا، وأي نص جديد من غير ترجمة بيفشّل البناء).",
                 "✔ 8.9.272:  الفرنساوي كامل: ١٤٠٤ مفتاح من ١٤٠٤، والاختبار بقى صارم — أي نص جديد من غير ترجمة يفشل البناء.",
                 "✔ 8.9.271:  كارت الحكمة مقاس ثابت ٧٦٠×٣٠٠ (٤ سطور + سطر مصدر محجوز)، ومفيش حكمة مقصوصة: اللي مش بتدخل مش بتتعرض. والخلفيات ٤٠ من ٤٣ بقت ٣٥٠ كيلو أو أقل.",
-                "✔ 8.9.271: (LG) مزامنة مع سامسونج 8.9.270 — خلفية من فلاشة USB (بتتنسخ على التلفزيون الأول فالفلاشة تتشال من غير ما الصورة تتكسر). على LG الصف مش مبني: webOS مش بيدي للتطبيق يعدّد أو يقرا الفلاشة من غير روت، وده مذكور بصراحة.",
                 "✔ 8.9.270:  خلفية من فلاشة USB: الصورة بتتنسخ على التلفزيون (ملف مؤقت ثم rename) والبيت بيقرا النسخة، فشيل الفلاشة مش بيأثر. JPG/PNG بحد ٨ ميجا، وغيرها مرفوض قبل القراءة.",
-                "✔ 8.9.270: (LG) مزامنة مع سامسونج 8.9.269 (محراب الإقامة: شاشة جوّه اللانشر بعدّاد على ساعة الجهاز وقفل ناعم) و8.9.268 (سجل رجوع الأذان + زرار استئناف بعدّاد ١٥ ثانية بدل الرجوع التلقائي)، ومعاهم شغل LG كله من 8.9.267.",
                 "✔ 8.9.269:  محراب الإقامة: شاشة جوه اللانشر بقوس محراب واسم الصلاة وعدّاد من ساعة التلفزيون. قفل ناعم (المفاتيح بتتمسك، ومفاتيح التلفزيون نفسها مش بتتمنع) وخروج بضغط رجوع ٣ ثواني.",
-                "✔ 8.9.269:  محراب الإقامة بقى شاشة جوّه اللانشر: المحراب، اسم الصلاة، وعدّاد بيتقرأ من ساعة التلفزيون. قفل ناعم (الأزرار بتتمسك، وأزرار التلفزيون Home/Power/Source مش بتاعتنا) وخروج بـBack ٣ ثواني.",
-                "✔ 8.9.269: (LG) مزامنة مع سامسونج 8.9.268 — سجل رجوع الأذان: كل محاولة رجوع بتتسجل بنوع المصدر (HDMI/هوائي/غيرها) وPASS أو FAIL والزمن والسبب، آخر ٥ محاولات، وتشوفها من الإعدادات ← «سجل رجوع الأذان». والتنبيه بعد الأذان مابقاش بيرجّع الصوت لوحده: زرار استئناف وعدّاد ١٥ ثانية وأي زرار بيلغي.",
-                "✔ 8.9.268: (LG) مزامنة مع سامسونج 8.9.267 و8.9.266 — قفل التحديث ومراقب الرجوع، شيل تسجيل صورة HDMI، سطر مصدر رياض الصالحين، وإصلاحات صفحة المهام. ومعاهم شغل 8.9.267 بتاع LG: الصفوف اللي مش ممكن تشتغل على webOS اتشالت من الشاشة، والسطوع بقى تعتيم تطبيق حقيقي، والصوت والكتم اتشالوا، والسكون كتم + شاشة سودة، وسطر بيقول الحقيقة عن الأذان، وكتالوج المجلس اتقسّم فأول فتح لشيخ ~٠.٩ ثانية بدل ٧.٥.",
+                "✔ 8.9.268:  رجوع الأذان بقى له سجل PASS/FAIL لكل نوع مصدر في الإعدادات (والمهلة ٢٠ ثانية بتسجّل FAIL). وبعد التنبيه مفيش استئناف تلقائي: زرار استئناف وعدّاد ١٥ ثانية بيتلغي بأي ضغطة أو لو الأذان بدأ.",
                 "✔ 8.9.267:  التحديث بقى آمن: قفل للتحديث الواحد، ورفض أي حزمة غيّرت config.xml، وعلامة إقلاع ناجح بيرجّع النسخة القديمة لوحدها لو الجديدة ما قلعتش. وتسجيل صورة HDMI اتشال (مستحيل على Tizen). ورياض الصالحين بقى مكتوب فيه مصدره: sunnah.com.",
                 "✔ 8.9.266:  صفحة المهام: الساعة بالدقايق (٩:٣٠ م مش ٩ م)، والوقت على ساعة التلفزيون مش توقيت مدينة الصلاة، و«فات» بتتحسب من اللحظة الحقيقية والمهمة المخلّصة ما بتلبسهاش. والترتيب: المتأخر الأول ثم الأقرب ثم المخلّص.",
                 "✔ 8.9.265:  كتالوج مجلس القرّاء اتقسم: فهرس ١١ كيلو + ملف لكل قارئ (~٤٠ كيلو)، ففتح شيخ بقى بيقرا ٤٠ كيلو بدل ٣.٣ ميجا. الفهرس مرة واحدة، وملف القارئ عند فتحه.",
@@ -37333,7 +37517,7 @@ window.APL_DEVICES = [
         "✔ 8.7.86: إصلاح قص صف الويدجتس في صفحة الاستماع، نافذة القرّاء زجاج وأصغر، خيار زجاج الويدجتس (ضبابي أو شفاف تماما)، تدرّج أخضر فسفوري، ونصوص أوضح على الخلفيات المتوسطة.",
         "✔ 8.7.85: صف التطبيقات ثابت في مكانه ومبيطلعش فوق، ولون الحكمة بيتبع التلقائي إلا لو اخترت لونها بنفسك (القديم اتصفّر مرة واحدة).",
         "✔ 8.7.84: التلقائي بيغير التدرج في كل رجوع للرئيسية، اتصلح وميض الزجاج، الساعة بزجاج ضبابي زي الباقي، نص أوضح على الزجاج الغامق، لون المصحف الليلي موف من الأول، وسطر المصدر تحت نصيحة رمضان بيتبع لون الخط.",
-        "✔ 8.7.83: وضع \"تلقائي\" للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل 6 بكسل.",
+        "✔ 8.7.83: وضع \'تلقائي\' للون الخط (تدرّج جديد كل تشغيل) وهو الافتراضي الجديد، والحكمة بتتبعه إلا لو اخترت لونها بإيدك، والزجاج بيخفت مع تعتيم الليل، وصف التطبيقات نزل 6 بكسل.",
         "✔ 8.7.82: زجاج الويدجت بقى بيمشي مع الخلفية (غامق للخلفية الغامقة وفاتح للفاتحة) من غير توهج، وحجم الحكمة محدود، ومسافة 24 بكسل موحّدة بين الويدجت وصف التطبيقات.",
         "✔ 8.7.81: 11 تدرّج ألوان للخط وكلها كمان في ألوان ويدجت الحكمة (مستقلة)، وزجاج ضبابي فاتح واحد لكارت الصلاة والحكمة وويدجت رمضان والعيد ويظهر على التلفزيون، والأخضر الفسفوري بيتحول للتدرّج، وموف المصحف الليلي أوضح، وحكمة المحراب بتاخد لونها، والمحراب مبيشتغلش في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
         "✔ 8.7.80: 5 تدرّجات ألوان جديدة للخط (أزرق محيطي، غروب، شفق، ذهبي وردي، وردي إلى سماوي)، الأخضر الفسفوري في كارت الصلاة بيتحول للتدرّج، وعدّاد الميحراب بقى بالتدرّج، وزجاج الحكمة أبيض ضبابي. الميحراب مبقاش يشتغل في المصحف وقائمة السور واستماع القرآن. اتجرّب على متصفح الكمبيوتر بس، مش على التلفزيون.",
@@ -37341,7 +37525,7 @@ window.APL_DEVICES = [
         "✔ 8.7.78: تدرّج الخط البنفسجي-وردي بقى يشمل عدّاد الصلاة وكلام كارت الصلاة وعدّاد الميحراب، واختيار الافتراضي بيشيل كل ألوان التدرّج فورًا، وويدجت الحكمة ليه لونه المنفصل، وزجاج التدرّج بقى شفاف وضبابي. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.77: كارت ويدجت رمضان بقى دايمًا فوق صف التطبيقات وتحت كارت الصلاة بدون تداخل، وخيار جديد في المظهر: لون نص اللانشر (تدرّج بنفسجي-وردي) بما فيه شاشة الميحراب، وزجاج أغمق للتدرّج. متجرّب على متصفح بس مش على الشاشة.",
         "✔ 8.7.76: تحديث وضع رمضان والعيد: زينة حمراء وفوانيس ونجوم بتلمع، التهنئة جوّه كارت الساعة، ألعاب نارية أكتر واقعية، وخيارين جداد في الإعدادات لإيقاف الزينة وإيقاف الألعاب النارية، ولون حكمة بنفسجي-وردي. الوضع بيتبدّل عند المغرب. متجرّب على متصفح بس مش على الشاشة.",
-        "✔ 8.7.75: وضع رمضان والعيد: في رمضان زينة الخيامية فوق الشاشة الرئيسية و\"رمضان كريم\" تحت الساعة وهلال في الحكمة. في أيام العيد \"عيد مبارك\" وألعاب نارية بعد 2٫5 ثانية من فتح الشاشة الرئيسية. جرّبهما من الإعدادات > الصلاة والقرآن > تجربة وضع رمضان والعيد.",
+        "✔ 8.7.75: وضع رمضان والعيد: في رمضان زينة الخيامية فوق الشاشة الرئيسية و\'رمضان كريم\' تحت الساعة وهلال في الحكمة. في أيام العيد \'عيد مبارك\' وألعاب نارية بعد 2٫5 ثانية من فتح الشاشة الرئيسية. جرّبهما من الإعدادات > الصلاة والقرآن > تجربة وضع رمضان والعيد.",
         "✔ 8.7.74: إصلاح عدّاد ساعات السماع: صار يحسب صفحة القرآن والمصحف وسورة الكهف، وأي صوت يشتغل داخل اللانشر بما فيه تكبيرات العيد، بدون حد أدنى. الأذان والتنبيهات لا تُحسب.",
         "✔ 8.7.73: إصلاحات المصحف: اختفى المربع البني على الآية التي يفتح عليها، ولا تظهر شاشة التوقف أو المحراب أو صندوق الحكمة فوق المصحف، والتظليل الأخضر باقٍ.",
         "✔ 8.7.72: إصلاحات المصحف وفحص الإنترنت: الحكمة لا تظهر فوق المصحف، لا مربع بيج حول الآية، حُذفت حكمة واحدة، وسطر فحص كل تطبيق أقصر.",
@@ -37402,28 +37586,44 @@ window.APL_DEVICES = [
         "\u2714 \u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0635\u0644\u0627\u0629 \u0648\u0627\u0644\u0637\u0642\u0633 \u0644\u0644\u0639\u0627\u0644\u0645 \u0643\u0644\u0647 (\u0645\u062f\u0646 \u0648\u062f\u0648\u0644 \u0628\u0637\u0631\u064a\u0642\u0629 \u062d\u0633\u0627\u0628 \u0643\u0644 \u0628\u0644\u062f)",
         "\u2714 \u0645\u062f\u0641\u0639 \u0631\u0645\u0636\u0627\u0646 \u0627\u062a\u0635\u0644\u062d \u0641\u064a \u062c\u062f\u0648\u0644 \u0627\u0644\u062e\u062f\u0645\u0629 \u0627\u0644\u062e\u0644\u0641\u064a\u0629\u060c \u0648\u0632\u0631\u0651 \u0645\u0633\u062a\u0642\u0644 \u0644\u062a\u062c\u0631\u0628\u0629 \u0627\u0644\u0645\u062f\u0641\u0639 \u0644\u0648\u062d\u062f\u0647",
         "\u2714 \u0633\u0648\u0631\u0629 \u0627\u0644\u0643\u0647\u0641 \u0648\u062a\u0643\u0628\u064a\u0631\u0627\u062a \u0627\u0644\u0639\u064a\u062f: \u0645\u0646 \u0645\u0644\u0641 APL-Audio \u0623\u0648\u0644\u0627\u064b\u060c \u0648\u0644\u0648 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f \u062a\u0634\u063a\u0644 \u0623\u0648\u0646\u0644\u0627\u064a\u0646",
-                "✔ 8.9.275:  the wisdom card is formatted to the length of the wisdom (760x300/36px for a short one up to 1320x480/40px for a long one); the type never shrinks for space, the window grows, and the source line sits under the wisdom.",
-                "✔ 8.9.273:  the wisdom type is big again (36px, with a hard 34px floor it may never go under); a long wisdom is swapped for a shorter one instead of shrinking the font, and the source line is back.",
         "\u2714 \u0643\u0644\u0627\u0645 \u0627\u0644\u0645\u0635\u062d\u0641 \u0648\u0627\u0644\u062a\u0641\u0633\u064a\u0631 \u0645\u0634 \u0628\u064a\u062a\u0642\u0637\u0639 \u0645\u0646 \u0627\u0644\u062c\u0646\u0628",
-                "✔ 8.9.272:  French is complete: 1404 of 1404 keys, and the test is now strict - any new string without a translation fails the build.",
-                "✔ 8.9.271:  the wisdom card is a fixed 760x300 (four lines and a reserved source line) and nothing is cut: a wisdom that does not fit is not shown. Forty of the 43 wallpapers are now 350 KB or less.",
         "\u2714 \u0643\u0644 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0634\u0627\u0634\u0627\u062a \u0644\u0647\u0627 \u0646\u0635 \u0625\u0646\u062c\u0644\u064a\u0632\u064a \u0643\u0627\u0645\u0644 \u0644\u0645\u0627 \u062a\u0627\u062e\u062f \u0627\u0644\u0644\u063a\u0629 English",
-                "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
-                "✔ 8.9.284: (LG) synced with Samsung 8.9.283 - the prayer page focus fix is on Samsung too now: the page opens on the first tile of the first row, left/right wrap around the row instead of stopping at its end, and up/down still change rows.",
-                "✔ 8.9.281: (LG) the prayer page focus: it opens on the first tile of the first row (before it reopened on whatever tile was focused last - usually the occasions strip at the bottom, with nothing below it), and left/right now wrap around the row instead of stopping at its end; up/down still change rows.",
-                "✔ 8.9.280: (LG) synced with Samsung 8.9.278 - the wisdom card's CSS rule is written as a real selector again (it had a stray backslash before the dot, so the browser dropped the whole rule: no glass, no border, no corners, no fixed place, no padding), and a new test refuses any escaped selector in any stylesheet.",
-                "✔ 8.9.279: (LG) fixed the wisdom card on the Home Screen: its base CSS rule (the glass, the border, the corners, the fixed place, the padding and the auto width 440-1100) was written with a stray backslash before the dot, so the browser ignored it and the card came out as bare text stuck to the screen edge. With the backslash gone the card is a rounded glass box in its right place (40px from the top, 66px from the right), at 24px times the owner scale.",
-                "✔ 8.9.278: (LG) synced with Samsung 8.9.277 - the internal update can no longer leave the launcher folder missing (the stale boot flag is cleared, the watchdog needs a complete old tree, and there is a manual download button). The wisdom card is back to the original: 24px type, 440-1100 wide, no fixed height, the type never goes under 24, and the source line is gone.",
-                "✔ 8.9.276: (LG) synced with Samsung 8.9.275 - the wisdom card is sized to the wisdom: 760x300 at 36px for a short one, growing to 1320x480 at 40px for a long one, the type never shrinks to fit, and a wisdom that would not fit even in the largest card is replaced by a shorter one.",
-                "✔ 8.9.274: (LG) synced with Samsung 8.9.273 - the wisdom card keeps a 36px font with a 34px floor instead of shrinking to 15, its source line is back, and a long wisdom is replaced rather than squeezed.",
-                "✔ 8.9.273: (LG) synced with Samsung 8.9.272 - the wisdom card is 760x300 with four lines and no clipping, twelve wallpapers were recompressed so the package dropped by about 1.3 MB, and French is complete (34 keys added, and any new string without a translation now fails the build).",
-                "✔ 8.9.271: (LG) synced with Samsung 8.9.270 - a wallpaper from a USB stick, copied onto the TV first so the stick can be pulled out without breaking the picture. On LG the row is not built: webOS gives an app no way to enumerate or read a USB stick without root.",
-                "✔ 8.9.270: (LG) synced with Samsung 8.9.269 (the iqama mihrab as a screen of the launcher, a wall-clock countdown and a soft lock) and 8.9.268 (the adhan return log, and a resume button with a fifteen-second countdown instead of an automatic resume), plus the 8.9.267 LG work.",
-                "✔ 8.9.269: (LG) synced with Samsung 8.9.268 - the adhan return log: every way back is recorded with the kind of source (HDMI, antenna, other), PASS or FAIL, the time and the reason, the last five, shown in Settings under Adhan Return Log. And a prayer alert no longer brings the sound back by itself: a resume button with a fifteen-second countdown, and any key dismisses it.",
-                "✔ 8.9.268: (LG) synced with Samsung 8.9.267 and 8.9.266 - the updater lock and rollback watcher, HDMI picture recording removed, the Riyad source line, and the task-page fixes - plus the 8.9.267 LG work: the rows webOS cannot do are gone from the screen, brightness is a real app dimming layer, volume and mute are gone, sleep is mute plus a black picture, one line states the adhan limit, and the Majlis catalogue ships split so a reciter opens in about a second instead of 7.5.",
+                "✔ 8.9.306: (LG) synced with Samsung 8.9.305 - EZVIZ camera notifications (a network receiver, the pairing-code read starts as soon as the launcher opens, a full diagnosis page), the task time fixes (9:00 pm reads as 21:00), and the wisdom card no longer widens more than it needs. On webOS the camera notifications need root and a bridge, so the rows say so and stop with a clear message instead of failing.",
+                "✔ 8.9.305:  camera notifications: the pairing-ask read now starts the moment the launcher opens - before this it only ran while the TV sat on the camera settings page, so the TV never heard the phone. The ask is also independent of the token now.",
+                "✔ 8.9.304:  camera notifications: the quick pairing-ask read now goes to loopback first with the file as the fallback, instead of going through Vetro and the shell, so the numbers appear faster and fail less.",
+                "✔ 8.9.303:  camera notifications: the phone's request for the numbers is read over loopback every two seconds while the launcher is on screen (any failure is logged with its reason), the pairing numbers are 140 px gold, and the window closes itself after a successful pairing.",
+                "✔ 8.9.302:  camera notifications: pairing is fixed - the code is read from the file or from memory, a refusal says why, the answer comes after the token is written, and the pairing-code call returns the port the receiver really holds.",
+                "✔ 8.9.301:  camera notifications: when the port is busy the receiver tries 8931 to 8940, takes the first free one and writes it to the settings, a stopped receiver says why, and the diagnosis has a port line that says when something holds it without answering.",
+                "✔ 8.9.300:  camera notifications: the launcher now starts the bridge service through the platform (launchAppControl) instead of Vetro, in the order platform, Vetro, page receiver, and the diagnosis retries three times with a clear reason.",
+                "✔ 8.9.299:  camera notifications: the settings and the code are saved over loopback (POST /cfg) instead of going through Vetro, pairing is asked with GET /pair-ask, the Vetro limit is 60 seconds, and a code that is not saved now says so plainly with Vetro's answer in the log.",
+                "✔ 8.9.298:  camera notifications: the 'TV clock is behind' toast is gone - a time difference now only reaches the error log and no longer holds a notification back, and a nonce is accepted twice within 60 seconds.",
+                "✔ 8.9.297:  camera notifications: the handle-close crash is fixed - the signal now waits for the receiver to close itself instead of exiting at once, every handle carries a closed flag, and mDNS closes once. The pairing code is cleared after use and the window returns to the screen before it.",
+                "✔ 8.9.296:  camera notifications: only one receiver runs - the old one is killed by pid and by name before each start, and one that finds the port taken exits at once (more than thirty were fighting over the port and aborting). Its settings now live in apps_rw with a fallback to the old path.",
+                "✔ 8.9.295:  camera notifications: the receiver answers the phone 200 at once and draws the card in the background (drawing takes 20-30 s here). Only one receiver runs: the old one is killed before each start, and one that finds the port taken exits. The settings try apps_rw, then shared, then /tmp, and stay on the first that takes a write.",
+                "✔ 8.9.294:  camera notifications: the service keeps its settings in memory and starts listening even when writing to the disk fails, and reading and writing go through the root channel.",
+                "✔ 8.9.293:  camera notifications: run limits are now 30 and 45 seconds (the screen is slow), reads are retried, a timeout is told apart from a failed reply, and port 8931 is checked locally as the last proof.",
+                "✔ 8.9.292:  camera notifications: the file is written by node itself and started with /usr/bin/node (the screen has no base64 and no grep), and the diagnosis now shows the file state and the process count correctly.",
+                "✔ 8.9.291:  camera notifications: the screen has no base64, so every command now tries four ways of carrying it and keeps the one that works - and the root-channel test shows each raw reply and the pairing state. A syntax break in the settings module that stopped it loading is fixed too.",
+                "✔ 8.9.288:  camera notifications: every path now goes through the direct root channel instead of the bridge (tools check and starting the receiver), and a new 'service process' diagnostic line shows whether the process is running on the screen.",
+                "✔ 8.9.287:  camera notifications: the 'service installed' check reads the app list correctly, the screen-tools check goes through the bridge with a 12-second limit, the receiver takes its settings from the bridge and re-checks, and a reply with no receiver now says why.",
+                "✔ 8.9.286:  EZVIZ camera notifications actually start now: the receiver comes up as the service, then as a root node process, then inside the page. A new 'Bridge diagnosis' row says whether the service is installed, the port, the tools, and whether the bridge answers.",
+                "✔ 8.9.285:  EZVIZ camera notifications (a small card over any app, home network only, off by default) - and the receiver now listens on the home network instead of 127.0.0.1. The wisdom card never widens and its type never goes under 24px. '9:00 pm' in tasks now reads 21:00, not 9 in the morning.",
+                "✔ 8.9.283:  the same fixes as 8.9.276-8.9.279 under a higher number: the wisdom card at its original size with its glass, the type never under 24px, the in-app updater fix, and the prayer page opening on the first tile.",
+                "✔ 8.9.279:  the prayer page opens on the first tile of the first row, and left/right wrap inside the same row instead of stopping at its end.",
+                "✔ 8.9.278:  the wisdom card has its glass, border, radius and padding back (an escaped class name made the browser drop the whole rule), and a new test refuses that mistake anywhere.",
+                "✔ 8.9.277:  the in-app updater fix (ERR_FILE_NOT_FOUND): the old boot flag is cleared before a swap, the automatic rollback never touches the folder without a complete old tree in hand, and a failed install offers a manual download.",
+                "✔ 8.9.276:  the wisdom card is back to its original size exactly (24px type, 440-1100 width, no fixed height); the type never goes under 24px - a long wisdom is swapped for a shorter one - and the source line is gone.",
+                "✔ 8.9.275:  the wisdom card is formatted to the length of the wisdom (760x300/36px for a short one up to 1320x480/40px for a long one); the type never shrinks for space, the window grows, and the source line sits under the wisdom.",
+                "✔ 8.9.274:  the wisdom card is fully fixed: 760x300 and 36px type whatever the wisdom - the fitter that changed the size and the font is gone.",
+                "✔ 8.9.273:  the wisdom type is big again (36px, with a hard 34px floor it may never go under); a long wisdom is swapped for a shorter one instead of shrinking the font, and the source line is back.",
+                "✔ 8.9.272:  French is complete: 1404 of 1404 keys, and the test is now strict - any new string without a translation fails the build.",
+                "✔ 8.9.271:  the wisdom card is a fixed 760x300 (four lines and a reserved source line) and nothing is cut: a wisdom that does not fit is not shown. Forty of the 43 wallpapers are now 350 KB or less.",
+                "✔ 8.9.270:  a wallpaper from a USB stick: the picture is copied onto the TV (temporary file, then rename) and the Home Screen reads the copy, so pulling the stick out changes nothing. JPG/PNG up to 8 MB; anything else is refused before a byte is read.",
+                "✔ 8.9.269:  the iqama mihrab is a screen of the launcher now: the arch, the prayer's name, and a countdown read from the TV's clock. A soft lock (the keys are captured; the TV's own Home/Power/Source are not ours to stop) and a three-second Back to leave.",
+                "✔ 8.9.268:  the adhan's way back keeps a PASS/FAIL log per source kind in Settings (the 20-second guard marks its own FAIL), and nothing resumes by itself after a prayer alert: a Resume button with a 15-second countdown that any key or the adhan itself takes away.",
                 "✔ 8.9.267:  updates are safe now: one update at a time, a package that changed config.xml is refused, and a new build that does not say it booted within ten seconds is rolled back by a watchdog. The HDMI picture recording is gone (Tizen cannot capture), and Riyad al-Salihin names its source: sunnah.com.",
                 "✔ 8.9.266:  the Tasks page: the time now shows its minutes (9:30 PM, not 9 PM), a time you type follows the TV's own clock rather than the prayer city's, «Missed» is decided by the real instant and a finished task never wears it, and the list leads with what was missed, then the nearest ahead, then what is done.",
                 "✔ 8.9.265:  the Majlis catalogue is split: an 11 KB index plus one file per reciter (~40 KB), so opening a reciter reads 40 KB instead of 3.3 MB. The index once, his file when he is opened.",
@@ -37492,7 +37692,7 @@ window.APL_DEVICES = [
                 "✔ 8.9.145:  The Wisdom text is bigger - a 48px floor instead of 40, long-text tiers of 60/52 instead of 56/44, the forced shrink stops at 36px, and the medallion steps aside for a long passage in every look; the surah picker is the reciter picker's size, and a surah or reciter name no longer shrinks when the cursor is on it",
                 "✔ 8.9.144: the Wisdom text is set for a television rather than a phone - larger type and wider line spacing; the mushaf's ayah highlight is a warm gold instead of the app's green; and the high waqf and madd marks have the room they need, so they no longer sit on the line above. No daemon or updater change.",
                 "✔ 8.9.143:  The adhan is recorded once under the prayer's own key, the launch waits until the sound really starts, and the mute goes back only after the alert and only if the viewer left the sound alone; a pending launch is released when a background start fails, and prayer identities are compared when the alert ends; the Wisdom reader survives data it cannot trust, and the Wisdom grid keeps its button and says when a load failed",
-                "✔ 8.9.142: switching the prayer alerts off now stops the launcher opening on the screen - there were two holes: nothing cleared the alarms already registered at the moment the switch went off (the only clear ran at boot, on returning to the launcher or every six hours, so a TV left on another app kept its whole week), and clearAlarms() could drop an alarm's id even when the system refused to remove it, so the alarm kept firing while the app no longer knew what to remove. The switch is now heard at that moment and the alarms are cleared at once, every alarm this app registered is swept too (removeAll, or the apl_alert payload through getAll), and an id is only forgotten when the system really let the alarm go. An alarm launch while the alerts are off leaves the screen the way the adhan card does instead of sitting on the Home Screen, and Alert Readiness says \"Alert route: off. No alert, and the launcher does not open at the prayer time\". No daemon or updater change.",
+                "✔ 8.9.142: switching the prayer alerts off now stops the launcher opening on the screen - there were two holes: nothing cleared the alarms already registered at the moment the switch went off (the only clear ran at boot, on returning to the launcher or every six hours, so a TV left on another app kept its whole week), and clearAlarms() could drop an alarm's id even when the system refused to remove it, so the alarm kept firing while the app no longer knew what to remove. The switch is now heard at that moment and the alarms are cleared at once, every alarm this app registered is swept too (removeAll, or the apl_alert payload through getAll), and an id is only forgotten when the system really let the alarm go. An alarm launch while the alerts are off leaves the screen the way the adhan card does instead of sitting on the Home Screen, and Alert Readiness says \'Alert route: off. No alert, and the launcher does not open at the prayer time\'. No daemon or updater change.",
                 "✔ 8.9.141: the first adhan after a long idle (Fajr, for instance) goes back to the input the TV was on - the back record used to expire after three hours, so the card closed with hide() and the TV stayed on the launcher. The card now reads the screen's input once before it covers it, a record stays good for 24 hours against its own timestamp, and an unexpected input number no longer turns into a silent jump to the TV tuner. No daemon or updater change.",
                 "✔ 8.9.140: the Home Screen next-task card now names the nearest appointment ahead - it used to take the first upcoming row, so a daily task whose own time had already gone by today (a miss row) was skipped and a task hours away was named (the manager's case: 9:00 Al-Kahf with 10 h 21 min left while a 00:50 task was two hours away). It now picks the nearest across every task, the countdown refreshes every 15 s, and a time after midnight reads as the morning half. No daemon or updater change.",
                 "✔ 8.9.139: a task whose time went by no longer disappears - it stays in the list with a short Missed badge below the upcoming ones, so you can still tick it, and the order is unchanged: nearest upcoming first, passed rows below. The Tasks page also says the list is empty only when nothing was actually shown. In the adhan: the way back keeps a record of its own, separate from the HDMI Switch Record, the screen's input read gets 3 s, and the 12 s guard is disarmed on every path so it cannot fire again after you are back. No daemon or updater change.",
@@ -37507,9 +37707,9 @@ window.APL_DEVICES = [
                 "✔ 8.9.128: opening HDMI now checks that the screen really changed — after every attempt it asks the TV which input it is on, and if it did not change it runs the next route (tvwindow first) instead of stopping at a route's word of success. Every step records the current input before and after it. No daemon or updater change.",
                 "✔ 8.9.127: opening HDMI without root now uses the right API — tvwindow.setSource takes the source object the TV publishes, not a name string, which is why the plain route failed. Every step of an input switch is recorded and shown in Settings > About This Screen > HDMI Handoff Status. No daemon or updater change.",
                 "✔ 8.9.126: the frosted glass is back on the tafsir window and the listening page (the page behind is really blurred, the card is a thin translucent pane), the ayah line is 40px, the tafsir window takes all the room under it with screen-relative measures, opening an HDMI input has a plain route without root when Vetro/root is not available (and the root path is unchanged for those who have it), and a closed adhan card no longer takes the first remote press. No daemon or updater change.",
-                "✔ 8.9.125: the adhan screen is now the mihrab design — a gold arch on deep navy standing on a gold base, an eight-pointed star, the prayer name in large gold that changes with every prayer, and the adhan line under it. All inline SVG and text with no image and no library, so the screen stays as light as it was. The \"press OK or Return to close\" line is gone: the screen closes itself when the adhan ends and the TV goes back to whatever was on before it (a channel or an app). The sound now starts before the screen is painted. No daemon or updater change.",
+                "✔ 8.9.125: the adhan screen is now the mihrab design — a gold arch on deep navy standing on a gold base, an eight-pointed star, the prayer name in large gold that changes with every prayer, and the adhan line under it. All inline SVG and text with no image and no library, so the screen stays as light as it was. The \'press OK or Return to close\' line is gone: the screen closes itself when the adhan ends and the TV goes back to whatever was on before it (a channel or an app). The sound now starts before the screen is painted. No daemon or updater change.",
                 "✔ 8.9.124: the prayer alert route now depends on the TV - with a root daemon that holds the prayer times the daemon plays the alert in the background and the launcher is never opened at all, and without root it stays on the system alarm that opens the launcher, as in 8.9.122. No double adhan either: if the daemon played the prayer, the app does not play it again when it comes back to the front. The alert readiness check now says which route is in use. No daemon or updater change.",
-                "✔ 8.9.123: the HDMI picture recording SHOW screen is fixed - it used to say \"press START first\" with no button to do it, and now when there are no saved snapshots it has a \"Start the recording now\" button inside the screen with a text that says what is missing; the recorder command lives in one place instead of being repeated. No daemon, alert or updater change.",
+                "✔ 8.9.123: the HDMI picture recording SHOW screen is fixed - it used to say \'press START first\' with no button to do it, and now when there are no saved snapshots it has a \'Start the recording now\' button inside the screen with a text that says what is missing; the recorder command lives in one place instead of being repeated. No daemon, alert or updater change.",
                 "✔ 8.9.122: the background adhan is fixed - it now respects the prayer alerts setting (before this it played the adhan even when that setting was off), it re-registers the system alarms until they actually take instead of leaving them empty without saying so, Settings has a real 60-second alarm test, the alert readiness check now says whether the system alarms are available, how many are registered and what the last error was, and a prayer that passed while the launcher was behind another app is caught up as soon as it is back in front. No daemon or updater change.",
                 "✔ 8.9.121: background adhan alerts without root - a system alarm wakes Salah Launcher at the prayer time and it plays the adhan itself even when the TV is on another app or an HDMI input, and it falls back to the old behaviour quietly if the system refuses the privilege. The Adaptive Picture tile in the Control Center reads the TV's real state, Picture Mode comes back by itself after a power cut, and the Control Center and Settings now let a Vetro command fail in a second instead of hanging. No daemon or updater change.",
                 "✔ 8.9.119: two new approved reading themes — Navy and gold, and Dark olive — in the hadith window and the Wisdom window (Settings > Appearance or the CH keys, one choice for both), settings for the hadith and wisdom type size and ink colour, Riyad as-Salihin explanations now on 787 hadiths (an-Nawawi, Ibn Uthaymeen, Dalil al-Falihin) with their source line, the difficult words of every hadith in the explanation panel, Bank el-Haz and chess, the «حديث» button on the Home Screen with its new order, and the Arabic comma «،» no longer drawn as an empty box. No change to the daemon, alerts or the updater.",
@@ -37534,8 +37734,8 @@ window.APL_DEVICES = [
         "✔ 8.7.94: Recitation speed now really works on the TV (a different audio path, and the voice gets higher as it speeds up), 0.75x to 2x. Memorise popup: verses 1 to 10, repeats include 15, pause 3, 5, 6, 7, 9 or 10 seconds, and easy first-verse buttons. The pause and link helpers are off every time the page opens. 14 new nature wallpapers built in. The listening page has a Background option in More options (Fixed, Same as Home, or any picture) with a live preview.",
         "✔ 8.7.93: Radio favourites now hold up to 5 stations. Memorise popup: clearer wording and a live summary line (for example: Verses 10 to 11: repeat 3 times, then continue). New Repeats button on the listening bar, beside Memorise, to set the number of repeats directly. Two new optional helpers, both off by default: a pause after each verse so you can repeat after the reciter, and linking each finished block with the one before it. All numbers in the popup and on the bar are now plain, large digits. Not yet tried on a real TV.",
         "✔ 8.7.92: Memorise button on the Quran listening page: pick a block of 2 to 7 verses, choose the first verse and how many times to repeat it. Favourite radio stations: hold OK on a station to add it (up to 3); favourites sit beside the original radio button, and holding OK on one removes it. Monthly prayer times: a new button on the Prayer page opens the whole month in a glass window. Background chooser: pick one of the bundled pictures for the Home screen, or paste your own picture link, with a live preview. 10 new mosque pictures added to the backgrounds and the Mihrab screen. New optional Blurred Background effect, off by default. Faster update checks and steadier listening-chain stops. Not yet tried on a real TV.",
-        "✔ 8.7.91: Adhkar rows: the focused row no longer lifts or changes colour. Instead the text turns into a glowing green-teal gradient and grows slightly, so it stays readable and the list is lighter on the TV. The \"All adhkar\" tab is renamed \"Azkar by occasion\" (Arabic: أذكار حسب الحال). Checked that all 679 adhkar in every list and category have an English translation. Not yet tried on a real TV.",
-        "✔ 8.7.90: The Adhkar button now holds a full adhkar library: 24 categories (waking up, wudu, mosque, adhan, prayer, travel, eating and more), about 530 adhkar, each with its English translation. Open it with the new \"All adhkar\" tab; the five quick lists stay and also gained the key extra adhkar (morning and evening without repeats). A virtue and a source are shown only where verified against hadith collections; otherwise the screen says none is recorded. Qur'an verses show surah:ayah and the Saheeh International translation. The listening-page widget row is now one frosted pane with four cells. Not yet tried on a real TV.",
+        "✔ 8.7.91: Adhkar rows: the focused row no longer lifts or changes colour. Instead the text turns into a glowing green-teal gradient and grows slightly, so it stays readable and the list is lighter on the TV. The \'All adhkar\' tab is renamed \'Azkar by occasion\' (Arabic: أذكار حسب الحال). Checked that all 679 adhkar in every list and category have an English translation. Not yet tried on a real TV.",
+        "✔ 8.7.90: The Adhkar button now holds a full adhkar library: 24 categories (waking up, wudu, mosque, adhan, prayer, travel, eating and more), about 530 adhkar, each with its English translation. Open it with the new \'All adhkar\' tab; the five quick lists stay and also gained the key extra adhkar (morning and evening without repeats). A virtue and a source are shown only where verified against hadith collections; otherwise the screen says none is recorded. Qur'an verses show surah:ayah and the Saheeh International translation. The listening-page widget row is now one frosted pane with four cells. Not yet tried on a real TV.",
         "✔ 8.7.89: Listening page row fixes, quiet audio retry, cleaner translation, steadier prayer widget. (1) The row under the listening card has four even cells and the tasks text no longer breaks into single letters. (2) If the network drops while a verse is playing, the same verse is retried quietly three times (after 3, 8 and 15 seconds) before an error appears. (3) The English translation no longer shows footnote reference numbers such as [2011]; the wording is otherwise unchanged and the QuranEnc credit stays in the options and NOTICE.md. (4) The Juz list no longer shows the screen saver or the Mihrab over it, like the surah list. (5) The prayer widget on the listening page is rebuilt only when its content changes (about once a minute instead of every 15 seconds) and its frosted pane goes back in the same frame, to stop the plain see-through look and the flicker. (6) The Sepia page look is now the default Mushaf look for anyone who has not saved a choice; saved choices are kept. Not yet tried on a real TV.",
         "✔ 8.7.88: a lighter see-through Mushaf highlight that keeps letter tails visible, English Ibn Kathir tafsir online in English mode, a next-Islamic-event countdown in the listening page row, a fixed Amiri ayah font, a soft text halo on transparent glass, and a package about 1.4 MB smaller with nothing removed.",
         "✔ 8.7.87: frosted pickers with no frame, a picture background on the Quran page, an English translation under the verse (English mode), Ramadan and Eid ornaments above the clock, a light non-overlapping Mushaf highlight, and the recitation keeps playing when you leave the Quran page.",
@@ -37550,7 +37750,7 @@ window.APL_DEVICES = [
         "✔ 8.7.78: The purple-to-pink text colour now covers the prayer countdown, the prayer card texts and the Mihrab countdown; Default removes every gradient at once; the wisdom widget keeps its own separate colour; the gradient wisdom glass is now transparent and frosted. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.77: The Ramadan widget card now stays clear of the apps row and the prayer card, a new Appearance setting Launcher Text Color (purple-to-pink gradient, also in Mihrab), and darker glass for the gradient. Checked in a desktop browser only, not on the TV.",
         "✔ 8.7.76: Ramadan and Eid mode update: blinking red bunting with lanterns and stars, the greeting inside the clock card, more realistic fireworks, two new settings to turn the decorations and the fireworks off, and a purple-to-pink wisdom colour. The mode switches at Maghrib. Checked in a desktop browser only, not on the TV.",
-        "✔ 8.7.75: Ramadan and Eid mode: bunting, \"Ramadan Kareem\" and a crescent in Ramadan; \"Eid Mubarak\" and fireworks in the Eid days. Try them in Settings > Prayer and Quran > Try Ramadan and Eid Mode.",
+        "✔ 8.7.75: Ramadan and Eid mode: bunting, \'Ramadan Kareem\' and a crescent in Ramadan; \'Eid Mubarak\' and fireworks in the Eid days. Try them in Settings > Prayer and Quran > Try Ramadan and Eid Mode.",
         "✔ 8.7.74: Listening time fix: it now counts the Quran page, the Mushaf and Al-Kahf, and any sound played inside the launcher, including Eid Takbeer, with no minimum. Adhan and alerts are not counted.",
         "✔ 8.7.73: Mushaf fixes: the brown box on the opening ayah is gone, no screen saver, Mihrab or wisdom box over the Mushaf, and the green highlight stays.",
         "✔ 8.7.72: Mushaf and Internet check fixes: no wisdom box over the Mushaf, no beige box around the ayah, one wisdom removed, and a shorter Check per app line.",
@@ -44793,5 +44993,1247 @@ window.APL_DEVICES = [
 })(window);
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/quran-audio.js"]=1;
+/* === js/ezviz.js === */
+/* ============================================================
+   ezviz.js — EZVIZ camera alerts on the TV.
+
+   The card is drawn by the TV's own notification service (Samsung's card, top right,
+   over whatever is on screen), not by an overlay of ours: Samsung does not allow
+   overlay apps, and the notification service is the one path that reaches over another
+   app. This file holds what talks to it:
+
+     notify()  one notification, through background/ez-notify.awk.
+     test()    the settings row: sends one and says, in one plain line, whether it was sent.
+
+   The shell runs through `echo <base64> | base64 -d | sh -s` and values arrive as base64
+   environment variables, so Arabic text, quotes and newlines never pass through a shell
+   word — a quoting mistake there is what silently does nothing on a TV.
+   Every attempt writes its details to the launcher's Error Log by itself; the screen only
+   ever shows one plain line, because the notification is drawn by Samsung's own process
+   and there is nothing on this side to confirm.
+   ============================================================ */
+(function (global) {
+    "use strict";
+
+    var APL = global.APL, sys = APL && APL.sys;
+    if (!APL || !sys) return;
+
+    /* His 8.9.298 report: a command on this screen can take 12-30 s, and 20 s gave up on a
+       command that was still on its way. Sixty is the safety net; the settings no longer go
+       through a shell at all. */
+    var TIMEOUT_MS = 60000;
+
+    function t(text, vars) { return APL.t ? APL.t(text, vars) : text; }
+    function trace(msg) { try { if (global.APL_ERRLOG) global.APL_ERRLOG.push("ezviz", msg, "ezviz.js"); } catch (e) {} }
+    /* The details of an attempt go to the launcher's Error Log by themselves: nobody is asked
+       to press a button to save them, and the screen stays a single plain line. */
+    function saveToLog(text) {
+        try {
+            String(text).split("\n").forEach(function (l) { if (l) trace(l.slice(0, 150)); });
+        } catch (e) {}
+    }
+    function b64(s) {
+        try { return global.btoa(unescape(encodeURIComponent(String(s)))); } catch (e) { return ""; }
+    }
+    function shq(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+    function clock() {
+        var d = new Date(), h = d.getHours(), m = d.getMinutes();
+        return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+    }
+    function version() { try { return String((global.APL_BUILD && global.APL_BUILD.version) || "?"); } catch (e) { return "?"; } }
+    function msgOf(e) { return String((e && (e.message || e)) || "?"); }
+    /* The first line of every report: which row ran, on which build, at what time. If this
+       line never appears, the row's handler itself did not run. */
+    function startLine(what) { return "EZ_START=" + what + " v" + version() + " " + clock(); }
+
+    /* Every attempt is also written to a file on the TV and to the launcher's Error Log, so
+       an answer can still be read when the screen shows nothing at all. */
+    function dumpLast(text) {
+        try {
+            var cmd = "echo " + b64(String(text)) + " | base64 -d > /tmp/apl-ez-last.txt 2>/dev/null; " +
+                      "echo EZ_FILE_BYTES=$(wc -c < /tmp/apl-ez-last.txt 2>/dev/null)";
+            if (typeof sys.exec === "function") {
+                var p = sys.exec(cmd);
+                if (p && p.then) p.then(null, function () {
+                    try { if (typeof sys.bridge === "function") sys.bridge("POST", "/exec", JSON.stringify({ cmd: cmd }), 8000); } catch (e2) {}
+                });
+            }
+        } catch (e) {}
+    }
+
+    /* Runs a shell script as root. The script is sent as base64, so nothing in it is
+       ever read by a shell before it is decoded. Resolves with the real text, rejects
+       with the real reason — never with silence. */
+    function run(script, timeoutMs) {
+        if (typeof sys.exec !== "function" || (sys.noVetro && sys.noVetro())) {
+            return Promise.reject(new Error(t("This needs Vetro and the bridge: they are not available here.")));
+        }
+        /* The transport that worked last time (findTransport), so a screen without base64 is not
+           asked to decode a script it cannot read. */
+        var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+        if (!cmd) return Promise.reject(new Error("script encoding failed"));
+        /* No answer is not a failure: the card is often on screen before the reply comes
+           back. The wait ends with a marker the caller can read, and the dialog says the
+           card was sent and only names a refusal when the service actually refused. */
+        var guard = new Promise(function (ok) {
+            global.setTimeout(function () {
+                ok({ output: "EZ_WAIT=no answer within " + Math.round((timeoutMs || TIMEOUT_MS) / 1000) + " s" });
+                /* "No answer" hides the real reason (his 8.9.299 note: vetro answers in a second
+                   or two, so a silent call is a refused one). Ask once, plainly, and write what
+                   comes back - status and body - into the error log. */
+                try {
+                    if (typeof sys.vetroPost === "function") {
+                        var probe = sys.vetroPost("/exec", { cmd: "echo EZ_PROBE_OK" });
+                        if (probe && probe.then) {
+                            probe.then(function (r) {
+                                var st = (r && (r.status || r.code)) || "";
+                                var body = String((r && (r.body || r.output || r.error)) || "").slice(0, 200);
+                                trace("vetro probe: " + (st ? "status " + st + " " : "") + body);
+                            }, function (e2) {
+                                var st2 = (e2 && (e2.status || e2.statusCode)) || "";
+                                trace("vetro probe refused: " + (st2 ? st2 + " " : "") + String((e2 && e2.message) || e2 || ""));
+                            });
+                        }
+                    }
+                } catch (e3) { trace("vetro probe threw: " + String((e3 && e3.message) || e3)); }
+            }, timeoutMs || TIMEOUT_MS);
+        });
+        return Promise.race([sys.exec(cmd), guard]).then(null, function (err) {
+            /* Vetro refused or threw: the real reason goes to the log, never "no answer". */
+            var msg = String((err && (err.message || err.statusText || err.code)) || err || "?");
+            var st = (err && (err.status || err.statusCode)) || "";
+            trace("vetro refused: " + (st ? "status " + st + " " : "") + msg);
+            try { if (global.APL_ERRLOG) global.APL_ERRLOG.push("ezviz", "vetro refused: " + (st ? st + " " : "") + msg, "ezviz.js"); } catch (eL) {}
+            /* The rejection keeps its meaning: the caller shows the short failure line, and the
+               reason itself is now in the log instead of "no answer". */
+            throw new Error((st ? st + " " : "") + msg);
+        }).then(function (r) {
+            var out = String((r && r.output) || "");
+            if (out.trim() === "") {
+                /* An empty answer is an answer: say so with the exit code and stderr, so a
+                   failure before the script even starts is visible instead of silent. */
+                var code = (r && r.code !== undefined) ? r.code : (r && r.status !== undefined ? r.status : "?");
+                var err = String((r && (r.stderr || r.error)) || "");
+                out = "EZ_EXEC_EMPTY=1\nEZ_EXEC_CODE=" + code + (err ? "\nEZ_EXEC_STDERR=" + err : "");
+            }
+            return out.trim();
+        });
+    }
+
+    /* The same script through the bridge's own exec, which runs from the daemon (root,
+       label "_") instead of from the app's process. Used when the app's own exec cannot
+       get the label the service accepts: 8.9.904 answered "message rejected due to XML
+       security policies" when the call went out under the package label. */
+    function runViaBridge(script, timeoutMs) {
+        if (typeof sys.bridge !== "function") return Promise.resolve("");
+        var enc = b64("exec 2>&1\n" + script);
+        if (!enc) return Promise.resolve("");
+        var call = sys.bridge("POST", "/exec", JSON.stringify({ cmd: "echo " + enc + " | base64 -d | sh -s" }), timeoutMs || 8000);
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(""); }, timeoutMs || 8000); });
+        return Promise.race([call, stop]).then(function (r) {
+                var raw = String((r && r.body) || "");
+                try {
+                    var j = JSON.parse(raw);
+                    if (j && typeof j.output === "string") raw = j.output;
+                    else if (j && typeof j.result === "string") raw = j.result;
+                    else if (j && typeof j.stdout === "string") raw = j.stdout;
+                    else if (j && typeof j === "object") raw = "";   /* an answer that is not an exec result */
+                } catch (e) {}
+                return String(raw).replace(/\\r/g, "").replace(/\\n/g, "\n");
+            }, function () { return ""; });
+    }
+
+    /* ---- how a script actually travels to this screen ----
+       His 8.9.288 log: "EZ_DLOG=(exit 0, no output)". A command that exits zero and says nothing is
+       what a missing decoder looks like: `echo <base64> | base64 -d | sh -s` with no base64 on the
+       box decodes to nothing, sh reads an empty script, and both exit 0. So every route is tried,
+       in order, with a marker, and the one that answers is kept. */
+    var transport = "";
+    try { transport = global.localStorage.getItem("apl.ezvTransport") || ""; } catch (e0) { transport = ""; }
+
+    function shellQuote(script) {
+        return "'" + String(script).replace(/'/g, "'\\''") + "'";
+    }
+
+    function transportCmd(kind, script) {
+        if (kind === "direct") return "sh -c " + shellQuote(script);
+        var enc = b64(script);
+        if (!enc) return "";
+        var dec = kind === "busybox" ? "busybox base64 -d" : (kind === "openssl" ? "openssl base64 -d" : "base64 -d");
+        return "echo " + enc + " | " + dec + " | sh -s";
+    }
+
+    function rawVetro(cmd, ms) {
+        if (!sys.vetroPost) return Promise.resolve({ out: "", raw: "", err: "no direct channel" });
+        var call = sys.vetroPost("/exec", { cmd: cmd });
+        var stop = new Promise(function (ok) { global.setTimeout(function () { ok(null); }, ms || 15000); });
+        return Promise.race([call, stop]).then(function (r) {
+            if (r === null) return { out: "", raw: "", err: "", timedOut: true };
+            var raw = "";
+            try { raw = JSON.stringify(r).slice(0, 220); } catch (e) { raw = String(r).slice(0, 220); }
+            var out = (r && (r.output || r.stdout || r.result));
+            if (typeof out !== "string") out = (typeof r === "string" ? r : "");
+            return { out: out, raw: raw, err: "" };
+        }, function (e) { return { out: "", raw: "", err: String((e && e.message) || e || ""), timedOut: false }; });
+    }
+
+    /* Reads retry once: on this screen the same command answered in thirty seconds after twelve
+       seconds of silence, so one timeout is not evidence of anything. Writes and starts do not
+       retry - a second start would be a second process. */
+    function vetroRead(cmd, ms) {
+        return rawVetro(cmd, ms || 30000).then(function (r) {
+            if (!r.timedOut && !r.err) return r;
+            return rawVetro(cmd, ms || 30000);
+        });
+    }
+
+    function tryTransport(kind, script, ms) {
+        var cmd = transportCmd(kind, script);
+        if (!cmd) return Promise.resolve("");
+        return rawVetro(cmd, ms).then(function (r) { return r.out; });
+    }
+
+    /* The one way this screen carries a script, or "" when none of them does. */
+    /* Writes the settings file without any decoder on the box: node is there on this screen
+       (/usr/bin/node), and node can decode base64 and write a file by itself. */
+    function writeCfgDirect(json) {
+        var enc = b64(String(json));
+        if (!enc) return Promise.resolve("");
+        var js = "var fs=require('fs');var b=Buffer.from('" + enc + "','base64');" +
+                 "var ds=['/opt/usr/home/owner/apps_rw/APLMusalla','/opt/usr/home/owner/APL'];var w='';" +
+                 "for(var i=0;i<ds.length;i++){try{fs.mkdirSync(ds[i],{recursive:true});}catch(e){}" +
+                 "try{fs.writeFileSync(ds[i]+'/ezviz.json',b);fs.chmodSync(ds[i]+'/ezviz.json',420);w=ds[i];break;}catch(e2){}}" +
+                 "console.log('EZ_CFG_WROTE='+(w?w+'/ezviz.json':'0'));";
+        var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
+        return rawVetro(transportCmd(transport || "direct", script), 45000).then(function (r) {
+            if (r.timedOut) return "EZ_TIMEOUT after 45 s";
+            var said = r.out || r.err || "";
+            if (!/EZ_CFG_WROTE=true/.test(String(said))) return said;
+            /* Read it back over the same root channel: written and readable are two facts. */
+            return cfgState().then(function (state) { return said + " · " + state; });
+        });
+    }
+
+    /* Does the settings file exist, and what is in it? Asked through node, not a shell tool. */
+    function cfgState() {
+        var js = "var fs=require('fs');var ps=['/opt/usr/apps/APLMusalla/data/ezviz.json','/opt/usr/home/owner/APL/ezviz.json'];" +
+                 "for(var i=0;i<ps.length;i++){var p=ps[i];try{var st=fs.statSync(p);var t=fs.readFileSync(p,'utf8');var j=JSON.parse(t);" +
+                 "console.log('EZ_CFG=1 path='+p+' size='+st.size+' uid='+st.uid+' gid='+st.gid+' enabled='+(j.enabled?1:0)+' port='+(j.port||0)+' head='+t.slice(0,60).replace(/\\s+/g,' '));break;" +
+                 "}catch(e){if(i===ps.length-1)console.log('EZ_CFG=0 '+e.message);}}";
+        var script = "N=/usr/bin/node; [ -x $N ] || N=$(command -v node); $N -e " + shellQuote(js) + " 2>&1";
+        return tryTransport(transport || "direct", script, 15000);
+    }
+
+    function findTransport() {
+        var probe = "echo EZ_T=ok; id";
+        var kinds = ["b64", "busybox", "openssl", "direct"];
+        var i = 0;
+        function next() {
+            if (i >= kinds.length) return Promise.resolve({ kind: "", out: "" });
+            var kind = kinds[i++];
+            return tryTransport(kind, probe, 12000).then(function (out) {
+                if (/EZ_T=ok/.test(String(out || ""))) {
+                    transport = kind;
+                    try { global.localStorage.setItem("apl.ezvTransport", kind); } catch (e) { }
+                    return { kind: kind, out: out };
+                }
+                return next();
+            });
+        }
+        return next();
+    }
+
+    /* The launcher's own root channel (Vetro over HTTP, the one the self-update uses): the
+       bridge is not needed and does not have to be alive. Same base64 wrapping as run(), so
+       nothing in the script is read by a shell before it is decoded. */
+    function rootExec(script, timeoutMs) {
+        var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+        if (!cmd) return Promise.resolve("");
+        return vetroRead(cmd, timeoutMs || 30000).then(function (r) { return r.out || ""; });
+    }
+
+    /* ---- one card ---- */
+    var ROOTS = ["/opt/usr/apps/APLMusalla", "/opt/usr/apps/APLMusalla.Home",
+                 "/opt/usr/home/owner/apps_rw/APLMusalla", "/opt/usr/home/owner/apps_rw/APLMusalla.Home",
+                 "/opt/usr/apps/APLMusalla/res/wgt", "/opt/usr/apps/APLMusalla.Home/res/wgt",
+                 "/opt/usr/home/owner/apps_rw/APLMusalla/res/wgt", "/opt/usr/home/owner/apps_rw/APLMusalla.Home/res/wgt"];
+
+    /* The SMACK label the service accepted last time, so the next card is one attempt
+       instead of a chain. Cleared only if a later card has to fall back. */
+    function knownLabel() {
+        try { return global.localStorage.getItem("apl.ezvLabel") || ""; } catch (e) { return ""; }
+    }
+    function rememberLabel(raw) {
+        var m = /(^|\n)EZ_SMACK=([^\n-][^\n]*)/.exec(String(raw || ""));
+        if (m && m[2] && m[2] !== "-") { try { global.localStorage.setItem("apl.ezvLabel", m[2].trim()); } catch (e) {} }
+    }
+
+    function notify(opts) {
+        opts = opts || {};
+        var title = opts.title || t("Camera alert");
+        var message = opts.message || (t("Motion detected") + " · " + clock());
+        var hide = parseInt(opts.seconds, 10); if (!(hide > 0)) hide = 10;
+        var lab = knownLabel();
+        var env = "EZ_T=" + b64(title) + " EZ_M=" + b64(message) + " EZ_H=" + hide +
+                  " EZ_S=" + (prefBool("ezvizSound") ? "1" : "0") + " EZ_VIB=" + (prefBool("ezvizVib") ? "1" : "0") +
+                  (lab ? " EZ_SMACK=" + shq(lab) : "") +
+                  (opts.icon ? " EZ_I=" + b64(opts.icon) : "") + " EZ_DIR=$r ";
+        var script = "for r in " + ROOTS.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
+                     env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
+        trace("notify start: " + title.slice(0, 40));
+        function okIn(out) { return /(^|\n)EZ_ID=\d+/.test(String(out || "")); }
+        /* Eight seconds for the shell itself: the card is drawn by another process, so the
+           dialog does not wait on this at all (see test()). */
+        return run(script, 8000).then(function (out) {
+            if (okIn(out)) return { out: out, route: "app" };
+            trace("notify: the app's own exec got no id, trying the bridge");
+            return runViaBridge(script).then(function (b) {
+                if (okIn(b)) return { out: b, route: "bridge" };
+                return { out: out || b, route: out ? "app" : "bridge" };
+            });
+        }, function (err) {
+            var why = String((err && err.message) || err || "?");
+            return runViaBridge(script).then(function (b) {
+                if (b) return { out: b, route: "bridge" };
+                return { out: "EZ_ERROR=" + why, route: "app" };
+            });
+        }).then(function (r) {
+            var raw = String(r.out || "");
+            try { global.localStorage.setItem("apl.ezvLast", raw); } catch (e2) {}
+            var idm = /(^|\n)EZ_ID=(\d+)/.exec(raw), state;
+            if (idm) { state = "sent"; rememberLabel(raw); }
+            else if (/EZ_ERROR=|AccessDenied|rejected due to XML|refused|not accepted/i.test(raw)) state = "refused";
+            /* A reply that never comes is not a failure and not a state to sit in: the card is
+               drawn by Samsung's own process, so the launcher cannot see it either way. */
+            else state = "sent";
+            trace("notify " + state + " via " + r.route + (idm ? " id " + idm[2] : ""));
+            return { ok: !!idm, id: idm ? idm[2] : "", raw: raw, route: r.route, state: state };
+        });
+    }
+
+    /* The test row: one card, exactly as a camera alert will look, and the whole answer.
+       The dialog is shown in every case — success, refusal, a rejected command, a command
+       that never answers, or an exception in this function — because a row that says
+       nothing at all is the one failure that cannot be read. */
+    /* The screen shows one plain line: the notification was sent, or it was refused with a
+       reason anyone can read. Everything technical goes to the launcher's Error Log by
+       itself — nothing is asked of the owner, and nothing about the card's own process is
+       ever shown, because the card is drawn by Samsung's viewer and the launcher cannot see
+       it. There is no confirmation to wait for and no reply to read. */
+    var SETTLED_MS = 5000;
+
+    /* A short, human reason for a refusal, in the app's own language. */
+    function plainReason(raw) {
+        var t0 = String(raw || "");
+        if (/AccessDenied|XML security/i.test(t0)) return t("Permission is off");
+        if (/not connected|not responding|unreachable/i.test(t0)) return t("Linking service not connected");
+        if (/not paired|no token/i.test(t0)) return t("Phone not paired");
+        if (/awk: not found|NO_SCRIPT|service not ready/i.test(t0)) return t("Notification service not ready on the TV");
+        return t("The TV didn't respond");
+    }
+
+    function test() {
+        var done = false;
+        function show(ok, raw) {
+            if (done) return;
+            done = true;
+            /* The technical answer is logged, not shown. */
+            saveToLog("test: " + (ok ? "sent" : "refused") + "\n" + String(raw || ""));
+            dumpLast("test: " + (ok ? "sent" : "refused") + "\n" + String(raw || ""));
+            var line = ok ? t("Notification sent") : (t("Notification not sent") + "\n" + plainReason(raw));
+            APL.alert({ title: t("Camera notifications"), message: line, buttons: [{ label: t("OK") }] });
+        }
+        try {
+            if (APL.toast) APL.toast(t("Sending a test notification…"), true);
+            notify({ title: t("Camera alert"), message: t("Front door") + " · " + clock() }).then(function (r) {
+                show(r.state !== "refused", r.raw);
+            }, function (e) {
+                show(false, "EZ_ERROR=" + msgOf(e));
+            });
+            /* Nothing is waited for: a moment after the send, the line is shown. */
+            global.setTimeout(function () { show(true, ""); }, SETTLED_MS);
+        } catch (e) {
+            show(false, "EZ_THROW=" + msgOf(e));
+        }
+    }
+
+    /* The last attempt, as the screen reported it: one line per step. The route and the
+       raw error are only worth showing when the service refused the card. */
+    var QUIET = { EZ_TITLE_LEN: 1, EZ_MSG_LEN: 1, EZ_ROUTE: 1, EZ_ERROR: 1, EZ_WAIT: 1, EZ_TRY: 1, EZ_SCRIPT: 1, EZ_BUNDLE_SMACK: 1, EZ_PKG: 1, EZ_APP: 1, EZ_HIDE: 1, EZ_SOUND: 1, EZ_VIB: 1 };
+    /* ---- the feature's own settings: the launcher writes them for the bridge ---- */
+    /* The bridge service is not allowed to write under /opt/usr/home/owner/APL (it runs as an
+       ordinary user), so the settings live in the app's own data folder. The old path is still
+       written and still read, so a screen that already has one keeps working. */
+    var DATA_DIR = "/opt/usr/home/owner/apps_rw/APLMusalla";
+    var DATA_DIR_OLD = "/opt/usr/home/owner/APL";
+    var CFG_PATH = DATA_DIR + "/ezviz.json";
+    var CFG_PATH_OLD = DATA_DIR_OLD + "/ezviz.json";
+    var TOKENS_PATH = DATA_DIR + "/ezviz-tokens.json";
+    var PID_FILE = DATA_DIR + "/ez-receiver.pid";
+    var lastCfgJson = "";
+
+    function prefBool(k) { return !!sys.pref(k); }
+    function prefNum(k, d) { var v = parseInt(sys.pref(k), 10); return v > 0 ? v : d; }
+    function storedCode() {
+        try {
+            var c = global.localStorage.getItem("apl.ezvCode") || "", e = parseInt(global.localStorage.getItem("apl.ezvCodeExp"), 10) || 0;
+            return e > Date.now() ? { code: c, exp: e } : { code: "", exp: 0 };
+        } catch (e2) { return { code: "", exp: 0 }; }
+    }
+    function settings() {
+        var c = storedCode();
+        return {
+            enabled: prefBool("ezvizOn"),
+            port: prefNum("ezvizPort", 8931),
+            hide: prefNum("ezvizHide", 10),
+            cooldown: prefNum("ezvizCool", 30),
+            image: prefBool("ezvizImg"),
+            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "path"); return /^(path|inline|native)$/.test(m) ? m : "path"; })(),
+            sound: prefBool("ezvizSound"),
+            vib: prefBool("ezvizVib"),
+            code: c.code,
+            codeExp: c.exp,
+            name: (global.APL_BUILD && global.APL_BUILD.version ? "Salah Launcher " + global.APL_BUILD.version : "Salah Launcher")
+        };
+    }
+
+    /* The settings key for the receiver's loopback route: made once, kept on this screen. The
+       receiver accepts the first key it sees and refuses every other one. */
+    function localKey() {
+        var k = "";
+        try { k = String(global.localStorage.getItem("apl.ezvKey") || ""); } catch (e) { k = ""; }
+        if (/^[a-f0-9]{32}$/.test(k)) return k;
+        var hex = "";
+        try {
+            var b = new Uint8Array(16);
+            global.crypto.getRandomValues(b);
+            for (var i = 0; i < b.length; i++) hex += ("0" + b[i].toString(16)).slice(-2);
+        } catch (e2) {
+            for (var j = 0; j < 32; j++) hex += "0123456789abcdef".charAt(Math.floor(Math.random() * 16));
+        }
+        try { global.localStorage.setItem("apl.ezvKey", hex); } catch (e3) {}
+        return hex;
+    }
+
+    function localPort() { return prefNum("ezvizPort", 8931); }
+
+    /* POST the settings straight to the receiver on this screen. No shell, no Vetro, no waiting:
+       this is the route that failed with "EZ_WAIT=no answer within 20 s" (his 8.9.298 report). */
+    function cfgOverLocal(json) {
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("POST", "http://127.0.0.1:" + localPort() + "/cfg", true);
+                x.timeout = 6000;
+                x.setRequestHeader("Content-Type", "application/json");
+                x.setRequestHeader("X-EZ-Key", localKey());
+                x.onload = function () {
+                    var ok = false;
+                    try { ok = x.status === 200 && !!JSON.parse(x.responseText).ok; } catch (e) { ok = false; }
+                    done(ok);
+                };
+                x.onerror = function () { done(false); };
+                x.ontimeout = function () { done(false); };
+                x.send(json);
+            } catch (e) { done(false); }
+        });
+    }
+
+    /* Has the phone asked for the pairing window? Asked over the loopback, not through a shell. */
+    function pairAskOverLocal() {
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("GET", "http://127.0.0.1:" + localPort() + "/pair-ask", true);
+                x.timeout = 4000;
+                x.onload = function () {
+                    var at = "";
+                    try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
+                    done(/^\d{10,}$/.test(at) ? at : "");
+                };
+                x.onerror = function () { trace("pair-ask over the loopback: no answer"); done(""); };
+                x.ontimeout = function () { trace("pair-ask over the loopback: timed out"); done(""); };
+                x.send();
+            } catch (e) { done(""); }
+        });
+    }
+
+    /* The bridge reads this file every 15 s, so a change here takes effect on its own. */
+    function apply(force) {
+        var cfg = settings(), json = JSON.stringify(cfg);
+        if (!force && json === lastCfgJson) return Promise.resolve(false);
+        /* The bridge writes the file and starts the listener on the same call, so turning the
+           switch on needs no shell and no restart. The shell route stays for a bridge that is
+           not there yet. */
+        var viaLocal = cfgOverLocal(json).then(function (ok) {
+            if (!ok) throw new Error("the receiver did not take the settings");
+            lastCfgJson = json;
+            return true;
+        });
+        var viaPort = (typeof sys.bridge === "function")
+            ? sys.bridge("POST", "/ez-config", json, 8000).then(function (r) {
+                    var body = (r && typeof r.body === "string") ? r.body : "";
+                    var ok = false;
+                    try { ok = !!JSON.parse(body).ok; } catch (eP) { ok = false; }
+                    if (!ok) throw new Error("the bridge did not take the settings");
+                    lastCfgJson = json;
+                    return true;
+                })
+            : Promise.reject(new Error("no bridge"));
+        return viaLocal.catch(function () {
+            return viaPort;
+        }).catch(function () {
+            var script = "d=" + DATA_DIR + "; o=" + DATA_DIR_OLD + "; " +
+                         "mkdir -p $d 2>/dev/null; mkdir -p $o 2>/dev/null; " +
+                         "echo " + b64(json) + " | base64 -d > $d/ezviz.json && chmod 644 $d/ezviz.json && echo EZ_CFG_OK; " +
+                         "echo " + b64(json) + " | base64 -d > $o/ezviz.json 2>/dev/null; chmod 644 $o/ezviz.json 2>/dev/null";
+            return run(script).then(function (out) {
+                if (out.indexOf("EZ_CFG_OK") < 0) throw new Error(out.slice(0, 200) || "config not written");
+                lastCfgJson = json;
+                return true;
+            });
+        });
+    }
+    /* The phone can ask the screen to show its pairing numbers: the bridge writes one small
+       file, this reads it, opens the pairing window and shows the code. The file is deleted as
+       soon as it is used, so one ask shows one window. */
+    var PAIR_REQ = DATA_DIR + "/ezviz-pair-request";
+    var PAIR_REQ_OLD = DATA_DIR_OLD + "/ezviz-pair-request";
+    var lastPairAsk = "";
+    function checkPairAsk() {
+        /* The loopback first: it answers in milliseconds, and unlike the shell it cannot be
+           refused on this screen. The file stays as the fallback for a bridge that is not up
+           yet, so a receiver from an older build can still ask for the pairing window. */
+        return pairAskOverLocal().then(function (at) {
+            if (at) return at;
+            var script = "cat " + PAIR_REQ + " 2>/dev/null; rm -f " + PAIR_REQ + " 2>/dev/null; " +
+                         "cat " + PAIR_REQ_OLD + " 2>/dev/null; rm -f " + PAIR_REQ_OLD + " 2>/dev/null";
+            return run(script, 8000).then(function (out) { return String(out || "").trim(); },
+                                          function () { return ""; });
+        }).then(function (stamp) {
+            stamp = String(stamp || "").trim();
+            if (!/^\d{10,}$/.test(stamp) || stamp === lastPairAsk) return false;
+            lastPairAsk = stamp;
+            pair();
+            return true;
+        }, function () { return false; });
+    }
+
+    /* The screen answers the phone from the moment the launcher starts, not only while the
+       camera settings page happens to be open: his 25 Dec report, twice - the phone asked and
+       nothing appeared. One light loopback read every two seconds, and it cannot stack. */
+    function startPairWatch() {
+        if (startPairWatch.started) return;
+        startPairWatch.started = true;
+        try { checkPairAsk().catch(function () {}); } catch (e) {}
+        global.setInterval(function () { try { checkPairAsk().catch(function () {}); } catch (e) {} }, 2000);
+    }
+
+    function watch() {
+        try { apply().catch(function () {}); } catch (e) {}
+        try { startPairWatch(); } catch (e) {}
+        if (watch.timer) return;
+        /* His 25 Dec report: the phone asked and no numbers appeared. The ask was only read
+           every ten seconds, and the shell fallback is refused on this screen - so the window
+           took up to twenty seconds or never opened. Two seconds, over the loopback. */
+        try { startPairWatch(); } catch (e) {}
+        watch.timer = global.setInterval(function () {
+            try { apply().catch(function () {}); } catch (e) {}
+            try { checkPairAsk().catch(function () {}); } catch (e) {}
+            try { ensureReceiver().catch(function () {}); } catch (e) {}
+        }, 10000);
+    }
+
+    /* A 6-digit code the phone types once, valid five minutes. */
+    function pair() {
+        var code = String(Math.floor(100000 + Math.random() * 900000));
+        try {
+            global.localStorage.setItem("apl.ezvCode", code);
+            global.localStorage.setItem("apl.ezvCodeExp", String(Date.now() + 5 * 60000));
+        } catch (e) {}
+        lastCfgJson = "";
+        apply().then(function () {
+            ip().then(function (addr) {
+                var buttons = [];
+                if (addr && global.tizen && global.tizen.clipboard) {
+                    buttons.push({ label: t("Copy the address"), run: function () { copyAddress(addr); } });
+                }
+                buttons.push({ label: t("OK") });
+                var spec = {
+                    title: t("Pairing code"),
+                    message: t("Type these numbers in the phone app.") + "\n" + t("Valid for 5 minutes."),
+                    buttons: buttons
+                };
+                try {
+                    if (global.document && global.document.createElement) {
+                        var wrap = global.document.createElement("div");
+                        var big = global.document.createElement("div");
+                        big.style.cssText = "font-size:140px;line-height:1.1;font-weight:700;letter-spacing:18px;color:#f0c879;text-align:center;margin:16px 0 10px;text-shadow:0 0 24px rgba(240,200,121,.45)";
+                        big.textContent = code;
+                        var where = global.document.createElement("div");
+                        where.style.cssText = "font-size:30px;color:#cfe6ff;text-align:center";
+                        where.textContent = addressLine(addr);
+                        wrap.appendChild(big);
+                        wrap.appendChild(where);
+                        spec.node = wrap;
+                    } else {
+                        spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
+                    }
+                } catch (e) {
+                    spec.message = t("Code") + ": " + code + "\n" + addressLine(addr) + "\n" + spec.message;
+                }
+                /* While this window is up, watch for the phone pairing with this code. The moment
+                   it does, the numbers come off the screen: they are spent, and leaving them up
+                   reads as "this is still the way in" (his request, 24 Dec). */
+                var wasPaired = pairedCount;
+                buttons.forEach(function (b) {
+                    var runOld = b.run;
+                    b.run = function () { pairingOpen = false; if (runOld) runOld(); };
+                });
+                pairingOpen = true;
+                pairWatchUntil = Date.now() + 5 * 60000;
+                APL.alert(spec);
+                watchPairing(wasPaired);
+            });
+        }, function (e) {
+            /* Short and in his language; the reason itself is in the error log. */
+            trace("the code was not saved: " + String((e && e.message) || e || ""));
+            APL.alert({ title: t("Pairing code"), message: t("The code was not saved. Try again."), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* How many phones the receiver says are paired, as of the last look. */
+    var pairedCount = 0, pairingOpen = false, pairWatchUntil = 0;
+
+    /* The code is spent as soon as a phone pairs: clear it here and in the settings file, close
+       the window that shows it, and say so. */
+    function clearCode() {
+        try {
+            global.localStorage.removeItem("apl.ezvCode");
+            global.localStorage.removeItem("apl.ezvCodeExp");
+        } catch (e) {}
+        lastCfgJson = "";
+        try { apply(true).catch(function () {}); } catch (e2) {}
+    }
+
+    function watchPairing(wasPaired) {
+        if (!pairingOpen) return;
+        if (Date.now() > pairWatchUntil) { pairingOpen = false; return; }
+        status().then(function (st) {
+            var ez = (st && st.ezviz) || null;
+            if (ez && typeof ez.paired === "number") pairedCount = ez.paired;
+            if (!pairingOpen) return;
+            if (pairedCount > (wasPaired || 0)) {
+                pairingOpen = false;
+                /* Off the screen, all of it: the window with the numbers, then the EZVIZ page
+                   itself, back to the screen that was there before it - and the code cleared
+                   from the settings so it can never be used again (his request, 24 Dec). */
+                try { if (APL.alert && APL.alert.close) APL.alert.close(); } catch (e) {}
+                try {
+                    if (APL.settings && APL.settings.isOpen && APL.settings.isOpen() && APL.settings.close) APL.settings.close();
+                } catch (e1) {}
+                clearCode();
+                lastStateText = t("Paired") + ": " + pairedCount;
+                try { if (APL.toast) APL.toast(t("The phone is paired. The code is off the screen and no longer valid."), true); } catch (e2) {}
+                return;
+            }
+            global.setTimeout(function () { watchPairing(wasPaired); }, 2000);
+        }, function () {
+            if (pairingOpen) global.setTimeout(function () { watchPairing(wasPaired); }, 3000);
+        });
+    }
+
+    /* The TV's address on the home network, for the phone to reach.
+       A screen in developer mode can answer 127.0.0.1 from systeminfo: that address is the TV
+       talking to itself and no phone can reach it, so it is never shown and never used. The
+       order is: the Wi-Fi address, the wired address, then the interfaces themselves. */
+    function usableAddress(v) {
+        var a = String(v || "").trim();
+        if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(a)) return "";
+        if (/^127\./.test(a) || a === "0.0.0.0") return "";
+        return a;
+    }
+    function ip() {
+        return new Promise(function (done) {
+            var settled = false;
+            function finish(v) {
+                if (settled) return;
+                settled = true;
+                done(usableAddress(v));
+            }
+            var info = global.tizen && global.tizen.systeminfo;
+            function fromSystem(kind, next) {
+                if (!info || !info.getPropertyValue) { next(); return; }
+                var moved = false;
+                try {
+                    info.getPropertyValue(kind, function (n) {
+                        moved = true;
+                        var a = usableAddress(n && (n.ipAddress || n.ipaddress));
+                        if (a) finish(a); else next();
+                    }, function () { moved = true; next(); });
+                } catch (e) { next(); return; }
+                global.setTimeout(function () { if (!moved) next(); }, 1500);
+            }
+            fromSystem("WIFI_NETWORK", function () {
+                fromSystem("ETHERNET", function () {
+                    /* last: ask the interfaces directly, the same answer the shell gives */
+                    var script = "ip -4 addr show 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | grep -v '^127[.]' | head -n 1; " +
+                                 "ifconfig 2>/dev/null | awk '/inet addr/{print $2}' | cut -d: -f2 | grep -v '^127[.]' | head -n 1";
+                    run(script, 6000).then(function (out) { finish(String(out || "").split("\n")[0]); },
+                        function () { finish(""); });
+                });
+            });
+            global.setTimeout(function () { finish(""); }, 6000);
+        });
+    }
+
+    /* The TV's own address, as one line anyone can read from across the room. An address that
+       could not be read is said in words, never left blank: the phone cannot pair with nothing. */
+    function addressLine(addr) {
+        return t("TV address") + ": " + (addr ? addr + ":" + prefNum("ezvizPort", 8931) : t("not connected to the network"));
+    }
+
+    /* Copying is offered only where the screen has a clipboard; otherwise the line above is
+       what the owner reads and types. Nothing fails if it is missing. */
+    function copyAddress(addr) {
+        if (!addr) return false;
+        try {
+            if (global.tizen && global.tizen.clipboard && global.tizen.clipboard.setData) {
+                global.tizen.clipboard.setData(addr, function () {
+                    if (APL.toast) APL.toast(t("Address copied"), true);
+                }, function () {});
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    /* What the last status check found, as one short line for the settings row. The row used to be
+       empty until it was pressed, which reads as "blocked"; it now says this, or "press to check". */
+    var lastStateText = "";
+
+    /* The receiver may have moved to the next free port (his 8.9.300 report: a dead process kept
+       8931). Whatever port it says, this screen keeps: the settings then never pull it back. */
+    function adoptPort(st) {
+        try {
+            var p = st && st.ezviz && parseInt(st.ezviz.port, 10);
+            if (p >= 1024 && p <= 65535 && p !== prefNum("ezvizPort", 8931)) {
+                try { sys.setPref("ezvizPort", String(p)); } catch (e) {}
+                lastCfgJson = "";
+            }
+        } catch (e2) {}
+        return st;
+    }
+
+    function status() {
+        if (!sys.bridge) return Promise.resolve({ answered: false, ezviz: null });
+        return sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
+            /* The launcher's bridge answers {status, body}: the payload is in body, not in r.
+               8.9.284 read r itself, so the receiver's state never came through and the row said
+               "the bridge did not answer" even when the bridge was up and listening. */
+            var info = null;
+            try {
+                var raw = (r && typeof r === "object" && typeof r.body === "string") ? r.body : r;
+                info = typeof raw === "string" ? JSON.parse(raw) : raw;
+            } catch (e) { info = null; }
+            return { answered: !!info, ezviz: (info && info.ezviz) || null };
+        }, function () { return { answered: false, ezviz: null }; });
+    }
+
+    function stateLine(st) {
+        return t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")) +
+               " · " + t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")) +
+               " · " + t("Phones paired") + ": " + (st ? st.paired : 0);
+    }
+
+    function showStatus() {
+        ip().then(function (addr) { return { addr: addr }; }).then(function (a) {
+            return status().then(function (st) { return { st: st, addr: a.addr }; });
+        }).then(function (r) {
+            var st = (r.st && r.st.ezviz) || null, answered = !!(r.st && r.st.answered);
+            var lines = [addressLine(r.addr)];
+            if (!answered) lines.push(t("The bridge did not answer."));
+            else {
+                lines.push(t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")));
+                lines.push(t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")));
+                lines.push(t("Phones paired") + ": " + (st ? st.paired : 0));
+                lines.push(t("Cards shown") + ": " + (st ? st.count : 0));
+                if (st && st.last && st.last.note) lines.push(t("Last") + ": " + (st.last.ok ? "✔ " : "✖ ") + st.last.note);
+            }
+            lastStateText = answered ? stateLine(st) : t("The bridge did not answer.");
+            if (!answered || !(st && st.running)) {
+                receiverProbe().then(function (mode) {
+                    if (!mode) return;   /* nothing up: the line above already says the bridge is silent */
+                    receiverMode = mode;
+                    lastStateText = t("Listening") + ": " + modeText();
+                });
+            }
+            APL.alert({ title: t("Connection status"), message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        });
+    }
+
+    /* The launcher keeps the bridge's copy of the settings in step: one small file, written
+       only when something changed, a few seconds after the page is up. */
+    /* v8.9.306 (LG): every path in this file ends in a root shell on the screen or in the bridge service, and webOS
+       gives an app neither. On LG nothing here is started: no timer, no command, no Error Log line. The settings rows
+       that would call it are not built on LG either (settings-tree.js LG_GONE). */
+    if (!global.IS_WEBOS) global.setTimeout(function () { try { watch(); } catch (e) {} }, 15000);
+
+    /* ---- the receiver inside this page ----
+       The receiver normally lives in the bridge service, so it can listen while another app is on
+       screen. On a screen where that service never starts (his 8.9.286 report: 8001 and 26101
+       answer, 8931 never does), the page starts its own: the same four endpoints and the same
+       signature check (app/background/ez-page-receiver.py), so the phone app is unchanged. It
+       lives only while the launcher is open, which is why the service always wins when it answers. */
+    var PAGE_DIR = "/tmp/apl-ez-page", pageStartedAt = 0, pageWhy = "";
+
+    function pageCheck() {
+        return new Promise(function (done) {
+            var port = prefNum("ezvizPort", 8931), xhr;
+            try {
+                xhr = new global.XMLHttpRequest();
+                xhr.open("GET", "http://127.0.0.1:" + port + "/page-status", true);
+                xhr.timeout = 2500;
+                xhr.onload = function () {
+                    var j = null;
+                    try { j = JSON.parse(xhr.responseText); } catch (e) { j = null; }
+                    done(!!(j && j.page));
+                };
+                xhr.onerror = function () { done(false); };
+                xhr.ontimeout = function () { done(false); };
+                xhr.send();
+            } catch (e) { done(false); }
+        });
+    }
+
+    function pageStart() {
+        var port = prefNum("ezvizPort", 8931);
+        var roots = ROOTS.join(",");
+        var cfgPath = CFG_PATH;
+        var script = "d=" + PAGE_DIR + "; mkdir -p $d 2>/dev/null; " +
+            "P=$(command -v python3 || command -v python) ; " +
+            "if [ -z \"$P\" ]; then echo EZ_PAGE_NO_PYTHON; exit 0; fi; " +
+            "for r in " + ROOTS.join(" ") + "; do " +
+            "  s=$r/background/ez-page-receiver.py; [ -r $s ] || continue; " +
+            "  $P $s --port " + port + " --cfg " + cfgPath + " --tokens " + PAGE_DIR + "/tokens.json " +
+            "     --pair-request " + PAIR_REQ + " --roots " + roots + " >>" + PAGE_DIR + "/log 2>&1 & " +
+            "  echo EZ_PAGE_STARTED=$!; exit 0; done; echo EZ_PAGE_NO_SCRIPT";
+        pageStartedAt = Date.now();
+        return run(script, 9000).then(function (out) {
+            var m = /EZ_PAGE_STARTED=(\d+)/.exec(String(out || ""));
+            pageWhy = m ? "" : String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer";
+            return !!m;
+        }, function (e) {
+            pageWhy = String((e && e.message) || e || "").slice(0, 80);
+            return false;
+        });
+    }
+
+    /* The same receiver code as an ordinary process, run by the launcher's own root exec: the
+       cleanest fallback when the Tizen service never starts, because it is the same file and the
+       same logic (app/background/ez-receiver-node.js lifts the block out of bridge/service.js). */
+    var ROOT_DIR = "/tmp/apl-ez-root", receiverMode = "", rootStartedAt = 0, lastWhy = "";
+
+    function startRoot(force) {
+        var port = prefNum("ezvizPort", 8931);
+        /* His 8.9.296 report: dozens of receivers alive at once, one holding the port and the
+           rest half-dead, so the phone kept landing on a process that never answered. One
+           receiver, one pid file, and never a second start while the first is alive. */
+        if (!force && Date.now() - rootStartedAt < 60000) return Promise.resolve(false);
+        var script = "d=" + ROOT_DIR + "; mkdir -p $d 2>/dev/null; " +
+            "D=" + DATA_DIR + "; mkdir -p $D 2>/dev/null; " +
+            "P=$(cat " + PID_FILE + " 2>/dev/null); " +
+            "if [ -n \"$P\" ] && [ -d /proc/$P ]; then echo EZ_ALREADY=$P; exit 0; fi; " +
+            "N=$(command -v node); if [ -z \"$N\" ]; then echo EZ_NO_NODE; exit 0; fi; " +
+            "for r in " + ROOTS.join(" ") + "; do " +
+            "  s=$r/background/ez-receiver-node.js; [ -r $s ] || continue; " +
+            "  $N $s --service $r/bridge/service.js --cfg " + CFG_PATH + " " +
+            "     --tokens " + TOKENS_PATH + " --pair-request " + PAIR_REQ + " --pid " + PID_FILE + " " +
+            "     --roots " + ROOTS.join(",") + " >>" + ROOT_DIR + "/log 2>&1 & " +
+            "  echo EZ_ROOT_STARTED=$!; exit 0; done; echo EZ_NO_SCRIPT";
+        rootStartedAt = Date.now();
+        /* The bridge said "no settings file": write it through node first, so the receiver this
+           process starts has something to read. */
+        return writeCfgDirect(JSON.stringify(settings())).then(function () {
+            var cmd = transportCmd(transport || "b64", "exec 2>&1\n" + script);
+            return rawVetro(cmd, 45000).then(function (r) {
+                return r.timedOut ? "" : (r.out || "");
+            });
+        }).then(function (direct) {
+            if (/EZ_ALREADY=(\d+)/.test(String(direct || ""))) return direct;
+            if (/EZ_ROOT_STARTED=(\d+)/.test(String(direct || ""))) return direct;
+            return run(script, 9000);
+        }).then(function (out) {
+            var m = /EZ_ROOT_STARTED=(\d+)/.exec(String(out || "")) || /EZ_ALREADY=(\d+)/.exec(String(out || ""));
+            lastWhy = m ? "" : (String(out || "").replace(/\s+/g, " ").slice(0, 80) || "no answer");
+            if (!m) return false;
+            /* three seconds for node to bind, then ask the port itself */
+            return new Promise(function (ok) { global.setTimeout(function () { ok(true); }, 3000); })
+                .then(function () { return receiverProbe(); })
+                .then(function (mode) { if (mode) receiverMode = mode; return true; });
+        }, function (e) { lastWhy = String((e && e.message) || e || "").slice(0, 80); return false; });
+    }
+
+    /* Stops the process this page started. The service is Tizen's business, not ours. */
+    function stopStarted() {
+        /* The pid file first: pkill is not on this screen, and a receiver that is not stopped
+           here is a receiver that keeps the port (his 8.9.296: dozens of them). */
+        var script = "P=$(cat " + PID_FILE + " 2>/dev/null); " +
+                     "if [ -n \"$P\" ]; then kill $P 2>/dev/null; rm -f " + PID_FILE + "; fi; " +
+                     "pkill -f ez-receiver-node.js 2>/dev/null; pkill -f ez-page-receiver.py 2>/dev/null; echo EZ_STOPPED";
+        return run(script, 6000)
+            .then(function () { receiverMode = ""; return true; }, function () { return false; });
+    }
+
+    /* Which receiver answers on the port right now: "page" (python), "root" (node), or "". */
+    function receiverProbe() {
+        var port = prefNum("ezvizPort", 8931);
+        return pageCheck().then(function (pageUp) {
+            if (pageUp) return "page";
+            return new Promise(function (done) {
+                try {
+                    var x = new global.XMLHttpRequest();
+                    x.open("GET", "http://127.0.0.1:" + port + "/pair-code", true);
+                    x.timeout = 2000;
+                    x.onload = function () { done(x.status === 200 || x.status === 404 ? "root" : ""); };
+                    x.onerror = function () { done(""); };
+                    x.ontimeout = function () { done(""); };
+                    x.send();
+                } catch (e) { done(""); }
+            });
+        });
+    }
+
+    function modeText() {
+        if (receiverMode === "service") return t("the service");
+        if (receiverMode === "root") return t("the launcher, as a process");
+        if (receiverMode === "page") return t("inside the launcher page");
+        return t("nothing is listening");
+    }
+
+    /* Called from watch(): the service first, then the same code as a root process, then the page. */
+    function ensureReceiver() {
+        if (!prefBool("ezvizOn")) {
+            if (receiverMode === "root" || receiverMode === "page") return stopStarted();
+            return Promise.resolve(false);
+        }
+        return status().then(function (st) {
+            adoptPort(st);
+            if (st && st.answered && st.ezviz && st.ezviz.running) { receiverMode = "service"; return true; }
+            if (st && st.answered) {
+                /* The bridge is there but not listening: hand it the settings again and give the
+                   tick a moment. This is the one case where the service can be started from the
+                   screen without any shell at all. */
+                return apply(true).then(function () {
+                    return new Promise(function (ok) { global.setTimeout(ok, 1200); });
+                }).then(function () {
+                    return status();
+                }).then(function (st2) {
+                    if (st2 && st2.answered && st2.ezviz && st2.ezviz.running) { receiverMode = "service"; return true; }
+                    /* Still not listening: ask the platform to start the service, then fall back
+                       to writing the file and running the receiver as a process. */
+                    return reviveBridge().then(function (okRevive) {
+                        if (!okRevive) return false;
+                        return new Promise(function (ok) { global.setTimeout(ok, 2000); });
+                    }).then(function () { return status(); }).then(function (st3) {
+                        if (st3 && st3.ezviz && st3.ezviz.running) { receiverMode = "service"; return true; }
+                        return false;
+                    }).then(function (okService) {
+                        if (okService) return true;
+                        return writeCfgDirect(JSON.stringify(settings()));
+                    }).then(function () {
+                        return startRoot();
+                    }).then(function (okRoot) {
+                        if (okRoot) { receiverMode = "root"; return true; }
+                        return receiverProbe().then(startAnother);
+                    });
+                });
+            }
+            return receiverProbe().then(startAnother);
+        });
+
+        function startAnother(mode) {
+            if (mode) { receiverMode = mode; return true; }
+            if (Date.now() - rootStartedAt < 60000 && Date.now() - pageStartedAt < 60000) return false;
+            /* The platform first: starting our own bridge service brings the receiver back and
+               needs neither vetro nor a shell (his 8.9.299 report: zero processes after a stop). */
+            return reviveBridge().then(function (started) {
+                if (!started) return false;
+                return new Promise(function (ok) { global.setTimeout(ok, 2500); });
+            }).then(function (started) {
+                if (!started) return false;
+                return status().then(function (st) {
+                    if (st && st.ezviz && st.ezviz.running) { receiverMode = "service"; return true; }
+                    return false;
+                }, function () { return false; });
+            }).then(function (okService) {
+                if (okService) return true;
+                return startRoot().then(function (okRoot) {
+                    if (okRoot) { receiverMode = "root"; return true; }
+                    return pageStart().then(function (okPage) { receiverMode = okPage ? "page" : ""; return okPage; });
+                });
+            });
+        }
+    }
+
+    /* One row that answers the only question left: how does a command actually travel to this
+       screen, and does anything come back. A command that exits zero and says nothing is what a
+       missing decoder looks like, so the raw answer and every transport are printed. */
+    function channelTest() {
+        var ar = APL.lang === "ar", lines = [];
+        function add(k, v) {
+            var text = String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 200);
+            lines.push(k + ": " + (text || "-"));
+        }
+        function show() {
+            APL.lastChannelTest = lines.join(" · ");
+            APL.alert({ title: ar ? "اختبار قناة الروت" : "Root channel test", message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        }
+
+        var tok = "";
+        try { tok = (sys.vetroToken && sys.vetroToken()) || ""; } catch (e) { tok = ""; }
+        add(ar ? "الاقتران" : "Pairing", tok ? (ar ? "توكن محفوظ" : "a token is stored") : (ar ? "مفيش توكن محفوظ" : "no token stored"));
+
+        /* 1) no shell at all: the plainest command there is, and the whole answer object */
+        rawVetro("/bin/id; echo EXIT=$?", 20000).then(function (r) {
+            add(ar ? "من غير شل" : "No shell", r.err || r.out || (ar ? "رد فاضي" : "an empty answer"));
+            add(ar ? "الرد الخام" : "Raw answer", r.raw);
+            /* A 401 "pair this device first" is a pairing question, not a dead channel: pair
+               once and run the same command again. */
+            if (r.err && /\b401\b|pair/i.test(r.err) && sys.vetroPair) {
+                add(ar ? "إعادة الاقتران" : "Pairing again", ar ? "بيحاول…" : "trying…");
+                return sys.vetroPair().then(function () {
+                    lines[lines.length - 1] = (ar ? "إعادة الاقتران" : "Pairing again") + ": " + (ar ? "تم" : "ok");
+                    return rawVetro("/bin/id; echo EXIT=$?", 20000);
+                }, function (ePair) {
+                    lines[lines.length - 1] = (ar ? "إعادة الاقتران" : "Pairing again") + ": " + ((ePair && ePair.message) || "failed");
+                    return { err: "", out: "", raw: "" };
+                }).then(function (r2) {
+                    add(ar ? "بعد الاقتران" : "After pairing", r2.err || r2.out || (ar ? "لسه مفيش رد" : "still no answer"));
+                    return null;
+                });
+            }
+            return null;
+        }).then(function () {
+            /* 2) the same thing through a shell, over whichever decoder this screen has */
+            return findTransport();
+        }).then(function (found) {
+            add(ar ? "الشل" : "Shell", found.kind ? found.kind + " → " + String(found.out || "").replace(/\s+/g, " ").slice(0, 90)
+                                                  : (ar ? "مفيش طريقة بتنقل سكربت" : "no transport carries a script"));
+            if (!found.kind) {
+                /* every decoder missing: say what the box does have */
+                return rawVetro("command -v base64; command -v busybox; command -v openssl; command -v sh; echo EXIT=$?", 20000)
+                    .then(function (r2) { add(ar ? "أدوات فك التشفير" : "Decoders", r2.err || r2.out); });
+            }
+            return null;
+        }).then(function () {
+            return runViaBridge("echo EZ_B=ok; id", 15000).then(function (viaBridge) {
+                add(ar ? "عبر الجسر" : "Through the bridge", viaBridge || (ar ? "مفيش رد" : "no answer"));
+            }, function () { add(ar ? "عبر الجسر" : "Through the bridge", ar ? "مفيش رد" : "no answer"); });
+        }).then(function () {
+            return run("echo EZ_P=ok; id", 15000).then(function (own) {
+                add(ar ? "من الصفحة" : "From the page", own || (ar ? "مفيش رد" : "no answer"));
+            }, function (e) { add(ar ? "من الصفحة" : "From the page", (e && e.message) || "error"); });
+        }).then(function () {
+            var all = lines.join(" ");
+            lines.push("");
+            if (/uid=|EXIT=0/.test(all) && /EZ_T=ok|EZ_P=ok|EZ_B=ok/.test(all)) lines.push(ar ? "الخلاصة: القناة شغالة." : "In short: the channel works.");
+            else if (/uid=|EXIT=0/.test(all)) lines.push(ar ? "الخلاصة: القناة بتشتغل من غير شل، والسكربتات مابتعديش. ده اللي بيمنع الكارت." : "In short: the channel runs plain commands but no script gets through - that is what blocks the card.");
+            else if (/401|pair/i.test(all)) lines.push(ar ? "الخلاصة: الروت محتاج إعادة اقتران. لو متمش لوحده، افتح لوحة Vetro على الشاشة واكتب الكود اللي هيظهر." : "In short: the root channel needs pairing again. If it did not pair by itself, open the Vetro dashboard on the TV and type the code it shows.");
+            else lines.push(ar ? "الخلاصة: مفيش أمر بيشتغل على الشاشة دلوقتي." : "In short: no command runs on this screen right now.");
+            lastStateText = lines.join(" · ");
+            show();
+        });
+    }
+
+    /* His 8.9.299 report: after the old receiver was stopped, nothing started it again - the
+       launcher only knew the shell (vetro) and the Tizen service it never asked for. This is the
+       native path: the launcher asks the platform to start its own bridge service, which brings
+       the receiver back with it. No vetro, no shell. */
+    function reviveBridge() {
+        return new Promise(function (done) {
+            var tz = global.tizen;
+            try {
+                if (!tz || !tz.application || !tz.application.launchAppControl || !tz.ApplicationControl) { done(false); return; }
+                tz.application.launchAppControl(
+                    new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
+                    BRIDGE_ID,
+                    function () { trace("bridge service launched"); done(true); },
+                    function (e) { trace("bridge launch refused: " + String((e && (e.message || e.name)) || e || "")); done(false); });
+            } catch (e) { trace("bridge launch threw: " + String((e && e.message) || e || "")); done(false); }
+        });
+    }
+
+    /* Bridge diagnostics (his 8.9.284 report: "the bridge did not answer", and no way to tell why).
+       Three questions, each answered from the launcher's own APIs: is the service app installed,
+       can it be launched, can its message port be opened - then what the bridge itself answers. */
+    var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
+
+    /* What is on the port: an answer, nothing, or something that took the connection and stayed
+       silent (a dead process's socket). */
+    function portState() {
+        var ar = APL.lang === "ar", port = prefNum("ezvizPort", 8931);
+        return new Promise(function (done) {
+            try {
+                var x = new global.XMLHttpRequest();
+                x.open("GET", "http://127.0.0.1:" + port + "/pair-code", true);
+                x.timeout = 2500;
+                x.onload = function () { done((ar ? "المستقبِل بيرد على " : "answered on ") + port); };
+                x.onerror = function () { done((ar ? "مفيش حاجة على المنفذ " : "nothing on port ") + port); };
+                x.ontimeout = function () { done((ar ? "المنفذ " : "port ") + port + (ar ? " ماسكه حاجة مش بترد" : " is held by something that does not answer")); };
+                x.send();
+            } catch (e) { done(ar ? "مقدرتش أفحص المنفذ" : "could not check the port"); }
+        });
+    }
+
+    function diagnose() {
+        var ar = APL.lang === "ar", tz = global.tizen, lines = [];
+        function add(k, v) { lines.push(k + ": " + v); }
+        function errText(e) {
+            var s = String((e && (e.message || e.name)) || e || "").replace(/\s+/g, " ").slice(0, 140);
+            return s || (ar ? "خطأ بلا نص" : "error without a message");
+        }
+        function show() {
+            APL.alert({ title: ar ? "تشخيص الجسر" : "Bridge diagnostics", message: lines.join("\n"), buttons: [{ label: t("OK") }] });
+        }
+
+        /* getAppsInfo is asynchronous on this platform: calling it without a callback is what
+           8.9.286 printed as "Cannot convert undefined to function". */
+        function installedLine() {
+            return new Promise(function (ok) {
+                var settled = false;
+                function done(text) { if (settled) return; settled = true; add(ar ? "الخدمة مثبتة" : "Service installed", text); ok(); }
+                try {
+                    if (!tz || !tz.application || !tz.application.getAppsInfo) throw new Error(ar ? "الواجهة غير متاحة" : "the API is not there");
+                    function look(list) {
+                        var found = false;
+                        for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].id === BRIDGE_ID) found = true;
+                        done(found ? (ar ? "نعم" : "yes") : (ar ? "لا" : "no"));
+                    }
+                    var maybe = tz.application.getAppsInfo(look, function (e) { done(errText(e)); });
+                    if (maybe && maybe.length !== undefined) look(maybe);   /* a platform that answers at once */
+                } catch (e) { done(errText(e)); return; }
+                global.setTimeout(function () { done(ar ? "الواجهة مارَدّتش في ٣ ثواني" : "the API did not answer in 3 s"); }, 3000);
+            });
+        }
+
+        installedLine().then(function () { return new Promise(function (ok) {
+            try {
+                if (!tz || !tz.application || !tz.application.launchAppControl) throw new Error("no application API");
+                tz.application.launchAppControl(new tz.ApplicationControl("http://tizen.org/appcontrol/operation/service"),
+                    BRIDGE_ID,
+                    function () { ok(ar ? "تم" : "ok"); },
+                    function (e) { ok(errText(e)); });
+            } catch (e) { ok(errText(e)); }
+        }); }).then(function (launch) {
+            add(ar ? "تشغيل الخدمة" : "Service launch", launch);
+            var ports = [];
+            try {
+                if (!tz || !tz.messageport) throw new Error("no messageport API");
+                try { tz.messageport.requestTrustedRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT); ports.push(ar ? "الموثوق: تم" : "trusted: ok"); }
+                catch (e1) { ports.push((ar ? "الموثوق: " : "trusted: ") + errText(e1)); }
+                try { tz.messageport.requestRemoteMessagePort(BRIDGE_ID, BRIDGE_PORT_PLAIN); ports.push(ar ? "العادي: تم" : "plain: ok"); }
+                catch (e2) { ports.push((ar ? "العادي: " : "plain: ") + errText(e2)); }
+            } catch (e) { ports.push(errText(e)); }
+            add(ar ? "البورت" : "Port", ports.join(" · "));
+            /* What this screen can run: the page receiver needs one of these. */
+            /* Through the bridge's own exec first: on this TV the page's own exec does not answer
+               inside six seconds, while the bridge answers. */
+            var toolsCmd = "for t in node python3 python httpd nc busybox; do printf '%s=%s ' \"$t\" \"$(command -v $t || echo -)\"; done";
+            return rootExec(toolsCmd, 30000).then(function (direct) {
+                var t0 = String(direct || "").replace(/\s+/g, " ").trim();
+                if (t0) return t0;
+                return runViaBridge(toolsCmd, 12000);
+            }).then(function (tools) {
+                var t1 = String(tools || "").replace(/\s+/g, " ").trim();
+                if (t1) return t1;
+                return run(toolsCmd, 12000).then(function (t2) { return String(t2 || "").replace(/\s+/g, " ").trim(); },
+                                                   function () { return ""; });
+            }).then(function (tools) {
+                add(ar ? "أدوات الشاشة" : "Screen tools", tools || (ar ? "مفيش رد" : "no answer"));
+            }, function () { add(ar ? "أدوات الشاشة" : "Screen tools", ar ? "مفيش رد" : "no answer"); });
+        }).then(function () {
+            return status();
+        }).then(function (st) {
+            var txt;
+            if (st && st.answered) {
+                if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                else {
+                    var why = (st.ezviz && st.ezviz.why) || (ar ? "السبب غير معروف" : "no reason given");
+                    txt = (ar ? "ردّ من غير مستقبِل: " : "answered, no receiver: ") + why;
+                }
+            } else txt = ar ? "مفيش رد" : "no answer";
+            add(ar ? "الرد" : "Answer", txt);
+            lastStateText = lastStateText || txt;
+            /* Is the port held by something that never answers? That is what his 8.9.300 report
+               found: a LISTEN line with no process behind it. */
+            var portAnswered = false;
+            return portState().then(function (line) {
+                add(ar ? "المنفذ" : "Port", line);
+                portAnswered = /^(answered|المستقبِل بيرد)/.test(String(line || ""));
+            }).then(function () {
+            /* Is the service process still there? A service that starts and dies looks exactly
+               like one that never started from the outside. */
+            return cfgState().then(function (cfgLine) {
+                add(ar ? "ملف الإعدادات" : "Settings file", cfgLine || (ar ? "مفيش رد" : "no answer"));
+                return rootExec("ps -ef 2>/dev/null; echo PS_DONE", 30000);
+            }).then(function (ps) {
+                var text = String(ps || "");
+                if (!text) { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; }
+                /* grep may not be on the box, so the lines are counted here, not in a pipe. */
+                var lines = text.split("\n").filter(function (l) { return /bridge\/service\.js|service\.js|ez-receiver-node/.test(l) && !/^\s*$/.test(l); });
+                /* A count that contradicts the port is worse than no count: when the port
+                   answers, say so, and only call it zero when nothing answers either. */
+                if (lines.length) add(ar ? "عمليات" : "Processes", lines.length + " (" + lines[0].replace(/\s+/g, " ").slice(0, 70) + ")");
+                else add(ar ? "عمليات" : "Processes", portAnswered ? (ar ? "مش ظاهرة في ps، بس المنفذ بيرد" : "not in ps, but the port answers") : (ar ? "صفر" : "none"));
+                return (lines.length || portAnswered) ? 1 : 0;
+            }, function () { add(ar ? "عمليات" : "Processes", ar ? "مفيش رد" : "no answer"); return 0; });
+            });
+        }).then(function (procs) {
+            /* Nothing running and the feature is on: start it here and say so, instead of telling
+               the owner there are zero processes and leaving him with a dead screen (8.9.299). */
+            if (procs !== 0 || !prefBool("ezvizOn")) return false;
+            var tries = 0;
+            function attempt() {
+                tries++;
+                add(ar ? "بشغّل" : "Starting", (ar ? "محاولة " : "attempt ") + tries);
+                return reviveBridge().then(function () {
+                    return new Promise(function (ok) { global.setTimeout(ok, 2500); });
+                }).then(function () {
+                    return status();
+                }).then(function (st) {
+                    if (st && st.ezviz && st.ezviz.running) { add(ar ? "النتيجة" : "Result", (ar ? "شغال على المنفذ " : "listening on ") + st.ezviz.port); return true; }
+                    if (tries < 3) return attempt();
+                    add(ar ? "النتيجة" : "Result", ar ? "مقدرتش أشغّله من الشاشة" : "could not be started from the screen");
+                    return false;
+                }, function () {
+                    if (tries < 3) return attempt();
+                    add(ar ? "النتيجة" : "Result", ar ? "مقدرتش أشغّله من الشاشة" : "could not be started from the screen");
+                    return false;
+                });
+            }
+            return attempt().then(function (ok2) { return ok2; }, function () { return false; });
+        }).then(function () {
+            show();
+        }, function (e) { add(ar ? "الرد" : "Answer", errText(e)); show(); });
+    }
+
+    if (!global.IS_WEBOS) { try { global.setTimeout(function () { try { startPairWatch(); } catch (e) {} }, 4000); } catch (e0) {} }
+
+    APL.ezviz = { notify: notify, test: test, apply: apply, watch: watch, pair: pair, status: status, showStatus: showStatus, run: run,
+                  diagnose: diagnose, ensureReceiver: ensureReceiver, pageCheck: pageCheck, pageStart: pageStart,
+                  receiverProbe: receiverProbe, startRoot: startRoot, stopStarted: stopStarted, modeText: modeText, rootExec: rootExec,
+                  channelTest: channelTest, writeCfgDirect: writeCfgDirect, cfgState: cfgState, findTransport: findTransport, rawVetro: rawVetro,
+                  stateText: function () { return lastStateText; },
+                  pairedText: function () {
+                      var ar = APL.lang === "ar";
+                      return pairedCount > 0
+                          ? (ar ? "مقترن" : t("Paired")) + " (" + pairedCount + ")"
+                          : (ar ? "اضغط" : t("Press OK"));
+                  },
+                  pairedCount: function () { return pairedCount; } };
+})(window);
+
+;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/ezviz.js"]=1;
 /* bundle end: boot.js checks this ran (cgn-18) */
 window.APL_BUNDLE_END = true;

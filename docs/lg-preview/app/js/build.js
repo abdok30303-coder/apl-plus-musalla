@@ -1,6 +1,6 @@
-/* Build manifest for Salah Launcher v8.9.132 */
+/* Build manifest for Salah Launcher v8.9.284 */
 window.APL_BUILD = {
-  "version": "8.9.284",
+  "version": "8.9.306",
   "custom": true,
   "scripts": [
     "js/errlog.js",
@@ -95,7 +95,8 @@ window.APL_BUILD = {
     "js/personal.js",
     "js/visual-fx.js",
     "js/qa-mi-timings.js",
-    "js/quran-audio.js"
+    "js/quran-audio.js",
+    "js/ezviz.js"
   ],
   "images": [
     "images/apps/amazonmusic-tile.png",
@@ -259,5 +260,5 @@ window.APL_BUILD = {
     "images/wallpapers/wp22-masjid-aqsa.webp",
     "images/wallpapers/wp23-masjid-nabawi.webp"
   ],
-  "bundle": "js/app.bundle.js?v=aec5174f"
+  "bundle": "js/app.bundle.js?v=242564d3"
 };
