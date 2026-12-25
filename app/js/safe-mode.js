@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.310:  التطبيقات: خدمات سامسونج الداخلية (com.sec. وcom.samsungapps.) اتمنعت من الظهور حتى لو الشاشة قايلة إنها تظهر، والمتجر نفسه لسه بيظهر، والتطبيقات المثبتة من برّه المتجر لسه بتظهر.",
                 "✔ 8.9.309:  التطبيقات: المثبت من برّه المتجر (زي Herald وOverlay Clock) بقى يظهر في القائمة — كان بيتصنّف مكوّن نظام لأن معرّفه مش على شكل معرّفات المتجر. خدمات النظام والـplugin و«مش ظاهر» لسه بيتشالوا.",
                 "✔ 8.9.308:  إشعارات الكاميرا: ملف الصورة بقى بامتداد .jpg (كان .png على ملف JPEG)، والصورة بقت تتبعت جوه الحقل نفسه (data URI) بدل مسار، ورد المستقبِل بيقول حالة الصورة وحجمها ووضعها أو سبب رفضها.",
                 "✔ 8.9.306:  إشعارات الكاميرا: الصورة اللي الموبايل بيبعتها بقت هي اللي تظهر في الكارت مهما كان مفتاح «لقطة الكاميرا» في اللانشر، والسقف بقى ٤٠٠ كيلو بدل ٩٠، وسبب رمي أي صورة بيتكتب في السجل، وصوت الكارت بيتحترم من الموبايل (صامت افتراضيًا).",
@@ -333,6 +334,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.310:  Apps: Samsung's own services (com.sec. and com.samsungapps.) no longer appear even when the screen marks them to, the store itself still does, and apps installed from outside the store still do.",
                 "✔ 8.9.309:  Apps: one installed from outside the store (Herald, Overlay Clock) now appears in the list - it used to be filed as a system component because its id is not store-shaped. Internal services, plugins and apps marked not shown are still left out.",
                 "✔ 8.9.308:  camera notifications: the picture file is now .jpg (it was .png on a JPEG), the picture travels inside the field itself as a data URI instead of a path, and the receiver's answer says the picture's state, size and mode or why it was refused.",
                 "✔ 8.9.306:  camera notifications: the picture the phone sends is the one shown on the card whatever the launcher's snapshot toggle says, the cap is 400 KB instead of 90, the reason for dropping a picture is logged, and the card's sound follows the phone (silent by default).",

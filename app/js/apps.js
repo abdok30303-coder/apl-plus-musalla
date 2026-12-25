@@ -85,7 +85,11 @@
 
     /* Only REAL applications: not Samsung's services, plugins and
        internal screens (Channel-list, SAFCommonPlugin, Setting…). */
-    var SYSTEM_ID = /^(com\.samsung\.|org\.tizen\.|com\.tizen\.|tizen\.|dir\.|org\.volt\.|samsung\.)/i;
+    /* v8.9.310: com.sec. is Samsung's own namespace too - Samsung Push Service, the preinstalled
+       browser and the rest live there - and it was missing, so the widened rule below could let a
+       Samsung service into the app row. com.samsungapps. and com.sec.android. are the same family.
+       The store is matched by STORE_ID before this line, so it is still kept. */
+    var SYSTEM_ID = /^(com\.samsung\.|com\.sec\.|com\.samsungapps\.|org\.tizen\.|com\.tizen\.|tizen\.|dir\.|org\.volt\.|samsung\.)/i;
     var TECH_NAME = /plugin|provider|service|display|daemon|agent|widget|^setting$|channel-?list|multifunction/i;
     /* Samsung's preinstalled streaming apps, under Samsung ids and so filtered out with its services: the
        real apps, not the "-dummy" entries that stand for them in Samsung's home. Apple TV is aria-video.
@@ -99,6 +103,10 @@
         if (PRELOADED.indexOf(id) !== -1) return true;
         if (/^org\.tizen\.browser/.test(id)) return true;
         if (/^vetrotvapp/i.test(id) || /^vetro$/i.test(String(name || "").trim())) return true;
+        /* v8.9.310: Samsung's own namespaces are services even when the screen marks them to
+           appear, and STORE_ID matches "samsungapps" anywhere, so it would let them through -
+           checked here, before it. A *.store id in those namespaces is the store itself. */
+        if (/^com\.(sec|samsungapps)\./i.test(id) && !/\.store$/i.test(id)) return false;
         if (STORE_ID.test(id)) return true;                                // Samsung App Store
         var n = String(name || "").trim();
         for (var k = 0; k < CAT_BY_NAME.length; k++) {                     // apps known to the catalogue
@@ -657,6 +665,7 @@
     global.APL = global.APL || {};
     global.APL.loadApps = loadApps;
     global.APL.cachedApps = cachedApps;
+
 
 
     global.APL.appsStatus = lastAppsStatus;      /* v8.9.147: the last outcome of the app list (Settings › Apps, Error Report) */
