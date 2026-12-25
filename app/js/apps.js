@@ -65,12 +65,22 @@
     // TV-Store, A2STVStore.Store) is an app of its own, not a second App Store tile to drop.
     var STORE_ID = /^com\.samsung\.[\w.]*\.store$|samsungapps|^org\.volt\.apps/i;
 
+    /* v8.9.312: the alternative `samsungapps` above is unanchored, so it matched any id with that
+       word anywhere - com.samsungapps.something, a service, was taken for the store and returned
+       true at the store rule, before SYSTEM_ID could drop it. The store rule stays as it is except
+       for a com.samsungapps. id with no "store" in it: that is a service, not a store. */
+    function isStoreId(id) {
+        if (!STORE_ID.test(id)) return false;
+        if (/^com\.samsungapps\./i.test(id) && !/store/i.test(id)) return false;
+        return true;
+    }
+
     function lookup(id, name) {
         if (isTizenTube(id, name)) return TIZENTUBE;
         if (isDummyYouTube(id, name)) return CAT_BY_KEY.youtube || YOUTUBE_DUMMY;
         if (META[id]) return META[id];            // favourites: always take priority
         if (/^vetrotvapp/i.test(id) || /^vetro$/i.test(String(name || "").trim())) return CAT_BY_KEY.vetro || VETRO;
-        if (STORE_ID.test(id)) return CAT_BY_KEY.appstore || STORE;
+        if (isStoreId(id)) return CAT_BY_KEY.appstore || STORE;
         if (CAT_BY_ID[id]) return CAT_BY_ID[id];
         var n = String(name || "").trim();
         for (var i = 0; i < CAT_BY_NAME.length; i++) {
@@ -103,11 +113,7 @@
         if (PRELOADED.indexOf(id) !== -1) return true;
         if (/^org\.tizen\.browser/.test(id)) return true;
         if (/^vetrotvapp/i.test(id) || /^vetro$/i.test(String(name || "").trim())) return true;
-        /* v8.9.310: Samsung's own namespaces are services even when the screen marks them to
-           appear, and STORE_ID matches "samsungapps" anywhere, so it would let them through -
-           checked here, before it. A *.store id in those namespaces is the store itself. */
-        if (/^com\.(sec|samsungapps)\./i.test(id) && !/\.store$/i.test(id)) return false;
-        if (STORE_ID.test(id)) return true;                                // Samsung App Store
+        if (isStoreId(id)) return true;                                    // Samsung App Store
         var n = String(name || "").trim();
         for (var k = 0; k < CAT_BY_NAME.length; k++) {                     // apps known to the catalogue
             var c = CAT_BY_NAME[k].c;
@@ -173,7 +179,7 @@
         if (FAVORITES.indexOf(id) !== -1 || isTizenTube(id, name)) return false;
         if (PRELOADED.indexOf(id) !== -1) return false;
         if (/^org\.tizen\.browser/.test(id)) return false;
-        if (STORE_ID.test(id)) return false;
+        if (isStoreId(id)) return false;
         var n = String(name || "").trim();
         for (var k = 0; k < CAT_BY_NAME.length; k++) {
             var c = CAT_BY_NAME[k].c;
@@ -249,10 +255,10 @@
     /* A single App Store tile: the screen sometimes lists two entries for the Samsung
        store (the store and the old Apps panel). com.samsung.tv.store is kept. */
     function dedupe(apps) {
-        var stores = apps.filter(function (a) { return STORE_ID.test(a.id); });
+        var stores = apps.filter(function (a) { return isStoreId(a.id); });
         if (stores.length < 2) return apps;
         var keep = stores.filter(function (a) { return a.id === "com.samsung.tv.store"; })[0] || stores[0];
-        return apps.filter(function (a) { return !STORE_ID.test(a.id) || a === keep; });
+        return apps.filter(function (a) { return !isStoreId(a.id) || a === keep; });
     }
 
     /* v8.7.57: the last list of apps the screen gave (id, name, icon only), kept so the next start can draw the
