@@ -3987,4 +3987,7 @@ window.APL_LANG_FR = {
  "not connected to the network": "non connecté au réseau",
  "Copy the address": "Copier l'adresse",
  "Address copied": "Adresse copiée",
+ "Could not reach the LG channel index: check the Internet": "Impossible de joindre l'index du canal LG : vérifiez la connexion Internet",
+ "The LG build installs from a computer on the same network: download the .ipk and run ares-install, or add the LG channel in the Homebrew Channel.": "La version LG s'installe depuis un ordinateur sur le même réseau : téléchargez le .ipk et lancez ares-install, ou ajoutez le canal LG dans le Homebrew Channel.",
+ "Update the LG build": "Mettre à jour la version LG",
 };

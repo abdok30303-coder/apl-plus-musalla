@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.307: (LG) الفرنساوي بقى كامل تاني (٣ مفاتيح بتاعة شاشة تحديث LG كانت ناقصة)، واختبار سطح الشيم بقى بيعرف إن نسخ العنوان بيتنادى بحماية — لو الشاشة مفيش عندها clipboard الصف بيختفي بدل ما يرمي خطأ.",
                 "✔ 8.9.306: (LG) مزامنة مع سامسونج 8.9.305 — إشعارات كاميرات EZVIZ (مستقبل الشبكة، قراءة طلب الأرقام من أول ما اللانشر يفتح، تشخيص كامل)، وإصلاحات وقت المهام (٩:٠٠ م = ٢١:٠٠)، وكارت الحكمة ما بقاش يوسّع أكتر من اللازم. على webOS إشعارات الكاميرا محتاجة روت وبريدج، فالصفوف بتقول كده وبتبلّغ برسالة واضحة بدل ما تفشل.",
                 "✔ 8.9.305:  إشعارات الكاميرا: قراءة طلب الأرقام بقت تبدأ من أول ما اللانشر يفتح — قبل كده كانت بتشتغل بس والتلفزيون واقف على صفحة إعدادات الكاميرا، فالتلفزيون مكانش بيسمع الموبايل. وطلب الأرقام بقى مستقل عن التوكن.",
                 "✔ 8.9.304:  إشعارات الكاميرا: طلب الأرقام السريع بقى بيتقري من اللوب‑باك أول حاجة والملف بديل، بدل ما يعدّي على فيترو والشل — فالأرقام تظهر أسرع وأقل عرضة للفشل.",
@@ -331,6 +332,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.307: (LG) French is complete again (three LG update-screen keys were missing), and the shim-surface test now knows the copy-address call is made behind a capability check - on a screen without a clipboard the row disappears instead of throwing.",
                 "✔ 8.9.306: (LG) synced with Samsung 8.9.305 - EZVIZ camera notifications (a network receiver, the pairing-code read starts as soon as the launcher opens, a full diagnosis page), the task time fixes (9:00 pm reads as 21:00), and the wisdom card no longer widens more than it needs. On webOS the camera notifications need root and a bridge, so the rows say so and stop with a clear message instead of failing.",
                 "✔ 8.9.305:  camera notifications: the pairing-ask read now starts the moment the launcher opens - before this it only ran while the TV sat on the camera settings page, so the TV never heard the phone. The ask is also independent of the token now.",
                 "✔ 8.9.304:  camera notifications: the quick pairing-ask read now goes to loopback first with the file as the fallback, instead of going through Vetro and the shell, so the numbers appear faster and fail less.",
