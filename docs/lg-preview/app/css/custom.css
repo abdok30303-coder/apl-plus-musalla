@@ -2014,8 +2014,6 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
 .statusx .hc__label--hekam { color: #f5c518; }
 .statusx .hc__date--hekam { display: flex; flex-direction: column; overflow: hidden; }
 .statusx .hc__greg--hekam { font-size: 19px; line-height: 1.4; white-space: normal; opacity: .95; font-family: inherit; }
-.statusx .hc__greg--hekam.hk-mid { font-size: calc(17px * var(--hekam-s, 1)) !important; }
-.statusx .hc__greg--hekam.hk-long { font-size: calc(14px * var(--hekam-s, 1)) !important; }
 .statusx .hc__row--hekam.hk-wide { max-width: 640px; }
 
 /* In-page Hekam list & cards */
@@ -2050,17 +2048,14 @@ body.big-text .mq--read .mq__paper { line-height: inherit; }
     transition: opacity 240ms ease, transform 240ms ease;
     box-sizing: border-box;
     /* v8.9.276: back to the ORIGINAL box from 8.9.270 (commit 32b6d51) - the size the owner approved:
-       width auto, max 1100px, min 440px, no fixed height. The only change against it is that the type is no
-       longer made smaller to fit: the window widens first, and a wisdom that still does not fit at the readable
-       floor is swapped for a shorter one (hkForCard). */
+       width auto, max 1100px, min 440px, no fixed height. The card never widens and the type is never made
+       smaller: a wisdom that does not fit is swapped for a shorter one (hkForCard). */
     width: auto;
     max-width: 1100px;
     min-width: 440px;
     text-align: center;
 }
 
-.hekam-widget .sx-ayah__t { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 4; overflow: hidden; }
-.hekam-widget .sx-ayah__s { min-height: 1.5em; }
 .theme-light .hekam-widget {
     background: rgba(255, 255, 255, 0.68);
     border: 1px solid rgba(0, 0, 0, 0.12);
@@ -2286,9 +2281,8 @@ body.mihrab-active .hekam-w__text {
 .evt-strip { gap: 12px; }
 .pw-night { font-size: 18px; padding: 4px 8px; }
 
-/* ===== v8.7.33: the wisdom widget NEVER cuts a wisdom. The v8.6.4 four-line clamp (which showed "...")
-   is removed: js/home-status.js fitHekam widens the window first, then shrinks the font down to a readable
-   minimum, and as a last resort lets the window grow taller. The whole text always shows. ===== */
+/* ===== The wisdom widget never cuts a wisdom and never shrinks it: no clamp, no smaller font, no wider
+   card - js/home-status.js swaps a too-long wisdom for a shorter one instead. ===== */
 
 /* ===== v8.6.6: Control Center backdrop. The dim layer was a gradient (62% on the right, 25% on the left) while every glass tile carries ONE even shade
    (js/glass.js), so the tiles looked like slices that do not belong to the picture. Now: one even dim; the panel has no slab of its own

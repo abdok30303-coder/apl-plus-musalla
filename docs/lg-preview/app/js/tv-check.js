@@ -124,11 +124,11 @@
             var tw = APL.timeWatch && APL.timeWatch.snapshot ? APL.timeWatch.snapshot() : null;
             if (!tw) L.push(line(WARN, "فحص الوقت", "مش محمّل"));
             else {
-                var sg = function (m) { return m === null || m === undefined ? "?" : (m >= 0 ? "+" : "") + m; };
-                var dr = tw.driftMs === null ? "فرق الإنترنت: مش معروف" : "فرق الإنترنت: " + Math.round(tw.driftMs / 1000) + " ث";
-                var st = APL.timeWatch.stats(), bad = tw.driftMs !== null && Math.abs(tw.driftMs) > APL.timeWatch._limit, nz = tw.cityOffsetMin === null || tw.deviceIntlOffsetMin === null;
-                var why = "الوقت " + tw.nowMs + " | الجهاز " + (tw.deviceZone || "?") + " " + sg(tw.deviceOffsetMin) + " د (Intl " + sg(tw.deviceIntlOffsetMin) + ") | المدينة " + (tw.cityZone || "?") + " " + sg(tw.cityOffsetMin) + " د | UTC " + tw.utc + " | " + dr + (st.listening ? " | مستمع التغيير شغال" : " | مفيش مستمع تغيير (مش على Tizen)");
-                L.push(line(bad || nz ? WARN : OK, "فحص الوقت", why));
+                /* His 8.9.297 request: no clock numbers in anything he reads - only a short
+                   verdict, and only when something really needs attention. */
+                var st = APL.timeWatch.stats(), nz = tw.cityOffsetMin === null || tw.deviceIntlOffsetMin === null;
+                var why = nz ? "المنطقة الزمنية مش معروفة على الجهاز" : "مظبوط";
+                L.push(line(nz ? WARN : OK, "فحص الوقت", why));
             }
         } catch (e) {}
         try {   /* storage used by the app's own settings and stores */

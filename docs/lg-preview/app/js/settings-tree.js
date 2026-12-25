@@ -165,6 +165,41 @@
     /* v8.9.120: a choice that reads and writes through functions instead of one pref (the per-prayer iqama minutes) */
     function choiceFn(label, get, set, options, desc) { return { type: "choice", label: label, get: get, set: set, options: options, desc: desc }; }
     function action(label, run, desc, icon) { return { type: "action", label: label, run: run, desc: desc, icon: icon }; }
+
+    /* A row for the camera-card diagnostics that can never do nothing: if the module is
+       missing or the call throws, the screen says so instead of staying silent. */
+    function ezRow(name) {
+        return function () {
+            var started = "EZ_START=" + name + " v" + ((typeof APL_BUILD !== "undefined" && APL_BUILD && APL_BUILD.version) || "?");
+            try {
+                if (!APL.ezviz || typeof APL.ezviz[name] !== "function") {
+                    APL.alert({
+                        title: "EZVIZ",
+                        message: started + "\nEZ_MODULE=missing\nAPL.ezviz=" + (typeof APL.ezviz),
+                        buttons: [{ label: "OK" }]
+                    });
+                    return;
+                }
+                APL.ezviz[name]();
+            } catch (e) {
+                try {
+                    APL.alert({ title: "EZVIZ", message: started + "\nEZ_THROW=" + String((e && e.message) || e), buttons: [{ label: "OK" }] });
+                } catch (e2) {}
+            }
+        };
+    }
+    /* An action row that says what it does instead of showing an empty, faded value: an empty value
+       reads from across the room as "blocked" (his report on 8.9.284: the pairing and status rows
+       looked forbidden). `value` is a string, or a function returning the current state. */
+    function ezAction(label, name, desc, value) {
+        var it = action(label, ezRow(name), desc, "info");
+        it.get = function () {
+            try { if (typeof value === "function") return value(); } catch (e) {}
+            return value || (APL.lang === "ar" ? "اضغط" : TX("Press OK"));
+        };
+        return it;
+    }
+
     /* A row that only works through Vetro: without it on the screen, it says so (settings.js, needsVetro). */
     function vetro(item) { item.vetro = true; return item; }
     /* v8.9.210 (LG): a row that needs root on Samsung but has an honest, working answer on webOS (the alert check, the
@@ -656,7 +691,11 @@
         /* v8.9.271 (LG): the USB wallpaper row reads the stick through tizen.filesystem (listStorages + resolve +
            copy). webOS gives an app no way to enumerate or read removable storage without root - the shim answers
            "no filesystem here" - so on LG the row is not built rather than offered and refused. */
-        "Use a Picture from a USB Stick", "\u0627\u0633\u062a\u062e\u062f\u0645 \u0635\u0648\u0631\u0629 \u0645\u0646 \u0641\u0644\u0627\u0634\u0629 USB"
+        "Use a Picture from a USB Stick", "\u0627\u0633\u062a\u062e\u062f\u0645 \u0635\u0648\u0631\u0629 \u0645\u0646 \u0641\u0644\u0627\u0634\u0629 USB",
+        /* v8.9.306 (LG): camera notifications are a receiver process started through root and the bridge service, plus
+           Samsung's own notification card to draw over another app. webOS gives an app none of those, so the whole
+           menu is not built on LG instead of offering rows that can only fail. */
+        "Camera notifications", "\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0643\u0627\u0645\u064a\u0631\u0627"
     ];
     function lgPrune(node) {
         if (Array.isArray(node)) {
@@ -1928,7 +1967,58 @@
                         action("\u0627\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629", function () { ["visualEffects","richFx","cleanFrameBackdrops","bgMotion","focusFx","liveShelf","onlineIcons","wallTint","ambientFx","hekamWidget"].forEach(function (k) { APL.sys.setPref(k, false); }); APL.toast(APL.lang === "ar" ? "\u0627\u062a\u0642\u0641\u0644\u062a \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u062b\u0642\u064a\u0644\u0629" : APL.t("All heavy features turned off"), true); },
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")
                     ], "\u0643\u0644 \u0645\u064a\u0632\u0629 \u0644\u0648\u062d\u062f\u0647\u0627\u060c \u0648\u0643\u0644\u0647\u0627 \u0645\u0642\u0641\u0648\u0644\u0629 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u064b\u0627."),
-                    action(APL.t("Error Log"), function () { if (APL.errorLog) APL.errorLog.show(); },
+                    menu(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "shield", [
+                        toggle(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "ezvizOn",
+                            APL.lang === "ar" ? "عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل يظهر إشعار صغير أعلى يمين الشاشة فوق أي تطبيق، من دون فتح أي تطبيق. معطّل افتراضيًا." : TX("When the EZVIZ app on the phone reports motion, a small notification appears top right over whatever is on screen, without opening anything. Off by default.")),
+                        choice(APL.lang === "ar" ? "مدة عرض الإشعار" : TX("Display duration"), "ezvizHide", [
+                            [10, APL.lang === "ar" ? "١٠ ثوانٍ" : TX("10 seconds")],
+                            [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
+                            [20, APL.lang === "ar" ? "٢٠ ثانية" : TX("20 seconds")],
+                            [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")]
+                        ], APL.lang === "ar" ? "المدة التي يبقى فيها الإشعار على الشاشة." : TX("How long the notification stays on screen.")),
+                        choice(APL.lang === "ar" ? "فترة الانتظار بين الإشعارات" : TX("Minimum time between notifications"), "ezvizCool", [
+                            [15, APL.lang === "ar" ? "١٥ ثانية" : TX("15 seconds")],
+                            [30, APL.lang === "ar" ? "٣٠ ثانية" : TX("30 seconds")],
+                            [60, APL.lang === "ar" ? "دقيقة واحدة" : TX("1 minute")],
+                            [120, APL.lang === "ar" ? "دقيقتان" : TX("2 minutes")]
+                        ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest.")),
+                        toggle(APL.lang === "ar" ? "صوت الإشعار" : TX("Notification sound"), "ezvizSound",
+                            APL.lang === "ar" ? "صوت الإشعار نفسه، وليس صوت التلفزيون. معطّل افتراضيًا." : TX("Sound of the notification itself, not the TV's volume. Off by default.")),
+                        toggle(APL.lang === "ar" ? "اهتزاز الموبايل" : TX("Phone vibration"), "ezvizVib",
+                            APL.lang === "ar" ? "اهتزاز الموبايل عند وصول الإشعار، إذا كان يدعمه. معطّل افتراضيًا." : TX("The phone vibrates with the notification when it is supported. Off by default.")),
+                        choice(APL.lang === "ar" ? "طريقة الصورة" : TX("Picture method"), "ezvizImgMode",
+                            [["path", APL.lang === "ar" ? "مسار الملف" : TX("File path")],
+                             ["inline", APL.lang === "ar" ? "مضمّنة في الإشعار" : TX("Inside the notification")],
+                             ["native", APL.lang === "ar" ? "مسار مباشر" : TX("Plain path")]],
+                            APL.lang === "ar" ? "لو الصورة مش ظاهرة في الكارت: جرّب الثلاثة بالترتيب — مسار الملف، ثم مضمّنة، ثم مسار مباشر. اللي تظهر بيه سيبها عليه." : TX("If the picture does not appear in the card, try the three in order: the file path, then inside the notification, then a plain path. Leave it on the one that shows.")),
+                        toggle(APL.lang === "ar" ? "لقطة الكاميرا" : TX("Camera snapshot"), "ezvizImg",
+                            APL.lang === "ar" ? "تظهر لقطة الكاميرا داخل الإشعار كصورة صغيرة. معطّلة افتراضيًا، وتُحذف اللقطة بعد اختفاء الإشعار." : TX("The camera's snapshot appears inside the notification as a small picture. Off by default; the picture is deleted when the notification goes.")),
+                        ezAction(APL.lang === "ar" ? "كود الاقتران" : TX("Pairing code"), "pair",
+                            APL.lang === "ar" ? "يعرض كودًا من ستة أرقام صالحًا لخمس دقائق، وعنوان التلفزيون على الشبكة. يُدخل الكود في الموبايل مرة واحدة." : TX("Shows a 6-digit code valid for five minutes and the TV's address. The code is typed on the phone once."),
+                            function () {
+                                /* Once a phone is paired the row says so instead of asking for a
+                                   press: the code is spent and off the screen (his request). */
+                                var s = "";
+                                try { s = (APL.ezviz && APL.ezviz.pairedText) ? APL.ezviz.pairedText() : ""; } catch (e) { s = ""; }
+                                return s || (APL.lang === "ar" ? "اضغط" : TX("Press OK"));
+                            }),
+                        ezAction(APL.lang === "ar" ? "حالة الاتصال" : TX("Connection status"), "showStatus",
+                            APL.lang === "ar" ? "هل مستقبِل الإشعارات يعمل وعلى أي منفذ، وعدد الموبايلات المقترنة، وعدد الإشعارات التي ظهرت، وآخر نتيجة." : TX("Whether the notification receiver is listening and on which port, how many phones are paired, how many notifications were shown, and the last result."),
+                            function () {
+                                var s = "";
+                                try { s = (APL.ezviz && APL.ezviz.stateText) ? APL.ezviz.stateText() : ""; } catch (e) { s = ""; }
+                                return s || (APL.lang === "ar" ? "اضغط للفحص" : TX("Press to check"));
+                            }),
+                        ezAction(APL.lang === "ar" ? "اختبار قناة الروت" : TX("Root channel test"), "channelTest",
+                            APL.lang === "ar" ? "أمر واحد بسيط (id) بمهلة ٣٠ ثانية على كل طريق: القناة المباشرة، والجسر، والصفحة. بيقول إذا كان أي طريق بيشغّل أمر على الشاشة." : TX("One simple command (id) with a 30-second limit on every route: the direct channel, the bridge, and the page. It says whether any route can run a command on this screen."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK")),
+                        ezAction(APL.lang === "ar" ? "تشخيص الجسر" : TX("Bridge diagnostics"), "diagnose",
+                            APL.lang === "ar" ? "ثلاث حاجات: هل خدمة الجسر مثبتة، وهل تقوم، وهل بورت الاتصال يفتح — ومع كل واحدة سببها لو فشلت." : TX("Three things: whether the bridge service is installed, whether it starts, and whether its port opens - each with its reason when it fails."),
+                            APL.lang === "ar" ? "اضغط" : TX("Press OK"))
+                    ], APL.lang === "ar" ? "إشعار صغير فوق أي تطبيق عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل. الشبكة المحلية فقط، ومعطّل افتراضيًا." : TX("A small notification over any app when the EZVIZ app on the phone reports motion. Home network only, off by default.")),
+                    action(APL.lang === "ar" ? "إرسال إشعار تجريبي" : TX("Send a test notification"), ezRow("test"),
+                        APL.lang === "ar" ? "يرسل إشعارًا تجريبيًا واحدًا ويخبرك بنتيجة الإرسال. جرّبه واللانشر مفتوح، ثم جرّبه ويوتيوب يعمل." : TX("Sends one test notification and reports the result. Try it here, then again with YouTube playing."), "info"),
+                                                            action(APL.t("Error Log"), function () { if (APL.errorLog) APL.errorLog.show(); },
                         APL.t("The last errors of the launcher and of the bridge, with the time."), "info"),
                     action(APL.t("What's New"), function () { if (APL.whatsNew) APL.whatsNew.show(); },
                         APL.t("What changed in this version."), "info"),
