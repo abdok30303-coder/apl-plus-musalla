@@ -72,3 +72,12 @@ assert.ok(lg.indexOf("Alert Readiness Check") >= 0, "and the alert check row is 
 assert.ok(sam.length > lg.length, "the Samsung tree is the larger one (" + sam.length + " vs " + lg.length + ")");
 
 console.log("lg-settings-tree: ok");
+
+/* v8.9.306: camera notifications are a root receiver + the bridge + Samsung's notification card. webOS has none of
+   them, so the menu is not built on LG at all (it used to be built and every row failed). */
+var st2 = fs.readFileSync(path.join(__dirname, "..", "app", "js", "settings-tree.js"), "utf8");
+assert.ok(/Camera notifications[\s\S]{0,400}?إشعارات الكاميرا/.test(st2) || /"Camera notifications"/.test(st2),
+    "the camera-notifications menu is named in LG_GONE");
+assert.ok(/if \(!global\.IS_WEBOS\) global\.setTimeout\(function \(\) \{ try \{ watch\(\)/.test(
+    fs.readFileSync(path.join(__dirname, "..", "app", "js", "ezviz.js"), "utf8")),
+    "ezviz.js starts no timer on webOS");

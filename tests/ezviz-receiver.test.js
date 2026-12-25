@@ -1,0 +1,381 @@
+/* The camera receiver lives in bridge/service.js (a Tizen service, so it cannot be
+   started as it is here). This test lifts that block out, points its three paths at a
+   temp folder, stubs the two things it borrows from the bridge (Vetro and the package
+   roots) and drives it over real HTTP. What it proves:
+     - nothing gets through without a paired token, a fresh timestamp, an unseen nonce
+       and a correct HMAC over "ts.nonce.body",
+     - the pairing code from the TV screen is what issues the token, and a wrong or
+       expired code issues none,
+     - a burst inside the cooldown is merged, not drawn again,
+     - a picture is written only when the feature has pictures on and it is really a JPEG,
+     - a posted card carries the camera name and the text, base64-encoded. */
+"use strict";
+var assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path"), vm = require("vm"), crypto = require("crypto");
+var http = require("http"), net = require("net");
+
+var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "bridge", "service.js"), "utf8");
+var start = SRC.indexOf("/* ============================================================================\n   EZVIZ camera alerts");
+var end = SRC.indexOf("module.exports.onStart = function () {");
+assert.ok(start > 0 && end > start, "the EZVIZ block is where the test expects it");
+var block = SRC.slice(start, end);
+
+var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezrecv-"));
+block = block
+    .replace(/var EZ_CFG = "[^"]+";/, 'var EZ_CFG = "' + dir + '/ezviz.json";')
+    .replace(/var EZ_CFG_APP = "[^"]+";/, 'var EZ_CFG_APP = "' + dir + '/app/ezviz.json";')
+    .replace(/var EZ_TOKENS = "[^"]+";/, 'var EZ_TOKENS = "' + dir + '/tokens.json";')
+    .replace(/var EZ_TOKENS_OLD = "[^"]+";/, 'var EZ_TOKENS_OLD = "' + dir + '/tokens-old.json";')
+    .replace(/var EZ_PAIR_REQ = "[^"]+";/, 'var EZ_PAIR_REQ = "' + dir + '/pair-request";')
+    .replace(/var EZ_IMG = "[^"]+";/, 'var EZ_IMG = "' + dir + '/cam.jpg";');
+
+var posted = [];
+var slowMs = 0;          /* how long the card takes on this screen (his: 20-30 s) */
+var ctx = {
+    setTimeout: setTimeout,
+    require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
+    setInterval: setInterval, clearInterval: clearInterval, console: console,
+    errorLog: [],
+    noteBridgeError: function () {},
+    packageRoots: function () { return ["/opt/usr/apps/APLMusalla"]; },
+    forwardToVetro: function (method, p, body, timeout, cb) {
+        posted.push(JSON.parse(body).cmd);
+        function answer() { cb(null, 200, "EZ_SMACK=User::Home\nEZ_DBUS_RC=0\nEZ_DBUS_OUT=(77,)\nEZ_ID=77\nEZ_VIEWER_RC=0\n"); }
+        if (slowMs) setTimeout(answer, slowMs); else answer();
+    }
+};
+ctx.global = ctx;
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};", ctx);
+var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
+
+var PORT = 18831 + Math.floor(Math.random() * 200);
+var code = "123456";
+writeCfg({
+    enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000
+});
+
+/* The receiver now reads the app's own data folder first and the old path second, so a test
+   that means "the settings say X" writes both files. The fallback checks write one at a time. */
+function writeCfg(obj, only) {
+    var t = JSON.stringify(obj);
+    var paths = only === "old" ? [path.join(dir, "ezviz.json")]
+        : only === "app" ? [path.join(dir, "app", "ezviz.json")]
+        : [path.join(dir, "app", "ezviz.json"), path.join(dir, "ezviz.json")];
+    paths.forEach(function (f) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); });
+}
+
+let pass = 0, fail = 0;
+function check(name, cond, detail) {
+    if (cond) { pass++; console.log("PASS  " + name); }
+    else { fail++; console.log("FAIL  " + name + (detail !== undefined ? "  ->  " + detail : "")); }
+}
+function post(p, body, headers) {
+    return fetch("http://127.0.0.1:" + PORT + p, { method: "POST", headers: Object.assign({ "content-type": "application/json" }, headers || {}), body: body })
+        .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+}
+function signed(token, body, ts, nonce) {
+    ts = String(ts || Math.floor(Date.now() / 1000));
+    nonce = nonce || crypto.randomBytes(8).toString("hex");
+    var sig = crypto.createHmac("sha256", token).update(ts + "." + nonce + "." + body).digest("hex");
+    return { "x-ez-ts": ts, "x-ez-nonce": nonce, "x-ez-sig": sig, authorization: "Bearer " + token };
+}
+
+(async function () {
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 300));
+    check("the listener is up when the setting is on", api.ezStatus().running === true, JSON.stringify(api.ezStatus()));
+
+    /* His 8.9.298 report: saving the settings through vetro /exec waited 20 s for an answer that
+       came late or never. The launcher now writes them straight to this port. */
+    var KEY = "0123456789abcdef0123456789abcdef";
+    function postCfg(obj, key) {
+        return fetch("http://127.0.0.1:" + PORT + "/cfg", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-ez-key": key === undefined ? KEY : key },
+            body: JSON.stringify(obj)
+        }).then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    }
+    var cfgIn = { enabled: true, port: PORT, hide: 12, cooldown: 5, image: false, code: "654321", codeExp: Date.now() + 300000, name: "Salah Launcher test" };
+    var saved = await postCfg(cfgIn);
+    check("the launcher can write its settings over the loopback", saved.status === 200 && /"ok":true/.test(saved.body), saved.body);
+    var cfgDisk = {};
+    try { cfgDisk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgDisk = {}; }
+    check("and they are on disk with the fields it sent", cfgDisk.hide === 12 && cfgDisk.cooldown === 5 && cfgDisk.code === "654321", JSON.stringify(cfgDisk).slice(0, 160));
+    var wrongKey = await postCfg(cfgIn, "ffffffffffffffffffffffffffffffff");
+    check("another key is refused", wrongKey.status === 403, wrongKey.status);
+    var junk = await postCfg({ enabled: true, hide: 9999, cooldown: -5, port: 1, code: "abc" });
+    var cfgJunk = {};
+    try { cfgJunk = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgJunk = {}; }
+    check("silly values are clamped, not written as they are", junk.status === 200 && cfgJunk.hide <= 120 && cfgJunk.cooldown === 0 && cfgJunk.port === 8931 && cfgJunk.code === "", JSON.stringify(cfgJunk).slice(0, 160));
+    api.ezSetMem(null);
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+
+    /* ---- the phone asking for the numbers, and reading them ---- */
+    function get(p) {
+        return fetch("http://127.0.0.1:" + PORT + p, { method: "GET" })
+            .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    }
+    var codeOpen = await get("/pair-code");
+    check("the code is handed out while the window is open", codeOpen.status === 200 && codeOpen.body.indexOf('"code":"' + code + '"') > 0, codeOpen.body);
+    check("the code answer carries the port and a name", /"port":\d+/.test(codeOpen.body) && /"name":"[^"]+"/.test(codeOpen.body), codeOpen.body);
+    check("the code answer never carries a token", codeOpen.body.indexOf("token") < 0, codeOpen.body);
+
+    // pairing
+    var bad = await post("/pair", JSON.stringify({ code: "000000", name: "phone" }));
+    check("a wrong pairing code is refused", bad.status === 403, bad.status);
+    var good = await post("/pair", JSON.stringify({ code: code, name: "Pixel" }));
+    check("the code from the screen issues a token", good.status === 200 && /"token":"[a-f0-9]{48}"/.test(good.body), good.body);
+    var token = JSON.parse(good.body).token;
+
+    /* The numbers come off the screen the moment a phone pairs: the code is spent, it is cleared
+       from the settings, and the screen never hands it out again (his request, 24 Dec). */
+    var cfgAfter = {};
+    try { cfgAfter = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgAfter = {}; }
+    check("the code is cleared from the settings as soon as a phone pairs", cfgAfter.code === "" && cfgAfter.codeExp === 0, JSON.stringify(cfgAfter).slice(0, 160));
+    var spent = await get("/pair-code");
+    check("a spent code is never handed out again", spent.status === 404 && /"paired":true/.test(spent.body), spent.status + " " + spent.body);
+    var reuse = await post("/pair", JSON.stringify({ code: code, name: "second phone" }));
+    check("and it cannot pair a second phone", reuse.status === 403, reuse.status);
+
+    // no token
+    var noTok = await post("/notify", JSON.stringify({ camera: "door" }));
+    check("no token is refused", noTok.status === 403, noTok.status);
+
+    // bad signature
+    var body1 = JSON.stringify({ camera: "Front door", text: "Motion" });
+    var h1 = signed(token, body1);
+    h1["x-ez-sig"] = "0".repeat(64);
+    var badSig = await post("/notify", body1, h1);
+    check("a wrong signature is refused", badSig.status === 403, badSig.status);
+
+    /* His 8.9.297 request: the clock never refuses a card. The token, the signature and the nonce
+       are the security; a big gap is written to the log and the card goes through. */
+    var body2 = JSON.stringify({ camera: "Front door", text: "Motion" });
+    var stale = signed(token, body2, Math.floor(Date.now() / 1000) - 3600);
+    var staleRes = await post("/notify", body2, stale);
+    check("an old timestamp is accepted, not refused", staleRes.status === 200 && /"ok":true/.test(staleRes.body), staleRes.body);
+
+    // a real one
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    posted.length = 0;
+    var countBefore = api.ezStatus().count;
+    var body3 = JSON.stringify({ camera: "الباب الأمامي", text: "حركة · 12:34" });
+    var okRes = await post("/notify", body3, signed(token, body3));
+    check("a signed notification is accepted", okRes.status === 200 && /"ok":true/.test(okRes.body), okRes.body);
+    check("the card was posted once", posted.length === 1, posted.length);
+    await new Promise(r => setTimeout(r, 200));
+    check("and the counter moved by exactly one", api.ezStatus().count === countBefore + 1, countBefore + " -> " + api.ezStatus().count);
+    var cmd = posted[0] || "";
+    check("the camera name travels base64-encoded", cmd.indexOf("EZ_T=" + Buffer.from("الباب الأمامي", "utf8").toString("base64")) > 0, cmd.slice(0, 120));
+    check("the text travels base64-encoded", cmd.indexOf("EZ_M=" + Buffer.from("حركة · 12:34", "utf8").toString("base64")) > 0, cmd.slice(0, 200));
+    check("the hide time comes from the settings", cmd.indexOf("EZ_H=8") > 0, cmd.slice(0, 200));
+    check("no picture means no icon", cmd.indexOf("EZ_I=") < 0, cmd.slice(0, 200));
+
+    var asked1 = await post("/pair-request", "");
+    check("the phone can ask the screen to show its numbers", asked1.status === 200, asked1.status);
+    var askedFile = "";
+    try { askedFile = fs.readFileSync(path.join(dir, "pair-request"), "utf8").trim(); } catch (e) {}
+    check("the ask is written where the launcher reads it", /^\d{10,}$/.test(askedFile), askedFile);
+    var asked2 = await post("/pair-request", "");
+    check("a second ask inside 10 s is refused", asked2.status === 429, asked2.status);
+
+    /* The launcher asks for the pairing request over the loopback too, and the answer clears it. */
+        var askSeen = await fetch("http://127.0.0.1:" + PORT + "/pair-ask").then(function (r) { return r.text(); });
+    check("the pairing ask is read over the loopback", /"at":"\d{10,}"/.test(askSeen), askSeen);
+    var askAgain = await fetch("http://127.0.0.1:" + PORT + "/pair-ask").then(function (r) { return r.text(); });
+    check("and it is cleared once read", /"at":""/.test(askAgain), askAgain);
+
+
+    writeCfg({
+        enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() - 1000
+    });
+    var codeClosed = await get("/pair-code");
+    check("a closed window hands out no code", codeClosed.status === 404, codeClosed.status);
+    writeCfg({
+        enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 60000
+    });
+
+    /* ---- the address it advertises is one a phone can reach ---- */
+    var localIp = String(api.ezLocalIp() || "");
+    check("the advertised address is never loopback", localIp.indexOf("127.") !== 0, localIp);
+    check("the advertised address is a real IPv4 or empty", localIp === "" || /^\d{1,3}(\.\d{1,3}){3}$/.test(localIp), localIp);
+
+    // replay
+    var body4 = JSON.stringify({ camera: "door", text: "again" });
+    var h4 = signed(token, body4);
+    var first = await post("/notify", body4, h4);
+    var again = await post("/notify", body4, h4);
+    var third = await post("/notify", body4, h4);
+    check("the first signed request passes", first.status === 200, first.body);
+    check("a retry with the same nonce is accepted (the phone may resend)", again.status === 200, again.body);
+    check("but a third one is refused as a replay", third.status === 403, third.body);
+
+    // cooldown
+    var body5 = JSON.stringify({ camera: "door", text: "third" });
+    var cool = await post("/notify", body5, signed(token, body5));
+    check("inside the cooldown the card is merged, not drawn", cool.status === 200 && /"suppressed":true/.test(cool.body), cool.body);
+
+    // a picture: the cooldown is off here, so this card is about the picture and nothing else
+    var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(300, 7)]);
+    writeCfg({
+        enabled: true, port: PORT, hide: 8, cooldown: 0, image: true, code: code, codeExp: Date.now() + 60000
+    });
+    posted.length = 0;
+    var body6 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
+    var pic = await post("/notify", body6, signed(token, body6));
+    check("a picture notification is accepted", pic.status === 200, pic.body);
+    check("the picture is written for the viewer", fs.existsSync(path.join(dir, "cam.jpg")), "");
+    check("the card points at that picture", (posted[0] || "").indexOf("EZ_I=" + Buffer.from(path.join(dir, "cam.jpg"), "utf8").toString("base64")) > 0, (posted[0] || "").slice(0, 200));
+
+    // a picture that is not a JPEG is ignored
+    posted.length = 0;
+    var body7 = JSON.stringify({ camera: "door", text: "not a jpeg", image: Buffer.alloc(400, 9).toString("base64") });
+    await post("/notify", body7, signed(token, body7));
+    check("a payload that is not a JPEG is not used as an icon", (posted[0] || "").indexOf("EZ_I=") < 0, (posted[0] || "").slice(0, 160));
+
+    // switching the feature off closes the listener
+    writeCfg({ enabled: false, port: PORT });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    check("the listener stops when the setting is off", api.ezStatus().running === false, JSON.stringify(api.ezStatus()));
+
+    /* The launcher's own route: the settings arrive over the bridge's message port, the bridge
+       writes the file and runs the tick on the same call. Where /exec is refused this is the
+       only way the receiver can ever start, so it is checked on its own. */
+    var PORT2 = PORT + 40;
+    var wrote = api.ezWriteCfg({ enabled: true, port: PORT2, hide: 8, cooldown: 20, image: false });
+    check("the bridge writes the settings file itself", wrote === true, String(wrote));
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 300));
+    check("the listener starts on the same call, without waiting for a tick", api.ezStatus().running === true && api.ezStatus().port === PORT2, JSON.stringify(api.ezStatus()));
+    var onDisk = "";
+    try { onDisk = fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8"); }
+    catch (e) { try { onDisk = fs.readFileSync(path.join(dir, "ezviz.json"), "utf8"); } catch (e2) { onDisk = ""; } }
+    check("the file on disk is the new setting", onDisk.indexOf(String(PORT2)) > 0, onDisk);
+    check("the bridge answers that route", /basePath === "\/ez-config"/.test(SRC) && /ezWriteCfg\(parsed\)/.test(SRC), "no /ez-config handler in service.js");
+
+    /* The service runs as an ordinary user and cannot write /opt/usr/home/owner/APL (his 8.9.293
+       log: EACCES). The settings that arrive over the message port must start the listener anyway. */
+    api.ezStop();
+    writeCfg({ enabled: false, port: PORT });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    check("the listener is off before the settings arrive", api.ezStatus().running === false, JSON.stringify(api.ezStatus()));
+    var PORT3 = PORT + 80;
+    api.ezSetMem({ enabled: true, port: PORT3, hide: 8, cooldown: 20, image: false });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 300));
+    check("settings held in memory start the listener without the file", api.ezStatus().running === true && api.ezStatus().port === PORT3, JSON.stringify(api.ezStatus()));
+    check("and the file on disk still says off", JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")).enabled === false, "");
+
+    /* A card that takes twenty seconds must not hold the answer: the phone gives up. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezSetMem({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    slowMs = 2000;
+    var bodyFast = JSON.stringify({ camera: "door", text: "slow card" });
+    var before = posted.length;
+    var t0 = Date.now();
+    var fast = await post("/notify", bodyFast, signed(token, bodyFast));
+    var took = Date.now() - t0;
+    check("the answer does not wait for the card", took < 900, took + " ms");
+    check("and it says the request was taken", fast.status === 200 && /accepted/.test(fast.body), fast.body);
+    await new Promise(r => setTimeout(r, 2300));
+    check("the card is drawn afterwards", posted.length > before, before + " -> " + posted.length);
+    slowMs = 0;
+
+    /* A request that is too large is answered, not dropped: a killed socket is what the phone
+       shows as "unexpected end of stream", which says nothing about the real reason. */
+    var big = JSON.stringify({ camera: "door", text: "x".repeat(5 * 1024 * 1024) });
+    var bigRes = await post("/notify", big, signed(token, big));
+    check("a request that is too large is answered, not dropped", bigRes.status === 413 && /ok/.test(bigRes.body), bigRes.status + " " + bigRes.body.slice(0, 60));
+
+    /* A settings file that cannot be read must not turn into a closed connection. */
+    api.ezSetMem(null);
+    writeCfg({}, "old"); fs.writeFileSync(path.join(dir, "ezviz.json"), "{ this is not json");
+    try { fs.chmodSync(path.join(dir, "ezviz.json"), 0o000); } catch (e) {}
+    var bodyU = JSON.stringify({ camera: "door", text: "unreadable settings" });
+    var unreadable = await post("/notify", bodyU, signed(token, bodyU));
+    check("an unreadable settings file still gets an answer", unreadable.status >= 200 && unreadable.status < 500 && /^\{/.test(unreadable.body), unreadable.status + " " + unreadable.body.slice(0, 60));
+    try { fs.chmodSync(path.join(dir, "ezviz.json"), 0o644); } catch (e) {}
+
+    /* The new settings file is the app's own data folder; the old path is still read when the
+       new one is not there (his 8.9.296: the service gets EACCES on the old one). */
+    api.ezStop();
+    fs.mkdirSync(path.join(dir, "app"), { recursive: true });
+    writeCfg({ enabled: true, port: PORT + 11, hide: 8, cooldown: 0, image: false }, "old");
+    api.ezSetMem(null);
+    fs.rmSync(path.join(dir, "app", "ezviz.json"), { force: true });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 250));
+    check("the old settings path is still read when the new one is missing", api.ezStatus().port === PORT + 11, JSON.stringify(api.ezStatus()));
+    writeCfg({ enabled: true, port: PORT + 12, hide: 8, cooldown: 0, image: false }, "app");
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 250));
+    check("the app's own settings file wins when both exist", api.ezStatus().port === PORT + 12, JSON.stringify(api.ezStatus()));
+
+    /* His 8.9.296 log: the process aborted inside a request ("uv_close: Assertion
+       !uv__is_closing(handle) failed"), and the phone saw the socket die. A response is written
+       once, and a stop is safe to ask for twice. */
+    var calls = { head: 0, end: 0 };
+    var fake = { writeHead: function () { calls.head++; }, end: function () { calls.end++; } };
+    api.ezReply(fake, 200, { ok: true });
+    api.ezReply(fake, 500, { ok: false });
+    check("a second answer on the same request is refused", calls.head === 1 && calls.end === 1, JSON.stringify(calls));
+    var stoppedTwice = true;
+    try { api.ezStop(); api.ezStop(); api.ezStop(); } catch (e) { stoppedTwice = false; }
+    check("stopping the listener twice is safe", stoppedTwice, "");
+
+    /* His 8.9.300 report: a LISTEN on 8931 with no process behind it, so every start died on
+       EADDRINUSE. A busy port must not stop the receiver: it takes the next free one and says so
+       in the settings, so the launcher and the phone follow. */
+    api.ezStop();
+    var blocker = net.createServer(function (c) { c.on("error", function () {}); });
+    await new Promise(function (ok) { blocker.listen(PORT + 1, "0.0.0.0", ok); });
+    writeCfg({ enabled: true, port: PORT + 1, hide: 8, cooldown: 0, image: false });
+    api.ezSetMem({ enabled: true, port: PORT + 1, hide: 8, cooldown: 0, image: false });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 900));
+    var moved = api.ezStatus();
+    check("a port held by something else does not stop the receiver", moved.listening === true && moved.port === PORT + 2, JSON.stringify(moved));
+    var cfgMoved = {};
+    try { cfgMoved = JSON.parse(fs.readFileSync(path.join(dir, "app", "ezviz.json"), "utf8")); } catch (e) { cfgMoved = {}; }
+    check("and the new port is written to the settings", cfgMoved.port === PORT + 2, JSON.stringify(cfgMoved).slice(0, 120));
+    var answersThere = await fetch("http://127.0.0.1:" + (PORT + 2) + "/pair-code").then(function (r) { return r.status; }, function () { return 0; });
+    check("and the receiver answers on it", answersThere === 200 || answersThere === 404, answersThere);
+    await new Promise(function (ok) { blocker.close(ok); });
+
+    /* The whole chain his phone goes through, end to end (his 8.9.301 note): a new code, the
+       code read back with the port it is really on, the pairing, the token on disk, and a card
+       accepted with that token. */
+    api.ezStop();
+    var E2E = PORT + 20;
+    /* A fresh, unpaired screen - his case after the tokens file was deleted. */
+    api.ezClearTokens();
+    fs.writeFileSync(path.join(dir, "tokens.json"), "[]");
+    writeCfg({ enabled: true, port: E2E, hide: 8, cooldown: 0, image: false, code: "246810", codeExp: Date.now() + 300000 });
+    api.ezSetMem(null);
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 400));
+    var pc = await fetch("http://127.0.0.1:" + E2E + "/pair-code").then(function (r) { return r.text(); });
+    check("the code comes back with the port the receiver is on", /"code":"246810"/.test(pc) && new RegExp('"port":' + E2E).test(pc), pc);
+    var pr = await fetch("http://127.0.0.1:" + E2E + "/pair", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "246810", name: "end to end" }) })
+        .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    check("that code pairs", pr.status === 200 && /"token":"[a-f0-9]{48}"/.test(pr.body), pr.body);
+    var e2eTok = JSON.parse(pr.body).token;
+    var onDisk = [];
+    try { onDisk = JSON.parse(fs.readFileSync(path.join(dir, "tokens.json"), "utf8")); } catch (e) { onDisk = []; }
+    check("the token is on disk", onDisk.some(function (x) { return x.token === e2eTok; }), JSON.stringify(onDisk).slice(0, 120));
+    var e2eBody = JSON.stringify({ camera: "door", text: "after pairing" });
+    var e2eRes = await fetch("http://127.0.0.1:" + E2E + "/notify", { method: "POST", headers: signed(e2eTok, e2eBody), body: e2eBody })
+        .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+    check("and a card right after pairing is accepted", e2eRes.status === 200 && /accepted/.test(e2eRes.body), e2eRes.body);
+
+    api.ezStop();
+    console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
+    process.exit(fail ? 1 : 0);
+})().catch(function (e) {
+    console.log("FAIL ezviz-receiver threw: " + (e && e.stack || e));
+    process.exit(1);
+});

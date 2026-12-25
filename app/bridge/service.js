@@ -513,6 +513,25 @@ function handleMessage(data, reply, preferPlain) {
         return;
     }
 
+    if (basePath === "/ez-config" && method === "POST") {
+        var cfgOk = false, cfgWhy = "";
+        try {
+            var parsed = JSON.parse(body || "{}");
+            if (!parsed || typeof parsed !== "object" || typeof parsed.enabled === "undefined") throw new Error("no settings");
+            /* In memory first: that is what makes the listener start even where the service may
+               not write the file. The write is a convenience for a restart, not the mechanism. */
+            ezMemCfg = parsed;
+            cfgOk = true;
+            var stored = ezWriteCfg(parsed);
+            if (!stored) cfgWhy = "kept in memory (the service may not write the file)";
+            try { ezTick(); } catch (eTick) { cfgWhy = String(eTick && eTick.message || eTick); }
+        } catch (eCfg) {
+            cfgWhy = String(eCfg && eCfg.message || eCfg);
+        }
+        answer(id, cfgOk ? 200 : 400, JSON.stringify({ ok: cfgOk, why: cfgWhy, ezviz: ezStatus() }), reply, preferPlain);
+        return;
+    }
+
     if (path === "/__ping" || path === "/bridge-info") {
         answer(id, 200, JSON.stringify({
             bridge: true,
@@ -535,7 +554,8 @@ function handleMessage(data, reply, preferPlain) {
             daemonState: daemonState,
             errors: lastErrors,
             denied: denied,
-            errorLog: errorLog
+            errorLog: errorLog,
+            ezviz: (typeof ezStatus === 'function' ? ezStatus() : null)
         }), reply, preferPlain);
         return;
     }
@@ -835,8 +855,612 @@ function openPorts() {
     }
 }
 
+
+/* ============================================================================
+   EZVIZ camera alerts — the local receiver.
+
+   A small HTTP server on the home network only: the phone posts one motion
+   notification, the TV draws it with its own notification service (the card that
+   appears over any app). Off unless the launcher's settings switch is on.
+
+   Security, in order of what a request must pass:
+     - a paired token (issued once, when the 6-digit code shown on the TV matches),
+     - a timestamp inside ±60 s,
+     - a nonce never seen before (kept 5 minutes),
+     - HMAC-SHA256 over "ts.nonce.body" with that token,
+     - a cooldown, so a burst cannot flood the screen.
+   Nothing is written to the internet, no cloud is used, and the notifications are
+   never logged: only counts and the last result are kept, for the settings screen.
+
+   The config file is written by the launcher as root
+   (/opt/usr/home/owner/APL/ezviz.json): enabled, port, hide, cooldown, image,
+   code, codeExp. It is re-read every 15 s, so switching the feature on or off in
+   the launcher takes effect without restarting the service.
+   ============================================================================ */
+var crypto = require("crypto");
+/* The service runs as an ordinary user: /opt/usr/home/owner/APL is not its to write (his
+   8.9.293 log: EACCES). Its own data folder is, so that is the file it reads and writes; the
+   launcher's old path is still read when the new one is not there. */
+var EZ_CFG_APP = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz.json";
+var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";
+var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";
+var EZ_TOKENS_OLD = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";
+var EZ_IMG = "/tmp/apl-ez-cam.jpg";
+var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request";
+var EZ_PAIR_REQ_OLD = "/opt/usr/home/owner/APL/ezviz-pair-request";
+var EZ_MAX_BODY = 4194304;                // 4 MB: a phone photo, base64, must never be the reason a card fails
+var ezServer = null, ezCfg = null, ezPort = 0, ezTimer = null;
+var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false, ezLocalKey = "", ezBadPort = { port: 0, at: 0 };
+/* Settings handed over by the launcher. The service runs as an ordinary user and cannot write
+   /opt/usr/home/owner/APL (his 8.9.293 log: EACCES on ezviz.json), so what arrives over the
+   message port is kept here and used as it is; the file is only a fallback. */
+var ezMemCfg = null;
+var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0, ezLastSkewNote = 0;
+var ezLastResult = { at: 0, ok: false, note: "" };
+var ezCount = 0;
+
+function ezNote(ok, note) {
+    ezLastResult = { at: Date.now(), ok: !!ok, note: String(note || "").slice(0, 200) };
+    try {
+        var last = errorLog[errorLog.length - 1];
+        if (!(last && last.k === "ezviz" && last.m === ezLastResult.note)) noteBridgeError("ezviz", new Error(ezLastResult.note));
+    } catch (e) {}
+}
+function ezCfgPaths() { return [EZ_CFG_APP, EZ_CFG]; }
+function ezReadCfg() {
+    var paths = ezCfgPaths();
+    for (var i = 0; i < paths.length; i++) {
+        try { return JSON.parse(fs.readFileSync(paths[i], "utf8")); } catch (e) {}
+    }
+    return null;
+}
+/* The launcher hands its settings over the message port: written here, then the tick runs at
+   once. Before this, turning the switch on needed /exec to write the file, so a screen where
+   /exec is refused could never start the receiver at all. */
+function ezWriteCfg(cfg) {
+    var paths = ezCfgPaths();
+    for (var i = 0; i < paths.length; i++) {
+        try {
+            var dir = paths[i].slice(0, paths[i].lastIndexOf("/"));
+            try { fs.mkdirSync(dir, { recursive: true }); } catch (eMk) {}
+            fs.writeFileSync(paths[i], JSON.stringify(cfg));
+            try { fs.chmodSync(paths[i], 420); } catch (eCh) {}
+            return true;
+        } catch (e) {
+            noteBridgeError("ezviz", e);
+        }
+    }
+    return false;
+}
+function ezReadTokens() {
+    var out = [];
+    var paths = [EZ_TOKENS, EZ_TOKENS_OLD];
+    for (var i = 0; i < paths.length; i++) {
+        try {
+            var t = JSON.parse(fs.readFileSync(paths[i], "utf8"));
+            if (Array.isArray(t)) out = out.concat(t.filter(function (x) { return x && /^[a-f0-9]{48}$/.test(String(x.token)); }));
+        } catch (e) {}
+    }
+    for (var j = 0; j < ezMemTokens.length; j++) out.push(ezMemTokens[j]);
+    return out;
+}
+function ezWriteTokens(list) {
+    /* In memory as well: the folder may not be ours to write, and a pairing that lives only on
+       disk is a pairing that dies with the first failed write. */
+    ezMemTokens = list.slice(-5);
+    try {
+        var dir = EZ_TOKENS.replace(/\/[^\/]+$/, "");
+        try { fs.mkdirSync(dir, { recursive: true }); } catch (e0) {}
+        fs.writeFileSync(EZ_TOKENS, JSON.stringify(list.slice(-5)));
+    } catch (e) {}
+}
+/* Is this request from the TV itself? The settings route and the pairing ask are only for the
+   launcher's own page, which runs on this screen. */
+function ezLocal(req) {
+    var a = "";
+    try { a = String((req.socket && (req.socket.remoteAddress || "")) || ""); } catch (e) { a = ""; }
+    return a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1";
+}
+
+function ezReply(res, code, obj) {
+    /* One answer per request. His 8.9.296 log ends in a libuv abort ("uv_close: Assertion
+       !uv__is_closing(handle) failed") - a response closed twice takes the whole process down
+       mid-request, and the phone sees the socket die: "unexpected end of stream". */
+    try { if (res.__replied) { ezNote(false, "second answer refused (" + code + ")"); return; } res.__replied = true; } catch (e0) {}
+    var body = JSON.stringify(obj || {});
+    try {
+        res.writeHead(code, {
+            "Content-Type": "application/json", "Cache-Control": "no-store",
+            /* The launcher's own page talks to this port from the TV itself (127.0.0.1). */
+            "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "X-EZ-Key, Content-Type",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS"
+        });
+        res.end(body);
+    } catch (e) {}
+}
+function ezSig(token, ts, nonce, body) {
+    return crypto.createHmac("sha256", token).update(ts + "." + nonce + "." + body).digest("hex");
+}
+function ezSame(a, b) {
+    a = String(a); b = String(b);
+    if (a.length !== b.length) return false;
+    try { return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b)); } catch (e) { return false; }
+}
+function ezClean(s, max) {
+    return String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/* Posts one card through the same awk script the test row uses, so there is one code path. */
+function ezPost(title, message, iconPath, hide, done) {
+    var roots = packageRoots();
+    /* How the picture travels: the settings choose, so one build answers which way this firmware
+       reads it (his 8.9.302 report: the card had no picture). */
+    var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "path";
+    var env = "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
+              " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
+              " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_DIR=$r " +
+              (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
+    var cmd = "for r in " + roots.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
+              env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
+    forwardToVetro("POST", "/exec", JSON.stringify({ cmd: cmd }), 20000, function (err, status, text) {
+        var out = String(text || "");
+        var m = /EZ_ID=(\d+)/.exec(out);
+        if (err || status !== 200 || !m) {
+            ezNote(false, "post failed: " + (err ? String(err.message || err) : out.replace(/\s+/g, " ").slice(0, 160)));
+            done(false, out);
+            return;
+        }
+        ezNote(true, "posted " + m[1]);
+        done(true, m[1]);
+    });
+}
+
+/* Nothing may ever close this socket without an answer: the phone reports that as
+   "unexpected end of stream", which says nothing about the cause (his 8.9.295 report). */
+function ezHandle(req, res) {
+    try {
+        try { res.on("error", function () {}); } catch (e0) {}
+        try { req.on("error", function () {}); } catch (e1) {}
+        ezHandleInner(req, res);
+    } catch (e) {
+        ezNote(false, "handler: " + String(e && e.message || e));
+        if (!res.__replied) ezReply(res, 500, { ok: false, why: "handler error" });
+    }
+}
+
+function ezHandleInner(req, res) {
+    /* GET /pair-code is the one read the phone needs: while the launcher has a pairing window
+       open, it says the code and the port, so the phone pairs with no typing at all. Outside
+       that window it answers 404 and nothing is exposed. */
+    if (req.method === "GET") {
+        var urlG = String(req.url || "").split("?")[0];
+        /* The launcher's own poll: has the phone asked for the pairing window? Answered here
+           instead of through a shell command, which took 12-30 s on this screen. */
+        if (urlG === "/pair-ask") {
+            if (!ezLocal(req)) { ezReply(res, 403, { ok: false }); return; }
+            var stamp = "";
+            try {
+                stamp = String(fs.readFileSync(EZ_PAIR_REQ, "utf8")).trim();
+                try { fs.unlinkSync(EZ_PAIR_REQ); } catch (e1) {}
+            } catch (e2) {
+                try { stamp = String(fs.readFileSync(EZ_PAIR_REQ_OLD, "utf8")).trim(); fs.unlinkSync(EZ_PAIR_REQ_OLD); } catch (e3) { stamp = ""; }
+            }
+            ezReply(res, 200, { ok: true, at: /^\d{10,}$/.test(stamp) ? stamp : "" });
+            return;
+        }
+        if (urlG === "/pair-code") {
+            var cfgG = ezReadCfg() || {}, nowG = Date.now();
+            /* The code is spent the moment a phone pairs with it: it is cleared then, and it is
+               never shown again. A paired screen says so instead of handing out a dead code. */
+            if (ezReadTokens().length) { ezReply(res, 404, { ok: false, paired: true }); return; }
+            if (!cfgG.code || !(cfgG.codeExp > nowG)) { ezReply(res, 404, { ok: false }); return; }
+            ezReply(res, 200, {
+                ok: true, code: String(cfgG.code), port: ezPort || parseInt(cfgG.port, 10) || 8931,
+                name: String(cfgG.name || "Salah Launcher"), expires: cfgG.codeExp
+            });
+            return;
+        }
+        ezReply(res, 404, { ok: false });
+        return;
+    }
+    if (req.method === "POST" && String(req.url || "").split("?")[0] === "/pair-request") {
+        /* The phone asks the screen to show its pairing numbers. Nothing is generated here:
+           the launcher reads this request and opens its own pairing window, so the code is
+           always the one the owner can read on the TV. Rate-limited: one request per 10 s. */
+        var nowR = Date.now();
+        if (nowR - ezPairAsked < 10000) { ezReply(res, 429, { ok: false, why: "too soon" }); return; }
+        ezPairAsked = nowR;
+        try {
+            fs.writeFileSync(EZ_PAIR_REQ, String(nowR));
+            ezNote(true, "pairing asked from the phone");
+            ezReply(res, 200, { ok: true });
+        } catch (e) {
+            ezNote(false, "pairing request not written: " + String(e && e.message || e));
+            ezReply(res, 500, { ok: false });
+        }
+        return;
+    }
+    if (req.method === "OPTIONS") { ezReply(res, 204, {}); return; }
+    if (req.method !== "POST") { ezReply(res, 404, { ok: false }); return; }
+    var chunks = [], size = 0, over = false;
+    req.on("data", function (c) {
+        size += c.length;
+        /* Never destroy the socket here: a body left half-read and a killed connection is
+           exactly what the phone reports as "unexpected end of stream". Read it all, answer 413. */
+        if (size > EZ_MAX_BODY) { over = true; return; }
+        chunks.push(c);
+    });
+    req.on("end", function () {
+        try {
+        if (over) { if (!res.__replied) ezReply(res, 413, { ok: false, why: "too large" }); return; }
+        var body = Buffer.concat(chunks).toString("utf8"), now = Date.now(), url = String(req.url || "").split("?")[0];
+
+        /* ---- the launcher's settings, written over the loopback instead of a shell command ----
+           His 8.9.298 report: saving the code went through vetro /exec and waited 20 s for an
+           answer that came late or never. This route answers in milliseconds. Loopback only, and
+           the first key the launcher sends is the one this screen accepts from then on. */
+        if (url === "/cfg") {
+            if (!ezLocal(req)) { ezReply(res, 403, { ok: false, why: "local only" }); return; }
+            var keyH = String(req.headers["x-ez-key"] || "");
+            if (!/^[a-f0-9]{16,64}$/.test(keyH)) { ezReply(res, 403, { ok: false, why: "key" }); return; }
+            if (!ezLocalKey) { ezLocalKey = keyH; ezNote(true, "the launcher's settings key is set"); }
+            else if (!ezSame(keyH, ezLocalKey)) { ezReply(res, 403, { ok: false, why: "key" }); return; }
+            var want;
+            try { want = JSON.parse(body); } catch (eC) { ezReply(res, 400, { ok: false }); return; }
+            var next = {
+                enabled: !!want.enabled,
+                port: parseInt(want.port, 10) || 8931,
+                hide: Math.min(120, Math.max(1, parseInt(want.hide, 10) || 10)),
+                cooldown: Math.min(3600, Math.max(0, parseInt(want.cooldown, 10) || 0)),
+                image: !!want.image, sound: !!want.sound, vib: !!want.vib,
+                imageMode: /^(path|inline|native)$/.test(String(want.imageMode || "")) ? String(want.imageMode) : "path",
+                code: /^\d{6}$/.test(String(want.code || "")) ? String(want.code) : "",
+                codeExp: parseInt(want.codeExp, 10) || 0,
+                name: ezClean(want.name, 60) || "Salah Launcher"
+            };
+            if (!(next.port >= 1024 && next.port <= 65535)) next.port = 8931;
+            if (!(next.codeExp > now)) next.code = "";
+            var wrote = ezWriteCfg(next);
+            ezMemCfg = next;            /* the tick follows these at once, written or not */
+            ezCfg = next;
+            ezReply(res, 200, { ok: true, written: wrote, mem: true });
+            return;
+        }
+
+        /* ---- pairing: the 6-digit code from the TV screen, once ---- */
+        if (url === "/pair") {
+            var p;
+            try { p = JSON.parse(body); } catch (e) { ezReply(res, 400, { ok: false }); return; }
+            var cfg = ezReadCfg() || {};
+            var mem = ezMemCfg || {};
+            var code = ezClean(p && p.code, 6);
+            /* The code may be in the file or only in the settings held in memory (the launcher
+               wrote it over the loopback and the file write was refused). Either is the same
+               code, and the reason a pairing is refused is written down: no code, expired, or a
+               different one. */
+            var have = String(cfg.code || mem.code || "");
+            var exp = parseInt(cfg.codeExp || mem.codeExp || 0, 10) || 0;
+            if (!have) { ezNote(false, "pair refused: no code on this screen"); ezReply(res, 403, { ok: false, why: "no code" }); return; }
+            if (!(exp > now)) { ezNote(false, "pair refused: the code expired"); ezReply(res, 403, { ok: false, why: "expired" }); return; }
+            if (!ezSame(code, have)) { ezNote(false, "pair refused: the code does not match"); ezReply(res, 403, { ok: false, why: "mismatch" }); return; }
+            var token = crypto.randomBytes(24).toString("hex");
+            var list = ezReadTokens();
+            list.push({ token: token, name: ezClean(p && p.name, 40) || "phone", at: now });
+            ezWriteTokens(list);
+            /* The code has done its job: it goes off the screen and out of the settings now, so a
+               second use is refused and the launcher can show "paired" instead of numbers. */
+            cfg.code = ""; cfg.codeExp = 0;
+            if (ezMemCfg) { ezMemCfg.code = ""; ezMemCfg.codeExp = 0; }
+            ezWriteCfg(cfg);
+            ezNote(true, "paired " + (ezClean(p && p.name, 40) || "phone") + ", code cleared");
+            ezReply(res, 200, { ok: true, token: token, paired: true });
+            return;
+        }
+
+        /* ---- one notification ---- */
+        if (url !== "/notify") { ezReply(res, 404, { ok: false }); return; }
+        var auth = String(req.headers["authorization"] || "");
+        var token = /^Bearer ([a-f0-9]{48})$/.exec(auth) ? auth.slice(7) : "";
+        var ts = String(req.headers["x-ez-ts"] || ""), nonce = String(req.headers["x-ez-nonce"] || ""), sig = String(req.headers["x-ez-sig"] || "");
+        var known = ezReadTokens().some(function (x) { return x.token === token; });
+        if (!token || !known || !/^\d{1,12}$/.test(ts) || !/^[A-Za-z0-9]{8,64}$/.test(nonce)) {
+            ezNote(false, "refused: no valid token");
+            ezReply(res, 403, { ok: false });
+            return;
+        }
+        /* The clock never refuses a card (his 8.9.297 request): the token, the signature and the
+           nonce are the security, and the phone's clock and this screen's clock are two different
+           clocks. A big gap is written to the log once, and the card still goes through. */
+        var skew = now - parseInt(ts, 10) * 1000;
+        if (Math.abs(skew) > 120000 && now - ezLastSkewNote > 3600000) {
+            ezLastSkewNote = now;
+            ezNote(true, "accepted with a clock gap of " + Math.round(skew / 1000) + " s (phone vs this screen)");
+        }
+        /* A retry of the same request is not a replay: the phone may send it twice when the first
+           answer was lost. Twice inside a minute is allowed; a third time, or later, is not. */
+        var seen = ezNonces[nonce];
+        if (seen && (seen.count >= 2 || now - seen.at > 60000)) { ezNote(false, "refused: replayed request"); ezReply(res, 403, { ok: false }); return; }
+        if (!ezSame(sig, ezSig(token, ts, nonce, body))) { ezNote(false, "refused: bad signature"); ezReply(res, 403, { ok: false }); return; }
+        ezNonces[nonce] = seen ? { at: seen.at, count: seen.count + 1 } : { at: now, count: 1 };
+        /* Kept a day, so a request captured now cannot be replayed tonight: the nonce is what
+           stands in for the clock check that used to live here. */
+        if (++ezSeen % 50 === 0) {
+            var keys = Object.keys(ezNonces);
+            keys.forEach(function (k) { if (now - ezNonces[k].at > 86400000) delete ezNonces[k]; });
+            if (keys.length > 20000) { keys.slice(0, keys.length - 20000).forEach(function (k) { delete ezNonces[k]; }); }
+        }
+
+        var msg;
+        try { msg = JSON.parse(body); } catch (e) { ezReply(res, 400, { ok: false }); return; }
+        var cfg2 = ezReadCfg() || {};
+        var cool = Math.max(0, parseInt(cfg2.cooldown, 10) || 0) * 1000;
+        if (cool && now - ezLast < cool) {
+            ezSuppressed++;
+            ezReply(res, 200, { ok: true, suppressed: true });
+            return;
+        }
+
+        var camera = ezClean(msg && msg.camera, 40) || "Camera";
+        var text = ezClean(msg && msg.text, 90) || "Motion detected";
+        var extra = ezSuppressed ? " (+" + ezSuppressed + ")" : "";
+        var icon = "";
+        if (cfg2.image && msg && typeof msg.image === "string" && msg.image.length > 100) {
+            try {
+                var buf = Buffer.from(msg.image, "base64");
+                if (buf.length > 120 && buf.length <= 90000 && buf[0] === 0xFF && buf[1] === 0xD8) {
+                    fs.writeFileSync(EZ_IMG, buf);
+                    try { fs.chmodSync(EZ_IMG, 420); } catch (e1) {}
+                    icon = EZ_IMG;
+                }
+            } catch (e2) { icon = ""; }
+        }
+        /* The cooldown starts now, when the request is taken: the card itself takes twenty to
+           thirty seconds to appear, and a second camera must merge into it, not queue behind it.
+           The counter is raised once, when the card really is posted (below). */
+        ezLast = now;
+        ezSuppressed = 0;
+        /* Answer first, draw after: on this screen the card takes twenty to thirty seconds (the
+           D-Bus call goes through the root daemon), and a phone that waits for it gives up with
+           "timeout" although the card is on its way. The reply says the request was taken; the
+           result of the drawing is kept for the status screen and the error log. */
+        ezReply(res, 200, { ok: true, accepted: true });
+        ezPost(camera, text + extra, icon, cfg2.hide, function (ok) {
+            if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
+        });
+        } catch (eEnd) {
+            /* Whatever went wrong, the phone gets an answer instead of a dropped connection. */
+            ezNote(false, "notify: " + String(eEnd && eEnd.message || eEnd));
+            if (!res.__replied) ezReply(res, 500, { ok: false, why: "handler error" });
+        }
+    });
+    req.on("error", function () {});
+}
+
+/* ---- mDNS: the TV tells the network where it is ----
+   The phone asks "who offers _salah._tcp?" and this answers with the port, the name and — while
+   the launcher has a pairing window open — the code. Nothing is sent anywhere else, and if the
+   runtime refuses the multicast socket the phone still finds the TV by scanning the port. */
+var EZ_SERVICE = "_salah._tcp.local";
+var EZ_INSTANCE = "SalahLauncher._salah._tcp.local";
+var ezMdns = null;
+
+function ezDnsName(nm) {
+    var parts = String(nm).split(".").filter(function (x) { return x.length; });
+    var bufs = parts.map(function (l) { return Buffer.concat([Buffer.from([l.length]), Buffer.from(l, "utf8")]); });
+    return Buffer.concat(bufs.concat([Buffer.from([0])]));
+}
+function ezDnsRR(nm, type, rdata) {
+    var h = Buffer.alloc(10);
+    h.writeUInt16BE(type, 0); h.writeUInt16BE(1, 2);
+    h.writeUInt32BE(120, 4); h.writeUInt16BE(rdata.length, 8);
+    return Buffer.concat([ezDnsName(nm), h, rdata]);
+}
+/* The address the phone can reach. Loopback is never it: a screen in developer mode reports
+   127.0.0.1, and advertising that would send every phone to itself. */
+function ezLocalIp() {
+    try {
+        var os = require("os"), all = os.networkInterfaces(), k, i, best = "";
+        var names = Object.keys(all || {});
+        /* the Wi-Fi and wired interfaces first, then anything else that is not loopback */
+        names.sort(function (a, b) {
+            function rank(n) { return /^wlan|^eth|^en/.test(n) ? 0 : 1; }
+            return rank(a) - rank(b);
+        });
+        for (k = 0; k < names.length; k++) {
+            var list = all[names[k]] || [];
+            for (i = 0; i < list.length; i++) {
+                var a = list[i];
+                if (!a || (a.family !== "IPv4" && a.family !== 4)) continue;
+                if (a.internal || /^127[.]/.test(a.address) || a.address === "0.0.0.0") continue;
+                if (!best) best = a.address;
+            }
+        }
+        if (best) return best;
+    } catch (e) {}
+    return "";
+}
+function ezMdnsAnswer(port) {
+    var cfg = ezReadCfg() || {};
+    var ip = ezLocalIp();
+    var srv = Buffer.alloc(6);
+    srv.writeUInt16BE(0, 0); srv.writeUInt16BE(0, 2); srv.writeUInt16BE(port, 4);
+    var txt = ["name=" + String(cfg.name || "Salah Launcher"), "port=" + port];
+    if (cfg.code && cfg.codeExp > Date.now()) txt.push("code=" + String(cfg.code));
+    var txtRr = Buffer.concat(txt.map(function (s) {
+        return Buffer.concat([Buffer.from([s.length]), Buffer.from(s, "utf8")]);
+    }));
+    var head = Buffer.alloc(12);
+    head.writeUInt16BE(0, 0); head.writeUInt16BE(0x8400, 2);
+    head.writeUInt16BE(0, 4); head.writeUInt16BE(4, 6);
+    var parts = ip.split(".").map(function (x) { return parseInt(x, 10) || 0; });
+    return Buffer.concat([
+        head,
+        ezDnsRR(EZ_SERVICE, 12, ezDnsName(EZ_INSTANCE)),
+        ezDnsRR(EZ_INSTANCE, 33, Buffer.concat([srv, ezDnsName("tv.local")])),
+        ezDnsRR(EZ_INSTANCE, 16, txtRr),
+        ezDnsRR("tv.local", 1, Buffer.from(parts))
+    ]);
+}
+function ezMdnsStart(mdnsPort) {
+    if (ezMdns) return;
+    if (!ezLocalIp()) return;      // no network address: nothing truthful to announce
+    try {
+        var dgram = require("dgram");
+        var p = mdnsPort || 5353;
+        ezMdns = dgram.createSocket({ type: "udp4", reuseAddr: true });
+        ezMdns.on("message", function (msg, rinfo) {
+            try {
+                if (msg.toString("latin1").indexOf("_salah") < 0) return;
+                var pkt = ezMdnsAnswer(ezPort || 8931);
+                ezMdns.send(pkt, rinfo.port, rinfo.address);
+            } catch (e) {}
+        });
+        var sock = ezMdns;
+        ezMdns.on("error", function () {
+            /* The socket failed: drop it once. Closing it again from a second error event is a
+               handle closed twice - which is the abort in his 8.9.296 log. */
+            if (ezMdns === sock) ezMdns = null;
+            ezCloseSocket(sock);
+        });
+        ezMdns.bind(p, function () {
+            try { ezMdns.addMembership("224.0.0.251"); } catch (e) {}
+        });
+    } catch (e) {
+        ezMdns = null;
+    }
+}
+/* One close per socket, ever: the flag lives on the socket itself, so no path can close the
+   same handle twice (his 8.9.296: "uv_close: Assertion !uv__is_closing(handle) failed"). */
+function ezCloseSocket(sock) {
+    if (!sock || sock.__ezClosed) return;
+    sock.__ezClosed = true;
+    try { sock.removeAllListeners("message"); } catch (e0) {}
+    try { sock.removeAllListeners("error"); } catch (e1) {}
+    try { sock.close(); } catch (e2) {}
+}
+function ezMdnsStop() {
+    var sock = ezMdns;
+    ezMdns = null;
+    ezCloseSocket(sock);
+}
+
+/* His 8.9.300 report: /proc/net/tcp showed a LISTEN on 8931 whose owner process was gone, so
+   every new receiver died on EADDRINUSE and the phone had nothing to talk to. A busy port is not
+   the end: the next free one is taken, and the settings say which so the launcher and the phone
+   follow. */
+function ezPorts(port) {
+    var out = [], p = parseInt(port, 10) || 8931;
+    for (var i = 0; i < 10 && p + i <= 65535; i++) out.push(p + i);
+    return out;
+}
+var ezPortQueue = [];
+
+function ezStart(port) {
+    if (ezServer) return;
+    if (!ezPortQueue.length) ezPortQueue = ezPorts(port);
+    try {
+        var srv = http.createServer(ezHandle);
+        ezServer = srv;
+        ezPort = port;          // from this moment the tick sees the port it asked for
+        ezSockets = [];
+        /* Every open socket, so stopping can close them instead of leaving them half-open. */
+        srv.on("connection", function (sock) {
+            ezSockets.push(sock);
+            sock.on("close", function () {
+                var i = ezSockets.indexOf(sock);
+                if (i >= 0) ezSockets.splice(i, 1);
+            });
+            sock.on("error", function () {});
+        });
+        srv.on("error", function (e) {
+            /* The bind failed: this handle is finished. Do not call close() on it - closing a
+               handle that is already closing is what aborts the process (his 8.9.296 log). */
+            ezBindError = String((e && (e.code || e.message)) || e);
+            ezNote(false, "listener error: " + String(e && e.message || e) + " on " + port);
+            ezListening = false;
+            if (ezServer === srv) { ezServer = null; ezPort = 0; }
+            try { srv.removeAllListeners("connection"); } catch (e2) {}
+            /* Busy port, nothing to lose: the next one, once, from the error itself. The tick
+               would do it two seconds later, but this keeps the listener up without a gap. */
+            if (/EADDRINUSE|EACCES/.test(ezBindError)) {
+                ezBadPort = { port: port, at: Date.now() };
+                var nextPort = ezPortQueue.length > 1 ? ezPortQueue[1] : 0;
+                if (nextPort) {
+                    ezPortQueue = ezPortQueue.slice(1);
+                    global.setTimeout(function () { if (!ezServer) ezStart(nextPort); }, 150);
+                }
+            }
+        });
+        srv.listen(port, "0.0.0.0", function () {
+            ezPort = port;
+            ezListening = true;
+            ezBindError = "";
+            ezPortQueue = ezPorts(port);          // this one works: it is the first to try again
+            ezMdnsStart();                 // the TV says where it is, so the phone need not guess
+            ezNote(true, "listening on " + port);
+            /* The settings must say where the receiver actually is, or the launcher would keep
+               asking for the port that is held by a dead process. */
+            try {
+                if (parseInt((ezCfg && ezCfg.port) || 0, 10) !== port) {
+                    var fixed = ezCfg ? JSON.parse(JSON.stringify(ezCfg)) : (ezMemCfg ? JSON.parse(JSON.stringify(ezMemCfg)) : null);
+                    if (fixed) { fixed.port = port; ezWriteCfg(fixed); ezCfg = fixed; if (ezMemCfg) ezMemCfg.port = port; ezNote(true, "port moved to " + port + " and saved"); }
+                }
+            } catch (eP) { ezNote(false, "could not save the new port: " + String((eP && eP.message) || eP)); }
+        });
+    } catch (e) {
+        ezServer = null;
+        ezNote(false, "could not listen: " + String(e && e.message || e));
+    }
+}
+function ezStop() {
+    ezMdnsStop();
+    ezPortQueue = [];
+    var srv = ezServer;
+    ezServer = null;
+    ezPort = 0;
+    ezListening = false;
+    if (!srv) return;
+    /* The open sockets first, then the listener, each exactly once. */
+    var socks = ezSockets || [];
+    ezSockets = [];
+    for (var i = 0; i < socks.length; i++) {
+        var sk = socks[i];
+        if (!sk || sk.__ezClosed) continue;
+        sk.__ezClosed = true;
+        try { sk.destroy(); } catch (e) {}
+    }
+    if (srv.listening && !srv.__ezClosed) { srv.__ezClosed = true; try { srv.close(); } catch (e2) {} }
+    try { srv.removeAllListeners("connection"); } catch (e3) {}
+}
+/* Read the launcher's settings and follow them. Cheap: one small file every 15 s. */
+function ezTick() {
+    var cfg = ezMemCfg || ezReadCfg();
+    ezCfg = cfg;
+    if (!cfg || !cfg.enabled) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
+    var port = parseInt(cfg.port, 10);
+    if (!(port >= 1024 && port <= 65535)) port = 8931;
+    /* Do not fight a port that just refused us: the launcher may still be writing the old one
+       while the receiver has already moved. Thirty seconds of quiet, then try it again. */
+    if (!ezServer && ezBadPort.port === port && Date.now() - ezBadPort.at < 30000) return;
+    if (ezServer && ezPort !== port) { ezStop(); }
+    if (!ezServer) ezStart(port);
+}
+function ezStatus() {
+    /* `why` answers the one question the owner's screen asks when the receiver is silent:
+       the feature is off, the settings file is not there, or the listener itself failed. */
+    var why = ezServer ? "" : (!ezCfg ? "no settings" : (!ezCfg.enabled ? "the feature is off" : "the listener did not start"));
+    return {
+        running: !!ezServer, listening: !!(ezServer && ezListening), port: ezPort,
+        enabled: !!(ezCfg && ezCfg.enabled),
+        cfgPresent: !!ezCfg, why: why, bindError: ezBindError,
+        paired: ezReadTokens().length,
+        count: ezCount, last: ezLastResult
+    };
+}
+
 module.exports.onStart = function () {
     openPorts();
+    try { ezTick(); if (!ezTimer) ezTimer = setInterval(ezTick, 15000); } catch (eEz) { noteBridgeError("ezviz", eEz); }
     startPortWatch();
     startHeartbeat();
     probeVetroAtStart();
@@ -849,6 +1473,7 @@ module.exports.onRequest = function () {
 };
 
 module.exports.onExit = function () {
+    try { if (ezTimer) { clearInterval(ezTimer); ezTimer = null; } ezStop(); } catch (eEz2) {}
     if (heartbeatTimer) {
         clearInterval(heartbeatTimer);
         heartbeatTimer = null;

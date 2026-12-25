@@ -66,16 +66,18 @@
         var mid = (t0 + t1) / 2;
         /* the header counts whole seconds (floor): the server's true time is up to 1 s later */
         drift = { ms: Math.round(s + 500 - mid), at: t1 };
-        if (Math.abs(drift.ms) > LIMIT_MS) warn(t1);
+        if (Math.abs(drift.ms) > LIMIT_MS) note(t1);
         return drift.ms;
     }
-    function warn(now) {
+    /* His 8.9.297 request: no clock message on screen, ever - no minutes, no numbers. The gap is
+       written to the error log (which he opens on purpose) and nowhere else. */
+    function note(now) {
         if (now - lastToast < TOAST_EVERY && lastToast) return;
         lastToast = now;
-        var min = Math.round(Math.abs(drift.ms) / 60000);
         try {
-            if (APL.toast) APL.toast(ar() ? "ساعة التلفزيون " + (drift.ms < 0 ? "متقدمة" : "متأخرة") + " حوالي " + min + " دقيقة عن الإنترنت. اضبط التاريخ والوقت من إعدادات التلفزيون." :
-                "The TV clock is about " + min + " min " + (drift.ms < 0 ? "ahead of" : "behind") + " the Internet. Set the date and time in the TV settings.");
+            if (APL.errorLog && APL.errorLog.add) {
+                APL.errorLog.add("time-watch: the TV clock is off the internet by " + Math.round(drift.ms / 1000) + " s");
+            }
         } catch (e) {}
     }
 

@@ -24,18 +24,22 @@ assert.ok(!/--hk-fs/.test(txt[1]), "no size variable - the type is the original 
 assert.ok(!/HK_BUCKETS|hkBucket|hkSizeCard/.test(js), "the size ladder is gone");
 
 /* 2) the type is never shrunk: the fitter's floor IS its starting size */
-var fit = /function fitHekam\(hb, scale, pos, ssActive\) \{([\s\S]*?)\n    \}/.exec(js);
+var fit = /function fitHekam\(hb, scale, pos, ssActive(?:, noWide)?\) \{([\s\S]*?)\n    \}/.exec(js);
 assert.ok(fit, "fitHekam is there");
 var body = fit[1];
 assert.ok(/var fs = mihrab \? 28 : ssActive \? 23 : Math\.round\(24 \* \(scale \/ 100\)\)/.test(body), "the original starting sizes: 24px Home, 23px screen saver, 28px mihrab");
 assert.ok(/var min = fs;/.test(body), "the floor is that same size - there is nothing to shrink to");
 assert.ok(!/fs -=|while \(fs >/.test(body), "no shrink loop");
-assert.ok(/hb\.offsetHeight > maxH/.test(body) && /wide = true/.test(body), "a tall wisdom widens the window first, as before");
+assert.ok(/hb\.offsetHeight > maxH/.test(body) && /wide = true/.test(body), "the widen step is still there for the hadith card");
+assert.ok(/var wWide = noWide \? wNorm :/.test(body) && /!wide && !noWide/.test(body), "the wisdom card passes noWide, so it never widens; the hadith still does");
+assert.ok(/fitHekam\(hb, scale, pos, ssActive, true\)/.test(js), "the wisdom paints through fitHekam with noWide = true");
+assert.ok(/fitHekam\(hb, scale, pos, ssActive\);/.test(js), "the hadith card keeps the original call (it still widens)");
 
 /* 3) a wisdom that still does not fit is swapped, not cut and not shrunk */
 assert.ok(/data-hk-over/.test(body), "the fitter flags a wisdom that does not fit its window");
-assert.ok(/hkForCard\(String\(it\.text \|\| ""\)\.length - 1\)/.test(js), "the caller then asks for a shorter wisdom");
+assert.ok(/var capLen = Math\.max\(40, Math\.floor\(String\(it\.text \|\| ""\)\.length \* 0\.66\)\)/.test(js), "the caller then asks for a really shorter wisdom (the cap drops by a third each round)");
 assert.ok(!/webkitLineClamp = String\(lines\)/.test(body), "the old ellipsis clamp is gone");
+assert.ok(/hb\.style\.display = "none"/.test(js), "and a wisdom that still does not fit hides the card instead of showing it over the cap");
 
 /* 4) the card is the wisdom only */
 assert.ok(!/hekam-w__ref/.test(css) && !/hekam-w__ref/.test(js), "no source line under the wisdom");
