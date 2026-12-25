@@ -30,6 +30,14 @@ BEGIN {
     title = dec(ENVIRON["EZ_T"]); if (title == "") title = "Camera alert"
     msg = dec(ENVIRON["EZ_M"]); if (msg == "") msg = "Motion detected"
     icon = dec(ENVIRON["EZ_I"])
+    # How the picture travels (his 8.9.302 report: the card shows the name and the time only,
+    # no picture). Three ways to try on this firmware, chosen from the settings so one build
+    # answers all three:
+    #   path   - a bundle whose key 0 is the file's path (what 8.9.296 did),
+    #   inline - the same bundle, but the picture itself as a base64 data URI,
+    #   native - the path as a plain string, no bundle at all.
+    imode = ENVIRON["EZ_IMGMODE"]
+    if (imode != "inline" && imode != "native") imode = "path"
     hide = ENVIRON["EZ_H"] + 0; if (hide <= 0) hide = 10
     pkg = ENVIRON["EZ_PKG"]; if (pkg == "") pkg = "APLMusalla"
     appid = ENVIRON["EZ_APP"]; if (appid == "") appid = "APLMusalla.Home"
@@ -77,8 +85,22 @@ BEGIN {
         tmp = "/tmp/apl-ez-icon.png"
         system("cp -f " icon " " tmp " 2>/dev/null; chmod 644 " tmp " 2>/dev/null; command -v chsmack >/dev/null 2>&1 && chsmack -a _ " tmp " 2>/dev/null")
         icon = tmp
-        img = bundle(raw, "0", icon, "", "")
-        print "EZ_ICON=" icon
+        if (imode == "inline") {
+            b64 = ""
+            c = "(printf %s \"data:image/jpeg;base64,\"; base64 " icon " | tr -d \"\\n\")"
+            c | getline b64
+            close(c)
+            img = bundle(raw, "0", b64, "", "")
+            print "EZ_ICON=" icon
+        } else if (imode == "native") {
+            img = icon
+            print "EZ_ICON=" icon
+        } else {
+            img = bundle(raw, "0", icon, "", "")
+            print "EZ_ICON=" icon
+        }
+        print "EZ_IMG_MODE=" imode
+        print "EZ_IMG_BYTES=" (img == "" ? 0 : length(img))
     }
 
     printf "<{1: <0>, 2: <1>, 3: <-1>, 4: <0>, 5: <0>, 6: <'%s'>, 7: <'%s'>, " \
@@ -91,6 +113,7 @@ BEGIN {
     print "EZ_PKG=" pkg
     print "EZ_APP=" appid
     print "EZ_HIDE=" hide
+    print "EZ_IMGMODE=" imode
     print "EZ_SOUND=" (snd ? "on" : "off")
     print "EZ_VIB=" (vib ? "on" : "off")
     print "EZ_V=" v

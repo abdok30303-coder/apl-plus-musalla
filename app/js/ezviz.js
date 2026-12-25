@@ -392,6 +392,7 @@
             hide: prefNum("ezvizHide", 10),
             cooldown: prefNum("ezvizCool", 30),
             image: prefBool("ezvizImg"),
+            imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "path"); return /^(path|inline|native)$/.test(m) ? m : "path"; })(),
             sound: prefBool("ezvizSound"),
             vib: prefBool("ezvizVib"),
             code: c.code,
@@ -454,8 +455,8 @@
                     try { at = String(JSON.parse(x.responseText).at || ""); } catch (e) { at = ""; }
                     done(/^\d{10,}$/.test(at) ? at : "");
                 };
-                x.onerror = function () { done(""); };
-                x.ontimeout = function () { done(""); };
+                x.onerror = function () { trace("pair-ask over the loopback: no answer"); done(""); };
+                x.ontimeout = function () { trace("pair-ask over the loopback: timed out"); done(""); };
                 x.send();
             } catch (e) { done(""); }
         });
@@ -521,6 +522,16 @@
         try { apply().catch(function () {}); } catch (e) {}
         try { checkPairAsk().catch(function () {}); } catch (e) {}
         if (watch.timer) return;
+        /* His 25 Dec report: the phone asked and no numbers appeared. The ask was only read
+           every ten seconds, and the shell fallback is refused on this screen - so the window
+           took up to twenty seconds or never opened. Two seconds, over the loopback. */
+        if (watch.pairTimer) global.clearInterval(watch.pairTimer);
+        watch.pairTimer = global.setInterval(function () {
+            try {
+                if (global.document && global.document.hidden) return;   // nothing to show anyway
+                checkPairAsk().catch(function () {});
+            } catch (e) {}
+        }, 2000);
         watch.timer = global.setInterval(function () {
             try { apply().catch(function () {}); } catch (e) {}
             try { checkPairAsk().catch(function () {}); } catch (e) {}
@@ -552,7 +563,7 @@
                     if (global.document && global.document.createElement) {
                         var wrap = global.document.createElement("div");
                         var big = global.document.createElement("div");
-                        big.style.cssText = "font-size:72px;font-weight:700;letter-spacing:10px;color:#f0c879;text-align:center;margin:10px 0 6px";
+                        big.style.cssText = "font-size:140px;line-height:1.1;font-weight:700;letter-spacing:18px;color:#f0c879;text-align:center;margin:16px 0 10px;text-shadow:0 0 24px rgba(240,200,121,.45)";
                         big.textContent = code;
                         var where = global.document.createElement("div");
                         where.style.cssText = "font-size:30px;color:#cfe6ff;text-align:center";

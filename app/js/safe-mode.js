@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.303:  إشعارات الكاميرا: طلب الأرقام من الموبايل بقى يتقرا من اللوب‑باك كل ثانيتين طول ما اللانشر على الشاشة (وأي فشل بيتسجل بسببه)، وأرقام شاشة الاقتران بقت ١٤٠ بكسل ذهبي، والنافذة بتقفل لوحدها بعد نجاح الاقتران.",
                 "✔ 8.9.302:  إشعارات الكاميرا: الاقتران اتصحح — الكود بيتقرا من الملف أو من الذاكرة، والرفض بقى يقول السبب، والرد بيجي بعد ما التوكن يتكتب، و«كود الاقتران» بيرجّع المنفذ الحقيقي اللي المستقبِل شغال عليه.",
                 "✔ 8.9.301:  إشعارات الكاميرا: لو المنفذ مشغول المستقبِل بيجرّب 8931…8940 وياخد أول واحد فاضي ويكتبه في الإعدادات، و«المستقبِل وقف» بقى بيقول السبب، والتشخيص فيه سطر «المنفذ» اللي بيقول لما يكون ماسكه حاجة مش بترد.",
                 "✔ 8.9.300:  إشعارات الكاميرا: اللانشر بقى يشغّل خدمة الجسر من مسار المنصة (launchAppControl) بدل فيترو، والترتيب: المنصة ثم فيترو ثم مستقبِل الصفحة، والتشخيص بيحاول ٣ مرات ويكتب سبب واضح.",
@@ -327,6 +328,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.303:  camera notifications: the phone's request for the numbers is read over loopback every two seconds while the launcher is on screen (any failure is logged with its reason), the pairing numbers are 140 px gold, and the window closes itself after a successful pairing.",
                 "✔ 8.9.302:  camera notifications: pairing is fixed - the code is read from the file or from memory, a refusal says why, the answer comes after the token is written, and the pairing-code call returns the port the receiver really holds.",
                 "✔ 8.9.301:  camera notifications: when the port is busy the receiver tries 8931 to 8940, takes the first free one and writes it to the settings, a stopped receiver says why, and the diagnosis has a port line that says when something holds it without answering.",
                 "✔ 8.9.300:  camera notifications: the launcher now starts the bridge service through the platform (launchAppControl) instead of Vetro, in the order platform, Vetro, page receiver, and the diagnosis retries three times with a clear reason.",

@@ -993,9 +993,12 @@ function ezClean(s, max) {
 /* Posts one card through the same awk script the test row uses, so there is one code path. */
 function ezPost(title, message, iconPath, hide, done) {
     var roots = packageRoots();
+    /* How the picture travels: the settings choose, so one build answers which way this firmware
+       reads it (his 8.9.302 report: the card had no picture). */
+    var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "path";
     var env = "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
-              " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_DIR=$r " +
+              " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_DIR=$r " +
               (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
     var cmd = "for r in " + roots.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
               env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
@@ -1110,6 +1113,7 @@ function ezHandleInner(req, res) {
                 hide: Math.min(120, Math.max(1, parseInt(want.hide, 10) || 10)),
                 cooldown: Math.min(3600, Math.max(0, parseInt(want.cooldown, 10) || 0)),
                 image: !!want.image, sound: !!want.sound, vib: !!want.vib,
+                imageMode: /^(path|inline|native)$/.test(String(want.imageMode || "")) ? String(want.imageMode) : "path",
                 code: /^\d{6}$/.test(String(want.code || "")) ? String(want.code) : "",
                 codeExp: parseInt(want.codeExp, 10) || 0,
                 name: ezClean(want.name, 60) || "Salah Launcher"

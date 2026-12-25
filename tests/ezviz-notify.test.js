@@ -128,6 +128,27 @@ const ib = decodeBundle(/34: <'([^']*)'>/.exec(gv4)[1]);
 check("the icon is copied where the viewer can read it", ib.md5ok && ib.pairs.length === 1 && ib.pairs[0].val === "/tmp/apl-ez-icon.png", JSON.stringify(ib.pairs));
 check("the copy is reported", field(out4, "EZ_ICON") === "/tmp/apl-ez-icon.png", field(out4, "EZ_ICON"));
 
+/* His 8.9.302 report: the card shows the name and the time only, no picture. One build carries
+   three ways to send it, chosen from the settings, so this screen answers which one it reads. */
+const dIn = sandbox("(11,)");
+const outIn = run(dIn, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(icon), EZ_IMGMODE: "inline" });
+const gvIn = fs.readFileSync(path.join(dIn, "gv.txt"), "utf8");
+const ibIn = decodeBundle(/34: <'([^']*)'>/.exec(gvIn)[1]);
+check("inline sends the picture itself as a data URI",
+    ibIn.md5ok && ibIn.pairs.length === 1 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ibIn.pairs[0].val),
+    JSON.stringify(ibIn.pairs).slice(0, 120));
+check("and it says which mode went out", field(outIn, "EZ_IMG_MODE") === "inline", field(outIn, "EZ_IMG_MODE"));
+
+const dNat = sandbox("(11,)");
+const outNat = run(dNat, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(icon), EZ_IMGMODE: "native" });
+const gvNat = fs.readFileSync(path.join(dNat, "gv.txt"), "utf8");
+check("native sends the path as a plain string", /34: <'\/tmp\/apl-ez-icon\.png'>/.test(gvNat), (/34: <'[^']*'>/.exec(gvNat) || [""])[0]);
+check("and it says which mode went out there too", field(outNat, "EZ_IMG_MODE") === "native", field(outNat, "EZ_IMG_MODE"));
+
+const dPath = sandbox("(11,)");
+const outPath = run(dPath, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_I: enc(icon) });
+check("path stays the default when nothing says otherwise", field(outPath, "EZ_IMG_MODE") === "path", field(outPath, "EZ_IMG_MODE"));
+
 // 4. defaults
 const d3 = sandbox("(9,)");
 const out3 = run(d3, { EZ_T: enc("x"), EZ_M: enc("y") });

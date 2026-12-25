@@ -274,6 +274,7 @@ class Handler(BaseHTTPRequestHandler):
                 "hide": max(1, min(120, int(want.get("hide") or 10))),
                 "cooldown": max(0, min(3600, int(want.get("cooldown") or 0))),
                 "image": bool(want.get("image")),
+                "imageMode": str(want.get("imageMode")) if str(want.get("imageMode")) in ("path", "inline", "native") else "path",
                 "sound": bool(want.get("sound")),
                 "vib": bool(want.get("vib")),
                 "code": code_val if re.fullmatch(r"\d{6}", code_val) and exp > nowms else "",
