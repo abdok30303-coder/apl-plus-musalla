@@ -279,6 +279,23 @@ var d10g = w10g.diagNow().alarms || {};
 check("an empty answer followed by a throw is still unknown", d10g.still === "unknown", JSON.stringify(d10g));
 check("and the id is kept rather than declared gone", w10g.ctx.alarmList().length === 1 && w10g.ctx.alarmList()[0].unverified === true, JSON.stringify(w10g.ctx.alarmList()));
 
+/* 10h. v8.9.324: zero last time and unknown now is not "it came back". The claim needs a count. */
+var w10h = world({
+    stored: JSON.stringify([{ id: "h1", at: 1, key: "isha" }]),
+    alarms: [{ id: "h1", alert: true }],
+    getAllThrows: true
+});
+w10h.ctx.localStorage.setItem("apl.alarmDiag", JSON.stringify({ alarms: { still: 0 } }));
+w10h.ctx.clearAlarms();
+var d10h = w10h.diagNow().alarms || {};
+check("zero last time and unknown now is recorded as unknown, not as a new alarm", d10h.cameBack === "unknown", JSON.stringify(d10h));
+
+/* and a real count still says it came back */
+var w10i = world({ stored: JSON.stringify([]), alarms: [{ id: "i1", alert: true }] });
+w10i.ctx.localStorage.setItem("apl.alarmDiag", JSON.stringify({ alarms: { still: 0 } }));
+w10i.ctx.clearAlarms();
+check("a real count after a zero still says it came back", (w10i.diagNow().alarms || {}).cameBack === true, JSON.stringify(w10i.diagNow().alarms));
+
 /* 11. v8.9.318: the id is written down when the alarm is added, so the sweep never has to guess what an
    alarm object looks like. */
 var w11 = world({

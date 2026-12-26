@@ -477,8 +477,14 @@
            The list getAll() returns belongs to this app's own store, so everything in it is ours to remove. */
         var mine0 = alarmList();
         var st0 = pre, st1 = pre;
+        /* v8.9.324: three answers, not two. "The count was zero last time and there is one now" is only true
+           when this pass can actually count; if it cannot, the honest answer is that we do not know whether it
+           came back or not - a guess here would report a new alarm that may not exist. */
         var cameBack = false;
-        if (before && before.still === 0 && ((st0.known && idsBefore.length > 0) || !st0.known)) cameBack = true;
+        if (before && before.still === 0) {
+            if (st0.known && idsBefore.length > 0) cameBack = true;
+            else if (!st0.known) cameBack = "unknown";
+        }
         /* what is still on the screen after removeAll, read now: the pre-snapshot is only for the comparison */
         var mid = alertsState(A, alarmList());
         /* v8.9.322: the newest answer we have, taken whatever happens next. A read that succeeds and then

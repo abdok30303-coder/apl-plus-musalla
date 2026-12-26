@@ -47,7 +47,8 @@ var datadir = (/^DATADIR="([^"]+)"/m.exec(daemon) || [])[1] || "";
 check("the bridge looks where the daemon writes", new RegExp('"' + datadir + '/alert-probe\\.log"').test(bridge), datadir);
 check("and has a fallback after it", (bridge.match(/ALERT_PROBE_PATHS = \[[^\]]*\]/) || [""])[0].split(",").length >= 2, "paths");
 check("it reports the path it read from", /alertProbePath:\s*alertProbePath/.test(bridge), "path in bridge-info");
-check("and reports it in /bridge-info", /alertProbe:\s*\(function \(\) \{ var p = alertProbeRead\(10\)/.test(bridge), "bridge-info");
+check("and reports it in /bridge-info", /alertProbe:\s*\(function \(\) \{\s*var p = alertProbeRead\(10\);/.test(bridge), "bridge-info");
+check("with the path, the time and how it was chosen", /alertProbeHow:\s*alertProbeHow/.test(bridge) && /alertProbeAt:\s*alertProbeAt/.test(bridge), "fields");
 
 /* 4. the app no longer runs the probe */
 check("the alert module reads no foreground value itself", alertJs.indexOf("vconftool") < 0, "vconftool in prayer-alert.js");
@@ -78,14 +79,24 @@ fs.writeFileSync(first, "1700000000 src=daemon stage=before key=fajr fullscreen=
 var got = ctx.alertProbeRead(10);
 check("a line written where the daemon writes is read back", got.lines.length === 1 && /src=daemon/.test(got.lines[0]), JSON.stringify(got));
 check("and the path it came from is named", got.path === first, got.path);
-/* the fallback, when the daemon's folder has nothing */
-fs.unlinkSync(first);
-fs.writeFileSync(second, "1700000001 src=daemon stage=after key=fajr fullscreen=b current=b foreground=b keeper=1 launcher=0\n");
-var fb = ctx.alertProbeRead(10);
-check("the fallback is used when the first file is not there", fb.lines.length === 1 && fb.path === second, JSON.stringify(fb));
-/* and only the last N */
-fs.writeFileSync(first, ["a 1", "a 2", "a 3"].join("\n") + "\n");
-check("only the last N lines come back", ctx.alertProbeRead(2).lines.length === 2 && /a 3/.test(ctx.alertProbeRead(2).lines[1]), JSON.stringify(ctx.alertProbeRead(2)));
+/* v8.9.324: the newest file wins. A leftover in one folder must not outrank the one being written now. */
+fs.writeFileSync(first, "1700000000 src=daemon stage=after key=fajr fullscreen=old current=old foreground=old keeper=1 launcher=0\n");
+fs.writeFileSync(second, "1700000100 src=daemon stage=after key=fajr fullscreen=new current=new foreground=new keeper=1 launcher=0\n");
+var newest = ctx.alertProbeRead(10);
+check("the newer file wins over an older one in an earlier path", newest.path === second && /fullscreen=new/.test(newest.lines[0]), JSON.stringify(newest));
+check("and the answer says it chose by time", newest.how === "newest" && newest.at === 1700000100, JSON.stringify(newest));
+
+/* the reverse: the earlier path really is the newer one */
+fs.writeFileSync(first, "1700000200 src=daemon stage=before key=isha fullscreen=x current=x foreground=x keeper=1 launcher=0\n");
+var newest2 = ctx.alertProbeRead(10);
+check("and the earlier path wins when it is the newer one", newest2.path === first && newest2.at === 1700000200, JSON.stringify(newest2));
+
+/* no dates at all: the documented order decides, and the answer says so */
+fs.writeFileSync(first, "a 1\na 2\na 3\n");
+fs.writeFileSync(second, "b 1\n");
+var undated = ctx.alertProbeRead(2);
+check("with nothing datable the documented order decides", undated.path === first && undated.how === "order", JSON.stringify(undated));
+check("and only the last N lines come back", undated.lines.length === 2 && /a 3/.test(undated.lines[1]), JSON.stringify(undated));
 
 console.log((fail ? "FAIL " : "") + "alert-probe: " + pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

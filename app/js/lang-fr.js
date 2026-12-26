@@ -3971,6 +3971,7 @@ window.APL_LANG_FR = {
     "• Alarm list: this screen does not say which alarms are ours": "• Liste des alarmes : cet écran ne dit pas quelles alarmes sont les nôtres",
     "• Alarm list: {n} of our alarms are still on the screen": "• Liste des alarmes : {n} de nos alarmes sont encore à l'écran",
     "• Alarm list: the count came back after it was zero — an alarm was added again": "• Liste des alarmes : le compte est revenu après avoir été à zéro — une alarme a été ajoutée de nouveau",
+    "• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back": "• Liste des alarmes : le compte était à zéro et cette passe n'a pas pu le lire — on ne sait pas si une alarme est revenue",
     "periods:": "périodes :",
     "last alarm added:": "dernière alarme ajoutée :",
     "• Last alert probe (from the daemon) at {t}": "• Dernière sonde d'alerte (du démon) à {t}",

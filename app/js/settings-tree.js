@@ -1717,7 +1717,8 @@
                                    not say" - and whether the count came back after a zero. */
                                 if (al.still === "unknown") out += APL.t("• Alarm list: this screen does not say which alarms are ours") + (al.why ? " (" + String(al.why) + ")" : "") + "\n";
                                 else if (al.still > 0) out += APL.t("• Alarm list: {n} of our alarms are still on the screen", { n: arN(al.still) }) + "\n";
-                                if (al.cameBack) out += APL.t("• Alarm list: the count came back after it was zero — an alarm was added again") + "\n";
+                                if (al.cameBack === true) out += APL.t("• Alarm list: the count came back after it was zero — an alarm was added again") + "\n";
+                                else if (al.cameBack === "unknown") out += APL.t("• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back") + "\n";
                                 if (al.periods && al.periods.length && al.periods.some(function (x) { return x > 0; })) out += "  " + APL.t("periods:") + " " + al.periods.join(", ") + "\n";
                                 if (adds.length) {
                                     var last = adds[adds.length - 1], whenA = "";

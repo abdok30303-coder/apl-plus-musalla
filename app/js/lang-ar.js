@@ -1814,6 +1814,7 @@ window.APL_LANG_AR_EXTRA = {
     "• Alarm list: this screen does not say which alarms are ours": "• قائمة المنبهات: الشاشة مش بتقول أنهي منبهات بتاعتنا",
     "• Alarm list: {n} of our alarms are still on the screen": "• قائمة المنبهات: {n} من منبهاتنا لسه على الشاشة",
     "• Alarm list: the count came back after it was zero — an alarm was added again": "• قائمة المنبهات: العدد رجع بعد ما كان صفر — يعني منبه اتضاف تاني",
+    "• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back": "• قائمة المنبهات: العدد كان صفر والقراءة في اللفة دي مش متاحة — مش معروف إذا كان فيه منبه رجع ولا لأ",
     "periods:": "مدة التكرار:",
     "last alarm added:": "آخر منبه اتضاف:",
     "• Last alert probe (from the daemon) at {t}": "• قياس آخر تنبيه (من الديمون) الساعة {t}",

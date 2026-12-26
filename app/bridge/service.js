@@ -43,17 +43,31 @@ var ALERT_PROBE_PATHS = [
     "/opt/usr/home/owner/apps_rw/APLMusalla/alert-probe.log",  /* the app's own folder, kept as a fallback */
     "/tmp/apl-bg-data/alert-probe.log"                          /* the daemon's fallback data folder */
 ];
-var alertProbePath = "";
+var alertProbePath = "", alertProbeAt = 0, alertProbeHow = "";
+/* v8.9.324: the newest file wins, not the first one that has anything in it. A file left over in one folder
+   would otherwise outrank the one the daemon is writing now, and the screen would show old lines as if they
+   were the last alert. The age is the epoch at the start of the file's last line; when no file can be dated,
+   the documented order decides and the answer says so. */
 function alertProbeRead(n) {
+    var found = [];
     for (var i = 0; i < ALERT_PROBE_PATHS.length; i++) {
         try {
             var t = fs.readFileSync(ALERT_PROBE_PATHS[i], "utf8") || "";
             var lines = t.split("\n").filter(function (l) { return l.trim(); });
             if (!lines.length) continue;
-            return { path: ALERT_PROBE_PATHS[i], lines: lines.slice(-(n || 10)) };
+            var first = String(lines[lines.length - 1]).trim().split(/\s+/)[0] || "";
+            found.push({ path: ALERT_PROBE_PATHS[i], lines: lines, at: /^\d{9,13}$/.test(first) ? Number(first) : 0 });
         } catch (e) {}
     }
-    return { path: "", lines: [] };
+    if (!found.length) return { path: "", lines: [], at: 0, how: "" };
+    var dated = found.filter(function (c) { return c.at > 0; });
+    if (dated.length) {
+        var newest = dated[0];
+        for (var j = 1; j < dated.length; j++) if (dated[j].at > newest.at) newest = dated[j];
+        return { path: newest.path, lines: newest.lines.slice(-(n || 10)), at: newest.at, how: "newest" };
+    }
+    /* nothing can be dated: the documented order decides, and the answer says that is what happened */
+    return { path: found[0].path, lines: found[0].lines.slice(-(n || 10)), at: 0, how: "order" };
 }
 function noteBridgeError(kind, e) {
     try {
@@ -595,8 +609,14 @@ function handleMessage(data, reply, preferPlain) {
             errorLog: errorLog,
             /* v8.9.319: what the daemon saw at the last alerts - read straight off its own log, so the answer
                comes from the process that runs in the background and not from the app. */
-            alertProbe: (function () { var p = alertProbeRead(10); alertProbePath = p.path; return p.lines; })(),
+            alertProbe: (function () {
+                var p = alertProbeRead(10);
+                alertProbePath = p.path; alertProbeAt = p.at; alertProbeHow = p.how;
+                return p.lines;
+            })(),
             alertProbePath: alertProbePath,
+            alertProbeAt: alertProbeAt,
+            alertProbeHow: alertProbeHow,
             ezviz: (typeof ezStatus === 'function' ? ezStatus() : null)
         }), reply, preferPlain);
         return;

@@ -3007,6 +3007,7 @@ window.APL_LANG_AR_EXTRA = {
     "• Alarm list: this screen does not say which alarms are ours": "• قائمة المنبهات: الشاشة مش بتقول أنهي منبهات بتاعتنا",
     "• Alarm list: {n} of our alarms are still on the screen": "• قائمة المنبهات: {n} من منبهاتنا لسه على الشاشة",
     "• Alarm list: the count came back after it was zero — an alarm was added again": "• قائمة المنبهات: العدد رجع بعد ما كان صفر — يعني منبه اتضاف تاني",
+    "• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back": "• قائمة المنبهات: العدد كان صفر والقراءة في اللفة دي مش متاحة — مش معروف إذا كان فيه منبه رجع ولا لأ",
     "periods:": "مدة التكرار:",
     "last alarm added:": "آخر منبه اتضاف:",
     "• Last alert probe (from the daemon) at {t}": "• قياس آخر تنبيه (من الديمون) الساعة {t}",
@@ -6990,6 +6991,7 @@ window.APL_LANG_FR = {
     "• Alarm list: this screen does not say which alarms are ours": "• Liste des alarmes : cet écran ne dit pas quelles alarmes sont les nôtres",
     "• Alarm list: {n} of our alarms are still on the screen": "• Liste des alarmes : {n} de nos alarmes sont encore à l'écran",
     "• Alarm list: the count came back after it was zero — an alarm was added again": "• Liste des alarmes : le compte est revenu après avoir été à zéro — une alarme a été ajoutée de nouveau",
+    "• Alarm list: the count was zero and this pass could not read it — not known whether an alarm came back": "• Liste des alarmes : le compte était à zéro et cette passe n'a pas pu le lire — on ne sait pas si une alarme est revenue",
     "periods:": "périodes :",
     "last alarm added:": "dernière alarme ajoutée :",
     "• Last alert probe (from the daemon) at {t}": "• Dernière sonde d'alerte (du démon) à {t}",
@@ -17541,8 +17543,14 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
            The list getAll() returns belongs to this app's own store, so everything in it is ours to remove. */
         var mine0 = alarmList();
         var st0 = pre, st1 = pre;
+        /* v8.9.324: three answers, not two. "The count was zero last time and there is one now" is only true
+           when this pass can actually count; if it cannot, the honest answer is that we do not know whether it
+           came back or not - a guess here would report a new alarm that may not exist. */
         var cameBack = false;
-        if (before && before.still === 0 && ((st0.known && idsBefore.length > 0) || !st0.known)) cameBack = true;
+        if (before && before.still === 0) {
+            if (st0.known && idsBefore.length > 0) cameBack = true;
+            else if (!st0.known) cameBack = "unknown";
+        }
         /* what is still on the screen after removeAll, read now: the pre-snapshot is only for the comparison */
         var mid = alertsState(A, alarmList());
         /* v8.9.322: the newest answer we have, taken whatever happens next. A read that succeeds and then
@@ -37039,6 +37047,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.324:  تنبيه الصلاة: صفحة القياس بقت تاخد أحدث ملف قياس مش أول ملف فيه أي حاجة (ملف قديم كان بيطغى على اللي الديمون بيكتبه دلوقتي)، و«العدد كان صفر وجاء منبه» مابقاش يتقال إلا لو العدّ اشتغل فعلًا — لو مش عارفين بنقول مش عارفين.",
                 "✔ 8.9.323:  تنبيه الصلاة: صفحة القياس بقت تقول آخر مرة اللانشر قام فيها وإزاي اتفتح (من التقرير اللي التطبيق بيبعته للديمون)، والباتش ده كله تعديلات قياس وتشخيص — مفيش تغيير في سلوك التنبيه نفسه.",
                 "✔ 8.9.322:  تنبيه الصلاة: القراءة اللي بتنجح وبعدها بترفض مابقتش تسيب إجابة قديمة «مفيش منبهات» واقفة كأنها آخر كلام — النتيجة بقت «مش معروف» والـid بيفضل محفوظ بدل ما يتعلن إنه راح.",
                 "✔ 8.9.321:  تنبيه الصلاة: لما التنبيهات مقفولة مفيش لانشر بيتبعت للمقدمة خالص، ومسار التنبيه بقى مسار واحد واضح ومختبر.",
@@ -37277,6 +37286,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.324:  the prayer alert: the probe page now takes the newest probe file instead of the first one with anything in it (an old file used to outrank the one the daemon is writing now), and \"the count was zero and an alarm came back\" is only said when this pass could actually count - when it could not, it says so.",
                 "✔ 8.9.323:  the prayer alert: the probe page now shows the last time the launcher started and how it was opened (from the report the app sends the daemon). This release is probe and diagnosis work only - the alert behaviour itself is unchanged.",
                 "✔ 8.9.322:  the prayer alert: a read that succeeds and then fails no longer leaves an older \"none\" standing as the last word - the answer is unknown, and the id is kept instead of being declared gone.",
                 "✔ 8.9.321:  the prayer alert: when alerts are off the launcher is not brought to the front at all, and the alert path is one clear, tested route.",
