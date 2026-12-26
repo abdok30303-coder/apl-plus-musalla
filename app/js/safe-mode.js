@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.322:  تنبيه الصلاة: القراءة اللي بتنجح وبعدها بترفض مابقتش تسيب إجابة قديمة «مفيش منبهات» واقفة كأنها آخر كلام — النتيجة بقت «مش معروف» والـid بيفضل محفوظ بدل ما يتعلن إنه راح.",
                 "✔ 8.9.321:  تنبيه الصلاة: لما التنبيهات مقفولة مفيش لانشر بيتبعت للمقدمة خالص، ومسار التنبيه بقى مسار واحد واضح ومختبر.",
                 "✔ 8.9.320:  تنبيه الصلاة: مسار ملف القياس اتوحّد بين الديمون والجسر (نفس المكان مع بدائل مرتبة)، ومسح المنبهات بقى بيمشي على الـids اللي التطبيق كتبها وقت الإضافة صح.",
                 "✔ 8.9.319:  تنبيه الصلاة: قياس لحظة التنبيه بقى من الديمون والجسر بدل التطبيق (التطبيق هو اللي ممكن يكون موقوف وقت التنبيه)، وملف alert-probe.log بيتكتب في مساحة الديمون، والتنبيه مابقاش يطلّع اللانشر للمقدمة فيقطع HDMI.",
@@ -343,6 +344,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.322:  the prayer alert: a read that succeeds and then fails no longer leaves an older \"none\" standing as the last word - the answer is unknown, and the id is kept instead of being declared gone.",
                 "✔ 8.9.321:  the prayer alert: when alerts are off the launcher is not brought to the front at all, and the alert path is one clear, tested route.",
                 "✔ 8.9.320:  the prayer alert: the probe file path is one place for both the daemon and the bridge (with ordered fallbacks), and the alarm sweep follows the ids the app wrote down when it added each alarm.",
                 "✔ 8.9.319:  the prayer alert: the moment-of-alert probe now comes from the daemon and the bridge instead of the app (the app is the one that may be suspended at that moment), the alert-probe.log is written in the daemon's own folder, and the alert no longer brings the launcher to the front and cuts HDMI.",

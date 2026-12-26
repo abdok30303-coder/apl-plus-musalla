@@ -76,9 +76,12 @@ function world(opts) {
             if (opts.removeAllWorks) alarms = [];
         };
     }
+    var getAllCalls = 0;
     if (opts.getAll !== false) {
         alarmApi.getAll = function () {
-            if (opts.getAllThrows) throw new Error("no getAll");
+            getAllCalls++;
+            /* opts.getAllFailsFrom: the call number from which the screen stops answering (1-based) */
+            if (opts.getAllThrows || (opts.getAllFailsFrom && getAllCalls >= opts.getAllFailsFrom)) throw new Error("no getAll");
             return alarms.map(function (x) { return fake(x.id, x.alert); });
         };
     }
@@ -251,6 +254,30 @@ var keptE = w10e.ctx.alarmList();
 check("a screen whose list throws does not lose the record", keptE.length === 2, JSON.stringify(keptE));
 check("the ids stay with their prayers, marked unverified", keptE.every(function (e) { return e.unverified === true && e.key; }), JSON.stringify(keptE));
 check("and the diagnosis says the count is unknown", (w10e.diagNow().alarms || {}).still === "unknown", JSON.stringify(w10e.diagNow().alarms));
+
+/* 10f. v8.9.322: a read that works and then fails must not leave the earlier answer standing as the last
+   word. The first getAll answers with a list, the second one throws: the result is unknown, not zero. */
+var w10f = world({
+    stored: JSON.stringify([{ id: "f1", at: 1, key: "fajr" }]),
+    alarms: [{ id: "f1", alert: true }],
+    getAllFailsFrom: 2
+});
+w10f.ctx.clearAlarms();
+var d10f = w10f.diagNow().alarms || {};
+check("a read that succeeds and then throws gives unknown, not zero", d10f.still === "unknown", JSON.stringify(d10f));
+check("and the diagnosis is written at all", Object.keys(d10f).length > 0, JSON.stringify(d10f));
+check("and the record keeps the id, unverified", w10f.ctx.alarmList().length === 1 && w10f.ctx.alarmList()[0].unverified === true, JSON.stringify(w10f.ctx.alarmList()));
+
+/* 10g. the same with an empty first answer: "none" once is not "none" for ever. */
+var w10g = world({
+    stored: JSON.stringify([{ id: "g1", at: 1, key: "asr" }]),
+    alarms: [],
+    getAllFailsFrom: 2
+});
+w10g.ctx.clearAlarms();
+var d10g = w10g.diagNow().alarms || {};
+check("an empty answer followed by a throw is still unknown", d10g.still === "unknown", JSON.stringify(d10g));
+check("and the id is kept rather than declared gone", w10g.ctx.alarmList().length === 1 && w10g.ctx.alarmList()[0].unverified === true, JSON.stringify(w10g.ctx.alarmList()));
 
 /* 11. v8.9.318: the id is written down when the alarm is added, so the sweep never has to guess what an
    alarm object looks like. */

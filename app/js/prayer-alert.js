@@ -481,11 +481,12 @@
         if (before && before.still === 0 && ((st0.known && idsBefore.length > 0) || !st0.known)) cameBack = true;
         /* what is still on the screen after removeAll, read now: the pre-snapshot is only for the comparison */
         var mid = alertsState(A, alarmList());
+        /* v8.9.322: the newest answer we have, taken whatever happens next. A read that succeeds and then
+           fails must not leave an older "none" standing as if it were the last word. */
+        st1 = mid;
         if (mid.known && Object.keys(mid.ids).length) {
             Object.keys(mid.ids).forEach(function (id) { try { A.remove(id); swept++; } catch (e9) {} });
             st1 = alertsState(A, alarmList());
-        } else if (mid.known) {
-            st1 = mid;
         }
         var idsAfter = st1.known ? Object.keys(st1.ids) : [];
         /* which ids were there before and are still there (a refusal), and which ones appeared meanwhile (a
