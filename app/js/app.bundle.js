@@ -37361,6 +37361,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.354:  كارت الكاميرا التجريبي بقى يفرّق بين أربع حالات للمستقبِل: شغال وسامع على البورت، شغال بس مش سامع (وبيقول سبب bindError)، مش شغال، أو الجسر مش بيرد على /bridge-info — بدل ما «شغال» تتقال على بورت مقفول؛ وفشل محاولة تشغيل المستقبِل مابيبلعش الاختبار، والطلب بيتبعت والحالة بتتكتب في الرسالة والسجل.",
                 "✔ 8.9.353:  وميض HDMI: حارس اللانشر بقى يقرا التطبيق اللي في المقدمة بالتلات مفاتيح زي باقي الكود، والقراءة الفاضية أو «Error» بقت «مش معروف» — يعني مفيش إطلاق للانشر فوق صورة HDMI (قبل كده كانت بتتفسّر «مفيش حاجة قدام» فيطلع اللانشر فوق المدخل)، والسطر بيتكتب في السجل مع شكل الـargs قبل أي إطلاق؛ وكارت الكاميرا التجريبي: أي فشل بيتسجل ببورت المستقبِل وحالته وسببه، والرسالة بتعرض نفس التلاتة، ومحاولة واحدة لتشغيل المستقبِل قبل الإرسال.",
                 "✔ 8.9.352:  سطر «picture copy read» بقى يفحص النسخة الضايعة قبل وضع inline — لو نسخ الصورة فشل، الكارت مالوش صورة فعلاً، فالسطر بيقول unknown وبيسمّي المصدر بدل ما يدّعي إن الصورة اتبعتت base64.",
                 "✔ 8.9.351:  رجوع الأذان بقى بياخد التبديل «المُفترض» كمان كهدف رجوع (كان بيسجّل المؤكد بس، فالتطبيق كان بيرجع لمصدر أقدم أو يفضل على اللانشر)؛ وحارس الكارت التجريبي بقى برقم جيل لكل طلب: رد طلب مبطل مايتكلمش ولا يقفل حارس طلب جديد، وpagehide بيفتح الحارس ويلغي الطلب؛ وسبب unknown بقى مظبوط — الكارت اللي كان فيه صورة والنسخة ماقدرتش تتعمل بيتقال كده وبيتسمى المصدر، مش «مفيش صورة».",
@@ -37624,6 +37625,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.354:  the test card tells the receiver's four states apart: running and listening on the port, running with the port closed (with the bindError reason), not running, and the bridge not answering /bridge-info - instead of calling a closed port \"running\"; and a failed attempt to start the receiver no longer swallows the test - the request still goes out and the state is written in the message and the log.",
                 "✔ 8.9.353:  the HDMI flicker: the launcher guard now reads the foreground app with the same three keys the rest of the code uses, and an empty or \"Error\" read counts as unknown - so nothing is launched over an HDMI picture (it used to be read as \"nothing is in front\", which is how the launcher came up over the input), and the args shape is written down before any start; and the test card: every failure is logged with the receiver's port, its state and the reason, the message shows the same three facts, and the receiver gets one attempt to start before the request.",
                 "✔ 8.9.352:  the \"picture copy read\" line now checks a lost copy before the inline case - when copying the picture failed the card really has no picture, so the line says unknown and names the source instead of claiming the picture went as base64.",
                 "✔ 8.9.351:  the adhan return now accepts an assumed switch as the way back too (it only took confirmed ones, so the app came back to an older source or stayed on the launcher); the test-card guard carries a generation per request, so an abandoned request answers nothing and never closes a newer request's guard, and pagehide opens the guard and drops the request; and the unknown reason is right now - a card that had a picture whose copy could not be made says exactly that and names the source, instead of \"this card has no picture\".",
@@ -46343,12 +46345,23 @@ window.APL_DEVICES = [
         /* v8.9.348: a failure here used to be invisible - the dialog said "the receiver did not answer" and
            nothing was written down. Now the port, the receiver's own state and the reason go to the Error
            Log, and the dialog carries the same facts, so the next report says which of them it was. */
+        /* v8.9.354: "running" alone is not the answer - the bridge sends running, listening and bindError
+           (service.js:2082-2084), and a service that runs with its port closed reads as "yes" and lies. The
+           three states are said apart, the same way stateWord() says them elsewhere. */
         function stateText(st) {
             var e = (st && st.ezviz) || null;
             if (!st || !st.answered) return ar ? "الجسر مش بيرد على /bridge-info" : "the bridge did not answer /bridge-info";
-            return (ar ? "شغال: " : "running: ") + (e && e.running ? (ar ? "نعم" : "yes") : (ar ? "لأ" : "no")) +
-                   " · " + (ar ? "البورت: " : "port: ") + ((e && e.port) || "?") +
-                   " · " + (ar ? "السبب: " : "why: ") + ((e && e.why) || (ar ? "مفيش" : "none"));
+            var port = (e && e.port) || "?", bind = e && e.bindError ? String(e.bindError).slice(0, 60) : "";
+            var word;
+            if (e && e.listening === true) {
+                word = ar ? "شغال وسامع على " + port : "running and listening on " + port;
+            } else if (e && e.running) {
+                word = (ar ? "شغال بس مش سامع على " + port : "running but not listening on " + port) +
+                       (bind ? " (" + bind + ")" : (ar ? " (البورت لسه مقفول)" : " (the port is not open)"));
+            } else {
+                word = (ar ? "مش شغال" : "not running") + (bind ? " (" + bind + ")" : "");
+            }
+            return word + " · " + (ar ? "السبب: " : "why: ") + ((e && e.why) || (ar ? "مفيش" : "none"));
         }
         busyLine(true, ar ? "بيتبعت كارت تجريبي " + w + " بكسل… (المستقبِل بيرد في حوالي ٢٥ ثانية)" : "sending a " + w + " px test card… (the receiver answers in about 25 s)");
         return status().then(function (st0) {
@@ -46356,9 +46369,13 @@ window.APL_DEVICES = [
                since the last restart, and the receiver is what the test needs. */
             var running = !!(st0 && st0.ezviz && st0.ezviz.running);
             if (running || !ensureReceiver) return st0;
-            return ensureReceiver().then(function () {
+            /* v8.9.354: a failed attempt to start it must not swallow the test - the request still goes
+               out, and the state line says what the receiver answered. */
+            var tried;
+            try { tried = ensureReceiver(); } catch (eER) { tried = Promise.reject(eER); }
+            return Promise.resolve(tried).then(function () {
                 return new Promise(function (ok) { global.setTimeout(ok, 800); });
-            }).then(function () { return status(); });
+            }, function () { return null; }).then(function () { return status(); });
         }, function () { return null; }).then(function (st1) {
           return new Promise(function (done) {
             try {

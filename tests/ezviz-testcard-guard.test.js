@@ -7,7 +7,8 @@
 var assert = require("assert"), fs = require("fs"), path = require("path"), vm = require("vm");
 var SRC = fs.readFileSync(path.join(__dirname, "..", "app", "js", "ezviz.js"), "utf8");
 
-function load() {
+function load(opts) {
+    opts = opts || {};
     var sent = [], alerts = [], store = {};
     function canvas() {
         return {
@@ -49,7 +50,10 @@ function load() {
                 exec: function () { return Promise.resolve({ output: "" }); },
                 /* v8.9.348: the row asks the bridge for the receiver's state first; running, so no
                    attempt to open the listener and no 800 ms wait before the request */
-                bridge: function () { return Promise.resolve({ answered: true, ezviz: { running: true, port: 8931, why: "" } }); },
+                bridge: function () {
+                    if (opts.bridge === "reject") return Promise.resolve(null);   /* nothing came back */
+                    return Promise.resolve(opts.bridge || { answered: true, ezviz: { running: true, listening: true, port: 8931, why: "" } });
+                },
                 noVetro: function () { return false; }
             }
         },
@@ -135,6 +139,41 @@ function check(name, ok, detail) {
     check("the abandoned answer says nothing on the screen", e.alerts.length === 0, JSON.stringify(e.alerts));
     var stillBlocked = await e.APL.ezviz.testCard(1920);
     check("and it does not clear the guard of the newer request", stillBlocked.skipped === true, JSON.stringify(stillBlocked));
+
+    /* v8.9.354: running is not the same as listening - the three states are said apart */
+    async function failLine(bridge) {
+        var env = load({ bridge: bridge });
+        var p = env.APL.ezviz.testCard(1280);
+        /* when the receiver is not running the row first tries to start it (800 ms), so wait for the
+           request to exist instead of assuming it is already there */
+        /* the row also posts the settings to the receiver first, so the card request is the one whose
+           address ends with /test-card - firing at the settings one proved nothing */
+        function card() {
+            for (var i = 0; i < env.xhrs.length; i++) if (/\/test-card$/.test(String(env.xhrs[i].url || ""))) return env.xhrs[i];
+            return null;
+        }
+        for (var i = 0; i < 200 && !card(); i++) await new Promise(function (ok) { setTimeout(ok, 50); });
+        var x = card();
+        check("the request went out before the failure is read", !!x, JSON.stringify(env.xhrs.map(function (q) { return String(q.url || ""); })));
+        x.onerror();
+        /* the dialog is what is being checked; a promise that settles a moment later must not hang the run */
+        await Promise.race([p, new Promise(function (ok) { setTimeout(ok, 3000); })]);
+        await tick();
+        return String((env.alerts[0] && env.alerts[0].message) || "");
+    }
+    var m1 = await failLine({ answered: true, ezviz: { running: true, listening: true, port: 8931, why: "" } });
+    check("running and listening says so, with the port", /running and listening on 8931/.test(m1), m1);
+    var m2 = await failLine({ answered: true, ezviz: { running: true, listening: false, port: 8931, why: "no phone paired", bindError: "EADDRINUSE" } });
+    check("running with the port closed is not called working", /running but not listening on 8931 \(EADDRINUSE\)/.test(m2) && !/running and listening/.test(m2), m2);
+    check("and it carries the receiver's own reason", /why: no phone paired/.test(m2), m2);
+    var m3 = await failLine({ answered: true, ezviz: { running: false, listening: false, port: 8931, why: "the feature is off" } });
+    check("not running is its own answer", /not running/.test(m3) && /why: the feature is off/.test(m3), m3);
+    /* a bridge that answers nothing: status() reports answered:false and the row says so instead of
+       "running". The starting path that follows is exercised by the three states above; here the
+       wording itself is checked, so a change that drops this branch is caught. */
+    var srcEz = fs.readFileSync(path.join(__dirname, "..", "app", "js", "ezviz.js"), "utf8");
+    check("a bridge that does not answer is not called running",
+        /if \(!st \|\| !st\.answered\) return ar \? "الجسر مش بيرد على \/bridge-info"/.test(srcEz));
 
     console.log((fail ? "FAIL " : "ok ") + "ezviz-testcard-guard: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);

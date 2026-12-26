@@ -63,7 +63,7 @@ fs.writeFileSync(path.join(dir, "vconftool"),
     '  apl) echo "APLMusalla.Home" ;;\n  err) echo "Error: no value" ;;\nesac\n');
 fs.chmodSync(path.join(dir, "vconftool"), 493);
 fs.writeFileSync(path.join(dir, "ps"),
-    '#!/bin/sh\necho "  4242 /usr/bin/apl-launcher --no-sandbox --home"\necho "  4243 /usr/bin/apl-launcher --child"\n');
+    '#!/bin/sh\necho " 4328 /usr/bin/wrt-service --app=APLMusalla.Home --start"\n');
 fs.chmodSync(path.join(dir, "ps"), 493);
 
 function run(mode) {
@@ -90,7 +90,7 @@ r = run("apl");
 check("the launcher's own id in front starts it exactly once",
     r.launches === 1 && /launcher-relaunched/.test(r.log), JSON.stringify(r));
 check("and the args shape is written down before that start",
-    /launcher-args-before-start\s+\S/.test(r.log), r.log);
+    /launcher-args-before-start\s+\d+\s+\S/.test(r.log) && /APLMusalla/.test(r.log), r.log);
 
 console.log("\n" + pass + " pass, " + fail + " fail");
 process.exit(fail ? 1 : 0);

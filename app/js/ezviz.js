@@ -1281,12 +1281,23 @@
         /* v8.9.348: a failure here used to be invisible - the dialog said "the receiver did not answer" and
            nothing was written down. Now the port, the receiver's own state and the reason go to the Error
            Log, and the dialog carries the same facts, so the next report says which of them it was. */
+        /* v8.9.354: "running" alone is not the answer - the bridge sends running, listening and bindError
+           (service.js:2082-2084), and a service that runs with its port closed reads as "yes" and lies. The
+           three states are said apart, the same way stateWord() says them elsewhere. */
         function stateText(st) {
             var e = (st && st.ezviz) || null;
             if (!st || !st.answered) return ar ? "الجسر مش بيرد على /bridge-info" : "the bridge did not answer /bridge-info";
-            return (ar ? "شغال: " : "running: ") + (e && e.running ? (ar ? "نعم" : "yes") : (ar ? "لأ" : "no")) +
-                   " · " + (ar ? "البورت: " : "port: ") + ((e && e.port) || "?") +
-                   " · " + (ar ? "السبب: " : "why: ") + ((e && e.why) || (ar ? "مفيش" : "none"));
+            var port = (e && e.port) || "?", bind = e && e.bindError ? String(e.bindError).slice(0, 60) : "";
+            var word;
+            if (e && e.listening === true) {
+                word = ar ? "شغال وسامع على " + port : "running and listening on " + port;
+            } else if (e && e.running) {
+                word = (ar ? "شغال بس مش سامع على " + port : "running but not listening on " + port) +
+                       (bind ? " (" + bind + ")" : (ar ? " (البورت لسه مقفول)" : " (the port is not open)"));
+            } else {
+                word = (ar ? "مش شغال" : "not running") + (bind ? " (" + bind + ")" : "");
+            }
+            return word + " · " + (ar ? "السبب: " : "why: ") + ((e && e.why) || (ar ? "مفيش" : "none"));
         }
         busyLine(true, ar ? "بيتبعت كارت تجريبي " + w + " بكسل… (المستقبِل بيرد في حوالي ٢٥ ثانية)" : "sending a " + w + " px test card… (the receiver answers in about 25 s)");
         return status().then(function (st0) {
@@ -1294,9 +1305,13 @@
                since the last restart, and the receiver is what the test needs. */
             var running = !!(st0 && st0.ezviz && st0.ezviz.running);
             if (running || !ensureReceiver) return st0;
-            return ensureReceiver().then(function () {
+            /* v8.9.354: a failed attempt to start it must not swallow the test - the request still goes
+               out, and the state line says what the receiver answered. */
+            var tried;
+            try { tried = ensureReceiver(); } catch (eER) { tried = Promise.reject(eER); }
+            return Promise.resolve(tried).then(function () {
                 return new Promise(function (ok) { global.setTimeout(ok, 800); });
-            }).then(function () { return status(); });
+            }, function () { return null; }).then(function () { return status(); });
         }, function () { return null; }).then(function (st1) {
           return new Promise(function (done) {
             try {
