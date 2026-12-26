@@ -19,6 +19,47 @@
         "org.tizen.browser"                 // Samsung Internet
     ];
     var OVERSCAN = "org.apps2samsung.overscan";
+    /* v8.9.342 (his request, 26 Dec): a tile in the row that opens Samsung's own main screen. The TV
+       belongs to this launcher, so the route has to work while THIS app is the default one - that is
+       the point of it: a way out of the launcher that does not need the TV's own menu. */
+    var SAMSUNG_TILE = "apl.samsunghome";
+    var SAMSUNG_HOME = "org.tizen.samsungmenu";       /* Samsung's own main screen on Tizen TVs */
+    var SAMSUNG_HOME_ALT = "org.tizen.samsung.applauncher";
+    var samsungStatus = { ok: null, route: "", why: "", at: 0 };
+    function lastSamsungStatus() { return { ok: samsungStatus.ok, route: samsungStatus.route, why: samsungStatus.why, at: samsungStatus.at }; }
+    function samsungNote(ok, route, why) {
+        samsungStatus = { ok: !!ok, route: String(route || ""), why: String(why || ""), at: Date.now() };
+        try { global.localStorage.setItem("apl.samsungHome", JSON.stringify(samsungStatus)); } catch (eS) {}
+    }
+    /* Three routes, tried in order, each only when the one before it failed:
+         1. the app itself, through the Tizen application manager (works whether or not this launcher
+            is the default - it launches a different app);
+         2. the same app through the root app_launcher, for a firmware where the manager refuses it;
+         3. the alternative Samsung menu id, for a firmware that names it differently.
+       Whichever answers first wins, and the outcome is written down for Settings either way. */
+    function openSamsungHome() {
+        var routes = [
+            { name: "tizen-launch", run: function () { return launchApp(SAMSUNG_HOME); } },
+            { name: "root-app_launcher", run: function () {
+                return global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
+                    var out = String((r && r.output) || "");
+                    if (!/launch|already/i.test(out)) throw new Error(out.slice(0, 120) || "no answer from app_launcher");
+                });
+            } },
+            { name: "alt-id", run: function () { return launchApp(SAMSUNG_HOME_ALT); } }
+        ];
+        var why = [];
+        function attempt(i) {
+            if (i >= routes.length) {
+                var reason = why.join(" · ").slice(0, 200);
+                samsungNote(false, "", reason);
+                return Promise.reject(new Error(global.APL.t("Samsung's main screen did not open: {why}", { why: reason })));
+            }
+            return routes[i].run().then(function () { samsungNote(true, routes[i].name, ""); return routes[i].name; },
+                function (e) { why.push(routes[i].name + ": " + String((e && (e.message || e)) || "failed").slice(0, 60)); return attempt(i + 1); });
+        }
+        return attempt(0);
+    }
     /* The PC preview and the online demo: a dock anyone could have (TizenTube, then these), not the
        favourites of the screen this launcher was made on. */
     var DEMO_FAVORITES = ["RLG7q8qF4a.dummy", "demo.netflix", "demo.prime", "demo.disney", "demo.appletv"];
@@ -377,6 +418,10 @@
         // preview only. Showing them here made the launcher look populated when the
         // enumeration had in fact failed.
         if (!apps.length) return [];
+        /* v8.9.342: the way out of the launcher sits first in the row, built like every other tile so
+           focus, size and navigation are the same code path. It goes on the live list only - the saved
+           list is kept exactly as it was read, and this tile is not an installed app anyway. */
+        apps.unshift(decorate({ id: SAMSUNG_TILE, name: "Samsung", icon: null, tile: "images/apps/samsung-home-tile.png" }));
         // Overscan takes the place of Samsung Internet
         overscanInstalled = apps.some(function (a) { return a.id === OVERSCAN; });
         if (overscanInstalled) apps = apps.filter(function (a) { return !/^org\.tizen\.browser/.test(a.id); });
@@ -466,6 +511,9 @@
     }
 
     function launchApp(id) {
+        /* v8.9.342: the Samsung tile is not an installed app - it is the way back to the TV's own
+           screen, so it takes the route chain instead of a plain launch. */
+        if (id === SAMSUNG_TILE) return openSamsungHome();
         return new Promise(function (resolve, reject) {
             if (!hasTizen() || typeof global.tizen.application.launch !== "function") {
                 reject(new Error(global.APL.t("PC preview: launch unavailable ({id})", { id: id })));
@@ -686,6 +734,7 @@
     global.APL.webApps = webApps;
     global.APL.openUrl = openUrl;
     global.APL.launchApp = launchApp;
+    global.APL.lastSamsungStatus = lastSamsungStatus;   /* v8.9.342: which route opened it, or why none did */
     global.APL.launchDeepLink = launchDeepLink;
     global.APL.launchTizenTube = launchTizenTube;
     global.APL.openYouTube = openYouTube;

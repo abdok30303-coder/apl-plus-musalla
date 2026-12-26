@@ -89,6 +89,12 @@ public class Prefs {
     }
 
     /** Whether the card on the TV may make a sound. Off unless the owner turns it on. */
+    /* v1.8.1 (his decision, 26 Dec): a switch on the phone that sends an explicit MUTE command with every
+       notification. On by default, so "no sound, ever" stays the default; when it is off the phone sends
+       no sound command at all and the TV uses its own setting. */
+    public boolean muteSound() { return sp.getBoolean("muteSound", true); }
+    public void setMuteSound(boolean v) { sp.edit().putBoolean("muteSound", v).apply(); }
+
     public boolean cardSound() { return sp.getBoolean("cardSound", false); }
     public void setCardSound(boolean v) { sp.edit().putBoolean("cardSound", v).apply(); }
 

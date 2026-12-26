@@ -1199,6 +1199,15 @@
                 { type: "game", label: APL.t("Game Mode"), desc: APL.t("Reduces latency for consoles and PCs on HDMI and USB-C. OK to change. Each input keeps its own: turn it on once on the console's input and it comes back every time you switch to it.") },
                 /* v8.9.341: a Game Mode call that failed during an input switch used to vanish in an
                    empty catch. Here it says which input, when, and why - and says nothing when all is well. */
+                /* v8.9.342: which route opened Samsung's own screen, or why none did - the same answer
+                   the press itself shows, kept so it can be read later. */
+                info(APL.t("Samsung screen: last attempt"), function () {
+                    var r = null;
+                    try { r = JSON.parse(global.localStorage.getItem("apl.samsungHome") || "null"); } catch (eR) { r = null; }
+                    if (!r) return APL.t("none yet");
+                    if (r.ok) return APL.t("opened via {route}", { route: String(r.route || "") });
+                    return APL.t("did not open: {why}", { why: String(r.why || "").slice(0, 120) });
+                }, APL.t("Which route opened Samsung's own screen, and why none did when it failed.")),
                 info(APL.t("Last Game Mode error"), function () {
                     var e = null;
                     /* v8.9.342: the copy on the screen's own storage first, so the row still answers

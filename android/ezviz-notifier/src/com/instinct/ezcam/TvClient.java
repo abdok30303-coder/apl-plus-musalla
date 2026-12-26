@@ -160,7 +160,9 @@ public class TvClient {
         JSONObject body = new JSONObject();
         body.put("camera", camera);
         body.put("text", text);
-        /* Said out loud in every request: the TV must not fall back to its own idea of a sound. */
+        /* v1.8.1: the switch on the phone decides. On (the default) sends an explicit mute command that the
+           TV executes and writes down; off sends no sound command at all, and the TV follows its own setting. */
+        if (prefs.muteSound()) body.put("sndMode", "none");
         body.put("sound", prefs.cardSound());
         if (imageBase64 != null && !imageBase64.isEmpty()) body.put("image", imageBase64);
         String payload = body.toString();

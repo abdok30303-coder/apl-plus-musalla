@@ -2993,6 +2993,12 @@ window.APL_LANG_AR_EXTRA = {
     "Phones paired": "الموبايلات المقترنة",
     "Unpair every phone": "إلغاء كل الموبايلات المقترنة",
     "Last Game Mode error": "آخر خطأ في وضع الألعاب",
+    "Samsung screen: last attempt": "شاشة سامسونج: آخر محاولة",
+    "Samsung's main screen did not open: {why}": "شاشة سامسونج الرئيسية ماتفتحتش: {why}",
+    "none yet": "مفيش لسه",
+    "opened via {route}": "اتفتحت عن طريق {route}",
+    "did not open: {why}": "ماتفتحتش: {why}",
+    "Which route opened Samsung's own screen, and why none did when it failed.": "أنهي طريق فتح شاشة سامسونج، وليه مفيش طريق نجح لما تفشل.",
     "Shown only when switching the input failed to apply Game Mode.": "بيظهر بس لما تبديل المدخل مايفعّلش وضع الألعاب.",
     "Gap is on - notification merging does not apply": "الفاصل شغال — دمج الإشعارات مش بيتطبق",
     "Not applied": "مش بيتطبق",
@@ -7049,6 +7055,12 @@ window.APL_LANG_FR = {
     "• Alert engine: running (pid {p})": "• Moteur d'alerte : en marche (pid {p})",
     "Started by hand": "Démarré à la main",
     "Last Game Mode error": "Dernière erreur du mode Jeu",
+    "Samsung screen: last attempt": "Écran Samsung : dernière tentative",
+    "Samsung's main screen did not open: {why}": "L'écran principal de Samsung ne s'est pas ouvert : {why}",
+    "none yet": "rien pour l'instant",
+    "opened via {route}": "ouvert via {route}",
+    "did not open: {why}": "ne s'est pas ouvert : {why}",
+    "Which route opened Samsung's own screen, and why none did when it failed.": "Quelle route a ouvert l'écran Samsung, et pourquoi aucune ne l'a fait en cas d'échec.",
     "Shown only when switching the input failed to apply Game Mode.": "Affiché seulement quand le changement d'entrée n'a pas appliqué le mode Jeu.",
     "Alert: {k}": "Alerte : {k}",
     "(unknown)": "(inconnu)",
@@ -22023,6 +22035,47 @@ window.APL_KEYS = {
         "org.tizen.browser"                 // Samsung Internet
     ];
     var OVERSCAN = "org.apps2samsung.overscan";
+    /* v8.9.342 (his request, 26 Dec): a tile in the row that opens Samsung's own main screen. The TV
+       belongs to this launcher, so the route has to work while THIS app is the default one - that is
+       the point of it: a way out of the launcher that does not need the TV's own menu. */
+    var SAMSUNG_TILE = "apl.samsunghome";
+    var SAMSUNG_HOME = "org.tizen.samsungmenu";       /* Samsung's own main screen on Tizen TVs */
+    var SAMSUNG_HOME_ALT = "org.tizen.samsung.applauncher";
+    var samsungStatus = { ok: null, route: "", why: "", at: 0 };
+    function lastSamsungStatus() { return { ok: samsungStatus.ok, route: samsungStatus.route, why: samsungStatus.why, at: samsungStatus.at }; }
+    function samsungNote(ok, route, why) {
+        samsungStatus = { ok: !!ok, route: String(route || ""), why: String(why || ""), at: Date.now() };
+        try { global.localStorage.setItem("apl.samsungHome", JSON.stringify(samsungStatus)); } catch (eS) {}
+    }
+    /* Three routes, tried in order, each only when the one before it failed:
+         1. the app itself, through the Tizen application manager (works whether or not this launcher
+            is the default - it launches a different app);
+         2. the same app through the root app_launcher, for a firmware where the manager refuses it;
+         3. the alternative Samsung menu id, for a firmware that names it differently.
+       Whichever answers first wins, and the outcome is written down for Settings either way. */
+    function openSamsungHome() {
+        var routes = [
+            { name: "tizen-launch", run: function () { return launchApp(SAMSUNG_HOME); } },
+            { name: "root-app_launcher", run: function () {
+                return global.APL.sys.exec("app_launcher -s " + SAMSUNG_HOME + " 2>&1").then(function (r) {
+                    var out = String((r && r.output) || "");
+                    if (!/launch|already/i.test(out)) throw new Error(out.slice(0, 120) || "no answer from app_launcher");
+                });
+            } },
+            { name: "alt-id", run: function () { return launchApp(SAMSUNG_HOME_ALT); } }
+        ];
+        var why = [];
+        function attempt(i) {
+            if (i >= routes.length) {
+                var reason = why.join(" · ").slice(0, 200);
+                samsungNote(false, "", reason);
+                return Promise.reject(new Error(global.APL.t("Samsung's main screen did not open: {why}", { why: reason })));
+            }
+            return routes[i].run().then(function () { samsungNote(true, routes[i].name, ""); return routes[i].name; },
+                function (e) { why.push(routes[i].name + ": " + String((e && (e.message || e)) || "failed").slice(0, 60)); return attempt(i + 1); });
+        }
+        return attempt(0);
+    }
     /* The PC preview and the online demo: a dock anyone could have (TizenTube, then these), not the
        favourites of the screen this launcher was made on. */
     var DEMO_FAVORITES = ["RLG7q8qF4a.dummy", "demo.netflix", "demo.prime", "demo.disney", "demo.appletv"];
@@ -22381,6 +22434,10 @@ window.APL_KEYS = {
         // preview only. Showing them here made the launcher look populated when the
         // enumeration had in fact failed.
         if (!apps.length) return [];
+        /* v8.9.342: the way out of the launcher sits first in the row, built like every other tile so
+           focus, size and navigation are the same code path. It goes on the live list only - the saved
+           list is kept exactly as it was read, and this tile is not an installed app anyway. */
+        apps.unshift(decorate({ id: SAMSUNG_TILE, name: "Samsung", icon: null, tile: "images/apps/samsung-home-tile.png" }));
         // Overscan takes the place of Samsung Internet
         overscanInstalled = apps.some(function (a) { return a.id === OVERSCAN; });
         if (overscanInstalled) apps = apps.filter(function (a) { return !/^org\.tizen\.browser/.test(a.id); });
@@ -22470,6 +22527,9 @@ window.APL_KEYS = {
     }
 
     function launchApp(id) {
+        /* v8.9.342: the Samsung tile is not an installed app - it is the way back to the TV's own
+           screen, so it takes the route chain instead of a plain launch. */
+        if (id === SAMSUNG_TILE) return openSamsungHome();
         return new Promise(function (resolve, reject) {
             if (!hasTizen() || typeof global.tizen.application.launch !== "function") {
                 reject(new Error(global.APL.t("PC preview: launch unavailable ({id})", { id: id })));
@@ -22690,6 +22750,7 @@ window.APL_KEYS = {
     global.APL.webApps = webApps;
     global.APL.openUrl = openUrl;
     global.APL.launchApp = launchApp;
+    global.APL.lastSamsungStatus = lastSamsungStatus;   /* v8.9.342: which route opened it, or why none did */
     global.APL.launchDeepLink = launchDeepLink;
     global.APL.launchTizenTube = launchTizenTube;
     global.APL.openYouTube = openYouTube;
@@ -37177,6 +37238,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.342:  أيقونة سامسونج في أول صف التطبيقات بتفتح شاشة سامسونج الرئيسية بثلاث مسارات بالترتيب (تطبيق سامسونج، ثم app_launcher عبر الروت، ثم المعرّف البديل) — بتشتغل واللانشر هو الافتراضي، ولو كلها فشلت الشاشة بتقول ليه؛ وكمان إصلاح التلوين (الكلاس بيتضاف لما المدخل يفتح مش العكس)، وكل فشل في وضع الألعاب بقى بيتسجل بالمدخل الحقيقي وبيفضل بعد إعادة التحميل، ومفتاح إشعارات الكاميرا بيعرض قيمته الفعلية فأول ضغطة بتقفل، وصوت القناة بيطيع أمر الموبايل لو بعته ويسجّل مين طلبه.",
                 "✔ 8.9.341:  HDMI: لما تبديل المدخل ينجح، لون اللانشر (.sky و.bgblur) بيتشال فورًا بدل ما يستنى حدث visibilitychange — ده كان سبب الصفرة فوق HDMI؛ ومسار الروت الاحتياطي بقى بينتظر ٩٠ ثانية زي باقي المسارات؛ وفشل وضع الألعاب التلقائي بقى بيتسجل وبيظهر في صف «آخر خطأ في وضع الألعاب» بدل ما يختفي.",
                 "✔ 8.9.339:  إشعارات الموبايل: صورة الموبايل بقت بدقة الكاميرا الأصلية (شيلنا سقف ١٩٢٠)، والجسر بيقرأ مقاس الصورة من الـJPEG ويكتبه في السجل — عشان «الصورة صغيرة» تبقى رقم مش إحساس.",
                 "✔ 8.9.338:  إشعارات الموبايل: صوت قناة الإشعارات بيتلغى بثلاث طرق (ملف WAV فاضي، أو شيل المفاتيح 57/58، أو 57=0) تختارها من الإعدادات، وسقف الصورة بقى ١.٥ ميجا بدل ٤٠٠ ك.ب، وكل طلب جاي من الشبكة بيتسجل (العنوان والمسار والرد)، وGET / و/ping بيرجعوا 200.",
@@ -37428,6 +37490,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.342:  a Samsung tile first in the apps row opens Samsung's own main screen through three routes in order (the Samsung app, then app_launcher as root, then the alternative id) - it works while this launcher is the default, and if every route fails the screen says why; also the tint fix (the class goes on when an input opens, not off), every Game Mode failure recorded with the real input and kept across a reload, the camera switch showing its real value so the first press turns it off, and the channel tone obeying the phone's own command when it sends one and saying who asked.",
                 "✔ 8.9.341:  HDMI: when an input switch succeeds, the launcher's own tint (.sky and .bgblur) is removed at once instead of waiting for visibilitychange - that was the yellow tint over HDMI; the root fallback route now waits 90 s like every other route; and an automatic Game Mode failure is written down and shown in a \"last Game Mode error\" row instead of vanishing.",
                 "✔ 8.9.339:  phone notifications: the picture is sent at the camera's own resolution (the 1920 cap is gone) and the bridge reads the pixel size from the JPEG itself and writes it in the log - so \"the picture is small\" is a number, not an impression.",
                 "✔ 8.9.338:  phone notifications: the channel's tone is silenced in three ways (a WAV with no samples, keys 57/58 left out, or 57=0) chosen in the settings; the picture cap is 1.5 MB instead of 400 KB; every request that arrives from the network is written down (address, path, answer); and GET / and /ping answer 200.",

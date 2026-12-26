@@ -228,6 +228,24 @@ function signed(token, body, ts, nonce) {
     await new Promise(r => setTimeout(r, 200));
     check("and a phone that asks for no sound still gets none", /EZ_SNDMODE=wav/.test(posted[0] || ""), posted[0] || "");
 
+    /* v8.9.342: the phone's own switch sends an explicit command, and the TV obeys it for that card */
+    posted.length = 0;
+    var bodyM = JSON.stringify({ camera: "door", text: "motion", sndMode: "none" });
+    var rM = await post("/notify", bodyM, signed(token, bodyM));
+    await new Promise(r => setTimeout(r, 250));
+    check("the phone's command reaches the card", /EZ_SNDMODE=none/.test(posted[0] || ""), posted[0] || "");
+    check("and the answer tells the phone it was taken", /"asked":"none"/.test(rM.body), rM.body);
+    var recM = (api.ezStatus().recent || []).slice(-1)[0] || {};
+    check("and the receive log keeps what the phone asked for", recM.asked === "none", JSON.stringify(recM));
+    check("and the log says the card was silenced on the phone's order", /asked by phone/.test(JSON.stringify(api.ezStatus().last || {})), JSON.stringify(api.ezStatus().last));
+    /* no command at all: the settings decide, as before */
+    posted.length = 0;
+    var bodyN = JSON.stringify({ camera: "door", text: "motion" });
+    var rN = await post("/notify", bodyN, signed(token, bodyN));
+    await new Promise(r => setTimeout(r, 250));
+    check("with no command the settings decide", /EZ_SNDMODE=wav/.test(posted[0] || ""), posted[0] || "");
+    check("and nothing is claimed to have been asked", /"asked":""/.test(rN.body), rN.body);
+
     var asked1 = await post("/pair-request", "");
     check("the phone can ask the screen to show its numbers", asked1.status === 200, asked1.status);
     var askedFile = "";

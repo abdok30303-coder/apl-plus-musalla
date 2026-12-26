@@ -199,6 +199,19 @@ public class MainActivity extends Activity {
         sens.setText("Sensitivity: " + new String[]{"high", "medium", "low"}[prefs.motionLevel()]);
         root.addView(sens);
 
+        /* v1.8.1 (his request, 26 Dec): mute the notification sound from the phone. On, it sends an explicit
+           mute command with every notification and the TV writes down that it obeyed; off, it sends nothing
+           about sound and the TV follows its own setting. */
+        final Button mute = button("", null);
+        mute.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                prefs.setMuteSound(!prefs.muteSound());
+                mute.setText("Notification sound: " + (prefs.muteSound() ? "muted" : "the TV decides"));
+            }
+        });
+        mute.setText("Notification sound: " + (prefs.muteSound() ? "muted" : "the TV decides"));
+        root.addView(mute);
+
         root.addView(sectionLabel("Cameras"));
         camsBox = new LinearLayout(this);
         camsBox.setOrientation(LinearLayout.VERTICAL);

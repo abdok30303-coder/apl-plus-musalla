@@ -1259,7 +1259,7 @@ function ezJpegSize(buf) {
     } catch (e) { return "?"; }
 }
 
-function ezPost(title, message, iconPath, hide, done, sound) {
+function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
        reads it (his 8.9.302 report: the card had no picture). */
@@ -1281,7 +1281,12 @@ function ezPost(title, message, iconPath, hide, done, sound) {
        the settings' sndMode: "wav" sends key 57 as the path of a WAV with no samples, "none" leaves 57 and
        58 out of the payload entirely, "flag0" is the old key 57 = 0. Nothing changes the TV's own audio
        settings: that needs his permission first. */
+    /* v8.9.342: the phone may send an explicit command with a notification (its own mute switch). That
+       command is obeyed for that card and written down as coming from the phone; with no command the
+       settings' own choice is used, exactly as before. */
+    var askedBy = "settings";
     var sndMode = (ezCfg && /^(wav|none|flag0)$/.test(String(ezCfg.sndMode))) ? String(ezCfg.sndMode) : "wav";
+    if (phoneMode && /^(wav|none|flag0)$/.test(String(phoneMode))) { sndMode = String(phoneMode); askedBy = "phone"; }
     var silentWav = "";
     if (sndMode === "wav") {
         silentWav = ezSilentWav();
@@ -1303,7 +1308,7 @@ function ezPost(title, message, iconPath, hide, done, sound) {
             done(false, out, out);
             return;
         }
-        ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ")");
+        ezNote(true, "posted " + m[1] + " · notification forced silent (57=" + (sndMode === "wav" ? "silent wav" : sndMode === "none" ? "left out" : "0") + ", asked by " + askedBy + ")");
         done(true, m[1], out);
     });
 }
@@ -1639,11 +1644,14 @@ function ezHandleInner(req, res) {
             img: imgBytes || 0, imgMode: imgMode || "", imgKind: imgKind, imgUrl: imgUrl ? "yes" : "",
             imgFetch: "", imgWhy: icon ? "stored" : (imgKind === "none" ? "none" : "sent but dropped"),
             sound: (msg && msg.sound === true) ? "on" : "off",
+            /* v8.9.342: what the phone's own switch asked for, so the screen can show the command arrived */
+            asked: /^(wav|none|flag0)$/.test(String((msg && msg.sndMode) || "")) ? String(msg.sndMode) : "",
             result: "waiting", id: "", card: "", why: ""
         };
         ezRecent.push(recR);
         if (ezRecent.length > 8) ezRecent = ezRecent.slice(-8);
-        ezReply(res, 200, { ok: true, accepted: true, sound: (msg && msg.sound === true) ? "on" : "off",
+        if (recR.asked) ezNote(true, "phone asked for sound mode \"" + recR.asked + "\" - obeyed");
+        ezReply(res, 200, { ok: true, accepted: true, sound: (msg && msg.sound === true) ? "on" : "off", asked: recR.asked,
                             image: (icon ? "ok, " + imgBytes + " bytes, mode=" + imgMode : "none"),
                             got: { camera: recR.camera, textLen: recR.textLen, image: recR.img, imageWhy: recR.imgWhy } });
         function postNow(iconPath, bytes, whyNote) {
@@ -1665,7 +1673,7 @@ function ezHandleInner(req, res) {
                     if (!ok) recR.why = "not posted";
                     else if (gv2("EZ_TITLE_LEN") === "0" && gv2("EZ_MSG_LEN") === "0") recR.why = "the words never reached the card";
                 } catch (eR) {}
-            }, msg && msg.sound === true);
+            }, msg && msg.sound === true, recR.asked);
             if (iconPath) ezImgCleanup(cfg2.hide);
         }
         if (imgKind === "url") {
