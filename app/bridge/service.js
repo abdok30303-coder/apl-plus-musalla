@@ -15,6 +15,7 @@
 var http = require("http");
 var os = require("os");
 var fs = require("fs");
+var notificationLayoutProbe = require("./notification-layout-probe");
 
 var PORT_NAME = "APL_BRIDGE";
 var PORT_NAME_PLAIN = "APL_BRIDGE_PLAIN";
@@ -1087,6 +1088,7 @@ var EZ_CFG = "/opt/usr/home/owner/APL/ezviz.json";
 var EZ_TOKENS = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-tokens.json";
 var EZ_TOKENS_OLD = "/opt/usr/apps/APLMusalla/data/ezviz-tokens.json";
 var EZ_IMG = "/tmp/apl-ez-cam.jpg";
+var EZ_LAYOUT_PROBE_IMG = "/tmp/apl-ez-layout-probe.jpg";
 var EZ_SILENT = "/tmp/apl-ez-silent.wav";   // 44-byte WAV header and no samples: a sound file that is silence          // the phone's picture, always a JPEG
 var EZ_PAIR_REQ = "/opt/usr/home/owner/apps_rw/APLMusalla/ezviz-pair-request";
 var EZ_PAIR_REQ_OLD = "/opt/usr/home/owner/APL/ezviz-pair-request";
@@ -1104,6 +1106,7 @@ var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0, ez
 var ezPairFails = {}, ezPairWrongN = 0, ezPairWrongCode = "";
 var ezLastResult = { at: 0, ok: false, note: "" };
 var ezCount = 0;
+var ezLayoutProbeDone = false;   /* v8.9.358: one photo cycles through notification key 1 = 0/1/2 */
 var ezGapDrops = 0;      /* v8.9.334: motions dropped inside the gap, not merged */
 var ezImgStamp = 0;      /* v8.9.335: which write the cleanup timer belongs to */
 var IMG_KEEP_EXTRA_MS = Number((typeof global !== "undefined" && global && global.APL_EZ_IMG_EXTRA_MS) || 0) || 3000;
@@ -1113,7 +1116,7 @@ var IMG_KEEP_EXTRA_MS = Number((typeof global !== "undefined" && global && globa
 /* v8.9.335: a card script killed before its own cleanup leaves its files behind. They are swept
    here, on the tick, and only when they are old enough that no card can be using them. */
 var EZ_TMP = ["/tmp/apl-ez-noti.raw", "/tmp/apl-ez-noti.gv", "/tmp/apl-ez-noti.out", "/tmp/apl-ez-noti.vout",
-              "/tmp/apl-ez-noti.try", "/tmp/apl-ez-post.sh", "/tmp/apl-ez-noti.sres"];
+              "/tmp/apl-ez-noti.try", "/tmp/apl-ez-post.sh", "/tmp/apl-ez-noti.sres", EZ_LAYOUT_PROBE_IMG];
 function ezSweepTmp() {
     var now = Date.now();
     for (var i = 0; i < EZ_TMP.length; i++) {
@@ -1358,7 +1361,7 @@ function pictureCopyLine(imode, copyPath, base, statOf, iconMissing) {
 }
 /* #picture-copy-end */
 
-function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
+function ezPost(title, message, iconPath, hide, done, sound, phoneMode, notificationType) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
        reads it (his 8.9.302 report: the card had no picture). */
@@ -1367,6 +1370,7 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
        and draws an empty box - which is what an "empty" card looked like. Path is the default now;
        the other modes stay for a firmware that answers differently. */
     var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "path";
+    var layoutKey1 = /^(0|1|2)$/.test(String(notificationType)) ? String(notificationType) : "0";
     /* Silent unless the phone asked for a sound: the launcher's own toggle is not consulted for
        a card that came from the phone (his 25 Dec report: a tone he could not switch off). */
     /* off unless the phone asked; "silent" hands the service a file with no samples */
@@ -1395,7 +1399,7 @@ function ezPost(title, message, iconPath, hide, done, sound, phoneMode) {
     var env = "EZ_S=" + snd + " EZ_SNDMODE=" + sndMode + " EZ_VIB=0 " +
               "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +
-              " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_DIR=$r " +
+              " EZ_H=" + (parseInt(hide, 10) || 10) + " EZ_IMGMODE=" + imode + " EZ_K1=" + layoutKey1 + " EZ_DIR=$r " +
               (iconPath ? "EZ_I=" + Buffer.from(String(iconPath), "utf8").toString("base64") + " " : "");
     var cmd = "for r in " + roots.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
               env + "awk -f $s 2>&1; exit 0; done; echo EZ_NO_SCRIPT";
@@ -1829,24 +1833,69 @@ function ezHandleInner(req, res) {
         function postNow(iconPath, bytes, whyNote) {
             recR.img = bytes || 0;
             recR.imgWhy = whyNote || "none";
-            ezPost(camera, text + extra, iconPath, cfg2.hide, function (ok, id, out) {
-                if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
+            function postSingle() {
+                ezPost(camera, text + extra, iconPath, cfg2.hide, function (ok, id, out) {
+                    if (ok) { ezLast = now; ezSuppressed = 0; ezCount++; }
+                    try {
+                        var o = String(out || "");
+                        function gv2(k) { var m2 = new RegExp("^" + k + "=([^\\n]*)$", "m").exec(o); return m2 ? m2[1].trim() : ""; }
+                        recR.result = ok ? "posted" : "not posted";
+                        recR.id = String(id || gv2("EZ_ID") || "");
+                        recR.card = "title=" + (gv2("EZ_TITLE_LEN") || "?") + " msg=" + (gv2("EZ_MSG_LEN") || "?") +
+                                    " v=" + (gv2("EZ_V") || "?") + " icon=" + (gv2("EZ_ICON") ? "yes" : "no");
+                        var tr = /^EZ_TRY=(.*)$/m.exec(o);
+                        if (tr) recR.try1 = tr[1].trim().slice(0, 90);
+                        if (!ok) recR.why = "not posted";
+                        else if (gv2("EZ_TITLE_LEN") === "0" && gv2("EZ_MSG_LEN") === "0") recR.why = "the words never reached the card";
+                    } catch (eR) {}
+                }, msg && msg.sound === true, recR.asked);
+                if (iconPath) ezImgCleanup(cfg2.hide);
+            }
+            if (iconPath && !ezLayoutProbeDone) {
                 try {
-                    var o = String(out || "");
-                    function gv2(k) { var m2 = new RegExp("^" + k + "=([^\\n]*)$", "m").exec(o); return m2 ? m2[1].trim() : ""; }
-                    recR.result = ok ? "posted" : "not posted";
-                    recR.id = String(id || gv2("EZ_ID") || "");
-                    /* the card's own numbers: the title and text lengths the TV was handed, and the layout */
-                    recR.card = "title=" + (gv2("EZ_TITLE_LEN") || "?") + " msg=" + (gv2("EZ_MSG_LEN") || "?") +
-                                " v=" + (gv2("EZ_V") || "?") + " icon=" + (gv2("EZ_ICON") ? "yes" : "no");
-                    var tr = /^EZ_TRY=(.*)$/m.exec(o);
-                    if (tr) recR.try1 = tr[1].trim().slice(0, 90);
-                    /* the one answer that matters when the card came up blank: were there words at all */
-                    if (!ok) recR.why = "not posted";
-                    else if (gv2("EZ_TITLE_LEN") === "0" && gv2("EZ_MSG_LEN") === "0") recR.why = "the words never reached the card";
-                } catch (eR) {}
-            }, msg && msg.sound === true, recR.asked);
-            if (iconPath) ezImgCleanup(cfg2.hide);
+                    /* Preserve one exact camera image for all three notification types. It is copied
+                       byte-for-byte and kept private; the notification script makes its own readable
+                       per-card copy, as in the normal path. */
+                    fs.writeFileSync(EZ_LAYOUT_PROBE_IMG, fs.readFileSync(iconPath));
+                    try { fs.chmodSync(EZ_LAYOUT_PROBE_IMG, 384); } catch (eMode) {}
+                    if (!fs.statSync(EZ_LAYOUT_PROBE_IMG).size) throw new Error("empty probe image");
+                    ezLayoutProbeDone = true;
+                    ezNote(true, "one-photo layout probe started (key 1 = 0, 1, 2)");
+                    notificationLayoutProbe.run({
+                        title: camera,
+                        message: text + extra,
+                        iconPath: EZ_LAYOUT_PROBE_IMG,
+                        hide: cfg2.hide,
+                        delayMs: 12000,
+                        send: function (card, finishCard) {
+                            ezPost(card.title, card.message, card.iconPath, card.hide, function (ok, id, out) {
+                                ezNote(ok, "layout probe K1=" + card.layout + " " + (ok ? "posted id=" + String(id || "") : "failed"));
+                                finishCard(ok, id, out);
+                            }, msg && msg.sound === true, recR.asked, card.layout);
+                        },
+                        done: function (results) {
+                            var good = 0, summary = [];
+                            results.forEach(function (r) {
+                                if (r.ok) good++;
+                                summary.push("K1=" + r.layout + ":" + (r.ok ? "posted" : "failed") + (r.id ? "#" + r.id : ""));
+                            });
+                            recR.result = good === 3 ? "layout probe posted" : (good ? "layout probe partial" : "not posted");
+                            recR.id = results.map(function (r) { return r.id; }).filter(function (x) { return !!x; }).join(",");
+                            recR.card = summary.join(" · ");
+                            if (good) { ezLast = now; ezSuppressed = 0; ezCount++; }
+                            if (good !== 3) recR.why = "layout probe: " + summary.join("; ");
+                            ezNote(good === 3, "one-photo layout probe complete: " + summary.join(", "));
+                            try { fs.unlinkSync(EZ_LAYOUT_PROBE_IMG); } catch (eUnlink) {}
+                            ezImgCleanup(cfg2.hide);
+                        }
+                    });
+                    return;
+                } catch (eProbe) {
+                    try { fs.unlinkSync(EZ_LAYOUT_PROBE_IMG); } catch (eUnlink2) {}
+                    ezNote(false, "layout probe could not start; sending the normal card: " + String(eProbe && eProbe.message || eProbe));
+                }
+            }
+            postSingle();
         }
         if (imgKind === "url") {
             /* answer the phone first, then fetch and draw: a link that takes seconds must not hold the reply */

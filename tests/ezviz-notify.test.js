@@ -96,6 +96,19 @@ check("the viewer's exit code is reported", field(out1, "EZ_VIEWER_RC") === "0",
 check("the label used is printed", field(out1, "EZ_SMACK") === "User::Home", field(out1, "EZ_SMACK"));
 
 const gv = fs.readFileSync(path.join(d1, "gv.txt"), "utf8");
+check("the default notification layout key 1 stays 0", /\{1: <0>, 2: <1>/.test(gv), gv.slice(0, 80));
+[0, 1, 2].forEach(function (layout) {
+    const dx = sandbox("(" + (5000 + layout) + ",)");
+    const ox = run(dx, { EZ_T: enc(TITLE), EZ_M: enc(MSG), EZ_H: "10", EZ_K1: String(layout) });
+    const gx = fs.readFileSync(path.join(dx, "gv.txt"), "utf8");
+    check("the probe sends notification layout key 1=" + layout,
+        new RegExp("\\{1: <" + layout + ">, 2: <1>").test(gx) && field(ox, "EZ_K1") === String(layout),
+        gx.slice(0, 80) + " / " + field(ox, "EZ_K1"));
+});
+const invalidK1 = sandbox("(5999,)");
+const outInvalidK1 = run(invalidK1, { EZ_T: enc(TITLE), EZ_M: enc(MSG), EZ_K1: "9" });
+check("an unsupported layout key 1 falls back to the normal value 0",
+    /\{1: <0>, 2: <1>/.test(fs.readFileSync(path.join(invalidK1, "gv.txt"), "utf8")) && field(outInvalidK1, "EZ_K1") === "0");
 check("package and app id are ours", /6: <'APLMusalla'>/.test(gv) && /7: <'APLMusalla\.Home'>/.test(gv), gv.slice(0, 120));
 check("hide timeout follows the setting", /63: <10>/.test(gv), gv);
 const textB64 = /30: <'([^']*)'>/.exec(gv)[1];

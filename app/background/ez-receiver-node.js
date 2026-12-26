@@ -60,6 +60,7 @@ var block = (rcA >= 0 && rcB > rcA ? SRC.slice(rcA, rcB) + "\n" : "") + SRC.slic
 
 var ctx = {
     require: require, fs: fs, crypto: crypto, http: http, Buffer: Buffer, JSON: JSON, Date: Date,
+    notificationLayoutProbe: require("../bridge/notification-layout-probe"),
     setInterval: setInterval, clearInterval: clearInterval, setTimeout: setTimeout, console: console,
     errorLog: [],
     noteBridgeError: function () { },

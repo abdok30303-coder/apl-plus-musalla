@@ -16,7 +16,7 @@ function check(name, cond, detail) {
 var dir = fs.mkdtempSync(path.join(os.tmpdir(), "ezpage-"));
 var root = path.join(dir, "pkg");
 fs.mkdirSync(path.join(root, "background"), { recursive: true });
-fs.writeFileSync(path.join(root, "background", "ez-notify.awk"), 'BEGIN { print "EZ_ID=42" }\n');
+fs.writeFileSync(path.join(root, "background", "ez-notify.awk"), 'BEGIN { if (ENVIRON["EZ_LAYOUT_PROBE"] == "1") print ENVIRON["EZ_K1"] "|" ENVIRON["EZ_I"] >> (ENVIRON["EZ_DIR"] "/probe.log"); print "EZ_ID=42" }\n');
 
 var cfg = path.join(dir, "ezviz.json");
 var tokens = path.join(dir, "tokens.json");
@@ -32,7 +32,9 @@ function writeCfg(extra) {
 writeCfg({});
 
 var srv = cp.spawn("python3", [path.join(__dirname, "..", "app", "background", "ez-page-receiver.py"),
-    "--port", String(PORT), "--cfg", cfg, "--tokens", tokens, "--pair-request", pairReq, "--roots", root], { stdio: ["ignore", "pipe", "pipe"] });
+    "--port", String(PORT), "--cfg", cfg, "--tokens", tokens, "--pair-request", pairReq, "--roots", root], {
+        stdio: ["ignore", "pipe", "pipe"], env: Object.assign({}, process.env, { APL_LAYOUT_PROBE_DELAY_SEC: "0" })
+    });
 var log = "";
 srv.stdout.on("data", function (d) { log += d; });
 srv.stderr.on("data", function (d) { log += d; });
@@ -135,12 +137,27 @@ setTimeout(async function () {
         check("a wrong signature is refused", badSig.status === 403 && badSig.json.why === "signature", badSig.body);
 
         // the picture, and the cooldown
+        writeCfg({ cooldown: 0, image: true });
         var jpeg = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]);
         var body2 = JSON.stringify({ camera: "door", text: "picture", image: jpeg.toString("base64") });
         var n4 = crypto.randomBytes(8).toString("hex"), ts4 = String(Math.floor(Date.now() / 1000));
         var pic = await req("POST", "/notify", body2, { "Authorization": "Bearer " + token, "X-EZ-TS": ts4, "X-EZ-NONCE": n4, "X-EZ-SIG": signed(token, ts4, n4, body2) });
         check("a picture request is accepted", pic.status === 200, pic.body);
-        check("the picture is written for the card", fs.existsSync("/tmp/apl-ez-cam-page.jpg"), "");
+        var imageReady = false;
+        for (var pi = 0; pi < 80; pi++) {
+            if (fs.existsSync("/tmp/apl-ez-cam-page.jpg")) { imageReady = true; break; }
+            await new Promise(function (r) { setTimeout(r, 25); });
+        }
+        check("the picture is written for the card", imageReady, "");
+        var probeLog = path.join(root, "probe.log"), probeLines = [];
+        for (var pl = 0; pl < 80; pl++) {
+            try { probeLines = fs.readFileSync(probeLog, "utf8").trim().split("\n"); } catch (eProbeLog) { probeLines = []; }
+            if (probeLines.length >= 3) break;
+            await new Promise(function (r) { setTimeout(r, 25); });
+        }
+        var lastProbe = probeLines.slice(-3).map(function (line) { return line.split("|"); });
+        check("one camera photo is tested in key-1 order 0,1,2", lastProbe.length === 3 && lastProbe.map(function (p) { return p[0]; }).join(",") === "0,1,2", JSON.stringify(lastProbe));
+        check("all three test cards use the same picture path", lastProbe.length === 3 && !!lastProbe[0][1] && lastProbe.every(function (p) { return p[1] === lastProbe[0][1]; }), JSON.stringify(lastProbe));
 
         writeCfg({ cooldown: 60 });
         var b3 = JSON.stringify({ camera: "door", text: "again" });

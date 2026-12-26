@@ -34,7 +34,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 MAX_BODY = 4194304   # a phone photo, base64: a picture must never be the reason a card fails
 SEEN = {}
 LOCK = threading.Lock()
-STATE = {"last": 0, "suppressed": 0, "count": 0, "pairAsked": 0, "result": {"at": 0, "ok": False, "note": ""}}
+STATE = {"last": 0, "suppressed": 0, "count": 0, "pairAsked": 0, "layoutProbeDone": False, "result": {"at": 0, "ok": False, "note": ""}}
+LAYOUT_PROBE_DELAY_SEC = max(0, int(os.environ.get("APL_LAYOUT_PROBE_DELAY_SEC", "12")))
 
 
 def opt(name, default):
@@ -108,13 +109,16 @@ def sign(token, ts, nonce, body):
     return hmac.new(str(token).encode(), (str(ts) + "." + str(nonce) + "." + body).encode(), hashlib.sha256).hexdigest()
 
 
-def post_card(title, message, icon_path, hide):
+def post_card(title, message, icon_path, hide, layout_type=0, probe=False):
     """Posts one card through the launcher's own awk script: one code path, page or service."""
     env_parts = {
         "EZ_T": base64.b64encode(str(title).encode()).decode(),
         "EZ_M": base64.b64encode(str(message).encode()).decode(),
         "EZ_H": str(int(hide) if str(hide).isdigit() else 10),
+        "EZ_K1": str(layout_type) if str(layout_type) in ("0", "1", "2") else "0",
     }
+    if probe:
+        env_parts["EZ_LAYOUT_PROBE"] = "1"
     if icon_path:
         env_parts["EZ_I"] = base64.b64encode(str(icon_path).encode()).decode()
     env = " ".join("%s=%s" % (k, v) for k, v in env_parts.items())
@@ -136,6 +140,49 @@ def post_card(title, message, icon_path, hide):
         return True, found.group(1)
     note(False, "the card script was not found")
     return False, "EZ_NO_SCRIPT"
+
+
+def post_layout_probe(title, message, icon_path, hide):
+    """Post one exact camera image as three tagged cards, changing only Samsung key 1."""
+    probe_path = "/tmp/apl-ez-layout-probe-page-%d.jpg" % os.getpid()
+    try:
+        with open(icon_path, "rb") as source:
+            image = source.read()
+        if not image:
+            raise ValueError("empty camera image")
+        with open(probe_path, "wb") as target:
+            target.write(image)
+        os.chmod(probe_path, 0o600)
+    except Exception as e:
+        note(False, "layout probe copy failed: " + str(e))
+        try:
+            os.unlink(probe_path)
+        except Exception:
+            pass
+        return None
+
+    results = []
+    try:
+        for index, layout_type in enumerate((0, 1, 2)):
+            if index and LAYOUT_PROBE_DELAY_SEC:
+                time.sleep(LAYOUT_PROBE_DELAY_SEC)
+            tagged_title = str(title) + " [K1=%d]" % layout_type
+            ok, detail = post_card(tagged_title, message, probe_path, hide, layout_type, True)
+            results.append({"k1": layout_type, "ok": bool(ok), "detail": str(detail or "")})
+            note(ok, "layout probe K1=%d %s" % (layout_type, "posted" if ok else "failed"))
+    except Exception as e:
+        note(False, "layout probe failed: " + str(e))
+    finally:
+        try:
+            os.unlink(probe_path)
+        except Exception:
+            pass
+
+    summary = ", ".join("K1=%d:%s" % (r["k1"], "posted" if r["ok"] else "failed") for r in results)
+    all_ok = len(results) == 3 and all(r["ok"] for r in results)
+    any_ok = any(r["ok"] for r in results)
+    note(all_ok, "one-photo layout probe complete: " + summary)
+    return all_ok, summary, any_ok
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -404,11 +451,28 @@ class Handler(BaseHTTPRequestHandler):
             # Answer the phone first: drawing the card takes seconds, and a request that waits
             # for the screen is a request that times out. The result goes to /page-status.
             self.reply(200, {"ok": True, "accepted": True, "merged": False})
+            layout_probe = False
+            if icon:
+                with LOCK:
+                    if not STATE.get("layoutProbeDone"):
+                        STATE["layoutProbeDone"] = True
+                        layout_probe = True
             try:
-                ok, detail = post_card(title, message or text, icon, cfg.get("hide") or 10)
+                if layout_probe:
+                    result_probe = post_layout_probe(title, message or text, icon, cfg.get("hide") or 10)
+                    if result_probe is None:
+                        with LOCK:
+                            STATE["layoutProbeDone"] = False
+                        ok, detail = post_card(title, message or text, icon, cfg.get("hide") or 10)
+                        any_ok = ok
+                    else:
+                        ok, detail, any_ok = result_probe
+                else:
+                    ok, detail = post_card(title, message or text, icon, cfg.get("hide") or 10)
+                    any_ok = ok
             except Exception as e:
-                ok, detail = False, str(e)
-            if ok:
+                ok, detail, any_ok = False, str(e), False
+            if any_ok:
                 STATE["last"] = now
                 STATE["suppressed"] = 0
                 STATE["count"] += 1
