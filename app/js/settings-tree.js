@@ -1665,9 +1665,10 @@
                                        (sys.bridge ? sys.bridge("GET", "/bridge-info", "", 8000).then(function (r) {
                                            var o = null;
                                            try { o = JSON.parse(String((r && (r.body || r.text)) || "{}")); } catch (e) { o = null; }
-                                           return (o && o.alertProbe) || [];
-                                       }, function () { return []; }) : Promise.resolve([]))]).then(function (both) {
-                            var st = both[0], soundsGood = !!both[1], route = both[2], probeLog = both[3] || [];
+                                           return { lines: (o && o.alertProbe) || [], path: (o && o.alertProbePath) || "" };
+                                       }, function () { return { lines: [], path: "" }; }) : Promise.resolve({ lines: [], path: "" }))]).then(function (both) {
+                            var st = both[0], soundsGood = !!both[1], route = both[2];
+                            var probeLog = (both[3] && both[3].lines) || [], probePath = (both[3] && both[3].path) || "";
                             var al = (APL.prayerAlert && APL.prayerAlert.alarmState) ? APL.prayerAlert.alarmState() : null;
                             if (al) al.route = route;
                             /* v8.9.136: the last alert in words, so the manager can see on the TV what was playing and what came back */
@@ -1694,6 +1695,7 @@
                                 var out = "";
                                 /* v8.9.319: the screen shows what the daemon wrote; it does not read the screen itself. */
                                 var pl = probeLog.length ? String(probeLog[probeLog.length - 1]) : "";
+                                if (!pl) out += APL.t("• Alert probe: no line from the daemon yet") + "\n";
                                 if (pl) {
                                     var t0 = "", rest = pl;
                                     var sp = pl.indexOf(" ");
@@ -1702,6 +1704,7 @@
                                         try { t0 = new Date(Number(pl.slice(0, sp)) * 1000).toTimeString().slice(0, 8); } catch (e) {}
                                     }
                                     out += APL.t("• Last alert probe (from the daemon) at {t}", { t: t0 }) + "\n  " + rest.slice(0, 200) + "\n";
+                                    if (probePath) out += "  " + APL.t("read from:") + " " + String(probePath) + "\n";
                                 }
                                 /* v8.9.318: what the alarm list itself said - "none", a number, or "this screen does
                                    not say" - and whether the count came back after a zero. */

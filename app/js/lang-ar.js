@@ -1817,4 +1817,6 @@ window.APL_LANG_AR_EXTRA = {
     "periods:": "مدة التكرار:",
     "last alarm added:": "آخر منبه اتضاف:",
     "• Last alert probe (from the daemon) at {t}": "• قياس آخر تنبيه (من الديمون) الساعة {t}",
+    "• Alert probe: no line from the daemon yet": "• قياس التنبيه: لسه مفيش سطر من الديمون",
+    "read from:": "اتقرا من:",
 };

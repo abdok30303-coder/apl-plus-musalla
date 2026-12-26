@@ -425,7 +425,9 @@
         a.forEach(function (e) {
             if (!e) return;
             if (typeof e === "string") { out.push({ id: e, at: 0, key: "" }); return; }
-            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
+            /* v8.9.320: an entry marked as a failed removal keeps that mark through the record, so the next
+               pass knows it was tried and refused rather than never tried at all. */
+            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), failed: !!e.failed });
         });
         return out;
     }
@@ -435,6 +437,10 @@
            kept opening the launcher at its prayer time while the app no longer knew what to remove. */
         var A = TZ("alarm"), n = 0, left = [], swept = 0, allGone = false;
         var list = alarmList();
+        /* v8.9.320: the picture of what the screen held BEFORE anything was removed. A before/after
+           comparison taken after the clear is a comparison of the clear with itself. */
+        var pre = alertsState(A, list);
+        var idsBefore = pre.known ? Object.keys(pre.ids) : [];
         if (A && typeof A.remove === "function") {
             list.forEach(function (e) {
                 try { A.remove(e.id); n++; } catch (e2) { left.push(e); }
@@ -470,8 +476,7 @@
            record nor an app-control mark, and that is exactly the one that pulls the launcher in front.
            The list getAll() returns belongs to this app's own store, so everything in it is ours to remove. */
         var mine0 = alarmList();
-        var st0 = alertsState(A, mine0), st1 = st0;
-        var idsBefore = st1.known ? Object.keys(st1.ids) : [];
+        var st0 = pre, st1 = pre;
         var cameBack = false;
         if (before && before.still === 0 && ((st0.known && idsBefore.length > 0) || !st0.known)) cameBack = true;
         if (st1.known && idsBefore.length) {
@@ -485,8 +490,19 @@
         var addedMeanwhile = idsAfter.filter(function (id) { return idsBefore.indexOf(id) === -1; });
         var unsure = !st1.known;
         var stillCount = idsAfter.length;
-        if (allGone && !(st1.known && stillCount > 0)) left = [];
-        else if (st1.known && stillCount > 0) left = alertsStillThere(A, alarmList());
+        /* v8.9.320: an id leaves the record only when the screen says it is gone. One that is still there
+           stays, marked as a failed removal, and the next pass tries it again - the attribution (which alarm
+           belongs to which prayer) is not thrown away because one attempt failed. */
+        if (st1.known) {
+            var mineIds = {};
+            mine0.forEach(function (e) { if (e && e.id) mineIds[String(e.id)] = e; });
+            left = idsAfter.map(function (id) {
+                var e = mineIds[id];
+                return { id: String(id), at: e ? (Number(e.at) || 0) : 0, key: e ? String(e.key || "") : "", failed: true };
+            });
+        } else if (allGone) {
+            left = [];   /* the screen cannot be asked: the old rule, removeAll() said it took them all */
+        }
         try {
             if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
             else global.localStorage.removeItem(ALARM_KEY);

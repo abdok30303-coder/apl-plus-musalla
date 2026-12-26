@@ -3010,6 +3010,8 @@ window.APL_LANG_AR_EXTRA = {
     "periods:": "مدة التكرار:",
     "last alarm added:": "آخر منبه اتضاف:",
     "• Last alert probe (from the daemon) at {t}": "• قياس آخر تنبيه (من الديمون) الساعة {t}",
+    "• Alert probe: no line from the daemon yet": "• قياس التنبيه: لسه مفيش سطر من الديمون",
+    "read from:": "اتقرا من:",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-ar.js"]=1;
@@ -6990,6 +6992,8 @@ window.APL_LANG_FR = {
     "periods:": "périodes :",
     "last alarm added:": "dernière alarme ajoutée :",
     "• Last alert probe (from the daemon) at {t}": "• Dernière sonde d'alerte (du démon) à {t}",
+    "• Alert probe: no line from the daemon yet": "• Sonde d'alerte : aucune ligne du démon pour l'instant",
+    "read from:": "lu depuis :",
 };
 
 ;(window.APL_BUNDLE_DONE=window.APL_BUNDLE_DONE||{})["js/lang-fr.js"]=1;
@@ -17483,7 +17487,9 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         a.forEach(function (e) {
             if (!e) return;
             if (typeof e === "string") { out.push({ id: e, at: 0, key: "" }); return; }
-            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || "") });
+            /* v8.9.320: an entry marked as a failed removal keeps that mark through the record, so the next
+               pass knows it was tried and refused rather than never tried at all. */
+            if (e.id) out.push({ id: String(e.id), at: Number(e.at) || 0, key: String(e.key || ""), failed: !!e.failed });
         });
         return out;
     }
@@ -17493,6 +17499,10 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
            kept opening the launcher at its prayer time while the app no longer knew what to remove. */
         var A = TZ("alarm"), n = 0, left = [], swept = 0, allGone = false;
         var list = alarmList();
+        /* v8.9.320: the picture of what the screen held BEFORE anything was removed. A before/after
+           comparison taken after the clear is a comparison of the clear with itself. */
+        var pre = alertsState(A, list);
+        var idsBefore = pre.known ? Object.keys(pre.ids) : [];
         if (A && typeof A.remove === "function") {
             list.forEach(function (e) {
                 try { A.remove(e.id); n++; } catch (e2) { left.push(e); }
@@ -17528,8 +17538,7 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
            record nor an app-control mark, and that is exactly the one that pulls the launcher in front.
            The list getAll() returns belongs to this app's own store, so everything in it is ours to remove. */
         var mine0 = alarmList();
-        var st0 = alertsState(A, mine0), st1 = st0;
-        var idsBefore = st1.known ? Object.keys(st1.ids) : [];
+        var st0 = pre, st1 = pre;
         var cameBack = false;
         if (before && before.still === 0 && ((st0.known && idsBefore.length > 0) || !st0.known)) cameBack = true;
         if (st1.known && idsBefore.length) {
@@ -17543,8 +17552,19 @@ window.APL_BG_DAEMON = "#!/bin/sh\n# ===========================================
         var addedMeanwhile = idsAfter.filter(function (id) { return idsBefore.indexOf(id) === -1; });
         var unsure = !st1.known;
         var stillCount = idsAfter.length;
-        if (allGone && !(st1.known && stillCount > 0)) left = [];
-        else if (st1.known && stillCount > 0) left = alertsStillThere(A, alarmList());
+        /* v8.9.320: an id leaves the record only when the screen says it is gone. One that is still there
+           stays, marked as a failed removal, and the next pass tries it again - the attribution (which alarm
+           belongs to which prayer) is not thrown away because one attempt failed. */
+        if (st1.known) {
+            var mineIds = {};
+            mine0.forEach(function (e) { if (e && e.id) mineIds[String(e.id)] = e; });
+            left = idsAfter.map(function (id) {
+                var e = mineIds[id];
+                return { id: String(id), at: e ? (Number(e.at) || 0) : 0, key: e ? String(e.key || "") : "", failed: true };
+            });
+        } else if (allGone) {
+            left = [];   /* the screen cannot be asked: the old rule, removeAll() said it took them all */
+        }
         try {
             if (left.length) global.localStorage.setItem(ALARM_KEY, JSON.stringify(left));
             else global.localStorage.removeItem(ALARM_KEY);
@@ -36988,6 +37008,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.320:  تنبيه الصلاة: مسار ملف القياس اتوحّد بين الديمون والجسر (نفس المكان مع بدائل مرتبة)، ومسح المنبهات بقى بيمشي على الـids اللي التطبيق كتبها وقت الإضافة صح.",
                 "✔ 8.9.319:  تنبيه الصلاة: قياس لحظة التنبيه بقى من الديمون والجسر بدل التطبيق (التطبيق هو اللي ممكن يكون موقوف وقت التنبيه)، وملف alert-probe.log بيتكتب في مساحة الديمون، والتنبيه مابقاش يطلّع اللانشر للمقدمة فيقطع HDMI.",
                 "✔ 8.9.318:  تنبيه الصلاة: «الشاشة بتقول مفيش منبهات» بقت مختلفة عن «الشاشة مش بتقول» — كان الاتنين بيتعاملوا زي بعض فالمسح بيعدّي وهو لسه فيه منبهات. والمسح بقى بيمشي على سجل الـids اللي التطبيق كتبها وقت الإضافة، والقياس بيقول كام منبه من بتوعنا لسه على الشاشة.",
                 "✔ 8.9.317:  تنبيه الصلاة: مابقاش يطلّع اللانشر للمقدمة فيقطع HDMI — بيتأكد إن منبهات النظام اتمسحت فعلًا بعد الحذف وبيشيل اللي فاضل، ومعاه قياس لحظة التنبيه بيقول مين كان في المقدمة ومين أطلق اللانشر.",
@@ -37222,6 +37243,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.320:  the prayer alert: the probe file path is one place for both the daemon and the bridge (with ordered fallbacks), and the alarm sweep follows the ids the app wrote down when it added each alarm.",
                 "✔ 8.9.319:  the prayer alert: the moment-of-alert probe now comes from the daemon and the bridge instead of the app (the app is the one that may be suspended at that moment), the alert-probe.log is written in the daemon's own folder, and the alert no longer brings the launcher to the front and cuts HDMI.",
                 "✔ 8.9.318:  the prayer alert: 'the screen says none' and 'the screen does not say' are now different answers - they used to be treated alike, so the sweep passed while alarms were still there. The sweep follows the ids this app wrote down when it added each alarm, and the probe says how many of ours are still on the screen.",
                 "✔ 8.9.317:  the prayer alert no longer brings the launcher to the front and cuts HDMI - it checks that the system alarms really went after removeAll and removes what is left, and a read-only probe at the moment of the alert says what was in front and who started the launcher.",

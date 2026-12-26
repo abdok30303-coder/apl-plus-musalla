@@ -145,6 +145,7 @@ var w4 = world({
 w4.ctx.clearAlarms();
 var kept = w4.ctx.alarmList();
 check("an alarm that could not be removed is kept in the record", kept.length === 1 && kept[0].id === "stuck", JSON.stringify(kept));
+check("and marked as a failed removal, with its prayer still known", kept[0].failed === true && kept[0].key === "maghrib", JSON.stringify(kept[0]));
 check("and the diagnosis says one is still there", (w4.diagNow().alarms || {}).still > 0, JSON.stringify(w4.diagNow()));
 
 /* 5. nothing left: no removal, no diagnosis, nothing written. */
@@ -211,6 +212,30 @@ w10b.ctx.clearAlarms();
 var d10b = w10b.diagNow().alarms || {};
 check("a survivor is counted as the same id before and after", d10b.survived === 1 && d10b.addedMeanwhile === 0, JSON.stringify(d10b));
 check("and it is kept in the record", w10b.ctx.alarmList().length === 1, JSON.stringify(w10b.ctx.alarmList()));
+
+/* 10c. v8.9.320: the "before" picture is taken before anything is removed. Here removeAll really works, so a
+   snapshot taken after it would show nothing and the comparison would be meaningless. */
+var w10c = world({
+    stored: JSON.stringify([{ id: "b1", at: 1, key: "dhuhr" }]),
+    alarms: [{ id: "b1", alert: true }, { id: "b2", alert: true }],
+    removeAllWorks: true
+});
+w10c.ctx.clearAlarms();
+var d10c = w10c.diagNow().alarms || {};
+check("the before count is the real one, taken before the clear", d10c.idsBefore === 2, JSON.stringify(d10c));
+check("and after it there is nothing left", d10c.idsAfter === 0 && d10c.still === 0, JSON.stringify(d10c));
+
+/* 10d. an id whose removal was refused stays in the record; the record is not emptied by the attempt. */
+var w10d = world({
+    stored: JSON.stringify([{ id: "keep1", at: 5, key: "asr" }, { id: "keep2", at: 6, key: "isha" }]),
+    alarms: [{ id: "keep1", alert: true }, { id: "keep2", alert: true }],
+    refuseRemove: true,
+    removeAllWorks: false
+});
+w10d.ctx.clearAlarms();
+var keptD = w10d.ctx.alarmList();
+check("two refused removals leave two ids in the record", keptD.length === 2, JSON.stringify(keptD));
+check("each still knows its prayer and is marked failed", keptD.every(function (e) { return e.failed === true && e.key; }), JSON.stringify(keptD));
 
 /* 11. v8.9.318: the id is written down when the alarm is added, so the sweep never has to guess what an
    alarm object looks like. */

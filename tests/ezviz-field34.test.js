@@ -26,23 +26,18 @@ var env = Object.assign({}, process.env, {
     EZ_T: b64("Camera"), EZ_M: b64("Motion detected"), EZ_I: b64(IMG),
     EZ_H: "10", EZ_IMGMODE: "inline", EZ_DIR: dir, EZ_S: "0", EZ_VIB: "0", EZ_NOW: "1766000000"
 });
-/* The script deletes its temp files when it finishes, so the card file is copied the moment it
-   appears. Nothing in the script is changed for the test: this is the shipped file, byte for
-   byte, and the copy only reads what it wrote. A copy older than the run that just finished is
-   a leftover from the run before, so each attempt is timed and retried when it is stale. */
-var gvPath = "/tmp/apl-ez-noti.gv", copyPath = path.join(dir, "card.gv");
+/* The script deletes its temp files when it finishes, so a small `rm` of our own sits in front of
+   the real one for this run and keeps the card file. Nothing in the script is changed: it is the
+   shipped file, byte for byte, and the shim only declines to delete one path. A copy taken by a
+   watcher was tried first and missed the window when the run was short, which made the test flaky. */
+var gvPath = "/tmp/apl-ez-noti.gv", binDir = path.join(dir, "bin");
+fs.mkdirSync(binDir, { recursive: true });
+fs.writeFileSync(path.join(binDir, "rm"), '#!/bin/sh\nkeep=""\nfor a in "$@"; do case "$a" in */apl-ez-noti.gv) ;; *) keep="$keep $a" ;; esac; done\n[ -n "$keep" ] && exec /bin/rm $keep\nexit 0\n', { mode: 0o755 });
 function captureCard(env2) {
     for (var attempt = 0; attempt < 3; attempt++) {
         try { fs.unlinkSync(gvPath); } catch (e0) {}
-        try { fs.unlinkSync(copyPath); } catch (e1) {}
-        var t0 = Date.now();
-        var w = cp.spawn("sh", ["-c", "for i in $(seq 1 600); do if [ -s " + gvPath + " ]; then cp " + gvPath + " " + copyPath + " 2>/dev/null && exit 0; fi; sleep 0.02; done; exit 1"], { stdio: "ignore" });
-        var out = cp.execFileSync("awk", ["-f", AWK], { env: Object.assign({}, env, env2), encoding: "utf8" });
-        try { w.kill(); } catch (e2) {}
-        if (!fs.existsSync(copyPath)) continue;
-        var st = fs.statSync(copyPath);
-        if (st.mtimeMs < t0 - 50 || st.size === 0) continue;      /* a leftover, not this run */
-        return { gv: fs.readFileSync(copyPath, "utf8"), out: out };
+        var out = cp.execFileSync("awk", ["-f", AWK], { env: Object.assign({}, env, env2, { PATH: binDir + ":" + process.env.PATH }), encoding: "utf8" });
+        if (fs.existsSync(gvPath) && fs.statSync(gvPath).size > 0) return { gv: fs.readFileSync(gvPath, "utf8"), out: out };
     }
     return { gv: "", out: "" };
 }

@@ -3974,4 +3974,6 @@ window.APL_LANG_FR = {
     "periods:": "périodes :",
     "last alarm added:": "dernière alarme ajoutée :",
     "• Last alert probe (from the daemon) at {t}": "• Dernière sonde d'alerte (du démon) à {t}",
+    "• Alert probe: no line from the daemon yet": "• Sonde d'alerte : aucune ligne du démon pour l'instant",
+    "read from:": "lu depuis :",
 };

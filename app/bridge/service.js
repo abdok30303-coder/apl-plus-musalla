@@ -35,13 +35,25 @@ var HEARTBEAT_MS = 60 * 1000;
 var errorLog = [];
 /* v8.9.319: the last lines the daemon wrote about an alert (its own reads of the screen at that moment).
    Read-only, and empty when the daemon has not written any. */
-var ALERT_PROBE_LOG = "/opt/usr/home/owner/apps_rw/APLMusalla/alert-probe.log";
-function alertProbeTail(n) {
-    try {
-        var t = fs.readFileSync(ALERT_PROBE_LOG, "utf8") || "";
-        var lines = t.split("\n").filter(function (l) { return l.trim(); });
-        return lines.slice(-(n || 10));
-    } catch (e) { return []; }
+/* v8.9.320: the daemon writes its probe into its own data folder, which is not the app's. Both places are
+   tried, in this order, and the answer says which one it came from - an empty screen must be able to say
+   "the file was not there" instead of "nothing happened". */
+var ALERT_PROBE_PATHS = [
+    "/opt/usr/home/owner/APL/bg/alert-probe.log",              /* where the daemon writes it (daemon.sh DATADIR) */
+    "/opt/usr/home/owner/apps_rw/APLMusalla/alert-probe.log",  /* the app's own folder, kept as a fallback */
+    "/tmp/apl-bg-data/alert-probe.log"                          /* the daemon's fallback data folder */
+];
+var alertProbePath = "";
+function alertProbeRead(n) {
+    for (var i = 0; i < ALERT_PROBE_PATHS.length; i++) {
+        try {
+            var t = fs.readFileSync(ALERT_PROBE_PATHS[i], "utf8") || "";
+            var lines = t.split("\n").filter(function (l) { return l.trim(); });
+            if (!lines.length) continue;
+            return { path: ALERT_PROBE_PATHS[i], lines: lines.slice(-(n || 10)) };
+        } catch (e) {}
+    }
+    return { path: "", lines: [] };
 }
 function noteBridgeError(kind, e) {
     try {
@@ -567,7 +579,8 @@ function handleMessage(data, reply, preferPlain) {
             errorLog: errorLog,
             /* v8.9.319: what the daemon saw at the last alerts - read straight off its own log, so the answer
                comes from the process that runs in the background and not from the app. */
-            alertProbe: alertProbeTail(10),
+            alertProbe: (function () { var p = alertProbeRead(10); alertProbePath = p.path; return p.lines; })(),
+            alertProbePath: alertProbePath,
             ezviz: (typeof ezStatus === 'function' ? ezStatus() : null)
         }), reply, preferPlain);
         return;
