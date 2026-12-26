@@ -1520,6 +1520,8 @@ function ezHandleInner(req, res) {
             if (ezMemCfg) { ezMemCfg.code = ""; ezMemCfg.codeExp = 0; }
             ezWriteCfg(cfg);
             ezNote(true, "paired " + (ezClean(p && p.name, 40) || "phone") + ", code cleared");
+            /* v8.9.340: the pairing is what turns the listener on, so it starts now and not 15 s later. */
+            try { ezTick(); } catch (eTk) {}
             ezReply(res, 200, { ok: true, token: token, paired: true });
             return;
         }
@@ -1896,8 +1898,22 @@ function ezStop() {
 function ezTick() {
     try { ezSweepTmp(); } catch (eSw) {}
     var cfg = ezMemCfg || ezReadCfg();
+    if (!cfg) cfg = {};          /* v8.9.340: a missing settings file is "on by default", not a crash */
     ezCfg = cfg;
-    if (!cfg || !cfg.enabled) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
+    /* v8.9.340: the feature is on by default (his decision) - only an explicit "enabled: false" stops it.
+       A settings file that is not there yet means "on", with the default port. */
+    var on = !cfg || typeof cfg.enabled === "undefined" ? true : !!cfg.enabled;
+    if (!on) { if (ezServer) { ezStop(); ezNote(true, "stopped"); } return; }
+    /* v8.9.340: and it only listens when a phone is paired OR the launcher has a pairing window open.
+       No pairing and no window means no listener, no root calls, no timer work - a TV nobody paired
+       stays at zero load. The window is the exception because it is the only way a first phone can
+       reach this TV at all: the code it is given is answered on this port. The promise is checked
+       here, in the one function that starts the listener, not in the launcher's own screen. */
+    var pairWindow = !!(cfg && cfg.code && parseInt(cfg.codeExp, 10) > Date.now());
+    if (!ezReadTokens().length && !pairWindow) {
+        if (ezServer) { ezStop(); ezNote(true, "stopped: no phone paired"); }
+        return;
+    }
     var port = parseInt(cfg.port, 10);
     if (!(port >= 1024 && port <= 65535)) port = 8931;
     /* Do not fight a port that just refused us: the launcher may still be writing the old one
@@ -1909,10 +1925,12 @@ function ezTick() {
 function ezStatus() {
     /* `why` answers the one question the owner's screen asks when the receiver is silent:
        the feature is off, the settings file is not there, or the listener itself failed. */
-    var why = ezServer ? "" : (!ezCfg ? "no settings" : (!ezCfg.enabled ? "the feature is off" : "the listener did not start"));
+    var onNow = !ezCfg || typeof ezCfg.enabled === "undefined" ? true : !!ezCfg.enabled;
+    var pairWin = !!(ezCfg && ezCfg.code && parseInt(ezCfg.codeExp, 10) > Date.now());
+    var why = ezServer ? "" : (!onNow ? "the feature is off" : ((!ezReadTokens().length && !pairWin) ? "no phone paired" : "the listener did not start"));
     return {
         running: !!ezServer, listening: !!(ezServer && ezListening), port: ezPort,
-        enabled: !!(ezCfg && ezCfg.enabled),
+        enabled: onNow,
         cfgPresent: !!ezCfg, why: why, bindError: ezBindError,
         paired: ezReadTokens().length,
         count: ezCount, gapDrops: ezGapDrops, last: ezLastResult, recent: ezRecent.slice(-8)

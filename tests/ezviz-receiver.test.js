@@ -86,6 +86,10 @@ function signed(token, body, ts, nonce) {
     return { "x-ez-ts": ts, "x-ez-nonce": nonce, "x-ez-sig": sig, authorization: "Bearer " + token };
 }
 
+/* v8.9.340: the receiver only listens while a phone is paired or a pairing window is open (his
+   decision: no pairing = no bridge, no root calls, zero load). This test's first settings file
+   already carries a live code, which is exactly the window a first phone needs. */
+
 (async function () {
     api.ezTick();
     await new Promise(r => setTimeout(r, 300));
@@ -551,6 +555,8 @@ function signed(token, body, ts, nonce) {
     /* A fresh, unpaired screen - his case after the tokens file was deleted. */
     api.ezClearTokens();
     fs.writeFileSync(path.join(dir, "tokens.json"), "[]");
+    /* v8.9.340: the gate reads both token files, so the older one is emptied here too */
+    fs.writeFileSync(path.join(dir, "tokens-old.json"), "[]");
     writeCfg({ enabled: true, port: E2E, hide: 8, cooldown: 0, image: false, code: "246810", codeExp: Date.now() + 300000 });
     api.ezSetMem(null);
     api.ezTick();
