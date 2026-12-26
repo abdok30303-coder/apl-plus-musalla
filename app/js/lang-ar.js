@@ -1830,6 +1830,8 @@ window.APL_LANG_AR_EXTRA = {
     "picture": "صورة",
     "KB": "ك.ب",
     "none": "مفيش",
+    "starting (the port is not open yet)": "بيبدأ — البورت لسه مفتحش",
+    "failed": "فشل",
     "the words never reached the card": "الكلام ماوصلش للكارت",
     "the link did not give a picture": "الرابط ماجابش صورة",
     "the link is not a JPEG": "الرابط مش صورة JPEG",

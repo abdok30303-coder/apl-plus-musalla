@@ -744,8 +744,22 @@
         }, function () { return { answered: false, ezviz: null }; });
     }
 
+    /* v8.9.328: "running" is not "listening". A server object that never bound its port answers
+       nothing, and a failed bind is a third state again - saying "yes" for either was a claim the
+       bridge's own ezStatus contradicts (it carries running, listening and bindError). */
+    function stateWord(st) {
+        if (!st) return t("no");
+        /* a bridge that does not carry "listening" at all is an older one, where running was the answer */
+        if (st.listening === false) {
+            if (st.bindError) return t("failed") + ": " + String(st.bindError).slice(0, 80);
+            return st.running ? t("starting (the port is not open yet)") : t("no");
+        }
+        if (st.running) return t("yes, port") + " " + st.port;
+        if (st.bindError) return t("failed") + ": " + String(st.bindError).slice(0, 80);
+        return t("no");
+    }
     function stateLine(st) {
-        return t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")) +
+        return t("Listening") + ": " + stateWord(st) +
                " · " + t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")) +
                " · " + t("Phones paired") + ": " + (st ? st.paired : 0);
     }
@@ -758,7 +772,7 @@
             var lines = [addressLine(r.addr)];
             if (!answered) lines.push(t("The bridge did not answer."));
             else {
-                lines.push(t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")));
+                lines.push(t("Listening") + ": " + stateWord(st));
                 lines.push(t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")));
                 lines.push(t("Phones paired") + ": " + (st ? st.paired : 0));
                 lines.push(t("Cards shown") + ": " + (st ? st.count : 0));
@@ -1084,6 +1098,8 @@
        Three questions, each answered from the launcher's own APIs: is the service app installed,
        can it be launched, can its message port be opened - then what the bridge itself answers. */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
+    /* the port wait's step: the bridge's own 5 s. A test shortens it through the window. */
+    var PORT_STEP_MS = Number((global && global.APL_EZ_PORT_STEP_MS) || 0) || 5000;
 
     /* What is on the port: an answer, nothing, or something that took the connection and stayed
        silent (a dead process's socket). */
@@ -1238,8 +1254,12 @@
                "no" about a bridge that was about to answer. Poll both ports until they open (250 ms,
                up to 10 s) and keep the last error, with its code, for when neither ever opens.
                When the app list already said the service is not installed, one try is the answer. */
+            /* v8.9.328: the same cadence the bridge itself uses to open its ports (service.js:
+               every 5 s while it is coming up), not one try: a bridge that is two seconds into
+               starting is not a failure. Twelve tries is a minute, because a dialog cannot hang
+               for the bridge's full two minutes - and the bridge keeps trying on its own after it. */
             function openPorts(waitForIt) {
-                var until = Date.now() + 10000, last = { trusted: "", plain: "" };
+                var step = PORT_STEP_MS, tries = 0, until = Date.now() + step * 12, last = { trusted: "", plain: "" };
                 return new Promise(function (okP) {
                     (function poll() {
                         if (!tz || !tz.messageport) {
@@ -1254,16 +1274,19 @@
                         catch (e2) { last.plain = errText(e2); missing++; }
                         /* one open port is an answer: the service is up, and the other port's error is shown as it is */
                         if (got.trusted || got.plain || waitForIt === false || Date.now() >= until) {
-                            okP({ trusted: got.trusted || last.trusted, plain: got.plain || last.plain });
+                            okP({ trusted: got.trusted || last.trusted, plain: got.plain || last.plain,
+                                  starting: !(got.trusted || got.plain) });
                             return;
                         }
-                        global.setTimeout(poll, 250);
+                        tries++;
+                        global.setTimeout(poll, step);
                     })();
                 });
             }
             return openPorts(installedPresent).then(function (ports) {
                 add(ar ? "البورت" : "Port",
-                    (ar ? "الموثوق: " : "trusted: ") + ports.trusted + " · " + (ar ? "العادي: " : "plain: ") + ports.plain);
+                    ((ar ? "الموثوق: " : "trusted: ") + ports.trusted + " · " + (ar ? "العادي: " : "plain: ") + ports.plain) +
+                    (ports.starting ? (ar ? " — الخدمة لسه بتفتح البورت (لسه بتحاول)" : " - the service is still opening its port (still trying)") : ""));
                 /* What this screen can run: the page receiver needs one of these. */
                 /* Through the bridge's own exec first: on this TV the page's own exec does not answer
                    inside six seconds, while the bridge answers. */
@@ -1286,7 +1309,8 @@
         }).then(function (st) {
             var txt;
             if (st && st.answered) {
-                if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                if (st.ezviz && st.ezviz.running && st.ezviz.listening !== false) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                else if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل بدأ بس لسه مافتحش البورت" : "the receiver started but its port is not open yet") + (st.ezviz.bindError ? (ar ? " — " : " - ") + String(st.ezviz.bindError).slice(0, 60) : "");
                 else {
                     var why = (st.ezviz && st.ezviz.why) || (ar ? "السبب غير معروف" : "no reason given");
                     txt = (ar ? "ردّ من غير مستقبِل: " : "answered, no receiver: ") + why;

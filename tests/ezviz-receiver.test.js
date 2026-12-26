@@ -175,6 +175,30 @@ function signed(token, body, ts, nonce) {
     check("the hide time comes from the settings", cmd.indexOf("EZ_H=8") > 0, cmd.slice(0, 200));
     check("no picture means no icon", cmd.indexOf("EZ_I=") < 0, cmd.slice(0, 200));
 
+    /* v8.9.328 (رعد): the launcher's switch is the master. A phone that asks for a sound gets none
+       while the switch on the screen is off - that was the complaint. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, sound: false, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    posted.length = 0;
+    var bodyS1 = JSON.stringify({ camera: "door", text: "motion", sound: true });
+    await post("/notify", bodyS1, signed(token, bodyS1));
+    await new Promise(r => setTimeout(r, 200));
+    check("a phone asking for a sound gets none while the screen's switch is off", /EZ_S=0/.test(posted[0] || ""), posted[0] || "");
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, sound: true, code: code, codeExp: Date.now() + 60000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 150));
+    posted.length = 0;
+    var bodyS2 = JSON.stringify({ camera: "door", text: "motion", sound: true });
+    await post("/notify", bodyS2, signed(token, bodyS2));
+    await new Promise(r => setTimeout(r, 200));
+    check("with the switch on, the phone's request plays the sound", /EZ_S=1/.test(posted[0] || ""), posted[0] || "");
+    posted.length = 0;
+    var bodyS3 = JSON.stringify({ camera: "door", text: "motion", sound: false });
+    await post("/notify", bodyS3, signed(token, bodyS3));
+    await new Promise(r => setTimeout(r, 200));
+    check("and a phone that asks for no sound still gets none", /EZ_S=0/.test(posted[0] || ""), posted[0] || "");
+
     var asked1 = await post("/pair-request", "");
     check("the phone can ask the screen to show its numbers", asked1.status === 200, asked1.status);
     var askedFile = "";

@@ -3023,6 +3023,8 @@ window.APL_LANG_AR_EXTRA = {
     "picture": "صورة",
     "KB": "ك.ب",
     "none": "مفيش",
+    "starting (the port is not open yet)": "بيبدأ — البورت لسه مفتحش",
+    "failed": "فشل",
     "the words never reached the card": "الكلام ماوصلش للكارت",
     "the link did not give a picture": "الرابط ماجابش صورة",
     "the link is not a JPEG": "الرابط مش صورة JPEG",
@@ -37101,6 +37103,7 @@ window.APL_DEVICES = [
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.328:  إشعارات الموبايل: مفتاح الصوت في اللانشر بقى هو الأساس — كارت من الموبايل مش بيشغّل صوت إلا لو مفتاح الشاشة مفتوح والموبايل طالب؛ وحالة الجسر بقت تفرّق بين «شغال» و«مستني البورت» و«فشل»، وانتظار البورت بقى بيعيد المحاولة كل ٥ ثواني لحد دقيقة بدل محاولة واحدة.",
                 "✔ 8.9.327:  إشعارات الموبايل: صورة توصل كرابط بقى التلفزيون بيجيبها بنفسه بمهلة قصيرة وحد للحجم، والنتيجة بتتكتب سواء نجحت أو فشلت (403 أو انتهت صلاحية الرابط) — عشان تعرف هل الرابط محتاج توكن ولا خلص وقته.",
                 "✔ 8.9.326:  إشعارات الموبايل: صفحة التشخيص بقى فيها «آخر الإشعارات الواصلة» (الوقت، الكاميرا، طول النص، نوع الصورة وحجمها، ونتيجة الكارت، وليه طلع فاضي) و«إلغاء كل الموبايلات المقترنة» من الشاشة بس، وسطر «آخر قيام للانشر» بقى يقول نوع القيام بالكلام بدل القيمة الخام.",
                 "✔ 8.9.325:  تنبيه الصلاة: وحدة وقت واحدة في قراءة القياس — القيمة اللي تيجي بالملي ثانية بتتحول لثواني قبل أي مقارنة أو عرض، فمفيش ملفين من نسختين مختلفتين بيترتبوا على وحدتين مختلفتين.",
@@ -37343,6 +37346,7 @@ window.APL_DEVICES = [
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.328:  phone notifications: the launcher's own sound switch is the master - a card from the phone plays a sound only when the screen's switch is on and the phone asked; the bridge state now separates \"running\" from \"waiting for the port\" and \"failed\", and the port wait retries every 5 s for up to a minute instead of one try.",
                 "✔ 8.9.327:  phone notifications: a picture that arrives as a link is now fetched by the TV itself with a short timeout and a size cap, and the answer is written down whether it worked or failed (403, or the link had expired) - so you can tell whether the link needs a token or was already gone.",
                 "✔ 8.9.326:  phone notifications: the diagnosis page now has \"Notifications received\" (time, camera, text length, picture kind and size, the card result, and why it came up empty) and \"Unpair every phone\" from the screen only, and the \"last launcher start\" line says the kind in words instead of the raw value.",
                 "✔ 8.9.325:  the prayer alert: one time unit when the probe is read - a value that arrives in milliseconds is brought down to seconds before anything compares or shows it, so two files written by two builds are never ranked in different units.",
@@ -45504,8 +45508,22 @@ window.APL_DEVICES = [
         }, function () { return { answered: false, ezviz: null }; });
     }
 
+    /* v8.9.328: "running" is not "listening". A server object that never bound its port answers
+       nothing, and a failed bind is a third state again - saying "yes" for either was a claim the
+       bridge's own ezStatus contradicts (it carries running, listening and bindError). */
+    function stateWord(st) {
+        if (!st) return t("no");
+        /* a bridge that does not carry "listening" at all is an older one, where running was the answer */
+        if (st.listening === false) {
+            if (st.bindError) return t("failed") + ": " + String(st.bindError).slice(0, 80);
+            return st.running ? t("starting (the port is not open yet)") : t("no");
+        }
+        if (st.running) return t("yes, port") + " " + st.port;
+        if (st.bindError) return t("failed") + ": " + String(st.bindError).slice(0, 80);
+        return t("no");
+    }
     function stateLine(st) {
-        return t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")) +
+        return t("Listening") + ": " + stateWord(st) +
                " · " + t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")) +
                " · " + t("Phones paired") + ": " + (st ? st.paired : 0);
     }
@@ -45518,7 +45536,7 @@ window.APL_DEVICES = [
             var lines = [addressLine(r.addr)];
             if (!answered) lines.push(t("The bridge did not answer."));
             else {
-                lines.push(t("Listening") + ": " + (st && st.running ? t("yes, port") + " " + st.port : t("no")));
+                lines.push(t("Listening") + ": " + stateWord(st));
                 lines.push(t("Feature") + ": " + (st && st.enabled ? t("on") : t("off")));
                 lines.push(t("Phones paired") + ": " + (st ? st.paired : 0));
                 lines.push(t("Cards shown") + ": " + (st ? st.count : 0));
@@ -45844,6 +45862,8 @@ window.APL_DEVICES = [
        Three questions, each answered from the launcher's own APIs: is the service app installed,
        can it be launched, can its message port be opened - then what the bridge itself answers. */
     var BRIDGE_ID = "APLMusalla.Bridge", BRIDGE_PORT = "APL_BRIDGE", BRIDGE_PORT_PLAIN = "APL_BRIDGE_PLAIN";
+    /* the port wait's step: the bridge's own 5 s. A test shortens it through the window. */
+    var PORT_STEP_MS = Number((global && global.APL_EZ_PORT_STEP_MS) || 0) || 5000;
 
     /* What is on the port: an answer, nothing, or something that took the connection and stayed
        silent (a dead process's socket). */
@@ -45998,8 +46018,12 @@ window.APL_DEVICES = [
                "no" about a bridge that was about to answer. Poll both ports until they open (250 ms,
                up to 10 s) and keep the last error, with its code, for when neither ever opens.
                When the app list already said the service is not installed, one try is the answer. */
+            /* v8.9.328: the same cadence the bridge itself uses to open its ports (service.js:
+               every 5 s while it is coming up), not one try: a bridge that is two seconds into
+               starting is not a failure. Twelve tries is a minute, because a dialog cannot hang
+               for the bridge's full two minutes - and the bridge keeps trying on its own after it. */
             function openPorts(waitForIt) {
-                var until = Date.now() + 10000, last = { trusted: "", plain: "" };
+                var step = PORT_STEP_MS, tries = 0, until = Date.now() + step * 12, last = { trusted: "", plain: "" };
                 return new Promise(function (okP) {
                     (function poll() {
                         if (!tz || !tz.messageport) {
@@ -46014,16 +46038,19 @@ window.APL_DEVICES = [
                         catch (e2) { last.plain = errText(e2); missing++; }
                         /* one open port is an answer: the service is up, and the other port's error is shown as it is */
                         if (got.trusted || got.plain || waitForIt === false || Date.now() >= until) {
-                            okP({ trusted: got.trusted || last.trusted, plain: got.plain || last.plain });
+                            okP({ trusted: got.trusted || last.trusted, plain: got.plain || last.plain,
+                                  starting: !(got.trusted || got.plain) });
                             return;
                         }
-                        global.setTimeout(poll, 250);
+                        tries++;
+                        global.setTimeout(poll, step);
                     })();
                 });
             }
             return openPorts(installedPresent).then(function (ports) {
                 add(ar ? "البورت" : "Port",
-                    (ar ? "الموثوق: " : "trusted: ") + ports.trusted + " · " + (ar ? "العادي: " : "plain: ") + ports.plain);
+                    ((ar ? "الموثوق: " : "trusted: ") + ports.trusted + " · " + (ar ? "العادي: " : "plain: ") + ports.plain) +
+                    (ports.starting ? (ar ? " — الخدمة لسه بتفتح البورت (لسه بتحاول)" : " - the service is still opening its port (still trying)") : ""));
                 /* What this screen can run: the page receiver needs one of these. */
                 /* Through the bridge's own exec first: on this TV the page's own exec does not answer
                    inside six seconds, while the bridge answers. */
@@ -46046,7 +46073,8 @@ window.APL_DEVICES = [
         }).then(function (st) {
             var txt;
             if (st && st.answered) {
-                if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                if (st.ezviz && st.ezviz.running && st.ezviz.listening !== false) txt = (ar ? "المستقبِل شغال على المنفذ " : "receiver listening on port ") + st.ezviz.port;
+                else if (st.ezviz && st.ezviz.running) txt = (ar ? "المستقبِل بدأ بس لسه مافتحش البورت" : "the receiver started but its port is not open yet") + (st.ezviz.bindError ? (ar ? " — " : " - ") + String(st.ezviz.bindError).slice(0, 60) : "");
                 else {
                     var why = (st.ezviz && st.ezviz.why) || (ar ? "السبب غير معروف" : "no reason given");
                     txt = (ar ? "ردّ من غير مستقبِل: " : "answered, no receiver: ") + why;

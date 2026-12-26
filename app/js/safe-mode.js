@@ -107,6 +107,7 @@
 
     /* 3) What's New (v3.3.3): shown once per version, 8 s after the Home Screen is up; also in Settings > Performance. Untested on the TV. */
     var NEWS_AR = [
+                "✔ 8.9.328:  إشعارات الموبايل: مفتاح الصوت في اللانشر بقى هو الأساس — كارت من الموبايل مش بيشغّل صوت إلا لو مفتاح الشاشة مفتوح والموبايل طالب؛ وحالة الجسر بقت تفرّق بين «شغال» و«مستني البورت» و«فشل»، وانتظار البورت بقى بيعيد المحاولة كل ٥ ثواني لحد دقيقة بدل محاولة واحدة.",
                 "✔ 8.9.327:  إشعارات الموبايل: صورة توصل كرابط بقى التلفزيون بيجيبها بنفسه بمهلة قصيرة وحد للحجم، والنتيجة بتتكتب سواء نجحت أو فشلت (403 أو انتهت صلاحية الرابط) — عشان تعرف هل الرابط محتاج توكن ولا خلص وقته.",
                 "✔ 8.9.326:  إشعارات الموبايل: صفحة التشخيص بقى فيها «آخر الإشعارات الواصلة» (الوقت، الكاميرا، طول النص، نوع الصورة وحجمها، ونتيجة الكارت، وليه طلع فاضي) و«إلغاء كل الموبايلات المقترنة» من الشاشة بس، وسطر «آخر قيام للانشر» بقى يقول نوع القيام بالكلام بدل القيمة الخام.",
                 "✔ 8.9.325:  تنبيه الصلاة: وحدة وقت واحدة في قراءة القياس — القيمة اللي تيجي بالملي ثانية بتتحول لثواني قبل أي مقارنة أو عرض، فمفيش ملفين من نسختين مختلفتين بيترتبوا على وحدتين مختلفتين.",
@@ -349,6 +350,7 @@
         "\u26a0 Untested on the TV \u2014 \u0645\u062d\u062a\u0627\u062c \u062a\u062c\u0631\u0628\u0629 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629"
     ];
     var NEWS_EN = [
+                "✔ 8.9.328:  phone notifications: the launcher's own sound switch is the master - a card from the phone plays a sound only when the screen's switch is on and the phone asked; the bridge state now separates \"running\" from \"waiting for the port\" and \"failed\", and the port wait retries every 5 s for up to a minute instead of one try.",
                 "✔ 8.9.327:  phone notifications: a picture that arrives as a link is now fetched by the TV itself with a short timeout and a size cap, and the answer is written down whether it worked or failed (403, or the link had expired) - so you can tell whether the link needs a token or was already gone.",
                 "✔ 8.9.326:  phone notifications: the diagnosis page now has \"Notifications received\" (time, camera, text length, picture kind and size, the card result, and why it came up empty) and \"Unpair every phone\" from the screen only, and the \"last launcher start\" line says the kind in words instead of the raw value.",
                 "✔ 8.9.325:  the prayer alert: one time unit when the probe is read - a value that arrives in milliseconds is brought down to seconds before anything compares or shows it, so two files written by two builds are never ranked in different units.",

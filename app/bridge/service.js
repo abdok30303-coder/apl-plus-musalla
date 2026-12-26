@@ -1127,7 +1127,11 @@ function ezPost(title, message, iconPath, hide, done, sound) {
        a card that came from the phone (his 25 Dec report: a tone he could not switch off). */
     /* off unless the phone asked; "silent" hands the service a file with no samples */
     var snd = "0";
-    if (sound === true) snd = (String(ezCfg && ezCfg.soundMode) === "silent") ? (ezSilentWav() || "0") : "1";
+    /* v8.9.328: the launcher's own switch is the master. Before this, a card from the phone played
+       whenever the phone asked for a sound, and the switch on the screen did nothing about it -
+       the owner's report. Both must agree: the screen's switch on, and the phone asking. */
+    var launcherSound = !(ezCfg && ezCfg.sound === false);
+    if (sound === true && launcherSound) snd = (String(ezCfg && ezCfg.soundMode) === "silent") ? (ezSilentWav() || "0") : "1";
     var env = "EZ_S=" + snd + " EZ_VIB=0 " +
               "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +

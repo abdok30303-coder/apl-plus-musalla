@@ -1962,7 +1962,7 @@
                             [120, APL.lang === "ar" ? "دقيقتان" : TX("2 minutes")]
                         ], APL.lang === "ar" ? "خلال هذه الفترة تُدمج الإشعارات: يظهر الأخير ومعه عدد الإشعارات الأخرى." : TX("Inside this window notifications are merged: the latest one is shown with a count of the rest.")),
                         toggle(APL.lang === "ar" ? "صوت الإشعار" : TX("Notification sound"), "ezvizSound",
-                            APL.lang === "ar" ? "صوت الإشعار نفسه، وليس صوت التلفزيون. معطّل افتراضيًا." : TX("Sound of the notification itself, not the TV's volume. Off by default.")),
+                            APL.lang === "ar" ? "صوت الإشعار نفسه، وليس صوت التلفزيون. وهو المفتاح الحاكم: وهو مقفول مفيش صوت خالص، حتى لو تطبيق الموبايل طلب صوت في إشعار. معطّل افتراضيًا." : TX("Sound of the notification itself, not the TV's volume. This is the master switch: while it is off nothing plays, even when the phone app asks for a sound. Off by default.")),
                         toggle(APL.lang === "ar" ? "اهتزاز الموبايل" : TX("Phone vibration"), "ezvizVib",
                             APL.lang === "ar" ? "اهتزاز الموبايل عند وصول الإشعار، إذا كان يدعمه. معطّل افتراضيًا." : TX("The phone vibrates with the notification when it is supported. Off by default.")),
                         choice(APL.lang === "ar" ? "طريقة الصورة" : TX("Picture method"), "ezvizImgMode",

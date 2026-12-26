@@ -15,6 +15,7 @@ function load(opts) {
     var alerts = [], store = {}, ids = [];
     var window = {
         APL_BUILD: { version: "test" },
+        APL_EZ_PORT_STEP_MS: opts.portStep || 0,
         APL_ERRLOG: [],
         localStorage: {
             getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
@@ -23,7 +24,7 @@ function load(opts) {
         btoa: function (s) { return Buffer.from(s, "binary").toString("base64"); },
         unescape: global.unescape,
         encodeURIComponent: encodeURIComponent,
-        setTimeout: function () { return 1; },
+        setTimeout: function (fn, ms) { return setTimeout(fn, ms || 0); },   /* v8.9.328: the port wait needs real ticks */
         setInterval: function () { return 1; },
         clearInterval: function () {},
         APL: {
@@ -68,7 +69,7 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
         launch: function (ok) { ok(); },
         trusted: function () { return {}; },
         plain: function () { return {}; },
-        bridge: body({ ezviz: { running: true, port: 8931, enabled: true, paired: 0, count: 0 } })
+        bridge: body({ ezviz: { running: true, listening: true, port: 8931, enabled: true, paired: 0, count: 0 } })
     });
     good.APL.ezviz.diagnose();
     await tick(); await tick(); await tick();
@@ -153,6 +154,47 @@ function body(info) { return function () { return Promise.resolve({ status: 200,
     await tick(); await tick(); await tick();
     var msg5 = String((coded.alerts[0] && coded.alerts[0].message) || "");
     check("the port error carries its code, not only the platform's word", /trusted: .*code 404/.test(msg5), msg5);
+
+    /* v8.9.328 (رعد): a bridge two seconds into starting is not a failure. The port check waits
+       with the bridge's own cadence, and says "still opening" instead of "no such service". */
+    var waiting = load({
+        apps: [{ id: "APLMusalla.Bridge" }],
+        launch: function (ok) { ok(); },
+        trusted: function () { throw new Error("NotFoundError: no such service"); },
+        plain: function () { throw new Error("NotFoundError: no such service"); },
+        bridge: function () { return Promise.reject(new Error("bridge unavailable")); },
+        portStep: 5
+    });
+    waiting.APL.ezviz.diagnose();
+    await new Promise(function (r) { setTimeout(r, 200); });
+    var msgW = String((waiting.alerts[0] && waiting.alerts[0].message) || "");
+    check("a service that is still starting is not called a failure", /still opening its port/.test(msgW), msgW);
+    check("and the port's own error is still shown", /trusted: NotFoundError/.test(msgW), msgW);
+
+    /* running is not listening: three states, not two */
+    var starting = load({
+        apps: [{ id: "APLMusalla.Bridge" }],
+        launch: function (ok) { ok(); },
+        trusted: function () { return {}; },
+        plain: function () { return {}; },
+        bridge: body({ ezviz: { running: true, listening: false, port: 8931, enabled: true, paired: 1, count: 2 } })
+    });
+    starting.APL.ezviz.showStatus();
+    await tick(); await tick();
+    var msgS = String((starting.alerts[0] && starting.alerts[0].message) || "");
+    check("a receiver that started but did not bind is not called listening", /starting \(the port is not open yet\)/.test(msgS), msgS);
+
+    var failedBind = load({
+        apps: [{ id: "APLMusalla.Bridge" }],
+        launch: function (ok) { ok(); },
+        trusted: function () { return {}; },
+        plain: function () { return {}; },
+        bridge: body({ ezviz: { running: false, listening: false, bindError: "EADDRINUSE", port: 8931, enabled: true, paired: 0, count: 0 } })
+    });
+    failedBind.APL.ezviz.showStatus();
+    await tick(); await tick();
+    var msgF = String((failedBind.alerts[0] && failedBind.alerts[0].message) || "");
+    check("a failed bind says so, with its reason", /failed: EADDRINUSE/.test(msgF), msgF);
 
     console.log((fail ? "FAIL " : "") + "ezviz-diagnose: " + pass + " passed, " + fail + " failed");
     process.exit(fail ? 1 : 0);
