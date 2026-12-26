@@ -70,7 +70,9 @@ setTimeout(async function () {
     check("the sweep finds the TV and sees its receiver", /127\.0\.0\.1\/true\//.test(f.SCAN_FOUND || ""), f.SCAN_FOUND);
     check("mDNS finds the launcher by name and port", /Salah Launcher/.test(f.MDNS_FOUND || "") &&
         new RegExp("@" + "\\d+\\.\\d+\\.\\d+\\.\\d+:" + PORT).test(f.MDNS_FOUND || ""), f.MDNS_FOUND);
-    check("mDNS carries the pairing code too", (f.MDNS_FOUND || "").indexOf("code=" + CODE) > 0, f.MDNS_FOUND);
+    /* v8.9.314: the code is no longer announced on the network. The record names the screen and
+       its port, and no numbers travel in it. */
+    check("mDNS names the screen and its port but carries no code", /Salah Launcher/.test(f.MDNS_FOUND || "") && !/code=\d{6}/.test(f.MDNS_FOUND || ""), f.MDNS_FOUND);
     check("the TV counted one paired phone", ctx.ezStatus().paired === 1, JSON.stringify(ctx.ezStatus()));
 
     /* the window closes: the code is no longer handed out */

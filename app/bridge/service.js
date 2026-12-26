@@ -897,6 +897,10 @@ var ezMemTokens = [], ezBindError = "", ezSockets = [], ezListening = false, ezL
    message port is kept here and used as it is; the file is only a fallback. */
 var ezMemCfg = null;
 var ezLast = 0, ezSuppressed = 0, ezNonces = {}, ezSeen = 0, ezPairAsked = 0, ezLastSkewNote = 0;
+/* v8.9.314: a 6-digit code has 900,000 answers and /pair had no limit, so a device on the same
+   Wi-Fi could walk it inside the five-minute window. Wrong tries are counted per address for one
+   minute (five, then 429), and ten wrong tries against the same code cancel it outright. */
+var ezPairFails = {}, ezPairWrongN = 0, ezPairWrongCode = "";
 var ezLastResult = { at: 0, ok: false, note: "" };
 var ezCount = 0;
 
@@ -957,6 +961,12 @@ function ezWriteTokens(list) {
 }
 /* Is this request from the TV itself? The settings route and the pairing ask are only for the
    launcher's own page, which runs on this screen. */
+function ezClientIp(req) {
+    var a = "";
+    try { a = String((req.socket && (req.socket.remoteAddress || "")) || ""); } catch (e) { a = ""; }
+    return a.replace(/^::ffff:/, "") || "?";
+}
+
 function ezLocal(req) {
     var a = "";
     try { a = String((req.socket && (req.socket.remoteAddress || "")) || ""); } catch (e) { a = ""; }
@@ -1071,7 +1081,22 @@ function ezHandleInner(req, res) {
             return;
         }
         if (urlG === "/pair-code") {
-            var cfgG = ezReadCfg() || {}, nowG = Date.now();
+            /* v8.9.314: the code is for the owner's eyes, not for the network. Only the screen
+               itself - the loopback - is handed the numbers. A device on the Wi-Fi still gets an
+               answer, because the phone uses this path to recognise the launcher's receiver
+               (Discovery.receiverThere and TvClient.answers accept 200 or 404 and nothing else);
+               its answer says "here I am, paired or not", never a code. Refusing it with 403 would
+               have made the phone conclude there is no receiver at all and stop finding the TV. */
+            var cfgG = ezReadCfg() || {}, nowG = Date.now(), localG = ezLocal(req);
+            if (!localG) {
+                ezNote(false, "pair-code: no code handed to " + ezClientIp(req));
+                ezReply(res, 200, {
+                    ok: true, paired: ezReadTokens().length > 0, code: "",
+                    port: ezPort || parseInt(cfgG.port, 10) || 8931,
+                    name: String(cfgG.name || "Salah Launcher"), expires: 0
+                });
+                return;
+            }
             /* The code is spent the moment a phone pairs with it: it is cleared then, and it is
                never shown again. A paired screen says so instead of handing out a dead code. */
             if (ezReadTokens().length) { ezReply(res, 404, { ok: false, paired: true }); return; }
@@ -1156,6 +1181,11 @@ function ezHandleInner(req, res) {
             var cfg = ezReadCfg() || {};
             var mem = ezMemCfg || {};
             var code = ezClean(p && p.code, 6);
+            /* v8.9.314: five wrong tries from one address inside a minute, then 429 until the
+               minute is out - the right code is refused too, or the limit would mean nothing. */
+            var ipP = ezClientIp(req), nowP = Date.now(), failP = ezPairFails[ipP];
+            if (failP && nowP - failP.at > 60000) { delete ezPairFails[ipP]; failP = null; }
+            if (failP && failP.n >= 5) { ezNote(false, "pair refused: too many wrong codes from " + ipP); ezReply(res, 429, { ok: false, why: "too many tries" }); return; }
             /* The code may be in the file or only in the settings held in memory (the launcher
                wrote it over the loopback and the file write was refused). Either is the same
                code, and the reason a pairing is refused is written down: no code, expired, or a
@@ -1164,7 +1194,25 @@ function ezHandleInner(req, res) {
             var exp = parseInt(cfg.codeExp || mem.codeExp || 0, 10) || 0;
             if (!have) { ezNote(false, "pair refused: no code on this screen"); ezReply(res, 403, { ok: false, why: "no code" }); return; }
             if (!(exp > now)) { ezNote(false, "pair refused: the code expired"); ezReply(res, 403, { ok: false, why: "expired" }); return; }
-            if (!ezSame(code, have)) { ezNote(false, "pair refused: the code does not match"); ezReply(res, 403, { ok: false, why: "mismatch" }); return; }
+            if (!ezSame(code, have)) {
+                var fP = ezPairFails[ipP];
+                if (!fP || nowP - fP.at > 60000) { fP = { n: 0, at: nowP }; }
+                fP.n++;
+                ezPairFails[ipP] = fP;
+                /* Ten wrong tries against the same code cancel it: the owner opens the window
+                   again for a fresh one. A new code starts the count over. */
+                if (ezPairWrongCode !== have) { ezPairWrongCode = have; ezPairWrongN = 0; }
+                ezPairWrongN++;
+                if (ezPairWrongN >= 10) {
+                    cfg.code = ""; cfg.codeExp = 0;
+                    if (ezMemCfg) { ezMemCfg.code = ""; ezMemCfg.codeExp = 0; }
+                    ezWriteCfg(cfg);
+                    ezNote(false, "pair code cancelled after " + ezPairWrongN + " wrong tries");
+                }
+                ezNote(false, "pair refused: the code does not match");
+                ezReply(res, 403, { ok: false, why: "mismatch" });
+                return;
+            }
             var token = crypto.randomBytes(24).toString("hex");
             var list = ezReadTokens();
             list.push({ token: token, name: ezClean(p && p.name, 40) || "phone", at: now });
@@ -1316,8 +1364,10 @@ function ezMdnsAnswer(port) {
     var ip = ezLocalIp();
     var srv = Buffer.alloc(6);
     srv.writeUInt16BE(0, 0); srv.writeUInt16BE(0, 2); srv.writeUInt16BE(port, 4);
+    /* v8.9.314: the pairing code is no longer announced here. It used to travel in this TXT record
+       while the window was open, so any device on the Wi-Fi could read it without seeing the
+       screen. The record says who and where the screen is, nothing secret. */
     var txt = ["name=" + String(cfg.name || "Salah Launcher"), "port=" + port];
-    if (cfg.code && cfg.codeExp > Date.now()) txt.push("code=" + String(cfg.code));
     var txtRr = Buffer.concat(txt.map(function (s) {
         return Buffer.concat([Buffer.from([s.length]), Buffer.from(s, "utf8")]);
     }));

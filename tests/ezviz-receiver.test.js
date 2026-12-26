@@ -44,8 +44,8 @@ var ctx = {
     }
 };
 ctx.global = ctx;
-vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};", ctx);
-var api = { ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
+vm.runInNewContext(block + "\n;this.ezStart=ezStart;this.ezStop=ezStop;this.ezTick=ezTick;this.ezStatus=ezStatus;this.ezLocalIp=ezLocalIp;this.ezWriteCfg=ezWriteCfg;this.ezReply=ezReply;this.ezSetMem=function(c){ezMemCfg=c;};this.ezClearTokens=function(){ezMemTokens=[];};this.ezMdnsAnswer=ezMdnsAnswer;this.ezResetPairGuard=function(){ezPairFails={};ezPairWrongN=0;ezPairWrongCode='';};this.ezResetPairMinute=function(){ezPairFails={};};", ctx);
+var api = { ezMdnsAnswer: ctx.ezMdnsAnswer, ezResetPairGuard: ctx.ezResetPairGuard, ezResetPairMinute: ctx.ezResetPairMinute, ezStart: ctx.ezStart, ezStop: ctx.ezStop, ezReply: ctx.ezReply, ezClearTokens: ctx.ezClearTokens, ezTick: ctx.ezTick, ezStatus: ctx.ezStatus, ezLocalIp: ctx.ezLocalIp, ezWriteCfg: ctx.ezWriteCfg, ezSetMem: ctx.ezSetMem };
 
 var PORT = 18831 + Math.floor(Math.random() * 200);
 var code = "123456";
@@ -371,6 +371,87 @@ function signed(token, body, ts, nonce) {
     var e2eRes = await fetch("http://127.0.0.1:" + E2E + "/notify", { method: "POST", headers: signed(e2eTok, e2eBody), body: e2eBody })
         .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
     check("and a card right after pairing is accepted", e2eRes.status === 200 && /accepted/.test(e2eRes.body), e2eRes.body);
+
+    /* ---- v8.9.314: the pairing code belongs to the owner's eyes, not to the network ---- */
+
+    /* It used to ride in the mDNS TXT record while the window was open, so any device on the Wi-Fi
+       read it without ever seeing the screen. The record still says who and where the screen is. */
+    var txt = String(api.ezMdnsAnswer(PORT).toString("latin1"));
+    check("the mDNS record no longer carries the pairing code", txt.indexOf("code=") < 0, txt.replace(/[^\x20-\x7e]/g, "."));
+    check("and it still says the name and the port", txt.indexOf("name=") > 0 && txt.indexOf("port=") > 0, txt.replace(/[^\x20-\x7e]/g, "."));
+
+    /* GET /pair-code from anywhere but the screen itself is refused, exactly like /pair-ask. */
+    api.ezClearTokens();
+    /* A paired screen hands out no code at all, and the list is on disk as well as in memory. */
+    fs.writeFileSync(path.join(dir, "tokens.json"), "[]");
+    try { fs.writeFileSync(path.join(dir, "tokens-old.json"), "[]"); } catch (e) {}
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 300000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 250));
+    var lan = String(api.ezLocalIp() || "");
+    var loopbackCode = await get("/pair-code");
+    check("the screen itself still reads the code over the loopback", loopbackCode.status === 200 && loopbackCode.body.indexOf('"code":"' + code + '"') > 0, loopbackCode.status + " " + loopbackCode.body);
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(lan) && lan.indexOf("127.") !== 0) {
+        var fromLan = null;
+        try {
+            fromLan = await fetch("http://" + lan + ":" + PORT + "/pair-code", { method: "GET" })
+                .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+        } catch (e) { fromLan = { status: 0, body: "unreachable " + (e && e.message || e) }; }
+        /* The phone's own discovery asks this path "is the launcher's receiver here?" and accepts
+           only 200 or 404 (Discovery.receiverThere, TvClient.answers), so a 403 would make it
+           conclude there is no TV at all. It gets 200 - and no code. */
+        check("a device on the Wi-Fi gets an answer but no code", fromLan.status === 200 && fromLan.body.indexOf(code) < 0 && /"code":""/.test(fromLan.body), fromLan.status + " " + fromLan.body);
+        check("and the answer still says the receiver is there", /"ok":true/.test(fromLan.body) && /"port":\d+/.test(fromLan.body), fromLan.body);
+        /* The limit is per address: another address is not locked out by this one's wrong tries. */
+        api.ezResetPairGuard();
+        for (var w0 = 0; w0 < 5; w0++) await post("/pair", JSON.stringify({ code: "000000", name: "x" }));
+        var otherIp = null;
+        try {
+            otherIp = await fetch("http://" + lan + ":" + PORT + "/pair", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: "000000", name: "x" }) })
+                .then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t }; }); });
+        } catch (e) { otherIp = { status: 0, body: "unreachable" }; }
+        check("another address is not locked out by this one", otherIp.status === 403, otherIp.status + " " + otherIp.body);
+    } else {
+        console.log("SKIP  no non-loopback address on this machine");
+    }
+
+    /* Five wrong tries from one address inside a minute, then 429 - and the right code is refused
+       too, or the limit would mean nothing. */
+    api.ezResetPairGuard();
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: code, codeExp: Date.now() + 300000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    var wrongStatuses = [];
+    for (var w = 0; w < 5; w++) {
+        var rw = await post("/pair", JSON.stringify({ code: "000000", name: "guess" }));
+        wrongStatuses.push(rw.status);
+    }
+    check("five wrong tries are all refused as wrong", wrongStatuses.join(",") === "403,403,403,403,403", wrongStatuses.join(","));
+    var blocked = await post("/pair", JSON.stringify({ code: code, name: "owner" }));
+    check("the sixth try is 429 even with the right code", blocked.status === 429, blocked.status + " " + blocked.body);
+    var stillOpen = await get("/pair-code");
+    check("and the code was not spent by the guesses", stillOpen.status === 200, stillOpen.status);
+
+    /* Ten wrong tries against the same code cancel it: the owner opens the window again. */
+    api.ezResetPairGuard();
+    var lastWrong = null;
+    for (var w2 = 0; w2 < 10; w2++) {
+        api.ezResetPairMinute();         /* the per-minute bucket only: the code's own count must stand */
+        lastWrong = await post("/pair", JSON.stringify({ code: "111111", name: "guess" }));
+    }
+    check("the tenth wrong try is refused", lastWrong && lastWrong.status === 403, lastWrong && lastWrong.status);
+    var afterCancel = await get("/pair-code");
+    check("ten wrong tries cancel the code on the screen", afterCancel.status === 404, afterCancel.status + " " + afterCancel.body);
+    var rightNow = await post("/pair", JSON.stringify({ code: code, name: "owner" }));
+    check("and even the right code no longer pairs", rightNow.status === 403 && /"why":"no code"/.test(rightNow.body), rightNow.status + " " + rightNow.body);
+    api.ezResetPairGuard();
+
+    /* The manual path is untouched: the owner opens a window, types the numbers, and pairs. */
+    writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 20, image: true, code: "909090", codeExp: Date.now() + 300000 });
+    api.ezTick();
+    await new Promise(r => setTimeout(r, 200));
+    var typed = await post("/pair", JSON.stringify({ code: "909090", name: "typed" }));
+    check("a code typed by hand still pairs", typed.status === 200 && /"token":"[a-f0-9]{48}"/.test(typed.body), typed.body);
 
     api.ezStop();
     console.log((fail ? "FAIL " : "") + "ezviz-receiver: " + pass + " passed, " + fail + " failed");
