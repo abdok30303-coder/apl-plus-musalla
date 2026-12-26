@@ -579,11 +579,17 @@
         });
     }
 
+    /* v8.9.346: every way this can be answered - the Tizen callbacks, runningApps, resumeApp - can stay
+       silent for good (the same firmware that never called back from getAppsInfo). A silent call used to
+       leave the caller waiting forever: on the Samsung tile that meant the "opening" line stayed on the
+       screen and no other route was ever tried. Forty seconds is longer than a launch needs and short
+       enough that the next route still matters. */
+    var LAUNCH_WAIT_MS = 40000;
     function launchApp(id) {
         /* v8.9.342: the Samsung tile is not an installed app - it is the way back to the TV's own
            screen, so it takes the route chain instead of a plain launch. */
         if (id === SAMSUNG_TILE) return openSamsungHome();
-        return new Promise(function (resolve, reject) {
+        var work = new Promise(function (resolve, reject) {
             if (!hasTizen() || typeof global.tizen.application.launch !== "function") {
                 reject(new Error(global.APL.t("PC preview: launch unavailable ({id})", { id: id })));
                 return;
@@ -598,6 +604,17 @@
                 if (ids.indexOf(id) === -1) { plain(); return; }
                 resumeApp(id, resolve, plain);
             }, plain);
+        });
+        /* the wait itself, inside launchApp so every caller gets it, not only the Samsung chain */
+        return new Promise(function (resolve, reject) {
+            var done = false;
+            var t = setTimeout(function () {
+                if (done) return;
+                done = true;
+                reject(new Error(global.APL.t("The screen did not answer when launching ({id})", { id: id })));
+            }, LAUNCH_WAIT_MS);
+            work.then(function () { if (done) return; done = true; clearTimeout(t); resolve(); },
+                      function (e) { if (done) return; done = true; clearTimeout(t); reject(e); });
         });
     }
     /* An item from the app's own Smart Hub rows, opened the way Samsung's home opens its tiles: the
