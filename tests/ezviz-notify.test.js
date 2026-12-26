@@ -157,13 +157,15 @@ const gv3 = fs.readFileSync(path.join(d3, "gv.txt"), "utf8");
 check("the card is silent and still by default", /57: <0>, 58: <0>/.test(gv3), gv3.slice(0, 300));
 check("the default is reported as off", field(out3, "EZ_SOUND") === "off" && field(out3, "EZ_VIB") === "off", field(out3, "EZ_SOUND") + "/" + field(out3, "EZ_VIB"));
 
-// 7. the sound and vibration switches reach the card's own fields
+// 7. v8.9.329: a camera card is silent always - EZ_S=1 changes nothing, 57 stays 0
 const d7 = sandbox("(21,)");
 const out7 = run(d7, { EZ_T: enc("x"), EZ_M: enc("y"), EZ_S: "1", EZ_VIB: "1" });
 const gv7 = fs.readFileSync(path.join(d7, "gv.txt"), "utf8");
-check("sound on sets the card's sound field", /57: <1>/.test(gv7), gv7.slice(0, 300));
+check("a request for sound is ignored: the card's sound field stays 0", /57: <0>/.test(gv7), gv7.slice(0, 300));
 check("vibration on sets the card's vibration field", /58: <1>/.test(gv7), gv7.slice(0, 300));
-check("the two switches are reported as on", field(out7, "EZ_SOUND") === "on" && field(out7, "EZ_VIB") === "on", field(out7, "EZ_SOUND") + "/" + field(out7, "EZ_VIB"));
+check("the card is reported silent whatever was asked", field(out7, "EZ_SOUND") === "off" && field(out7, "EZ_VIB") === "on", field(out7, "EZ_SOUND") + "/" + field(out7, "EZ_VIB"));
+var dt7 = /63: <(\d+)>, 64: <(\d+)>/.exec(gv7) || [];
+check("the delete timeout equals the display time", dt7[1] && dt7[1] === dt7[2], String(dt7[1]) + "/" + String(dt7[2]));
 check("the card still carries its text with sound on", /30: <'[^']{40,}'>/.test(gv7), gv7.slice(0, 200));
 check("a missing label falls back to the label 8.9.282 posted from",
     field(out3, "EZ_SMACK") === "User::Pkg::APLMusalla" && field(out3, "EZ_ID") === "9", field(out3, "EZ_SMACK"));

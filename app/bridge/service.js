@@ -1122,16 +1122,18 @@ function ezPost(title, message, iconPath, hide, done, sound) {
     var roots = packageRoots();
     /* How the picture travels: the settings choose, so one build answers which way this firmware
        reads it (his 8.9.302 report: the card had no picture). */
-    var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "inline";
+    /* v8.9.329: key 34 is an ICON slot and the viewer reads it as a file path in a label it can
+       read (the reference project's doc, 05-notifications.md). A data URI there is not documented
+       and draws an empty box - which is what an "empty" card looked like. Path is the default now;
+       the other modes stay for a firmware that answers differently. */
+    var imode = (ezCfg && /^(path|inline|native)$/.test(String(ezCfg.imageMode))) ? String(ezCfg.imageMode) : "path";
     /* Silent unless the phone asked for a sound: the launcher's own toggle is not consulted for
        a card that came from the phone (his 25 Dec report: a tone he could not switch off). */
     /* off unless the phone asked; "silent" hands the service a file with no samples */
+    /* v8.9.329: a camera card never makes a sound, full stop - the owner's final decision. The
+       phone's request is written down (it is part of the receive log) and then ignored here, so
+       no setting and no phone can put a tone on the screen. */
     var snd = "0";
-    /* v8.9.328: the launcher's own switch is the master. Before this, a card from the phone played
-       whenever the phone asked for a sound, and the switch on the screen did nothing about it -
-       the owner's report. Both must agree: the screen's switch on, and the phone asking. */
-    var launcherSound = !(ezCfg && ezCfg.sound === false);
-    if (sound === true && launcherSound) snd = (String(ezCfg && ezCfg.soundMode) === "silent") ? (ezSilentWav() || "0") : "1";
     var env = "EZ_S=" + snd + " EZ_VIB=0 " +
               "EZ_T=" + Buffer.from(String(title), "utf8").toString("base64") +
               " EZ_M=" + Buffer.from(String(message), "utf8").toString("base64") +

@@ -185,6 +185,8 @@ function signed(token, body, ts, nonce) {
     await post("/notify", bodyS1, signed(token, bodyS1));
     await new Promise(r => setTimeout(r, 200));
     check("a phone asking for a sound gets none while the screen's switch is off", /EZ_S=0/.test(posted[0] || ""), posted[0] || "");
+    /* v8.9.329: his final decision - a camera card is silent always, no setting and no phone
+       request can put a tone on the screen. */
     writeCfg({ enabled: true, port: PORT, hide: 8, cooldown: 0, image: false, sound: true, code: code, codeExp: Date.now() + 60000 });
     api.ezTick();
     await new Promise(r => setTimeout(r, 150));
@@ -192,7 +194,7 @@ function signed(token, body, ts, nonce) {
     var bodyS2 = JSON.stringify({ camera: "door", text: "motion", sound: true });
     await post("/notify", bodyS2, signed(token, bodyS2));
     await new Promise(r => setTimeout(r, 200));
-    check("with the switch on, the phone's request plays the sound", /EZ_S=1/.test(posted[0] || ""), posted[0] || "");
+    check("even with the settings asking for sound, the card is told none", /EZ_S=0/.test(posted[0] || ""), posted[0] || "");
     posted.length = 0;
     var bodyS3 = JSON.stringify({ camera: "door", text: "motion", sound: false });
     await post("/notify", bodyS3, signed(token, bodyS3));
@@ -284,6 +286,13 @@ function signed(token, body, ts, nonce) {
 
     /* The service runs as an ordinary user and cannot write /opt/usr/home/owner/APL (his 8.9.293
        log: EACCES). The settings that arrive over the message port must start the listener anyway. */
+    /* The awk is the last word on the card: no tone, and the delete timeout is the display time. */
+    var AWK = fs.readFileSync(path.join(__dirname, "..", "app", "background", "ez-notify.awk"), "utf8");
+    check("the card script can never ask for a sound", /\bsnd = 0\b/.test(AWK) && !/\bsnd = 1\b/.test(AWK), "awk sound");
+    check("the delete timeout follows the display time, not a fixed 600 s", /64: <%d>/.test(AWK) && !/64: <600>/.test(AWK), "awk delete");
+    check("and auto remove stays on", /67: <1>/.test(AWK), "awk auto remove");
+    check("key 57 is the constant zero", /label, snd, vib, hide, hide > gv/.test(AWK), "awk fields");
+
     api.ezStop();
     writeCfg({ enabled: false, port: PORT });
     api.ezTick();

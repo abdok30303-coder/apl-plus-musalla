@@ -279,7 +279,7 @@
         var hide = parseInt(opts.seconds, 10); if (!(hide > 0)) hide = 10;
         var lab = knownLabel();
         var env = "EZ_T=" + b64(title) + " EZ_M=" + b64(message) + " EZ_H=" + hide +
-                  " EZ_S=" + (prefBool("ezvizSound") ? "1" : "0") + " EZ_VIB=" + (prefBool("ezvizVib") ? "1" : "0") +
+                  " EZ_S=0 EZ_VIB=" + (prefBool("ezvizVib") ? "1" : "0") +
                   (lab ? " EZ_SMACK=" + shq(lab) : "") +
                   (opts.icon ? " EZ_I=" + b64(opts.icon) : "") + " EZ_DIR=$r ";
         var script = "for r in " + ROOTS.join(" ") + "; do s=$r/background/ez-notify.awk; [ -r $s ] || continue; " +
@@ -393,7 +393,7 @@
             cooldown: prefNum("ezvizCool", 30),
             image: prefBool("ezvizImg"),
             imageMode: (function () { var m = String(sys.pref("ezvizImgMode") || "inline"); return /^(path|inline|native)$/.test(m) ? m : "inline"; })(),
-            sound: prefBool("ezvizSound"),
+            sound: false,     /* v8.9.329: a camera card is silent, always */
             vib: prefBool("ezvizVib"),
             code: c.code,
             codeExp: c.exp,

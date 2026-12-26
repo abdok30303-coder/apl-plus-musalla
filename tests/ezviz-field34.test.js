@@ -84,7 +84,10 @@ var cardSilent = cardWithSound({ EZ_S: "/tmp/apl-ez-silent.wav" });
 var cardOn = cardWithSound({ EZ_S: "1" });
 var f46 = /46: <([^>]*)>/.exec(cardSilent), f57 = /57: <([^>]*)>/.exec(cardSilent), f57on = /57: <([^>]*)>/.exec(cardOn);
 check("field 46 carries a timestamp, not the sound", f46 && f46[1] === "1766000000", f46 ? f46[1] : "missing");
-check("field 57 is the sound flag", f57 && f57[1] === "0" && f57on && f57on[1] === "1", (f57 && f57[1]) + " / " + (f57on && f57on[1]));
+/* v8.9.329: the owner's final decision - a camera card is silent always. Field 57 is still the
+   sound flag, but nothing can set it to 1 any more: a phone asking for sound is written down and
+   ignored. This check used to require 1 when the phone asked; that is now the wrong answer. */
+check("field 57 is the sound flag and it is always 0", f57 && f57[1] === "0" && f57on && f57on[1] === "0", (f57 && f57[1]) + " / " + (f57on && f57on[1]));
 check("a silent-WAV path cannot survive field 57 (it is %d), so the card stays silent",
     f57 && f57[1] === "0", f57 ? f57[1] : "missing");
 
