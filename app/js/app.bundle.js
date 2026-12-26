@@ -8647,6 +8647,23 @@ window.APL_CATALOG = [
 
     var tz = global.tizen;
     var wa = global.webapis;
+    /* v8.9.342: the last Game Mode failure, for the row in Settings. The input is the one the launcher
+       last switched to (written before the call), and a copy goes to localStorage so the row still
+       answers after the app is reloaded. */
+    var gameLastInput = 0;
+    var GAME_ERR_KEY = "apl.gameErr";
+    function recordGameError(err) {
+        var why = String((err && (err.message || err)) || "unknown");
+        var rec = { at: Date.now(), input: gameLastInput || 0, why: why };
+        try { global.__aplGameError = rec; } catch (eS) {}
+        try { global.localStorage.setItem(GAME_ERR_KEY, JSON.stringify(rec)); } catch (eL) {}
+    }
+    function storedGameError() {
+        try { return JSON.parse(global.localStorage.getItem(GAME_ERR_KEY) || "null"); } catch (eR) { return null; }
+    }
+    function clearStoredGameError() {
+        try { global.localStorage.removeItem(GAME_ERR_KEY); } catch (eC) {}
+    }
     var PREVIEW = !tz;
     var APL = global.APL;
 
@@ -9505,13 +9522,6 @@ window.APL_CATALOG = [
             }
             return check();
         }
-        /* v8.9.341: the last Game Mode failure, with the input it was for and why, so the status row
-           can say "it did not apply" instead of showing nothing at all. */
-        function gameFailed(n, err) {
-            var why = String((err && (err.message || err)) || "unknown");
-            note("game-error", { input: n, error: why });
-            try { global.__aplGameError = { at: Date.now(), input: n, why: why }; } catch (eS) {}
-        }
         function attempt(route, run, ms) {
             note(route + "-start", { input: n });
             return within(ms, run).then(function (used) {
@@ -9542,12 +9552,17 @@ window.APL_CATALOG = [
                back with it on and the others with it off. No record for this input: the 8.9.188 behaviour, unchanged. */
             /* v8.9.190: "Game Mode on HDMI" is the master switch: off, the launcher touches nothing on any input, record
                or not. On, the input's own record decides (off or on); an input with no record gets it on. */
-            /* v8.9.341: the class the visibilitychange handler clears, cleared here too. The switch
-               succeeded and the screen really moved, so nothing of the launcher may stay above the
-               input - .sky and .bgblur left on top of HDMI were the yellow tint he reported. If the
-               visibility event never arrives, this is the only place that removes it. */
-            try { overInputClass(false); setTimeout(overInputRecheck, 3000); } catch (eOI) {}
+            /* v8.9.341: the class the visibilitychange handler sets, set here too - and in the same
+               direction. `apl-over-input` hides the launcher's own tint (.sky, .bgblur) while an input
+               is in front, and adding it is the fix for the yellow tint. It comes off only when the
+               launcher is in front again (overInputRecheck, the same check the event handler uses).
+               v8.9.342: this call was the other way round - removing the class on a successful switch
+               put the tint back on top of HDMI and undid the fix. */
+            try {
+                if (!inFrontNow()) { overInputClass(true); setTimeout(overInputRecheck, 3000); }
+            } catch (eOI) {}
             var gRec = (pref("gameInputs") || {})["IN" + n];
+            gameLastInput = n;      /* v8.9.342: a failure names the input it was for, not IN0 */
             if (!quiet && isHdmi && pref("gameOnHdmi") !== false) {
                 var gWant = (gRec !== false);
                 try { game.set(gWant).catch(function () {}); } catch (e) {}
@@ -10611,7 +10626,7 @@ window.APL_CATALOG = [
         },
         set: function (on) {
             if (PREVIEW) { setPref("gameWanted", !!on); return Promise.resolve({ available: true, on: !!on }); }
-            return game.get().then(function (g) {
+            return game.get().then(null, function (errG) { recordGameError(errG); throw errG; }).then(function (g) {
                 if (!g.available) {
                     setPref("gameWanted", !!on);
                     return { available: false, on: !!on, pending: !!on };
@@ -10630,14 +10645,16 @@ window.APL_CATALOG = [
                     var lines = String(r.output || "").trim().split("\n");
                     var now = answerValue(lines[lines.length - 1]) === 1;
                     tvCache = null;
-                    if (now !== !!on) throw new Error(APL.t("The screen refused Game Mode for now"));
-                    try { global.__aplGameError = null; } catch (eOk) {}
+                    /* v8.9.342: a refusal thrown here used to escape the rejection handler below, so
+                       nothing was recorded. It is recorded here, then thrown on. */
+                    if (now !== !!on) { recordGameError(new Error(APL.t("The screen refused Game Mode for now"))); throw new Error(APL.t("The screen refused Game Mode for now")); }
+                    try { global.__aplGameError = null; clearStoredGameError(); } catch (eOk) {}
                     return { available: true, on: now };
                 }, function (errSet) {
                     /* v8.9.341: a Game Mode call that failed used to leave no trace at all - the
                        Settings row said nothing and the owner could not tell a failure from a screen
                        that was already right. The reason is kept for that row. */
-                    try { global.__aplGameError = { at: Date.now(), input: 0, why: String((errSet && (errSet.message || errSet)) || "unknown") }; } catch (eRec) {}
+                    recordGameError(errSet);      /* v8.9.342: a transport failure is the owner's business too */
                     throw errSet;
                 });
             });
@@ -28870,7 +28887,7 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
         switch (item.type) {
             case "info": return item.get();
             case "action": return (typeof item.get === "function") ? item.get() : "";
-            case "toggle": return onOff(sys.pref(item.key));
+            case "toggle": return onOff(item.get ? item.get() : sys.pref(item.key));   /* v8.9.342: a switch whose default is on */
             case "choice":
                 var v = item.get ? item.get() : sys.pref(item.key);   /* v8.9.120: get/set lets a choice edit a value that is not one plain pref (the iqama minutes) */
                 for (var i = 0; i < item.options.length; i++) if (item.options[i][0] === v) return item.options[i][1];
@@ -29166,7 +29183,10 @@ var whenHtml = whenTxt ? '<div class="adhkar__when">' + whenTxt + '</div>' : "";
                 back();
                 break;
             case "toggle":
-                sys.setPref(item.key, !sys.pref(item.key));
+                /* v8.9.342: flip what the row shows, not the raw pref - with a default-on switch the
+                   two disagree and the first press would turn it on again. */
+                if (item.set) item.set(!(item.get ? item.get() : sys.pref(item.key)));
+                else sys.setPref(item.key, !sys.pref(item.key));
                 refreshRow(row);
                 break;
             case "flag":

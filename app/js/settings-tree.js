@@ -161,6 +161,10 @@
     function menu(label, icon, children, desc) { return { type: "menu", label: label, icon: icon, children: children, desc: desc }; }
     function info(label, get, desc) { return { type: "info", label: label, get: get, desc: desc }; }
     function toggle(label, key, desc) { return { type: "toggle", label: label, key: key, desc: desc }; }
+    /* v8.9.342: a toggle whose value is not the raw pref (the camera switch is ON when the pref is
+       absent, and only an explicit false turns it off). Without this the row showed "off" while the
+       feature was on, so the first press turned it ON again instead of off. */
+    function toggleFn(label, get, set, desc) { return { type: "toggle", label: label, get: get, set: set, desc: desc }; }
     function choice(label, key, options, desc, apply) { return { type: "choice", label: label, key: key, options: options, desc: desc, apply: apply }; }
     /* v8.9.120: a choice that reads and writes through functions instead of one pref (the per-prayer iqama minutes) */
     function choiceFn(label, get, set, options, desc) { return { type: "choice", label: label, get: get, set: set, options: options, desc: desc }; }
@@ -1197,7 +1201,10 @@
                    empty catch. Here it says which input, when, and why - and says nothing when all is well. */
                 info(APL.t("Last Game Mode error"), function () {
                     var e = null;
-                    try { e = global.__aplGameError || null; } catch (eG) { e = null; }
+                    /* v8.9.342: the copy on the screen's own storage first, so the row still answers
+                       after a reload; the in-memory one is the fallback. */
+                    try { e = JSON.parse(global.localStorage.getItem("apl.gameErr") || "null"); } catch (eG) { e = null; }
+                    if (!e) { try { e = global.__aplGameError || null; } catch (eG2) { e = null; } }
                     if (!e) return APL.t("none");
                     var t = "";
                     try { t = new Date(e.at).toTimeString().slice(0, 8); } catch (eT) {}
@@ -1970,7 +1977,12 @@
                             "\u0628\u062a\u0642\u0641\u0644 \u0643\u0644 \u0627\u0644\u0645\u064a\u0632\u0627\u062a \u0627\u0644\u0644\u064a \u0641\u0648\u0642 \u0645\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.", "shield")
                     ], "\u0643\u0644 \u0645\u064a\u0632\u0629 \u0644\u0648\u062d\u062f\u0647\u0627\u060c \u0648\u0643\u0644\u0647\u0627 \u0645\u0642\u0641\u0648\u0644\u0629 \u0627\u0641\u062a\u0631\u0627\u0636\u064a\u064b\u0627."),
                     menu(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "shield", [
-                        toggle(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"), "ezvizOn",
+                        toggleFn(APL.lang === "ar" ? "إشعارات الكاميرا" : TX("Camera notifications"),
+                            function () {
+                                var v = sys.pref("ezvizOn");
+                                return (v === undefined || v === null || v === "") ? true : !!v;
+                            },
+                            function (on) { sys.setPref("ezvizOn", !!on); },
                             APL.lang === "ar" ? "عند وصول إشعار حركة من كاميرا EZVIZ على الموبايل يظهر إشعار صغير أعلى يمين الشاشة فوق أي تطبيق، من دون فتح أي تطبيق. مفعّل افتراضيًا، ومايشتغلش غير لما يكون فيه موبايل مقترن." : TX("When the EZVIZ app on the phone reports motion, a small notification appears top right over whatever is on screen, without opening anything. On by default, and idle until a phone is paired.")),
                         choice(APL.lang === "ar" ? "مدة عرض الإشعار" : TX("Display duration"), "ezvizHide", [
                             [10, APL.lang === "ar" ? "١٠ ثوانٍ" : TX("10 seconds")],
